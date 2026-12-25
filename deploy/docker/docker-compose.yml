@@ -1,0 +1,35 @@
+# Docker Compose deploy -- an alternative to scripts/curodav-ctl's systemd-based install (see the README's "Getting started").
+# One service, the app, from the published image. Nothing needs configuring: start it, open http://localhost:8000 and
+# make your login on the setup page. The login secret is made on first start and kept in the data volume.
+#
+# Usage (from this directory):
+#   docker compose up -d
+#   docker compose logs -f app
+#
+# Build from this checkout instead of pulling the image:  docker compose up -d --build
+# Phones get the calendar and contacts through Curodav Mini; there is no Radicale any more (5.4.1).
+# Phone apps: open Curodav at the address the phone will use (http://192.168.x.x:8000, the Tailscale http://100.x.y.z:8000
+# or http://machine.tailnet.ts.net:8000) before Settings > Connections > Connect all. The apps take plain http:// only for
+# home network and Tailscale addresses; anything reachable from the internet needs https:// in front (a proxy or tunnel).
+#
+# Coming from the Radicale setup (docker-compose.radicale.yml, before 5.4.1)? Once, with the old volume still there:
+#   docker compose run --rm -v docker_radicale_data:/radicale:ro app uv run python -m src.radicale_import /radicale/collections --out /data/backups
+# It adds what was changed on a phone and is missing here; older missing items go to /data/backups/radicale-leftovers.*,
+# which Settings > Data > Import reads. Then 'docker volume rm docker_radicale_data' if you no longer want it.
+services:
+  app:
+    image: ghcr.io/istorie-petru/curodav:${CURODAV_TAG:-latest}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      CC_DB_PATH: /data/cache.sqlite
+      CC_DEPLOY_MODE: production
+    volumes:
+      - app_data:/data
+
+volumes:
+  app_data:

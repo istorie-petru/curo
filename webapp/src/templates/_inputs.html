@@ -1,0 +1,45 @@
+{# The named input components (frontend-conventions.md, Inputs). A template
+   writes `{{ text_input({'name': 'title', 'required': true}) }}` instead of a
+   bare <input>. `attrs` is a dict of HTML attributes in output order: true
+   writes a bare attribute, false or none leaves it out. Styling and any
+   future behaviour for a control type lives here, in one place. The switch, the search box and the upload box are elements of
+   the component kit (static/ui/kit/fields.js draws them); `_tag` writes a tag with its attributes, where `class` belongs to
+   the input inside. #}
+{% macro _attrs(attrs) -%}
+{%- for k, v in attrs.items() -%}
+{%- if v is sameas true %} {{ k }}{% elif v is not none and v is not sameas false %} {{ k }}="{{ v }}"{% endif -%}
+{%- endfor -%}
+{%- endmacro %}
+
+{% macro _tag(name, attrs, extra='') -%}
+<cd-{{ name }}{% for k, v in attrs.items() %}{% set _k = 'input-class' if k == 'class' else k %}{% if v is sameas true %} {{ _k }}{% elif v is not none and v is not sameas false %} {{ _k }}="{{ v }}"{% endif %}{% endfor %}{{ extra }}></cd-{{ name }}>
+{%- endmacro %}
+
+{% macro text_input(attrs, type='text') -%}<input type="{{ type }}"{{ _attrs(attrs) }}>{%- endmacro %}
+{% macro number_input(attrs) -%}<input type="number"{{ _attrs(attrs) }}>{%- endmacro %}
+{% macro password_input(attrs) -%}<input type="password"{{ _attrs(attrs) }}>{%- endmacro %}
+{% macro file_input(attrs) -%}<input type="file"{{ _attrs(attrs) }}>{%- endmacro %}
+{% macro checkbox_input(attrs) -%}<input type="checkbox"{{ _attrs(attrs) }}>{%- endmacro %}
+{% macro switch_input(attrs) -%}{{ _tag('switch', attrs) }}{%- endmacro %}
+{% macro radio_input(attrs) -%}<input type="radio"{{ _attrs(attrs) }}>{%- endmacro %}
+{% macro textarea_input(attrs, content='') -%}<textarea{{ _attrs(attrs) }}>{{ content }}</textarea>{%- endmacro %}
+{# The one search / add-new box: a magnifier (or plus) icon inside a text input, an aria-label instead of placeholder text. #}
+{% macro search_input(attrs, icon_name='search') -%}{{ _tag('search-field', dict(attrs, icon=none if icon_name == 'search' else icon_name)) }}{%- endmacro %}
+{# The upload input (modals-and-inputs.md, Upload input): a box of the normal input height that takes a picked or dropped file and
+   shows its name with a clear button. `current` is the stored file's name; with `remove_name` the clear button marks it for
+   removal on Save. `large` is the drop zone that fills an upload or import modal. #}
+{% macro upload_input(name, accept=None, form=None, label='Choose', current=None, current_url=None, remove_name=None, multiple=False, large=False, formats=None, attrs=None, folders=False) -%}{% set label = label|tr %}
+{%- set _a = {'name': name, 'accept': accept, 'form': form, 'multiple': multiple, 'label': label, 'current': current, 'current-url': current_url, 'remove-name': remove_name, 'large': large, 'formats': formats, 'folders': folders} -%}
+{%- if attrs %}{% set _void = _a.update(attrs) %}{% endif -%}
+{{ _tag('upload', _a) }}
+{%- endmacro %}
+{# The dropdown of a row that edits in place, or of a script's own field: `options` are (value, label) or (value, label, colour) or
+   (value, label, colour, note). With `pills` each option is its coloured pill. #}
+{% macro choice_input(label, options, selected, mode='single', empty=None, pills=False, attrs=None) -%}
+{%- set _sel = selected if (selected is iterable and selected is not string) else [selected or ''] -%}
+<cd-choice mode="{{ mode }}" label="{{ label|tr }}"{% if empty %} empty="{{ empty|tr }}"{% endif %}{% if pills %} pill-summary{% endif %}{% for k, v in (attrs or {}).items() %} {{ k }}{% if v is not sameas true %}="{{ v }}"{% endif %}{% endfor %}>
+{%- for o in options %}<cd-option value="{{ o[0] }}"{% if o[0] in _sel %} checked{% endif %}{% if o|length > 2 and o[2] %} data-color="{{ o[2] }}"{% endif %}{% if o|length > 3 and o[3] %} note="{{ o[3] }}"{% endif %}>{% if pills %}<span class="pill-static pill-{{ o[2] }}">{{ o[1]|tr }}</span>{% else %}{{ o[1]|tr }}{% endif %}</cd-option>{% endfor -%}
+</cd-choice>
+{%- endmacro %}
+{# A number between a minus and a plus. #}
+{% macro stepper_input(attrs) -%}{{ _tag('stepper', attrs) }}{%- endmacro %}

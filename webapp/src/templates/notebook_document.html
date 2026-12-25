@@ -1,0 +1,130 @@
+{% from "_empty_state.html" import empty_state %}
+{% from "_inputs.html" import text_input %}
+{% from "_action_menu.html" import action_menu %}
+{% extends "base.html" %}
+{% block title %}{{ document.title }}{% endblock %}
+{# `notebook-main` reserves the right margin for the fixed sidebar rail (style.css `main.notebook-main`). #}
+{% block main_class %}main-shell notebook-main{% endblock %}
+{% block extra_head %}
+{# Real <link>s, not the bundles' own runtime-injected <style> tags -- see
+   base.html's extra_head block comment and
+   static/notebook/vendor/NOTICE.md for why (CSP blocks unnonced inline
+   <style>, which is all a third-party vendored bundle can produce). #}
+<link rel="stylesheet" href="{{ static_url('notebook/notebook_tiptap.css') }}">
+<link rel="stylesheet" href="{{ static_url('notebook/notebook_raw.css') }}">
+<link rel="stylesheet" href="{{ static_url('notebook/notebook_mentions.css') }}">
+<link rel="stylesheet" href="{{ static_url('notebook/notebook_image.css') }}">
+{# Notebook's own dark-theme + focus-outline patches on top of the vendor
+   CSS above -- loaded last so its selectors' higher specificity (not
+   source order) is what actually wins; see that file's own header
+   comment. #}
+<link rel="stylesheet" href="{{ static_url('notebook/editor-theme.css') }}">
+{# First-party Quote/Callout/Delimiter blocks (notebook_blocks.js) -- not
+   vendored, so not in the list above; own stylesheet for the same reason
+   editor-theme.css stays separate from the vendor/*.css files. #}
+<link rel="stylesheet" href="{{ static_url('notebook/notebook_blocks.css') }}">
+<link rel="stylesheet" href="{{ static_url('notebook/notebook_footnotes.css') }}">
+{# First-party Code block (notebook_code.js) -- Prism.js token colors are
+   plain CSS classes (.token.*), not scoped under a vendor/ stylesheet,
+   so this loads alongside the other first-party block CSS above. #}
+<link rel="stylesheet" href="{{ static_url('notebook/notebook_code.css') }}">
+<link rel="stylesheet" href="{{ static_url('notebook/notebook_inline.css') }}">
+<link rel="stylesheet" href="{{ static_url('notebook/notebook_design.css') }}">
+{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+<h1 class="sr-only">{{ document.title }}</h1>
+{% set _template_extra %}{% if document.is_template %}<span class="cell-tag cal-gray">{{ _("Template") }}</span>{% endif %}{% endset %}
+{% from "_journal_strip.html" import journal_strip %}
+{% call page_header_narrow(document.title, 'copy' if document.is_template else 'notebook', title_extra=_template_extra, sidebar_toggle=True, bar=false) %}
+    {% if journal_weeks %}{{ journal_strip(journal_weeks, document.journal_week) }}{% endif %}
+    <button type="button" class="icon-btn nb-raw-toggle" id="nb-view-switch" title="{{ _("Markdown (Ctrl+E)") }}" aria-label="{{ _("Markdown (Ctrl+E)") }}" aria-pressed="false" hidden>{{ icon('code', 'icon-sm') }}</button>
+    {{ action_menu(note_menu, 'Note actions') }}
+{% endcall %}
+
+<div class="notebook-page-layout main-shell-body">
+    <div class="notebook-page-main">
+        <div class="nb-head">
+            {{ text_input({'id': 'nb-title', 'class': 'nb-title', 'value': document.title, 'aria-label': _('Title'), 'autocomplete': 'off', 'spellcheck': 'true', 'data-url': '/notebook/' ~ document.uid ~ '/field'}) }}
+            {% set p = props %}{% include "_notebook_props.html" %}
+        </div>
+        <div id="notebook-editor" class="card" data-uid="{{ document.uid }}" data-title="{{ document.title }}" data-content-url="/notebook/{{ document.uid }}/content" data-editor-choice="{{ editor_choice }}" data-toolbar-icons="{{ toolbar_icons }}" data-codemirror-url="{{ static_url('notebook/vendor/codemirror.bundle.js') }}" data-view="{{ note_view }}" data-line-numbers="{{ '1' if line_numbers else '' }}"></div>
+        <noscript><p class="empty-state-text">{{ _("Editing a document requires JavaScript. The title above can still be changed without it.") }}</p></noscript>
+    </div>
+    {# The note's right sidebar looks like the Notebook page's folder sidebar (István 2026-12-22: the tab strip "looks very bad"):
+       no tabs, one column of small headings, and a part shows only when it has something (style.css "Note sidebar"). The add
+       rows wait at the foot. Its width is the Notebook page's, dragged the same way. #}
+    <aside class="notebook-sidebar nb-side cd-side" aria-label="{{ _("About this note") }}">
+        <div class="rsb-handle" data-rsb-handle="notebook" role="separator" aria-orientation="vertical" tabindex="0" title="{{ _("Drag to resize") }}" aria-label="{{ _("Drag to resize") }}"></div>
+        <section class="nb-side-part nb-side-outline">
+            <h2 class="nb-side-heading">{{ _("Outline") }}</h2>
+            <nav id="notebook-toc" class="notebook-toc" aria-label="{{ _("Table of contents") }}"></nav>
+        </section>
+        {% if backlinks %}
+        <section class="nb-side-part">
+            <h2 class="nb-side-heading">{{ _("Linked from") }}</h2>
+            <ul class="nb-side-list">
+                {% for d in backlinks %}<li><a class="nb-side-row" href="/notebook/{{ d.uid }}">{{ icon(d.type_icon, 'icon-sm') }}<span>{{ d.title or 'Untitled' }}</span></a></li>{% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+        <section class="nb-side-part nb-side-entries">
+            <h2 class="nb-side-heading">{{ _("Entries") }}</h2>
+            {% include "_notebook_entries_list.html" %}
+        </section>
+        {% if sources %}
+        <section class="nb-side-part">
+            <h2 class="nb-side-heading">{{ _("Sources") }}</h2>
+            <ul class="nb-side-list nb-sources">
+                {% for s in sources %}<li class="nb-source">
+                    <div class="nb-source-ref">{{ s.reference | safe }}</div>
+                    {% if s.pages or s.read_url %}<div class="nb-source-pages">
+                        {% for p in s.pages %}{% if p.url %}<a href="{{ p.url }}" title="{{ _("Read at page %(a)s", a=(p.label|tr)) }}">p. {{ p.label|tr }}</a>{% else %}<span>p. {{ p.label|tr }}</span>{% endif %}{% endfor %}
+                        {% if s.read_url %}<a class="nb-source-read" href="{{ s.read_url }}">{{ icon('book-open', 'icon-sm') }} {{ _("Read") }}</a>{% endif %}
+                    </div>{% endif %}
+                </li>{% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+        {% if highlights %}
+        <section class="nb-side-part">
+            <h2 class="nb-side-heading">{{ _("Highlights") }}</h2>
+            <ul class="highlight-list nb-panel-highlights">
+                {% for h in highlights %}<li><button type="button" class="highlight-item" data-panel-highlight data-citation-uid="{{ h.citation_uid }}" data-quote="{{ h.quote }}" data-citation="{{ h.citation }}" title="{{ _("Put this quote in the note") }}">
+                    <span class="highlight-bar highlight-bar-{{ h.color }}"></span>
+                    <span class="highlight-body"><span class="highlight-quote">{{ h.quote }}</span>{% if h.note %}<span class="highlight-note">{{ h.note }}</span>{% endif %}<span class="highlight-cite">{{ h.title }}</span></span>
+                </button></li>{% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+        <ul class="nb-side-list nb-side-adds">
+            <li><a class="nb-side-row" href="/notebook/{{ document.uid }}/glossary" data-modal>{{ icon('plus', 'icon-sm') }}<span>{{ _("Add an entry") }}</span></a></li>
+            <li><button type="button" class="nb-side-row" data-glossary-autofill="{{ document.uid }}">{{ icon('sparkles', 'icon-sm') }}<span>{{ _("Find entries in the text") }}</span></button></li>
+            <li><a class="nb-side-row" href="/notebook/{{ document.uid }}/bibliography" data-modal>{{ icon('plus', 'icon-sm') }}<span>{{ _("Add a source") }}</span></a></li>
+        </ul>
+    </aside>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script defer src="{{ static_url('perf_client.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_save.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_props.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_floating.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_toc.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_mentions.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_cite.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_reader_pane.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_wikilinks.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_footnotes.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_glossary_autofill.js') }}"></script>
+<script defer src="{{ static_url('notebook/vendor/prism.js') }}"></script>
+<script defer src="{{ static_url('notebook/vendor/tiptap.bundle.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_tiptap_toolbar.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_tiptap.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_raw.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_entries.js') }}"></script>
+<script defer src="{{ static_url('notebook_sidebar.js') }}"></script>
+<script defer src="{{ static_url('right_sidebar.js') }}"></script>
+<script defer src="{{ static_url('notebook/notebook_panel.js') }}"></script>
+<script defer src="{{ static_url('notebook_highlights_picker.js') }}"></script>
+{% endblock %}

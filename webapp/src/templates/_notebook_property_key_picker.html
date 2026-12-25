@@ -1,0 +1,7 @@
+{# A property's name: one of the known keys, or a new one typed in. `proxy` sends it in one hidden input, since the rows share a name. #}
+{% macro notebook_property_key_picker(options, selected, row_key, form_id) %}
+<cd-choice proxy allow-new mode="single" class="notebook-property-key-select" name="property_key" form="{{ form_id }}" label="{{ _("Property name") }}" empty="{{ _("Name") }}">
+    {%- for k in options %}<cd-option value="{{ k }}"{% if k == selected %} checked{% endif %}>{{ k }}</cd-option>{% endfor -%}
+    {%- if selected and selected not in options %}<cd-option value="{{ selected }}" checked>{{ selected }}</cd-option>{% endif -%}
+</cd-choice>
+{% endmacro %}

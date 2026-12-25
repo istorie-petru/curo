@@ -1,0 +1,16 @@
+{% from "_widget_items.html" import widget_empty %}
+{% if data.contacts %}
+<div class="contact-list-widget">
+    {% for c in data.contacts %}
+    <a class="contact-list-row" href="/contacts/{{ c.uid }}" data-modal>
+        {{ avatar(c, lazy=True) }}
+        <span class="contact-list-main">
+            <span class="contact-list-name">{{ c.full_name or c.org or '(no name)' }}</span>
+            {% if c.emails %}<span class="contact-list-detail">{{ c.emails[0].value }}</span>{% endif %}
+        </span>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+{{ widget_empty(contacts_empty_text if contacts_empty_text is defined and contacts_empty_text else 'No contacts match this filter.') }}
+{% endif %}

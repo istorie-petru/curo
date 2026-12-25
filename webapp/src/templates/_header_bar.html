@@ -1,0 +1,32 @@
+{# The search part of the header bar (canon 2.2, István 2026-12-21): Back and Forward (or the page's own period arrows `nav`, or
+   Undo and Redo where `undo` names the attribute the page's script reads), Up where the page has a parent, and the search
+   field with Filters inside it. It writes no markup of its own: a <template slot="search-spec"> whose data-hb holds what
+   <cd-header-bar> (static/ui/kit/header.js) needs, inside the header that page_header_narrow or app_header writes.
+   `action` is the page searched and `scope` its name ("Search in Tasks" in the empty field). `filters` are the page's own
+   choices for the Filters panel: dicts with name, label, value, options as (value, label) pairs or dicts with value (or key)
+   and name, and an optional default; a chosen one shows as a chip in the field. `keep` holds other query values a search
+   keeps (a dict or (name, value) pairs). A web app's search (`live`) searches as you type and only ever searches that app
+   (István 2026-12-21): `field` adds attributes to its input, `mirror` names an app field the typing is copied into, and
+   `filters_attr` hands the Filters button to the app's own filters. `more` ({href, label, count}) adds a link at the panel's
+   foot to a fuller filter window (the Library's). `view_attr` puts a "View, sort and filter" button after the field instead of
+   Filters. `today` ({href, current}) puts a Today button where Up goes (the calendar's views). #}
+{% set _APPS = {'/tasks': 'Tasks', '/notebook': 'Notebook', '/notebook/glossary': 'Glossary', '/notebook/sources': 'Sources',
+                '/library': 'Library', '/contacts': 'Contacts', '/accounts': 'Accounts',
+                '/finance/transactions': 'Finance', '/finance/accounts': 'Finance', '/finance/insights': 'Finance', '/teaching': 'Teaching'} %}
+{% macro header_bar(action='/search', label='Search everything', value='', keep=none, undo=none, nav=none, scope=none, filters=none, live=false, field=none, field_html=none, mirror=none, filters_attr=none, more=none, view_attr=none, today=none) %}
+{%- set _scope = scope or (none if action == '/search' else (_APPS.get(action) or ('Documents' if action.startswith('/documents') else action.strip('/').split('/')[0]|capitalize))) -%}
+{%- set _filters = [] -%}
+{%- for f in (filters or []) -%}
+{%- set _opts = [] -%}
+{%- for o in f.options -%}{%- set _ = _opts.append([((o.get('value', o.get('key')) if o is mapping else o[0])), (((o.get('name') if o is mapping else o[1]))|tr)]) -%}{%- endfor -%}
+{%- set _ = _filters.append({'name': f.name, 'label': f.label|tr, 'value': f.value, 'default': f.get('default', ''), 'options': _opts}) -%}
+{%- endfor -%}
+{%- set _keep = [] -%}
+{%- for k, v in ((keep.items() if keep is mapping else keep) if keep else []) -%}{%- set _ = _keep.append([k, v]) -%}{%- endfor -%}
+{%- set _spec = {'action': action, 'label': label|tr, 'value': value or '', 'placeholder': (_("Search in %(app)s", app=(_scope|tr)) if _scope else _("Search everything")),
+    'live': live, 'mirror': mirror, 'filters-attr': filters_attr, 'view-attr': view_attr, 'everything': (not live) and _scope is not none,
+    'field': field, 'filters': _filters, 'keep': _keep, 'undo': undo,
+    'nav': none, 'today': ({'href': today.href, 'label': _('Today'), 'current': today.get('current', false)} if today else none), 'more': ({'href': more.href, 'label': more.label|tr, 'count': more.get('count') or 0} if more else none)} -%}
+{%- if nav -%}{%- set _nav = [] -%}{%- for n in nav -%}{%- set _ = _nav.append({'href': n.href, 'label': n.label|tr, 'class': n.get('class', '')}) -%}{%- endfor -%}{%- set _ = _spec.update({'nav': _nav}) -%}{%- endif -%}
+<template slot="search-spec" data-hb='{{ _spec|tojson }}'></template>{% if field_html %}<span slot="search">{{ field_html }}</span>{% endif %}
+{%- endmacro %}

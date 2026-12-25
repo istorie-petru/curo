@@ -1,0 +1,27 @@
+{% from "_inputs.html" import checkbox_input %}
+{% from "_empty_state.html" import empty_state %}
+{% from "_label_pill.html" import label_pill, tag_pill with context %}
+{% from "_action_menu.html" import action_menu with context %}
+{% from "_section_row.html" import section_row %}
+<div id="contacts-body" class="main-shell-body">
+{% if unlinked_org_names %}
+{# Organisation names typed on people before organisations existed: one quiet offer to make them real. #}
+<form method="post" action="/contacts/organisations/from-names" class="contacts-org-offer" data-cc-change="contact">
+    <span>{{ ngettext("%(num)s organization name on your contacts is not an organization yet:", "%(num)s organization names on your contacts are not organizations yet:", unlinked_org_names|length) }} {{ unlinked_org_names[:6] | join(', ') }}{{ '…' if unlinked_org_names|length > 6 else '.' }}</span>
+    <button type="submit" class="btn btn-sm btn-keep-label">{{ _("Make them organizations") }}</button>
+</form>
+{% endif %}
+{% if contacts %}
+<div class="card contact-list contact-list-calm" id="contacts-list">
+    {% include "_contacts_rows.html" %}
+</div>
+{% else %}
+{% if contacts_filter_active %}
+{{ empty_state('No organizations match' if view == 'org' else 'No contacts match', 'building' if view == 'org' else 'address-book') }}
+{% elif view == 'org' %}
+{{ empty_state('No organizations yet', 'building') }}
+{% else %}
+{{ empty_state('No contacts yet', 'address-book') }}
+{% endif %}
+{% endif %}
+</div>

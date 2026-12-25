@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Apps - Settings") }}{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_section_row.html" import section_row %}
+{% from "_action_menu.html" import action_menu %}
+{% from "_settings_rows.html" import row_badge %}
+{{ page_header_narrow("Apps", "puzzle") }}
+<div class="settings-stack">
+{% include "_flash.html" %}
+{# Every app's own settings, in the sidebar's order (ST-1); the switches follow. #}
+{% call section_row('') %}{{ _("Settings of each app") }}{% endcall %}
+<div class="card settings-hub">
+    {% for a in app_pages %}
+    <a class="calendar-row settings-row settings-hub-row" href="{{ a.url }}">
+        <span class="settings-row-icon">{{ icon(a.icon) }}</span>
+        <span class="settings-row-text"><span class="settings-row-name">{{ a.name|tr }}</span></span>
+        <span class="spacer"></span>
+        <span class="settings-row-chevron">{{ icon('chevron-right', 'icon-sm') }}</span>
+    </a>
+    {% endfor %}
+</div>
+{% call section_row('') %}{{ _("Apps you can switch on or off") }}{% endcall %}
+<div class="card">
+    {% for m in module_rows %}
+    <form class="settings-field-row" method="post" action="/settings/modules/{{ m.key }}" id="module-{{ m.key }}-form">
+        {{ row_badge(m.icon) }}
+        <span class="settings-field-label">{{ m.title|tr }}
+            <span class="settings-field-hint">{{ m.description | trim | trim('.') }}</span>
+        </span>
+        <span class="spacer"></span>
+        {% if m.exportable %}<a class="icon-btn" href="/settings/modules/{{ m.key }}/export" download aria-label="{{ _("Export %(a)s", a=(m.title)) }}" title="{{ _("Export %(a)s", a=(m.title)) }}">{{ icon('download', 'icon-sm') }}</a>{% endif %}
+        {% if m.forced %}<span class="pill-static pill-green" title="{{ _("Kept on by the server's settings") }}">{{ _("Always on") }}</span>{% else %}
+        {% set ms_name = 'enabled' %}
+        {% set ms_mode = 'single' %}
+        {% set ms_label = m.title %}
+        {% set ms_items = [{'uid': '1', 'name': _('On')}, {'uid': '0', 'name': _('Off')}] %}
+        {% set ms_selected = '1' if m.on else '0' %}
+        {% set ms_autosubmit = true %}
+        {% set ms_bare = true %}
+        {% set ms_form_id = 'module-' ~ m.key ~ '-form' %}
+        {% include "_widget_list_multiselect.html" %}
+        {% endif %}
+    </form>
+    {% endfor %}
+</div>
+{% if services %}{# the web apps moved to Settings > Web apps (2026-12-13); this section shows only while the server runs services #}
+{% call section_row('', id='services') %}{{ _("Services beside Curodav") }}{% endcall %}
+<div class="card">
+    {% for s in services %}
+    <div class="settings-field-row">
+        {{ row_badge('server') }}
+        <span class="settings-field-label">{{ s.title|tr }}
+            <span class="settings-field-hint">{% if s.running %}{{ _("Running") }}{% if s.uptime %} {{ _("for") }} {{ (s.uptime // 60) }} {{ _("min") }}{% endif %}{% if s.healthy is sameas true %}{{ _(", answering") }}{% elif s.healthy is sameas false %}{{ _(", not answering at its health address") }}{% endif %}{% elif s.exit_code is not none %}{{ _("Stopped, it exited with code") }} {{ s.exit_code }}{% else %}{{ _("Stopped") }}{% endif %}{% if s.url %} · <a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.url }}</a>{% endif %}</span>
+        </span>
+        <span class="spacer"></span>
+        {{ action_menu([{'label': _('Restart'), 'icon': 'rotate-ccw', 'form_action': '/settings/services/' ~ s.key ~ '/restart'},
+                        {'label': _('Stop'), 'icon': 'square', 'form_action': '/settings/services/' ~ s.key ~ '/stop'}] if s.running
+                       else [{'label': _('Start'), 'icon': 'play', 'form_action': '/settings/services/' ~ s.key ~ '/start'}], _('Actions for %(what)s', what=s.title)) }}
+    </div>
+    {% if s.log %}<details class="settings-service-log"><summary>{{ _("Recent output of %(a)s", a=(s.title)) }}</summary><pre>{{ s.log }}</pre></details>{% endif %}
+    {% endfor %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

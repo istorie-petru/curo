@@ -1,0 +1,15 @@
+{# The header bar of the web apps with a page of their own (Sound, Plack, Pineart, Captures): the same <cd-header-bar> as every
+   Curodav page (static/ui/kit/header.js), with the app's side-panel button (`side` names its toggle, or 'main' for the main
+   sidebar), the search the `{% call %}` block's header_bar(live=true) describes (it searches this app only), the app's few
+   buttons from the same block, its view tabs (`views`), then the bell and the profile. No Up to Home (István 2026-12-21): the
+   avatar menu and All apps lead back. Import it `with context`. #}
+{% macro app_header(app, side=none, cls='', views=none) %}
+{%- set _banner = page_header_banner(request) -%}
+{%- set _src = ((('/banners/image?scope=' ~ (_banner.scope|urlencode) ~ '&v=' ~ _banner.version) if _banner.version else _banner.image_url) if _banner else '') -%}
+<cd-header-bar app="{{ app }}"{% if header_look(request) == "calm" %} look="calm"{% endif %} class="page-header-region app-header-region {{ cls }}"{% if side %} side="{{ side }}"{% endif %}{% if _src %} banner="{{ _src }}"{% endif %}>
+{{ caller() }}
+{%- for v in (views or []) %}<a slot="views" class="header-view" href="{{ v.href }}" data-view="{{ v.key }}">{{ v.label|tr }}</a>{% endfor -%}
+{%- set _hp = profile_info(request) or {'name': '', 'photo': None, 'signed_in': False} %}{% set profile_app = app %}
+<div slot="end" class="header-end">{% include "_header_profile.html" %}</div>
+</cd-header-bar>
+{% endmacro %}

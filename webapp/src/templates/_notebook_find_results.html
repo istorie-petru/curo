@@ -1,0 +1,20 @@
+{% from "_inputs.html" import checkbox_input %}
+{% if not q.strip() %}
+<p class="hint"></p>
+{% elif not hits %}
+<p class="hint">{{ _("No matches in any document.") }}</p>
+{% else %}
+<p class="hint" data-find-summary>{{ _("%(a)s match%(b)s in %(c)s document%(d)s.", a=(total), b=('' if total == 1 else 'es'), c=(hits|length), d=('' if hits|length == 1 else 's')) }}</p>
+<ul class="notebook-find-hits" data-find-hits data-warn-after="{{ toast_threshold }}">
+    {% for h in hits %}
+    <li class="notebook-find-hit">
+        <label class="checkbox-row">
+            {{ checkbox_input({'name': 'uids', 'value': h.uid, 'checked': true}) }}
+            <span class="notebook-find-title">{{ h.title }}</span>
+            <span class="hint">{{ h.count }}</span>
+        </label>
+        {% for s in h.snippets %}<div class="notebook-find-snippet hint">{{ s }}</div>{% endfor %}
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}

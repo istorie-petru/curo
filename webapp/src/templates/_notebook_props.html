@@ -1,0 +1,34 @@
+{# The note's line of properties under its title: every value edits in place (<cd-row cell>), and a change that
+   alters the line itself (space, kind, a property) draws it again from /notebook/{uid}/props (notebook_props.js). #}
+{% from "_inputs.html" import text_input, choice_input %}
+{% from "_view_rows.html" import vi_cell %}
+{% from "_label_pill.html" import tag_pill with context %}
+{% set _url = '/notebook/' ~ p.doc.uid ~ '/field' %}
+{% macro _choice(name, label, options, value) -%}{{ choice_input(label, options, value) }}{%- endmacro %}
+{% macro _chip(field, label, icon_name, editor, empty='') -%}{% set label = label|tr %}{% set empty = empty|tr %}{% set _shown = caller() %}
+<span class="nb-prop"{% if not icon_name %} data-prop-key="{{ label|tr }}"{% endif %}>{% if icon_name %}<span class="nb-prop-k" title="{{ label|tr }}">{{ icon(icon_name, 'icon-sm') }}<span class="sr-only">{{ label|tr }}</span></span>{% else %}<span class="nb-prop-k">{{ label|tr }}</span>{% endif %}{% call vi_cell(label, field, _url, editor, empty, 'nb-prop-v') %}{{ _shown }}{% endcall %}</span>
+{%- endmacro %}
+<div class="nb-props" id="nb-props" data-props-url="/notebook/{{ p.doc.uid }}/props" aria-label="{{ _("Properties") }}">
+    {% if not p.doc.is_template %}
+    {% if p.space_given %}<span class="nb-prop nb-prop-static" title="{{ _("Space, from the tags") }}"><span class="nb-prop-k">{{ icon('layers', 'icon-sm') }}<span class="sr-only">{{ _("Space") }}</span></span><span class="vi-text">{{ p.space }}</span></span>
+    {% else %}{% call _chip('space', 'Space', 'layers', _choice('space', 'Space', p.spaces, p.space), 'No space') %}{% if p.space %}<span class="vi-text">{{ p.space }}</span>{% else %}<span class="vi-empty">{{ _("No space") }}</span>{% endif %}{% endcall %}{% endif %}
+    {% set _tag_choices = [] %}{% for t in p.tag_options %}{% set _void = _tag_choices.append((t.name, t.name, t.color, t.space)) %}{% endfor %}
+    {% set _tags_editor = choice_input('Tags', _tag_choices, p.tags | map(attribute='name') | list, mode='names', empty='No tags') %}
+    {% call _chip('tags', 'Tags', 'tag', _tags_editor, 'No tags') %}{% for t in p.tags %}{{ tag_pill(t, link=false) }} {% else %}<span class="vi-empty">{{ _("No tags") }}</span>{% endfor %}{% endcall %}
+    {% endif %}
+    {% if not p_lite %}{# The note window shows only space and tags: a quick note needs no more (István 2026-12-22). #}
+    {% call _chip('kind', 'Kind', 'shapes', _choice('kind', 'Kind', p.kinds, p.kind)) %}<span class="vi-text">{{ p.kind_label }}</span>{% endcall %}
+    {% if p.edited %}<span class="nb-prop nb-prop-static" title="{{ _("Edited") }}"><span class="nb-prop-k">{{ icon('clock', 'icon-sm') }}<span class="sr-only">{{ _("Edited") }}</span></span><span class="vi-text">{{ p.edited | short_day }}</span></span>{% endif %}
+    {% for prop in p.props %}
+    {% if prop.type in ('select', 'boolean') %}{% set _ed = _choice('prop-' ~ loop.index, prop.label, [('', 'None')] + prop.options, prop.value) %}
+    {% elif prop.type == 'multi-select' %}{% set _ed = choice_input(prop.label, prop.options, prop['values'], mode='names', empty='None') %}
+    {% else %}{% set _ed = text_input({'name': 'nbp-prop', 'value': prop.value, 'class': 'vi-input', 'aria-label': prop.label}) %}{% endif %}
+    {% call _chip('prop:' ~ prop.key, prop.label, '', _ed, 'None') %}{% if prop.shown %}<span class="vi-text">{{ prop.shown }}</span>{% else %}<span class="vi-empty">{{ _("None") }}</span>{% endif %}{% endcall %}
+    {% endfor %}
+    <span class="nb-prop nb-prop-add">
+        <cd-choice class="nb-addprop" mode="single" name="nb-addprop" allow-new label="{{ _("Add a property") }}"><button type="button" slot="trigger">{{ icon('plus', 'icon-sm') }} {{ _("Property") }}</button>
+            {%- for k in p.addable %}<cd-option value="{{ k.name }}">{{ k.name }}</cd-option>{% endfor %}</cd-choice>
+    </span>
+    <template id="nb-prop-new">{{ text_input({'name': 'nbp-prop', 'value': '', 'class': 'vi-input', 'aria-label': _('Value')}) }}</template>
+    {% endif %}
+</div>

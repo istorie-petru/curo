@@ -1,0 +1,356 @@
+#!/usr/bin/env bash
+# curodav-ctl -- installs and looks after Curodav on a Debian 13 host: systemd services, release/symlink deploys, and each
+# part of the server on its own. The command is 'curodav-ctl PART ACTION'; 'curodav-ctl help' lists them all.
+#
+# This file finds its parts (scripts/ctl/*.sh) and hands over to them. They sit beside it in a clone or a release, and in
+# /usr/local/lib/curodav/ctl once installed. A host updated from a curodav-ctl older than the parts fetches them once.
+#
+# Layout on the host:
+#   /srv/curodav/releases/release_<timestamp>_<hash>/   one per deploy
+#   /srv/curodav/current -> releases/<latest>            atomically swapped
+#   /srv/curodav/previous -> releases/<prior>            rollback target
+#   /srv/curodav/shared/.env                             the app's environment
+#   /srv/curodav/shared/repo_url                         where updates come from
+#   /srv/curodav/shared/deploy.env                       the public side: domain, tunnel, web app hosts
+#   /srv/curodav/shared/data/                            the database and its backups
+set -euo pipefail
+
+INSTALLED_PARTS="/usr/local/lib/curodav/ctl"
+PARTS=(common core network radicale apps extras atlas adopt preview system)
+
+CTL_SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+CTL_PARTS=""
+for dir in "$(dirname "$CTL_SELF")/ctl" "$INSTALLED_PARTS"; do
+  if [ -f "$dir/common.sh" ]; then CTL_PARTS="$dir"; break; fi
+done
+
+# Only when this file was installed by an older curodav-ctl, which knew nothing of the parts: fetch them from the repository once.
+fetch_parts() {
+  local repo_file="/srv/curodav/shared/repo_url" tmp
+  if [ "$(id -u)" -ne 0 ]; then
+    echo "curodav-ctl is missing its parts; run 'sudo curodav-ctl self-update' once." >&2
+    exit 1
+  fi
+  if [ ! -f "$repo_file" ] || [ -L "$repo_file" ] || [ "$(stat -c %u "$repo_file")" != 0 ]; then
+    echo "curodav-ctl is missing its parts and ${repo_file} is not there (or not root's) to fetch them from." >&2
+    echo "Run it from a clone instead: git clone <repo-url> /tmp/c && sudo /tmp/c/scripts/curodav-ctl self-update" >&2
+    exit 1
+  fi
+  echo "==> curodav-ctl now comes in parts; fetching them once from $(cat "$repo_file")..."
+  tmp="$(mktemp -d)"
+  local try
+  for try in 1 2 3; do
+    git clone -q --depth 1 --branch main "$(cat "$repo_file")" "$tmp/repo" 2>/dev/null && break
+    rm -rf "$tmp/repo"
+    [ "$try" -lt 3 ] && { echo "    not reachable, trying again in $((try * 5)) s..."; sleep $((try * 5)); }
+  done
+  if [ ! -f "$tmp/repo/scripts/ctl/common.sh" ]; then
+    rm -rf "$tmp"
+    echo "Could not fetch the parts of curodav-ctl. The app was not touched and keeps running." >&2
+    echo "When GitHub is reachable again, run: sudo curodav-ctl self-update" >&2
+    echo "or, from a fresh clone: git clone $(cat "$repo_file") /tmp/c && sudo /tmp/c/scripts/curodav-ctl self-update" >&2
+    exit 1
+  fi
+  install -d -m 0755 "$INSTALLED_PARTS"
+  install -m 0644 "$tmp"/repo/scripts/ctl/*.sh "$INSTALLED_PARTS"/
+  rm -rf "$tmp"
+  CTL_PARTS="$INSTALLED_PARTS"
+}
+
+[ -n "$CTL_PARTS" ] || fetch_parts
+for part in "${PARTS[@]}"; do
+  # shellcheck source=/dev/null
+  source "${CTL_PARTS}/${part}.sh"
+done
+
+SERVICE_PARTS=(core voice network)
+ALL_PARTS=(core system network firewall apps "${EXTRA_PARTS[@]}" atlas)
+
+usage() {
+  cat <<EOF
+Usage: curodav-ctl PART ACTION [OPTIONS]      (sudo for everything but status, list and help)
+
+Everything at once
+  status [PART...]          every part: installed, running, problems; or only the parts named
+  list                      the parts and what each does
+  install all               every extra: $(echo "${EXTRA_PARTS[@]}")
+  install PART...           those parts, for example: install ocr voice
+  restart all | PART...     restart the services of: $(echo "${SERVICE_PARTS[@]}")
+  remove PART... | all      take parts away; 'all' removes Curodav itself with all its data (asks first)
+
+Core: the app itself
+  install [--guided] [--with=PART,PART]   first install, from a clone: sudo ./scripts/curodav-ctl install
+  update [--dry-run | --force]            deploy the latest release; migrations tried on a copy, a snapshot, auto rollback
+  update --preview [--dry-run | --yes]    leave the release for a while to run the 'preview' branch, data snapshotted first
+  update --back [--yes] [--restore-notes] back to the release the preview left, with the data from then
+  revert [--yes] [--keep-data]            back to the release before, with the data from before that update
+  self-update                             refresh only curodav-ctl and curodav-update; the app is not touched
+  logs PART [-f]                          the service's log, -f to follow it
+  login reset | login token [--new]       reset the sign-in with the recovery token; print or replace the token
+  adopt                                   read how this server is set up (also by hand) into deploy.env; update does it once
+
+Backups: made by the app at 10:00, 18:00 and every start
+  backup status                           the newest backup, the last restore rehearsal, the second disk, warnings
+  backup rehearse                         restore the newest backup into a throw-away copy and check it (done weekly too)
+  backup disk MOUNT_POINT | disk --off    copy every backup and its picture files to a second disk too, kept 30 days
+  backup copy                             copy to the second disk now
+  backup now                              a backup and a differences-only snapshot now, waiting for both
+  backup password                         the password of the differences-only backups (restic; they start by themselves)
+  backup setup [--existing]               make or repair them now; --existing takes over ones made before, with their password
+  backup snapshots                        the differences-only backups there are
+  backup restore SNAPSHOT [--to DIR]      put one ('latest' too) into a new folder, never over the live data
+  backup restore SNAPSHOT --live          put one back over the live data: a snapshot of now first, files made since stay
+
+The host: for a server left alone for a year
+  system status                           automatic updates, the clock, the watchdog, the disk
+  system autoupdate on | off              Debian's security updates and cloudflared's, daily by themselves; never a reboot
+  system watchdog                         one look; its timer (set up by every update) restarts a frozen Curodav
+
+Network: reaching it from outside
+  network setup [--domain=HOST] [--proxy=cloudflare|manual] [--reconfigure]
+  network status | network remove
+  firewall setup | firewall status        ufw, ssh only
+
+Web apps on host names of their own
+  apps [list]
+  apps add sound|pineart|plack|captures HOST   for example: apps add sound sound.example.com
+  apps remove APP
+  apps split captures [--dry-run | --revert [MOVELIST]]   move Captures' pictures into its own folder (stops Curodav meanwhile)
+  apps split sound|plack|pineart --dry-run [--checksums]   plan moving an app's rows and files out of the hub, changing nothing
+  apps captures ai install|remove|status [clip|faces]  Captures' local AI: smart search and faces (about 1.1 GB of models)
+
+Extras: each has install, status and remove
+  library install [--path=DIR]            the Calibre book library folder (default ${LIBRARY_DEFAULT})
+  ocr install [--langs=eng+ron]           OCR languages for scanned PDFs
+  voice install [--voices=NAME,NAME]      natural read-aloud voices (Piper)
+  texign install [--dry-run]              PDF export of notes with Curodav's own Texign (TeX Live, several GB)
+
+Academic
+  academic merge [--dry-run]              move Teaching's classes into Academic as courses you teach (once; the dry run changes nothing)
+
+Atlas moved to Cphy (github.com/istorie-petru/cphy); its maps stay in C: > Maps
+  atlas status | atlas remove [--yes]     what an earlier Atlas left: its environment, then its data (${ATLAS_DATA_DEFAULT}) if you say so
+EOF
+}
+
+list_parts() {
+  cat <<'EOF'
+  core       the app: install, update, revert, remove, logs, login, backup
+  system     the host: automatic security updates, the clock, the watchdog
+  preview    the 'preview' branch run for a while, and the way back to the release
+  network    nginx and the Cloudflare Tunnel (or your own proxy): reaching Curodav from outside
+  firewall   ufw, allowing ssh only
+  apps       Sound, Pineart, Plack and Captures on host names of their own
+  library    the Calibre book library folder
+  ocr        OCR languages for scanned PDFs
+  voice      natural read-aloud voices (Piper)
+  texign     PDF export of notes (TeX Live)
+  atlas      what an earlier Atlas left (Atlas moved to Cphy): status and remove
+EOF
+}
+
+no_part() {
+  err "No part '${1}'; 'curodav-ctl list' shows them."
+  exit 2
+}
+
+is_part() {
+  local p
+  for p in "${ALL_PARTS[@]}"; do [ "$p" = "$1" ] && return 0; done
+  return 1
+}
+
+# The systemd units of a part.
+part_units() {
+  case "$1" in
+    core) echo "$APP_NAME" ;;
+    voice) echo "${APP_NAME}-piper" ;;
+    network) echo nginx cloudflared ;;
+    *) err "'${1}' has no service of its own; parts with one: $(echo "${SERVICE_PARTS[@]}")"; exit 2 ;;
+  esac
+}
+
+core_status() {
+  local current state code missing
+  current="$(readlink -f "$CURRENT_LINK" 2>/dev/null || true)"
+  if [ ! -L "$CURRENT_LINK" ]; then
+    row core missing "nothing is deployed; 'sudo ./scripts/curodav-ctl install' from a clone"
+    return 0
+  fi
+  state="$(unit_state "$APP_NAME")"
+  code="$(http_code "http://127.0.0.1:${TARGET_PORT}${HEALTH_PATH}")"
+  if [ "$state" = running ] && [ "$code" = 200 ]; then
+    row core running "$(release_version "$current") ($(basename "$current"))"
+  else
+    row core problem "$(release_version "$current"), ${state}, health gives HTTP ${code}; 'curodav-ctl logs core'"
+  fi
+  preview_status
+  missing="$(missing_base_tools; missing_book_tools)"
+  command -v uv >/dev/null 2>&1 || missing="${missing} uv"
+  if [ -n "$(echo $missing)" ]; then
+    row tools missing "$(echo $missing); 'sudo curodav-ctl update' installs them"
+  else
+    row tools installed "Calibre, LibreOffice, poppler, OCR, espeak-ng, Syncthing, ffmpeg, fpcalc, restic"
+  fi
+}
+
+part_status() {
+  case "$1" in
+    apps) apps_list ;;
+    *) "${1}_status" ;;
+  esac
+}
+
+cmd_status() {
+  local p
+  [ $# -gt 0 ] || set -- "${ALL_PARTS[@]}"
+  for p in "$@"; do is_part "$p" || no_part "$p"; done
+  for p in "$@"; do part_status "$p"; done
+}
+
+part_install() {
+  local part="$1"; shift
+  case "$part" in
+    core) cmd_install "$@" ;;
+    network) network_setup "$@" ;;
+    firewall) firewall_setup "$@" ;;
+    apps) err "Give each web app its host: curodav-ctl apps add sound sound.example.com"; exit 2 ;;
+    *) "${part}_install" "$@" ;;
+  esac
+}
+
+part_remove() {
+  local a
+  case "$1" in
+    core) cmd_remove_core ;;
+    apps) for a in "${WEB_APPS[@]}"; do apps_remove "$a"; done ;;
+    firewall) err "The firewall stays; 'sudo ufw disable' turns it off by hand."; exit 2 ;;
+    *) "${1}_remove" ;;
+  esac
+}
+
+# 'install' alone (or with options) is the first install; with parts, or "all", it installs those.
+cmd_install_parts() {
+  local p
+  if [ $# -eq 0 ] || [[ "$1" == --* ]]; then cmd_install "$@"; return; fi
+  if [ "$1" = all ]; then
+    [ $# -eq 1 ] || { err "Usage: curodav-ctl install all"; exit 2; }
+    set -- "${EXTRA_PARTS[@]}"
+  fi
+  for p in "$@"; do is_part "$p" || no_part "$p"; done
+  for p in "$@"; do part_install "$p"; done
+}
+
+cmd_remove_parts() {
+  local p
+  [ $# -gt 0 ] || { err "Usage: curodav-ctl remove PART... | remove all   ('curodav-ctl list' shows the parts)"; exit 2; }
+  if [ "$1" = all ]; then
+    [ $# -eq 1 ] || { err "Usage: curodav-ctl remove all"; exit 2; }
+    # Curodav itself last, after everything that hangs on it
+    set -- "${EXTRA_PARTS[@]}" apps network core
+  fi
+  for p in "$@"; do is_part "$p" || no_part "$p"; done
+  for p in "$@"; do part_remove "$p"; done
+}
+
+cmd_restart() {
+  local p unit
+  [ $# -gt 0 ] || { err "Usage: curodav-ctl restart all | PART...   (parts with a service: $(echo "${SERVICE_PARTS[@]}"))"; exit 2; }
+  [ "$1" = all ] && set -- "${SERVICE_PARTS[@]}"
+  for p in "$@"; do part_units "$p" >/dev/null; done
+  require_root
+  for p in "$@"; do
+    for unit in $(part_units "$p"); do
+      if ! has_unit "$unit"; then
+        [ "$#" -gt 1 ] || warn "${unit} is not installed."
+        continue
+      fi
+      log "Restarting ${unit}..."
+      systemctl restart "${unit}.service" || err "${unit} did not restart; 'curodav-ctl logs ${p}' shows why."
+    done
+  done
+}
+
+cmd_logs() {
+  local part="${1:-}" unit args=()
+  [ -n "$part" ] && [ $# -le 2 ] || { err "Usage: curodav-ctl logs PART [-f]   (parts with a service: $(echo "${SERVICE_PARTS[@]}"))"; exit 2; }
+  part_units "$part" >/dev/null
+  for unit in $(part_units "$part"); do args+=(-u "$unit"); done
+  case "${2:-}" in
+    "") args+=(-n 200 --no-pager) ;;
+    -f) args+=(-n 50 -f) ;;
+    *) err "Usage: curodav-ctl logs PART [-f]"; exit 2 ;;
+  esac
+  exec journalctl "${args[@]}"
+}
+
+# 'PART ACTION ...' for every part but core, whose actions have no part in front.
+cmd_part() {
+  local part="$1" action="${2:-}"
+  shift
+  [ $# -gt 0 ] && shift
+  case "${part}:${action}" in
+    network:setup) network_setup "$@" ;;
+    firewall:setup) [ $# -eq 0 ] || { err "Usage: curodav-ctl firewall setup"; exit 2; }; firewall_setup ;;
+    apps: | apps:list) [ $# -eq 0 ] || apps_usage; apps_list ;;
+    apps:add) apps_add "$@" ;;
+    apps:remove) apps_remove "$@" ;;
+    apps:split) apps_split "$@" ;;
+    apps:captures) [ "${1:-}" = ai ] || { err "Usage: curodav-ctl apps captures ai install|remove|status"; exit 2; }; shift; apps_captures_ai "$@" ;;
+    library:install | ocr:install | voice:install | texign:install | atlas:install) "${part}_install" "$@" ;;
+    atlas:remove) atlas_remove "$@" ;;
+    system:autoupdate) system_autoupdate "$@" ;;
+    system:watchdog) [ $# -eq 0 ] || { system_usage; exit 2; }; system_watchdog ;;
+    *:status)
+      [ $# -eq 0 ] || { err "Usage: curodav-ctl ${part} status"; exit 2; }
+      part_status "$part" ;;
+    network:remove | library:remove | ocr:remove | voice:remove | texign:remove)
+      [ $# -eq 0 ] || { err "Usage: curodav-ctl ${part} remove"; exit 2; }
+      part_remove "$part" ;;
+    *)
+      case "$part" in
+        network) network_usage ;;
+        apps) apps_usage ;;
+        system) system_usage ;;
+        firewall) err "Usage: curodav-ctl firewall setup | status" ;;
+        *) err "Usage: curodav-ctl ${part} install | status | remove" ;;
+      esac
+      exit 2 ;;
+  esac
+}
+
+case "${1:-}" in
+  "" | help | -h | --help) usage ;;
+  list) list_parts ;;
+  status) shift; cmd_status "$@" ;;
+  install) shift; cmd_install_parts "$@" ;;
+  remove) shift; cmd_remove_parts "$@" ;;
+  update)
+    shift
+    # --preview and --back may stand anywhere among the options
+    case " $* " in
+      *" --preview "*) args=(); for a in "$@"; do [ "$a" = --preview ] || args+=("$a"); done; cmd_preview "${args[@]}" ;;
+      *" --back "*) args=(); for a in "$@"; do [ "$a" = --back ] || args+=("$a"); done; cmd_back "${args[@]}" ;;
+      *) cmd_update "$@" ;;
+    esac ;;
+  revert) shift; cmd_revert "$@" ;;
+  self-update) [ $# -eq 1 ] || { err "Usage: curodav-ctl self-update"; exit 2; }; cmd_self_update ;;
+  restart) shift; cmd_restart "$@" ;;
+  logs) shift; cmd_logs "$@" ;;
+  login) shift; cmd_login "$@" ;;
+  backup) shift; cmd_backup "$@" ;;
+  adopt) shift; cmd_adopt "$@" ;;
+  academic)
+    shift
+    [ "${1:-}" = merge ] || { err "Usage: curodav-ctl academic merge [--dry-run]"; exit 2; }
+    shift; academic_merge "$@" ;;
+  network | firewall | apps | library | ocr | voice | texign | atlas | system) cmd_part "$@" ;;
+  radicale)
+    err "Radicale was retired in 5.4.1: 'curodav-ctl update' moved what it held into Curodav and took the service away."
+    err "Phones get the calendar and contacts through Curodav Mini."
+    exit 2 ;;
+  *)
+    err "No command '${1}'."
+    usage >&2
+    exit 2 ;;
+esac

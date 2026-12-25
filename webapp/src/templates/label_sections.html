@@ -1,0 +1,146 @@
+{% from "_empty_state.html" import empty_state %}
+{% extends "base.html" %}
+{% from "_widget_items.html" import widget_empty, widget_link_row, widget_pill, task_pill, widget_event_icon, icon_pill %}
+{% from "_label_pill.html" import label_pill, tag_pill with context %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_header_bar.html" import header_bar %}
+{% block title %}{{ label.name }}{% endblock %}
+{% block main_class %}main-full-width{% endblock %}
+
+{% block content %}
+{% call page_header_narrow(label.name, label.icon or 'tag', banner=banner, banner_image_scope=banner_image_scope, icon_color=label.color, views=header_views("scope", scope_view|default("overview"), page_url)) %}
+{{ header_bar() }}
+    {% if label.pooled %}
+    {% else %}
+    {% if tag_items %}
+    <form method="get" action="{{ page_url }}" id="label-tag-filter-form" data-smart-form>
+        {% set fd_name = 'tag' %}{% set fd_label = _('Tag') %}{% set fd_items = tag_items %}{% set fd_selected = active_tag %}{% set fd_mode = 'single' %}{% set fd_form_id = 'label-tag-filter-form' %}
+        {% include '_filter_dropdown.html' %}
+    </form>
+    {% endif %}
+    {% include "_label_page_actions.html" %}
+    {% endif %}
+{% endcall %}
+{% if not label.pooled %}
+{% include "_label_status.html" %}
+{% if label.description %}<p class="label-description">{{ label.description }}</p>{% endif %}
+{% include "_label_empty_state.html" %}
+{% endif %}
+{% if label_usage_count != 0 %}
+{# Overview (features/kanban-views): a quiet summary, a Next row, then what is happening (left) and what belongs (right). The kind (project, group, label, home) decides which parts show. #}
+{% set show_contacts = label.contacts_widget and contacts %}
+{% set show_notebook = label.notebook_widget and notebook_documents.documents %}
+{% set show_members = group_members and group_members.rows %}
+{% macro ov_task_row(t, overdue=false) %}
+<div class="sec-row">
+    <span class="sec-lead">{{ task_pill(request, t.tag_items, t) }}</span>
+    <a class="sec-title" href="/tasks/{{ t.uid }}" data-modal>{{ t.title }}</a>
+    {% if t.due_at %}<span class="sec-pills">{{ widget_pill((('Overdue · ' if overdue else '') ~ (t.due_at[:10] | relative_date)), 'red' if overdue else 'gray') }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% set show_tasks = label.agenda_widget or label.tasks_widget %}
+{% if show_tasks and (ov_total or ov_open_count) %}
+{% if ov_kind == 'project' and ov_total %}<div class="ov-progress" role="progressbar" aria-label="{{ _("Progress") }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ov_percent }}"><span class="ov-progress-fill" data-style="width:{{ ov_percent }}%"></span></div>{% endif %}
+{% endif %}
+
+{% if label.agenda_widget and (ov_next_event or ov_next_tasks) %}
+<section class="ov-next">
+    <h2 class="ov-heading">{{ _("Next") }}</h2>
+    <div class="ov-next-row">
+        {% if ov_next_event %}
+        {% set e = ov_next_event %}
+        <a class="ov-next-item" href="/events/{{ e.uid }}" data-modal>
+            {{ icon_pill(e.calendar_color, 'calendar') }}
+            <span class="ov-next-title">{{ e.title }}</span>
+            <span class="ov-next-when">{{ e.start_at[:10] | relative_date }}{% if not e.all_day %} {{ e.start_at | fmt_time }}{% endif %}</span>
+        </a>
+        {% endif %}
+        {% for t in ov_next_tasks %}
+        <a class="ov-next-item" href="/tasks/{{ t.uid }}" data-modal>
+            {{ icon('check-square', 'icon-sm') }}
+            <span class="ov-next-title">{{ t.title }}</span>
+            <span class="ov-next-when">{{ t.due_at[:10] | relative_date }}</span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% set has_left = show_tasks and (ov_overdue or ov_by_status or ov_attention) %}
+{% set has_right = show_members or show_contacts or show_notebook %}
+{% if has_left or has_right %}
+<div class="sec-grid ov-grid">
+    <div class="sec-col">
+        {% if ov_attention %}
+        <section class="ov-section">
+            <h2 class="ov-heading">{{ _("Needs attention") }}</h2>
+            {% for a in ov_attention %}
+            <div class="sec-row"><span class="sec-lead">{{ icon('flag', 'icon-sm') }}</span><a class="sec-title" href="/labels/{{ a.name|urlencode }}">{{ a.name }}</a><span class="sec-pills">{{ widget_pill(a.text, a.color) }}</span></div>
+            {% endfor %}
+        </section>
+        {% endif %}
+        {% if ov_overdue %}
+        <section class="ov-section">
+            <h2 class="ov-heading">{{ _("Overdue") }}</h2>
+            {% for t in ov_overdue %}{{ ov_task_row(t, true) }}{% endfor %}
+        </section>
+        {% endif %}
+        {% if ov_by_tag %}
+        {% for tag, rows, count in ov_by_tag %}
+        <section class="ov-section">
+            <h2 class="ov-heading">{{ tag_pill(tag, link=false) }} <span class="ov-count">{{ count }}</span></h2>
+            {% for t in rows %}{{ ov_task_row(t) }}{% endfor %}
+        </section>
+        {% endfor %}
+        {% else %}
+        {% for title, rows, count in ov_by_status %}
+        <section class="ov-section">
+            <h2 class="ov-heading">{{ title }} <span class="ov-count">{{ count }}</span></h2>
+            {% for t in rows %}{{ ov_task_row(t) }}{% endfor %}
+        </section>
+        {% endfor %}
+        {% endif %}
+    </div>
+    <div class="sec-col">
+        {% if show_members %}
+        <section class="ov-section">
+            <h2 class="ov-heading">{{ _("Tags") }}</h2>
+            {% for row in group_members.rows %}
+            <div class="sec-row">
+                <span class="sec-lead">{{ icon_pill(row.label.color, row.label.icon or 'tag') }}</span>
+                <a class="sec-title" href="/labels/{{ row.label.name|urlencode }}">{{ row.label.name }}</a>
+                <span class="sec-pills">
+                    {% if row.overdue_count %}{{ widget_pill(row.overdue_count ~ ' overdue', 'red') }}{% endif %}
+                    {{ widget_pill(row.open_task_count ~ ' open', 'gray') }}
+                </span>
+            </div>
+            {% endfor %}
+        </section>
+        {% endif %}
+        {% if show_contacts %}
+        <section class="ov-section">
+            <h2 class="ov-heading">{{ _("Contacts") }}</h2>
+            {% set data = {'contacts': contacts} %}
+            {% include "_widget_contact_list.html" %}
+        </section>
+        {% endif %}
+        {% if show_notebook %}
+        <section class="ov-section">
+            <h2 class="ov-heading">{{ _("Notebook") }}</h2>
+            {% set data = notebook_documents %}
+            {% set notebook_hide_create = true %}
+            {% include "_widget_notebook_list.html" %}
+        </section>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+{% if label.agenda_widget or label.contacts_widget or label.notebook_widget or label.tasks_widget %}
+{{ empty_state('Nothing here yet', size='compact') }}
+{% else %}
+{{ empty_state('Nothing is switched on for this page', text='Turn on Agenda, Contacts, Notebook or Tasks in this shelf\'s settings.', size='compact') }}
+{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

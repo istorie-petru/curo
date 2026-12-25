@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Data - Settings") }}{% endblock %}
+{% from "_inputs.html" import upload_input %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_section_row.html" import section_row %}
+{% from "_settings_rows.html" import select_row, menu_row, link_row, row_badge %}
+{% from "_action_menu.html" import action_menu %}
+{{ page_header_narrow("Data", "database") }}
+<div id="modal-target">
+
+{% if request.query_params.get('note') %}
+<div class="settings-hint settings-hint-accent" data-dm-flash="note">{{ request.query_params.get('note') }}</div>
+{% endif %}
+{% if request.query_params.get('error') %}
+<div class="settings-hint settings-hint-error" data-dm-flash="error">{{ request.query_params.get('error') }}</div>
+{% endif %}
+
+{% include "_settings_status_cards.html" %}
+
+
+{% call section_row('') %}{{ _("Status") }}{% endcall %}
+<div class="card">
+    {{ menu_row('Database', ('Healthy' if integrity.ok else 'Problem found') ~ ' · ' ~ (entities.task_count + entities.event_count + entities.contact_count) ~ ' records · ' ~ (storage.db_size_bytes | filesizeformat) ~ ((' · checked ' ~ (integrity.checked_at | fmt_dt)) if integrity.checked_at else ''),
+                [{'label': _('Check integrity'), 'icon': 'eye', 'form_action': '/settings/data-health/integrity-check'},
+                 {'label': _('Compact and reindex'), 'icon': 'wrench', 'form_action': '/settings/data-health/repair', 'confirm': 'Compact and reindex the database? This rebuilds every index and reclaims disk space -- safe, but takes a moment on a large database.'}]) }}
+    {{ menu_row('File tree', (file_tree.root ~ ' · ' if file_tree.root else '') ~ file_tree.total ~ ' files and links · ' ~ ('your files are linked where they are' if file_tree.linking else 'your files are imported into it'),
+                [{'label': _('Rebuild now'), 'icon': 'refresh-cw', 'form_action': '/settings/data-health/file-tree'}]) }}
+    {{ menu_row('Sync', sync.detail, [{'label': _('Clean up leftovers'), 'icon': 'trash', 'form_action': '/settings/data-health/sync-gc'}]) }}
+</div>
+
+
+{% call section_row('', id='export') %}{{ _("Export") }}{% endcall %}
+<div class="card">{% include "_export_rows.html" %}
+    {% if module_on('notebook') %}
+    <form class="settings-field-row" method="post" action="/notebook/export" id="notebook-export-form">
+        <input type="hidden" name="all" value="1">
+        {{ row_badge('download') }}
+        <span class="settings-field-label">{{ _("All notes as one document") }}<span class="settings-field-hint">Format and options are set in Notebook settings; to export some notes, select them in the explorer</span></span>
+        <span class="spacer"></span>
+        <button type="submit" class="btn btn-sm">{{ icon('download', 'icon-sm') }} {{ _("Export") }}</button>
+    </form>
+    {% endif %}
+    {{ menu_row('Full backup', 'Everything as one JSON file, to keep or to move to another server',
+                [{'label': _('Download'), 'icon': 'download', 'href': '/export/data.json'}], icon_name='archive') }}
+    {{ menu_row('Library lists', 'Anime and manga for MyAnimeList or AniList, films for Letterboxd, cited sources, everything as JSON',
+                [{'label': _('Anime'), 'icon': 'download', 'href': '/settings/library/export/anime'}, {'label': _('Manga'), 'icon': 'download', 'href': '/settings/library/export/manga'},
+                 {'label': _('Films'), 'icon': 'download', 'href': '/settings/library/export/films'}, {'label': _('Everything (JSON)'), 'icon': 'download', 'href': '/settings/library/export/all'},
+                 {'label': _('Cited sources (BibLaTeX)'), 'icon': 'download', 'href': '/settings/library/export/bib'}]) }}
+</div>
+{% call section_row('') %}{{ _("Import") }}{% endcall %}
+<div class="card">
+    {{ link_row('/export/import-modal', 'Import', 'From files or a spreadsheet', modal=true) }}
+    <form class="settings-field-row" method="post" action="/settings/library/import" enctype="multipart/form-data" id="library-import-form">
+        <span class="settings-field-label">{{ _("Import a library list") }}
+            <span class="settings-field-hint">{{ _("An entry with the same title is updated, the rest are added") }}</span>
+        </span>
+        <span class="spacer"></span>
+        {{ upload_input('file', accept='.xml,.csv,.json', form='library-import-form', label='Choose a file') }}
+        <button type="submit" class="icon-btn" title="{{ _("Import") }}" aria-label="{{ _("Import the list") }}">{{ icon('upload', 'icon-sm') }}</button>
+    </form>
+</div>
+
+{% call section_row('') %}{{ _("Cleanup") }}{% endcall %}
+<div class="card">
+    {{ select_row('/settings/data-health/sync-retention', 'sync-retention-form', 'days', 'Sync cleanup retention', 'Deleted items are kept this long before a cleanup removes them', retention_items, sync_gc.retention_days | string) }}
+    {{ menu_row('Completed tasks', completed_task_count ~ ' done or archived',
+                [{'label': _('Purge completed (') ~ completed_task_count ~ ')', 'icon': 'trash', 'danger': true, 'form_action': '/settings/purge-completed',
+                  'confirm': 'Delete every completed task (' ~ completed_task_count ~ ' task' ~ ('s' if completed_task_count != 1 else '') ~ ')? This cannot be undone.'}]) }}
+</div>
+
+{% call section_row('') %}{{ _("Danger zone") }}{% endcall %}
+<div class="card danger-zone">
+    <div class="settings-field-row">
+        <span class="settings-field-label">{{ _("Reset database") }}
+            <span class="settings-field-hint">{{ _("Removes all your data") }}</span>
+        </span>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost danger" data-action="purge-all">{{ icon('shield', 'icon-sm') }} {{ _("Reset") }}</button>
+    </div>
+</div>
+
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script defer src="{{ static_url('data_maintenance.js') }}"></script>
+{% endblock %}

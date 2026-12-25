@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_header_bar.html" import header_bar %}
+{% from "_empty_state.html" import empty_state %}
+{% from "_widget_cards.html" import wcard_row %}
+{% block title %}{{ name }}{% endblock %}
+{% block main_class %}main-calendar uni-fit{% endblock %}
+{% block content %}
+{% call page_header_narrow(name, label.icon or 'graduation-cap', icon_color=label.color, views=views) %}
+{{ header_bar() }}{% endcall %}
+{% include "_flash.html" %}
+{% if not semester %}
+<div class="card">{% call empty_state('No period set up', 'graduation-cap') %}<a class="btn primary" href="/settings/academic/semester?new=1" data-modal>{{ icon('plus', 'icon-sm') }} {{ _("New period") }}</a>{% endcall %}</div>
+
+{% else %}
+{# Layout C (István 2026-12-25): the week fills the page; down its left side the courses you study, the courses you teach and what is soon. #}
+<div class="uni-home">
+<aside class="uni-rail">
+    {% for group, rows in [(_("I study"), rail.study), (_("I teach"), rail.teach)] if rows %}
+    <section class="uni-rail-group">
+        <div class="wcard-label">{{ group }}</div>
+        {% for c in rows %}<a class="uni-rail-row" href="{{ c.url }}" title="{{ c.name }} · {{ c.period }}">
+            <span class="uni-rail-dot cal-{{ c.color }}" aria-hidden="true"></span>
+            <span class="uni-rail-main"><b>{{ c.name }}</b>{% if c.note %}<small class="{% if c.tone %}is-{{ c.tone }}{% endif %}">{{ c.note }}</small>{% endif %}</span>
+            {% if c.when %}<span class="uni-rail-when">{{ c.when }}</span>{% endif %}
+        </a>{% endfor %}
+        {% if programmes and rows is sameas rail.teach %}<div class="uni-rail-links">{% for p in programmes %}<a href="{{ p.url }}">{{ icon('layers', 'icon-sm') }} {{ p.title }}{% if p.grade %} {{ p.grade }}{% endif %}</a>{% endfor %}</div>{% endif %}
+    </section>
+    {% endfor %}
+    <section class="uni-rail-group">
+        <div class="wcard-label">{{ _("Soon") }}</div>
+        <div class="wcard-rows">
+            {% for it in timeline.soon %}{{ wcard_row({'color': it.color}, it.title, it.sub.split(' · ')[0], it.when, it.url, icon_name=(it.icon if it.kind in ('Lesson', 'Attendance') else ('file-check' if it.kind == 'Examination' else 'check-square')), past=it.past) }}
+            {% else %}<div class="wcard-small">{{ _("Nothing soon") }}</div>{% endfor %}
+        </div>
+    </section>
+</aside>
+{% if schedule.empty %}
+<div class="card uni-timetable-empty">{{ empty_state('No timetable yet', 'clock') }}</div>
+{% else %}
+{% include "_university_timetable.html" %}
+{% endif %}
+</div>
+{% endif %}
+{% endblock %}

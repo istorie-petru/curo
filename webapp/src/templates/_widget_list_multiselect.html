@@ -1,0 +1,31 @@
+{# One field that chooses from a list: writes a <cd-choice> (static/ui/kit/choice.js draws it) with its label.
+   ms_items: dicts with uid, name and optional group, color, icon, data, field, id, checked. The other ms_ variables are the
+   element's attributes; ms_bare leaves out the field and its label. #}
+{% set _mode = ms_mode | default('filter') %}
+{% set _single = _mode == 'single' %}
+{% set _sel = ([ms_selected] if ms_selected else []) if _single else (ms_selected | default([])) %}
+{% set _wide = ms_wide | default(true) %}
+{% set _autosubmit = ms_autosubmit | default(false) %}
+{% set _pill = ms_pill | default(false) %}
+{% set _bare = ms_bare | default(false) %}
+{% set _colors = ms_pill_colors | default(none) %}{# single mode: {uid: colour}; the choice shows as its coloured pill #}
+{% set _empty = (ms_placeholder | default('')) if (_single or _mode == 'names') else (ms_empty | default('')) %}
+{% if _pill %}{% from "_label_pill.html" import label_pill, tag_pill with context %}{% endif %}
+{% if not _bare %}
+<div class="field {{ 'field-wide' if _wide else '' }} {{ ms_extra_class | default('') }}" {% if ms_hidden | default(false) %}hidden{% endif %}>
+    <label class="{{ ms_label_class | default('') }}">{{ ms_label }}</label>
+{% endif %}
+    <cd-choice mode="{{ _mode }}" name="{{ ms_name }}" label="{{ ms_label }}"{% if ms_form_id %} form="{{ ms_form_id }}"{% endif %}{% if ms_root_class | default('') %} class="{{ ms_root_class }}"{% endif %}{% if _empty %} empty="{{ _empty }}"{% endif %}{% if ms_allow_new | default(false) %} allow-new{% endif %}{% if ms_remote | default('') %} remote="{{ ms_remote }}"{% endif %}{% if ms_search_always | default(false) %} search="always"{% endif %}{% if (_pill and _mode == 'select') or (_single and _colors) %} pill-summary{% endif %}>
+        {% for it in ms_items %}
+        <cd-option value="{{ it.uid }}"{% if (it.checked if it.checked is defined else (it.uid in _sel or (_single and not _sel and loop.first))) %} checked{% endif %}{% if it.field %} field="{{ it.field }}"{% endif %}{% if it.id %} id="{{ it.id }}"{% endif %}{% if it.group is defined and it.group %} group="{{ it.group|tr }}"{% endif %}{% if _autosubmit %} autosubmit{% endif %}{% if it.data %}{% for _k, _v in it.data.items() %} data-{{ _k }}="{{ _v }}"{% endfor %}{% endif %}
+        {%- if _colors and _single %}><span class="pill-static pill-{{ _colors.get(it.uid, 'gray') }}">{{ it.name|tr }}</span>
+        {%- elif _pill and it.uid != '__no_label__' %}>{% if it.color is defined %}{{ tag_pill(it, link=false) }}{% else %}{{ label_pill(it.name) }}{% endif %}
+        {%- else %}{% if it.color is defined and it.color %} color="{{ it.color }}"{% endif %}{% if it.icon is defined and it.icon and it.color is defined and it.color %} icon="{{ it.icon }}"{% endif %}>{{ it.name|tr }}{% endif %}</cd-option>
+        {% endfor %}
+        {% for cb in ms_extra_checkboxes or [] %}
+        <cd-option type="check" field="{{ cb.name }}" id="{{ cb.id | default(cb.name) }}" value="{{ cb.value | default('1') }}"{% if cb.form | default('') %} form="{{ cb.form }}"{% endif %}{% if cb.checked %} checked{% endif %}>{{ cb.label|tr }}</cd-option>
+        {% endfor %}
+    </cd-choice>
+{% if not _bare %}
+</div>
+{% endif %}

@@ -1,0 +1,64 @@
+/* The phone's layer over the web editor's styles. Colours come from the app through CSS variables. */
+html, body { margin: 0; padding: 0; background: var(--bg-base); color: var(--fg-primary); }
+body { font-family: "Roboto Flex", Roboto, sans-serif; font-size: 16px; line-height: 1.55; overflow-wrap: break-word; }
+#editor, #endnotes { padding: 4px 18px 4px 34px; }
+#editor .ProseMirror { outline: none; min-height: 55vh; padding-bottom: 24px; text-align: left; hyphens: auto; max-width: none; }
+#endnotes { border-top: 1px solid var(--border); margin-top: 12px; padding-bottom: 96px; font-size: 14px; color: var(--fg-secondary); }
+#endnotes li { padding: 6px 0; }
+#endnotes li.is-pending { font-style: italic; }
+.m-notes-heading { font-weight: 600; padding-top: 10px; }
+.ProseMirror { counter-reset: endnote; }
+.ProseMirror sup.cdx-footnote-ref { counter-increment: endnote; padding: 0 4px; }
+.ProseMirror sup.cdx-footnote-ref::after { content: counter(endnote); }
+.ProseMirror table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; }
+.ProseMirror td, .ProseMirror th { border: 1px solid var(--border-strong); padding: 6px 8px; min-width: 80px; vertical-align: top; }
+.ProseMirror img { max-width: 100%; height: auto; }
+.ProseMirror pre { overflow-x: auto; background: var(--bg-secondary); border-radius: 8px; padding: 12px; font-size: 14px; }
+.ProseMirror ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+.ProseMirror ul[data-type="taskList"] li { display: flex; gap: 8px; }
+.ProseMirror ul[data-type="taskList"] li > div { flex: 1; }
+.ProseMirror ul[data-type="taskList"] input { width: 20px; height: 20px; accent-color: var(--accent); }
+.cdx-wikilink, data.cdx-mention { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+#handle { position: absolute; left: 0; width: 32px; height: 36px; border: 0; background: transparent; color: var(--fg-secondary); font-size: 18px; touch-action: none; padding: 0; }
+#handle[hidden], #dropline[hidden] { display: none; }
+#dropline { position: absolute; left: 28px; right: 12px; height: 3px; background: var(--accent); border-radius: 2px; pointer-events: none; }
+.nbslash { position: fixed; z-index: 20; width: 240px; max-height: 40vh; overflow: auto; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.2); padding: 4px; }
+.nbslash-item { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 8px; }
+.nbslash-item.is-active { background: var(--bg-secondary); }
+.nbslash-hint { color: var(--fg-secondary); font-size: 13px; }
+
+/* Writing: the note as Markdown text, calm. The markers stay but step back; what they shape reads like the note. */
+#text { padding: 0 0 40vh 0; }
+#text[hidden], #editor[hidden] { display: none; }
+#text.nb-raw-editor { min-height: 50vh; }
+#text .cm-editor { min-height: 50vh; font-size: 17px; line-height: 1.65; }
+#text .cm-scroller { font-family: "Roboto Flex", Roboto, sans-serif; }
+#text .cm-editor.cm-focused { outline: none; }
+#text .cm-foldGutter { display: none; }
+#text .cm-content { padding: 2px 24px; caret-color: var(--accent); }
+#text .cm-line { padding: 0; }
+#text .cm-cursor { border-left: 2px solid var(--accent); }
+#text .cm-md-mark, #text .cm-md-div, #text .cm-md-comment, #text .cm-md-fence, #text .cm-md-fence * { color: var(--fg-tertiary); opacity: .6; font-weight: 400; }
+#text .cm-md-h { font-weight: 600; line-height: 1.3; }
+#text .cm-md-h1 { font-size: 1.5em; }
+#text .cm-md-h2 { font-size: 1.25em; }
+#text .cm-md-h3 { font-size: 1.1em; }
+#text .cm-md-quote { color: var(--fg-secondary); }
+/* Links read as links, the dialect's pieces as one quiet kind of chip. */
+#text .cm-md-link, #text .cm-md-wikilink, #text .cm-md-mention { background: none; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+#text .cm-md-link .cm-md-mark, #text .cm-md-wikilink .cm-md-mark { text-decoration: none; }
+#text .cm-md-cite, #text .cm-md-noteref { background: var(--bg-secondary); color: var(--fg-secondary); border-radius: 6px; padding: 0 3px; font-size: .9em; }
+#text .cm-md-highlight { background: var(--tag-yellow-bg); border-radius: 4px; }
+#text .cm-md-code { font-size: .88em; }
+#text .cm-line.cm-md-codeline { font-size: 14px; padding: 0 12px; }
+#text .cm-content ::selection { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+
+/* Preview: the note as it will look, with the same type and margins as the text. */
+#editor, #endnotes { padding: 4px 24px; }
+#editor .ProseMirror { font-size: 17px; line-height: 1.65; }
+
+#text .cm-tooltip-autocomplete { border-radius: 12px; border: 1px solid var(--border); background: var(--bg-elevated); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+#text .cm-tooltip-autocomplete ul li { padding: 8px 12px; font-family: "Roboto Flex", Roboto, sans-serif; }
+#text .cm-tooltip-autocomplete ul li[aria-selected] { background: var(--bg-secondary); color: var(--fg-primary); }
+#text .cm-panels { background: var(--bg-elevated); color: var(--fg-primary); }
+#text .cm-task-box { width: 20px; height: 20px; margin: 0 8px 0 0; vertical-align: -4px; accent-color: var(--accent); }

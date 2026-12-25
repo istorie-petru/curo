@@ -1,0 +1,104 @@
+{% from "_inputs.html" import text_input, switch_input %}
+{% extends "base.html" %}
+{% block title %}{{ _("Appearance - Settings") }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ static_url('app_pages.css') }}">{% endblock %}
+{% block smart_main %}on{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_section_row.html" import section_row %}
+{% from "_settings_rows.html" import select_row, link_row, switch_row %}
+{{ page_header_narrow("Appearance", "sun") }}
+<div id="modal-target">
+
+<!-- One .card stacking every Appearance preference as a
+     .settings-field-row, exactly the shape settings_general.html uses for
+     General -- not three separate cards (each preference used to get its
+     own .card as it was added, session by session). Two rows are plain
+     autosubmit radio forms like General's Week-starts-on control; the
+     Theme row is NOT a form: theme is a client-side localStorage choice
+     (window.CCTheme, static/app.js -- see the comment below), so there's
+     no POST endpoint for it, the same reason General's profile-picture row
+     is a plain div with sibling forms instead of a form itself. -->
+{% call section_row('') %}{{ _("Colours") }}{% endcall %}
+<div class="card">
+    {{ select_row('/settings/appearance/theme', 'theme-palette-form', 'theme', 'Theme', 'Fidelity, Redpine, Nord, Gruvbox, Black or White', theme_items, current_theme) }}
+    <div class="settings-field-row{% if theme_mode_note %} is-disabled{% endif %}">
+        <span class="settings-field-label">{{ _("Mode") }}
+            <span class="settings-field-hint">{% if theme_mode_note %}{{ theme_mode_note }}{% else %}{{ _("Follows your system by default") }}{% endif %}</span>
+        </span>
+        <span class="spacer"></span>
+        {% set ms_name = 'mode' %}
+        {% set ms_mode = 'single' %}
+        {% set ms_label = _('Mode') %}
+        {% set ms_items = [{'uid': 'system', 'name': _('System')}, {'uid': 'light', 'name': _('Light')}, {'uid': 'dark', 'name': _('Dark')}] %}
+        {% set ms_selected = 'system' %}
+        {% set ms_bare = true %}
+        {% set ms_root_class = 'theme-select' %}
+        {% include "_widget_list_multiselect.html" %}
+        {# Jinja's {% set %} isn't block-scoped to the include above -- it
+           stays set for every later {% include %} of this same partial
+           lower in this file, so ms_root_class has to be cleared back out
+           explicitly here or "Show icons next to tags"/"Edit mode"
+           below would silently inherit "theme-select" too (caught live:
+           all three `.ms-summary` elements matched `.theme-select
+           .ms-summary` until this reset was added). #}
+        {% set ms_root_class = '' %}
+    </div>
+    {{ select_row('/settings/appearance/accent', 'accent-form', 'color', 'Accent colour', 'Buttons, links and highlights', accent_items, current_accent_color) }}
+    {% if current_accent_color == 'custom' %}
+    <form class="settings-field-row" method="post" action="/settings/appearance/accent" id="accent-custom-form">
+        <input type="hidden" name="color" value="custom">
+        <label class="settings-field-label" for="accent-custom-hex">{{ _("Custom colour") }}</label>
+        <span class="spacer"></span>
+        {{ text_input({'id': 'accent-custom-hex', 'name': 'hex', 'value': current_accent_hex, 'maxlength': '7', 'pattern': '#[0-9a-fA-F]{6}', 'autocomplete': 'off', 'data-change-submit': true}) }}
+    </form>
+    {% endif %}
+    {# The header bar's look (István 2026-12-21): the banner, or the accent when there is none, or calm in the theme's colours. #}
+    {{ select_row('/settings/appearance/header', 'header-look-form', 'look', 'Header bar', 'Your banner, or calm in your theme’s colours', header_look_items, current_header_look) }}
+    {# The header banner is the profile's banner (Settings > Your profile edits the same picture). #}
+    {{ link_row('/banners/editor?scope=__profile__&page_url=' ~ ('/settings/appearance'|urlencode), 'Header banner', ('Change banner' if current_page_header_banner else 'Add banner'), modal=true) }}
+</div>
+{% call section_row('') %}{{ _("Display") }}{% endcall %}
+<div class="card">
+    <form class="settings-field-row" method="post" action="/settings/label-icons" id="label-icons-form">
+        <span class="settings-field-label">{{ _("Show icons next to tags") }}
+            <span class="settings-field-hint">{{ _("Each tag's icon before its name, wherever tags appear") }}</span>
+        </span>
+        <span class="spacer"></span>
+        {% set ms_name = 'show' %}
+        {% set ms_mode = 'single' %}
+        {% set ms_label = _('Show icons next to tags') %}
+        {% set ms_items = [{'uid': '', 'name': _('Off')}, {'uid': '1', 'name': _('On')}] %}
+        {% set ms_selected = '1' if current_show_label_icons else '' %}
+        {% set ms_autosubmit = true %}
+        {% set ms_bare = true %}
+        {% set ms_form_id = 'label-icons-form' %}
+        {% include "_widget_list_multiselect.html" %}
+    </form>
+</div>
+{% call section_row('') %}{{ _("Explorer") }}{% endcall %}
+<div class="card">
+    {{ select_row('/settings/appearance/volumes', 'volume-names-form', 'names', 'Volume names', 'Your own volume shows only its letter', volume_items, current_volume_names) }}
+</div>
+{% call section_row('') %}{{ _("Sidebar") }}{% endcall %}
+{# The app links of the sidebar: drag a row by its handle to move it, the switch shows or hides it (static/sidebar_settings.js saves at once).
+   Every app shows unless hidden here (István 2026-12-24); there is no All apps. #}
+<div class="card sidebar-apps" id="sidebar" data-sidebar-apps data-save-url="/settings/appearance/sidebar">
+    {% for app in sidebar_layout %}
+    <div class="settings-field-row sidebar-app-row" data-key="{{ app.key }}" draggable="true">
+        <button type="button" class="icon-btn sidebar-app-grip" aria-label="{{ _("Move %(a)s", a=(app.name)) }}" title="{{ _("Drag to move; arrow keys move it too") }}">{{ icon('grip-vertical', 'icon-sm') }}</button>
+        <span class="settings-row-badge" aria-hidden="true">{{ icon(app.icon, 'icon-sm') }}</span>
+        <span class="settings-field-label">{{ app.name|tr }}{% if app.key == 'spaces' %}<span class="settings-field-hint">{{ _("The spaces under the app links") }}</span>{% elif app.key == 'music' %}<span class="settings-field-hint">{{ _("Opens Sound") }}</span>{% elif app.key == 'pictures' %}<span class="settings-field-hint">{{ _("Opens Pineart") }}</span>{% endif %}</span>
+        <span class="spacer"></span>
+        <label class="switch-row">{{ switch_input({'name': 'shown', 'value': '1', 'checked': app.shown, 'disabled': app.fixed, 'aria-label': _("Show %(a)s in the sidebar", a=(app.name|tr))}) }}</label>
+    </div>
+    {% endfor %}
+    <form method="post" action="/settings/appearance/sidebar/reset" class="settings-field-row">
+        <span class="settings-field-label">{{ _("Start over") }}<span class="settings-field-hint">{{ _("Every app, in the first order") }}</span></span>
+        <span class="spacer"></span>
+        <button type="submit" class="btn ghost">{{ icon('rotate-ccw', 'icon-sm') }} {{ _("Reset") }}</button>
+    </form>
+</div>
+</div>
+{% endblock %}
+{% block extra_scripts %}<script src="{{ static_url('sidebar_settings.js') }}" defer></script>{% endblock %}

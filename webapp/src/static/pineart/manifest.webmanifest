@@ -1,0 +1,14 @@
+{
+  "name": "Curodav Pineart",
+  "short_name": "Pineart",
+  "start_url": "/pineart",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafaf8",
+  "theme_color": "#fafaf8",
+  "icons": [
+    {"src": "/static/pineart/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/pineart/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/static/pineart/favicon.png", "sizes": "800x800", "type": "image/png"}
+  ]
+}

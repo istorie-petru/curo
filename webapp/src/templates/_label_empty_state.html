@@ -1,0 +1,11 @@
+{% from "_empty_state.html" import empty_state %}
+{% if label_usage_count == 0 %}
+{% set _qa = '/quick/add?label=' ~ (label.name|urlencode) ~ ('&scope=' ~ (page_label_scope|urlencode) if page_label_scope else '') %}
+{% call empty_state('Nothing tagged ' ~ label.name ~ ' yet', label.icon or ('folder' if label.is_project else 'tag')) %}
+<div class="label-empty-actions">
+    <a href="{{ _qa }}&amp;default_tab=task" data-modal class="btn outlined">{{ icon('check-square', 'icon-sm') }} {{ _("New task") }}</a>
+    <a href="{{ _qa }}&amp;default_tab=event" data-modal class="btn outlined">{{ icon('calendar', 'icon-sm') }} {{ _("New event") }}</a>
+    <a href="{{ _qa }}&amp;default_tab=contact" data-modal class="btn outlined">{{ icon('address-book', 'icon-sm') }} {{ _("New contact") }}</a>
+</div>
+{% endcall %}
+{% endif %}

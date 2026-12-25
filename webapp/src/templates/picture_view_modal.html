@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+{% call modal(kind="reader", title=item.title, size="large", done_menu=[{'label': 'Download', 'icon': 'download', 'href': item.full, 'download': true}]) %}
+<img class="picture-view" src="{{ item.large }}" alt="{{ item.title }}">
+{% endcall %}
+{% endblock %}

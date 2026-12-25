@@ -1,0 +1,34 @@
+{% from "_empty_state.html" import empty_state %}
+{% from "_section_row.html" import section_row %}
+{% extends "base.html" %}
+{% block title %}{{ _("Logs - Settings") }}{% endblock %}
+{% block smart_main %}off{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{{ page_header_narrow("Logs", "list") }}
+{# Copy all: every line kept, debug and full tracebacks included, as plain text to paste whole (István 2026-12-22). #}
+<div class="section-row" role="heading" aria-level="2">
+    <span class="section-row-title">{{ _("Log") }}</span>
+    <button type="button" class="log-copy-all" id="log-copy-all" title="{{ _("Copy every line with its details") }}">{{ _("Copy all") }}</button>
+</div>
+<div class="card log-view" id="log-view">
+    <div class="log-lines" id="log-lines" aria-live="off"></div>
+    <div id="log-empty">{{ empty_state('No log lines at this level yet', icon_name='list', size='compact') }}</div>
+</div>
+{% call section_row('') %}{{ _("Timings, last 7 days") }}{% endcall %}
+<div class="card" id="timings">
+    {% if timings %}
+    <table class="cd-table entity-table settings-table">
+        <thead><tr><th class="col-name">{{ _("Name") }}</th><th class="col-meta col-opt-2">{{ _("Kind") }}</th><th class="col-num">{{ _("Calls") }}</th><th class="col-num col-opt-1">{{ _("Average") }}</th><th class="col-num col-opt-2">{{ _("Trend") }}</th><th class="col-num col-opt-1">{{ _("Slowest") }}</th><th class="col-num col-opt-2">{{ _("Slow") }}</th></tr></thead>
+        <tbody>
+        {% for t in timings %}
+        <tr><td class="col-name" title="{{ t.name|tr }}"><span class="label-name">{{ t.name|tr }}</span></td><td class="col-meta col-opt-2">{{ t.kind }}</td><td class="col-num">{{ t.count }}</td><td class="col-num col-opt-1">{{ _("%(a)s ms", a=(t.average_ms)) }}</td><td class="col-num col-opt-2">{{ t.trend }}</td><td class="col-num col-opt-1">{{ _("%(a)s ms", a=(t.max_ms)) }}</td><td class="col-num col-opt-2">{{ t.slow }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    {{ empty_state('No timings recorded yet', icon_name='list', size='compact') }}
+    {% endif %}
+</div>
+<script defer src="{{ static_url('settings_logs.js') }}"></script>
+{% endblock %}

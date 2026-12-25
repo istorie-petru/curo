@@ -1,0 +1,50 @@
+{% from "_empty_state.html" import empty_state %}
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{% from "_label_pill.html" import label_pill, tag_pill with context %}
+{% from "_detail_cover.html" import detail_cover with context %}
+{% from "_detail_section.html" import detail_section %}
+{% from "_inputs.html" import textarea_input %}
+{% block title %}{{ contact.full_name if contact else _("Contact") }}{% endblock %}
+{% block content %}
+{% if contact %}
+{% set _org = contact.kind == 'org' %}
+{% set _cover %}{% set _badge %}<a href="/contacts/{{ contact.uid }}/photo/modal" data-modal class="avatar-upload" title="{{ _("Change logo") if _org else _("Change photo") }}">{{ avatar(contact, 'avatar-large avatar-square' if _org else 'avatar-large') }}<span class="avatar-upload-overlay" aria-hidden="true">{{ icon('camera', 'icon-sm') }}</span></a>{% endset %}
+        {{ detail_cover('var(--cal-accent-' ~ stable_color(contact.uid) ~ ')', banner, _badge, avatar_mode=true) }}{% endset %}
+{% set _alias %}{% if contact.pseudonym %}<span class="detail-alias"><span class="detail-alias-dot" aria-hidden="true">&middot;</span>&ldquo;{{ contact.pseudonym|e }}&rdquo;</span>{% endif %}{% endset %}
+{% set _sub %}                {% set _work = [contact.role, contact.org] | select | join(' at ') %}{% if _org %}{% set _work = ngettext("%(num)s person", "%(num)s people", people | rejectattr('archived_at') | list | length) if people else '' %}{% endif %}
+                {% if contact.title or _work %}
+                <div class="detail-heading-sub">{{ [contact.title, _work] | select | join(' · ') }}</div>
+                {% endif %}{% endset %}
+{% set _done_menu = ([{'label': _('Call'), 'icon': 'phone', 'href': 'tel:' ~ contact.phones[0].value}] if contact.phones else []) + ([{'label': _('Email'), 'icon': 'mail', 'href': 'mailto:' ~ contact.emails[0].value}] if contact.emails else []) %}
+{% call modal(kind=('new' if contact.is_draft else 'view'), form=('contact-form' if contact.is_draft else none), title=(('New organization' if _org else 'New contact') if contact.is_draft else contact.full_name), size="medium", retire=(none if contact.is_draft else [{'action': 'delete', 'url': '/contacts/' ~ contact.uid ~ '/delete', 'mode': 'undo', 'label': contact.full_name, 'redirect': '/contacts', 'change': 'contact'}]), done_menu=_done_menu, cover_html=(none if contact.is_draft else _cover), title_suffix=_alias, subtitle_html=_sub) %}
+
+{% set _draft = contact.is_draft %}
+{% if _draft %}<span data-discard-url="/contacts/{{ contact.uid }}/discard" hidden></span>{% endif %}
+{% set ms_form_id = 'contact-form' %}
+<form method="post" id="contact-form" class="vf-form" action="{{ '/contacts' if _draft else '/contacts/' ~ contact.uid }}" enctype="multipart/form-data"{% if _draft %}{% else %} data-view-form{% endif %} data-cc-change="contact" autocomplete="off">
+{% if _draft %}<input type="hidden" name="draft_uid" value="{{ contact.uid }}"><input type="hidden" name="kind" value="{{ contact.kind or 'person' }}">{% endif %}
+{% set _new = _draft %}{% include "_contact_rows.html" %}
+</form>
+{# What refers to the contact sits folded under References: an organisation's people, then Next and History from linked tasks and events (for an organisation, its people's too). #}
+{% from "_relation_rows.html" import timeline_rows %}
+{% from "_view_rows.html" import vi_person %}
+{% set _refs = (people | length) + (timeline.next | length) + (timeline.history | length) + (vault_entries | length) %}
+{% if _refs %}<details class="form-details contact-refs">
+<summary class="form-details-toggle">{{ icon('chevron-right', 'icon-sm') }}<span>{{ _('References') }}</span><span class="contact-refs-count">{{ _refs }}</span></summary>
+{% if people %}{% call detail_section('People', people | length) %}
+<div class="vi-links">{% for p in people %}<a class="vi-link{% if p.archived_at %} is-past{% endif %}" href="/contacts/{{ p.uid }}" data-modal><span class="vi-link-title">{{ vi_person(p) }}</span>{% if p.role %}<span class="vi-link-when">{{ p.role }}</span>{% endif %}</a>{% endfor %}</div>
+{% endcall %}{% endif %}
+{% if vault_entries %}{% call detail_section('Accounts', vault_entries | length) %}
+<div class="vi-links">{% for a in vault_entries %}<a class="vi-link{% if a.expired %} is-past{% endif %}" href="/accounts/entry/{{ a.uuid | urlencode }}" data-modal><span class="vi-link-title">{{ a.title }}</span>{% if a.username %}<span class="vi-link-when">{{ a.username }}</span>{% endif %}</a>{% endfor %}</div>
+{% endcall %}{% endif %}
+{% if timeline.next %}{% call detail_section('Next', timeline.next | length) %}{{ timeline_rows(timeline.next) }}{% endcall %}{% endif %}
+{% if timeline.history %}{% call detail_section('History', timeline.history | length) %}{{ timeline_rows(timeline.history, past=true) }}{% endcall %}{% endif %}
+</details>{% endif %}
+{% endcall %}
+{% else %}
+{% call modal(kind="view", title="Contact not found", size="small") %}
+{{ empty_state('Contact not found', size='compact') }}
+{% endcall %}
+{% endif %}
+{% endblock %}

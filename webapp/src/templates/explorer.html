@@ -1,0 +1,226 @@
+{# The header's add button is the folder's own: one button for the one thing this folder takes, a menu for several, none where nothing can be added. #}
+{% set _ctx = context_new %}
+{% if not folder and not space and not tag and not kind %}{% set page_add_hidden = true %}
+{% elif _ctx | length == 1 %}{% set page_add = ({'post': _ctx[0].form_action, 'fields': {}, 'label': _ctx[0].label} if _ctx[0].form_action else {'href': _ctx[0].href, 'label': _ctx[0].label}) %}
+{% elif _ctx %}{% set page_add = {'label': _('New'), 'items': _ctx} %}
+{% else %}{% set page_add_hidden = true %}{% endif %}
+{% extends "base.html" %}
+{% from "_empty_state.html" import empty_state %}
+{% from "_inputs.html" import search_input %}
+{% from "_view_rows.html" import vi_rows, vi_row %}
+{% from "_action_menu.html" import action_menu %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% block title %}{{ folder_title }} {{ _("- Explorer") }}{% endblock %}
+{% block main_class %}main-full-width explorer-page{% endblock %}
+{% macro qs(over) %}/explorer?{{ ({'group': group if group else '', 'month': app.month or '', 'folder': folder, 'space': space, 'tag': tag, 'kind': kind, 'view': view, 'sort': sort, 'q': q_text, 'sub': '' if sub else '0', 'sensitive': '1' if sensitive else ''} | combine(over)) | items_query }}{% if 'missing' not in over %}{% for m in missing %}&amp;missing={{ m }}{% endfor %}{% endif %}{% for t in types %}&amp;type={{ t | urlencode }}{% endfor %}{% if 'status' not in over %}{% for s in statuses %}&amp;status={{ s | urlencode }}{% endfor %}{% endif %}{% for a in authors %}&amp;author={{ a | urlencode }}{% endfor %}{% for s in sources %}&amp;source={{ s | urlencode }}{% endfor %}{% for c in ctags %}&amp;ctag={{ c | urlencode }}{% endfor %}{% endmacro %}
+{% set q_text = q %}
+{# The folder tree sits in the right column above the details (István 2026-12-12), not in the main sidebar. #}
+{% block content %}
+{% call page_header_narrow("Explorer", "folder") %}
+    <div class="explorer-bar" role="toolbar" aria-label="{{ _("Navigation") }}">
+        <button type="button" class="icon-btn" data-explorer-back title="{{ _("Back") }}" aria-label="{{ _("Back") }}">{{ icon('chevron-left', 'icon-sm') }}</button>
+        <button type="button" class="icon-btn" data-explorer-forward title="{{ _("Forward") }}" aria-label="{{ _("Forward") }}">{{ icon('chevron-right', 'icon-sm') }}</button>
+        {% if parent_href %}<a class="icon-btn" href="{{ parent_href }}" title="{{ _("Up one folder") }}" aria-label="{{ _("Up one folder") }}">{{ icon('arrow-up', 'icon-sm') }}</a>{% else %}<span class="icon-btn is-disabled" aria-hidden="true">{{ icon('arrow-up', 'icon-sm') }}</span>{% endif %}
+        <div class="explorer-address{% if q %} is-searching{% endif %}" data-explorer-address title="{{ _("Double click to search in %(a)s", a=(folder_title)) }}">
+            <nav class="explorer-crumbs" aria-label="{{ _("Path") }}">
+                {{ icon('folder', 'icon-sm') }}
+                {% for p in path %}{% if not loop.first %}<span class="explorer-sep" aria-hidden="true">{{ icon('chevron-right', 'icon-sm') }}</span>{% endif %}{% if p.href %}<a href="{{ p.href }}">{{ p.name }}</a>{% else %}<span aria-current="page">{{ p.name }}</span>{% endif %}{% endfor %}
+                <span class="explorer-address-fill" aria-hidden="true"></span>
+                <button type="button" class="explorer-address-search" data-explorer-search-open title="{{ _("Search in %(a)s", a=(folder_title)) }}" aria-label="{{ _("Search in %(a)s", a=(folder_title)) }}">{{ icon('search', 'icon-sm') }}</button>
+            </nav>
+            <form method="get" action="/explorer" class="explorer-search" role="search">
+                {% for k, v in {'folder': folder, 'space': space, 'tag': tag, 'kind': kind, 'view': view, 'sort': sort}.items() if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+                {% if not sub %}<input type="hidden" name="sub" value="0">{% endif %}
+                {% if book_table %}{% for m in missing %}<input type="hidden" name="missing" value="{{ m }}">{% endfor %}{% for st in statuses %}<input type="hidden" name="status" value="{{ st }}">{% endfor %}{% for t in book_type_filter %}<input type="hidden" name="type" value="{{ t }}">{% endfor %}{% endif %}
+                {% if sensitive %}<input type="hidden" name="sensitive" value="1">{% endif %}
+                {{ search_input({'name': 'q', 'value': q, 'aria-label': _("Search in %(a)s", a=(folder_title)), 'autocomplete': 'off', 'data-explorer-search': true}) }}
+            </form>
+        </div>
+        {% set _active_filters = (types|length) + (statuses|length) + (authors|length) + (sources|length) + (ctags|length) + (missing|length) %}
+        <div class="explorer-view-menu">
+            <button type="button" class="icon-btn explorer-view-trigger" data-explorer-view aria-haspopup="true" aria-expanded="false" title="{{ _("View, sort and filters") }}" aria-label="{{ _("View, sort and filters") }}">{{ icon('sliders-horizontal', 'icon-sm') }}{% if _active_filters %}<span class="explorer-view-badge">{{ _active_filters }}</span>{% endif %}</button>
+            <div class="explorer-view-panel" id="explorer-view-panel" hidden>
+                <div class="explorer-view-row"><span class="explorer-view-label">{{ _("%(a)s item%(b)s", a=(count_all), b=('s' if count_all != 1 else '')) }}</span><span class="spacer"></span>
+                    {% if not pictures %}<div class="segmented" role="group" aria-label="{{ _("View") }}">
+                        <a class="seg-btn{% if view == 'list' %} active{% endif %}" href="{{ qs({'view': 'list'}) }}" title="{{ _("Details") }}" aria-label="{{ _("Details view") }}">{{ icon('list', 'icon-sm') }}</a>
+                        <a class="seg-btn{% if view == 'grid' %} active{% endif %}" href="{{ qs({'view': 'grid'}) }}" title="{{ _("Icons") }}" aria-label="{{ _("Icons view") }}">{{ icon('grid', 'icon-sm') }}</a>
+                    </div>{% endif %}
+                </div>
+                {% if book_table %}{% include '_explorer_books_menu.html' %}{% endif %}
+                {% if pictures %}<a class="explorer-view-row explorer-view-switch{% if sensitive %} active{% endif %}" href="{{ qs({'sensitive': '' if sensitive else '1'}) }}" aria-pressed="{{ 'true' if sensitive else 'false' }}">{{ icon('eye-off', 'icon-sm') }}<span>{{ _("Show sensitive pictures") }}</span><span class="spacer"></span><span class="explorer-view-state">{{ ('On' if sensitive else 'Off')|tr }}</span></a>{% endif %}
+                {% if folder and not book_table and not pictures %}
+                <div class="explorer-view-row"><span class="explorer-view-label">{{ _("Sort") }}</span><span class="spacer"></span>
+                    <div class="segmented" role="group" aria-label="{{ _("Sort") }}">
+                        <a class="seg-btn{% if not sort %} active{% endif %}" href="{{ qs({'sort': ''}) }}" title="{{ _("The folder's own order") }}">{{ _("Default") }}</a>
+                        <a class="seg-btn{% if sort == 'title' %} active{% endif %}" href="{{ qs({'sort': 'title'}) }}" title="{{ _("Alphabetically") }}">{{ _("Name") }}</a>
+                        <a class="seg-btn{% if sort == 'updated' %} active{% endif %}" href="{{ qs({'sort': 'updated'}) }}" title="{{ _("Last edited first") }}">{{ _("Edited") }}</a>
+                        {% if not (folder == 'files' or folder.startswith('files:')) %}<a class="seg-btn{% if sort == 'tag' %} active{% endif %}" href="{{ qs({'sort': 'tag'}) }}" title="{{ _("By first tag") }}">{{ _("Tag") }}</a>{% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                <div class="explorer-view-row"><span class="explorer-view-label">{{ _("Size") }}</span><span class="spacer"></span>
+                    <div class="segmented" role="group" aria-label="{{ _("Item size") }}">
+                        {% for k, label in [('s', 'Small'), ('m', 'Medium'), ('l', 'Large')] %}<button type="button" class="seg-btn" data-explorer-size="{{ k }}">{{ label|tr }}</button>{% endfor %}
+                    </div>
+                </div>
+                {% if not folder and not book_table %}<a class="explorer-view-row explorer-view-switch{% if sub %} active{% endif %}" href="{{ qs({'sub': '0' if sub else ''}) }}" aria-pressed="{{ 'true' if sub else 'false' }}">{{ icon('layers', 'icon-sm') }}<span>{{ _("Include sub-folders") }}</span><span class="spacer"></span><span class="explorer-view-state">{{ ('On' if sub else 'Off')|tr }}</span></a>{% endif %}
+        {% if groupings or app.tag_items %}
+                <form method="get" action="/explorer" id="explorer-app-form" class="explorer-filters explorer-view-row">
+                    {% for k, v in {'folder': folder, 'view': view, 'q': q, 'month': app.month or ''}.items() if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+                    {% if app.tag_items %}
+                    {% set fd_name = 'ctag' %}{% set fd_label = _('Tag') %}{% set fd_items = app.tag_items %}{% set fd_selected = ctags %}{% set fd_mode = 'multi' %}{% set fd_form_id = 'explorer-app-form' %}
+                    <span class="explorer-view-field"><span class="explorer-view-label">{{ fd_label }}</span>{% include '_filter_dropdown.html' %}</span>
+                    {% endif %}
+                    {% if groupings and group %}
+                    {% set fd_name = 'group' %}{% set fd_label = _('Group by') %}{% set fd_items = [] %}{% for k, v in groupings %}{% set _void = fd_items.append({'value': k, 'name': v}) %}{% endfor %}{% set fd_selected = group %}{% set fd_mode = 'single' %}{% set fd_form_id = 'explorer-app-form' %}
+                    <span class="explorer-view-field"><span class="explorer-view-label">{{ fd_label }}</span>{% include '_filter_dropdown.html' %}</span>
+                    {% endif %}
+                </form>
+                {% endif %}
+                {% if not folder and not book_table %}
+                <form method="get" action="/explorer" id="explorer-filter-form" class="explorer-filters explorer-view-row">
+                    {% for k, v in {'space': space, 'tag': tag, 'kind': kind, 'view': view, 'q': q}.items() if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+                    {% if not sub %}<input type="hidden" name="sub" value="0">{% endif %}
+                    {% if filters.types | length > 1 and not kind %}
+                    {% set fd_name = 'type' %}{% set fd_label = _('Type') %}{% set fd_items = filters.types %}{% set fd_selected = types %}{% set fd_mode = 'multi' %}{% set fd_form_id = 'explorer-filter-form' %}
+                    <span class="explorer-view-field"><span class="explorer-view-label">{{ fd_label }}</span>{% include '_filter_dropdown.html' %}</span>
+                    {% endif %}
+                    {% if filters.statuses %}
+                    {% set fd_name = 'status' %}{% set fd_label = _('Status') %}{% set fd_items = filters.statuses %}{% set fd_selected = statuses %}{% set fd_mode = 'multi' %}{% set fd_form_id = 'explorer-filter-form' %}
+                    <span class="explorer-view-field"><span class="explorer-view-label">{{ fd_label }}</span>{% include '_filter_dropdown.html' %}</span>
+                    {% endif %}
+                    {% if filters.authors %}
+                    {% set fd_name = 'author' %}{% set fd_label = _('Author') %}{% set fd_items = filters.authors %}{% set fd_selected = authors %}{% set fd_mode = 'multi' %}{% set fd_form_id = 'explorer-filter-form' %}
+                    <span class="explorer-view-field"><span class="explorer-view-label">{{ fd_label }}</span>{% include '_filter_dropdown.html' %}</span>
+                    {% endif %}
+                    {% if filters.sources %}
+                    {% set fd_name = 'source' %}{% set fd_label = _('Source') %}{% set fd_items = filters.sources %}{% set fd_selected = sources %}{% set fd_mode = 'multi' %}{% set fd_form_id = 'explorer-filter-form' %}
+                    <span class="explorer-view-field"><span class="explorer-view-label">{{ fd_label }}</span>{% include '_filter_dropdown.html' %}</span>
+                    {% endif %}
+                    {% set fd_name = 'sort' %}{% set fd_label = _('Sort') %}{% set fd_items = filters.sorts %}{% set fd_selected = sort or 'updated' %}{% set fd_mode = 'single' %}{% set fd_form_id = 'explorer-filter-form' %}
+                    <span class="explorer-view-field"><span class="explorer-view-label">{{ fd_label }}</span>{% include '_filter_dropdown.html' %}</span>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {# The Bin is in the folder tree; no second Bin button here (layout audit 2026-12-11). #}
+        <a class="icon-btn" href="/notebook/find" data-modal title="{{ _("Find and replace in notes") }}" aria-label="{{ _("Find and replace in notes") }}">{{ icon('replace', 'icon-sm') }}</a>
+        <button type="button" class="icon-btn header-rsb-btn" data-rsb-toggle="explorer" title="{{ _("Hide the sidebar") }}" aria-label="{{ _("Hide the sidebar") }}" aria-pressed="true">{{ icon('panel-right', 'icon-sm') }}</button>
+    </div>
+{% endcall %}
+<div class="explorer" id="explorer"{% if opened %} data-opened="{{ opened }}" data-folder-href="/explorer?{{ {'folder': folder} | urlencode }}"{% endif %}>
+    <section class="explorer-list" aria-label="{{ _("Items") }}"{% if files_writable %} data-upload-path="{{ files_path }}"{% endif %}>
+        {% if files_writable %}<div class="explorer-dropzone" id="explorer-dropzone" hidden>{{ icon('upload', 'icon-lg') }}<span>{{ _("Drop to upload into") }} <strong data-dropzone-target>{{ files_path }}</strong></span></div>{% endif %}
+        {% if app.month %}<div class="explorer-month-row"><span class="explorer-month"><a class="icon-btn" href="{{ qs({'month': app.prev_month}) }}" title="{{ _("Previous month") }}" aria-label="{{ _("Previous month") }}">{{ icon('chevron-left', 'icon-sm') }}</a><span class="explorer-month-label">{{ app.month_label }}</span><a class="icon-btn" href="{{ qs({'month': app.next_month}) }}" title="{{ _("Next month") }}" aria-label="{{ _("Next month") }}">{{ icon('chevron-right', 'icon-sm') }}</a></span></div>{% endif %}
+        {% if app.vault_locked %}
+        {% call empty_state('The vault is locked' if app.vault_exists else 'There is no vault yet', icon_name='lock') %}<a class="btn primary" href="{{ '/accounts/unlock' if app.vault_exists else '/accounts/create' }}" data-modal>{{ ('Unlock' if app.vault_exists else 'Create the vault')|tr }}</a>{% endcall %}
+        {% elif not items and not subfolders %}
+        {{ empty_state('This folder is empty' if not q else 'Nothing matches the search', icon_name='folder') }}
+        {% elif pictures %}
+        {% include '_explorer_pictures.html' %}
+        {% elif view == 'grid' %}
+        <div class="explorer-grid" id="explorer-items" role="listbox" aria-label="{{ folder_title }}">
+            {% for f in subfolders %}
+            <div class="explorer-item explorer-tile explorer-folder"{% if f.draggable %} draggable="true"{% endif %} tabindex="0" role="option" aria-selected="false" data-type="folder" data-open="{{ f.href }}" data-title="{{ f.name }}"{% if f.new %} data-new='{{ f.new|tojson }}'{% endif %}{% if f.upload %} data-upload="{{ f.upload }}"{% endif %}{% if f.path %} data-path="{{ f.path }}"{% endif %}{% if f.drop_space %} data-drop-space="{{ f.drop_space }}"{% if f.drop_tag %} data-drop-tag="{{ f.drop_tag }}"{% endif %}{% endif %}>
+                {% if f.path %}<span class="explorer-check" data-explorer-check role="presentation">{{ icon('check', 'icon-sm') }}</span>{% endif %}
+                <span class="explorer-tile-art">{% if f.cover %}<img src="{{ f.cover }}" alt="" loading="lazy">{% else %}{{ icon(f.icon or 'folder', 'icon-lg cal-' ~ (f.color or 'gray')) }}{% endif %}</span>
+                <span class="explorer-item-title">{{ f.name }}</span>
+                <span class="explorer-item-sub">{{ f.sub or (f.count ~ ' item' ~ ('s' if f.count != 1 else '') if f.count != '' else '') }}</span>
+            </div>
+            {% endfor %}
+            {% for g in groups %}{% if g.name %}<div class="explorer-group-head" role="presentation"><span>{{ g.name }}</span><span class="explorer-group-count">{{ g.rows|length }}</span>{% if g.total %}<span class="explorer-group-total">{{ g.total }}</span>{% endif %}</div>{% endif %}{% for i in g.rows %}
+            <div class="explorer-item explorer-tile" draggable="true" tabindex="0" role="option" aria-selected="false" data-type="{{ i.type }}" data-uid="{{ i.uid }}" data-open="{{ i.open_url }}" data-title="{{ i.title }}"{% if i.read %} data-read="{{ i.read }}"{% endif %}{% if i.type == 'track' %} data-art="{{ i.art }}" data-sub="{{ i.sub }}"{% endif %}{% if i.viewer %} data-viewer="{{ i.viewer }}" data-src="{{ i.src }}"{% endif %}{% if i.pinned is defined %} data-pinned="{{ 1 if i.pinned else 0 }}"{% endif %}{% if i.send %} data-send="{{ i.send | join(',') }}"{% endif %}>
+                <span class="explorer-check" data-explorer-check role="presentation">{{ icon('check', 'icon-sm') }}</span>
+                <span class="explorer-tile-art">{% if i.person %}{{ avatar(i.person, 'explorer-avatar-lg', true) }}{% elif i.cover %}<img src="{{ i.cover }}" alt="" loading="lazy">{% else %}{{ icon(i.icon, 'icon-lg cal-' ~ i.color) }}{% endif %}</span>
+                <span class="explorer-item-title">{{ i.title }}</span>
+                <span class="explorer-item-sub">{{ i.progress or i.sub }}</span>
+            </div>
+            {% endfor %}{% endfor %}
+        </div>
+        {% else %}
+        {% set _extra = [('author', book_columns.author or 'Author'), ('year', 'Year'), ('detail', book_columns.detail or 'Details'), ('status', 'Status')] if book_table else [] %}
+        <div class="cd-table explorer-table{% if folder.startswith('finance') %} is-money{% endif %}{% if book_table %} explorer-books{% endif %}" id="explorer-items" role="listbox" aria-label="{{ folder_title }}"{% if book_table %} aria-multiselectable="true"{% endif %}>
+            {% set _music = folder.startswith('music') %}<div class="explorer-thead cd-table-head"><span class="explorer-name"><button type="button" class="explorer-check" data-explorer-cmd="select-all" title="{{ _("Select all") }}" aria-label="{{ _("Select all") }}">{{ icon('check', 'icon-sm') }}</button>{{ _("Name") }}</span><span>{{ ('Details' if _music else 'Details' if folder.startswith('contacts') or folder.startswith('finance') else 'Kind')|tr }}</span><span>{{ ('Length' if _music else 'Amount' if folder.startswith('finance') else 'Tags')|tr }}</span><span>{{ ('Added' if _music else 'Date' if folder.startswith('finance') else 'Modified')|tr }}</span>{% for key, label in _extra %}<span class="explorer-col explorer-col-{{ key }}">{{ label|tr }}</span>{% endfor %}</div>
+            {% for f in subfolders %}
+            <div class="explorer-item explorer-tr cd-table-row explorer-folder"{% if f.draggable %} draggable="true"{% endif %} tabindex="0" role="option" aria-selected="false" data-type="folder" data-open="{{ f.href }}" data-title="{{ f.name }}"{% if f.new %} data-new='{{ f.new|tojson }}'{% endif %}{% if f.upload %} data-upload="{{ f.upload }}"{% endif %}{% if f.path %} data-path="{{ f.path }}"{% endif %}{% if f.drop_space %} data-drop-space="{{ f.drop_space }}"{% if f.drop_tag %} data-drop-tag="{{ f.drop_tag }}"{% endif %}{% endif %}>
+                <span class="explorer-name">{% if f.path %}<span class="explorer-check" data-explorer-check role="presentation">{{ icon('check', 'icon-sm') }}</span>{% else %}<span class="explorer-check-gap"></span>{% endif %}{% if f.cover %}<img class="explorer-thumb" src="{{ f.cover }}" alt="" loading="lazy">{% else %}{{ icon(f.icon or 'folder', 'icon-sm cal-' ~ (f.color or 'gray')) }}{% endif %}<span class="explorer-item-title">{{ f.name }}</span></span>
+                <span class="explorer-cell">{{ f.sub or 'Folder' }}</span>
+                <span class="explorer-cell"></span>
+                <span class="explorer-cell">{% if f.count != '' %}{{ f.count }} {{ _("item") }}{{ 's' if f.count != 1 else '' }}{% endif %}</span>
+            </div>
+            {% endfor %}
+            {% for g in groups %}{% if g.name %}<div class="explorer-group-head" role="presentation"><span>{{ g.name }}</span><span class="explorer-group-count">{{ g.rows|length }}</span>{% if g.total %}<span class="explorer-group-total">{{ g.total }}</span>{% endif %}</div>{% endif %}{% for i in g.rows %}
+            <div class="explorer-item explorer-tr cd-table-row" draggable="true" tabindex="0" role="option" aria-selected="false" data-type="{{ i.type }}" data-uid="{{ i.uid }}" data-open="{{ i.open_url }}" data-title="{{ i.title }}"{% if i.read %} data-read="{{ i.read }}"{% endif %}{% if i.type == 'track' %} data-art="{{ i.art }}" data-sub="{{ i.sub }}"{% endif %}{% if i.viewer %} data-viewer="{{ i.viewer }}" data-src="{{ i.src }}"{% endif %}{% if i.pinned is defined %} data-pinned="{{ 1 if i.pinned else 0 }}"{% endif %}{% if i.send %} data-send="{{ i.send | join(',') }}"{% endif %}>
+                <span class="explorer-name"><span class="explorer-check" data-explorer-check role="presentation">{{ icon('check', 'icon-sm') }}</span>{% if i.person %}{{ avatar(i.person, 'explorer-avatar-sm', true) }}{% elif i.cover %}<img class="explorer-thumb" src="{{ i.cover }}" alt="" loading="lazy">{% else %}{{ icon(i.icon, 'icon-sm cal-' ~ i.color) }}{% endif %}<span class="explorer-item-title"{% if book_table %} data-cell="title" data-label="{{ _("Title") }}"{% endif %}>{{ i.title }}</span></span>
+                <span class="explorer-cell">{{ i.kind_name if book_table else i.sub }}</span>
+                <span class="explorer-cell">{% for t in i.tags[:3] %}<span class="cell-tag cal-gray">{{ t }}</span> {% endfor %}{% if i.progress and not book_table %}<span class="cell-tag tag-blue">{{ i.progress }}</span>{% endif %}</span>
+                <span class="explorer-cell">{{ i.updated[:10] }}</span>
+                {% if book_table %}{% include '_explorer_book_cells.html' %}{% endif %}
+            </div>
+            {% endfor %}{% endfor %}
+        </div>
+        {% endif %}
+        {% if has_more %}<p class="explorer-more"><a class="btn ghost" href="{{ more_href }}">{{ _("Load more") }}</a></p>{% endif %}
+    </section>
+    <div class="book-bar" id="explorer-selection" role="toolbar" aria-label="{{ _("Selected items") }}" data-vault-trash="{{ 1 if folder == 'vault:trash' else 0 }}" hidden>
+        <span class="book-bar-count" id="explorer-selection-count" role="status"></span>
+        {% set _book_cmds = [('book-tidy', 'sparkles', 'Tidy titles from file names'), ('book-swap', 'repeat', 'Swap title and author'), ('book-undo', 'undo-2', 'Undo')] if book_table else [] %}
+        {% for cmd, ic, label in [('select-all', 'check-square', 'Select all'), ('cut', 'scissors', 'Cut'), ('copy', 'copy', 'Copy'), ('download-all', 'download', 'Download'), ('export', 'file-output', 'Export notes'), ('bulk-edit', 'edit', 'Edit')] + _book_cmds + [('restore', 'rotate-ccw', 'Restore'), ('bin-restore', 'rotate-ccw', 'Restore'), ('delete', 'trash', 'Delete'), ('bin-purge', 'trash', 'Delete permanently'), ('clear', 'x', 'Clear the selection')] %}
+        <button type="button" class="icon-btn" data-explorer-cmd="{{ cmd }}" title="{{ label|tr }}" aria-label="{{ label|tr }}">{{ icon(ic, 'icon-sm') }}</button>
+        {% endfor %}
+    </div>
+    {% macro _new(it) %}{% if it.form_action %}<form method="post" action="{{ it.form_action }}"><button type="submit" icon="{{ it.icon }}"><span>{{ it.label|tr }}</span></button></form>{% else %}<a href="{{ it.href }}" data-modal icon="{{ it.icon }}"><span>{{ it.label[4:] if it.label.startswith('New ') else it.label }}</span></a>{% endif %}{% endmacro %}
+    {% macro _pick(on, href, label, ic='') %}<a role="menuitemradio" aria-checked="{{ 'true' if on else 'false' }}" href="{{ href }}"{% if ic %} icon="{{ ic }}"{% endif %}><span>{{ label }}</span></a>{% endmacro %}
+    {% set _uploads = context_new | selectattr('icon', 'equalto', 'upload') | list %}
+    {% set _makes = context_new | rejectattr('icon', 'equalto', 'upload') | list %}
+    {# A right click on the empty space of the folder (explorer.js opens it); an item's own menu is made there. #}
+    <cd-menu hidden data-no-context class="explorer-page-menu" panel-class="explorer-context" id="explorer-new-menu" label="{{ _("In %(a)s", a=(folder_title)) }}">
+        {% if not pictures %}<div submenu="{{ _("View") }}" icon="grid">
+            {{ _pick(view == 'grid', qs({'view': 'grid'}), _("Icons"), 'grid') }}
+            {{ _pick(view == 'list', qs({'view': 'list'}), _("Details"), 'list') }}
+            {% for k, label in [('s', _("Small items")), ('m', _("Medium items")), ('l', _("Large items"))] %}<button type="button" data-explorer-size="{{ k }}" icon="maximize-2"><span>{{ label }}</span></button>{% endfor %}
+        </div>{% endif %}
+        {% if folder and not book_table and not pictures and folder != 'files:System/Bin' %}<div submenu="{{ _("Sort by") }}" icon="arrow-up-down">
+            {% for k, label in [('', _("Default")), ('title', _("Name")), ('updated', _("Date modified"))] + ([] if folder == 'files' or folder.startswith('files:') else [('tag', _("Tag"))]) %}{{ _pick((sort or '') == k, qs({'sort': k}), label) }}{% endfor %}
+        </div>{% endif %}
+        <button type="button" data-explorer-cmd="refresh" icon="rotate-cw"><span>{{ _("Refresh") }}</span></button>
+        {% if folder.startswith('finance:acct:') %}<hr><a href="/finance/accounts/{{ folder[13:] }}" data-modal icon="edit"><span>{{ _("Edit account") }}</span></a>{% endif %}
+        {% if folder.startswith('music:album:') and items %}<hr><button type="button" data-explorer-play="{{ items[0].uid }}" icon="play"><span>{{ _("Play album") }}</span></button><a href="/music/album/match?{{ {'folder': folder} | urlencode }}" data-modal icon="search"><span>{{ _("Find on MusicBrainz") }}</span></a>{% endif %}
+        {% if files_writable %}<hr><button type="button" data-explorer-cmd="paste" icon="clipboard" key="Ctrl+V"><span>{{ _("Paste") }}</span></button>{% endif %}
+        {% if context_new %}<hr>
+        {% if _makes %}<div submenu="{{ _("New") }}" icon="plus">{% for it in _makes %}{{ _new(it) }}{% endfor %}</div>{% endif %}
+        {% for it in _uploads %}{{ _new(it) }}{% endfor %}{% endif %}
+        <hr>
+        {% if parent_href %}<a href="{{ parent_href }}" icon="arrow-up"><span>{{ _("Up one folder") }}</span></a>{% endif %}
+        <button type="button" data-explorer-cmd="select-all" icon="check-square" key="Ctrl+A"><span>{{ _("Select all") }}</span></button>
+        <button type="button" data-explorer-cmd="folder-properties" icon="info"><span>{{ _("Properties") }}</span></button>
+    </cd-menu>
+    <div class="explorer-side cd-side">
+        <div class="rsb-handle" data-rsb-handle="explorer" role="separator" aria-orientation="vertical" tabindex="0" title="{{ _("Drag to resize") }}" aria-label="{{ _("Drag to resize") }}"></div>
+    {% if active_tab == 'explorer' %}<div class="explorer-side-tree"><div class="explorer-side-heading">{{ _("Folders") }}</div>{% include '_explorer_sidebar_tree.html' %}</div>{% endif %}
+    <aside class="explorer-info" id="explorer-info" aria-label="{{ _("Information") }}">
+        <div class="explorer-info-body" id="explorer-folder-summary">
+            <div class="explorer-info-art">{{ icon(summary.icon, 'icon-lg') }}</div>
+            <div class="explorer-info-title">{{ summary.title }}</div>
+            {% call vi_rows() %}
+            {% call vi_row('layers', 'Items') %}{{ summary.count }}{% endcall %}
+            {% if summary.agenda %}
+            {% if summary.agenda.event %}{% call vi_row('calendar', 'Next event') %}<a href="/events/{{ summary.agenda.event.uid }}" data-modal>{{ summary.agenda.event.title }}</a> <span class="vi-empty">{{ summary.agenda.event.start_at | relative_date }}</span>{% endcall %}{% endif %}
+            {% for task in summary.agenda.tasks %}{% call vi_row('check-square', 'Task') %}<a href="/tasks/{{ task.uid }}" data-modal>{{ task.title }}</a> <span class="vi-empty">{{ task.start_at | relative_date }}</span>{% endcall %}{% endfor %}
+            {% endif %}
+            {% if app.month %}{% call vi_row('calendar', 'Month') %}<span class="explorer-month"><a class="icon-btn" href="{{ qs({'month': app.prev_month}) }}" title="{{ _("Previous month") }}" aria-label="{{ _("Previous month") }}">{{ icon('chevron-left', 'icon-sm') }}</a><span class="explorer-month-label">{{ app.month_label }}</span><a class="icon-btn" href="{{ qs({'month': app.next_month}) }}" title="{{ _("Next month") }}" aria-label="{{ _("Next month") }}">{{ icon('chevron-right', 'icon-sm') }}</a></span>{% endcall %}{% endif %}
+            {% for label, value in app.totals or [] %}{% call vi_row('wallet', label) %}{{ value }}{% endcall %}{% endfor %}
+            {% if summary.stats %}
+            {% call vi_row('check', 'Finished this year') %}{{ summary.stats.finished }}{% endcall %}
+            {% call vi_row('book-open', 'Days read') %}{{ summary.stats.days }}{% endcall %}
+            {% call vi_row('clock', 'Hours read') %}{{ summary.stats.hours }}{% endcall %}
+            {% endif %}
+            {% endcall %}
+            <p class="explorer-info-hint explorer-hint-wide">{{ _("A click opens an item; Ctrl or Shift selects.") }}</p>
+            <p class="explorer-info-hint explorer-hint-phone">{{ _("Tap an item to open it, or hold it for more actions.") }}</p>
+        </div>
+    </aside>
+    </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}<script defer src="{{ static_url('explorer.js') }}"></script><script defer src="{{ static_url('explorer_viewers.js') }}"></script><script defer src="{{ static_url('notebook/notebook_find.js') }}"></script><script defer src="{{ static_url('explorer_books.js') }}"></script><script defer src="{{ static_url('right_sidebar.js') }}"></script>{% endblock %}

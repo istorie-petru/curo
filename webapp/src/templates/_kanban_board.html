@@ -1,0 +1,52 @@
+{# The status board shared by label pages and Tasks > Board; drag and drop in static/tasks_board.js. #}
+{% from "_empty_state.html" import empty_state %}
+{% from "_widget_items.html" import icon_pill %}
+{% from "_label_pill.html" import label_pill with context %}
+{% from "_action_menu.html" import action_menu with context %}
+<div class="kanban-board-wrap">
+<div class="kanban-board" id="kanban-board">
+    {% for status in board_statuses %}
+    <div class="kanban-column" data-status="{{ status }}">
+        <div class="kanban-column-head">
+            <span class="cell-tag tag-{{ status_colors[status] }}">{{ status_labels[status] }}</span>
+            <span class="kanban-count">{{ columns[status]|length }}</span>
+        </div>
+        <div class="kanban-cards" data-status="{{ status }}">
+            {% for t in columns[status] %}
+            {% set _s = t.strip %}
+            <div class="kanban-card" data-uid="{{ t.uid }}" data-status="{{ t.status }}">
+                {% if _s.scope %}
+                <div class="kanban-card-strip{% if not _s.banner %} cell-tag cal-{{ (t.tag_items | first).color if t.tag_items else label_color(request, _s.scope) }}{% endif %}">
+                    {% if _s.banner %}
+                    {% if _s.banner.version %}
+                    <img src="/banners/image?scope={{ _s.banner.scope|urlencode }}&amp;v={{ _s.banner.version }}" alt="" draggable="false">
+                    {% else %}
+                    <img src="{{ _s.banner.image_url }}" alt="" referrerpolicy="no-referrer" draggable="false">
+                    {% endif %}
+                    {% endif %}
+                </div>
+                {% endif %}
+                <div class="kanban-card-body">
+                    <a class="kanban-card-title" href="/tasks/{{ t.uid }}" data-modal draggable="false">{{ t.title }}</a>
+                    {% if t.due_at or t.tag_items %}
+                    <div class="kanban-card-meta">
+                        {% if t.due_at %}<span class="cell-tag tag-gray">{{ t.due_at | relative_date }}</span>{% endif %}
+                        {% for tag in t.tag_items %}{{ icon_pill(tag.color, tag.icon or 'tag', tag.name) }}{% endfor %}
+                    </div>
+                    {% endif %}
+                    {# The same menu as the task's row in the list: ⋯ on hover, a right click or a long press (audit 2026-12-16, 4A). #}
+                    {{ action_menu([
+                        {'label': _('Duplicate'), 'icon': 'copy', 'form_action': '/tasks/' ~ t.uid ~ '/duplicate', 'modal_follow': true},
+                    ] + university_menu(request, 'task', t.uid) + [
+                        {'label': _('Delete task'), 'icon': 'trash', 'danger': true, 'form_action': '/tasks/' ~ t.uid ~ '/delete', 'undo': t.title, 'change': 'task'},
+                    ], aria_label='More actions for ' ~ t.title) }}
+                </div>
+            </div>
+            {% else %}
+            {{ empty_state('No tasks', size='compact') }}
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+</div>

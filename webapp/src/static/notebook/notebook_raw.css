@@ -1,0 +1,79 @@
+/* The Notebook's raw (Markdown) view: shown in place of the live editor, with only the view switch left on the toolbar. */
+body.nb-raw #notebook-editor,
+body.nb-raw .cdx-footnote-footer,
+body.nb-raw .nbtb-bubble,
+body.nb-raw .nbtb-handle{display:none !important;}
+.nb-raw-toggle[aria-pressed="true"]{background:var(--accent-neutral-subtle);}
+
+.nb-raw-editor{min-height:60vh;}
+body:not(.nb-raw) .nb-raw-editor{display:none;}
+body:has(.nbtb) .notebook-page-main > .nb-raw-editor{max-width:calc(70ch + 2 * var(--space-5)); margin-inline:auto;}
+/* The note's own type, measure and spacing: the Markdown view reads like the note, not like code. */
+.nb-raw-editor .cm-editor{min-height:60vh; font-size:16px; line-height:1.7; letter-spacing:.003em; color:var(--fg-primary); background:transparent;}
+.nb-raw-editor .cm-editor.cm-focused{outline:none;}
+.nb-raw-editor .cm-scroller{font-family:inherit; line-height:inherit;}
+.nb-raw-editor .cm-content{caret-color:var(--fg-primary); padding:0 0 45vh;}
+.nb-raw-editor .cm-line{padding:0 0 0 var(--space-2);}
+.nb-raw-editor .cm-gutters{background:transparent; border:0; color:var(--fg-tertiary); font-size:12px; font-variant-numeric:tabular-nums;}
+.nb-raw-editor .cm-lineNumbers .cm-gutterElement{padding:0 var(--space-2) 0 0; min-width:2.5em;}
+.nb-raw-editor .cm-activeLineGutter{background:transparent; color:var(--fg-secondary);}
+.nb-raw-editor .cm-foldGutter .cm-gutterElement{color:var(--fg-tertiary); cursor:pointer; padding:0 2px;}
+.nb-raw-editor .cm-foldPlaceholder{background:var(--bg-secondary); border:0; color:var(--fg-tertiary); padding:0 6px; border-radius:var(--radius-sm);}
+.nb-raw-editor .cm-matchingBracket{background:var(--accent-neutral-subtle);}
+.nb-raw-editor .cm-selectionMatch{background:var(--tag-yellow-bg);}
+.nb-raw-editor .cm-searchMatch{background:var(--tag-yellow-bg); border-radius:2px;}
+.nb-raw-editor .cm-searchMatch-selected{background:var(--tag-orange-bg);}
+.nb-raw-editor .cm-panels{background:var(--bg-elevated); color:var(--fg-primary); border-color:var(--border);}
+.nb-raw-editor .cm-panel.cm-search{padding:var(--space-2); font-family:inherit; font-size:var(--text-sm);}
+.nb-raw-editor .cm-panel.cm-search input,
+.nb-raw-editor .cm-panel.cm-search button{font:inherit; color:var(--fg-primary); background:var(--bg-secondary); border:1px solid var(--border); border-radius:var(--radius-sm); padding:2px 8px;}
+.nb-raw-editor .cm-panel.cm-search label{font-size:var(--text-sm); color:var(--fg-secondary);}
+.nb-raw-editor .cm-cursor{border-left-color:var(--fg-primary);}
+/* The browser's own selection, so only the selected text is coloured (not the whole line). */
+.nb-raw-editor .cm-content ::selection,
+.nb-raw-editor .cm-content::selection{background:color-mix(in srgb, var(--accent) 24%, transparent); color:inherit;}
+
+/* Markers are quiet; the text they shape keeps the theme's text colour, and the dialect's own pieces read as soft pills. */
+.nb-raw-editor .cm-md-mark,
+.nb-raw-editor .cm-md-div,
+.nb-raw-editor .cm-md-comment{color:var(--fg-tertiary);}
+.nb-raw-editor .cm-md-comment{font-style:italic;}
+.nb-raw-editor .cm-md-h{font-weight:600; line-height:1.3; letter-spacing:-.005em;}
+.nb-raw-editor .cm-md-h1{font-size:1.55em;}
+.nb-raw-editor .cm-md-h2{font-size:1.32em;}
+.nb-raw-editor .cm-md-h3{font-size:1.14em;}
+.nb-raw-editor .cm-md-strong{font-weight:var(--font-weight-text);}
+.nb-raw-editor .cm-md-em{font-style:italic;}
+.nb-raw-editor .cm-md-strike{text-decoration:line-through;}
+.nb-raw-editor .cm-md-code{font-family:var(--font-mono, ui-monospace, "SF Mono", Consolas, monospace); font-size:.9em; background:var(--bg-secondary); border-radius:var(--radius-sm);}
+.nb-raw-editor .cm-md-link{background:var(--tag-blue-bg); border-radius:var(--radius-sm);}
+.nb-raw-editor .cm-md-cite{background:var(--tag-purple-bg); border-radius:var(--radius-sm);}
+.nb-raw-editor .cm-md-wikilink{background:var(--tag-blue-bg); border-radius:var(--radius-sm);}
+.nb-raw-editor .cm-md-mention{background:var(--tag-teal-bg); border-radius:var(--radius-sm);}
+.nb-raw-editor .cm-md-noteref{background:var(--tag-gray-bg); border-radius:var(--radius-sm);}
+.nb-raw-editor .cm-md-highlight{background:var(--tag-yellow-bg); border-radius:var(--radius-sm);}
+
+/* Fenced code is one block: the fences are quiet, every line between shares the background, and the colours are the live editor's. */
+.nb-raw-editor .cm-line.cm-md-codeline{background:var(--nb-code-bg); font-family:var(--nb-code-font); font-size:13px; line-height:1.65; padding:0 var(--space-4) 0 var(--space-4);}
+.nb-raw-editor .cm-md-codeline .cm-md-code,
+.nb-raw-editor .cm-md-codeline .cm-md-mark{background:none; font-size:inherit; border-radius:0;}
+.nb-raw-editor .cm-line.cm-md-code-first{border-radius:var(--radius-md) var(--radius-md) 0 0; padding-top:var(--space-2);}
+.nb-raw-editor .cm-line.cm-md-code-last{border-radius:0 0 var(--radius-md) var(--radius-md); padding-bottom:var(--space-2);}
+.nb-raw-editor .cm-md-fence,
+.nb-raw-editor .cm-md-fence *{color:var(--fg-tertiary);}
+
+.cm-tooltip{background:var(--bg-elevated); color:var(--fg-primary); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--elevation-2);}
+/* The completion list (slash menu, links, citations) looks like the live view's slash menu: the app's own type, a hint on the right. */
+:is(.cm-editor, body) .cm-tooltip.cm-tooltip-autocomplete{padding:var(--space-1); border-radius:var(--radius-control); box-shadow:var(--shadow-md, 0 6px 20px rgba(0,0,0,.18)); font-family:var(--font-system); font-size:var(--text-base);}
+:is(.cm-editor, body) .cm-tooltip.cm-tooltip-autocomplete > ul{font-family:inherit; min-width:232px; max-width:min(360px, 80vw); max-height:min(320px, 50vh);}
+:is(.cm-editor, body) .cm-tooltip.cm-tooltip-autocomplete > ul > li{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:var(--space-1) var(--space-2); border-radius:var(--radius-md); line-height:1.5; color:var(--fg-primary);}
+:is(.cm-editor, body) .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected], :is(.cm-editor, body) .cm-tooltip.cm-tooltip-autocomplete > ul > li:hover{background:var(--bg-secondary); color:var(--fg-primary);}
+:is(.cm-editor, body) .cm-tooltip .cm-completionLabel{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+:is(.cm-editor, body) .cm-tooltip .cm-completionMatchedText{text-decoration:none; font-weight:var(--font-weight-text);}
+:is(.cm-editor, body) .cm-tooltip .cm-completionDetail{flex:none; margin-left:var(--space-2); color:var(--fg-tertiary); font-style:normal; font-size:var(--text-sm); font-family:var(--font-mono, ui-monospace, monospace);}
+.cm-md-hover{padding:6px 10px; max-width:420px;}
+
+/* The writing area runs on below the text: a click in the empty space below or beside it puts the caret there. */
+#notebook-editor .tiptap{padding-bottom:45vh;}
+.notebook-page-layout{cursor:text;}
+.notebook-page-layout :is(.card, aside, a, button, input, .nbtb-handle){cursor:auto;}

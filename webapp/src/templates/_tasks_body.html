@@ -1,0 +1,29 @@
+{% from "_empty_state.html" import empty_state %}
+{% from "_task_list_row.html" import task_list_row with context %}
+{% from "_section_row.html" import section_row %}
+<div id="tasks-body" class="main-shell-body">
+{% if has_any %}
+{% if has_main_tasks %}
+{# Each section is a .task-group that names what it stands for (data-kind/data-name), so a task dragged onto it on a
+   computer knows what to change (static/tasks_table.js, POST /tasks/<uid>/move). Overdue takes no drop. #}
+<div id="task-table" class="card contact-list task-list" data-group-mode="{{ group | default('') }}">
+    {% for grp in groups %}
+    <div class="task-group" data-kind="{{ grp.kind }}" data-name="{{ grp.name }}"{% if grp.kind == 'date' and grp.name == 'Overdue' %} data-no-drop{% endif %}>
+    {% if grp.kind != 'plain' %}{% call section_row(muted=grp.kind in ('unassigned', 'completed')) %}{% if grp.kind == 'label' %}<a class="shelf-link" href="/labels/{{ grp.name | urlencode }}">{{ grp.name }}</a>{% else %}{{ grp.name }}{% endif %}{% endcall %}{% endif %}
+    {% set _group = loop.index %}{% for t in grp.tasks %}{{ task_list_row(t, group=_group) }}{% endfor %}
+    {% if grp.more %}{% set more = grp.more %}{% set next_offset = grp.tasks | length %}{% include "_tasks_load_more.html" %}{% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% else %}
+{% if q or active_date_filter != 'all' %}
+{{ empty_state('No tasks match this filter', 'check-square') }}
+{% elif is_inbox %}
+{{ empty_state('Nothing to triage', 'check-square') }}
+{% else %}
+{{ empty_state('No tasks yet', 'check-square') }}
+{% endif %}
+{% endif %}
+</div>

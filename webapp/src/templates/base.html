@@ -1,0 +1,130 @@
+{% from "_quick_add_target.html" import quick_add_href, quick_add_title, add_control with context %}
+{% set _add = page_add if (page_add is defined and page_add) else {'href': quick_add_href(), 'label': quick_add_title()} %}
+{% set active_tab = 'library' if (request is defined and request.url.path.startswith('/library')) else active_tab %}
+<!DOCTYPE html>
+<html lang="{{ language() }}" data-palette="{{ color_theme(request) if request is defined else 'fidelity' }}" data-mode="{{ color_mode(request) if request is defined else 'system' }}" data-terminology="{{ terminology(request) if request is defined else 'standard' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{% block title %}{% endblock %}{% if self.title() %} - {% endif %}{{ _("Curodav") }}</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('favicon-16.png') }}">
+    <link rel="apple-touch-icon" href="{{ static_url('apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ static_url('manifest.webmanifest') }}">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="color-scheme" content="light dark">
+    <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
+    <link rel="stylesheet" href="{{ static_url('style.css') }}">
+    <link rel="stylesheet" href="{{ static_url('ui/kit.css') }}">
+    <link rel="stylesheet" href="{{ static_url('media.css') }}">
+    <link rel="stylesheet" href="{{ static_url('themes.css') }}">
+    {# Per-page extra stylesheets (2026-10-01) -- mirrors {% block
+       extra_scripts %} at the end of <body>, just for <head>. First (only)
+       consumer: Notebook's vendored Editor.js CSS (notebook_document.html)
+       -- a real <link>, not an inline <style>, specifically because this
+       app's CSP (style-src with a per-request nonce, no 'unsafe-inline')
+       has no way to grant a nonce to third-party vendored JS that injects
+       its own <style> tags at runtime; a same-origin linked stylesheet
+       needs no nonce at all. #}
+    {% block extra_head %}{% endblock %}
+    <style nonce="{{ csp_nonce() }}">:root{--accent:{{ accent_color_hex(request) }};--fg-on-accent:{{ accent_text_color(request) }};--accent-grad-end:color-mix(in srgb, var(--accent) 55%, {{ '#000' if accent_text_color(request) == '#ffffff' else '#fff' }});}</style>
+    <!-- Theme must be applied before first paint, not after DOMContentLoaded
+         (app.js used to do this at the bottom of <body>, which painted the
+         light theme first and then flashed to dark once the script ran).
+         Inline + synchronous + in <head> is the only way to beat first
+         paint. Falls back to the OS-level preference via
+         prefers-color-scheme when the user has never toggled the switch
+         here (localStorage empty), instead of always defaulting to light. -->
+    <script src="{{ static_url('ui/theme.js') }}"></script>
+    <script nonce="{{ csp_nonce() }}">
+      (function () {
+        // System chrome (phone status bar, browser toolbar) follows the page background, in either theme.
+        var chrome = document.querySelector('meta[name="theme-color"]');
+        function syncChrome() {
+          if (chrome) chrome.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--bg-elevated").trim() || "#ffffff");
+        }
+        syncChrome();
+        new MutationObserver(syncChrome).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      })();
+      // Sidebar expanded/collapsed state (2026-08-29, sidebar redesign
+      // slice 13a) -- same "apply before first paint" reasoning as the
+      // theme block above: doing this in sidebar_tree.js at the bottom of
+      // <body> would paint the 80px collapsed rail first and then jump to
+      // 240px once the script ran, on every load for anyone who'd chosen
+      // expanded. Collapsed (no attribute) is the default for an install
+      // that's never touched the toggle -- unlike theme there's no OS-level
+      // signal to fall back to, so "unset" just means "collapsed."
+      if (localStorage.getItem("commandCenterWeb.sidebarExpanded") === "1") {
+        document.documentElement.setAttribute("data-sidebar-expanded", "1");
+      }
+      // Notebook's right sidebar collapse state (2026-10-03 direct
+      // request) -- same "apply before first paint" reasoning as the two
+      // blocks above, a single shared preference across both Notebook
+      // pages (Browse/Editor) rather than a per-page one, so collapsing it
+      // on one carries over to the other. Harmless on every non-Notebook
+      // page too -- the attribute only matters to style.css's
+      // `html[data-notebook-sidebar-collapsed] .notebook-sidebar` rule,
+      // which has nothing to match elsewhere.
+      if (localStorage.getItem("commandCenterWeb.notebookSidebarCollapsed") === "1") {
+        document.documentElement.setAttribute("data-notebook-sidebar-collapsed", "1");
+      }
+      // Cross-document View Transitions support check (2026-08-11). The
+      // CSS `main`-fade fallback (style.css's page-transitions block) must
+      // only run in browsers that *don't* animate cross-document
+      // navigations itself. `@supports` can't test the @view-transition
+      // at-rule, and since Firefox 144 / Safari 18.0-18.1 support the
+      // `view-transition-name` property (same-document) but still lack
+      // cross-document transitions, the old `@supports not
+      // (view-transition-name: root)` guard alone now wrongly disables the
+      // fallback there too. The `pagereveal` event shipped in the same
+      // release as cross-document transitions (Chrome 126+, Safari 18.2+),
+      // so its absence is a reliable "this browser navigates instantly"
+      // signal. Inline + synchronous + in <head> so the class lands before
+      // first paint -- added later, the animation would start after a
+      // full-opacity frame and flash-then-fade.
+      if (!("pagereveal" in window)) document.documentElement.classList.add("no-cdt");
+    </script>
+</head>
+<body data-px-per-hour="{{ px_per_hour|default(48) }}" data-time-format="{{ time_format(request) }}" data-week-start="{{ week_start(request) }}" data-region="{{ region(request) }}" data-edit-mode="{{ '1' if edit_mode_enabled(request) else '' }}">
+<a href="#main-content" class="skip-link">{{ _("Skip to main content") }}</a>
+{% include "_icons_sprite.html" %}
+<div class="app-window">
+    <!-- Icons + a scrollable, snap-aligned row (see .tabbar in style.css)
+         instead of the old plain-text flex row: on a phone-width viewport
+         8 text labels either wrapped onto a second row (stealing height
+         from a `position:sticky` bar) or got crushed, since there was no
+         mobile treatment at all before. Kept as one scrollable list of
+         real links rather than splitting into a duplicated "primary tabs
+         here, rest behind a More menu" markup -- this app already avoids
+         that kind of duplication (see README's tag/project precedent
+         notes), and a single link per destination is one less place for
+         active-state/URL logic to drift. `data-tab` marks the active
+         link so app.js can scroll it into view on load without hardcoding
+         per-tab knowledge in JS. -->
+    {% include "_main_sidebar.html" %}
+    {#- A page refreshes in place after a save (static/smart_region.js) unless it says `{% block smart_main %}off{% endblock %}`; a page with
+        its own scripts says `on` once they survive the swap. #}
+    {%- set _smart = self.smart_main()|trim %}
+    <main id="main-content" class="{% block main_class %}{% endblock %}{% if request and (request.url.path.startswith('/settings') or settings_group(request)) %} settings-page{% endif %}"{% block main_attrs %}{% endblock %}{% if _smart == "on" or (not _smart and not self.extra_scripts()|trim) %} data-smart-main data-smart-post{% endif %}>
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<script type="speculationrules" nonce="{{ csp_nonce() }}">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/static/*","/api/*","/login*","/setup*","/logout*","/download*","/export*","/public/*","/*.md"]}},{"not":{"selector_matches":"[data-modal], [download], [target=_blank], [data-no-prefetch], #explorer a, .explorer-bar a, .explorer-view-panel a, .sidebar-explorer-tree a"}}]},"eagerness":"moderate"}]}</script>
+<script defer src="{{ static_url('page_timing.js') }}"></script>
+{% include "_i18n_script.html" %}
+<script defer src="{{ static_url('bundle_a.js') }}"></script>
+<script defer src="{{ static_url('ui/kit.js') }}" data-categories-src="{{ static_url('icons/lucide-categories.json') }}"></script>
+<script defer src="{{ static_url('icon_library.js') }}" data-src="{{ static_url('icons/lucide-library.svg') }}"></script>
+<script defer src="{{ static_url('bundle_b.js') }}"></script>
+{# The three bundles join the scripts every page loads, and ui/kit.js is the component kit (rules/components.md);
+   scripts/build_static_bundle.py lists what is in them and a core test keeps them current. #}
+<script defer src="{{ static_url('bundle_c.js') }}"></script>
+{# The compact note editor for long text fields loads its files the first time a field is shown. #}
+{% include "_md_field_script.html" %}
+{% if module_on('library') %}{% include "_music_player.html" %}<script defer src="{{ static_url('music_player.js') }}"></script>{% endif %}
+{# A file opened in the explorer's frame (a note, a book) keeps the explorer's Back and Forward. #}
+{% if explorer_frame is defined and explorer_frame %}<script defer src="{{ static_url('explorer.js') }}"></script>{% endif %}
+{% block extra_scripts %}{% endblock %}{% if false %}{% block smart_main %}{% endblock %}{% endif %}
+</body>
+</html>

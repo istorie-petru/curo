@@ -1,0 +1,23 @@
+{# A choice for one field of a repeatable row: `proxy` sends it in one hidden input under the row's shared name. #}
+{% macro rows_pick(name, value, items, label) %}{% set label = label|tr %}
+{% set cur = (items | selectattr('value', 'equalto', value | string) | list | first) or items[0] %}
+<cd-choice proxy pill-summary mode="single" class="rows-pick" trigger-class="rows-pick-trigger" name="{{ name }}" label="{{ label }}">
+    {%- for it in items %}<cd-option value="{{ it.value }}"{% if it.value == cur.value %} checked{% endif %}>{{ it.html | safe }}</cd-option>{% endfor -%}
+</cd-choice>
+{% endmacro %}
+
+{# The importance of a topic as a pill: no colour for normal, then one, two and three stars. #}
+{% macro importance_pill(level) %}
+{%- set n = level | int -%}
+<span class="pill-static pill-{{ ['gray', 'blue', 'orange', 'red'][n if n in (0, 1, 2, 3) else 0] }}">{% if n %}{% for _void in range(n) %}{{ icon('star', 'icon-sm') }}{% endfor %}{% else %}{{ _("Normal") }}{% endif %}</span>
+{% endmacro %}
+
+{% macro importance_pick(value) %}
+{% set items = [{'value': '0', 'html': importance_pill(0)}, {'value': '1', 'html': importance_pill(1)}, {'value': '2', 'html': importance_pill(2)}, {'value': '3', 'html': importance_pill(3)}] %}
+{{ rows_pick('importance', value, items, 'Importance') }}
+{% endmacro %}
+
+{% macro form_pick(name, value, forms) %}
+{% set items = [{'value': '', 'html': 'Not set'}] %}{% for f in forms %}{% set _void = items.append({'value': f, 'html': f}) %}{% endfor %}
+{{ rows_pick(name, value, items, 'Form of evaluation') }}
+{% endmacro %}

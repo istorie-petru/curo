@@ -1,0 +1,14 @@
+{# A dropdown in a list's toolbar or Filters panel that applies as it is changed: a <cd-choice> (static/ui/kit/choice.js draws it).
+   fd_name, fd_label, fd_items ({value, name, section}), fd_selected, fd_form_id; fd_mode: multi (default), names or single. A
+   single choice's empty value is a real one ("All dates"), so it shows as chosen. #}
+{% set _mode = fd_mode | default('multi') %}
+{% set _single = _mode == 'single' %}
+{% set _sel = [fd_selected | default('')] if _single else (fd_selected | default([])) %}
+{% set _prev = namespace(section=none) %}
+<cd-choice class="filter-dropdown" trigger-class="filter-dropdown-trigger" name="{{ fd_name }}" label="{{ fd_label }}" form="{{ fd_form_id }}" autosubmit
+    {%- if _single %} mode="single" empty="{{ fd_label }}"{% elif _mode == 'names' %} mode="names" empty="{{ fd_placeholder | default(_('None')) }}"{% else %} mode="filter" count{% endif %}>
+    {% for it in fd_items %}
+    {% if _prev.section is not none and (it.section or '') != _prev.section %}<hr>{% endif %}{% set _prev.section = it.section or '' %}
+    <cd-option value="{{ it.value }}"{% if it.value in _sel %} checked{% endif %}>{{ it.name }}</cd-option>
+    {% endfor %}
+</cd-choice>

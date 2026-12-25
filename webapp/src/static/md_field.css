@@ -1,0 +1,48 @@
+/* The compact note editor in a window's long text field (static/md_field.js); the editor's own styles come from the notebook files. */
+.md-field{--nb-font:var(--text-base); --nb-line:1.55; --nb-align:left; --nb-min-height:3lh; position:relative; width:100%; min-width:0;}
+.md-field.md-block{--nb-font:15px; --nb-line:1.6; --nb-min-height:5lh;}
+.md-field .tiptap.tiptap{--nb-step:.6em; padding:8px 12px; border:1.5px solid var(--control-border); border-radius:var(--radius-control); background:var(--control-bg); max-height:min(55vh, 480px); overflow-y:auto;}
+/* The note design's own `:is(#notebook-editor, .md-field) .tiptap{padding:0}` weighs as an id and wiped the padding above;
+   a boxed field (not inline in a view, not a note page) gets its padding back at that weight. */
+:is(#notebook-editor, .md-field).md-field:not(.md-note, .md-file, :is(.vi-edit, .vf-inline) *) .tiptap.tiptap{padding:8px 12px;}
+.md-field .tiptap.tiptap:focus{outline:none; border-color:var(--accent-neutral); box-shadow:0 0 0 3px var(--accent-neutral-subtle);}
+.md-field .tiptap.tiptap > :is(h1, h2, h3, h4, h5):not(:first-child){margin-top:calc(var(--nb-step) * 1.6);}
+/* A short field keeps smaller headings than a note (the :is() matches the note design's selector weight). */
+:is(#notebook-editor, .md-field):not(.md-note, .md-file) .tiptap.tiptap h1{font-size:1.3em;}
+:is(#notebook-editor, .md-field):not(.md-note, .md-file) .tiptap.tiptap h2{font-size:1.18em;}
+:is(#notebook-editor, .md-field):not(.md-note, .md-file) .tiptap.tiptap :is(h3, h4, h5){font-size:1.08em;}
+.md-field .md-raw .cm-editor{border:1.5px solid var(--control-border); border-radius:var(--radius-control); background:var(--control-bg); max-height:min(55vh, 480px); font-size:13px;}
+.md-field .md-raw .cm-editor.cm-focused{outline:none; border-color:var(--accent-neutral);}
+.md-field.is-raw:not(.md-plain)::after{content:"Markdown · Ctrl+E"; position:absolute; right:10px; bottom:6px; font-size:var(--text-xs); color:var(--fg-tertiary); pointer-events:none;}
+/* In a row edited in place the field has no frame, like the other in-place editors. */
+:is(.vi-edit, .vf-inline) .md-field .tiptap.tiptap, :is(.vi-edit, .vf-inline) .md-field .md-raw .cm-editor{border:0; box-shadow:none; background:transparent; padding:0;}
+.vf-inline > .field:has(.md-field){flex:1 1 100%;}
+/* Empty, it says the row's own quiet words ("Add a description"), set by the kit (cd.quiet), at the height of its label. */
+:is(#notebook-editor, .md-field) .tiptap.tiptap:is(.vf-inline *) > p.is-empty:first-child:last-child::before{content:var(--vf-empty, attr(data-placeholder));}
+.modal.is-full .md-field .tiptap.tiptap, .modal.is-full .md-field .md-raw .cm-editor{max-height:none;}
+.md-field [data-toc-num]::before{content:none !important;}
+/* A note over the page: the note's own reading size, no frame; in full screen the text keeps a reading width. */
+.md-field:is(.md-note, .md-file){--nb-font:16px; --nb-line:1.7; --nb-align:justify; --nb-min-height:40vh;}  /* the note page's reading type */
+.md-field:is(.md-note, .md-file) .tiptap.tiptap, .md-field:is(.md-note, .md-file) .md-raw .cm-editor{border:0; box-shadow:none; background:transparent; padding:0; max-height:none;}
+.md-field:is(.md-note, .md-file){max-width:70ch; margin-inline:auto;}  /* a reading width, as on the note page */
+/* A document's text (Documents): a small row of tools above the field, joined to its frame. */
+.md-field .md-tools{display:flex; align-items:center; flex-wrap:wrap; gap:2px; padding:3px 4px; border:1.5px solid var(--control-border); border-bottom:0; border-radius:var(--radius-control) var(--radius-control) 0 0; background:var(--bg-secondary);}
+.md-field .md-tools .md-tool[aria-pressed="true"]{background:var(--accent-neutral-subtle); color:var(--fg-primary);}
+.md-field .md-tools-gap{width:1px; height:16px; margin:0 4px; background:var(--border-default);}
+.md-field .md-tools-link{display:flex; gap:4px; padding:4px; border:1.5px solid var(--control-border); border-bottom:0; background:var(--bg-secondary);}
+.md-field .md-tools-link input{flex:1; min-width:0;}
+.md-field.has-tools .tiptap.tiptap, :is(#notebook-editor, .md-field).md-field.has-tools:not(.md-note, .md-file) .tiptap.tiptap{border-top-left-radius:0; border-top-right-radius:0;}
+.md-field .md-tools .md-tool{width:28px; height:28px;}
+.md-field .md-tools-gap{margin:0 2px;}
+
+/* Note window (notebook_window.html, István 2026-12-22): the title and the space and tags line sit at the top of the text,
+   on the text's own reading width, and the window's bar shows no second title. Short notes and poems keep their lines as
+   typed: the text is set left, not justified. */
+.modal:has(.note-window) .modal-header > h1{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
+.modal:has(.note-window) .modal-header{justify-content:flex-end; border-bottom:0; padding-bottom:0;}
+.note-window .md-field.md-note{--nb-align:left;}
+.note-window .nw-head{max-width:70ch; margin:0 auto var(--space-4); display:flex; flex-direction:column; gap:var(--space-2);}
+.modal .note-window input.nw-title{width:100%; height:auto; box-shadow:none; padding:0; border:0; outline:0; background:none; color:var(--fg-primary); font:inherit;
+  font-family:var(--font-system, inherit); font-weight:var(--font-weight-regular); line-height:1.4;}  /* one font size in a window (rules/modals-and-inputs.md) */
+/* Line by line: a new line (Enter) sits a little apart, not a whole paragraph's gap, so a poem or a list of thoughts reads close. */
+.note-window :is(#notebook-editor, .md-field).md-note .tiptap.tiptap > p + p{margin-top:.3em;}

@@ -1,0 +1,7 @@
+{# A choice inside a row that repeats under one name (a phone's type): `proxy` sends it in one hidden input, so a copied row needs
+   nothing. #}
+{% macro contact_type_picker(field_name, options, selected, row_key, extra_class='', form_id='', label=None) %}{% set label = label|tr %}
+<cd-choice proxy mode="single" class="contact-type-select {{ extra_class }}" name="{{ field_name }}"{% if form_id or ms_form_id %} form="{{ form_id or ms_form_id }}"{% endif %} label="{{ label or ((field_name[3:] if field_name[:3] in ('ws_', 'pt_') else field_name) | replace('_', ' ') | capitalize) }}">
+    {%- for t in options %}<cd-option value="{{ t }}"{% if t == selected %} checked{% endif %}>{{ t }}</cd-option>{% endfor -%}
+</cd-choice>
+{% endmacro %}

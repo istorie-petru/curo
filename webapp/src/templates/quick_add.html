@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_modal.html" import modal, split_start, split_side, split_end %}
+{# The New window behind the header's +: a task, an event or time, one tab each, with what comes next beside it; or a contact. Both forms are
+   the ones their own New windows use; the footer's Create sends the one whose tab is open (static/quick_add.js changes its `form`). #}
+{% block title %}{{ _("New") }}{% endblock %}
+{% block content %}
+{% if default_tab == 'contact' %}
+{% call modal(kind="new", title='New contact', form='contact-form') %}
+<form method="post" id="contact-form" class="vf-form" action="/contacts" enctype="multipart/form-data" autocomplete="off">
+{% set _org = false %}{% set _new = true %}{% set contact = none %}{% set ms_form_id = 'contact-form' %}
+{% include "_contact_rows.html" %}
+</form>
+{% endcall %}
+{% else %}
+{% call modal(kind="new", title='New', form=default_tab ~ '-form', save_id='quick-add-save') %}
+{{ split_start('new-item') }}
+<div class="qa-kinds" role="tablist" aria-label="{{ _("Type") }}">
+    {% for k, name, ic in [('task', _('Task'), 'check-square'), ('event', _('Event'), 'calendar'), ('time', _('Time'), 'clock')] %}<button type="button" class="qa-kind{% if k == default_tab %} is-active{% endif %}" data-qa-kind-btn="{{ k }}" role="tab" aria-selected="{{ 'true' if k == default_tab else 'false' }}">{{ icon(ic, 'icon-sm') }}{{ name }}</button>{% endfor %}
+</div>
+<div class="quick-add-panels" id="quick-add-panels" data-active="{{ default_tab }}">
+    <section class="quick-add-panel{% if default_tab == 'task' %} is-active{% endif %}" data-quick-add-panel="task" role="tabpanel" aria-label="{{ _("New task") }}">{% include "_task_view_form.html" %}</section>
+    <section class="quick-add-panel{% if default_tab == 'event' %} is-active{% endif %}" data-quick-add-panel="event" role="tabpanel" aria-label="{{ _("New event") }}">{% include "_event_view_form.html" %}</section>
+    <section class="quick-add-panel{% if default_tab == 'time' %} is-active{% endif %}" data-quick-add-panel="time" role="tabpanel" aria-label="{{ _("New time") }}">{% include "_time_allocation_new_form.html" %}</section>
+</div>
+{{ split_side('Coming up', title_id='qa-side-title', side_class='qa-next') }}
+    <div id="qa-next-list" class="qa-next-list">{% include "_quick_next_rows.html" %}</div>
+{{ split_end() }}
+{% endcall %}
+{% endif %}
+{% endblock %}
