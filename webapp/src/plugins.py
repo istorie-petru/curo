@@ -86,12 +86,10 @@ _state: dict[str, set[str]] = {"on": set(), "off": set()}
 _loaded = False
 
 
-def _from_modules(conn: sqlite3.Connection) -> dict[str, set[str]]:
-    """The first choice of a database without one: the defaults, plus every plugin whose old module was on in Curodav."""
-    row = conn.execute("SELECT value FROM app_meta WHERE key = 'modules_enabled'").fetchone()
-    old = {k for k in ((row[0] if row else "") or "").split(",") if k}
-    on = {p.key for p in PLUGINS if p.default_on}
-    if "notebook" in old or "academic" in old or "university" in old or "teaching" in old:
+def plugins_for(old: set[str]) -> set[str]:
+    """The plugins that show what Curodav's modules `old` showed (its Settings switches, or CC_MODULES)."""
+    on: set[str] = set()
+    if old & {"notebook", "academic", "university", "teaching"}:
         on |= {"curonotes", "curodemic"}  # the old Notebook held lecture notes and citations as well as quick notes
     if "texign" in old:
         on.add("documents")
@@ -99,9 +97,16 @@ def _from_modules(conn: sqlite3.Connection) -> dict[str, set[str]]:
         on.add("purse")
     if "library" in old:  # the old Library was Plack and Sound together: every part of it comes over
         on |= {"curotrack", "curoread", "curofinn", "curosound", "curogame"}
-    if "pineart" in old:  # Feeds lived in Pineart at the end; its articles are Curocast's now
+    if "pineart" in old or "feeds" in old:  # Feeds lived in Pineart at the end; its articles are Curocast's now
         on |= {"curotrack", "curocast"}
-    return {"on": on, "off": set()}
+    return on
+
+
+def _from_modules(conn: sqlite3.Connection) -> dict[str, set[str]]:
+    """The first choice of a database without one: the defaults, plus every plugin whose old module was on in Curodav."""
+    row = conn.execute("SELECT value FROM app_meta WHERE key = 'modules_enabled'").fetchone()
+    old = {k for k in ((row[0] if row else "") or "").split(",") if k}
+    return {"on": {p.key for p in PLUGINS if p.default_on} | plugins_for(old), "off": set()}
 
 
 def load(conn: sqlite3.Connection) -> None:
@@ -129,8 +134,10 @@ def _save(conn: sqlite3.Connection, state: dict[str, set[str]]) -> None:
 
 
 def forced() -> set[str]:
-    """CURO_PLUGINS (comma separated) forces plugins on, with what they need: for previews and tests, never stored."""
+    """CURO_PLUGINS (comma separated) forces plugins on, with what they need: for previews and tests, never stored. Modules forced by
+    CC_MODULES force the plugins that show them, so a test that turns the Library on sees its players."""
     keys = {k.strip() for k in os.environ.get("CC_PLUGINS", "").split(",") if k.strip() in BY_KEY}
+    keys |= plugins_for({k.strip() for k in os.environ.get("CC_MODULES", "").split(",") if k.strip()})
     return _with_needs(keys)
 
 

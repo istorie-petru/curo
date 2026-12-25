@@ -50,7 +50,7 @@ modules.route("finance", _r(".routers.finance", "settings_router"))
 modules.route("finance", _r(".routers.finance", "old_settings_router"), guard=False)
 modules.route("library", _r(".routers.explorer_books", "router"))
 modules.route("notebook", _r(".routers.explorer_files", "router"), guard=False)
-modules.route("notebook", _r(".routers.feeds_page", "router"), guard=False)
+modules.route("feeds", _r(".routers.curocast", "router"))
 modules.route("notebook", _r(".routers.settings_sidebar", "router"), guard=False)
 modules.route("notebook", _r(".routers.explorer_open", "router"), guard=False)
 modules.route("notebook", _r(".routers.explorer", "router"), guard=False)  # lists notes and entries of whichever of Notebook and Library is on

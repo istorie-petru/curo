@@ -1,0 +1,18 @@
+{# Curocast: the feeds you follow, their articles and your saved links (routers/curocast.py, static/curocast/curocast.js). #}
+{% extends "base.html" %}
+{% block title %}Curocast{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ static_url('curocast/curocast.css') }}">{% endblock %}
+{% block smart_main %}off{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{{ page_header_narrow("Curocast", "rss", views=[{'label': 'Unread', 'url': '#unread', 'active': true}, {'label': 'All', 'url': '#all'}, {'label': 'Saved', 'url': '#starred'}, {'label': 'Links', 'url': '#links'}, {'label': 'Feeds', 'url': '#feeds'}]) }}
+<div class="cc-cast" data-curocast>
+    <section class="cc-list" aria-label="{{ _("Articles") }}">
+        <div class="cc-tools" data-tools></div>
+        <ul class="cc-rows" data-rows></ul>
+        <button type="button" class="btn ghost cc-more" data-more hidden>{{ _("Show more") }}</button>
+    </section>
+    <article class="cc-read" data-read hidden aria-live="polite"></article>
+</div>
+{% endblock %}
+{% block extra_scripts %}<script defer src="{{ static_url('curocast/curocast.js') }}"></script>{% endblock %}

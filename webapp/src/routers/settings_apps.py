@@ -114,7 +114,7 @@ async def save_kind_default(request: Request, conn=Depends(get_db)):
     return _back(DOCS)
 
 
-FEEDS_SETTINGS = "/settings/web-apps/pineart"  # Feeds' settings sit in Pineart's since István 2026-12-24
+FEEDS_SETTINGS = "/settings/web-apps/curocast"  # Feeds' settings sit in Curocast's
 
 
 @feeds_router.get("")
