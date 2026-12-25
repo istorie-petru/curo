@@ -8,9 +8,8 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import Body, Depends, HTTPException, Query, Request, Response
-from fastapi.responses import FileResponse
 
-from .. import api_contract, access_tokens, api_activity, art, art_edit, feeds
+from .. import api_contract, access_tokens, api_activity, feeds
 from ..log import get_logger
 from ..api_auth import require
 from ..api_contract import takes
@@ -29,17 +28,6 @@ def _run(run, *args, **kwargs):
         return run(*args, **kwargs)
     except feeds.FeedsError as exc:
         raise HTTPException(status_code=_STATUS[exc.code], detail={"error": exc.code, "message": str(exc)}) from None
-
-
-def _with_cover(conn, link: dict[str, Any], old_url: str = "") -> dict[str, Any]:
-    """A link saved with a new address gets the preview picture of its page; failing to get one never fails the save."""
-    if link["cover"] or link["url"] == old_url:
-        return link
-    try:
-        return {**link, "cover": art_edit.fetch_link_cover(conn, link["uid"])}
-    except Exception:  # noqa: BLE001 (a picture is optional)
-        logger.exception("No preview picture for the link %s", link["uid"])
-        return link
 
 
 def _log(conn, token, request: Request) -> None:
@@ -118,25 +106,13 @@ def list_links(request: Request, q: str = "", conn=Depends(get_db), token=Depend
 @router.post("/links", status_code=201, response_model=m.FeedLink, operation_id="createLink")
 def create_link(request: Request, body: takes(bodies.LinkBody), conn=Depends(get_db), token=Depends(require("write:feeds"))):
     _log(conn, token, request)
-    return _with_cover(conn, _run(feeds.save_link, conn, fields=body))
+    return _run(feeds.save_link, conn, fields=body)
 
 
 @router.patch("/links/{uid}", response_model=m.FeedLink, operation_id="changeLink")
 def change_link(request: Request, uid: str, body: takes(bodies.LinkBody), conn=Depends(get_db), token=Depends(require("write:feeds"))):
     _log(conn, token, request)
-    old = next((x["url"] for x in feeds.list_links(conn) if x["uid"] == uid), "")
-    return _with_cover(conn, _run(feeds.save_link, conn, uid=uid, fields=body), old)
-
-
-@router.get("/links/{uid}/cover", operation_id="linkCover", **api_contract.binary("image/jpeg"))
-def link_cover(request: Request, uid: str, size: int = 0, conn=Depends(get_db), token=Depends(require("read:feeds"))):
-    """The preview picture of a link; `size` asks for a smaller copy."""
-    _log(conn, token, request)
-    try:
-        path = art.link_cover_path(conn, uid, size)
-    except KeyError:
-        raise HTTPException(status_code=404, detail={"error": "not_found", "message": "That link has no picture."}) from None
-    return FileResponse(path, headers={"Cache-Control": "private, max-age=3600"})
+    return _run(feeds.save_link, conn, uid=uid, fields=body)
 
 
 @router.delete("/links/{uid}", response_model=m.FeedDeleted, operation_id="deleteLink")

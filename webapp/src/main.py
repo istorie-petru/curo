@@ -16,7 +16,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -25,7 +25,7 @@ from starlette.types import Scope
 from .log import get_logger
 from . import banner_files, db, modules, perf, release, reminders, response_gzip, tags, uploads
 from .auth import AuthMiddleware, CSRFMiddleware
-from .config import apply_persisted_timezone, load_settings
+from .config import DEFAULT_PORT, apply_persisted_timezone, load_settings
 from .security_headers import SecurityHeadersMiddleware
 
 logging.basicConfig(level=logging.INFO)
@@ -244,6 +244,26 @@ def create_app() -> FastAPI:
         finally:
             terminology.current_request.reset(token)
 
+    @app.middleware("http")
+    async def _hidden_plugins(request, call_next):
+        """A page of a plugin that is off is not there (plugins.py): the browser gets "not found". Home with curodav off shows
+        that Curo is empty and where to turn something on. Only page loads are checked; the API answers whatever is shown."""
+        from . import plugins
+
+        path = request.url.path
+        if request.method == "GET" and not path.startswith(("/api/", "/static/", "/mcp", "/oauth", "/settings")):
+            if path == "/" and not plugins.is_on("curodav"):
+                from .deps import templates as _templates
+
+                return _templates.TemplateResponse(request, "curo_empty.html", {})
+            if not plugins.page_visible(path):
+                from .deps import templates as _templates
+
+                if "text/html" in request.headers.get("accept", ""):
+                    return _templates.TemplateResponse(request, "not_found.html", {}, status_code=404)
+                return HTMLResponse("Not found", status_code=404)
+        return await call_next(request)
+
     app.add_middleware(uploads.ChunkedUploadMiddleware)  # added first, so sign-in and CSRF run before it
 
     app.add_middleware(CSRFMiddleware)
@@ -253,10 +273,6 @@ def create_app() -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware)
 
     app.add_middleware(perf.TimingMiddleware)
-
-    from .apps.forward import AppForwardMiddleware
-
-    app.add_middleware(AppForwardMiddleware)  # outermost: an app beside the hub (Captures) signs its own people in
 
     from .api_log import ApiFailureMiddleware
 
@@ -310,7 +326,7 @@ def create_app() -> FastAPI:
     app.include_router(settings_two_step.router)
     app.include_router(settings_backups.router)
     app.include_router(settings_language.router)
-    from .routers import api_art, api_clients, api_contacts, api_crashes, api_feeds, api_hub, api_images, api_music, api_music_care, api_habits, api_notebook, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video, picker, mcp as mcp_router, oauth, sync_pipe, web_tokens
+    from .routers import api_clients, api_contacts, api_crashes, api_feeds, api_hub, api_music, api_music_care, api_habits, api_notebook, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video, mcp as mcp_router, oauth, sync_pipe, web_tokens
 
     app.include_router(oauth.router)
     app.include_router(web_tokens.router)
@@ -325,9 +341,6 @@ def create_app() -> FastAPI:
     app.include_router(api_plack.router)
     app.include_router(api_habits.router)
     app.include_router(api_teaching.router)
-    app.include_router(api_art.router)
-    app.include_router(api_images.router)
-    app.include_router(picker.router)
     app.include_router(api_notebook.router)
     app.include_router(api_notifications.router)
     app.include_router(api_hub.router)
@@ -393,7 +406,7 @@ app = create_app()
 def main() -> None:
     import uvicorn
 
-    uvicorn.run("src.main:app", host=listen_host(load_settings()), port=8000, reload=False)
+    uvicorn.run("src.main:app", host=listen_host(load_settings()), port=int(os.environ.get("CC_PORT", "") or 0) or DEFAULT_PORT, reload=False)
 
 
 def listen_host(settings) -> str:

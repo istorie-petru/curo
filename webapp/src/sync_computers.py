@@ -110,7 +110,7 @@ def home_address(request) -> str:
     listens on (the tunnel's public address is never accepted for pairing). Shown only on the signed-in Settings page."""
     import socket
 
-    port = (request.scope.get("server") or ("", 8000))[1] or 8000
+    port = (request.scope.get("server") or ("", 8300))[1] or 8300
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.connect(("192.0.2.1", 9))  # no packet is sent: this only picks the network card a LAN reply would use

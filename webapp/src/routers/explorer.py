@@ -9,19 +9,18 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from .. import files_tree, art, db, explorer, explorer_apps, explorer_new, explorer_books, explorer_files, explorer_music, explorer_pictures, library_edit, media, modules, tags
+from .. import files_tree, db, explorer, explorer_apps, explorer_new, explorer_books, explorer_files, explorer_music, library_edit, media, modules, tags
 from ..deps import get_db, respond, templates, validation_response
 
 router = APIRouter(prefix="/explorer", tags=["explorer"])
 
 
-APP_FOLDERS = ("contacts", "finance", "vault", "music", "files")
+APP_FOLDERS = ("contacts", "finance", "music", "files")
 # An app's folder from before the apps had their own pages again (sidebar_apps.py) opens that page.
 APP_PAGES = {"notebook": "/notebook", "journal": "/notebook?view=journal", "templates": "/notebook?view=templates", "terms": "/notebook?view=terms",
              "pinned": "/notebook?view=pinned", "recent": "/notebook?view=recent", "library": "/plack", "contacts": "/contacts",
-             "finance": "/finance/transactions", "vault": "/accounts", "feeds": "/pineart#/articles", "feeds:sources": "/pineart#/articles", "feeds:links": "/pineart#/bookmarks",  # Feeds moved into Pineart (2026-12-24)
-            
-             "music": "/sound", "pictures": "/pineart"}
+             "finance": "/finance/transactions", "feeds": "/curocast", "feeds:sources": "/curocast", "feeds:links": "/curocast#/links",
+             "music": "/sound"}
 
 
 def _subfolders(conn, tree: dict, folder: str, space: str, tag: str, kind: str, q: str = "") -> list[dict]:
@@ -78,12 +77,6 @@ def _groups(conn, folder: str, listing: list, group: str) -> list:
     return explorer_apps.group(listing, folder.split(":")[0], mode, currency)
 
 
-def _vault_token(request: Request) -> str | None:
-    from .. import vault_session
-
-    return request.cookies.get(vault_session.COOKIE)
-
-
 def _special_path(folder: str, title: str, names: dict | None = None) -> list[dict[str, str]]:
     if folder == "spaces":
         return [{"name": "Spaces", "href": ""}]
@@ -117,7 +110,6 @@ def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = 
     file_hits = explorer_files.search(conn, folder, q.strip()) if (folder == "files" or folder.startswith("files:")) and q.strip() else None
     table_type = explorer_books.table_type(folder, kind) if modules.is_enabled("library") and not tag else ""
     book_table = bool(table_type)
-    pictures = folder == explorer_pictures.FOLDER and modules.is_enabled("pineart")
     sort = sort if sort in dict(explorer.SORTS) else ""  # empty: the folder's own order (Modified for notes and entries)
     view_key = "explorer_view:" + (folder or f"{space}|{tag}|{kind}")
     if view in ("list", "grid"):
@@ -125,21 +117,18 @@ def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = 
             db.set_app_meta(conn, view_key, view)  # each folder remembers its own view
     else:
         view = db.get_app_meta(conn, view_key) or ""
-    page = explorer_books.PAGE if book_table else explorer_pictures.PAGE if pictures else explorer.PAGE
+    page = explorer_books.PAGE if book_table else explorer.PAGE
     # The list comes in pages while it scrolls (static/explorer.js): `offset` asks for the rows after the ones shown, up to `limit`.
     offset = max(0, offset)
-    limit = offset + page if offset else max(page, min(limit, library_edit.MOST if book_table or pictures else 1000))
+    limit = offset + page if offset else max(page, min(limit, library_edit.MOST if book_table else 1000))
     is_files = folder == "files" or folder.startswith("files:")
     windowed = is_files and file_hits is None and not sort  # a folder of files reads only the rows of the page
-    token = _vault_token(request)
+    token = None
     app_extra: dict = {}
     books: dict = {}
     if book_table:
         books = explorer_books.listing(conn, table_type, space, q, sort, [s for s in status if s], [m for m in missing if m in dict(library_edit.MISSING)], limit, [t for t in type if t])
         listing, total = books["items"], books["total"]
-    elif pictures:
-        space = tag = kind = ""
-        listing, total = explorer_pictures.listing(conn, q, sensitive == "1", limit)
     elif windowed:
         space = tag = kind = ""
         window_folders, listing, total = explorer_files.window(conn, folder, offset, limit)
@@ -173,9 +162,7 @@ def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = 
         for i in listing:
             if i.get("type") == "entry":
                 i["read"] = explorer_books.read_url(files_held, i["uid"])
-    if pictures:
-        view = "grid"
-    elif book_table and view not in ("list", "grid"):
+    if book_table and view not in ("list", "grid"):
         view = "list"
     view = view if view in ("list", "grid") else ("grid" if kind or folder == "music:albums" or folder.startswith(("music:artist:", "music:genre:")) else "list")
     tree = explorer.tree(conn)
@@ -188,21 +175,20 @@ def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = 
     special = {f["key"]: f["name"] for f in tree["special"]} | {f["key"]: f["name"] for f in tree["notebook"]} | {f["key"]: f["name"] for f in tree["library"]} | {
         f["key"]: f["name"] for f in tree["apps"]} | {c["key"]: c["name"] for f in tree["apps"] for c in f["children"]} | {
         c["key"]: c["name"] for f in tree["notebook"] for c in f["children"]}
-    special |= {"spaces": "Spaces", "pictures": "Pictures"}
+    special |= {"spaces": "Spaces"}
     title = (explorer_files.title(folder, conn) if is_files else explorer_music.title(folder, conn) if folder.startswith("music") else special.get(folder)) or tree_tag or tag or (kind and next((k["name"] for s in tree["spaces"] for k in s["kinds"] if k["key"] == kind), kind)) or (
         "Unfiled" if space == explorer.UNFILED else space_name) or "Files"
     tree_current = explorer_files._rel(folder) if is_files else None  # where the page is in the file tree, for the sidebar
     app_tab = explorer_files.app_tab(folder)
     tree["disk"] = explorer_files.tree_nodes(conn, "", tree_current or "", 1) if not app_tab else []
     # A folder of files counts its folders as items too; a search counts what it found. A later page of a list holds rows only.
-    vault_open = any(f["key"] == "vault" and not f.get("locked") for f in tree["apps"])
     if windowed:
-        shown_folders = explorer_new.for_rows(window_folders, vault_open)
+        shown_folders = explorer_new.for_rows(window_folders)
         count_all = total
         shown = offset + len(shown_folders) + len(listing)
     else:
-        shown_folders = [] if book_table or pictures or offset else explorer_new.for_rows(
-            file_hits[1] if file_hits is not None else _subfolders(conn, tree, folder, space, tag, kind, q.strip()), vault_open)
+        shown_folders = [] if book_table or offset else explorer_new.for_rows(
+            file_hits[1] if file_hits is not None else _subfolders(conn, tree, folder, space, tag, kind, q.strip()))
         count_all = total + (len(shown_folders) if is_files else 0)
         shown = offset + len(listing)
     return templates.TemplateResponse("explorer.html", {
@@ -210,7 +196,7 @@ def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = 
         "request": request, "active_tab": app_tab or "explorer", "tree": tree, "items": listing, "total": total, "space": space, "tag": tag, "kind": kind, "folder": folder, "types": [t for t in type if t], "statuses": [s for s in status if s], "authors": [a for a in author if a], "sources": [s for s in source if s],
         "filters": {} if folder or book_table else explorer.filter_options(conn),  # the filter fields show only outside special folders
         "summary": _summary(conn, tree, space, kind, folder, title, count_all),
-        "book_table": book_table, "book_columns": books.get("columns", {}), "book_types": ([(k, n) for k, n in db.type_options(conn, db.CITATION_TYPES)] if table_type == explorer_books.ALL else []), "book_type_filter": [t for t in type if t], "pictures": pictures, "sensitive": sensitive == "1", "missing": [m for m in missing if m],
+        "book_table": book_table, "book_columns": books.get("columns", {}), "book_types": ([(k, n) for k, n in db.type_options(conn, db.CITATION_TYPES)] if table_type == explorer_books.ALL else []), "book_type_filter": [t for t in type if t], "sensitive": sensitive == "1", "missing": [m for m in missing if m],
         "book_missing": [(key, label, books["counts"][key]) for key, label in library_edit.MISSING] if book_table else [],
         "book_statuses": [("none", "No status")] + [(k, media.status_label(k, "read")) for k in media.STATUS_KEYS], "book_sorts": explorer_books.SORTS,
         "sub": include_sub, "view": view, "sort": sort, "q": q, "folder_title": title, "has_more": shown < total, "offset": offset,
@@ -219,15 +205,14 @@ def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = 
         "app": app_extra, "ctags": [t for t in ctag if t], "group": _grouping(folder, group),
         "groupings": explorer_apps.GROUPINGS.get(folder.split(":")[0], ()),
         "groups": _groups(conn, folder, listing, group), "apps_on": {"finance": explorer_apps.modules.is_enabled("finance"), "accounts": explorer_apps.modules.is_enabled("accounts")},
-        "vault_open": any(f["key"] == "vault" and not f.get("locked") for f in tree["apps"]),
         "path": explorer_files.path_crumbs(folder, conn) if is_files else _special_path(folder, title, special) if folder else _path(space, space_name, tag, kind, title),
-        "files_path": explorer_files._rel(folder) if is_files else ("Collections/Music" if folder.startswith("music") else "Collections/Pictures" if folder == "pictures" else ""),
-        "files_writable": (is_files and explorer_files.accepts(explorer_files._rel(folder))) or folder.startswith("music") or folder == "pictures",
+        "files_path": explorer_files._rel(folder) if is_files else ("Collections/Music" if folder.startswith("music") else ""),
+        "files_writable": (is_files and explorer_files.accepts(explorer_files._rel(folder))) or folder.startswith("music"),
         "files_folders": is_files and explorer_files.custom_area(explorer_files._rel(folder)),
         "parent_href": "" if folder == "spaces" or folder in explorer_files.APP_FOLDERS else explorer_files.parent(folder) if is_files else explorer_music.parent(folder) if folder.startswith("music") else ("/explorer?" + urlencode({"folder": "notebook:space:" + folder[len("notebook:tag:"):].partition("|")[0]}) if folder.startswith("notebook:tag:")
                         else ("/explorer?folder=" + folder.split(":")[0]) if ":" in folder else "/explorer") if folder else _parent(space, tag, kind),
         "context_new": explorer_new.offers(folder, space, tag, kind, explorer_files._rel(folder) if is_files else "", is_files and explorer_files.writable(explorer_files._rel(folder)),
-                                    any(f["key"] == "vault" and not f.get("locked") for f in tree["apps"]), is_files and explorer_files.custom_area(explorer_files._rel(folder)),
+                                    is_files and explorer_files.custom_area(explorer_files._rel(folder)),
                                     tuple(explorer_files.templates(conn)) if is_files and explorer_files.writable(explorer_files._rel(folder)) else ()),
         "new_href": "/notebook/new" + ("?" + urlencode({"label": space} | ({"tag": tag} if tag else {})) if space and space != explorer.UNFILED else ""),
         "crumbs": [], "title": "Explorer"})
@@ -262,10 +247,8 @@ def _parent(space: str, tag: str, kind: str) -> str:
 def _info_context(conn, request: Request, type_: str, uid: str):
     if type_ == "binned":
         item = explorer_files.binned_item(conn, uid)
-    elif type_ == "picture":
-        item = explorer_pictures.info(conn, uid) if modules.is_enabled("pineart") else None
     else:
-        item = explorer_apps.info(conn, type_, uid, _vault_token(request)) if type_ in ("contact", "txn", "vault", "track", "file") else explorer.info(conn, type_, uid)
+        item = explorer_apps.info(conn, type_, uid, None) if type_ in ("contact", "txn", "track", "file") else explorer.info(conn, type_, uid)
     if item is None:
         raise HTTPException(404, "Not found")
     path = ""
@@ -281,48 +264,6 @@ def _info_context(conn, request: Request, type_: str, uid: str):
     return {"request": request, "item": item, "file_path": path}
 
 
-@router.get("/pictures/upload")
-def upload_pictures_modal(request: Request):
-    return templates.TemplateResponse("picture_upload_modal.html", {"request": request, "accept": ",".join(sorted({f".{ext}" for ext, _ in art.FORMATS.values()} | {".jpeg"}))})
-
-
-@router.post("/pictures/upload")
-async def upload_pictures(files: list[UploadFile] = File([]), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
-    problems, added = [], 0
-    for f in files:
-        if not f.filename:
-            continue
-        try:
-            _, new = art.add(conn, await f.read(art.MAX_BYTES + 1), title=PurePath(f.filename).stem.replace("_", " "))
-            added += 1 if new else 0
-        except ValueError as exc:
-            problems.append(f'"{f.filename}": {exc}')
-    conn.commit()
-    if problems and not added:
-        return validation_response({"field": "files", "message": "; ".join(problems[:3])}, x_requested_with, "/explorer?folder=pictures")
-    return respond(x_requested_with, "/explorer?folder=pictures", added=added)
-
-
-@router.get("/pictures/{uid}/image")
-def picture_image(uid: str, size: int = 0, conn=Depends(get_db)):
-    headers = {"Cache-Control": "private, max-age=31536000"}
-    try:
-        if size:
-            return FileResponse(art.thumbnail(conn, uid, size), headers=headers)
-        path, mime = art.file_of(conn, uid)
-    except KeyError:
-        raise HTTPException(404, "Not found") from None
-    return FileResponse(path, media_type=mime, headers=headers)
-
-
-@router.get("/pictures/{uid}/view")
-def picture_view(uid: str, request: Request, conn=Depends(get_db)):
-    item = explorer_pictures.info(conn, uid)
-    if item is None:
-        raise HTTPException(404, "Not found")
-    return templates.TemplateResponse("picture_view_modal.html", {"request": request, "item": item})
-
-
 @router.get("/info")
 def info_pane(request: Request, type: str = "", uid: str = "", conn=Depends(get_db)):
     return templates.TemplateResponse("_explorer_info.html", _info_context(conn, request, type, uid))
@@ -334,9 +275,7 @@ async def update_field(type_: str, uid: str, request: Request, conn=Depends(get_
     payload = await request.json()
     before = None
     try:
-        if type_ == "picture":
-            explorer_pictures.update_field(conn, uid, payload.get("field") or "", payload.get("value"))
-        elif type_ == "entry" and payload.get("field") in library_edit.FIELDS and payload.get("field") != "cover":
+        if type_ == "entry" and payload.get("field") in library_edit.FIELDS and payload.get("field") != "cover":
             if db.get_citation_raw(conn, uid) is None:
                 raise KeyError(uid)
             before = library_edit.apply(conn, {uid: {payload["field"]: payload.get("value") or ""}})
@@ -363,7 +302,7 @@ async def delete_items(request: Request, conn=Depends(get_db)):
     payload = await request.json()
     picked = _picked(payload)
     refused: list[str] = []
-    done = explorer.delete_items(conn, picked) + explorer_apps.delete(conn, picked, _vault_token(request), refused)
+    done = explorer.delete_items(conn, picked) + explorer_apps.delete(conn, picked, None, refused)
     return JSONResponse({"ok": True, "deleted": done, "reason": refused[0] if refused else ""})
 
 
@@ -375,7 +314,7 @@ async def move_items(request: Request, conn=Depends(get_db)):
         picked = _picked(payload)
         moved = explorer.move_items(conn, picked, str(payload.get("space") or ""), str(payload.get("tag") or ""), bool(payload.get("keep")))
         if not payload.get("tag"):
-            moved += explorer_apps.move(conn, picked, str(payload.get("space") or ""), _vault_token(request))
+            moved += explorer_apps.move(conn, picked, str(payload.get("space") or ""), None)
     except (tags.SpaceConflict, ValueError) as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     return JSONResponse({"ok": True, "moved": moved})

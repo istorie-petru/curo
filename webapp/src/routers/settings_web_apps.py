@@ -1,6 +1,6 @@
-"""Settings > Web apps (István 2026-12-13): Sound, Plack, Pineart and Captures in one place. The first view lists them; each app then has a
-view of its own that starts with the same card (address, profile menu, on or off, phone app) and goes on with that app's settings. Plack's
-view is the old Settings > Library, which retires into Plack; Captures' is the old Settings > Modules > Captures. The values come from
+"""Settings > Web apps: Curotrack and its players in one place. The first view lists them; each then has a view of its own that starts
+with the same card (address, profile menu, phone app) and goes on with its settings: Curotrack's is the old Settings > Library,
+Curosound's the music, Curocast's the feeds. The values come from
 web_apps.py and settings_apps.py, so this router runs no SQL.
 """
 
@@ -49,12 +49,10 @@ def app_page(key: str, request: Request, view: str = "", conn=Depends(get_db)):
 
         return library_settings_page(request, view, conn, **card)
     common = {"request": request, "active_tab": "settings_web_apps", "crumbs": _CRUMBS, "title": app["title"], **card}
-    if key == "captures":
-        return templates.TemplateResponse("settings_captures.html", {**common, "s": settings_apps.captures(conn, _db_path(request))})
     from .settings_libraries import library_context
 
-    values = settings_apps.sound(conn) if key == "sound" else settings_apps.pineart(conn)
-    feeds = settings_apps.feeds(conn) if key == "pineart" else {}
+    values = settings_apps.sound(conn) if key == "sound" else {}
+    feeds = settings_apps.feeds(conn) if key == "curocast" else {}
     return templates.TemplateResponse("settings_web_app.html", {**common, "v": values, "f": feeds, "sync": library_context(request, conn)["sync"]})
 
 
@@ -102,10 +100,6 @@ def plack_needs(gap: str, request: Request, conn=Depends(get_db)):
     return templates.TemplateResponse("settings_plack_needs_modal.html", {"request": request, "title": book_details.NEEDS[gap], "rows": rows})
 
 
-# The old addresses of what moved here.
-@router.get("/settings/captures")
-def old_captures():
-    return RedirectResponse(_page("captures"), status_code=303)
 
 
 @router.get("/settings/library")

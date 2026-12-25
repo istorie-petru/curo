@@ -208,15 +208,39 @@ def _app_pages() -> list[dict]:
     items = next(g["items"][1:] for g in current_settings_groups() if g["name"] == "Apps")
     return [{"name": name, "url": url, "icon": icons.get(APP_SETTINGS.get(url, ""), "app-window")} for name, url in items]
 
-@router.get("/settings/modules")
-def settings_modules(request: Request):
-    return templates.TemplateResponse("settings_modules.html", {
-        "request": request, "active_tab": "settings_modules", "crumbs": _ROOT_CRUMB, "title": "Apps",
-        "app_pages": _app_pages(),
-        "module_rows": [{"key": m.key, "title": m.title, "description": m.description, "icon": m.icon, "on": modules.is_enabled(m.key),
-                         "forced": m.key in modules.forced_keys(), "exportable": bool(module_kit.kinds_of(m.key))} for m in modules.MODULES.values()],
+@router.get("/settings/plugins")
+def settings_plugins(request: Request):
+    """Settings > Plugins: what Curo shows. Every plugin can be off, the secretary too; then Curo is empty (plugins.py)."""
+    from .. import plugins
+
+    return templates.TemplateResponse("settings_plugins.html", {
+        "request": request, "active_tab": "settings_modules", "crumbs": _ROOT_CRUMB, "title": "Plugins",
+        "app_pages": _app_pages(), "plugin_rows": plugins.rows(),
         "services": module_workers.services_status(request.app.state.settings.db_path),
         "services_file": str(module_workers.services_file(request.app.state.settings.db_path))})
+
+
+@router.post("/settings/plugins/{key}")
+def set_plugin(key: str, enabled: str = Form("0"), conn=Depends(get_db)):
+    """Turns a plugin or one of its options on or off. Its data is kept while it is off; a refusal says what is in the way."""
+    from urllib.parse import quote
+
+    from .. import plugins
+
+    try:
+        plugins.switch(conn, key, enabled == "1")
+    except KeyError:
+        raise HTTPException(404, "No such plugin") from None
+    except plugins.Refused as exc:
+        return RedirectResponse(url="/settings/plugins?error=" + quote(str(exc)), status_code=303)
+    for module in modules.MODULES:
+        module_workers.sync(module)
+    return RedirectResponse(url="/settings/plugins", status_code=303)
+
+
+@router.get("/settings/modules")
+def settings_modules():
+    return RedirectResponse(url="/settings/plugins", status_code=301)
 
 
 @router.post("/settings/services/{key}/{action}")
@@ -229,7 +253,7 @@ def service_action(key: str, action: str, request: Request):
         module_workers.stop_service(key)
     if action in ("start", "restart"):
         module_workers.start_service(db_path, key)
-    return RedirectResponse(url="/settings/modules", status_code=303)
+    return RedirectResponse(url="/settings/plugins", status_code=303)
 
 
 @router.get("/settings/modules/{key}/export")
@@ -239,16 +263,6 @@ def export_module(key: str, conn=Depends(get_db)):
         raise HTTPException(404, "Nothing to export")
     return Response(module_kit.export_zip(conn, key), media_type="application/zip",
                     headers={"Content-Disposition": f'attachment; filename="{module_kit.export_name(key)}"'})
-
-
-@router.post("/settings/modules/{key}")
-def set_module(key: str, enabled: str = Form("0"), conn=Depends(get_db)):
-    """Turns a module on or off. Its data is kept while it is off."""
-    if key not in modules.MODULES:
-        raise HTTPException(404, "No such module")
-    modules.set_enabled(conn, key, enabled == "1")
-    module_workers.sync(key)
-    return RedirectResponse(url="/settings/modules", status_code=303)
 
 
 @router.get("/settings/tasks")

@@ -1,9 +1,0 @@
-/* The pages of the apps that run beside Curodav (src/apps/kit/templates, src/apps/<app>/templates): sign-in on top of Curodav's auth card. Settings is drawn in each app's own frame (captures_settings.html). */
-.auth-hint{margin:var(--space-3) 0 0; font-size:var(--text-sm); color:var(--fg-secondary); line-height:1.5;}
-.auth-hint a{color:var(--accent);}
-.auth-divider{display:flex; align-items:center; gap:var(--space-2); margin:var(--space-4) 0 var(--space-2); color:var(--fg-tertiary); font-size:var(--text-sm);}
-.auth-divider::before, .auth-divider::after{content:""; flex:1; border-top:1px solid var(--border);}
-.auth-card .btn.auth-submit{justify-content:center;}
-.auth-secret{margin:var(--space-3) 0 0; padding:var(--space-3); border-radius:var(--radius-sm); background:var(--bg-secondary); text-align:center;}
-.auth-secret code{font-size:var(--text-lg); letter-spacing:.06em; user-select:all;}
-

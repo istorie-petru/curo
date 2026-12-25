@@ -1,0 +1,227 @@
+"""Curo's plugins: what is shown. Curo itself is an empty shell; every part of it, the secretary (curodav) included, is a plugin that
+can be switched off. When all are off, Curo is empty (István 2026-12-25).
+
+A plugin only decides what is VISIBLE: its sidebar links, its pages, its settings. Its data stays where it is while it is off and is
+there again when it comes back on ("plugins are all about what is visible, not what exists"). The phone and desktop API keeps answering
+for data whose plugin is off, so a phone never loses what it holds because a page was hidden in the browser.
+
+A plugin can need another (`needs`): the players of Curotrack's family (Curoread, Curofinn, Curosound, Curogame, Curocast) need
+Curotrack, which keeps the lists they report to. A plugin cannot be turned on while what it needs is off, and a plugin that others need
+cannot be turned off while they are on; the refusal names them (`Refused`).
+
+Underneath, the app still has its older modules (notebook, library, finance, academic, teaching, texign) and the code asks
+`modules.is_enabled(<module>)`. A plugin switches its modules on (`modules`), so one module can serve two plugins: the notebook is
+on while Curonotes or Curodemic is. `modules.enabled_keys()` reads the answer from here.
+
+The choice is one app_meta value (KEY), JSON {"on": [plugin keys], "off": [option keys]}. A database that has none yet (a new one, or
+one brought over from Curodav) starts from what its old module switches said (`_from_modules`), so nothing it used disappears.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from dataclasses import dataclass
+
+KEY = "curo_plugins"
+
+
+@dataclass(frozen=True)
+class Option:
+    """A part of a plugin that its own settings can hide (Habits and Contacts in curodav)."""
+    key: str
+    name: str
+    description: str
+
+
+@dataclass(frozen=True)
+class Plugin:
+    key: str
+    name: str
+    description: str
+    icon: str
+    needs: tuple[str, ...] = ()
+    modules: tuple[str, ...] = ()  # the older modules it switches on
+    options: tuple[Option, ...] = ()
+    default_on: bool = False  # on in a brand new Curo
+
+
+PLUGINS: tuple[Plugin, ...] = (
+    Plugin("curodav", "Curodav", "The secretary: Home, calendar, tasks and Explorer", "calendar-check",
+           options=(Option("habits", "Habits", "Habits beside your tasks"), Option("contacts", "Contacts", "People and organisations")),
+           default_on=True),
+    Plugin("curonotes", "Curonotes", "Quick notes and the journal", "notebook-pen", modules=("notebook",), default_on=True),
+    Plugin("curodemic", "Curodemic", "Lecture notes, articles, sources, citations and highlights; university and teaching", "graduation-cap",
+           modules=("notebook", "academic", "teaching")),
+    Plugin("documents", "Documents", "Documents, worksheets and their PDFs", "file-text", modules=("notebook", "texign")),
+    Plugin("purse", "Purse", "Accounts, transactions and spending limits", "wallet", modules=("finance",)),
+    Plugin("curotrack", "Curotrack", "The lists of what you read, watch, listen to and play", "list-checks", modules=("library",)),
+    Plugin("curoread", "Curoread", "Books, comics and manga, with the reader", "book-open", needs=("curotrack",)),
+    Plugin("curofinn", "Curofinn", "Anime, films and series, with the player", "film", needs=("curotrack",)),
+    Plugin("curosound", "Curosound", "Your music, with the player", "music", needs=("curotrack",)),
+    Plugin("curogame", "Curogame", "The games you play", "gamepad-2", needs=("curotrack",)),
+    Plugin("curocast", "Curocast", "Feeds, articles and podcasts", "rss", needs=("curotrack",), modules=("feeds",)),
+)
+BY_KEY = {p.key: p for p in PLUGINS}
+# The pages each part owns, by the plugin, option or module that shows them: a browser asking for one while it is hidden gets
+# "not found". The shell's own pages (sign-in, Settings, search, notifications) and the API are nobody's.
+PAGES: tuple[tuple[str, str], ...] = (
+    ("/calendar", "curodav"), ("/tasks", "curodav"), ("/explorer", "curodav"), ("/projects", "curodav"), ("/spaces", "curodav"),
+    ("/habits", "habits"), ("/contacts", "contacts"),
+    ("/notebook", "notebook"), ("/documents", "texign"), ("/university", "academic"), ("/academic", "academic"), ("/teaching", "teaching"),
+    ("/finance", "finance"),
+    ("/curotrack", "curotrack"), ("/library", "library"), ("/plack", "library"), ("/opds", "library"),
+    ("/curoread", "curoread"), ("/curofinn", "curofinn"), ("/curogame", "curogame"), ("/sound", "curosound"), ("/music", "curosound"),
+    ("/curocast", "curocast"), ("/feeds", "curocast"),
+)
+OPTIONS = {o.key: p.key for p in PLUGINS for o in p.options}  # option key -> its plugin
+
+
+class Refused(ValueError):
+    """A switch that would leave a plugin without what it needs."""
+
+
+_state: dict[str, set[str]] = {"on": set(), "off": set()}
+_loaded = False
+
+
+def _from_modules(conn: sqlite3.Connection) -> dict[str, set[str]]:
+    """The first choice of a database without one: the defaults, plus every plugin whose old module was on in Curodav."""
+    row = conn.execute("SELECT value FROM app_meta WHERE key = 'modules_enabled'").fetchone()
+    old = {k for k in ((row[0] if row else "") or "").split(",") if k}
+    on = {p.key for p in PLUGINS if p.default_on}
+    if "notebook" in old or "academic" in old or "university" in old or "teaching" in old:
+        on |= {"curonotes", "curodemic"}  # the old Notebook held lecture notes and citations as well as quick notes
+    if "texign" in old:
+        on.add("documents")
+    if "finance" in old:
+        on.add("purse")
+    if "library" in old:  # the old Library was Plack and Sound together: every part of it comes over
+        on |= {"curotrack", "curoread", "curofinn", "curosound", "curogame"}
+    if "pineart" in old:  # Feeds lived in Pineart at the end; its articles are Curocast's now
+        on |= {"curotrack", "curocast"}
+    return {"on": on, "off": set()}
+
+
+def load(conn: sqlite3.Connection) -> None:
+    """Reads the choice at start (or works it out once from the old module switches and keeps it)."""
+    global _loaded
+    row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (KEY,)).fetchone()
+    state = None
+    if row and row[0]:
+        try:
+            raw = json.loads(row[0])
+            state = {"on": {k for k in raw.get("on", []) if k in BY_KEY}, "off": {k for k in raw.get("off", []) if k in OPTIONS}}
+        except (ValueError, AttributeError):
+            state = None
+    if state is None:
+        state = _from_modules(conn)
+        _save(conn, state)
+    _state["on"], _state["off"] = state["on"], state["off"]
+    _loaded = True
+
+
+def _save(conn: sqlite3.Connection, state: dict[str, set[str]]) -> None:
+    value = json.dumps({"on": sorted(state["on"]), "off": sorted(state["off"])})
+    conn.execute("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (KEY, value))
+    conn.commit()
+
+
+def forced() -> set[str]:
+    """CURO_PLUGINS (comma separated) forces plugins on, with what they need: for previews and tests, never stored."""
+    keys = {k.strip() for k in os.environ.get("CC_PLUGINS", "").split(",") if k.strip() in BY_KEY}
+    return _with_needs(keys)
+
+
+def _with_needs(keys: set[str]) -> set[str]:
+    out = set(keys)
+    for key in keys:
+        out |= _with_needs(set(BY_KEY[key].needs))
+    return out
+
+
+def on_keys() -> set[str]:
+    """The plugins that are on. A stored plugin whose need is off counts as off (a hand-edited value cannot show a player alone)."""
+    chosen = _state["on"] | forced()
+    return {k for k in chosen if all(n in chosen for n in BY_KEY[k].needs)}
+
+
+def is_on(key: str) -> bool:
+    if key in OPTIONS:
+        return OPTIONS[key] in on_keys() and key not in _state["off"]
+    return key in on_keys()
+
+
+def module_keys() -> set[str]:
+    """The older modules the plugins that are on switch on, with the plugin and option keys themselves (sidebar links name those)."""
+    on = on_keys()
+    out = set(on) | {o for o, p in OPTIONS.items() if p in on and o not in _state["off"]}
+    for key in on:
+        out |= set(BY_KEY[key].modules)
+    return out
+
+
+def dependents(key: str) -> list[str]:
+    """The plugins that are on and need this one."""
+    on = on_keys()
+    return [p.key for p in PLUGINS if key in p.needs and p.key in on]
+
+
+def missing(key: str) -> list[str]:
+    """What this plugin needs that is off."""
+    on = on_keys()
+    return [n for n in BY_KEY[key].needs if n not in on]
+
+
+def switch(conn: sqlite3.Connection, key: str, on: bool) -> None:
+    """Turns a plugin or an option on or off for good. Refused when a need is off, or when an enabled plugin needs this one."""
+    if key in OPTIONS:
+        (_state["off"].discard if on else _state["off"].add)(key)
+        _save(conn, _state)
+        return
+    if key not in BY_KEY:
+        raise KeyError(key)
+    if on:
+        lacking = missing(key)
+        if lacking:
+            raise Refused(f"{BY_KEY[key].name} needs {_names(lacking)}; turn that on first.")
+        _state["on"].add(key)
+    else:
+        if key in forced():
+            raise Refused(f"{BY_KEY[key].name} is forced on by CURO_PLUGINS on this server.")
+        users = dependents(key)
+        if users:
+            raise Refused(f"{_names(users)} {'needs' if len(users) == 1 else 'need'} {BY_KEY[key].name}; turn {'it' if len(users) == 1 else 'them'} off first.")
+        _state["on"].discard(key)
+    _save(conn, _state)
+
+
+def _names(keys: list[str]) -> str:
+    names = [BY_KEY[k].name for k in keys]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def page_owner(path: str) -> str | None:
+    """The plugin, option or module that shows this page, or None for the shell's own."""
+    for prefix, key in PAGES:
+        if path == prefix or path.startswith(prefix + "/"):
+            return key
+    return None
+
+
+def page_visible(path: str) -> bool:
+    owner = page_owner(path)
+    return owner is None or owner in module_keys()
+
+
+def rows() -> list[dict]:
+    """Settings, Plugins: every plugin with its state, what it needs and its options."""
+    on = on_keys()
+    out = []
+    for p in PLUGINS:
+        out.append({"key": p.key, "name": p.name, "description": p.description, "icon": p.icon, "on": p.key in on,
+                    "forced": p.key in forced(), "needs": [BY_KEY[n].name for n in p.needs], "missing": [BY_KEY[n].name for n in missing(p.key)],
+                    "needed_by": [BY_KEY[n].name for n in dependents(p.key)],
+                    "options": [{"key": o.key, "name": o.name, "description": o.description, "on": is_on(o.key)} for o in p.options]})
+    return out

@@ -26,7 +26,7 @@ TOP = (("Collections", MANAGED), ("Templates", OWN), ("System", PROTECTED))
 ALPHA = "Collections/Notes"  # α on disk (volumes.ROOT)
 COLLECTIONS = ("Notes", "Books", "Articles", "Library", "Music", "Pictures", "Photos", "Videos", "Maps")  # the managed folders; Maps holds the maps Atlas built, shown inside α
 COLLECTIONS_MADE = ("Notes", "Books", "Articles", "Music", "Pictures", "Videos")  # always there; Library appears with its first item
-MOVABLE = ("Books", "Articles", "Pictures")  # collections whose kept files the user may rename and move inside the collection; file_tree follows
+MOVABLE = ("Books", "Articles")  # collections whose kept files the user may rename and move inside the collection; file_tree follows
 MOVABLE_SOURCES = ("entry", "entry-file", "book-file", "art")
 ARTICLE_TYPES = ("article-journal", "article", "conference-paper", "report", "thesis", "webpage")  # Library entries kept in Articles
 BIN = "System/Bin"
@@ -44,7 +44,7 @@ STARTERS = {
     "LaTeX document.tex": "\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\n\\title{Title}\n\\author{}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\end{document}\n",
 }
 SEEDED = ".starters"  # which starters were already written, so a removed one does not come back
-FILLED = ("Books", "Articles", "Library", "Pictures")  # filled from the database: nothing is dropped in as a file
+FILLED = ("Books", "Articles", "Library")  # filled from the database: nothing is dropped in as a file
 _BAD = '/\\\0:*?"<>|'
 NAME_LIMIT = 120
 LAYOUT = "collections-3"  # changes when the tree's layout changes, so an existing tree is rewritten once
@@ -261,7 +261,7 @@ def place(conn: sqlite3.Connection, source: str, uid: str, folder: str) -> None:
 
     root = root_for(conn)
     names = _Names()
-    made = _library(conn, names) if source == "entry" and modules.is_enabled("library") else _pictures(conn, names) if source == "art" else ()
+    made = _library(conn, names) if source == "entry" and modules.is_enabled("library") else ()
     _schema(conn)
     for entry in made:
         if entry.uid == uid and entry.source in MOVABLE_SOURCES:
@@ -375,20 +375,6 @@ def _library(conn, names: _Names) -> Iterator[Entry]:
                         yield Entry(names.take(folder, name, f["path"].suffix.lower()), "book-file", c["uid"], target=f["path"])
 
 
-def _pictures(conn, names: _Names) -> Iterator[Entry]:
-    """The picture library's pictures as files in Collections/Pictures, so the folder and the Pictures application are one place."""
-    try:
-        from . import art
-
-        rows = conn.execute("SELECT uid, title, file FROM art_items WHERE deleted_at = '' AND version_of = '' ORDER BY added_at, uid").fetchall()
-        base = art.folder()
-    except Exception:
-        return
-    for r in rows:
-        real = base / r["file"]
-        if real.is_file():
-            yield Entry(names.take("Collections/Pictures", safe_name(r["title"] or r["uid"][:8]), real.suffix.lower()), "art", r["uid"], target=real)
-
 
 def _links(conn) -> Iterator[Entry]:
     """Real folders that live elsewhere: the music folder, the vault file (encrypted), backups and service logs."""
@@ -402,12 +388,6 @@ def _links(conn) -> Iterator[Entry]:
         folder = music.folder()
         if folder and folder.is_dir():
             yield Entry("Collections/Music", "music", target=folder)
-    if modules.is_enabled("captures") and "Photos" in COLLECTIONS:
-        from . import captures
-
-        row_ = conn.execute("PRAGMA database_list").fetchone()
-        if row_ and row_[2]:
-            yield Entry("Collections/Photos", "photos", target=captures.folder(row_[2]))
     if data_dir:
         from . import syncthing_service
 
@@ -430,8 +410,6 @@ def plan(conn: sqlite3.Connection) -> list[Entry]:
     out: list[Entry] = []
     if modules.is_enabled("library"):
         out += _library(conn, names)
-    if modules.is_enabled("pineart"):
-        out += _pictures(conn, names)
     out += _links(conn)
     return out
 

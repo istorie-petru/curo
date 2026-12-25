@@ -2,7 +2,7 @@
 
 Every app in the sidebar (István 2026-12-24): the sidebar lists every app whose module is on, each with its own colour, then the
 spaces; there is no "All apps" and no pinning. Settings, Appearance, Sidebar can hide an app or move it (`shown`). The separate web
-apps (Plack's parts, Sound, Pineart, Captures) are never here: the profile menu opens them.
+apps (Curotrack and its players) are never here: the profile menu opens them. A link shows while its plugin, option or module is on.
 
 The choice is one app_meta value (KEY), a JSON list of {"key", "shown"}; an app it does not name (a new one) shows, after the ones it
 names. The choice of the pinning days (OLD_KEY, 2026-12-11 to 2026-12-24) is not read: its "off" meant "not pinned", not "hidden".
@@ -33,38 +33,36 @@ class App:
 
 
 APPS: tuple[App, ...] = (
-    App("dashboard", i18n.N_("Home"), "home", "/", tabs=("dashboard",)),
-    App("calendar", "Calendar", "calendar", "/calendar/fourweek", tabs=("calendar", "calendar_week")),
-    App("tasks", i18n.N_("Tasks"), "check-square", "/tasks/open", tabs=("tasks", "habits")),
-    App("explorer", "Explorer", "folder", "/explorer", tabs=("explorer",)),
+    App("dashboard", i18n.N_("Home"), "home", "/", "curodav", tabs=("dashboard",)),
+    App("calendar", "Calendar", "calendar", "/calendar/fourweek", "curodav", tabs=("calendar", "calendar_week")),
+    App("tasks", i18n.N_("Tasks"), "check-square", "/tasks/open", "curodav", tabs=("tasks", "habits")),
+    App("explorer", "Explorer", "folder", "/explorer", "curodav", tabs=("explorer",)),
     App("notebook", i18n.N_("Notebook"), "notebook", "/notebook", "notebook", ("notebook", "documents")),  # Documents is its view
-    # Plack's parts, each an app of its own in All apps (István 2026-12-23); the Library page moved into Plack Books in 5.9.0.
-    App("plack", "Plack Books", "book-open", "/plack/books", "library", ("plack", "library")),
-    App("plack_asiart", "Plack Asiart", "book-image", "/plack/asiart", "library", ("plack_asiart",)),
-    App("plack_video", "Plack Video", "film", "/plack/video", "library", ("plack_video",)),
-    App("plack_games", "Plack Games", "gamepad-2", "/plack/games", "library", ("plack_games",)),
-    App("music", "Music", "music", "/sound", "library", ("music",)),
-    App("pictures", "Pictures", "image", "/pineart", "pineart", ("pictures",)),
-    App("photos", "Photos", "camera", "/captures", "captures", ("photos",)),
-    App("contacts", "Contacts", "address-book", "/contacts", tabs=("contacts",)),
-    App("finance", i18n.N_("Finance"), "dollar-sign", "/finance/transactions", "finance", ("finance",)),
-    App("accounts", i18n.N_("Accounts"), "lock", "/accounts", "accounts", ("accounts",)),
+    App("contacts", "Contacts", "address-book", "/contacts", "contacts", tabs=("contacts",)),
+    App("finance", "Purse", "wallet", "/finance/transactions", "finance", ("finance",)),
     App("university", i18n.N_("Academic"), "graduation-cap", "/university", "academic", ("university",)),
     App("teaching", i18n.N_("Teaching"), "school", "/teaching", "teaching", ("teaching",)),
-    App("spaces", "Spaces", "layers", ""),
+    App("spaces", "Spaces", "layers", "", "curodav"),
+    # Curotrack and its players open from the profile menu (web_apps.py); their entries here light their own pages' tabs.
+    App("plack", "Curotrack", "list-checks", "/curotrack", "curotrack", ("plack", "library")),
+    App("plack_read", "Curoread", "book-open", "/curoread", "curoread", ("plack_read",)),
+    App("plack_finn", "Curofinn", "film", "/curofinn", "curofinn", ("plack_finn",)),
+    App("plack_game", "Curogame", "gamepad-2", "/curogame", "curogame", ("plack_game",)),
+    App("music", "Curosound", "music", "/sound", "curosound", ("music",)),
+    App("curocast", "Curocast", "rss", "/curocast", "curocast", ("curocast",)),
 )
 BY_KEY = {a.key: a for a in APPS}
-FIXED = ("dashboard",)  # Home always shows: the way back from anywhere
+FIXED = ("dashboard",)  # Home always shows while curodav is on: the way back from anywhere
 # The first order: the secretary first, then writing, then the rest (István 2026-12-24 mockup).
-ORDER = ("dashboard", "calendar", "tasks", "notebook", "contacts", "finance", "accounts", "university", "teaching", "explorer", "spaces")
-# The separate web apps (Plack's parts, Sound, Pineart, Captures) stay out of the sidebar and All apps: they are opened from the profile
+ORDER = ("dashboard", "calendar", "tasks", "notebook", "contacts", "finance", "university", "teaching", "explorer", "spaces")
+# Curotrack and its players stay out of the sidebar and All apps: they are opened from the profile
 # menu (István 2026-12-24, "they remain in the avatar menu"). Their entries stay in APPS for the pages' own tabs.
-WEB_APPS = ("plack", "plack_asiart", "plack_video", "plack_games", "music", "pictures", "photos")
-# Headings for a grouped list of the apps (GET /api/v1/apps, Captures); an app not named here goes under the last one.
+WEB_APPS = ("plack", "plack_read", "plack_finn", "plack_game", "music", "curocast")
+# Headings for a grouped list of the apps (GET /api/v1/apps); an app not named here goes under the last one.
 GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (i18n.N_("Plan"), ("dashboard", "calendar", "tasks")),
     (i18n.N_("Write"), ("notebook",)),
-    (i18n.N_("Life and study"), ("contacts", "finance", "accounts", "university", "teaching", "explorer")),
+    (i18n.N_("Life and study"), ("contacts", "finance", "university", "teaching", "explorer")),
 )
 
 

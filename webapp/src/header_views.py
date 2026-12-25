@@ -17,7 +17,9 @@ def header_views(kind: str, active: str, label: str = "", day: str = "", agenda:
             ("week", "Week", "/calendar/week" + _suffix(label)),
         ]
     elif kind == "tasks":
-        items = [("list", "List", "/tasks"), ("board", "Board", "/tasks/board"), ("habits", "Habits", "/habits")]
+        from . import plugins
+
+        items = [("list", "List", "/tasks"), ("board", "Board", "/tasks/board")] + ([("habits", "Habits", "/habits")] if plugins.is_on("habits") else [])
     elif kind == "scope":
         base = label or "/"
         items = [("overview", "Overview", base)]
@@ -32,15 +34,14 @@ def header_views(kind: str, active: str, label: str = "", day: str = "", agenda:
 SETTINGS_GROUPS = [
     {"name": "General", "icon": "user-check", "items": [("Profile", "/settings/your-profile"), ("Notifications", "/settings/notifications"), ("Preferences", "/settings/general"), ("Appearance", "/settings/appearance")]},
     {"name": "Spaces and tags", "icon": "tag", "items": [("Spaces", "/settings/groups"), ("Tags", "/settings/labels")]},
-    {"name": "Apps", "icon": "puzzle", "items": [("Apps", "/settings/modules"), ("Calendar", "/settings/calendar"), ("Tasks", "/settings/tasks")]},
+    {"name": "Apps", "icon": "blocks", "items": [("Plugins", "/settings/plugins"), ("Calendar", "/settings/calendar"), ("Tasks", "/settings/tasks")]},
     {"name": "Connections", "icon": "link", "items": [("Connections", "/settings/connections")]},
     {"name": "Data", "icon": "database", "home": "/settings/data-maintenance", "items": [("Storage", "/settings/storage"), ("Backups", "/settings/backups"), ("Data", "/settings/data-maintenance"), ("Logs", "/settings/logs")]},
 ]
 
 # Each app's settings page under the sidebar app it belongs to, so Settings > Apps lists them in the sidebar's order (ST-1).
 APP_SETTINGS = {"/settings/calendar": "calendar", "/settings/tasks": "tasks", "/settings/notebook": "notebook", "/settings/web-apps/plack": "plack",
-                "/settings/web-apps/sound": "music", "/settings/web-apps/pineart": "pictures", "/settings/web-apps/captures": "photos",
-                "/settings/finance": "finance", "/settings/accounts": "accounts", "/settings/academic": "university",
+                "/settings/web-apps/sound": "music", "/settings/finance": "finance", "/settings/academic": "university",
                 "/settings/teaching": "teaching"}
 
 
@@ -52,7 +53,10 @@ def current_settings_groups() -> list[dict]:
     groups = []
     for g in SETTINGS_GROUPS:
         if g["name"] == "Apps":
-            pages = [*g["items"][1:], *modules.settings_items(), *web_app_items()]
+            from . import plugins
+
+            own = g["items"][1:] if plugins.is_on("curodav") else []  # Calendar and Tasks are curodav's
+            pages = [*own, *modules.settings_items(), *web_app_items()]
             pages.sort(key=lambda item: order.get(APP_SETTINGS.get(item[1], ""), len(order)))
             if web_app_items():
                 pages.append(("Web apps", WEB_APPS))  # their addresses
@@ -64,11 +68,11 @@ def current_settings_groups() -> list[dict]:
 
 
 def web_app_items() -> list[tuple[str, str]]:
-    """Sound, Plack, Pineart and Captures: one settings page each while its module is on."""
+    """Curotrack, Curosound and Curocast: one settings page each while its plugin is on."""
     from . import web_apps
 
     titles = {key: title for key, title, *_ in web_apps.APPS}
-    return [(titles[k], f"{WEB_APPS}/{k}") for k in web_apps.shown_keys()]
+    return [(titles[k], f"{WEB_APPS}/{k}") for k in web_apps.shown_keys() if k in web_apps.SETTINGS]
 
 
 WEB_APPS = "/settings/web-apps"

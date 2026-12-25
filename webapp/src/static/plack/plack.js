@@ -16,16 +16,19 @@
   const tn = (one, many, n) => (window.tn ? window.tn(one, many, n) : (n === 1 ? one : many).replace("%(num)s", n));
   const STATUSES = ["current", "planned", "finished", "paused", "dropped"];
   const NEUTRAL = { current: "In progress", planned: "Planned", finished: "Finished", paused: "On hold", dropped: "Dropped" };
-  // Plack's parts (István 2026-12-23; its words translated here, once): /plack/books, /plack/asiart, /plack/video and /plack/games are pages of their own, each
-  // with its own sidebar, Home and tracker and the same look. `kinds` are what it holds, `find` what Search asks the sources for.
+  // Curo's parts (2026-12-25): Curotrack (/curotrack) lists everything you track; its players each show their own kinds with the same
+  // look: Curoread (/curoread) books, comics and manga, Curofinn (/curofinn) anime, films and series, Curogame (/curogame) games.
+  // `kinds` are what a part holds, `find` what Search asks the sources for. The body's data-parts names the parts that are switched on.
   const PARTS = {
-    books: { kinds: ["book", "comic", "article"], find: ["book"], headings: { current: t("Reading"), planned: t("To read") }, plan: t("Plan to read"), none: t("No books yet"), drop: t("Books, comics and articles") },
-    asiart: { kinds: ["manga", "anime"], find: ["manga", "anime"], headings: { current: t("Reading and watching"), planned: t("To read or watch") }, plan: t("Plan to read or watch"), none: t("No manga or anime yet"), drop: t("Manga chapters and anime episodes") },
-    video: { kinds: ["film", "tv"], find: ["film", "tv"], headings: { current: t("Watching"), planned: t("To watch") }, plan: t("Plan to watch"), none: t("No films or series yet"), drop: t("Films and episodes") },
-    games: { kinds: ["game"], find: [], headings: { current: t("Playing"), planned: t("To play") }, plan: t("Plan to play"), none: t("No games yet"), drop: t("Books, comics, films and episodes") },
+    track: { kinds: ["book", "comic", "manga", "article", "anime", "film", "tv", "game"], find: ["book", "manga", "anime", "tv", "film"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") },
+    read: { kinds: ["book", "comic", "manga"], find: ["book", "manga"], headings: { current: t("Reading"), planned: t("To read") }, plan: t("Plan to read"), none: t("No books yet"), drop: t("Books, comics and manga") },
+    finn: { kinds: ["anime", "film", "tv"], find: ["anime", "film", "tv"], headings: { current: t("Watching"), planned: t("To watch") }, plan: t("Plan to watch"), none: t("No anime, films or series yet"), drop: t("Films and episodes") },
+    game: { kinds: ["game"], find: [], headings: { current: t("Playing"), planned: t("To play") }, plan: t("Plan to play"), none: t("No games yet"), drop: t("Books, comics, films and episodes") },
   };
-  const PART_KEY = PARTS[document.body.dataset.part] ? document.body.dataset.part : "books", PART = PARTS[PART_KEY];
-  const PART_OF = { manga: "asiart", anime: "asiart", film: "video", tv: "video", game: "games" };
+  const PART_KEY = PARTS[document.body.dataset.part] ? document.body.dataset.part : "track", PART = PARTS[PART_KEY];
+  const PARTS_ON = (document.body.dataset.parts || "track").split(",").filter((k) => PARTS[k]);
+  const PART_OF = { book: "read", comic: "read", manga: "read", anime: "finn", film: "finn", tv: "finn", game: "game", article: "track" };
+  const PART_PATH = { track: "/curotrack", read: "/curoread", finn: "/curofinn", game: "/curogame" };
   const HEADINGS = { current: "Watching and reading", planned: "To watch or read", finished: "Finished", paused: "On hold", dropped: "Dropped", ...PART.headings };
   // The kinds the tabs offer, in this order, when the library holds any; Search asks the sources for these five.
   const KINDS = [["book", "Books"], ["manga", "Manga"], ["comic", "Comics"], ["article", "Articles"], ["tv", "Series"], ["anime", "Anime"], ["film", "Films"], ["game", "Games"]];
@@ -260,13 +263,13 @@
     return parts;
   }
   // The other parts of Plack with what they hold, so an empty part still leads somewhere.
-  const PART_NAMES = { books: "Plack Books", asiart: "Plack Asiart", video: "Plack Video", games: "Plack Games" };
+  const PART_NAMES = { track: "Curotrack", read: "Curoread", finn: "Curofinn", game: "Curogame" };
   function elsewhere() {
     const all = [...allByUid.values()];
-    const cards = Object.keys(PARTS).filter((k) => k !== PART_KEY).map((k) => {
-      const mine = all.filter((i) => (PART_OF[typeOf(i.type)] || "books") === k);
-      return h("a", { class: "plk-part-card", href: "/plack/" + k }, h("span", { class: "plk-part-covers" }, mine.slice(0, 3).map((i) => cover(i, 200))),
-        h("span", { class: "plk-part-text" }, h("strong", {}, PART_NAMES[k]), h("span", { class: "plk-card-sub" }, mine.length ? tn("%(num)s entry", "%(num)s entries", mine.length) : t("Nothing yet"))));
+    const cards = PARTS_ON.filter((k) => k !== PART_KEY).map((k) => {
+      const mine = k === "track" ? all : all.filter((i) => (PART_OF[typeOf(i.type)] || "track") === k);
+      return h("a", { class: "plk-part-card", href: PART_PATH[k] }, h("span", { class: "plk-part-covers" }, mine.slice(0, 3).map((i) => cover(i, 200))),
+        h("span", { class: "plk-part-text" }, h("span", { class: "plk-part-name" }, PART_NAMES[k]), h("span", { class: "plk-card-sub" }, mine.length ? tn("%(num)s entry", "%(num)s entries", mine.length) : t("Nothing yet"))));
     });
     return h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Elsewhere in Plack"))), h("div", { class: "plk-parts" }, cards));
   }
@@ -1344,8 +1347,8 @@
   // One of another part opens on that part's page.
   function openItem(uid) {
     if (!byUid.has(uid) && allByUid.has(uid)) {
-      const there = PART_OF[allByUid.get(uid).type] || "books";
-      if (there !== PART_KEY) { location.href = "/plack/" + there + "?open=" + encodeURIComponent(uid); return; }
+      const own = PART_OF[allByUid.get(uid).type] || "track", there = PARTS_ON.includes(own) ? own : "track";
+      if (there !== PART_KEY && PART_KEY !== "track") { location.href = PART_PATH[there] + "?open=" + encodeURIComponent(uid); return; }
     }
     location.hash = "#/item/" + encodeURIComponent(uid);
   }

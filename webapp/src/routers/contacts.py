@@ -10,7 +10,6 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from .. import clock, db, modules
-from .. import vault_service, vault_session
 from .. import tags as tag_store
 from ..deps import get_db, respond, templates
 from ..image_convert import to_webp, write_cached_webp
@@ -479,16 +478,6 @@ def _contact_links_context(conn, contact: dict) -> dict:
     }
 
 
-def _vault_entries(request: Request, conn, contact: dict) -> list[dict]:
-    """Accounts tied to the contact, listed only while this browser has the vault open; a locked vault shows nothing."""
-    if not modules.is_enabled("accounts"):
-        return []
-    state = vault_session.current(conn, request.cookies.get(vault_session.COOKIE))
-    if state is None:
-        return []
-    return vault_service.entries_for_contact(state.db, contact["uid"])
-
-
 def _organisation_items(conn, current: str | None) -> list[dict]:
     """The Organization picker's choices: every organisation, and a name typed before it existed."""
     names = [c["full_name"] for c in db.list_contacts(conn, kind="org")]
@@ -613,7 +602,6 @@ def contact_detail(uid: str, request: Request, conn=Depends(get_db)):
             "banner": db.banner_for_object(conn, "contact", contact) if contact else None,
             **(_contact_edit_context(conn, contact) if contact else {}),
             **(_contact_links_context(conn, contact) if contact else {}),
-            "vault_entries": _vault_entries(request, conn, contact) if contact else [],
         },
     )
 

@@ -24,19 +24,11 @@
     {% endif %}
     {{ link_row('/settings/connections#connections-sync', 'Sync from your computer', sync_hint, icon_name='folder-sync') }}
 </div>
-{% elif app.key == 'pineart' %}
-{% call section_row('', id='pictures') %}{{ _("Pictures") }}{% endcall %}
-<div class="card">
-    {{ menu_row('Pictures', v.pictures ~ ' pictures · ' ~ v.tags ~ ' tags' ~ ((' · ' ~ v.binned ~ ' in the bin') if v.binned else ''),
-                [{'label': _('Open Pineart'), 'icon': 'image', 'href': '/pineart'}], 'Pictures actions', icon_name='image') }}
-    {{ link_row('/pineart#/settings/general', 'Tidy up', 'Near-duplicate pictures' ~ ((', ' ~ v.unused ~ ' tags on no picture') if v.unused else ''), icon_name='sparkles') }}
-    {{ link_row('/settings/connections#connections-sync', 'Sync from your computer', sync_hint, icon_name='folder-sync') }}
-</div>
-{# Feeds live in Pineart since István 2026-12-24 (they were Settings > Core > Feeds). #}
+{% elif app.key == 'curocast' %}
 {% call section_row('', id='feeds') %}{{ _("Feeds") }}{% endcall %}
 <div class="card">
     {{ menu_row('Feeds followed', f.sources ~ (' feed' if f.sources == 1 else ' feeds'),
-                [{'label': _('Open Pineart'), 'icon': 'rss', 'href': '/pineart#/articles'}, {'label': _('Import OPML'), 'icon': 'upload', 'href': '/settings/feeds/import', 'modal': true},
+                [{'label': _('Open Curocast'), 'icon': 'rss', 'href': '/curocast'}, {'label': _('Import OPML'), 'icon': 'upload', 'href': '/settings/feeds/import', 'modal': true},
                  {'label': _('Export OPML'), 'icon': 'download', 'href': '/settings/feeds/export.opml'}], 'Feeds actions', icon_name='rss') }}
     {{ select_row('/settings/feeds/new', 'feeds-keep-form', 'keep_limit', 'Articles kept', 'Older ones go, saved ones stay; each feed can change it', f.keep_items, f.keep, icon_name='archive') }}
     {{ select_row('/settings/feeds/new', 'feeds-importance-form', 'importance', 'Importance', '', f.importance_items, f.importance, icon_name='flag') }}

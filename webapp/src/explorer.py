@@ -89,14 +89,13 @@ def tree(conn: sqlite3.Connection) -> dict[str, Any]:
                      "children": []})  # no subfolders: the folder lists the notes
     if _entries_on():
         # The Library application: the entries themselves in one list (the folder is that list), then Music and Pictures.
-        from . import explorer_music, explorer_pictures
+        from . import explorer_music
 
         music = explorer_music.tree(conn)  # music is part of the Library: its folder sits beside the kinds
         apps.append({"key": "library", "name": "Plack", "icon": "book-open", "count": len(entries), "children": []})  # the entries in one list
         # Music and Pictures are applications of their own, not subfolders of the Library.
         if music:  # always there: it is where songs are added, even before the first one
             apps.append({"key": "music", "name": "Music", "icon": "music", "count": music["count"], "children": []})
-        apps.append({"key": "pictures", "name": "Pictures", "icon": "image", "count": explorer_pictures.count(conn), "children": []})
     return {"spaces": shown, "notes": len(notes), "entries": len(entries), "special": special, "notebook": notebook, "library": library, "apps": apps}
 
 
@@ -402,7 +401,7 @@ def update_field(conn: sqlite3.Connection, type_: str, uid: str, field: str, val
 
 def delete_items(conn: sqlite3.Connection, picked: list[dict[str, str]]) -> int:
     """Deletes the picked notes, library entries and glossary entries the way their own pages do. Returns how many were deleted."""
-    from . import art_edit, media_books
+    from . import media_books
 
     done = 0
     for p in picked:
@@ -414,8 +413,6 @@ def delete_items(conn: sqlite3.Connection, picked: list[dict[str, str]]) -> int:
             db.delete_citation(conn, uid)
         elif p.get("type") == "term" and db.get_glossary_term(conn, uid):
             db.delete_glossary_term(conn, uid)
-        elif p.get("type") == "picture" and conn.execute("SELECT 1 FROM art_items WHERE uid = ? AND deleted_at = ''", (uid,)).fetchone():
-            art_edit.trash(conn, uid)
         else:
             continue
         done += 1

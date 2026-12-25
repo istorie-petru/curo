@@ -70,7 +70,7 @@ _CURSOR = _s("The `next` value of the previous page.")
 
 TOOLS = [
     Tool("search", "Search everything",
-         "Search over notes, entries, the library, tasks and events (full text, words match by prefix), and, with their scopes, contacts, files, songs, articles, saved links, transactions and pictures (by name), and Captures photos (places, albums, folders, dates, cameras, file names). Best match first.",
+         "Search over notes, entries, the library, tasks and events (full text, words match by prefix), and, with their scopes, contacts, files, songs, articles, saved links, and transactions (by name). Best match first.",
          {"query": _s("Words to look for."),
           "kinds": {"type": "array", "items": {"type": "string", "enum": list(api_service.SEARCH_KINDS)},
                     "description": "Limit to these kinds."},
@@ -389,7 +389,7 @@ _MORE = mcp_more.tools(Tool, _s)
 TOOLS += _MORE
 _MODULE_OF = {t.name: texign_jobs.MODULE for t in _TEXIGN} | {n: "teaching" for n in ("teaching_overview", "get_course", "list_lesson_plans")}
 _MODULE_OF |= {n: "finance" for n in ("finance_overview", "list_transactions", "save_transaction", "add_finance_account", "set_spending_limit", "finance_year")}
-_MODULE_OF |= {n: "library" for n in ("list_playlists", "listening_stats", "add_to_playlist", "new_playlist", "list_pictures", "list_picture_albums",
+_MODULE_OF |= {n: "library" for n in ("list_playlists", "listening_stats", "add_to_playlist", "new_playlist", 
                                       "book_highlights", "list_plack_collections", "add_to_plack_collection",
                                       "plack_edit_details", "plack_set_genres", "plack_genres", "note_on_plack_item", "save_plack_collection",
                                       "plack_care", "plack_files", "plack_add_new_books", "plack_tidy_folders", "plack_care_run", "plack_skip", "plack_look_up", "plack_review", "plack_accept", "plack_merge_authors", "plack_undo")}

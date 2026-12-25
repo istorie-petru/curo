@@ -13,7 +13,6 @@ from pathlib import PurePath
 from . import files_tree, uploads
 
 BOOKS = (".epub", ".pdf", ".mobi", ".azw3", ".fb2", ".cbz", ".cbr", ".cb7", ".djvu", ".txt", ".docx", ".odt", ".rtf")
-PICTURES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".bmp")
 ARTICLES = (".pdf", ".epub", ".html", ".htm", ".docx", ".doc", ".odt", ".rtf", ".txt", ".djvu")
 
 # folder -> (what it is, the app that fills it, what to do instead, what it accepts)
@@ -21,7 +20,6 @@ OWNERS = {
     "Collections/Books": ("Books", "the Library", "Drop a book file here, or use Add to the library", BOOKS),
     "Collections/Articles": ("Articles", "the Library", "Drop an article file here, or add the article in the Library", ARTICLES),
     "Collections/Library": ("Library", "the Library", "Add an entry in the Library", ()),
-    "Collections/Pictures": ("Pictures", "the picture library", "Drop a picture here, or use the Pictures application", PICTURES),
     "System": ("System", "Curodav", "Backups, logs and the vault are managed in Settings", ()),
 }
 
@@ -165,12 +163,4 @@ def handle(conn, rel: str, name: str, stream) -> Imported:
             raise ValueError(f'"{name}": {error}')
         files_tree.place(conn, "entry", uid, rel)
         return Imported(f"Added to the Library as an article: {name}")
-    if folder == "Collections/Pictures":
-        from . import art
-
-        uid, new = art.add(conn, stream.read(art.MAX_BYTES + 1), title=PurePath(name).stem.replace("_", " "))
-        conn.commit()
-        if new:
-            files_tree.place(conn, "art", uid, rel)
-        return Imported(("Added to the pictures: " if new else "Already in the pictures: ") + name)
     raise PermissionError(reason(rel, "added to"))

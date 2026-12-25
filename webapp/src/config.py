@@ -14,24 +14,27 @@ from pathlib import Path
 
 from .log import get_logger
 
-LEGACY_DATA_DIR = Path.home() / ".command_center_web"
-DEFAULT_DATA_DIR = Path.home() / ".curodav"
+DEFAULT_DATA_DIR = Path.home() / ".curo"
+DEFAULT_PORT = 8300  # never Curodav's 8000 or its previews (8100 and up), so both can run on one machine
 
 
 def apply_curodav_aliases() -> None:
-    """CURODAV_X settings win over the older CC_X names, which are still read; every reader below keeps asking for CC_X."""
+    """CURO_X settings are the names Curo reads; every reader below asks for CC_X, so CURO_X is copied there. CURO_DATA names the
+    data folder, the database being curo.sqlite inside it unless CURO_DB_PATH says otherwise.
+
+    Curo does not read CURODAV_X names nor look in ~/.curodav: an old Curodav and Curo may run side by side, and Curo must never pick
+    up the other's database or login by accident. Data comes over only through `curo-ctl import` (docs/decisions.md, D3)."""
     for name, value in list(os.environ.items()):
-        if name.startswith("CURODAV_"):
-            os.environ["CC_" + name[len("CURODAV_"):]] = value
+        if name.startswith("CURO_") and name != "CURO_DATA":
+            os.environ["CC_" + name[len("CURO_"):]] = value
+    data = os.environ.get("CURO_DATA", "").strip()
+    if data and "CURO_DB_PATH" not in os.environ:
+        os.environ["CC_DB_PATH"] = str(Path(data).expanduser() / "curo.sqlite")
 
 
 def default_db_path() -> Path:
-    """~/.curodav/curodav.sqlite, or the legacy folder while that is where the data still sits (scripts/move_data_folder.py moves it); when both exist the legacy one wins, with a warning."""
-    legacy, new = LEGACY_DATA_DIR / "cache.sqlite", DEFAULT_DATA_DIR / "curodav.sqlite"
-    if legacy.exists() and new.exists():
-        get_logger(__name__).warning("Two databases exist, %s and %s; using the first. Rename or move the one you do not use, or set CURODAV_DB_PATH.", legacy, new)
-        return legacy
-    return legacy if legacy.exists() else new
+    """~/.curo/curo.sqlite."""
+    return DEFAULT_DATA_DIR / "curo.sqlite"
 
 
 apply_curodav_aliases()

@@ -24,7 +24,7 @@ from typing import Any
 from urllib.parse import unquote_plus, urlencode
 
 from .log import get_logger
-from . import captures, drops, files_tree, music_watch, note_templates, uploads, volumes
+from . import drops, files_tree, music_watch, note_templates, uploads, volumes
 
 logger = get_logger(__name__)
 BIN = BIN_FOLDER = files_tree.BIN
@@ -146,8 +146,6 @@ def _notify(conn: sqlite3.Connection, *rels: str) -> None:
         notes_files.sync(conn)
     if _in_music(*rels):
         music_watch.notify(conn)
-    if _in_photos(*rels):
-        captures.changed()  # the Captures worker looks at the admin's folder
 
 
 def changeable_rules(rel: str) -> bool:

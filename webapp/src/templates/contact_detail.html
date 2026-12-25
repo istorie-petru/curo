@@ -29,14 +29,11 @@
 {# What refers to the contact sits folded under References: an organisation's people, then Next and History from linked tasks and events (for an organisation, its people's too). #}
 {% from "_relation_rows.html" import timeline_rows %}
 {% from "_view_rows.html" import vi_person %}
-{% set _refs = (people | length) + (timeline.next | length) + (timeline.history | length) + (vault_entries | length) %}
+{% set _refs = (people | length) + (timeline.next | length) + (timeline.history | length) %}
 {% if _refs %}<details class="form-details contact-refs">
 <summary class="form-details-toggle">{{ icon('chevron-right', 'icon-sm') }}<span>{{ _('References') }}</span><span class="contact-refs-count">{{ _refs }}</span></summary>
 {% if people %}{% call detail_section('People', people | length) %}
 <div class="vi-links">{% for p in people %}<a class="vi-link{% if p.archived_at %} is-past{% endif %}" href="/contacts/{{ p.uid }}" data-modal><span class="vi-link-title">{{ vi_person(p) }}</span>{% if p.role %}<span class="vi-link-when">{{ p.role }}</span>{% endif %}</a>{% endfor %}</div>
-{% endcall %}{% endif %}
-{% if vault_entries %}{% call detail_section('Accounts', vault_entries | length) %}
-<div class="vi-links">{% for a in vault_entries %}<a class="vi-link{% if a.expired %} is-past{% endif %}" href="/accounts/entry/{{ a.uuid | urlencode }}" data-modal><span class="vi-link-title">{{ a.title }}</span>{% if a.username %}<span class="vi-link-when">{{ a.username }}</span>{% endif %}</a>{% endfor %}</div>
 {% endcall %}{% endif %}
 {% if timeline.next %}{% call detail_section('Next', timeline.next | length) %}{{ timeline_rows(timeline.next) }}{% endcall %}{% endif %}
 {% if timeline.history %}{% call detail_section('History', timeline.history | length) %}{{ timeline_rows(timeline.history, past=true) }}{% endcall %}{% endif %}

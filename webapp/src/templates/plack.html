@@ -17,7 +17,7 @@
     <style nonce="{{ csp_nonce() }}">:root{--accent:{{ accent_color_hex(request) }};--fg-on-accent:{{ accent_text_color(request) }};}</style>
     <script src="{{ static_url('ui/theme.js') }}"></script>
 </head>
-<body class="plk" data-part="{{ part }}">
+<body class="plk" data-part="{{ part }}" data-parts="{{ parts_on }}">
 {% include "_icons_sprite.html" %}
 {# Plack's own sidebar under the Curodav header, as Sound's (rule F14); an entry is a page of its own (István 2026-12-23). #}
 {# No view tabs in the header (István 2026-12-23): the kind is a filter in View, sort and filter like the others. #}

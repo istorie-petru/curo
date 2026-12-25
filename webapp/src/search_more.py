@@ -70,29 +70,8 @@ def _transactions(conn: sqlite3.Connection, query: str, limit: int) -> list[dict
                  t.get("date"), f"/finance/transactions/{t['uid']}/edit", t.get("type")) for t in rows]
 
 
-def _pictures(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, Any]]:
-    from . import art_images
-
-    return [_hit("picture", p["uid"], p["title"] or "Picture", ", ".join(p["tags"]), p["added_at"], "/api/v1/images/" + p["uid"])
-            for p in art_images.page(conn, q=query, limit=limit)["items"]]
-
-
-def _photos(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, Any]]:
-    """Captures: places, albums, folders, dates, file names and cameras that match, each a link into the Captures timeline."""
-    if not modules.is_enabled("captures"):
-        return []
-    from . import captures
-
-    hits = captures.search(conn, query, limit)
-    if hits is None:  # the worker does not answer: what it last told the hub's links registry (SP-6)
-        from . import hub_links
-
-        return [_hit("photo", f"{x['kind']}:{x['item']}", x["title"], "", x["day"] or None, x["url"]) for x in hub_links.search(conn, query, app="captures", limit=limit)]
-    return [_hit("photo", h.get("uid") or h["url"], h["title"], h.get("subtitle", ""), None, h["url"]) for h in hits][:limit]
-
-
 FINDERS: dict[str, Callable[[sqlite3.Connection, str, int], list[dict[str, Any]]]] = {
-    "file": _files, "song": _songs, "article": _articles, "link": _links, "transaction": _transactions, "picture": _pictures, "photo": _photos}
+    "file": _files, "song": _songs, "article": _articles, "link": _links, "transaction": _transactions}
 
 
 def search(conn: sqlite3.Connection, kind: str, query: str, limit: int) -> list[dict[str, Any]]:

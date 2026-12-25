@@ -164,9 +164,6 @@ def login_code_submit(request: Request, code: str = Form(""), next: str = Form("
 
 @router.post("/logout")
 def logout(request: Request, conn=Depends(get_db)):
-    from .. import vault_session
-
-    vault_session.lock_all()
     access_tokens.end_web_tokens(conn)
     auth.end_session(conn, auth.session_id(request.cookies.get(auth.SESSION_COOKIE)))
     response = RedirectResponse(url="/login", status_code=303)
@@ -178,9 +175,6 @@ def logout(request: Request, conn=Depends(get_db)):
 
 @router.post("/logout-everywhere")
 def logout_everywhere(request: Request, conn=Depends(get_db)):
-    from .. import vault_session
-
-    vault_session.lock_all()
     settings = request.app.state.settings
     access_tokens.end_web_tokens(conn)
     secret = auth.end_all_sessions(settings, conn)

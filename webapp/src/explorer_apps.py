@@ -1,7 +1,7 @@
-"""Contacts, Finance and the Accounts vault in the explorer (features/explorer.md, Applications).
+"""Contacts and Finance in the explorer (features/explorer.md, Applications).
 
 Each application is a section of the folder tree with its own folders; its items open in the application's own window, so editing
-keeps everything that window does. The vault shows its entries only while it is unlocked in this browser, and never in search.
+keeps everything that window does.
 """
 
 from __future__ import annotations
@@ -12,19 +12,10 @@ from typing import Any
 
 from . import clock, db, finance, finance_stats, modules, tags
 
-VAULT_HEALTH = (("weak", "Weak passwords"), ("reused", "Reused passwords"), ("old", "Not changed for a year"), ("expired", "Expired"))
-
-
-def _vault(conn, token: str | None):
-    if not modules.is_enabled("accounts"):
-        return None
-    from . import vault_session
-
-    return vault_session.current(conn, token)
 
 
 def tree(conn: sqlite3.Connection, token: str | None) -> list[dict[str, Any]]:
-    """The Applications section: Contacts, Finance and the Accounts vault, each one flat list (no subfolders)."""
+    """The Applications section: Contacts and Finance, each one flat list (no subfolders)."""
     out: list[dict[str, Any]] = []
     if True:  # Contacts is a core application, always there
         everyone = db.list_contacts(conn, include_archived=True)
@@ -32,17 +23,6 @@ def tree(conn: sqlite3.Connection, token: str | None) -> list[dict[str, Any]]:
     if modules.is_enabled("finance"):
         accounts = finance.list_accounts(conn)
         out.append({"key": "finance", "name": i18n.N_("Finance"), "icon": "dollar-sign", "count": sum(a["transaction_count"] for a in accounts), "children": []})  # every account in one list
-    if modules.is_enabled("accounts"):
-        from . import vault_service as vs
-        from . import vault_session
-
-        state = _vault(conn, token)
-        node = {"key": "vault", "name": i18n.N_("Accounts"), "icon": "lock" if state is None else "lock-open", "count": "", "children": [], "locked": state is None,
-                "exists": vault_session.exists(conn)}
-        if state is not None:
-            everything = vs.list_entries(state.db)
-            node["count"] = len(everything)
-        out.append(node)
     return out
 
 
@@ -70,13 +50,6 @@ def _money_item(t: dict[str, Any], accounts: dict[str, dict]) -> dict[str, Any]:
             "amount": t.get("amount") or 0, "kind": kind}
 
 
-def _vault_item(e: dict[str, Any]) -> dict[str, Any]:
-    return {"type": "vault", "uid": e["uuid"], "title": e["title"], "sub": " · ".join(x for x in (e.get("username") or "", e.get("url") or "") if x),
-            "icon": {"login": "key-round", "card": "credit-card", "identity": "id-card", "note": "sticky-note"}.get(e.get("type") or "", "key-round"),
-            "color": "purple", "tags": e.get("tags") or [], "space": e.get("space") or "", "updated": str(e.get("modified") or "")[:10],
-            "open_url": f"/accounts/entry/{e['uuid']}", "cover": "", "progress": "Expired" if e.get("expired") else ""}
-
-
 def month_of(value: str) -> str:
     try:
         from datetime import date
@@ -88,7 +61,7 @@ def month_of(value: str) -> str:
 
 
 def items(conn: sqlite3.Connection, folder: str, token: str | None, month: str = "") -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """The items of an application folder, and what the page needs around them (the month shown, the vault's state, totals)."""
+    """The items of an application folder, and what the page needs around them (the month shown, totals)."""
     extra: dict[str, Any] = {}
     if folder in ("contacts", "contacts:archived"):
         everyone = db.list_contacts(conn, include_archived=True)
@@ -117,26 +90,6 @@ def items(conn: sqlite3.Connection, folder: str, token: str | None, month: str =
         from . import explorer_files
 
         return explorer_files.items(conn, folder), extra
-    if folder == "vault" or folder.startswith("vault:"):
-        from . import vault_service as vs
-        from . import vault_session
-
-        state = _vault(conn, token)
-        extra["vault_locked"] = state is None
-        extra["vault_exists"] = vault_session.exists(conn)
-        if state is None:
-            return [], extra
-        if folder == "vault:trash":
-            rows = vs.list_entries(state.db, trash=True)
-        elif folder.startswith("vault:health:"):
-            report = vs.health(state.db)
-            wanted = {r["uuid"] for r in report.get(folder.split(":", 2)[2], [])}
-            rows = [e for e in vs.list_entries(state.db) if e["uuid"] in wanted]
-        elif folder.startswith("vault:space:"):
-            rows = vs.list_entries(state.db, space=folder.split(":", 2)[2])
-        else:
-            rows = vs.list_entries(state.db)
-        return [_vault_item(e) for e in rows], extra
     return [], extra
 
 
@@ -147,9 +100,8 @@ def in_space(conn: sqlite3.Connection, space: str) -> list[dict[str, Any]]:
 
 
 def delete(conn: sqlite3.Connection, picked: list[dict[str, str]], token: str | None, refused: list[str] | None = None) -> int:
-    """Deletes contacts, transactions and vault entries (into the vault's bin) among the picked items."""
+    """Deletes the contacts and transactions among the picked items."""
     done = 0
-    vault_ids = []
     for p in picked:
         kind, uid = p.get("type"), p.get("uid") or ""
         if kind == "file":
@@ -164,26 +116,14 @@ def delete(conn: sqlite3.Connection, picked: list[dict[str, str]], token: str | 
             db.delete_contact(conn, uid)
         elif kind == "txn":
             finance.delete_transaction(conn, uid)
-        elif kind == "vault":
-            vault_ids.append(uid)
-            continue
         else:
             continue
         done += 1
-    if vault_ids:
-        from . import vault_service as vs
-        from . import vault_session
-
-        state = _vault(conn, token)
-        if state is not None:
-            moved, removed = vs.delete_entries(state.db, vault_ids)
-            vault_session.save(conn, state)
-            done += moved + removed
     return done
 
 
 def info(conn: sqlite3.Connection, type_: str, uid: str, token: str | None) -> dict[str, Any] | None:
-    """What the information pane shows for a contact, a transaction or payment, or a vault entry; editing happens in its window."""
+    """What the information pane shows for a contact, a transaction or payment; editing happens in its window."""
     if type_ == "contact":
         c = db.get_contact(conn, uid)
         if c is None:
@@ -210,18 +150,6 @@ def info(conn: sqlite3.Connection, type_: str, uid: str, token: str | None) -> d
         from . import explorer_music
 
         return explorer_music.info(conn, uid)
-    elif type_ == "vault":
-        from . import vault_service as vs
-
-        state = _vault(conn, token)
-        if state is None:
-            return None
-        row = next((e for e in vs.list_entries(state.db) + vs.list_entries(state.db, trash=True) if e["uuid"] == uid), None)
-        if row is None:
-            return None
-        item = _vault_item(row)
-        facts = [("User name", row.get("username") or ""), ("Address", row.get("url") or ""), ("Space", row.get("space") or ""), ("Tags", ", ".join(row.get("tags") or [])),
-                 ("Expires", row.get("expires") or ""), ("Modified", str(row.get("modified") or "")[:10])]
     else:
         return None
     item["facts"] = [(k, v) for k, v in facts if v]
@@ -275,22 +203,11 @@ def group(items: list[dict[str, Any]], app: str, mode: str, currency_of=None) ->
 
 
 def move(conn: sqlite3.Connection, picked: list[dict[str, str]], space: str, token: str | None) -> int:
-    """Contacts and vault entries dropped on a space folder are filed in that space."""
+    """Contacts dropped on a space folder are filed in that space."""
     space = "" if space == "~" else space
     done = 0
-    vault_ids = []
     for p in picked:
         if p.get("type") == "contact" and db.get_contact(conn, p.get("uid") or ""):
             tags.set_item_space(conn, "contact", p["uid"], space or None)
             done += 1
-        elif p.get("type") == "vault":
-            vault_ids.append(p.get("uid") or "")
-    if vault_ids:
-        from . import vault_service as vs
-        from . import vault_session
-
-        state = _vault(conn, token)
-        if state is not None:
-            done += sum(1 for u in vault_ids if vs.move_entry(state.db, u, space))
-            vault_session.save(conn, state)
     return done

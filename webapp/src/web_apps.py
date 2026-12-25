@@ -1,4 +1,4 @@
-"""The separate web apps (Sound, Pineart, Plack, Captures): the address each can have of its own, whether the profile menu links to it
+"""Curotrack and its players (Curoread, Curofinn, Curosound, Curogame, Curocast): the address each can have of its own, whether the profile menu links to it
 and whether it is switched on. Kept in app_meta and cached, since every request reads it.
 """
 
@@ -13,9 +13,14 @@ from . import db, modules
 
 KEY = "web_apps"
 # (key, title, icon, what it does, the module it follows)
-APPS = (("sound", "Sound", "music", "Music", "library"), ("plack", "Plack", "book-open", "Read, watch and track your library", "library"),
-        ("pineart", "Pineart", "image", "Pictures and boards, your feeds and bookmarks", "pineart"),
-        ("captures", "Captures", "camera", "The pictures and videos you took", "captures"))
+# The key is the page's address (/<key>); "plack" and "sound" keep their old addresses so links and phone apps keep working.
+APPS = (("plack", "Curotrack", "list-checks", "The lists of what you read, watch, hear and play", "curotrack"),
+        ("curoread", "Curoread", "book-open", "Books, comics and manga", "curoread"),
+        ("curofinn", "Curofinn", "film", "Anime, films and series", "curofinn"),
+        ("sound", "Curosound", "music", "Your music", "curosound"),
+        ("curogame", "Curogame", "gamepad-2", "The games you play", "curogame"),
+        ("curocast", "Curocast", "rss", "Feeds and articles", "curocast"))
+SETTINGS = ("plack", "sound", "curocast")  # the ones with a settings page of their own
 _NAME = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$|^[0-9a-f:]*:[0-9a-f:]+$")
 _cache: dict[str, dict[str, Any]] = {}
 

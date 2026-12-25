@@ -15,32 +15,64 @@ from ..deps import get_db, templates
 
 router = APIRouter(prefix="/plack", tags=["plack"])
 
-# Plack's parts (István 2026-12-23): each its own page with its own sidebar, Home and tracker, all with the same Plack look.
-# The key is the address (/plack/<key>), then the name shown and what the part holds.
+# Curotrack and the players built on it (2026-12-25): each a page of its own with the same look (static/plack/plack.js).
+# The key is what the page holds; the address is the plugin's own; then the name shown and the plugin that shows it.
 PARTS = {
-    "books": ("Plack Books", "Books, comics and articles"),
-    "asiart": ("Plack Asiart", "Manga and anime"),
-    "video": ("Plack Video", "Films and series"),
-    "games": ("Plack Games", "Games"),
+    "track": ("/curotrack", "Curotrack", "curotrack"),
+    "read": ("/curoread", "Curoread", "curoread"),
+    "finn": ("/curofinn", "Curofinn", "curofinn"),
+    "game": ("/curogame", "Curogame", "curogame"),
 }
+OLD_PARTS = {"books": "read", "asiart": "read", "video": "finn", "games": "game"}  # Plack's parts before Curo
+pages = APIRouter(tags=["plack"])
+
+
+def _part(request: Request, part: str):
+    from .. import plugins
+
+    on = [k for k, (_, _, plugin) in PARTS.items() if plugins.is_on(plugin)]
+    return templates.TemplateResponse("plack.html", {"request": request, "add_accept": plack_web.ADD_ACCEPT, "part": part,
+                                                     "part_name": PARTS[part][1], "parts_on": ",".join(on)})
+
+
+@pages.get("/curotrack")
+def track_page(request: Request):
+    return _part(request, "track")
+
+
+@pages.get("/curoread")
+def read_page(request: Request):
+    return _part(request, "read")
+
+
+@pages.get("/curofinn")
+def finn_page(request: Request):
+    return _part(request, "finn")
+
+
+@pages.get("/curogame")
+def game_page(request: Request):
+    return _part(request, "game")
 
 
 @router.get("")
 def page(request: Request):
-    """/plack alone opens Plack Books; an entry asked for (?open=<uid>) goes along and the page sends it to its own part."""
+    """/plack alone opens Curotrack; an entry asked for (?open=<uid>) goes along and the page sends it to its own part."""
     query = request.url.query
-    return RedirectResponse("/plack/books" + (f"?{query}" if query else ""), status_code=307)
+    return RedirectResponse("/curotrack" + (f"?{query}" if query else ""), status_code=307)
 
 
 @router.get("/read/{uid}")
 def read(request: Request, uid: str, conn=Depends(get_db)):
-    """The Library's reader full screen inside Plack (István 2026-12-13): the same reading engine, highlights and progress."""
+    """The reader full screen (István 2026-12-13): the same reading engine, highlights and progress."""
     from .media import reader_response
     return reader_response(request, conn, uid, plack=True)
 
 
 @router.get("/{part}")
 def part_page(request: Request, part: str):
-    if part not in PARTS:
+    """Plack's old part addresses open the Curo page that holds the same things."""
+    if part not in OLD_PARTS:
         raise HTTPException(status_code=404)
-    return templates.TemplateResponse("plack.html", {"request": request, "add_accept": plack_web.ADD_ACCEPT, "part": part, "part_name": PARTS[part][0]})
+    query = request.url.query
+    return RedirectResponse(PARTS[OLD_PARTS[part]][0] + (f"?{query}" if query else ""), status_code=301)

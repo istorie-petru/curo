@@ -5,8 +5,8 @@ module guard so core never names a module), the file types it opens in the explo
 process that Curodav starts and stops (`register_worker`, run by `module_workers.py`). It may also add a page type (`register_page_type`) that a shelf can use, with its own
 render function, and a Settings entry under Modules. A module that manages a shelf marks it (`label_config.managed_by`); the
 shared shelf and tag edit functions then refuse changes from anyone else (`tags.assert_writable`). The app holds no
-module-specific code. A module is off until it is turned on in Settings, General (stored in the database), or listed in the `CC_MODULES`
-environment variable (comma separated keys), which forces it on.
+module-specific code. Which modules are on follows Curo's plugins (plugins.py): a plugin switches its modules on, so one module can serve two plugins.
+The `CC_MODULES` environment variable (comma separated keys) still forces modules on, for tests.
 """
 
 from __future__ import annotations
@@ -181,8 +181,6 @@ def get(key: str) -> Module:
     return MODULES.get(key) or Module(key, key.capitalize(), "/settings")
 
 
-STORE_KEY = "modules_enabled"
-_stored: set[str] = set()  # the modules turned on in Settings, read from the database at start and kept in step by `set_enabled`
 
 
 LEGACY_KEYS = {"university": "academic"}  # the University module was renamed Academic; old settings and environments keep working
@@ -193,26 +191,21 @@ def forced_keys() -> set[str]:
 
 
 def load_stored(conn) -> None:
-    row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (STORE_KEY,)).fetchone()
-    _stored.clear()
-    _stored.update(LEGACY_KEYS.get(k, k) for k in ((row[0] if row else "") or "").split(",") if k)
+    """Reads the plugin choice at start (plugins.load)."""
+    from . import plugins
 
-
-def set_enabled(conn, key: str, on: bool) -> None:
-    """Turns a module on or off for good: the choice is stored in the database and takes effect at once."""
-    if key not in MODULES:
-        raise KeyError(key)
-    (_stored.add if on else _stored.discard)(key)
-    conn.execute("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (STORE_KEY, ",".join(sorted(_stored))))
-    conn.commit()
+    plugins.load(conn)
 
 
 def enabled_keys() -> set[str]:
-    return forced_keys() | _stored
+    """The modules that are on, with the plugin and option keys that are (a sidebar link or a page may name either)."""
+    from . import plugins
+
+    return forced_keys() | plugins.module_keys()
 
 
 def is_enabled(key: str) -> bool:
-    return key in MODULES and key in enabled_keys()
+    return LEGACY_KEYS.get(key, key) in enabled_keys()
 
 
 def settings_items() -> list[tuple[str, str]]:
@@ -221,7 +214,7 @@ def settings_items() -> list[tuple[str, str]]:
 
 
 # Settings pages of their own on the Settings home, not tabs under Modules (István 2026-12-12: Documents = PDF engine)
-OWN_SETTINGS = ("/settings/pdf-engine", "/settings/web-apps")  # Settings > Web apps holds Plack (the Library) and Captures (2026-12-13)
+OWN_SETTINGS = ("/settings/pdf-engine", "/settings/web-apps")  # Settings > Web apps holds Curotrack's players
 
 
 def page_types() -> dict[str, str]:
@@ -230,10 +223,9 @@ def page_types() -> dict[str, str]:
 
 
 CORE_APPS = (("notebook", i18n.N_("Notebook"), "/settings/notebook", "notebook", "Notes, journal, entries and citations"),
-             ("library", i18n.N_("Plack"), "/settings/web-apps/plack", "book-open", "Books, films and other works, with reading and watching progress"),
-             ("finance", i18n.N_("Finance"), "/settings/finance", "dollar-sign", "Accounts and transactions"),
-             # Pineart stands on its own (István 2026-12-24): the pictures you collect, and Feeds' articles and bookmarks.
-             ("pineart", "Pineart", "/settings/web-apps/pineart", "image", "Pictures you collect, boards, and your feeds and bookmarks"))
+             ("library", "Curotrack", "/settings/web-apps/plack", "list-checks", "Books, films, music and games you track, and their files"),
+             ("finance", "Purse", "/settings/finance", "wallet", "Accounts and transactions"),
+             ("feeds", "Curocast", "/settings/feeds", "rss", "Feeds and their articles"))
 for _key, _title, _url, _icon, _description in CORE_APPS:
     register(Module(_key, _title, _url, icon=_icon, description=_description))
 

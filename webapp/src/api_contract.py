@@ -205,14 +205,12 @@ def nothing() -> dict[str, Any]:
 def _routers() -> list[APIRouter]:
     """Every router under /api/v1, those of modules that are switched off and of the apps beside the hub too: the contract does not
     depend on what one server has on."""
-    from .apps.captures.api import router as captures
-    from .apps.kit import signin
-    from .routers import (api_art, api_clients, api_contacts, api_crashes, api_feeds, api_habits, api_hub, api_images, api_music, api_music_care,
+    from .routers import (api_clients, api_contacts, api_crashes, api_feeds, api_habits, api_hub, api_music, api_music_care,
                           api_notebook, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video)
     from .texign import api as documents
 
     return [m.router for m in (api_clients, api_v1, api_crashes, api_contacts, api_feeds, api_music, api_music_care, api_video, api_plack, api_habits, api_teaching,
-                               api_art, api_images, api_notebook, api_notifications, api_hub, api_sync, documents)] + [signin.device_router("captures"), captures]
+                               api_notebook, api_notifications, api_hub, api_sync, documents)]
 
 
 def document() -> dict[str, Any]:

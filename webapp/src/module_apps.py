@@ -6,7 +6,7 @@ Declaration order is mount order. The citation routers come before the notebook 
 from __future__ import annotations
 from . import i18n
 
-from . import art, book_find, captures, module_kit, modules, music, teaching, teaching_docs, music_care, music_listening, music_loudness, video  # noqa: F401  they register their module and schemas
+from . import book_find, module_kit, modules, music, teaching, teaching_docs, music_care, music_listening, music_loudness, video  # noqa: F401  they register their module and schemas
 from . import academic_merge  # noqa: F401  Teaching's classes move into Academic once, at the first start after them (5.9.1)
 from .texign import jobs as texign_jobs  # noqa: F401  registers the Texign module, its table and its worker
 
@@ -21,8 +21,8 @@ def _r(path: str, name: str):
 
 
 modules.route("library", _r(".routers.sound", "router"))
-modules.route("pineart", _r(".routers.pineart", "router"))
 modules.route("library", _r(".routers.plack", "router"))
+modules.route("library", _r(".routers.plack", "pages"))
 modules.route("library", _r(".routers.opds", "router"))
 modules.route("library", _r(".routers.media", "router"))
 modules.route("notebook", _r(".routers.notebook_highlights", "router"))
@@ -72,8 +72,6 @@ modules.route("teaching", _r(".routers.teaching", "settings_router"))
 modules.route("library", _r(".routers.settings_libraries", "router"), guard=False)
 for _name in ("router", "settings_router"):
     modules.route("library", _r(".routers.music", _name))
-for _name in ("router", "settings_router"):
-    modules.route("accounts", _r(".routers.accounts", _name), guard=False)
 
 for _file_type in (
     modules.FileType("note", "Note", "notebook", (".cnote",), "notebook", "editor"),
@@ -105,9 +103,3 @@ def _finance_search(conn, q, limit):
 modules.search_provider("library", _library_search)
 modules.search_provider("finance", _finance_search)
 
-
-def _captures_search(conn, q, limit):
-    return [{k: h.get(k, "") for k in ("title", "url", "subtitle")} for h in captures.search(conn, q, limit) or []]  # from the Captures worker
-
-
-modules.search_provider("captures", _captures_search)

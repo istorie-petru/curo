@@ -1,4 +1,4 @@
-"""AI connector tools for the day (today, time allocations), finance, feeds, habits, Plack, music, files, pictures, backups and the server. They call the same services as the REST API and the
+"""AI connector tools for the day (today, time allocations), finance, feeds, habits, Plack, music, files, backups and the server. They call the same services as the REST API and the
 apps, under the same scopes; a module's own error comes back as a tool error the model can read. Nothing here deletes.
 
 Feature document: curodav-notes/documentation/features/api-and-mcp.md
@@ -167,21 +167,6 @@ def read_file(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
         raise EditError("invalid", f"Only text files can be read here ({', '.join(TEXT_SUFFIXES)})")
     data = path.read_bytes()[:MAX_TEXT_FILE + 1]
     return {"path": a["path"], "text": data[:MAX_TEXT_FILE].decode("utf-8", errors="replace"), "cut": len(data) > MAX_TEXT_FILE}
-
-
-# ---- Pictures ----
-
-def pictures(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import art_images
-
-    return _guard(lambda: art_images.page(conn, q=a.get("q", ""), album=a.get("album", ""), cursor=a.get("cursor", ""),
-                                          limit=max(1, min(int(a.get("limit") or 60), 100))))
-
-
-def albums(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import art_images
-
-    return {"items": art_images.albums(conn)}
 
 
 # ---- The day ----
@@ -649,8 +634,4 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
              {"path": s("A folder path such as Home/Projects.")}, (), run(folder), scope="read:files"),
         Tool("read_text_file", "Read a text file", f"The text of one Markdown, text, CSV, JSON or similar file (up to {MAX_TEXT_FILE // 1000} KB).",
              {"path": s("The file's path.")}, ("path",), run(read_file), scope="read:files"),
-        Tool("list_pictures", "List pictures", "Pictures, newest first: title, size, colour and tags (no image data).",
-             {"q": s("Words in the title, description or tags."), "album": s("An album uid."), "cursor": s("The `next` value of the previous page."),
-              "limit": num("Page size, up to 100.")}, (), run(pictures), scope="read:images"),
-        Tool("list_picture_albums", "List picture albums", "The picture albums with their count.", {}, (), run(albums), scope="read:images"),
     ]

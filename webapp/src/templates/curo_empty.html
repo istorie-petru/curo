@@ -1,0 +1,7 @@
+{# Home while curodav (the secretary) is off: Curo holds nothing it shows until a plugin is turned on (plugins.py). #}
+{% from "_empty_state.html" import empty_state %}
+{% extends "base.html" %}
+{% block title %}Curo{% endblock %}
+{% block content %}
+{% call empty_state('Nothing is on', icon_name='blocks', text='Curo shows only what its plugins bring. Turn one on to start.') %}<a href="/settings/plugins" class="btn primary">{{ icon('blocks') }} {{ _("Plugins") }}</a>{% endcall %}
+{% endblock %}

@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}{{ _("Apps - Settings") }}{% endblock %}
+{% block title %}{{ _("Plugins - Settings") }}{% endblock %}
 {% block content %}
 {% from "_page_header_narrow.html" import page_header_narrow with context %}
 {% from "_section_row.html" import section_row %}
 {% from "_action_menu.html" import action_menu %}
 {% from "_settings_rows.html" import row_badge %}
-{{ page_header_narrow("Apps", "puzzle") }}
+{{ page_header_narrow("Plugins", "blocks") }}
 <div class="settings-stack">
 {% include "_flash.html" %}
 {# Every app's own settings, in the sidebar's order (ST-1); the switches follow. #}
-{% call section_row('') %}{{ _("Settings of each app") }}{% endcall %}
+{% if app_pages %}{% call section_row('') %}{{ _("Settings of each plugin") }}{% endcall %}
 <div class="card settings-hub">
     {% for a in app_pages %}
     <a class="calendar-row settings-row settings-hub-row" href="{{ a.url }}">
@@ -19,33 +19,51 @@
         <span class="settings-row-chevron">{{ icon('chevron-right', 'icon-sm') }}</span>
     </a>
     {% endfor %}
-</div>
-{% call section_row('') %}{{ _("Apps you can switch on or off") }}{% endcall %}
+</div>{% endif %}
+{% call section_row('') %}{{ _("What Curo shows") }}{% endcall %}
+{# Every plugin can be off, the secretary too: then Curo is empty. Turning one off only hides it; its data stays. #}
 <div class="card">
-    {% for m in module_rows %}
-    <form class="settings-field-row" method="post" action="/settings/modules/{{ m.key }}" id="module-{{ m.key }}-form">
-        {{ row_badge(m.icon) }}
-        <span class="settings-field-label">{{ m.title|tr }}
-            <span class="settings-field-hint">{{ m.description | trim | trim('.') }}</span>
+    {% for p in plugin_rows %}
+    <form class="settings-field-row" method="post" action="/settings/plugins/{{ p.key }}" id="plugin-{{ p.key }}-form">
+        {{ row_badge(p.icon) }}
+        <span class="settings-field-label">{{ p.name }}
+            <span class="settings-field-hint">{{ p.description|tr }}{% if p.missing %} · {{ _("Needs %(a)s", a=(p.missing | join(", "))) }}{% elif p.needs and p.on %} · {{ _("With %(a)s", a=(p.needs | join(", "))) }}{% endif %}{% if p.needed_by %} · {{ _("%(a)s use it", a=(p.needed_by | join(", "))) }}{% endif %}</span>
         </span>
         <span class="spacer"></span>
-        {% if m.exportable %}<a class="icon-btn" href="/settings/modules/{{ m.key }}/export" download aria-label="{{ _("Export %(a)s", a=(m.title)) }}" title="{{ _("Export %(a)s", a=(m.title)) }}">{{ icon('download', 'icon-sm') }}</a>{% endif %}
-        {% if m.forced %}<span class="pill-static pill-green" title="{{ _("Kept on by the server's settings") }}">{{ _("Always on") }}</span>{% else %}
+        {% if p.forced %}<span class="pill-static" title="{{ _("Kept on by the server's settings") }}">{{ _("Always on") }}</span>{% else %}
         {% set ms_name = 'enabled' %}
         {% set ms_mode = 'single' %}
-        {% set ms_label = m.title %}
+        {% set ms_label = p.name %}
         {% set ms_items = [{'uid': '1', 'name': _('On')}, {'uid': '0', 'name': _('Off')}] %}
-        {% set ms_selected = '1' if m.on else '0' %}
+        {% set ms_selected = '1' if p.on else '0' %}
         {% set ms_autosubmit = true %}
         {% set ms_bare = true %}
-        {% set ms_form_id = 'module-' ~ m.key ~ '-form' %}
+        {% set ms_form_id = 'plugin-' ~ p.key ~ '-form' %}
         {% include "_widget_list_multiselect.html" %}
         {% endif %}
     </form>
+    {% if p.on %}{% for o in p.options %}
+    <form class="settings-field-row settings-field-row-sub" method="post" action="/settings/plugins/{{ o.key }}" id="plugin-{{ o.key }}-form">
+        {{ row_badge('corner-down-right') }}
+        <span class="settings-field-label">{{ o.name|tr }}
+            <span class="settings-field-hint">{{ o.description|tr }}</span>
+        </span>
+        <span class="spacer"></span>
+        {% set ms_name = 'enabled' %}
+        {% set ms_mode = 'single' %}
+        {% set ms_label = o.name %}
+        {% set ms_items = [{'uid': '1', 'name': _('On')}, {'uid': '0', 'name': _('Off')}] %}
+        {% set ms_selected = '1' if o.on else '0' %}
+        {% set ms_autosubmit = true %}
+        {% set ms_bare = true %}
+        {% set ms_form_id = 'plugin-' ~ o.key ~ '-form' %}
+        {% include "_widget_list_multiselect.html" %}
+    </form>
+    {% endfor %}{% endif %}
     {% endfor %}
 </div>
 {% if services %}{# the web apps moved to Settings > Web apps (2026-12-13); this section shows only while the server runs services #}
-{% call section_row('', id='services') %}{{ _("Services beside Curodav") }}{% endcall %}
+{% call section_row('', id='services') %}{{ _("Services beside Curo") }}{% endcall %}
 <div class="card">
     {% for s in services %}
     <div class="settings-field-row">
