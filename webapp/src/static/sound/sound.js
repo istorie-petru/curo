@@ -528,8 +528,9 @@
       // The picture is its own button: a press chooses the artist's own picture.
       const pictureEl = h("button", { type: "button", class: "snd-artist-pic", title: window.t("Change picture"), "aria-label": "Change picture", onclick: (e) => artistPicture(name, e.currentTarget) },
         artistArt(name, 600), h("span", { class: "snd-artist-pic-hint", "aria-hidden": "true" }, icon("camera")));
-      // Their most played songs; with nothing played yet, the newest.
-      const popular = theirs.slice().sort((x, y) => (y.plays || 0) - (x.plays || 0) || (y.added_at || "").localeCompare(x.added_at || "")).slice(0, 10);
+      // Their most played songs; with nothing played yet, the newest. Play plays them all in this order, as the phone does.
+      const ranked = window.ccPicks.popular(theirs);
+      const popular = ranked.slice(0, 10);
       let showAll = false;
       const popularBox = h("div", {});
       const paintPopular = () => {
@@ -558,7 +559,7 @@
         ...(window.ccSound.mergeArtists ? [["Merge with another artist…", () => window.ccSound.mergeArtists(name), { icon: "git-merge" }]] : []),
         ...((lib.artist_pictures || {})[name] ? [["Remove picture", () => removeArtistPicture(name), { icon: "image-off" }]] : [])]));
       return [h("div", { class: "snd-artist" }, hero(pictureEl, "Artist", h("h1", {}, name), facts)),
-        playActions(every, more),
+        playActions(ranked, more),
         heading("Popular"), popularBox,
         shownDisco.length ? heading("Discography") : null, shownDisco.length ? disco : null,
         ...(guest.length ? [heading("Appears on"), shelfRow(byYear(guest).map((a) => albumTile(albums(lib.tracks).find((x) => x.key === a.key))))] : []),

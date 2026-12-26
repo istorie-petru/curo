@@ -114,6 +114,18 @@ console.log(JSON.stringify(out));
     assert json.loads(done.stdout) == want
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_an_artists_songs_go_most_played_first():
+    """Popular on an artist's page and its Play: most played, then heard last, then newest added, the rest as they came."""
+    script = """
+global.window = {}; require(process.argv[1]);
+const T = [{id:1,plays:2},{id:2,plays:9},{id:3,plays:2,last_played:"2026-12-01"},{id:4},{id:5,added_at:"2026-12-20"},{id:6}];
+console.log(JSON.stringify(window.ccPicks.popular(T).map((t) => t.id)));
+"""
+    done = subprocess.run(["node", "-e", script, str(STATIC / "sound" / "picks.js")], capture_output=True, text=True, check=True)
+    assert json.loads(done.stdout) == [2, 3, 1, 5, 4, 6]
+
+
 def test_recordings_by_id_give_one_row_per_release_best_first(monkeypatch):
     from src import music_brainz
 

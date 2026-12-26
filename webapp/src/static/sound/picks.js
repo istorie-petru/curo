@@ -55,5 +55,9 @@
     const old = two([...resting, ...shuffled(tracks.filter((t) => !t.last_played), random)], true);
     return [...two(shuffled(tracks, random), false), ...top, ...old];
   }
-  window.ccPicks = { similar, daily, grid, shuffle: (list, seed) => shuffled(list, seeded(seed)) };
+  // An artist's songs as their page lists them under Popular and Play plays them, as the phone does (Music.popular, István
+  // 2026-12-26): most played, then heard last, then newest added; what is still even keeps its order.
+  const popular = (tracks) => tracks.slice().sort((x, y) => (y.plays || 0) - (x.plays || 0) || (y.last_played || "").localeCompare(x.last_played || "")
+    || (y.added_at || "").localeCompare(x.added_at || ""));
+  window.ccPicks = { similar, daily, grid, popular, shuffle: (list, seed) => shuffled(list, seeded(seed)) };
 })();
