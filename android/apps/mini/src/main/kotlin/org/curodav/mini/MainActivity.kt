@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
         val data = intent.data
         val connected = mini.state.value.connection != null
         when {
-            data?.scheme == "curodav" && data.host in setOf("pair", "pair-all") -> {
+            data?.scheme == "curo" && data.host in setOf("pair", "pair-all") -> {
                 Pairing.open(this, data.toString()) { connect(it) }
             }
             !connected -> Unit

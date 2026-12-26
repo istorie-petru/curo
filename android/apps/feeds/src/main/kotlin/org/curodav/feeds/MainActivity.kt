@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
         val data = intent?.data ?: return
         // An article tapped on the widget opens in the reader.
         if (data.toString().startsWith(ITEM_LINK)) { data.lastPathSegment?.let { model.tab(Tab.Articles); model.open(it) }; return }
-        if (data.scheme != "curodav" || data.host !in setOf("pair", "pair-all")) return
+        if (data.scheme != "curo" || data.host !in setOf("pair", "pair-all")) return
         Pairing.open(this, data.toString(), model::connect)
     }
 }

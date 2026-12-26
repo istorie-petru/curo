@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
     private fun handle(intent: Intent?) {
         if (intent?.action == ACTION_ADD) { model.adding(intent.data?.lastPathSegment); return }
         val data = intent?.data ?: return
-        if (data.scheme != "curodav" || data.host !in setOf("pair", "pair-all")) return
+        if (data.scheme != "curo" || data.host !in setOf("pair", "pair-all")) return
         Pairing.open(this, data.toString(), model::connect)
     }
 }

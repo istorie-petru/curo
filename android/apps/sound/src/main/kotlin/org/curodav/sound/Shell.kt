@@ -270,7 +270,7 @@ class MainActivity : ComponentActivity() {
 
     private fun pair(intent: Intent?) {
         val data = intent?.data ?: return
-        if (data.scheme != "curodav" || data.host !in setOf("pair", "pair-all")) return
+        if (data.scheme != "curo" || data.host !in setOf("pair", "pair-all")) return
         org.curodav.sdk.Pairing.open(this, data.toString(), model::connect)
     }
 }
