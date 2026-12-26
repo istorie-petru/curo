@@ -29,16 +29,33 @@ fi
 cp "${SCRIPT_DIR}/curo.nginx.conf.template" "$SITE_FILE"
 ln -sf "$SITE_FILE" /etc/nginx/sites-enabled/curo
 
-# The rate-limit zone only served Radicale (retired in 5.4.1); an old copy goes.
-rm -f /etc/nginx/conf.d/curodav-ratelimit.conf
+# Beside Curodav (NGINX_BESIDE=1) nginx is shared: only Curo's site is added, nothing of Curodav's is removed, and a reload
+# keeps Curodav's open connections.
+if [ "${NGINX_BESIDE:-0}" != 1 ]; then
+  # The rate-limit zone only served Radicale (retired in 5.4.1); an old copy goes.
+  rm -f /etc/nginx/conf.d/curodav-ratelimit.conf
 
-if [ -e /etc/nginx/sites-enabled/default ]; then
-  echo "==> Removing the stock default site..."
-  rm -f /etc/nginx/sites-enabled/default
+  if [ -e /etc/nginx/sites-enabled/default ]; then
+    echo "==> Removing the stock default site..."
+    rm -f /etc/nginx/sites-enabled/default
+  fi
 fi
 
 echo "==> Validating nginx config..."
-nginx -t
+if ! nginx -t; then
+  if [ "${NGINX_BESIDE:-0}" = 1 ]; then
+    rm -f /etc/nginx/sites-enabled/curo
+    echo "==> nginx refuses the config with Curo's site; Curo's site is taken out again, Curodav's nginx is as it was." >&2
+  fi
+  exit 1
+fi
+
+if [ "${NGINX_BESIDE:-0}" = 1 ] && systemctl is-active --quiet nginx; then
+  echo "==> Reloading nginx (Curodav's site keeps running)..."
+  systemctl reload nginx
+  echo "==> Done. Curo's site answers on 127.0.0.1:8380."
+  exit 0
+fi
 
 echo "==> Restarting nginx..."
 systemctl enable nginx

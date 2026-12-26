@@ -144,3 +144,17 @@ def test_the_empty_database_of_a_fresh_install_is_set_aside_without_asking(curod
     assert len(list(new.glob("curo.sqlite.before-import-*"))) == 1
     with sqlite3.connect(new / "curo.sqlite") as conn:
         assert conn.execute("SELECT count(*) FROM tasks").fetchone()[0] > 0
+
+
+def test_modules_curodavs_env_forced_on_keep_their_plugins_on(curodav, tmp_path):
+    base, data, _ = curodav
+    with db.connect(data / "cache.sqlite") as conn:
+        db.set_app_meta(conn, "modules_enabled", "")  # nothing switched on in Settings: only the server's .env showed them
+        conn.commit()
+    env_file = base / "shared" / ".env"
+    env_file.write_text(env_file.read_text().replace("CC_MODULES=notebook", "CURODAV_MODULES=university,finance"))
+    new = tmp_path / "curo" / "data"
+    assert imp.main(["--from", str(base), "--data", str(new), "--library", "skip"]) == 0
+    assert {"curodemic", "purse"} <= set(plugins.on_keys())
+    with sqlite3.connect(data / "cache.sqlite") as conn:
+        assert conn.execute("SELECT value FROM app_meta WHERE key = 'modules_enabled'").fetchone()[0] == "", "Curodav is only read"

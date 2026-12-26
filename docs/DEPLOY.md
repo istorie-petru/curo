@@ -1,9 +1,9 @@
 # Putting Curo on the Curodav server
 
-Curo runs beside Curodav and never touches it: its own user (`curo`), folder (`/srv/curo`), port (8300) and sign-in
-cookie, so Curodav keeps running and nobody is signed out of it. Curodav's data is only read.
+Curo runs beside Curodav and never touches it: its own user (`curo`), folder (`/srv/curo`), port (8300), sign-in cookie and
+public address, so Curodav keeps running and nobody is signed out of it. Curodav's data is only read.
 
-Every command below goes into the server's console (Proxmox) as the usual user with `sudo`.
+Every command below goes into the server's console (Proxmox) as the usual user. Paste one block at a time.
 
 ## 1. Let the server read the private repository (once)
 
@@ -17,7 +17,13 @@ sudo cat /root/.ssh/curo_deploy.pub
 ```
 
 Copy the line it prints (`ssh-ed25519 ... curo-server`) into
-https://github.com/istorie-petru/curo/settings/keys/new with any title. Leave "Allow write access" off.
+https://github.com/istorie-petru/curo/settings/keys/new with any title. Leave "Allow write access" off. Then check it:
+
+```bash
+sudo ssh -T github-curo
+```
+
+It answers "Hi istorie-petru/curo! You've successfully authenticated". That is all it does.
 
 ## 2. Install Curo
 
@@ -26,26 +32,73 @@ sudo git clone -q -b dev git@github-curo:istorie-petru/curo.git /tmp/curo-boot
 sudo /tmp/curo-boot/scripts/curo-ctl install
 ```
 
-At "Set an admin username now?" press Enter: the import brings Curodav's account.
+At "Set an admin username now?" press Enter: the import brings Curodav's account. The install ends with
+"Installed and started curo.service" and lets home and Tailscale addresses reach port 8300 through the firewall.
 
 ## 3. Bring Curodav's data over
 
 ```bash
 sudo curo-ctl import --from /srv/curodav --dry-run
-sudo curo-ctl import --from /srv/curodav --library=share
 ```
 
-The dry run only reads and says what would come over and whether it fits. `--library=share` lets Curo read Curodav's
-book library where it is instead of copying it (`--library=copy` makes Curo its own copy; `skip` leaves books out).
-It asks once, stops Curo for the copy, starts it again and checks it.
+The dry run only reads. It lists what comes over, what stays behind (backups, Vault, Captures, Pineart's pictures, Curodav's
+Syncthing), which plugins will be on, and whether it fits on the disk. If it says it fits:
 
-Open `http://<server address>:8300/` at home (or over Tailscale) and sign in with Curodav's account.
+```bash
+sudo curo-ctl import --from /srv/curodav
+```
 
-## Later
+It asks once, stops Curo for the copy, starts it again and checks it. Curodav keeps running the whole time.
 
+The book library is copied, so the two apps never write one Calibre library at once. If the dry run says the copy does not
+fit, use `--library=share` instead: Curo then reads Curodav's library where it is, but cannot add books to it.
+
+Open `http://<server address>:8300/` at home (or over Tailscale) and sign in with Curodav's account and password.
+
+## 4. Give Curo its own address outside home
+
+```bash
+sudo curo-ctl network setup
+```
+
+It sees that Curodav owns the Cloudflare Tunnel and leaves it so. It asks for Curo's own hostname and suggests one beside
+Curodav's (Curodav on `app.example.com` makes it suggest `curo.example.com`); press Enter to take it. Then it:
+
+- adds Curo's nginx site on 127.0.0.1:8380 and reloads nginx (Curodav's site on 8080 is not touched);
+- adds one route for Curo's host to Curodav's tunnel, in front of the catch-all, keeping a copy of the old config
+  (`/etc/cloudflared/config.yml.bak-curo-...`); if cloudflared refuses the new config, nothing changes;
+- restarts the tunnel: Curodav's address pauses for a few seconds, nobody is signed out;
+- adds the DNS record for Curo's host.
+
+After a minute or two Curo is at `https://<Curo's host>/`. Curodav stays at its own address. Curodav's own
+`curodav-ctl network setup` keeps Curo's route if it is ever run again.
+
+## 5. Check
+
+```bash
+sudo curo-ctl status
+```
+
+`core`, `nginx`, `tunnel` and `public` should all say running. `sudo curo-ctl logs core` shows Curo's log if one does not.
+
+## During the trial week
+
+- New things go only into Curo. Curodav still has everything up to the import and keeps sending its own reminders.
+- Phone: sign in to the browser at Curo's address. The Curo phone apps pair from Curo's Settings, Connections.
 - `sudo curo-update` brings new versions from the `dev` branch until Curo 6.
-- The phone apps (Curo, Curosound, Curoread, Curocast, Purse) connect to `http://<server address>:8300` at home.
-  Settings, Connections in Curo makes their pairing codes.
-- Reaching Curo from outside (its own Cloudflare host) waits for the switch from Curodav: `curo-ctl network setup`
-  refuses while Curodav owns the tunnel. See decisions.md, D12.
-- Importing again later: `sudo curo-ctl import --from /srv/curodav --replace` keeps Curo's database aside, renamed.
+- Importing again (Curo's data so far is kept aside, renamed): `sudo curo-ctl import --from /srv/curodav --replace`.
+
+## Taking Curo away again
+
+```bash
+sudo curo-ctl network remove
+sudo curo-ctl remove core
+```
+
+The first takes Curo's route out of the tunnel and its nginx site away; Curodav's config is as it was before step 4. The
+second deletes `/srv/curo` with all of Curo's data. Curodav is not touched by either. The DNS record for Curo's host stays in
+Cloudflare until you delete it there.
+
+## When Curo replaces Curodav
+
+`sudo curo-ctl network setup --take-over` hands Curodav's public address to Curo. See decisions.md, D12.

@@ -43,6 +43,10 @@ network_collect() {
 network_route() {
   local deploy
   deploy="$(deploy_dir)"
+  if [ "$(deploy_var PROXY_MODE)" = beside ]; then
+    beside_routes add
+    return
+  fi
   if [ "$(deploy_var PROXY_MODE)" = manual ]; then
     log "Your own proxy: point $(echo "$(deploy_var DOMAIN_APP) $(deploy_var EXTRA_DOMAINS)") at http://127.0.0.1:${NGINX_PORT}, with TLS on your side."
     return 0
@@ -63,12 +67,11 @@ network_setup() {
     esac
   done
   require_root
-  # Curodav on this host still owns the tunnel and nginx's Cloudflare config: Curo is reached at home on its port until the switch.
-  if [ "${take_over:-0}" -ne 1 ] && [ -d /srv/curodav ] && grep -qs curodav "$CLOUDFLARED_CONFIG"; then
-    err "Curodav still answers on this server's public address (${CLOUDFLARED_CONFIG})."
-    err "Until you switch, open Curo at home: http://$(hostname -I 2>/dev/null | awk '{print $1}'):${TARGET_PORT}/"
-    err "To hand the public address to Curo (Curodav is then reached only at home): curo-ctl network setup --take-over"
-    exit 1
+  # Curodav on this host owns the tunnel: Curo gets a host of its own on that same tunnel and Curodav keeps its address.
+  if [ "$take_over" -ne 1 ] && curodav_owns_tunnel; then
+    [ "$proxy" != manual ] || { err "Beside Curodav, Curo rides Curodav's Cloudflare Tunnel; --proxy=manual needs --take-over."; exit 2; }
+    network_beside "$domain" "$reconfigure"
+    return
   fi
   deploy="$(deploy_dir)"
   # a host set up before this curo-ctl: what is there is written down first, so the rewrite keeps it
@@ -98,7 +101,10 @@ network_status() {
   code="$(http_code "http://127.0.0.1:${NGINX_PORT}${HEALTH_PATH}")"
   if [ "$state" = running ] && [ "$code" = 200 ]; then row nginx running "127.0.0.1:${NGINX_PORT} answers"
   else row nginx problem "${state}, 127.0.0.1:${NGINX_PORT} gives HTTP ${code}; 'curo-ctl logs network'"; fi
-  if [ "${proxy:-cloudflare}" = cloudflare ]; then
+  if [ "$proxy" = beside ]; then
+    state="$(unit_state cloudflared | sed 's/^none$/not installed/')"
+    if [ "$state" = running ]; then row tunnel running "Curodav's tunnel, shared"; else row tunnel problem "cloudflared is ${state}"; fi
+  elif [ "${proxy:-cloudflare}" = cloudflare ]; then
     state="$(unit_state cloudflared | sed 's/^none$/not installed/')"
     if [ "$state" = running ]; then row tunnel running "$(deploy_var TUNNEL_NAME)"; else row tunnel problem "cloudflared is ${state}"; fi
   else
@@ -134,6 +140,17 @@ tls_check() {
 network_remove() {
   require_root
   if [ ! -f "$NGINX_SITE" ] && ! has_unit cloudflared; then log "The network side is not set up; nothing to do."; return 0; fi
+  if [ "$(deploy_var PROXY_MODE)" = beside ]; then
+    warn "Curo's own address goes; Curodav and its tunnel stay as they are."
+    read -r -p "Type 'yes' to confirm: " confirm
+    [ "$confirm" = yes ] || { err "Aborted."; exit 1; }
+    beside_routes remove
+    rm -f /etc/nginx/sites-enabled/"${APP_NAME}" "$NGINX_SITE"
+    nginx -t >/dev/null 2>&1 && systemctl reload nginx
+    deploy_set PROXY_MODE ""
+    log "Removed. Curo is still at home on port ${TARGET_PORT}; delete the DNS record $(deploy_var DOMAIN_APP) in Cloudflare if you like."
+    return 0
+  fi
   warn "Curo and its web apps will no longer be reachable from outside; this network keeps working."
   read -r -p "Type 'yes' to confirm: " confirm
   [ "$confirm" = yes ] || { err "Aborted."; exit 1; }
@@ -146,6 +163,139 @@ network_remove() {
   if has_unit nginx; then systemctl reload nginx 2>/dev/null || true; fi
   log "Removed. ${DEPLOY_ENV_FILE} is kept, so 'network setup' brings the same names back; the firewall stays as it is."
   log "The tunnel and its DNS records stay in your Cloudflare account; delete them there if you no longer want them."
+}
+
+# --- Beside Curodav -----------------------------------------------------------------------------------------------------
+# While Curodav runs on this host its tunnel and nginx stay its own. Curo only adds: its nginx site on 127.0.0.1:8380 and one
+# route per Curo host in Curodav's tunnel config, put in front of the catch-all. Curodav's routes, options, firewall and
+# login are never touched; Curodav's own 'network setup' keeps routes that are not its nginx, so Curo's survive it too.
+
+CURODAV_DEPLOY_ENV="/srv/curodav/shared/deploy.env"
+
+curodav_owns_tunnel() {
+  [ -d /srv/curodav ] && grep -qsE "127\.0\.0\.1:8080|localhost:8080|:8000" "$CLOUDFLARED_CONFIG"
+}
+
+# "app.example.com" -> "curo.example.com"; "example.com" -> "curo.example.com"
+beside_suggest() {
+  local main
+  main="$(file_var "$CURODAV_DEPLOY_ENV" DOMAIN_APP)"
+  [ -n "$main" ] || main="$(sed -nE 's/^\s*-\s*hostname:\s*["'"'"']?([^"'"'"' ]+).*/\1/p' "$CLOUDFLARED_CONFIG" | head -n1)"
+  [ -n "$main" ] || return 0
+  if [ "$(echo "$main" | tr -cd . | wc -c)" -ge 2 ]; then echo "curo.${main#*.}"; else echo "curo.${main}"; fi
+}
+
+network_beside() {
+  local domain="$1" reconfigure="$2" deploy
+  deploy="$(deploy_dir)"
+  if [ -e "$DEPLOY_ENV_FILE" ] && ! trusted_file "$DEPLOY_ENV_FILE"; then
+    err "${DEPLOY_ENV_FILE} does not belong to root; check its contents, then 'chown root:root' it."
+    exit 1
+  fi
+  log "Curodav keeps its address and its tunnel; Curo gets a host of its own on that same tunnel."
+  [ -n "$domain" ] || { [ "$reconfigure" -eq 1 ] || domain="$(deploy_var DOMAIN_APP)"; }
+  if [ -z "$domain" ]; then
+    while true; do
+      domain="$(prompt_default "Curo's own public hostname" "$(beside_suggest)")"
+      looks_like_hostname "$domain" && break
+      warn "That does not look like a hostname -- try again."
+    done
+  fi
+  looks_like_hostname "$domain" || { err "'${domain}' is not a hostname."; exit 2; }
+  deploy_set DOMAIN_APP "$domain"
+  deploy_set PROXY_MODE beside
+  grep -q '^EXTRA_DOMAINS=' "$DEPLOY_ENV_FILE" || deploy_set EXTRA_DOMAINS ""
+  log "Adding Curo's nginx site on 127.0.0.1:${NGINX_PORT} (Curodav's site stays as it is)..."
+  NGINX_BESIDE=1 bash "${deploy}/nginx/install-nginx.sh"
+  beside_routes add
+  log "Curo is at https://${domain}/ once DNS has caught up (a minute or two). Curodav is where it was."
+  network_status
+}
+
+# add | remove: Curo's hosts (DOMAIN_APP + EXTRA_DOMAINS) in Curodav's tunnel config. The old config is kept beside it; one
+# that cloudflared refuses, or a tunnel that does not come back, puts the old one back.
+beside_routes() {
+  local action="$1" hosts tunnel backup tmp h
+  hosts="$(deploy_var DOMAIN_APP) $(deploy_var EXTRA_DOMAINS)"
+  [ -f "$CLOUDFLARED_CONFIG" ] || { err "No ${CLOUDFLARED_CONFIG}: Curodav's tunnel is not set up here."; exit 1; }
+  command -v cloudflared >/dev/null 2>&1 || { err "cloudflared is not installed."; exit 1; }
+  tunnel="$(sed -nE 's/^tunnel:\s*["'"'"']?([^"'"'"' ]+).*/\1/p' "$CLOUDFLARED_CONFIG" | head -n1)"
+  [ -n "$tunnel" ] || { err "${CLOUDFLARED_CONFIG} names no tunnel."; exit 1; }
+  tmp="$(mktemp)"
+  # shellcheck disable=SC2086
+  if ! python3 -I - "$CLOUDFLARED_CONFIG" "$action" "http://127.0.0.1:${NGINX_PORT}" $hosts > "$tmp" <<'PY'
+import re, sys
+path, action, service, hosts = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
+MARK = "# Curo, beside Curodav (curo-ctl network setup)"
+lines = open(path, encoding="utf-8").read().splitlines()
+def host_of(line):
+    m = re.match(r"\s*-\s*hostname:\s*['\"]?([^'\"\s#]+)", line)
+    return m.group(1) if m else None
+# each route: its "- hostname:" line and the more-indented lines under it
+out, i, present = [], 0, {}
+while i < len(lines):
+    h = host_of(lines[i])
+    if h is None:
+        if not (action == "remove" and lines[i].strip() == MARK):
+            out.append(lines[i])
+        i += 1; continue
+    indent = len(lines[i]) - len(lines[i].lstrip())
+    block = [lines[i]]; i += 1
+    while i < len(lines) and lines[i].strip() and not lines[i].lstrip().startswith("-") \
+            and len(lines[i]) - len(lines[i].lstrip()) > indent:
+        block.append(lines[i]); i += 1
+    svc = next((re.sub(r"^\s*service:\s*", "", b).strip().strip("'\"") for b in block if re.match(r"\s*service:", b)), "")
+    if h in hosts:
+        if svc.rstrip("/") not in (service, service.replace("127.0.0.1", "localhost")):
+            sys.exit(f"{h} already goes to {svc} in {path}; pick another name for Curo.")
+        present[h] = True
+        if action == "remove":
+            continue
+    out.extend(block)
+if action == "add":
+    catch = next((n for n, l in enumerate(out) if re.match(r"\s*-\s*service:\s*http_status:", l)), None)
+    if catch is None:
+        sys.exit(f"{path} has no catch-all route (- service: http_status:404); not changing it.")
+    pad = out[catch][: len(out[catch]) - len(out[catch].lstrip())]
+    new = []
+    for h in hosts:
+        if h not in present:
+            new += [f"{pad}- hostname: {h}", f"{pad}  service: {service}"]
+    if new and not any(l.strip() == MARK for l in out):
+        new.insert(0, pad + MARK)
+    out[catch:catch] = new
+print("\n".join(out))
+PY
+  then
+    rm -f "$tmp"; exit 1
+  fi
+  if cmp -s "$CLOUDFLARED_CONFIG" "$tmp"; then
+    rm -f "$tmp"
+    log "The tunnel already has Curo's routes as they should be."
+  else
+    cloudflared tunnel --config "$tmp" ingress validate >/dev/null || { rm -f "$tmp"; err "cloudflared refuses the new routes; nothing was changed."; exit 1; }
+    backup="${CLOUDFLARED_CONFIG}.bak-curo-$(date +%Y%m%d-%H%M%S)"
+    cp -p "$CLOUDFLARED_CONFIG" "$backup"
+    cat "$tmp" > "$CLOUDFLARED_CONFIG"  # keeps the file's owner and mode
+    rm -f "$tmp"
+    log "Restarting the tunnel (Curodav's public address pauses for a few seconds; nobody is signed out)..."
+    systemctl restart cloudflared.service
+    sleep 3
+    if ! systemctl is-active --quiet cloudflared.service; then
+      cp -p "$backup" "$CLOUDFLARED_CONFIG"
+      systemctl restart cloudflared.service
+      err "The tunnel did not come back with Curo's routes; Curodav's config is back as it was. 'journalctl -u cloudflared -e' says why."
+      exit 1
+    fi
+    log "Tunnel config changed; the old one is ${backup}."
+  fi
+  [ "$action" = add ] || return 0
+  for h in $hosts; do
+    log "Pointing ${h} at the tunnel..."
+    if ! cloudflared tunnel route dns "$tunnel" "$h" 2>&1 | sed 's/^/    /'; then
+      warn "Could not add the DNS record: in Cloudflare, add a CNAME ${h} -> ${tunnel}.cfargotunnel.com (proxied)."
+    fi
+  done
 }
 
 firewall_setup() {

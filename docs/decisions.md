@@ -104,7 +104,11 @@ Newest decisions last. István's own words are dated; the rest are the reasons t
 - Port 8300 (Curodav 8000, its previews 8100+), nginx 8380, `/srv/curo`, user `curo`, `curo-ctl` and `curo-update`.
 - Own cookie names (`curo_session`, `curo_two_step`, `curo_media_*`): browsers send cookies to every port of a host, so with
   Curodav's names a sign-in to Curo would have replaced Curodav's cookie and signed István out of Curodav. Never log him out.
-- `curo-ctl network setup` refuses while Curodav answers on the public address; `--take-over` is the deliberate switch.
+- `curo-ctl network setup` beside Curodav (2026-12-26, for the trial week): Curo gets its own host (suggested `curo.<Curodav's zone>`)
+  as one more route on Curodav's tunnel, in front of the catch-all; its nginx site is added with a reload, nothing of Curodav's is
+  removed, and a config cloudflared refuses or a tunnel that does not come back is put back. `network remove` takes only that route.
+  Why not refuse, as before: a week living only on Curo needs it away from home and on the phone. `--take-over` stays the switch.
+- Modules Curodav's .env forced on (CC_MODULES / CURODAV_MODULES) join the module switches in the copy, so their plugins stay on.
 - The book library is copied by default (`--library=share` keeps one, read by Curo; `skip` leaves it out): both apps writing one
   Calibre `metadata.db` at once is how a library gets damaged.
 

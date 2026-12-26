@@ -260,3 +260,59 @@ def test_a_snapshot_is_never_restored_into_the_live_data(tmp_path):
     code, said = _backup(tmp_path, f"restore latest --to '{tmp_path / 'data' / 'files' / 'x'}'")
     assert code == 1 and "live data" in said and "restic_python" not in said
     assert not (tmp_path / "data" / "files").exists()
+
+
+CURODAV_TUNNEL = """tunnel: 1234-abcd
+credentials-file: /etc/cloudflared/1234-abcd.json
+
+ingress:
+  - hostname: app.example.org
+    service: http://127.0.0.1:8080
+    originRequest:
+      noTLSVerify: true
+  - hostname: sound.example.org
+    service: http://127.0.0.1:8080
+  - service: http_status:404
+"""
+
+
+def _beside(tmp_path, script, config=CURODAV_TUNNEL):
+    """beside_routes with Curodav's tunnel config in tmp_path and cloudflared/systemctl written down, never run."""
+    (tmp_path / "config.yml").write_text(config)
+    return _helpers(tmp_path, f"""
+CLOUDFLARED_CONFIG='{tmp_path / "config.yml"}'
+cloudflared() {{ echo "cloudflared $*" >> '{tmp_path / "calls"}'; }}
+systemctl() {{ echo "systemctl $*" >> '{tmp_path / "calls"}'; }}
+sleep() {{ :; }}
+{script}
+""")
+
+
+def test_beside_curodav_curo_adds_its_host_and_keeps_every_curodav_route(tmp_path):
+    _beside(tmp_path, "deploy_set DOMAIN_APP curo.example.org; deploy_set PROXY_MODE beside; beside_routes add; beside_routes add")
+    config = (tmp_path / "config.yml").read_text()
+    assert config.count("hostname: curo.example.org") == 1  # a second run changes nothing
+    assert config.index("curo.example.org") < config.index("http_status:404")
+    assert config.replace("  # Curo, beside Curodav (curo-ctl network setup)\n  - hostname: curo.example.org\n"
+                          "    service: http://127.0.0.1:8380\n", "") == CURODAV_TUNNEL
+    calls = (tmp_path / "calls").read_text()
+    assert calls.count("systemctl restart cloudflared.service") == 1
+    assert "cloudflared tunnel route dns 1234-abcd curo.example.org" in calls
+    assert list(tmp_path.glob("config.yml.bak-curo-*"))
+
+
+def test_beside_curodav_remove_gives_curodav_its_config_back(tmp_path):
+    _beside(tmp_path, "deploy_set DOMAIN_APP curo.example.org; deploy_set EXTRA_DOMAINS 'curosound.example.org';"
+                      "beside_routes add; beside_routes remove")
+    assert (tmp_path / "config.yml").read_text() == CURODAV_TUNNEL
+
+
+def test_beside_curodav_never_takes_a_curodav_host(tmp_path):
+    out = _beside(tmp_path, "deploy_set DOMAIN_APP app.example.org; (beside_routes add) 2>&1 || echo refused")
+    assert "refused" in out and "already goes to http://127.0.0.1:8080" in out
+    assert (tmp_path / "config.yml").read_text() == CURODAV_TUNNEL
+
+
+def test_beside_curodav_suggests_curo_next_to_curodavs_address(tmp_path):
+    out = _beside(tmp_path, f"CURODAV_DEPLOY_ENV='{tmp_path / 'none'}'; beside_suggest")
+    assert out.strip() == "curo.example.org"

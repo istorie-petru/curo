@@ -68,6 +68,7 @@ class Plan:
     env: dict[str, str] = field(default_factory=dict)
     env_dropped: list[str] = field(default_factory=list)
     paths: dict[str, str] = field(default_factory=dict)  # old prefix -> new prefix, rewritten in the database
+    forced_modules: set[str] = field(default_factory=set)  # modules Curodav's .env forced on (CC_MODULES), shown by Curo's plugins
 
     @property
     def bytes(self) -> int:
@@ -176,6 +177,8 @@ def plan(old_base: Path, new_data: Path, library_mode: str = "copy", new_library
             continue
         if name in NOT_CARRIED:
             out.env_dropped.append(key)
+            if name == "MODULES":  # not a setting in Curo, but what it showed must stay shown: it joins the module switches
+                out.forced_modules |= {k.strip() for k in value.split(",") if k.strip()}
             continue
         if name == "LIBRARY_PATH":
             if new_library:
@@ -263,6 +266,8 @@ def describe(p: Plan) -> list[str]:
     lines.append("Settings carried over (as CURO_ names): " + (", ".join(sorted(p.env)) or "none"))
     if p.env_dropped:
         lines.append("Settings left out (Curo has its own): " + ", ".join(sorted(p.env_dropped)))
+    if p.forced_modules:
+        lines.append("Modules Curodav's settings kept on stay shown in Curo: " + ", ".join(sorted(p.forced_modules)))
     try:
         with _read_only(p.old_db) as conn:
             mentions = path_mentions(conn, p.paths)
@@ -386,6 +391,11 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=None) -> Path
         if _has_table(conn, "app_meta"):
             conn.execute("UPDATE app_meta SET value = '0' WHERE key = 'syncthing_on'")
             conn.execute("DELETE FROM app_meta WHERE key = 'curo_plugins'")  # worked out afresh from Curodav's module switches
+            if p.forced_modules:
+                row = conn.execute("SELECT value FROM app_meta WHERE key = 'modules_enabled'").fetchone()
+                switched = {k for k in ((row[0] if row else "") or "").split(",") if k}
+                conn.execute("INSERT INTO app_meta (key, value) VALUES ('modules_enabled', ?) "
+                             "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (",".join(sorted(switched | p.forced_modules)),))
         if _has_table(conn, "push_subscriptions"):
             conn.execute("DELETE FROM push_subscriptions")
         conn.commit()
