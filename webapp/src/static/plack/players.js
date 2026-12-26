@@ -71,8 +71,8 @@
     }
 
     // ---- Home: what is in hand, then what came in last ----
-    // ---- Home, after István's example (2026-12-26 12:12, 12:20, 12:32): the figures as cards across the top, then a wide
-    //      column (five rows of covers) and a narrow one (Continue reading, the authors held most). No other card backgrounds.
+    // ---- Home, after István's example (2026-12-26 12:12 to 12:40): the figures as cards across the top, then a wide
+    //      column (three rows of covers) and a narrow one (Continue reading, the authors held most). No other card backgrounds.
     //      Only what the server holds; empty blocks hide.
     const panel = (cls, title, more, ...body) => h("section", { class: "plr-panel " + cls },
       title ? h("div", { class: "plr-panel-head" }, h("h2", {}, title), more || null) : null, ...body);
@@ -94,12 +94,12 @@
       } else box.append(fig("orange", "users", authors, t("Authors")));
       return box;
     }
-    // The shelf: five rows of covers, no header and no buttons (István 12:20, 12:32): the rest of what is in hand, then what came in last.
+    // The shelf: three rows of covers, no header and no buttons (István 12:20, 12:40): the rest of what is in hand, then what came in last.
     function shelfRows(here) {
       const seen = new Set(k.order(reading(), "recent").slice(0, 3).map((i) => i.uid)), list = [];  // not again what Continue reading shows
       [...k.order(reading(), "recent"), ...k.order(here, "added")].forEach((i) => { if (!seen.has(i.uid)) { seen.add(i.uid); list.push(i); } });
       if (!list.length) return null;
-      return h("div", { class: "plr-shelf-rows" }, units(list).slice(0, 30).map(tile));
+      return h("div", { class: "plr-shelf-rows" }, units(list).slice(0, 18).map(tile));
     }
     function keepReading() {
       const list = k.order(reading(), "recent").slice(0, 3);
