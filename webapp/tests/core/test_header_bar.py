@@ -94,3 +94,14 @@ def test_calm_is_the_header_look_until_the_banner_is_picked(tmp_path, monkeypatc
         assert 'look="calm"' not in c.get("/settings").text
         c.post("/settings/appearance/header", data={"look": "calm"}, headers={"Origin": "http://testserver"})
         assert 'look="calm"' in c.get("/settings").text
+
+
+def test_academic_keeps_its_courses_in_a_right_side_panel_that_folds_away():
+    """István 2026-12-26: the list beside the week moves into a right side panel that folds away when the page has no room for both;
+    its header button opens it over the week then."""
+    page = _template("study_page.html")
+    assert 'class="uni-rail cd-side"' in page and 'data-rsb-handle="academic"' in page
+    assert 'data-rsb-toggle="academic" data-rsb-overlay' in page and "right_sidebar.js" in page
+    assert page.index('_university_timetable.html') < page.index('class="uni-rail cd-side"')  # the week first, the panel on the right
+    script = (TEMPLATES_DIR.parent / "static" / "right_sidebar.js").read_text(encoding="utf-8")
+    assert "data-rsb-overlay" in script and "data-rsb-open" in script

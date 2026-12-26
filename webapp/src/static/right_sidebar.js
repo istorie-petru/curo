@@ -1,14 +1,15 @@
-/* The right sidebar of the Notebook and the Explorer (István 2026-12-12): a header button shows or hides it, and its left edge
+/* The right sidebar of the Notebook, the Explorer and Academic (István 2026-12-12): a header button shows or hides it, and its left edge
    drags to make it wider or narrower (arrow keys too, a double click goes back to the normal width). Both are kept per page. */
 (() => {
   const html = document.documentElement;
   const MIN = 220, MAX = 640;
+  const OVERLAY = window.matchMedia("(max-width:1179px)");
   const store = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage may be off */ } };
   const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const clamp = (w) => Math.max(MIN, Math.min(MAX, Math.min(w, window.innerWidth - 420)));
   function setWidth(w) { if (w) html.style.setProperty("--rsb-w", clamp(w) + "px"); else html.style.removeProperty("--rsb-w"); }
   function paint(button) {
-    const hidden = html.hasAttribute("data-rsb-hidden");
+    const hidden = button.hasAttribute("data-rsb-overlay") && OVERLAY.matches ? !html.hasAttribute("data-rsb-open") : html.hasAttribute("data-rsb-hidden");
     const label = hidden ? "Show the sidebar" : "Hide the sidebar";
     button.setAttribute("aria-pressed", hidden ? "false" : "true");
     button.title = window.t ? window.t(label) : label;
@@ -25,9 +26,22 @@
     });
   }
   // The listeners sit on the document: the Explorer swaps its page in place, header button and handle included.
+  // A panel marked data-rsb-overlay folds away by itself where the page has no room for both (OVERLAY, matched by the page's CSS):
+  // there its button opens it over the page for a moment, and a click outside it or Escape closes it again (Academic, 2026-12-26).
+  const closeOverlay = () => { if (html.hasAttribute("data-rsb-open")) { html.removeAttribute("data-rsb-open"); document.querySelectorAll("[data-rsb-toggle]").forEach(paint); } };
+  OVERLAY.addEventListener("change", closeOverlay);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeOverlay(); });
   document.addEventListener("click", (e) => {
     const button = e.target.closest && e.target.closest("[data-rsb-toggle]");
-    if (!button) return;
+    if (!button) {
+      if (html.hasAttribute("data-rsb-open") && !(e.target.closest && e.target.closest(".cd-side"))) closeOverlay();
+      return;
+    }
+    if (button.hasAttribute("data-rsb-overlay") && OVERLAY.matches) {
+      html.toggleAttribute("data-rsb-open");
+      document.querySelectorAll("[data-rsb-toggle]").forEach(paint);
+      return;
+    }
     const hide = !html.hasAttribute("data-rsb-hidden");
     html.toggleAttribute("data-rsb-hidden", hide);
     store("cc-rsb-hidden-" + button.dataset.rsbToggle, hide ? "1" : "0");

@@ -4586,8 +4586,25 @@ a.wcard-row:hover{text-decoration:none; color:var(--fg-primary);}
 .wcard-head .wcard-main{display:flex; flex-direction:column; min-width:0;}
 /* The Academic page (István 2026-12-25, layout C): the course list and Soon down the left, the week filling the rest of the height, so
    the page itself does not scroll on a computer. On a phone the list comes first and the week keeps a fixed height below it. */
-.uni-home{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(240px, 300px) minmax(0, 1fr); gap:var(--space-5, 24px); margin-block:var(--space-3);}
-.uni-rail{display:flex; flex-direction:column; gap:var(--space-4); min-height:0; overflow-y:auto; padding-right:2px;}
+/* Academic (2026-12-26): the week fills the page and the courses and what is soon sit in a right side panel (K10b), flush under the
+   header and down to the foot. Where the page has no room for both (below 1180px, right_sidebar.js OVERLAY) the panel folds away
+   and the header's panel button opens it over the week. */
+.uni-home{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0, 1fr) var(--rsb-w, var(--side-w, 420px)); gap:0;
+  margin:calc(-1 * var(--space-3, 12px)) calc(-1 * var(--page-inset, 24px)) calc(-1 * var(--page-inset, 24px)) 0;
+  transition:grid-template-columns var(--dur-panel, 200ms) var(--ease-panel, ease);}
+.uni-home > :first-child{margin:var(--space-3) var(--space-5, 24px) var(--page-inset, 24px) 0 !important; min-width:0;}
+html[data-rsb-hidden] .uni-home{grid-template-columns:minmax(0, 1fr) 0px;}
+html[data-rsb-hidden] .uni-home > .uni-rail{display:none;}
+.uni-rail{position:relative; display:flex; flex-direction:column; gap:var(--space-4); min-height:0; min-width:0; overflow-y:auto;
+  padding:var(--space-4) var(--space-4) var(--space-5, 24px);}
+@media (max-width:1179px){
+  .uni-home, html[data-rsb-hidden] .uni-home{grid-template-columns:minmax(0, 1fr);}
+  .uni-home > .uni-rail, html[data-rsb-hidden] .uni-home > .uni-rail{display:flex; position:fixed; top:56px; right:0; bottom:0; z-index:40;
+    width:min(var(--side-w, 420px), 100vw); box-shadow:var(--elevation-3, 0 8px 32px rgba(0,0,0,.18));
+    transform:translateX(105%); visibility:hidden; transition:transform var(--dur-panel, 200ms) var(--ease-panel, ease), visibility 0s linear var(--dur-panel, 200ms);}
+  html[data-rsb-open] .uni-home > .uni-rail{transform:none; visibility:visible; transition:transform var(--dur-panel, 200ms) var(--ease-panel, ease);}
+  .uni-rail > .rsb-handle{display:none;}
+}
 .uni-rail-group{display:flex; flex-direction:column; gap:2px;}
 .uni-rail-group > .wcard-label{margin-bottom:var(--space-1);}
 .uni-rail-row{display:flex; align-items:center; gap:var(--space-2); min-height:36px; margin:0; padding:5px 0; border-bottom:1px solid var(--separator); color:var(--fg-primary); text-decoration:none; min-width:0;}
@@ -4610,8 +4627,6 @@ main.uni-fit .uni-timetable .time-grid-body{flex:1 1 auto; height:auto; min-heig
 main.uni-fit{overflow-y:auto;}
 .uni-timetable-empty{margin:0;}
 @media (max-width:900px){
-  .uni-home{display:flex; flex-direction:column;}
-  .uni-rail{overflow:visible;}
   main.main-calendar.uni-fit{height:auto; overflow:visible;}
   main.uni-fit .uni-timetable .time-grid-body{height:640px; flex:none;}
 }
@@ -6085,7 +6100,7 @@ html[data-explorer-info-hidden] .explorer-side{display:none;}
 /* The right sidebar's header button and its drag edge (right_sidebar.js, István 2026-12-12), Notebook and Explorer. */
 .page-header-region .page-header-narrow .header-rsb-btn{position:relative; z-index:1; flex:none; width:34px; height:34px; background:var(--hdr-glass); border-radius:var(--radius-md, 8px); border:0; box-shadow:none; color:var(--hdr-fg);}
 .page-header-region .page-header-narrow .header-rsb-btn:hover, .page-header-region .page-header-narrow .header-rsb-btn[aria-pressed="true"]{background:var(--hdr-glass-hover);}
-@media (max-width:1099px){.header-rsb-btn{display:none !important;}}
+@media (max-width:1099px){.header-rsb-btn:not([data-rsb-overlay]){display:none !important;}}  /* an overlay panel (Academic) keeps its button: it is the way to open it */
 .rsb-handle{position:absolute; top:0; bottom:0; left:-4px; width:8px; z-index:3; cursor:col-resize; touch-action:none;}
 .rsb-handle::after{content:""; position:absolute; top:0; bottom:0; left:3px; width:2px; background:transparent; transition:background var(--dur-fast) var(--ease-standard);}
 .rsb-handle:hover::after, .rsb-handle:focus-visible::after, html.is-rsb-resizing .rsb-handle::after{background:var(--accent);}

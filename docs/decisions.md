@@ -254,6 +254,9 @@ different ... reading as default, not all books are planned. Series should feel 
   classes to move, so a new Curo or a preview kept an empty Teaching page beside Academic. Now Teaching shows no page of its own while
   it holds no class of its own (`academic_merge.lives_in_academic`): no sidebar link, its home opens Academic, its programmes are listed
   there. A database with classes not moved yet keeps Teaching until the move.
+- István 16:08 (Academic "doesn't look that good when the page is small"): I study, I teach and Soon left the column on the left of the
+  week for a right side panel (K10b, resizable, its header button hides it). Below 1180px the panel folds away and the button opens it
+  over the week; a click outside or Escape closes it (right_sidebar.js, `data-rsb-overlay`). Phones see the week first.
 
 ## D24. Curotrack has its own database and worker (István 2026-12-26)
 
