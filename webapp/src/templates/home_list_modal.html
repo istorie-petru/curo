@@ -5,7 +5,7 @@
 {% block title %}{{ title|tr }}{% endblock %}
 {% block content %}
 {% call modal(kind='view', title=title, size='large') %}
-<div class="sec-window">
+<div class="sec-window" data-modal-float>
     {% if earlier %}
     <section class="sec-section">
         <h2 class="sec-heading">{{ _("Earlier today") }}</h2>
