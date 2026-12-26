@@ -35,9 +35,9 @@ def test_the_sidebar_follows_the_order_and_the_apps_chosen(client):
     assert saved[0] == {"key": "dashboard", "shown": True} and all(a["key"] != "nonsense" for a in saved)  # Home always shows
     tabs = _tabs(client.get("/").text)
     assert tabs[:2] == ["dashboard", "contacts"] and "tasks" not in tabs and "calendar" in tabs  # an app the list leaves out keeps showing
-    client.post("/settings/appearance/sidebar", json={"apps": [{"key": "spaces", "shown": False}]})
+    client.post("/settings/appearance/sidebar", json={"apps": [{"key": "spaces", "shown": False}]})  # the spaces left the sidebar (2026-12-26)
     with _conn(client) as conn:
-        assert next(a for a in sidebar_apps.layout(conn) if a["key"] == "spaces")["shown"] is False
+        assert all(a["key"] != "spaces" for a in sidebar_apps.layout(conn))
     assert "Sidebar" in client.get("/settings/appearance").text and 'data-key="contacts"' in client.get("/settings/appearance").text
     client.post("/settings/appearance/sidebar/reset")
     assert _tabs(client.get("/").text)[:3] == ["dashboard", "calendar", "tasks"]
@@ -150,10 +150,10 @@ def test_curodav_offers_home_to_a_device_by_itself(client, monkeypatch):
 
 
 def test_the_sidebar_holds_every_app_and_there_is_no_all_apps(client):
-    """István 2026-12-24: every app that is on sits in the sidebar on its own colour, the spaces under them; no All apps, no pins.
+    """István 2026-12-24: every app that is on sits in the sidebar on its own colour (the spaces are Home's views since 2026-12-26); no All apps, no pins.
     The web apps (Plack's parts, Sound, Pineart, Captures) are opened from the profile menu."""
     page = client.get("/").text
-    expected = [a.key for a in map(sidebar_apps.BY_KEY.get, sidebar_apps.ORDER) if a.key not in ("spaces", "teaching")  # Teaching lives in Academic
+    expected = [a.key for a in map(sidebar_apps.BY_KEY.get, sidebar_apps.ORDER) if a.key != "teaching"  # Teaching lives in Academic
                 and (not a.module or modules.is_enabled(a.module))]
     assert _tabs(page) == expected and 'class="app-square cd-app-color" data-app="calendar"' in page
     assert "cd-all-apps" not in page and "data-all-apps" not in page

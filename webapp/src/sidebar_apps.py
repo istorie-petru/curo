@@ -1,7 +1,7 @@
 """The app links of the sidebar: which show and in what order, chosen in Settings, Appearance, Sidebar.
 
-Every app in the sidebar (István 2026-12-24): the sidebar lists every app whose module is on, each with its own colour, then the
-spaces; there is no "All apps" and no pinning. Settings, Appearance, Sidebar can hide an app or move it (`shown`). The separate web
+Every app in the sidebar (István 2026-12-24): the sidebar lists every app whose module is on, each with its own colour (the spaces
+are views of Home since 2026-12-26, not sidebar links); there is no "All apps" and no pinning. Settings, Appearance, Sidebar can hide an app or move it (`shown`). The separate web
 apps (Curotrack and its players) are never here: the profile menu opens them. A link shows while its plugin, option or module is on.
 
 The choice is one app_meta value (KEY), a JSON list of {"key", "shown"}; an app it does not name (a new one) shows, after the ones it
@@ -33,7 +33,7 @@ class App:
 
 
 APPS: tuple[App, ...] = (
-    App("dashboard", i18n.N_("Home"), "home", "/", "curodav", tabs=("dashboard",)),
+    App("dashboard", i18n.N_("Home"), "home", "/", "curodav", tabs=("dashboard", "group")),  # a space is a view of Home
     App("calendar", "Calendar", "calendar", "/calendar/fourweek", "calendar", tabs=("calendar", "calendar_week")),
     App("tasks", i18n.N_("Tasks"), "check-square", "/tasks/open", "tasks", tabs=("tasks", "habits")),
     App("explorer", "Explorer", "folder", "/explorer", "explorer", tabs=("explorer",)),
@@ -42,7 +42,6 @@ APPS: tuple[App, ...] = (
     App("finance", "Purse", "wallet", "/finance/transactions", "finance", ("finance",)),
     App("university", i18n.N_("Academic"), "graduation-cap", "/university", "academic", ("university",)),
     App("teaching", i18n.N_("Teaching"), "school", "/teaching", "teaching", ("teaching",)),
-    App("spaces", "Spaces", "layers", "", "curodav"),
     # Curotrack and its players open from the profile menu (web_apps.py); their entries here light their own pages' tabs.
     App("plack", "Curotrack", "list-checks", "/curotrack", "curotrack", ("plack", "library")),
     App("plack_read", "Curoread", "book-open", "/curoread", "curoread", ("plack_read",)),
@@ -54,7 +53,7 @@ APPS: tuple[App, ...] = (
 BY_KEY = {a.key: a for a in APPS}
 FIXED = ("dashboard",)  # Home always shows while curodav is on: the way back from anywhere
 # The first order: the secretary first, then writing, then the rest (István 2026-12-24 mockup).
-ORDER = ("dashboard", "calendar", "tasks", "notebook", "contacts", "finance", "university", "teaching", "explorer", "spaces")
+ORDER = ("dashboard", "calendar", "tasks", "notebook", "contacts", "finance", "university", "teaching", "explorer")
 # Curotrack and its players stay out of the sidebar and All apps: they are opened from the profile
 # menu (István 2026-12-24, "they remain in the avatar menu"). Their entries stay in APPS for the pages' own tabs.
 WEB_APPS = ("plack", "plack_read", "plack_finn", "plack_game", "music", "curocast")
@@ -127,8 +126,8 @@ def reset(conn: sqlite3.Connection) -> None:
 
 
 def grouped(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The apps of `layout` (spaces left out) under the headings of "All apps"."""
-    apps = [r for r in rows if r["key"] != "spaces"]
+    """The apps of `layout` under the headings of "All apps"."""
+    apps = rows
     out, placed = [], set()
     for i, (title, keys) in enumerate(GROUPS):
         last = i == len(GROUPS) - 1

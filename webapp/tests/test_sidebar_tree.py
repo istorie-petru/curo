@@ -1,5 +1,5 @@
-"""The nav rail's Groups tree and Pinned section (base.html,
-deps.py::_sidebar_groups/_sidebar_pinned). Originally the collapsible
+"""The spaces as Home's views (deps.py::home_views, since 2026-12-26 instead of the sidebar's spaces) and the sidebar around them.
+Before: the nav rail's Groups tree and Pinned section (base.html). Originally the collapsible
 Spaces/Projects tree (2026-08-29 sidebar redesign slice 13a); rewritten for
 labels-as-modules slice c (2026-09-25): every group (the text label_group)
 gets an entry linking to /groups/<name>, its chevron reveals its members
@@ -73,36 +73,31 @@ def _page(conn, path="/tasks"):
         labels_router.manage_labels(_request("/settings/labels", conn), conn=conn).body.decode()
 
 
-class TestSpacesTree:
-    def test_a_space_without_tags_has_no_chevron(self, conn):
-        db.ensure_group(conn, "Uni")
+class TestSpacesAreHomeViews:
+    """István 2026-12-26: the sidebar has no spaces; the spaces chosen for it are views in Home's header switch."""
+
+    def test_the_sidebar_has_no_spaces(self, conn):
+        _tag(conn, "CS101", "Uni")
+        body = _page(conn)
+        assert ">Spaces</div>" not in body and "tab-btn-space" not in body and 'href="/groups/Uni" class="tab-btn' not in body
+
+    def test_a_space_page_lights_home_and_switches_between_home_views(self, conn):
+        _tag(conn, "CS101", "Uni")
+        db.ensure_group(conn, "Work")
         conn.commit()
-        body = _page(conn)
-        assert '<div class="sidebar-section-label" aria-hidden="true">Spaces</div>' in body
-        assert 'href="/groups/Uni" class="tab-btn tab-btn-space' in body
-        assert "sidebar-tree-toggle" not in body
-
-    def test_a_space_with_tags_has_no_chevron_and_no_tag_list(self, conn):
-        # István 2026-12-24: the spaces no longer open in the sidebar; their tags live on the space's page.
-        _tag(conn, "CS101", "Uni")
-        _tag(conn, "Art", "Uni")
-        body = _page(conn)
-        assert 'href="/groups/Uni" class="tab-btn tab-btn-space' in body
-        assert "sidebar-tree-toggle" not in body
-        assert "tab-btn-child" not in body
-
-    def test_an_archived_tag_is_left_out(self, conn):
-        _tag(conn, "Old", "Uni")
-        db.archive_project(conn, "Old")
-        assert "tag=Old" not in _page(conn)
-
-    def test_the_space_page_marks_its_own_entry_active(self, conn):
-        _tag(conn, "CS101", "Uni")
         body = _page(conn, "/groups/Uni")
-        assert 'href="/groups/Uni" class="tab-btn tab-btn-space active"' in body
+        bar = body.split('id="mobile-nav-drawer"', 1)[1].split("</nav>", 1)[0]
+        assert 'data-tab="dashboard" class="tab-btn tab-btn-app active"' in bar
+        assert '<a slot="views" class="header-view" href="/">Home</a>' in body
+        assert '<a slot="views" class="header-view active" href="/groups/Uni" aria-current="page">Uni</a>' in body
+        assert 'href="/groups/Work">Work</a>' in body and "?view=agenda" not in body
 
-    def test_no_spaces_no_section(self, conn):
-        assert ">Spaces</div>" not in _page(conn)
+    def test_a_space_that_is_not_a_view_keeps_its_own_switch(self, conn):
+        _tag(conn, "CS101", "Uni")
+        db.set_group_sidebar(conn, "Uni", False, 0)
+        conn.commit()
+        body = _page(conn, "/groups/Uni")
+        assert 'href="/groups/Uni?view=agenda"' in body and '<a slot="views" class="header-view" href="/">Home</a>' not in body
 
     def test_there_is_no_pinned_section(self, conn):
         _tag(conn, "CS101", "Uni", sidebar_pin=1)
@@ -138,15 +133,18 @@ class TestSidebarQuickAdd:
         assert "plain" in tag(body, "cd-header-bar") and 'class="header-add"' not in body
 
 
-def test_spaces_can_be_hidden_and_reordered(conn):
+def test_home_views_can_be_hidden_and_reordered(conn):
     from src import deps
 
     for name, space in (("Work", "Work space"), ("Home", "Home space")):
         _tag(conn, name, space)
     db.set_group_sidebar(conn, "Work space", True, 2)
     db.set_group_sidebar(conn, "Home space", True, 1)
-    groups = deps._sidebar_groups(_request("/", conn))
-    assert [g["name"] for g in groups] == ["Home space", "Work space"]
-    assert [c["href"] for c in groups[1]["children"]] == ["/groups/Work%20space?tag=Work"]
+    views = deps.home_views(_request("/", conn))
+    assert [(v["label"], v["url"], v["active"]) for v in views] == [
+        ("Home", "/", True), ("Home space", "/groups/Home%20space", False), ("Work space", "/groups/Work%20space", False)]
     db.set_group_sidebar(conn, "Home space", False, 1)
-    assert [g["name"] for g in deps._sidebar_groups(_request("/", conn))] == ["Work space"]
+    assert [v["label"] for v in deps.home_views(_request("/", conn), "work space")] == ["Home", "Work space"]
+    assert deps.home_views(_request("/", conn), "Work space")[1]["active"]
+    db.set_group_sidebar(conn, "Work space", False, 2)
+    assert deps.home_views(_request("/", conn)) is None  # no space is a view: Home keeps a bare header

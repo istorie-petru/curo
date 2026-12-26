@@ -72,7 +72,13 @@
       actions.append(...kids("tools"));
       if (actions.children.length) bar.append(actions);
       const views = kids("views");
-      if (views.length) bar.append(h("nav", { class: "header-views", "aria-label": cd.tr("Views") }, views));
+      if (views.length) {
+        const nav = h("nav", { class: "header-views", "aria-label": cd.tr("Views") }, views);
+        bar.append(nav);
+        // Many views (Home's spaces, 2026-12-26) scroll sideways: the lit one is brought into sight.
+        const on = nav.querySelector(".active");
+        if (on) requestAnimationFrame(() => { if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; });
+      }
       // A phone shows the page's buttons from More, so More is there only when the page has a button to show.
       if (!plain && [...actions.children].some((c) => !c.matches(".header-bar, .explorer-bar, [hidden], input[type=hidden]") && (c.children.length || c.textContent.trim()))) {
         bar.append(iconBtn({ class: "icon-btn header-more-btn", "data-header-more": "", "aria-expanded": "false", label: cd.tr("More") }, "ellipsis"));

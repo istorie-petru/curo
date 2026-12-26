@@ -40,7 +40,7 @@ def test_the_page_lists_notes_and_entries_in_one_tree(client):
     _seed(client)
     page = client.get("/explorer?sub=1").text
     assert "Plato notes" in page and "Loose thought" in page and "Ikiru" in page
-    assert "Study" in page and "Greek" in page
+    assert "Greek" in page  # the tag; "Study" came only from the sidebar's spaces, which are Home's views since 2026-12-26
 
 
 def test_a_tag_folder_holds_its_notes_and_a_kind_folder_its_entries(client):

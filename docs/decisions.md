@@ -277,3 +277,18 @@ István 13:14: "Remove the old library tables and build its own worker and datab
   Without the worker (tests, scripts) the work runs in the calling process as before.
 - Not moved: Sources and citations (Curodemic, sources.bib), the highlight-to-note tables, Curosound's music tables (its own
   database next), the files on disk.
+
+## D25. Spaces are views of Home, not sidebar links (István 2026-12-26)
+
+- Asked: "retire groups from the sidebar and instead have them integrated as different views for home, only even then we could
+  customize what spaces we want to become a view".
+- Before: the sidebar listed the spaces under the apps (Curodav since 5.1.0), each opening its own page with Overview, Agenda and
+  Board; Settings, Appearance, Sidebar could hide the whole Spaces section.
+- Now: the sidebar holds only the apps. Home's header switch reads Home, then every space chosen as a view (deps.home_views); a
+  space's page keeps its address (/groups/<name>) and its content, lights Home in the sidebar and the phone bar, and shows Home's
+  switch with itself lit. A space's view chooses it: the group "Home" with Visible (Shown/Hidden) and Position, the same stored
+  sidebar_show and sidebar_order, so the spaces that were in the sidebar are Home's views without a migration.
+- Why: the spaces were a second list of places beside the apps, and Home is where the secretary's "what is on" lives; a space is
+  that same picture cut to one part of life. Home never had Agenda and Board in its header, so a space shown as a view does not
+  either (they stay at ?view=agenda and ?view=board); a space that is not a view keeps its own Overview, Agenda, Board.
+- Many views scroll sideways in the header (phone and desktop), and the lit one is brought into sight (ui/kit/header.js).

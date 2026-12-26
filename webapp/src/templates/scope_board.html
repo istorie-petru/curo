@@ -4,7 +4,7 @@
 {% block title %}{{ label.name }}{% endblock %}
 {% block main_class %}main-full-width main-shell{% endblock %}
 {% block content %}
-{% call page_header_narrow(label.name, label.icon or 'tag', banner=banner, banner_image_scope=banner_image_scope, icon_color=label.color, views=header_views("scope", "board", page_url, agenda=true)) %}
+{% call page_header_narrow(label.name, label.icon or 'tag', banner=banner, banner_image_scope=banner_image_scope, icon_color=label.color, views=scope_views(request, "board", page_url)) %}
 {{ header_bar() }}
 {% endcall %}
 <div class="main-shell-body">

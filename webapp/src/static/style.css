@@ -4401,8 +4401,12 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
   /* The + stays on a phone's bar too (canon 2.2: search, Add, More, avatar), the folder's New menu as well. */
   .header-view.active::after{bottom:-3px;}
   .header-views{order:3; flex:1 1 100%; justify-content:stretch;}
-  .header-view{flex:1; justify-content:center;}
+  .header-view{flex:1 0 auto; justify-content:center;}
 }
+/* Many views (Home's spaces, István 2026-12-26) scroll sideways instead of running off the bar; header.js brings the lit one into sight. */
+.page-header-narrow .header-views{min-width:0; max-width:55%; overflow-x:auto; scrollbar-width:none;}
+.page-header-narrow .header-views::-webkit-scrollbar{display:none;}
+@media (max-width:720px){ .page-header-narrow .header-views{max-width:none;} }
 .main-shell-body > .kanban-board-wrap{padding-top:var(--space-3);}
 
 /* ---- Phone header and bar: the header is a flat full-width bar like desktop (title and controls on one line, views

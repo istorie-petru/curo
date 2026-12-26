@@ -125,11 +125,11 @@ class TestSpacePageNavHighlighting:
         resp = label_pages.group_page("Uni", self._space_page_request("/groups/Uni", conn), conn=conn)
         assert resp.context["active_tab"] == "group"
 
-    def test_group_page_highlights_only_its_own_rail_link(self, conn):
+    def test_group_page_lights_home_as_one_of_its_views(self, conn):
         db.upsert_label_config(conn, {"name": "CS101", "label_group": "Uni", "created_at": _now()})
         resp = label_pages.group_page("Uni", self._space_page_request("/groups/Uni", conn), conn=conn)
         body = resp.body.decode()
-        assert 'href="/groups/Uni" class="tab-btn tab-btn-space active"' in body
+        assert 'data-tab="dashboard" class="tab-btn tab-btn-app active"' in body
         assert 'data-tab="settings" class="tab-btn active"' not in body
 
 

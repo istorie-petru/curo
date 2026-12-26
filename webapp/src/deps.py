@@ -355,32 +355,54 @@ templates.env.globals["reminder_text"] = reminder_text
 templates.env.globals["upload_limit"] = uploads.label
 
 
-def _sidebar_groups(request: Request) -> list[dict]:
-    """The nav rail's space section. Every space gets an entry
-        that links to its page (/groups/<name>); its `children` are all its tags (no pins), revealed by the entry's chevron in the
-        expanded rail. A Jinja global rather than per-route context because base.html
-        renders on every page. Broad try/except with a short-lived connection
-        for the same reasons as before: a bare test Request has no `.app`, and
-        a DB error should degrade to an empty section, not a 500.
-    """
-    if hasattr(request.state, "_cc_sidebar_groups"):
-        return request.state._cc_sidebar_groups  # base.html asks more than once; the rail is built once per page
+def home_spaces(request: Request) -> list[dict]:
+    """The spaces that are views of Home, in their order (István 2026-12-26: the sidebar has no spaces; Home switches between them).
+    A space's "Home" switch and position (its view, Settings > Spaces) choose them. Broad try/except with the request's connection:
+    a bare test Request has no `.app`, and a DB error should leave Home without space views, not a 500."""
+    if hasattr(request.state, "_cc_home_spaces"):
+        return request.state._cc_home_spaces  # a page asks more than once
     try:
         with _request_conn(request) as conn:
             groups = sorted((g for g in db.list_groups(conn) if g["sidebar_show"]),
                             key=lambda g: (g["sidebar_order"] == 0, g["sidebar_order"], g["name"].lower()))
-            from urllib.parse import quote
-
-            for g in groups:
-                g["children"] = [{**t, "href": f"/groups/{quote(g['name'], safe='')}?tag={quote(t['name'], safe='')}", "path": f"/groups/{g['name']}",
-                                  "abbreviation": ""} for t in g["labels"] if not t.get("archived_at")]
-            request.state._cc_sidebar_groups = groups
-            return groups
     except Exception:
         return []
+    request.state._cc_home_spaces = groups
+    return groups
 
 
-templates.env.globals["sidebar_groups"] = _sidebar_groups
+def home_views(request: Request, active: str = "") -> list[dict] | None:
+    """Home's header switch: Home itself, then every space that is one of its views. `active` is "" for Home or a space's name.
+    None while no space is a view, so Home keeps a bare header."""
+    from urllib.parse import quote
+
+    spaces = home_spaces(request)
+    if not spaces:
+        return None
+    views = [{"key": "", "label": i18n.N_("Home"), "url": "/", "active": not active}]
+    views += [{"key": g["name"], "label": g["name"], "url": f"/groups/{quote(g['name'], safe='')}",
+               "active": g["name"].lower() == (active or "").lower()} for g in spaces]
+    return views
+
+
+def is_home_view(request: Request, name: str) -> bool:
+    return any(g["name"].lower() == (name or "").lower() for g in home_spaces(request))
+
+
+def scope_views(request: Request, view: str, page_url: str, agenda: bool = True) -> list[dict] | None:
+    """The header switch of Home, a space or a tag page: Home and a space that is one of its views show Home's switch (no Overview,
+    Agenda, Board of their own, as Home never had them in its header); any other space or tag keeps its Overview, Agenda, Board."""
+    if page_url == "/":
+        return home_views(request)
+    space = page_url[len("/groups/"):] if page_url.startswith("/groups/") else ""
+    if space and is_home_view(request, space):
+        return home_views(request, space)
+    return header_views("scope", view, page_url, agenda=agenda)
+
+
+templates.env.globals["home_views"] = home_views
+templates.env.globals["scope_views"] = scope_views
+templates.env.globals["is_home_view"] = is_home_view
 
 
 @contextmanager
@@ -422,7 +444,7 @@ def _cached_app_meta(request: Request, key: str, default: str) -> str:
     redundant round trips for a value that cannot change mid-request.
     `request.state` is a plain per-request namespace (Starlette), safe to
     stash arbitrary attributes on -- nothing here persists across
-    requests. Same broad try/except + graceful default as sidebar_groups()
+    requests. Same broad try/except + graceful default as home_spaces()
     above, for the same reason (this app's own test suite constructs bare
     `Request({...})` objects with no real ASGI `app` in scope)."""
     cache_attr = "_cc_app_meta_cache"
@@ -821,7 +843,7 @@ def _label_icon(request: Request, label: str) -> str:
     Resolved icons are memoized on `request.state` per request (labels
     repeat heavily on Tasks/Calendar pages; a cached lookup makes the
     second and third mention of the same label free). Same broad
-    try/except + graceful "" as sidebar_groups() above, for the same
+    try/except + graceful "" as home_spaces() above, for the same
     reason (this app's own test suite constructs bare Request({...})
     objects with no real ASGI app in scope)."""
     if not _show_label_icons(request):

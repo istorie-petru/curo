@@ -8,7 +8,7 @@
 {% block main_class %}main-full-width{% endblock %}
 
 {% block content %}
-{% call page_header_narrow(label.name, label.icon or 'tag', banner=banner, banner_image_scope=banner_image_scope, icon_color=label.color, views=header_views("scope", scope_view|default("overview"), page_url)) %}
+{% call page_header_narrow(label.name, label.icon or 'tag', banner=banner, banner_image_scope=banner_image_scope, icon_color=label.color, views=scope_views(request, scope_view|default("overview"), page_url)) %}
 {{ header_bar() }}
     {% if label.pooled %}
     {% else %}
