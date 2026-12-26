@@ -276,9 +276,7 @@
   function feedsPage() {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const feeds = side.feeds.filter((f) => words.every((w) => [f.title, f.url, f.keyword].join(" ").toLowerCase().includes(w)));
-    const head = h("div", { class: "cst-head" }, h("h1", {}, t("All feeds")),
-      h("button", { type: "button", class: "btn ghost", onclick: importOpml }, icon("download"), " ", t("Import OPML")),
-      h("button", { type: "button", class: "btn primary", onclick: () => addWindow(true) }, icon("plus"), " ", t("Follow a feed")));
+    const head = h("div", { class: "cst-head" }, h("h1", {}, t("All feeds")));
     const out = [head];
     if (!feeds.length) out.push(h("p", { class: "cst-none" }, query ? t("No feeds match.") : t("You follow no feeds yet. Follow one with the + above.")));
     const groups = new Map();
@@ -386,7 +384,7 @@
     let links = [];
     try { links = (await call("GET", "/curocast/data/links?q=" + encodeURIComponent(query))).items; } catch (e) { fail(e); }
     if (mark !== turn) return;
-    const head = h("div", { class: "cst-head" }, h("h1", {}, t("Links")), h("button", { type: "button", class: "btn primary", onclick: () => addWindow(false) }, icon("plus"), " ", t("Save a link")));
+    const head = h("div", { class: "cst-head" }, h("h1", {}, t("Links")));
     const rows = links.map((l) => {
       const link = safeUrl(l.url);
       const del = iconBtn("trash", t("Delete"), async (e) => {
@@ -809,7 +807,18 @@
   }
   // Among the podcasts the header's + follows a podcast (István 2026-12-26: on a phone it is the only way, no buttons under the header).
   const amongPodcasts = () => ["podcasts", "podcast", "track"].includes(place.name);
-  document.querySelectorAll("[data-cst-add]").forEach((b) => b.addEventListener("click", () => (amongPodcasts() ? addWindow(true, true) : addWindow(false))));
+  // The header's + is Curocast's one place to add (István 2026-12-26: no add buttons in the page's body): what fits the place comes first.
+  function addMenu(anchor) {
+    const items = [
+      { key: "feed", label: t("Follow a feed"), icon: "rss", onSelect: () => addWindow(true) },
+      { key: "podcast", label: t("Follow a podcast"), icon: "mic", onSelect: () => addWindow(true, true) },
+      { key: "link", label: t("Save a link"), icon: "link", onSelect: () => addWindow(false) },
+      { key: "opml", label: t("Import OPML"), icon: "download", onSelect: importOpml }];
+    const first = amongPodcasts() ? "podcast" : place.name === "links" ? "link" : "feed";
+    items.sort((a, b) => (b.key === first) - (a.key === first));
+    cd.menu(anchor, items.map(({ key, ...item }) => item), { label: t("Add") });
+  }
+  document.querySelectorAll("[data-cst-add]").forEach((b) => b.addEventListener("click", () => addMenu(b)));
   document.querySelectorAll("[data-cst-follow]").forEach((b) => b.addEventListener("click", () => addWindow(true)));
   document.querySelectorAll("[data-cst-follow-podcast]").forEach((b) => b.addEventListener("click", () => addWindow(true, true)));
 

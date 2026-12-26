@@ -24,7 +24,7 @@
     <button type="button" class="cst-drawer-btn" data-drawer hidden aria-expanded="false" aria-controls="cstSide" aria-label="{{ _("Menu") }}"></button>
     {{ header_bar(scope='Curocast', label='Search articles', live=true, field={'data-search': true}) }}
     {# The header's one + (canon 2.2: no text in a header bar): a feed is followed, any other page is kept as a link. #}
-    <button type="button" class="header-add cst-add-btn" data-cst-add title="{{ _("Follow a feed or save a link") }}" aria-label="{{ _("Follow a feed or save a link") }}">{{ icon('plus', 'icon-sm') }}</button>
+    <button type="button" class="header-add cst-add-btn" data-cst-add title="{{ _("Add") }}" aria-label="{{ _("Add") }}" aria-haspopup="menu">{{ icon('plus', 'icon-sm') }}</button>
 {% endcall %}
 <aside class="cst-side" id="cstSide" aria-label="{{ _("Curocast") }}">
     <nav class="cst-nav" aria-label="{{ _("Places") }}">
