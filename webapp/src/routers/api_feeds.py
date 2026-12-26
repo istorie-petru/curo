@@ -19,7 +19,7 @@ from ..deps import get_db
 
 logger = get_logger(__name__)
 router = api_contract.router("/api/v1")
-_STATUS = {"conflict": 409, "not_found": 404, "invalid": 422}
+_STATUS = {"conflict": 409, "not_found": 404, "invalid": 422, "not_a_feed": 422}
 Limit = Annotated[int, Query(ge=1, le=200)]
 
 

@@ -54,7 +54,7 @@ def test_the_old_explorer_folders_of_the_apps_open_their_pages(client):
         return client.get("/explorer", params={"folder": folder}, follow_redirects=False).headers.get("location", "")
     assert where("contacts") == "/contacts" and where("finance") == "/finance/transactions" and where("vault") == ""
     assert where("feeds") == "/curocast" and where("notebook") == "/notebook" and where("library") == "/plack"
-    assert where("music") == "/sound" and where("feeds:links") == "/curocast#links"
+    assert where("music") == "/sound" and where("feeds:links") == "/curocast#/links"
     html = {"accept": "text/html"}
     for url in ("/contacts", "/finance/transactions", "/curotrack", "/curocast", "/notebook"):
         assert client.get(url, headers=html, follow_redirects=False).status_code == 200, url

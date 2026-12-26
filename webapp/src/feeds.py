@@ -96,7 +96,7 @@ def find_feed(url: str, get: Getter | None = None) -> tuple[str, feed_parse.Feed
                 return where, feed_parse.parse(data, where)
         except (FeedsError, feed_parse.FeedError, httpx.HTTPError):
             continue
-    raise FeedsError("invalid", "No feed was found at that address")
+    raise FeedsError("not_a_feed", "No feed was found at that address")
 
 
 # ---- Sources ----
@@ -267,11 +267,13 @@ def _item(row: sqlite3.Row) -> dict[str, Any]:
             "read": bool(row["is_read"]), "starred": bool(row["starred"])}
 
 
-def list_items(conn: sqlite3.Connection, *, source: str = "", state: str = "all", q: str = "", before: str = "", importance: str = "", limit: int = 50) -> dict[str, Any]:
-    """Newest first; `before` is the `published|uid` of the last item of the previous page."""
+def list_items(conn: sqlite3.Connection, *, source: str = "", state: str = "all", q: str = "", before: str = "", importance: str = "", keyword: str = "", limit: int = 50) -> dict[str, Any]:
+    """Newest first; `before` is the `published|uid` of the last item of the previous page; `keyword` keeps the feeds filed under it."""
     where, args = ["s.deleted_at = ''"], []
     if source:
         where.append("i.source_uid = ?"); args.append(source)
+    if keyword:
+        where.append("LOWER(s.keyword) = ?"); args.append(keyword.strip().lower())
     if state == "unread":
         where.append("i.is_read = 0")
     elif state == "starred":
@@ -290,6 +292,13 @@ def list_items(conn: sqlite3.Connection, *, source: str = "", state: str = "all"
         f"WHERE {' AND '.join(where)} ORDER BY i.published DESC, i.uid DESC LIMIT ?", (*args, limit + 1)).fetchall()
     page = rows[:limit]
     return {"items": [_item(r) for r in page], "next": f"{page[-1]['published']}|{page[-1]['uid']}" if len(rows) > limit else ""}
+
+
+def counts(conn: sqlite3.Connection) -> dict[str, int]:
+    """What Curocast's sidebar counts: the unread and saved articles of the feeds followed, and the saved links it shows."""
+    unread, saved = conn.execute(
+        "SELECT COALESCE(SUM(i.is_read = 0), 0), COALESCE(SUM(i.starred = 1), 0) FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE s.deleted_at = ''").fetchone()
+    return {"unread": unread, "saved": saved, "links": len(list_links(conn, sensitive=False))}
 
 
 def mark_item(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
@@ -416,6 +425,19 @@ def delete_link(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     conn.execute("UPDATE feed_links SET deleted_at = ? WHERE uid = ?", (_stamp(_now()), uid))
     conn.commit()
     return {"deleted": uid}
+
+
+def follow_or_save(conn: sqlite3.Connection, url: str, get: Getter | None = None) -> dict[str, Any]:
+    """Curocast's one + : a feed (or a site that has one) is followed; any other page is kept as a saved link."""
+    address = url.strip()
+    if address and not urlparse(address).scheme:
+        address = "https://" + address
+    try:
+        return {"kind": "feed", "feed": add_source(conn, address, {}, get)}
+    except FeedsError as exc:
+        if exc.code != "not_a_feed":
+            raise
+    return {"kind": "link", "link": save_link(conn, fields={"url": address}, get=get)}
 
 
 # ---- OPML ----

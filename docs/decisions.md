@@ -219,3 +219,16 @@ different ... reading as default, not all books are planned. Series should feel 
 - A player's Settings is its own page: Reading and its collections, then links to what it shares with Curotrack (genres, rating scale, sources, Library care, Curo's settings).
 - István 10:47-10:48: Home goes on with three equal cards side by side, not one banner; series and shows share one table (#, Title, Year or Length, Progress) under a compact head with a small cover and the actions beside it.
 - Open: a hand-picked collection shows its icon, not its first covers.
+
+## D22. Curocast is a web app of its own (2026-12-26)
+
+- Before: Curocast was a Curo page (base.html, the main sidebar, Unread/All/Saved/Links/Feeds as header tabs, a reader under the list).
+- Now (István 10:29, "a different webapp page, not the same as Curodav"; plan and mockups first, he took every recommendation at 10:40):
+  its own page like Curosound's and Curotrack's, on the same header bar, kit and look. Its sidebar has Unread, Saved, Links, the
+  feeds by keyword (feeds without one listed by name), All feeds, Podcasts (later) and Settings; the list sits beside the article,
+  which scrolls on its own; a phone shows the list, then the article, with Unread, Saved, Links and Feeds at the foot.
+- Start page is Unread. An article shows the text its feed sends, with Read on the site; Curo fetches no full pages.
+- The header's one + takes any address: a feed (or a site with one) is followed, any other page is saved in Links.
+- Its settings (what new feeds start with, OPML import and export) are in the app; the address stays in Curo's Settings.
+- Addresses are `#/`, `#/all`, `#/saved`, `#/kw/<keyword>`, `#/feed/<uid>`, `#/links`, `#/feeds`, `#/settings`; old `/feeds` links land there.
+- Mockups and screenshots: project files curocast-app/.

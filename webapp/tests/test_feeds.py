@@ -67,8 +67,9 @@ def test_a_feed_is_found_from_its_page_or_a_usual_place():
     assert feeds.find_feed("https://x.example/", guess)[0] == "https://x.example/rss"
     try:
         feeds.find_feed("https://none.example/", fake({"https://none.example/": b"<html></html>"}))
+        raise AssertionError("found a feed in a page without one")
     except feeds.FeedsError as exc:
-        assert exc.code == "invalid"
+        assert exc.code == "not_a_feed"  # Curocast's + keeps such a page as a link
 
 
 def test_adding_keeps_options_and_marks_the_old_read():
@@ -172,3 +173,28 @@ def test_a_site_that_does_not_answer_is_refused_calmly_and_an_import_goes_on():
         feeds.add_source(db(), "https://away.example/feed.xml", {}, get)
     opml = b'<opml><body><outline text="Away" xmlUrl="https://away.example/feed.xml"/></body></opml>'
     assert feeds.import_opml(db(), opml, get) == {"added": 0, "skipped": ["Away: The address did not answer"]}
+
+
+def test_curocasts_plus_follows_a_feed_or_keeps_a_page_as_a_link():
+    conn = db()
+    get = fake({"https://tech.example/": PAGE, "https://tech.example/feed.xml": RSS, "https://plain.example/": b"<html><title>Plain page</title></html>"})
+    followed = feeds.follow_or_save(conn, "tech.example/", get)
+    assert followed["kind"] == "feed" and followed["feed"]["url"] == "https://tech.example/feed.xml"
+    kept = feeds.follow_or_save(conn, "https://plain.example/", get)
+    assert kept["kind"] == "link" and kept["link"]["title"] == "Plain page"
+    for taken, code in (("tech.example/", "conflict"), ("https://gone.example/", "invalid")):
+        try:
+            feeds.follow_or_save(conn, taken, get)
+            raise AssertionError(f"accepted {taken}")
+        except feeds.FeedsError as exc:
+            assert exc.code == code
+    assert feeds.counts(conn) == {"unread": 2, "saved": 0, "links": 1}
+
+
+def test_articles_filter_by_the_keyword_their_feed_is_filed_under():
+    conn = db()
+    get = fake({"https://tech.example/feed.xml": RSS, "https://blog.example/atom": ATOM})
+    tech = feeds.add_source(conn, "https://tech.example/feed.xml", {"keyword": "Tech"}, get)
+    feeds.add_source(conn, "https://blog.example/atom", {"keyword": "life"}, get)
+    assert {i["source"] for i in feeds.list_items(conn, keyword="tech")["items"]} == {tech["uid"]}
+    assert len(feeds.list_items(conn)["items"]) == 3

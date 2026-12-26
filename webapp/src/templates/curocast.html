@@ -1,18 +1,65 @@
-{# Curocast: the feeds you follow, their articles and your saved links (routers/curocast.py, static/curocast/curocast.js). #}
-{% extends "base.html" %}
-{% block title %}Curocast{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{{ static_url('curocast/curocast.css') }}">{% endblock %}
-{% block smart_main %}off{% endblock %}
-{% block content %}
-{% from "_page_header_narrow.html" import page_header_narrow with context %}
-{{ page_header_narrow("Curocast", "rss", views=[{'label': 'Unread', 'url': '#unread', 'active': true}, {'label': 'All', 'url': '#all'}, {'label': 'Saved', 'url': '#starred'}, {'label': 'Links', 'url': '#links'}, {'label': 'Feeds', 'url': '#feeds'}]) }}
-<div class="cc-cast" data-curocast>
-    <section class="cc-list" aria-label="{{ _("Articles") }}">
-        <div class="cc-tools" data-tools></div>
-        <ul class="cc-rows" data-rows></ul>
-        <button type="button" class="btn ghost cc-more" data-more hidden>{{ _("Show more") }}</button>
-    </section>
-    <article class="cc-read" data-read hidden aria-live="polite"></article>
-</div>
-{% endblock %}
-{% block extra_scripts %}<script defer src="{{ static_url('curocast/curocast.js') }}"></script>{% endblock %}
+{% from "_app_header.html" import app_header with context %}
+{% from "_header_bar.html" import header_bar with context %}
+<!DOCTYPE html>
+<html lang="{{ language() }}" data-palette="{{ color_theme(request) }}" data-mode="{{ color_mode(request) }}" data-week-start="{{ week_start(request) }}" data-time-format="{{ time_format(request) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <title>{{ _("Curocast") }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ static_url('curocast/favicon.svg') }}">
+    <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
+    <link rel="stylesheet" href="{{ static_url('style.css') }}">
+    <link rel="stylesheet" href="{{ static_url('ui/kit.css') }}">
+    <link rel="stylesheet" href="{{ static_url('themes.css') }}">
+    <link rel="stylesheet" href="{{ static_url('curocast/curocast.css') }}">
+    <style nonce="{{ csp_nonce() }}">:root{--accent:{{ accent_color_hex(request) }};--fg-on-accent:{{ accent_text_color(request) }};}</style>
+    <script src="{{ static_url('ui/theme.js') }}"></script>
+</head>
+<body class="cst">
+{% include "_icons_sprite.html" %}
+{# Curocast's own page (István 2026-12-26: "not the same as Curodav"), as Curosound's and Curotrack's: the Curo header, its own
+   sidebar (a drawer on a phone), the list of articles and, beside it, the article. static/curocast/curocast.js draws the page. #}
+{% call app_header('curocast', side='[data-drawer]', cls='cst-top') %}
+    <button type="button" class="cst-drawer-btn" data-drawer hidden aria-expanded="false" aria-controls="cstSide" aria-label="{{ _("Menu") }}"></button>
+    {{ header_bar(scope='Curocast', label='Search articles', live=true, field={'data-search': true}) }}
+    {# The header's one + (canon 2.2: no text in a header bar): a feed is followed, any other page is kept as a link. #}
+    <button type="button" class="header-add cst-add-btn" data-cst-add title="{{ _("Follow a feed or save a link") }}" aria-label="{{ _("Follow a feed or save a link") }}">{{ icon('plus', 'icon-sm') }}</button>
+{% endcall %}
+<aside class="cst-side" id="cstSide" aria-label="{{ _("Curocast") }}">
+    <nav class="cst-nav" aria-label="{{ _("Places") }}">
+        <a href="#/" data-nav="unread" title="{{ _("Unread") }}">{{ icon('inbox', 'icon-sm') }}<span>{{ _("Unread") }}</span><em data-count="unread"></em></a>
+        <a href="#/saved" data-nav="saved" title="{{ _("Saved") }}">{{ icon('bookmark', 'icon-sm') }}<span>{{ _("Saved") }}</span><em data-count="saved"></em></a>
+        <a href="#/links" data-nav="links" title="{{ _("Links") }}">{{ icon('link', 'icon-sm') }}<span>{{ _("Links") }}</span><em data-count="links"></em></a>
+    </nav>
+    <div class="cst-side-label"><span>{{ _("Feeds") }}</span><button type="button" class="icon-btn cst-side-add" data-cst-follow title="{{ _("Follow a feed") }}" aria-label="{{ _("Follow a feed") }}">{{ icon('plus', 'icon-sm') }}</button></div>
+    {# The keywords the feeds are filed under, filled by curocast.js, then All feeds. #}
+    <nav class="cst-nav" aria-label="{{ _("Feeds") }}" data-side-feeds></nav>
+    <nav class="cst-nav" aria-label="{{ _("All feeds") }}">
+        <a href="#/feeds" data-nav="feeds" title="{{ _("All feeds") }}">{{ icon('rss', 'icon-sm') }}<span>{{ _("All feeds") }}</span><em data-count="feeds"></em></a>
+    </nav>
+    <span class="cst-side-fill"></span>
+    <nav class="cst-nav" aria-label="{{ _("More") }}">
+        {# Podcasts come with the Curotrack phase (docs/decisions.md D8). #}
+        <span class="cst-later" title="{{ _("Podcasts come later") }}">{{ icon('mic', 'icon-sm') }}<span>{{ _("Podcasts") }}</span><em>{{ _("later") }}</em></span>
+        <a href="#/settings" data-nav="settings" title="{{ _("Settings") }}">{{ icon('settings', 'icon-sm') }}<span>{{ _("Settings") }}</span></a>
+    </nav>
+</aside>
+<div class="cst-scrim" data-scrim hidden></div>
+<div class="cst-main" id="view" role="main" tabindex="-1"></div>
+{# On a phone: the four places at the foot, as the Android app's bar. #}
+<nav class="cst-tabbar" aria-label="{{ _("Curocast") }}">
+    <a href="#/" data-nav="unread">{{ icon('inbox', 'icon-sm') }}<span>{{ _("Unread") }}</span></a>
+    <a href="#/saved" data-nav="saved">{{ icon('bookmark', 'icon-sm') }}<span>{{ _("Saved") }}</span></a>
+    <a href="#/links" data-nav="links">{{ icon('link', 'icon-sm') }}<span>{{ _("Links") }}</span></a>
+    <a href="#/feeds" data-nav="feeds">{{ icon('rss', 'icon-sm') }}<span>{{ _("Feeds") }}</span></a>
+</nav>
+<script src="{{ static_url('icon_library.js') }}" data-src="{{ static_url('icons/lucide-library.svg') }}"></script>
+{% include "_i18n_script.html" %}
+<script src="{{ static_url('i18n.js') }}"></script>
+<script src="{{ static_url('phrases.js') }}"></script>
+<script src="{{ static_url('ui/kit.js') }}" data-categories-src="{{ static_url('icons/lucide-categories.json') }}"></script>
+<script src="{{ static_url('ui/motion.js') }}"></script>
+<script src="{{ static_url('curocast/curocast.js') }}"></script>
+</body>
+</html>

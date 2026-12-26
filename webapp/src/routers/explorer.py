@@ -19,7 +19,7 @@ APP_FOLDERS = ("contacts", "finance", "music", "files")
 # An app's folder from before the apps had their own pages again (sidebar_apps.py) opens that page.
 APP_PAGES = {"notebook": "/notebook", "journal": "/notebook?view=journal", "templates": "/notebook?view=templates", "terms": "/notebook?view=terms",
              "pinned": "/notebook?view=pinned", "recent": "/notebook?view=recent", "library": "/plack", "contacts": "/contacts",
-             "finance": "/finance/transactions", "feeds": "/curocast", "feeds:sources": "/curocast", "feeds:links": "/curocast#links",
+             "finance": "/finance/transactions", "feeds": "/curocast", "feeds:sources": "/curocast#/feeds", "feeds:links": "/curocast#/links",
              "music": "/sound"}
 
 
