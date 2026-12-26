@@ -129,40 +129,6 @@ def test_the_settings_page_is_not_found_while_the_module_is_off(monkeypatch, tmp
 
 # ---- turning a module on in Settings ----
 
-def test_a_module_is_turned_on_and_off_from_settings_and_the_choice_is_stored(monkeypatch, tmp_path):
-    from fastapi import HTTPException
-    from src.routers import settings as settings_router
-
-    monkeypatch.delenv("CC_MODULES", raising=False)
-    monkeypatch.setattr(modules, "_stored", set())
-    with db.connect(tmp_path / "c.sqlite") as conn:
-        assert not modules.is_enabled("academic")
-        settings_router.set_module("academic", enabled="1", conn=conn)
-        assert modules.is_enabled("academic") and ("Academic", "/settings/academic") in header_views.current_settings_groups()[2]["items"]
-        modules._stored.clear()  # a restart forgets the memory, the database remembers
-        modules.load_stored(conn)
-        assert modules.is_enabled("academic")
-        settings_router.set_module("academic", enabled="0", conn=conn)
-        assert not modules.is_enabled("academic")
-        with pytest.raises(HTTPException):
-            settings_router.set_module("nope", enabled="1", conn=conn)
-
-
-def test_the_environment_still_forces_a_module_on_and_the_modules_page_lists_modules(monkeypatch, tmp_path):
-    from tests.settings_app import fake_app
-    from src.routers import settings as settings_router
-
-    monkeypatch.setattr(modules, "_stored", set())
-    monkeypatch.setenv("CC_MODULES", "academic")
-    assert modules.is_enabled("academic") and "academic" in modules.forced_keys()
-    monkeypatch.delenv("CC_MODULES")
-    with db.connect(tmp_path / "c.sqlite") as conn:
-        req = _request("/settings/general")
-        req.scope["app"] = fake_app()
-        html = settings_router.settings_modules(req).body.decode()
-        assert "Academic" in html and "/settings/modules/academic" in html
-
-
 def _legacy_exams(conn):
     """Puts a database back where it was before migrations 33 and 35: an exam table without the evaluation link and notes."""
     conn.execute("DROP TABLE university_milestones")

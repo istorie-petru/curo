@@ -6,7 +6,7 @@ import pytest
 
 from src import db, user_profile
 from tests.test_api_access import app_client  # noqa: F401
-from tests.test_api_art import _h, _png, client  # noqa: F401
+from tests.api_helpers import _h, _png, client  # noqa: F401
 
 ART = "/api/v1/media/art"
 
@@ -23,24 +23,6 @@ def _check_links(conn):
         with pytest.raises(ValueError):
             user_profile.set_links(conn, [{"name": "x", "url": bad}])
     assert len(user_profile.links(conn)) == 2
-
-
-def test_every_app_token_reads_it_and_a_pineart_crop_sets_the_pictures(client):
-    h = _h(client)
-    uid = client.post(f"{ART}/items", files={"file": ("a.png", _png("red"), "image/png")}, headers=h).json()["uid"]
-    assert client.get("/api/v1/profile/banner", headers=h).status_code == 404
-    for target in ("avatar", "banner"):
-        made = client.post(f"{ART}/items/{uid}/crop", json={"box": [0, 0, 1, 1], "target": target}, headers=h).json()["uid"]
-        assert made.startswith(f"profile-{target}-")
-        assert client.get(f"{ART}/items/{made}/image?size=480", headers=h).headers["content-type"] == "image/webp"
-    for scopes in ("read:finance", "read:media", "read:calendar"):
-        token = _h(client, scopes)
-        mine = client.get("/api/v1/profile", headers=token).json()
-        assert mine["avatar"] and mine["banner"] and "links" not in mine
-        assert client.get("/api/v1/profile/avatar", headers=token).status_code == 200
-    assert client.get("/api/v1/profile").status_code == 401
-    assert client.put(f"{ART}/profile", json={"display_name": "x"}, headers=_h(client, "read:media")).status_code == 403
-    assert len(client.get(ART, headers=h).json()["items"]) == 1
 
 
 def test_profile_tells_the_theme_and_accent_and_health_tells_the_version(client):

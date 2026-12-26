@@ -17,15 +17,11 @@ GENERATED = re.compile(r"(^|/)(bundle_[^/]*\.js|ui/kit\.js|vendor/|editor-bundle
 ALLOWED = {
     "app.js": 1,  # an event or a task link on a page (calendar, Home): its window's ⋯ menu
     "explorer.js": 1,  # a file or folder in the list; the folder's own menu only on the list's empty part
-    "captures/people.js": 1,  # a person ([data-person])
-    "captures/captures.js": 2,  # the picture shown; a picture tile or an album link
     "care/table.js": 1,  # a row of Library care (Sound and Plack)
     "sound/sound.js": 1,  # a track card
     "sound/menus.js": 1,  # a song line, a queued song, the playing song, a playlist, album or artist link
     "sound/extras.js": 1,  # a song line
     "plack/plack.js": 1,  # an item ([data-uid]) or a collection link
-    "pineart/pineart.js": 5,  # a board card, a version, the picture shown, a picture card
-    "pineart/reader.js": 3,  # an article row, a feed row in Your feeds, a bookmark row
 }
 
 

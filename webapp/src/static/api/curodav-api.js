@@ -6,85 +6,7 @@ const OPERATIONS = {
   addFeed: ["POST", "/feeds", "json", "json"],
   apiDocument: ["GET", "/openapi.json", "", "json"],
   apps: ["GET", "/apps", "", "json"],
-  artAddBoard: ["POST", "/media/art/boards", "json", "json"],
-  artAddLink: ["POST", "/media/art/links", "json", "json"],
-  artAddRule: ["POST", "/media/art/rules", "json", "json"],
-  artAddVersion: ["POST", "/media/art/items/{uid}/versions", "form", "json"],
-  artBoardItems: ["PUT", "/media/art/boards/{uid}/items", "json", "json"],
-  artBulk: ["POST", "/media/art/bulk", "json", "json"],
-  artChangeBoard: ["PATCH", "/media/art/boards/{uid}", "json", "json"],
-  artChangeItem: ["PATCH", "/media/art/items/{uid}", "json", "json"],
-  artChangeLink: ["PATCH", "/media/art/links/{uid}", "json", "json"],
-  artCollection: ["GET", "/media/art", "", "json"],
-  artCrop: ["POST", "/media/art/items/{uid}/crop", "json", "json"],
-  artDeleteBoard: ["DELETE", "/media/art/boards/{uid}", "", "json"],
-  artDeleteCategory: ["DELETE", "/media/art/categories/{name}", "", "json"],
-  artDeleteItem: ["DELETE", "/media/art/items/{uid}", "", "json"],
-  artDeleteKeyword: ["DELETE", "/media/art/keywords/{name}", "", "json"],
-  artDeleteLink: ["DELETE", "/media/art/links/{uid}", "", "json"],
-  artDeleteRule: ["DELETE", "/media/art/rules/{uid}", "", "json"],
-  artDetachVersion: ["DELETE", "/media/art/items/{uid}/versions/{version}", "", "json"],
-  artImage: ["GET", "/media/art/items/{uid}/image", "", "file"],
-  artLinkCover: ["PUT", "/media/art/links/{uid}/cover", "form", "json"],
-  artMergeKeyword: ["POST", "/media/art/keywords/{name}/merge", "json", "json"],
-  artNearDuplicates: ["GET", "/media/art/near-duplicates", "", "json"],
-  artProfile: ["PUT", "/media/art/profile", "json", "json"],
-  artRelated: ["GET", "/media/art/items/{uid}/related", "", "json"],
-  artRestoreItem: ["POST", "/media/art/items/{uid}/restore", "", "json"],
-  artSave: ["POST", "/media/art/items", "form", "json"],
-  artSaveCategory: ["PUT", "/media/art/categories/{name}", "json", "json"],
-  artSaveKeyword: ["PUT", "/media/art/keywords/{name}", "json", "json"],
-  artShowVersion: ["PUT", "/media/art/items/{uid}/shown", "json", "json"],
   bookContents: ["GET", "/citations/{uid}/book/contents", "", "json"],
-  capturesAccounts: ["GET", "/captures/accounts", "", "json"],
-  capturesAddFile: ["POST", "/captures/files", "form", "json"],
-  capturesAlbum: ["GET", "/captures/albums/{uid}", "", "json"],
-  capturesAlbumChoices: ["GET", "/captures/albums/choices", "", "json"],
-  capturesAlbumItems: ["POST", "/captures/albums/{uid}/items", "json", "json"],
-  capturesAlbumMembers: ["GET", "/captures/albums/{uid}/members", "", "json"],
-  capturesAlbumPreview: ["POST", "/captures/albums/preview", "json", "json"],
-  capturesAlbums: ["GET", "/captures/albums", "", "json"],
-  capturesAlbumsWith: ["GET", "/captures/{uid}/albums", "", "json"],
-  capturesChangeAlbum: ["PATCH", "/captures/albums/{uid}", "json", "json"],
-  capturesChangeDates: ["POST", "/captures/items/date", "json", "json"],
-  capturesChangeMany: ["POST", "/captures/items", "json", "json"],
-  capturesChangePerson: ["PATCH", "/captures/people/{person}", "json", "json"],
-  capturesChoices: ["GET", "/captures/choices", "", "json"],
-  capturesDays: ["GET", "/captures/days", "", "json"],
-  capturesDeleteAlbum: ["DELETE", "/captures/albums/{uid}", "", "json"],
-  capturesFaceApart: ["POST", "/captures/faces/{face}/apart", "", "json"],
-  capturesFaceImage: ["GET", "/captures/faces/{face}", "", "file"],
-  capturesFinishUpload: ["POST", "/captures/uploads/{upload_id}/finish", "json", "json"],
-  capturesFolders: ["GET", "/captures/folders", "", "json"],
-  capturesItem: ["GET", "/captures/{uid}", "", "json"],
-  capturesKeepSimilar: ["POST", "/captures/similar/keep", "json", "json"],
-  capturesKnown: ["POST", "/captures/known", "json", "json"],
-  capturesLeaveAlbum: ["POST", "/captures/albums/{uid}/leave", "", "json"],
-  capturesMergePeople: ["POST", "/captures/people/{person}/merge", "json", "json"],
-  capturesMonths: ["GET", "/captures/months", "", "json"],
-  capturesNewAlbum: ["POST", "/captures/albums", "json", "json"],
-  capturesOriginal: ["GET", "/captures/{uid}/file", "", "file"],
-  capturesPeople: ["GET", "/captures/people", "", "json"],
-  capturesPeopleIn: ["GET", "/captures/{uid}/people", "", "json"],
-  capturesPerson: ["GET", "/captures/people/{person}", "", "json"],
-  capturesPinAlbum: ["POST", "/captures/albums/{uid}/pin", "json", "json"],
-  capturesPlaces: ["GET", "/captures/places", "", "json"],
-  capturesPlay: ["GET", "/captures/{uid}/play", "", "file"],
-  capturesRendition: ["GET", "/captures/{uid}/rendition", "", "file"],
-  capturesReportProblems: ["POST", "/captures/problems", "json", "json"],
-  capturesRestoreAlbumItems: ["POST", "/captures/albums/{uid}/restore", "", "json"],
-  capturesScan: ["POST", "/captures/scan", "", "json"],
-  capturesShareAlbum: ["POST", "/captures/albums/{uid}/share", "json", "json"],
-  capturesSignin: ["POST", "/captures/signin", "json", "json"],
-  capturesSignout: ["POST", "/captures/signout", "", "none"],
-  capturesSimilar: ["GET", "/captures/similar", "", "json"],
-  capturesStartUpload: ["POST", "/captures/uploads", "json", "json"],
-  capturesSuggest: ["GET", "/captures/suggest", "", "json"],
-  capturesSummary: ["GET", "/captures/summary", "", "json"],
-  capturesTimeline: ["GET", "/captures", "", "json"],
-  capturesUnshareAlbum: ["POST", "/captures/albums/{uid}/unshare", "json", "json"],
-  capturesUploadChunk: ["PUT", "/captures/uploads/{upload_id}", "bytes", "json"],
-  capturesUploadStatus: ["GET", "/captures/uploads/{upload_id}", "", "json"],
   changeContact: ["PATCH", "/contacts/{uid}", "json", "json"],
   changeEvent: ["PATCH", "/events/{uid}", "json", "json"],
   changeFeed: ["PATCH", "/feeds/{uid}", "json", "json"],
@@ -147,16 +69,10 @@ const OPERATIONS = {
   habitCreate: ["POST", "/habits", "json", "json"],
   habitPause: ["POST", "/habits/{uid}/pause", "json", "json"],
   habitResume: ["POST", "/habits/{uid}/resume", "", "json"],
-  imagesAlbums: ["GET", "/images/albums", "", "json"],
-  imagesFile: ["GET", "/images/{uid}", "", "file"],
-  imagesList: ["GET", "/images", "", "json"],
-  imagesSlot: ["PUT", "/images/slots/{kind}/{target}", "json", "json"],
-  imagesUpload: ["POST", "/images", "form", "json"],
   importOpml: ["POST", "/feeds/opml", "bytes", "json"],
   keepAppLink: ["PUT", "/app-links/{app}/{kind}/{item}", "json", "json"],
   keepAppLinks: ["POST", "/app-links/{app}/batch", "json", "json"],
   libraryStats: ["GET", "/library/stats", "", "json"],
-  linkCover: ["GET", "/links/{uid}/cover", "", "file"],
   listAppLinks: ["GET", "/app-links/{app}", "", "json"],
   listChanges: ["GET", "/changes", "", "json"],
   listCitations: ["GET", "/citations", "", "json"],
@@ -553,164 +469,8 @@ export class CurodavApi extends Client {
   apiDocument(options) { return this.call("apiDocument", undefined, undefined, options); }
   /** The hub's "All apps" (sidebar_apps.grouped), so an app that runs on its own can show the same panel. Names and headings are the English keys of the catalogs: the app translates them into its own reader's language. @returns {Promise<import('./curodav-api.types.js').Apps>} */
   apps(options) { return this.call("apps", undefined, undefined, options); }
-  /** Add Board @param {import('./curodav-api.types.js').ArtBoardBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artAddBoard(body, options) { return this.call("artAddBoard", undefined, body, options); }
-  /** Add Link @param {import('./curodav-api.types.js').ArtLinkBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artAddLink(body, options) { return this.call("artAddLink", undefined, body, options); }
-  /** Add Rule @param {import('./curodav-api.types.js').ArtRuleBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artAddRule(body, options) { return this.call("artAddRule", undefined, body, options); }
-  /** Add Version @param {{uid: string}} params @param {import('./curodav-api.types.js').Body_artAddVersion|FormData} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artAddVersion(params, body, options) { return this.call("artAddVersion", params, body, options); }
-  /** Board Items @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtBoardItemsBody} body @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
-  artBoardItems(params, body, options) { return this.call("artBoardItems", params, body, options); }
-  /** Bulk @param {import('./curodav-api.types.js').ArtBulkBody} body @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
-  artBulk(body, options) { return this.call("artBulk", undefined, body, options); }
-  /** Change Board @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtBoardBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artChangeBoard(params, body, options) { return this.call("artChangeBoard", params, body, options); }
-  /** Change Item @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtItemBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artChangeItem(params, body, options) { return this.call("artChangeItem", params, body, options); }
-  /** Change Link @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtLinkBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artChangeLink(params, body, options) { return this.call("artChangeLink", params, body, options); }
-  /** Every picture and board, with the keywords, categories, graph rules, links, profile and bin. Pictures with a keyword marked sensitive are left out unless asked for. @param {{sensitive?: boolean, since?: string}} [params] @returns {Promise<import('./curodav-api.types.js').ArtCollection>} */
-  artCollection(params, options) { return this.call("artCollection", params, undefined, options); }
-  /** `{box, target?, board?, width?, show?}`: `box` is left, top, right and bottom as fractions; `target` is a new picture (new) or another version of this one (version), which `show` makes the one shown; `width` makes it smaller, in pixels. @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtCropBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artCrop(params, body, options) { return this.call("artCrop", params, body, options); }
-  /** Delete Board @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
-  artDeleteBoard(params, options) { return this.call("artDeleteBoard", params, undefined, options); }
-  /** Delete Category @param {{name: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
-  artDeleteCategory(params, options) { return this.call("artDeleteCategory", params, undefined, options); }
-  /** Delete Item @param {{uid: string, forever?: boolean}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artDeleteItem(params, options) { return this.call("artDeleteItem", params, undefined, options); }
-  /** Delete Keyword @param {{name: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
-  artDeleteKeyword(params, options) { return this.call("artDeleteKeyword", params, undefined, options); }
-  /** Delete Link @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
-  artDeleteLink(params, options) { return this.call("artDeleteLink", params, undefined, options); }
-  /** Delete Rule @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
-  artDeleteRule(params, options) { return this.call("artDeleteRule", params, undefined, options); }
-  /** Detach Version @param {{uid: string, version: string}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artDetachVersion(params, options) { return this.call("artDetachVersion", params, undefined, options); }
-  /** The picture; `size` asks for a smaller copy for walls or for the screen, `own` for this file even when another version is chosen. @param {{uid: string, size?: number, own?: boolean}} params @returns {Promise<Blob>} */
-  artImage(params, options) { return this.call("artImage", params, undefined, options); }
-  /** Link Cover @param {{uid: string}} params @param {import('./curodav-api.types.js').Body_artLinkCover|FormData} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artLinkCover(params, body, options) { return this.call("artLinkCover", params, body, options); }
-  /** Merge Keyword @param {{name: string}} params @param {import('./curodav-api.types.js').ArtMergeBody} body @returns {Promise<import('./curodav-api.types.js').ArtName>} */
-  artMergeKeyword(params, body, options) { return this.call("artMergeKeyword", params, body, options); }
-  /** Near Duplicates @returns {Promise<import('./curodav-api.types.js').ArtNearDuplicates>} */
-  artNearDuplicates(options) { return this.call("artNearDuplicates", undefined, undefined, options); }
-  /** Profile @param {import('./curodav-api.types.js').ArtProfileBody} body @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
-  artProfile(body, options) { return this.call("artProfile", undefined, body, options); }
-  /** Related @param {{uid: string, sensitive?: boolean}} params @returns {Promise<import('./curodav-api.types.js').ArtRelated>} */
-  artRelated(params, options) { return this.call("artRelated", params, undefined, options); }
-  /** Restore Item @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artRestoreItem(params, options) { return this.call("artRestoreItem", params, undefined, options); }
-  /** Keeps one picture; `tags` is comma-separated. A picture already kept gains the tags and board. @param {import('./curodav-api.types.js').Body_artSave|FormData} body @returns {Promise<import('./curodav-api.types.js').ArtSaved>} */
-  artSave(body, options) { return this.call("artSave", undefined, body, options); }
-  /** Save Category @param {{name: string}} params @param {import('./curodav-api.types.js').ArtCategoryBody} body @returns {Promise<import('./curodav-api.types.js').ArtName>} */
-  artSaveCategory(params, body, options) { return this.call("artSaveCategory", params, body, options); }
-  /** Save Keyword @param {{name: string}} params @param {import('./curodav-api.types.js').ArtKeywordBody} body @returns {Promise<import('./curodav-api.types.js').ArtName>} */
-  artSaveKeyword(params, body, options) { return this.call("artSaveKeyword", params, body, options); }
-  /** Show Version @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtShownBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
-  artShowVersion(params, body, options) { return this.call("artShowVersion", params, body, options); }
   /** Book Contents @param {{uid: string, edition?: string, format?: string}} params @returns {Promise<import('./curodav-api.types.js').BookContents>} */
   bookContents(params, options) { return this.call("bookContents", params, undefined, options); }
-  /** The other accounts on this Captures, the only ones anything can be shared with. @returns {Promise<import('./curodav-api.types.js').CapturesShareAccounts>} */
-  capturesAccounts(options) { return this.call("capturesAccounts", undefined, undefined, options); }
-  /** One file in one piece, for a browser that cannot work out its hash. A file the account already keeps is not stored twice. @param {import('./curodav-api.types.js').Body_capturesAddFile|FormData} body @returns {Promise<import('./curodav-api.types.js').CapturesFileKept>} */
-  capturesAddFile(body, options) { return this.call("capturesAddFile", undefined, body, options); }
-  /** An album, the account's own or one shared with it (`role`, `owner_name`). @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').CapturesAlbum>} */
-  capturesAlbum(params, options) { return this.call("capturesAlbum", params, undefined, options); }
-  /** Album Choices @returns {Promise<import('./curodav-api.types.js').CapturesAlbumChoices>} */
-  capturesAlbumChoices(options) { return this.call("capturesAlbumChoices", undefined, undefined, options); }
-  /** `{add, remove}`; in an auto album removing takes an item out and adding puts a taken-out one back. A contributor adds and takes out its own photos of an album shared with it. @param {{uid: string}} params @param {import('./curodav-api.types.js').CapturesAlbumItemsBody} body @returns {Promise<import('./curodav-api.types.js').CapturesAlbumItemsChanged>} */
-  capturesAlbumItems(params, body, options) { return this.call("capturesAlbumItems", params, body, options); }
-  /** Who the account's album is shared with, and the accounts it could be shared with. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').CapturesAlbumMembers>} */
-  capturesAlbumMembers(params, options) { return this.call("capturesAlbumMembers", params, undefined, options); }
-  /** How many items a set of rules matches. @param {import('./curodav-api.types.js').CapturesPreviewBody} body @returns {Promise<import('./curodav-api.types.js').CapturesCount>} */
-  capturesAlbumPreview(body, options) { return this.call("capturesAlbumPreview", undefined, body, options); }
-  /** The account's albums with their count and cover (an auto album's `rules` say what it gathers), then the albums shared with it, with `role` (viewer or contributor) and `owner_name`; `shared` marks an own album that has members. @returns {Promise<import('./curodav-api.types.js').CapturesAlbums>} */
-  capturesAlbums(options) { return this.call("capturesAlbums", undefined, undefined, options); }
-  /** The manual albums one of the account's pictures is in, its own and the ones it contributed it to. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').CapturesAlbumIds>} */
-  capturesAlbumsWith(params, options) { return this.call("capturesAlbumsWith", params, undefined, options); }
-  /** Change Album @param {{uid: string}} params @param {import('./curodav-api.types.js').CapturesAlbumChangeBody} body @returns {Promise<import('./curodav-api.types.js').CapturesOwnAlbum>} */
-  capturesChangeAlbum(params, body, options) { return this.call("capturesChangeAlbum", params, body, options); }
-  /** When a selection was taken: `{uids, day, time?}` gives a new date (each keeps its own time unless `time` is set), `{uids, shift_minutes}` moves the dates (a wrong camera clock), `{exact: {uid: taken_at}}` puts back the dates `before` named. @param {import('./curodav-api.types.js').CapturesDatesBody} body @returns {Promise<import('./curodav-api.types.js').CapturesDatesChanged>} */
-  capturesChangeDates(body, options) { return this.call("capturesChangeDates", undefined, body, options); }
-  /** A selection, `{uids, favourite?, archived?, bin?: true, restore?: true}`: favourite or archive it, put it in the bin or take it out. The bin never removes a file, and nothing here deletes on the server what a phone deleted. Answers `{changed}`. @param {import('./curodav-api.types.js').CapturesItemsBody} body @returns {Promise<import('./curodav-api.types.js').CapturesChanged>} */
-  capturesChangeMany(body, options) { return this.call("capturesChangeMany", undefined, body, options); }
-  /** `{name?, hidden?}`. @param {{person: string}} params @param {import('./curodav-api.types.js').CapturesPersonBody} body @returns {Promise<import('./curodav-api.types.js').CapturesPerson>} */
-  capturesChangePerson(params, body, options) { return this.call("capturesChangePerson", params, body, options); }
-  /** What the filters offer: years, places, countries, cameras and albums. @returns {Promise<import('./curodav-api.types.js').CapturesSearchChoices>} */
-  capturesChoices(options) { return this.call("capturesChoices", undefined, undefined, options); }
-  /** The days that have something, with how many pictures and videos each holds. @param {{before?: string, limit?: number, kind?: string}} [params] @returns {Promise<import('./curodav-api.types.js').CapturesDays>} */
-  capturesDays(params, options) { return this.call("capturesDays", params, undefined, options); }
-  /** The album goes; its pictures stay. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Ok>} */
-  capturesDeleteAlbum(params, options) { return this.call("capturesDeleteAlbum", params, undefined, options); }
-  /** This face is not the person it was put with; it is never put back by itself. @param {{face: string}} params @returns {Promise<import('./curodav-api.types.js').Ok>} */
-  capturesFaceApart(params, options) { return this.call("capturesFaceApart", params, undefined, options); }
-  /** A face, cut round from its picture, as WebP. @param {{face: string}} params @returns {Promise<Blob>} */
-  capturesFaceImage(params, options) { return this.call("capturesFaceImage", params, undefined, options); }
-  /** Keeps the uploaded file. `{replaces: uid}` makes it the edited version of that item: same uid, date, albums and favourite; the file it replaces is kept in the account's .edits. @param {{upload_id: string}} params @param {import('./curodav-api.types.js').CapturesFinishBody} body @returns {Promise<import('./curodav-api.types.js').CapturesFileKept>} */
-  capturesFinishUpload(params, body, options) { return this.call("capturesFinishUpload", params, body, options); }
-  /** A real folder of the account's folder: breadcrumb, subfolders with counts and covers, and its own item count. @param {{path?: string}} [params] @returns {Promise<import('./curodav-api.types.js').CapturesFolderListing>} */
-  capturesFolders(params, options) { return this.call("capturesFolders", params, undefined, options); }
-  /** One picture or video with the timeline's fields, `binned`, and `albums` (manual and auto) it shows in. Another account's shared item comes with `theirs` and `by`, no albums, and is never a favourite here. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').CapturesItemDetail>} */
-  capturesItem(params, options) { return this.call("capturesItem", params, undefined, options); }
-  /** `{uids}`: keep these as they are; a group of kept items is not offered again. Nothing is binned or removed here. @param {import('./curodav-api.types.js').UidsBody} body @returns {Promise<import('./curodav-api.types.js').CapturesKept>} */
-  capturesKeepSimilar(body, options) { return this.call("capturesKeepSimilar", undefined, body, options); }
-  /** Which of these SHA-256 hashes are already kept, so the phone sends only what is missing. @param {import('./curodav-api.types.js').CapturesHashesBody} body @returns {Promise<import('./curodav-api.types.js').CapturesKnown>} */
-  capturesKnown(body, options) { return this.call("capturesKnown", undefined, body, options); }
-  /** Leaves an album shared with the account; the photos it put in leave with it. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Ok>} */
-  capturesLeaveAlbum(params, options) { return this.call("capturesLeaveAlbum", params, undefined, options); }
-  /** `{others}`: these people's faces become this person's. @param {{person: string}} params @param {import('./curodav-api.types.js').CapturesMergeBody} body @returns {Promise<import('./curodav-api.types.js').CapturesPerson>} */
-  capturesMergePeople(params, body, options) { return this.call("capturesMergePeople", params, body, options); }
-  /** Months @returns {Promise<import('./curodav-api.types.js').CapturesMonths>} */
-  capturesMonths(options) { return this.call("capturesMonths", undefined, undefined, options); }
-  /** `{name, kind: manual|auto, description?, sort?, rules?}`. @param {import('./curodav-api.types.js').CapturesNewAlbumBody} body @returns {Promise<import('./curodav-api.types.js').CapturesOwnAlbum>} */
-  capturesNewAlbum(body, options) { return this.call("capturesNewAlbum", undefined, body, options); }
-  /** The file as stored (a video plays from here: it answers Range requests, so it can seek); `download` names it, so a browser saves it. @param {{uid: string, download?: boolean}} params @returns {Promise<Blob>} */
-  capturesOriginal(params, options) { return this.call("capturesOriginal", params, undefined, options); }
-  /** The account's people (`people`, how many are `hidden`, whether search by look is `smart`); `off` while faces are off. @param {{hidden?: boolean}} [params] @returns {Promise<import('./curodav-api.types.js').CapturesPeople>} */
-  capturesPeople(params, options) { return this.call("capturesPeople", params, undefined, options); }
-  /** The named or gathered people in one of the account's own pictures. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').CapturesPeopleIn>} */
-  capturesPeopleIn(params, options) { return this.call("capturesPeopleIn", params, undefined, options); }
-  /** A person with their `faces` (each with the picture it is in); their pictures are the timeline with `person`. @param {{person: string}} params @returns {Promise<import('./curodav-api.types.js').CapturesPersonFaces>} */
-  capturesPerson(params, options) { return this.call("capturesPerson", params, undefined, options); }
-  /** `{pinned: bool}`: a pinned album stays in the sidebar. @param {{uid: string}} params @param {import('./curodav-api.types.js').CapturesPinBody} body @returns {Promise<import('./curodav-api.types.js').Ok>} */
-  capturesPinAlbum(params, body, options) { return this.call("capturesPinAlbum", params, body, options); }
-  /** Where things were taken, a list of place names with counts. @returns {Promise<import('./curodav-api.types.js').CapturesPlaces>} */
-  capturesPlaces(options) { return this.call("capturesPlaces", undefined, undefined, options); }
-  /** A video for the player: its playable copy when one was made (videos.py), else the original. @param {{uid: string}} params @returns {Promise<Blob>} */
-  capturesPlay(params, options) { return this.call("capturesPlay", params, undefined, options); }
-  /** A smaller copy as WebP with no metadata, at the next step of 160, 480, 960, 1600 or 2400 above `w`. @param {{uid: string, w?: number}} params @returns {Promise<Blob>} */
-  capturesRendition(params, options) { return this.call("capturesRendition", params, undefined, options); }
-  /** `{"problems": [{"method", "path", "kind", "reason", "times"}]}`: what a page or a phone could not reach. Each becomes a line in Settings, Logs. @param {import('./curodav-api.types.js').ProblemsBody} body @returns {Promise<import('./curodav-api.types.js').Written>} */
-  capturesReportProblems(body, options) { return this.call("capturesReportProblems", undefined, body, options); }
-  /** Puts back every item taken out of an auto album: `{restored}`. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').CapturesRestored>} */
-  capturesRestoreAlbumItems(params, options) { return this.call("capturesRestoreAlbumItems", params, undefined, options); }
-  /** Keeps what arrived in the account's folder by itself (Syncthing). @returns {Promise<import('./curodav-api.types.js').CapturesScan>} */
-  capturesScan(options) { return this.call("capturesScan", undefined, undefined, options); }
-  /** `{account, role: viewer|contributor}`: shares the account's album with another account on this Captures, or changes its role. @param {{uid: string}} params @param {import('./curodav-api.types.js').CapturesShareBody} body @returns {Promise<import('./curodav-api.types.js').CapturesMembers>} */
-  capturesShareAlbum(params, body, options) { return this.call("capturesShareAlbum", params, body, options); }
-  /** Phone Signin @param {import('./curodav-api.types.js').SignInBody} body @returns {Promise<import('./curodav-api.types.js').PhoneSignedIn>} */
-  capturesSignin(body, options) { return this.call("capturesSignin", undefined, body, options); }
-  /** Phone Signout @returns {Promise<null>} */
-  capturesSignout(options) { return this.call("capturesSignout", undefined, undefined, options); }
-  /** Groups of alike photos, for review. Without the AI, photos from the same day by their small copies, and each visit works out more while `waiting`; with it (`by_look`), any two photos by their look, `waiting` for the AI worker. @returns {Promise<import('./curodav-api.types.js').CapturesSimilar>} */
-  capturesSimilar(options) { return this.call("capturesSimilar", undefined, undefined, options); }
-  /** Starts an upload, or finds the one for the same file: `{id, received}`, or `{duplicate}` when it is already kept. @param {import('./curodav-api.types.js').CapturesUploadBody} body @returns {Promise<import('./curodav-api.types.js').CapturesUploadStarted>} */
-  capturesStartUpload(body, options) { return this.call("capturesStartUpload", undefined, body, options); }
-  /** Search suggestions for what is typed, grouped by kind; each entry carries the filter it becomes. @param {{q?: string}} [params] @returns {Promise<import('./curodav-api.types.js').CapturesSuggestions>} */
-  capturesSuggest(params, options) { return this.call("capturesSuggest", params, undefined, options); }
-  /** Everything around the timeline in one answer: how many items, the months (with the partners' photos the account shows), places, the sidebar's albums, and what is switched on. @returns {Promise<import('./curodav-api.types.js').CapturesSummary>} */
-  capturesSummary(options) { return this.call("capturesSummary", undefined, undefined, options); }
-  /** A page of pictures and videos, newest first. The search filters (q, kind, place, camera, album, folder, name, favourites, shape, from, to) narrow it and add `count` and `months` on the first page; `album` alone is that album in its own order; `inside` is a folder's own items; `state` is archive or bin for those lists instead of the timeline; `until` (a day) makes the page reach back to that day in one go (up to 5000 items), for the scrubber. @param {{cursor?: string, limit?: number, day?: string, inside?: (string|null), state?: string, until?: string, q?: string, look?: string, person?: string, kind?: string, place?: string, camera?: string, album?: string, folder?: string, name?: string, favourites?: string, shape?: string, from?: string, to?: string}} [params] @returns {Promise<import('./curodav-api.types.js').CapturesTimeline>} */
-  capturesTimeline(params, options) { return this.call("capturesTimeline", params, undefined, options); }
-  /** `{account}`: takes an account off the album, with the photos it put in. @param {{uid: string}} params @param {import('./curodav-api.types.js').CapturesUnshareBody} body @returns {Promise<import('./curodav-api.types.js').CapturesMembers>} */
-  capturesUnshareAlbum(params, body, options) { return this.call("capturesUnshareAlbum", params, body, options); }
-  /** One chunk of the file, starting at `offset`. A 409 says where the server is, so the phone can carry on from there. @param {{upload_id: string, offset?: number}} params @param {BodyInit} body @returns {Promise<import('./curodav-api.types.js').CapturesReceived>} */
-  capturesUploadChunk(params, body, options) { return this.call("capturesUploadChunk", params, body, options); }
-  /** Upload Status @param {{upload_id: string}} params @returns {Promise<import('./curodav-api.types.js').CapturesUploadStatus>} */
-  capturesUploadStatus(params, options) { return this.call("capturesUploadStatus", params, undefined, options); }
   /** Change Contact @param {{uid: string}} params @param {import('./curodav-api.types.js').ContactBody} body @returns {Promise<import('./curodav-api.types.js').Contact>} */
   changeContact(params, body, options) { return this.call("changeContact", params, body, options); }
   /** Change Event options.headers may name if-match. @param {{uid: string, scope?: ("this"|"following"|"all")}} params @param {import('./curodav-api.types.js').EventBody} body @returns {Promise<import('./curodav-api.types.js').Event>} */
@@ -835,16 +595,6 @@ export class CurodavApi extends Client {
   habitPause(params, body, options) { return this.call("habitPause", params, body, options); }
   /** Resume @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').HabitDetail>} */
   habitResume(params, options) { return this.call("habitResume", params, undefined, options); }
-  /** Albums @param {{sensitive?: boolean}} [params] @returns {Promise<import('./curodav-api.types.js').ImageAlbums>} */
-  imagesAlbums(params, options) { return this.call("imagesAlbums", params, undefined, options); }
-  /** The picture as WebP, as wide as the next step of 160, 480, 960, 1600 or 2400 above `w`. @param {{uid: string, w?: number, sensitive?: boolean}} params @returns {Promise<Blob>} */
-  imagesFile(params, options) { return this.call("imagesFile", params, undefined, options); }
-  /** A page of pictures, newest first; `fit` (width over height) keeps those that suit that shape. Pictures with a sensitive keyword are left out unless asked for. @param {{q?: string, album?: string, cursor?: string, limit?: number, sensitive?: boolean, fit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').ImagePage>} */
-  imagesList(params, options) { return this.call("imagesList", params, undefined, options); }
-  /** Copies a picture to where `kind` (profile, contact, banner, cover, playlist) keeps its own, cut to `box` (left, top, right, bottom as fractions) or the middle. `target` is the avatar or banner of the profile, a contact, page, entry or playlist uid; empty for Home's banner. @param {{kind: string, target: string}} params @param {import('./curodav-api.types.js').ImageSlotBody} body @returns {Promise<import('./curodav-api.types.js').ImageSlot>} */
-  imagesSlot(params, body, options) { return this.call("imagesSlot", params, body, options); }
-  /** Keeps one picture, once however often it is sent; `album` is a board filled by hand. @param {import('./curodav-api.types.js').Body_imagesUpload|FormData} body @returns {Promise<import('./curodav-api.types.js').ArtSaved>} */
-  imagesUpload(body, options) { return this.call("imagesUpload", undefined, body, options); }
   /** Import Opml @param {BodyInit} body @returns {Promise<import('./curodav-api.types.js').FeedImported>} */
   importOpml(body, options) { return this.call("importOpml", undefined, body, options); }
   /** Keep Link @param {{app: string, kind: string, item: string}} params @param {import('./curodav-api.types.js').AppLinkBody} body @returns {Promise<import('./curodav-api.types.js').AppLink>} */
@@ -853,8 +603,6 @@ export class CurodavApi extends Client {
   keepAppLinks(params, body, options) { return this.call("keepAppLinks", params, body, options); }
   /** Reading statistics: time read, progress, books finished, streaks, for the week, month, year or all time. @param {{range?: string}} [params] @returns {Promise<import('./curodav-api.types.js').ReadingStats>} */
   libraryStats(params, options) { return this.call("libraryStats", params, undefined, options); }
-  /** The preview picture of a link; `size` asks for a smaller copy. @param {{uid: string, size?: number}} params @returns {Promise<Blob>} */
-  linkCover(params, options) { return this.call("linkCover", params, undefined, options); }
   /** List Links @param {{app: string, kind?: string, tag?: string, space?: string, day?: string, cursor?: string, limit?: number}} params @returns {Promise<import('./curodav-api.types.js').AppLinkPage>} */
   listAppLinks(params, options) { return this.call("listAppLinks", params, undefined, options); }
   /** List Changes @param {{since?: string, areas?: string, limit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').Changes>} */

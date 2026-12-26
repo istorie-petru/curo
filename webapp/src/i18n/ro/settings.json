@@ -530,5 +530,13 @@
  "Put this snapshot back, files and database? A snapshot of now is made first, files made since stay, and syncing waits until it is done. Sign-ins, API tokens and paired phones stay as they are.": "Pui la loc acest instantaneu, fișiere și bază de date? Întâi se face un instantaneu al stării de acum, fișierele făcute între timp rămân, iar sincronizarea așteaptă până se termină. Autentificările, tokenurile API și telefoanele asociate rămân cum sunt.",
  "Replace only the database with this snapshot's? What is there now is kept as a backup first. Files are not changed.": "Înlocuiești doar baza de date cu cea din acest instantaneu? Ce există acum se păstrează întâi ca o copie. Fișierele nu se schimbă.",
  "An earlier period": "O perioadă anterioară",
- "Period": "Perioadă"
+ "Period": "Perioadă",
+ "%(a)s use it": "%(a)s îl folosesc",
+ "Needs %(a)s": "Are nevoie de %(a)s",
+ "Open Curocast": "Deschide Curocast",
+ "Plugins - Settings": "Pluginuri - Setări",
+ "Services beside Curo": "Servicii lângă Curo",
+ "Settings of each plugin": "Setările fiecărui plugin",
+ "What Curo shows": "Ce arată Curo",
+ "With %(a)s": "Cu %(a)s"
 }

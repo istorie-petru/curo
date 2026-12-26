@@ -11,9 +11,6 @@
  "api_notebook.py": [
   "citation_editions"
  ],
- "art_images.py": [
-  "citations"
- ],
  "auto_backups.py": [
   "citations"
  ],
@@ -31,7 +28,6 @@
   "citations"
  ],
  "explorer.py": [
-  "art_items",
   "citations"
  ],
  "explorer_books.py": [
@@ -41,14 +37,10 @@
   "music_playlists",
   "music_tracks"
  ],
- "explorer_pictures.py": [
-  "art_items"
- ],
  "feeds.py": [
   "art_tags"
  ],
  "files_tree.py": [
-  "art_items",
   "citation_editions"
  ],
  "notebook_markdown_names.py": [

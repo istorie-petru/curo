@@ -53,12 +53,10 @@ def test_entry_type_rename_carries_its_key_into_the_form(client):
     assert "name=Places" in page and "name=Place\"" not in page
 
 
-def test_subject_criterion_and_account_type_answer_their_keys(client):
+def test_subject_and_criterion_answer_their_keys(client):
     assert _made(client, "/settings/notebook/entry-subjects", {"original": "", "name": "History"})["form_values"] == {"original": "History"}
     crit = _made(client, "/settings/library/criteria", {"name": "Plot", "weight": "1", "uid": ""})
     assert crit["form_values"] == {"uid": crit["uid"]}
-    kind = _made(client, "/settings/accounts/type", {"key": "", "name": "Router"})
-    assert kind["form_values"] == {"key": kind["uid"]}
 
 
 def test_semester_asks_before_its_class_end_removes_classes(client, monkeypatch):

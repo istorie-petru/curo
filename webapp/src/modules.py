@@ -190,6 +190,9 @@ def forced_keys() -> set[str]:
     return {LEGACY_KEYS.get(k.strip(), k.strip()) for k in os.environ.get("CC_MODULES", "").split(",") if k.strip()}
 
 
+_stored: set[str] = set()  # modules a caller turns on directly (tests), beside what the plugins switch on
+
+
 def load_stored(conn) -> None:
     """Reads the plugin choice at start (plugins.load)."""
     from . import plugins
@@ -201,7 +204,7 @@ def enabled_keys() -> set[str]:
     """The modules that are on, with the plugin and option keys that are (a sidebar link or a page may name either)."""
     from . import plugins
 
-    return forced_keys() | plugins.module_keys()
+    return forced_keys() | _stored | plugins.module_keys()
 
 
 def is_enabled(key: str) -> bool:

@@ -169,3 +169,11 @@ def _no_music_fill_thread(monkeypatch):
     from src import music_fill
 
     monkeypatch.setattr(music_fill, "AUTO", False)
+
+
+@pytest.fixture(autouse=True)
+def _plugin_choice_starts_empty(monkeypatch):
+    """Each test starts with only the secretary on (plus what CC_MODULES or CC_PLUGINS force), as modules started off before Curo."""
+    from src import plugins
+
+    monkeypatch.setattr(plugins, "_state", {"on": {"curodav"}, "off": set()})

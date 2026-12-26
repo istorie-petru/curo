@@ -169,7 +169,6 @@ def _kotlin():
 def test_the_phones_client_has_no_model_named_like_a_kotlin_type_of_its_own(document):
     """Kotlin has its own Nothing, Unit and Any: a model of the same name hid them in the generated client."""
     assert not {"Nothing", "Unit", "Any"} & set(document["components"]["schemas"])
-    assert "EmptyAnswer" in document["components"]["schemas"]
 
 
 def test_a_field_older_callers_fill_with_text_is_a_number_for_the_phones_and_still_takes_text(document):

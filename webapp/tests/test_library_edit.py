@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from src import art, book_details, book_find, db, library_edit, media_metadata, modules
+from src import book_details, book_find, db, library_edit, media_metadata, modules
 
 
 @pytest.fixture
@@ -15,8 +15,6 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("CC_DB_PATH", str(tmp_path / "t.db"))
     monkeypatch.setenv("CC_SKIP_AUTH", "1")
     monkeypatch.setattr(modules, "is_enabled", lambda key: True)
-    monkeypatch.setattr(art, "folder", lambda: tmp_path / "Art")  # never the user's own collection
-    (tmp_path / "Art").mkdir()
     from src.main import create_app
 
     with TestClient(create_app(), base_url="http://localhost", client=("127.0.0.1", 50000)) as c:
@@ -133,32 +131,6 @@ def test_found_details_are_reviewed_then_applied(client, monkeypatch):
     assert row["author"] == "Gérard Genette" and row["cover"]
     undone = client.post("/explorer/books/apply", json={"changes": undo}).json()
     assert undone["rows"][uid]["title"] == "genette 1992 the architext" and undone["rows"][uid]["cover"] == ""
-
-
-def test_the_pictures_folder_shows_edits_and_bins_pictures(client):
-    def png(colour):
-        out = io.BytesIO()
-        Image.new("RGB", (40, 60), colour).save(out, "PNG")
-        return out.getvalue()
-
-    added = client.post("/explorer/pictures/upload", files=[("files", ("calm_sea.png", png("blue"), "image/png"))], headers={"X-Requested-With": "fetch"})
-    assert added.json()["added"] == 1
-    with _conn(client) as conn:
-        hidden, _ = art.add(conn, png("red"), title="Secret", tags=["private"])
-        conn.execute("UPDATE art_tags SET sensitive = 1 WHERE name = 'private'")
-        conn.commit()
-        uid = conn.execute("SELECT uid FROM art_items WHERE title = 'calm sea'").fetchone()[0]
-    page = client.get("/explorer", params={"folder": "pictures", "view": "grid"}).text  # opened plainly, Pictures opens Pineart
-    assert "calm sea" in page and "Secret" not in page
-    assert "Secret" in client.get("/explorer", params={"folder": "pictures", "sensitive": "1"}).text
-    assert client.post(f"/explorer/picture/{uid}/update-field", json={"field": "keywords", "value": "sea, blue"}).status_code == 200
-    assert "calm sea" in client.get("/explorer", params={"folder": "pictures", "q": "blue"}).text
-    assert client.post(f"/explorer/picture/{uid}/update-field", json={"field": "source", "value": "javascript:alert(1)"}).status_code == 400
-    assert "sea" in client.get("/explorer/info", params={"type": "picture", "uid": uid}).text
-    assert client.get(f"/explorer/pictures/{uid}/image", params={"size": 480}).status_code == 200
-    assert client.get(f"/explorer/pictures/{uid}/view").status_code == 200
-    assert client.post("/explorer/delete", json={"items": [{"type": "picture", "uid": uid}]}).json()["deleted"] == 1
-    assert "calm sea" not in client.get("/explorer", params={"folder": "pictures"}).text
 
 
 def test_a_title_page_names_the_book_when_there_is_no_isbn(client, monkeypatch):

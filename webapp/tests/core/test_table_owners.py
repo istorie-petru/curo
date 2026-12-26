@@ -8,8 +8,6 @@ import pytest
 
 import src.main  # noqa: F401  declares every module, so their migrations run too
 from src import db, table_owners
-from src.apps.captures import server
-from src.apps.kit import store as kit_store
 
 
 @pytest.fixture(scope="module")
@@ -35,11 +33,3 @@ def test_a_tables_name_says_its_app(fresh):
     assert not wrong
 
 
-def test_captures_database_holds_only_its_own_tables(tmp_path):
-    server.prepare(tmp_path / "captures.sqlite")
-    conn = kit_store.connect(tmp_path / "captures.sqlite")
-    try:
-        found = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'captures_%'")}
-    finally:
-        conn.close()
-    assert found and not any(table_owners.owner_of(t) for t in found)

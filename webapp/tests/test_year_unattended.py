@@ -236,32 +236,6 @@ def test_the_conversions_cache_keeps_the_newest_files_under_its_limit(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["3.epub", "4.epub"]
 
 
-def test_an_app_workers_database_gets_the_same_care(tmp_path, monkeypatch):
-    from src.apps.kit import store
-
-    path = tmp_path / "captures.sqlite"
-    conn = store.connect(path)
-    conn.execute("CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-    conn.commit()
-    conn.close()
-    monkeypatch.setattr(maintenance, "TICK_SECONDS", 0.01)
-    clock.set_override(datetime(2027, 6, 2, 5, 0, tzinfo=timezone.utc))
-    monkeypatch.setattr(maintenance.clock, "local_hour", lambda: 5)
-    stop = maintenance.start_database_care(path, store.connect)
-    try:
-        clock.set_override(datetime(2027, 6, 3, 5, 0, tzinfo=timezone.utc))
-        for _ in range(100):
-            time.sleep(0.05)
-            c = store.connect(path)
-            row = c.execute("SELECT value FROM app_meta WHERE key = ?", (maintenance.LAST_NIGHT_KEY,)).fetchone()
-            c.close()
-            if row:
-                break
-        assert row and row[0] == clock.today().isoformat()
-    finally:
-        stop.set()
-
-
 # ---------------------------------------------------------------- outside services
 
 def test_a_service_failing_for_a_week_is_told_about_once(tmp_path):

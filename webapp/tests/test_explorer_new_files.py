@@ -150,13 +150,13 @@ def test_a_folder_row_says_what_can_be_made_in_it_for_its_own_menu(client):
     page = client.get("/explorer", params={"folder": "files:Collections"}).text
     found = {m.group(1): json.loads(html.unescape(m.group(2))) for m in re.finditer(r'data-title="([^"]+)" data-new=\'([^\']*)\'', page)}
     assert "Contacts" not in found and "Finance" not in found
-    assert any(o["href"] == "/explorer/pictures/upload" for o in found["Pictures"])
+    assert [o["label"] for o in found["Pictures"]] == ["Folder", "Upload pictures"]  # a plain folder of yours now that Pineart is its own app
     assert [o["label"] for o in found["Books"]][:1] == ["Folder"]
 
 
 TABLE = [  # folder key, its path, what a right click may offer to make there (labels), in order
     ("files", "", []),
-    ("files:Collections", "Collections", ["Note", "Add to the library", "Upload pictures", "Upload songs", "Upload videos", "Upload photos"]),
+    ("files:Collections", "Collections", ["Note", "Add to the library", "Upload songs", "Upload videos"]),
     ("files:Collections/Notes", "Collections/Notes", ["Note", "Folder", "Upload files", "New Markdown file"]),  # α takes notes and any file
     ("files:Collections/Notes/Work", "Collections/Notes/Work", ["Note", "Folder", "Upload files", "New Markdown file"]),
     ("files:Collections/Library", "Collections/Library", []),
@@ -177,12 +177,10 @@ TABLE = [  # folder key, its path, what a right click may offer to make there (l
     ("journal", "", ["This week's journal"]),
     ("terms", "", ["Glossary entry"]),
     ("notebook", "", ["Note", "This week's journal"]),
-    ("pictures", "", ["Upload pictures"]),
     ("library", "", ["Add to the library"]),
     ("contacts", "", ["Contact"]),
     ("finance", "", ["Transaction", "Finance account"]),
     ("finance:acct:abc", "", ["Transaction", "Finance account"]),
-    ("vault", "", ["Vault entry"]),
 ]
 
 
@@ -191,7 +189,7 @@ def test_each_folder_offers_only_what_it_holds(monkeypatch, folder, rel, expecte
     from src import explorer_files, explorer_new, modules
 
     monkeypatch.setattr(modules, "is_enabled", lambda key: True)
-    got = explorer_new.offers(folder, "", "", "", rel, bool(rel) and explorer_files.writable(rel), True, bool(rel) and explorer_files.custom_area(rel),
+    got = explorer_new.offers(folder, "", "", "", rel, bool(rel) and explorer_files.writable(rel), bool(rel) and explorer_files.custom_area(rel),
                               ({"path": "Templates/Markdown file.md", "name": "Markdown file", "icon": "file-text"},))
     assert [o["label"] for o in got] == expected
 
@@ -201,7 +199,7 @@ def test_no_markdown_or_plain_file_entries_outside_the_folders_for_plain_files(m
     from src import explorer_new, modules
 
     monkeypatch.setattr(modules, "is_enabled", lambda key: True)
-    got = explorer_new.offers("files:" + rel, "", "", "", rel, True, True, True, ({"path": "Templates/Markdown file.md", "name": "Markdown file", "icon": "file-text"},))
+    got = explorer_new.offers("files:" + rel, "", "", "", rel, True, True, ({"path": "Templates/Markdown file.md", "name": "Markdown file", "icon": "file-text"},))
     assert not [o for o in got if "/explorer/files/new?" in o.get("href", "") or o["label"] == "Upload files"], rel
 
 

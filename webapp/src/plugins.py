@@ -218,8 +218,10 @@ def page_owner(path: str) -> str | None:
 
 
 def page_visible(path: str) -> bool:
+    from . import modules
+
     owner = page_owner(path)
-    return owner is None or owner in module_keys()
+    return owner is None or modules.is_enabled(owner)  # one question for every page: modules forced by CC_MODULES show theirs too
 
 
 def rows() -> list[dict]:

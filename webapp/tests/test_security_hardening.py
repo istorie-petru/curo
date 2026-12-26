@@ -118,12 +118,3 @@ def test_an_argon2id_password_hash_is_accepted_and_left_as_it_is():
     assert not auth._verify_password_hash("secret phrase", "argon2id$broken")
 
 
-def test_only_a_weak_vault_file_is_flagged():
-    from src import vault_kdbx as kdbx
-
-    key = kdbx.composite_key("password", None)
-    strong = kdbx.new_database("Accounts")
-    assert not kdbx.weak_kdf(kdbx.dump(strong, key))
-    strong.kdf = {"iterations": 1, "memory": 8 * 1024 * 1024, "parallelism": 1}
-    assert kdbx.weak_kdf(kdbx.dump(strong, key))
-    assert not kdbx.weak_kdf(b"not a vault")

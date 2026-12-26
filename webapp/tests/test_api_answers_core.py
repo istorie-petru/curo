@@ -28,7 +28,7 @@ HOME = "Collections/Notes/Documents"
 def client(tmp_path, monkeypatch, frozen_today):
     frozen_today(TODAY)
     for key, value in {"CC_DB_PATH": str(tmp_path / "cache.sqlite"), "CC_AUTH_USERNAME": "alice", "CC_AUTH_PASSWORD": "s3cret-pass",
-                       "CC_MODULES": "notebook,library,finance,academic,teaching,pineart"}.items():
+                       "CC_MODULES": "notebook,library,finance,academic,teaching,feeds"}.items():
         monkeypatch.setenv(key, value)
     monkeypatch.delenv("CC_SKIP_AUTH", raising=False)
     # At a pinned noon the morning backup and the reminders are due at once, and would write to the database beside the test.
@@ -334,7 +334,6 @@ def test_search_over_every_kind(client, conn):
     conn.execute("INSERT INTO feed_sources (uid, url, title, created_at) VALUES ('fs', 'https://f.example/rss', 'Journal', '2026-11-18')")
     conn.execute("INSERT INTO feed_items (uid, source_uid, guid, title, link, fetched_at) VALUES ('a1', 'fs', 'g', 'Kant today', 'https://f.example/1', '2026-11-18'), ('a2', 'fs', 'g2', 'Kant without a link', '', '2026-11-18')")
     conn.execute("INSERT INTO finance_accounts (uid, name, type, currency, opening_date) VALUES ('ac', 'Cash', 'cash', 'EUR', '2026-01-01')")
-    conn.execute("INSERT INTO art_items (uid, hash, file, title, added_at, updated_at) VALUES ('ar', 'h', 'a.png', 'Kant portrait', '2026-11-18', '2026-11-18')")
     conn.execute("INSERT INTO finance_transactions (uid, date, description, account_uid, type, amount) VALUES ('tx', '2026-11-10', 'Kant book', 'ac', 'expense', 1200)")
     feeds.save_link(conn, fields={"url": "https://kant.example/", "title": "Kant page"}, get=lambda *a, **k: None)
     conn.commit()
@@ -342,7 +341,7 @@ def test_search_over_every_kind(client, conn):
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "kant.txt").write_text("x")
     found = _get(client, "/search", q="kant", limit=100)["results"]
-    assert {h["kind"] for h in found} >= {"note", "citation", "task", "event", "contact", "song", "article", "transaction", "link", "file", "picture"}
+    assert {h["kind"] for h in found} >= {"note", "citation", "task", "event", "contact", "song", "article", "transaction", "link", "file"}
     assert _get(client, "/search", q="imperative", kinds=["entry"])["results"][0]["status"] == "Term"
 
 

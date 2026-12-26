@@ -147,13 +147,12 @@ def test_a_view_windows_actions_sit_in_its_header_and_the_kit_hides_empty_rows()
 
 
 def test_the_web_apps_edit_windows_are_rows_like_the_hubs():
-    """Sound's playlist, Plack's collection and Pineart's board, link, category and rule: cd.rows, ⋯ with Delete, no Delete in the footer."""
+    """Sound's playlist and Curotrack's collection: cd.rows, ⋯ with Delete, no Delete in the footer."""
     from pathlib import Path
 
     static = Path(__file__).resolve().parents[2] / "src/static"
     kit = (static / "ui/kit/rows.js").read_text()
     assert "cd.rows = " in kit and "cd.openRow = " in kit
-    pineart, plack = (static / "pineart/pineart.js").read_text(), (static / "plack/plack.js").read_text()
-    assert pineart.count("menu: ") >= 4 and "delete-link" not in pineart
+    plack = (static / "plack/plack.js").read_text()
     assert 'cd.rows(t("Collection")' in plack
     assert 'S.win({ title: p ? "Edit playlist" : "New playlist", kind: p ? "view" : "new"' in (static / "sound/extras.js").read_text()

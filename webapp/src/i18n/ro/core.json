@@ -754,8 +754,16 @@
  "Cited as": "Citat ca",
  "Notes citing it": "Note care o citează",
  "Open Plack": "Deschide Plack",
- "%(num)s double merged into the one kept": ["%(num)s dublură unită în cea păstrată", "%(num)s dubluri unite în cea păstrată", "%(num)s de dubluri unite în cea păstrată"],
- "%(num)s entry looks doubled": ["%(num)s intrare pare dublată", "%(num)s intrări par dublate", "%(num)s de intrări par dublate"],
+ "%(num)s double merged into the one kept": [
+  "%(num)s dublură unită în cea păstrată",
+  "%(num)s dubluri unite în cea păstrată",
+  "%(num)s de dubluri unite în cea păstrată"
+ ],
+ "%(num)s entry looks doubled": [
+  "%(num)s intrare pare dublată",
+  "%(num)s intrări par dublate",
+  "%(num)s de intrări par dublate"
+ ],
  "Delete the other entries? Their files go to the Bin, where you can put them back.": "Ștergi celelalte intrări? Fișierele lor ajung în Coș, de unde le poți pune înapoi.",
  "From the book": "Din carte",
  "From the book (its OCR copy)": "Din carte (copia ei OCR)",
@@ -822,7 +830,11 @@
  "Elsewhere in Plack": "În restul Plack",
  "%(n)s of 5": "%(n)s din 5",
  "No file to read yet.": "Încă nu are un fișier de citit.",
- "%(num)s page": ["%(num)s pagină", "%(num)s pagini", "%(num)s de pagini"],
+ "%(num)s page": [
+  "%(num)s pagină",
+  "%(num)s pagini",
+  "%(num)s de pagini"
+ ],
  "Editions": "Ediții",
  "Editors": "Editori",
  "First published %(y)s": "Prima apariție %(y)s",
@@ -832,5 +844,28 @@
  "No plan yet": "Încă fără plan",
  "No plan yet this week:": "Încă fără plan săptămâna aceasta:",
  "Show %(a)s in the sidebar": "Arată %(a)s în bara laterală",
- "Every app, in the first order": "Toate aplicațiile, în ordinea inițială"
+ "Every app, in the first order": "Toate aplicațiile, în ordinea inițială",
+ "%(num)s marked read": "%(num)s marcate drept citite",
+ "%(num)s new": "%(num)s noi",
+ "Address of a site or a feed": "Adresa unui site sau a unui flux",
+ "Books, comics and manga": "Cărți, benzi desenate și manga",
+ "Could not be read: %(why)s": "Nu a putut fi citit: %(why)s",
+ "Followed": "Urmărit",
+ "Look for new articles": "Caută articole noi",
+ "Mark every article read": "Marchează toate articolele drept citite",
+ "No anime, films or series yet": "Încă niciun anime, film sau serial",
+ "No articles match.": "Niciun articol nu se potrivește.",
+ "No articles yet.": "Încă niciun articol.",
+ "No links match.": "Niciun link nu se potrivește.",
+ "No saved articles yet.": "Încă niciun articol salvat.",
+ "No saved links yet.": "Încă niciun link salvat.",
+ "Nothing tracked yet": "Încă nimic urmărit",
+ "Nothing unread. You are up to date.": "Nimic necitit. Ești la zi.",
+ "Open the article": "Deschide articolul",
+ "Plan it": "Planifică",
+ "Plugins": "Pluginuri",
+ "Search the articles": "Caută în articole",
+ "Search your links": "Caută în linkurile tale",
+ "This feed sends no text with its articles.": "Acest flux nu trimite text cu articolele sale.",
+ "You follow no feeds yet. Type the address of a site above.": "Încă nu urmărești niciun flux. Scrie mai sus adresa unui site."
 }

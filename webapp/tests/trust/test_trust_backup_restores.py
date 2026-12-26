@@ -1,4 +1,4 @@
-"""The promise: a backup restores to the same data. Database rows, the notes' files, the vault and the pictures all come back as
+"""The promise: a backup restores to the same data. Database rows, the notes' files and the pictures all come back as
 they were, and a damaged backup never replaces good data. Losing this loses everything Curodav keeps."""
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ import sqlite3
 
 import pytest
 
-from src import auto_backups, backup_watch, captures, db, notes_files, restic_backup, vault_kdbx, vault_session
+from src import auto_backups, backup_watch, db, notes_files, restic_backup
 from tests.test_restic_backup import stand_in
 from tests.trust.conftest import Data, at
 
@@ -88,31 +88,13 @@ def test_what_a_restore_replaced_can_itself_be_restored(data):
         assert db.get_notebook_document(conn, "late")["title"] == "Written later"
 
 
-def test_the_vault_is_untouched_by_a_restore_and_its_own_copy_opens(data, monkeypatch):
-    monkeypatch.setattr(vault_kdbx, "DEFAULT_KDF", {"iterations": 2, "memory": 8 * 1024 * 1024, "parallelism": 1})
-    vault_session.lock_all()
-    name = auto_backups.make(data.db, data.backups, "manual").name
-    with data.conn() as conn:
-        token = vault_session.create(conn, "vault password", None)
-        vault = vault_session.vault_path(conn)
-        vault_session.save(conn, vault_session.current(conn, token))  # the first save keeps a copy of the file before it
-        copies = vault_session.list_snapshots(conn)
-        copy = vault_session.snapshot_path(conn, copies[0]["name"])
-    kept = vault.read_bytes()
-    auto_backups.restore_all(data.db, data.backups, name)
-    assert vault.read_bytes() == kept
-    key = vault_kdbx.composite_key("vault password")
-    assert vault_kdbx.load(copy.read_bytes(), key) and vault_kdbx.load(kept, key)
-    vault_session.lock_all()
-
-
 def test_every_picture_has_an_identical_copy_beside_the_database_backup(data):
     for n in range(3):
-        for folder in (data.art, data.base / "banners", captures.data_dir(data.db) / "files" / "2026"):
+        for folder in (data.art, data.base / "banners", data.base / "libraries" / "Photos" / "2026"):
             folder.mkdir(parents=True, exist_ok=True)
             (folder / f"p{n}.jpg").write_bytes(bytes([n]) * 5000)
     auto_backups.make(data.db, data.backups, "manual")
-    for source, name in ((data.art, "Art"), (data.base / "banners", "banners"), (captures.data_dir(data.db) / "files", "Photos")):
+    for source, name in ((data.art, "Art"), (data.base / "banners", "banners"), (data.base / "libraries" / "Photos", "Photos")):
         def sums(root):
             return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob("*") if p.is_file()}
         assert sums(source) and sums(data.backups / "files" / name) == sums(source), name

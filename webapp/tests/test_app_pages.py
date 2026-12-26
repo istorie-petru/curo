@@ -81,11 +81,11 @@ def test_a_moved_file_keeps_to_the_kinds(client):
         assert explorer_files.copy(conn, "Collections/Notes/cat.png", "Collections/Notes/Documents") == "Collections/Notes/Documents/cat.png"  # α takes any file
 
 
-def test_the_old_feeds_addresses_open_pineart(client):  # Feeds moved into Pineart (István 2026-12-24)
+def test_the_old_feeds_addresses_open_curocast(client):  # Feeds went into Pineart (2026-12-24), then into Curocast (2026-12-25)
     where = lambda url: client.get(url, follow_redirects=False).headers["location"]
-    assert where("/feeds") == "/pineart#/articles" and where("/feeds?show=starred") == "/pineart#/articles/saved"
-    assert where("/feeds?show=links") == "/pineart#/bookmarks" and where("/feeds/article/i1") == "/pineart#/articles/all"
-    assert where("/settings/feeds") == "/settings/web-apps/pineart#feeds"
+    assert where("/feeds") == "/curocast" and where("/feeds?show=starred") == "/curocast#starred"
+    assert where("/feeds?show=links") == "/curocast#links" and where("/feeds/article/i1") == "/curocast#all"
+    assert where("/settings/feeds") == "/settings/web-apps/curocast#feeds"
 
 def test_the_notebook_page_opens_notes_in_their_window(client):
     with _conn(client) as conn:

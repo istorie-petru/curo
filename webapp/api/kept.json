@@ -3,9 +3,6 @@
   "DELETE /api/v1/app-links/{app}/{kind}/{item}": [
    "gone"
   ],
-  "DELETE /api/v1/captures/albums/{uid}": [
-   "ok"
-  ],
   "DELETE /api/v1/contacts/{uid}": [
    "deleted"
   ],
@@ -34,12 +31,6 @@
   "DELETE /api/v1/links/{uid}": [
    "deleted"
   ],
-  "DELETE /api/v1/media/art/items/{uid}": [
-   "uid"
-  ],
-  "DELETE /api/v1/media/art/items/{uid}/versions/{version}": [
-   "uid"
-  ],
   "DELETE /api/v1/media/collections/{uid}": [
    "uid"
   ],
@@ -51,10 +42,16 @@
    "uid"
   ],
   "DELETE /api/v1/media/items/{uid}/cover": [
+   "added",
    "added_at",
    "authors",
+   "container_title",
    "criteria",
+   "doi",
    "duration",
+   "edition",
+   "editions",
+   "editors",
    "entry",
    "episode",
    "finished_on",
@@ -62,6 +59,7 @@
    "hevc",
    "id",
    "isbn",
+   "issue",
    "key",
    "keywords",
    "kind",
@@ -70,7 +68,9 @@
    "overall",
    "own_cover",
    "own_details",
+   "pages",
    "path",
+   "place",
    "play",
    "played_at",
    "position",
@@ -84,6 +84,7 @@
    "show",
    "started_on",
    "step",
+   "subtitle",
    "subtitles",
    "summary",
    "title",
@@ -146,245 +147,6 @@
    "key",
    "name",
    "title"
-  ],
-  "GET /api/v1/captures": [
-   "archived",
-   "by",
-   "camera",
-   "count",
-   "duration",
-   "favourite",
-   "filesize",
-   "height",
-   "items",
-   "kind",
-   "mime",
-   "month",
-   "months",
-   "name",
-   "next",
-   "place",
-   "raw",
-   "taken_at",
-   "taken_day",
-   "theirs",
-   "uid",
-   "width"
-  ],
-  "GET /api/v1/captures/accounts": [
-   "accounts",
-   "id",
-   "name",
-   "username"
-  ],
-  "GET /api/v1/captures/albums": [
-   "albums",
-   "count",
-   "cover",
-   "cover_set",
-   "created_at",
-   "description",
-   "excluded",
-   "first",
-   "kind",
-   "last",
-   "name",
-   "owner_name",
-   "pinned",
-   "role",
-   "rules",
-   "shared",
-   "sort",
-   "uid"
-  ],
-  "GET /api/v1/captures/albums/choices": [
-   "cameras",
-   "countries",
-   "places",
-   "years"
-  ],
-  "GET /api/v1/captures/albums/{uid}": [
-   "count",
-   "cover",
-   "cover_set",
-   "created_at",
-   "description",
-   "excluded",
-   "first",
-   "kind",
-   "last",
-   "name",
-   "owner_name",
-   "pinned",
-   "role",
-   "rules",
-   "shared",
-   "sort",
-   "uid"
-  ],
-  "GET /api/v1/captures/albums/{uid}/members": [
-   "accounts",
-   "id",
-   "members",
-   "name",
-   "role",
-   "username"
-  ],
-  "GET /api/v1/captures/choices": [
-   "albums",
-   "auto",
-   "cameras",
-   "countries",
-   "name",
-   "places",
-   "uid",
-   "years"
-  ],
-  "GET /api/v1/captures/days": [
-   "count",
-   "day",
-   "days",
-   "photos",
-   "total",
-   "videos"
-  ],
-  "GET /api/v1/captures/folders": [
-   "count",
-   "cover",
-   "crumbs",
-   "first",
-   "folders",
-   "last",
-   "name",
-   "path"
-  ],
-  "GET /api/v1/captures/months": [
-   "count",
-   "month",
-   "months"
-  ],
-  "GET /api/v1/captures/people": [
-   "count",
-   "face",
-   "face_uid",
-   "hidden",
-   "id",
-   "name",
-   "off",
-   "people",
-   "smart",
-   "uid"
-  ],
-  "GET /api/v1/captures/people/{person}": [
-   "face",
-   "face_uid",
-   "faces",
-   "hidden",
-   "id",
-   "name",
-   "uid"
-  ],
-  "GET /api/v1/captures/places": [
-   "count",
-   "latest",
-   "place",
-   "places"
-  ],
-  "GET /api/v1/captures/similar": [
-   "archived",
-   "by",
-   "by_look",
-   "camera",
-   "day",
-   "duration",
-   "favourite",
-   "filesize",
-   "groups",
-   "height",
-   "items",
-   "kind",
-   "mime",
-   "name",
-   "place",
-   "raw",
-   "taken_at",
-   "taken_day",
-   "theirs",
-   "uid",
-   "waiting",
-   "width"
-  ],
-  "GET /api/v1/captures/suggest": [
-   "auto",
-   "count",
-   "cover",
-   "entries",
-   "face",
-   "face_uid",
-   "filter",
-   "groups",
-   "kind",
-   "label",
-   "title",
-   "uid"
-  ],
-  "GET /api/v1/captures/summary": [
-   "ai",
-   "albums",
-   "alike",
-   "count",
-   "cover",
-   "faces",
-   "immich",
-   "kind",
-   "latest",
-   "month",
-   "months",
-   "name",
-   "photos",
-   "pinned",
-   "place",
-   "places",
-   "search",
-   "total",
-   "uid",
-   "videos",
-   "videos_playable"
-  ],
-  "GET /api/v1/captures/uploads/{upload_id}": [
-   "id",
-   "received",
-   "size"
-  ],
-  "GET /api/v1/captures/{uid}": [
-   "albums",
-   "archived",
-   "binned",
-   "by",
-   "camera",
-   "duration",
-   "favourite",
-   "filesize",
-   "height",
-   "kind",
-   "mime",
-   "name",
-   "place",
-   "raw",
-   "taken_at",
-   "taken_day",
-   "theirs",
-   "uid",
-   "width"
-  ],
-  "GET /api/v1/captures/{uid}/albums": [
-   "albums"
-  ],
-  "GET /api/v1/captures/{uid}/people": [
-   "id",
-   "name",
-   "people",
-   "uid"
   ],
   "GET /api/v1/changes": [
    "action",
@@ -989,26 +751,6 @@
    "value",
    "week"
   ],
-  "GET /api/v1/images": [
-   "added_at",
-   "color",
-   "height",
-   "items",
-   "next",
-   "tags",
-   "title",
-   "uid",
-   "version",
-   "width"
-  ],
-  "GET /api/v1/images/albums": [
-   "albums",
-   "by_hand",
-   "count",
-   "cover",
-   "name",
-   "uid"
-  ],
   "GET /api/v1/library/stats": [
    "average_seconds_per_day_read",
    "books_read",
@@ -1043,62 +785,6 @@
    "uid",
    "updated_at",
    "url"
-  ],
-  "GET /api/v1/media/art": [
-   "added_at",
-   "automatic",
-   "avatar",
-   "banner",
-   "boards",
-   "by_hand",
-   "categories",
-   "category",
-   "color",
-   "cover",
-   "cursor",
-   "deleted_at",
-   "description",
-   "display_name",
-   "filesize",
-   "from_category",
-   "group_name",
-   "height",
-   "icon",
-   "items",
-   "keywords",
-   "label",
-   "link_url",
-   "links",
-   "links_enabled",
-   "match_mode",
-   "name",
-   "nsfw",
-   "partial",
-   "profile",
-   "query",
-   "removed",
-   "rules",
-   "sensitive",
-   "shown",
-   "source_url",
-   "sub_tags",
-   "synced",
-   "tags",
-   "title",
-   "to_category",
-   "trash",
-   "uid",
-   "url",
-   "version",
-   "versions",
-   "via_category",
-   "width"
-  ],
-  "GET /api/v1/media/art/items/{uid}/related": [
-   "items"
-  ],
-  "GET /api/v1/media/art/near-duplicates": [
-   "pairs"
   ],
   "GET /api/v1/media/author": [
    "authors",
@@ -1323,10 +1009,16 @@
    "year"
   ],
   "GET /api/v1/media/items/{uid}": [
+   "added",
    "added_at",
    "authors",
+   "container_title",
    "criteria",
+   "doi",
    "duration",
+   "edition",
+   "editions",
+   "editors",
    "entry",
    "episode",
    "finished_on",
@@ -1334,6 +1026,7 @@
    "hevc",
    "id",
    "isbn",
+   "issue",
    "key",
    "keywords",
    "kind",
@@ -1342,7 +1035,9 @@
    "overall",
    "own_cover",
    "own_details",
+   "pages",
    "path",
+   "place",
    "play",
    "played_at",
    "position",
@@ -1356,6 +1051,7 @@
    "show",
    "started_on",
    "step",
+   "subtitle",
    "subtitles",
    "summary",
    "title",
@@ -1415,6 +1111,7 @@
    "collections",
    "count",
    "cover",
+   "created_at",
    "description",
    "duration",
    "edition",
@@ -2353,6 +2050,47 @@
    "items",
    "name"
   ],
+  "GET /api/v1/sync": [
+   "device_id",
+   "devices",
+   "error",
+   "folders",
+   "home_shared",
+   "installed",
+   "kind",
+   "kinds",
+   "name",
+   "running",
+   "sync_port"
+  ],
+  "GET /api/v1/sync/bin": [
+   "at",
+   "items",
+   "kept",
+   "path",
+   "size"
+  ],
+  "GET /api/v1/sync/challenge": [
+   "challenge"
+  ],
+  "GET /api/v1/sync/hello": [
+   "proof"
+  ],
+  "GET /api/v1/sync/trips": [
+   "at",
+   "deleted_count",
+   "folder_id",
+   "items",
+   "label",
+   "reason",
+   "rewritten"
+  ],
+  "GET /api/v1/sync/volumes": [
+   "folder_id",
+   "here",
+   "items",
+   "name"
+  ],
   "GET /api/v1/tags": [
    "archived",
    "color",
@@ -2682,30 +2420,6 @@
    "task_uid",
    "title"
   ],
-  "PATCH /api/v1/captures/albums/{uid}": [
-   "count",
-   "cover",
-   "cover_set",
-   "created_at",
-   "description",
-   "excluded",
-   "first",
-   "kind",
-   "last",
-   "name",
-   "pinned",
-   "rules",
-   "sort",
-   "uid"
-  ],
-  "PATCH /api/v1/captures/people/{person}": [
-   "face",
-   "face_uid",
-   "hidden",
-   "id",
-   "name",
-   "uid"
-  ],
   "PATCH /api/v1/contacts/{uid}": [
    "addresses",
    "archived",
@@ -2866,23 +2580,20 @@
    "updated_at",
    "url"
   ],
-  "PATCH /api/v1/media/art/boards/{uid}": [
-   "uid"
-  ],
-  "PATCH /api/v1/media/art/items/{uid}": [
-   "uid"
-  ],
-  "PATCH /api/v1/media/art/links/{uid}": [
-   "uid"
-  ],
   "PATCH /api/v1/media/collections/{uid}": [
    "uid"
   ],
   "PATCH /api/v1/media/items/{uid}": [
+   "added",
    "added_at",
    "authors",
+   "container_title",
    "criteria",
+   "doi",
    "duration",
+   "edition",
+   "editions",
+   "editors",
    "entry",
    "episode",
    "finished_on",
@@ -2890,6 +2601,7 @@
    "hevc",
    "id",
    "isbn",
+   "issue",
    "key",
    "keywords",
    "kind",
@@ -2898,7 +2610,9 @@
    "overall",
    "own_cover",
    "own_details",
+   "pages",
    "path",
+   "place",
    "play",
    "played_at",
    "position",
@@ -2912,6 +2626,7 @@
    "show",
    "started_on",
    "step",
+   "subtitle",
    "subtitles",
    "summary",
    "title",
@@ -3001,104 +2716,6 @@
   ],
   "POST /api/v1/app-notifications/{app}": [
    "told"
-  ],
-  "POST /api/v1/captures/albums": [
-   "count",
-   "cover",
-   "cover_set",
-   "created_at",
-   "description",
-   "excluded",
-   "first",
-   "kind",
-   "last",
-   "name",
-   "pinned",
-   "rules",
-   "sort",
-   "uid"
-  ],
-  "POST /api/v1/captures/albums/preview": [
-   "count"
-  ],
-  "POST /api/v1/captures/albums/{uid}/items": [
-   "added",
-   "removed"
-  ],
-  "POST /api/v1/captures/albums/{uid}/leave": [
-   "ok"
-  ],
-  "POST /api/v1/captures/albums/{uid}/pin": [
-   "ok"
-  ],
-  "POST /api/v1/captures/albums/{uid}/restore": [
-   "restored"
-  ],
-  "POST /api/v1/captures/albums/{uid}/share": [
-   "id",
-   "members",
-   "name",
-   "role"
-  ],
-  "POST /api/v1/captures/albums/{uid}/unshare": [
-   "id",
-   "members",
-   "name",
-   "role"
-  ],
-  "POST /api/v1/captures/faces/{face}/apart": [
-   "ok"
-  ],
-  "POST /api/v1/captures/files": [
-   "new",
-   "uid"
-  ],
-  "POST /api/v1/captures/items": [
-   "changed"
-  ],
-  "POST /api/v1/captures/items/date": [
-   "before",
-   "changed"
-  ],
-  "POST /api/v1/captures/known": [
-   "known"
-  ],
-  "POST /api/v1/captures/people/{person}/merge": [
-   "face",
-   "face_uid",
-   "hidden",
-   "id",
-   "name",
-   "uid"
-  ],
-  "POST /api/v1/captures/problems": [
-   "written"
-  ],
-  "POST /api/v1/captures/scan": [
-   "added",
-   "gone",
-   "known",
-   "moved",
-   "skipped"
-  ],
-  "POST /api/v1/captures/signin": [
-   "account",
-   "id",
-   "name",
-   "token",
-   "username"
-  ],
-  "POST /api/v1/captures/similar/keep": [
-   "kept"
-  ],
-  "POST /api/v1/captures/uploads": [
-   "duplicate",
-   "id",
-   "received"
-  ],
-  "POST /api/v1/captures/uploads/{upload_id}/finish": [
-   "new",
-   "uid"
   ],
   "POST /api/v1/contacts": [
    "addresses",
@@ -3433,10 +3050,6 @@
    "value",
    "week"
   ],
-  "POST /api/v1/images": [
-   "new",
-   "uid"
-  ],
   "POST /api/v1/links": [
    "cover",
    "created_at",
@@ -3457,31 +3070,6 @@
    "placed",
    "uid",
    "volumes"
-  ],
-  "POST /api/v1/media/art/boards": [
-   "uid"
-  ],
-  "POST /api/v1/media/art/items": [
-   "new",
-   "uid"
-  ],
-  "POST /api/v1/media/art/items/{uid}/crop": [
-   "uid"
-  ],
-  "POST /api/v1/media/art/items/{uid}/restore": [
-   "uid"
-  ],
-  "POST /api/v1/media/art/items/{uid}/versions": [
-   "uid"
-  ],
-  "POST /api/v1/media/art/keywords/{name}/merge": [
-   "name"
-  ],
-  "POST /api/v1/media/art/links": [
-   "uid"
-  ],
-  "POST /api/v1/media/art/rules": [
-   "uid"
   ],
   "POST /api/v1/media/care/apply": [
    "applied",
@@ -3795,6 +3383,49 @@
    "volume",
    "year"
   ],
+  "POST /api/v1/sync/bin/restore": [
+   "restored"
+  ],
+  "POST /api/v1/sync/devices": [
+   "paired"
+  ],
+  "POST /api/v1/sync/expect": [
+   "expected"
+  ],
+  "POST /api/v1/sync/folders": [
+   "folder_id",
+   "name"
+  ],
+  "POST /api/v1/sync/leave": [
+   "left"
+  ],
+  "POST /api/v1/sync/pair": [
+   "computer_id",
+   "server_syncthing_id",
+   "sync_port",
+   "token"
+  ],
+  "POST /api/v1/sync/share": [
+   "folder_id",
+   "label",
+   "receive_only"
+  ],
+  "POST /api/v1/sync/start": [
+   "running"
+  ],
+  "POST /api/v1/sync/trips/{folder_id}/{answer}": [
+   "said"
+  ],
+  "POST /api/v1/sync/volumes/{folder_id}/join": [
+   "folder_id",
+   "here",
+   "name"
+  ],
+  "POST /api/v1/sync/volumes/{folder_id}/rename": [
+   "folder_id",
+   "here",
+   "name"
+  ],
   "POST /api/v1/tasks": [
    "completed_at",
    "description",
@@ -3855,9 +3486,6 @@
    "uid",
    "updated_at",
    "url"
-  ],
-  "PUT /api/v1/captures/uploads/{upload_id}": [
-   "received"
   ],
   "PUT /api/v1/documents/recipes/{name}": [
    "name",
@@ -3940,31 +3568,20 @@
    "value",
    "week"
   ],
-  "PUT /api/v1/images/slots/{kind}/{target}": [
-   "kind",
-   "target",
-   "uid"
-  ],
-  "PUT /api/v1/media/art/categories/{name}": [
-   "name"
-  ],
-  "PUT /api/v1/media/art/items/{uid}/shown": [
-   "uid"
-  ],
-  "PUT /api/v1/media/art/keywords/{name}": [
-   "name"
-  ],
-  "PUT /api/v1/media/art/links/{uid}/cover": [
-   "uid"
-  ],
   "PUT /api/v1/media/collections/{uid}/picture": [
    "uid"
   ],
   "PUT /api/v1/media/items/{uid}/cover": [
+   "added",
    "added_at",
    "authors",
+   "container_title",
    "criteria",
+   "doi",
    "duration",
+   "edition",
+   "editions",
+   "editors",
    "entry",
    "episode",
    "finished_on",
@@ -3972,6 +3589,7 @@
    "hevc",
    "id",
    "isbn",
+   "issue",
    "key",
    "keywords",
    "kind",
@@ -3980,7 +3598,9 @@
    "overall",
    "own_cover",
    "own_details",
+   "pages",
    "path",
+   "place",
    "play",
    "played_at",
    "position",
@@ -3994,6 +3614,7 @@
    "show",
    "started_on",
    "step",
+   "subtitle",
    "subtitles",
    "summary",
    "title",
@@ -4130,46 +3751,11 @@
    "kind",
    "title"
   ],
-  "ArtBoardBody": [],
-  "ArtBoardItemsBody": [],
-  "ArtBulkBody": [],
-  "ArtCategoryBody": [],
-  "ArtCropBody": [
-   "box"
-  ],
-  "ArtItemBody": [],
-  "ArtKeywordBody": [],
-  "ArtLinkBody": [],
-  "ArtMergeBody": [
-   "into"
-  ],
-  "ArtProfileBody": [],
-  "ArtRuleBody": [
-   "from_category",
-   "to_category",
-   "via_category"
-  ],
-  "ArtShownBody": [],
   "ArtistCountryBody": [
    "country",
    "name"
   ],
   "AuthorBody": [],
-  "Body_artAddVersion": [
-   "file"
-  ],
-  "Body_artLinkCover": [
-   "file"
-  ],
-  "Body_artSave": [
-   "file"
-  ],
-  "Body_capturesAddFile": [
-   "file"
-  ],
-  "Body_imagesUpload": [
-   "file"
-  ],
   "Body_mediaCollectionPicture": [],
   "Body_mediaIncoming": [
    "file"
@@ -4190,39 +3776,6 @@
   ],
   "BookmarkBody": [],
   "BooksBody": [],
-  "CapturesAlbumChangeBody": [],
-  "CapturesAlbumItemsBody": [],
-  "CapturesDatesBody": [],
-  "CapturesFinishBody": [],
-  "CapturesHashesBody": [
-   "hashes"
-  ],
-  "CapturesItemsBody": [
-   "uids"
-  ],
-  "CapturesMergeBody": [
-   "others"
-  ],
-  "CapturesNewAlbumBody": [
-   "name"
-  ],
-  "CapturesPersonBody": [],
-  "CapturesPinBody": [],
-  "CapturesPreviewBody": [
-   "rules"
-  ],
-  "CapturesRulesBody": [],
-  "CapturesShareBody": [
-   "account"
-  ],
-  "CapturesUnshareBody": [
-   "account"
-  ],
-  "CapturesUploadBody": [
-   "name",
-   "sha256",
-   "size"
-  ],
   "CareRunBody": [],
   "CareSkipBody": [],
   "ContactAddressBody": [],
@@ -4273,9 +3826,6 @@
    "quote"
   ],
   "HighlightChangeBody": [],
-  "ImageSlotBody": [
-   "uid"
-  ],
   "LinkBody": [],
   "LyricsBody": [],
   "MangaChapterBody": [
@@ -4375,10 +3925,6 @@
   ],
   "ReviewPicksBody": [],
   "ReviewValuesBody": [],
-  "SignInBody": [
-   "password",
-   "username"
-  ],
   "SongAddBody": [
    "tags"
   ],
@@ -4426,6 +3972,26 @@
    "fields"
   ],
   "SourceFieldsBody": [],
+  "SyncDeviceBody": [
+   "device_id"
+  ],
+  "SyncExpectBody": [],
+  "SyncFolderBody": [
+   "device_id",
+   "folder_id"
+  ],
+  "SyncJoinBody": [
+   "device_id"
+  ],
+  "SyncPairBody": [],
+  "SyncRestoreBody": [],
+  "SyncShareBody": [
+   "device_id",
+   "kind"
+  ],
+  "SyncVolumeNameBody": [
+   "name"
+  ],
   "TaskBody": [],
   "TimeAllocationBody": [
    "day",
@@ -4445,7 +4011,6 @@
  "removed": {},
  "routes": [
   "DELETE /api/v1/app-links/{app}/{kind}/{item}",
-  "DELETE /api/v1/captures/albums/{uid}",
   "DELETE /api/v1/contacts/{uid}",
   "DELETE /api/v1/documents/recipes/{name}",
   "DELETE /api/v1/documents/themes/{name}",
@@ -4456,13 +4021,6 @@
   "DELETE /api/v1/finance/limits/{tag}",
   "DELETE /api/v1/finance/transactions/{uid}",
   "DELETE /api/v1/links/{uid}",
-  "DELETE /api/v1/media/art/boards/{uid}",
-  "DELETE /api/v1/media/art/categories/{name}",
-  "DELETE /api/v1/media/art/items/{uid}",
-  "DELETE /api/v1/media/art/items/{uid}/versions/{version}",
-  "DELETE /api/v1/media/art/keywords/{name}",
-  "DELETE /api/v1/media/art/links/{uid}",
-  "DELETE /api/v1/media/art/rules/{uid}",
   "DELETE /api/v1/media/collections/{uid}",
   "DELETE /api/v1/media/incoming/{waiting}",
   "DELETE /api/v1/media/items/{uid}",
@@ -4477,30 +4035,6 @@
   "GET /api/v1/app-links/{app}",
   "GET /api/v1/app-links/{app}/{kind}/{item}",
   "GET /api/v1/apps",
-  "GET /api/v1/captures",
-  "GET /api/v1/captures/accounts",
-  "GET /api/v1/captures/albums",
-  "GET /api/v1/captures/albums/choices",
-  "GET /api/v1/captures/albums/{uid}",
-  "GET /api/v1/captures/albums/{uid}/members",
-  "GET /api/v1/captures/choices",
-  "GET /api/v1/captures/days",
-  "GET /api/v1/captures/faces/{face}",
-  "GET /api/v1/captures/folders",
-  "GET /api/v1/captures/months",
-  "GET /api/v1/captures/people",
-  "GET /api/v1/captures/people/{person}",
-  "GET /api/v1/captures/places",
-  "GET /api/v1/captures/similar",
-  "GET /api/v1/captures/suggest",
-  "GET /api/v1/captures/summary",
-  "GET /api/v1/captures/uploads/{upload_id}",
-  "GET /api/v1/captures/{uid}",
-  "GET /api/v1/captures/{uid}/albums",
-  "GET /api/v1/captures/{uid}/file",
-  "GET /api/v1/captures/{uid}/people",
-  "GET /api/v1/captures/{uid}/play",
-  "GET /api/v1/captures/{uid}/rendition",
   "GET /api/v1/changes",
   "GET /api/v1/citations",
   "GET /api/v1/citations/{uid}",
@@ -4534,16 +4068,8 @@
   "GET /api/v1/finance/transactions",
   "GET /api/v1/habits",
   "GET /api/v1/habits/{uid}",
-  "GET /api/v1/images",
-  "GET /api/v1/images/albums",
-  "GET /api/v1/images/{uid}",
   "GET /api/v1/library/stats",
   "GET /api/v1/links",
-  "GET /api/v1/links/{uid}/cover",
-  "GET /api/v1/media/art",
-  "GET /api/v1/media/art/items/{uid}/image",
-  "GET /api/v1/media/art/items/{uid}/related",
-  "GET /api/v1/media/art/near-duplicates",
   "GET /api/v1/media/author",
   "GET /api/v1/media/browse",
   "GET /api/v1/media/browse/cover",
@@ -4632,6 +4158,12 @@
   "GET /api/v1/sources",
   "GET /api/v1/sources/{ref}",
   "GET /api/v1/spaces",
+  "GET /api/v1/sync",
+  "GET /api/v1/sync/bin",
+  "GET /api/v1/sync/challenge",
+  "GET /api/v1/sync/hello",
+  "GET /api/v1/sync/trips",
+  "GET /api/v1/sync/volumes",
   "GET /api/v1/tags",
   "GET /api/v1/tasks",
   "GET /api/v1/tasks/{uid}",
@@ -4646,8 +4178,6 @@
   "GET /api/v1/university/disciplines/{name}",
   "GET /api/v1/university/exams",
   "GET /api/v1/university/next",
-  "PATCH /api/v1/captures/albums/{uid}",
-  "PATCH /api/v1/captures/people/{person}",
   "PATCH /api/v1/contacts/{uid}",
   "PATCH /api/v1/documents/front",
   "PATCH /api/v1/documents/settings",
@@ -4656,9 +4186,6 @@
   "PATCH /api/v1/feeds/{uid}",
   "PATCH /api/v1/habits/{uid}",
   "PATCH /api/v1/links/{uid}",
-  "PATCH /api/v1/media/art/boards/{uid}",
-  "PATCH /api/v1/media/art/items/{uid}",
-  "PATCH /api/v1/media/art/links/{uid}",
   "PATCH /api/v1/media/collections/{uid}",
   "PATCH /api/v1/media/items/{uid}",
   "PATCH /api/v1/media/items/{uid}/highlights/{highlight}",
@@ -4669,27 +4196,6 @@
   "PATCH /api/v1/tasks/{uid}",
   "POST /api/v1/app-links/{app}/batch",
   "POST /api/v1/app-notifications/{app}",
-  "POST /api/v1/captures/albums",
-  "POST /api/v1/captures/albums/preview",
-  "POST /api/v1/captures/albums/{uid}/items",
-  "POST /api/v1/captures/albums/{uid}/leave",
-  "POST /api/v1/captures/albums/{uid}/pin",
-  "POST /api/v1/captures/albums/{uid}/restore",
-  "POST /api/v1/captures/albums/{uid}/share",
-  "POST /api/v1/captures/albums/{uid}/unshare",
-  "POST /api/v1/captures/faces/{face}/apart",
-  "POST /api/v1/captures/files",
-  "POST /api/v1/captures/items",
-  "POST /api/v1/captures/items/date",
-  "POST /api/v1/captures/known",
-  "POST /api/v1/captures/people/{person}/merge",
-  "POST /api/v1/captures/problems",
-  "POST /api/v1/captures/scan",
-  "POST /api/v1/captures/signin",
-  "POST /api/v1/captures/signout",
-  "POST /api/v1/captures/similar/keep",
-  "POST /api/v1/captures/uploads",
-  "POST /api/v1/captures/uploads/{upload_id}/finish",
   "POST /api/v1/contacts",
   "POST /api/v1/crashes",
   "POST /api/v1/documents",
@@ -4710,18 +4216,8 @@
   "POST /api/v1/habits",
   "POST /api/v1/habits/{uid}/pause",
   "POST /api/v1/habits/{uid}/resume",
-  "POST /api/v1/images",
   "POST /api/v1/links",
   "POST /api/v1/media/add",
-  "POST /api/v1/media/art/boards",
-  "POST /api/v1/media/art/bulk",
-  "POST /api/v1/media/art/items",
-  "POST /api/v1/media/art/items/{uid}/crop",
-  "POST /api/v1/media/art/items/{uid}/restore",
-  "POST /api/v1/media/art/items/{uid}/versions",
-  "POST /api/v1/media/art/keywords/{name}/merge",
-  "POST /api/v1/media/art/links",
-  "POST /api/v1/media/art/rules",
   "POST /api/v1/media/care/apply",
   "POST /api/v1/media/care/dismiss",
   "POST /api/v1/media/care/doubles-rule",
@@ -4784,24 +4280,27 @@
   "POST /api/v1/problems",
   "POST /api/v1/reminders/phone",
   "POST /api/v1/sources",
+  "POST /api/v1/sync/bin/restore",
+  "POST /api/v1/sync/devices",
+  "POST /api/v1/sync/expect",
+  "POST /api/v1/sync/folders",
+  "POST /api/v1/sync/leave",
+  "POST /api/v1/sync/pair",
+  "POST /api/v1/sync/share",
+  "POST /api/v1/sync/start",
+  "POST /api/v1/sync/trips/{folder_id}/{answer}",
+  "POST /api/v1/sync/volumes/{folder_id}/join",
+  "POST /api/v1/sync/volumes/{folder_id}/rename",
   "POST /api/v1/tasks",
   "POST /api/v1/tasks/{uid}/duplicate",
   "POST /api/v1/time-allocations",
   "PUT /api/v1/app-links/{app}/{kind}/{item}",
-  "PUT /api/v1/captures/uploads/{upload_id}",
   "PUT /api/v1/documents/recipes/{name}",
   "PUT /api/v1/documents/themes/{name}",
   "PUT /api/v1/files/content",
   "PUT /api/v1/finance/limits",
   "PUT /api/v1/finance/transactions/{uid}",
   "PUT /api/v1/habits/{uid}/days/{day}",
-  "PUT /api/v1/images/slots/{kind}/{target}",
-  "PUT /api/v1/media/art/boards/{uid}/items",
-  "PUT /api/v1/media/art/categories/{name}",
-  "PUT /api/v1/media/art/items/{uid}/shown",
-  "PUT /api/v1/media/art/keywords/{name}",
-  "PUT /api/v1/media/art/links/{uid}/cover",
-  "PUT /api/v1/media/art/profile",
   "PUT /api/v1/media/collections/{uid}/picture",
   "PUT /api/v1/media/items/{uid}/cover",
   "PUT /api/v1/media/items/{uid}/mark",

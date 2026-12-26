@@ -6,7 +6,7 @@ The core test tests/core/test_table_owners.py fails for a table that is missing 
 FILES says which source files are an app's own. `reach` finds every other file whose SQL names an app's table: those are the joints
 that still have to become API calls before the app can leave. tests/core/test_table_reach.py holds today's joints and fails on a
 new one, so the list only shrinks; `curodav-ctl apps split <name> --dry-run` shows an app's joints too.
-Captures already has its own database: every table in it is Captures' (src/apps/captures/schema.py).
+Pineart left Curo (2026-12-25): its art_* tables stay untouched in a database brought over from Curodav, for Pineart's own import.
 canon: 23. Spheres and the ecosystem
 """
 
@@ -79,7 +79,6 @@ def tables_of(owner: str) -> list[str]:
 # An app's own files, as paths under src/ (fnmatch patterns). Everything else is the hub's.
 FILES: dict[str, tuple[str, ...]] = {
     "sound": ("music*.py", "routers/sound.py", "routers/music.py", "routers/api_music*.py"),
-    "pineart": ("art*.py", "routers/pineart.py", "routers/api_art.py"),
     "plack": ("book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
               "manga_folder.py", "db/media.py", "db/citation_library.py", "routers/plack.py", "routers/api_plack.py", "routers/api_video.py",
               "routers/media.py", "routers/opds.py"),

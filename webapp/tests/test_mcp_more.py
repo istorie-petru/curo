@@ -76,11 +76,9 @@ def test_text_files_are_read_and_other_files_refused(app_client):
         assert [(h["kind"], h["uid"]) for h in hits] == [("file", "Collections/Notes/Notes/plan.md")]
 
 
-def test_pictures_and_music_answer_even_when_empty(app_client):
+def test_music_answers_even_when_empty(app_client):
     with _conn(app_client) as conn:
-        assert _call(conn, "list_pictures", {}, "read:images")["structuredContent"]["items"] == []
-        assert _call(conn, "list_picture_albums", {}, "read:images")["structuredContent"]["items"] == []
-        assert api_service.search(conn, "anything", ["song", "picture"]) == []
+        assert api_service.search(conn, "anything", ["song"]) == []
 
 
 def test_songs_are_found_and_added_to_a_playlist_once(app_client):

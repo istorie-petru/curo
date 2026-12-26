@@ -277,7 +277,7 @@ def kind_of(rel: str) -> str:
     if parts[0] == "Volumes":
         return OWN  # the volumes are the user's, like Home
     kind = dict(TOP).get(parts[0], PROTECTED if parts[0] else GENERATED)
-    if kind == MANAGED and len(parts) > 2 and parts[1] in ("Notes", "Music", "Videos", "Photos", "Maps", *MOVABLE):
+    if kind == MANAGED and len(parts) > 2 and parts[1] in ("Notes", "Music", "Pictures", "Videos", "Photos", "Maps", *MOVABLE):
         return OWN  # what is inside them is the user's to arrange
     return kind
 

@@ -38,4 +38,4 @@ def test_the_scan_finds_sql_and_not_sentences(tmp_path):
 
 
 def test_every_app_with_files_owns_tables():
-    assert set(table_owners.FILES) == set(table_owners.OWNERS) - {"hub"}
+    assert set(table_owners.FILES) == set(table_owners.OWNERS) - {"hub", "pineart"}  # Pineart left Curo; its tables are only kept

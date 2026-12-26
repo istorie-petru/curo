@@ -10,8 +10,6 @@ STATIC = SRC / "static"
 PAGES = {
     "sound": SRC / "templates" / "sound.html",
     "plack": SRC / "templates" / "plack.html",
-    "pineart": SRC / "templates" / "pineart.html",
-    "captures": SRC / "templates" / "captures.html",
 }
 
 

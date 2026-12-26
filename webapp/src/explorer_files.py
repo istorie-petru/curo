@@ -91,7 +91,7 @@ def resolve(conn: sqlite3.Connection, rel: str) -> Path | None:
 
 
 STANDARD: tuple[str, ...] = ()  # folders that keep their names: none in α
-OWN_COLLECTIONS = ("Music", "Videos", "Photos")  # the managed folders that hold the user's real files (songs, videos, pictures you took)
+OWN_COLLECTIONS = ("Music", "Pictures", "Videos", "Photos")  # the managed folders that hold the user's real files (songs, videos, pictures you took)
 ARRANGED = ("Notes",) + OWN_COLLECTIONS + files_tree.MOVABLE  # the collections the user arranges in folders of their own
 
 

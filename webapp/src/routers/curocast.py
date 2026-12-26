@@ -84,11 +84,15 @@ def delete_link(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
     return _run(feeds.delete_link, conn, uid)
 
 
+_OLD_TABS = {"all": "#all", "starred": "#starred", "links": "#links"}
+
+
 @router.get("/feeds")
-def old_feeds_page():
-    return RedirectResponse("/curocast", status_code=301)
+def old_feeds_page(show: str = "unread"):
+    """The old Feeds page's addresses (bookmarks, notifications, phones) open the same view in Curocast."""
+    return RedirectResponse("/curocast" + _OLD_TABS.get(show, ""), status_code=301)
 
 
 @router.get("/feeds/article/{uid}")
 def old_article(uid: str):
-    return RedirectResponse("/curocast", status_code=301)
+    return RedirectResponse("/curocast#all", status_code=301)
