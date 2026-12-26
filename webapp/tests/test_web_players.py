@@ -30,6 +30,16 @@ def test_the_profile_menu_marks_the_player_you_are_in(client):  # noqa: F811
     assert _marked(client.get("/").text) == ["Curo"]
 
 
+def test_the_profile_menu_starts_with_curos_settings_in_every_app(client):  # noqa: F811
+    """István 2026-12-26: Curo's Settings, named Settings, is always the first row; an app's own settings come after it."""
+    for path in ("/", "/curoread", "/curofinn", "/curotrack"):
+        page = client.get(path).text
+        rows = re.findall(r'class="action-menu-item" role="menuitem" href="([^"]+)">', page)
+        assert rows[0] == "/settings", path
+        assert rows[:3].count("/settings") == 1, path
+    assert client.get("/curofinn").text.index("Curofinn settings") > client.get("/curofinn").text.index('href="/settings"')
+
+
 def test_a_players_collection_is_its_own_and_stays_where_it_was_made(client):  # noqa: F811
     made = client.post("/api/v1/media/collections", json={"name": "Summer shelf", "part": "read"}, headers=ORIGIN).json()["uid"]
     track = client.post("/api/v1/media/collections", json={"name": "Ranked"}, headers=ORIGIN).json()["uid"]

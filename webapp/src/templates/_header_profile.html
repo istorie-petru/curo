@@ -1,5 +1,5 @@
 {# The profile picture at the far right of every page's header bar (style.css, .header-profile), with a border. A click opens a menu:
-   the app's own three rows (Curo: Settings, Logs, Backups), then Curo and every web app, and Sign out when someone is signed in. A <cd-menu> (ui/kit/menu.js) whose trigger is the picture. Needs `_hp` from deps.profile_info.
+   three rows, Curo's Settings always first (then Logs, Backups in Curo; the app's own settings and one place in a web app), then Curo and every web app, and Sign out when someone is signed in. A <cd-menu> (ui/kit/menu.js) whose trigger is the picture. Needs `_hp` from deps.profile_info.
    `profile_app` names the web app the menu is in (sound, plack); without it the menu is Curo's. #}
 {% include "_header_bell.html" %}
 <cd-menu class="header-profile" label="{{ _("Your menu") }}" panel-class="profile-menu">
@@ -10,19 +10,21 @@
             {{ avatar({'photo_url': '/settings/profile-photo/image?v=' ~ _hp.photo.version if _hp.photo else None, 'photo_b64': _hp.photo.photo_b64 if _hp.photo else None, 'photo_type': _hp.photo.photo_type if _hp.photo else None, 'full_name': (_hp.name or 'U')}, 'avatar-circle') }}
             <span class="profile-card-text"><strong>{{ _hp.name or 'Curo' }}</strong><span>{{ ('Signed in' if _hp.signed_in else 'This computer')|tr }}</span></span>
         </div>
-        {# István 2026-12-21: one shape in every app. First the app's own part, always three rows with its settings first; then the
-           same list everywhere: Curo and every web app that is on (this one marked), so the menu also switches apps. #}
+        {# István 2026-12-21: one shape in every app. First three rows, then the same list everywhere: Curo and every web app that is on
+           (this one marked), so the menu also switches apps. István 2026-12-26: the first row is always Curo's Settings, named
+           Settings, in every app; an app's own settings come second, then one more of its places. #}
         {# The app marked is the one whose address this is (Curoread borrows Curotrack's page frame); its own rows follow it. #}
         {% set _app = (web_app_here(request) if request is defined else '') or profile_app|default('') %}
         {% set _own = {
-            'sound': [('#/settings', 'settings', 'Curosound settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/stats', 'bar-chart', 'Statistics')],
-            'plack': [('#/settings', 'settings', 'Curotrack settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/tracking', 'list-checks', 'Tracking')],
-            'curoread': [('#/settings', 'settings', 'Curoread settings'), ('#/browse', 'library', 'Browse'), ('#/collections', 'layers', 'Collections')],
-            'curofinn': [('#/settings', 'settings', 'Curofinn settings'), ('#/browse', 'library', 'Browse'), ('#/collections', 'layers', 'Collections')],
-            'curocast': [('#/settings', 'settings', 'Curocast settings'), ('#/feeds', 'rss', 'All feeds'), ('#/links', 'link', 'Links')],
-            'pineart': [('#/settings', 'settings', 'Settings'), ('#/settings/tags', 'tag', 'Tags'), ('#/settings/trash', 'trash', 'Bin')],
-            'curogame': [('#/settings', 'settings', 'Curogame settings'), ('#/browse', 'library', 'Browse'), ('#/collections', 'layers', 'Collections')],
-        }.get(_app, [('/settings', 'settings', 'Settings'), ('/settings/logs', 'file-text', 'Logs'), ('/settings/backups', 'database', 'Backups')]) %}
+            'sound': [('#/settings', 'settings-2', 'Curosound settings'), ('#/care', 'wand-sparkles', 'Library care')],
+            'plack': [('#/settings', 'settings-2', 'Curotrack settings'), ('#/tracking', 'list-checks', 'Tracking')],
+            'curoread': [('#/settings', 'settings-2', 'Curoread settings'), ('#/browse', 'library', 'Browse')],
+            'curofinn': [('#/settings', 'settings-2', 'Curofinn settings'), ('#/browse', 'library', 'Browse')],
+            'curocast': [('#/settings', 'settings-2', 'Curocast settings'), ('#/feeds', 'rss', 'All feeds')],
+            'pineart': [('#/settings', 'settings-2', 'Pineart settings'), ('#/settings/tags', 'tag', 'Tags')],
+            'curogame': [('#/settings', 'settings-2', 'Curogame settings'), ('#/browse', 'library', 'Browse')],
+        }.get(_app, [('/settings/logs', 'file-text', 'Logs'), ('/settings/backups', 'database', 'Backups')]) %}
+        {% set _own = [('/settings', 'settings', 'Settings')] + _own %}
         <div class="action-menu-section">
             {% for href, ic, label in _own %}<a class="action-menu-item" role="menuitem" href="{{ href }}">{{ icon(ic, 'icon-sm') }} {{ label|tr }}</a>{% endfor %}
         </div>
