@@ -19,6 +19,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.curodav.design.tr
 import org.curodav.plack.reader.Book
+import org.curodav.sdk.pluginsOn
 import org.curodav.sdk.serverFeatures
 import org.curodav.sdk.api.api
 import org.curodav.sdk.kept
@@ -86,9 +87,14 @@ enum class Tab(private val words: Int) { Home(R.string.tab_home), Library(R.stri
     val label get() = tr(words)
 }
 
+/** Kinds that belong to Curo's other players: Curoread shows them only while that plugin is on, as the web does. */
+private val OTHER_PLAYERS = mapOf("anime" to "curofinn", "tv" to "curofinn", "film" to "curofinn", "game" to "curogame")
+
 data class MediaState(
     val connection: Connection? = null,
     val items: List<MediaItem> = emptyList(),
+    /** The server's plugins that are on; null shows every kind (not read yet, or a server that does not say). */
+    val plugins: Set<String>? = null,
     val tab: Tab = Tab.Home,
     val screens: List<Screen> = emptyList(),
     /** The device's copies changed; screens that list them read again. */
@@ -120,6 +126,8 @@ data class MediaState(
     /** This app's own collections (made on the web for Curoread or Curofinn). */
     val collections: List<Shelves.Collection> = emptyList(),
 ) {
+    /** What the lists show: the entries of the kinds whose plugin is on. */
+    val shown: List<MediaItem> get() = plugins?.let { on -> items.filter { OTHER_PLAYERS[it.type]?.let(on::contains) ?: true } } ?: items
     val page get() = org.curodav.design.CurodavPageData(read || items.isNotEmpty(), loading, offline, problem)
 }
 
@@ -226,6 +234,7 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
                 keep(items)
                 _state.update { it.copy(connection = connection, items = mine(items), loading = false, offline = false, read = true, problem = null) }
                 loadShelves(next)
+                next.pluginsOn()?.let { on -> _state.update { it.copy(plugins = on) } }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 next.close()
@@ -276,6 +285,7 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
                 val away = org.curodav.sdk.ServerReach.unreachable.value
                 if (!away) readAt = System.currentTimeMillis()
                 _state.update { it.copy(items = mine(items), loading = false, offline = away, read = true, problem = null) }
+                c.pluginsOn()?.let { on -> _state.update { it.copy(plugins = on) } }
                 loadLookups(c)
                 loadShelves(c)
                 store.pending().forEach { send(it) }

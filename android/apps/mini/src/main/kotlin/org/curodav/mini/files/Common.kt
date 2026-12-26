@@ -51,6 +51,17 @@ import org.curodav.mini.R
 internal fun ext(item: FileItem) = item.name.substringAfterLast('.', "").lowercase()
 internal fun isImage(item: FileItem) = !item.isFolder && ext(item) in FilesViewModel.IMAGES
 
+/** Where a folder is, as Curo's Explorer names it: α for the place of one's own files (and the old Home), then the folders inside. */
+internal fun placeName(folder: String): String {
+    val alpha = org.curodav.mini.notes.data.Paths.ROOT
+    val inside = when {
+        folder == alpha || folder.startsWith("$alpha/") -> folder.removePrefix(alpha)
+        folder == "Home" || folder.startsWith("Home/") -> folder.removePrefix("Home")
+        else -> return folder.ifEmpty { "/" }
+    }.trim('/')
+    return if (inside.isEmpty()) "α" else "α / " + inside.replace("/", " / ")
+}
+
 /** A collection or a folder straight inside Home: drawn as on the Explore tiles. */
 private fun isArea(item: FileItem) = item.isFolder && item.path.count { it == '/' } == 1 && (item.path.startsWith("Collections/") || item.path.startsWith("Home/"))
 
@@ -142,7 +153,7 @@ internal fun FileRow(
             val folder = item.path.substringBeforeLast('/', "")
             if (isNote(item)) add(tr(R.string.note) + (Paths.label(folder)?.let { tr(R.string.in_place, it) } ?: ""))
             else if (item.isFolder) Paths.role(item.path)?.let(::add)
-            if (showFolder && !isNote(item)) add(folder.removePrefix("Home").trim('/').ifEmpty { tr(R.string.home) })
+            if (showFolder && !isNote(item)) add(placeName(folder))
             if (settings.showDetails) { if (!item.isFolder) add(sizeText(item.size)); if (!showFolder && item.modified.length >= 10) add(item.modified.take(10)) }
             if (saved) add(tr(R.string.saved_on_this_device))
             if (marks.waiting) add(tr(R.string.waiting_to_be_sent))

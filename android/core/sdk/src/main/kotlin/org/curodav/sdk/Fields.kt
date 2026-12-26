@@ -1,11 +1,6 @@
 package org.curodav.sdk
 
-/*
- * Pineart left Curo (it has its own server, István 2026-12-25), and the server no longer serves its art, so its picture
- * addresses went with it. What stays is the small JSON helper below.
- */
-
-/** Text, numbers, switches and lists as the server takes them, for the calls that still send their own JSON (Captures). */
+/** Text, numbers, switches and lists as the server takes them, for the calls that still send their own JSON (Mini notes, contacts and calendar). */
 fun fields(vararg pairs: Pair<String, Any?>): kotlinx.serialization.json.JsonObject {
     fun json(value: Any?): kotlinx.serialization.json.JsonElement = when (value) {
         null -> kotlinx.serialization.json.JsonPrimitive("")

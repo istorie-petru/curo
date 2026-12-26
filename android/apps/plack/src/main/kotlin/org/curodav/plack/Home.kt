@@ -63,10 +63,10 @@ fun HomeTab(state: MediaState, model: MediaViewModel) {
     var keyword by rememberSaveable { mutableStateOf("") }
     var allWords by rememberSaveable { mutableStateOf(false) }
     // Only the kinds the library holds are offered.
-    val kinds = remember(state.items) {
-        listOf("" to tr(R.string.all)) + Part.kinds().map { (k, w) -> k to tr(w) }.filter { (k, _) -> state.items.any { Part.kindOf(it) == k } }
+    val kinds = remember(state.shown) {
+        listOf("" to tr(R.string.all)) + Part.kinds().map { (k, w) -> k to tr(w) }.filter { (k, _) -> state.shown.any { Part.kindOf(it) == k } }
     }
-    val items = remember(state.items, kind) { if (kind.isEmpty()) state.items else state.items.filter { Part.kindOf(it) == kind } }
+    val items = remember(state.shown, kind) { if (kind.isEmpty()) state.shown else state.shown.filter { Part.kindOf(it) == kind } }
     val continuing = remember(items) { Catalogue.continuing(items) }
     val words = remember(items) { Catalogue.frequent(items.flatMap { it.tags }) }
     // Home (D21): the Continue card, then a short Reading (Watching) row; Planned and Recently added are Curotrack's now.

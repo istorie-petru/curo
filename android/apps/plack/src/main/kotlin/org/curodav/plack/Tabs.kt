@@ -88,7 +88,7 @@ fun LibraryTab(state: MediaState, model: MediaViewModel) {
     var author by rememberSaveable { mutableStateOf("") }
     var series by rememberSaveable { mutableStateOf("") }
     val narrow = Catalogue.Narrow(tag, author, series)
-    val here = remember(state.items, state.withVideos) { state.items.filter { Part.hasFile(it, state.withVideos) } }
+    val here = remember(state.shown, state.withVideos) { state.shown.filter { Part.hasFile(it, state.withVideos) } }
     val kinds = remember(here) { Part.kinds().filter { (k, _) -> here.any { Part.kindOf(it) == k } } }
     Column(Modifier.fillMaxSize()) {
             if (searching) SearchRow(query, { query = it }, tr(R.string.search_the_library)) { searching = false; query = "" }

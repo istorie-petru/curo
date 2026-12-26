@@ -19,6 +19,16 @@ import org.curodav.sdk.ConnectionStore
 import org.curodav.sdk.CurodavClient
 import org.curodav.sdk.habits
 import org.curodav.sdk.notebookIndex
+import org.curodav.sdk.pluginsOn
+
+/**
+ * The Curo plugins and parts that are on (`habits`, `contacts`, `notebook`, `academic`...), read from the server; null until read, or
+ * when the server does not say, which shows everything. Mini hides what the web hides; the data stays and still syncs.
+ */
+object MiniPlugins {
+    val on = MutableStateFlow<Set<String>?>(null)
+    fun shows(part: String): Boolean = on.value?.contains(part) ?: true
+}
 
 /** The bottom bar. */
 enum class Place {
@@ -67,6 +77,17 @@ class MiniViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(MiniState(connection = connections.load()))
     val state = _state.asStateFlow()
 
+    init { readPlugins() }
+
+    /** Asks the server which plugins are on; its kept answer stands in while it is away. */
+    fun readPlugins() {
+        val connection = _state.value.connection ?: return
+        viewModelScope.launch {
+            val client = CurodavClient(connection)
+            try { client.pluginsOn()?.let { MiniPlugins.on.value = it } } finally { client.close() }
+        }
+    }
+
     /** The server is asked for each part before the connection is kept, so a token that is not for Mini says so at once. */
     fun connect(connection: Connection, ready: (Connection) -> Unit) {
         if (_state.value.connecting) return
@@ -76,11 +97,12 @@ class MiniViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 client.habits()
                 // A part switched off on the server answers 404 and stays empty here.
-                for (ask in listOf<suspend () -> Unit>({ client.notebookIndex() }, { client.listFiles("Home") }))
+                for (ask in listOf<suspend () -> Unit>({ client.notebookIndex() }, { client.listFiles("") }))
                     try { ask() } catch (e: ApiException) { if (e.status != 404) throw e }
                 connections.save(connection)
                 ready(connection)
                 _state.update { it.copy(connection = connection, connecting = false, place = Place.Today) }
+                readPlugins()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 _state.update { it.copy(connecting = false, message = explain(e)) }

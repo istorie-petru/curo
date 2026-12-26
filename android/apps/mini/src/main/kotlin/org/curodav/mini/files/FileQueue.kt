@@ -61,7 +61,7 @@ sealed interface Verdict {
 
 /** The pure rules: how waiting changes show over a folder listing read from the server, and what happens when both sides changed. */
 object FileOps {
-    fun parent(path: String) = path.substringBeforeLast('/', "Home")
+    fun parent(path: String) = path.substringBeforeLast('/', "")
     private fun join(folder: String, name: String) = "$folder/$name"
 
     /** A free name next to a taken one: "plan (phone).txt", then "plan (phone 2).txt". */

@@ -49,7 +49,9 @@ def kind(schema: dict[str, Any] | None, sends: bool = False) -> str:
         parts = [s for s in schema["anyOf"] if s.get("type") != "null"]
         found = list(dict.fromkeys(kind(s, sends) for s in parts))
         if sends and len(found) > 1:
-            found = [k for k in found if k.startswith("List<")][:1] or [k for k in ("String", "Boolean", "Double") if k in found][:1] or found
+            # a list, else a model of its own (a source's author as {family, given}, which the phones send), else plain text
+            models = [k for k in found if k[:1].isupper() and k not in SIMPLE.values() and not k.startswith(("List<", "Map<")) and k not in ("JsonElement", "JsonObject")]
+            found = [k for k in found if k.startswith("List<")][:1] or models[:1] or [k for k in ("String", "Boolean", "Double") if k in found][:1] or found
         one = found[0] if len(found) == 1 else "Double" if set(found) == {"Long", "Double"} else "JsonElement"
         return one + "?" if len(parts) < len(schema["anyOf"]) and one != "JsonElement" else one
     what = schema.get("type")

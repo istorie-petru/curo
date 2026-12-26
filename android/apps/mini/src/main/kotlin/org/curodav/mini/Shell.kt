@@ -109,8 +109,10 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     val waiting = if (!offline) 0 else taskState.pending.size + remember(snapshot) { snapshot.unsent().size + snapshot.edits.size }
     // Wide screens: a rail on the left instead of the bottom bar (design-system Adaptive.kt).
     val wide = org.curodav.design.curodavWide()
+    val plugins by MiniPlugins.on.collectAsState()
     val places = listOf(Place.Today to (Icons.Filled.Today to Icons.Outlined.Today), Place.Tasks to (Icons.Filled.CheckCircle to Icons.Outlined.CheckCircle),
         Place.Notes to (Icons.Filled.Description to Icons.Outlined.Description), Place.Files to (Icons.Filled.Folder to Icons.Outlined.Folder))
+        .filter { (place, _) -> place != Place.Notes || plugins?.contains("notebook") != false }  // Notes leave with Curonotes and Curodemic
     val bar: @Composable (Boolean, Boolean, Boolean) -> Unit = { root, partOffline, syncing ->
         val away = partOffline || waiting > 0
         Column(if (root || !away) Modifier else Modifier.navigationBarsPadding()) {

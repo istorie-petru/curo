@@ -65,7 +65,7 @@ suspend fun blocks(client: CurodavClient): List<org.curodav.sdk.TimeBlock> =
     try { client.timeBlocks() } catch (e: org.curodav.sdk.ApiException) { emptyList() }
 
 /** The next class and what is due next. A server whose features leave it out is not asked; one that is asked and refuses (older, or a phone paired before Mini could read it) simply has no card. */
-suspend fun academic(client: CurodavClient): org.curodav.sdk.UniversityNext? = try {
+suspend fun academic(client: CurodavClient): org.curodav.sdk.UniversityNext? = if (!org.curodav.mini.MiniPlugins.shows("academic")) null else try {
     val features = try { client.serverFeatures() } catch (e: org.curodav.sdk.ApiException) { emptySet() }
     if (features.isNotEmpty() && "university.next" !in features) null else client.universityNext()
 } catch (e: org.curodav.sdk.ApiException) { null }

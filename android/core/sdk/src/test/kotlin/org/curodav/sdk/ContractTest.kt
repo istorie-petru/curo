@@ -16,7 +16,7 @@ import org.curodav.sdk.api.api
 
 /**
  * Every SDK call against a real server, each app with a token holding only its own scopes. Runs when CURODAV_CONTRACT
- * names the JSON a seeded scratch server wrote (tokens by app, a book and its edition) and CURODAV_CONTRACT_URL its
+ * names the JSON a seeded scratch server wrote (tokens by app, a book and its edition; tools/contract_server.sh makes both) and CURODAV_CONTRACT_URL its
  * address; the calls write, so never point it at real data.
  */
 class ContractTest {
@@ -49,9 +49,9 @@ class ContractTest {
     @Test fun files() = runBlocking<Unit> {
         val c = client("mini")
         val run = UUID.randomUUID().toString().take(6)
+        // Curo has no Home of its own: folders are made in the volumes a person adds, and in Templates.
         step("list root") { c.listFiles() }
-        val home = step("list Home") { c.listFiles("Home") }
-        val base = if (home?.can_add == true) "Home" else ""
+        val base = step("list Templates") { c.listFiles("Templates").also { check(it.can_add_folder == true) } }?.path ?: "Templates"
         val folder = step("new folder") { c.newFolder(base, "Contract $run") } ?: return@runBlocking done()
         step("upload") { c.upload(folder.path, "Fișă de lectură.txt", "salut".toByteArray(), "text/plain") }
         step("upload odd name") { c.upload(folder.path, "a \"quoted\"; name.txt", "x".toByteArray(), "text/plain") }
@@ -135,9 +135,10 @@ class ContractTest {
             step("delete event") { c.deleteEvent(event.uid) }
         }
         step("delete one occurrence") {
-            val all = c.events(today.toString(), today.plusDays(60).toString()).filter { it.series_uid != null }
-            c.deleteEvent(all.last().uid); check(c.events(today.toString(), today.plusDays(60).toString()).count { it.series_uid != null } == all.size - 1)
+            val all = c.events(today.toString(), today.plusDays(60).toString()).filter { it.series_uid != null && it.title == "Seminar" }
+            c.deleteEvent(all.last().uid); check(c.events(today.toString(), today.plusDays(60).toString()).count { it.series_uid != null && it.title == "Seminar" } == all.size - 1)
         }
+        step("academic classes stay the web's") { refused(409) { c.deleteEvent(c.events(today.toString(), today.plusDays(60).toString()).first { it.locked_series }.uid) } }
         step("habits") { c.habits().also { check(it.size >= 2) } }
         step("habit") { c.habit("h1") }
         step("period habit") { c.habit("h2") }
@@ -151,8 +152,8 @@ class ContractTest {
         error("accepted")
     }
 
-    @Test fun media() = runBlocking<Unit> {
-        val c = client("media")
+    @Test fun books() = runBlocking<Unit> {
+        val c = client("plack")
         val book = seed().text("book")
         val edition = seed().text("edition")
         step("items") { c.api.mediaItems().kept().items.size }
@@ -172,6 +173,11 @@ class ContractTest {
         step("rating") { c.api.mediaRating(book).kept() }
         step("lookups") { c.api.mediaLookups().kept() }
         step("items again") { c.api.mediaItems().kept().items.first { it.uid == book } }
+        done()
+    }
+
+    @Test fun music() = runBlocking<Unit> {
+        val c = client("sound")
         val tracks = step("tracks") { c.api.musicTracks().kept().items.also { check(it.size == 2) { it.size } } }
         if (!tracks.isNullOrEmpty()) {
             val t = tracks.first()
@@ -192,7 +198,56 @@ class ContractTest {
             step("restore playlist") { c.api.musicRestorePlaylist(list) }
             step("listening stats") { c.api.musicStats("all").kept() }
         }
-        // Art left with Pineart (it has its own server now), so no art steps here.
+        done()
+    }
+
+    @Test fun feeds() = runBlocking<Unit> {
+        val c = client("feeds")
+        step("feeds") { c.api.listFeeds() }
+        step("items") { c.api.listFeedItems(limit = 20) }
+        step("links") { c.api.listLinks() }
+        val link = step("save link") { c.api.createLink(org.curodav.sdk.api.LinkBody(url = "https://example.org/${UUID.randomUUID()}", title = "A page", keywords = listOf("read"))) }
+        if (link != null) {
+            step("change link") { c.api.changeLink(link.uid, org.curodav.sdk.api.LinkBody(note = "later")) }
+            step("delete link") { c.api.deleteLink(link.uid) }
+        }
+        step("mark all read") { c.api.markFeedsRead(org.curodav.sdk.api.FeedReadBody()) }
+        step("no books with a feeds token") { refused(403) { c.api.mediaItems() } }
+        done()
+    }
+
+    @Test fun purse() = runBlocking<Unit> {
+        val c = client("purse")
+        val today = LocalDate.now().toString()
+        step("features") { c.serverFeatures().also { check("finance.accounts" in it) { it } } }
+        val account = UUID.randomUUID().toString()
+        step("new account") { c.api.financeAddAccount(org.curodav.sdk.api.MoneyAccountBody(uid = account, name = "Wallet $account", type = "cash", currency = "RON")) }
+        step("overview") { c.api.financeOverview().also { o -> check(o.toString().contains(account)) { "account missing" } } }
+        val uid = UUID.randomUUID().toString()
+        step("add") { c.api.financeAdd(org.curodav.sdk.api.MoneyBody(date = today, type = "expense", amount = 1250, account_uid = account, uid = uid, description = "Coffee", tags = listOf("Food"))) }
+        step("add again keeps one") { c.api.financeAdd(org.curodav.sdk.api.MoneyBody(date = today, type = "expense", amount = 1250, account_uid = account, uid = uid, description = "Coffee")) }
+        step("transactions") { c.api.financeTransactions().also { t -> check(t.items.count { it.uid == uid } == 1) { "copies" } } }
+        step("change") { c.api.financeChange(uid, org.curodav.sdk.api.MoneyBody(date = today, type = "expense", amount = 1500, account_uid = account, description = "Two coffees")) }
+        step("limit") { c.api.financeSetLimit(org.curodav.sdk.api.MoneyLimitBody(tag = "Food", amount = 50000, currency = "RON")) }
+        step("no limit") { c.api.financeDeleteLimit("Food", "RON") }
+        step("delete") { c.api.financeDelete(uid) }
+        step("no tasks with a purse token") { refused(403) { c.api.listTasks() } }
+        done()
+    }
+
+    @Test fun everyApp() = runBlocking<Unit> {
+        for (app in listOf("mini", "plack", "sound", "feeds", "purse")) {
+            val c = client(app)
+            step("$app server") { c.api.server().also { check(it.name == "Curo" && it.version.startsWith("6.")) { it } } }
+            step("$app profile") { c.profile() }
+            step("$app notifications") { c.bell() }
+        }
+        val c = client("mini")
+        step("contacts") { c.contacts() }
+        step("university next") { c.universityNext() }
+        step("reminders") { c.api.reminderSettings() }
+        step("time blocks") { c.api.timeBlocks() }
+        step("organisation") { c.api.organisation() }
         done()
     }
 }

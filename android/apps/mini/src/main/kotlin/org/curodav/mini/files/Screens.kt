@@ -157,7 +157,7 @@ private fun FilesBody(state: FilesState, settings: AppSettings, model: FilesView
     menu?.let { item ->
         ModalBottomSheet(onDismissRequest = { menu = null }) {
             ListItem(headlineContent = { Text(shownName(item), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium) },
-                supportingContent = { Text(listOf(if (item.isFolder) tr(R.string.folder) else sizeText(item.size), item.path.substringBeforeLast('/', "").removePrefix("Home").trim('/').ifEmpty { tr(R.string.home) }).joinToString(" · ")) },
+                supportingContent = { Text(listOf(if (item.isFolder) tr(R.string.folder) else sizeText(item.size), placeName(item.path.substringBeforeLast('/', ""))).joinToString(" · ")) },
                 leadingContent = { FileThumb(item, model) })
             if (!item.isFolder) ListItem(headlineContent = { Text(if (item.path in state.pinned || state.saved.any { it.path == item.path }) tr(R.string.remove_from_this_device) else tr(R.string.save_on_this_device)) },
                 leadingContent = { Icon(Icons.Filled.PushPin, null) }, modifier = Modifier.clickable { menu = null; model.togglePin(item) })
@@ -210,14 +210,15 @@ private fun ConflictDialog(c: ConflictState, model: FilesViewModel) {
 /** A folder chooser used for Move and for saving shared files. */
 @Composable
 internal fun FolderPicker(model: FilesViewModel, title: String, exclude: Set<String>, confirm: String = tr(R.string.move_here), onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    var path by remember { mutableStateOf("Home") }
+    // Curo has no Home: the place of one's own files is α (Collections/Notes on the server), where folders can be made.
+    var path by remember { mutableStateOf(org.curodav.mini.notes.data.Paths.ROOT) }
     var folders by remember { mutableStateOf<List<FileItem>>(emptyList()) }
     LaunchedEffect(path) { folders = runCatching { model.folders(path) }.getOrDefault(emptyList()) }
     AlertDialog(
         onDismissRequest = onDismiss, title = { Text(title) },
         text = {
             Column {
-                Text("/" + path, style = MaterialTheme.typography.bodySmall)
+                Text(placeName(path), style = MaterialTheme.typography.bodySmall)
                 if (path.contains('/')) CurodavListRow("..", Icons.Filled.Folder, onClick = { path = path.substringBeforeLast('/') })
                 LazyColumn(Modifier.weight(1f, fill = false)) { items(folders.filter { it.path !in exclude }, key = { it.path }) { f -> CurodavListRow(f.name, Icons.Filled.Folder, onClick = { path = f.path }) } }
             }

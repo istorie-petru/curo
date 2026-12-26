@@ -58,8 +58,8 @@ class MainActivity : ComponentActivity() {
             miniSignOut(mini, tasks, notes, files, contacts, unsent())
         }, app = "Mini", places = {
             val waiting = unsent()
-            listOf(
-                org.curodav.design.CurodavShortcut(tr(R.string.contacts), androidx.compose.material.icons.Icons.Outlined.Person, contacts.state.value.list.size.toString()) { mini.page(MorePage.Contacts) },
+            listOfNotNull(
+                if (!MiniPlugins.shows("contacts")) null else org.curodav.design.CurodavShortcut(tr(R.string.contacts), androidx.compose.material.icons.Icons.Outlined.Person, contacts.state.value.list.size.toString()) { mini.page(MorePage.Contacts) },
                 org.curodav.design.CurodavShortcut(tr(R.string.templates), androidx.compose.material.icons.Icons.Outlined.ContentCopy) { mini.go(Place.Notes); notes.show(NoteScreen.Templates) },
                 org.curodav.design.CurodavShortcut(tr(R.string.trash), androidx.compose.material.icons.Icons.Outlined.Delete) { files.loadTrash(); mini.page(MorePage.Trash) },
                 org.curodav.design.CurodavShortcut(tr(R.string.waiting), androidx.compose.material.icons.Icons.Outlined.Sync, waiting.toString()) { mini.page(MorePage.Changes) },

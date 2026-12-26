@@ -108,11 +108,12 @@ fun TasksApp(state: UiState, model: TasksViewModel, bar: @Composable (root: Bool
             val screen = screens.lastOrNull()
             if (screen == null) org.curodav.design.CurodavListDetail(panel?.let { p -> { androidx.compose.runtime.key(p) { Detail(p, state, model) } } }) {
                 saved.SaveableStateProvider(tab.name) {
-                    val switch = listOf(Tab.Tasks to tr(R.string.tasks), Tab.Habits to tr(R.string.habits)).map { (part, name) -> org.curodav.mini.TitleChoice(name, tab == part) { model.tab(part) } }
+                    val habits by org.curodav.mini.MiniPlugins.on.collectAsState()
+                    val switch = listOf(Tab.Tasks to tr(R.string.tasks), Tab.Habits to tr(R.string.habits)).filter { it.first != Tab.Habits || habits?.contains("habits") != false }.map { (part, name) -> org.curodav.mini.TitleChoice(name, tab == part) { model.tab(part) } }
                     when (tab) {
                         Tab.Agenda -> AgendaTab(state, model)
                         Tab.Tasks -> TasksTab(state, model, switch)
-                        Tab.Habits -> HabitsTab(state, model, switch)
+                        Tab.Habits -> if (habits?.contains("habits") == false) TasksTab(state, model, switch) else HabitsTab(state, model, switch)
                     }
                 }
             } else androidx.compose.runtime.key(screens.size, screen) { Detail(screen, state, model) }

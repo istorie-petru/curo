@@ -1,5 +1,6 @@
 package org.curodav.mini.files
 
+import org.curodav.mini.notes.data.Paths
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import android.app.Application
@@ -39,7 +40,7 @@ sealed interface Doc {
 enum class Tab { Explore, Files, Saved }
 
 /** The server's top folders: back from one of them goes to Explore. */
-private val TOPS = setOf("Home", "Volumes", "Collections")
+private val TOPS = setOf("Home", "Volumes", "Collections", "Templates", Paths.ROOT)
 
 /** Full screens pushed over the tabs. */
 enum class Screen { Recent }
@@ -114,10 +115,10 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         store.load()?.let { connect(it, persist = false) }
-        viewModelScope.launch { queue.ops.collect { ops -> _state.update { it.copy(queued = ops, items = FileOps.overlay(it.path.ifEmpty { "Home" }, raw, ops)) } } }
+        viewModelScope.launch { queue.ops.collect { ops -> _state.update { it.copy(queued = ops, items = FileOps.overlay(it.path, raw, ops)) } } }
     }
 
-    private fun shown(folder: String, items: List<FileItem>) = FileOps.overlay(folder.ifEmpty { "Home" }, items, queue.ops.value)
+    private fun shown(folder: String, items: List<FileItem>) = FileOps.overlay(folder, items, queue.ops.value)
 
     /** Sends the waiting changes first when there is a connection, then runs [then]. */
     private fun sendQueued(then: () -> Unit) {
@@ -160,21 +161,19 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshAll() = sendQueued { loadSpaces(); loadRecent(); open(_state.value.path); refreshSaved() }
 
+    /** Explore's cards: Curo's own place α (Collections/Notes on the server: one's notes and own files), Templates and the volumes
+     *  of the user's devices; then the collections the apps keep (Books, Music...), to look through. Curo has no Home folder. */
     private fun loadSpaces() = launch { c ->
-        val listing = runCatching { c.listFiles("Home") }.getOrNull()
-        if (listing != null) offline.saveListing("Home", listing)
-        val items = (listing ?: offline.loadListing("Home"))?.items.orEmpty()
         val shared = runCatching { c.listFiles("Volumes") }.getOrNull()  // the folders shared by the user's devices (Syncthing volumes)
         if (shared != null) offline.saveListing("Volumes", shared)
         val volumes = (shared ?: offline.loadListing("Volumes"))?.items.orEmpty()
         val kept = runCatching { c.listFiles("Collections") }.getOrNull()
         if (kept != null) offline.saveListing("Collections", kept)
-        val order = listOf("Notes", "Books", "Library", "Music", "Pictures", "Photos", "Videos")
-        val collections = (kept ?: offline.loadListing("Collections"))?.items.orEmpty().filter { it.isFolder }.sortedBy { order.indexOf(it.name).let { i -> if (i < 0) order.size else i } }
-        val templates = if (collections.isEmpty()) emptyList() else listOf(FileItem("Templates", "Templates", "folder"))
-        // With Collections on the server, Home is one folder among the others rather than the root.
-        val home = if (collections.isEmpty()) emptyList() else listOf(FileItem("Home", "Home", "folder"))
-        _state.update { it.copy(spaces = (home + items + templates + volumes).filter { f -> f.isFolder }, collections = collections, read = it.read || listing != null) }
+        val order = listOf("Books", "Articles", "Library", "Music", "Pictures", "Photos", "Videos")
+        val all = (kept ?: offline.loadListing("Collections"))?.items.orEmpty().filter { it.isFolder }
+        val collections = all.filter { it.path != Paths.ROOT }.sortedBy { order.indexOf(it.name).let { i -> if (i < 0) order.size else i } }
+        val own = if (all.isEmpty()) emptyList() else listOf(FileItem("α", Paths.ROOT, "folder"), FileItem("Templates", "Templates", "folder"))
+        _state.update { it.copy(spaces = (own + volumes).filter { f -> f.isFolder }, collections = collections, read = it.read || kept != null) }
     }
 
     private fun loadRecent() = launch { c ->
@@ -189,7 +188,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun open(path: String) = launch { c ->
         _state.update { it.copy(loading = true, error = null, path = path, selected = emptySet()) }
-        val real = path.ifEmpty { "Home" }
+        val real = path
         var failed: Throwable? = null
         val listing = runCatching { c.listFiles(real) }.onFailure { failed = it }.getOrNull()
         if (listing != null) {
@@ -370,7 +369,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
             if (!s.offline && queue.ops.value.none { it.problem.isEmpty() }) {
                 try {
                     online(c, s)
-                    val listing = c.listFiles(s.path.ifEmpty { "Home" })
+                    val listing = c.listFiles(s.path)
                     raw = listing.items
                     _state.update { it.copy(items = shown(it.path, raw), selected = emptySet(), message = done) }
                     loadRecent(); loadSpaces()
@@ -390,7 +389,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun newFolder(name: String) {
-        val parent = _state.value.path.ifEmpty { "Home" }
+        val parent = _state.value.path.ifEmpty { Paths.ROOT }
         change(tr(R.string.done), { listOf(FileOp(queue.id(), FileOp.MKDIR, parent, name)) }) { c, _ -> c.newFolder(parent, name) }
     }
 
@@ -408,7 +407,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
             if (!_state.value.offline && queue.ops.value.none { it.problem.isEmpty() }) {
                 try {
                     val ids = paths.map { c.delete(it).trash_id }.filter { it.isNotEmpty() }
-                    val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
+                    val listing = c.listFiles(_state.value.path)
                     raw = listing.items
                     _state.update { it.copy(items = shown(it.path, raw), selected = emptySet(), undoIds = ids, message = tr(R.string.moved_to_the_trash, paths.size)) }
                     loadRecent(); loadSpaces()
@@ -434,7 +433,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun undoDelete() = launch { c ->
         _state.value.undoIds.forEach { c.restore(it) }
-        val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
+        val listing = c.listFiles(_state.value.path)
         raw = listing.items
         _state.update { it.copy(items = shown(it.path, raw), undoIds = emptyList(), message = tr(R.string.restored)) }
         loadRecent(); loadSpaces()
@@ -461,7 +460,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- uploads with the Keep both / Replace / Skip choice ----
 
-    fun upload(name: String, bytes: ByteArray, mime: String) = startUpload(_state.value.path.ifEmpty { "Home" }, listOf(Pending(name, bytes, mime)))
+    fun upload(name: String, bytes: ByteArray, mime: String) = startUpload(_state.value.path.ifEmpty { Paths.ROOT }, listOf(Pending(name, bytes, mime)))
 
     fun startUpload(folder: String, files: List<Pending>) = launch { c ->
         val taken = try { c.listFiles(folder).items.map { it.name }.toSet() } catch (e: java.io.IOException) { keepUploads(folder, files); return@launch }
@@ -472,7 +471,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
     /** Without a connection the files are copied into the app and sent later (on Wi-Fi unless Settings says otherwise); a taken name is kept next to the other. */
     private suspend fun keepUploads(folder: String, files: List<Pending>) {
         val s = _state.value
-        val names = if (s.path.ifEmpty { "Home" } == folder) s.items.mapTo(HashSet()) { it.name } else HashSet()
+        val names = if (s.path == folder) s.items.mapTo(HashSet()) { it.name } else HashSet()
         withContext(Dispatchers.IO) { files.forEach { f -> val name = FileOps.phoneName(f.name, names); names += name; queue.addUpload(folder, name, f.bytes, f.mime) } }
         SendFilesWorker.schedule(getApplication())
         _state.update { it.copy(offline = true, shared = emptyList(), message = tr(R.string.kept_on_this_phone_sent_when_the_server_is)) }
@@ -502,7 +501,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         }
         transferNotice(if (saved == 1) tr(R.string.uploaded, files.first().name) else trn(R.plurals.n_files_uploaded, saved), tr(R.string.to, folder.substringAfterLast('/')) +
             if (saved < files.size) tr(R.string.skipped, files.size - saved) else "")
-        val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
+        val listing = c.listFiles(_state.value.path)
         raw = listing.items
         _state.update { it.copy(items = shown(it.path, raw), shared = emptyList(), message = if (saved == files.size) trn(R.plurals.n_files_uploaded, saved) else tr(R.string.uploaded_skipped, saved, files.size - saved)) }
         loadRecent()

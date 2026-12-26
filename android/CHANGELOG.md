@@ -4,6 +4,29 @@ All notable changes to this project are documented here, one entry per tagged re
 
 Every app shares one version, RELEASE.WEB plus a city: 6.5.5.0 Focșani is the sixth release and goes with Curodav web 5.5.0. The city's first letter follows the release number (1 = A), from `release-names.txt`. The releases before 6 were renamed in this scheme; their old numbers are in brackets.
 
+## [Unreleased] Curo release 1
+
+The first release of the phone apps for Curo (they install beside Curodav's apps and need a Curo 6 server): Curodav Mini, Curoread,
+Curosound, Curocast and Purse.
+
+Every app:
+
+- Pairs with a curo:// code from Curo's Settings, Connections; one code connects every installed Curo app.
+- Hides what Curo's Settings, Plugins hides. The data stays and keeps syncing, and it shows again when the plugin is back on.
+- The calls for Pineart, Captures and Pictures are gone: Curo no longer has them.
+
+Curodav Mini:
+
+- Files opens α, Curo's place for your own notes and files. Curo has no Home folder. New folders, uploads and shared files go to α,
+  Templates or a device's volume.
+- Sources made on the phone are saved again (Curo refused their authors).
+- Notes, Habits, Contacts and the Academic card follow Curonotes or Curodemic, Habits, Contacts and Academic.
+
+Curoread:
+
+- Anime, films and series show only while Curofinn is on, and games only while Curogame is on.
+- The year in review is now Curoread Marginalia. Curosound's is Curosound Replay.
+
 ## [8.5.6.5] Histria
 
 Goes with Curodav server 5.6.5 and works with servers from 5.5.0.

@@ -4,7 +4,7 @@
     PYTHONPATH=src ../.venv/bin/python scripts/build_api_clients.py --check   only says what would change; exit 1 when something would
 
 api/openapi.json is the contract; static/api/curodav-api.js with its types beside it is the browser's client; the phones' is Kotlin
-(build_api_kotlin.py) in the curodav-android repository, written when that folder is beside this one. canon: 23. Spheres and the ecosystem
+(build_api_kotlin.py) in android/ of this repository. canon: 23. Spheres and the ecosystem
 """
 
 from __future__ import annotations

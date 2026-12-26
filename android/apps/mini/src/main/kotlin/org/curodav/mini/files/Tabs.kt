@@ -185,7 +185,8 @@ internal fun ExploreScreen(state: FilesState, settings: AppSettings, model: File
 private fun AreaRow(f: FileItem, model: FilesViewModel) {
     val (container, tint) = kindColors(areaKind(f.name))
     val where = when {
-        f.path.startsWith("Collections/") -> if (f.name == "Notes") tr(R.string.spaces_and_tags) else tr(R.string.collection)
+        f.path == org.curodav.mini.notes.data.Paths.ROOT -> tr(R.string.your_own_files)
+        f.path.startsWith("Collections/") -> tr(R.string.collection)
         f.path.startsWith("Volumes/") -> tr(R.string.from_a_device)
         f.path == "Templates" -> tr(R.string.starters)
         f.path == "Home" -> tr(R.string.your_own_files)
@@ -207,9 +208,12 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
     }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val parts = state.path.split('/').filter { it.isNotEmpty() }.drop(1)
-    val top = state.path.substringBefore('/').ifEmpty { "Home" }  // Home, or Volumes for a folder shared by a device
-    val first = if (state.path.isEmpty()) tr(R.string.files) to "" else (if (top == "Home") tr(R.string.home) else top) to top
-    val crumbs = listOf(first) + parts.indices.map { i -> parts[i] to ("$top/" + parts.take(i + 1).joinToString("/")) }
+    val alpha = org.curodav.mini.notes.data.Paths.ROOT
+    val inAlpha = state.path == alpha || state.path.startsWith("$alpha/")
+    val top = if (inAlpha) alpha else state.path.substringBefore('/')  // α, Templates, Collections, or Volumes for a folder shared by a device
+    val first = if (state.path.isEmpty()) tr(R.string.files) to "" else (if (inAlpha) "α" else top) to top
+    val inner = if (inAlpha) state.path.removePrefix(alpha).split('/').filter { it.isNotEmpty() } else parts
+    val crumbs = listOf(first) + inner.indices.map { i -> inner[i] to ("$top/" + inner.take(i + 1).joinToString("/")) }
     val shown = (state.results ?: state.items).filter { state.query.isBlank() || it.name.contains(state.query, ignoreCase = true) }.sorted(settings)
     val files = shown.filter { !it.isFolder }
     val pictures = files.isNotEmpty() && files.count(::isImage) * 2 >= files.size
@@ -324,7 +328,7 @@ fun TrashScreen(state: FilesState, model: FilesViewModel, back: () -> Unit) {
             if (state.trash.isEmpty()) CurodavEmpty(Icons.Filled.DeleteOutline, tr(R.string.the_trash_is_empty))
             else LazyColumn {
                 items(state.trash, key = { it.id }) { t ->
-                    val from = t.origin.substringBeforeLast('/', "").removePrefix("Home").trim('/').ifEmpty { tr(R.string.home) }
+                    val from = placeName(t.origin.substringBeforeLast('/', ""))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
                             CurodavListRow(t.name, if (t.isFolder) Icons.Filled.Folder else androidx.compose.material.icons.Icons.Filled.Info,
