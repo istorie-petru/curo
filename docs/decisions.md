@@ -250,6 +250,10 @@ different ... reading as default, not all books are planned. Series should feel 
 - Header bar (István 13:17): Calm is the default; only an account that picks Banner keeps it (app_meta header_look = "banner").
 - István 13:33: the header's Add has the bar's see-through look like its other buttons, and every sidebar button is only its icon,
   with no coloured square (apps and spaces alike); the lit one has the accent icon.
+- István 14:45 ("why hasn't Academic and Teaching merged in this preview"): the merge marked a database only when it had Teaching
+  classes to move, so a new Curo or a preview kept an empty Teaching page beside Academic. Now Teaching shows no page of its own while
+  it holds no class of its own (`academic_merge.lives_in_academic`): no sidebar link, its home opens Academic, its programmes are listed
+  there. A database with classes not moved yet keeps Teaching until the move.
 
 ## D24. Curotrack has its own database and worker (István 2026-12-26)
 

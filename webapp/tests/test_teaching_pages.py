@@ -175,9 +175,15 @@ def test_each_part_of_a_class_opens_in_a_window_and_saves_from_it(client):
     assert client.post(f"/teaching/courses/{course}/parts/question", data={"uid": ""}, headers=fetch).status_code == 400
 
 
-def test_the_sidebar_shows_teaching_when_the_module_is_on(client):
+def test_the_sidebar_shows_teaching_only_while_it_holds_classes_of_its_own(client):
+    """Without classes of its own Teaching lives in Academic (István 2026-12-26): no link, and its home opens Academic."""
+    home = client.get("/teaching", follow_redirects=False)
+    assert home.status_code == 303 and home.headers["location"].startswith("/university")
+    assert 'data-tab="teaching"' not in client.get("/university").text
+    with _conn(client) as conn:
+        t.new_course(conn, "History91A", "9th A")
     page = client.get("/teaching").text
-    assert 'data-tab="teaching" class="tab-btn tab-btn-app active"' in page  # every app sits in the sidebar (István 2026-12-24)
+    assert 'data-tab="teaching" class="tab-btn tab-btn-app active"' in page  # a database with classes not moved yet keeps its page
 
 
 def test_students_made_before_stay_in_the_database_but_no_window_or_import_opens_them(client):

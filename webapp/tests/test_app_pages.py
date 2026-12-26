@@ -153,7 +153,8 @@ def test_the_sidebar_holds_every_app_and_there_is_no_all_apps(client):
     """István 2026-12-24: every app that is on sits in the sidebar on its own colour, the spaces under them; no All apps, no pins.
     The web apps (Plack's parts, Sound, Pineart, Captures) are opened from the profile menu."""
     page = client.get("/").text
-    expected = [a.key for a in map(sidebar_apps.BY_KEY.get, sidebar_apps.ORDER) if a.key != "spaces" and (not a.module or modules.is_enabled(a.module))]
+    expected = [a.key for a in map(sidebar_apps.BY_KEY.get, sidebar_apps.ORDER) if a.key not in ("spaces", "teaching")  # Teaching lives in Academic
+                and (not a.module or modules.is_enabled(a.module))]
     assert _tabs(page) == expected and 'class="app-square cd-app-color" data-app="calendar"' in page
     assert "cd-all-apps" not in page and "data-all-apps" not in page
     assert client.post("/settings/appearance/sidebar/pin", json={"key": "contacts", "shown": True}).status_code in (404, 405)

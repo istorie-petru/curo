@@ -62,7 +62,7 @@ def _moved(conn, course_uid: str = "") -> RedirectResponse | None:
     course, in its period. Programmes stay here."""
     from .. import academic_merge, university_plan as up
 
-    if not academic_merge.merged(conn):
+    if not academic_merge.lives_in_academic(conn):
         return None
     where = academic_merge.merged_map(conn).get("courses", {}).get(course_uid) if course_uid else None
     if where:

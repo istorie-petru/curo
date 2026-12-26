@@ -69,6 +69,14 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
 MOVED_KEY = "academic_merged_teaching"  # academic_merge.MERGED_KEY, read with the choice in one query
 
 
+def _teaching_classes(conn: sqlite3.Connection) -> bool:
+    """Whether Teaching still holds classes of its own (not moved into Academic); one cheap query, no module import."""
+    try:
+        return conn.execute("SELECT 1 FROM module_records WHERE module = 'teaching' AND kind = 'course' LIMIT 1").fetchone() is not None
+    except sqlite3.OperationalError:
+        return False
+
+
 def _meta(conn: sqlite3.Connection) -> dict[str, str]:
     return {r[0]: r[1] for r in conn.execute("SELECT key, value FROM app_meta WHERE key IN (?, ?)", (KEY, MOVED_KEY))}
 
@@ -89,7 +97,7 @@ def layout(conn: sqlite3.Connection, enabled=lambda module: True) -> list[dict[s
     out = []
     meta = _meta(conn)
     stored = _stored(conn, meta.get(KEY, ""))
-    moved = bool(meta.get(MOVED_KEY))  # Teaching's classes live in Academic: its link leaves the sidebar (István 2026-12-25)
+    moved = bool(meta.get(MOVED_KEY)) or not _teaching_classes(conn)  # Teaching lives in Academic: its link leaves the sidebar (2026-12-25/26)
     for row in stored + [{"key": key, "shown": True} for key in ORDER] + [{"key": a.key, "shown": True} for a in APPS]:
         app = BY_KEY[row["key"]]
         if app.key in seen or app.key in WEB_APPS or (app.module and not enabled(app.module)) or (moved and app.key == "teaching"):

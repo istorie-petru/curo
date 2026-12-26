@@ -379,7 +379,7 @@ def _programmes(conn) -> list[dict]:
     they always lived."""
     from . import academic_merge, module_kit as kit
 
-    if not academic_merge.merged(conn):
+    if not academic_merge.lives_in_academic(conn):
         return []
     return sorted(({"title": p["title"], "grade": p.get("grade") or "", "url": f"/teaching/programmes/{p['uid']}"} for p in kit.list_records(conn, "teaching", "programme")),
                   key=lambda p: (p["grade"], p["title"].casefold()))

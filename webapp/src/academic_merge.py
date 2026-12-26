@@ -70,6 +70,12 @@ def merged(conn: sqlite3.Connection) -> bool:
     return bool(db.get_app_meta(conn, MERGED_KEY))
 
 
+def lives_in_academic(conn: sqlite3.Connection) -> bool:
+    """Teaching shows no page of its own: its classes moved into Academic, or it never had one (a new Curo, a preview; István
+    2026-12-26, "why hasn't Academic and Teaching merged in this preview"). A class is made in Academic as a course you teach."""
+    return merged(conn) or conn.execute("SELECT 1 FROM module_records WHERE module = 'teaching' AND kind = 'course' LIMIT 1").fetchone() is None
+
+
 def merged_map(conn: sqlite3.Connection) -> dict[str, Any]:
     """Where each class went: {"courses": {class uid: [period uid, course name]}}; empty before the merge."""
     try:
