@@ -174,6 +174,7 @@ def describe(scopes: str) -> str:
 APPS = {
     "mini": {"name": "Curodav Mini", "icon": "smartphone", "scopes": "read:calendar write:calendar read:notes write:notes write:library read:files write:files read:contacts write:contacts read:university"},
     "plack": {"name": "Curoread", "icon": "book-open", "scopes": "read:media write:media"},
+    "finn": {"name": "Curofinn", "icon": "clapperboard", "scopes": "read:media write:media"},  # films and shows (D21)
     "sound": {"name": "Curosound", "icon": "headphones", "scopes": "read:media write:media"},
     # Pineart left Curo (it has its own server now) and Captures was dropped (István 2026-12-25): their tokens stay listed until
     # revoked, but neither is offered any more.
