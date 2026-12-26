@@ -355,16 +355,18 @@ templates.env.globals["reminder_text"] = reminder_text
 templates.env.globals["upload_limit"] = uploads.label
 
 
+HOME_VIEW_SPACES = 3  # Home has at most four views: itself and three spaces (István 2026-12-26)
+
+
 def home_spaces(request: Request) -> list[dict]:
     """The spaces that are views of Home, in their order (István 2026-12-26: the sidebar has no spaces; Home switches between them).
-    A space's "Home" switch and position (its view, Settings > Spaces) choose them. Broad try/except with the request's connection:
-    a bare test Request has no `.app`, and a DB error should leave Home without space views, not a 500."""
+    Settings > Appearance > Home picks them (db.home_view_spaces). Broad try/except with the request's connection: a bare test
+    Request has no `.app`, and a DB error should leave Home without space views, not a 500."""
     if hasattr(request.state, "_cc_home_spaces"):
         return request.state._cc_home_spaces  # a page asks more than once
     try:
         with _request_conn(request) as conn:
-            groups = sorted((g for g in db.list_groups(conn) if g["sidebar_show"]),
-                            key=lambda g: (g["sidebar_order"] == 0, g["sidebar_order"], g["name"].lower()))
+            groups = db.home_view_spaces(conn, HOME_VIEW_SPACES)
     except Exception:
         return []
     request.state._cc_home_spaces = groups

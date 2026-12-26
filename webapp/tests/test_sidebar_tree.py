@@ -162,3 +162,21 @@ def test_a_space_view_is_home_cut_to_the_space(conn):
     db.set_group_sidebar(conn, "Uni", False, 0)
     conn.commit()
     assert 'class="sec-chips"' not in _page(conn, "/groups/Uni")  # not a view: the space keeps its own page
+
+
+def test_home_has_at_most_three_space_views_picked_in_settings(conn):
+    """István 2026-12-26: Home has at most four views, itself and three spaces, picked in Settings > Appearance."""
+    from src import deps
+    from src.routers import settings_sidebar
+
+    for n in range(5):
+        _tag(conn, f"T{n}", f"S{n}")
+    conn.commit()
+    assert [v["label"] for v in deps.home_views(_request("/", conn))] == ["Home", "S0", "S1", "S2"]  # all shown by default: the first three
+    settings_sidebar.set_home_view(slot=1, space="S4", x_requested_with=None, conn=conn)
+    assert [g["name"] for g in db.home_view_spaces(conn)] == ["S4", "S1", "S2"]
+    settings_sidebar.set_home_view(slot=3, space="S4", x_requested_with=None, conn=conn)  # moves it from the first slot
+    assert [g["name"] for g in db.home_view_spaces(conn)] == ["S1", "S4"]
+    settings_sidebar.set_home_view(slot=2, space="", x_requested_with=None, conn=conn)
+    assert [g["name"] for g in db.home_view_spaces(conn)] == ["S1"]
+    assert settings_sidebar.set_home_view(slot=4, space="S0", x_requested_with=None, conn=conn).status_code == 400

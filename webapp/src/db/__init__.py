@@ -104,6 +104,8 @@ from .labels import (
     resolve_capture_label,
     set_group_members,
     set_group_sidebar,
+    home_view_spaces,
+    set_home_view_spaces,
     set_group_style,
     set_object_labels,
     set_object_project_label_uniform,

@@ -811,6 +811,8 @@ def settings_appearance(request: Request, conn=Depends(get_db)):
             "current_header_look": "banner" if db.get_app_meta(conn, HEADER_LOOK_KEY) == "banner" else "calm",
             "header_look_items": [{"uid": "calm", "name": "Calm"}, {"uid": "banner", "name": "Banner"}],
             "sidebar_layout": sidebar_apps.layout(conn, modules.is_enabled),
+            "home_view_items": [{"uid": "", "name": "None"}] + [{"uid": g["name"], "name": g["name"]} for g in db.list_groups(conn)],
+            "home_view_picked": [g["name"] for g in db.home_view_spaces(conn)],
             "volume_items": [{"uid": k, "name": n} for k, n in volumes.STYLES],
             "current_volume_names": volumes.style(conn),
         },

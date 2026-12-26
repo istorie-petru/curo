@@ -76,6 +76,13 @@
         {% include "_widget_list_multiselect.html" %}
     </form>
 </div>
+{% call section_row('') %}{{ _("Home") }}{% endcall %}
+{# Home switches between itself and up to three spaces (István 2026-12-26), picked here. #}
+<div class="card" id="home">
+    {% for n in range(1, 4) %}
+    {{ select_row('/settings/appearance/home-view', 'home-view-' ~ n, 'space', 'View %(n)s'|tr|format(n=n + 1), ('Home itself is the first' if n == 1 else ''), home_view_items, (home_view_picked[n - 1] if home_view_picked|length >= n else ''), extra={'slot': n}, icon_name='layout-panel-top') }}
+    {% endfor %}
+</div>
 {% call section_row('') %}{{ _("Explorer") }}{% endcall %}
 <div class="card">
     {{ select_row('/settings/appearance/volumes', 'volume-names-form', 'names', 'Volume names', 'Your own volume shows only its letter', volume_items, current_volume_names) }}

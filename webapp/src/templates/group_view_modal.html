@@ -25,13 +25,6 @@
 {{ fr.text_row(group_default_icon, 'Name', 'new_name', group.name if group else (prefill.name if prefill else ''), 'None', open=not group, attrs={'required': true, 'maxlength': '60', 'autofocus': not group}) }}
 {{ fr.look_row('look-group-form', 'group-form', _p.color if _p else 'gray', _p.icon if _p else none, colors, icon_groups, open=not group, default_icon=group_default_icon, no_icon_label='Default icon') }}
 {% endcall %}
-{% if group and sidebar %}
-{% call vf_group('Home') %}{# A space shown here is one of Home's views (István 2026-12-26); the sidebar has no spaces. #}
-<input type="hidden" name="sidebar_submitted" value="1">
-{{ fr.switch_row('list', 'Visible', 'sidebar_show', sidebar.show, on='Shown', off='Hidden') }}
-{{ fr.text_row('list', 'Position', 'sidebar_order', sidebar.order|string, 'None', number=true, attrs={'min': '0', 'max': '999', 'inputmode': 'numeric'}) }}
-{% endcall %}
-{% endif %}
 {% if group %}
 {% call vf_group('Contents') %}
 {% call vi_row('tag', 'Tags') %}{% if labels %}{% for l in labels %}{{ label_pill(l.name, 'modal') }} {% endfor %}{% else %}<span class="vi-empty">{{ _("None") }}</span>{% endif %}{% endcall %}

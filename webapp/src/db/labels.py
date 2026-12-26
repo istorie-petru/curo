@@ -695,6 +695,20 @@ def set_group_style(conn: sqlite3.Connection, group: str, icon: str | None, colo
     conn.commit()
 
 
+def home_view_spaces(conn: sqlite3.Connection, most: int = 3) -> list[dict[str, Any]]:
+    """The spaces shown as Home's views (sidebar_show, in sidebar_order), at most `most` of them."""
+    shown = [g for g in list_groups(conn) if g["sidebar_show"]]
+    return sorted(shown, key=lambda g: (g["sidebar_order"] == 0, g["sidebar_order"], g["name"].lower()))[:most]
+
+
+def set_home_view_spaces(conn: sqlite3.Connection, names: list[str]) -> None:
+    """Makes exactly `names` (in this order) Home's space views; every other space is not one."""
+    conn.execute("UPDATE label_groups SET sidebar_show = 0, sidebar_order = 0")
+    for n, name in enumerate(names, start=1):
+        conn.execute("UPDATE label_groups SET sidebar_show = 1, sidebar_order = ? WHERE name = ?", (n, name))
+    conn.commit()
+
+
 def set_group_sidebar(conn: sqlite3.Connection, group: str, show: bool, order: int) -> None:
     """A space's sidebar entry: whether it appears and its position among spaces (0 = by name). It always lists all its tags."""
     conn.execute("UPDATE label_groups SET sidebar_show = ?, sidebar_order = ? WHERE name = ?",
