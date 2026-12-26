@@ -53,7 +53,7 @@
     {# A bio runs over several lines, so its editor takes the row's full width under the label. #}
     <form class="settings-field-row settings-field-block" method="post" action="/settings/profile-bio">
         <span class="settings-field-label">{{ _("Bio") }}
-            <span class="settings-field-hint">{{ _("On your Pineart profile and in the phone apps") }}</span>
+            <span class="settings-field-hint">{{ _("In the phone and desktop apps") }}</span>
         </span>
         {{ textarea_input({'data-md': '', 'name': 'bio', 'rows': 3, 'maxlength': max_bio, 'class': 'profile-bio', 'aria-label': _('Bio'), 'data-change-submit': true}, profile.bio) }}
     </form>

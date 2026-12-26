@@ -35,7 +35,7 @@
     ], aria_label='More actions for ' ~ a.name) }}
 </div>
 {% endmacro %}
-{% call page_header_narrow("Finance", "dollar-sign", views=views) %}
+{% call page_header_narrow("Purse", "wallet", views=views) %}
     {{ header_bar('/finance/accounts', 'Search accounts', q, filters=[{'name': 'show', 'label': 'Show', 'value': show or '', 'default': '', 'options': [('', _('Open accounts')), ('closed', _('Closed accounts') ~ ' (' ~ closed_count ~ ')')]}]) }}
 {% endcall %}
 <div class="settings-group main-shell-body" id="finance-ledger" data-smart-region>

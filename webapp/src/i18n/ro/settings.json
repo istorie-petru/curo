@@ -15,7 +15,6 @@
  "A copy is also made at %(a)s and %(b)s and at every start, and kept for a week.": "O copie se face și la %(a)s și %(b)s și la fiecare pornire, și se păstrează o săptămână.",
  "The phone apps use http:// only at home or over Tailscale, so open Curo at its https:// address, its home network address or its Tailscale address and connect again.": "Aplicațiile de telefon folosesc http:// doar acasă sau prin Tailscale, așa că deschide Curo la adresa sa https://, la adresa din rețeaua de acasă sau la adresa Tailscale și conectează-te din nou.",
  "A phone cannot reach this address, so open Curo at the server's network address and connect again.": "Un telefon nu poate ajunge la această adresă, așa că deschide Curo la adresa de rețea a serverului și conectează-te din nou.",
- "A self-hosted personal organizer for one person. Calendar, tasks, habits, contacts, notes, files, library and more live in one place, tied together by spaces and tags. Your data stays in one file on a machine you control, with no cloud account and no telemetry.": "Un organizator personal găzduit de tine, pentru o singură persoană. Calendar, sarcini, obiceiuri, contacte, notițe, fișiere, bibliotecă și altele stau într-un singur loc, legate prin spații și etichete. Datele tale rămân într-un singur fișier, pe un calculator pe care îl controlezi, fără cont în cloud și fără telemetrie.",
  "AI and other tools": "AI și alte unelte",
  "Accent colour": "Culoare de accent",
  "Accounts - Settings": "Conturi - Setări",
@@ -222,7 +221,6 @@
  "Set when the vault is created": "Setat la crearea seifului",
  "Show icons next to tags": "Arată pictograme lângă etichete",
  "Shown with your picture here, in the web apps and in the phone apps": "Apare cu fotografia ta aici, în aplicațiile web și în aplicațiile de telefon",
- "On your Pineart profile and in the phone apps": "Pe profilul tău din Pineart și în aplicațiile de telefon",
  "Sidebar": "Bara laterală",
  "Sign out everywhere": "Deconectează-te peste tot",
  "Sign-in": "Autentificare",
@@ -497,7 +495,6 @@
  "Read all of Teaching": "Citește tot din Catedră",
  "Spaces and tags": "Spații și etichete",
  "Apps - Settings": "Aplicații - Setări",
- "Every app in the sidebar's order: switch them on or off and open their settings": "Fiecare aplicație în ordinea din bara laterală: pornește-le, oprește-le și deschide-le setările",
  "The spaces and tags that tie everything together": "Spațiile și etichetele care leagă totul",
  "Settings of each app": "Setările fiecărei aplicații",
  "Backups, export and import, maintenance, logs": "Copii de siguranță, export și import, întreținere, jurnale",
@@ -539,5 +536,9 @@
  "What Curo shows": "Ce arată Curo",
  "With %(a)s": "Cu %(a)s",
  "%(a)s settings": "Setări %(a)s",
- "Settings of %(what)s": "Setările pentru %(what)s"
+ "Settings of %(what)s": "Setările pentru %(what)s",
+ "Your own server for the things you keep: the secretary, notes, study, money and what you read, watch and listen to. Each part is a plugin you switch on or off; spaces and tags tie them together. Your data stays on a machine you control, with no cloud account and no telemetry.": "Serverul tău pentru ce păstrezi: secretariatul, notițele, studiul, banii și ce citești, privești și asculți. Fiecare parte e un plugin pe care îl pornești sau îl oprești; spațiile și etichetele le leagă. Datele rămân pe o mașină pe care o controlezi, fără cont în cloud și fără telemetrie.",
+ "In the phone and desktop apps": "În aplicațiile de telefon și de calculator",
+ "Switch the parts of Curo on or off and open their settings": "Pornește sau oprește părțile Curo și deschide-le setările",
+ "Plugins": "Pluginuri"
 }

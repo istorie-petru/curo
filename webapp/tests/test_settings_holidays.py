@@ -91,7 +91,7 @@ class TestSettingsHolidaysPage:
     def test_hub_links_to_holidays(self, conn):
         resp = settings_router.settings_index(_request("/settings"), conn=conn)
         body = resp.body.decode()
-        assert "Apps" in body and "/settings/calendar" in [c["url"] for c in settings_router.HUB_CATEGORIES]
+        assert "Plugins" in body and "/settings/calendar" in [c["url"] for c in settings_router.HUB_CATEGORIES]
 
 
 class TestHolidayDateRangeDisplay:

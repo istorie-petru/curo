@@ -180,3 +180,13 @@ Newest decisions last. István's own words are dated; the rest are the reasons t
   phase 2 and 3.
 - Highlights and "send to note" belong to Curodemic (23:14); today they still live in the reader.
 - Curoread on the phone still shows films; they belong to Curofinn, which has no phone app yet.
+
+## D19. Small fixes, keeping the Curodav look (2026-12-26)
+
+István 08:22: "don't strive too far from the Curodav look ... just fix smaller aspects, settings etc". So no new look; these only:
+- Settings home: the About text describes Curo (plugins), not Curodav's "one file, library". The "Apps" group is "Plugins", the name of the page it opens.
+- Plugins page: the players (Curoread, Curofinn, Curosound, Curogame, Curocast) sit under Curotrack the way Habits and Contacts sit under Curodav, and show once Curotrack is on. Options get their own icons instead of an arrow.
+- Profile: the Bio hint no longer mentions Pineart (gone from Curo).
+- Notebook: Entries and Sources are Curodemic's. With only Curonotes on, the Notebook shows Notes alone, and those pages answer "not found".
+- Purse is called Purse on its own pages too (header, settings, export); Curosound's search says Curosound.
+- Kept on purpose: Curotrack and its players stay out of the sidebar and open from the avatar menu (István 2026-12-24); the parts of Curotrack share one menu and their Home ends with "Elsewhere" (István 2026-12-23).

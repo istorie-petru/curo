@@ -112,7 +112,7 @@ logger = get_logger(__name__)
 HUB_DESCRIPTIONS = {
     "General": "Profile, notifications, time zone, wording and colours",
     "Spaces and tags": "The spaces and tags that tie everything together",
-    "Apps": "Every app in the sidebar's order: switch them on or off and open their settings",
+    "Plugins": "Switch the parts of Curo on or off and open their settings",
     "PDF engine": "Documents: TeX Live, new documents, themes and every build",
     "Connections": "Phone apps, computers and volumes that sync, AI and other tools",
     "Data": "Storage, backups, export and import, maintenance, logs",
@@ -205,7 +205,7 @@ def _app_pages() -> list[dict]:
     from ..header_views import APP_SETTINGS
 
     icons = {app.key: app.icon for app in sidebar_apps.APPS}
-    items = next(g["items"][1:] for g in current_settings_groups() if g["name"] == "Apps")
+    items = next(g["items"][1:] for g in current_settings_groups() if g["name"] == "Plugins")
     return [{"name": name, "url": url, "icon": icons.get(APP_SETTINGS.get(url, ""), "app-window")} for name, url in items]
 
 @router.get("/settings/plugins")

@@ -85,10 +85,11 @@ def test_the_plugins_page_switches_and_says_why_it_refused(client, monkeypatch):
     with db.connect(client.app.state.settings.db_path) as conn:
         plugins.load(conn)
     page = client.get("/settings/plugins").text
-    assert "Curotrack" in page and "Curocast" in page and "Needs Curotrack" in page
+    assert "Curotrack" in page and "plugin-curocast-form" not in page  # the players show under Curotrack once it is on
     both = client.post("/settings/plugins/curocast", data={"enabled": "1"}, follow_redirects=False)
     assert both.status_code == 303 and "note=Curotrack%20is%20on%20too" in both.headers["location"]
     assert plugins.is_on("curocast") and plugins.is_on("curotrack")
+    assert "plugin-curocast-form" in client.get("/settings/plugins").text
     assert client.post("/settings/plugins/curocast", data={"enabled": "1"}, follow_redirects=False).headers["location"] == "/settings/plugins"
     assert client.post("/settings/plugins/curocast", data={"enabled": "maybe"}).status_code == 422
     assert client.post("/settings/plugins/nothing", data={"enabled": "1"}).status_code == 404
@@ -125,3 +126,12 @@ def test_without_the_secretary_the_header_offers_no_new_task(client):
     assert client.get("/quick/add?default_tab=task").status_code == 404
     client.post("/settings/plugins/curodav", data={"enabled": "1"}, headers={"Origin": "http://testserver"})
     assert "/quick/add" in client.get("/calendar").text
+
+
+def test_the_players_sit_under_curotrack_on_the_plugins_page():
+    from src import plugins
+
+    rows = {r["key"]: r for r in plugins.rows()}
+    assert "curoread" not in rows and "curocast" not in rows
+    assert [q["key"] for q in rows["curotrack"]["players"]] == ["curoread", "curofinn", "curosound", "curogame", "curocast"]
+    assert rows["curodav"]["players"] == [] and {o["icon"] for o in rows["curodav"]["options"]} == {"repeat", "address-book"}

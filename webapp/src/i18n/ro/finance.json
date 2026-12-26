@@ -15,7 +15,6 @@
  "Abbreviation": "Abreviere",
  "Above the limit on average": "Peste limită, în medie",
  "Account": "Cont",
- "Accounts are in Finance, under Accounts.": "Conturile sunt în Finanțe, la Conturi.",
  "Add a date": "Adaugă o dată",
  "Add a goal": "Adaugă un obiectiv",
  "Add a limit": "Adaugă o limită",
@@ -39,9 +38,7 @@
  "Delete this transaction?": "Ștergi această tranzacție?",
  "Delete transaction": "Șterge tranzacția",
  "Each month": "În fiecare lună",
- "Finance - Settings": "Finanțe - Setări",
  "Goal": "Obiectiv",
- "How amounts show their cents in Finance": "Cum arată sumele banii mărunți în Finanțe",
  "How much arrives in the other currency": "Cât ajunge în cealaltă monedă",
  "Income and spending": "Venituri și cheltuieli",
  "Insights": "Analize",
@@ -107,5 +104,8 @@
  "out %(a)s this month": "ieșiri %(a)s luna aceasta",
  "so far": "până acum",
  "this month": "luna aceasta",
- "transfer": "transfer"
+ "transfer": "transfer",
+ "How amounts show their cents in Purse": "Cum arată sumele banii mărunți în Purse",
+ "Accounts are in Purse, under Accounts.": "Conturile sunt în Purse, la Conturi.",
+ "Purse - Settings": "Purse - Setări"
 }

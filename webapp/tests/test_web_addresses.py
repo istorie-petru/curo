@@ -83,7 +83,7 @@ def test_a_bad_address_or_app_is_refused(client):
 
 
 def test_each_app_has_a_page_under_apps_in_the_sidebar_order(client):
-    apps = next(g for g in header_views.current_settings_groups() if g["name"] == "Apps")["items"]
+    apps = next(g for g in header_views.current_settings_groups() if g["name"] == "Plugins")["items"]
     urls = [u for _, u in apps]
     assert urls[0] == "/settings/plugins" and urls[-1] == "/settings/web-apps"  # the plugins first, the web addresses last
     assert urls.index("/settings/calendar") < urls.index("/settings/web-apps/plack") < urls.index("/settings/web-apps/sound") < urls.index("/settings/web-apps/curocast")

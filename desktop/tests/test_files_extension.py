@@ -13,7 +13,7 @@ try:
 except (ValueError, ImportError):
     pytest.skip("no Nautilus 4.1 bindings", allow_module_level=True)
 
-EXT = Path(__file__).parent.parent / "packaging" / "nautilus" / "curodav-files.py"
+EXT = Path(__file__).parent.parent / "packaging" / "nautilus" / "curo-files.py"
 
 
 class Info:
@@ -39,10 +39,10 @@ class Proxy:
 
 
 def _ext(folders):
-    spec = importlib.util.spec_from_file_location("curodav_files", EXT)
+    spec = importlib.util.spec_from_file_location("curo_files", EXT)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    x = m.Curodav.__new__(m.Curodav)
+    x = m.Curo.__new__(m.Curo)
     m.GObject.GObject.__init__(x)
     x.seen, x.proxy, x.folders = {}, Proxy(), folders
     return x

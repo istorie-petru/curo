@@ -33,6 +33,7 @@ class Option:
     key: str
     name: str
     description: str
+    icon: str = "circle"
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,7 @@ class Plugin:
 
 PLUGINS: tuple[Plugin, ...] = (
     Plugin("curodav", "Curodav", "The secretary: Home, calendar, tasks and Explorer", "calendar-check",
-           options=(Option("habits", "Habits", "Habits beside your tasks"), Option("contacts", "Contacts", "People and organisations")),
+           options=(Option("habits", "Habits", "Habits beside your tasks", "repeat"), Option("contacts", "Contacts", "People and organisations", "address-book")),
            default_on=True),
     Plugin("curonotes", "Curonotes", "Quick notes and the journal", "notebook-pen", modules=("notebook",), default_on=True),
     Plugin("curodemic", "Curodemic", "Lecture notes, articles, sources, citations and highlights; university and teaching", "graduation-cap",
@@ -69,6 +70,7 @@ BY_KEY = {p.key: p for p in PLUGINS}
 PAGES: tuple[tuple[str, str], ...] = (
     ("/calendar", "curodav"), ("/tasks", "curodav"), ("/explorer", "curodav"), ("/projects", "curodav"), ("/quick", "curodav"), ("/spaces", "curodav"),
     ("/habits", "habits"), ("/contacts", "contacts"),
+    ("/notebook/sources", "curodemic"), ("/notebook/glossary", "curodemic"),  # sources and entries are Curodemic's
     ("/notebook", "notebook"), ("/documents", "texign"), ("/university", "academic"), ("/academic", "academic"), ("/teaching", "teaching"),
     ("/finance", "finance"),
     ("/curotrack", "curotrack"), ("/library", "library"), ("/plack", "library"), ("/opds", "library"),
@@ -255,8 +257,16 @@ def rows() -> list[dict]:
     on = on_keys()
     out = []
     for p in PLUGINS:
+        if p.needs:  # a player sits under the plugin it needs, the way Habits sits under Curodav
+            continue
         out.append({"key": p.key, "name": p.name, "description": p.description, "icon": p.icon, "on": p.key in on,
                     "forced": p.key in forced(), "needs": [BY_KEY[n].name for n in p.needs], "missing": [BY_KEY[n].name for n in missing(p.key)],
                     "needed_by": [BY_KEY[n].name for n in dependents(p.key)], "settings": SETTINGS.get(p.key, ()),
-                    "options": [{"key": o.key, "name": o.name, "description": o.description, "on": is_on(o.key)} for o in p.options]})
+                    "options": [{"key": o.key, "name": o.name, "description": o.description, "icon": o.icon, "on": is_on(o.key)} for o in p.options],
+                    "players": [_row(q, on) for q in PLUGINS if p.key in q.needs]})
     return out
+
+
+def _row(p: Plugin, on: set[str]) -> dict:
+    return {"key": p.key, "name": p.name, "description": p.description, "icon": p.icon, "on": p.key in on, "forced": p.key in forced(),
+            "settings": SETTINGS.get(p.key, ())}

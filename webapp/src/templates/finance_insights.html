@@ -11,7 +11,7 @@
    the income was spent and what was left as the pill; a month opens its ledger. Where the money went: one row per tag with its
    icon, its share of the spending, its monthly average against its limit, and the year's total. Transfers never count. #}
 {% set _cur = ('&currency=' ~ currency) if currency else '' %}
-{% call page_header_narrow("Finance", "dollar-sign", views=views) %}
+{% call page_header_narrow("Purse", "wallet", views=views) %}
     {{ header_bar('/finance/insights', 'Search transactions', '', keep={'year': year}, filters=[{'name': 'currency', 'label': 'Currency', 'value': currency, 'default': currency, 'options': currency_options}], nav=[{'href': '?year=' ~ (year - 1) ~ _cur, 'label': _('Previous year')}, {'href': '?year=' ~ (year + 1) ~ _cur, 'label': _('Next year')}]) }}
     <span class="cal-nav-label" aria-live="polite">{{ year }}</span>
 {% endcall %}

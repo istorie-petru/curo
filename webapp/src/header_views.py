@@ -34,7 +34,7 @@ def header_views(kind: str, active: str, label: str = "", day: str = "", agenda:
 SETTINGS_GROUPS = [
     {"name": "General", "icon": "user-check", "items": [("Profile", "/settings/your-profile"), ("Notifications", "/settings/notifications"), ("Preferences", "/settings/general"), ("Appearance", "/settings/appearance")]},
     {"name": "Spaces and tags", "icon": "tag", "items": [("Spaces", "/settings/groups"), ("Tags", "/settings/labels")]},
-    {"name": "Apps", "icon": "blocks", "items": [("Plugins", "/settings/plugins"), ("Calendar", "/settings/calendar"), ("Tasks", "/settings/tasks")]},
+    {"name": "Plugins", "icon": "blocks", "items": [("Plugins", "/settings/plugins"), ("Calendar", "/settings/calendar"), ("Tasks", "/settings/tasks")]},
     {"name": "Connections", "icon": "link", "items": [("Connections", "/settings/connections")]},
     {"name": "Data", "icon": "database", "home": "/settings/data-maintenance", "items": [("Storage", "/settings/storage"), ("Backups", "/settings/backups"), ("Data", "/settings/data-maintenance"), ("Logs", "/settings/logs")]},
 ]
@@ -52,7 +52,7 @@ def current_settings_groups() -> list[dict]:
     order = {app.key: i for i, app in enumerate(sidebar_apps.APPS)}
     groups = []
     for g in SETTINGS_GROUPS:
-        if g["name"] == "Apps":
+        if g["name"] == "Plugins":
             from . import plugins
 
             own = g["items"][1:] if plugins.is_on("curodav") else []  # Calendar and Tasks are curodav's
@@ -63,7 +63,7 @@ def current_settings_groups() -> list[dict]:
             g = {**g, "items": [g["items"][0], *pages]}
         groups.append(g)
     if modules.is_enabled("texign"):  # its own page on the Settings home (István 2026-12-12)
-        groups.insert(next(i for i, g in enumerate(groups) if g["name"] == "Apps") + 1, pdf_engine_group())
+        groups.insert(next(i for i, g in enumerate(groups) if g["name"] == "Plugins") + 1, pdf_engine_group())
     return groups
 
 
@@ -99,7 +99,7 @@ def settings_group(request) -> dict | None:
         for _, url in group["items"]:
             if path == url or path.startswith(url + "/"):
                 views = [{"key": url, "label": text, "url": url, "active": url == _owner(group, path)} for text, url in group["items"]]
-                if group["name"] == "Apps":  # too many apps for tabs: the Apps page is their list, each page names its app
+                if group["name"] == "Plugins":  # too many apps for tabs: the Apps page is their list, each page names its app
                     return {"title": next(text for text, u in group["items"] if u == _owner(group, path)), "views": []}
                 return {"title": group["name"], "views": views if len(views) > 1 else []}  # a page of its own shows no lone tab
     return None

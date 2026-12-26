@@ -9,7 +9,7 @@
 {{ page_header_narrow("Plugins", "blocks") }}
 <div class="settings-stack">
 {% include "_flash.html" %}
-{# One row per plugin: the switch, and its settings in the ⋯ menu while it is on. Turning one off only hides it; its data stays.
+{# One row per plugin: the switch, and its settings in the ⋯ menu while it is on. Its options and the players that need it sit under it while it is on. Turning one off only hides it; its data stays.
    Every plugin can be off, the secretary too: then Curo is empty. #}
 <div class="card">
     {% for p in plugin_rows %}
@@ -26,12 +26,25 @@
     </form>
     {% if p.on %}{% for o in p.options %}
     <form class="settings-field-row settings-field-row-sub" method="post" action="/settings/plugins/{{ o.key }}" id="plugin-{{ o.key }}-form">
-        {{ row_badge('corner-down-right') }}
+        {{ row_badge(o.icon) }}
         <label class="settings-field-label" for="plugin-{{ o.key }}-switch">{{ o.name|tr }}
             <span class="settings-field-hint">{{ o.description|tr }}</span>
         </label>
         <span class="spacer"></span>
         {{ switch_input({'name': 'enabled', 'value': '1', 'id': 'plugin-' ~ o.key ~ '-switch', 'checked': o.on, 'data-change-submit': true}) }}
+    </form>
+    {% endfor %}
+    {% for q in p.players %}
+    <form class="settings-field-row settings-field-row-sub" method="post" action="/settings/plugins/{{ q.key }}" id="plugin-{{ q.key }}-form">
+        {{ row_badge(q.icon) }}
+        <label class="settings-field-label" for="plugin-{{ q.key }}-switch">{{ q.name }}
+            <span class="settings-field-hint">{{ q.description|tr }}</span>
+        </label>
+        <span class="spacer"></span>
+        {% if q.on and q.settings %}{% set items = [] %}{% for name, url in q.settings %}{% set _ = items.append({'label': _('%(a)s settings', a=_(name)), 'icon': 'settings', 'href': url}) %}{% endfor %}{{ action_menu(items, _('Settings of %(what)s', what=q.name)) }}{% endif %}
+        {% if q.forced %}<span class="pill-static" title="{{ _("Kept on by the server's settings") }}">{{ _("Always on") }}</span>{% else %}
+        {{ switch_input({'name': 'enabled', 'value': '1', 'id': 'plugin-' ~ q.key ~ '-switch', 'checked': q.on, 'data-change-submit': true}) }}
+        {% endif %}
     </form>
     {% endfor %}{% endif %}
     {% endfor %}
