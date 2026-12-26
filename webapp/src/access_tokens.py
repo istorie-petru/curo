@@ -175,12 +175,12 @@ APPS = {
     "mini": {"name": "Curodav Mini", "icon": "smartphone", "scopes": "read:calendar write:calendar read:notes write:notes write:library read:files write:files read:contacts write:contacts read:university"},
     "plack": {"name": "Curotrack", "icon": "book-open", "scopes": "read:media write:media"},
     "sound": {"name": "Curosound", "icon": "headphones", "scopes": "read:media write:media"},
-    # Pineart holds Feeds' articles and links too (István 2026-12-24: one home for both); a Pineart token made before then
-    # reads pictures only, and the phone's Articles asks to pair again.
-    "pineart": {"name": "Pineart", "icon": "image", "scopes": "read:media write:media read:feeds write:feeds"},
+    # Pineart left Curo (it has its own server now) and Captures was dropped (István 2026-12-25): their tokens stay listed until
+    # revoked, but neither is offered any more.
+    "pineart": {"name": "Pineart", "icon": "image", "scopes": "read:media write:media read:feeds write:feeds", "retired": True},
     "feeds": {"name": "Curocast", "icon": "rss", "scopes": "read:feeds write:feeds"},
     "purse": {"name": "Purse", "icon": "wallet", "scopes": "read:finance write:finance"},
-    "captures": {"name": "Curodav Captures", "icon": "camera", "scopes": "read:images write:images"},
+    "captures": {"name": "Curodav Captures", "icon": "camera", "scopes": "read:images write:images", "retired": True},
     # Media became Curotrack, Sound and Pineart; its tokens stay listed until revoked, but it is no longer offered.
     "media": {"name": "Curo Media", "icon": "music", "scopes": "read:media write:media", "retired": True},
     # Files, Notes and Productivity became Mini.

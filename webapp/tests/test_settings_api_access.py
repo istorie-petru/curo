@@ -38,9 +38,9 @@ def test_a_new_token_is_shown_once_in_its_window(client):
 def test_connecting_an_app_makes_its_token_and_shows_the_qr_code(client):
     made = client.post("/settings/api-access/apps/plack", headers={"Origin": "http://testserver"})
     window = client.get(made.headers["location"]).text
-    assert 'class="api-qr pair-qr"' in window and "curodav://pair?url=" in window and "Curodav Plack" in window
+    assert 'class="api-qr pair-qr"' in window and "curodav://pair?url=" in window and "Curotrack" in window
     page = client.get("/settings/connections").text
-    assert page.count("Not connected") == 6 and "Connect another phone" in page and "Curo Media" not in page
+    assert page.count("Not connected") == 4 and "Connect another phone" in page and "Curo Media" not in page
     assert "Not used yet · Reads media; edits media" in page  # a paired app says what it may do (ST-3)
     with _conn(client) as conn:
         (token,) = [t for t in access_tokens.list_tokens(conn) if access_tokens.app_of(t) == "plack"]
@@ -54,12 +54,10 @@ def test_one_code_connects_every_phone_app_each_with_its_own_token(client):
     assert "curodav://pair-all?url=" in window and 'class="api-qr pair-qr"' in window and "Copy token" not in window
     with _conn(client) as conn:
         tokens = {access_tokens.app_of(t): t for t in access_tokens.list_tokens(conn)}
-        assert set(tokens) == {"mini", "plack", "sound", "pineart", "purse", "feeds", "captures"}
+        assert set(tokens) == {"mini", "plack", "sound", "purse", "feeds"}  # Pineart and Captures left Curo
         assert tokens["purse"]["scopes"] == "read:finance write:finance"
         # No other app, and no token that merely "reads", sees money.
-        assert all("finance" not in tokens[app]["scopes"] for app in ("mini", "plack", "sound", "pineart"))
-        # Pineart reads and edits Feeds' articles and links beside its pictures; Sound and Plack do not.
-        assert set(tokens["pineart"]["scopes"].split()) == {"read:media", "write:media", "read:feeds", "write:feeds"}
+        assert all("finance" not in tokens[app]["scopes"] for app in ("mini", "plack", "sound", "feeds"))
         assert all("feeds" not in tokens[app]["scopes"] for app in ("plack", "sound"))
         assert set(tokens["mini"]["scopes"].split()) == {f"{verb}:{area}" for area in ("calendar", "notes", "files", "contacts") for verb in ("read", "write")} | {"write:library", "read:university"} and tokens["sound"]["scopes"] == "read:media write:media"
         link = window.split('href="curodav://pair-all?', 1)[1].split('"', 1)[0].replace("&amp;", "&")
