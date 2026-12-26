@@ -16,7 +16,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -253,6 +253,9 @@ def create_app() -> FastAPI:
         path = request.url.path
         if request.method == "GET" and not path.startswith(("/api/", "/static/", "/mcp", "/oauth", "/settings")):
             if path == "/" and not plugins.is_on("curodav"):
+                first = plugins.first_page()
+                if first:  # Home is the secretary's; without it Curo opens on the first plugin that is on
+                    return RedirectResponse(first, status_code=303)
                 from .deps import templates as _templates
 
                 return _templates.TemplateResponse(request, "curo_empty.html", {})

@@ -42,6 +42,11 @@ Newest decisions last. István's own words are dated; the rest are the reasons t
 - Now: turning Curoread on turns Curotrack on too, and turning Curotrack off turns its players off too; a note says what else
   changed. Refused only when the server forces a plugin on (`CURO_PLUGINS`).
 
+## D5b. Home without the secretary
+
+- With Curodav (the secretary) off but other plugins on, Home opens the first plugin that is on (Curonotes' notebook, Purse,
+  Curotrack...); "Nothing is on" shows only when nothing is.
+
 ## D6. One list on Settings, Plugins
 
 - Before: the modules page and a separate "settings of each app" list above the switches, which pushed the switches off screen.
@@ -114,6 +119,9 @@ Newest decisions last. István's own words are dated; the rest are the reasons t
 - The interface says Curo (Curodav stays as the secretary plugin's name), Curotrack, Curosound, Curocast, Purse.
 - The phone apps keep their names (Curodav Mini and the others) until they are rebuilt; the pairing link scheme stays
   `curodav://` so today's phones can pair.
+- Names that devices and tools already know stay as they were: backup files (`curodav-<date>-<kind>.sqlite.gz`), the
+  backup disk's marker, Syncthing folder ids (`curodav-home`), the pairing code's salt. Renaming them would only break pairings
+  and restores for no gain anyone sees.
 - Version 6.0.0-dev; the first stable is Curo 6 (István 23:14). The API contract (`api/kept.json`) was reset as Curo 6's.
 
 ## Open, for the phases

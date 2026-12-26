@@ -224,6 +224,18 @@ def page_owner(path: str) -> str | None:
     return None
 
 
+# The page a plugin opens on, for Home while the secretary is off.
+FRONT = {"curonotes": "/notebook", "curodemic": "/notebook", "documents": "/documents", "purse": "/finance/transactions",
+         "curotrack": "/curotrack", "curoread": "/curoread", "curofinn": "/curofinn", "curosound": "/sound", "curogame": "/curogame",
+         "curocast": "/curocast"}
+
+
+def first_page() -> str | None:
+    """The front page of the first plugin that is on (in the Plugins page's order), None when nothing is."""
+    on = on_keys()
+    return next((FRONT[p.key] for p in PLUGINS if p.key in on and p.key in FRONT), None)
+
+
 def page_visible(path: str) -> bool:
     from . import modules
 

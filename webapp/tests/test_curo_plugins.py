@@ -105,3 +105,14 @@ def test_hidden_data_stays(client, monkeypatch):
         plugins.switch(conn, "purse", False)
         assert conn.execute("SELECT name FROM sqlite_master WHERE name = 'curo_probe'").fetchone()
     assert client.get("/finance/transactions", headers={"Accept": "text/html"}).status_code == 404
+
+
+def test_home_without_the_secretary_opens_the_first_plugin_that_is_on(client, monkeypatch):
+    monkeypatch.delenv("CC_MODULES", raising=False)
+    with db.connect(client.app.state.settings.db_path) as conn:
+        plugins.load(conn)
+        for key in list(plugins.on_keys()):
+            plugins.switch(conn, key, False)
+        plugins.switch(conn, "curoread", True)
+    home = client.get("/", headers={"Accept": "text/html"}, follow_redirects=False)
+    assert home.status_code == 303 and home.headers["location"] == "/curotrack"  # Curotrack came on with Curoread, and comes first
