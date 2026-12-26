@@ -77,7 +77,7 @@ private suspend fun soundWrapped(context: Context, covers: Covers?, stats: Liste
         .groupBy({ it.first }, { it.second }).maxByOrNull { it.value.sum() }?.key
     // The headliner's own picture (set on the web) first, else a cover of theirs.
     val own = artist?.let { a -> pictures.entries.firstOrNull { it.key.equals(a.artist, true) } }
-    val artistCover = own?.let { (name, at) -> covers?.let { picture(context, it, it.client.artistPictureUrl(name, at)) } } ?: cover(context, covers, artist?.let { a -> tracks.firstOrNull { Music.owner(it).equals(a.artist, true) && it.has_cover } })
+    val artistCover = own?.let { (name, at) -> covers?.let { picture(context, it, it.client.artistPictureUrl(name, at)) } } ?: cover(context, covers, artist?.let { a -> Music.face(tracks.filter { Music.owner(it).equals(a.artist, true) }) })
     val songCover = cover(context, covers, song?.let { byPath[it.path] })
     val perDay = minutes / stats.days.coerceAtLeast(1)
     val (persona, why) = when {

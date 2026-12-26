@@ -1915,6 +1915,7 @@
  * @property {Array<string>} genres
  * @property {Array<MediaCollection>} collections
  * @property {MediaListPrefs} lists
+ * @property {boolean} [one_entry_pages]
  */
 /** `score` is 0 to 100 whatever the scale. `screen` is null without videos on the server. `read_fraction` is 0 to 1.
  * @typedef {object} MediaLibraryEntry
@@ -2099,6 +2100,7 @@
  * @property {Array<MediaScaleChoice>} scales
  * @property {Array<MediaSource>} sources
  * @property {MediaListPrefs} lists
+ * @property {boolean} [one_entry_pages]
  */
 /**
  * @typedef {object} MediaSettingsBody
@@ -2106,6 +2108,7 @@
  * @property {(string|null)} [scale]
  * @property {(MediaSourceBody|null)} [source]
  * @property {(MediaListPrefsBody|null)} [lists] Curotrack's built-in collections, one per kind
+ * @property {(boolean|null)} [one_entry_pages] whether a person with a single entry gets a page of their own
  */
 /**
  * @typedef {object} MediaSkipped
@@ -2473,7 +2476,7 @@
  * @typedef {object} MusicLetters
  * @property {boolean} on
  */
-/** `reading` while files are still being read again; `letters` when other scripts show in Latin letters.
+/** `reading` while files are still being read again; `letters` when other scripts show in Latin letters; `one_song_pages` when an artist with only one song gets a page of their own.
  * @typedef {object} MusicLibrary
  * @property {Array<MusicTrack>} tracks
  * @property {Array<MusicPlaylist>} playlists
@@ -2481,6 +2484,7 @@
  * @property {boolean} reading
  * @property {Record<string, number>} artist_pictures
  * @property {boolean} letters
+ * @property {boolean} [one_song_pages]
  */
 /** `bare` when the artist or the album is missing; `state` as in MusicAlbum.
  * @typedef {object} MusicLooseSong

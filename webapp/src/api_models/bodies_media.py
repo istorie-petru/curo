@@ -242,6 +242,7 @@ class MediaSettingsBody(Body):
     scale: Text = None
     source: MediaSourceBody | None = None
     lists: MediaListPrefsBody | None = Field(None, description="Curotrack's built-in collections, one per kind")
+    one_entry_pages: bool | None = Field(None, description="whether a person with a single entry gets a page of their own")
 
 
 # ---------------------------------------------------------------- music

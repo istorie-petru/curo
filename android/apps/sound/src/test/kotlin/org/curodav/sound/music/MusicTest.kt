@@ -21,6 +21,18 @@ class MusicTest {
     }
 
     @Test
+    fun anArtistHasOneFaceWhicheverListAsks() {
+        val tracks = listOf(Track(1, "m/a.mp3", "A", "Mara", album = "Long", has_cover = true, plays = 2, added_at = "2026-01-01"),
+            Track(2, "m/b.mp3", "B", "Mara", album = "Short", has_cover = true, plays = 7, added_at = "2025-01-01"),
+            Track(3, "m/c.mp3", "C", "Mara", album = "Short", has_cover = false, plays = 30),
+            Track(4, "m/d.mp3", "D", "Mara", album = "Late", has_cover = true, plays = 7, added_at = "2026-06-01"))
+        assertEquals("m/d.mp3", Music.face(tracks)?.path)  // most played with a cover; the tie goes to the newest added
+        assertEquals("m/d.mp3", Music.face(tracks.reversed())?.path)
+        assertEquals("m/d.mp3", Music.face(Music.artists(tracks).single().tracks)?.path)
+        assertEquals(null, Music.face(tracks.filter { !it.has_cover }))
+    }
+
+    @Test
     fun artistsHaveAlbumsAndSinglesAndSearchAndFoldersNest() {
         val tracks = (1..5).map { Track(it, "m/long/$it.mp3", "Song $it", "Mara", album = "Long", track = it, date = "2024", last_played = if (it == 1) "2026-11-01" else null) } +
             Track(9, "m/one.mp3", "North Light", "Mara", album = "North Light", date = "2026")

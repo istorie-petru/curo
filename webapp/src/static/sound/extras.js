@@ -326,6 +326,13 @@
       ...group("Library",
         linkRow("sparkles", "Library care", "Duplicates, genres, artists, lyrics, file names", "#/care"),
         linkRow("tags", "Genres", "The list songs pick their genre from", null, genreWindow),
+        // Kept on the server, as Latin letters (István 2026-12-26): off, an artist with a single song (often a guest on
+        // someone else's) gets no page, no tile among the artists and no link; their song stays everywhere it was.
+        toggleSwitch("Pages for one-song artists", S.library().one_song_pages !== false, (on) => attempt(async () => {
+          await api.musicOneSongPages({ on });
+          await S.load();
+          S.render();
+        }, "The setting could not be saved"), "Off: artists with only one song get no page of their own", "user"),
         linkRow("bar-chart", "Statistics", "What you listened to", "#/stats"),
         linkRow("rotate-cw", "Refresh the music list", many(S.library().tracks.length, "song") + " in your music", null,
           () => attempt(async () => { await S.load(); S.render(); toast(window.t("%(what)s in your music", { what: many(S.library().tracks.length, "song") })); }, "The music could not be read"))))];

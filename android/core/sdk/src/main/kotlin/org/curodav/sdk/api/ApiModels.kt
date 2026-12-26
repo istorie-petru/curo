@@ -2183,6 +2183,7 @@ data class MediaLibrary(
     val genres: List<String> = emptyList(),
     val collections: List<MediaCollection> = emptyList(),
     val lists: MediaListPrefs = MediaListPrefs(),
+    val one_entry_pages: Boolean = false,
 )
 
 /** `score` is 0 to 100 whatever the scale. `screen` is null without videos on the server. `read_fraction` is 0 to 1. */
@@ -2395,6 +2396,7 @@ data class MediaSettings(
     val scales: List<MediaScaleChoice> = emptyList(),
     val sources: List<MediaSource> = emptyList(),
     val lists: MediaListPrefs = MediaListPrefs(),
+    val one_entry_pages: Boolean = false,
 )
 
 @Serializable
@@ -2403,6 +2405,7 @@ data class MediaSettingsBody(
     val scale: String? = null,
     val source: MediaSourceBody? = null,
     val lists: MediaListPrefsBody? = null,
+    val one_entry_pages: Boolean? = null,
 )
 
 @Serializable
@@ -2846,7 +2849,7 @@ data class MusicLetters(
     val on: Boolean = false,
 )
 
-/** `reading` while files are still being read again; `letters` when other scripts show in Latin letters. */
+/** `reading` while files are still being read again; `letters` when other scripts show in Latin letters; `one_song_pages` when an artist with only one song gets a page of their own. */
 @Serializable
 data class MusicLibrary(
     val tracks: List<MusicTrack> = emptyList(),
@@ -2855,6 +2858,7 @@ data class MusicLibrary(
     val reading: Boolean = false,
     val artist_pictures: Map<String, Long> = emptyMap(),
     val letters: Boolean = false,
+    val one_song_pages: Boolean = false,
 )
 
 /** `bare` when the artist or the album is missing; `state` as in MusicAlbum. `state`: empty, own, choice, none. */

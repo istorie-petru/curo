@@ -12,6 +12,11 @@ object Music {
 
     fun owner(t: Track) = t.albumartist.ifBlank { t.artist }.ifBlank { tr(R.string.unknown_artist) }
 
+    /** An artist's face, the same on every screen and as the web picks it (István 2026-12-26): the cover of their most played
+     *  song, then the newest added, then by path. */
+    fun face(tracks: List<Track>): Track? = tracks.filter { it.has_cover }
+        .minWithOrNull(compareByDescending<Track> { it.plays }.thenByDescending { it.added_at }.thenBy { it.path })
+
     private val order = compareBy<Track>({ it.disc }, { it.track }, { it.title.lowercase() })
 
     /** What was worked out from the last few song lists, so a page opened again does not group thousands of songs anew. */

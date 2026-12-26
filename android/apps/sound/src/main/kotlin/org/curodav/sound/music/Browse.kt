@@ -144,7 +144,7 @@ fun SearchPage(state: MusicState, model: MusicViewModel, current: String?) {
             if (all || kind == "Artists") {
                 if (all && found.artists.isNotEmpty()) item { SectionTitle(tr(R.string.artists), if (found.artists.size > 3) ({ kind = "Artists" }) else null) }
                 items(found.artists.take(some(found.artists.size, 3)), key = { it.key }) { g ->
-                    Line(g.title, tr(R.string.artist), { used(); open(g.key) }, { Art(g.cover, Modifier.size(48.dp), 120, CircleShape, artistPicture(g.title)) })
+                    Line(g.title, tr(R.string.artist), { used(); open(g.key) }, { Art(Music.face(g.tracks), Modifier.size(48.dp), 120, CircleShape, artistPicture(g.title)) })
                 }
             }
             if (all || kind == "Albums") {
@@ -248,7 +248,7 @@ fun ArtistPage(name: String, state: MusicState, model: MusicViewModel, current: 
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PageEnd) {
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-                    Art(all.firstOrNull { it.has_cover }, Modifier.width(120.dp), 500, CircleShape, artistPicture(name))
+                    Art(Music.face(all), Modifier.width(120.dp), 500, CircleShape, artistPicture(name))
                     Text(name, style = MaterialTheme.typography.headlineSmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
                         Button({ model.player.play(all.map { it.path }) }, enabled = all.isNotEmpty()) { Text(tr(R.string.play)) }

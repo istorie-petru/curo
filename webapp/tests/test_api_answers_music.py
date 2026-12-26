@@ -120,6 +120,10 @@ def test_a_song_without_details_and_one_with_latin_readings(client):
         assert _get(client, f"{CARE}lyrics/{track_id}") == {"synced": "", "plain": ""}
     assert _get(client, f"{CARE}songs/{ids['in/a.mp3']}")["tags"]["title"] == "Aria"
     assert client.put("/api/v1/media/music/letters", json={"on": False}).json() == {"on": False}
+    # Pages for one-song artists (István 2026-12-26): on until turned off, and the library says which.
+    assert _get(client, "library")["one_song_pages"] is True
+    assert client.put("/api/v1/media/music/one-song-pages", json={"on": False}).json() == {"on": False}
+    assert _get(client, "library")["one_song_pages"] is False
     assert not any("original" in t for t in _get(client, "tracks")["items"])
 
 

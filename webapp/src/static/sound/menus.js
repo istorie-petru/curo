@@ -82,7 +82,7 @@
     if (found) {
       const p = found.playlist;
       return show([["Open", () => { location.hash = a.getAttribute("href"); }], null, ...listEntries(found.tracks),
-        ...(found.artist ? [null, ["Go to artist", () => { location.hash = link("artist", found.artist); }]] : []),
+        ...(found.artist && S.hasPage(found.artist) ? [null, ["Go to artist", () => { location.hash = link("artist", found.artist); }]] : []),
         ...(p ? [null, ["Edit", () => S.editPlaylist(p)], ["Export as M3U", () => S.exportPlaylist(p)], ["Delete", () => deletePlaylist(p)]] : [])]);
     }
     // An empty place (a side panel, the queue, the page): the browser's own menu. Right click is for the thing under the pointer

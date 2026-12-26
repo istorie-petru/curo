@@ -108,7 +108,8 @@ class MusicPlaylists(Model):
 
 
 class MusicLibrary(Model):
-    """`reading` while files are still being read again; `letters` when other scripts show in Latin letters."""
+    """`reading` while files are still being read again; `letters` when other scripts show in Latin letters; `one_song_pages` when
+    an artist with only one song gets a page of their own."""
 
     tracks: list[MusicTrack]
     playlists: list[MusicPlaylist]
@@ -116,6 +117,7 @@ class MusicLibrary(Model):
     reading: bool
     artist_pictures: dict[str, int]
     letters: bool
+    one_song_pages: bool = True
 
 
 class MusicKept(Model):

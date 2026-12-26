@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from . import modules, music, music_fill, music_latin, music_loudness
+from . import db, modules, music, music_fill, music_latin, music_loudness
 
 MAX_TRACKS = 5000
 RULES = ("artist", "genre", "year_from", "year_to", "favourite", "min_plays", "added_days", "order", "limit")
@@ -401,5 +401,17 @@ def library(conn: sqlite3.Connection, today: date | None = None) -> dict[str, An
     music_fill.nudge(conn, now=False)  # country, language and Latin letters, filled in the background
     music_loudness.nudge(conn)  # songs not yet measured, a few at a time
     return {"tracks": found, "playlists": playlists(conn, found), "collections": collections(conn, today), "reading": reading,
-            "artist_pictures": music_care.artist_pictures(names), "letters": music_latin.shown(conn)}
+            "artist_pictures": music_care.artist_pictures(names), "letters": music_latin.shown(conn), "one_song_pages": one_song_pages(conn)}
+
+
+ONE_SONG_PAGES = "music_one_song_pages"  # "off" when artists with a single song get no page; on by default (István 2026-12-26)
+
+
+def one_song_pages(conn: sqlite3.Connection) -> bool:
+    """Whether an artist with only one song gets a page of their own (the web and the phone)."""
+    return db.get_app_meta(conn, ONE_SONG_PAGES) != "off"
+
+
+def set_one_song_pages(conn: sqlite3.Connection, on: bool) -> None:
+    db.set_app_meta(conn, ONE_SONG_PAGES, "" if on else "off")
 

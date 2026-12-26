@@ -193,6 +193,13 @@ def letters(body: takes(bodies_media.MusicSwitchBody), conn=Depends(_ready), tok
     return {"on": music_latin.shown(conn)}
 
 
+@router.put("/one-song-pages", response_model=m.MusicLetters, operation_id="musicOneSongPages")
+def one_song_pages(body: takes(bodies_media.MusicSwitchBody), conn=Depends(_ready), token=Write):
+    """Body: {"on": false}. Whether an artist with only one song gets a page of their own (web and phone)."""
+    music_listening.set_one_song_pages(conn, bool(body.get("on")))
+    return {"on": music_listening.one_song_pages(conn)}
+
+
 @router.get("/genres", response_model=m.MusicGenreList, operation_id="musicGenreList")
 def genre_list(conn=Depends(_ready), token=Read):
     return {"genres": music.genres(conn), "built_in": sorted(music.GENRES, key=str.casefold)}

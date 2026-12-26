@@ -253,6 +253,7 @@ const OPERATIONS = {
   musicLyricsOnline: ["PUT", "/media/music/lyrics-online", "json", "json"],
   musicLyricsOnlineState: ["GET", "/media/music/lyrics-online", "", "json"],
   musicNewPlaylist: ["POST", "/media/music/playlists", "json", "json"],
+  musicOneSongPages: ["PUT", "/media/music/one-song-pages", "json", "json"],
   musicPicture: ["GET", "/media/music/playlists/{uid}/picture", "", "file"],
   musicPlaylistM3u: ["GET", "/media/music/playlists/{uid}/m3u", "", "file"],
   musicPlaylists: ["GET", "/media/music/playlists", "", "json"],
@@ -991,6 +992,8 @@ export class CurodavApi extends Client {
   musicLyricsOnlineState(options) { return this.call("musicLyricsOnlineState", undefined, undefined, options); }
   /** New Playlist @param {import('./curodav-api.types.js').PlaylistBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
   musicNewPlaylist(body, options) { return this.call("musicNewPlaylist", undefined, body, options); }
+  /** Body: {"on": false}. Whether an artist with only one song gets a page of their own (web and phone). @param {import('./curodav-api.types.js').MusicSwitchBody} body @returns {Promise<import('./curodav-api.types.js').MusicLetters>} */
+  musicOneSongPages(body, options) { return this.call("musicOneSongPages", undefined, body, options); }
   /** Picture @param {{uid: string}} params @returns {Promise<Blob>} */
   musicPicture(params, options) { return this.call("musicPicture", params, undefined, options); }
   /** The playlist as an M3U file, its paths relative to the music folder. @param {{uid: string}} params @returns {Promise<Blob>} */

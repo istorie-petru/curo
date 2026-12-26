@@ -164,7 +164,7 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
                     LazyRow(contentPadding = PaddingValues(horizontal = Side), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         items(artists, key = { it.key }) { g ->
                             Column(Modifier.width(96.dp).curodavPress { open(g.key) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                Art(g.cover, Modifier.size(96.dp), 300, CircleShape, artistPicture(g.title))
+                                Art(Music.face(g.tracks), Modifier.size(96.dp), 300, CircleShape, artistPicture(g.title))
                                 Text(g.title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                             }
                         }

@@ -126,6 +126,32 @@
   const cover = (t, size) => FILES + "/tracks/" + t.uid + "/cover?size=" + size + "&v=" + t.version;
   const link = (...parts) => "#/" + parts.map(encodeURIComponent).join("/");
   const tracksOf = (paths) => paths.map((p) => byPath.get(p)).filter(Boolean);
+  // What each artist has in the whole library, worked out once per library: their song count (for their page) and their face.
+  let peopleFor = null, people = new Map();
+  // One face everywhere (István 2026-12-26: the page and the tiles showed different covers): the cover of their most played
+  // song on their own records (else on anyone's), then the newest added, then by path, so it never hangs on which page or
+  // filter asked. The phone (Music.face) picks the same way.
+  const better = (t, than) => !than || (t.plays || 0) > (than.plays || 0) || ((t.plays || 0) === (than.plays || 0)
+    && ((t.added_at || "") > (than.added_at || "") || ((t.added_at || "") === (than.added_at || "") && t.path < than.path)));
+  function person(name) {
+    if (peopleFor !== lib.tracks) {
+      peopleFor = lib.tracks;
+      people = new Map();
+      for (const t of lib.tracks) {
+        const own = albumArtists(t);
+        for (const n of new Set([...songArtists(t), ...own])) {
+          if (!people.has(n)) people.set(n, { songs: 0, own: null, guest: null });
+          const p = people.get(n), slot = own.includes(n) ? "own" : "guest";
+          p.songs += 1;
+          if (t.has_cover && better(t, p[slot])) p[slot] = t;
+        }
+      }
+      for (const p of people.values()) p.face = p.own || p.guest;
+    }
+    return people.get(name) || { songs: 0, face: null };
+  }
+  // Pages for artists with one song, a Curosound setting kept on the server so the phone can follow it (on by default).
+  const hasPage = (name) => lib.one_song_pages !== false || person(name).songs > 1;
 
   function albums(list) {
     const found = new Map();
@@ -206,7 +232,8 @@
     return container;
   }
 
-  const artistLinks = (names) => names.flatMap((name, i) => [i ? ", " : null, h("a", { href: link("artist", name) }, name)]).filter(Boolean);
+  // An artist with one song gets no page while Settings say so (István 2026-12-26): their name stays plain text.
+  const artistLinks = (names) => names.flatMap((name, i) => [i ? ", " : null, hasPage(name) ? h("a", { href: link("artist", name) }, name) : h("span", {}, name)]).filter(Boolean);
   const added = (t) => window.cd.dates.fmtShort(t.added_at, true); // the hub's dates
   function songLine(t, i, list, extra) {
     const at = () => Number(line.dataset.i);  // the row's place now: dragging a playlist row moves it without drawing the page again
@@ -311,7 +338,7 @@
       ...(row ? [["Select", () => select(Number(row.dataset.i))]] : []),
       null,
       ["Go to album", () => { location.hash = link("album", albumArtist(t), t.album || "No album"); }],
-      ...songArtists(t).map((name, _, all) => [all.length > 1 ? "Go to " + name : "Go to artist", () => { location.hash = link("artist", name); }]),
+      ...songArtists(t).filter(hasPage).map((name, _, all) => [all.length > 1 ? "Go to " + name : "Go to artist", () => { location.hash = link("artist", name); }]),
     ];
     if (playlist) entries.push(null, ["Remove from this playlist", () => {
       const kept = playlist.tracks.slice();
@@ -385,7 +412,7 @@
     for (const t of mine()) {
       for (const name of new Set([...songArtists(t), ...albumArtists(t)])) { if (!names.has(name)) names.set(name, []); names.get(name).push(t); }
     }
-    return [...names].sort((a, b) => a[0].localeCompare(b[0])).map(([name, list]) => [name, albums(list)]);
+    return [...names].filter(([name]) => hasPage(name)).sort((a, b) => a[0].localeCompare(b[0])).map(([name, list]) => [name, albums(list)]);
   };
   const quick = (href, pictureEl, name) => h("a", { class: "snd-quick", href }, pictureEl, h("span", {}, name));
   const plays = (list) => list.reduce((sum, a) => sum + a.tracks.reduce((n, t) => n + (t.plays || 0), 0), 0);
@@ -402,14 +429,14 @@
   };
   const heading = (name, href) => h("div", { class: "snd-section" }, h("h2", {}, name), href ? h("a", { href, "aria-label": "All: " + name }, "All") : null);
   const shelfRow = (tiles) => h("div", { class: "snd-row" }, tiles);
-  // An artist's round picture: their own (artist.jpg in their folder, István 2026-12-13), else a cover of theirs.
-  function artistArt(name, track, size) {
+  // An artist's round picture: their own (artist.jpg in their folder, István 2026-12-13), else their face (person()).
+  function artistArt(name, size) {
     const at = (lib.artist_pictures || {})[name];
-    const pictureEl = at ? h("span", { class: "snd-art" }, icon("user"), h("img", { alt: "", loading: "lazy", src: FILES + "/artists/picture?" + new URLSearchParams({ name, v: at }) })) : art(track, size);
+    const pictureEl = at ? h("span", { class: "snd-art" }, icon("user"), h("img", { alt: "", loading: "lazy", src: FILES + "/artists/picture?" + new URLSearchParams({ name, v: at }) })) : art(person(name).face, size);
     pictureEl.classList.add("snd-circle");
     return pictureEl;
   }
-  const artistTile = ([name, list]) => tile(link("artist", name), artistArt(name, list[0].tracks[0], 300), name, many(list.length, "album"));
+  const artistTile = ([name, list]) => tile(link("artist", name), artistArt(name, 300), name, many(list.length, "album"));
   function artistPicture(name, anchor) {
     const input = h("input", { type: "file", accept: "image/*", hidden: true });
     input.addEventListener("change", async () => {
@@ -498,10 +525,9 @@
       const year = (a) => parseInt((a.tracks[0].date || "").slice(0, 4), 10) || 0;
       const byYear = (list) => list.slice().sort((x, y) => year(y) - year(x) || x.name.localeCompare(y.name));
       const heard = every.reduce((n, t) => n + (t.plays || 0), 0);
-      const face = every.filter((t) => t.has_cover).sort((x, y) => (y.plays || 0) - (x.plays || 0))[0] || every[0];
       // The picture is its own button: a press chooses the artist's own picture.
       const pictureEl = h("button", { type: "button", class: "snd-artist-pic", title: window.t("Change picture"), "aria-label": "Change picture", onclick: (e) => artistPicture(name, e.currentTarget) },
-        artistArt(name, face, 600), h("span", { class: "snd-artist-pic-hint", "aria-hidden": "true" }, icon("camera")));
+        artistArt(name, 600), h("span", { class: "snd-artist-pic-hint", "aria-hidden": "true" }, icon("camera")));
       // Their most played songs; with nothing played yet, the newest.
       const popular = theirs.slice().sort((x, y) => (y.plays || 0) - (x.plays || 0) || (y.added_at || "").localeCompare(x.added_at || "")).slice(0, 10);
       let showAll = false;
@@ -1108,7 +1134,7 @@
 
   // The other scripts (films, extras, selection) add their views and actions to these.
   window.ccSound = { genreList, hasGenre, hero, mixArt, playActions, songs, h, icon, iconButton, empty, toast, api, progress, each, header, route: () => route(), clock, many, openMenu, menuItems, songItems, closeMenu, views, render: () => render(), pauseMusic: () => audio.pause(),
-    audio, chip, art, heartArt, picture, tile, link, tracksOf, albums, load, attempt, title, albumArtist, takesPart, play, enqueue, songMenu, savePlaylist, byPath: () => byPath, queued: (i) => P.queue[i], favouriteAll, paintLyrics: () => { lyrics = null; paintLyrics(); }, lyricsLatinReset,
+    audio, chip, art, heartArt, picture, tile, link, tracksOf, albums, load, attempt, title, albumArtist, takesPart, hasPage, play, enqueue, songMenu, savePlaylist, byPath: () => byPath, queued: (i) => P.queue[i], favouriteAll, paintLyrics: () => { lyrics = null; paintLyrics(); }, lyricsLatinReset,
     library: () => lib, table: () => table, pick, sorts, words: () => pageWords, chosen, current: () => P.current(), player: P };
 
   // ---------------------------------------------------------------- start

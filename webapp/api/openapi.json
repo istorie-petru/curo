@@ -11003,6 +11003,11 @@
      "lists": {
       "$ref": "#/components/schemas/MediaListPrefs"
      },
+     "one_entry_pages": {
+      "default": true,
+      "title": "One Entry Pages",
+      "type": "boolean"
+     },
      "scale": {
       "$ref": "#/components/schemas/MediaScale"
      },
@@ -12319,6 +12324,11 @@
      "lists": {
       "$ref": "#/components/schemas/MediaListPrefs"
      },
+     "one_entry_pages": {
+      "default": true,
+      "title": "One Entry Pages",
+      "type": "boolean"
+     },
      "scale": {
       "title": "Scale",
       "type": "string"
@@ -12376,6 +12386,18 @@
        }
       ],
       "description": "Curotrack's built-in collections, one per kind"
+     },
+     "one_entry_pages": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "whether a person with a single entry gets a page of their own",
+      "title": "One Entry Pages"
      },
      "scale": {
       "anyOf": [
@@ -14236,7 +14258,7 @@
     "type": "object"
    },
    "MusicLibrary": {
-    "description": "`reading` while files are still being read again; `letters` when other scripts show in Latin letters.",
+    "description": "`reading` while files are still being read again; `letters` when other scripts show in Latin letters; `one_song_pages` when\nan artist with only one song gets a page of their own.",
     "properties": {
      "artist_pictures": {
       "additionalProperties": {
@@ -14254,6 +14276,11 @@
      },
      "letters": {
       "title": "Letters",
+      "type": "boolean"
+     },
+     "one_song_pages": {
+      "default": true,
+      "title": "One Song Pages",
       "type": "boolean"
      },
      "playlists": {
@@ -34963,6 +34990,48 @@
      }
     },
     "summary": "Lyrics Online",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/music/one-song-pages": {
+   "put": {
+    "description": "Body: {\"on\": false}. Whether an artist with only one song gets a page of their own (web and phone).",
+    "operationId": "musicOneSongPages",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MusicSwitchBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MusicLetters"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "One Song Pages",
     "tags": [
      "api-v1"
     ]

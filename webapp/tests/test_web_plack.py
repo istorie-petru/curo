@@ -442,6 +442,15 @@ def test_plack_settings_keep_the_genre_list_the_scale_and_the_sources(client):
         assert client.put("/api/v1/media/settings", json=refused, headers=ORIGIN).status_code == 422
 
 
+def test_pages_for_one_entry_people_can_be_turned_off(client):
+    """István 2026-12-26: a person with a single entry may get no page; the setting reaches every player through the library."""
+    assert client.get("/api/v1/media/settings").json()["one_entry_pages"] is True
+    assert client.get("/api/v1/media/library").json()["one_entry_pages"] is True
+    got = client.put("/api/v1/media/settings", json={"one_entry_pages": False}, headers=ORIGIN).json()
+    assert got["one_entry_pages"] is False and client.get("/api/v1/media/library").json()["one_entry_pages"] is False
+    assert client.put("/api/v1/media/settings", json={"one_entry_pages": True}, headers=ORIGIN).json()["one_entry_pages"] is True
+
+
 # ---- plan step 7: the cover changes in the inspector ----
 def test_an_entry_takes_its_own_cover_and_gives_it_back(client):
     import io

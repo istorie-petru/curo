@@ -344,9 +344,10 @@
     const people = new Map();
     items.forEach((i) => (i.authors || []).forEach((n) => { const p = people.get(n) || { name: n, items: [] }; p.items.push(i); people.set(n, p); }));
     const meanOf = (l) => { const r = l.filter((i) => i.score != null); return r.length ? r.reduce((n, i) => n + i.score, 0) / r.length : -1; };
-    const best = [...people.values()].map((p) => ({ ...p, mean: meanOf(p.items) }))
+    const paged = [...people.values()].filter((p) => hasPage(p.name));
+    const best = paged.map((p) => ({ ...p, mean: meanOf(p.items) }))
       .sort((x, y) => y.items.length - x.items.length || y.mean - x.mean || x.name.localeCompare(y.name)).slice(0, 10);
-    if (best.length) parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Authors")), people.size > best.length ? h("a", { href: "#/authors" }, t("See all")) : null),
+    if (best.length) parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Authors")), paged.length > best.length ? h("a", { href: "#/authors" }, t("See all")) : null),
       h("div", { class: "plk-authors" }, best.map((p) => h("a", { class: "plk-person", href: "#/author/" + encodeURIComponent(p.name), title: p.name }, face(p.name),
         h("span", { class: "plk-person-name" }, p.name), h("small", {}, tn("%(num)s entry", "%(num)s entries", p.items.length)))))));
     // 4. What happened, from the entries' own dates: added, started, finished (no rating or status history is kept with a date).
@@ -455,7 +456,7 @@
     // 2026-12-23: "just have a divider line between them", "keep them all in grid").
     const mine = q ? order(lib.items.filter((i) => matches(i, q)), "title") : [];
     // Authors are found here now, not on a page of their own in the sidebar (István 2026-12-24).
-    const people = q && PART.kinds.some((k) => BOOK_KINDS.has(k)) ? counted("authors").filter(([n]) => fold(n).includes(fold(q))).slice(0, 12) : [];
+    const people = q && PART.kinds.some((k) => BOOK_KINDS.has(k)) ? counted("authors").filter(([n]) => hasPage(n) && fold(n).includes(fold(q))).slice(0, 12) : [];
     if (people.length) box.append(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("span", { class: "plk-sec-title" }, h("h2", {}, t("Authors")), h("span", { class: "plk-card-sub" }, String(people.length)))),
       h("div", { class: "plk-people" }, people.map(([n, c]) => h("a", { class: "plk-person", href: "#/author/" + encodeURIComponent(n) },
         face(n), h("span", { class: "plk-person-name" }, n), h("small", {}, tn("%(num)s entry", "%(num)s entries", c)))))));
@@ -1179,6 +1180,19 @@
   const initials = (name) => name.trim().split(/\s+/).filter(Boolean).map((w) => w[0]).filter((c) => /\p{L}/u.test(c)).slice(0, 2).join("").toUpperCase() || initial(name);
   const faceOf = (name) => [...allByUid.values()].filter((i) => (i.authors || []).includes(name) && i.cover)
     .sort((x, y) => (y.score ?? -1) - (x.score ?? -1) || String(y.added_at || "").localeCompare(String(x.added_at || "")))[0];
+  // A person with one entry gets no page while Curotrack's Settings say so (István 2026-12-26, as Curosound's one-song
+  // artists): no place among the people, and their name stays plain text. Counted over the whole library, once per load.
+  let heldFor = null, held = new Map();
+  const heldBy = (name) => {
+    if (heldFor !== allByUid) {
+      heldFor = allByUid;
+      held = new Map();
+      allByUid.forEach((i) => new Set(i.authors || []).forEach((n) => held.set(n, (held.get(n) || 0) + 1)));
+    }
+    return held.get(name) || 0;
+  };
+  const hasPage = (name) => lib.one_entry_pages !== false || heldBy(name) > 1;
+  const personLink = (name, attrs = {}) => (hasPage(name) ? h("a", { href: "#/author/" + encodeURIComponent(name), ...attrs }, name) : h("span", {}, name));
   function face(name, size) {
     const best = faceOf(name), box = h("span", { class: "plk-face " + tintOf(name) + (size ? " is-" + size : ""), "aria-hidden": "true" });
     if (best) {
@@ -1195,8 +1209,8 @@
     return [...count].filter(([n]) => !query || fold(n).includes(fold(query.trim()))).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }
   function authors() {
-    const all = counted("authors");
-    if (!all.length) return [empty(query ? t("Nothing matches.") : t("No authors yet. They come with the entries you add."))];
+    const every = counted("authors"), all = every.filter(([n]) => hasPage(n));
+    if (!all.length) return [empty(query ? t("Nothing matches.") : every.length ? t("Only people with more than one entry get a page. Curotrack's Settings can give everyone one.") : t("No authors yet. They come with the entries you add."))];
     return [h("div", { class: "plk-people" }, all.map(([n, c]) => h("a", { class: "plk-person", href: "#/author/" + encodeURIComponent(n) },
       face(n), h("span", { class: "plk-person-name" }, n), h("small", {}, tn("%(num)s entry", "%(num)s entries", c)))))];
   }
@@ -1585,6 +1599,7 @@
       const scaleName = (k) => t((kept.scales.find((x) => x.key === k) || kept.scales[0]).label);
       const scaleBtn = h("button", { type: "button", class: "btn plk-select", "aria-haspopup": "true", onclick: (e) => cd.menu(e.currentTarget, kept.scales.map((x) => ({ label: t(x.label), checked: x.key === kept.scale, onSelect: async () => { const got = await saveSettings({ scale: x.key }); if (got) { kept.scale = got.scale; scaleBtn.firstChild.textContent = scaleName(got.scale); } } })), { label: t("Rating scale") }) },
         h("span", {}, scaleName(kept.scale)), icon("chevron-down"));
+      const onePages = cd("switch", { checked: kept.one_entry_pages !== false, label: t("Pages for one-entry people"), onchange: async () => { if (!(await saveSettings({ one_entry_pages: onePages.checked }))) onePages.checked = !onePages.checked; } });
       const sourceRow = (x) => {
         const input = cd("switch", { checked: x.on, label: x.name, onchange: async () => { if (!(await saveSettings({ source: { key: x.key, on: input.checked } }))) input.checked = !input.checked; } });
         return setRow("search", x.name, t(x.used_for) + (x.needs_key ? " · " + t("Needs a key, set in Curo") : ""), input);
@@ -1593,6 +1608,7 @@
         ...setGroup(t("Library"),
           setLink("tags", t("Genres"), tn("%(num)s genre in the list entries pick from", "%(num)s genres in the list entries pick from", kept.genres.length), null, () => genreWindow(kept)),
           setRow("star", t("Rating scale"), t("How ratings are given and shown in Curotrack"), scaleBtn),
+          setRow("user", t("Pages for one-entry people"), t("Off: people with only one entry get no page of their own"), onePages),
           setLink("wand-sparkles", t("Library care"), t("Missing details, authors, duplicates, files"), "#/care")),
         ...setGroup(t("Find details"), ...kept.sources.map(sourceRow)),
         ...setGroup(t("More"),
@@ -1707,7 +1723,7 @@
   function detailRow(uid, detail, k) {
     const base = { key: k, label: t(FIELDS[k]), value: detail[k], save: async (v) => { const after = await saveDetail(uid, { [k]: v ?? "" }); Object.assign(detail, after); return after[k]; } };
     if (k === "started_on" || k === "finished_on") return { ...base, edit: "date", empty: t("Add a date"), show: (v) => day(v) };
-    if (k === "authors") return { ...base, edit: "text", split: ";", join: "; ", show: (v) => h("span", { class: "plk-row-links" }, v.map((n) => h("a", { href: "#/author/" + encodeURIComponent(n), onclick: (e) => e.stopPropagation() }, n))) };
+    if (k === "authors") return { ...base, edit: "text", split: ";", join: "; ", show: (v) => h("span", { class: "plk-row-links" }, v.map((n) => personLink(n, { onclick: (e) => e.stopPropagation() }))) };
     if (k === "keywords") return { ...base, edit: "text", split: ",", show: (v) => chips(v) };
     if (k === "genres") return { ...base, edit: "choices", max: 3, choices: () => (lib.genres || []).map((g) => [g, t(g)]), show: (v) => chips(v, "is-genre", TRACKS ? null : (g) => "#/genre/" + encodeURIComponent(g)) };
     if (k === "series") return { ...base, edit: "text", show: (v) => h("a", { href: "#/series/" + encodeURIComponent(v), onclick: (e) => e.stopPropagation() }, v) };
@@ -1804,7 +1820,7 @@
     const isbn = filled(detail.isbn) ? String(detail.isbn) : "";
     facts.replaceChildren(...[
       group(t("Details"), [
-        [t("Authors"), filled(detail.authors) && h("span", { class: "plk-row-links" }, detail.authors.map((n) => link("#/author/" + encodeURIComponent(n), n)))],
+        [t("Authors"), filled(detail.authors) && h("span", { class: "plk-row-links" }, detail.authors.map((n) => personLink(n)))],
         [t("Editors"), filled(detail.editors) && detail.editors],
         [t("Series"), filled(detail.series) && link("#/series/" + encodeURIComponent(detail.series), detail.series + (filled(detail.volume) ? " · " + t("volume %(n)s", { n: detail.volume }) : ""))],
         [t("Published"), filled(detail.publisher) && [detail.publisher, detail.place, detail.year].filter(filled).join(", ")],
@@ -2275,7 +2291,7 @@
   // A player's own pages (static/plack/players.js, István 2026-12-26): Home, Browse, Reading and series that open like Sound's albums.
   // It is handed what it draws with; `lib`, `query` and the filters are read through functions since they change.
   const playerPages = PART_KEY !== "track" && window.ccPlackPlayer ? window.ccPlackPlayer({
-    h, icon, t, tn, call, cd, route, render, openItem, play, cover, face, card, grid, shelf, heading, empty, progress, bar, action, order, ofKind, matches,
+    h, icon, t, tn, call, cd, route, render, openItem, play, cover, face, hasPage, card, grid, shelf, heading, empty, progress, bar, action, order, ofKind, matches,
     typeOf, word, statusMenu, moreMenu, collections, collectionWindow, collectionArt, ownEntries, trackRow, table, layoutOf, clockTime, minutes,
     kindName, heroCard, continueCard, continuing, itemPage, addWindow, failed, PART, PART_KEY, SCREEN,
     setGroup, setLink,

@@ -807,6 +807,9 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** New Playlist */
     suspend fun musicNewPlaylist(body: PlaylistBody): Uid = read(send("POST", "media/music/playlists", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
+    /** Body: {"on": false}. Whether an artist with only one song gets a page of their own (web and phone). */
+    suspend fun musicOneSongPages(body: MusicSwitchBody): MusicLetters = read(send("PUT", "media/music/one-song-pages", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
     /** Picture */
     suspend fun musicPicture(uid: String): ByteArray = send("GET", "media/music/playlists/${uid.encodeURLPathPart()}/picture").body()
 

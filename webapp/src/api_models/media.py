@@ -177,6 +177,7 @@ class MediaLibrary(Model):
     genres: list[str]
     collections: list[MediaCollection]
     lists: MediaListPrefs
+    one_entry_pages: bool = True
 
 
 # ---- one entry
@@ -528,6 +529,7 @@ class MediaSettings(Model):
     scales: list[MediaScaleChoice]
     sources: list[MediaSource]
     lists: MediaListPrefs
+    one_entry_pages: bool = True
 
 
 # ---- Library care's Review page and its whole-library run (István 2026-12-21)

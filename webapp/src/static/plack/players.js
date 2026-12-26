@@ -123,7 +123,7 @@
         ((i.genres || []).length ? i.genres.map((g) => t(g)) : [k.kindName(i.type)]).forEach((w) => c.what.set(w, (c.what.get(w) || 0) + 1));
         by.set(a, c);
       }));
-      const top = [...by].sort((x, y) => y[1].n - x[1].n || y[1].done - x[1].done || x[0].localeCompare(y[0])).slice(0, 7);
+      const top = [...by].filter(([a]) => k.hasPage(a)).sort((x, y) => y[1].n - x[1].n || y[1].done - x[1].done || x[0].localeCompare(y[0])).slice(0, 7);
       if (top.length < 2) return null;
       const what = (c) => [...c.what].sort((x, y) => y[1] - x[1])[0][0];
       const head = h("div", { class: "plr-author plr-author-head", "aria-hidden": "true" }, h("span", {}), h("span", {}, t("Name")), h("span", {}, t("Makes")), h("span", {}, t("Held")));

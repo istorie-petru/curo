@@ -111,7 +111,7 @@ fun Line(title: String, subtitle: String, onClick: () -> Unit, lead: @Composable
 @Composable
 fun Tile(group: Music.Group, modifier: Modifier = Modifier, round: Boolean = false, subtitle: String = group.subtitle, onClick: () -> Unit) {
     Column(modifier.curodavPress(onClick = onClick), horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start) {
-        Art(group.cover, Modifier.fillMaxWidth(), 400, if (round) CircleShape else MaterialTheme.shapes.medium,
+        Art(if (round && group.key.startsWith("artist:")) Music.face(group.tracks) else group.cover, Modifier.fillMaxWidth(), 400, if (round) CircleShape else MaterialTheme.shapes.medium,
             if (round && group.key.startsWith("artist:")) artistPicture(group.title) else null)
         Text(group.title, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textAlign = if (round) TextAlign.Center else TextAlign.Start)

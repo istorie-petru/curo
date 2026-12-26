@@ -932,5 +932,8 @@
  "Open Settings, Plugins": "Deschide Setări, Pluginuri",
  "Choose what Curo shows": "Alege ce arată Curo",
  "Curo starts with the secretary and notes. Settings, Plugins turns on more: study and teaching, documents, money, and the lists and players for books, films, music and podcasts. Turning one off hides it and keeps its data.": "Curo pornește cu secretariatul și notițele. Setări, Pluginuri pornește mai multe: studiu și predare, documente, bani, și listele și playerele pentru cărți, filme, muzică și podcasturi. Oprirea unuia îl ascunde și îi păstrează datele.",
- "Open Settings, Connections": "Deschide Setări, Conexiuni"
+ "Open Settings, Connections": "Deschide Setări, Conexiuni",
+ "Pages for one-entry people": "Pagini pentru persoanele cu o singură intrare",
+ "Off: people with only one entry get no page of their own": "Oprit: persoanele cu o singură intrare nu primesc o pagină proprie",
+ "Only people with more than one entry get a page. Curotrack's Settings can give everyone one.": "Doar persoanele cu mai mult de o intrare primesc o pagină. Setările Curotrack pot da o pagină tuturor."
 }
