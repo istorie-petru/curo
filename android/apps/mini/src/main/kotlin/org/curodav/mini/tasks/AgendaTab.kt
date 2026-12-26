@@ -178,8 +178,11 @@ private fun LazyListScope.todayContent(today: LocalDate, late: List<TaskItem>, a
 
 @OptIn(ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun AgendaTab(state: UiState, model: TasksViewModel) {
+fun AgendaTab(given: UiState, model: TasksViewModel) {
     org.curodav.design.AskForNotifications()
+    // Habits leave the agenda with their plugin, as they leave the web's (the data stays and still syncs).
+    val habitsOn = org.curodav.mini.MiniPlugins.on.collectAsState().value?.contains("habits") != false
+    val state = if (habitsOn) given else given.copy(server = given.server.copy(habits = emptyList()))
     val settings by model.settings.flow.collectAsState()
     var view by rememberSaveable { mutableStateOf(settings.defaultView) }
     var anchor by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
