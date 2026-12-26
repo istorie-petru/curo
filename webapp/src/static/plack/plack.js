@@ -736,7 +736,10 @@
     if (!items.length) return [head, empty(query || f.status || f.shelf_genre ? t("Nothing matches.") : t("Nothing here yet. Add something with + or from Browse."))];
     return [head, ...grouped(items, "list:" + k, listLayout(k), f.order || "recent", f.group !== "off")];
   }
-  const listLayout = (k) => listPrefs().views[k] || "list";
+  // A view never picked follows the size (István 2026-12-26): a grid for a few entries, a list for many.
+  const SMALL = 24;
+  const fits = (n) => (n <= SMALL ? "grid" : "list");
+  const listLayout = (k) => listPrefs().views[k] || fits(kindCount(k));
 
   // ---- Library and series ----
   const PAGE = 48;
@@ -932,50 +935,77 @@
     clearPicture.title = t("Remove the cover");
     const pictureRow = cd.openRow("image", t("Cover"),
       h("button", { type: "button", class: "btn plk-select", onclick: (e) => cd.picture(chooser, e.currentTarget, { after: pictureRow }) }, pictureName), clearPicture, chooser);
-    const filling = cd("switch", { checked: byRules, label: t("Fill by rules") }).make();
-    const fillRow = cd.openRow("wand-sparkles", t("Fill by rules"), filling);
-    fillRow.hidden = !!(c || (entries && entries.length));
-    // Kinds, any of them (István 2026-12-26: "combines Manga and Anime"); an old Books, Comics or Shows rule shows as its kinds.
-    const OLD_VIEW = { books: ["book", "article"], comics: ["comic", "manga"], shows: ["film", "tv", "anime"] };
-    let kinds = new Set(rules.kinds || OLD_VIEW[rules.view] || []);
-    const kindChips = h("div", { class: "plk-kind-chips", role: "group", "aria-label": t("Kinds") }, KINDS.filter(([k]) => PART.kinds.includes(k)).map(([k, n]) => {
-      const b = h("button", { type: "button", class: "plk-kind-chip", "aria-pressed": kinds.has(k) ? "true" : "false", onclick: () => {
-        if (kinds.has(k)) kinds.delete(k); else kinds.add(k); b.setAttribute("aria-pressed", kinds.has(k) ? "true" : "false"); } }, icon(LIST_ICON[k]), t(n));
-      return b;
-    }));
+    // The calm window (canon, István 2026-12-26): only filled rows; "Add a detail" brings the icon, cover and about, "Add a rule"
+    // the rules. A hand-picked collection has no Rules at all until a first rule is added. The order is the page's Sort.
+    const iconRow = cd.openRow("sparkles", t("Icon"), iconPick.el), aboutRow = cd.openRow("align-left", t("About"), about);
+    const details = [[iconRow, t("Icon"), "sparkles", !!iconValue], [pictureRow, t("Cover"), "image", !!(c && c.picture)], [aboutRow, t("About"), "align-left", !!about.value]];
+    details.forEach(([row, , , on]) => { row.hidden = !on; });
+    const moreDetail = h("button", { type: "button", class: "btn ghost btn-sm add-more", "aria-haspopup": "true" }, icon("plus"), " ", t("Add a detail"));
+    const paintDetails = () => { moreDetail.hidden = details.every(([row]) => !row.hidden); };
+    moreDetail.addEventListener("click", () => cd.menu(moreDetail, details.filter(([row]) => row.hidden).map(([row, label, ic]) => ({ label, icon: ic, onSelect: () => {
+      row.hidden = false; paintDetails(); const to = row.querySelector("input, textarea, button"); if (to) to.focus(); } })), { label: t("Add a detail"), align: "left" }));
+    paintDetails();
+
+    // Rules: a row each for the ones set, each with its own remove; the value reads as plain words.
+    const OLD_VIEW = { books: ["book", "article"], comics: ["comic", "manga"], shows: ["film", "tv", "anime"] };  // the old Books, Comics, Shows rule
+    const kinds = new Set(rules.kinds || OLD_VIEW[rules.view] || []);
+    const offered = KINDS.filter(([k]) => PART.kinds.includes(k));
+    const kindWords = () => offered.filter(([k]) => kinds.has(k)).map(([, n]) => t(n)).join(", ") || t("Choose");
+    const kindsBtn = pick(t("Kinds"), kindWords, () => offered.map(([k, n]) => ({ label: t(n), icon: LIST_ICON[k], checked: kinds.has(k), stay: true,
+      onSelect: () => { if (kinds.has(k)) kinds.delete(k); else kinds.add(k); kindsBtn.paint(); return kinds.has(k); } })));
+    const genreBtn = pick(t("Genre"), () => (rules.genre ? t(rules.genre) : t("Choose")), () => (lib.genres || []).map((g) => ({ label: t(g), checked: rules.genre === g, onSelect: () => { rules.genre = g; genreBtn.paint(); } })));
     const keyword = text(rules.tag || "");
-    keyword.placeholder = t("Romance, favourite…");
-    const ratingName = () => (rules.score_from ? t("%(r)s or more", { r: stars((rules.score_from * lib.scale.top) / 100) }) : t("Any"));
-    const ratingBtn = pick(t("Rated at least"), ratingName, () => [{ label: t("Any"), checked: !rules.score_from, onSelect: () => { rules.score_from = 0; ratingBtn.paint(); } }, null,
-      ...ratingChoices(lib.scale).filter(([x]) => x > 0).map(([x, label]) => { const sc = Math.round((x * 100) / lib.scale.top); return { label, checked: rules.score_from === sc, onSelect: () => { rules.score_from = sc; ratingBtn.paint(); } }; })]);
-    const genreBtn = pick(t("Genre"), () => (rules.genre ? t(rules.genre) : t("Any")),
-      () => [{ label: t("Any"), checked: !rules.genre, onSelect: () => { rules.genre = ""; genreBtn.paint(); } }, null, ...(lib.genres || []).map((g) => ({ label: t(g), checked: rules.genre === g, onSelect: () => { rules.genre = g; genreBtn.paint(); } }))]);
-    const statusBtn = pick(t("Status"), () => (rules.status ? (rules.status === "none" ? t("No status") : t(NEUTRAL[rules.status])) : t("Any")),
-      () => [{ label: t("Any"), checked: !rules.status, onSelect: () => { rules.status = ""; statusBtn.paint(); } }, null,
-        ...STATUSES.map((s) => ({ label: t(NEUTRAL[s]), checked: rules.status === s, onSelect: () => { rules.status = s; statusBtn.paint(); } })),
+    const ratingBtn = pick(t("Rated at least"), () => (rules.score_from ? t("%(r)s or more", { r: stars((rules.score_from * lib.scale.top) / 100) }) : t("Choose")),
+      () => ratingChoices(lib.scale).filter(([x]) => x > 0).map(([x, label]) => { const sc = Math.round((x * 100) / lib.scale.top); return { label, checked: rules.score_from === sc, onSelect: () => { rules.score_from = sc; ratingBtn.paint(); } }; }));
+    const statusBtn = pick(t("Status"), () => (rules.status ? (rules.status === "none" ? t("No status") : t(NEUTRAL[rules.status])) : t("Choose")),
+      () => [...STATUSES.map((s) => ({ label: t(NEUTRAL[s]), checked: rules.status === s, onSelect: () => { rules.status = s; statusBtn.paint(); } })),
         { label: t("No status"), checked: rules.status === "none", onSelect: () => { rules.status = "none"; statusBtn.paint(); } }]);
-    const orderBtn = pick(t("Order"), () => t((COLLECTION_ORDERS.find(([k]) => k === (rules.order || "added")) || COLLECTION_ORDERS[0])[1]),
-      () => COLLECTION_ORDERS.map(([k, n]) => ({ label: t(n), checked: (rules.order || "added") === k, onSelect: () => { rules.order = k; orderBtn.paint(); } })));
     const author = text(rules.author || ""), from = text(rules.year_from || "", true), to = text(rules.year_to || "", true), limit = text(rules.limit || "", true);
-    const ruleBox = cd.rows(t("Rules"), cd.openRow("layers", t("Kinds"), kindChips), cd.openRow("tag", t("Genre"), genreBtn), cd.openRow("hash", t("Keyword"), keyword),
-      cd.openRow("star", t("Rated at least"), ratingBtn), cd.openRow("flag", t("Status"), statusBtn),
-      cd.openRow("user", t("Author"), author), cd.openRow("calendar", t("From year"), from), cd.openRow("calendar", t("To year"), to),
-      cd.openRow("list", t("Order"), orderBtn), cd.openRow("hash", t("At most"), limit));
-    const show = () => { byRules = filling.checked; ruleBox.hidden = !byRules; };
-    filling.addEventListener("change", show);
-    show();
+    from.classList.add("plk-year-in"); to.classList.add("plk-year-in");
+    from.setAttribute("aria-label", t("From year")); to.setAttribute("aria-label", t("To year"));
+    const years = h("span", { class: "plk-years" }, from, h("span", { "aria-hidden": "true" }, "–"), to);
+    const RULES = [
+      ["kinds", t("Kinds"), "layers", kindsBtn, kinds.size > 0, () => kinds.clear()],
+      ["genre", t("Genre"), "tag", genreBtn, !!rules.genre, () => { rules.genre = ""; }],
+      ["tag", t("Keyword"), "hash", keyword, !!rules.tag, () => { keyword.value = ""; }],
+      ["score_from", t("Rated at least"), "star", ratingBtn, !!rules.score_from, () => { rules.score_from = 0; }],
+      ["status", t("Status"), "flag", statusBtn, !!rules.status, () => { rules.status = ""; }],
+      ["author", t("Author"), "user", author, !!rules.author, () => { author.value = ""; }],
+      ["years", t("Years"), "calendar", years, !!(rules.year_from || rules.year_to), () => { from.value = ""; to.value = ""; }],
+      ["limit", t("At most"), "list", limit, !!rules.limit, () => { limit.value = ""; }],
+    ].map(([key, label, ic, control, on, clear]) => {
+      const drop = h("button", { type: "button", class: "icon-btn plk-rule-drop", title: t("Remove this rule"), "aria-label": t("Remove this rule") }, icon("x"));
+      const row = cd.openRow(ic, label, control, drop);
+      row.hidden = !on;
+      const rule = { key, label, ic, row, clear };
+      drop.addEventListener("click", () => { clear(); row.hidden = true; paintRules(); });
+      return rule;
+    });
+    const addRule = h("button", { type: "button", class: "btn ghost btn-sm add-more", "aria-haspopup": "true" }, icon("plus"), " ", t("Add a rule"));
+    const ruleBox = cd.rows(t("Rules"), ...RULES.map((r) => r.row));
+    const paintRules = () => {
+      byRules = !!(c && c.rules) || RULES.some((r) => !r.row.hidden);  // a smart one stays smart with its last rule removed
+      ruleBox.hidden = RULES.every((r) => r.row.hidden);
+      addRule.hidden = RULES.every((r) => !r.row.hidden);
+    };
+    addRule.addEventListener("click", () => cd.menu(addRule, RULES.filter((r) => r.row.hidden).map((r) => ({ label: r.label, icon: r.ic, onSelect: () => {
+      r.row.hidden = false; paintRules(); const to = r.row.querySelector("input, button"); if (to) { to.focus(); if (to.nodeName === "BUTTON") to.click(); } } })), { label: t("Add a rule"), align: "left" }));
+    paintRules();
+    // A collection made from an entry, or one already hand-picked, stays hand-picked (its entries would be lost).
+    if ((!c && entries && entries.length) || (c && !c.rules)) addRule.hidden = true;
     const go = h("button", { type: "button", class: "btn primary" }, c ? null : icon("plus"), c ? t("Done") : " " + t("Create"));
     about.rows = 2;
-    m.body.append(cd.rows(t("Collection"), cd.openRow("type", t("Name"), name), cd.openRow("sparkles", t("Icon"), iconPick.el), pictureRow, cd.openRow("align-left", t("About"), about), fillRow), ruleBox);
+    m.body.append(cd.rows(t("Collection"), cd.openRow("type", t("Name"), name), iconRow, pictureRow, aboutRow), h("div", { class: "plk-add-lines" }, moreDetail, addRule), ruleBox);
     m.footer.append(...(c ? [] : [h("button", { type: "button", class: "btn ghost", onclick: () => m.close() }, t("Cancel"))]), h("span", { class: "spacer" }), go);
     const ruled = () => {
       const out = { order: rules.order || "added" };  // never empty: an empty rule set would make it hand-picked
-      for (const k of ["genre", "status", "score_from"]) if (rules[k]) out[k] = rules[k];
-      if (kinds.size) out.kinds = [...kinds];
-      if (keyword.value.trim()) out.tag = keyword.value.trim();
-      if (author.value.trim()) out.author = author.value.trim();
-      for (const [k, x] of [["year_from", from], ["year_to", to], ["limit", limit]]) {
-        const v = x.value.trim();
+      const on = (key) => !RULES.find((r) => r.key === key).row.hidden;
+      for (const k of ["genre", "status", "score_from"]) if (on(k) && rules[k]) out[k] = rules[k];
+      if (on("kinds") && kinds.size) out.kinds = [...kinds];
+      if (on("tag") && keyword.value.trim()) out.tag = keyword.value.trim();
+      if (on("author") && author.value.trim()) out.author = author.value.trim();
+      for (const [k, x, key] of [["year_from", from, "years"], ["year_to", to, "years"], ["limit", limit, "limit"]]) {
+        const v = on(key) ? x.value.trim() : "";
         if (v && !/^\d+$/.test(v)) throw new Error(t("Years and At most are whole numbers"));
         if (v) out[k] = Number(v);
       }
@@ -1047,7 +1077,11 @@
     return [head, grid(items, (i) => card(i, { pill: true }))];
   }
   // Each collection keeps its own view (2026-12-26); one never set has the old shared one.
-  const collectionLayout = (uid) => (LAYOUTS.some(([k]) => k === f["layout_c_" + uid]) ? f["layout_c_" + uid] : layoutOf("collection"));
+  const collectionLayout = (uid) => {
+    if (LAYOUTS.some(([k]) => k === f["layout_c_" + uid])) return f["layout_c_" + uid];
+    const c = collections().find((x) => x.uid === uid);
+    return fits(c ? c.entries.length : 0);
+  };
   function series(r) {
     const items = lib.items.filter((i) => i.series === r.arg && matches(i, query))
       .sort((a, b) => (parseFloat(a.volume) || 0) - (parseFloat(b.volume) || 0) || a.title.localeCompare(b.title));
