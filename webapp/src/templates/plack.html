@@ -30,13 +30,15 @@
     <button type="button" class="header-add plk-add-btn" data-plk-add data-accept="{{ add_accept }}" title="{{ _("Add") }}" aria-label="{{ _("Add to Curotrack") }}">{{ icon('plus', 'icon-sm') }}</button>
 {% endcall %}
 <aside class="plk-side" id="plkSide" aria-label="{{ part_name|tr }}">
+    {# Curotrack tracks, its players read and play (István 2026-12-26): Curotrack's places are Tracking and its statuses, a
+       player's are Library and its kinds. One place is lit at a time, the deepest one you are in (plack.js, render). #}
     <nav class="plk-nav" aria-label="{{ _("Places") }}">
         <a href="#/" data-nav="home" title="{{ _("Home") }}">{{ icon('home', 'icon-sm') }}<span>{{ _("Home") }}</span></a>
-        <a href="#/tracking" data-nav="tracking" title="{{ _("Tracking") }}">{{ icon('list-checks', 'icon-sm') }}<span>{{ _("Tracking") }}</span></a>
-        <a href="#/library" data-nav="library" title="{{ _("Library") }}">{{ icon('library', 'icon-sm') }}<span>{{ _("Library") }}</span></a>
+        {% if part == 'track' %}<a href="#/tracking" data-nav="tracking" title="{{ _("Tracking") }}">{{ icon('list-checks', 'icon-sm') }}<span>{{ _("Tracking") }}</span></a>
+        {% else %}<a href="#/library" data-nav="library" title="{{ _("Library") }}">{{ icon('library', 'icon-sm') }}<span>{{ _("Library") }}</span></a>{% endif %}
     </nav>
-    {# The part's kinds (Books, Comics, Articles…), under Library, filled by plack.js. #}
-    <nav class="plk-nav plk-kinds" aria-label="{{ _("Kinds") }}" data-side-kinds hidden></nav>
+    {# Under it: Curotrack's statuses, or the player's kinds (Books, Comics…), filled by plack.js. #}
+    <nav class="plk-nav plk-kinds" aria-label="{{ _("Statuses") if part == 'track' else _("Kinds") }}" data-side-kinds hidden></nav>
     <nav class="plk-nav" aria-label="{{ _("More places") }}">
         <a href="#/genres" data-nav="genres" title="{{ _("Genres") }}">{{ icon('tags', 'icon-sm') }}<span>{{ _("Genres") }}</span></a>
     </nav>
@@ -55,8 +57,8 @@
 <nav class="plk-tabbar" aria-label="{{ _("Curotrack") }}">
     <a href="#/" data-nav="home" title="{{ _("Home") }}">{{ icon('home', 'icon-sm') }}<span>{{ _("Home") }}</span></a>
     <a href="#/search" data-nav="search" title="{{ _("Search") }}">{{ icon('search', 'icon-sm') }}<span>{{ _("Search") }}</span></a>
-    <a href="#/tracking" data-nav="tracking" title="{{ _("Tracking") }}">{{ icon('list-checks', 'icon-sm') }}<span>{{ _("Tracking") }}</span></a>
-    <a href="#/library" data-nav="library" title="{{ _("Library") }}">{{ icon('library', 'icon-sm') }}<span>{{ _("Library") }}</span></a>
+    {% if part == 'track' %}<a href="#/tracking" data-nav="tracking" title="{{ _("Tracking") }}">{{ icon('list-checks', 'icon-sm') }}<span>{{ _("Tracking") }}</span></a>
+    {% else %}<a href="#/library" data-nav="library" title="{{ _("Library") }}">{{ icon('library', 'icon-sm') }}<span>{{ _("Library") }}</span></a>{% endif %}
 </nav>
 <script src="{{ static_url('icon_library.js') }}" data-src="{{ static_url('icons/lucide-library.svg') }}"></script>
 {% include "_i18n_script.html" %}

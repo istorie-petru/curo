@@ -168,7 +168,7 @@ cd-header-bar .header-bar-search input[type=search]::-webkit-search-cancel-butto
 /* Up shows only where there is a folder or page above (István 2026-12-21): no greyed-out Up at the explorer's root. */
 cd-header-bar .explorer-bar > .icon-btn.is-disabled{display:none;}
 /* The app the avatar menu is in, among Curo and the web apps (István 2026-12-21). */
-:root .profile-menu .action-menu-item[aria-current="page"]{font-weight:var(--font-weight-regular);}
+:root .profile-menu .action-menu-item[aria-current="page"]{font-weight:var(--font-weight-regular); background:var(--selected-bg); color:var(--fg-primary);}
 :root .profile-menu .action-menu-item[aria-current="page"] .icon{background:var(--accent); color:var(--fg-on-accent, #fff);}
 
 /* One table look (István 2026-12-23, "uniform the tables look"; rules/components.md K14). Every table of data, in the hub and

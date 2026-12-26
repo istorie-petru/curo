@@ -84,7 +84,8 @@
 .nbp-tree-row:hover{background:var(--hover-bg, var(--bg-secondary));}
 .nbp-tree-row.nbp-tree-quiet{color:var(--fg-tertiary);}
 .nbp-tree-row.nbp-tree-quiet:hover{color:var(--fg-primary);}
-.nbp-tree-row.is-on{background:var(--accent-neutral-subtle, var(--bg-secondary)); font-weight:var(--font-weight-regular);}
+.nbp-tree-row.is-on{background:var(--selected-bg); color:var(--fg-primary); font-weight:var(--font-weight-regular);}
+.nbp-tree-row.is-on .icon{color:var(--accent);}
 .nbp-tree-count{flex:none; font-size:var(--text-xs); color:var(--fg-tertiary);}
 @media (min-width:1100px){
   .nbp.nbp-one.nbp-with-tree{grid-template-columns:minmax(0, 1fr) var(--rsb-w, var(--side-w, 420px)); max-width:none; margin:0; align-items:start;}

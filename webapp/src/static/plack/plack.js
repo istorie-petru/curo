@@ -20,12 +20,16 @@
   // look: Curoread (/curoread) books, comics and manga, Curofinn (/curofinn) anime, films and series, Curogame (/curogame) games.
   // `kinds` are what a part holds, `find` what Search asks the sources for. The body's data-parts names the parts that are switched on.
   const PARTS = {
-    track: { kinds: ["book", "comic", "manga", "article", "anime", "film", "tv", "game"], find: ["book", "manga", "anime", "tv", "film"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") },
-    read: { kinds: ["book", "comic", "manga"], find: ["book", "manga"], headings: { current: t("Reading"), planned: t("To read") }, plan: t("Plan to read"), none: t("No books yet"), drop: t("Books, comics and manga") },
-    finn: { kinds: ["anime", "film", "tv"], find: ["anime", "film", "tv"], headings: { current: t("Watching"), planned: t("To watch") }, plan: t("Plan to watch"), none: t("No anime, films or series yet"), drop: t("Films and episodes") },
-    game: { kinds: ["game"], find: [], headings: { current: t("Playing"), planned: t("To play") }, plan: t("Plan to play"), none: t("No games yet"), drop: t("Books, comics, films and episodes") },
+    track: { kinds: ["book", "comic", "manga", "article", "anime", "film", "tv", "game"], find: ["book", "manga", "anime", "tv", "film"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") },
+    read: { kinds: ["book", "comic", "manga"], find: ["book", "manga"], headings: { current: t("Reading"), planned: t("To read") }, plan: t("Plan to read"), going: t("Reading now"), none: t("No books yet"), drop: t("Books, comics and manga") },
+    finn: { kinds: ["anime", "film", "tv"], find: ["anime", "film", "tv"], headings: { current: t("Watching"), planned: t("To watch") }, plan: t("Plan to watch"), going: t("Watching now"), none: t("No anime, films or series yet"), drop: t("Films and episodes") },
+    game: { kinds: ["game"], find: [], headings: { current: t("Playing"), planned: t("To play") }, plan: t("Plan to play"), going: t("Playing now"), none: t("No games yet"), drop: t("Books, comics, films and episodes") },
   };
   const PART_KEY = PARTS[document.body.dataset.part] ? document.body.dataset.part : "track", PART = PARTS[PART_KEY];
+  // Curotrack is for tracking, its players for reading and playing (István 2026-12-26): Curotrack's places are Tracking and its
+  // statuses, a player's are Library and its kinds; each address of the other kind leads to this part's own.
+  const TRACKS = PART_KEY === "track";
+  const LIST = TRACKS ? "tracking" : "library";
   const PARTS_ON = (document.body.dataset.parts || "track").split(",").filter((k) => PARTS[k]);
   const PART_OF = { book: "read", comic: "read", manga: "read", anime: "finn", film: "finn", tv: "finn", game: "game", article: "track" };
   const PART_PATH = { track: "/curotrack", read: "/curoread", finn: "/curofinn", game: "/curogame" };
@@ -47,6 +51,7 @@
   let f = {};
   try { f = JSON.parse(sessionStorage.getItem(FKEY) || "{}") || {}; } catch (e) { f = {}; }
   delete f.view;  // the header's old Books, Comics and Shows views, kept from before 2026-12-23
+  if (PART_KEY !== "track") delete f.status;  // a player does not filter by tracking status (2026-12-26)
 
   // ---- small helpers ----
   const h = cd.h, icon = cd.icon;
@@ -172,6 +177,15 @@
     return null;
   }
 
+  // In Curotrack an entry is tracked, not read or played: its button opens it in the player that is on.
+  const PLAYER_WORD = { read: t("Read in Curoread"), finn: t("Watch in Curofinn"), game: t("Open in Curogame") };
+  function playerLink(item) {
+    const own = PART_OF[typeOf(item.type)];
+    if (!own || own === "track" || !PARTS_ON.includes(own) || !(item.readable || (item.screen && item.screen.count) || own === "game")) return null;
+    return { label: PLAYER_WORD[own], icon: own === "read" ? "book-open" : own === "finn" ? "play" : "gamepad-2",
+      run: () => { location.href = PART_PATH[own] + "?open=" + encodeURIComponent(item.uid); } };
+  }
+
   // ---- the kind and the order ----
   // The kind is a filter like the others (István 2026-12-23, the header's three views gone): on the pages whose Filters offer
   // it, never on Home or Search, which show every kind.
@@ -236,14 +250,14 @@
       parts.push(elsewhere());
       return parts;
     }
+    if (TRACKS) return trackHome(items);
     // One big Continue card first (István 2026-12-23, 6a): what is in hand, the cover blurred behind; the next two beside it.
     const going = continuing(items).slice(0, 3);
     if (going.length) parts.push(heroCard(going[0], going.slice(1)));
     const shown = new Set(going.map((i) => i.uid));
-    const current = order(items.filter((i) => i.status === "current" && !shown.has(i.uid)), "recent");
-    parts.push(shelf(t("In progress"), current.slice(0, 24), current.length > 8 ? "#/tracking?status=current" : null));
-    const planned = order(items.filter((i) => i.status === "planned"), "added");
-    parts.push(shelf(PART.plan, planned.slice(0, 24), planned.length > 8 ? "#/tracking?status=planned" : null));
+    // A player's Home is for reading and playing: what is in hand, what came in, what is not started (no tracking lists).
+    const started = order(items.filter((i) => !shown.has(i.uid) && begun(i) && !done(i)), "recent");
+    parts.push(shelf(PART.going, started.slice(0, 24), started.length > 8 ? "#/library?show=going" : null));
     parts.push(shelf(t("Recently added"), order(items, "added").slice(0, 16), "#/library"));
     const counts = new Map();
     items.forEach((i) => i.tags.forEach((tg) => counts.set(tg, (counts.get(tg) || 0) + 1)));
@@ -258,8 +272,26 @@
       if (bits.length) year.textContent = t("This year: %(what)s", { what: bits.join(" · ") });
     }).catch(() => {});
     parts.push(year);
-    parts.push(suggestions());
     parts.push(elsewhere());  // every Home leads to the other parts (István 2026-12-23)
+    return parts;
+  }
+  // How far an entry got by reading or playing, apart from its tracking status.
+  const begun = (i) => (i.readable && i.read_fraction > 0) || Boolean(i.screen && i.screen.played_at);
+  const done = (i) => (i.readable && i.read_fraction >= 0.995) || (i.status === "finished" && !(i.readable && i.read_fraction > 0 && i.read_fraction < 0.995));
+  // Curotrack's Home is for tracking: what you are on, what you plan, what you finished lately, the year, and what to try next.
+  function trackHome(items) {
+    const parts = [];
+    const current = order(items.filter((i) => i.status === "current"), "recent");
+    parts.push(shelf(t("In progress"), current.slice(0, 24), current.length > 8 ? "#/tracking?status=current" : null));
+    const planned = order(items.filter((i) => i.status === "planned"), "added");
+    parts.push(shelf(t("Planned"), planned.slice(0, 24), planned.length > 8 ? "#/tracking?status=planned" : null));
+    const finished = order(items.filter((i) => i.status === "finished"), "finished");
+    parts.push(shelf(t("Recently finished"), finished.slice(0, 16), finished.length > 8 ? "#/tracking?status=finished" : null));
+    const year = h("p", { class: "plk-year" });
+    call("mediaYear").then((y) => { if (y.finished) year.textContent = t("This year: %(what)s", { what: t("%(n)s finished", { n: y.finished }) }); }).catch(() => {});
+    parts.push(year);
+    parts.push(suggestions());
+    parts.push(elsewhere());
     return parts;
   }
   // The other parts of Curotrack with what they hold, so an empty part still leads somewhere.
@@ -582,9 +614,10 @@
   // ---- Tracking ----
   const ofGenre = (i) => !f.shelf_genre || (i.genres || []).includes(f.shelf_genre);
   const layoutOf = (page) => (LAYOUTS.some(([k]) => k === f["layout_" + page]) ? f["layout_" + page] : page === "library" || page === "collection" ? "grid" : "list");
-  function tracking() {
+  function tracking(r) {
     const only = STATUSES.includes(f.status) ? f.status : "";
-    const items = ofKind(lib.items).filter((i) => i.status && (!only || i.status === only) && ofGenre(i) && matches(i, query));
+    const tag = r && r.params.tag;
+    const items = ofKind(lib.items).filter((i) => i.status && (!only || i.status === only) && (!tag || i.tags.includes(tag)) && ofGenre(i) && matches(i, query));
     if (!items.length) return [empty(query || only ? t("Nothing matches.") : t("Nothing tracked yet. Give an entry a status and it shows here."))];
     const how = f.order || "recent", layout = layoutOf("tracking");
     if (layout === "table") return [table(order(items, how))];
@@ -631,19 +664,21 @@
   function library(r) {
     let items = ofKind(lib.items).filter((i) => matches(i, query));
     if (r.params.tag) items = items.filter((i) => i.tags.includes(r.params.tag));
-    const status = r.params.show || f.status;
-    if (status) items = items.filter((i) => (status === "none" ? !i.status : i.status === status));
+    const status = r.params.show;  // a player's shelves: going, new (not started), done
+    const STATE = { going: (i) => begun(i) && !done(i), new: (i) => !begun(i) && !done(i), done };
+    if (STATE[status]) items = items.filter(STATE[status]);
     items = items.filter(ofGenre);
     items = order(items, f.order || "added");
     const head = r.params.tag ? heading(r.params.tag, h("a", { class: "btn btn-ghost btn-sm", href: "#/library" }, icon("x"), t("All entries"))) : null;
-    if (!items.length) return [head, empty(query || f.status || r.params.tag ? t("Nothing matches.") : t("Nothing here yet."))];
+    if (!items.length) return [head, empty(query || status || r.params.tag ? t("Nothing matches.") : t("Nothing here yet."))];
     const layout = layoutOf("library");
     if (layout === "table") return [head, table(items)];
     if (layout === "list") return [head, h("div", { class: "plk-list", role: "list" }, items.map(trackRow)), h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length))];
     // No endless grid (István 2026-12-23): everything is a shelf per status, each with See all; a narrowed grid comes in pages.
     if (!status && !query && !r.params.tag && !f.genre && items.length > PAGE) {
-      const groups = STATUSES.concat(["none"]).map((s) => [s, items.filter((i) => (s === "none" ? !i.status : i.status === s))]).filter(([, l]) => l.length);
-      return [head, ...groups.map(([s, l]) => shelf((s === "none" ? t("Not tracked") : t(HEADINGS[s] || NEUTRAL[s])) + " · " + l.length, l.slice(0, 18), "#/library?show=" + s)),
+      const names = { going: PART.going, new: t("Not started"), done: t("Finished") };
+      const groups = Object.keys(STATE).map((s) => [s, items.filter(STATE[s])]).filter(([, l]) => l.length);
+      return [head, ...groups.map(([s, l]) => shelf(names[s] + " · " + l.length, l.slice(0, 18), "#/library?show=" + s)),
         h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length))];
     }
     const pages = Math.max(1, Math.ceil(items.length / PAGE)), at = Math.min(pages, Math.max(1, Number(r.params.page) || 1));
@@ -699,8 +734,22 @@
   const ENTRY_DRAG = "application/x-plack-entry";
   // The part's kinds under Library in its sidebar (Books, Comics, Articles…), when it holds more than one.
   const sideKinds = document.querySelector("[data-side-kinds]");
+  // The list's own link shows all of it again: Tracking without a status, Library without a kind.
+  document.querySelectorAll('.plk-nav a[data-nav="tracking"], .plk-nav a[data-nav="library"]').forEach((a) => a.addEventListener("click", () => {
+    if (TRACKS) delete f.status; else delete f.kind;
+    try { sessionStorage.setItem(FKEY, JSON.stringify(f)); } catch (x) { /* storage blocked */ }
+    if (route().name === LIST) render();
+  }));
   function paintKinds() {
     if (!sideKinds) return;
+    if (TRACKS) {  // Curotrack: the statuses under Tracking, each with how many
+      const have = STATUSES.filter((st) => lib.items.some((i) => i.status === st));
+      sideKinds.hidden = !have.length;
+      sideKinds.replaceChildren(...have.map((st) => h("a", { href: "#/tracking", "data-nav": "status:" + st,
+        onclick: (e) => { e.preventDefault(); change({ status: st }); if (route().name !== "tracking") location.hash = "#/tracking"; } },
+        h("span", {}, t(HEADINGS[st] || NEUTRAL[st])), h("small", {}, String(lib.items.filter((i) => i.status === st).length)))));
+      return;
+    }
     const have = KINDS.filter(([k]) => PART.kinds.includes(k) && lib.items.some((i) => typeOf(i.type) === k));
     sideKinds.hidden = have.length < 2;
     sideKinds.replaceChildren(...(have.length < 2 ? [] : have.map(([k, n]) => h("a", { href: "#/library", "data-nav": "kind:" + k,
@@ -1330,9 +1379,18 @@
       history.replaceState(null, "", "#/tracking");
       r = route();
     }
-    document.querySelectorAll(".plk-nav a[data-nav], .plk-tabbar a[data-nav]").forEach((a) => {
-      const on = a.dataset.nav === ({ genre: "genres" }[r.name] || r.name) || a.dataset.nav === r.name + ":" + r.arg
-        || (r.name === "library" && a.dataset.nav === "kind:" + f.kind);
+    if (TRACKS && r.name === "library") { history.replaceState(null, "", location.hash.replace("#/library", "#/tracking")); r = route(); }
+    if (!TRACKS && r.name === "tracking") { history.replaceState(null, "", "#/library"); r = route(); }
+    // One place is lit, the deepest one you are in: a status or a kind alone, not its list too; an entry keeps its list lit;
+    // Search and Settings light nothing in the places (the phone's bar lights Search).
+    const sub = r.name === "tracking" && STATUSES.includes(f.status) ? "status:" + f.status
+      : r.name === "library" && f.kind && sideKinds && sideKinds.querySelector('[data-nav="kind:' + f.kind + '"]') ? "kind:" + f.kind : "";
+    const lit = sub || ({ genre: "genres", item: LIST, found: "", author: "", authors: "" }[r.name] ?? (r.arg ? r.name + ":" + r.arg : r.name));
+    document.querySelectorAll(".plk-nav a[data-nav]").forEach((a) => {
+      if (a.dataset.nav === lit) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    document.querySelectorAll(".plk-tabbar a[data-nav]").forEach((a) => {
+      const on = a.dataset.nav === (sub ? LIST : lit.split(":")[0]) || (a.dataset.nav === "search" && r.name === "search");
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     const pages = { home, search, tracking, library, series, collection, collections: collectionsPage, authors, author, genres, genre, care, settings: settingsPage, item: itemPage, found: foundPage };
@@ -1425,7 +1483,8 @@
     if (!box) { if (route().name === "item" && route().arg === uid) render(); return; }
     const item = byUid.get(uid);
     if (!item) return;
-    const a = action(item), p = progress(item);
+    const p = progress(item);
+    const a = TRACKS ? playerLink(item) : action(item);
     const byline = [item.type ? kindName(item.type) : "", item.authors.slice(0, 3).join(", ")].filter(Boolean).join(" · ");
     const coverBtn = h("button", { type: "button", class: "plk-cover-btn", title: t("Change the cover"), "aria-label": t("Change the cover"), onclick: (e) => coverMenu(e.currentTarget, item) }, cover(item, 360));
     const menuBtn = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), "aria-haspopup": "menu", onclick: (e) => moreMenu(e.currentTarget, item) }, icon("more"));
@@ -1433,7 +1492,7 @@
     const back = h("button", { type: "button", class: "plk-entry-back", onclick: () => { if (history.length > 1) history.back(); else location.hash = "#/"; } }, icon("arrow-left"), t("Back"));
     // The way in: Read or Play under the cover, with how far it got; a book without a file says so.
     const way = h("div", { class: "plk-entry-way" },
-      a ? h("button", { type: "button", class: "btn primary plk-entry-go", onclick: a.run }, icon(a.icon), a.label) : h("p", { class: "plk-note" }, item.readable === false && !SCREEN.has(item.type) ? t("No file to read yet.") : ""),
+      a ? h("button", { type: "button", class: "btn primary plk-entry-go", onclick: a.run }, icon(a.icon), a.label) : h("p", { class: "plk-note" }, !TRACKS && item.readable === false && !SCREEN.has(item.type) ? t("No file to read yet.") : ""),
       p ? h("div", { class: "plk-entry-progress" }, h("span", { class: "plk-card-sub" }, p.text), bar(p.value)) : null);
     panelHeading = h("h1", {}, item.title);
     const statusBtn = h("button", { type: "button", class: "plk-status-pill" + (item.status ? "" : " is-empty"), "aria-haspopup": "menu", onclick: (e) => statusMenu(e.currentTarget, item) },
@@ -1847,7 +1906,7 @@
       groups.push(group(t("Sort"), opt(c && c.rules ? t("By its rules") : t("Your order"), !f.collection_order, () => change({ collection_order: "" })),
         ...ORDERS.map(([k, n]) => opt(t(n), f.collection_order === k, () => change({ collection_order: k })))));
     }
-    if (page === "library" || page === "series" || page === "tracking" || page === "collection") {
+    if (TRACKS && (page === "series" || page === "tracking" || page === "collection")) {  // a player has no tracking filter
       groups.push(group(t("Status"), opt(t("Any"), !f.status, () => change({ status: "" })), ...STATUSES.map((s) => opt(t(NEUTRAL[s]), f.status === s, () => change({ status: s }))),
         page === "tracking" ? null : opt(t("No status"), f.status === "none", () => change({ status: "none" }))));
     }
@@ -1876,7 +1935,7 @@
   function activeChips() {
     const page = route().name, chips = [];
     if (f.kind && KIND_PAGES.has(page)) chips.push([t((KINDS.find(([k]) => k === f.kind) || [f.kind, f.kind])[1]), "kind"]);
-    if ((page === "library" || page === "series" || page === "collection" || (page === "tracking" && f.status !== "none")) && f.status) chips.push([f.status === "none" ? t("No status") : t(NEUTRAL[f.status]), "status"]);
+    if (TRACKS && (page === "series" || page === "collection" || (page === "tracking" && f.status !== "none")) && f.status) chips.push([f.status === "none" ? t("No status") : t(NEUTRAL[f.status]), "status"]);
     if ((page === "library" || page === "tracking") && f.shelf_genre) chips.push([t(f.shelf_genre), "shelf_genre"]);
     const kinds = findKinds(), kind = kinds.length === 1 ? kinds[0] : "";
     if (page === "search" && inView().length > 1 && inView().includes(f.find)) chips.push([kindLabel(f.find), "find"]);

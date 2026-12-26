@@ -433,7 +433,7 @@ button.btn .icon, a.btn .icon{margin-right:2px;}
   content:''; position:absolute;
   top:4px; left:50%; transform:translateX(-50%);
   width:52px; height:28px; border-radius:14px;
-  background:var(--accent-neutral-subtle-strong); z-index:-1;
+  background:var(--selected-bg); z-index:-1;
   transition:background var(--dur-fast) var(--ease-standard);
 }
 
@@ -5084,6 +5084,7 @@ html[data-sidebar-expanded] .sidebar-explorer-tree{display:block;}
 .xt-row:hover{background:var(--row-hover);}
 .xt-row.active{background:var(--selected-bg);}
 .xt-row.active .xt-label{color:var(--fg-primary);}
+.xt-row.active .icon{color:var(--accent);}
 .xt-twisty{flex:none; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; border:0; background:none; padding:0;
   color:var(--fg-tertiary); cursor:pointer; border-radius:var(--radius-sm);}
 .xt-twisty .icon{transition:transform .12s ease;}

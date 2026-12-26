@@ -12,7 +12,8 @@ body.snd{--snd-side:232px; display:grid; grid-template-columns:var(--snd-side) m
 .snd-nav a{display:flex; align-items:center; gap:10px; min-height:36px; padding:0 10px; border-radius:var(--radius-sm); color:var(--fg-secondary); font-size:var(--text-sm);
   font-weight:var(--font-weight-regular); text-decoration:none;}
 .snd-nav a:hover{color:var(--fg-primary); background:var(--row-hover); text-decoration:none;}
-.snd-nav a[aria-current="page"]{color:var(--fg-primary); background:var(--accent-neutral-subtle-strong);}
+.snd-nav a[aria-current="page"]{color:var(--fg-primary); background:var(--selected-bg);}
+.snd-nav a[aria-current="page"] .icon{color:var(--accent);}
 .snd-nav a > span:not(.snd-art){min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .snd-nav .snd-art{width:22px; border-radius:var(--radius-sm);}
 /* At 22px a share that suits a big cover is a speck: the sidebar's small covers give the icon half the square (István 2026-12-25). */
