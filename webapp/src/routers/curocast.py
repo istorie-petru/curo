@@ -35,8 +35,9 @@ def page(request: Request):
 
 @router.get("/curocast/data/side")
 def side(conn=Depends(get_db)) -> dict[str, Any]:
-    """The sidebar's counts and the feeds followed (podcasts have their own place), grouped by the page from their keyword."""
-    return {**feeds.counts(conn), "feeds": feeds.list_sources(conn, "articles")}
+    """The sidebar's counts, the feeds followed (grouped by the page from their keyword) and, in a group of their own, the shows."""
+    shows = [{k: s[k] for k in ("uid", "title", "new", "has_image", "track_uid")} for s in podcasts.shows(conn)]
+    return {**feeds.counts(conn), "feeds": feeds.list_sources(conn, "articles"), "shows": shows}
 
 
 @router.get("/curocast/data/items")

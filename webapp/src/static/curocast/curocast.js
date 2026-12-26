@@ -10,13 +10,13 @@
   const t = (text, vars) => (window.t ? window.t(text, vars) : text);
   const icon = (name) => cd.icon(name);
   const field = document.querySelector("[data-search]");
-  const sideFeeds = document.querySelector("[data-side-feeds]");
+  const sideFeeds = document.querySelector("[data-side-feeds]"), sideShows = document.querySelector("[data-side-shows]");
   const scrim = document.querySelector("[data-scrim]"), drawerButton = document.querySelector("[data-drawer]");
   const PHONE = window.matchMedia("(max-width:900px)");
   const TINTS = ["#D9650A", "#2f6f8f", "#6a579c", "#5f7a55", "#9a4b33", "#8E3B5A", "#3d6e9e", "#7a6a2f"];
   const STATES = { unread: "unread", all: "all", saved: "starred" };
 
-  let side = { unread: 0, saved: 0, links: 0, podcasts: 0, feeds: [] };
+  let side = { unread: 0, saved: 0, links: 0, podcasts: 0, feeds: [], shows: [] };
   let place = { name: "unread" }, items = [], next = "", query = "", openUid = "", turn = 0;
 
   // ---- small helpers ----
@@ -70,9 +70,9 @@
   const isList = () => ["unread", "all", "saved", "kw", "feed"].includes(place.name);
 
   function markNav() {
-    const here = place.name === "kw" ? "kw/" + place.keyword : place.name === "feed" ? "feed/" + place.uid : place.name === "podcast" ? "podcasts" : place.name;
+    const here = place.name === "kw" ? "kw/" + place.keyword : place.name === "feed" ? "feed/" + place.uid : place.name === "podcast" ? "podcast/" + place.uid : place.name;
     document.querySelectorAll("[data-nav]").forEach((a) => {
-      const on = a.dataset.nav === here || (a.dataset.nav === "unread" && here === "all");
+      const on = a.dataset.nav === here || (a.dataset.nav === "unread" && here === "all") || (a.dataset.nav === "podcasts" && place.name === "podcast" && !!a.closest(".cst-tabbar"));
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
   }
@@ -92,6 +92,8 @@
     loose.forEach((f) => links.push(h("a", { href: "#/feed/" + encodeURIComponent(f.uid), "data-nav": "feed/" + f.uid, title: f.title || host(f.url), class: f.failures >= 3 ? "is-failing" : null },
       tile(f.uid, f.title || host(f.url)), h("span", {}, f.title || host(f.url)), h("em", {}, String(f.unread || "")))));
     sideFeeds.replaceChildren(...links);
+    if (sideShows) sideShows.replaceChildren(...(side.shows || []).map((s) => h("a", { href: "#/podcast/" + encodeURIComponent(s.uid), "data-nav": "podcast/" + s.uid, "data-show": s.uid, title: s.title },
+      cover(s.has_image ? s.uid : "", s.title, "is-side"), h("span", {}, s.title), h("em", {}, String(s.new || "")))));
     markNav();
   }
   const feedOf = (uid) => side.feeds.find((f) => f.uid === uid);
@@ -242,12 +244,12 @@
     if (history.state && history.state.cstRead) { history.back(); return; }  // the phone's article was a step of its own
     const was = openUid;
     openUid = "";
-    paintList();
-    const row = view.querySelector('[data-uid="' + CSS.escape(was) + '"]');
+    if (isEpisodes()) paintEpisodes(); else paintList();
+    const row = view.querySelector('[data-uid="' + CSS.escape(was) + '"], [data-episode="' + CSS.escape(was) + '"]');
     if (row) row.focus({ preventScroll: false });
   }
   window.addEventListener("popstate", () => {
-    if (openUid && !(history.state && history.state.cstRead)) { openUid = ""; if (isList()) paintList(); }
+    if (openUid && !(history.state && history.state.cstRead)) { openUid = ""; if (isList()) paintList(); else if (isEpisodes()) paintEpisodes(); }
   });
 
   // ---- the feeds ----
@@ -434,7 +436,7 @@
   // browser or the phone goes on from there. An episode is heard at its end (or with less than 30 seconds left).
   const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.8];
   const LAST = "curocast-last-episode", SPEED = "curocast-speed";
-  let shows = [], resume = null, episodesHere = [], episodesNext = "", showHere = null;
+  let resume = null, episodesHere = [], episodesNext = "", showHere = null;
   const cover = (show, title, cls) => {
     const fallback = () => tile(show, title, cls);
     if (!show) return fallback();
@@ -457,139 +459,192 @@
     return length(e.duration);
   }
 
-  async function podcastsPage() {
+  // The podcasts read as the feeds (István 2026-12-26, layout B): New episodes and each show are lists like Unread, day by day;
+  // an episode opens beside the list like an article, with its one Play there, and the player at the foot plays it.
+  const EPSTATE = "curocast-episodes";
+  const EPSTATES = ["new", "progress", "saved", "all"];
+  let epState = "new";
+  try { epState = EPSTATES.includes(localStorage.getItem(EPSTATE)) ? localStorage.getItem(EPSTATE) : "new"; } catch (e) { /* storage blocked */ }
+  const isEpisodes = () => place.name === "podcasts" || place.name === "podcast";
+  const showOf = (uid) => side.shows.find((s) => s.uid === uid) || (showHere && showHere.uid === uid ? showHere : null);
+  const coverOf = (show, title, cls) => { const s = showOf(show); return cover(s && s.has_image ? show : "", title || (s && s.title), cls); };
+
+  async function loadEpisodes(append) {
     const mark = ++turn;
-    view.className = "cst-main is-wide";
-    if (!shows.length) view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…")));
-    let got, list;
+    const params = place.name === "podcast" ? { state: "all", show: place.uid, q: query } : { state: query ? "all" : epState, q: query };
     try {
-      [got, list] = await Promise.all([call("GET", "/curocast/data/podcasts"),
-        call("GET", "/curocast/data/episodes?" + new URLSearchParams({ state: query ? "all" : "new", q: query }))]);
-    } catch (e) { if (mark === turn) fail(e); return; }
-    if (mark !== turn) return;
-    shows = got.shows; resume = got.resume; episodesHere = list.items; episodesNext = list.next; showHere = null;
-    paintPodcasts();
+      const wanted = [call("GET", "/curocast/data/episodes?" + new URLSearchParams({ ...params, before: append ? episodesNext : "" }))];
+      if (place.name === "podcast" && !append) wanted.push(call("GET", "/curocast/data/podcasts/" + encodeURIComponent(place.uid)));
+      if (place.name === "podcasts" && !append) wanted.push(call("GET", "/curocast/data/podcasts"));
+      const [list, more] = await Promise.all(wanted);
+      if (mark !== turn) return;
+      episodesHere = append ? episodesHere.concat(list.items) : list.items;
+      episodesNext = list.next;
+      if (place.name === "podcast" && more) showHere = more;
+      if (place.name === "podcasts" && more) resume = more.resume;
+      paintEpisodes();
+    } catch (e) {
+      if (mark !== turn) return;
+      fail(e);
+      if (place.name === "podcast") location.hash = "#/podcasts";
+    }
   }
-  function paintPodcasts() {
-    // On a phone the page starts with its content: the header's + follows a podcast, and there is no mark-all here.
-    const seenAll = iconBtn("check-check", t("No episode stays new"), async () => {
-      try { await call("POST", "/curocast/data/podcasts/all/seen"); cd.toast(t("Done")); await loadSide(); podcastsPage(); } catch (e) { fail(e); }
-    }, { class: "icon-btn cst-wide-only" });
-    const out = [h("div", { class: "cst-head" }, h("h1", {}, t("Podcasts")), side.podcasts ? seenAll : null,
-      h("button", { type: "button", class: "btn primary cst-wide-only", onclick: () => addWindow(true, true) }, icon("plus"), " ", t("Follow a podcast")))];
-    if (!shows.length) {
-      out.push(h("p", { class: "cst-none" }, t("You follow no podcasts yet. Paste the address of a podcast's feed with the + above; Curotrack lists the shows you follow.")));
-      view.replaceChildren(...out);
-      return;
-    }
-    if (resume && !query && !(player.episode && player.episode.uid === resume.uid)) {
-      out.push(h("div", { class: "cst-group" }, t("Go on")), h("ul", { class: "cst-eps" }, episodeRow(resume, true)));
-    }
-    if (!query) {
-      out.push(h("div", { class: "cst-group" }, t("Shows")), h("div", { class: "cst-shows" }, shows.map((s) => {
-        const a = h("a", { class: "cst-show", href: "#/podcast/" + encodeURIComponent(s.uid), title: s.title },
-          h("span", { class: "cst-show-art" }, cover(s.has_image ? s.uid : "", s.title, "is-big"), s.new ? h("em", {}, String(s.new)) : null),
-          h("span", { class: "cst-show-title" }, s.title), h("span", { class: "cst-show-sub" }, s.author || host(s.site_url || s.url)));
-        a.dataset.show = s.uid;
-        return a;
-      })));
-    }
-    out.push(h("div", { class: "cst-group" }, query ? t("Episodes that match") : t("New episodes")));
-    out.push(episodesHere.length ? h("ul", { class: "cst-eps" }, episodesHere.map((e) => episodeRow(e, true)))
-      : h("p", { class: "cst-none" }, query ? t("No episodes match.") : t("No new episodes. You are up to date.")));
-    if (episodesNext) out.push(moreEpisodes({ state: query ? "all" : "new", q: query }));
-    view.replaceChildren(...out);
+  function episodesTitle() {
+    if (place.name === "podcast") { const s = showOf(place.uid); return s ? s.title : t("Podcast"); }
+    return { new: t("New episodes"), progress: t("In progress"), saved: t("Saved episodes"), all: t("All episodes") }[epState];
   }
-  function moreEpisodes(params) {
-    return h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: async () => {
-      try {
-        const got = await call("GET", "/curocast/data/episodes?" + new URLSearchParams({ ...params, before: episodesNext }));
-        episodesHere = episodesHere.concat(got.items); episodesNext = got.next;
-        if (showHere) paintShow(); else paintPodcasts();
-      } catch (e) { fail(e); }
-    } }, t("Show more")));
+  function episodesHead() {
+    const tools = [];
+    if (place.name === "podcast") {
+      const s = showOf(place.uid);
+      if (s && s.new) tools.push(iconBtn("check-check", t("No episode stays new"), () => seen(s.uid)));
+      if (showHere) { const more = iconBtn("ellipsis", t("More"), () => cd.menu(more, showItems(showHere), { label: showHere.title })); tools.push(more); }
+    } else {
+      if (epState === "new" && side.podcasts) tools.push(iconBtn("check-check", t("No episode stays new"), () => seen("all")));
+      const menuBtn = iconBtn("sliders-horizontal", t("What to show"), () => cd.menu(menuBtn, EPSTATES.map((k) => ({
+        label: { new: t("New episodes"), progress: t("In progress"), saved: t("Saved episodes"), all: t("All episodes") }[k], checked: epState === k,
+        onSelect: () => { epState = k; try { localStorage.setItem(EPSTATE, k); } catch (e) { /* storage blocked */ } openUid = ""; loadEpisodes(); } })), { label: t("What to show") }));
+      tools.push(menuBtn);
+    }
+    const s = place.name === "podcast" ? showOf(place.uid) : null;
+    const n = place.name === "podcast" ? (s ? s.new : 0) : epState === "new" ? side.podcasts : 0;
+    return h("div", { class: "cst-list-head" }, h("h1", {}, episodesTitle(), n ? h("small", {}, String(n)) : null), ...tools);
+  }
+  async function seen(uid) {
+    try { await call("POST", "/curocast/data/podcasts/" + encodeURIComponent(uid) + "/seen"); cd.toast(t("Done")); await loadSide(); loadEpisodes(); } catch (e) { fail(e); }
   }
 
-  async function showPage() {
-    const mark = ++turn;
-    view.className = "cst-main is-wide";
-    let s, list;
-    try {
-      [s, list] = await Promise.all([call("GET", "/curocast/data/podcasts/" + encodeURIComponent(place.uid)),
-        call("GET", "/curocast/data/episodes?" + new URLSearchParams({ state: "all", show: place.uid, q: query }))]);
-    } catch (e) { if (mark === turn) { fail(e); location.hash = "#/podcasts"; } return; }
-    if (mark !== turn) return;
-    showHere = s; episodesHere = list.items; episodesNext = list.next;
-    paintShow();
+  const playingNow = (e) => !!player.episode && player.episode.uid === e.uid && !audio.paused;
+  function episodeRow(e) {
+    const share = e.duration && e.position && !e.played ? Math.min(100, Math.round(100 * e.position / e.duration)) : 0;
+    const bar = share ? h("span", { class: "cst-ep-bar" }, h("span", {})) : null;
+    if (bar) bar.firstChild.style.width = share + "%";
+    const row = h("li", { class: "cst-row cst-ep-row" + (e.new ? "" : " is-read") + (e.uid === openUid ? " is-open" : "") + (playingNow(e) ? " is-playing" : ""), tabindex: "0", "data-episode": e.uid },
+      h("div", { class: "cst-row-src" }, coverOf(e.show, e.show_title, "is-row"), h("span", {}, e.show_title)),
+      h("div", { class: "cst-row-time" }, h("span", { class: "cst-row-playing", title: t("Playing") }, icon("audio-lines")),
+        e.starred ? h("span", { class: "cst-row-saved", title: t("Saved") }, icon("bookmark-check")) : null, ago(e.published)),
+      h("div", { class: "cst-row-title" }, e.title || t("Untitled episode")),
+      e.summary ? h("div", { class: "cst-row-text" }, e.summary) : null,
+      h("div", { class: "cst-ep-meta" }, e.played ? icon("check") : null, bar, h("span", {}, episodeState(e))));
+    row.addEventListener("click", () => openEpisode(e));
+    row.addEventListener("keydown", (ev) => { if (ev.key === "Enter") openEpisode(e); });
+    return row;
   }
+  function paintEpisodes() {
+    const list = h("section", { class: "cst-list", "aria-label": t("Episodes") }, episodesHead());
+    if (!episodesHere.length) {
+      const none = query ? t("No episodes match.") : place.name === "podcast" ? t("No episodes yet.")
+        : !side.shows.length ? t("You follow no podcasts yet. Paste the address of a podcast's feed with the + above; Curotrack lists the shows you follow.")
+        : { new: t("No new episodes. You are up to date."), progress: t("No episode is half heard."), saved: t("No saved episodes yet."), all: t("No episodes yet.") }[epState];
+      list.append(h("p", { class: "cst-none" }, none));
+    }
+    let day = null, ul = null;
+    episodesHere.forEach((e) => {
+      const label = dayLabel(e.published);
+      if (label !== day) { day = label; list.append(h("div", { class: "cst-day" }, label)); ul = h("ul", { class: "cst-rows" }); list.append(ul); }
+      ul.append(episodeRow(e));
+    });
+    if (episodesNext) list.append(h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: () => loadEpisodes(true) }, t("Show more"))));
+    const open = episodesHere.find((e) => e.uid === openUid) || (resume && resume.uid === openUid ? resume : null);
+    view.className = "cst-main" + (open ? " is-reading" : "");
+    view.replaceChildren(list, open ? episodePane(open) : place.name === "podcast" && showHere ? showPane(showHere) : restPane());
+  }
+  // The button that plays: Play, Go on where it stopped, Pause while it plays, Play again once heard.
+  function playButton(e) {
+    const b = h("button", { type: "button", class: "btn primary", "data-ep-play": e.uid, disabled: !e.has_audio, onclick: () => { if (playingNow(e)) audio.pause(); else play(e); } });
+    paintPlayButton(b, e);
+    return b;
+  }
+  function paintPlayButton(b, e) {
+    const on = playingNow(e);
+    const words = on ? t("Pause") : e.played ? t("Play again") : e.position ? t("Go on") : t("Play");
+    b.replaceChildren(icon(on ? "pause" : "play"), " ", words);
+  }
+  function episodePane(e) {
+    const link = safeUrl(e.link);
+    const bar = h("div", { class: "cst-read-bar" },
+      iconBtn("arrow-left", t("Back to the list"), closeArticle), h("span", { class: "cst-grow" }),
+      iconBtn(e.starred ? "bookmark-check" : "bookmark", e.starred ? t("Saved") : t("Save"), () => setEpisode(e, { starred: !e.starred }), { "aria-pressed": String(!!e.starred) }),
+      iconBtn(e.played ? "circle-check" : "circle", e.played ? t("Not heard yet") : t("Mark heard"), () => setEpisode(e, { played: !e.played }), { "aria-pressed": String(!!e.played) }),
+      link ? h("a", { class: "icon-btn", href: link, target: "_blank", rel: "noopener noreferrer", title: t("Open the episode's page"), "aria-label": t("Open the episode's page") }, icon("external-link")) : null);
+    const facts = [dayLabel(e.published), length(e.duration), e.played ? t("Heard") : e.position && e.duration ? episodeState(e) : ""].filter(Boolean).join(" · ");
+    const body = h("div", { class: "cst-article" },
+      h("div", { class: "cst-ep-top" }, coverOf(e.show, e.show_title, "is-pane"),
+        h("div", {}, h("a", { class: "cst-article-src", href: "#/podcast/" + encodeURIComponent(e.show) }, e.show_title), h("h2", {}, e.title || t("Untitled episode")), h("div", { class: "cst-article-by" }, facts))),
+      h("div", { class: "cst-ep-actions" }, playButton(e),
+        h("button", { type: "button", class: "btn ghost", onclick: () => setEpisode(e, { starred: !e.starred }) }, icon(e.starred ? "bookmark-check" : "bookmark"), " ", e.starred ? t("Saved") : t("Save"))),
+      h("div", { class: "cst-article-body" }, e.summary || t("This episode comes with no notes.")));
+    return h("article", { class: "cst-read", "aria-live": "polite" }, bar, body);
+  }
+  // A show with no episode open: its picture, its words and a Play for the first episode not heard.
+  function showPane(s) {
+    const first = episodesHere.find((e) => !e.played && e.has_audio) || episodesHere[0];
+    const facts = [t("%(num)s episodes", { num: s.episodes }), s.heard ? t("%(num)s heard", { num: s.heard }) : "",
+      s.failures >= 3 ? t("Could not be read %(num)s times in a row", { num: s.failures }) : ""].filter(Boolean).join(" · ");
+    return h("div", { class: "cst-read" }, h("div", { class: "cst-read-bar" }),
+      h("div", { class: "cst-article cst-show-pane" }, cover(s.has_image ? s.uid : "", s.title, "is-huge"),
+        h("h2", {}, s.title), s.author ? h("div", { class: "cst-article-by" }, s.author) : null,
+        h("div", { class: "cst-line-sub" }, facts),
+        first ? h("div", { class: "cst-ep-actions" }, playButton(first)) : null,
+        s.about ? h("div", { class: "cst-article-body cst-show-about" }, s.about) : null));
+  }
+  // New episodes with none open: the episode to go on with, when one waits, or a word on what to do.
+  function restPane() {
+    if (resume && !resume.played && !query && !(player.episode && player.episode.uid === resume.uid)) {
+      const e = resume;
+      return h("div", { class: "cst-read" }, h("div", { class: "cst-read-bar" }),
+        h("div", { class: "cst-article cst-show-pane" }, h("div", { class: "cst-day cst-pane-label" }, t("Go on")), coverOf(e.show, e.show_title, "is-huge"),
+          h("h2", {}, e.title), h("div", { class: "cst-article-by" }, [e.show_title, episodeState(e)].filter(Boolean).join(" · ")),
+          h("div", { class: "cst-ep-actions" }, playButton(e), h("button", { type: "button", class: "btn ghost", onclick: () => openEpisode(e) }, t("Notes")))));
+    }
+    return h("div", { class: "cst-read" }, h("div", { class: "cst-empty" }, icon("mic"), t("Pick an episode to hear it here.")));
+  }
+  async function openEpisode(e) {
+    const phoneOpen = PHONE.matches && !openUid;
+    openUid = e.uid;
+    if (phoneOpen) history.pushState({ ...(history.state || {}), cstRead: e.uid }, "");
+    paintEpisodes();
+    const pane = view.querySelector(".cst-read");
+    if (PHONE.matches) window.scrollTo(0, 0); else if (pane) pane.scrollTop = 0;
+    if (e.new) setEpisode(e, { new: false });
+  }
+
   const showItems = (s) => [
     { label: t("Look for new episodes"), icon: "refresh-cw", onSelect: async () => { try { const r = await call("POST", "/curocast/data/feeds/" + encodeURIComponent(s.uid) + "/refresh"); cd.toast(t("%(num)s new", { num: r.new })); await loadSide(); render(); } catch (e) { fail(e); } } },
-    { label: t("No episode stays new"), icon: "check-check", onSelect: async () => { try { await call("POST", "/curocast/data/podcasts/" + encodeURIComponent(s.uid) + "/seen"); await loadSide(); render(); } catch (e) { fail(e); } } },
+    { label: t("No episode stays new"), icon: "check-check", onSelect: () => seen(s.uid) },
     s.track_uid ? { label: t("Open in Curotrack"), icon: "list-checks", onSelect: () => { location.href = "/curotrack#/item/" + encodeURIComponent(s.track_uid); } } : null,
     { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => unfollowShow(s) }].filter(Boolean);
   async function unfollowShow(s) {
     if (!(await cd.confirm(t("Stop following %(name)s? Its saved episodes stay, and Curotrack keeps it as dropped.", { name: s.title }), { confirmLabel: t("Stop following"), danger: true }))) return;
     try { await call("DELETE", "/curocast/data/feeds/" + encodeURIComponent(s.uid)); cd.toast(t("No longer followed")); await loadSide(); location.hash = "#/podcasts"; } catch (e) { fail(e); }
   }
-  function paintShow() {
-    const s = showHere;
-    const more = iconBtn("ellipsis", t("More"), () => cd.menu(more, showItems(s), { label: s.title }));
-    const first = episodesHere.find((e) => !e.played && e.has_audio) || episodesHere[0];
-    const head = h("div", { class: "cst-show-head" }, cover(s.has_image ? s.uid : "", s.title, "is-huge"),
-      h("div", { class: "cst-show-text" },
-        h("button", { type: "button", class: "cst-back", onclick: () => { location.hash = "#/podcasts"; } }, icon("arrow-left"), t("Podcasts")),
-        h("h1", {}, s.title), s.author ? h("div", { class: "cst-show-by" }, s.author) : null,
-        h("div", { class: "cst-line-sub" }, [t("%(num)s episodes", { num: s.episodes }), s.heard ? t("%(num)s heard", { num: s.heard }) : "", s.failures >= 3 ? t("Could not be read %(num)s times in a row", { num: s.failures }) : ""].filter(Boolean).join(" · ")),
-        s.about ? h("p", { class: "cst-show-about" }, s.about) : null,
-        h("div", { class: "cst-show-tools" },
-          first ? h("button", { type: "button", class: "btn primary", onclick: () => play(first) }, icon("play"), " ", first.position ? t("Go on") : t("Play")) : null, more)));
-    const out = [head, h("div", { class: "cst-group" }, query ? t("Episodes that match") : t("Episodes")),
-      episodesHere.length ? h("ul", { class: "cst-eps" }, episodesHere.map((e) => episodeRow(e, false))) : h("p", { class: "cst-none" }, query ? t("No episodes match.") : t("No episodes yet."))];
-    if (episodesNext) out.push(moreEpisodes({ state: "all", show: s.uid, q: query }));
-    view.replaceChildren(...out);
-  }
 
   function episodeItems(e) {
     const link = safeUrl(e.link);
     return [
+      { label: playingNow(e) ? t("Pause") : t("Play"), icon: playingNow(e) ? "pause" : "play", onSelect: () => { if (playingNow(e)) audio.pause(); else play(e); } },
       { label: e.played ? t("Not heard yet") : t("Mark heard"), icon: e.played ? "circle" : "circle-check", onSelect: () => setEpisode(e, { played: !e.played }) },
       { label: e.starred ? t("No longer saved") : t("Save"), icon: e.starred ? "bookmark-x" : "bookmark", onSelect: () => setEpisode(e, { starred: !e.starred }) },
-      e.new ? { label: t("Not new"), icon: "check", onSelect: () => setEpisode(e, { new: false }) } : null,
+      e.new ? { label: t("Not new"), icon: "check", onSelect: () => setEpisode(e, { new: false }) } : { label: t("New again"), icon: "circle-dot", onSelect: () => setEpisode(e, { new: true }) },
       link ? { label: t("Open the episode's page"), icon: "external-link", onSelect: () => window.open(link, "_blank", "noopener,noreferrer") } : null].filter(Boolean);
+  }
+  function countNew(e, was) {
+    if (was === e.new) return;
+    const by = e.new ? 1 : -1, s = side.shows.find((x) => x.uid === e.show);
+    side.podcasts = Math.max(0, side.podcasts + by);
+    if (s) s.new = Math.max(0, s.new + by);
+    paintSide();
   }
   async function setEpisode(e, fields) {
     try {
       const wasNew = e.new;
       Object.assign(e, await call("POST", "/curocast/data/episodes/" + encodeURIComponent(e.uid), fields));
-      if (wasNew !== e.new) { side.podcasts += e.new ? 1 : -1; paintSide(); }
+      countNew(e, wasNew);
       if (player.episode && player.episode.uid === e.uid) Object.assign(player.episode, e);
       repaintEpisodes();
     } catch (err) { fail(err); }
   }
-  function repaintEpisodes() {
-    if (place.name === "podcasts") paintPodcasts(); else if (place.name === "podcast" && showHere) paintShow();
-  }
-  function episodeRow(e, withShow) {
-    const playing = player.episode && player.episode.uid === e.uid && !audio.paused;
-    const btn = h("button", { type: "button", class: "cst-ep-play", title: playing ? t("Pause") : t("Play"), "aria-label": e.title, disabled: !e.has_audio, "data-on": String(playing),
-      onclick: (ev) => { ev.stopPropagation(); if (player.episode && player.episode.uid === e.uid && !audio.paused) audio.pause(); else play(e); } }, icon(playing ? "pause" : "play"));
-    const more = iconBtn("ellipsis", t("More"), (ev) => { ev.stopPropagation(); cd.menu(more, episodeItems(e), { label: e.title }); });
-    const share = e.duration && e.position && !e.played ? Math.min(100, Math.round(100 * e.position / e.duration)) : 0;
-    const bar = share ? h("span", { class: "cst-ep-bar" }, h("span", {})) : null;
-    if (bar) bar.firstChild.style.width = share + "%";
-    const sub = [withShow ? e.show_title : "", dayLabel(e.published), episodeState(e)].filter(Boolean).join(" · ");
-    const body = h("div", { class: "cst-ep-body" },
-      h("div", { class: "cst-ep-title" }, e.new ? h("span", { class: "cst-ep-new", title: t("New") }) : null, e.title || t("Untitled episode")),
-      h("div", { class: "cst-line-sub" }, e.played ? h("span", { class: "cst-ep-heard" }, icon("check")) : null, e.starred ? h("span", { class: "cst-ep-heard" }, icon("bookmark-check")) : null, sub),
-      bar, h("div", { class: "cst-ep-notes" }, e.summary || ""));
-    const row = h("li", { class: "cst-ep" + (e.played ? " is-heard" : "") + (playing ? " is-playing" : ""), tabindex: "0", "data-episode": e.uid },
-      withShow ? cover(e.show && showOf(e.show) && showOf(e.show).has_image ? e.show : "", e.show_title, "") : null, btn, body, more);
-    const flip = () => row.classList.toggle("is-open");
-    row.addEventListener("click", flip);
-    row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target === row) flip(); });
-    return row;
-  }
-  const showOf = (uid) => shows.find((s) => s.uid === uid) || (showHere && showHere.uid === uid ? showHere : null);
+  function repaintEpisodes() { if (isEpisodes()) paintEpisodes(); }
 
   // The player at the foot: one <audio>, the episode's picture and names, back 15 s, play, ahead 30 s, where it is, the speed.
   const audio = new Audio();
@@ -668,8 +723,8 @@
         const wasNew = e.new;
         Object.assign(e, got);
         [episodesHere, resume ? [resume] : []].forEach((list) => list.forEach((x) => { if (x.uid === got.uid) Object.assign(x, got); }));
-        if (wasNew && !got.new) { side.podcasts = Math.max(0, side.podcasts - 1); paintSide(); }
-        if (ended || (got.played && !wasNew)) repaintEpisodes();
+        countNew(e, wasNew);
+        if (ended || got.played) repaintEpisodes();
       }).catch(() => { /* the next report carries it */ });
   }
   audio.addEventListener("timeupdate", () => {
@@ -679,17 +734,12 @@
   audio.addEventListener("durationchange", () => { if (player.episode) paintPlayer(); });
   audio.addEventListener("play", () => { paintPlayer(); markPlaying(); });
   audio.addEventListener("pause", () => { report(); paintPlayer(); markPlaying(); });
-  // Play and pause change only the rows' buttons, so an episode's opened notes stay open.
+  // Play and pause change only the rows' mark and the Play buttons, so the list keeps where it was scrolled.
   function markPlaying() {
-    view.querySelectorAll("[data-episode]").forEach((row) => {
-      const on = !!player.episode && player.episode.uid === row.dataset.episode && !audio.paused;
-      row.classList.toggle("is-playing", on);
-      const btn = row.querySelector(".cst-ep-play");
-      if (btn && btn.dataset.on !== String(on)) {
-        btn.dataset.on = String(on);
-        btn.title = on ? t("Pause") : t("Play");
-        btn.replaceChildren(icon(on ? "pause" : "play"));
-      }
+    view.querySelectorAll("[data-episode]").forEach((row) => row.classList.toggle("is-playing", !!player.episode && player.episode.uid === row.dataset.episode && !audio.paused));
+    view.querySelectorAll("[data-ep-play]").forEach((b) => {
+      const e = episodesHere.find((x) => x.uid === b.dataset.epPlay) || (resume && resume.uid === b.dataset.epPlay ? resume : null) || (player.episode && player.episode.uid === b.dataset.epPlay ? player.episode : null);
+      if (e) paintPlayButton(b, e);
     });
   }
   audio.addEventListener("ended", () => { report(true); paintPlayer(); });
@@ -715,18 +765,17 @@
   // ---- drawing the place ----
   function render() {
     markNav();
-    document.body.classList.toggle("cst-on-list", isList());
+    document.body.classList.toggle("cst-on-list", isList() || isEpisodes());
     if (isList()) { if (items.length) paintList(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…"))); return loadItems(); }
     if (place.name === "feeds") return feedsPage();
     if (place.name === "links") return linksPage();
     if (place.name === "settings") return settingsPage();
-    if (place.name === "podcasts") return podcastsPage();
-    if (place.name === "podcast") return showPage();
+    if (isEpisodes()) { if (episodesHere.length) paintEpisodes(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…"))); return loadEpisodes(); }
     if (place.name === "track") return fromCurotrack();
   }
   async function fromCurotrack() {
     let found = null;
-    try { found = (await call("GET", "/curocast/data/podcasts")).shows.find((s) => s.track_uid === place.uid); } catch (e) { /* shown as not followed */ }
+    found = side.shows.find((s) => s.track_uid === place.uid);
     if (!found) cd.toast(t("You no longer follow this podcast. Follow it again with the + above."));
     history.replaceState(null, "", found ? "#/podcast/" + encodeURIComponent(found.uid) : "#/podcasts");
     place = readPlace();
@@ -743,6 +792,7 @@
   const amongPodcasts = () => ["podcasts", "podcast", "track"].includes(place.name);
   document.querySelectorAll("[data-cst-add]").forEach((b) => b.addEventListener("click", () => (amongPodcasts() ? addWindow(true, true) : addWindow(false))));
   document.querySelectorAll("[data-cst-follow]").forEach((b) => b.addEventListener("click", () => addWindow(true)));
+  document.querySelectorAll("[data-cst-follow-podcast]").forEach((b) => b.addEventListener("click", () => addWindow(true, true)));
 
   // ---- the sidebar: folded to the icon rail by the header's sidebar button (kept on this browser), a drawer on a phone ----
   const FOLDED = "curocast-side-folded";
@@ -767,6 +817,12 @@
     if (cd.window.isOpen() || cd.menu.isOpen() || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, [contenteditable]")) return;
     if (e.key === "Escape") { if (document.body.classList.contains("cst-drawer-open")) drawer(false); else closeArticle(); return; }
     if (e.key === " " && player.episode && !e.target.closest("button, a, [role=button]")) { e.preventDefault(); if (audio.paused) play(player.episode); else audio.pause(); return; }
+    if (isEpisodes() && episodesHere.length && (e.key === "j" || e.key === "k")) {
+      const at = episodesHere.findIndex((x) => x.uid === openUid);
+      const go = episodesHere[Math.min(episodesHere.length - 1, Math.max(0, at + (e.key === "j" ? 1 : -1)))];
+      if (go && go.uid !== openUid) openEpisode(go);
+      return;
+    }
     if (!isList() || !items.length) return;
     const at = items.findIndex((a) => a.uid === openUid);
     if (e.key === "j" || e.key === "k") { const go = items[Math.min(items.length - 1, Math.max(0, at + (e.key === "j" ? 1 : -1)))]; if (go && go.uid !== openUid) openArticle(go); }
@@ -777,7 +833,7 @@
     const was = place;
     place = readPlace();
     drawer(false);
-    if (was.name !== place.name || was.keyword !== place.keyword || was.uid !== place.uid) { openUid = ""; items = []; next = ""; episodesNext = ""; }
+    if (was.name !== place.name || was.keyword !== place.keyword || was.uid !== place.uid) { openUid = ""; items = []; next = ""; episodesHere = []; episodesNext = ""; showHere = null; }
     render();
     window.scrollTo(0, 0);
   });
@@ -787,8 +843,6 @@
   cd.contextMenu(view, (el) => {
     const epRow = el.closest("[data-episode]");
     if (epRow) { const e = episodesHere.concat(resume ? [resume] : []).find((x) => x.uid === epRow.dataset.episode); return e ? episodeItems(e) : null; }
-    const showTile = el.closest("[data-show]");
-    if (showTile) { const s = showOf(showTile.dataset.show); return s ? showItems(s) : null; }
     const feedRow = el.closest("[data-feed]");
     if (feedRow) { const f = feedOf(feedRow.dataset.feed); return f ? feedItems(f) : null; }
     const row = el.closest("[data-uid]");
@@ -800,6 +854,8 @@
       { label: a.read ? t("Mark unread") : t("Mark as read"), icon: "circle-dot", onSelect: async () => { try { await setItem(a, { read: !a.read }); paintList(); } catch (e) { fail(e); } } },
       link ? { label: t("Open the page"), icon: "external-link", onSelect: () => window.open(link, "_blank", "noopener,noreferrer") } : null].filter(Boolean);
   });
+
+  if (sideShows) cd.contextMenu(sideShows, (el) => { const a = el.closest("[data-show]"); const s = a && showOf(a.dataset.show); return s ? showItems(s) : null; });
 
   place = readPlace();
   if (location.hash && !location.hash.startsWith("#/")) history.replaceState(null, "", "#/" + (place.name === "unread" ? "" : place.name));

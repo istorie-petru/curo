@@ -30,10 +30,14 @@
     <nav class="cst-nav" aria-label="{{ _("Places") }}">
         <a href="#/" data-nav="unread" title="{{ _("Unread") }}">{{ icon('inbox', 'icon-sm') }}<span>{{ _("Unread") }}</span><em data-count="unread"></em></a>
         <a href="#/saved" data-nav="saved" title="{{ _("Saved") }}">{{ icon('bookmark', 'icon-sm') }}<span>{{ _("Saved") }}</span><em data-count="saved"></em></a>
-        {# The shows followed and their new episodes (podcasts.py); Curotrack lists the shows. #}
-        <a href="#/podcasts" data-nav="podcasts" title="{{ _("Podcasts") }}">{{ icon('mic', 'icon-sm') }}<span>{{ _("Podcasts") }}</span><em data-count="podcasts"></em></a>
         <a href="#/links" data-nav="links" title="{{ _("Links") }}">{{ icon('link', 'icon-sm') }}<span>{{ _("Links") }}</span><em data-count="links"></em></a>
     </nav>
+    {# The podcasts as the feeds below (István 2026-12-26, layout B): the new episodes of all, then each show followed (podcasts.py). #}
+    <div class="cst-side-label"><span>{{ _("Podcasts") }}</span><button type="button" class="icon-btn cst-side-add" data-cst-follow-podcast title="{{ _("Follow a podcast") }}" aria-label="{{ _("Follow a podcast") }}">{{ icon('plus', 'icon-sm') }}</button></div>
+    <nav class="cst-nav" aria-label="{{ _("Podcasts") }}">
+        <a href="#/podcasts" data-nav="podcasts" title="{{ _("New episodes") }}">{{ icon('mic', 'icon-sm') }}<span>{{ _("New episodes") }}</span><em data-count="podcasts"></em></a>
+    </nav>
+    <nav class="cst-nav" aria-label="{{ _("Shows") }}" data-side-shows></nav>
     <div class="cst-side-label"><span>{{ _("Feeds") }}</span><button type="button" class="icon-btn cst-side-add" data-cst-follow title="{{ _("Follow a feed") }}" aria-label="{{ _("Follow a feed") }}">{{ icon('plus', 'icon-sm') }}</button></div>
     {# The keywords the feeds are filed under, filled by curocast.js, then All feeds. #}
     <nav class="cst-nav" aria-label="{{ _("Feeds") }}" data-side-feeds></nav>

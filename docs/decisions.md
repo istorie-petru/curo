@@ -361,8 +361,11 @@ offers the same under what it has. Not done: a Files section for spaces (nothing
   (`feed_sources.kind`), found the same way as any feed: the header's + or Follow a podcast. Its episodes stay in Curocast, apart
   from the articles: Unread, Saved, keywords, Mark all read and the phones' /api/v1/feeds articles never show them. Migration 195
   adds the columns (podcast_columns, safe twice).
-- Curocast's Podcasts place: Go on (the episode heard last), the shows as covers with their new episodes, then New episodes; a show
-  has its page with every episode. An episode row opens to its notes; the ⋯ marks it heard or not, saves it, opens its page.
+- The podcasts read as the feeds (István 2026-12-26, layout B from mockups, because the first Podcasts page moved the title and had a
+  play button on every row): the sidebar has a Podcasts group like Feeds (New episodes, then each show with its new count), and New
+  episodes and a show are lists like Unread, day by day, in the same list column. An episode opens beside the list like an article,
+  with the one Play (Go on, Pause, Play again) there; opening it takes its New mark off. With nothing open, New episodes shows the
+  episode to go on with and a show shows its picture, words and a Play. What to show on New episodes: new, in progress, saved, all.
 - The player sits at the foot of every Curocast place: back 15 s, play, ahead 30 s, where it is, speed (kept on the browser), lock
   screen keys. Where it stopped goes to the server every 15 s, on pause, after a jump and when the page closes, so another browser
   goes on from there. Heard = it ended or less than 30 s (or 5%) were left; then it starts at 0 again.
