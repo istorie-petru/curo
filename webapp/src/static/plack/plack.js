@@ -284,30 +284,85 @@
   // How far an entry got by reading or playing, apart from its tracking status.
   const begun = (i) => (i.readable && i.read_fraction > 0) || Boolean(i.screen && i.screen.played_at);
   const done = (i) => (i.readable && i.read_fraction >= 0.995) || (i.status === "finished" && !(i.readable && i.read_fraction > 0 && i.read_fraction < 0.995));
-  // Curotrack's Home is for tracking: what you are on, what you plan, what you finished lately, the year, and what to try next.
+  // Curotrack's Home (István 2026-12-26, "take some notes from AniList"): each block once, hidden without data. Figures, what is
+  // in progress, the genres, what happened lately, the favourites. Only what the server holds: no made-up counts.
+  const MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
+  const TONES = ["blue", "green", "orange", "purple", "red", "teal"];
+  const STARTED = { read: "Started reading %(t)s", watch: "Started watching %(t)s", play: "Started playing %(t)s", listen: "Started listening to %(t)s" };
+  const FINISHED = { read: "Finished reading %(t)s", watch: "Finished watching %(t)s", play: "Finished playing %(t)s", listen: "Finished listening to %(t)s" };
+  const ago = (iso) => {
+    const then = new Date(String(iso).length === 10 ? iso + "T12:00:00" : iso), days = Math.round((Date.now() - then) / 86400000);
+    const rtf = new Intl.RelativeTimeFormat(document.documentElement.lang || "en", { numeric: "auto" });
+    if (Math.abs(days) < 1) return rtf.format(0, "day");
+    if (days < 30) return rtf.format(-days, "day");
+    if (days < 365) return rtf.format(-Math.round(days / 30), "month");
+    return rtf.format(-Math.round(days / 365), "year");
+  };
+  let activityShown = 12;
+  // Sizes set through the style object: the page's policy refuses style="" attributes.
+  const styled = (el, css) => { Object.assign(el.style, css); return el; };
   function trackHome(items) {
     const parts = [];
-    // What is in progress, a shelf per kind ("Watching · Anime"), each leading to its collection.
-    for (const k of shownLists()) {
-      const some = order(items.filter((i) => i.status === "current" && typeOf(i.type) === k), "recent");
-      if (some.length) parts.push(shelf(word(some[0], "current") + " · " + kindName(k), some.slice(0, 24), "#/list/" + k));
+    // 1. A card per kind: how many, how many finished, the mean score; time read for books and episodes watched where the
+    //    server knows them; a thin bar to the next round number.
+    const kinds = shownLists().filter((k) => kindCount(k));
+    if (kinds.length) {
+      const band = h("section", { class: "plk-stats", "aria-label": t("Figures") }, kinds.map((k) => {
+        const mine = items.filter((i) => typeOf(i.type) === k), rated = mine.filter((i) => i.score != null);
+        const mean = rated.length ? rated.reduce((n, i) => n + (i.score * lib.scale.top) / 100, 0) / rated.length : null;
+        const next = MILESTONES.find((m) => m > mine.length) || mine.length;
+        const figs = [[String(mine.length), t("Total")], [String(mine.filter((i) => i.status === "finished").length), t("Finished")]];
+        if (mean != null) figs.push([number(mean), t("Mean score")]);
+        const eps = mine.reduce((n, i) => n + ((i.screen && i.screen.watched) || 0), 0);
+        if (SCREEN.has(k) && eps) figs.push([String(eps), t("Episodes watched")]);
+        const card = h("a", { class: "plk-stat", href: "#/list/" + k },
+          h("span", { class: "plk-stat-head" }, icon(LIST_ICON[k]), h("span", {}, kindName(k))),
+          h("span", { class: "plk-stat-figs" }, figs.map(([v, l]) => h("span", { class: "plk-stat-fig" }, h("strong", {}, v), h("small", {}, l)))),
+          h("span", { class: "plk-stat-bar", title: t("%(n)s of %(m)s", { n: mine.length, m: next }) }, styled(h("span"), { width: Math.round((mine.length / next) * 100) + "%" })));
+        if (k === "book") call("mediaStats", { range: "all" }).then((st) => {
+          if (st.seconds >= 3600) card.querySelector(".plk-stat-figs").append(h("span", { class: "plk-stat-fig" }, h("strong", {}, String(Math.round(st.seconds / 3600))), h("small", {}, t("Hours read"))));
+        }).catch(() => {});
+        return card;
+      }));
+      parts.push(band);
     }
-    const finished = order(items.filter((i) => i.status === "finished"), "finished");
-    const kindsDone = [...new Set(finished.map((i) => typeOf(i.type)))];
-    parts.push(shelf(t("Recently finished"), finished.slice(0, 16), kindsDone.length === 1 ? "#/list/" + kindsDone[0] : null));
-    const year = h("p", { class: "plk-year" });
-    call("mediaYear").then((y) => { if (y.finished) year.textContent = t("This year: %(what)s", { what: t("%(n)s finished", { n: y.finished }) }); }).catch(() => {});
-    parts.push(year);
-    // What changed lately: a status given, a rating, progress; discovery is Browse's (István 2026-12-26).
-    const lately = items.filter((i) => i.status && i.updated_at).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at))).slice(0, 6);
-    if (lately.length) parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Recent activity"))),
-      h("div", { class: "plk-activity", role: "list" }, lately.map((i) => h("button", { type: "button", class: "plk-activity-row", role: "listitem", onclick: () => openItem(i.uid) },
-        cover(i, 80), h("span", { class: "plk-line-text" }, h("strong", {}, i.title), h("span", { class: "plk-card-sub" }, [word(i, i.status), kindName(typeOf(i.type)), stars(rated(i))].filter(Boolean).join(" · "))),
-        h("small", { class: "plk-card-sub" }, day(i.updated_at)))))));
+    // 2. What is in hand, every kind in one row, each with how far it got.
+    const going = order(items.filter((i) => i.status === "current"), "recent");
+    parts.push(shelf(t("In progress"), going.slice(0, 24), null));
+    // 3. The genres: the six most held, tinted, and one bar of their shares.
+    const counts = new Map();
+    items.forEach((i) => (i.genres || []).forEach((g) => counts.set(g, (counts.get(g) || 0) + 1)));
+    const top = [...counts].sort((x, y) => y[1] - x[1]).slice(0, 6), sum = top.reduce((n, [, c]) => n + c, 0);
+    if (top.length) parts.push(h("section", { class: "plk-shelf plk-genres-box" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Genres"))),
+      h("div", { class: "plk-genre-pills" }, top.map(([g, c], n) => h("span", { class: "plk-genre-pill" }, h("span", { class: "cell-tag tag-" + TONES[n] }, t(g)), h("small", {}, tn("%(num)s entry", "%(num)s entries", c))))),
+      h("div", { class: "plk-genre-bar", role: "img", "aria-label": top.map(([g, c]) => t(g) + " " + Math.round((c / sum) * 100) + "%").join(", ") },
+        top.map(([g, c], n) => styled(h("span", { title: t(g) }), { width: (c / sum) * 100 + "%", background: "var(--cal-accent-" + TONES[n] + ")" })))));
+    // 4. What happened, from the entries' own dates: added, started, finished (no rating or status history is kept with a date).
+    const events = [];
+    items.forEach((i) => {
+      if (i.added_at) events.push([i.added_at, i, t("Added %(t)s", { t: i.title })]);
+      if (i.started_on) events.push([i.started_on, i, t(STARTED[i.verb] || STARTED.read, { t: i.title })]);
+      if (i.finished_on) events.push([i.finished_on, i, t(FINISHED[i.verb] || FINISHED.read, { t: i.title })]);
+    });
+    events.sort((x, y) => String(y[0]).localeCompare(String(x[0])));
+    if (events.length) {
+      const list = h("div", { class: "plk-activity", role: "list" });
+      const fill = () => list.replaceChildren(...events.slice(0, activityShown).map(([when, i, line]) => h("button", { type: "button", class: "plk-activity-card", role: "listitem", onclick: () => openItem(i.uid) },
+        cover(i, 80), h("span", { class: "plk-activity-line" }, line), h("small", { class: "plk-card-sub" }, ago(when)))));
+      fill();
+      const more = h("button", { type: "button", class: "btn btn-ghost btn-sm plk-list-more", hidden: events.length <= activityShown, onclick: () => { activityShown += 12; fill(); more.hidden = events.length <= activityShown; } }, t("Load more"));
+      parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Activity"))), list, more));
+    }
+    // 5. The favourites: the best rated, a small grid per kind.
+    const loved = items.filter((i) => i.score != null && i.score >= 80).sort((x, y) => y.score - x.score);
+    const byKind = kinds.map((k) => [k, loved.filter((i) => typeOf(i.type) === k).slice(0, 12)]).filter(([, l]) => l.length);
+    if (byKind.length) parts.push(h("section", { class: "plk-shelf plk-favourites" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Favourites"))),
+      ...byKind.map(([k, l]) => h("div", { class: "plk-fav-kind" }, h("h3", {}, kindName(k)), h("div", { class: "plk-fav-grid" }, l.map((i) => h("button", { type: "button", class: "plk-fav", title: i.title, "aria-label": i.title, onclick: () => openItem(i.uid) }, cover(i, 160))))))));
     if (!parts.some(Boolean)) parts.push(h("p", { class: "plk-note" }, t("Nothing in progress. Find something in Browse."), " ", h("a", { href: SEARCH_HREF }, t("Browse"))));
     parts.push(elsewhere());
     return parts;
   }
+
   // The other parts of Curotrack with what they hold, so an empty part still leads somewhere.
   const PART_NAMES = { track: "Curotrack", read: "Curoread", finn: "Curofinn", game: "Curogame" };
   function elsewhere() {
@@ -343,6 +398,29 @@
     return h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("span", { class: "plk-sec-title" }, h("h2", {}, title), sub ? h("span", { class: "plk-card-sub" }, sub) : null),
       more ? h("a", { href: SEARCH_HREF, onclick: (e) => { e.preventDefault(); more(); } }, t("See all")) : null),
     h("div", { class: "plk-row" }, items.map((x) => foundCard(x, x.type || kind))));
+  }
+  // Browse's top (István 2026-12-26, after TMDB): the first trending work large, its cover beside a line of its summary.
+  function banner(found, kind, label) {
+    if (!found) return null;
+    const owned = found.in_library && byUid.get(found.in_library);
+    const text = (found.summary || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const line = text.length > 180 ? text.slice(0, text.lastIndexOf(" ", 176)) + "…" : text;
+    return h("section", { class: "plk-banner" }, h("button", { type: "button", class: "plk-fav", "aria-label": found.title, onclick: () => (owned ? openItem(owned.uid) : openFound(found, kind)) }, foundCover(found)),
+      h("div", {}, h("span", { class: "plk-banner-label" }, label), h("h2", {}, found.title), line ? h("p", {}, line) : null,
+        owned ? h("button", { type: "button", class: "btn btn-sm", onclick: () => openItem(owned.uid) }, t("Open")) : h("button", { type: "button", class: "btn btn-primary btn-sm", onclick: () => addFound(found, kind, "planned") }, t("Add as planned"))));
+  }
+  // Trending lists the source gives per period (Open Library: today, this week, this year) become one shelf with a switch.
+  const PERIODS = [["daily", "Today"], ["weekly", "This week"], ["yearly", "This year"]];
+  function trendingShelf(sections, kind) {
+    const have = PERIODS.filter(([k]) => sections.some((x) => x.key === k));
+    if (have.length < 2) return null;
+    let on = f.trend && have.some(([k]) => k === f.trend) ? f.trend : have[0][0];
+    const row = h("div", { class: "plk-row" });
+    const paint = () => row.replaceChildren(...sections.find((x) => x.key === on).items.map((x) => foundCard(x, kind)));
+    const seg = cd("segmented", { label: t("Trending"), value: on }, ...have.map(([k, n]) => h("button", { type: "button", value: k }, t(n))));
+    seg.addEventListener("change", () => { on = seg.value; f.trend = on; paint(); });
+    paint();
+    return h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("span", { class: "plk-sec-title" }, h("h2", {}, t("Trending")), seg)), row);
   }
   function search(r) {
     const kinds = findKinds(), kind = kinds.length === 1 ? kinds[0] : "";
@@ -399,16 +477,22 @@
     } else if (!kind) {
       starterShelves().then((found) => {
         if (mark !== turn) return;
-        const shelves = found.sections.filter((s) => kinds.includes(s.key))
-          .map((s) => foundShelf(kindLabel(s.key), t(s.list || ""), s.items, s.key, () => change({ find: s.key, genre: "", year: "" })));
-        out.replaceChildren(...(shelves.length ? shelves : [h("p", { class: "plk-note" }, t(found.note || "Nothing to show."))]));
+        const shown = found.sections.filter((s) => kinds.includes(s.key));
+        const shelves = shown.map((s) => foundShelf(kindLabel(s.key), t(s.list || ""), s.items, s.key, () => change({ find: s.key, genre: "", year: "" })));
+        const top = shown.find((s) => s.items.some((x) => x.summary)) || shown[0];
+        if (TRACKS && top) shelves.unshift(banner(top.items.find((x) => x.summary) || top.items[0], top.key, t("Trending in %(kind)s", { kind: kindLabel(top.key).toLowerCase() })));
+        out.replaceChildren(...(shelves.length ? shelves.filter(Boolean) : [h("p", { class: "plk-note" }, t(found.note || "Nothing to show."))]));
       });
     } else {
       const key = kind + "|" + (f.genre || "") + "|" + (f.year || "");
       const draw = (lists) => {
         if (mark !== turn) return;
-        const sections = lists.sections.map((s) => foundShelf(t(s.title), "", s.items, kind));
-        out.replaceChildren(...(sections.length ? sections : [h("p", { class: "plk-note" }, lists.note || t("Nothing to show."))]));
+        const trend = trendingShelf(lists.sections, kind), periods = new Set(PERIODS.map(([k]) => k));
+        const sections = lists.sections.filter((s) => !(trend && periods.has(s.key))).map((s) => foundShelf(t(s.title), "", s.items, kind));
+        if (trend) sections.unshift(trend);
+        const first = lists.sections[0];
+        if (TRACKS && first && first.items.length) sections.unshift(banner(first.items.find((x) => x.summary) || first.items[0], kind, t(first.title)));
+        out.replaceChildren(...(sections.length ? sections.filter(Boolean) : [h("p", { class: "plk-note" }, lists.note || t("Nothing to show."))]));
       };
       if (browseKept.has(key)) draw(browseKept.get(key));
       else {
@@ -1234,7 +1318,7 @@
     if (!job) return h("div", { "data-plk-run": "", hidden: true });
     const share = job.total ? Math.round((job.done / job.total) * 100) : 0;
     return h("div", { class: "plk-runline", "data-plk-run": "" }, h("span", {}, t(job.name) + (job.total ? " · " + t("%(a)s of %(b)s", { a: job.done, b: job.total }) : "") + (job.note ? " · " + job.note : "")),
-      h("span", { class: "plk-runline-bar" }, h("i", { style: "width:" + share + "%" })));
+      h("span", { class: "plk-runline-bar" }, styled(h("i"), { width: share + "%" })));
   }
   function paintRun() {
     const now = document.querySelector("[data-plk-run]");
