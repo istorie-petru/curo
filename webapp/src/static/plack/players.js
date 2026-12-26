@@ -54,11 +54,12 @@
       const finished = items.filter(done).length;
       return { value: items.length ? finished / items.length : 0, text: finished ? t("%(a)s of %(b)s finished", { a: finished, b: items.length }) : counted(items) };
     }
+    // Without a picture a series' cover shows the series' name, not one volume's (István 2026-12-26 12:32).
     function seriesTile(u) {
       const lead = u.items.find((i) => i.cover) || u.items[0], p = seriesProgress(u.items);
       const count = h("span", { class: "plk-pill plr-count", title: counted(u.items) }, icon("layers"), String(u.items.length));
       return h("a", { class: "plk-card plr-series-card", href: seriesLink(u.series), "data-uid": lead.uid },
-        h("span", { class: "plk-card-art plr-stack" }, k.cover(lead), count, p.value > 0 ? k.bar(p.value) : null),
+        h("span", { class: "plk-card-art plr-stack" }, k.cover(lead.cover ? lead : { ...lead, title: u.series }), count,  p.value > 0 ? k.bar(p.value) : null),
         h("span", { class: "plk-card-title" }, u.series), h("span", { class: "plk-card-sub" }, [lead.authors[0], p.text].filter(Boolean).join(" · ")));
     }
     const tile = (u) => (u.series ? seriesTile(u) : k.card(u.item));
@@ -70,9 +71,9 @@
     }
 
     // ---- Home: what is in hand, then what came in last ----
-    // ---- Home, after István's example (2026-12-26 12:12, 12:20): the figures as cards across the top, then a wide column
-    //      (two rows of covers, then Your reading: figures that make one want to go on) and a narrow one (Continue reading,
-    //      the authors held most). No other card backgrounds. Only what the server holds; empty blocks hide.
+    // ---- Home, after István's example (2026-12-26 12:12, 12:20, 12:32): the figures as cards across the top, then a wide
+    //      column (five rows of covers) and a narrow one (Continue reading, the authors held most). No other card backgrounds.
+    //      Only what the server holds; empty blocks hide.
     const panel = (cls, title, more, ...body) => h("section", { class: "plr-panel " + cls },
       title ? h("div", { class: "plr-panel-head" }, h("h2", {}, title), more || null) : null, ...body);
     const seeAll = (href) => h("a", { class: "plr-see", href }, t("See all"));
@@ -93,65 +94,12 @@
       } else box.append(fig("orange", "users", authors, t("Authors")));
       return box;
     }
-    // The shelf: two rows of covers, no header and no buttons (István 12:20): the rest of what is in hand, then what came in last.
+    // The shelf: five rows of covers, no header and no buttons (István 12:20, 12:32): the rest of what is in hand, then what came in last.
     function shelfRows(here) {
       const seen = new Set(k.order(reading(), "recent").slice(0, 3).map((i) => i.uid)), list = [];  // not again what Continue reading shows
       [...k.order(reading(), "recent"), ...k.order(here, "added")].forEach((i) => { if (!seen.has(i.uid)) { seen.add(i.uid); list.push(i); } });
       if (!list.length) return null;
-      return h("div", { class: "plr-shelf-rows" }, units(list).slice(0, 12).map(tile));
-    }
-    // ---- Your reading: figures that make one want to go on (István 12:20), each only when the server holds it ----
-    const MONTHS = Array.from({ length: 12 }, (_, m) => new Date(2026, m, 1).toLocaleDateString(document.documentElement.lang || undefined, { month: "narrow" }));
-    const DAYS = Array.from({ length: 7 }, (_, d) => new Date(2026, 0, 5 + d).toLocaleDateString(document.documentElement.lang || undefined, { weekday: "narrow" }));
-    const isoDay = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    const hm = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? t("%(h)s h %(m)s min", { h: Math.floor(m / 60), m: m % 60 }) : t("%(m)s min", { m }); };
-    function bars(values, labels, mark) {
-      const top = Math.max(1, ...values);
-      return h("div", { class: "plr-bars" }, values.map((v, n) => {
-        const col = h("i"); col.style.height = (v ? Math.max(6, (v / top) * 100) : 3) + "%";
-        return h("span", { class: "plr-bar" + (n === mark ? " is-now" : "") + (v ? "" : " is-empty"), title: String(v) }, h("span", { class: "plr-bar-fill" }, col), h("small", {}, labels[n]));
-      }));
-    }
-    const statBlock = (title, big, note, ...body) => h("div", { class: "plr-stat-block" }, h("h3", {}, title),
-      big != null ? h("strong", { class: "plr-big" }, big) : null, note ? h("p", { class: "plr-note" }, note) : null, ...body);
-    function yourReading(here) {
-      const now = new Date(), year = now.getFullYear();
-      const fin = lib().items.filter((i) => i.status === "finished" && i.finished_on);
-      const thisYear = fin.filter((i) => i.finished_on.startsWith(String(year))), lastYear = fin.filter((i) => i.finished_on.startsWith(String(year - 1)));
-      const sameTimeLast = lastYear.filter((i) => i.finished_on.slice(5) <= isoDay(now).slice(5)).length;
-      const perMonth = Array(12).fill(0); thisYear.forEach((i) => { perMonth[+i.finished_on.slice(5, 7) - 1] += 1; });
-      const blocks = [];
-      const yearNote = thisYear.length > sameTimeLast && sameTimeLast ? t("%(n)s more than by this time last year", { n: thisYear.length - sameTimeLast })
-        : !thisYear.length ? t("Finish one to start the year") : lastYear.length ? t("%(n)s in all of last year", { n: lastYear.length }) : "";
-      blocks.push(statBlock(t("Finished in %(y)s", { y: year }), String(thisYear.length), yearNote, bars(perMonth, MONTHS, now.getMonth())));
-      // The one closest to its end: a nudge to finish it.
-      const near = reading().map((i) => [i, k.progress(i)]).filter(([, p]) => p && p.value < 0.995).sort((x, y) => y[1].value - x[1].value)[0];
-      if (near) {
-        const [i, p] = near;
-        blocks.push(statBlock(t("Almost there"), Math.round((1 - p.value) * 100) + "%", t("left of %(t)s", { t: i.title }),
-          h("button", { type: "button", class: "btn btn-sm", onclick: () => k.openItem(i.uid) }, icon(WORDS.readingIcon), WORDS.go)));
-      }
-      // Three columns: the streak and the nudge stacked, this week, the year.
-      const first = h("div", { class: "plr-stat-stack" }, near ? blocks.pop() : null);
-      const grid = h("div", { class: "plr-stat-grid" }, first, ...blocks);
-      if (!first.children.length) first.remove();
-      const wrap = h("section", { class: "plr-reading" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Your reading"))), grid);
-      if (KEY === "read") {
-        // Days in a row and this week's minutes, from the reader's own clock.
-        k.call("mediaStats", { range: "week" }).then((st) => {
-          const s = st.streak || { current: 0, longest: 0 };
-          const streak = statBlock(t("Days in a row"), String(s.current),
-            s.current && s.current >= s.longest ? t("Your longest run yet") : s.current ? t("Longest: %(n)s days", { n: s.longest }) : t("Read a page today to start a run"));
-          const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-          const secs = Array.from({ length: 7 }, (_, d) => { const day = new Date(monday); day.setDate(monday.getDate() + d); const row = (st.per_day || []).find((r) => r.day === isoDay(day)); return row ? row.seconds : 0; });
-          const week = statBlock(t("This week"), hm(secs.reduce((a, b) => a + b, 0)), st.days_read ? tn("%(num)s day read", "%(num)s days read", st.days_read) : t("Nothing read yet this week"),
-            bars(secs.map((x) => Math.round(x / 60)), DAYS, (now.getDay() + 6) % 7));
-          if (!first.isConnected) grid.prepend(first);
-          first.prepend(streak);
-          first.after(week);
-        }).catch(() => {});
-      }
-      return wrap;
+      return h("div", { class: "plr-shelf-rows" }, units(list).slice(0, 30).map(tile));
     }
     function keepReading() {
       const list = k.order(reading(), "recent").slice(0, 3);
@@ -180,7 +128,7 @@
           h("div", { class: "plk-welcome-actions" }, h("button", { type: "button", class: "btn primary", onclick: () => k.addWindow() }, icon("plus"), t("Add")),
             h("a", { class: "btn", href: "/curotrack#/search" }, icon("search"), t("Find in Curotrack"))))];
       }
-      const wide = [shelfRows(here), yourReading(here)].filter(Boolean);
+      const wide = [shelfRows(here)].filter(Boolean);
       const narrow = [keepReading(), authorsPanel(here)].filter(Boolean);
       return [figures(here), h("div", { class: "plr-dash" }, h("div", { class: "plr-dash-wide" }, wide), h("div", { class: "plr-dash-narrow" }, narrow))];
     }
@@ -281,7 +229,7 @@
       const kindWord = family(all[0]) === "comic" ? t("Comic series") : KEY === "finn" ? WORDS.series : t("Book series");
       const lead = all.find((i) => i.cover) || all[0];
       const note = next ? (started(next) && !done(next) ? WORDS.going : WORDS.next) + " · " + (next.volume ? WORDS.volume.replace("%(n)s", next.volume) : next.title) : "";
-      return [albumHead(h("span", { class: "plr-album-art" }, k.cover(lead, 400)), kindWord, name, [authors, span, counted(all), p.value ? p.text : ""].filter(Boolean).join(" · "),
+      return [albumHead(h("span", { class: "plr-album-art" }, k.cover(lead.cover ? lead : { ...lead, title: name }, 400)), kindWord, name, [authors, span, counted(all), p.value ? p.text : ""].filter(Boolean).join(" · "),
         h("div", { class: "plr-actions" }, ...(a ? bigButton(note, a.icon, a.run, note) : [h("span", { class: "plk-note" }, t("No file to open yet."))]))),
         h("div", { class: "plr-rows", role: "list" }, tableHead(t("Year")), ...items.map((i, n) => volumeRow(i, n, i.volume || String(n + 1))))];
     }
