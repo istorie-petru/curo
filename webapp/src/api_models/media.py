@@ -147,12 +147,14 @@ class MediaCollectionRules(Model):
 
 
 class MediaCollection(Model):
-    """`rules` is null for a hand-picked one. `picture` is the address of its own picture, or ""."""
+    """`rules` is null for a hand-picked one. `picture` is the address of its own picture, or "". `part` is the player it
+    belongs to (read, finn, game), or "" for Curotrack's own."""
 
     uid: str
     name: str
     description: str
     icon: str
+    part: str = ""
     rules: MediaCollectionRules | None
     entries: list[str]
     picture: str

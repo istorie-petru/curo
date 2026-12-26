@@ -69,8 +69,8 @@
   const route = () => {
     const [path, search = ""] = location.hash.replace(/^#\/?/, "").split("?");
     const parts = path.split("/").filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch (e) { return p; } });
-    // Curotrack's Browse (István 2026-12-26) is the sources' search at #/browse; the players keep #/search.
-    return { name: (parts[0] === "browse" ? "search" : parts[0]) || "home", arg: parts.slice(1).join("/"), params: Object.fromEntries(new URLSearchParams(search)) };
+    // Curotrack's Browse (István 2026-12-26) is the sources' search at #/browse; a player's #/browse is what it holds (players.js).
+    return { name: (parts[0] === "browse" && TRACKS ? "search" : parts[0]) || "home", arg: parts.slice(1).join("/"), params: Object.fromEntries(new URLSearchParams(search)) };
   };
   const clockTime = (s) => { s = Math.max(0, Math.floor(s || 0)); const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60); return (hh ? hh + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(s % 60).padStart(2, "0"); };
   const minutes = (s) => { const m = Math.round((s || 0) / 60); return m >= 60 ? t("%(h)s h %(m)s min", { h: Math.floor(m / 60), m: m % 60 }) : t("%(m)s min", { m }); };
@@ -100,6 +100,7 @@
     loaded = true;
     paintKinds();
     paintCollections();
+    if (playerPages) playerPages.loaded();
     if (asked) {  // ?open=<uid>: its page, on its own part's page
       const uid = asked;
       asked = "";
@@ -195,7 +196,7 @@
   // ---- the kind and the order ----
   // The kind is a filter like the others (István 2026-12-23, the header's three views gone): on the pages whose Filters offer
   // it, never on Home or Search, which show every kind.
-  const KIND_PAGES = new Set(["library", "tracking", "genre", "genres", "authors"]);
+  const KIND_PAGES = new Set(["library", "tracking", "genre", "genres", "authors", "browse"]);
   // Journal articles, web pages, theses and reports are Articles; a book chapter and anything else unknown is a book.
   const ARTICLES = new Set(["article-journal", "conference-paper", "report", "thesis", "webpage"]);
   const typeOf = (type) => (ARTICLES.has(type) ? "article" : KINDS.some(([k]) => k === type) ? type : "book");
@@ -723,7 +724,7 @@
 
   // ---- Tracking ----
   const ofGenre = (i) => !f.shelf_genre || (i.genres || []).includes(f.shelf_genre);
-  const layoutOf = (page) => (LAYOUTS.some(([k]) => k === f["layout_" + page]) ? f["layout_" + page] : page === "library" || page === "collection" ? "grid" : "list");
+  const layoutOf = (page) => (LAYOUTS.some(([k]) => k === f["layout_" + page]) ? f["layout_" + page] : page === "library" || page === "collection" || page === "browse" ? "grid" : "list");
   function tracking(r) {
     const only = STATUSES.includes(f.status) ? f.status : "";
     const tag = r && r.params.tag;
@@ -858,7 +859,8 @@
       h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length))];
   }
   // ---- Collections (István 2026-12-17): hand-picked in the order they were put there, or filled by rules each time ----
-  const collections = () => lib.collections || [];
+  // Curotrack's own collections here; a player shows only its own (part read, finn or game; István 2026-12-26).
+  const collections = () => (lib.collections || []).filter((c) => (c.part || "") === (PART_KEY === "track" ? "" : PART_KEY));
   const collectionIcon = (c) => c.icon || (c.rules ? "sparkles" : "layers");
   // The collection's icon: the kit's one look picker (cd-look, as tags, spaces and habits; István 2026-12-26 "standardized"),
   // icons only, the well-fitting ones as its Suggested group, any Lucide icon by its categories or a search.
@@ -901,7 +903,7 @@
   function paintCollections() {
     const all = collections(), newest = all.slice().sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))).slice(0, SIDE_COLLECTIONS);
     const more = all.length > SIDE_COLLECTIONS ? [h("a", { href: "#/collections", "data-nav": "collections", title: t("All collections") }, icon("list"), h("span", {}, t("All collections")))] : [];
-    sideCollections.replaceChildren(...newest.map((c) => {
+    sideCollections.replaceChildren(...(playerPages ? playerPages.side() : []), ...newest.map((c) => {
       const a = h("a", { href: "#/collection/" + encodeURIComponent(c.uid), "data-nav": "collection:" + c.uid, title: c.name }, icon(collectionIcon(c)), h("span", {}, c.name));
       if (!c.rules) {  // an entry dragged onto a hand-picked one joins it
         a.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes(ENTRY_DRAG)) { e.preventDefault(); a.classList.add("is-drop"); } });
@@ -1086,6 +1088,7 @@
       if (!body.name) { cd.toast(t("A collection needs a name"), { variant: "error" }); name.focus(); return; }
       try { if (byRules) body.rules = ruled(); else if (c && c.rules) body.rules = null; } catch (e) { cd.toast(e.message, { variant: "error" }); return; }
       if (!c && entries && entries.length) body.entries = entries;
+      if (!c && PART_KEY !== "track") body.part = PART_KEY;  // a player's collection is its own
       sending = true; go.disabled = true;
       try {
         // Made once: a retry after a failed cover upload changes the one already made instead of making another.
@@ -1113,7 +1116,7 @@
     try {
       await call("mediaDeleteCollection", { uid: c.uid });
       cd.toast(t("%(c)s deleted", { c: c.name }), { level: "quiet" });
-      location.hash = TRACKS ? "#/collections" : "#/library";
+      location.hash = TRACKS ? "#/collections" : "#/browse";
       await load();
       return true;
     } catch (e) { failed(); return false; }
@@ -1606,7 +1609,7 @@
         || (TRACKS && a.dataset.nav === "collections" && /^(list|collection):/.test(lit));
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    const pages = { home, search, tracking, library, list: listPage, series, collection, collections: collectionsPage, authors, author, genres, genre, care, settings: settingsPage, item: itemPage, found: foundPage };
+    const pages = { home, search, tracking, library, list: listPage, series, collection, collections: collectionsPage, authors, author, genres, genre, care, settings: settingsPage, item: itemPage, found: foundPage, ...(playerPages ? playerPages.pages : {}) };
     const draw = pages[r.name] || home;
     if (r.name !== "care") careHeader(null);
     view.replaceChildren(...draw(r).filter(Boolean));
@@ -2109,7 +2112,7 @@
       const have = KINDS.filter(([k]) => lib.items.some((i) => typeOf(i.type) === k));
       if (have.length > 1 || f.kind) groups.push(group(t("Kind"), opt(t("Any"), !f.kind, () => change({ kind: "" })), ...have.map(([k, n]) => opt(t(n), f.kind === k, () => change({ kind: k })))));
     }
-    if (page === "library" || page === "tracking") {
+    if (page === "library" || page === "tracking" || page === "browse") {
       groups.push(group(t("View"), ...LAYOUTS.map(([k, n]) => opt(t(n), layoutOf(page) === k, () => change({ ["layout_" + page]: k })))));
       groups.push(group(t("Sort"), ...ORDERS.map(([k, n]) => opt(t(n), (f.order || (page === "tracking" ? "recent" : "added")) === k, () => change({ order: k })))));
     }
@@ -2238,12 +2241,21 @@
     if (filtersPanel && !filtersPanel.hidden) { closeFilters(); filtersButton.focus(); return; }  // floating panels close on Esc (rules)
     if (document.body.classList.contains("plk-drawer-open")) drawer(false);
   });
-  window.addEventListener("hashchange", () => { closeFilters(); drawer(false); if (route().name !== "item") open = null; if (!["search", "library", "tracking", "list", "series", "collection", "authors", "genres", "care"].includes(route().name)) { query = ""; if (field) field.value = ""; } render(); view.scrollTop = 0; window.scrollTo(0, 0); });
+  window.addEventListener("hashchange", () => { closeFilters(); drawer(false); if (route().name !== "item") open = null; if (!["search", "library", "tracking", "list", "series", "collection", "authors", "genres", "care", "browse"].includes(route().name)) { query = ""; if (field) field.value = ""; } render(); view.scrollTop = 0; window.scrollTo(0, 0); });
   // Back from the reader: the place read may have moved on.
   window.addEventListener("pageshow", (e) => { if (e.persisted) load(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && loaded && !player) load(); });
 
   window.ccPlack = { h, icon, route, render, openItem, play };
+  // A player's own pages (static/plack/players.js, István 2026-12-26): Home, Browse, Reading and series that open like Sound's albums.
+  // It is handed what it draws with; `lib`, `query` and the filters are read through functions since they change.
+  const playerPages = PART_KEY !== "track" && window.ccPlackPlayer ? window.ccPlackPlayer({
+    h, icon, t, tn, call, cd, route, render, openItem, play, cover, card, grid, shelf, heading, empty, progress, bar, action, order, ofKind, matches,
+    typeOf, word, statusMenu, moreMenu, collections, collectionWindow, collectionArt, ownEntries, trackRow, table, layoutOf, clockTime, minutes,
+    kindName, heroCard, continueCard, continuing, itemPage, addWindow, failed, PART, PART_KEY, SCREEN,
+    setGroup, setLink,
+    lib: () => lib, byUid: () => byUid, query: () => query, filters: () => f,
+  }) : null;
   view.replaceChildren(h("p", { class: "plk-note" }, t("Loading your library…")));
   // An entry asked for by its address (/plack?open=<uid>, where the old Library's links now land) opens on its own page, in its own part.
   asked = new URLSearchParams(location.search).get("open") || "";

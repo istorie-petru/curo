@@ -19,6 +19,7 @@ VIEWS = {"books": lambda t: t not in ("manga", "comic", "film", "tv", "anime", "
          "shows": lambda t: t in ("film", "tv", "anime")}
 STATUSES = ("planned", "current", "finished", "paused", "dropped", "none")
 ORDERS = ("added", "title", "year", "rating", "recent")
+PARTS = ("", "read", "finn", "game")  # Curotrack's own (""), or one player's (István 2026-12-26)
 RULES = ("view", "kinds", "genre", "tag", "status", "author", "year_from", "year_to", "score_from", "order", "limit")
 # The kinds a rule can name (István 2026-12-26: "a collection that combines Manga and Anime"), as Curotrack's page names them:
 # journal articles, web pages, theses and reports are articles; any other type it does not know is a book.
@@ -147,7 +148,7 @@ def listing(conn: sqlite3.Connection, items: list[dict[str, Any]]) -> list[dict[
     for c in db.plack_collections(conn):
         rules = json.loads(c["rules_json"]) if c["rules_json"] else None
         entries = matching(items, rules) if rules else [u for u in c["entries"] if u in known]
-        out.append({"uid": c["uid"], "name": c["name"], "description": c["description"], "icon": c.get("icon") or "", "rules": rules, "entries": entries,
+        out.append({"uid": c["uid"], "name": c["name"], "description": c["description"], "icon": c.get("icon") or "", "part": c.get("part") or "", "rules": rules, "entries": entries,
                     "created_at": c.get("created_at") or "",  # the sidebar shows the five newest
                     "picture": f"/api/v1/media/collections/{c['uid']}/picture?v={c['picture_at']}" if c["has_picture"] else ""})
     return out
@@ -162,10 +163,12 @@ def _live(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 
 def save(conn: sqlite3.Connection, body: dict[str, Any], uid: str = "") -> dict[str, Any]:
     """Makes a collection (no uid) or changes the fields given: name, description, rules ({} or null: hand-picked again),
-    entries (a hand-picked one's whole list, in order)."""
-    unknown = [k for k in body if k not in ("name", "description", "icon", "rules", "entries")]
+    entries (a hand-picked one's whole list, in order). `part`, only when it is made: the player it belongs to, else Curotrack."""
+    unknown = [k for k in body if k not in ("name", "description", "icon", "rules", "entries", "part")]
     if unknown:
         raise ValueError(f"A collection has no {', '.join(unknown)}")
+    if "part" in body and uid:
+        raise ValueError("A collection stays where it was made")
     smart_now = bool(_live(conn, uid)["rules_json"]) if uid else False
     fields: dict[str, Any] = {}
     if "name" in body or not uid:
@@ -173,6 +176,10 @@ def save(conn: sqlite3.Connection, body: dict[str, Any], uid: str = "") -> dict[
         if not name:
             raise ValueError("A collection needs a name")
         fields["name"] = name
+    if body.get("part"):
+        if body["part"] not in PARTS:
+            raise ValueError("Unknown player")
+        fields["part"] = body["part"]
     if "description" in body:
         fields["description"] = str(body["description"] or "").strip()[:2000]
     if "icon" in body:

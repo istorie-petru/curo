@@ -598,6 +598,18 @@ def _web_app_links(request: Request) -> list[dict]:
 
 
 templates.env.globals["web_app_links"] = _web_app_links
+
+
+def _web_app_here(request: Request) -> str:
+    """The web app whose page this is, by its address (/curoread is Curoread, /curotrack is "plack"), so the profile menu marks the
+    app you are in and not the one whose page frame it borrowed (István 2026-12-26); "" on Curo's own pages."""
+    from . import web_apps
+
+    path = getattr(getattr(request, "url", None), "path", "") or ""
+    return web_apps.key_of(path.strip("/").split("/")[0]) or "" if path.strip("/") else ""
+
+
+templates.env.globals["web_app_here"] = _web_app_here
 templates.env.globals["accent_text_color"] = _accent_text_color
 templates.env.globals["accent_color_hex"] = _accent_color_hex
 

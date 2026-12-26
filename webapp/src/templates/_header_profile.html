@@ -12,10 +12,14 @@
         </div>
         {# István 2026-12-21: one shape in every app. First the app's own part, always three rows with its settings first; then the
            same list everywhere: Curo and every web app that is on (this one marked), so the menu also switches apps. #}
-        {% set _app = profile_app|default('') %}
+        {# The app marked is the one whose address this is (Curoread borrows Curotrack's page frame); its own rows follow it. #}
+        {% set _app = (web_app_here(request) if request is defined else '') or profile_app|default('') %}
         {% set _own = {
             'sound': [('#/settings', 'settings', 'Sound settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/stats', 'bar-chart', 'Statistics')],
             'plack': [('#/settings', 'settings', 'Curotrack settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/tracking', 'list-checks', 'Tracking')],
+            'curoread': [('#/settings', 'settings', 'Curoread settings'), ('#/browse', 'library', 'Browse'), ('#/collections', 'layers', 'Collections')],
+            'curofinn': [('#/settings', 'settings', 'Curofinn settings'), ('#/browse', 'library', 'Browse'), ('#/collections', 'layers', 'Collections')],
+            'curogame': [('#/settings', 'settings', 'Curogame settings'), ('#/browse', 'library', 'Browse'), ('#/collections', 'layers', 'Collections')],
         }.get(_app, [('/settings', 'settings', 'Settings'), ('/settings/logs', 'file-text', 'Logs'), ('/settings/backups', 'database', 'Backups')]) %}
         <div class="action-menu-section">
             {% for href, ic, label in _own %}<a class="action-menu-item" role="menuitem" href="{{ href }}">{{ icon(ic, 'icon-sm') }} {{ label|tr }}</a>{% endfor %}

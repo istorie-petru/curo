@@ -773,6 +773,7 @@ MIGRATIONS: list[Migration] = [
     Migration(190, "Apps beside the hub keep links to their items, and a changes feed tells them what changed", _links_and_feed),
     Migration(191, "Academic courses you teach keep each lesson's plans, worksheet and note, and syllabus topics may carry hours", migrations_university.lessons),
     Migration(192, "Pineart is a module of its own and holds Feeds; an existing installation keeps it on", _pineart_on),
+    Migration(193, "Curotrack collections belong to Curotrack or to one of its players; old ones go to the player that holds all their entries", migrations_library.plack_collection_parts),
 ]
 
 

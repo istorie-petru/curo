@@ -1,0 +1,75 @@
+/* The players' own pages (players.js; István 2026-12-26): Collections as tiles, and a series or a show laid out like an album in
+   Curosound (sound.css .snd-head, .snd-big-play, .snd-line): a big cover with its title, one round button, then numbered rows. */
+.plr-side-count{margin-left:auto; color:var(--fg-tertiary); font-size:var(--text-xs);}
+.plr-more{display:flex; margin:var(--space-4) auto 0;}
+
+/* a series as one cover: a small count on its corner, the covers stacked behind */
+.plr-series-card{text-decoration:none;}
+.plr-stack{box-shadow:4px -4px 0 -1px var(--bg-elevated), 4px -4px 0 0 var(--separator), 8px -8px 0 -2px var(--bg-elevated), 8px -8px 0 -1px var(--separator); margin-top:8px; margin-right:8px;}
+.plr-count{left:auto; right:6px; display:inline-flex; align-items:center; gap:3px;}
+.plr-count .icon{width:12px; height:12px;}
+
+/* Collections: square tiles, Reading first */
+.plr-colls{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:var(--space-4) var(--space-3);}
+.plr-coll{display:flex; flex-direction:column; gap:6px; min-width:0; padding:0; border:0; background:none; color:var(--fg-primary); font:inherit; text-align:left; text-decoration:none; cursor:pointer;}
+.plr-coll > .plk-coll-art{width:100%; height:auto; aspect-ratio:1; transition:transform .15s var(--ease-standard);}
+.plr-coll:hover > .plk-coll-art{transform:translateY(-2px);}
+.plr-coll:focus-visible{outline:none;}
+.plr-coll:focus-visible > .plk-coll-art{outline:2px solid var(--accent); outline-offset:2px;}
+.plr-coll-text{display:flex; flex-direction:column; gap:2px; min-width:0;}
+.plr-coll-new > .plk-coll-art{background:none; color:var(--fg-tertiary); box-shadow:inset 0 0 0 1px var(--separator);}
+.plr-coll-new:hover > .plk-coll-art{color:var(--accent);}
+
+/* Home: three equal cards in a grid, each on its own background (István 2026-12-26) */
+.plr-conts{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:var(--space-3);}
+.plr-conts .plk-cont{padding:var(--space-3) var(--space-4); border-radius:var(--radius-lg);}
+.plr-conts .plk-cont > .plk-cover{width:64px;}
+
+/* the album: as Curosound's, in a compact head (no empty space) */
+.plr-album-head{display:flex; align-items:center; gap:var(--space-5); margin:var(--space-2) 0 var(--space-5);}
+.plr-album-art{width:120px; flex:none;}
+.plr-album-art .plk-cover{border-radius:var(--radius-sm); box-shadow:0 4px 16px rgb(0 0 0 / .22);}
+.plr-album-text{flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;}
+.plr-album-text h1{margin:0; font-size:var(--text-2xl, 26px); line-height:1.15; overflow-wrap:anywhere;}
+.plr-album-facts{color:var(--fg-secondary); font-size:var(--text-sm);}
+.plr-actions{display:flex; align-items:center; gap:12px; padding-top:var(--space-2);}
+.plr-big-play{display:inline-flex; flex:none; align-items:center; justify-content:center; width:44px; height:44px; border:0; border-radius:50%; background:var(--accent); color:var(--fg-on-accent); cursor:pointer; transition:transform var(--dur-fast) var(--ease-standard);}
+.plr-big-play:hover{transform:scale(1.07);}
+.plr-big-play:active{transform:scale(.95);}
+.plr-big-play .icon{width:20px; height:20px;}
+.plr-next-note{color:var(--fg-secondary); font-size:var(--text-sm); margin-right:auto;}
+
+/* volumes and episodes: one table */
+.plr-rows{display:flex; flex-direction:column;}
+.plr-row{display:grid; grid-template-columns:44px minmax(0,1fr) 90px 180px 36px; align-items:center; gap:12px; min-height:44px; padding:2px 8px; border-radius:var(--radius-control);}
+.plr-row:not(.plr-head):hover{background:var(--row-hover);}
+.plr-head{min-height:32px; margin-bottom:4px; border-bottom:1px solid var(--separator); border-radius:0; color:var(--fg-tertiary); font-size:var(--text-xs);}
+.plr-head .plr-row-state{text-align:right;}
+.plr-row.is-next{background:var(--bg-secondary);}
+.plr-row.is-done .plr-row-name strong{color:var(--fg-tertiary);}
+.plr-row.is-missing{opacity:.55;}
+.plr-num{display:flex; justify-content:center; align-items:center; height:32px; padding:0; border:0; background:none; color:var(--fg-tertiary); font:inherit; font-variant-numeric:tabular-nums; cursor:pointer;}
+.plr-num .icon{display:none; color:var(--fg-primary);}
+.plr-row:not(.plr-head):hover .plr-num .icon, .plr-num:focus-visible .icon{display:block;}
+.plr-row:not(.plr-head):hover .plr-num span, .plr-num:focus-visible span{display:none;}
+.plr-row-title{display:flex; align-items:center; gap:12px; min-width:0; padding:0; border:0; background:none; color:var(--fg-primary); font:inherit; text-align:left; cursor:pointer;}
+.plr-row-art .plk-cover{width:28px;}
+.plr-row-name{display:flex; flex-direction:column; min-width:0;}
+.plr-row-name strong{font-weight:var(--font-weight-regular); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.plr-row-what{color:var(--fg-tertiary); font-size:var(--text-sm); font-variant-numeric:tabular-nums;}
+.plr-row-state{display:flex; flex-direction:column; gap:4px; min-width:0; color:var(--fg-tertiary); font-size:var(--text-xs); text-align:right;}
+.plr-row.is-done .plr-row-state{color:var(--accent);}
+.plr-row-more{visibility:hidden;}
+.plr-row:hover .plr-row-more, .plr-row-more:focus-visible, .plr-row-more[aria-expanded="true"]{visibility:visible;}
+.plr-season{margin:var(--space-4) 0 4px; padding:0 8px; color:var(--fg-secondary); font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.06em;}
+.plr-about{margin-top:var(--space-5);}
+@media (max-width:1100px){ .plr-conts{grid-template-columns:repeat(2, minmax(0,1fr));} }
+@media (max-width:720px){
+  .plr-conts{grid-template-columns:minmax(0,1fr);}
+  .plr-album-art{width:88px;}
+  .plr-album-text h1{font-size:1.4rem;}
+  .plr-row{grid-template-columns:28px minmax(0,1fr) 90px; gap:8px;}
+  .plr-row-what, .plr-row > :last-child{display:none;}
+  .plr-colls{grid-template-columns:repeat(auto-fill, minmax(110px, 1fr));}
+}
+@media (hover:none){ .plr-row-more{visibility:visible;} }

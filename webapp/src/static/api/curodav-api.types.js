@@ -1439,12 +1439,13 @@
  * @typedef {object} MediaChanges
  * @property {Array<MediaChange>} items
  */
-/** `rules` is null for a hand-picked one. `picture` is the address of its own picture, or "".
+/** `rules` is null for a hand-picked one. `picture` is the address of its own picture, or "". `part` is the player it belongs to (read, finn, game), or "" for Curotrack's own.
  * @typedef {object} MediaCollection
  * @property {string} uid
  * @property {string} name
  * @property {string} description
  * @property {string} icon
+ * @property {string} [part]
  * @property {(MediaCollectionRules|null)} rules
  * @property {Array<string>} entries
  * @property {string} picture
@@ -1462,6 +1463,7 @@
  * @property {(string|null)} [icon]
  * @property {(MediaRulesBody|null)} [rules] makes one that fills itself; {} makes it hand-picked again
  * @property {(Array<string>|null)} [entries] a hand-picked one's whole list, in order
+ * @property {(string|null)} [part] only when it is made: read, finn or game for a player's own; none for Curotrack's
  */
 /** Only the rules that are set. `view`: books, comics or shows; `status`: a status key, or none for no status; `order`: added, title, year, rating or recent.
  * @typedef {object} MediaCollectionRules

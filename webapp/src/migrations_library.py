@@ -189,3 +189,37 @@ def plack_collection_icons(conn: sqlite3.Connection) -> None:
     if "icon" not in migrations._columns(conn, "plack_collections"):
         conn.execute("ALTER TABLE plack_collections ADD COLUMN icon TEXT NOT NULL DEFAULT ''")
     conn.commit()
+
+
+_PLAYER_OF = {"manga": "read", "comic": "read", "anime": "finn", "film": "finn", "tv": "finn", "game": "game"}
+_PLAYER_OF_VIEW = {"books": "read", "comics": "read", "shows": "finn"}
+_NOT_BOOKS = {"article-journal", "conference-paper", "report", "thesis", "webpage"}  # Curotrack's Articles
+
+
+def plack_collection_parts(conn: sqlite3.Connection) -> None:
+    """A collection belongs to Curotrack ("") or to one player (read, finn, game; István 2026-12-26: the players' collections are
+    their own). One made before moves to the player all its entries belong to (a smart one: the player its Kind rule names); a mixed
+    or empty one stays Curotrack's. Run again, it leaves the parts already set alone."""
+    import json
+
+    from . import migrations
+
+    if "part" not in migrations._columns(conn, "plack_collections"):
+        conn.execute("ALTER TABLE plack_collections ADD COLUMN part TEXT NOT NULL DEFAULT ''")
+    has_citations = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'citations'").fetchone() is not None
+    for uid, rules in conn.execute("SELECT uid, rules_json FROM plack_collections WHERE part = ''").fetchall():
+        if rules:
+            try:
+                part = _PLAYER_OF_VIEW.get(json.loads(rules).get("view") or "", "")
+            except (ValueError, AttributeError):
+                part = ""
+        elif has_citations:
+            types = [r[0] or "" for r in conn.execute("SELECT c.type FROM plack_collection_entries e JOIN citations c ON c.uid = e.citation_uid "
+                                                          "WHERE e.collection_uid = ?", (uid,))]
+            parts = {_PLAYER_OF.get(t, "" if t in _NOT_BOOKS else "read") for t in types}
+            part = parts.pop() if len(parts) == 1 else ""
+        else:
+            part = ""
+        if part:
+            conn.execute("UPDATE plack_collections SET part = ? WHERE uid = ?", (part, uid))
+    conn.commit()

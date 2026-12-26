@@ -8286,7 +8286,7 @@
     "type": "object"
    },
    "MediaCollection": {
-    "description": "`rules` is null for a hand-picked one. `picture` is the address of its own picture, or \"\".",
+    "description": "`rules` is null for a hand-picked one. `picture` is the address of its own picture, or \"\". `part` is the player it\nbelongs to (read, finn, game), or \"\" for Curotrack's own.",
     "properties": {
      "created_at": {
       "default": "",
@@ -8310,6 +8310,11 @@
      },
      "name": {
       "title": "Name",
+      "type": "string"
+     },
+     "part": {
+      "default": "",
+      "title": "Part",
       "type": "string"
      },
      "picture": {
@@ -8411,6 +8416,18 @@
       ],
       "description": "a new collection needs one",
       "title": "Name"
+     },
+     "part": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "only when it is made: read, finn or game for a player's own; none for Curotrack's",
+      "title": "Part"
      },
      "rules": {
       "anyOf": [

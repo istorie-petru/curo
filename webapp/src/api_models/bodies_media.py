@@ -155,6 +155,7 @@ class MediaCollectionBody(Body):
     icon: Text = None
     rules: MediaRulesBody | None = Field(None, description="makes one that fills itself; {} makes it hand-picked again")
     entries: Texts = Field(None, description="a hand-picked one's whole list, in order")
+    part: Text = Field(None, description="only when it is made: read, finn or game for a player's own; none for Curotrack's")
 
 
 class WorksBody(Body):

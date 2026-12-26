@@ -205,3 +205,17 @@ István 08:22: "don't strive too far from the Curodav look ... just fix smaller 
 - A collection groups its entries by status in the kind's own words (Reading, Read, Not tracked…); each group folds. List, table or grid per collection; sort, filter and Group by status in the header's panel.
 - The players (Curoread, Curofinn, Curogame) have Home, Library with its kinds, Genres and collections; no Tracking, no suggestions, no status filter. Their Library shelves are by reading and playing (Reading now, Not started, Finished). An entry in Curotrack opens in its player ("Read in Curoread").
 - One place is lit at a time, the deepest one you are in: the collection you are in, and an entry keeps the collection it was opened from. The lit place is the selected colour (accent 18%) with plain text and an accent icon in Curo's sidebar (expanded and rail), the Curotrack, Sound and Notebook sidebars, the Explorer tree and the avatar menu.
+
+## D21. The players read and play; Curotrack tracks (2026-12-26)
+
+István 10:28: "rethink how the Reader type pages are imagined ... a browse (downloaded only), adding, and collections that are
+different ... reading as default, not all books are planned. Series should feel and work like albums in Sound." He said yes to this reading (10:41).
+- Curoread, Curofinn and Curogame keep Curotrack's page frame but have their own sidebar: Home, Browse, then their collections. Tracking, Library and Genres stay in Curotrack (static/plack/players.js, players.css; plack.js only hands it what it draws with).
+- Browse holds only what has a file on the server (games have none, so every game). The header + adds files as before.
+- Collections belong to Curotrack or to one player (migration 193, `part`; set when made, never moved). One made before goes to the player that holds all its entries (a smart one: the player its Kind rule names); mixed or empty ones stay Curotrack's.
+- "Reading" (Watching, Playing) is built in and fills itself: what you set In progress, or opened and did not finish. A downloaded book gets no status, so nothing is "planned" by being on the server. Planned stays a Curotrack status.
+- A book series, a comic run or a film series (two or more of one kind with the same series name) is one cover in Browse, with the count on its corner. It opens like a Curosound album: big cover and title, one round button for the next one, then numbered rows with progress and ⋯. A TV show with episodes opens the same way, with season headings; its full details are one click away (info button).
+- Fixed: the avatar menu marked Curotrack on /curoread, /curofinn, /curogame and Curo on /curocast. It now marks the app whose address you are on, and a player's own three rows are its settings, Browse and Collections.
+- A player's Settings is its own page: Reading and its collections, then links to what it shares with Curotrack (genres, rating scale, sources, Library care, Curo's settings).
+- István 10:47-10:48: Home goes on with three equal cards side by side, not one banner; series and shows share one table (#, Title, Year or Length, Progress) under a compact head with a small cover and the actions beside it.
+- Open: a hand-picked collection shows its icon, not its first covers.
