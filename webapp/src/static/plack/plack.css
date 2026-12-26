@@ -284,12 +284,6 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-coll-art.has-cover { background: var(--bg-hover); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
 .plk-coll-art img { width: 100%; height: 100%; object-fit: cover; }
 .plk-coll-art > .icon { width: 48px; height: 48px; }
-.plk-icon-value { display: inline-flex; align-items: center; gap: 8px; min-width: 0; text-transform: capitalize; }
-.plk-icon-menu { width: min(320px, calc(100vw - 16px)); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.plk-icon-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; max-height: 220px; overflow-y: auto; }
-.plk-icon-pick { aspect-ratio: 1; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
-.plk-icon-pick:hover { background: var(--bg-hover); }
-.plk-icon-pick.is-on { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
 .plk-collection-window .modal-body { min-width: min(460px, 90vw); }
 @media (max-width: 720px) { .plk-coll-art { width: 88px; height: 88px; } .plk-coll-art > .icon { width: 32px; height: 32px; } .plk-coll-head { align-items: center; gap: var(--space-4, 16px); margin-bottom: var(--space-6, 28px); } }
 .plk-tabs{scrollbar-width:none;}

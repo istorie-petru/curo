@@ -1,6 +1,6 @@
 // The pickers built from the dropdown and the fields:
 //   <cd-look id name-color name-icon form color icon colors="blue,green" icons="tag,star" none-color="Default" none-icon="No icon"
-//     default-icon dot-prefix no-icons autosubmit>        a colour and an icon in one panel
+//     default-icon dot-prefix no-icons autosubmit>        a colour and an icon in one panel; with no colours, an icon picker
 //   <cd-recurrence name="recurrence" value="FREQ=WEEKLY">  Repeats, and Ends beside it (or in [data-recurrence-ends-slot])
 //   <cd-reminders name="reminders" value="10, 60">         minutes before, ticked or typed
 //   <cd-segmented label value><button value="day">Day</button>…</cd-segmented>   one of a few, side by side
@@ -44,6 +44,7 @@
       };
       const colors = h("div", { class: "look-group look-colors", role: "radiogroup", "aria-label": tr("Colour") },
         noColor || this.flag("allow-none") ? swatch("", this.dataset.noColor) : null, words(get("colors", "")).map((c) => swatch(c, tr(nice(c)))));
+      if (!colors.children.length) this.dataset.iconOnly = ""; // no colours offered: an icon picker (a Curotrack collection's icon)
       const pane = withIcons ? [
         h("input", { type: "hidden", name: get("name-icon", "icon"), value: glyph, form, "data-look-part": "icon", "data-change-submit": submit }),
         h("div", { class: "look-icons-pane", "data-curated": get("icons", "") }, h("nav", { class: "look-cats", "aria-label": tr("Icon categories") }),
@@ -95,6 +96,7 @@
         return;
       }
       preview.replaceChildren(icon(glyph || this.dataset.defaultIcon));
+      if ("iconOnly" in this.dataset) { text.textContent = glyph ? nice(glyph) : this.dataset.noIcon; return; }
       // Short: what was not chosen is not spelled out ("Blue", never "Blue · No icon").
       text.textContent = glyph ? (color ? name + " · " : "") + nice(glyph) : color ? name : tr("Default look");
     }

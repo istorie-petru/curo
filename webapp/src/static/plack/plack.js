@@ -776,42 +776,17 @@
   // ---- Collections (István 2026-12-17): hand-picked in the order they were put there, or filled by rules each time ----
   const collections = () => lib.collections || [];
   const collectionIcon = (c) => c.icon || (c.rules ? "sparkles" : "layers");
-  // A small icon picker for the collection window: well-fitting icons first, any Lucide icon by searching its name.
+  // The collection's icon: the kit's one look picker (cd-look, as tags, spaces and habits; István 2026-12-26 "standardized"),
+  // icons only, the well-fitting ones as its Suggested group, any Lucide icon by its categories or a search.
   const COLLECTION_ICONS = ["layers", "sparkles", "star", "heart", "bookmark", "book", "book-open", "library", "notebook-pen", "scroll", "feather",
     "film", "tv", "clapperboard", "popcorn", "drama", "ghost", "skull", "sword", "swords", "shield", "crown", "castle", "landmark", "flame",
     "moon", "sun", "snowflake", "leaf", "flower", "trees", "mountain", "globe", "compass", "map", "rocket", "orbit", "atom", "brain",
     "graduation-cap", "hourglass", "coffee", "cat", "dog", "music", "palette", "gem", "trophy", "zap", "baby", "plane", "train-front"];
-  let allIcons = null;
-  const iconNames = () => (allIcons || (allIcons = fetch("/static/icons/lucide-categories.json").then((r) => r.json())
-    .then((d) => [...new Set(d.categories.flatMap((c) => c.icons))]).catch(() => [])));
   function iconPicker(current, chosen) {
-    let value = current || "";
-    const shown = h("span", { class: "plk-icon-value" });
-    const paint = () => shown.replaceChildren(icon(value || "layers"), h("span", {}, value ? value.replace(/-/g, " ") : t("Default")));
-    paint();
-    const button = h("button", { type: "button", class: "btn plk-select", "aria-haspopup": "true", "aria-label": t("Icon") }, shown, icon("chevron-down"));
-    let menu = null;
-    const close = () => { if (menu) { menu.close(); menu = null; } };
-    // Curo's own floating menu (cd.menu): on the page's top, placed where it fits, closed by Esc or a click outside.
-    button.addEventListener("click", () => {
-      menu = cd.menu(button, null, { label: t("Icon"), className: "plk-icon-menu", align: "left", render: (panel) => {
-        const search = cd("search-field", { label: t("Search icons") }).make();
-        const grid = h("div", { class: "plk-icon-grid", role: "listbox", "aria-label": t("Icon") });
-        const fill = (names) => grid.replaceChildren(...[["", "layers"], ...names.map((n) => [n, n])].slice(0, 120).map(([v, n]) =>
-          h("button", { type: "button", class: "plk-icon-pick" + (v === value ? " is-on" : ""), role: "option", "aria-selected": v === value ? "true" : "false",
-            title: v ? v.replace(/-/g, " ") : t("Default"), onclick: (e) => { e.stopPropagation(); value = v; paint(); chosen(v); close(); button.focus(); } }, icon(n))));
-        fill(COLLECTION_ICONS);
-        search.addEventListener("input", async () => {
-          const q = search.value.trim().toLowerCase();
-          if (!q) { fill(COLLECTION_ICONS); return; }
-          const names = await iconNames();
-          if (search.value.trim().toLowerCase() === q) fill(names.filter((n) => n.includes(q)));
-        });
-        panel.append(search, grid);
-        setTimeout(() => search.focus({ preventScroll: true }));
-      } });
-    });
-    return { el: button, value: () => value, close };
+    const look = cd("look", { label: t("Icon"), icon: current || "", icons: COLLECTION_ICONS.join(","), "default-icon": "layers", "none-icon": t("Default"), class: "plk-look" });
+    look.make();
+    look.addEventListener("change", () => chosen((look.value && look.value.icon) || ""));
+    return { el: look };
   }
   const ENTRY_DRAG = "application/x-plack-entry";
   // The part's kinds under Library in its sidebar (Books, Comics, Articles…), when it holds more than one.
