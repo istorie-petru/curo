@@ -130,7 +130,7 @@
       return panel("plr-authors-panel", PEOPLE, by.size > top.length ? h("span", { class: "plr-see-count" }, tn("%(num)s in all", "%(num)s in all", by.size)) : null,
         h("div", { class: "plr-authors", role: "list" }, head, top.map(([a, c]) => h("a", { class: "plr-author", role: "listitem", href: "#/author/" + enc(a),
           title: c.done ? t("%(a)s of %(b)s finished", { a: c.done, b: c.n }) : "" },
-          h("span", { class: "plr-author-dot" }, a.trim().charAt(0).toUpperCase()), h("span", { class: "plr-author-name" }, a),
+          k.face(a, "small"), h("span", { class: "plr-author-name" }, a),
           h("span", { class: "plr-author-what" }, what(c)), h("span", { class: "plr-author-count" }, String(c.n))))));
     }
 

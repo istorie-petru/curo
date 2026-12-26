@@ -338,19 +338,15 @@
       h("div", { class: "plk-genre-pills" }, top.map(([g, c], n) => h("span", { class: "plk-genre-pill" }, h("span", { class: "cell-tag tag-" + TONES[n] }, t(g)), h("small", {}, tn("%(num)s entry", "%(num)s entries", c))))),
       h("div", { class: "plk-genre-bar", role: "img", "aria-label": top.map(([g, c]) => t(g) + " " + Math.round((c / sum) * 100) + "%").join(", ") },
         top.map(([g, c], n) => styled(h("span", { title: t(g) }), { width: (c / sum) * 100 + "%", background: "var(--cal-accent-" + TONES[n] + ")" })))));
-    // 3b. The authors held most (István 2026-12-26, after AniList's Staff row): the server keeps no picture of a person, so each
-    //     tile wears the cover of their best rated entry (else their newest); ties go to the higher mean score.
+    // 3b. The authors held most (István 2026-12-26, after AniList's Staff row), a circle each (face()); ties go to the higher mean score.
     const people = new Map();
     items.forEach((i) => (i.authors || []).forEach((n) => { const p = people.get(n) || { name: n, items: [] }; p.items.push(i); people.set(n, p); }));
     const meanOf = (l) => { const r = l.filter((i) => i.score != null); return r.length ? r.reduce((n, i) => n + i.score, 0) / r.length : -1; };
     const best = [...people.values()].map((p) => ({ ...p, mean: meanOf(p.items) }))
       .sort((x, y) => y.items.length - x.items.length || y.mean - x.mean || x.name.localeCompare(y.name)).slice(0, 10);
     if (best.length) parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Authors")), people.size > best.length ? h("a", { href: "#/authors" }, t("See all")) : null),
-      h("div", { class: "plk-authors" }, best.map((p) => {
-        const face = [...p.items].sort((x, y) => (y.score ?? -1) - (x.score ?? -1) || String(y.added_at || "").localeCompare(String(x.added_at || "")))[0];
-        return h("a", { class: "plk-author", href: "#/author/" + encodeURIComponent(p.name), title: p.name }, cover(face, 160),
-          h("span", { class: "plk-author-name" }, p.name), h("small", {}, tn("%(num)s entry", "%(num)s entries", p.items.length)));
-      }))));
+      h("div", { class: "plk-authors" }, best.map((p) => h("a", { class: "plk-person", href: "#/author/" + encodeURIComponent(p.name), title: p.name }, face(p.name),
+        h("span", { class: "plk-person-name" }, p.name), h("small", {}, tn("%(num)s entry", "%(num)s entries", p.items.length)))))));
     // 4. What happened, from the entries' own dates: added, started, finished (no rating or status history is kept with a date).
     const events = [];
     items.forEach((i) => {
@@ -460,7 +456,7 @@
     const people = q && PART.kinds.some((k) => BOOK_KINDS.has(k)) ? counted("authors").filter(([n]) => fold(n).includes(fold(q))).slice(0, 12) : [];
     if (people.length) box.append(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("span", { class: "plk-sec-title" }, h("h2", {}, t("Authors")), h("span", { class: "plk-card-sub" }, String(people.length)))),
       h("div", { class: "plk-people" }, people.map(([n, c]) => h("a", { class: "plk-person", href: "#/author/" + encodeURIComponent(n) },
-        h("span", { class: "plk-avatar " + tintOf(n), "aria-hidden": "true" }, initial(n)), h("span", { class: "plk-person-name" }, n), h("small", {}, tn("%(num)s entry", "%(num)s entries", c)))))));
+        face(n), h("span", { class: "plk-person-name" }, n), h("small", {}, tn("%(num)s entry", "%(num)s entries", c)))))));
     if (mine.length) box.append(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("span", { class: "plk-sec-title" }, h("h2", {}, t("In your library")), h("span", { class: "plk-card-sub" }, String(mine.length)))),
       grid(mine.slice(0, 21), (i) => card(i, { pill: true }))), h("hr", { class: "plk-divider" }));
     const out = h("div", { class: "plk-found-out" }, h("p", { class: "plk-note" }, t("Searching…")));
@@ -1176,6 +1172,20 @@
 
   // ---- Authors and Genres: pages of their own, as Sound's Artists and Genres (István 2026-12-17) ----
   const initial = (name) => (name.trim()[0] || "?").toUpperCase();
+  // A person is a circle, as an artist is in Curosound (István 2026-12-26): the server keeps no picture of a person, so the circle
+  // is cropped from the cover of their best rated entry (else their newest), toward its top; with no cover, their initials on a tint.
+  const initials = (name) => name.trim().split(/\s+/).filter(Boolean).map((w) => w[0]).filter((c) => /\p{L}/u.test(c)).slice(0, 2).join("").toUpperCase() || initial(name);
+  const faceOf = (name) => [...allByUid.values()].filter((i) => (i.authors || []).includes(name) && i.cover)
+    .sort((x, y) => (y.score ?? -1) - (x.score ?? -1) || String(y.added_at || "").localeCompare(String(x.added_at || "")))[0];
+  function face(name, size) {
+    const best = faceOf(name), box = h("span", { class: "plk-face " + tintOf(name) + (size ? " is-" + size : ""), "aria-hidden": "true" });
+    if (best) {
+      const img = h("img", { src: `/api/v1/media/items/${encodeURIComponent(best.uid)}/cover?size=160&v=${encodeURIComponent(best.cover)}`, alt: "", loading: "lazy", decoding: "async" });
+      img.addEventListener("error", () => img.replaceWith(h("span", {}, initials(name))));
+      box.append(img);
+    } else box.append(h("span", {}, initials(name)));
+    return box;
+  }
   const tintOf = (name) => "plk-tint-" + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 4);
   function counted(key) {
     const count = new Map();
@@ -1186,14 +1196,14 @@
     const all = counted("authors");
     if (!all.length) return [empty(query ? t("Nothing matches.") : t("No authors yet. They come with the entries you add."))];
     return [h("div", { class: "plk-people" }, all.map(([n, c]) => h("a", { class: "plk-person", href: "#/author/" + encodeURIComponent(n) },
-      h("span", { class: "plk-avatar " + tintOf(n), "aria-hidden": "true" }, initial(n)), h("span", { class: "plk-person-name" }, n), h("small", {}, tn("%(num)s entry", "%(num)s entries", c)))))];
+      face(n), h("span", { class: "plk-person-name" }, n), h("small", {}, tn("%(num)s entry", "%(num)s entries", c)))))];
   }
   function author(r) {
     const name = r.arg;
     const mine = order(lib.items.filter((i) => i.authors.includes(name) && matches(i, query)), "year");
     const done = mine.filter((i) => i.status === "finished").length;
     const genres = counted("genres").length ? [...new Set(mine.flatMap((i) => i.genres || []))].slice(0, 4) : [];
-    const head = h("div", { class: "plk-person-head" }, h("span", { class: "plk-avatar is-big " + tintOf(name), "aria-hidden": "true" }, initial(name)),
+    const head = h("div", { class: "plk-person-head" }, face(name, "big"),
       h("div", {}, h("h1", {}, name), h("span", { class: "plk-card-sub" }, [tn("%(num)s in your library", "%(num)s in your library", mine.length), done ? t("%(n)s finished", { n: done }) : "", genres.join(", ")].filter(Boolean).join(" · "))));
     const parts = [head, h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("In your library"))), grid(mine, (i) => card(i, { pill: true })))];
     if (mine.some((i) => typeOf(i.type) === "book")) {
@@ -2263,7 +2273,7 @@
   // A player's own pages (static/plack/players.js, István 2026-12-26): Home, Browse, Reading and series that open like Sound's albums.
   // It is handed what it draws with; `lib`, `query` and the filters are read through functions since they change.
   const playerPages = PART_KEY !== "track" && window.ccPlackPlayer ? window.ccPlackPlayer({
-    h, icon, t, tn, call, cd, route, render, openItem, play, cover, card, grid, shelf, heading, empty, progress, bar, action, order, ofKind, matches,
+    h, icon, t, tn, call, cd, route, render, openItem, play, cover, face, card, grid, shelf, heading, empty, progress, bar, action, order, ofKind, matches,
     typeOf, word, statusMenu, moreMenu, collections, collectionWindow, collectionArt, ownEntries, trackRow, table, layoutOf, clockTime, minutes,
     kindName, heroCard, continueCard, continuing, itemPage, addWindow, failed, PART, PART_KEY, SCREEN,
     setGroup, setLink,
