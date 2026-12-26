@@ -214,7 +214,7 @@ def _retire_again(tmp_path):
 
 def _tls(tmp_path, days, old_versions):
     """network status's TLS row with openssl stubbed: a certificate ending in `days`, and these old versions accepted."""
-    stub = (f'openssl() {{ case "$*" in *x509*) echo "notAfter=$(date -u -d "+{days} days 12 hours" "+%b %d %H:%M:%S %Y GMT")" ;; '
+    stub = (f'openssl() {{ case "$*" in *x509*) echo "notAfter=$(LC_ALL=C date -u -d "+{days} days 12 hours" "+%b %d %H:%M:%S %Y GMT")" ;; '
             f'*-tls1_1*) [ {int("1.1" in old_versions)} = 1 ] ;; *-tls1\\ *) [ {int("1.0" in old_versions)} = 1 ] ;; '
             '*) echo cert ;; esac; }; timeout() { shift; "$@"; }; ')
     return _helpers(tmp_path, stub + "tls_check app.example.org")

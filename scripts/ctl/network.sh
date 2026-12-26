@@ -119,7 +119,8 @@ tls_check() {
     | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
   if [ -z "$end" ]; then row tls problem "no certificate answered on ${host}:443"; return 0; fi
   now="$(date +%s)"
-  days=$(( ($(date -d "$end" +%s) - now) / 86400 ))
+  # OpenSSL writes the date in English ("Jan 01 …"); a server set to another language must still read it.
+  days=$(( ($(LC_ALL=C date -d "$end" +%s) - now) / 86400 ))
   for v in "tls1 TLS 1.0" "tls1_1 TLS 1.1"; do
     if timeout 10 openssl s_client -connect "${host}:443" -servername "$host" "-${v%% *}" -cipher 'DEFAULT@SECLEVEL=0' </dev/null >/dev/null 2>&1; then
       old="${old:+$old and }${v#* }"
