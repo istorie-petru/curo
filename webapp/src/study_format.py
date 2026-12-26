@@ -1,7 +1,7 @@
 """The versioned JSON format of the University module: export and import of a discipline or a whole semester.
 
 A file is an envelope {"format": "curodav.university", "version": N, "kind": "discipline" | "semester", "data": {...}}. The
-format is defined for Curodav and carries its version from the start. `load` validates the envelope and the data and returns plain
+format is defined for Curo and carries its version from the start. `load` validates the envelope and the data and returns plain
 dicts; it never touches the database (the settings page, in 4.8.0, turns a loaded document into a previewed plan).
 Older versions are brought up to date by the functions in UPGRADES, keyed by the version they upgrade from.
 """

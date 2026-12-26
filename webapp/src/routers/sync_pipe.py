@@ -1,4 +1,4 @@
-"""The Curodav pipe: folder sync away from home through the existing Cloudflare tunnel (canon 5.1, FS-9; plan of 2026-12-23).
+"""The Curo pipe: folder sync away from home through the existing Cloudflare tunnel (canon 5.1, FS-9; plan of 2026-12-23).
 
 At home a paired computer's Syncthing talks to the server's straight over the LAN. Away, the router can't forward a port, so
 the desktop carries Syncthing's own connection inside one WebSocket to https://<domain>/sync/pipe, and here it goes on to the
@@ -7,8 +7,8 @@ server's Syncthing on 127.0.0.1 and nowhere else.
 Cloudflare ends the outer HTTPS, so it could read what is inside; but what is inside is Syncthing's own TLS between the two
 pinned device IDs, end to end, so Cloudflare only ever carries ciphertext.
 
-The handshake is locked like every sealed sync call: X-Curodav-Computer, X-Curodav-Challenge (from GET /api/v1/sync/challenge)
-and X-Curodav-Signature over the challenge, "GET" and "/sync/pipe". Anything else is refused with the plain 404 of a missing page
+The handshake is locked like every sealed sync call: X-Curo-Computer, X-Curo-Challenge (from GET /api/v1/sync/challenge)
+and X-Curo-Signature over the challenge, "GET" and "/sync/pipe". Anything else is refused with the plain 404 of a missing page
 before the WebSocket opens. A computer may hold a few pipes at once (Syncthing reconnects), no more.
 """
 

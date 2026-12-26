@@ -1,4 +1,4 @@
-"""What takes room on the disk: Curodav's data folder counted by part (database, backups, books, music, films, photos,
+"""What takes room on the disk: Curo's data folder counted by part (database, backups, books, music, films, photos,
 pictures, Syncthing's trash, thumbnails and caches...), with the disk's own size and free room, for Settings, Data &
 Maintenance, Storage.
 
@@ -57,7 +57,7 @@ _TOP = {"photo_cache": "caches", "browse_covers": "caches", "library_files": "bo
 # The donut shows apps, not folders: key, label, colour slot, the counted parts inside it (the spheres: the hub, Curodemic and
 # the media apps; backups apart because they are what grows; trash and caches are upkeep that can be let go).
 GROUPS = (
-    ("curodav", "Curodav", 1, ("database", "volumes", "syncthing", "logs", "other")),
+    ("curodav", "Curo", 1, ("database", "volumes", "syncthing", "logs", "other")),
     ("backups", "Backups", 2, ("backups",)),
     ("curodemic", "Curodemic", 3, ("notes", "maps")),
     ("plack", "Plack", 4, ("books",)),

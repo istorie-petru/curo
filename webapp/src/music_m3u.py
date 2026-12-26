@@ -1,4 +1,4 @@
-"""Playlists in and out as M3U (taken from Forgesmith's playlist_export.py), so a playlist is not locked inside Curodav.
+"""Playlists in and out as M3U (taken from Forgesmith's playlist_export.py), so a playlist is not locked inside Curo.
 
 Export writes the extended form (#EXTM3U, #EXTINF with length and "Artist - Title") with each song's path relative to the
 music folder, so the file works in any player when it sits in the music folder's top (synced folders included). Import

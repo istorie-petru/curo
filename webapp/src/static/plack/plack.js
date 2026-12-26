@@ -1,4 +1,4 @@
-/* Curodav Plack in the browser: Home (what to go on with, then shelves), Search (your library and the lookup sources in one
+/* Curotrack in the browser: Home (what to go on with, then shelves), Search (your library and the lookup sources in one
    place, AniList-like), Tracking (the list by status) and Library (every cover); an entry and a source's result open as pages
    of their own (István 2026-12-23). Plack Books, Asiart, Video and Games share this file (PARTS). Books open in the reader, films and episodes play here, full screen.
    Tracking is never finer than what the server holds: a book shows how far it was read, a film or series the episodes played
@@ -573,7 +573,7 @@
   if (addButton) {
     addButton.addEventListener("click", () => addWindow());
   }
-  // Files dragged over any Plack page show Curodav's drop overlay (cd-page-drop); dropped, they open the Add window with
+  // Files dragged over any Plack page show Curo's drop overlay (cd-page-drop); dropped, they open the Add window with
   // them, or join the one that is open. Another window open (a collection's) leaves the drop alone.
   document.body.append(cd("page-drop", { title: t("Drop to add to %(name)s", { name: document.title.split(" ·")[0] || "Plack" }), note: PART.drop, folders: true,
     when: () => (adding ? adding.listing() : !cd.window.isOpen()),
@@ -675,7 +675,7 @@
     const button = h("button", { type: "button", class: "btn plk-select", "aria-haspopup": "true", "aria-label": t("Icon") }, shown, icon("chevron-down"));
     let menu = null;
     const close = () => { if (menu) { menu.close(); menu = null; } };
-    // Curodav's own floating menu (cd.menu): on the page's top, placed where it fits, closed by Esc or a click outside.
+    // Curo's own floating menu (cd.menu): on the page's top, placed where it fits, closed by Esc or a click outside.
     button.addEventListener("click", () => {
       menu = cd.menu(button, null, { label: t("Icon"), className: "plk-icon-menu", align: "left", render: (panel) => {
         const search = cd("search-field", { label: t("Search icons") }).make();
@@ -1259,7 +1259,7 @@
       !c.undone_at && !c.undoes ? h("button", { type: "button", class: "btn btn-sm", onclick: () => undoCare(c.uid, () => cd.toast(t("Undone"))) }, icon("rotate-ccw"), t("Undo")) : null)))];
   }
 
-  // ---- Plack's own settings (plan step 8), rows as in Curodav's Settings: the genre list, the rating scale, the lookup sources ----
+  // ---- Plack's own settings (plan step 8), rows as in Curo's Settings: the genre list, the rating scale, the lookup sources ----
   const badge = (name) => h("span", { class: "settings-row-badge", "aria-hidden": "true" }, icon(name));
   const setRow = (name, text, hint, ...controls) => h("div", { class: "settings-field-row" }, badge(name),
     h("span", { class: "settings-field-label" }, text, hint ? h("span", { class: "settings-field-hint" }, hint) : null), h("span", { class: "spacer" }), ...controls);
@@ -1304,7 +1304,7 @@
         h("span", {}, scaleName(kept.scale)), icon("chevron-down"));
       const sourceRow = (x) => {
         const input = cd("switch", { checked: x.on, label: x.name, onchange: async () => { if (!(await saveSettings({ source: { key: x.key, on: input.checked } }))) input.checked = !input.checked; } });
-        return setRow("search", x.name, t(x.used_for) + (x.needs_key ? " · " + t("Needs a key, set in Curodav") : ""), input);
+        return setRow("search", x.name, t(x.used_for) + (x.needs_key ? " · " + t("Needs a key, set in Curo") : ""), input);
       };
       body.replaceChildren(
         ...setGroup(t("Library"),
@@ -1313,8 +1313,8 @@
           setLink("wand-sparkles", t("Library care"), t("Missing details, authors, duplicates, files"), "#/care")),
         ...setGroup(t("Find details"), ...kept.sources.map(sourceRow)),
         ...setGroup(t("More"),
-          setLink("settings", t("Plack in Curodav's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
-          setLink("palette", t("Theme and mode"), t("Set once in Curodav, the same in every app"), "/settings/appearance")));
+          setLink("settings", t("Plack in Curo's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
+          setLink("palette", t("Theme and mode"), t("Set once in Curo, the same in every app"), "/settings/appearance")));
     }).catch(() => { if (mark === turn) body.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))); });
     return [heading(t("Settings")), body];
   }
@@ -1359,8 +1359,8 @@
     drawItem(r.arg, true, box);
     return [box];
   }
-  // ---- the item: Curodav's view rows (cd-inspector, István 2026-12-17) ----
-  // A click edits a detail in place with Curodav's own parts (day picker, menus), the row says Saving and then shows a
+  // ---- the item: Curo's view rows (cd-inspector, István 2026-12-17) ----
+  // A click edits a detail in place with Curo's own parts (day picker, menus), the row says Saving and then shows a
   // tick, and only the page is drawn again from memory: no reload, no jump.
   const FIELDS = { title: "Title", authors: "Authors", year: "Year", series: "Series", volume: "Volume", publisher: "Publisher", isbn: "ISBN",
     genres: "Genres", keywords: "Keywords", summary: "Description", started_on: "Started", finished_on: "Finished" };
@@ -1486,7 +1486,7 @@
       text.replaceChildren(para, moreBtn);
       requestAnimationFrame(() => { moreBtn.hidden = para.scrollHeight <= para.clientHeight + 2; });
     } else text.replaceChildren(h("p", { class: "plk-note" }, t("No description yet."), " ", h("button", { type: "button", class: "plk-quiet-link", onclick: () => detailsWindow(uid) }, t("Add one"))));
-    // The details as Goodreads shows a book, in Curodav's way (István 2026-12-23): the genres, one line of pages, files and
+    // The details as Goodreads shows a book, in Curo's way (István 2026-12-23): the genres, one line of pages, files and
     // first publication, then the entry's details as calm rows; the tracking stays in the line under the title (István 2026-12-23). All of it is text.
     if (filled(detail.subtitle)) { subtitle.textContent = detail.subtitle; subtitle.hidden = false; }
     genresLine.replaceChildren(...(filled(detail.genres) ? [chips(detail.genres, "is-genre", (g) => "#/genre/" + encodeURIComponent(g))] : []));
@@ -1639,7 +1639,7 @@
         h("aside", { class: "plk-entry-side" }, rows.childElementCount ? h("div", { class: "plk-facts-head" }, h("h2", {}, t("Details"))) : null, rows)));
     return [box];
   }
-  // The status pill on a table row: Curodav's menu; an entry's page, when it shows this item, follows.
+  // The status pill on a table row: Curo's menu; an entry's page, when it shows this item, follows.
   function statusEntries(item) {
     const set = (s) => track(item, { status: s }).then(() => { if (open && open.uid === item.uid) drawItem(item.uid, false); }, failed);
     return STATUSES.map((s) => ({ label: word(item, s), checked: item.status === s, onSelect: () => set(s) }))

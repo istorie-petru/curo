@@ -169,24 +169,24 @@ def describe(scopes: str) -> str:
     return "; ".join(parts)
 
 
-# The Curodav phone apps: the token each one needs, made in one step from Settings > Connections. The token's name marks
+# The Curo phone apps: the token each one needs, made in one step from Settings > Connections. The token's name marks
 # which app it belongs to.
 APPS = {
     "mini": {"name": "Curodav Mini", "icon": "smartphone", "scopes": "read:calendar write:calendar read:notes write:notes write:library read:files write:files read:contacts write:contacts read:university"},
-    "plack": {"name": "Curodav Plack", "icon": "book-open", "scopes": "read:media write:media"},
-    "sound": {"name": "Curodav Sound", "icon": "headphones", "scopes": "read:media write:media"},
+    "plack": {"name": "Curotrack", "icon": "book-open", "scopes": "read:media write:media"},
+    "sound": {"name": "Curosound", "icon": "headphones", "scopes": "read:media write:media"},
     # Pineart holds Feeds' articles and links too (István 2026-12-24: one home for both); a Pineart token made before then
     # reads pictures only, and the phone's Articles asks to pair again.
-    "pineart": {"name": "Curodav Pineart", "icon": "image", "scopes": "read:media write:media read:feeds write:feeds"},
-    "feeds": {"name": "Curodav Feeds", "icon": "rss", "scopes": "read:feeds write:feeds"},
-    "purse": {"name": "Curodav Purse", "icon": "wallet", "scopes": "read:finance write:finance"},
+    "pineart": {"name": "Pineart", "icon": "image", "scopes": "read:media write:media read:feeds write:feeds"},
+    "feeds": {"name": "Curocast", "icon": "rss", "scopes": "read:feeds write:feeds"},
+    "purse": {"name": "Purse", "icon": "wallet", "scopes": "read:finance write:finance"},
     "captures": {"name": "Curodav Captures", "icon": "camera", "scopes": "read:images write:images"},
     # Media became Plack, Sound and Pineart; its tokens stay listed until revoked, but it is no longer offered.
-    "media": {"name": "Curodav Media", "icon": "music", "scopes": "read:media write:media", "retired": True},
+    "media": {"name": "Curo Media", "icon": "music", "scopes": "read:media write:media", "retired": True},
     # Files, Notes and Productivity became Mini.
-    "files": {"name": "Curodav Files", "icon": "folder", "scopes": "read:files write:files", "retired": True},
-    "notes": {"name": "Curodav Notes", "icon": "book-open", "scopes": "read:notes write:notes write:library", "retired": True},
-    "productivity": {"name": "Curodav Productivity", "icon": "check-square", "scopes": "read:calendar write:calendar", "retired": True},
+    "files": {"name": "Curo Files", "icon": "folder", "scopes": "read:files write:files", "retired": True},
+    "notes": {"name": "Curo Notes", "icon": "book-open", "scopes": "read:notes write:notes write:library", "retired": True},
+    "productivity": {"name": "Curo Productivity", "icon": "check-square", "scopes": "read:calendar write:calendar", "retired": True},
 }
 
 
@@ -216,11 +216,9 @@ MEDIA_TTL = timedelta(hours=2)
 _MEDIA = ":media"
 _EVERY_APP = ("/api/v1/problems", "/api/v1/server", "/api/v1/profile", "/api/v1/apps", "/api/v1/openapi.json")
 WEB_APPS = {
-    "sound": {"name": "Sound in the browser", "paths": ("/api/v1/media/music",)},
-    # Pineart also reads articles and keeps bookmarks (5.9.1): Feeds' own routes, whose links already leave NSFW ones out.
-    "pineart": {"name": "Pineart in the browser", "paths": ("/api/v1/media/art", "/api/v1/images", "/api/v1/feeds", "/api/v1/links"),
-                "scopes": "read:media write:media read:feeds write:feeds"},
-    "plack": {"name": "Plack in the browser", "paths": ("/api/v1/media",), "not": ("/api/v1/media/music", "/api/v1/media/art")},
+    "sound": {"name": "Curosound in the browser", "paths": ("/api/v1/media/music",)},
+    # Curotrack and its players (Curoread, Curofinn, Curogame) share one: the lists and the files behind them.
+    "plack": {"name": "Curotrack in the browser", "paths": ("/api/v1/media",), "not": ("/api/v1/media/music",)},
 }
 
 
@@ -513,7 +511,7 @@ def token_request(conn: sqlite3.Connection, form: dict[str, str]) -> dict[str, A
 def protected_resource_metadata(base: str) -> dict[str, Any]:
     """RFC 9728: `resource` is the connector address exactly."""
     return {"resource": f"{base}/mcp", "authorization_servers": [base], "scopes_supported": list(SCOPES),
-            "bearer_methods_supported": ["header"], "resource_name": "Curodav"}
+            "bearer_methods_supported": ["header"], "resource_name": "Curo"}
 
 
 def authorization_server_metadata(base: str) -> dict[str, Any]:

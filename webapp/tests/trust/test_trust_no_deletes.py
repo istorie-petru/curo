@@ -43,13 +43,6 @@ ALLOWED = {
     ("POST", "/api/v1/media/music/care/trash"): "songs, into Sound's Bin",
     ("POST", "/api/v1/media/music/care/bin/empty"): "Sound's Bin, for good",
     ("POST", "/api/v1/media/music/care/incoming/{waiting}/drop"): "a file waiting to be added to Sound",
-    ("DELETE", "/api/v1/media/art/items/{uid}"): "a picture, in Pineart",
-    ("DELETE", "/api/v1/media/art/items/{uid}/versions/{version}"): "one version of a picture",
-    ("DELETE", "/api/v1/media/art/boards/{uid}"): "a board; its pictures stay",
-    ("DELETE", "/api/v1/media/art/categories/{name:path}"): "a category",
-    ("DELETE", "/api/v1/media/art/keywords/{name:path}"): "a keyword",
-    ("DELETE", "/api/v1/media/art/links/{uid}"): "a saved link, in Pineart",
-    ("DELETE", "/api/v1/media/art/rules/{uid}"): "a sorting rule",
     ("POST", "/api/v1/notifications/clear"): "the bell's list",
     ("POST", "/api/v1/notifications/processes/clear"): "the bell's finished processes",
 }

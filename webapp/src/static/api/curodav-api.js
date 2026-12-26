@@ -1007,7 +1007,7 @@ export class CurodavApi extends Client {
   syncAnswerTrip(params, options) { return this.call("syncAnswerTrip", params, undefined, options); }
   /** Sync Bin @param {{folder_id: string}} params @returns {Promise<import('./curodav-api.types.js').SyncBin>} */
   syncBin(params, options) { return this.call("syncBin", params, undefined, options); }
-  /** A fresh challenge, only for a computer on the list (X-Curodav-Computer). @returns {Promise<import('./curodav-api.types.js').SyncChallenge>} */
+  /** A fresh challenge, only for a computer on the list (X-Curo-Computer). @returns {Promise<import('./curodav-api.types.js').SyncChallenge>} */
   syncChallenge(options) { return this.call("syncChallenge", undefined, undefined, options); }
   /** The computer's own fuse asked and got "Yes, remove": the server's fuse lets exactly these paths through (sync_fuse.expect). @param {import('./curodav-api.types.js').SyncExpectBody} body @returns {Promise<import('./curodav-api.types.js').SyncExpected>} */
   syncExpect(body, options) { return this.call("syncExpect", undefined, body, options); }
@@ -1045,7 +1045,7 @@ export class CurodavApi extends Client {
   teachingWorksheets(options) { return this.call("teachingWorksheets", undefined, undefined, options); }
   /** Sleep and leisure time as set on the web, for the phone's own reminders and its calendar. @returns {Promise<import('./curodav-api.types.js').TimeBlocks>} */
   timeBlocks(options) { return this.call("timeBlocks", undefined, undefined, options); }
-  /** Ends the presented token: an app that signed its admin in with Curodav needs it no longer (canon 23). @returns {Promise<import('./curodav-api.types.js').Ok>} */
+  /** Ends the presented token: an app that signed its admin in with Curo needs it no longer (canon 23). @returns {Promise<import('./curodav-api.types.js').Ok>} */
   tokenEnd(options) { return this.call("tokenEnd", undefined, undefined, options); }
   /** What the presented token may do: the apps beside the hub (Captures) ask this for a phone's token (canon 23). @returns {Promise<import('./curodav-api.types.js').TokenInfo>} */
   tokenInfo(options) { return this.call("tokenInfo", undefined, undefined, options); }

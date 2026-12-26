@@ -48,11 +48,12 @@ def test_the_profile_menu_links_an_app_until_it_is_turned_off(client):
 
 
 def test_saving_one_app_leaves_the_other_alone(client):
-    _address(client, "art.example.test", "pineart")
+    _address(client, "track.example.test", "plack")
     _address(client, "music.example.test")
     _menu(client, False)
-    assert 'value="art.example.test"' in client.get("/settings/web-apps/pineart").text
-    assert 'href="http://art.example.test/pineart"' in _profile_menu(client)
+    assert 'value="track.example.test"' in client.get("/settings/web-apps/plack").text
+    assert 'href="http://track.example.test/curotrack"' in _profile_menu(client)
+    assert client.get("/", headers={"Host": "track.example.test"}, follow_redirects=False).headers["location"] == "/curotrack"
 
 
 def test_a_deactivated_app_stops_answering_and_keeps_its_address(client):
@@ -60,7 +61,7 @@ def test_a_deactivated_app_stops_answering_and_keeps_its_address(client):
     assert _active(client, False).status_code == 303
     assert client.get("/sound").status_code == 404
     assert client.post("/web-token/sound", headers={"Origin": "http://testserver"}).status_code == 404  # its page gets no token either
-    assert client.get("/pineart").status_code == 200
+    assert client.get("/curotrack").status_code == 200
     assert client.get("/", headers={"Host": "music.example.test"}, follow_redirects=False).status_code != 303
     assert 'href="http://music.example.test/sound"' not in client.get("/settings").text
     assert "Turn on" in client.get("/settings/web-apps").text
@@ -84,14 +85,14 @@ def test_a_bad_address_or_app_is_refused(client):
 def test_each_app_has_a_page_under_apps_in_the_sidebar_order(client):
     apps = next(g for g in header_views.current_settings_groups() if g["name"] == "Apps")["items"]
     urls = [u for _, u in apps]
-    assert urls[0] == "/settings/modules" and urls[-1] == "/settings/web-apps"  # the list first, the web addresses last
-    assert urls.index("/settings/calendar") < urls.index("/settings/web-apps/plack") < urls.index("/settings/web-apps/sound") < urls.index("/settings/web-apps/pineart")
+    assert urls[0] == "/settings/plugins" and urls[-1] == "/settings/web-apps"  # the plugins first, the web addresses last
+    assert urls.index("/settings/calendar") < urls.index("/settings/web-apps/plack") < urls.index("/settings/web-apps/sound") < urls.index("/settings/web-apps/curocast")
     assert "/settings/web-apps" not in [u for _, u in modules.settings_items()]
-    apps_page = client.get("/settings/modules").text
-    assert 'href="/settings/web-apps/sound"' in apps_page and "Services beside Curodav" not in apps_page
-    for key, words in (("sound", ("Music folder", "Look for lyrics online", "Recognise songs by sound", "Curodav Sound")),
-                       ("plack", ("Online sources", "Reader", "Word lookups", "Ratings", "Curodav Plack")),
-                       ("pineart", ("Pictures", "Tidy up", "Curodav Pineart"))):
+    apps_page = client.get("/settings/plugins").text
+    assert 'href="/settings/web-apps/sound"' in apps_page and "Services beside Curo" not in apps_page
+    for key, words in (("sound", ("Music folder", "Look for lyrics online", "Recognise songs by sound", "Curosound")),
+                       ("plack", ("Online sources", "Reader", "Word lookups", "Ratings", "Curotrack")),
+                       ("curocast", ("Feeds followed", "Articles kept", "Open Curocast"))):
         page = client.get(f"/settings/web-apps/{key}").text
         assert all(w in page for w in words), key
         assert "In the profile menu" in page and f'action="/settings/web-apps/{key}/address"' in page

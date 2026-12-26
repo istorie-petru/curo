@@ -127,12 +127,7 @@ def test_a_restic_snapshot_restores_the_same_data(data, tmp_path, monkeypatch, r
         pytest.skip("restic is not installed here")
     monkeypatch.setenv("CC_RESTIC_BIN", shutil.which("restic") if restic == "restic" else stand_in(tmp_path))
     monkeypatch.setattr(backup_watch, "_same_disk", lambda a, b: False)
-    monkeypatch.setattr(vault_kdbx, "DEFAULT_KDF", {"iterations": 2, "memory": 8 * 1024 * 1024, "parallelism": 1})
-    vault_session.lock_all()
-    with data.conn() as conn:
-        vault_session.create(conn, "vault password", None)
-        vault = vault_session.vault_path(conn)
-    for folder in (data.art, data.base / "banners", captures.data_dir(data.db) / "files" / "admin"):
+    for folder in (data.art, data.base / "banners", data.base / "libraries" / "Photos" / "2026"):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "p.jpg").write_bytes(b"picture" * 3000)
     disk = tmp_path / "disk"
@@ -143,17 +138,14 @@ def test_a_restic_snapshot_restores_the_same_data(data, tmp_path, monkeypatch, r
     restic_backup.set_up(data.db, data.backups)
     made = restic_backup.snapshot(data.db, data.backups)
     assert made["disk"]["ok"], made
-    before, notes, kept = rows(data.db), data.note_files(), vault.read_bytes()
+    before, notes = rows(data.db), data.note_files()
     pictures = {p.relative_to(data.base) for p in data.base.rglob("p.jpg") if not p.is_relative_to(data.backups)}
     assert len(notes) == 3 and len(pictures) == 3
     ruin(data)
-    vault.write_bytes(b"ruined")
     snapshot = restic_backup.snapshots(data.db, data.backups, "disk")[0]["id"]
     _, target = restic_backup.restore(data.db, data.backups, snapshot, tmp_path / "back")
     assert rows(target / data.db.name) == before
     back = Data(target)
     assert back.note_files() == notes
-    assert (target / vault.relative_to(data.base)).read_bytes() == kept
     assert all((target / p).read_bytes() == b"picture" * 3000 for p in pictures)
     assert not (target / "secrets.json").exists(), "a backup never carries the secrets"
-    vault_session.lock_all()

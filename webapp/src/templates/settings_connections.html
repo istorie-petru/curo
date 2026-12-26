@@ -21,7 +21,7 @@
 
 {% call section_row('') %}{{ _("Phone apps") }}{% endcall %}
 <div class="card settings-card" id="connections-apps">
-    {% call item_row('All phone apps', 'One code connects every Curodav app on the phone, each with its own token', 'smartphone') %}
+    {% call item_row('All phone apps', 'One code connects every Curo app on the phone, each with its own token', 'smartphone') %}
     <form class="form-inline" method="post" action="/settings/api-access/apps-all" data-modal-follow>
         <button type="submit" class="btn btn-sm">{{ icon('qr-code', 'icon-sm') }} {{ _("Connect all") }}</button>
     </form>

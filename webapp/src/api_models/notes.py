@@ -142,7 +142,7 @@ class CitationTrackingDetail(CitationTracking):
 
 
 class TrackedCitation(Model):
-    """A library entry. `cited_work`: there is no file behind it. `url` is its own link, `url_in_app` its page in Curodav."""
+    """A library entry. `cited_work`: there is no file behind it. `url` is its own link, `url_in_app` its page in Curo."""
 
     uid: str
     type: str

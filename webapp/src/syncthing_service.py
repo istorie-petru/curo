@@ -1,9 +1,9 @@
-"""Syncthing run by Curodav to bring the user's music, Calibre library and Pineart data from their computer to the server (Settings, Libraries),
+"""Syncthing run by Curo to bring the user's music, Calibre library and Pineart data from their computer to the server (Settings, Libraries),
 and volumes: any other folder a device shares, shown in the explorer as a folder of its own (`Volumes/<name>`, István 2026-12-02).
 
-Curodav starts its own Syncthing with its own home (`syncthing/` next to the database), a GUI that answers only on the loopback
-address, and an API key Curodav makes, so the browser never talks to Syncthing. Folders sync both ways (István, 2026-11-28, as
-he ran Calibre-Web before): books added or tags edited in Curodav reach the computer too. Folders land where Curodav reads them: `libraries/Music` and `libraries/Calibre` next to the database. Pairing: the user adds the server's device ID in Syncthing
+Curo starts its own Syncthing with its own home (`syncthing/` next to the database), a GUI that answers only on the loopback
+address, and an API key Curo makes, so the browser never talks to Syncthing. Folders sync both ways (István, 2026-11-28, as
+he ran Calibre-Web before): books added or tags edited in Curo reach the computer too. Folders land where Curo reads them: `libraries/Music` and `libraries/Calibre` next to the database. Pairing: the user adds the server's device ID in Syncthing
 on their computer, then accepts the computer on the page; a folder the computer offers is accepted as Music or Calibre.
 """
 
@@ -34,11 +34,11 @@ IGNORES = ["(?d).DS_Store", "(?d)Thumbs.db", "(?d)desktop.ini", "(?d)*.tmp", "(?
 NOTES_OPTIONS = {"fsWatcherDelayS": 30, "order": "newestFirst"}  # the Notes folder: wait for typing to pause, newest note first
 VOLUMES_META = "syncthing_volumes"  # {folder id: {"name": shown name}}; a volume's files live in libraries/Volumes/<folder id>
 SERVER_IS_SOURCE = {"music", "calibre", "videos"}  # canon 5.1: made by share_kind, these send only; a desktop keeps a read-only copy
-RECEIVE_ONLY = {"pineart", "photos"}  # folders Curodav only reads from the computer: Pineart's own data, and the pictures a computer sends to Photos
-HOME_ID = "curodav-home"  # α, the user's own volume on the server (Home before 2026-12-17), offered by Curodav to the devices the user picks
+RECEIVE_ONLY = {"pineart", "photos"}  # folders Curo only reads from the computer: Pineart's own data, and the pictures a computer sends to Photos
+HOME_ID = "curodav-home"  # α, the user's own volume on the server (Home before 2026-12-17), offered by Curo to the devices the user picks
 KEY_META = "syncthing_api_key"
 ON_META = "syncthing_on"
-BIN_DAYS = "90"  # canon 5.1: the Curodav Bin keeps what a sync deletes or replaces on the server 90 days
+BIN_DAYS = "90"  # canon 5.1: the Curo Bin keeps what a sync deletes or replaces on the server 90 days
 VERSIONS = {"type": "trashcan", "params": {"cleanoutDays": BIN_DAYS}}
 _process: subprocess.Popen | None = None
 _lock = threading.Lock()
@@ -131,7 +131,7 @@ def _key(conn) -> str:
 
 
 def running(conn=None) -> bool:
-    """Curodav's Syncthing runs: the process it started, or (after Curodav itself restarted) one still answering with its key."""
+    """Curo's Syncthing runs: the process it started, or (after Curo itself restarted) one still answering with its key."""
     if _process is not None and _process.poll() is None:
         return True
     if conn is None:
@@ -144,7 +144,7 @@ def running(conn=None) -> bool:
 
 
 def start(conn, db_path: str | Path) -> None:
-    """Starts Curodav's Syncthing (making its keys the first time) and remembers that it should run."""
+    """Starts Curo's Syncthing (making its keys the first time) and remembers that it should run."""
     global _process
     from . import db
 
@@ -232,7 +232,7 @@ def _call(conn, method: str, path: str, body=None):
     request = urllib.request.Request(f"http://127.0.0.1:{gui_port()}{path}", method=method, headers={"X-API-Key": _key(conn), "Content-Type": "application/json"},
                                      data=json.dumps(body).encode() if body is not None else None)
     try:
-        with urllib.request.urlopen(request, timeout=10) as resp:  # noqa: S310 (Curodav's own Syncthing on the loopback address)
+        with urllib.request.urlopen(request, timeout=10) as resp:  # noqa: S310 (Curo's own Syncthing on the loopback address)
             raw = resp.read()
     except urllib.error.HTTPError as exc:
         raise SyncthingError(f"Syncthing refused that ({exc.code})") from exc
@@ -242,7 +242,7 @@ def _call(conn, method: str, path: str, body=None):
 
 
 def _settle(conn) -> None:
-    """Server-side settings Curodav wants: its own sync port, no usage reports, no self-upgrade, no default folder."""
+    """Server-side settings Curo wants: its own sync port, no usage reports, no self-upgrade, no default folder."""
     options = {"listenAddresses": [f"tcp://:{sync_port()}", f"quic://:{sync_port()}", "dynamic+https://relays.syncthing.net/endpoint"],
                "urAccepted": -1, "autoUpgradeIntervalH": 0, "startBrowser": False}
     _call(conn, "PATCH", "/rest/config/options", options)
@@ -320,7 +320,7 @@ def remove_device(conn, device_id: str) -> None:
 
 
 def accept_folder(conn, db_path: str | Path, folder_id: str, device_id: str, kind: str) -> None:
-    """Takes a folder the computer offers as the Music, Calibre or Pineart folder, at the place Curodav reads it from. Music
+    """Takes a folder the computer offers as the Music, Calibre or Pineart folder, at the place Curo reads it from. Music
     and Calibre sync both ways; Pineart only comes in."""
     if kind not in TARGETS:
         raise SyncthingError("Choose Music, Videos, Notes, Calibre library, Pineart or Photos")
@@ -338,7 +338,7 @@ def accept_folder(conn, db_path: str | Path, folder_id: str, device_id: str, kin
 
 
 def scan_notes(conn, rels: list[str] = ()) -> None:
-    """After Curodav wrote notes: Syncthing looks at just those files at once (its own watcher is off, FS-5)."""
+    """After Curo wrote notes: Syncthing looks at just those files at once (its own watcher is off, FS-5)."""
     if not running(conn):
         return
     db_path = conn.execute("PRAGMA database_list").fetchone()[2]
@@ -404,7 +404,7 @@ def accept_volume(conn, db_path: str | Path, folder_id: str, device_id: str, nam
 
 
 def home_path(conn) -> Path | None:
-    """α on disk: the folder Curodav offers as the user's own volume."""
+    """α on disk: the folder Curo offers as the user's own volume."""
     from . import files_tree
 
     root = files_tree.root_for(conn)
@@ -418,7 +418,7 @@ def _alpha_folder(conn, path: Path) -> dict | None:
 
 
 def home_folder(conn) -> dict | None:
-    """Syncthing's folder for Home (before it moved into α), when Curodav's Syncthing has one. Raises SyncthingError when
+    """Syncthing's folder for Home (before it moved into α), when Curo's Syncthing has one. Raises SyncthingError when
     Syncthing should run but does not answer; None when it is off or has no such folder."""
     if not wanted(conn):
         return None
@@ -450,7 +450,7 @@ def home_to_alpha(conn, folder: dict, alpha: Path) -> None:
 
 
 def share_home(conn, device_id: str) -> None:
-    """Curodav offers α, the user's own volume, to a paired device by itself; the device accepts it where it likes. Shared
+    """Curo offers α, the user's own volume, to a paired device by itself; the device accepts it where it likes. Shared
     already (by this folder or the Notes folder), the device is added to it."""
     if not any(d["deviceID"] == device_id for d in _call(conn, "GET", "/rest/config/devices") or []):
         raise SyncthingError("That device is not paired")
@@ -471,7 +471,7 @@ def share_home(conn, device_id: str) -> None:
 
 
 def rename_volume(conn, folder_id: str, name: str) -> str:
-    """Renames the volume in Curodav; the device keeps its own folder name."""
+    """Renames the volume in Curo; the device keeps its own folder name."""
     shared = volumes(conn)
     if folder_id not in shared:
         raise SyncthingError("That volume is gone")
@@ -498,7 +498,7 @@ def set_volume_direction(conn, folder_id: str, receive_only: bool) -> None:
 
 def share_kind(conn, db_path: str | Path, kind: str, device_id: str) -> dict:
     """Shares the server's folder for a kind (or α, kind "home") with a paired device, making the folder when there is none; the
-    device then adds a folder with the same id wherever it likes, so nothing waits on either side (Curodav for GNOME, api_sync.py)."""
+    device then adds a folder with the same id wherever it likes, so nothing waits on either side (Curo for GNOME, api_sync.py)."""
     if kind == "home":
         share_home(conn, device_id)
         path = home_path(conn)
@@ -576,7 +576,7 @@ def after_sync(conn, db_path: str | Path) -> list[str]:
 
 
 def start_scheduler(db_path) -> threading.Event:
-    """Starts Syncthing with Curodav when it was on, and rescans what it brings in; stopped with the app."""
+    """Starts Syncthing with Curo when it was on, and rescans what it brings in; stopped with the app."""
     from . import db
 
     stop_event = threading.Event()
@@ -586,7 +586,7 @@ def start_scheduler(db_path) -> threading.Event:
             with db.connect(db_path, reuse_schema=True) as conn:
                 from . import syncthing_hold
 
-                syncthing_hold.recover(conn)  # folders a move left paused when Curodav stopped half way stay paused, and the user is told
+                syncthing_hold.recover(conn)  # folders a move left paused when Curo stopped half way stay paused, and the user is told
                 if wanted(conn) and binary():
                     start(conn, db_path)
         except Exception:
@@ -617,5 +617,5 @@ def start_scheduler(db_path) -> threading.Event:
     sync_fuse.start(db_path, stop_event)  # the server's own delete fuse over what devices send (FS-6)
     from . import sync_scan
 
-    sync_scan.start(db_path, stop_event)  # Curodav, not Syncthing, decides when a folder is scanned (FS-5)
+    sync_scan.start(db_path, stop_event)  # Curo, not Syncthing, decides when a folder is scanned (FS-5)
     return stop_event

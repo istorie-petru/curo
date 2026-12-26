@@ -18,7 +18,7 @@ from .. import config, uploads
 from .notebook import _attach_citation_authors
 
 PAGE_SIZE = 100
-# The files an entry keeps in Curodav's own store (no Calibre, or not a book): extension -> (name, media type).
+# The files an entry keeps in Curo's own store (no Calibre, or not a book): extension -> (name, media type).
 FILE_FORMATS = {
     "pdf": ("PDF", "application/pdf"), "epub": ("EPUB", "application/epub+zip"), "mobi": ("MOBI", "application/x-mobipocket-ebook"),
     "azw3": ("AZW3", "application/vnd.amazon.ebook"), "azw": ("AZW", "application/vnd.amazon.ebook"), "fb2": ("FB2", "application/x-fictionbook+xml"),
@@ -254,7 +254,7 @@ def file_extension(name: str) -> str:
 
 
 def set_edition_file(conn: sqlite3.Connection, uid: str, data: bytes | BinaryIO, label: str) -> str | None:
-    """Stores a file for the edition in Curodav's own store (any of FILE_FORMATS); returns an error message, or None when saved."""
+    """Stores a file for the edition in Curo's own store (any of FILE_FORMATS); returns an error message, or None when saved."""
     ext = file_extension(label) or ("pdf" if uploads.head(data).startswith(b"%PDF") else "")
     if ext not in FILE_FORMATS:
         return "That kind of file can't be attached. Use PDF, EPUB, DjVu, an e-book, a comic, Word, OpenDocument, RTF, text, HTML or an image"
@@ -281,7 +281,7 @@ def clear_edition_file(conn: sqlite3.Connection, uid: str) -> None:
 
 
 def edition_file_format(e: dict[str, Any]) -> str:
-    """The format name (PDF, EPUB, DOCX...) of the edition's file in Curodav's own store; files from before 5.1.3 are PDFs."""
+    """The format name (PDF, EPUB, DOCX...) of the edition's file in Curo's own store; files from before 5.1.3 are PDFs."""
     return FILE_FORMATS.get(file_extension(e.get("file_name") or ""), ("PDF", ""))[0] if e.get("file_name") else ""
 
 

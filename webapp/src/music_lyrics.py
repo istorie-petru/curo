@@ -24,7 +24,7 @@ log = get_logger("media")
 
 SETTING = "music_lyrics_online"
 SERVICE = "https://lrclib.net/api"
-AGENT = {"User-Agent": "Curodav (self-hosted music library)"}
+AGENT = {"User-Agent": "Curo (self-hosted music library)"}
 MAX_BYTES = 512 * 1024
 SYNCED = re.compile(r"^\s*\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]", re.M)
 STAMP = re.compile(r"^\s*\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\] ?", re.M)

@@ -11,7 +11,7 @@
   const STORE = "cc-tree-open";
   const loaded = new Map();  // path -> nodes, kept while the page lives
   let state = null;
-  // Under a folder: inside it, or Templates inside C: (kept at the top of the tree, shown in Curodav's volume).
+  // Under a folder: inside it, or Templates inside C: (kept at the top of the tree, shown in Curo's volume).
   const inside = (rel) => { const cur = (state && state.current) || ""; return cur.startsWith(rel + "/") || (rel === "Collections" && (cur === "Templates" || cur.startsWith("Templates/"))); };
 
   const remembered = () => { try { return new Set(JSON.parse(localStorage.getItem(STORE) || "[]")); } catch (e) { return new Set(); } };

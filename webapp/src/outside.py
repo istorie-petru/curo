@@ -1,4 +1,4 @@
-"""How the outside services Curodav looks things up in (Open Library, MusicBrainz, TMDB, lrclib...) have been answering.
+"""How the outside services Curo looks things up in (Open Library, MusicBrainz, TMDB, lrclib...) have been answering.
 
 A server left alone for a year sees services change: a key is revoked, an address moves, a service closes. Each lookup tells
 `record` whether the service answered; the nightly care rings the bell once for a service that has failed for DOWN_DAYS with no

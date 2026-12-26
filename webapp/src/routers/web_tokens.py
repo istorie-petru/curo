@@ -21,7 +21,7 @@ router = APIRouter(tags=["web-token"])
 
 @router.post("/web-token/{app}")
 def web_token(app: str, request: Request, conn=Depends(get_db)):
-    module = next((m for key, *_, m in web_apps.APPS if key == app), "library")  # Pineart has its own module, the others follow the Library
+    module = next((m for key, *_, m in web_apps.APPS if key == app), "library")  # each follows its plugin
     on = modules.is_enabled(module) and app in access_tokens.WEB_APPS and web_apps.is_on(request.app.state.settings.db_path, app)
     made = access_tokens.create_web_token(conn, app) if on else None
     if made is None:

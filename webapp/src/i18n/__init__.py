@@ -8,7 +8,7 @@ Pages use `_("...")` / `ngettext(...)` (Jinja's i18n extension, installed in dep
 marks module-level constants with `N_("...")` so the extractor finds them, scripts use `t("...")` (static/i18n.js,
 fed by the generated static/i18n/<lang>.js).
 
-The interface language is one choice per account (Settings > General > Language). Each output that leaves Curodav as a
+The interface language is one choice per account (Settings > General > Language). Each output that leaves Curo as a
 document (Texign PDFs, citations, exports) has its own choice, "Same as interface" by default.
 """
 

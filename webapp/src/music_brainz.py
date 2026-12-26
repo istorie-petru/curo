@@ -17,7 +17,7 @@ from . import media_metadata, music, release as app_release
 
 BASE = "https://musicbrainz.org/ws/2"
 COVERS = "https://coverartarchive.org/release"
-AGENT = {"User-Agent": f"Curodav/{app_release.VERSION} (self-hosted music library)"}
+AGENT = {"User-Agent": f"Curo/{app_release.VERSION} (self-hosted music library)"}
 TIMEOUT = 15
 PATIENCE = 30  # seconds spent asking again; the service often answers "busy, retry in 1 s"
 KEPT_FOR, KEPT = 3600, 64

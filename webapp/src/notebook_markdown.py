@@ -1,4 +1,4 @@
-"""Notes as Curodav Markdown: the editor's block list to and from Markdown text, plus the frontmatter of an exported note.
+"""Notes as Curo Markdown: the editor's block list to and from Markdown text, plus the frontmatter of an exported note.
 
 Every block and inline piece the editor holds is written, and reading the text back gives the same note (`check-library.mjs`
 lists any note that does not). References are written by name: `[[Note]]`, `@[Contact]`, `$[Task]`, `[@handle, page]`; a

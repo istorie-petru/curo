@@ -1,8 +1,8 @@
 """The server's own delete fuse over incoming sync changes (canon 5.1, roadmap FS-6; plan of 2026-12-23).
 
-The desktop's fuse (Curodav for GNOME) holds a big delete before it leaves the computer. This is the second, independent
+The desktop's fuse (Curo for GNOME) holds a big delete before it leaves the computer. This is the second, independent
 one: it watches what Syncthing brings in from the devices and, when a device deletes or rewrites too much within ten
-minutes, pauses that folder and rings the bell. What was already applied sits in the Curodav Bin (the folder's Syncthing
+minutes, pauses that folder and rings the bell. What was already applied sits in the Curo Bin (the folder's Syncthing
 trash, kept 90 days), and "Restore" puts it back.
 
 Rule, the same as on the desktop: in a 10-minute window, deletes of at least 2% of the folder's files AND at least 20
@@ -130,7 +130,7 @@ def trip(conn, folder_id: str, label: str, reason: str, deleted: list[str], rewr
                         "rewritten": rewritten, "at": at}
     _save_trips(conn, value)
     logger.warning("Sync fuse: %s paused, %s", folder_id, reason)
-    notifications.notify(conn, "problem", f"Curodav paused {label}", f"{reason[:1].upper()}{reason[1:]}. Remove them here too, or restore them?",
+    notifications.notify(conn, "problem", f"Curo paused {label}", f"{reason[:1].upper()}{reason[1:]}. Remove them here too, or restore them?",
                          url="/settings/connections", key=f"sync-fuse-{folder_id}-{at}")
 
 
@@ -264,7 +264,7 @@ def _events(conn, since: int, timeout: int = 60) -> list[dict]:
 
     q = urllib.parse.urlencode({"events": "ItemFinished", "since": since, "timeout": timeout})
     req = urllib.request.Request(f"http://127.0.0.1:{st.gui_port()}/rest/events?{q}", headers={"X-API-Key": st._key(conn)})
-    with urllib.request.urlopen(req, timeout=timeout + 15) as resp:  # noqa: S310 (Curodav's own Syncthing on loopback)
+    with urllib.request.urlopen(req, timeout=timeout + 15) as resp:  # noqa: S310 (Curo's own Syncthing on loopback)
         return json.loads(resp.read() or b"[]") or []
 
 
@@ -300,7 +300,7 @@ def feed(conn, events: list[dict], window: Window | None = None) -> list[str]:
 
 
 def start(db_path, stop_event: threading.Event) -> None:
-    """Watches Syncthing's event stream for as long as Curodav runs."""
+    """Watches Syncthing's event stream for as long as Curo runs."""
     from . import db
     from . import syncthing_service as st
 

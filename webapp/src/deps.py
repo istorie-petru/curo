@@ -117,7 +117,7 @@ THEME_DEFAULT_ACCENT = {"redpine": "pine", "fidelity": "green", "black": "green"
 
 
 def accent_meta_key(theme: str) -> str:
-    """The app_meta key holding the accent chosen for one theme (Curodav keeps the original key)."""
+    """The app_meta key holding the accent chosen for one theme (Curo keeps the original key)."""
     return ACCENT_COLOR_KEY if theme == DEFAULT_THEME else f"{ACCENT_COLOR_KEY}_{theme}"
 
 

@@ -1,13 +1,13 @@
-"""Curodav, not Syncthing, decides when the server's folders are scanned (canon 5.1, roadmap FS-5).
+"""Curo, not Syncthing, decides when the server's folders are scanned (canon 5.1, roadmap FS-5).
 
-Syncthing's own watcher and its timed rescans are off for every folder of Curodav's Syncthing. Curodav watches the folders
+Syncthing's own watcher and its timed rescans are off for every folder of Curo's Syncthing. Curo watches the folders
 with inotify, keeps its own small index of each (path, size, time, inode, disk) and looks at what changed before it lets
 Syncthing scan: only a scan sends a change made on the server to the devices, so a disk that came loose, a folder that was
 emptied or a big removal on the server never reaches them.
 
 Held when, against the last accepted look: the folder or its marker (.stfolder) is gone, it sits on another disk, it would
 be left empty, or the net loss is at least 2% of its files or bytes and also at least 20 files or 1 GB. Net loss counts only
-files that are gone everywhere: a file renamed or moved keeps its inode; one in the Curodav Bin (System/Bin, put there from
+files that are gone everywhere: a file renamed or moved keeps its inode; one in the Curo Bin (System/Bin, put there from
 the explorer) or in Syncthing's own Bin (.stversions, replaced or removed by a device) was not lost.
 
 A hold pauses the folder and asks once, the same question as the delete fuse over what comes in (sync_fuse.trip): Yes sends
@@ -115,7 +115,7 @@ def verdict(known: Look | None, now: Look | None, marker: bool, kept: set[int] =
         return Verdict(False, "its folder marker is gone")
     if known is None or not known.files:
         return Verdict(True)
-    if known.dev and now.dev != known.dev and known.path == now.path:  # a folder Curodav moved keeps its files by name
+    if known.dev and now.dev != known.dev and known.path == now.path:  # a folder Curo moved keeps its files by name
         return Verdict(False, "it is on another disk now")
     if not now.files:
         return Verdict(False, f"all {len(known.files)} files are gone")
@@ -160,7 +160,7 @@ def forget(db_path, folder_id: str) -> None:
 
 
 def noted(db_path, folder_id: str, root: Path, rels) -> None:
-    """Curodav itself just changed these files and had Syncthing scan them: the index follows, so a note deleted in the
+    """Curo itself just changed these files and had Syncthing scan them: the index follows, so a note deleted in the
     web app is not counted as lost later."""
     look = load(db_path, folder_id)
     if look is None:
@@ -260,7 +260,7 @@ class Watcher:
 
 # checking and scanning -----------------------------------------------------------------------------------------------
 def _bins(conn, db_path, root: Path) -> list[Path]:
-    """Every place Curodav itself puts what is deleted in the app: what is there was not lost."""
+    """Every place Curo itself puts what is deleted in the app: what is there was not lost."""
     files = Path(os.environ.get("CC_FILES_DIR", "").strip() or Path(db_path).parent / "files").expanduser()
     out = [root / ".stversions", files / "System" / "Bin"]
     from importlib import import_module
@@ -337,7 +337,7 @@ def pull_back(conn, folder_id: str, wait: int = PULL_BACK_WAIT, sleep=time.sleep
 
 
 def round_once(conn, db_path, watcher: Watcher, last: dict[str, float], now: float | None = None) -> dict[str, str]:
-    """One round over every folder of Curodav's Syncthing. Returns {folder id: what happened} for those looked at."""
+    """One round over every folder of Curo's Syncthing. Returns {folder id: what happened} for those looked at."""
     from . import sync_fuse
     from . import syncthing_service as st
 

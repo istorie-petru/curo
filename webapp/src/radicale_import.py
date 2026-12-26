@@ -1,18 +1,18 @@
-"""Brings what an old Radicale server still holds into Curodav, once, when
+"""Brings what an old Radicale server still holds into Curo, once, when
 Radicale is retired (5.4.1). `curodav-ctl update` runs it on a copy of
 /srv/radicale/collections; Docker users run it by hand (see the wiki).
 
     python -m src.radicale_import COLLECTIONS_DIR [--db PATH] [--out DIR] [--dry-run]
 
-Since 1.0.0 Curodav's own database has been where tasks, events and contacts
+Since 1.0.0 Curo's own database has been where tasks, events and contacts
 live; Radicale only held copies. So most of what it has is already here, and
-what is missing was usually deleted in Curodav on purpose. The rules:
+what is missing was usually deleted in Curo on purpose. The rules:
 
-- Collections named `published-*` are skipped: they were Curodav's own pushed
+- Collections named `published-*` are skipped: they were Curo's own pushed
   copies of Published Lists, and edits there were always overwritten.
-- An item whose UID Curodav already has is skipped; Curodav's copy wins.
-- An item Curodav deleted (a `deleted_at` tombstone) is not brought back.
-- An item changed after `CUTOFF` (when Curodav took over, so the change came
+- An item whose UID Curo already has is skipped; Curo's copy wins.
+- An item Curo deleted (a `deleted_at` tombstone) is not brought back.
+- An item changed after `CUTOFF` (when Curo took over, so the change came
   from a phone through DAVx5) is imported.
 - Everything else that is missing is not imported but written to
   `radicale-leftovers.ics` / `.vcf` in `--out`, which Settings > Data >
@@ -36,7 +36,7 @@ from pathlib import Path
 from . import db, ical_rows, vcard_rows
 
 # The label-space rework (shipped in 1.0.0) moved tasks, events and contacts
-# out of Radicale into Curodav's database on this day.
+# out of Radicale into Curo's database on this day.
 CUTOFF = datetime(2026, 8, 7, tzinfo=timezone.utc)
 
 # One fixed query per kind, so no table name is ever pasted into SQL.
@@ -59,7 +59,7 @@ class Result:
     def summary(self) -> str:
         got = self.imported
         return (f"Radicale import: {got['event']} events, {got['task']} tasks and {got['contact']} contacts added; "
-                f"{self.present} already in Curodav, {self.deleted} deleted in Curodav; "
+                f"{self.present} already in Curo, {self.deleted} deleted in Curo; "
                 f"{self.left['ics'] + self.left['vcf']} older ones kept aside; {self.unreadable} unreadable files.")
 
 
@@ -112,7 +112,7 @@ def _decide(conn, result: Result, kind: str, uid: str, changed: datetime | None,
         return "present"
     if _tombstoned(conn, kind, uid):
         result.deleted += 1
-        result.lines.append(f"deleted in Curodav, not brought back: {kind} {uid} ({where.name})")
+        result.lines.append(f"deleted in Curo, not brought back: {kind} {uid} ({where.name})")
         return "deleted"
     return "import" if changed is not None and changed > CUTOFF else "aside"
 
@@ -173,7 +173,7 @@ def run(root: Path, conn: sqlite3.Connection, out: Path, dry_run: bool = False) 
         out.mkdir(parents=True, exist_ok=True)
         if aside_ics:
             body = b"".join(aside_ics)
-            (out / "radicale-leftovers.ics").write_bytes(b"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Curodav//Radicale leftovers//EN\r\n" + body + b"END:VCALENDAR\r\n")
+            (out / "radicale-leftovers.ics").write_bytes(b"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Curo//Radicale leftovers//EN\r\n" + body + b"END:VCALENDAR\r\n")
         if aside_vcf:
             (out / "radicale-leftovers.vcf").write_text("".join(aside_vcf), encoding="utf-8")
         (out / "radicale-import.txt").write_text(result.summary() + "\n\n" + "\n".join(result.lines) + "\n", encoding="utf-8")
@@ -183,9 +183,9 @@ def run(root: Path, conn: sqlite3.Connection, out: Path, dry_run: bool = False) 
 def main(argv: list[str] | None = None) -> int:
     from .config import load_settings
 
-    parser = argparse.ArgumentParser(prog="python -m src.radicale_import", description="Bring an old Radicale server's items into Curodav.")
+    parser = argparse.ArgumentParser(prog="python -m src.radicale_import", description="Bring an old Radicale server's items into Curo.")
     parser.add_argument("collections", type=Path, help="Radicale's collections folder (collection-root inside it is fine too)")
-    parser.add_argument("--db", type=Path, default=None, help="the Curodav database; defaults to the app's own")
+    parser.add_argument("--db", type=Path, default=None, help="the Curo database; defaults to the app's own")
     parser.add_argument("--out", type=Path, default=None, help="where the report and the leftovers go; defaults to the backup folder")
     parser.add_argument("--dry-run", action="store_true", help="count only, write nothing")
     args = parser.parse_args(argv)
@@ -195,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     settings = load_settings()
     db_path = args.db or settings.db_path
     if not db_path.exists():
-        sys.stderr.write(f"No Curodav database at {db_path}\n")
+        sys.stderr.write(f"No Curo database at {db_path}\n")
         return 2
     out = args.out or settings.backup_dir
     with db.connect(db_path) as conn:

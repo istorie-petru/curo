@@ -389,7 +389,7 @@ def _folder_rows(conn, rel: str, folders: list[Path]) -> list[dict[str, Any]]:
 
 
 # Folders kept elsewhere on disk that show inside α: Templates, and the maps Atlas built (ordinary PDF, PNG and SVG files since Atlas
-# left Curodav, AT-22, 2026-12-20), shown while that folder holds something. Folder -> the name it shows.
+# left Curo, AT-22, 2026-12-20), shown while that folder holds something. Folder -> the name it shows.
 MAPS = "Collections/Maps"
 INSIDE_ALPHA = {volumes.TEMPLATES: volumes.TEMPLATES, MAPS: i18n.N_("Maps")}
 
@@ -615,7 +615,7 @@ def folder_info(conn: sqlite3.Connection, rel: str) -> dict[str, Any] | None:
     if row is None:
         return None
     kind = files_tree.kind_of(rel)
-    facts = [("Kind", "Bin" if rel == BIN_FOLDER else {"own": "Your folder", "generated": "Kept by Curodav from your data", "protected": "Protected", "managed": "Kept by Curodav from your data"}[kind]),
+    facts = [("Kind", "Bin" if rel == BIN_FOLDER else {"own": "Your folder", "generated": "Kept by Curo from your data", "protected": "Protected", "managed": "Kept by Curo from your data"}[kind]),
              ("Items", str(row["count"]))]
     if path is not None:
         try:
@@ -638,7 +638,7 @@ def info(conn: sqlite3.Connection, rel: str) -> dict[str, Any] | None:
     if item is None:
         return None
     kind = files_tree.kind_of(rel)
-    item["facts"] = [("Kind", {"own": "Your file", "generated": "Kept by Curodav from your data", "protected": "Protected", "managed": "Kept by Curodav from your data"}[kind]),
+    item["facts"] = [("Kind", {"own": "Your file", "generated": "Kept by Curo from your data", "protected": "Protected", "managed": "Kept by Curo from your data"}[kind]),
                      ("Size", _size(path.stat().st_size)), ("Modified", item["updated"].replace("T", " ")), ("Path", rel)]
     if path.is_symlink():
         item["facts"].append(("Links to", str(path.resolve())))
@@ -706,7 +706,7 @@ def make_file(conn, rel: str, template: str, name: str) -> str:
 def save_upload(conn, rel: str, name: str, stream, conflict: str = "keep_both") -> str | None:
     """Saves an upload. When the name is taken: keep_both adds " (2)", replace overwrites, skip saves nothing and returns None."""
     if why := volumes.refusal(rel, Path(name).name):
-        raise PermissionError(why)  # each folder of Curodav's own volume takes only its own kind of file
+        raise PermissionError(why)  # each folder of Curo's own volume takes only its own kind of file
     if drops.accepts(rel):
         return drops.handle(conn, rel, name, stream)  # a filled folder: the app that owns it takes the file in
     target = resolve(conn, rel)
@@ -755,7 +755,7 @@ def bin_dir(conn) -> Path | None:
 
 
 def move_to_bin(conn, path: Path, origin: str) -> Path | None:
-    """Puts a file or folder Curodav itself looks after (a deleted entry's book) in the Bin, to be put back at `origin`.
+    """Puts a file or folder Curo itself looks after (a deleted entry's book) in the Bin, to be put back at `origin`.
     Returns where it went, or None when there is no Bin or nothing at `path`."""
     place_dir = bin_dir(conn)
     if place_dir is None or not path.exists():
@@ -794,11 +794,11 @@ def why_not(conn, rel: str) -> str:
     if parts[0] == "Volumes" and len(parts) <= 2:
         return "A volume is renamed or stopped in Settings, Connections, Syncthing"
     if parts[0] == "System":
-        return "System is looked after by Curodav: backups, logs and the vault are managed in Settings"
+        return "System is looked after by Curo: backups, logs and the vault are managed in Settings"
     if parts[0] == "Collections" and _collection(rel) not in ARRANGED:
-        return f"{_collection(rel)} is kept by Curodav from your data"
+        return f"{_collection(rel)} is kept by Curo from your data"
     if _kept(conn, rel):
-        return "This is kept by Curodav from your data; change it where it comes from"
+        return "This is kept by Curo from your data; change it where it comes from"
     return "Only your own files and folders can be changed"
 
 
@@ -812,7 +812,7 @@ def _into_kept(rel: str, dest_rel: str) -> str:
 
 
 def _wrong_kind(path: Path, rel: str, dest_rel: str) -> str:
-    """Why a file, or a file inside a folder, cannot go into this folder of Curodav's own volume, or "". Within one managed folder
+    """Why a file, or a file inside a folder, cannot go into this folder of Curo's own volume, or "". Within one managed folder
     (Books to a folder in Books) everything may move: what is there already belongs there."""
     if volumes.accepted(dest_rel) is None or (volumes.kind_of(rel) and volumes.kind_of(rel) == volumes.kind_of(dest_rel)):
         return ""
@@ -926,7 +926,7 @@ def save_image(conn, rel: str, stream, replace: bool) -> str:
         raise PermissionError("Only your own pictures can be saved")
     data = stream.read(MAX_IMAGE + 1)
     if len(data) > MAX_IMAGE or not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or data[8:12] == b"WEBP"):
-        raise ValueError("That is not a picture Curodav can save")
+        raise ValueError("That is not a picture Curo can save")
     if replace:
         target = path
     else:

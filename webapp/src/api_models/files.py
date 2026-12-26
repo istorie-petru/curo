@@ -11,7 +11,7 @@ FileKind = Literal["own", "managed", "generated", "protected"]
 
 
 class FileItem(Model):
-    """`size` is 0 for a folder. `kind`: own is the user's, managed and generated are kept by Curodav."""
+    """`size` is 0 for a folder. `kind`: own is the user's, managed and generated are kept by Curo."""
 
     name: str
     path: str

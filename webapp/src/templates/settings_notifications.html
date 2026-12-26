@@ -66,7 +66,7 @@
     </div>
     {% from "_settings_rows.html" import switch_row %}
     {{ switch_row('/settings/notifications/phone-handover', 'phone-handover-form', 'on', 'Phones',
-                  ('Reminders come from the Curodav apps · last check-in ' ~ (phone_last_checkin[:10] | short_day) ~ ' ' ~ phone_last_checkin[11:16]) if phone_last_checkin else 'Reminders come from the Curodav apps · no app has checked in yet', phone_handover, icon_name='smartphone') }}
+                  ('Reminders come from the Curo apps · last check-in ' ~ (phone_last_checkin[:10] | short_day) ~ ' ' ~ phone_last_checkin[11:16]) if phone_last_checkin else 'Reminders come from the Curo apps · no app has checked in yet', phone_handover, icon_name='smartphone') }}
     <form class="settings-field-row" method="post" action="/settings/push-contact">
         <label class="settings-field-label" for="push-contact-email">{{ _("Contact email for push services") }}
             <span class="settings-field-hint">{{ _("Google, Mozilla and Apple use it to reach you about delivery problems. Blank uses the default.") }}</span>

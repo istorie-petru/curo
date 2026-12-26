@@ -1,6 +1,6 @@
 """The OPDS 1.2 catalogue of the book library, for e-book readers (KOReader, Moon+ Reader, Librera, Calibre-Web).
 
-Readers cannot use the login page, so every path here asks for the Curodav user name and password with HTTP Basic, only
+Readers cannot use the login page, so every path here asks for the Curo user name and password with HTTP Basic, only
 over HTTPS (or from this machine), under the same failed-login limit as the login page. The session cookie is never read.
 Feature document: curodav-notes/documentation/features/media.md
 """
@@ -25,7 +25,7 @@ router = APIRouter(prefix="/opds", tags=["opds"])
 PAGE = 50
 NAV = "application/atom+xml;profile=opds-catalog;kind=navigation"
 ACQ = "application/atom+xml;profile=opds-catalog;kind=acquisition"
-_REALM = 'Basic realm="Curodav library", charset="UTF-8"'
+_REALM = 'Basic realm="Curo library", charset="UTF-8"'
 
 
 def _local(request: Request) -> bool:
@@ -65,7 +65,7 @@ def _feed(feed_id: str, title: str, kind: str, entries: list[str], links: list[t
             '<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/" xmlns:opds="http://opds-spec.org/2010/catalog" '
             'xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">',
             f"  <id>urn:curodav:opds:{escape(feed_id)}</id>", f"  <title>{escape(title)}</title>", f"  <updated>{_now()}</updated>",
-            "  <author><name>Curodav</name></author>",
+            "  <author><name>Curo</name></author>",
             f'  <link rel="start" href="/opds" type="{NAV}"/>',
             f'  <link rel="self" href="/opds/{escape(feed_id)}" type="{kind}"/>',
             '  <link rel="search" href="/opds/search.xml" type="application/opensearchdescription+xml"/>']
@@ -128,7 +128,7 @@ def root(conn=Depends(require_reader)):
                _nav_entry("authors", "Authors", "/opds/authors"),
                _nav_entry("series", "Series", "/opds/series"),
                _nav_entry("tags", i18n.N_("Tags"), "/opds/tags")]
-    return _feed("root", "Curodav library", NAV, entries)
+    return _feed("root", "Curo library", NAV, entries)
 
 
 @router.get("/recent")
@@ -140,7 +140,7 @@ def recent(page: int = 1, conn=Depends(require_reader)):
 @router.get("/search.xml", include_in_schema=False)
 def search_description(conn=Depends(require_reader)):
     body = ('<?xml version="1.0" encoding="UTF-8"?>\n<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">'
-            "<ShortName>Curodav</ShortName><Description>Search the Curodav library</Description>"
+            "<ShortName>Curo</ShortName><Description>Search the Curo library</Description>"
             f'<Url type="{ACQ}" template="/opds/search?q={{searchTerms}}"/></OpenSearchDescription>\n')
     return Response(body, media_type="application/opensearchdescription+xml")
 

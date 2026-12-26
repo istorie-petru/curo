@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ _("Connect an app — Curodav") }}</title>
+    <title>{{ _("Connect an app — Curo") }}</title>
     <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon-32.png') }}">
     <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
     <link rel="stylesheet" href="{{ static_url('style.css') }}">
@@ -18,7 +18,7 @@
             {% if error %}
             <p class="auth-error" role="alert">{{ error }}</p>
             {% else %}
-            <p><strong>{{ client_name }}</strong> {{ _("asks for access to Curodav. It returns to %(a)s.", a=(redirect_host)) }}</p>
+            <p><strong>{{ client_name }}</strong> {{ _("asks for access to Curo. It returns to %(a)s.", a=(redirect_host)) }}</p>
             <form method="post" action="/oauth/authorize">
                 {% for key, value in fields.items() %}
                 <input type="hidden" name="{{ key }}" value="{{ value }}">

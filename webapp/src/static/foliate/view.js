@@ -18,7 +18,7 @@ const isPDF = async file => {
 }
 
 const isCBZ = ({ name, type }) =>
-    type === 'application/vnd.comicbook+zip' || name.toLowerCase().endsWith('.cbz') // Curodav: .CBZ too
+    type === 'application/vnd.comicbook+zip' || name.toLowerCase().endsWith('.cbz') // Curo: .CBZ too
 
 const isFB2 = ({ name, type }) =>
     type === 'application/x-fictionbook+xml' || name.endsWith('.fb2')

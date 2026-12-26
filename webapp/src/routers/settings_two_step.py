@@ -34,7 +34,7 @@ def _take_codes(request: Request) -> list[str] | None:
 
 def _account(request: Request, conn) -> str:
     settings = request.app.state.settings
-    return getattr(settings, "auth_username", None) or (auth.get_persisted_credentials(conn) or ("",))[0] or "Curodav"
+    return getattr(settings, "auth_username", None) or (auth.get_persisted_credentials(conn) or ("",))[0] or "Curo"
 
 
 def context(conn) -> dict:

@@ -28,7 +28,7 @@ def _clean(rel: str) -> str:
 
 
 def _here(conn, rel: str) -> str:
-    """The path as asked, or, when nothing is there and Curodav renamed or moved it (or a folder above it), where it is now:
+    """The path as asked, or, when nothing is there and Curo renamed or moved it (or a folder above it), where it is now:
     a phone that kept an old path keeps working, and every answer names the present path."""
     rel = _clean(rel)
     path = explorer_files.resolve(conn, rel)
@@ -42,7 +42,7 @@ def _here(conn, rel: str) -> str:
 
 
 # A phone keeps the paths it listed. A file renamed or moved by another program (Syncthing carrying a rename from the PC) leaves no
-# record in Curodav, so each listing remembers what it showed: the same file is found again by its inode, or else by its size and
+# record in Curo, so each listing remembers what it showed: the same file is found again by its inode, or else by its size and
 # time together, first in its old folder, then anywhere in its top folder.
 _SEEN_SQL = "CREATE TABLE IF NOT EXISTS api_files_seen (path TEXT PRIMARY KEY, inode INTEGER NOT NULL, size INTEGER NOT NULL, mtime_ns INTEGER NOT NULL)"
 _WALK_LIMIT = 20000

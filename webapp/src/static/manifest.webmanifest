@@ -1,6 +1,6 @@
 {
-  "name": "Curodav",
-  "short_name": "Curodav",
+  "name": "Curo",
+  "short_name": "Curo",
   "description": "Your calendar, tasks, notes and money in one place, on your own server.",
   "start_url": "/",
   "scope": "/",

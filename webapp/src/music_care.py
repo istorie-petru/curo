@@ -233,7 +233,7 @@ def _picture(data: bytes) -> bytes:
             img.convert("RGB").save(out, format="JPEG", quality=90)
             return out.getvalue()
     except Exception:
-        raise ValueError("That file is not a picture Curodav can read") from None
+        raise ValueError("That file is not a picture Curo can read") from None
 
 
 def _credit(names: list[str]) -> str:

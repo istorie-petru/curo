@@ -19,7 +19,7 @@
 </head>
 <body class="plk" data-part="{{ part }}" data-parts="{{ parts_on }}">
 {% include "_icons_sprite.html" %}
-{# Plack's own sidebar under the Curodav header, as Sound's (rule F14); an entry is a page of its own (István 2026-12-23). #}
+{# Plack's own sidebar under the Curo header, as Sound's (rule F14); an entry is a page of its own (István 2026-12-23). #}
 {# No view tabs in the header (István 2026-12-23): the kind is a filter in View, sort and filter like the others. #}
 {% call app_header('plack', side='[data-drawer]', cls='plk-top') %}
     <button type="button" class="plk-drawer-btn" data-drawer hidden aria-expanded="false" aria-controls="plkSide" aria-label="{{ _("Menu") }}"></button>

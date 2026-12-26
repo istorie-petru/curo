@@ -1,4 +1,4 @@
-/* Colour themes (Settings > Appearance > Theme). style.css holds the Curodav tokens; <html data-palette> picks
+/* Colour themes (Settings > Appearance > Theme). style.css holds the Curo tokens; <html data-palette> picks
    a theme here and the light/dark mode (data-theme) picks its variant. OLED is dark only. A palette overrides
    tokens only, never rules; tag and event colours are derived from the palette's hues. */
 

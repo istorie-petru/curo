@@ -78,7 +78,7 @@
 
   async function refresh() {
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-      show("This browser doesn't support push notifications. On iPhone, add Curodav to the Home Screen first.", "none");
+      show("This browser doesn't support push notifications. On iPhone, add Curo to the Home Screen first.", "none");
       return;
     }
     if (Notification.permission === "denied") {

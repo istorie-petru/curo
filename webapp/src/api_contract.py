@@ -218,7 +218,7 @@ def document() -> dict[str, Any]:
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
     for r in _routers():
         app.include_router(r)
-    doc = get_openapi(title="Curodav API", version="1", description="Everything under /api/v1 needs `Authorization: Bearer` with a token from "
+    doc = get_openapi(title="Curo API", version="1", description="Everything under /api/v1 needs `Authorization: Bearer` with a token from "
                       "Settings, Connections, API access. Errors are {\"detail\": {\"error\", \"message\"}}.", routes=app.routes)
     schemas = doc["components"]["schemas"]
     for call in (call for ways in doc["paths"].values() for call in ways.values()):

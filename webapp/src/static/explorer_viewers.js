@@ -327,7 +327,7 @@
         box.dataset.wired = "1";
         const video = box.querySelector("video");
         if (window.ccMusic && window.ccMusic.pause) window.ccMusic.pause();
-        // The controls are the shared ones (cd.video) that Curodav Sound's cinema uses too.
+        // The controls are the shared ones (cd.video) that Curosound's cinema uses too.
         const controls = cd.video(video, {
             controls: footerOf(box), stage: document.getElementById("modal-dialog") || box, keys: dialogOf(), active: () => box.isConnected,
             idleClass: "is-idle", fullClass: "is-video-full", idleOnlyFull: true,

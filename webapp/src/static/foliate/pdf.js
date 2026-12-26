@@ -64,7 +64,7 @@ const render = async (page, doc, zoom) => {
     }
     await new pdfjsLib.AnnotationLayer({ page, viewport, div, linkService })
         .render({ annotations: await page.getAnnotations() })
-    // Curodav: tell the reader the text layer is there, so highlights and search marks can be drawn on it
+    // Curo: tell the reader the text layer is there, so highlights and search marks can be drawn on it
     doc.dispatchEvent(new Event('cc-render'))
 }
 
@@ -128,7 +128,7 @@ export const makePDF = async file => {
         isEvalSupported: false,
     }).promise
 
-    // Curodav: one page at a time (foliate's default pairs pages into spreads)
+    // Curo: one page at a time (foliate's default pairs pages into spreads)
     const book = { rendition: { layout: 'pre-paginated', spread: 'none' } }
 
     const { metadata, info } = await pdf.getMetadata() ?? {}

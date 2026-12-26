@@ -87,7 +87,7 @@ def folder(request: Request, folder: str = Form(""), device: str = Form(""), kin
             if kind == "calibre":
                 kept = media_books.use_synced_library(conn, st.target(db_path, "calibre"))
                 if kept:
-                    return _back(note=f"The folder is syncing, but Curodav still reads the books in {kept}. To use the synced ones, set the Library folder to {st.target(db_path, 'calibre')}")
+                    return _back(note=f"The folder is syncing, but Curo still reads the books in {kept}. To use the synced ones, set the Library folder to {st.target(db_path, 'calibre')}")
     except st.SyncthingError as exc:
         return _back(error=str(exc))
     return _back(note="Syncing stopped; the files already here stay" if action == "remove" else "The folder is syncing")
@@ -149,7 +149,7 @@ def volume(request: Request, folder: str = Form(""), device: str = Form(""), nam
 
 @router.post("/pair-code")
 def pair_code(conn=Depends(get_db)):
-    """A one-time code for connecting a computer in person (sync_computers.py): typed into Curodav on it, on the home network."""
+    """A one-time code for connecting a computer in person (sync_computers.py): typed into Curo on it, on the home network."""
     sync_computers.new_code(conn)  # shown on the page from memory (sync_computers.shown_code), never in the address
     return RedirectResponse("/settings/connections#connections-computers", status_code=303)
 

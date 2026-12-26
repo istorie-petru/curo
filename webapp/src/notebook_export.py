@@ -1,6 +1,6 @@
 """Exporting notes: one or many, as a Texign PDF, the LaTeX source, Markdown, or the plain print view (features/notebook-export.md).
 
-The Texign build runs Curodav's own Texign (`texign/` beside `webapp/`, the maintained copy; the standalone repository is archived).
+The Texign build runs Curo's own Texign (`texign/` beside `webapp/`, the maintained copy; the standalone repository is archived).
 A test may point elsewhere with CC_TEXIGN_DIR. A build takes about ten seconds a document, so separate PDFs are capped.
 """
 
@@ -30,7 +30,7 @@ BUNDLED = Path(__file__).resolve().parents[2] / "texign"
 
 
 def texign_root(conn) -> Path | None:
-    """The Texign folder holding tools/texign-build: Curodav's own, unless CC_TEXIGN_DIR names another for a test."""
+    """The Texign folder holding tools/texign-build: Curo's own, unless CC_TEXIGN_DIR names another for a test."""
     for c in (os.environ.get("CC_TEXIGN_DIR", ""), str(BUNDLED)):
         if c and (Path(c).expanduser() / "tools" / "texign-build").is_file():
             return Path(c).expanduser()

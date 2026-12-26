@@ -34,18 +34,16 @@ def test_each_new_app_has_its_own_settings_page_in_its_group(client):
     for url, words in (("/settings/pdf-engine", ("TeX Live",)),
                        ("/settings/pdf-engine/documents", ("New documents", "Colophon", "Cover details", "Each kind starts as")),
                        ("/settings/pdf-engine/builds", ("Documents and notes",)),
-                       ("/settings/web-apps/captures", ("Pictures and videos", "HEIC pictures", "Place names", "Curodav Captures", "Address")),
-                       ("/settings/web-apps/pineart", ("Feeds followed", "Articles kept", "Importance", "Open Pineart"))):
+                       ("/settings/web-apps/curocast", ("Feeds followed", "Articles kept", "Importance", "Open Curocast"))):
         page = client.get(url)
         assert page.status_code == 200, url
         assert all(w in page.text for w in words), url
     urls = {k: m.settings_url for k, m in modules.MODULES.items()}
-    assert (urls["texign"], urls["captures"]) == ("/settings/pdf-engine/documents", "/settings/web-apps/captures") and "atlas" not in urls
+    assert urls["texign"] == "/settings/pdf-engine/documents" and not {"atlas", "captures", "pineart"} & set(urls)
     for old, new in (("/settings/documents", "/settings/pdf-engine/documents"),
-                     ("/settings/documents/themes", "/settings/pdf-engine/themes"), ("/settings/documents/cover", "/settings/pdf-engine/documents/cover"),
-                     ("/settings/captures", "/settings/web-apps/captures")):
+                     ("/settings/documents/themes", "/settings/pdf-engine/themes"), ("/settings/documents/cover", "/settings/pdf-engine/documents/cover")):
         assert client.get(old, follow_redirects=False).headers["location"] == new, old
-    for gone in ("/atlas", "/settings/pdf-engine/maps", "/settings/pdf-engine/places", "/settings/atlas"):  # Atlas moved to Cphy (AT-22)
+    for gone in ("/atlas", "/settings/pdf-engine/maps", "/settings/pdf-engine/places", "/settings/atlas", "/settings/captures", "/settings/web-apps/captures"):  # Atlas moved to Cphy (AT-22)
         assert client.get(gone, follow_redirects=False).status_code == 404, gone
     assert "/settings/modules" not in urls.values()  # no module tab falls back on the Modules list
 

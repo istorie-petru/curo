@@ -1,4 +1,4 @@
-"""The user's one profile: name, picture, banner and bio. Curodav owns it; the web apps and the phone apps read and write this one.
+"""The user's one profile: name, picture, banner and bio. Curo owns it; the web apps and the phone apps read and write this one.
 Links to their pages elsewhere are stored here too, but no page and no API shows them yet.
 
 Feature document: curodav-notes/documentation/features/profile.md

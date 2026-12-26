@@ -1,8 +1,8 @@
 """Starts the workers that enabled modules declare, stops them with the app, and runs a module's own work with a timeout and an output limit.
 
-A worker is a separate process owned by Curodav (a heavy tool such as a map renderer or a music scanner). It is started when its module is on and
+A worker is a separate process owned by Curo (a heavy tool such as a map renderer or a music scanner). It is started when its module is on and
 terminated when the app stops or the module is turned off. `run_limited` is the shared helper each module uses for its own work, so a bad job
-cannot hang the app or fill the disk. What a worker logs goes into Curodav's own log (log.relay).
+cannot hang the app or fill the disk. What a worker logs goes into Curo's own log (log.relay).
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def start(key: str) -> bool:
 
 
 def _listen(key: str, stderr: IO[bytes]) -> None:
-    """Puts what a worker writes to its log in Curodav's own, until the worker ends."""
+    """Puts what a worker writes to its log in Curo's own, until the worker ends."""
     with stderr:
         for line in stderr:
             relay(key, line.decode("utf-8", "replace"))
@@ -91,9 +91,9 @@ def run_limited(command: list[str], cwd: str | Path | None = None, timeout: floa
     return code, text
 
 
-# ---------------------------------------------------------------- services beside Curodav
+# ---------------------------------------------------------------- services beside Curo
 
-# Separate programs, such as Pineart or Jellyfin, that run in the same machine or container and that Curodav starts, stops and watches.
+# Separate programs, such as Pineart or Jellyfin, that run in the same machine or container and that Curo starts, stops and watches.
 # They are defined only in a file on the server (CC_SERVICES_FILE, default services.toml next to the database), never from the web page,
 # so a browser session can start or stop a known service but never run a new command. Each entry:
 #
@@ -187,7 +187,7 @@ def _healthy(url: str) -> bool | None:
 
 
 def services_status(db_path: str | Path) -> list[dict]:
-    """Each defined service with whether Curodav runs it, whether its health address answers, its uptime and the end of its log."""
+    """Each defined service with whether Curo runs it, whether its health address answers, its uptime and the end of its log."""
     out = []
     for key, spec in load_services(db_path).items():
         running = service_running(key)

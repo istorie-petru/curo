@@ -48,7 +48,7 @@ def _waiting(token: str) -> Path:
 
 
 def _read(path: Path) -> tuple[dict[str, str], list[str], bool, float]:
-    """The file's own details; a format Curodav cannot tag (WAV) reads as empty."""
+    """The file's own details; a format Curo cannot tag (WAV) reads as empty."""
     from . import music_tags
 
     try:

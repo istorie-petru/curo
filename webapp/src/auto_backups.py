@@ -537,7 +537,7 @@ def _same(a: Any, b: Any) -> bool:
 
 
 def unpack(path: Path, raw: Path) -> None:
-    """Unpacks a backup into `raw`; raises BackupError when the file is damaged, or holds no Curodav database."""
+    """Unpacks a backup into `raw`; raises BackupError when the file is damaged, or holds no Curo database."""
     try:
         with gzip.open(path, "rb") as fin, open(raw, "wb") as fout:
             shutil.copyfileobj(fin, fout, 1 << 20)
@@ -551,7 +551,7 @@ def unpack(path: Path, raw: Path) -> None:
     finally:
         conn.close()
     if not found:
-        raise BackupError("The copy holds no Curodav data")
+        raise BackupError("The copy holds no Curo data")
 
 
 def _keep_access(db_path: Path, raw: Path) -> None:

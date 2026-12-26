@@ -47,21 +47,20 @@ def test_a_token_opens_its_own_app_only(app_client):
     _login(app_client)
     sound, plack = _token(app_client).json()["token"], _token(app_client, "plack").json()["token"]
     get = lambda path, secret: app_client.get("/api/v1" + path, headers=_bearer(secret)).status_code
-    assert get("/media/art", sound) == 403 and get("/notes", sound) == 403 and get("/media/library", sound) == 403
+    assert get("/notes", sound) == 403 and get("/media/library", sound) == 403
     assert get("/media/library", plack) == 200 and get("/media/music/library", plack) == 403
     with _conn(app_client) as conn:  # never among the user's own tokens, never in the activity list
         assert access_tokens.list_tokens(conn) == []
         assert conn.execute("SELECT COUNT(*) FROM api_activity").fetchone()[0] == 0
 
 
-def test_pineart_reads_feeds_and_links_but_no_other_app_does(app_client):
-    """Pineart's articles and bookmarks (5.9.1) go through Feeds' own routes; Sound's and Plack's tokens still cannot."""
+def test_no_web_token_reads_feeds_links_or_notes(app_client):
+    """Curocast's page reads its own routes with the sign-in; neither browser token reaches feeds, links or notes."""
     _login(app_client)
-    pineart, sound, plack = (_token(app_client, app).json()["token"] for app in ("pineart", "sound", "plack"))
+    sound, plack = (_token(app_client, app).json()["token"] for app in ("sound", "plack"))
     get = lambda path, secret: app_client.get("/api/v1" + path, headers=_bearer(secret)).status_code
-    assert get("/feeds", pineart) == 200 and get("/feeds/items", pineart) == 200 and get("/links", pineart) == 200
-    assert get("/feeds", sound) == 403 and get("/links", plack) == 403
-    assert get("/notes", pineart) == 403 and get("/media/music/library", pineart) == 403
+    assert get("/feeds", sound) == 403 and get("/links", plack) == 403 and get("/notes", plack) == 403
+    assert _token(app_client, "pineart").status_code == 404  # Pineart left Curo
 
 
 def test_a_token_that_ran_out_is_told_apart_and_does_not_count_as_guessing(app_client):
@@ -89,7 +88,7 @@ def test_a_failed_call_is_written_with_its_route_and_reason_once(app_client, cap
             app_client.get("/api/v1/media/items/nope", headers=_bearer(secret))
         app_client.get("/api/v1/notes")
     lines = [r.getMessage() for r in caplog.records if r.name.endswith("api_log")]
-    assert len(lines) == 2 and lines[0].startswith("GET /api/v1/media/items/nope answered 404 (") and "Plack in the browser" in lines[0]
+    assert len(lines) == 2 and lines[0].startswith("GET /api/v1/media/items/nope answered 404 (") and "Curotrack in the browser" in lines[0]
     assert "answered 401" in lines[1] and not any(secret in line for line in lines)
 
 
@@ -154,7 +153,7 @@ def test_the_media_cookie_reads_files_only_and_only_its_own_app(app_client, song
     _token(app_client)
     assert app_client.get("/api/v1/media/music/library").status_code == 401
     assert app_client.put("/api/v1/media/music/favourites", json={}, headers=ORIGIN).status_code == 401
-    assert app_client.get("/api/v1/media/art/items/x/image").status_code == 401
+    assert app_client.get("/api/v1/media/library").status_code == 401  # Sound's cookie opens none of Curotrack's
     assert app_client.get(song, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 401
     assert app_client.get(song, headers=_bearer("cdv_wrong")).status_code == 401, "a request with a token is judged by it"
     secret = next(c.value for c in app_client.cookies.jar if c.name == "cdv_media_sound")

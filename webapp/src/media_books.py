@@ -1,6 +1,6 @@
 """Books and manga in the Calibre library: each edition of a book or manga entry is one Calibre book, holding its files and cover.
 
-Curodav writes what Calibre has a place for (title, authors, date, publisher, ISBN, DOI, keywords as tags, summary, rating,
+Curo writes what Calibre has a place for (title, authors, date, publisher, ISBN, DOI, keywords as tags, summary, rating,
 cover, files) and keeps the rest (status, progress, criteria, place, edition) in its own tables, joined by the Calibre uuid.
 Feature document: curodav-notes/documentation/features/media.md
 """
@@ -56,8 +56,8 @@ def set_library_path(conn: sqlite3.Connection, value: str) -> str | None:
             cl.create(path)
         cl.Library(path)
     except PermissionError:
-        return (f"Curodav is not allowed to write in {path}. Make the folder yourself and give Curodav's user ownership of it "
-                f"(for example sudo mkdir -p {path} && sudo chown $USER {path}), or choose a folder Curodav can write in")
+        return (f"Curo is not allowed to write in {path}. Make the folder yourself and give Curo's user ownership of it "
+                f"(for example sudo mkdir -p {path} && sudo chown $USER {path}), or choose a folder Curo can write in")
     except (OSError, cl.CalibreError) as exc:
         return f"That folder cannot be used: {exc}"
     db.set_app_meta(conn, PATH_KEY, str(path))
@@ -72,7 +72,7 @@ def db_file(conn: sqlite3.Connection) -> Path:
 def library(conn: sqlite3.Connection) -> cl.Library | None:
     from . import book_store
 
-    if book_store.in_use(conn):  # the books left Calibre: Curodav's own store in Collections/Books
+    if book_store.in_use(conn):  # the books left Calibre: Curo's own store in Collections/Books
         folder = book_store.folder_for(conn)
         return book_store.Store(conn, folder) if folder is not None else None
     path = library_path(conn)
@@ -93,7 +93,7 @@ def library(conn: sqlite3.Connection) -> cl.Library | None:
 
 
 def use_synced_library(conn: sqlite3.Connection, folder: Path) -> Path | None:
-    """Curodav reads the Calibre library where Syncthing delivers it, unless the current library holds books: then that one stays
+    """Curo reads the Calibre library where Syncthing delivers it, unless the current library holds books: then that one stays
     and its folder is returned."""
     current = library(conn)
     if current is not None and current.folder.resolve() != folder.resolve() and current.uuids():
@@ -149,7 +149,7 @@ def uses_calibre(conn: sqlite3.Connection, type_key: str) -> bool:
 
 
 class _own_writes:
-    """Curodav's own writes to the library are not news to it: when nothing else had changed the file, its new modified time is the synced one."""
+    """Curo's own writes to the library are not news to it: when nothing else had changed the file, its new modified time is the synced one."""
 
     def __init__(self, conn: sqlite3.Connection, lib: cl.Library | None):
         self.conn, self.lib = conn, lib
@@ -261,7 +261,7 @@ def remove_files(conn: sqlite3.Connection, edition_uid: str) -> None:
 
 def file_for(conn: sqlite3.Connection, edition_uid: str, fmt: str = "") -> tuple[Path, str, str] | None:
     """(path, download name, media type) of one of the edition's files: in Calibre the asked format, else the first; otherwise
-    the file in Curodav's own store when it is of the asked format (or none is asked)."""
+    the file in Curo's own store when it is of the asked format (or none is asked)."""
     lib = library(conn)
     e = db.get_edition(conn, edition_uid)
     if e is not None and e.get("file_name") and not e.get("calibre_uuid"):
@@ -282,7 +282,7 @@ def file_for(conn: sqlite3.Connection, edition_uid: str, fmt: str = "") -> tuple
 
 
 def delete_edition(conn: sqlite3.Connection, edition_uid: str) -> None:
-    """Deletes the edition's Calibre book with its files; the Curodav edition itself is deleted by the caller."""
+    """Deletes the edition's Calibre book with its files; the Curo edition itself is deleted by the caller."""
     lib = library(conn)
     e = db.get_edition(conn, edition_uid)
     if lib is not None and e and e.get("calibre_uuid") and lib.book(e["calibre_uuid"]):
@@ -299,7 +299,7 @@ def _manga(book: dict[str, Any]) -> bool:
 
 
 def import_plan(conn: sqlite3.Connection) -> dict[str, Any]:
-    """What an import from the Calibre library would do: the books not yet in Curodav, and how many already are."""
+    """What an import from the Calibre library would do: the books not yet in Curo, and how many already are."""
     lib = library(conn)
     if lib is None:
         return {"new": [], "linked": 0, "formats": 0}
@@ -316,7 +316,7 @@ def _same(a: str) -> str:
 
 
 def _unlinked_entries(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
-    """Curodav book and manga entries with no Calibre book yet, by normalised title."""
+    """Curo book and manga entries with no Calibre book yet, by normalised title."""
     out: dict[str, list[dict[str, Any]]] = {}
     for c in db.list_citations(conn):
         if db.kind_of(conn, c["type"]).uploads and not any(e.get("calibre_uuid") for e in db.list_editions(conn, c["uid"])):
@@ -341,7 +341,7 @@ def _match(entries: dict[str, list[dict[str, Any]]], b: dict[str, Any], taken: s
 
 
 def counts(conn: sqlite3.Connection) -> tuple[int, int]:
-    """(books in the library not yet in Curodav, books already linked), from the uuids alone so a big library costs little."""
+    """(books in the library not yet in Curo, books already linked), from the uuids alone so a big library costs little."""
     lib = library(conn)
     if lib is None:
         return 0, 0
@@ -350,7 +350,7 @@ def counts(conn: sqlite3.Connection) -> tuple[int, int]:
 
 
 def import_books(conn: sqlite3.Connection, progress: Any = None) -> int:
-    """Makes an entry with one edition for every Calibre book not yet in Curodav (a book that matches an entry without a Calibre
+    """Makes an entry with one edition for every Calibre book not yet in Curo (a book that matches an entry without a Calibre
     book is linked to it instead); the files stay where Calibre keeps them. Only one import runs at a time."""
     from . import media_metadata
 
@@ -455,7 +455,7 @@ def _authors_from(book: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def _title_fields(c: dict[str, Any], calibre_title: str) -> dict[str, str]:
-    """The work's title and subtitle after Calibre's title, which Curodav writes as "Title: Subtitle"."""
+    """The work's title and subtitle after Calibre's title, which Curo writes as "Title: Subtitle"."""
     if calibre_title in (c["title"], f"{c['title']}: {c['subtitle']}"):
         return {}
     if calibre_title.startswith(f"{c['title']}: "):
@@ -496,7 +496,7 @@ def _pull_book(conn: sqlite3.Connection, e: dict[str, Any], book: dict[str, Any]
 
 
 def pull(conn: sqlite3.Connection, force: bool = False, progress: Any = None) -> dict[str, int]:
-    """Reads what changed in the Calibre library since the last time (in Calibre, Calibre-Web or by hand) into Curodav:
+    """Reads what changed in the Calibre library since the last time (in Calibre, Calibre-Web or by hand) into Curo:
     edited books update their editions and works, deleted ones lose their link, new ones become entries."""
     none = {"updated": 0, "unlinked": 0, "added": 0}
     lib = library(conn)

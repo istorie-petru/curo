@@ -26,7 +26,7 @@ from .note_body import _has_json_column, _markdown_and_refs, _save_note_refs, _s
 
 
 def upsert_notebook_document(conn: sqlite3.Connection, row: dict[str, Any]) -> None:
-    """Creates or updates a note. Its body is given as `blocks` (the editor's block list) and stored as Curodav Markdown;
+    """Creates or updates a note. Its body is given as `blocks` (the editor's block list) and stored as Curo Markdown;
     without `blocks` the body is left as it is (a new note starts empty)."""
     data = dict(row)
     tags = data.pop("tags", None)
@@ -801,7 +801,7 @@ def migrate_document_images(conn: sqlite3.Connection, uid: str) -> None:
 
 
 def content_markdown(conn: sqlite3.Connection, content: dict[str, Any] | str) -> str:
-    """The note body as Curodav Markdown, the one form a note is stored in (canon.md, Curodav Markdown)."""
+    """The note body as Curo Markdown, the one form a note is stored in (canon.md, Curo Markdown)."""
     if isinstance(content, str):
         try:
             content = json.loads(content or "{}")

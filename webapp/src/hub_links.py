@@ -73,7 +73,7 @@ def by_uid(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
 
 def _check(app: str, kind: str, item: str, title: str, url: str, day: str) -> None:
     if app not in APPS:
-        raise LinkError("unknown_app", f"{app} does not keep links in Curodav")
+        raise LinkError("unknown_app", f"{app} does not keep links in Curo")
     if not _NAME.match(kind):
         raise LinkError("invalid", "A kind is a short word in small letters, such as photo or song")
     if not item or len(item) > MAX_ITEM or any(c in item for c in "/\\\n\r\t"):
@@ -236,7 +236,7 @@ def notify(conn: sqlite3.Connection, app: str, *, key: str, kind: str, title: st
     twice stores it once) and its address opens inside the app. False when that key was told before. Raises LinkError."""
     key, title, body, url = (key or "").strip(), (title or "").strip(), (body or "").strip(), (url or "").strip()
     if app not in APPS:
-        raise LinkError("unknown_app", f"{app} does not keep links in Curodav")
+        raise LinkError("unknown_app", f"{app} does not keep links in Curo")
     if kind not in NOTIFY_KINDS:
         raise LinkError("invalid", "A notification is a reminder or a problem")
     if not key or len(key) > MAX_KEY:

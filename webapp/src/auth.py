@@ -81,7 +81,7 @@ PBKDF2_ITERATIONS = 600_000
 # docstring).
 SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30
 # A sign-in that is used stays: once a valid cookie has less than this left, a page load gets a fresh one for another
-# SESSION_MAX_AGE_SECONDS (same session id, so Sign out everywhere still ends it). Only a month without opening Curodav signs out.
+# SESSION_MAX_AGE_SECONDS (same session id, so Sign out everywhere still ends it). Only a month without opening Curo signs out.
 SESSION_RENEW_WITHIN_SECONDS = 60 * 60 * 24 * 15
 
 PUBLIC_PATHS = {"/login", "/login/code", "/health"}
@@ -533,7 +533,7 @@ class AuthMiddleware:
         settings = self._get_settings(scope)
         path = scope["path"]
         if self._rebindable(settings, scope):
-            response = PlainTextResponse("Curodav has no login here, so it answers only to localhost, an IP address or a local "
+            response = PlainTextResponse("Curo has no login here, so it answers only to localhost, an IP address or a local "
                                          "network name. Set a login to use this address.", status_code=421)
             return await response(scope, receive, send)
         if path in PUBLIC_PATHS or path.startswith("/static/") or is_api_path(path):

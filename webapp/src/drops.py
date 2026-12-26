@@ -1,4 +1,4 @@
-"""What dropping a file into a folder that Curodav fills does: the app that owns the folder takes it in.
+"""What dropping a file into a folder that Curo fills does: the app that owns the folder takes it in.
 
 Books, Articles and Pictures are filled from the Library and the picture library (Notes are files of their own, notes_files.py). A file put in one of them (in Books and
 Pictures, in any folder inside them) is imported there instead of being refused, and its kept file is written in that folder;
@@ -20,7 +20,7 @@ OWNERS = {
     "Collections/Books": ("Books", "the Library", "Drop a book file here, or use Add to the library", BOOKS),
     "Collections/Articles": ("Articles", "the Library", "Drop an article file here, or add the article in the Library", ARTICLES),
     "Collections/Library": ("Library", "the Library", "Add an entry in the Library", ()),
-    "System": ("System", "Curodav", "Backups, logs and the vault are managed in Settings", ()),
+    "System": ("System", "Curo", "Backups, logs and the vault are managed in Settings", ()),
 }
 
 
@@ -94,7 +94,7 @@ def _guess(filename: str):
 
 def add_book(conn, stream, filename: str, space: str = "", own_store: bool = False) -> tuple[str, str]:
     """Adds one book or comic file to the Library. Returns (uid, "") or ("", why not). With `own_store`, a server with no book
-    library keeps the file in Curodav's own store, as an entry's attached file."""
+    library keeps the file in Curo's own store, as an entry's attached file."""
     from . import book_convert, comic_info, db, media_books, media_metadata
 
     if uploads.size_of(stream) > uploads.max_bytes():
@@ -128,7 +128,7 @@ def add_book(conn, stream, filename: str, space: str = "", own_store: bool = Fal
 
 
 def add_article(conn, stream, filename: str, space: str = "") -> tuple[str, str]:
-    """Adds one article file to the Library: an article entry with the file attached in Curodav's own store, shown in
+    """Adds one article file to the Library: an article entry with the file attached in Curo's own store, shown in
     Collections/Articles. Returns (uid, "") or ("", why not)."""
     from . import db
 

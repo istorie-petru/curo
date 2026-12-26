@@ -42,7 +42,7 @@ SETTINGS_GROUPS = [
 # Each app's settings page under the sidebar app it belongs to, so Settings > Apps lists them in the sidebar's order (ST-1).
 APP_SETTINGS = {"/settings/calendar": "calendar", "/settings/tasks": "tasks", "/settings/notebook": "notebook", "/settings/web-apps/plack": "plack",
                 "/settings/web-apps/sound": "music", "/settings/finance": "finance", "/settings/academic": "university",
-                "/settings/teaching": "teaching"}
+                "/settings/teaching": "teaching", "/settings/web-apps/curocast": "curocast"}
 
 
 def current_settings_groups() -> list[dict]:
@@ -56,7 +56,7 @@ def current_settings_groups() -> list[dict]:
             from . import plugins
 
             own = g["items"][1:] if plugins.is_on("curodav") else []  # Calendar and Tasks are curodav's
-            pages = [*own, *modules.settings_items(), *web_app_items()]
+            pages = list({url: (name, url) for name, url in [*own, *modules.settings_items(), *web_app_items()]}.values())  # one row per page
             pages.sort(key=lambda item: order.get(APP_SETTINGS.get(item[1], ""), len(order)))
             if web_app_items():
                 pages.append(("Web apps", WEB_APPS))  # their addresses

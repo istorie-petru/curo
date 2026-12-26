@@ -64,9 +64,9 @@ def identify(conn, track_id: int) -> dict[str, Any]:
     """The candidates for one song from its sound, in the shape of music_care.find_songs."""
     off = db.sources_off(conn)
     if "acoustid" in off:
-        raise ValueError("AcoustID is off. Turn it on in Curodav: Settings, Library, Find details.")
+        raise ValueError("AcoustID is off. Turn it on in Curo: Settings, Library, Find details.")
     if "musicbrainz" in off:
-        raise ValueError("MusicBrainz is off. Turn it on in Curodav: Settings, Library, Find details.")
+        raise ValueError("MusicBrainz is off. Turn it on in Curo: Settings, Library, Find details.")
     key = db.acoustid_key(conn)
     if not key:
         raise ValueError("Recognising songs needs a free AcoustID key: Settings, Library, Find details.")

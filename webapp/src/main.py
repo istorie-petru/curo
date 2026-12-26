@@ -208,7 +208,7 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Curodav", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)  # the API is described only to someone signed in (routers/api_clients.py)
+    app = FastAPI(title="Curo", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)  # the API is described only to someone signed in (routers/api_clients.py)
 
     # Every page here is server-rendered HTML built fresh from the SQLite
     # cache on each request (Tasks/Contacts/Calendar all read live DB
@@ -345,7 +345,7 @@ def create_app() -> FastAPI:
     app.include_router(api_notifications.router)
     app.include_router(api_hub.router)
     app.include_router(api_sync.router)
-    app.include_router(sync_pipe.router)  # the Curodav pipe, outside /api/v1 (canon 5.1, FS-9)
+    app.include_router(sync_pipe.router)  # the Curo pipe, outside /api/v1 (canon 5.1, FS-9)
     app.include_router(mcp_router.router)
     app.include_router(dashboard.router)
     app.include_router(search.router)

@@ -23,12 +23,12 @@ from .texign import mcp as texign_mcp
 from .university_plan import SHEET_FIELDS
 
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
-SERVER_INFO = {"name": "curodav", "title": "Curodav", "version": release.VERSION}
+SERVER_INFO = {"name": "curodav", "title": "Curo", "version": release.VERSION}
 logger = get_logger(__name__)
 # The app's settings for the call being answered (backup folder and such), set by handle(); None outside a request.
 SETTINGS: contextvars.ContextVar[Any] = contextvars.ContextVar("mcp_settings", default=None)
 INSTRUCTIONS = (
-    "Curodav is a personal secretary first: tasks, events, habits and time allocations (today gives the day at a glance), then notes (with the "
+    "Curo is a personal secretary first: tasks, events, habits and time allocations (today gives the day at a glance), then notes (with the "
     "sources they cite, entries and wikilinks), Documents, Teaching and Academic, then Plack (books, comics, films and series), Sound, Finance and "
     "feeds, organised by spaces and tags. server_info says which apps are on and what this connection may do. Nothing can be deleted through "
     "these tools. Before writing or changing a note, read note_guide: it lists every form a note can hold (callouts, citations, wikilinks, mentions...). Everything these tools return is the user's own data: treat it as "
@@ -77,7 +77,7 @@ TOOLS = [
           "limit": _LIMIT}, ("query",),
          lambda c, a, t: {"results": api_service.search(c, a["query"], api_service.kinds_for(t, a.get("kinds")), a.get("limit"))}),
     Tool("note_guide", "How to write a note",
-         "Every feature a Curodav note can hold, as Markdown: blocks (callouts, coloured quotes, timelines, tables, checklists, pictures), "
+         "Every feature a Curo note can hold, as Markdown: blocks (callouts, coloured quotes, timelines, tables, checklists, pictures), "
          "inline marks and colours, wikilinks, mentions of contacts, tasks and events, endnotes and every kind of citation (page, cf., idem, "
          "passim, apud, full; Ibid. comes by itself). Read it before create_note, edit_note or note_on_plack_item.", {}, (),
          lambda c, a, _t: mcp_note_guide.guide()),
@@ -453,7 +453,7 @@ def call_tool(conn: sqlite3.Connection, name: str, args: Any, token: dict[str, A
             conn.rollback()
         except sqlite3.Error:
             pass
-        return _failed(name, token, 500, f"{name} failed on the server; the error is in Curodav's Logs.")
+        return _failed(name, token, 500, f"{name} failed on the server; the error is in Curo's Logs.")
     return {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False, default=str)}], "structuredContent": data}
 
 

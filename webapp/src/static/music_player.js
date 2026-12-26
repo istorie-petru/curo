@@ -1,6 +1,6 @@
 /* The music player bar: plays a queue of tracks from the Music module and keeps the queue and position in this tab's
    session storage, so the next page picks the music up where it was. The explorer starts it through window.ccMusic.play.
-   The playing itself is the shared player (cd.player) that Curodav Sound runs too; this file only paints the bar. */
+   The playing itself is the shared player (cd.player) that Curosound runs too; this file only paints the bar. */
 (function () {
     const bar = document.getElementById("music-player");
     if (!bar) return;

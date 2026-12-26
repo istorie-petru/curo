@@ -1,7 +1,7 @@
-"""Curodav Plack in the browser: its one page and the reader inside it. What the page reads, changes and shows is /api/v1/media
+"""Curotrack in the browser: its one page and the reader inside it. What the page reads, changes and shows is /api/v1/media
 (api_plack.py, api_video.py), with a token and a media cookie of its own (web_tokens.py).
 
-Its host name, set under Settings > Modules or starting with "plack.", opens it at its root, as Sound's does.
+Its host name, set under Settings > Web apps or starting with "plack.", opens it at its root, as Sound's does.
 canon: 7. Library, reader and Plack
 """
 

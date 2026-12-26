@@ -1,6 +1,6 @@
 """Migrations for notes (rules/backend-conventions.md, rule 3).
 
-Migration 182 leaves Markdown as the only form of a note (canon.md, Curodav Markdown): every note's Markdown is written again
+Migration 182 leaves Markdown as the only form of a note (canon.md, Curo Markdown): every note's Markdown is written again
 from its blocks, what each name in it stands for is kept in `note_refs`, and the block column goes. A note whose Markdown does
 not hold everything its blocks did keeps those blocks in `notebook_json_archive` for a release (István 2026-12-19, option a),
 and is listed in the log. Note versions get the same change. The database file is copied first (destructive).

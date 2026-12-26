@@ -1,4 +1,4 @@
-"""The Calibre audit: where the book library and Curodav disagree, and the fixes for each.
+"""The Calibre audit: where the book library and Curo disagree, and the fixes for each.
 
 Findings are plain rows with an id (`kind:key`), so a page can list them and apply the ones a person confirms.
 Feature document: curodav-notes/documentation/features/media.md
@@ -18,7 +18,7 @@ KINDS = {
     "dupe": "Entered twice",
     "new": "Only in Calibre",
     "match": "Looks like the same book",
-    "unlinked": "Only in Curodav",
+    "unlinked": "Only in Curo",
     "gone": "Gone from Calibre",
     "diff": "Details differ",
     "file": "File outside Calibre",
@@ -26,7 +26,7 @@ KINDS = {
 }
 FIXES = {
     "dupe": "Remove the copies",
-    "new": "Add to Curodav",
+    "new": "Add to Curo",
     "match": "Link them",
     "unlinked": "Write into Calibre",
     "gone": "Unlink",
@@ -80,7 +80,7 @@ def duplicates(conn: sqlite3.Connection, only: str = "") -> dict[str, list[dict[
 
 
 def remove_copies(conn: sqlite3.Connection, uuid_: str) -> int:
-    """Keeps the first entry of a Calibre book and deletes the untouched copies (only Curodav's entries; Calibre's book and files stay)."""
+    """Keeps the first entry of a Calibre book and deletes the untouched copies (only Curo's entries; Calibre's book and files stay)."""
     eds = duplicates(conn, uuid_).get(uuid_, [])
     gone = 0
     for e in eds[1:]:
@@ -92,7 +92,7 @@ def remove_copies(conn: sqlite3.Connection, uuid_: str) -> int:
 
 
 def audit(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Every difference between the Calibre library and Curodav; empty when there is no library."""
+    """Every difference between the Calibre library and Curo; empty when there is no library."""
     lib = mb.library(conn)
     if lib is None:
         return []
@@ -140,7 +140,7 @@ def audit(conn: sqlite3.Connection) -> list[dict[str, Any]]:
             row("unlinked", c["uid"], c["title"], by, "Not in the Calibre library")
     for b in new:
         if b["uuid"] not in taken:
-            row("new", b["uuid"], b["title"], _by(b), "Not in Curodav")
+            row("new", b["uuid"], b["title"], _by(b), "Not in Curo")
 
     for e in linked:
         book = books.get(e["calibre_uuid"])
@@ -174,7 +174,7 @@ def audit(conn: sqlite3.Connection) -> list[dict[str, Any]]:
             row("dup", group[0]["uuid"], group[0]["title"], _by(group[0]), f"{len(group)} Calibre books share this title and author")
 
     for e in mb.legacy_files(conn):
-        row("file", e["uid"], e["title"], "", "Its file is in Curodav's own store")
+        row("file", e["uid"], e["title"], "", "Its file is in Curo's own store")
     order = list(KINDS)
     rows.sort(key=lambda r: (order.index(r["kind"]), r["title"].lower()))
     return rows
@@ -245,12 +245,12 @@ def fix_all(conn: sqlite3.Connection) -> int:
 JOBS = {
     "check": ("Check for duplicates", "Counts the entries that share one Calibre book, changing nothing", ""),
     "dedupe": ("Remove duplicates", "Deletes extra entries of the same Calibre book and keeps the one you worked on", "Delete the extra entries that share a Calibre book? Entries you have a status, rating or note on stay. Calibre is not touched."),
-    "reimport_list": ("Reimport the list", "Adds the Calibre books Curodav does not have, and links the ones that match an entry", ""),
-    "reimport_metadata": ("Reimport metadata", "Reads every book's details from Calibre again; Calibre's values replace Curodav's", "Read every book's details from Calibre again? Where they differ, Calibre's values replace the ones in Curodav."),
-    "write_metadata": ("Write metadata to Calibre", "Writes every book entry's details into Calibre; Curodav's values replace Calibre's", "Write the details of every book entry into Calibre? Where they differ, Curodav's values replace Calibre's."),
+    "reimport_list": ("Reimport the list", "Adds the Calibre books Curo does not have, and links the ones that match an entry", ""),
+    "reimport_metadata": ("Reimport metadata", "Reads every book's details from Calibre again; Calibre's values replace Curo's", "Read every book's details from Calibre again? Where they differ, Calibre's values replace the ones in Curo."),
+    "write_metadata": ("Write metadata to Calibre", "Writes every book entry's details into Calibre; Curo's values replace Calibre's", "Write the details of every book entry into Calibre? Where they differ, Curo's values replace Calibre's."),
     "find_missing": ("Find details", "Looks up online the books and manga with something missing, and keeps what it finds for review", ""),
 }
-BACKGROUND = {"sync_books": "Importing books", "music_scan": "Scanning music"}  # started by Curodav itself, after a sync or a scan request
+BACKGROUND = {"sync_books": "Importing books", "music_scan": "Scanning music"}  # started by Curo itself, after a sync or a scan request
 JOB_KEY = "media_calibre_job"
 # What a background job returns when it found nothing to do: it ends without a word, so no toast and no row in the bell
 # (István 2026-12-13: "Scanning music · 0 added, 0 changed, 0 removed" came far too often, after every sync).
@@ -271,7 +271,7 @@ def job_state(conn: sqlite3.Connection) -> dict[str, Any]:
         state = json.loads(db.get_app_meta(conn, JOB_KEY) or "{}")
     except ValueError:
         return {}
-    if state.get("state") == "running" and state.get("job") not in _active:  # Curodav restarted in the middle of it
+    if state.get("state") == "running" and state.get("job") not in _active:  # Curo restarted in the middle of it
         state.update(state="failed", message="Interrupted by a restart. Run it again")
     return state
 

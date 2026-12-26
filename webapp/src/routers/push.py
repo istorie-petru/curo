@@ -69,5 +69,5 @@ async def unsubscribe(request: Request, conn=Depends(get_db)):
 def send_test(conn=Depends(get_db)):
     if not db.list_push_subscriptions(conn):
         return JSONResponse({"error": "No device has notifications turned on yet."}, status_code=400)
-    result = push.send_to_all(conn, "Curodav", "Notifications are working. Nice.", url="/", tag="test")
+    result = push.send_to_all(conn, "Curo", "Notifications are working. Nice.", url="/", tag="test")
     return {"ok": result["sent"] > 0, **result}

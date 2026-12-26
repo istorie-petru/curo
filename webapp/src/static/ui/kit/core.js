@@ -1,4 +1,4 @@
-// Curodav's component kit: light DOM custom elements (cd-*), plain JS, no build beyond joining the files
+// Curo's component kit: light DOM custom elements (cd-*), plain JS, no build beyond joining the files
 // (scripts/build_static_bundle.py makes ui/kit.js). The rules and the API are in curodav-notes/documentation/rules/components.md.
 //
 //   cd("date-field", { label, value, onchange: (e) => ... }, ...children)   makes <cd-date-field>

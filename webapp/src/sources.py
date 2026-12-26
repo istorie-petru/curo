@@ -1,7 +1,7 @@
 """Notebook Sources: the works notes cite, with every detail a citation needs (István 2026-12-22, 5.9.0).
 
 Sources live in one file, `sources.bib` in the Notes folder, which LaTeX, Zotero or a text editor can read and edit; the `sources`
-table is its index, written back to the file on every change and read again from it when it changed outside Curodav. A source
+table is its index, written back to the file on every change and read again from it when it changed outside Curo. A source
 may point at the Plack entry of a book that is owned (`plack_uid`), so it opens in the reader; citing never adds anything to
 Plack, and deleting a Plack entry only unlinks the source.
 
@@ -343,7 +343,7 @@ def write_file(conn: sqlite3.Connection) -> None:
 
 
 def sync_file(conn: sqlite3.Connection) -> dict[str, int]:
-    """Reads sources.bib again when it changed outside Curodav: new entries become sources, changed ones are updated (found by
+    """Reads sources.bib again when it changed outside Curo: new entries become sources, changed ones are updated (found by
     curodavid, else by key), and an entry taken out is deleted unless a note still cites it. A file that cannot be read is left
     alone and logged; with no file yet, it is written. Never raises."""
     from .db.core import get_app_meta

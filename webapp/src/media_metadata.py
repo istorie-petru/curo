@@ -26,7 +26,7 @@ TIMEOUT = 8
 MAX_COVER_BYTES = 6 * 1024 * 1024
 COVER_HOSTS = ("covers.openlibrary.org", "books.google.com", "s4.anilist.co", "static.tvmaze.com", "image.tmdb.org")
 COVER_HOST_SUFFIXES = (".mzstatic.com",)
-USER_AGENT = "Curodav library (self-hosted)"
+USER_AGENT = "Curo library (self-hosted)"
 PROVIDERS = {"openlibrary": "Open Library", "googlebooks": "Google Books", "crossref": "Crossref", "anilist": "AniList", "tvmaze": "TVmaze", "tmdb": "TMDB", "itunes": "iTunes", "musicbrainz": "MusicBrainz", "acoustid": "AcoustID", "mangadex": "MangaDex"}
 # The sources Settings lists: what each one is used for and whether it asks for a key.
 SOURCES = {

@@ -1,4 +1,4 @@
-"""Curodav's own book store: each book's files in a plain Author/Title folder of Collections/Books, indexed in Curodav's
+"""Curo's own book store: each book's files in a plain Author/Title folder of Collections/Books, indexed in Curo's
 database. It answers what calibre_library.Library answers (same methods, same book shape), so the reader, OPDS, Plack,
 conversions and the Library work on it unchanged; books keep their uuid, so editions, progress and highlights stay attached.
 
@@ -71,9 +71,9 @@ class Store:
         self.conn, self.folder = conn, Path(folder)
         schema(conn)
         self.folder.mkdir(parents=True, exist_ok=True)
-        self.db_path = self.folder / MARKER  # never changes: nothing outside Curodav writes this store, so there is nothing to read back
+        self.db_path = self.folder / MARKER  # never changes: nothing outside Curo writes this store, so there is nothing to read back
         if not self.db_path.exists():
-            self.db_path.write_text("Curodav's book store: the books' index is in Curodav's database.\n", encoding="utf-8")
+            self.db_path.write_text("Curo's book store: the books' index is in Curo's database.\n", encoding="utf-8")
 
     # Reading
 
@@ -132,7 +132,7 @@ class Store:
             return {}
 
     def _find_moved(self, book_uuid: str, path: str, files: list[sqlite3.Row] | None = None, named: dict[str, set[str]] | None = None) -> bool:
-        """A book's files moved or renamed outside Curodav (by Syncthing or a file manager): finds each again by its name and
+        """A book's files moved or renamed outside Curo (by Syncthing or a file manager): finds each again by its name and
         size anywhere in the folder, or by its size and kind inside its own folder, and the index follows. True when it moved."""
         if files is None:
             files = self.conn.execute("SELECT format, file, size FROM book_store_files WHERE uuid = ?", (book_uuid,)).fetchall()
@@ -292,7 +292,7 @@ class Store:
         self.conn.commit()
 
     def write_opf(self, book_uuid: str) -> None:
-        """No metadata.opf: the index is Curodav's own."""
+        """No metadata.opf: the index is Curo's own."""
 
 
 def _prune(top: Path, folder: Path) -> None:

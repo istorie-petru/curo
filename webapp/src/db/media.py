@@ -352,7 +352,7 @@ def calibre_uuids(conn: sqlite3.Connection) -> set[str]:
 
 
 def editions_with_local_files(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Editions whose file is in Curodav's own store, with the entry's title and type."""
+    """Editions whose file is in Curo's own store, with the entry's title and type."""
     rows = conn.execute("SELECT e.uid, e.citation_uid, e.file_label, c.title, c.type FROM citation_editions e JOIN citations c ON c.uid = e.citation_uid "
                         "WHERE e.file_name != '' ORDER BY c.title COLLATE NOCASE").fetchall()
     return [dict(r) for r in rows]

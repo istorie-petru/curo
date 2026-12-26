@@ -1,4 +1,4 @@
-"""Curodav Plack in the browser: what its one page reads, put together from the phone's catalogue, the films and episodes on
+"""Curotrack in the browser: what its one page reads, put together from the phone's catalogue, the films and episodes on
 the server, the status words of each kind and the rating scale.
 
 Tracking is never finer than what the server holds (István 2026-12-13): a book shows how far it was read in the reader, a film
@@ -139,7 +139,7 @@ def set_cover(conn: sqlite3.Connection, uid: str, data: bytes) -> dict[str, Any]
         raise KeyError(uid)
     webp = media_metadata.to_webp(data) if data and len(data) <= COVER_MOST else None
     if webp is None:
-        raise ValueError("That file is not a picture Curodav can read")
+        raise ValueError("That file is not a picture Curo can read")
     db.set_cover(conn, uid, webp, "custom")
     media_books.push(conn, uid)
     return item(conn, uid)
@@ -168,7 +168,7 @@ def forget_place(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 
 def delete(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     """Deletes the entry; its book goes to the Explorer's Bin first, so it can be put back from there: the book's folder in
-    Collections/Books (or a Calibre library), and any file kept in Curodav's own store. All or nothing: when a move fails,
+    Collections/Books (or a Calibre library), and any file kept in Curo's own store. All or nothing: when a move fails,
     what was already moved goes back and the entry stays. Without a Bin nothing is deleted."""
     import shutil
 

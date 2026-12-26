@@ -103,7 +103,7 @@ class AudioFile:
             except Exception:
                 self._audio = OggVorbis(str(self.path))
         else:
-            raise UnsupportedFormatError(f"not an audio file Curodav can tag: {self.path.name}")
+            raise UnsupportedFormatError(f"not an audio file Curo can tag: {self.path.name}")
 
     
 

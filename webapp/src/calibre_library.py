@@ -1,7 +1,7 @@
-"""A Calibre-compatible book library: the folder layout and metadata.db that Calibre and Calibre-Web read, written by Curodav.
+"""A Calibre-compatible book library: the folder layout and metadata.db that Calibre and Calibre-Web read, written by Curo.
 
-Only Calibre's own tables are written (src/calibre_schema.sql), with the two SQL functions its triggers call. Curodav's own
-data about a book lives in Curodav's database, joined by the book's Calibre uuid.
+Only Calibre's own tables are written (src/calibre_schema.sql), with the two SQL functions its triggers call. Curo's own
+data about a book lives in Curo's database, joined by the book's Calibre uuid.
 Feature document: curodav-notes/documentation/features/media.md
 """
 
@@ -31,7 +31,7 @@ _ARTICLES = re.compile(r"^(a|an|the)\s+", re.IGNORECASE)
 
 
 class CalibreError(Exception):
-    """The folder is not a library Curodav can write, or a write would break it."""
+    """The folder is not a library Curo can write, or a write would break it."""
 
 
 @dataclass
@@ -180,7 +180,7 @@ class Library:
     # Reading
 
     def books(self) -> list[dict[str, Any]]:
-        """Every book with what Curodav shows and imports."""
+        """Every book with what Curo shows and imports."""
         with self._conn() as conn:
             rows = conn.execute("SELECT id, uuid, title, sort, pubdate, series_index, path, has_cover, last_modified FROM books ORDER BY id").fetchall()
             return [self._book(conn, r) for r in rows]

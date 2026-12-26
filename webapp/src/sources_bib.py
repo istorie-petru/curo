@@ -1,7 +1,7 @@
 """sources.bib, the file Notebook Sources live in: writing a source as a BibLaTeX entry and reading entries back, also ones that
 Zotero, JabRef or a hand edit wrote. Nothing here touches the database; src/sources.py does.
 
-An entry's key is the source's handle. Two fields of Curodav's own keep what BibLaTeX has no word for: `curodavid` (the source's
+An entry's key is the source's handle. Two fields of Curo's own keep what BibLaTeX has no word for: `curodavid` (the source's
 id, so a renamed key is the same source) and `plackid` (the Plack entry of the owned book). `curodavtype` keeps a type BibLaTeX
 writes the same as another (a manga is a @book). Unknown fields are kept as they are, in the source's `extra`.
 canon: 6.4 Sources
@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-# Curodav type -> BibLaTeX entry type; reading back, the first Curodav type of an entry type wins unless curodavtype says otherwise.
+# Curo type -> BibLaTeX entry type; reading back, the first Curo type of an entry type wins unless curodavtype says otherwise.
 TYPES = {"book": "book", "manga": "book", "article-journal": "article", "chapter": "incollection", "conference-paper": "inproceedings",
          "thesis": "thesis", "report": "report", "webpage": "online", "film": "movie", "tv": "video", "anime": "video", "game": "software",
          "other": "misc"}
@@ -20,7 +20,7 @@ _FROM_BIB = {"book": "book", "mvbook": "book", "inbook": "chapter", "bookinbook"
              "inproceedings": "conference-paper", "proceedings": "book", "thesis": "thesis", "phdthesis": "thesis", "mastersthesis": "thesis",
              "report": "report", "techreport": "report", "online": "webpage", "www": "webpage", "electronic": "webpage", "movie": "film",
              "video": "tv", "software": "game", "misc": "other"}
-# Curodav field -> BibLaTeX field (container_title, authors, editors, year and keywords are written on their own).
+# Curo field -> BibLaTeX field (container_title, authors, editors, year and keywords are written on their own).
 FIELDS = (("subtitle", "subtitle"), ("edition", "edition"), ("series", "series"), ("volume", "volume"), ("issue", "number"),
           ("pages", "pages"), ("publisher", "publisher"), ("place", "location"), ("isbn", "isbn"), ("issn", "issn"), ("doi", "doi"),
           ("url", "url"), ("accessed", "urldate"), ("institution", "institution"), ("degree", "type"), ("note", "note"), ("language", "langid"))
@@ -31,7 +31,7 @@ _ESCAPE = {"\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "&": r"\&", "%": r
            "~": r"\textasciitilde{}", "^": r"\^{}"}
 _UNESCAPE = [(r"\textbackslash{}", "\\"), (r"\textasciitilde{}", "~"), (r"\^{}", "^"), (r"\{", "{"), (r"\}", "}"), (r"\&", "&"),
              (r"\%", "%"), (r"\$", "$"), (r"\#", "#"), (r"\_", "_")]
-HEADER = ("% Curodav Sources: the works your notes cite. Curodav keeps this file; you may edit it here or in Zotero or JabRef.\n"
+HEADER = ("% Curo Sources: the works your notes cite. Curo keeps this file; you may edit it here or in Zotero or JabRef.\n"
           "% The key of an entry is the handle notes cite it by: [@key, page].\n")
 
 

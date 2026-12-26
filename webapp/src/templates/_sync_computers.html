@@ -1,4 +1,4 @@
-{# Computers connected in person with one code (FS-16), for Curodav for GNOME (sync_computers.py) and folders the server's fuse paused (sync_fuse.py). Expects
+{# Computers connected in person with one code (FS-16), for Curo for GNOME (sync_computers.py) and folders the server's fuse paused (sync_fuse.py). Expects
 `sync_computers`, `sync_trips` and `sync_pair_code` (settings_libraries.library_context). #}
 {% from "_settings_rows.html" import item_row %}
 <div class="card settings-card" id="connections-computers">
@@ -17,7 +17,7 @@
     {% endcall %}
     {% endfor %}
     {% if sync_pair_code %}
-    {% call item_row(_("Code %(a)s", a=sync_pair_code.code), _("Enter it with your password in Curodav on the computer, at home, within %(a)s minutes. It works once.", a=sync_pair_code.minutes), 'key-round') %}{% endcall %}
+    {% call item_row(_("Code %(a)s", a=sync_pair_code.code), _("Enter it with your password in Curo on the computer, at home, within %(a)s minutes. It works once.", a=sync_pair_code.minutes), 'key-round') %}{% endcall %}
     {% if sync_home_address %}{% call item_row(_("Address %(a)s", a=sync_home_address), _("Type this as the server address on the computer."), 'network') %}{% endcall %}{% endif %}
     {% else %}
     {% call item_row(_("Connect a computer"), _("One code connects tasks, calendar, contacts, music and folders. Only on your home network."), 'key-round') %}

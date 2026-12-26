@@ -481,7 +481,7 @@
 // masonry `layout()` fix (clearing a card's stale forced height before
 // remeasuring, so it can grow/shrink again after the first pass); (2)
 // another missed bump, same session: manifest.webmanifest's name/
-// short_name changed "Command Center" -> "Curodav"; (3) this slice's own
+// short_name changed "Command Center" -> "Curo"; (3) this slice's own
 // change, static/command_palette.js's `CAPTURE_MARKER_RE` dropping `!n`
 // (Notes quick-capture hidden, direct request) -- all three files are in
 // SHELL_ASSETS below. Same reminder as v97's own comment: check a changed
@@ -684,7 +684,7 @@ self.addEventListener("push", (event) => {
   } catch (e) {
     data = { body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "Curodav";
+  const title = data.title || "Curo";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

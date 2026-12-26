@@ -21,6 +21,21 @@ APPS = (("plack", "Curotrack", "list-checks", "The lists of what you read, watch
         ("curogame", "Curogame", "gamepad-2", "The games you play", "curogame"),
         ("curocast", "Curocast", "rss", "Feeds and articles", "curocast"))
 SETTINGS = ("plack", "sound", "curocast")  # the ones with a settings page of their own
+# Where each app's page is. The keys stay the ones stored in Curodav's web_apps setting ("plack", "sound"), so an imported
+# database keeps its addresses; only the pages moved.
+PATHS = {"plack": "/curotrack", "sound": "/sound"}
+
+
+def path(key: str) -> str:
+    return PATHS.get(key, f"/{key}")
+
+
+def key_of(first_segment: str) -> str | None:
+    """The app whose page starts with /first_segment, or None."""
+    for key, *_ in APPS:
+        if path(key) == f"/{first_segment}":
+            return key
+    return None
 _NAME = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$|^[0-9a-f:]*:[0-9a-f:]+$")
 _cache: dict[str, dict[str, Any]] = {}
 
@@ -103,8 +118,8 @@ def at_root(db_path, host: str) -> str | None:
 def url(db_path, key: str, scheme: str) -> str:
     address = (config(db_path)["apps"].get(key) or {}).get("address", "")
     if not address:
-        return f"/{key}"
-    return (address if "://" in address else f"{scheme}://{address}") + f"/{key}"
+        return path(key)
+    return (address if "://" in address else f"{scheme}://{address}") + path(key)
 
 
 def shown_keys() -> list[str]:

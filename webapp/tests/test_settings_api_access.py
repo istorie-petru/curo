@@ -40,7 +40,7 @@ def test_connecting_an_app_makes_its_token_and_shows_the_qr_code(client):
     window = client.get(made.headers["location"]).text
     assert 'class="api-qr pair-qr"' in window and "curodav://pair?url=" in window and "Curodav Plack" in window
     page = client.get("/settings/connections").text
-    assert page.count("Not connected") == 6 and "Connect another phone" in page and "Curodav Media" not in page
+    assert page.count("Not connected") == 6 and "Connect another phone" in page and "Curo Media" not in page
     assert "Not used yet · Reads media; edits media" in page  # a paired app says what it may do (ST-3)
     with _conn(client) as conn:
         (token,) = [t for t in access_tokens.list_tokens(conn) if access_tokens.app_of(t) == "plack"]
@@ -73,7 +73,7 @@ def test_one_code_connects_every_phone_app_each_with_its_own_token(client):
 def test_an_old_media_token_stays_listed_until_removed(client):
     with _conn(client) as conn:
         access_tokens.create_app_token(conn, "media")
-    assert "Curodav Media" in client.get("/settings/connections").text
+    assert "Curo Media" in client.get("/settings/connections").text
 
 
 def test_the_old_page_address_opens_connections(client):

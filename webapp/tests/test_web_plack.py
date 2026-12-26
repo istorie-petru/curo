@@ -45,8 +45,8 @@ def _item(client, uid):
 
 
 def test_the_page_loads_with_its_own_look(client):
-    page = client.get("/plack").text
-    assert "plack/plack.js" in page and "plack/favicon-books.svg" in page and "data-plk-filters" in page
+    page = client.get("/curotrack").text
+    assert "plack/plack.js" in page and "plack/favicon-track.svg" in page and "data-plk-filters" in page
     assert 'data-palette="fidelity"' in page and "ui/theme.js" in page
 
 
@@ -108,15 +108,15 @@ def test_a_found_work_is_added_without_counts(client, monkeypatch):
 
 def test_a_plack_host_opens_plack_at_its_root(client):
     got = client.get("/", headers={"Host": "plack.example.test"}, follow_redirects=False)
-    assert got.status_code == 303 and got.headers["location"] == "/plack"
+    assert got.status_code == 303 and got.headers["location"] == "/curotrack"
 
 
 def test_plack_is_a_web_app_and_an_app_in_the_sidebar(client, monkeypatch):
     assert "plack" in {key for key, *_ in web_apps.APPS}
-    assert sidebar_apps.BY_KEY["plack"].href == "/plack/books"
+    assert sidebar_apps.BY_KEY["plack"].href == "/curotrack"
     assert "plack" in sidebar_apps.WEB_APPS  # opened from the profile menu, not the sidebar (István 2026-12-24)
     monkeypatch.setenv("CC_MODULES", "notebook")
-    assert client.get("/plack").status_code == 404
+    assert client.get("/curotrack").status_code == 404
 
 
 def test_a_book_reads_full_screen_inside_plack(client):
@@ -658,15 +658,20 @@ def test_the_first_pages_give_an_author_beside_the_title(client):
     assert [a["family"] for a in _entry(client, uid)["authors"]] == ["Rebreanu"]
 
 
-def test_plack_parts_are_pages_of_their_own(client):
-    """Plack Books, Asiart, Video and Games (István 2026-12-23): each its own page; /plack alone is Books, an asked entry goes along."""
+def test_curotrack_and_its_players_are_pages_of_their_own(client):
+    """Curotrack lists everything; Curoread, Curofinn and Curogame show their kinds (István 2026-12-25). Plack's old part addresses
+    lead to the page that took the part over, an asked entry goes along."""
     html = {"accept": "text/html"}
-    for part, name in (("books", "Plack Books"), ("asiart", "Plack Asiart"), ("video", "Plack Video"), ("games", "Plack Games")):
-        page = client.get(f"/plack/{part}", headers=html)
-        assert page.status_code == 200 and f'data-part="{part}"' in page.text and name in page.text, part
+    for path, part, name in (("/curotrack", "track", "Curotrack"), ("/curoread", "read", "Curoread"), ("/curofinn", "finn", "Curofinn"),
+                             ("/curogame", "game", "Curogame")):
+        page = client.get(path, headers=html)
+        assert page.status_code == 200 and f'data-part="{part}"' in page.text and name in page.text, path
+    for old, new in (("/plack/books", "/curoread"), ("/plack/asiart", "/curoread"), ("/plack/video", "/curofinn"), ("/plack/games", "/curogame")):
+        got = client.get(old, headers=html, follow_redirects=False)
+        assert got.status_code == 301 and got.headers["location"] == new, old
     assert client.get("/plack/nothing", headers=html).status_code == 404
     got = client.get("/plack?open=abc", headers=html, follow_redirects=False)
-    assert got.status_code == 307 and got.headers["location"] == "/plack/books?open=abc"
+    assert got.status_code == 307 and got.headers["location"] == "/curotrack?open=abc"
 
 
 def test_the_web_apps_stay_out_of_the_sidebar(client):  # István 2026-12-24: they remain in the profile menu

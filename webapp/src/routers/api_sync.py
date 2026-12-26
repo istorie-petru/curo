@@ -1,4 +1,4 @@
-"""Folder sync over /api/v1, for Curodav for GNOME: the desktop pairs its own Syncthing with the server's and has the server share
+"""Folder sync over /api/v1, for Curo for GNOME: the desktop pairs its own Syncthing with the server's and has the server share
 its folders, without the user ever opening Syncthing. The server side is the Syncthing that Settings > Connections drives
 (syncthing_service.py).
 
@@ -8,9 +8,9 @@ its folders, without the user ever opening Syncthing. The server side is the Syn
 - POST /api/v1/sync/folders   {folder_id, device_id, kind | volume}  -> {folder_id, name}   a folder the desktop offers, taken
 - POST /api/v1/sync/share     {kind, device_id}          -> {folder_id, label, receive_only}  a server folder (or α) offered to it
 - POST /api/v1/sync/pair      {code, password, name, public_key, syncthing_id, folders}  -> {computer_id, ...}  home network only
-- GET  /api/v1/sync/challenge -> {challenge}   for a paired computer (X-Curodav-Computer), single use, one minute
+- GET  /api/v1/sync/challenge -> {challenge}   for a paired computer (X-Curo-Computer), single use, one minute
 - GET  /api/v1/sync/trips, POST /api/v1/sync/trips/{folder_id}/{yes|restore}   the server's fuse (sync_fuse.py)
-- GET  /api/v1/sync/bin?folder_id=, POST /api/v1/sync/bin/restore {folder_id, since}   the Curodav Bin, 90 days
+- GET  /api/v1/sync/bin?folder_id=, POST /api/v1/sync/bin/restore {folder_id, since}   the Curo Bin, 90 days
 - GET  /api/v1/sync/volumes, POST /api/v1/sync/volumes/{folder_id}/rename {name}, POST .../join {device_id}   volumes across
   computers: rename one this computer has (FS-14), join one made elsewhere (FS-15, needs "volumes" among its folders)
 
@@ -18,7 +18,7 @@ Sealed shut (canon 5.1, roadmap FS-8): no bearer token reaches these, whatever i
 the home network (sync_computers.py), signing a fresh challenge with its own device key, does. Everything else answers the
 same plain 404 as a missing page, so nobody can tell the routes are here (no token and no signature gets the 401 of every
 API address).
-canon: 23. Spheres and the ecosystem (Curodav for GNOME)
+canon: 23. Spheres and the ecosystem (Curo for GNOME)
 """
 
 from __future__ import annotations
@@ -112,7 +112,7 @@ def sync_start(request: Request, conn=Depends(get_db), token=Depends(sealed)):
 @router.post("/devices", response_model=SyncPaired, operation_id="syncPairDevice")
 def sync_pair_device(request: Request, body: takes(bodies_sync.SyncDeviceBody), conn=Depends(get_db), token=Depends(sealed)):
     device_id = _own_device(token, _device(body.get("device_id")))
-    _run(st.accept_device, conn, device_id, str(body.get("name") or "Curodav for GNOME")[:80])
+    _run(st.accept_device, conn, device_id, str(body.get("name") or "Curo for GNOME")[:80])
     _log(conn, token, request)
     return {"paired": device_id}
 
@@ -183,7 +183,7 @@ def sync_hello(request: Request, nonce: str = "", conn=Depends(get_db), _home=De
 
 @router.get("/challenge", response_model=SyncChallenge, operation_id="syncChallenge")
 def sync_challenge(request: Request, conn=Depends(get_db)):
-    """A fresh challenge, only for a computer on the list (X-Curodav-Computer)."""
+    """A fresh challenge, only for a computer on the list (X-Curo-Computer)."""
     if request.headers.get("x-curodav-computer", "") not in sync_computers.computers(conn):
         api_auth.authenticate(request, conn, None)
         raise MISSING

@@ -1,4 +1,4 @@
-/* Curodav Sound: one page whose views change by the address after "#", so the music never stops while browsing.
+/* Curosound: one page whose views change by the address after "#", so the music never stops while browsing.
    Data comes from /api/v1 through the generated client (static/api), covers and songs from there too, opened by the media cookie. */
 (function () {
   "use strict";
@@ -50,7 +50,7 @@
       end() { closed = true; clearTimeout(wait); if (shown) shown.dismiss(); },
     };
   }
-  // Runs `step` on each item in turn under one progress toast; leaving Curodav meanwhile asks first.
+  // Runs `step` on each item in turn under one progress toast; leaving Curo meanwhile asks first.
   let busy = 0;
   window.addEventListener("beforeunload", (e) => { if (busy) e.preventDefault(); });
   async function each(heading, items, step) {
@@ -734,7 +734,7 @@
     pressed("repeat", P.repeat !== "off");
     label("repeat", P.repeat === "one" ? "Repeating this song" : P.repeat === "all" ? "Repeating the queue" : "Repeat");
     all('[data-do="repeat"] use').forEach((u) => u.setAttribute("href", P.repeat === "one" ? "#icon-repeat-1" : "#icon-repeat"));
-    document.title = audio.paused ? window.t("Curodav Sound") : title(t) + " · Sound";
+    document.title = audio.paused ? window.t("Curosound") : title(t) + " · Sound";
   }
 
   // A play counts once half the song, or four minutes, has really been heard.

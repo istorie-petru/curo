@@ -1,4 +1,4 @@
-/* Library care, built from Curodav's own parts: tables with tick boxes and a bulk bar, right-click and ⋮ menus,
+/* Library care, built from Curo's own parts: tables with tick boxes and a bulk bar, right-click and ⋮ menus,
    rename in place, windows for longer work, and an Undo on every change. Its tabs, action and rules sit in Sound's
    top bar, whose search field filters the table shown. "Review" collects what is proposed. */
 (function () {
@@ -101,8 +101,8 @@
     } catch (e) { failed(e); }
   }
 
-  // ---------------------------------------------------------------- a window, as Curodav's
-  // Sound's windows are Curodav's shared window (cd.window): same overlay, close button, phone sheet, Escape and Tab.
+  // ---------------------------------------------------------------- a window, as Curo's
+  // Sound's windows are Curo's shared window (cd.window): same overlay, close button, phone sheet, Escape and Tab.
   function win({ title, body, primary, secondary = [], size, onClose, dirty, kind = "action", menu, done }) {
     const keys = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && go) { e.preventDefault(); go.click(); } };
     const left = () => close(true);
@@ -365,7 +365,7 @@
   S.artistPicker = artistPicker;
 
   // ---------------------------------------------------------------- a table, as the explorer's
-  // Curodav's care table, shared with Plack (static/care/table.js).
+  // Curo's care table, shared with Plack (static/care/table.js).
   const table = (o) => window.cdCareTable(o, { openMenu: S.openMenu, menuItems: S.menuItems, failed });
 
   function switchRow(name, text, on, changed, note) {
@@ -850,7 +850,7 @@
     const matchMany = (list) => {
       if (!list.length) { toast("Every song is matched"); return; }
       const how = found.listens ? window.t("Each is recognised by its sound first, then by its title.")
-        : window.t("Each is found by its title; an AcoustID key in Settings, Library lets Curodav recognise songs by their sound.");
+        : window.t("Each is found by its title; an AcoustID key in Settings, Library lets Curo recognise songs by their sound.");
       confirm(window.t("Match %(what)s on MusicBrainz? A song is written only when it clearly fits; the others wait for your choice.", { what: many(list.length, "song") }) + " " + how, "Match", async () => {
         await change("musicCareMatchLoose", list === left ? {} : { ids: list.map((x) => x.uid) });
         await follow();

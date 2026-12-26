@@ -3,7 +3,7 @@ worked out from them. The phone Media app is the first to use them.
 
 Feature document: curodav-notes/documentation/features/api-and-mcp.md
 
-A track is remembered by its path inside the music folder. A file renamed or moved outside Curodav keeps its number and
+A track is remembered by its path inside the music folder. A file renamed or moved outside Curo keeps its number and
 what listening knows, and a path a phone kept from before the move still reaches the song (music.repoint). A track
 that is not in the index keeps its place in a playlist and is reported as missing. A play carries an id made on the
 device, so sending it twice counts once.
@@ -323,7 +323,7 @@ def set_picture(conn: sqlite3.Connection, uid: str, data: bytes) -> None:
                 img.convert("RGB").save(out, format="JPEG", quality=85)
                 stored, stamp = out.getvalue(), uuid.uuid4().hex[:10]
         except Exception:
-            raise ValueError("That file is not a picture Curodav can read") from None
+            raise ValueError("That file is not a picture Curo can read") from None
     conn.execute("UPDATE music_playlists SET picture = ?, picture_at = ?, updated_at = ? WHERE uid = ?", (stored, stamp, _now(), uid))
     conn.commit()
 

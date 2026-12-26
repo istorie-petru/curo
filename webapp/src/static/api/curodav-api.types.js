@@ -1050,7 +1050,7 @@
  * @property {string} deleted
  * @property {string} origin
  */
-/** `size` is 0 for a folder. `kind`: own is the user's, managed and generated are kept by Curodav.
+/** `size` is 0 for a folder. `kind`: own is the user's, managed and generated are kept by Curo.
  * @typedef {object} FileItem
  * @property {string} name
  * @property {string} path
@@ -3824,7 +3824,7 @@
  * @property {string} kind
  * @property {string} name
  */
-/** A library entry. `cited_work`: there is no file behind it. `url` is its own link, `url_in_app` its page in Curodav.
+/** A library entry. `cited_work`: there is no file behind it. `url` is its own link, `url_in_app` its page in Curo.
  * @typedef {object} TrackedCitation
  * @property {string} uid
  * @property {string} type

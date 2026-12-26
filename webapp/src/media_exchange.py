@@ -167,10 +167,10 @@ def import_letterboxd(conn, data: bytes) -> tuple[int, int]:
 
 
 def import_json(conn, data: bytes) -> tuple[int, int]:
-    """Curodav's own media JSON; entries are matched by uid, so importing the same file twice changes nothing."""
+    """Curo's own media JSON; entries are matched by uid, so importing the same file twice changes nothing."""
     payload = json.loads(data)
     if payload.get("format") != "curodav-media":
-        raise ValueError("This is not a Curodav media file")
+        raise ValueError("This is not a Curo media file")
     known_kinds = {k["uid"] for k in db.list_media_kinds(conn)}
     for k in payload.get("kinds", []):
         if k.get("uid") and k["uid"] not in known_kinds:
@@ -193,7 +193,7 @@ def import_json(conn, data: bytes) -> tuple[int, int]:
 
 
 def import_file(conn, data: bytes, filename: str) -> tuple[int, int]:
-    """Picks the importer from the file: XML is MyAnimeList, CSV is Letterboxd, JSON is Curodav's own."""
+    """Picks the importer from the file: XML is MyAnimeList, CSV is Letterboxd, JSON is Curo's own."""
     name = (filename or "").lower()
     head = data.lstrip()[:64]
     if name.endswith(".xml") or head.startswith(b"<"):

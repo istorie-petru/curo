@@ -2,7 +2,7 @@
 
 A module registers itself once (`register`). Its manifest says what it contributes: its routers (`route`, mounted by `mount` with the
 module guard so core never names a module), the file types it opens in the explorer (`register_file_type`) and an optional worker
-process that Curodav starts and stops (`register_worker`, run by `module_workers.py`). It may also add a page type (`register_page_type`) that a shelf can use, with its own
+process that Curo starts and stops (`register_worker`, run by `module_workers.py`). It may also add a page type (`register_page_type`) that a shelf can use, with its own
 render function, and a Settings entry under Modules. A module that manages a shelf marks it (`label_config.managed_by`); the
 shared shelf and tag edit functions then refuse changes from anyone else (`tags.assert_writable`). The app holds no
 module-specific code. Which modules are on follows Curo's plugins (plugins.py): a plugin switches its modules on, so one module can serve two plugins.
@@ -49,7 +49,7 @@ class FileType:
 
 @dataclass(frozen=True)
 class Worker:
-    """A separate process Curodav starts while the module is on and stops with the app."""
+    """A separate process Curo starts while the module is on and stops with the app."""
     module: str
     command: tuple[str, ...]
     cwd: str = ""
@@ -228,7 +228,7 @@ def page_types() -> dict[str, str]:
 CORE_APPS = (("notebook", i18n.N_("Notebook"), "/settings/notebook", "notebook", "Notes, journal, entries and citations"),
              ("library", "Curotrack", "/settings/web-apps/plack", "list-checks", "Books, films, music and games you track, and their files"),
              ("finance", "Purse", "/settings/finance", "wallet", "Accounts and transactions"),
-             ("feeds", "Curocast", "/settings/feeds", "rss", "Feeds and their articles"))
+             ("feeds", "Curocast", "/settings/web-apps/curocast", "rss", "Feeds and their articles"))
 for _key, _title, _url, _icon, _description in CORE_APPS:
     register(Module(_key, _title, _url, icon=_icon, description=_description))
 

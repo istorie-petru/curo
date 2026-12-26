@@ -112,7 +112,7 @@ cd-header-bar:not(:defined){min-height:56px; background:linear-gradient(120deg, 
 cd-header-bar[look="calm"]:not(:defined){background:var(--bg-elevated);}
 cd-header-bar:not(:defined) > *{display:none;}
 
-/* The banner look: the profile banner, else the accent as a gradient, the same in Curodav and in every web app. */
+/* The banner look: the profile banner, else the accent as a gradient, the same in Curo and in every web app. */
 :root cd-header-bar .page-header-narrow:not(.has-banner){background:linear-gradient(120deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, #000) 100%);}
 @media (min-width:721px){:root cd-header-bar .page-header-narrow .header-more-btn{display:none;}}
 
@@ -167,7 +167,7 @@ cd-header-bar .header-bar-search input[type=search]::-webkit-search-cancel-butto
 
 /* Up shows only where there is a folder or page above (István 2026-12-21): no greyed-out Up at the explorer's root. */
 cd-header-bar .explorer-bar > .icon-btn.is-disabled{display:none;}
-/* The app the avatar menu is in, among Curodav and the web apps (István 2026-12-21). */
+/* The app the avatar menu is in, among Curo and the web apps (István 2026-12-21). */
 :root .profile-menu .action-menu-item[aria-current="page"]{font-weight:var(--font-weight-regular);}
 :root .profile-menu .action-menu-item[aria-current="page"] .icon{background:var(--accent); color:var(--fg-on-accent, #fff);}
 

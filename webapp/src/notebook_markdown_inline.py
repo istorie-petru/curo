@@ -1,4 +1,4 @@
-"""Inline Curodav Markdown: a note's inline editor HTML and its Markdown text, both read into one list of runs.
+"""Inline Curo Markdown: a note's inline editor HTML and its Markdown text, both read into one list of runs.
 
 A run is a piece of text (or one inline atom: line break, endnote, wikilink, mention) with the set of marks on it. Writing
 Markdown from runs and reading runs from Markdown follow the same rules as the editor bundle's `markdown.js`, so both sides

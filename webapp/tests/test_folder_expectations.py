@@ -87,11 +87,11 @@ def test_files_dropped_into_filled_folders_are_imported(monkeypatch, tmp_path):
         with db.connect(tmp_path / "c.sqlite") as conn:
             files_tree.sync(conn)
         assert _upload(client, "Collections/Notes", "Idea.md", b"# Idea\n\nwords\n").json()["saved"][0] == "Collections/Notes/Idea.md"  # a note file is the note
-        assert "pictures" in _upload(client, "Collections/Pictures", "red.png", _png(), "image/png").json()["saved"][0]
+        assert _upload(client, "Collections/Pictures", "red.png", _png(), "image/png").json()["saved"][0] == "Collections/Pictures/red.png"  # a plain folder since Pineart left
         with db.connect(tmp_path / "c.sqlite") as conn:
             assert any(d["title"] == "Idea" for d in db.list_notebook_documents(conn, scope="all"))
             files_tree.sync(conn)
-            assert any(p.name.startswith("red") for p in (files_tree.root_for(conn) / "Collections" / "Pictures").iterdir())  # one Pictures: the folder shows them
+            assert (files_tree.root_for(conn) / "Collections" / "Pictures" / "red.png").is_file()
         wrong = _upload(client, "Collections/Books", "virus.exe", b"x")
         assert wrong.status_code == 400 and "Books" in wrong.json()["error"] and "Library" in wrong.json()["error"]
 

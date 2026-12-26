@@ -1,4 +1,4 @@
-/* One song's details in Sound's right panel (István, 2026-12-17): Curodav's own view rows (cd-inspector), the same
+/* One song's details in Sound's right panel (István, 2026-12-17): Curo's own view rows (cd-inspector), the same
    the main app's right panel uses. A click on a value edits it in place and it is written into the file at once: the row
    says Saving, then Saved; the song's line on the page changes with it (no window, no Save button, no reload).
    The panel takes the queue's place; opening the queue closes it. */

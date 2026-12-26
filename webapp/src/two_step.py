@@ -35,7 +35,7 @@ PERIOD = 30
 DIGITS = 6
 DRIFT_STEPS = 1  # one step either side: a phone clock 30 seconds off still signs in
 BACKUP_COUNT = 10
-ISSUER = "Curodav"
+ISSUER = "Curo"
 
 PENDING_COOKIE = "curodav_two_step"
 PENDING_MAX_AGE_SECONDS = 5 * 60
@@ -125,7 +125,7 @@ def pending_key(conn) -> str | None:
 
 
 def otpauth_link(key: str, account: str) -> str:
-    label = quote(f"{ISSUER}:{account or 'Curodav'}", safe=":@")
+    label = quote(f"{ISSUER}:{account or 'Curo'}", safe=":@")
     query = urlencode({"secret": key, "issuer": ISSUER, "algorithm": "SHA1", "digits": DIGITS, "period": PERIOD})
     return f"otpauth://totp/{label}?{query}"
 

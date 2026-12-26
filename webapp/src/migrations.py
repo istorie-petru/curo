@@ -113,7 +113,7 @@ def _handle_at_97(conn: sqlite3.Connection, ref: str) -> None:
 
 
 def _notes_as_markdown(conn: sqlite3.Connection) -> None:
-    """Every note gets its body as Curodav Markdown beside the block list; from now on each save writes both
+    """Every note gets its body as Curo Markdown beside the block list; from now on each save writes both
     (features/notebook-markdown.md). The block list stays what the app reads until the switch."""
     import json
 

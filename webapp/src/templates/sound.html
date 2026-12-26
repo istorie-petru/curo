@@ -7,7 +7,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>{{ _("Curodav Sound") }}</title>
+    <title>{{ _("Curosound") }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ static_url('sound/favicon.svg') }}">
     <link rel="apple-touch-icon" href="{{ static_url('sound/icon-192.png') }}">
     <link rel="manifest" href="{{ static_url('sound/manifest.webmanifest') }}">
@@ -30,7 +30,7 @@
     {# The header's one + (canon 2.2: no text in a header bar). #}
     <button type="button" class="header-add snd-add-btn" data-add-song title="{{ _("Add a song") }}" aria-label="{{ _("Add a song") }}">{{ icon('plus', 'icon-sm') }}</button>
 {% endcall %}
-{# Sound's own sidebar under the Curodav header, as Pineart's and Captures' (rule F14): its places, then the playlists. #}
+{# Sound's own sidebar under the Curo header, as Pineart's and Captures' (rule F14): its places, then the playlists. #}
 <aside class="snd-side" id="sndSide" aria-label="{{ _("Sound") }}">
     <nav class="snd-nav" aria-label="{{ _("Your music") }}">
         <a href="#/" data-nav="home" title="{{ _("Home") }}">{{ icon('home', 'icon-sm') }}<span>{{ _("Home") }}</span></a>

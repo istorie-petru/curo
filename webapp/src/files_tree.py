@@ -1,4 +1,4 @@
-"""One file tree for everything Curodav shows (plan-next-2026-11-26/file-tree.md).
+"""One file tree for everything Curo shows (plan-next-2026-11-26/file-tree.md).
 
 The root is `files/` next to the database, or `CC_FILES_DIR`: Collections, Templates and System, the folders on disk
 (canon.md, Explorer). Collections/Notes is α, the user's own volume: notes (the Markdown files themselves, notes_files.py) and any
@@ -115,7 +115,7 @@ def _merge(source: Path, dest: Path, moves: list[tuple[str, str]], root: Path) -
 def migrate_home(conn: sqlite3.Connection, root: Path) -> list[tuple[str, str]]:
     """Home goes into α (István 2026-12-17): its files and folders move into Collections/Notes, keeping their paths inside it, so a
     device that synced Home with Syncthing sees the same files and nothing deleted. Syncthing's Home folder is paused while they
-    move and then points at α (or its devices join the folder that already syncs α). When Curodav's Syncthing should run but does
+    move and then points at α (or its devices join the folder that already syncs α). When Curo's Syncthing should run but does
     not answer, the move waits for a later pass. Every move is written to System/alpha-move-<time>.json; nothing is deleted."""
     import json
 
@@ -136,7 +136,7 @@ def migrate_home(conn: sqlite3.Connection, root: Path) -> list[tuple[str, str]]:
     if shared is not None:
         syncthing_service.pause_folder(conn, shared["id"], True)
     try:
-        with syncthing_hold.hold(conn, [home, alpha], "Home moves into α") as held:  # Curodav's own Home folder is paused above; this holds the others
+        with syncthing_hold.hold(conn, [home, alpha], "Home moves into α") as held:  # Curo's own Home folder is paused above; this holds the others
             held.moved(home, alpha)
             _merge(home, alpha, moves, root)
             try:
@@ -214,7 +214,7 @@ def follow(conn: sqlite3.Connection, old: str, new: str) -> None:
     book_store.follow(conn, old, new)
 
 
-MOVES_KEPT = 2000  # the newest renames and moves made in Curodav, so an app that kept an old path finds the file
+MOVES_KEPT = 2000  # the newest renames and moves made in Curo, so an app that kept an old path finds the file
 
 
 def _remember_move(conn: sqlite3.Connection, old: str, new: str) -> None:
@@ -230,7 +230,7 @@ def _remember_move(conn: sqlite3.Connection, old: str, new: str) -> None:
 
 
 def moved_to(conn: sqlite3.Connection, rel: str) -> str:
-    """Where a path renamed or moved in Curodav (itself, or a folder above it) is now; "" when it was not."""
+    """Where a path renamed or moved in Curo (itself, or a folder above it) is now; "" when it was not."""
     rel = rel.strip("/")
     if not rel:
         return ""
@@ -346,7 +346,7 @@ def _library(conn, names: _Names) -> Iterator[Entry]:
         editions.setdefault(e["citation_uid"], []).append(dict(e))
     from .db.citation_library import files_dir
 
-    files = files_dir(conn)  # the files attached to entries in Curodav's own store (articles, documents)
+    files = files_dir(conn)  # the files attached to entries in Curo's own store (articles, documents)
     books = {b["uuid"]: b for b in calibre.books()} if calibre is not None else {}  # read once: a book at a time cost four queries each
     for c in sorted(db.list_citations(conn), key=lambda c: c["uid"]):
         who = _authors(c)
@@ -360,7 +360,7 @@ def _library(conn, names: _Names) -> Iterator[Entry]:
             folder = "Collections/Books/" + stored["path"]
         card = names.take(folder, name, ".centry")
         lines = [f"Title: {c.get('title') or ''}", f"By: {who}", f"Type: {c.get('type') or ''}", f"Year: {c.get('year') or ''}",
-                 f"Status: {c.get('status') or ''}", f"Curodav: /library/{c['uid']}"]
+                 f"Status: {c.get('status') or ''}", f"Curo: /library/{c['uid']}"]
         if c.get("summary"):
             lines += ["", c["summary"]]
         yield Entry(card, "entry", c["uid"], ("\n".join(lines) + "\n").encode())

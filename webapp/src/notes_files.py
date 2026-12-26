@@ -5,7 +5,7 @@ there (`place`). After that the file stays where the user puts it: the folder sa
 
 The file holds no id. The note's type, tags, journal week, pin, creation time and fields are a short header; the title is the
 file name (the header names it only when the name cannot hold it). Tags are labels: the note's space follows them, as a task's
-does; a note with no tags keeps the space it has, written in the header (`space:`) only then. Curodav knows which note a file is
+does; a note with no tags keeps the space it has, written in the header (`space:`) only then. Curo knows which note a file is
 by its path, then its inode, then its content, then its name, so a renamed or moved file stays the same note with its history.
 Moving a file changes nothing but where it is, renaming it changes its title (links to it follow); a new .md file is a new note. When the
 file and the note both changed, the later one wins and the other is kept as a version; a Syncthing conflict copy becomes a
@@ -745,7 +745,7 @@ def stop() -> None:
 
 
 def _tell_syncthing(conn, rels: list[str]) -> None:
-    """Syncthing looks at the files Curodav wrote at once, instead of waiting for its own watcher."""
+    """Syncthing looks at the files Curo wrote at once, instead of waiting for its own watcher."""
     try:
         from . import syncthing_service
 

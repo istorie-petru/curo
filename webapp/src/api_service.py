@@ -464,6 +464,6 @@ def server() -> dict[str, Any]:
     """The running version, the modules switched on and the API features, for the phone apps."""
     from . import modules, release
 
-    return {"name": "Curodav", "version": release.VERSION, "title": release.TITLE, "api": 1,
+    return {"name": "Curo", "version": release.VERSION, "title": release.TITLE, "api": 1,
             "modules": sorted(modules.enabled_keys()), "features": list(FEATURES)}
 

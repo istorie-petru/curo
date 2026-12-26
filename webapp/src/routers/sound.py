@@ -1,6 +1,6 @@
-"""Curodav Sound in the browser: its one page. What the page reads and writes is /api/v1/media/music, with a token of its own
+"""Curosound in the browser: its one page. What the page reads and writes is /api/v1/media/music, with a token of its own
 (web_tokens.py); the songs, covers and pictures its players and images load are there too, opened by its media cookie.
-Its host name, set under Settings > Modules or starting with "sound.", opens it at its root, as Pineart's does.
+Its host name, set under Settings > Web apps or starting with "sound.", opens it at its root, as Curotrack's does.
 canon: 8. Sound
 """
 
@@ -21,13 +21,13 @@ async def host_home(request: Request, call_next):
     if settings is None:  # an app built without settings serves every app
         return await call_next(request)
     db_path = settings.db_path
-    first = request.url.path.split("/")[1]
-    if first in {key for key, *_ in web_apps.APPS} and not web_apps.is_on(db_path, first):
-        return PlainTextResponse("This web app is deactivated. Activate it under Settings > Modules.", status_code=404)
+    key = web_apps.key_of(request.url.path.split("/")[1])
+    if key and not web_apps.is_on(db_path, key):
+        return PlainTextResponse("This web app is deactivated. Activate it under Settings > Web apps.", status_code=404)
     if request.method == "GET" and request.url.path == "/":
         app = web_apps.at_root(db_path, request.url.hostname or "")
         if app:
-            return RedirectResponse(f"/{app}", status_code=303)
+            return RedirectResponse(web_apps.path(app), status_code=303)
     return await call_next(request)
 
 

@@ -40,6 +40,7 @@ from src.routers import dashboard as dashboard_router
 from src.routers import export as export_router
 from src.routers import habits as habits_router
 from src.routers import settings as settings_router
+from src import main as _main  # noqa: F401  every module registers, as on a running server
 
 
 @pytest.fixture()
@@ -127,7 +128,7 @@ class TestSettingsHub:
         urls = {c["url"] for c in resp.context["categories"]}
         assert urls == {
             "/settings/general",
-            "/settings/modules",
+            "/settings/plugins",  # 2026-12-25: Curo's plugins replace the modules page
             "/settings/tasks",
             "/settings/your-profile",
             "/settings/notifications",  # 2026-09-27
@@ -140,7 +141,9 @@ class TestSettingsHub:
             "/settings/web-apps",  # 2026-12-13: Settings > Library became the Plack view of Web apps
             "/settings/web-apps/sound",
             "/settings/web-apps/plack",
-            "/settings/web-apps/pineart",
+            "/settings/web-apps/curocast",  # 2026-12-25: feeds moved from Pineart into Curocast
+            "/settings/teaching",
+            "/settings/academic",  # Curodemic's, on with the Notebook the tests force
             "/settings/finance",
             "/settings/calendar",
             "/settings/data-maintenance",

@@ -35,7 +35,7 @@ CALIBRE_ONLY = ("metadata.db", "metadata.db-wal", "metadata.db-shm", "metadata_d
 
 def books_leave_calibre(conn: sqlite3.Connection) -> dict[str, int]:
     """Every book's files move out of the Calibre library into a plain Author/Title folder of Collections/Books, indexed by
-    Curodav under the same uuid, so editions, progress, highlights, OCR and conversions stay attached. Calibre's metadata.db and
+    Curo under the same uuid, so editions, progress, highlights, OCR and conversions stay attached. Calibre's metadata.db and
     its .opf files go to the Bin; anything else left in the old folder stays there. The tree's links or copies of the files go.
     Without a Calibre library nothing changes."""
     import json

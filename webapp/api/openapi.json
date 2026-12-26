@@ -6009,7 +6009,7 @@
     "type": "object"
    },
    "FileItem": {
-    "description": "`size` is 0 for a folder. `kind`: own is the user's, managed and generated are kept by Curodav.",
+    "description": "`size` is 0 for a folder. `kind`: own is the user's, managed and generated are kept by Curo.",
     "properties": {
      "can_change": {
       "title": "Can Change",
@@ -21482,7 +21482,7 @@
     "type": "object"
    },
    "TrackedCitation": {
-    "description": "A library entry. `cited_work`: there is no file behind it. `url` is its own link, `url_in_app` its page in Curodav.",
+    "description": "A library entry. `cited_work`: there is no file behind it. `url` is its own link, `url_in_app` its page in Curo.",
     "properties": {
      "accessed": {
       "title": "Accessed",
@@ -23285,7 +23285,7 @@
  },
  "info": {
   "description": "Everything under /api/v1 needs `Authorization: Bearer` with a token from Settings, Connections, API access. Errors are {\"detail\": {\"error\", \"message\"}}.",
-  "title": "Curodav API",
+  "title": "Curo API",
   "version": "1"
  },
  "openapi": "3.1.0",
@@ -35005,7 +35005,7 @@
   },
   "/api/v1/sync/challenge": {
    "get": {
-    "description": "A fresh challenge, only for a computer on the list (X-Curodav-Computer).",
+    "description": "A fresh challenge, only for a computer on the list (X-Curo-Computer).",
     "operationId": "syncChallenge",
     "responses": {
      "200": {
@@ -36221,7 +36221,7 @@
   },
   "/api/v1/token": {
    "delete": {
-    "description": "Ends the presented token: an app that signed its admin in with Curodav needs it no longer (canon 23).",
+    "description": "Ends the presented token: an app that signed its admin in with Curo needs it no longer (canon 23).",
     "operationId": "tokenEnd",
     "responses": {
      "200": {

@@ -82,7 +82,7 @@ def save_note(conn: sqlite3.Connection, uid: str, body: dict[str, Any], *, token
     uid = _uid(uid)
     blocks = body.get("blocks")
     if body.get("markdown") is not None:
-        # The phone writes Curodav Markdown; it is read into blocks here, with names and citations from this server.
+        # The phone writes Curo Markdown; it is read into blocks here, with names and citations from this server.
         if blocks is not None or not isinstance(body["markdown"], str):
             raise EditError("invalid", "send either markdown text or blocks")
         blocks = notebook_markdown.markdown_to_blocks(body["markdown"], notebook_markdown_names.from_db(conn), cite_notes=True)

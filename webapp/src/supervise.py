@@ -1,4 +1,4 @@
-"""Keeps the helper processes Curodav starts (Syncthing, module services) alive for months without anyone looking.
+"""Keeps the helper processes Curo starts (Syncthing, module services) alive for months without anyone looking.
 
 `Backoff` spaces the restarts of a process that keeps dying: 1, 2, 4... minutes up to an hour, so a broken install never spins
 the CPU, and a process that came back resets it. `cap_log` keeps a helper's log file from growing for ever: past its size the

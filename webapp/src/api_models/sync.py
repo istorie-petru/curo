@@ -1,4 +1,4 @@
-"""What /api/v1/sync answers (Curodav for GNOME). canon: 23. Spheres and the ecosystem"""
+"""What /api/v1/sync answers (Curo for GNOME). canon: 23. Spheres and the ecosystem"""
 
 from __future__ import annotations
 

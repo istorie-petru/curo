@@ -19,7 +19,7 @@ export const makeComicBook = async ({ entries, loadText, loadBlob, getSize }, fi
     const exts = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.svg', '.jxl', '.avif']
     const files = entries
         .map(entry => entry.filename)
-        .filter(name => exts.some(ext => name.toLowerCase().endsWith(ext))) // Curodav: .JPG pages count too
+        .filter(name => exts.some(ext => name.toLowerCase().endsWith(ext))) // Curo: .JPG pages count too
         .sort(new Intl.Collator([], { numeric: true }).compare)
     if (!files.length) throw new Error('No supported image files in archive')
 
@@ -44,7 +44,7 @@ export const makeComicBook = async ({ entries, loadText, loadBlob, getSize }, fi
     return book
 }
 
-// Curodav: a manga joined from its chapter files (src/manga_folder.py) names its chapters in curodav-contents.json, each a
+// Curo: a manga joined from its chapter files (src/manga_folder.py) names its chapters in curodav-contents.json, each a
 // folder of pages; the contents list them under their volumes, the chapters no volume holds yet at the end.
 const chaptersToc = async (entries, loadText, files) => {
     if (!loadText || !entries.some(entry => entry.filename === 'curodav-contents.json')) return null

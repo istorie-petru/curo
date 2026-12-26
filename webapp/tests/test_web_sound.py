@@ -64,11 +64,11 @@ def test_a_cover_can_be_asked_smaller(tmp_path):
     assert music.cover_jpeg((b"not a picture", "image/png"), 100) is None
 
 
-def test_settings_lists_the_web_apps_while_the_library_is_on(client, monkeypatch):
-    page = client.get("/settings/modules").text
-    assert 'href="/sound"' in page and 'href="/pineart"' in page
+def test_settings_lists_the_web_apps_while_curotrack_is_on(client, monkeypatch):
+    page = client.get("/settings/web-apps").text
+    assert 'href="/sound"' in page and 'href="/curotrack"' in page and 'href="/curocast"' in page
     monkeypatch.setenv("CC_MODULES", "notebook")
-    assert 'href="/sound"' not in client.get("/settings/modules").text
+    assert 'href="/sound"' not in client.get("/settings/web-apps").text
 
 
 def test_statistics_loudness_rules_and_the_lyrics_switch(client):
@@ -100,7 +100,7 @@ def test_a_playlist_takes_a_picture_and_gives_it_up(client):
 
 
 def test_every_web_app_page_carries_the_accounts_theme_and_mode_for_the_one_loader(client):
-    for path in ("/sound", "/pineart", "/"):
+    for path in ("/sound", "/curotrack", "/curocast", "/"):
         page = client.get(path).text
         assert 'data-palette="fidelity"' in page and 'data-mode="system"' in page, path
         assert "ui/theme.js" in page, path
@@ -109,7 +109,7 @@ def test_every_web_app_page_carries_the_accounts_theme_and_mode_for_the_one_load
 
 def test_the_mode_is_kept_on_the_account_and_shows_on_every_page(client):
     assert client.post("/settings/appearance/mode", data={"mode": "dark"}).status_code == 204
-    assert 'data-mode="dark"' in client.get("/pineart").text
+    assert 'data-mode="dark"' in client.get("/curotrack").text
     assert client.post("/settings/appearance/mode", data={"mode": "blue"}).status_code == 422
     client.post("/settings/appearance/mode", data={"mode": "system"})
 

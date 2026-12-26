@@ -19,7 +19,7 @@ APP_FOLDERS = ("contacts", "finance", "music", "files")
 # An app's folder from before the apps had their own pages again (sidebar_apps.py) opens that page.
 APP_PAGES = {"notebook": "/notebook", "journal": "/notebook?view=journal", "templates": "/notebook?view=templates", "terms": "/notebook?view=terms",
              "pinned": "/notebook?view=pinned", "recent": "/notebook?view=recent", "library": "/plack", "contacts": "/contacts",
-             "finance": "/finance/transactions", "feeds": "/curocast", "feeds:sources": "/curocast", "feeds:links": "/curocast#/links",
+             "finance": "/finance/transactions", "feeds": "/curocast", "feeds:sources": "/curocast", "feeds:links": "/curocast#links",
              "music": "/sound"}
 
 
@@ -253,7 +253,7 @@ def _info_context(conn, request: Request, type_: str, uid: str):
         raise HTTPException(404, "Not found")
     path = ""
     if type_ == "file":
-        # A file Curodav keeps from an item (a book card, a note, a contact) shows that item, not only its size and date.
+        # A file Curo keeps from an item (a book card, a note, a contact) shows that item, not only its size and date.
         source, ref = item.get("ref") or ("", "")
         kind = {"entry": "entry", "entry-file": "entry", "book-file": "entry", "note": "note", "contact": "contact"}.get(source)
         rich = (explorer_apps.info(conn, kind, ref, None) if kind == "contact" else explorer.info(conn, kind, ref)) if kind else None

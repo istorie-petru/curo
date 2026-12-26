@@ -36,7 +36,7 @@ CODE_META = "sync_pair_code"  # {"hash", "expires"}
 CODE_MINUTES = 10
 CHALLENGE_S = 60
 READ_ONLY = {"music", "calibre", "videos", "pineart"}
-# The computer's own API connection: what Curodav for GNOME reads and changes besides folder sync.
+# The computer's own API connection: what Curo for GNOME reads and changes besides folder sync.
 DESKTOP_SCOPES = "read:calendar write:calendar read:contacts write:contacts read:media write:media read:notes write:files read:feeds"  # files: Curodemic builds books in Documents; feeds: Pineart saved links (István 2026-12-25)
 TUNNEL_HEADERS = ("cf-connecting-ip", "cf-ray", "cf-ipcountry", "cf-visitor", "x-forwarded-for", "forwarded", "x-real-ip")
 
@@ -240,7 +240,7 @@ def pair(conn, settings, request, body: dict[str, Any]) -> dict[str, Any]:
     name = str(body.get("name") or "Computer").strip()[:80] or "Computer"
     for old in [k for k, v in computers(conn).items() if v.get("syncthing_id") == syncthing_id]:
         remove(conn, old)  # the same computer connecting again: its old entry and connection go, never two of it
-    token_uid, token = access_tokens.create_personal_token(conn, f"Curodav on {name}"[:80], DESKTOP_SCOPES)
+    token_uid, token = access_tokens.create_personal_token(conn, f"Curo on {name}"[:80], DESKTOP_SCOPES)
     value = computers(conn)
     value[computer_id] = {"name": name, "token_uid": token_uid, "public_key": base64.b64encode(key).decode(), "syncthing_id": syncthing_id,
                           "folders": sorted({str(k) for k in body.get("folders") or []} & {*st.TARGETS, "home", "volumes"}) or [],
@@ -316,8 +316,8 @@ def reset_failures() -> None:
 
 
 def verify(conn, request, body: bytes) -> dict[str, Any]:
-    """The paired computer that signed this request, or Refused. Headers: X-Curodav-Computer, X-Curodav-Challenge and
-    X-Curodav-Signature (base64 Ed25519 over `signed_message`)."""
+    """The paired computer that signed this request, or Refused. Headers: X-Curo-Computer, X-Curo-Challenge and
+    X-Curo-Signature (base64 Ed25519 over `signed_message`)."""
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 

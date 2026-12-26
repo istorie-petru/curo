@@ -1,11 +1,11 @@
-"""The note_guide text for the AI connector: every feature of Curodav Markdown a note can hold, so the AI writes notes as the
+"""The note_guide text for the AI connector: every feature of Curo Markdown a note can hold, so the AI writes notes as the
 editor does (callouts, coloured quotes, timelines, citations of every kind, wikilinks, mentions...). Each form here is read by
 notebook_markdown and written back the same; tests/test_mcp_secretary_and_more.py checks them.
 """
 
 from __future__ import annotations
 
-GUIDE = """Curodav notes are Markdown with a few additions. Everything below survives saving and reads back the same.
+GUIDE = """Curo notes are Markdown with a few additions. Everything below survives saving and reads back the same.
 
 BLOCKS
 - Headings: # to ##### (5 levels). edit_note finds sections by heading text.

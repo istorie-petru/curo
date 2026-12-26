@@ -457,7 +457,7 @@ def server(conn: sqlite3.Connection, token: dict[str, Any]) -> dict[str, Any]:
     from .mcp_server import visible_tools
 
     held = (token or {}).get("scopes") or ""
-    return {"name": "Curodav", "version": release.VERSION, "title": getattr(release, "TITLE", ""),
+    return {"name": "Curo", "version": release.VERSION, "title": getattr(release, "TITLE", ""),
             "apps_on": [{"key": m.key, "title": m.title} for m in modules.MODULES.values() if modules.is_enabled(m.key)],
             "scopes": [s for s in access_tokens.SCOPES if access_tokens.has_scope(token or {"scopes": "read"}, s)] if held else [],
             "tools": len(visible_tools(token)), "today": clock.today().isoformat(),
@@ -472,7 +472,7 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
     flag = lambda what: {"type": "boolean", "description": what}  # noqa: E731
     run = lambda fn: (lambda c, a, _t: fn(c, a))  # noqa: E731
     return [
-        Tool("server_info", "About this Curodav", "The server's version, which apps are on, what this connection may read and change, and today's date.",
+        Tool("server_info", "About this Curo", "The server's version, which apps are on, what this connection may read and change, and today's date.",
              {}, (), lambda c, _a, t: server(c, t), scope="read"),
         Tool("today", "Today at a glance",
              "One day as a secretary sees it: its events, the open tasks due by then (late ones marked), tasks in progress, habits (today only), "

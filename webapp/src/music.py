@@ -73,7 +73,7 @@ def set_genres(conn, names: list[str] | None) -> list[str]:
     return genres(conn)
 
 
-# A song has up to three genres (István, 2026-12-13). The file keeps them as separate values of its genre field; Curodav
+# A song has up to three genres (István, 2026-12-13). The file keeps them as separate values of its genre field; Curo
 # keeps them as one text, joined by "; ", so every place that passes a song's details around stays one field.
 GENRE_SEP = "; "
 MAX_GENRES = 3

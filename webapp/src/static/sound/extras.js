@@ -7,14 +7,14 @@
   const { h, icon, views, tile, link, art, picture, tracksOf, toast, api, empty, many, audio, attempt } = S;
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; } };
   const keep = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage blocked */ } };
-  // Rows as in Curodav's Settings: a heading, then a card of rows with an icon badge, a label and its control.
+  // Rows as in Curo's Settings: a heading, then a card of rows with an icon badge, a label and its control.
   const badge = (name) => h("span", { class: "settings-row-badge", "aria-hidden": "true" }, icon(name));
   const label = (text, hint) => h("span", { class: "settings-field-label" }, text, hint ? h("span", { class: "settings-field-hint" }, hint) : null);
   const row = (name, text, hint, ...controls) => h("div", { class: "settings-field-row" }, badge(name), label(text, hint), h("span", { class: "spacer" }), ...controls);
   const linkRow = (name, text, hint, href, onclick) => h(href ? "a" : "button", { class: "settings-field-row settings-link-row", href, type: href ? false : "button", onclick },
     badge(name), label(text, hint), h("span", { class: "spacer" }), icon("chevron-right"));
   const group = (title, ...rows) => [h("div", { class: "section-row", role: "heading", "aria-level": "2" }, h("span", { class: "section-row-title" }, title)), h("div", { class: "card" }, ...rows)];
-  // A value picked from a menu, shown on a button as Curodav's pickers are.
+  // A value picked from a menu, shown on a button as Curo's pickers are.
   const select = (current, entries) => h("button", { type: "button", class: "btn snd-select", "aria-haspopup": "true", onclick: (e) => S.openMenu(e.currentTarget, entries()) }, h("span", {}, current), icon("chevron-down"));
   S.look = { badge, label, row, linkRow, group, select };
   const toggleSwitch = (text, on, changed, hint, name) => {
@@ -307,12 +307,12 @@
     text.setSelectionRange(0, 0);
     text.scrollTop = 0;
   }
-  // What the server keeps (address, music folder, lyrics online, songs recognised by sound) is set in Curodav, Settings > Web apps > Sound
+  // What the server keeps (address, music folder, lyrics online, songs recognised by sound) is set in Curo, Settings > Web apps > Sound
   // (2026-12-13); this view keeps what belongs to this browser.
   views.settings = () => {
     const appearance = group("Appearance",
-      row("palette", "Theme and mode", "Set once in Curodav, the same in every app", h("a", { class: "btn", href: "/settings/appearance" }, "Change in Curodav")),
-      linkRow("settings", "Sound in Curodav's settings", "Address, music folder, lyrics online, songs recognised by sound", "/settings/web-apps/sound"),
+      row("palette", "Theme and mode", "Set once in Curo, the same in every app", h("a", { class: "btn", href: "/settings/appearance" }, "Change in Curo")),
+      linkRow("settings", "Sound in Curo's settings", "Address, music folder, lyrics online, songs recognised by sound", "/settings/web-apps/sound"),
       // Kept on the server, so the phone follows it too (István, 2026-12-17). Turning it over also resets the lyrics' own switch.
       toggleSwitch("Latin letters", S.library().letters !== false, (on) => attempt(async () => {
         await api.musicLetters({ on });

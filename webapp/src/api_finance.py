@@ -1,4 +1,4 @@
-"""Finance over the REST API, for the Curodav Purse phone app: accounts are read and added, monthly limits set,
+"""Finance over the REST API, for the Purse phone app: accounts are read and added, monthly limits set,
 and transactions listed and changed, all under the web's own rules. Scheduled payments were removed (2026-12-09); the overview still answers an
 empty "scheduled" list so older Purse builds keep working.
 

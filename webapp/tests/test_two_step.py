@@ -122,9 +122,9 @@ def test_a_pending_note_never_passes_as_a_session():
     assert auth.read_session_token("secret", note) is None
 
 
-def test_the_otpauth_link_names_curodav_and_the_account():
+def test_the_otpauth_link_names_curo_and_the_account():
     link = two_step.otpauth_link("ABCDEFGH", "alice")
-    assert link.startswith("otpauth://totp/Curodav:alice?") and "secret=ABCDEFGH" in link and "issuer=Curodav" in link
+    assert link.startswith("otpauth://totp/Curo:alice?") and "secret=ABCDEFGH" in link and "issuer=Curo" in link
 
 
 # ------------------------------------------------------------------ the login

@@ -298,7 +298,7 @@ def settings_log_entries(level: str = "important", after: int = 0):
 def settings_log_text(conn=Depends(get_db)):
     """The whole log as plain text, for Copy all (secrets already hidden as each line was kept), then every timing of the last 7
     days, not only the 15 the page shows."""
-    heading = f"Curodav {release.VERSION}, log copied {clock.now().astimezone().strftime('%Y-%m-%d %H:%M:%S %Z')}"
+    heading = f"Curo {release.VERSION}, log copied {clock.now().astimezone().strftime('%Y-%m-%d %H:%M:%S %Z')}"
     rows = [f"{t['name']}  |  {t['kind']}  |  {t['count']} calls  |  average {t['average_ms']} ms  |  {t['trend']}  |  "
             f"slowest {t['max_ms']} ms  |  {t['slow']} slow" for t in perf.summary(conn)]
     timings = "\n\nTimings, last 7 days (worst first)\n" + ("\n".join(rows) if rows else "None recorded yet") + "\n"
@@ -327,7 +327,7 @@ def settings_notifications(request: Request, conn=Depends(get_db)):
 
 @router.post("/settings/notifications/phone-handover")
 def save_phone_handover(on: str = Form(""), conn=Depends(get_db)):
-    """While on, a Curodav app that checked in lately gives the reminders on that phone, and Web Push leaves phone browsers alone."""
+    """While on, a Curo app that checked in lately gives the reminders on that phone, and Web Push leaves phone browsers alone."""
     db.set_app_meta(conn, reminders.PHONE_OFF_KEY, "" if on else "1")
     return RedirectResponse("/settings/notifications?note=Saved", status_code=303)
 
@@ -845,7 +845,7 @@ def set_edit_mode(enabled: str = Form(""), back: str = Form("/"), x_requested_wi
 
 @router.post("/settings/appearance/theme")
 def set_color_theme(theme: str = Form(...), conn=Depends(get_db)):
-    """Colour theme (Curodav, Nord, Gruvbox, OLED). Allowlisted like the accent; the accent chosen for each theme is kept apart."""
+    """Colour theme (Curo, Nord, Gruvbox, OLED). Allowlisted like the accent; the accent chosen for each theme is kept apart."""
     theme = THEME_ALIASES.get(theme, theme)
     if theme not in THEME_KEYS:
         raise HTTPException(status_code=422, detail=f"Unknown theme: {theme!r}")
@@ -855,7 +855,7 @@ def set_color_theme(theme: str = Form(...), conn=Depends(get_db)):
 
 @router.post("/settings/appearance/mode", status_code=204)
 def set_color_mode(mode: str = Form(...), conn=Depends(get_db)):
-    """Light, dark or the system's: kept on the account, so Curodav, Sound and Pineart all follow it."""
+    """Light, dark or the system's: kept on the account, so Curo, Sound and Pineart all follow it."""
     if mode not in COLOR_MODES:
         raise HTTPException(status_code=422, detail=f"Unknown mode: {mode!r}")
     db.set_app_meta(conn, COLOR_MODE_KEY, mode)

@@ -56,7 +56,7 @@ def token_info(token=Depends(require_token)):
 
 @router.delete("/token", response_model=Ok, operation_id="tokenEnd")
 def token_end(conn=Depends(get_db), token=Depends(require_token)):
-    """Ends the presented token: an app that signed its admin in with Curodav needs it no longer (canon 23)."""
+    """Ends the presented token: an app that signed its admin in with Curo needs it no longer (canon 23)."""
     access_tokens.revoke_token(conn, token["uid"])
     return {"ok": True}
 

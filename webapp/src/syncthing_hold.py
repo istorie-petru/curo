@@ -1,4 +1,4 @@
-"""Syncthing folders stay still while Curodav moves files (FS-4, after the books loss of 2026-12-08).
+"""Syncthing folders stay still while Curo moves files (FS-4, after the books loss of 2026-12-08).
 
 A folder Syncthing shares sends every file that leaves it to the other devices as a deletion. On 2026-12-08 a migration moved the
 books out of the PC's synced Calibre folder and the server's copy was emptied (restored 2026-12-13). So a migration or a job that
@@ -8,7 +8,7 @@ moves files in or out of a folder runs inside `hold`:
         held.moved(source, dest)  # the folder that synced `source` syncs `dest` afterwards
         ...move the files...
 
-Every Syncthing on this machine is asked: Curodav's own and the machine's own (the user's desktop Syncthing on the PC, found by its
+Every Syncthing on this machine is asked: Curo's own and the machine's own (the user's desktop Syncthing on the PC, found by its
 config.xml). Each folder whose path holds or sits inside one of the paths is paused before the first file moves; paused here, the
 folder sends nothing, so the other devices see no change at all. A running Syncthing is paused through its REST API, a stopped one in
 its config.xml, so it starts paused.
@@ -147,7 +147,7 @@ def _real(path: str | Path) -> Path:
 
 
 def _ignored(name: str) -> bool:
-    """What Curodav's folders never sync (Calibre's metadata.db and .opf files, editor leftovers) does not count either."""
+    """What Curo's folders never sync (Calibre's metadata.db and .opf files, editor leftovers) does not count either."""
     from . import syncthing_service as st
 
     return any(fnmatch.fnmatch(name, pattern.removeprefix("(?d)")) for pattern in st.IGNORES)
@@ -277,7 +277,7 @@ def hold(conn, paths, reason: str) -> Iterator[Held]:
 
 
 def held_folders(conn) -> dict:
-    """Curodav's own folders a move left paused, by folder id (Settings > Connections shows them with Resume)."""
+    """Curo's own folders a move left paused, by folder id (Settings > Connections shows them with Resume)."""
     return {k.split("|", 1)[1]: v for k, v in _held(conn).items() if k.startswith(OWN + "|")}
 
 
@@ -302,7 +302,7 @@ def recover(conn) -> None:
         entry["kept"] = True
         where = "Settings > Connections" if key.startswith(OWN + "|") else "Syncthing on this computer"
         notifications.problem(conn, f"Syncing paused: {entry.get('label', key)}",
-                              f"Curodav stopped while files moved ({entry.get('reason', '')}), so the folder stays paused. Check {entry.get('path', '')}, then resume it in {where}.",
+                              f"Curo stopped while files moved ({entry.get('reason', '')}), so the folder stays paused. Check {entry.get('path', '')}, then resume it in {where}.",
                               url="/settings/connections", key=f"syncthing-held-{key}-{entry.get('since', '')}")
     if held:
         _save_held(conn, held)

@@ -25,7 +25,7 @@ from .log import get_logger
 logger = get_logger(__name__)
 IMPORTANCE = ("high", "medium", "low")
 MAX_BYTES = 4 * 1024 * 1024
-HEADERS = {"User-Agent": "Curodav-Feeds/1.0 (+self-hosted reader)", "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.5"}
+HEADERS = {"User-Agent": "Curo-Feeds/1.0 (+self-hosted reader)", "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.5"}
 
 
 class FeedsError(ValueError):

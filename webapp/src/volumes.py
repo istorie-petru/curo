@@ -1,10 +1,10 @@
-"""The explorer's volumes (canon.md, Explorer). The root of the explorer holds volumes, not folders: the first is α, Curodav's own,
+"""The explorer's volumes (canon.md, Explorer). The root of the explorer holds volumes, not folders: the first is α, Curo's own,
 always there, never deleted or renamed and fully writable: the user's notes and their own files in folders of their own (on disk
 `Collections/Notes`, where the notes always were; István 2026-12-17). The others are the Syncthing folders the user made volumes of
 (Settings, Connections), the `Volumes/<name>` folders. Templates shows inside α.
 
 Books, articles, songs, films, pictures and photos are not in the explorer: they open in Plack, Sound, Pineart and Photos, and stay
-on disk where they are (Collections/Books, Music...). Maps (Collections/Maps, built by Atlas before it left Curodav) show inside α as
+on disk where they are (Collections/Books, Music...). Maps (Collections/Maps, built by Atlas before it left Curo) show inside α as
 ordinary files. A file of that kind put in α is an ordinary file until
 "Add to ..." sends it to its app (`send_targets`).
 
@@ -69,7 +69,7 @@ def hidden(conn: sqlite3.Connection) -> frozenset[str]:
 
 
 def letter(index: int, how: str) -> str:
-    """The mark of the volume at `index` (0 is Curodav's own): α, β ... or C:, D: ... or A:, B: ..."""
+    """The mark of the volume at `index` (0 is Curo's own): α, β ... or C:, D: ... or A:, B: ..."""
     if how == "greek":
         return GREEK[index] if index < len(GREEK) else f"ω{index - len(GREEK) + 2}"
     start = ord("A") if how == "a" else ord("C")
@@ -78,7 +78,7 @@ def letter(index: int, how: str) -> str:
 
 
 def listing(conn: sqlite3.Connection, custom: list[str]) -> list[dict[str, Any]]:
-    """The volumes in order: Curodav's own, then the custom ones (`custom` holds their folder names under Volumes, in the order they
+    """The volumes in order: Curo's own, then the custom ones (`custom` holds their folder names under Volumes, in the order they
     were made)."""
     how = style(conn)
     out = [{"rel": ROOT, "letter": letter(0, how), "name": "", "label": letter(0, how), "managed": True}]

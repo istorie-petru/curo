@@ -937,7 +937,7 @@ CREATE TABLE IF NOT EXISTS label_aliases (
 -- Notebook (curodav-notes/documentation/plans/STATE.md +
 -- architecture-notes-module-2026-09-29.md, 2026-09-29) -- a block-based
 -- note-taking module, MVP schema only (Phase 0 of the 0-to-MVP roadmap).
--- The body is Curodav Markdown (`content_md`, canon.md "Curodav Markdown"):
+-- The body is Curo Markdown (`content_md`, canon.md "Curo Markdown"):
 -- the one form a note is stored in, also its .md file's text. The editor
 -- gets and sends blocks through GET/PUT /notebook/{uid}/content; the server
 -- turns them into Markdown and back. Until migration 182 runs, an older

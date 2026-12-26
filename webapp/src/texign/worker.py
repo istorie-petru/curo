@@ -1,4 +1,4 @@
-"""The build worker, a process Curodav starts while the Texign module is on: one queued job at a time, until its parent goes."""
+"""The build worker, a process Curo starts while the Texign module is on: one queued job at a time, until its parent goes."""
 
 from __future__ import annotations
 
