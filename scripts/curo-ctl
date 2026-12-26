@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# curo-ctl -- installs and looks after Curo on a Debian 13 host: systemd services, release/symlink deploys, and each
+# curo-ctl -- installs and looks after Curo on a Debian 13 or Ubuntu 24.04 host: systemd services, release/symlink deploys, and each
 # part of the server on its own. The command is 'curo-ctl PART ACTION'; 'curo-ctl help' lists them all.
 #
 # This file finds its parts (scripts/ctl/*.sh) and hands over to them. They sit beside it in a clone or a release, and in
@@ -188,8 +188,10 @@ core_status() {
   command -v uv >/dev/null 2>&1 || missing="${missing} uv"
   if [ -n "$(echo $missing)" ]; then
     row tools missing "$(echo $missing); 'sudo curo-ctl update' installs them"
-  else
+  elif [ -e "$BIG_TOOLS_MARKER" ]; then
     row tools installed "Calibre, LibreOffice, poppler, OCR, espeak-ng, Syncthing, ffmpeg, fpcalc, restic"
+  else
+    row tools installed "poppler, OCR, espeak-ng, Syncthing, ffmpeg, fpcalc, restic; Calibre and LibreOffice (Word and RTF books) come with 'library install'"
   fi
 }
 

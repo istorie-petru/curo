@@ -32,7 +32,7 @@ trusted_file() {{ [ -f "$1" ] && [ ! -L "$1" ]; }}
 
 
 def test_every_part_file_parses():
-    for path in [CTL, SCRIPTS / "curo-update", *sorted((SCRIPTS / "ctl").glob("*.sh"))]:
+    for path in [CTL, SCRIPTS / "curo-update", SCRIPTS / "install.sh", *sorted((SCRIPTS / "ctl").glob("*.sh"))]:
         done = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True)
         assert done.returncode == 0, f"{path.name}: {done.stderr}"
 
@@ -67,6 +67,42 @@ def test_unknown_parts_and_actions_are_refused():
     assert _ctl("voice", "start").returncode == 2
     assert _ctl("apps", "add", "music", "music.example.com").returncode == 2
     assert _ctl("logs", "library").returncode == 2
+
+
+def test_debian_13_and_ubuntu_24_04_are_supported_and_older_ones_stop(tmp_path):
+    def check(text, allow=""):
+        (tmp_path / "os-release").write_text(text)
+        return subprocess.run(["bash", "-c", f"source '{SCRIPTS / 'ctl' / 'common.sh'}'; CURO_ALLOW_OLD_OS={allow} check_os '{tmp_path / 'os-release'}'"],
+                              capture_output=True, text=True, timeout=30)
+
+    for ok in ('ID=debian\nVERSION_ID="13"\n', 'ID=debian\nVERSION_ID="14"\n', 'ID=ubuntu\nVERSION_ID="24.04"\n', 'ID=ubuntu\nVERSION_ID="26.04"\n'):
+        done = check(ok)
+        assert done.returncode == 0 and "==>" not in done.stdout + done.stderr, ok
+    for old in ('ID=debian\nVERSION_ID="12"\nPRETTY_NAME="Debian 12"\n', 'ID=ubuntu\nVERSION_ID="22.04"\nPRETTY_NAME="Ubuntu 22.04"\n'):
+        done = check(old)
+        assert done.returncode == 1 and "too old" in done.stderr, old
+        assert check(old, "1").returncode == 0
+    done = check('ID=fedora\nVERSION_ID="41"\nPRETTY_NAME="Fedora 41"\n')
+    assert done.returncode == 0 and "neither Debian nor Ubuntu" in done.stdout
+
+
+def test_a_question_nobody_answers_takes_its_default():
+    out = subprocess.run(["bash", "-c", f"source '{SCRIPTS / 'ctl' / 'common.sh'}'; set -e; a=\"$(prompt_default Q yes)\"; b=\"$(prompt_default Q '')\"; echo \"[$a][$b]\""],
+                         capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
+    assert out.returncode == 0 and out.stdout.strip().endswith("[yes][]"), out.stderr
+
+
+def test_install_takes_a_sign_in_only_from_a_variable():
+    assert _ctl("install", "--user=anna").returncode == 2  # no password variable
+    assert _ctl("install", "--user=anna", "--password-env=NOT_SET_ANYWHERE").returncode == 2
+    assert _ctl("install", "--password-env=HOME").returncode == 2  # no user
+    assert _ctl("install", "--guided", "--user=anna", "--password-env=HOME").returncode == 2
+
+
+def test_the_one_line_installer_stops_before_touching_an_unsupported_machine(tmp_path):
+    text = (SCRIPTS / "install.sh").read_text()
+    assert text.rstrip().endswith('curo_install "$@"')  # a download cut short runs nothing
+    assert "/dev/tty" in text and "--password-env=CURO_PASSWORD" in text  # the password never goes on a command line
 
 
 def test_deploy_set_keeps_the_other_lines(tmp_path):

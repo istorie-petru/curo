@@ -917,5 +917,20 @@
  "Total": "Total",
  "Finished": "Terminate",
  "Add as planned": "Adaugă ca planificat",
- "Courses and what is soon": "Cursuri și ce urmează"
+ "Courses and what is soon": "Cursuri și ce urmează",
+ "Welcome to Curo": "Bun venit în Curo",
+ "Make the account you sign in with. Curo is for one person, so this is its only account; the password can be changed later in Settings, General.": "Fă contul cu care te conectezi. Curo e pentru o singură persoană, așa că acesta e singurul lui cont; parola se poate schimba mai târziu în Setări, General.",
+ "Create the account": "Creează contul",
+ "Open Tasks": "Deschide Sarcini",
+ "Plan your day": "Planifică-ți ziua",
+ "Tasks, the calendar and reminders. The + at the top adds a task or an event from any page.": "Sarcini, calendarul și mementourile. Butonul + de sus adaugă o sarcină sau un eveniment de pe orice pagină.",
+ "Open the notes": "Deschide notițele",
+ "Quick notes and the journal, written in Markdown.": "Notițe rapide și jurnalul, scrise în Markdown.",
+ "Open the books": "Deschide cărțile",
+ "Upload an EPUB or PDF, then read it in the browser or on your phone.": "Încarcă un EPUB sau PDF, apoi citește-l în browser sau pe telefon.",
+ "Courses, timetable, readings and grades, if you study.": "Cursuri, orar, lecturi și note, dacă studiezi.",
+ "Open Settings, Plugins": "Deschide Setări, Pluginuri",
+ "Choose what Curo shows": "Alege ce arată Curo",
+ "Curo starts with the secretary and notes. Settings, Plugins turns on more: study and teaching, documents, money, and the lists and players for books, films, music and podcasts. Turning one off hides it and keeps its data.": "Curo pornește cu secretariatul și notițele. Setări, Pluginuri pornește mai multe: studiu și predare, documente, bani, și listele și playerele pentru cărți, filme, muzică și podcasturi. Oprirea unuia îl ascunde și îi păstrează datele.",
+ "Open Settings, Connections": "Deschide Setări, Conexiuni"
 }

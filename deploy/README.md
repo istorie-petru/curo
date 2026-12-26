@@ -34,7 +34,7 @@ https://DOMAIN_APP  -->  127.0.0.1:8380 (nginx)  -->  127.0.0.1:8300 (curo)
 
 1. A domain whose nameservers point at Cloudflare (the free "add a site" flow).
    No DNS records by hand: the installer creates the tunnel's CNAME.
-2. Root SSH access to the Debian 13 host that runs Curo.
+2. Root SSH access to the Debian 13 or Ubuntu 24.04 host that runs Curo.
 3. A browser on any device for the one-time `cloudflared tunnel login` link.
 
 ## Setup: one command (recommended)

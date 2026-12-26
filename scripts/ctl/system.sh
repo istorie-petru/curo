@@ -137,6 +137,7 @@ system_autoupdate() {
     echo 'APT::Periodic::AutocleanInterval "7";'
     echo 'Unattended-Upgrade::Origins-Pattern {'
     echo '  "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";'
+    echo '  "origin=Ubuntu,archive=${distro_codename}-security,label=Ubuntu";'
     [ -n "$origin" ] && echo "  \"origin=${origin}\";"
     echo '};'
     echo 'Unattended-Upgrade::Automatic-Reboot "false";'
@@ -146,20 +147,24 @@ system_autoupdate() {
   chmod 0644 "$UNATTENDED_CONF"
   systemctl enable --now apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
   if unattended-upgrade --dry-run >/dev/null 2>&1; then
-    log "Automatic updates are on: Debian security updates${origin:+ and cloudflared (${origin})}, daily; the server is never rebooted by them."
+    log "Automatic updates are on: the system's security updates${origin:+ and cloudflared (${origin})}, daily; the server is never rebooted by them."
   else
     warn "unattended-upgrade --dry-run reported a problem; see 'sudo unattended-upgrade --dry-run -d'."
   fi
-  [ -n "$origin" ] || { has_unit cloudflared && warn "cloudflared's repository was not found in apt's lists, so cloudflared is not included; run 'sudo apt-get update' and this again."; }
+  # (a host without cloudflared must not end on has_unit's "no": that would fail the whole command after it worked)
+  if [ -z "$origin" ] && has_unit cloudflared; then
+    warn "cloudflared's repository was not found in apt's lists, so cloudflared is not included; run 'sudo apt-get update' and this again."
+  fi
 }
 
 system_status() {
   local synced zone free pct last
   if [ -f "$UNATTENDED_CONF" ]; then
-    if has_unit cloudflared && ! grep -qi 'cloudflare' "$UNATTENDED_CONF"; then
+    # the origin line, not the comment at the top, which names cloudflared on every host
+    if has_unit cloudflared && ! grep -qi '"origin=.*cloudflare' "$UNATTENDED_CONF"; then
       row updates problem "security updates on, but not cloudflared's; 'sudo curo-ctl system autoupdate on' again"
     else
-      row updates running "security updates$(grep -qi cloudflare "$UNATTENDED_CONF" && echo " and cloudflared") install by themselves daily"
+      row updates running "security updates$(grep -qi '"origin=.*cloudflare' "$UNATTENDED_CONF" && echo " and cloudflared") install by themselves daily"
     fi
   else
     row updates off "nothing updates by itself; cloudflared older than a year may stop: 'sudo curo-ctl system autoupdate on'"

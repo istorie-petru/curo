@@ -84,6 +84,16 @@ cat "$UNATTENDED_CONF"
     assert "Automatic updates are on" in out
 
 
+def test_autoupdate_succeeds_on_a_host_without_cloudflared_and_names_ubuntu_too(tmp_path):
+    out = _run(tmp_path, """
+dpkg() { return 0; }; apt-get() { :; }; unattended-upgrade() { return 0; }
+cloudflared_origin() { return 1; }; has_unit() { return 1; }
+system_autoupdate on && echo "EXIT0"
+cat "$UNATTENDED_CONF"
+""")
+    assert "EXIT0" in out and "origin=Ubuntu,archive=${distro_codename}-security" in out
+
+
 def test_status_names_updates_clock_watchdog_and_disk(tmp_path):
     out = _run(tmp_path, """
 timedatectl() { case "$*" in *NTPSynchronized*) echo no ;; *) echo Europe/Bucharest ;; esac; }

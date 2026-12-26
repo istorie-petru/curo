@@ -9,12 +9,13 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon-32.png') }}">
     <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
     <link rel="stylesheet" href="{{ static_url('style.css') }}">
+    <style nonce="{{ csp_nonce() }}">:root{--accent:{{ accent_color_hex(request) }};--fg-on-accent:{{ accent_text_color(request) }};}</style>
     <script src="{{ static_url('ui/theme.js') }}"></script>
 </head>
 <body>
     <div class="auth-wrap">
         <div class="auth-card">
-            <h1 class="auth-brand login-brand">{{ icon('command') }} {{ _("Log in") }}</h1>
+            <h1 class="auth-brand login-brand"><img class="auth-logo" src="{{ static_url('apple-touch-icon.png') }}" alt="" width="28" height="28"> {{ _("Log in") }}</h1>
             <p class="auth-subtitle text-muted">{{ _("Enter the code from your authenticator app, or one of your backup codes.") }}</p>
             {% if error %}
             <p class="auth-error" role="alert">{{ error }}</p>

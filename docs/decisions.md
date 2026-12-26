@@ -335,3 +335,34 @@ note only when Curodemic is on". It was gap 5 of the "8 things before Curo 6" (2
   per-plugin move (plugin_db, D26), not into Curotrack's. book_annotations.py and book_highlight_notes.py are Curodemic's files.
 - Why: highlights are study material, so their notes and citing belong with sources and citations; Curotrack keeps the lists, Curoread
   the reading.
+
+## D29. Installable by a stranger (2026-12-26)
+
+Gap 2 of the Curo 6 pitch: the only way in was a Debian 13 server, a terminal and a deploy key. István picked: the repository
+goes public when Curo 6 ships, so everything below points at the public address now and works for strangers from that day.
+- One line, `curl -fsSL https://raw.githubusercontent.com/istorie-petru/curo/HEAD/scripts/install.sh | sudo bash`, checks the
+  machine (system, systemd, 64-bit, memory, 3 GB free), fetches Curo, runs `install --guided` with the questions read from the
+  keyboard (the script itself came down the pipe), turns on the system's security updates and prints the address. Run again,
+  it changes nothing. Before: clone by hand, then `curo-ctl install`, whose questions a piped script could not even ask.
+  `HEAD` in the address is whatever the default branch is, so the line stays right when main takes over from dev.
+- The sign-in is made before Curo listens: a machine on the internet never shows an open setup page to whoever comes first.
+  With nobody at the keyboard, `CURO_USERNAME`/`CURO_PASSWORD` give it (`install --user= --password-env=`; the password never
+  goes on a command line, which anyone on the machine can read).
+- Ubuntu 24.04 and newer are supported beside Debian 13: most rented servers and beginners' machines run Ubuntu, and nothing in
+  curo-ctl was Debian-only except the security-updates origin, which now names Ubuntu's too.
+- Calibre and LibreOffice (well over a gigabyte) come only with `library install`. Before: every install and update pulled
+  them, though the guided question said book tools were optional; a secretary on a Raspberry Pi waited for them.
+- A fresh install no longer prints the "curo-ctl now works part by part" news meant for Curodav's old flag forms, nor a full
+  status dump, and the health check's wait no longer shows raw curl errors.
+- Fixed on the way: on hosts with `fs.protected_regular=2` the first install died writing `.env` (root may not open a file the
+  app user owns in the sticky shared folder); it is now written aside and put in place, and an empty `.env` left by a cut
+  install is made again.
+- Docker: the image is `ghcr.io/istorie-petru/curo` (it still published as `curodav`), for amd64 and arm64 (Raspberry Pi, most
+  NAS boxes), with tzdata so `TZ` sets the reminders' time zone, a health check, and its data in `/data/curo.sqlite`. Before:
+  compose pulled an image that never existed. The ghcr package must be made public with the repository.
+- The setup and sign-in pages show the Curo icon (the `command` icon they asked for was never in their page, so the heading
+  had an empty gap) and the account's accent colour (they were blue while the app is green). Setup says "Welcome to Curo".
+- The first-visit guide links only to what is on: it pointed a fresh Curo at the Library, Plack and Academic, all off, so
+  three of its four rows opened "not found". It now has Plan your day, Write a note, Choose what Curo shows (Settings,
+  Plugins) and Connect your phone, plus books and Academic when their plugins are on.
+- docs/INSTALL.md is the guide for someone who has never run a server; README starts with the one line.

@@ -10,13 +10,14 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon-32.png') }}">
     <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
     <link rel="stylesheet" href="{{ static_url('style.css') }}">
+    <style nonce="{{ csp_nonce() }}">:root{--accent:{{ accent_color_hex(request) }};--fg-on-accent:{{ accent_text_color(request) }};}</style>
     <script src="{{ static_url('ui/theme.js') }}"></script>
 </head>
 <body>
     <div class="auth-wrap">
         <div class="auth-card">
-            <h1 class="auth-brand">{{ icon('command') }} {{ _("Set up") }}</h1>
-            <p class="auth-subtitle text-muted">{{ _("Choose your username and password. There's only one account, set once here.") }}</p>
+            <h1 class="auth-brand"><img class="auth-logo" src="{{ static_url('apple-touch-icon.png') }}" alt="" width="28" height="28"> {{ _("Welcome to Curo") }}</h1>
+            <p class="auth-subtitle text-muted">{{ _("Make the account you sign in with. Curo is for one person, so this is its only account; the password can be changed later in Settings, General.") }}</p>
             {% if error %}
             <p class="auth-error" role="alert">{{ error }}</p>
             {% endif %}
@@ -34,7 +35,7 @@
                     {{ password_input({'id': 'password_confirm', 'name': 'password_confirm', 'autocomplete': 'new-password', 'minlength': '8', 'required': true}) }}
                 </div>
 
-                <button type="submit" class="btn primary auth-submit">Create account &amp; log in</button>
+                <button type="submit" class="btn primary auth-submit">{{ _("Create the account") }}</button>
             </form>
         </div>
     </div>

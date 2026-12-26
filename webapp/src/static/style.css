@@ -3386,6 +3386,7 @@ button.btn.btn-sm, a.btn.btn-sm{padding:4px 10px; font-size:var(--text-sm);}
 }
 .login-brand{margin-bottom:var(--space-4);}
 .auth-brand .icon{width:22px; height:22px; color:var(--accent);}
+.auth-logo{width:28px; height:28px; border-radius:7px; flex:none;}
 .auth-subtitle{margin:0 0 var(--space-4);}
 .auth-error{
   margin:0 0 var(--space-3); padding:8px 10px; border-radius:var(--radius-sm);

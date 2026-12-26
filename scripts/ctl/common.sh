@@ -5,7 +5,13 @@ umask 022
 
 APP_NAME="curo"
 APP_USER="curo"
-GIT_BRANCH="${CURO_BRANCH:-dev}"  # Curo is released from dev until Curo 6; main from then on
+# The branch updates come from: CURO_BRANCH, else the one this host was installed from (shared/branch, root's), else dev,
+# which Curo is released from until Curo 6; main from then on.
+GIT_BRANCH="${CURO_BRANCH:-}"
+if [ -z "$GIT_BRANCH" ] && [ -f /srv/curo/shared/branch ] && [ ! -L /srv/curo/shared/branch ] && [ "$(stat -c %u /srv/curo/shared/branch)" = 0 ]; then
+  GIT_BRANCH="$(tr -cd 'A-Za-z0-9._/-' < /srv/curo/shared/branch)"
+fi
+GIT_BRANCH="${GIT_BRANCH:-dev}"
 TARGET_PORT=8300  # beside Curodav (8000, previews 8100+) on the same host
 # 2026-09-17 (design-system unification pass, deploy alignment with
 # sibling app Pineart's artboard-ctl, which already checks /api/health):
@@ -70,22 +76,27 @@ log()  { echo -e "${GREEN}==>${NC} $*"; }
 warn() { echo -e "${YELLOW}==>${NC} $*"; }
 err()  { echo -e "${RED}==>${NC} $*" >&2; }
 
-# Debian 13 (trixie) is the oldest release supported. An older Debian stops here unless CURO_ALLOW_OLD_OS=1; other systems get a warning.
+# Debian 13 (trixie) and Ubuntu 24.04 are the oldest releases supported. An older one stops here unless CURO_ALLOW_OLD_OS=1; other
+# systems get a warning.
 check_os() {
-  local id="" version="" name=""
-  if [ -r /etc/os-release ]; then
-    # shellcheck disable=SC1091
-    id="$(. /etc/os-release; echo "${ID:-}")"; version="$(. /etc/os-release; echo "${VERSION_ID:-}")"; name="$(. /etc/os-release; echo "${PRETTY_NAME:-}")"
+  local id="" version="" name="" release="${1:-/etc/os-release}"
+  if [ -r "$release" ]; then
+    # shellcheck disable=SC1090
+    id="$(. "$release"; echo "${ID:-}")"; version="$(. "$release"; echo "${VERSION_ID:-}")"; name="$(. "$release"; echo "${PRETTY_NAME:-}")"
   fi
-  if [ "$id" = "debian" ] && [ "${version%%.*}" -lt 13 ] 2>/dev/null; then
+  local minimum=""
+  case "$id" in
+    debian) [ "${version%%.*}" -lt 13 ] 2>/dev/null && minimum="Debian 13 (trixie)" ;;
+    ubuntu) [ "${version%%.*}" -lt 24 ] 2>/dev/null && minimum="Ubuntu 24.04" ;;
+    *) warn "${name:-This system} is neither Debian nor Ubuntu; Curo is tested on Debian 13 and Ubuntu 24.04, so some steps may need doing by hand." ;;
+  esac
+  if [ -n "$minimum" ]; then
     if [ "${CURO_ALLOW_OLD_OS:-}" = "1" ]; then
-      warn "${name} is older than Debian 13, the minimum supported; going on because CURO_ALLOW_OLD_OS=1."
+      warn "${name} is older than ${minimum}, the minimum supported; going on because CURO_ALLOW_OLD_OS=1."
     else
-      err "${name} is too old: Curo needs Debian 13 (trixie) or newer. Upgrade the host, or set CURO_ALLOW_OLD_OS=1 to try anyway, unsupported."
+      err "${name} is too old: Curo needs ${minimum} or newer. Upgrade the host, or set CURO_ALLOW_OLD_OS=1 to try anyway, unsupported."
       exit 1
     fi
-  elif [ "$id" != "debian" ]; then
-    warn "${name:-This system} is not Debian; Curo is tested on Debian 13 only, so some steps may need doing by hand."
   fi
 }
 
@@ -99,11 +110,12 @@ require_root() {
 
 prompt_default() {
   local prompt="$1" default="$2" reply
+  # with nobody at the keyboard (stdin at its end) the default is the answer
   if [ -n "$default" ]; then
-    read -r -p "    ${prompt} [${default}]: " reply
+    read -r -p "    ${prompt} [${default}]: " reply || reply=""
     echo "${reply:-$default}"
   else
-    read -r -p "    ${prompt}: " reply
+    read -r -p "    ${prompt}: " reply || reply=""
     echo "$reply"
   fi
 }
@@ -312,7 +324,14 @@ take_lock() {
 ensure_uv() {
   if ! command -v uv >/dev/null 2>&1; then
     log "Installing uv (system-wide, ${UV_INSTALL_DIR})..."
-    curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$UV_INSTALL_DIR" sh
+    local try
+    for try in 1 2 3; do
+      curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$UV_INSTALL_DIR" sh && return 0
+      [ "$try" -lt 3 ] && { warn "astral.sh did not answer, trying again in $((try * 5)) s..."; sleep $((try * 5)); }
+    done
+    err "Could not download uv, which brings Curo's Python, from astral.sh. Check that this machine reaches the internet"
+    err "(a proxy or firewall may block astral.sh, github.com or pypi.org), then run the same command again."
+    exit 1
   fi
 }
 
@@ -354,9 +373,14 @@ ocr_langs() {
 # (searching PDFs), ocrmypdf with tesseract and the languages of CURO_OCR_LANGS, espeak-ng (reading aloud), Syncthing (brings
 # music and books from the user's computer), ffmpeg with ffprobe (Sound's videos), Chromaprint's fpcalc (songs recognised by
 # their sound) and restic (backups that keep only differences).
+# Calibre and LibreOffice, well over a gigabyte together, come only once 'library install' asked for them (BIG_TOOLS_MARKER), so a
+# Curo that is only a secretary installs quickly, also on a small disk.
+BIG_TOOLS_MARKER="${SHARED_DIR}/book_tools"
 missing_book_tools() {
-  command -v ebook-convert >/dev/null 2>&1 || echo calibre
-  command -v soffice >/dev/null 2>&1 || command -v libreoffice >/dev/null 2>&1 || echo libreoffice-writer
+  if [ -e "$BIG_TOOLS_MARKER" ]; then
+    command -v ebook-convert >/dev/null 2>&1 || echo calibre
+    command -v soffice >/dev/null 2>&1 || command -v libreoffice >/dev/null 2>&1 || echo libreoffice-writer
+  fi
   command -v pdftotext >/dev/null 2>&1 || echo poppler-utils
   command -v ocrmypdf >/dev/null 2>&1 || echo ocrmypdf
   command -v tesseract >/dev/null 2>&1 || printf '%s\n' tesseract-ocr tesseract-ocr-eng
@@ -383,7 +407,7 @@ ensure_book_tools() {
     warn "Books in Word, OpenDocument or RTF form and PDF search need these installed by hand: $(echo $missing)"
     return 0
   fi
-  log "Installing $(echo $missing) for the book reader (Calibre and LibreOffice are large downloads)..."
+  log "Installing $(echo $missing), the tools the app uses (Calibre and LibreOffice are large downloads)..."
   apt-get update -qq || true
   if ! DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $missing; then
     # one at a time, so a package this release does not have cannot hold back the others

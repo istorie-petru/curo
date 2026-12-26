@@ -23,6 +23,16 @@ Turning a player on turns Curotrack on with it; turning Curotrack off takes its 
 
 Versions: Curo counts its own, from 6. This is 6.0.0-dev; the first stable release is Curo 6.
 
+## Install
+
+On a machine that stays on, with Debian 13+ or Ubuntu 24.04+:
+
+    curl -fsSL https://raw.githubusercontent.com/istorie-petru/curo/HEAD/scripts/install.sh | sudo bash
+
+Three questions, a few minutes, and it prints the address to open. On Windows, macOS or a NAS, Docker:
+`docker compose up -d` with deploy/docker/docker-compose.yml. The whole guide, written for someone who has never run a
+server: [docs/INSTALL.md](docs/INSTALL.md).
+
 ## Try it on your own machine
 
     cd webapp
@@ -30,7 +40,7 @@ Versions: Curo counts its own, from 6. This is 6.0.0-dev; the first stable relea
     ./run.sh                  # your own data in ~/.curo, http://127.0.0.1:8300
     ./check.sh                # tests (./check.sh --full for all of them)
 
-## On the server, beside Curodav
+## On the server, beside Curodav (István's move)
 
 Curo has its own everything, so it runs next to a Curodav that keeps working: `/srv/curo`, the user `curo`, port 8300,
 nginx on 8380, its own sign-in cookie (signing in to Curo never signs you out of Curodav) and its own `curo-ctl`.
@@ -51,9 +61,10 @@ While Curodav still answers on the public address, `curo-ctl network setup` refu
 
 - `webapp/src/plugins.py`: the plugins, what each one shows, and the switch.
 - `webapp/src/curodav_import.py` and `scripts/ctl/import.sh`: bringing a Curodav server's data over.
-- `scripts/curo-ctl`, `scripts/ctl/*.sh`: installing and looking after Curo on a Debian 13 host.
+- `scripts/curo-ctl`, `scripts/ctl/*.sh`: installing and looking after Curo on a Debian 13 or Ubuntu 24.04 host; `scripts/install.sh` is the one-line installer.
 - `android/`: the phone apps (Curodav Mini, Curoread, Curosound, Curocast, Purse); `./gradlew assembleDebug`.
 - `desktop/`: Curo on the GNOME desktop (`curo` command, window, Curodemic, Curosound); see desktop/README.md.
+- `docs/INSTALL.md`: installing Curo anywhere (one line, Docker, first visit, phones, away from home, upkeep).
 - `docs/DEPLOY.md`: putting Curo on the Curodav server.
 - `docs/decisions.md`: every change from Curodav, how it was, why it changed.
 - `docs/plan.md` and https://claude.ai/artifact/4DQPetbBwXK2nadTbc33h1: the phases of the rebuild.

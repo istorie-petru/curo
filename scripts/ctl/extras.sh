@@ -5,6 +5,7 @@
 # folder becomes one on the app's first visit to the Library. Safe to re-run.
 library_install() {
   require_root
+  date -Is > "$BIG_TOOLS_MARKER"  # from now on updates keep Calibre and LibreOffice too
   ensure_book_tools
   local path="$LIBRARY_DEFAULT"
   for arg in "$@"; do

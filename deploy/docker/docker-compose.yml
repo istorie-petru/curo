@@ -1,35 +1,36 @@
-# Docker Compose deploy -- an alternative to scripts/curo-ctl's systemd-based install (see the README's "Getting started").
-# One service, the app, from the published image. Nothing needs configuring: start it, open http://localhost:8300 and
-# make your login on the setup page. The login secret is made on first start and kept in the data volume.
+# Curo with Docker: for Windows, macOS (Docker Desktop), a NAS (Synology, QNAP, Unraid, TrueNAS) or any Linux with Docker.
+# The step-by-step guide is docs/INSTALL.md, "With Docker". In short, in the folder holding this file:
 #
-# Usage (from this directory):
-#   docker compose up -d
-#   docker compose logs -f app
+#   docker compose up -d            start Curo (the first start downloads it)
+#   open http://localhost:8300      the first visit makes your sign-in on the setup page
+#   docker compose pull && docker compose up -d     update to the newest release
+#   docker compose logs -f curo     what it is doing
 #
-# Build from this checkout instead of pulling the image:  docker compose up -d --build
-# Phones get the calendar and contacts through Curodav Mini; there is no Radicale any more (5.4.1).
-# Phone apps: open Curo at the address the phone will use (http://192.168.x.x:8300, the Tailscale http://100.x.y.z:8300
-# or http://machine.tailnet.ts.net:8300) before Settings > Connections > Connect all. The apps take plain http:// only for
-# home network and Tailscale addresses; anything reachable from the internet needs https:// in front (a proxy or tunnel).
+# Everything Curo keeps is in the "curo_data" volume; back up that volume and you have backed up Curo. Curo also makes its own
+# backups inside it, three times a day.
 #
-# Coming from the Radicale setup (docker-compose.radicale.yml, before 5.4.1)? Once, with the old volume still there:
-#   docker compose run --rm -v docker_radicale_data:/radicale:ro app uv run python -m src.radicale_import /radicale/collections --out /data/backups
-# It adds what was changed on a phone and is missing here; older missing items go to /data/backups/radicale-leftovers.*,
-# which Settings > Data > Import reads. Then 'docker volume rm docker_radicale_data' if you no longer want it.
+# Phone apps: open Curo at the address the phone will use (http://192.168.x.x:8300 at home, a Tailscale address, or an https://
+# address) before Settings, Connections. The apps take plain http:// only for home network and Tailscale addresses.
+#
+# Building from this checkout instead of downloading:  docker compose up -d --build
 services:
-  app:
+  curo:
     image: ghcr.io/istorie-petru/curo:${CURO_TAG:-latest}
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile
+    container_name: curo
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-8300}:8300"
+      # "127.0.0.1:8300:8300" keeps it to this computer only, for a reverse proxy in front.
+      - "${CURO_PORT:-8300}:8300"
     environment:
-      CC_DB_PATH: /data/cache.sqlite
-      CC_DEPLOY_MODE: production
+      CURO_DATA: /data
+      CURO_DEPLOY_MODE: production
+      # Your time zone, so reminders ring on time: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+      TZ: ${TZ:-UTC}
     volumes:
-      - app_data:/data
+      - curo_data:/data
 
 volumes:
-  app_data:
+  curo_data:

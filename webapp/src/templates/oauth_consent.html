@@ -7,6 +7,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon-32.png') }}">
     <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
     <link rel="stylesheet" href="{{ static_url('style.css') }}">
+    <style nonce="{{ csp_nonce() }}">:root{--accent:{{ accent_color_hex(request) }};--fg-on-accent:{{ accent_text_color(request) }};}</style>
     <link rel="stylesheet" href="{{ static_url('ui/kit.css') }}">
     <script src="{{ static_url('ui/theme.js') }}"></script>
 </head>
@@ -14,7 +15,7 @@
 {% include "_icons_sprite.html" %}
     <div class="auth-wrap">
         <div class="auth-card">
-            <h1 class="auth-brand">{{ icon('command') }} {{ _("Connect an app") }}</h1>
+            <h1 class="auth-brand"><img class="auth-logo" src="{{ static_url('apple-touch-icon.png') }}" alt="" width="28" height="28"> {{ _("Connect an app") }}</h1>
             {% if error %}
             <p class="auth-error" role="alert">{{ error }}</p>
             {% else %}
