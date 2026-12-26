@@ -1,4 +1,4 @@
-/** A playlist: its picture across the top, shuffle, play and similar, and the songs, which a long press selects. */
+/** A playlist: the head every music page has (picture, name, play row with Similar), and the songs, which a long press selects. */
 package org.curodav.sound.music
 
 import org.curodav.design.CurodavSheet
@@ -6,6 +6,7 @@ import org.curodav.sdk.trackCoverUrl
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material.icons.filled.MusicNote
@@ -126,20 +127,16 @@ fun PlaylistScreen(uid: String, state: MusicState, model: MusicViewModel, curren
             TextButton({ picked = tracks.map { it.path } }) { Text(tr(R.string.select_all)) }
         }
         val list = rememberLazyListState()
-        // White status icons while the picture is under them, the theme's own once it has scrolled away.
-        val onPicture by remember { derivedStateOf { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset < 600 } }
-        LightStatusIcons(!selecting && onPicture)
+        val away by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+        if (!selecting) PageTitle(if (away) playlist.name else "", back) { Options(byHand, { editing = true }, { model.player.addToQueue(tracks.map { it.path }) }, { deleting = true }) }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) {
             if (!selecting) item(key = "top") {
                 Column {
-                    Hero(playlist, tracks, back, byHand, { editing = true }, { model.player.addToQueue(tracks.map { it.path }) }, { deleting = true })
-                    Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                        val kept = remember(state.files, tracks) { tracks.isNotEmpty() && tracks.all { model.store.kept(it) } }
-                        if (kept) Control(Icons.Filled.DownloadDone, tr(R.string.on_phone), true) { model.askRemove(tracks) }
-                        else Control(Icons.Filled.Download, tr(R.string.download), tracks.isNotEmpty()) { model.download(tracks) }
-                        Control(Icons.Filled.Shuffle, tr(R.string.shuffle), tracks.isNotEmpty()) { model.player.play(tracks.map { it.path }, shuffle = true) }
-                        FilledIconButton({ model.player.play(tracks.map { it.path }) }, Modifier.size(64.dp), enabled = tracks.isNotEmpty()) { Icon(Icons.Filled.PlayArrow, tr(R.string.play), Modifier.size(32.dp)) }
-                        Control(Icons.Filled.Waves, tr(R.string.similar), tracks.isNotEmpty()) { model.player.play(Picks.similar(tracks).map { it.path }) }
+                    // The same head as an album's or an artist's page (István 2026-12-26), with Similar beside Add.
+                    PageHead(playlist.name, { Picture(playlist, tracks, it.aspectRatio(1f).clip(MaterialTheme.shapes.large)) }, tracks, model, state,
+                        facts = listOf(if (tracks.size == 1) tr(R.string.n_1_song) else tr(R.string.songs, tracks.size), tr(R.string.min, (tracks.sumOf { it.duration } / 60).toInt())),
+                        about = playlist.description) {
+                        IconButton({ model.player.play(Picks.similar(tracks).map { it.path }) }, enabled = tracks.isNotEmpty()) { Icon(Icons.Filled.Waves, tr(R.string.similar)) }
                     }
                     if (tracks.size < playlist.tracks.size) Text(tr(R.string.songs_are_missing_from_the_music_folder, playlist.tracks.size - tracks.size), Modifier.padding(Side), style = MaterialTheme.typography.bodySmall)
                     if (playlist.tracks.isEmpty()) CurodavEmpty(Icons.Filled.MusicNote, if (!byHand) tr(R.string.no_song_fits_the_rules) else tr(R.string.add_songs_with_the_menu_beside_a_song))
@@ -196,17 +193,6 @@ fun PlaylistScreen(uid: String, state: MusicState, model: MusicViewModel, curren
 }
 
 @Composable
-private fun LightStatusIcons(on: Boolean) {
-    val view = LocalView.current
-    DisposableEffect(on) {
-        val bars = (view.context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
-        val was = bars?.isAppearanceLightStatusBars
-        if (on) bars?.isAppearanceLightStatusBars = false
-        onDispose { if (on && was != null) bars.isAppearanceLightStatusBars = was }
-    }
-}
-
-@Composable
 private fun Control(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(72.dp)) {
         IconButton(onClick, enabled = enabled) { Icon(icon, label, tint = MaterialTheme.colorScheme.primary) }
@@ -226,35 +212,17 @@ private fun Picture(playlist: Playlist, tracks: List<Track>, modifier: Modifier)
     }
 }
 
+/** The playlist's menu in the top bar: edit (or change the rules), add to the queue, delete. */
 @Composable
-private fun Hero(playlist: Playlist, tracks: List<Track>, back: () -> Unit, byHand: Boolean, edit: () -> Unit, queue: () -> Unit, delete: () -> Unit) {
+private fun Options(byHand: Boolean, edit: () -> Unit, queue: () -> Unit, delete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth().height(300.dp)) {
-        Picture(playlist, tracks, Modifier.fillMaxSize())
-        // Dark at both ends, so the buttons and the words read on any picture.
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.82f))))
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Round(Icons.AutoMirrored.Filled.ArrowBack, tr(R.string.back), back)
-            Box {
-                Round(Icons.Filled.MoreVert, tr(R.string.playlist_options)) { menu = true }
-                DropdownMenu(menu, { menu = false }) {
-                    listOf<Pair<String, () -> Unit>>((if (byHand) tr(R.string.edit_playlist) else tr(R.string.change_the_rules)) to edit, tr(R.string.add_to_queue) to queue, tr(R.string.delete_playlist) to delete)
-                        .forEach { (name, run) -> DropdownMenuItem({ Text(name) }, { menu = false; run() }) }
-                }
-            }
-        }
-        Column(Modifier.align(Alignment.BottomStart).padding(Side)) {
-            Text(playlist.name, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (playlist.description.isNotBlank()) Text(playlist.description, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text(tr(R.string.min_2, if (tracks.size == 1) tr(R.string.n_1_song) else tr(R.string.songs, tracks.size), (tracks.sumOf { it.duration } / 60).toInt()), Modifier.padding(top = 8.dp),
-                style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f))
+    Box {
+        IconButton({ menu = true }) { Icon(Icons.Filled.MoreVert, tr(R.string.playlist_options)) }
+        DropdownMenu(menu, { menu = false }) {
+            listOf<Pair<String, () -> Unit>>((if (byHand) tr(R.string.edit_playlist) else tr(R.string.change_the_rules)) to edit, tr(R.string.add_to_queue) to queue, tr(R.string.delete_playlist) to delete)
+                .forEach { (name, run) -> DropdownMenuItem({ Text(name) }, { menu = false; run() }) }
         }
     }
-}
-
-@Composable
-private fun Round(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = CircleShape, color = Color.Black.copy(alpha = 0.4f), contentColor = Color.White) { Icon(icon, label, Modifier.padding(10.dp)) }
 }
 
 /** Picture, title and text; a playlist filled by rules edits its rules here too. */

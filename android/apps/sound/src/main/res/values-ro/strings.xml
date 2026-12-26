@@ -139,6 +139,7 @@
     <string name="search_online">Caută online</string>
     <string name="unknown_album">Album necunoscut</string>
     <string name="albums_2">Albume: %1$s</string>
+    <string name="n_1_album">1 album</string>
     <string name="music">Muzică</string>
     <string name="more_for">Mai multe pentru %1$s</string>
     <string name="play_next">Redă în continuare</string>

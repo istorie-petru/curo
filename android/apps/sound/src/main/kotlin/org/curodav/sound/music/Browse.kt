@@ -71,6 +71,12 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -144,7 +150,7 @@ fun SearchPage(state: MusicState, model: MusicViewModel, current: String?) {
             if (all || kind == "Artists") {
                 if (all && found.artists.isNotEmpty()) item { SectionTitle(tr(R.string.artists), if (found.artists.size > 3) ({ kind = "Artists" }) else null) }
                 items(found.artists.take(some(found.artists.size, 3)), key = { it.key }) { g ->
-                    Line(g.title, tr(R.string.artist), { used(); open(g.key) }, { Art(Music.face(g.tracks), Modifier.size(48.dp), 120, CircleShape, artistPicture(g.title)) })
+                    Line(g.title, tr(R.string.artist), { used(); open(g.key) }, { ArtistArt(g.title, g.tracks, Modifier.size(48.dp), 120) })
                 }
             }
             if (all || kind == "Albums") {
@@ -240,20 +246,20 @@ fun AlbumsPage(state: MusicState, back: () -> Unit, newest: Boolean = false) {
 @Composable
 fun ArtistPage(name: String, state: MusicState, model: MusicViewModel, current: String?, back: () -> Unit) {
     val (albums, singles) = remember(state.tracks, name) { Music.releases(state.tracks, name) }
-    val all = (albums + singles).flatMap { it.tracks }
+    val all = remember(albums, singles) { (albums + singles).flatMap { it.tracks } }
     val open = LocalOpen.current
     var adding by remember { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    val away by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
     Column(Modifier.fillMaxSize()) {
-        PageTitle("", back) { IconButton({ adding = true }, enabled = all.isNotEmpty()) { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, tr(R.string.add_all_to_a_playlist)) } }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PageEnd) {
+        PageTitle(if (away) name else "", back)
+        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PageEnd) {
             item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-                    Art(Music.face(all), Modifier.width(120.dp), 500, CircleShape, artistPicture(name))
-                    Text(name, style = MaterialTheme.typography.headlineSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-                        Button({ model.player.play(all.map { it.path }) }, enabled = all.isNotEmpty()) { Text(tr(R.string.play)) }
-                        OutlinedButton({ model.player.play(all.map { it.path }, shuffle = true) }, enabled = all.isNotEmpty()) { Text(tr(R.string.shuffle)) }
-                    }
+                // Play starts with their most played songs, as on the web (István 2026-12-26); Shuffle takes them all.
+                PageHead(name, { ArtistArt(name, all, it, 500) }, all, model, state,
+                    facts = listOf(if (all.size == 1) tr(R.string.n_1_song) else tr(R.string.songs, all.size), (albums.size + singles.size).let { n -> if (n == 1) tr(R.string.n_1_album) else tr(R.string.albums_2, n) }),
+                    order = remember(all) { Music.popular(all) }) {
+                    IconButton({ adding = true }, enabled = all.isNotEmpty()) { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, tr(R.string.add_all_to_a_playlist)) }
                 }
             }
             if (albums.isNotEmpty()) { item { SectionTitle(tr(R.string.albums)) }; item { Shelf(albums, subtitle = { Music.year(it) }) } }
@@ -279,35 +285,36 @@ fun GroupPage(key: String, state: MusicState, model: MusicViewModel, current: St
     val group = if (collection == null) remember(state.tracks, key) { Music.group(state.tracks, key) } else null
     val tracks = collection?.let { Music.named(state.tracks, it.tracks) } ?: group?.tracks.orEmpty()
     val album = key.startsWith("album:")
+    val title = collection?.name ?: group?.title.orEmpty()
     val open = LocalOpen.current
     var adding by remember { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    val away by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
     // The cover and its line, then the play row: above the songs on a phone, beside them on a wide screen.
     val header: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Xs)) {
-            if (collection != null) MixArt(collection.name, collection.key, tracks, Modifier.width(176.dp), 700, MaterialTheme.shapes.large)
-            else Art(group?.cover ?: tracks.firstOrNull { it.has_cover }, Modifier.width(176.dp), 700, MaterialTheme.shapes.large)
-            Text(collection?.name ?: group?.title.orEmpty(), Modifier.padding(top = CurodavSpacing.Md), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (album) Text(group?.subtitle.orEmpty(), Modifier.clickable { open("artist:${group?.subtitle}") }, color = MaterialTheme.colorScheme.primary)
-            val minutes = (tracks.sumOf { it.duration } / 60).toInt()
-            Text(listOf(group?.takeIf { album }?.let(Music::year).orEmpty(), if (tracks.size == 1) tr(R.string.n_1_song) else tr(R.string.songs, tracks.size), tr(R.string.min, minutes),
-                collection?.let { tr(R.string.counted_from, it.since) }.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        PlayBar(tracks, model, state) {
+        PageHead(title, {
+            if (collection != null) MixArt(collection.name, collection.key, tracks, it, 700, MaterialTheme.shapes.large)
+            else Art(group?.cover ?: tracks.firstOrNull { it.has_cover }, it, 700, MaterialTheme.shapes.large)
+        }, tracks, model, state,
+            link = group?.takeIf { album }?.let { g -> g.subtitle to { open("artist:${g.subtitle}") } },
+            facts = listOf(group?.takeIf { album }?.let(Music::year).orEmpty(), if (tracks.size == 1) tr(R.string.n_1_song) else tr(R.string.songs, tracks.size),
+                tr(R.string.min, (tracks.sumOf { it.duration } / 60).toInt()), collection?.let { tr(R.string.counted_from, it.since) }.orEmpty())) {
             IconButton({ adding = true }, enabled = tracks.isNotEmpty()) { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, tr(R.string.add_all_to_a_playlist)) }
             if (collection != null) TextButton({ model.create(collection.name, collection.tracks) }) { Text(tr(R.string.save)) }
         }
     }
     Column(Modifier.fillMaxSize()) {
-        PageTitle("", back)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             val split = maxWidth >= 720.dp
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
-                if (split) Column(Modifier.width(320.dp).fillMaxHeight().padding(top = CurodavSpacing.Lg)) { header() }
-                LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PageEnd) {
-                    if (!split) item { header() }
-                    itemsIndexed(tracks, key = { _, t -> t.path }) { i, t ->
-                        SongRow(t, model, t.path == current, { model.player.play(tracks.map { it.path }, i) }, number = if (album) t.track.takeIf { it > 0 }?.toString() ?: "·" else null)
+            Column(Modifier.fillMaxSize()) {
+                PageTitle(if (away && !split) title else "", back)
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                    if (split) Column(Modifier.width(320.dp).fillMaxHeight().padding(top = CurodavSpacing.Lg)) { header() }
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight(), list, contentPadding = PageEnd) {
+                        if (!split) item { header() }
+                        itemsIndexed(tracks, key = { _, t -> t.path }) { i, t ->
+                            SongRow(t, model, t.path == current, { model.player.play(tracks.map { it.path }, i) }, number = if (album) t.track.takeIf { it > 0 }?.toString() ?: "·" else null)
+                        }
                     }
                 }
             }
@@ -316,11 +323,44 @@ fun GroupPage(key: String, state: MusicState, model: MusicViewModel, current: St
     if (adding) AddToPlaylist(model, tracks.map { it.path }) { adding = false }
 }
 
-/** The row under a header: keep on the phone and other actions at the start, shuffle and play at the end. */
+/**
+ * The top of an artist, album, genre, mix or playlist page, one look for all (István 2026-12-26): the picture (round for an
+ * artist), the name, a few words about it, one quiet line (a link such as the album's artist first), then the play row.
+ */
 @UnstableApi
 @Composable
-fun PlayBar(tracks: List<Track>, model: MusicViewModel, state: MusicState, actions: @Composable () -> Unit = {}) {
-    val paths = tracks.map { it.path }
+fun PageHead(title: String, picture: @Composable (Modifier) -> Unit, tracks: List<Track>, model: MusicViewModel, state: MusicState,
+             link: Pair<String, () -> Unit>? = null, facts: List<String> = emptyList(), about: String = "", order: List<Track> = tracks,
+             actions: @Composable () -> Unit = {}) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), horizontalAlignment = Alignment.CenterHorizontally) {
+        picture(Modifier.width(HeadPicture))
+        Text(title, Modifier.padding(top = CurodavSpacing.Lg), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (about.isNotBlank()) Text(about, Modifier.padding(top = CurodavSpacing.Xs), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        val line = facts.filter { it.isNotEmpty() }.joinToString(" · ")
+        Row(Modifier.padding(top = CurodavSpacing.Xs), verticalAlignment = Alignment.CenterVertically) {
+            if (link != null) Text(link.first, Modifier.weight(1f, fill = false).clickable(onClick = link.second), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (line.isNotEmpty()) Text(if (link != null) " · $line" else line, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+    PlayBar(tracks, model, state, order, actions)
+}
+
+private val HeadPicture = 176.dp
+
+/**
+ * The row under a header: keep on the phone and other actions at the start, shuffle and play at the end. While what plays came
+ * from this page, the big button pauses and goes on instead of starting again.
+ */
+@UnstableApi
+@Composable
+fun PlayBar(tracks: List<Track>, model: MusicViewModel, state: MusicState, order: List<Track> = tracks, actions: @Composable () -> Unit = {}) {
+    val paths = remember(tracks) { tracks.map { it.path } }
+    val playing by model.player.playing.collectAsState()
+    val here = remember(playing.queue, playing.path, paths) { Music.playsFrom(playing.queue, playing.path, paths.toSet()) }
     Row(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Md, vertical = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
         val kept = remember(state.files, paths) { tracks.isNotEmpty() && tracks.all { model.store.kept(it) } }
         IconButton(onClick = { if (kept) model.askRemove(tracks) else model.download(tracks) }, enabled = tracks.isNotEmpty()) {
@@ -330,7 +370,10 @@ fun PlayBar(tracks: List<Track>, model: MusicViewModel, state: MusicState, actio
         if (state.downloading > 0) Text(tr(R.string.left, state.downloading), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.weight(1f))
         IconButton({ model.player.play(paths, shuffle = true) }, enabled = paths.isNotEmpty()) { Icon(Icons.Filled.Shuffle, tr(R.string.shuffle), tint = MaterialTheme.colorScheme.primary) }
-        FilledIconButton({ model.player.play(paths) }, Modifier.size(52.dp), enabled = paths.isNotEmpty()) { Icon(Icons.Filled.PlayArrow, tr(R.string.play), Modifier.size(28.dp)) }
+        val pause = here && playing.playing
+        FilledIconButton({ if (here) model.player.toggle() else model.player.play(order.map { it.path }) }, Modifier.size(52.dp), enabled = paths.isNotEmpty()) {
+            Icon(if (pause) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (pause) tr(R.string.pause) else tr(R.string.play), Modifier.size(28.dp))
+        }
     }
 }
 

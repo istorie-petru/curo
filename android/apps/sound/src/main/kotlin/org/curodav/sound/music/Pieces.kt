@@ -29,6 +29,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,12 +77,19 @@ fun Art(track: Track?, modifier: Modifier = Modifier, size: Int = 300, shape: Sh
     val covers = LocalCovers.current
     Box(modifier.aspectRatio(1f).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
         Icon(Icons.Filled.MusicNote, null, tint = MaterialTheme.colorScheme.primary)
-        // The track's cover lies under a picture of its own, so a picture the server cannot give still leaves the cover.
-        val url = track?.takeIf { it.has_cover }?.let { covers?.client?.trackCoverUrl(it, size) }
+        // A picture of its own wins; the track's cover shows only without one or when the server cannot give it, so a face never
+        // flashes a cover first and then changes (István 2026-12-26: artist pictures looked inconsistent on the phone).
+        var failed by remember(picture) { mutableStateOf(false) }
+        val url = track?.takeIf { it.has_cover && (picture == null || failed) }?.let { covers?.client?.trackCoverUrl(it, size) }
         if (url != null && covers != null) AsyncImage(url, null, covers.loader, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        if (picture != null && covers != null) AsyncImage(picture, null, covers.loader, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (picture != null && !failed && covers != null) AsyncImage(picture, null, covers.loader, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onError = { failed = true })
     }
 }
+
+/** An artist's round face, the one rule on every screen: their own picture, else the cover [Music.face] picks. */
+@Composable
+fun ArtistArt(name: String, tracks: List<Track>, modifier: Modifier = Modifier, size: Int = 300) =
+    Art(Music.face(tracks), modifier, size, CircleShape, artistPicture(name))
 
 /** The page title every Sound and Pineart page uses: the design system's one (CurodavPageTitle). */
 @Composable
@@ -111,8 +122,8 @@ fun Line(title: String, subtitle: String, onClick: () -> Unit, lead: @Composable
 @Composable
 fun Tile(group: Music.Group, modifier: Modifier = Modifier, round: Boolean = false, subtitle: String = group.subtitle, onClick: () -> Unit) {
     Column(modifier.curodavPress(onClick = onClick), horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start) {
-        Art(if (round && group.key.startsWith("artist:")) Music.face(group.tracks) else group.cover, Modifier.fillMaxWidth(), 400, if (round) CircleShape else MaterialTheme.shapes.medium,
-            if (round && group.key.startsWith("artist:")) artistPicture(group.title) else null)
+        if (group.key.startsWith("artist:")) ArtistArt(group.title, group.tracks, Modifier.fillMaxWidth(), 400)
+        else Art(group.cover, Modifier.fillMaxWidth(), 400, if (round) CircleShape else MaterialTheme.shapes.medium)
         Text(group.title, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textAlign = if (round) TextAlign.Center else TextAlign.Start)
         if (!round && subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -140,6 +140,7 @@
     <string name="search_online">Search online</string>
     <string name="unknown_album">Unknown album</string>
     <string name="albums_2">%1$s albums</string>
+    <string name="n_1_album">1 album</string>
     <string name="music">Music</string>
     <string name="more_for">More for %1$s</string>
     <string name="play_next">Play next</string>

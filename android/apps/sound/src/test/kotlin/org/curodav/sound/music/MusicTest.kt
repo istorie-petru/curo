@@ -33,6 +33,26 @@ class MusicTest {
     }
 
     @Test
+    fun anArtistsPlayStartsWithTheMostPlayed() {
+        val tracks = listOf(Track(1, "m/1.mp3", "One", plays = 2), Track(2, "m/2.mp3", "Two", plays = 9),
+            Track(3, "m/3.mp3", "Three", plays = 2, last_played = "2026-12-01"), Track(4, "m/4.mp3", "Four"),
+            Track(5, "m/5.mp3", "Five", added_at = "2026-12-20"), Track(6, "m/6.mp3", "Six"))
+        // Most played; even plays go to the one heard last, then to the newest added; the rest keep their album order.
+        assertEquals(listOf(2, 3, 1, 5, 4, 6), Music.popular(tracks).map { it.id })
+        assertEquals(6, Music.popular(tracks).size)
+    }
+
+    @Test
+    fun aPageKnowsWhenWhatPlaysCameFromIt() {
+        val page = listOf("a", "b", "c")
+        assertTrue(Music.playsFrom(listOf("c", "a", "b"), "a", page))  // its songs in another order (popular, shuffled) still count
+        assertTrue(Music.playsFrom(listOf("a", "b"), "b", page))  // songs that could not play were left out of the queue
+        assertEquals(false, Music.playsFrom(listOf("a", "z"), "a", page))  // a queue from elsewhere that holds one of its songs
+        assertEquals(false, Music.playsFrom(listOf("a", "b"), null, page))
+        assertEquals(false, Music.playsFrom(emptyList(), "a", page))
+    }
+
+    @Test
     fun artistsHaveAlbumsAndSinglesAndSearchAndFoldersNest() {
         val tracks = (1..5).map { Track(it, "m/long/$it.mp3", "Song $it", "Mara", album = "Long", track = it, date = "2024", last_played = if (it == 1) "2026-11-01" else null) } +
             Track(9, "m/one.mp3", "North Light", "Mara", album = "North Light", date = "2026")

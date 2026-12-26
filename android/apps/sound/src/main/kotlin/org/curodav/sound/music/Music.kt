@@ -17,6 +17,18 @@ object Music {
     fun face(tracks: List<Track>): Track? = tracks.filter { it.has_cover }
         .minWithOrNull(compareByDescending<Track> { it.plays }.thenByDescending { it.added_at }.thenBy { it.path })
 
+    /** An artist's songs as Play on their page plays them, the web's Popular order (István 2026-12-26): most played, then heard
+     *  last, then newest added; what is still even keeps the order it came in (the albums'). */
+    fun popular(tracks: List<Track>): List<Track> = tracks.sortedWith(compareByDescending<Track> { it.plays }
+        .thenByDescending { it.last_played.orEmpty() }.thenByDescending { it.added_at })
+
+    /** Whether what plays now was started from a page of these songs: the playing song is one of them and so is every queued one. */
+    fun playsFrom(queue: List<String>, current: String?, paths: Collection<String>): Boolean {
+        if (current == null || queue.isEmpty() || paths.isEmpty()) return false
+        val here = paths as? Set<String> ?: paths.toSet()
+        return current in here && queue.all { it in here }
+    }
+
     private val order = compareBy<Track>({ it.disc }, { it.track }, { it.title.lowercase() })
 
     /** What was worked out from the last few song lists, so a page opened again does not group thousands of songs anew. */
