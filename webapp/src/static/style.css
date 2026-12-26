@@ -6562,7 +6562,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .sec-grid.sec-grid-one{grid-template-columns:minmax(0, 1fr); max-width:760px;}
 .sec-grid.sec-grid-one .sec-col:nth-child(1){grid-column:1;}
 /* Smarter Home (István 2026-12-26): "N more" and "N earlier today" rows, Overdue's count, the moment line with its quiet actions. */
-.sec-count{display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 7px; margin-left:4px; border-radius:11px; background:var(--tag-red-bg); color:var(--tag-red-fg); font-size:var(--text-sm); font-weight:var(--font-weight-medium, 500); letter-spacing:0; vertical-align:middle;}
+.sec-count{display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 7px; margin-left:4px; border-radius:11px; background:var(--tag-red-bg); color:var(--tag-red-fg); font-size:var(--text-sm); letter-spacing:0; vertical-align:middle;}
 .sec-more{color:var(--fg-tertiary); text-decoration:none; cursor:pointer; list-style:none; font-size:var(--text-sm);}
 .sec-more > svg{width:16px; flex:none; margin:0 5px;}
 .sec-more:hover{color:var(--fg-primary);}
@@ -6570,12 +6570,18 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .sec-earlier > summary > svg{transition:transform var(--dur-fast) var(--ease-standard);}
 .sec-earlier[open] > summary > svg{transform:rotate(90deg);}
 .sec-earlier .sec-row:not(summary){opacity:.7;}
-.sec-row.is-now .sec-title{font-weight:var(--font-weight-medium, 500);}
 .sec-day{color:var(--fg-tertiary); font-size:var(--text-sm); margin-right:4px; white-space:nowrap;}
 .sec-lead-avatar .avatar-circle, .sec-lead-avatar img{width:24px; height:24px; min-width:24px; font-size:11px;}
 .sec-moment{margin:0 0 var(--space-6); padding:0 0 var(--space-5); border-bottom:1px solid var(--border-subtle, var(--border));}
 .sec-moment > p{max-width:760px;}
 .sec-actions-foot{margin-top:var(--space-6);}
+.sec-moment-link{color:inherit; text-decoration:none;}
+.sec-moment-link:hover{text-decoration:underline; text-underline-offset:4px;}
+/* Never three columns (István 2026-12-26): with a window docked at the right, Home's sections stack in one column beside it. */
+body.panel-docked .sec-grid{grid-template-columns:minmax(0, 1fr);}
+body.panel-docked .sec-col:nth-child(2){grid-column:1;}
+/* A narrow phone shows the line, not its buttons. */
+@media (max-width:480px){ .sec-moment:not(.sec-moment-empty):not(.sec-moment-space_empty) .sec-actions, .sec-actions-foot{display:none;} }
 .sec-moment:only-child{border-bottom:0;}
 .sec-moment-text{margin:0; font-size:calc(var(--text-xl) + 6px); color:var(--fg-primary); letter-spacing:-0.3px;}
 .sec-moment-sub, .sec-moment-next{margin:var(--space-1) 0 0; color:var(--fg-secondary);}

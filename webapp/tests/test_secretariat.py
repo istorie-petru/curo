@@ -120,8 +120,17 @@ def test_the_moment_is_sleep_or_leisure_inside_an_allocation_else_clear_on_a_cle
     assert secretariat.moment("19:30", allocations, page)["until"] == "22:00"
     assert secretariat.moment("23:00", allocations, page)["kind"] == "sleep"
     assert secretariat.moment("10:00", allocations, page)["kind"] == "clear"
-    busy = secretariat.build(TODAY, [_task("today", "2026-10-07")], [], [])
-    assert secretariat.moment("10:00", allocations, busy) is None
+    busy = secretariat.build(TODAY, [_task("today", "2026-10-07"), _task("old", "2026-10-01")], [], [])
+    assert secretariat.moment("10:00", allocations, busy) == {"kind": "busy", "until": "", "label": "",
+                                                              "left": {"overdue": 1, "events": 0, "tasks": 1}}
+    work = [{"kind": "work", "start": "09:00", "end": "12:00", "aim": "Essay"}]
+    assert secretariat.moment("10:00", work, busy)["label"] == "Essay"
+
+
+def test_the_moment_names_the_event_running_now():
+    page = secretariat.build(TODAY, [], [_event("class", "2026-10-07T10:00", "2026-10-07T12:00")], [], now_hm="11:00")
+    m = secretariat.moment("11:00", [], page)
+    assert m["kind"] == "now" and m["item"]["uid"] == "class" and m["until"] == "12:00"
 
 
 def test_a_sleep_allocation_past_midnight_holds_until_morning():
@@ -129,7 +138,7 @@ def test_a_sleep_allocation_past_midnight_holds_until_morning():
     night = [{"kind": "sleep", "start": "23:00", "end": "07:00"}]
     assert secretariat.moment("06:30", [], page, night)["kind"] == "sleep"
     assert secretariat.moment("23:30", night, page)["until"] == "07:00"
-    assert secretariat.moment("08:00", night, page, night) is None
+    assert secretariat.moment("08:00", night, page, night)["kind"] == "busy"
 
 
 def test_a_clear_day_points_to_the_next_thing():

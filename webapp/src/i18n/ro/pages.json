@@ -621,5 +621,23 @@
  "Quick note": "Notiță rapidă",
  "Time to rest.": "E timpul să te odihnești.",
  "If something is on your mind, note it down and let it go until tomorrow.": "Dacă ai ceva pe suflet, notează și lasă-l până mâine.",
- "Note it down": "Notează"
+ "Note it down": "Notează",
+ "%(num)s overdue": [
+  "%(num)s întârziată",
+  "%(num)s întârziate",
+  "%(num)s de întârziate"
+ ],
+ "%(num)s task left today": [
+  "%(num)s sarcină rămasă azi",
+  "%(num)s sarcini rămase azi",
+  "%(num)s de sarcini rămase azi"
+ ],
+ "%(num)s event still to come": [
+  "%(num)s eveniment de acum încolo",
+  "%(num)s evenimente de acum încolo",
+  "%(num)s de evenimente de acum încolo"
+ ],
+ "Then": "Apoi",
+ "Work time until %(t)s.": "Timp de lucru până la %(t)s.",
+ "Work time.": "Timp de lucru."
 }

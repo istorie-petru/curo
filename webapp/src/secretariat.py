@@ -189,24 +189,38 @@ def _next_thing(today_iso: str, now_hm: str, events: list[dict], open_tasks: lis
     return min(rows, key=lambda r: r["at"]) if rows else None
 
 
-def moment(now_hm: str, allocations: list[dict], page: dict, yesterday: list[dict] | None = None) -> dict | None:
-    """What kind of time it is on Home: inside a sleep or leisure allocation (its kind and when it ends), or a clear day (nothing left
-    to do). None on a working moment with things to do. An allocation past midnight (end before start) runs into the next day:
-    yesterday's late ones count until they end this morning."""
+def moment(now_hm: str, allocations: list[dict], page: dict, yesterday: list[dict] | None = None) -> dict:
+    """What is happening now, for the line at the top of Home (István 2026-12-26: "dependent on what is happening at that moment"):
+    rest or free time inside a sleep or leisure allocation, an event running, a work allocation, a clear day, or else a busy day
+    with what is left of it. An allocation past midnight (end before start) runs into the next day: yesterday's late ones count
+    until they end this morning."""
     def inside(a: dict, carried: bool) -> bool:
         start, end = a.get("start") or "", a.get("end") or "24:00"
         if end > start:
             return not carried and start <= now_hm < end
         return now_hm < end if carried else now_hm >= start
 
-    for carried, items in ((True, yesterday or []), (False, allocations)):
-        for a in items:
-            if a.get("kind") in ("sleep", "leisure") and inside(a, carried):
-                until = a.get("end") or ""
-                return {"kind": a["kind"], "until": "" if until >= "23:59" else until, "label": a.get("label") or ""}
+    def until(a: dict) -> str:
+        end = a.get("end") or ""
+        return "" if end >= "23:59" else end
+
+    held = [(a, carried) for carried, items in ((True, yesterday or []), (False, allocations)) for a in items if inside(a, carried)]
+    for kind in ("sleep", "leisure"):
+        for a, _ in held:
+            if a.get("kind") == kind:
+                return {"kind": kind, "until": until(a), "label": a.get("label") or ""}
+    rows = {s["key"]: s["all"] for s in page["sections"]}
+    running = next((e for e in rows.get("events_today", []) if e.get("now")), None)
+    if running:
+        return {"kind": "now", "item": running, "until": running.get("until") or ""}
     if page["clear"]:
         return {"kind": "clear", "until": "", "label": ""}
-    return None
+    work = next((a for a, _ in held if a.get("kind") == "work"), None)
+    left = {"overdue": len(rows.get("overdue", [])), "events": len(rows.get("events_today", [])),
+            "tasks": sum(1 for t in rows.get("tasks_today", []) if _is_open(t))}
+    if work:
+        return {"kind": "work", "until": until(work), "label": work.get("aim") or work.get("label") or "", "left": left}
+    return {"kind": "busy", "until": "", "label": "", "left": left}
 
 
 def build_agenda(today: date, tasks: list[dict], events: list[dict], deadlines: list[dict] | None = None,
