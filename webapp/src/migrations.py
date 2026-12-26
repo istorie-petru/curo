@@ -792,6 +792,7 @@ MIGRATIONS: list[Migration] = [
     Migration(193, "Curotrack collections belong to Curotrack or to one of its players; old ones go to the player that holds all their entries", migrations_library.plack_collection_parts),
     Migration(CUROTRACK_MOVED, "Curotrack's tables move into its own database, plugins/curotrack/curotrack.sqlite; the old ones leave Curo's", _curotrack_moves_out,
               destructive=True, prepare=_open_curotrack),
+    Migration(195, "Curocast follows podcasts: a feed knows it is one, an episode keeps its audio and how far it was heard", migrations_feeds.podcast_columns),
 ]
 
 

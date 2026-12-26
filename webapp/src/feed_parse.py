@@ -1,6 +1,8 @@
 """Reading a feed: RSS 2.0, RSS 1.0 and Atom into plain items, finding the feed behind a page, and OPML.
 
-Pure functions, no network. Only the title and the first lines of each article are kept (features/rss-reader.md).
+Pure functions, no network. Only the title and the first lines of each article are kept (features/rss-reader.md). A podcast is
+a feed whose items carry an audio enclosure: the item keeps the audio's address, type, size and length, the feed its picture and
+author (Apple's itunes: names and the Podcasting 2.0 ones are read by their local name, whatever namespace they use).
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 SUMMARY = 400
 _TAGS = re.compile(r"<[^>]+>")
@@ -29,6 +31,10 @@ class Item:
     author: str = ""
     published: str = ""
     summary: str = ""
+    audio_url: str = ""
+    audio_type: str = ""
+    audio_bytes: int = 0
+    duration: int = 0  # seconds, 0 when the feed does not say
 
 
 @dataclass
@@ -36,6 +42,14 @@ class Feed:
     title: str = ""
     site_url: str = ""
     items: list[Item] = field(default_factory=list)
+    image: str = ""
+    author: str = ""
+    about: str = ""
+
+    @property
+    def podcast(self) -> bool:
+        """A feed is a podcast when at least one of its items carries audio."""
+        return any(i.audio_url for i in self.items)
 
 
 class FeedError(ValueError):
@@ -84,6 +98,54 @@ def _text(node: ET.Element, *names: str) -> str:
     return ""
 
 
+AUDIO_EXTENSIONS = (".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".mp4")
+
+
+def duration(text: str | None) -> int:
+    """itunes:duration as seconds: "3725", "62:05" or "1:02:05"; 0 when it cannot be read."""
+    parts = (text or "").strip().split(":")
+    try:
+        numbers = [float(p) for p in parts]
+    except ValueError:
+        return 0
+    if not numbers or len(numbers) > 3 or any(n < 0 for n in numbers):
+        return 0
+    seconds = 0.0
+    for n in numbers:
+        seconds = seconds * 60 + n
+    return int(seconds)
+
+
+def _audio(node: ET.Element, base: str) -> tuple[str, str, int]:
+    """The first audio enclosure of an item (RSS enclosure, or an Atom link rel="enclosure"): address, type, size in bytes."""
+    for child in node:
+        name = _name(child.tag)
+        if name == "enclosure":
+            url, kind, size = child.get("url", ""), child.get("type", ""), child.get("length", "")
+        elif name == "link" and child.get("rel") == "enclosure":
+            url, kind, size = child.get("href", ""), child.get("type", ""), child.get("length", "")
+        else:
+            continue
+        url = urljoin(base, url.strip())
+        path = urlparse(url).path.lower()
+        if url.startswith(("http://", "https://")) and (kind.lower().startswith("audio/") or (not kind and path.endswith(AUDIO_EXTENSIONS))):
+            return url, kind.lower(), int(size) if size.strip().isdigit() else 0
+    return "", "", 0
+
+
+def _image(node: ET.Element, base: str) -> str:
+    """The feed's picture: itunes:image href, else the RSS <image><url>, else Atom's logo or icon."""
+    for child in node:
+        if _name(child.tag) == "image" and child.get("href"):
+            return urljoin(base, child.get("href", "").strip())
+    for child in _children(node, "image"):
+        url = _text(child, "url")
+        if url:
+            return urljoin(base, url)
+    found = _text(node, "logo", "icon")
+    return urljoin(base, found) if found else ""
+
+
 def _atom_link(node: ET.Element) -> str:
     links = _children(node, "link")
     for link in links:
@@ -106,8 +168,13 @@ def parse(data: bytes, base: str = "") -> Feed:
         for entry in _children(root, "entry"):
             link = urljoin(base, _atom_link(entry))
             author = next((_text(a, "name") for a in _children(entry, "author")), "")
+            audio, kind, size = _audio(entry, base)
             feed.items.append(Item(_text(entry, "id") or link, plain(_text(entry, "title"), 300), link, author,
-                                   when(_text(entry, "published", "updated")), plain(_text(entry, "summary", "content"))))
+                                   when(_text(entry, "published", "updated")), plain(_text(entry, "summary", "content")),
+                                   audio, kind, size, duration(_text(entry, "duration"))))
+        feed.image = _image(root, base)
+        feed.author = plain(next((_text(a, "name") for a in _children(root, "author")), ""), 200)
+        feed.about = plain(_text(root, "subtitle"), 1000)
         return feed
     if kind in ("rss", "rdf"):
         channel = next(iter(_children(root, "channel")), root)
@@ -116,9 +183,14 @@ def parse(data: bytes, base: str = "") -> Feed:
         for holder in holders:
             for item in _children(holder, "item"):
                 link = urljoin(base, _text(item, "link"))
-                guid = _text(item, "guid") or link or _text(item, "title")
+                audio, kind, size = _audio(item, base)
+                guid = _text(item, "guid") or link or audio or _text(item, "title")
                 feed.items.append(Item(guid, plain(_text(item, "title"), 300), link, plain(_text(item, "creator", "author"), 100),
-                                       when(_text(item, "pubdate", "date", "published")), plain(_text(item, "description", "encoded", "summary"))))
+                                       when(_text(item, "pubdate", "date", "published")), plain(_text(item, "description", "encoded", "summary")),
+                                       audio, kind, size, duration(_text(item, "duration"))))
+        feed.image = _image(channel, base)
+        feed.author = plain(_text(channel, "author", "creator"), 200)
+        feed.about = plain(_text(channel, "description", "summary", "subtitle"), 1000)
         return feed
     raise FeedError("This is not a feed")
 

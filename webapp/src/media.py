@@ -43,6 +43,8 @@ BUILTIN = {
     "tv": Kind("tv", "TV series", "tv", "watch", "episodes", screen=True),
     "anime": Kind("anime", "Anime", "monitor", "watch", "episodes", screen=True),
     "game": Kind("game", "Game", "gamepad-2", "play", "hours", screen=True),
+    # A show followed in Curocast (podcasts.py): Curocast keeps its episodes and counts the ones heard; no file, no editions.
+    "podcast": Kind("podcast", "Podcast", "mic", "listen", "episodes"),
 }
 # The remaining citation types keep their old meaning: read, link only.
 _READ_TYPES = {"chapter": "Book chapter", "webpage": "Web page", "thesis": "Thesis", "report": "Report",

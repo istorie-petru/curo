@@ -25,7 +25,7 @@ def test_curocast_is_a_page_of_its_own_not_a_curo_page(web):
 
 
 def test_the_plus_follows_a_feed_or_keeps_a_link_and_the_sidebar_counts_them(web):
-    assert web.get("/curocast/data/side").json() == {"unread": 0, "saved": 0, "links": 0, "feeds": []}
+    assert web.get("/curocast/data/side").json() == {"unread": 0, "saved": 0, "podcasts": 0, "links": 0, "feeds": []}
     followed = web.post("/curocast/data/add", json={"url": "tech.example/"}, headers=ORIGIN).json()
     assert followed["kind"] == "feed" and followed["feed"]["title"] == "Tech Daily"
     assert web.post("/curocast/data/add", json={"url": "https://plain.example/"}, headers=ORIGIN).json()["kind"] == "link"

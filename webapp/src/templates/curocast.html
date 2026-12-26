@@ -30,6 +30,8 @@
     <nav class="cst-nav" aria-label="{{ _("Places") }}">
         <a href="#/" data-nav="unread" title="{{ _("Unread") }}">{{ icon('inbox', 'icon-sm') }}<span>{{ _("Unread") }}</span><em data-count="unread"></em></a>
         <a href="#/saved" data-nav="saved" title="{{ _("Saved") }}">{{ icon('bookmark', 'icon-sm') }}<span>{{ _("Saved") }}</span><em data-count="saved"></em></a>
+        {# The shows followed and their new episodes (podcasts.py); Curotrack lists the shows. #}
+        <a href="#/podcasts" data-nav="podcasts" title="{{ _("Podcasts") }}">{{ icon('mic', 'icon-sm') }}<span>{{ _("Podcasts") }}</span><em data-count="podcasts"></em></a>
         <a href="#/links" data-nav="links" title="{{ _("Links") }}">{{ icon('link', 'icon-sm') }}<span>{{ _("Links") }}</span><em data-count="links"></em></a>
     </nav>
     <div class="cst-side-label"><span>{{ _("Feeds") }}</span><button type="button" class="icon-btn cst-side-add" data-cst-follow title="{{ _("Follow a feed") }}" aria-label="{{ _("Follow a feed") }}">{{ icon('plus', 'icon-sm') }}</button></div>
@@ -40,17 +42,16 @@
     </nav>
     <span class="cst-side-fill"></span>
     <nav class="cst-nav" aria-label="{{ _("More") }}">
-        {# Podcasts come with the Curotrack phase (docs/decisions.md D8). #}
-        <span class="cst-later" title="{{ _("Podcasts come later") }}">{{ icon('mic', 'icon-sm') }}<span>{{ _("Podcasts") }}</span><em>{{ _("later") }}</em></span>
         <a href="#/settings" data-nav="settings" title="{{ _("Settings") }}">{{ icon('settings', 'icon-sm') }}<span>{{ _("Settings") }}</span></a>
     </nav>
 </aside>
 <div class="cst-scrim" data-scrim hidden></div>
 <div class="cst-main" id="view" role="main" tabindex="-1"></div>
-{# On a phone: the four places at the foot, as the Android app's bar. #}
+{# On a phone: the five places at the foot, as the Android app's bar. The player (curocast.js) sits just above it. #}
 <nav class="cst-tabbar" aria-label="{{ _("Curocast") }}">
     <a href="#/" data-nav="unread">{{ icon('inbox', 'icon-sm') }}<span>{{ _("Unread") }}</span></a>
     <a href="#/saved" data-nav="saved">{{ icon('bookmark', 'icon-sm') }}<span>{{ _("Saved") }}</span></a>
+    <a href="#/podcasts" data-nav="podcasts">{{ icon('mic', 'icon-sm') }}<span>{{ _("Podcasts") }}</span></a>
     <a href="#/links" data-nav="links">{{ icon('link', 'icon-sm') }}<span>{{ _("Links") }}</span></a>
     <a href="#/feeds" data-nav="feeds">{{ icon('rss', 'icon-sm') }}<span>{{ _("Feeds") }}</span></a>
 </nav>

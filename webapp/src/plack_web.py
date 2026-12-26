@@ -51,9 +51,11 @@ def library(conn: sqlite3.Connection) -> dict[str, Any]:
                                        "duration": nxt["duration"]} if nxt else None}
         else:
             item["screen"] = None
-        # Counts typed by hand (or filled in by a lookup) stay out: they are not what the server holds.
-        for name in ("progress", "progress_total"):
-            item.pop(name, None)
+        # Counts typed by hand (or filled in by a lookup) stay out: they are not what the server holds. A podcast's are: Curocast
+        # counts the episodes heard of those it keeps (podcasts.sync_track).
+        if item["type"] != "podcast":
+            for name in ("progress", "progress_total"):
+                item.pop(name, None)
     scale = db.rating_scale(conn)
     label, top, step = media.SCALES.get(scale, media.SCALES[media.DEFAULT_SCALE])
     words = {verb: dict(media.status_options(verb)) for verb in media.VERBS}

@@ -405,11 +405,11 @@ def test_a_collection_can_mix_kinds_ask_for_a_keyword_or_a_rating_and_the_built_
     romance = client.post("/api/v1/media/collections", json={"name": "Romance", "rules": {"tag": "ROMANCE"}}, headers=ORIGIN).json()["uid"]
     got = {c["uid"]: c for c in client.get("/api/v1/media/library").json()["collections"]}
     assert got[mixed]["entries"] == [anime, manga] and got[loved]["entries"] == [anime] and set(got[romance]["entries"]) == {manga, book}
-    for refused in ({"kinds": ["podcast"]}, {"score_from": 120}):
+    for refused in ({"kinds": ["radio"]}, {"score_from": 120}):
         assert client.post("/api/v1/media/collections", json={"name": "X", "rules": refused}, headers=ORIGIN).status_code == 422
     # the built-in collections are not rows: hiding, order and views are kept, and an unknown kind or view is refused
     kept = client.put("/api/v1/media/settings", json={"lists": {"hidden": ["film"], "order": ["anime", "book"], "views": {"anime": "grid"}}}, headers=ORIGIN).json()["lists"]
-    assert kept["hidden"] == ["film"] and kept["order"][:2] == ["anime", "book"] and len(kept["order"]) == 8 and kept["views"] == {"anime": "grid"}
+    assert kept["hidden"] == ["film"] and kept["order"][:2] == ["anime", "book"] and len(kept["order"]) == 9 and kept["views"] == {"anime": "grid"}
     assert client.get("/api/v1/media/library").json()["lists"] == kept
     assert client.put("/api/v1/media/settings", json={"lists": {"views": {"anime": "wall"}}}, headers=ORIGIN).status_code == 422
 

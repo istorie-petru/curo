@@ -37,14 +37,14 @@ def _log(conn, token, request: Request) -> None:
 @router.get("/feeds", response_model=m.FeedSources, operation_id="listFeeds")
 def list_feeds(request: Request, conn=Depends(get_db), token=Depends(require("read:feeds"))):
     _log(conn, token, request)
-    return {"items": feeds.list_sources(conn)}
+    return {"items": [feeds.for_api(f) for f in feeds.list_sources(conn)]}
 
 
 @router.post("/feeds", status_code=201, response_model=m.FeedSource, operation_id="addFeed")
 def add_feed(request: Request, body: takes(bodies.NewFeedBody), conn=Depends(get_db), token=Depends(require("write:feeds"))):
     """Body: {"url": a feed or a page that has one, and optionally title, keyword, importance, keep_limit}."""
     _log(conn, token, request)
-    return _run(feeds.add_source, conn, str(body.get("url") or ""), body)
+    return feeds.for_api(_run(feeds.add_source, conn, str(body.get("url") or ""), body))
 
 
 @router.get("/feeds/items", response_model=m.FeedItems, operation_id="listFeedItems")
@@ -81,14 +81,14 @@ async def import_opml(request: Request, conn=Depends(get_db), token=Depends(requ
 @router.patch("/feeds/{uid}", response_model=m.FeedSource, operation_id="changeFeed")
 def change_feed(request: Request, uid: str, body: takes(bodies.FeedBody), conn=Depends(get_db), token=Depends(require("write:feeds"))):
     _log(conn, token, request)
-    return _run(feeds.change_source, conn, uid, body)
+    return feeds.for_api(_run(feeds.change_source, conn, uid, body))
 
 
 @router.post("/feeds/{uid}/refresh", response_model=m.FeedRefreshed, operation_id="refreshFeed")
 def refresh_feed(request: Request, uid: str, conn=Depends(get_db), token=Depends(require("write:feeds"))):
     _log(conn, token, request)
     added = _run(feeds.refresh_source, conn, uid)
-    return {**feeds.get_source(conn, uid), "added": added}
+    return {**feeds.for_api(feeds.get_source(conn, uid)), "added": added}
 
 
 @router.delete("/feeds/{uid}", response_model=m.FeedDeleted, operation_id="deleteFeed")

@@ -292,3 +292,24 @@ István 13:14: "Remove the old library tables and build its own worker and datab
   that same picture cut to one part of life. Home never had Agenda and Board in its header, so a space shown as a view does not
   either (they stay at ?view=agenda and ?view=board); a space that is not a view keeps its own Overview, Agenda, Board.
 - Many views scroll sideways in the header (phone and desktop), and the lit one is brought into sight (ui/kit/header.js).
+
+## D27. Curocast plays podcasts; Curotrack lists the shows (2026-12-26)
+
+- Before: Curocast's sidebar showed "Podcasts, later" (D8); a podcast's feed was read as articles without its audio.
+- Now (István 2026-12-26, gap 4 of the Curo 6 pitch, "start these and finish them"): a feed whose items carry audio is a podcast
+  (`feed_sources.kind`), found the same way as any feed: the header's + or Follow a podcast. Its episodes stay in Curocast, apart
+  from the articles: Unread, Saved, keywords, Mark all read and the phones' /api/v1/feeds articles never show them. Migration 195
+  adds the columns (podcast_columns, safe twice).
+- Curocast's Podcasts place: Go on (the episode heard last), the shows as covers with their new episodes, then New episodes; a show
+  has its page with every episode. An episode row opens to its notes; the ⋯ marks it heard or not, saves it, opens its page.
+- The player sits at the foot of every Curocast place: back 15 s, play, ahead 30 s, where it is, speed (kept on the browser), lock
+  screen keys. Where it stopped goes to the server every 15 s, on pause, after a jump and when the page closes, so another browser
+  goes on from there. Heard = it ended or less than 30 s (or 5%) were left; then it starts at 0 again.
+- The audio comes through Curo (`/curocast/data/episodes/<uid>/audio`, Range passed on): the page's rules allow media from Curo
+  only, the host never sees the browser, and each hop must be a public address. Nothing is downloaded to keep; the show's picture is
+  kept once in `plugins/curocast/covers/`.
+- Curotrack lists each show followed as an entry of kind Podcast, In progress, its progress = episodes heard of those kept (the one
+  count Curotrack shows as typed, because Curocast keeps it true). Unfollowing marks it Dropped, following again takes the same entry
+  up. Curotrack's "Listen in Curocast" opens the show.
+- Left for later: podcasts in the phone app (the typed /api/v1 FeedSource does not carry the new fields yet), episodes kept offline,
+  podcast search (a directory would mean a third-party service).

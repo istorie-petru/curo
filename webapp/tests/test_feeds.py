@@ -188,7 +188,7 @@ def test_curocasts_plus_follows_a_feed_or_keeps_a_page_as_a_link():
             raise AssertionError(f"accepted {taken}")
         except feeds.FeedsError as exc:
             assert exc.code == code
-    assert feeds.counts(conn) == {"unread": 2, "saved": 0, "links": 1}
+    assert feeds.counts(conn) == {"unread": 2, "saved": 0, "podcasts": 0, "links": 1}
 
 
 def test_articles_filter_by_the_keyword_their_feed_is_filed_under():

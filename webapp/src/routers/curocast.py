@@ -12,9 +12,9 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 
-from .. import feeds
+from .. import feeds, podcasts
 from ..deps import get_db, templates
 
 router = APIRouter(tags=["curocast"])
@@ -35,8 +35,8 @@ def page(request: Request):
 
 @router.get("/curocast/data/side")
 def side(conn=Depends(get_db)) -> dict[str, Any]:
-    """The sidebar's counts and the feeds followed, grouped by the page from their keyword."""
-    return {**feeds.counts(conn), "feeds": feeds.list_sources(conn)}
+    """The sidebar's counts and the feeds followed (podcasts have their own place), grouped by the page from their keyword."""
+    return {**feeds.counts(conn), "feeds": feeds.list_sources(conn, "articles")}
 
 
 @router.get("/curocast/data/items")
@@ -65,7 +65,7 @@ def add(body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any
 
 @router.get("/curocast/data/feeds")
 def sources(conn=Depends(get_db)) -> dict[str, Any]:
-    return {"items": feeds.list_sources(conn)}
+    return {"items": feeds.list_sources(conn, "articles")}
 
 
 @router.post("/curocast/data/feeds", status_code=201)
@@ -123,6 +123,61 @@ async def import_opml(request: Request, conn=Depends(get_db)) -> dict[str, Any]:
     if not data:
         raise HTTPException(status_code=400, detail={"error": "invalid", "message": "Choose an OPML file first"})
     return _run(feeds.import_opml, conn, data)
+
+
+# ---- Podcasts (podcasts.py): the shows, their episodes, the place in each and the audio through Curo ----
+
+@router.get("/curocast/data/podcasts")
+def podcast_home(conn=Depends(get_db)) -> dict[str, Any]:
+    """The Podcasts place: the shows followed and the episode to go on with."""
+    return {"shows": podcasts.shows(conn), "resume": podcasts.last_heard(conn)}
+
+
+@router.get("/curocast/data/podcasts/{uid}")
+def podcast_show(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(podcasts.show, conn, uid)
+
+
+@router.get("/curocast/data/podcasts/{uid}/cover")
+def podcast_cover(uid: str, conn=Depends(get_db)):
+    path = podcasts.cover_path(conn, uid)
+    if path is None:
+        raise HTTPException(status_code=404, detail={"error": "not_found", "message": "This podcast has no picture"})
+    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
+
+
+@router.post("/curocast/data/podcasts/{uid}/seen")
+def podcast_seen(uid: str, conn=Depends(get_db)) -> dict[str, int]:
+    """No episode of this show stays new ("all" for every show)."""
+    return _run(podcasts.mark_show_seen, conn, "" if uid == "all" else uid)
+
+
+@router.get("/curocast/data/episodes")
+def episodes(state: str = "new", show: str = "", q: str = "", before: str = "", conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(podcasts.episodes, conn, show=show, state=state, q=q, before=before)
+
+
+@router.get("/curocast/data/episodes/{uid}")
+def episode(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(podcasts.episode, conn, uid)
+
+
+@router.post("/curocast/data/episodes/{uid}")
+def mark_episode(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(podcasts.mark, conn, uid, {k: v for k, v in body.items() if k in ("played", "new", "starred")})
+
+
+@router.post("/curocast/data/episodes/{uid}/place")
+def episode_place(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
+    """The player reports where it is (every few seconds while playing, on pause and when the page closes)."""
+    return _run(podcasts.set_place, conn, uid, {k: v for k, v in body.items() if k in ("position", "duration", "ended")})
+
+
+@router.get("/curocast/data/episodes/{uid}/audio")
+def episode_audio(uid: str, request: Request, conn=Depends(get_db)):
+    """The episode's audio, fetched from its host as the player asks for it (Range passed on, so seeking works)."""
+    opened = _run(podcasts.stream, conn, uid, request.headers.get("range", ""))
+    return StreamingResponse(opened.chunks(), status_code=opened.status, headers={**opened.headers, "Cache-Control": "no-store"})
 
 
 _OLD_TABS = {"all": "#/all", "starred": "#/saved", "links": "#/links"}

@@ -15,7 +15,7 @@ from typing import Any
 from . import db
 
 MOST = 5000
-VIEWS = {"books": lambda t: t not in ("manga", "comic", "film", "tv", "anime", "game"), "comics": lambda t: t in ("manga", "comic"),
+VIEWS = {"books": lambda t: t not in ("manga", "comic", "film", "tv", "anime", "game", "podcast"), "comics": lambda t: t in ("manga", "comic"),
          "shows": lambda t: t in ("film", "tv", "anime")}
 STATUSES = ("planned", "current", "finished", "paused", "dropped", "none")
 ORDERS = ("added", "title", "year", "rating", "recent")
@@ -23,7 +23,7 @@ PARTS = ("", "read", "finn", "game")  # Curotrack's own (""), or one player's (I
 RULES = ("view", "kinds", "genre", "tag", "status", "author", "year_from", "year_to", "score_from", "order", "limit")
 # The kinds a rule can name (István 2026-12-26: "a collection that combines Manga and Anime"), as Curotrack's page names them:
 # journal articles, web pages, theses and reports are articles; any other type it does not know is a book.
-KINDS = ("book", "comic", "manga", "article", "anime", "film", "tv", "game")
+KINDS = ("book", "comic", "manga", "article", "anime", "film", "tv", "game", "podcast")
 ARTICLES = {"article-journal", "conference-paper", "report", "thesis", "webpage", "article"}
 
 

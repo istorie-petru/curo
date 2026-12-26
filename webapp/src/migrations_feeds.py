@@ -63,7 +63,30 @@ def feed_tables(conn: sqlite3.Connection) -> None:
             position INTEGER NOT NULL DEFAULT 0,
             origin_uid TEXT NOT NULL DEFAULT ''
         )""")
+    podcast_columns(conn)
     conn.commit()
+
+
+# A podcast is a feed whose items carry audio (feed_parse). The source says so and keeps its picture's address, its author and the
+# Curotrack entry that lists it; an episode keeps its audio and how far it was heard. Added in place so a database made by any
+# earlier series gets the same columns.
+_PODCAST_COLUMNS = {
+    "feed_sources": (("kind", "TEXT NOT NULL DEFAULT 'articles'"), ("image_url", "TEXT NOT NULL DEFAULT ''"), ("author", "TEXT NOT NULL DEFAULT ''"),
+                     ("about", "TEXT NOT NULL DEFAULT ''"), ("track_uid", "TEXT NOT NULL DEFAULT ''")),
+    "feed_items": (("audio_url", "TEXT NOT NULL DEFAULT ''"), ("audio_type", "TEXT NOT NULL DEFAULT ''"), ("audio_bytes", "INTEGER NOT NULL DEFAULT 0"),
+                   ("duration", "INTEGER NOT NULL DEFAULT 0"), ("position", "INTEGER NOT NULL DEFAULT 0"), ("played", "INTEGER NOT NULL DEFAULT 0"),
+                   ("heard_at", "TEXT NOT NULL DEFAULT ''")),
+}
+
+
+def podcast_columns(conn: sqlite3.Connection) -> None:
+    """Migration 195: podcasts in Curocast (sources know their kind, episodes their audio and place). Idempotent."""
+    for table, columns in _PODCAST_COLUMNS.items():
+        have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}  # noqa: S608 (this module's own table names)
+        for name, kind in columns:
+            if name not in have:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")  # noqa: S608
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_feed_items_heard ON feed_items(heard_at) WHERE heard_at != ''")
 
 
 _LINK_COLUMNS = (("cover", "ALTER TABLE feed_links ADD COLUMN cover TEXT NOT NULL DEFAULT ''"),

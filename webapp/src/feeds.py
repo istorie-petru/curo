@@ -4,7 +4,8 @@ Feature document: curodav-notes/documentation/features/rss-reader.md
 
 A source belongs to the Feeds collection of the explorer as a `.rss` file; a saved address is a `.link` file. The server keeps only
 the title and the first lines of an article; the Android app opens the full page itself. Every address fetched, redirects
-included, must be public (link_preview.public).
+included, must be public (link_preview.public). A feed whose items carry audio is a podcast (kind "podcast"): its items are
+episodes, kept apart from the articles; podcasts.py plays them, remembers how far each was heard and lists the show in Curotrack.
 """
 
 from __future__ import annotations
@@ -103,12 +104,25 @@ def find_feed(url: str, get: Getter | None = None) -> tuple[str, feed_parse.Feed
 
 def _source(row: sqlite3.Row, unread: int = 0) -> dict[str, Any]:
     return {"uid": row["uid"], "url": row["url"], "site_url": row["site_url"], "title": row["title"], "keyword": row["keyword"], "importance": row["importance"],
-            "keep_limit": row["keep_limit"], "last_fetch": row["last_fetch"], "failures": row["failures"], "last_error": row["last_error"], "unread": unread}
+            "keep_limit": row["keep_limit"], "last_fetch": row["last_fetch"], "failures": row["failures"], "last_error": row["last_error"], "unread": unread,
+            "kind": row["kind"], "author": row["author"], "about": row["about"], "track_uid": row["track_uid"], "has_image": bool(row["image_url"])}
 
 
-def list_sources(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+# What a source tells beyond /api/v1's FeedSource (the phones' typed model): left out there until the phone apps play podcasts.
+PODCAST_KEYS = ("kind", "author", "about", "track_uid", "has_image")
+
+
+def for_api(source: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in source.items() if k not in PODCAST_KEYS}
+
+
+def list_sources(conn: sqlite3.Connection, kind: str = "") -> list[dict[str, Any]]:
+    """The feeds followed; `kind` ("articles" or "podcast") keeps one kind, empty keeps both."""
     counts = dict(conn.execute("SELECT source_uid, COUNT(*) FROM feed_items WHERE is_read = 0 GROUP BY source_uid").fetchall())
-    rows = conn.execute("SELECT * FROM feed_sources WHERE deleted_at = '' ORDER BY LOWER(keyword), LOWER(title)").fetchall()
+    where, args = "deleted_at = ''", ()
+    if kind:
+        where, args = "deleted_at = '' AND kind = ?", (kind,)
+    rows = conn.execute(f"SELECT * FROM feed_sources WHERE {where} ORDER BY LOWER(keyword), LOWER(title)", args).fetchall()  # noqa: S608 (this function's own)
     return [_source(r, counts.get(r["uid"], 0)) for r in rows]
 
 
@@ -170,10 +184,16 @@ def add_source(conn: sqlite3.Connection, url: str, fields: dict[str, Any], get: 
         raise FeedsError("conflict", "That feed is already followed")
     options = _options(fields, {"title": feed.title or urlparse(address).hostname or address, "keyword": "", **new_defaults(conn)})
     uid = str(uuid.uuid4())
-    conn.execute("INSERT INTO feed_sources (uid, url, site_url, title, keyword, importance, keep_limit, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                 (uid, address, feed.site_url, options["title"], options["keyword"], options["importance"], options["keep_limit"], _stamp(_now())))
+    conn.execute("INSERT INTO feed_sources (uid, url, site_url, title, keyword, importance, keep_limit, created_at, kind, image_url, author, about) "
+                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                 (uid, address, feed.site_url, options["title"], options["keyword"], options["importance"], options["keep_limit"], _stamp(_now()),
+                  "podcast" if feed.podcast else "articles", feed.image, feed.author, feed.about))
     conn.commit()
     _store(conn, uid, feed, quiet=True)
+    if feed.podcast:
+        from . import podcasts
+
+        podcasts.followed(conn, uid, get)
     return get_source(conn, uid)
 
 
@@ -188,28 +208,37 @@ def change_source(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) ->
 
 
 def delete_source(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
-    get_source(conn, uid)
+    source = get_source(conn, uid)
     conn.execute("UPDATE feed_sources SET deleted_at = ? WHERE uid = ?", (_stamp(_now()), uid))
     conn.execute("DELETE FROM feed_items WHERE source_uid = ? AND starred = 0", (uid,))
     conn.commit()
+    if source["kind"] == "podcast":
+        from . import podcasts
+
+        podcasts.unfollowed(conn, source)
     return {"deleted": uid}
 
 
 # ---- Articles ----
 
 def _store(conn: sqlite3.Connection, uid: str, feed: feed_parse.Feed, quiet: bool = False) -> int:
-    """Keeps what is new. The first read of a feed arrives as already read apart from the newest few, so a new feed does not flood the list."""
+    """Keeps what is new. The first read of a feed arrives as already read apart from the newest few, so a new feed does not flood the list
+    (a podcast brings its newest three episodes as new). An episode already kept takes the audio address the feed gives now, since
+    podcast hosts change them."""
     now = _stamp(_now())
     first = conn.execute("SELECT COUNT(*) FROM feed_items WHERE source_uid = ?", (uid,)).fetchone()[0] == 0
-    newest = {i.guid for i in sorted(feed.items, key=lambda i: i.published, reverse=True)[:5]}
+    newest = {i.guid for i in sorted(feed.items, key=lambda i: i.published, reverse=True)[:3 if feed.podcast else 5]}
     added = 0
     for item in feed.items:
         if not item.guid:
             continue
-        done = conn.execute("INSERT OR IGNORE INTO feed_items (uid, source_uid, guid, title, link, author, published, summary, is_read, fetched_at) "
-                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        done = conn.execute("INSERT OR IGNORE INTO feed_items (uid, source_uid, guid, title, link, author, published, summary, is_read, fetched_at, "
+                            "audio_url, audio_type, audio_bytes, duration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                             (str(uuid.uuid4()), uid, item.guid, item.title, item.link, item.author, item.published or now, item.summary,
-                             1 if first and item.guid not in newest else 0, now))
+                             1 if first and item.guid not in newest else 0, now, item.audio_url, item.audio_type, item.audio_bytes, item.duration))
+        if not done.rowcount and item.audio_url:
+            conn.execute("UPDATE feed_items SET audio_url = ?, audio_type = ?, audio_bytes = ?, duration = CASE WHEN ? > 0 THEN ? ELSE duration END "
+                         "WHERE source_uid = ? AND guid = ?", (item.audio_url, item.audio_type, item.audio_bytes, item.duration, item.duration, uid, item.guid))
         added += done.rowcount
     conn.commit()
     _trim(conn, uid)
@@ -217,11 +246,11 @@ def _store(conn: sqlite3.Connection, uid: str, feed: feed_parse.Feed, quiet: boo
 
 
 def _trim(conn: sqlite3.Connection, uid: str) -> None:
-    """Keeps a source's newest articles up to its limit; a starred one stays."""
+    """Keeps a source's newest articles up to its limit; a starred one stays, and so does an episode heard halfway."""
     limit = conn.execute("SELECT keep_limit FROM feed_sources WHERE uid = ?", (uid,)).fetchone()
     if limit is None:
         return
-    conn.execute("DELETE FROM feed_items WHERE source_uid = ? AND starred = 0 AND uid NOT IN "
+    conn.execute("DELETE FROM feed_items WHERE source_uid = ? AND starred = 0 AND NOT (position > 0 AND played = 0) AND uid NOT IN "
                  "(SELECT uid FROM feed_items WHERE source_uid = ? ORDER BY published DESC, fetched_at DESC LIMIT ?)", (uid, uid, limit[0]))
     conn.commit()
 
@@ -241,6 +270,11 @@ def refresh_source(conn: sqlite3.Connection, uid: str, get: Getter | None = None
             error, etag, modified = "", row["etag"], row["last_modified"]
         elif status == 200:
             feed = feed_parse.parse(body, row["url"])
+            if feed.podcast and row["kind"] != "podcast":
+                conn.execute("UPDATE feed_sources SET kind = 'podcast' WHERE uid = ?", (uid,))
+            if feed.podcast or row["kind"] == "podcast":
+                conn.execute("UPDATE feed_sources SET image_url = ?, author = ?, about = ? WHERE uid = ?",
+                             (feed.image or row["image_url"], feed.author or row["author"], feed.about or row["about"], uid))
             added = _store(conn, uid, feed)
             error, etag, modified = "", response.get("etag", ""), response.get("last-modified", "")
         else:
@@ -253,6 +287,10 @@ def refresh_source(conn: sqlite3.Connection, uid: str, get: Getter | None = None
     conn.execute("UPDATE feed_sources SET last_fetch = ?, next_fetch = ?, interval_min = ?, failures = ?, last_error = ?, etag = ?, last_modified = ? WHERE uid = ?",
                  (_stamp(now), _stamp(now + timedelta(minutes=wait)), wait, failures, error, etag, modified, uid))
     conn.commit()
+    if not failures and conn.execute("SELECT kind FROM feed_sources WHERE uid = ?", (uid,)).fetchone()[0] == "podcast":
+        from . import podcasts
+
+        podcasts.followed(conn, uid, get)
     return added
 
 
@@ -267,9 +305,13 @@ def _item(row: sqlite3.Row) -> dict[str, Any]:
             "read": bool(row["is_read"]), "starred": bool(row["starred"])}
 
 
-def list_items(conn: sqlite3.Connection, *, source: str = "", state: str = "all", q: str = "", before: str = "", importance: str = "", keyword: str = "", limit: int = 50) -> dict[str, Any]:
-    """Newest first; `before` is the `published|uid` of the last item of the previous page; `keyword` keeps the feeds filed under it."""
+def list_items(conn: sqlite3.Connection, *, source: str = "", state: str = "all", q: str = "", before: str = "", importance: str = "", keyword: str = "", limit: int = 50,
+               kind: str = "articles") -> dict[str, Any]:
+    """Newest first; `before` is the `published|uid` of the last item of the previous page; `keyword` keeps the feeds filed under it.
+    Only articles unless `kind` says otherwise: a podcast's episodes are listed by podcasts.episodes."""
     where, args = ["s.deleted_at = ''"], []
+    if kind:
+        where.append("s.kind = ?"); args.append(kind)
     if source:
         where.append("i.source_uid = ?"); args.append(source)
     if keyword:
@@ -295,10 +337,12 @@ def list_items(conn: sqlite3.Connection, *, source: str = "", state: str = "all"
 
 
 def counts(conn: sqlite3.Connection) -> dict[str, int]:
-    """What Curocast's sidebar counts: the unread and saved articles of the feeds followed, and the saved links it shows."""
-    unread, saved = conn.execute(
-        "SELECT COALESCE(SUM(i.is_read = 0), 0), COALESCE(SUM(i.starred = 1), 0) FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE s.deleted_at = ''").fetchone()
-    return {"unread": unread, "saved": saved, "links": len(list_links(conn, sensitive=False))}
+    """What Curocast's sidebar counts: the unread and saved articles of the feeds followed, the new episodes of the podcasts, and the
+    saved links it shows."""
+    unread, saved, episodes = conn.execute(
+        "SELECT COALESCE(SUM(i.is_read = 0 AND s.kind = 'articles'), 0), COALESCE(SUM(i.starred = 1 AND s.kind = 'articles'), 0), "
+        "COALESCE(SUM(i.is_read = 0 AND s.kind = 'podcast'), 0) FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE s.deleted_at = ''").fetchone()
+    return {"unread": unread, "saved": saved, "podcasts": episodes, "links": len(list_links(conn, sensitive=False))}
 
 
 def mark_item(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
@@ -314,11 +358,14 @@ def mark_item(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dic
     return _item(row)
 
 
-def mark_all_read(conn: sqlite3.Connection, source: str = "", before: str = "") -> dict[str, int]:
-    """Marks every unread article read, optionally of one source and published up to `before`."""
+def mark_all_read(conn: sqlite3.Connection, source: str = "", before: str = "", kind: str = "articles") -> dict[str, int]:
+    """Marks every unread article read, optionally of one source and published up to `before`. Without a source only the feeds of
+    `kind` count (articles: a podcast's new episodes stay new)."""
     where, args = ["is_read = 0"], []
     if source:
         where.append("source_uid = ?"); args.append(source)
+    elif kind:
+        where.append("source_uid IN (SELECT uid FROM feed_sources WHERE kind = ?)"); args.append(kind)
     if before:
         where.append("published <= ?"); args.append(before)
     done = conn.execute(f"UPDATE feed_items SET is_read = 1 WHERE {' AND '.join(where)}", args)
