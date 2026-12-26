@@ -297,6 +297,45 @@ István 13:14: "Remove the old library tables and build its own worker and datab
   either (they stay at ?view=agenda and ?view=board); a space that is not a view keeps its own Overview, Agenda, Board.
 - Many views scroll sideways in the header (phone and desktop), and the lit one is brought into sight (ui/kit/header.js).
 
+## D26. One database per plugin (István 2026-12-26, gap 3 of the 8 before Curo 6)
+
+- Curotrack's way (D24) is now one helper, `plugin_db`, instead of a copy per plugin: a plugin describes its tables and its migration
+  series once (`PluginDB`) and gets the file `plugins/<key>/<key>.sqlite`, the ATTACH under its key on every connection, the move with
+  its checks, `check`, `revert`, and the fold-in the backups use. Curotrack runs on it unchanged (schema `track`, migration 194).
+- Moved, each into its own file: Curosound (the 13 music tables), Purse (accounts, transactions, scheduled, limits), Curocast (feed
+  sources, items, links, with migration 195's podcast columns), Documents (Texign's jobs), Curodemic (the 10 Academic tables,
+  `sources`, the highlights `book_annotations` and the 3 highlight-note tables). The highlights leave Curotrack's file for Curodemic's
+  (D28): `plugin_db.move_between` hands a table a plugin gave up to its new owner at a start (an empty one there is only dropped).
+  `table_owners` names these owners, and `tests/core/table_reach.json` the files that still read them by SQL (they work through the
+  ATTACH; they become API calls later).
+- Stay in Curo's database, and why: the secretary (tasks, events, contacts, habits, time) and the shell (accounts, sessions, spaces,
+  labels, notifications, search, sync, the change feed) — the change feed's triggers sit on tasks and events, and a trigger cannot
+  reach another file. The notebook (`notebook_*`, notes' search, glossary/entries, `notebook_citations`): its rows are Curonotes',
+  Curodemic's lecture notes and Documents' documents in the same tables, so it cannot go to one plugin without splitting rows; that is
+  its own step. Pineart's `art_*` tables are left alone (Pineart is being re-added on its own).
+- When: the other plugins move at the end of a start, after the modules' migrations (which made their tables in Curo's database),
+  not in a numbered migration. Each move is two transactions that each write one file — rows into the plugin's file and checked, then,
+  holding Curo's write lock, checked again and the old tables dropped — because a transaction across two WAL files is not atomic as a
+  whole. A crash between them leaves Curo's tables, and the next start moves again. Checked = the same row count and every row's
+  content (all columns, EXCEPT), not only keys. Both files are copied first (`*.before-plugin-move-*`). `app_meta`
+  `plugin_db_moved:<key>` records the move; a plugin whose move fails is logged and keeps its tables in Curo's database (still found).
+  An empty table made again in Curo's database after the move is dropped at the next start; one with rows is logged and left.
+- Rules from now on: a moved plugin's schema change is a migration in its own series, never one of Curo's or a module's (a CREATE
+  without a schema lands in Curo's database). Code that makes a table with CREATE ... IF NOT EXISTS at run time asks
+  `plugin_db.owned` first (sources.schema does). "Does this table exist" asks `pragma_table_list`, which sees every attached file,
+  not `sqlite_master`, which is Curo's alone (Academic and Sources checks were changed). A step that copies Curo's database to put it
+  back on failure copies the attached plugin files too (`plugin_db.copy_attached`, the Academic merge). A plugin that is off keeps its
+  file attached: off hides pages, not data.
+- Tools: `curo-ctl plugins move --check [KEY]` (what is where, then the whole start tried on a copy), `curo-ctl plugins move [KEY]`
+  (now, Curo stopped), `curo-ctl plugins move --revert [KEY]` (tables back into curo.sqlite for an older Curo; this version moves them
+  out again at its next start); `python -m src.plugin_move` underneath, `python -m src.curotrack_move` kept.
+- The automatic backups stay one file with every plugin's tables folded in; restic copies `plugins/*/*.sqlite`; `migrate check` and
+  the backup rehearsal take the plugins' files along; `curo-ctl import --replace` sets every plugin file aside and the import's first
+  start fills new ones.
+- Tried on a copy of István's Curodav database (read through a read-only connection, never written): the dry run changed nothing; the
+  start moved every table and each plugin's rows matched Curo's right before the move (rows and content); revert put them back with
+  integrity ok and the next start moved them again; a second start moved nothing.
+
 ## D27. Curocast plays podcasts; Curotrack lists the shows (2026-12-26)
 
 - Before: Curocast's sidebar showed "Podcasts, later" (D8); a podcast's feed was read as articles without its audio.
