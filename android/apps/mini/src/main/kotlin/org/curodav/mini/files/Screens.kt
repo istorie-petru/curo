@@ -177,8 +177,9 @@ private fun FilesBody(state: FilesState, settings: AppSettings, model: FilesView
         null -> {}
     }
     state.conflict?.let { ConflictDialog(it, model) }
+    // Files added from inside a folder go to that folder unless another is chosen.
     if (state.shared.isNotEmpty()) FolderPicker(model, trn(R.plurals.save_n_files_to, state.shared.size), exclude = emptySet(), confirm = tr(R.string.save_here),
-        onPick = { model.uploadShared(it) }, onDismiss = model::cancelShare)
+        start = state.path.ifEmpty { org.curodav.mini.notes.data.Paths.ROOT }, onPick = { model.uploadShared(it) }, onDismiss = model::cancelShare)
 }
 
 /** Keep both / Replace / Skip for the first clashing name, with Apply to all. */
@@ -209,9 +210,10 @@ private fun ConflictDialog(c: ConflictState, model: FilesViewModel) {
 
 /** A folder chooser used for Move and for saving shared files. */
 @Composable
-internal fun FolderPicker(model: FilesViewModel, title: String, exclude: Set<String>, confirm: String = tr(R.string.move_here), onPick: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun FolderPicker(model: FilesViewModel, title: String, exclude: Set<String>, confirm: String = tr(R.string.move_here),
+    start: String = org.curodav.mini.notes.data.Paths.ROOT, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     // Curo has no Home: the place of one's own files is α (Collections/Notes on the server), where folders can be made.
-    var path by remember { mutableStateOf(org.curodav.mini.notes.data.Paths.ROOT) }
+    var path by remember { mutableStateOf(start) }
     var folders by remember { mutableStateOf<List<FileItem>>(emptyList()) }
     LaunchedEffect(path) { folders = runCatching { model.folders(path) }.getOrDefault(emptyList()) }
     AlertDialog(

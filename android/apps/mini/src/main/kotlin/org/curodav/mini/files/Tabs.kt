@@ -232,7 +232,7 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
                         IconButton(onClick = onMoveSelected) { Icon(Icons.Filled.DriveFileMove, tr(R.string.move)) }
                         IconButton(onClick = { model.delete(state.selected) }) { Icon(Icons.Filled.DeleteOutline, tr(R.string.delete)) }
                     })
-                else CurodavTopBar(parts.lastOrNull() ?: state.path.ifEmpty { tr(R.string.all_files) }, onBack = if (state.path.isEmpty() && !state.searching) null else ({ model.back() }), actions = {
+                else CurodavTopBar((if (inAlpha) inner.lastOrNull() ?: "α" else parts.lastOrNull()) ?: state.path.ifEmpty { tr(R.string.all_files) }, onBack = if (state.path.isEmpty() && !state.searching) null else ({ model.back() }), actions = {
                     IconButton(onClick = { if (state.searching) model.stopSearch() else model.startSearch() }) { Icon(if (state.searching) Icons.Filled.Close else Icons.Filled.Search, tr(R.string.search)) }
                 })
                 if (state.searching) CurodavSearchBar(state.query, model::search, tr(R.string.find_by_name_search_key_for_the_whole_server), Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm),
