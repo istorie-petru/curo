@@ -100,5 +100,18 @@
  "No saved episodes yet.": "Încă niciun episod salvat.",
  "Pick an episode to hear it here.": "Alege un episod ca să-l asculți aici.",
  "Saved episodes": "Episoade salvate",
- "This episode comes with no notes.": "Episodul acesta nu are note."
+ "This episode comes with no notes.": "Episodul acesta nu are note.",
+ "Collections of %(name)s": "Colecțiile lui %(name)s",
+ "Delete %(name)s? Its feeds and podcasts stay followed.": "Ștergi %(name)s? Fluxurile și podcasturile ei rămân urmărite.",
+ "Delete the collection": "Șterge colecția",
+ "Follow a feed or a podcast first, with the + above.": "Urmărește întâi un flux sau un podcast, cu + de sus.",
+ "Go on with the new episodes": "Continuă episoadele noi",
+ "Make": "Creează",
+ "Morning news": "Știrile dimineții",
+ "No new episodes here.": "Niciun episod nou aici.",
+ "Nothing new here. You are up to date.": "Nimic nou aici. Ești la zi.",
+ "Pick an article or an episode.": "Alege un articol sau un episod.",
+ "Play the new episodes in order": "Ascultă episoadele noi pe rând",
+ "This collection gathers no feeds or podcasts yet. Add some with ⋯ > Edit.": "Colecția nu adună încă fluxuri sau podcasturi. Adaugă cu ⋯ > Editează.",
+ "What it gathers": "Ce adună"
 }

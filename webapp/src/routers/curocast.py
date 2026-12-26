@@ -14,11 +14,11 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 
-from .. import feeds, podcasts
+from .. import feeds, feeds_collections, podcasts
 from ..deps import get_db, templates
 
 router = APIRouter(tags=["curocast"])
-_STATUS = {"invalid": 400, "not_found": 404, "conflict": 409, "unreachable": 502, "not_a_feed": 422}
+_STATUS = {"invalid": 400, "not_found": 404, "conflict": 409, "exists": 409, "unreachable": 502, "not_a_feed": 422}
 
 
 def _run(run, *args, **kwargs):
@@ -37,12 +37,44 @@ def page(request: Request):
 def side(conn=Depends(get_db)) -> dict[str, Any]:
     """The sidebar's counts, the feeds followed (grouped by the page from their keyword) and, in a group of their own, the shows."""
     shows = [{k: s[k] for k in ("uid", "title", "new", "has_image", "track_uid")} for s in podcasts.shows(conn)]
-    return {**feeds.counts(conn), "feeds": feeds.list_sources(conn, "articles"), "shows": shows}
+    return {**feeds.counts(conn), "feeds": feeds.list_sources(conn, "articles"), "shows": shows, "collections": feeds_collections.list_all(conn)}
 
 
 @router.get("/curocast/data/items")
 def items(state: str = "unread", source: str = "", keyword: str = "", q: str = "", before: str = "", conn=Depends(get_db)) -> dict[str, Any]:
     return _run(feeds.list_items, conn, source=source, keyword=keyword, state=state, q=q, before=before, limit=40)
+
+
+# ---- Collections: one stream from several sources, articles and episodes together ----
+
+@router.post("/curocast/data/collections", status_code=201)
+def new_collection(body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(feeds_collections.create, conn, body)
+
+
+@router.patch("/curocast/data/collections/{uid}")
+def change_collection(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(feeds_collections.change, conn, uid, {k: v for k, v in body.items() if k in ("name", "sources")})
+
+
+@router.delete("/curocast/data/collections/{uid}")
+def delete_collection(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(feeds_collections.delete, conn, uid)
+
+
+@router.get("/curocast/data/collections/{uid}/items")
+def collection_items(uid: str, state: str = "unread", only: str = "", q: str = "", before: str = "", conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(feeds_collections.stream, conn, uid, state=state, only=only, q=q, before=before)
+
+
+@router.post("/curocast/data/collections/{uid}/read-all")
+def collection_read_all(uid: str, conn=Depends(get_db)) -> dict[str, int]:
+    return _run(feeds_collections.mark_all_read, conn, uid)
+
+
+@router.put("/curocast/data/feeds/{uid}/collections")
+def file_source(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
+    return {"collections": _run(feeds_collections.file_source, conn, uid, body.get("collections"))}
 
 
 @router.post("/curocast/data/items/{uid}")
@@ -123,7 +155,10 @@ async def import_opml(request: Request, conn=Depends(get_db)) -> dict[str, Any]:
     data = await request.body()
     if not data:
         raise HTTPException(status_code=400, detail={"error": "invalid", "message": "Choose an OPML file first"})
-    return _run(feeds.import_opml, conn, data)
+    since = feeds._stamp(feeds._now())
+    done = _run(feeds.import_opml, conn, data)
+    feeds_collections.from_keywords(conn, since)  # each OPML folder becomes a collection, as the keywords did
+    return done
 
 
 # ---- Podcasts (podcasts.py): the shows, their episodes, the place in each and the audio through Curo ----

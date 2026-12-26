@@ -370,6 +370,12 @@ offers the same under what it has. Not done: a Files section for spaces (nothing
   Curocast's migration 3): no dot, not counted, still listed as unread. Read is set by hand (Mark as read, Mark all read, Mark heard)
   or, for an episode, by hearing past three quarters of it (it was: less than 30 s or 5% left). Marking unread or New again makes it
   call again. "No episode stays new" only quiets. /api/v1 items carry `seen` too, and the Android Curocast app opens an article as seen.
+- Collections (István 2026-12-26, for many news feeds and podcasts): one stream from several sources, articles and episodes together,
+  newest first (src/feeds_collections.py, Curocast migration 4). A source may sit in several collections (picked on a card over one
+  each). They took the keyword folders' place: each keyword in use became a collection, an OPML import files new feeds by folder the
+  same way; the keyword stays on the source for the API and the OPML export. "Play the new episodes in order" plays the collection's
+  episodes not heard, oldest first, one after another; playing anything else by hand ends that turn. Mark all read in a collection
+  reads its articles and only quiets its episodes (an episode is read by hearing it). Every add sits in the header's + menu.
 - The player sits at the foot of every Curocast place: back 15 s, play, ahead 30 s, where it is, speed (kept on the browser), lock
   screen keys. Where it stopped goes to the server every 15 s, on pause, after a jump and when the page closes, so another browser
   goes on from there. Heard = past three quarters (read then too); at the very end it starts at 0 again.

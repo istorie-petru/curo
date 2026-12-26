@@ -33,6 +33,8 @@
         <a href="#/links" data-nav="links" title="{{ _("Links") }}">{{ icon('link', 'icon-sm') }}<span>{{ _("Links") }}</span><em data-count="links"></em></a>
     </nav>
     {# The podcasts as the feeds below (István 2026-12-26, layout B): the new episodes of all, then each show followed (podcasts.py). #}
+    <div class="cst-side-label"><span>{{ _("Collections") }}</span><button type="button" class="icon-btn cst-side-add" data-cst-new-collection title="{{ _("New collection") }}" aria-label="{{ _("New collection") }}">{{ icon('plus', 'icon-sm') }}</button></div>
+    <nav class="cst-nav" aria-label="{{ _("Collections") }}" data-side-collections></nav>
     <div class="cst-side-label"><span>{{ _("Podcasts") }}</span><button type="button" class="icon-btn cst-side-add" data-cst-follow-podcast title="{{ _("Follow a podcast") }}" aria-label="{{ _("Follow a podcast") }}">{{ icon('plus', 'icon-sm') }}</button></div>
     <nav class="cst-nav" aria-label="{{ _("Podcasts") }}">
         <a href="#/podcasts" data-nav="podcasts" title="{{ _("New episodes") }}">{{ icon('mic', 'icon-sm') }}<span>{{ _("New episodes") }}</span><em data-count="podcasts"></em></a>

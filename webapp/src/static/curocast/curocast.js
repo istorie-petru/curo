@@ -11,12 +11,13 @@
   const icon = (name) => cd.icon(name);
   const field = document.querySelector("[data-search]");
   const sideFeeds = document.querySelector("[data-side-feeds]"), sideShows = document.querySelector("[data-side-shows]");
+  const sideCollections = document.querySelector("[data-side-collections]");
   const scrim = document.querySelector("[data-scrim]"), drawerButton = document.querySelector("[data-drawer]");
   const PHONE = window.matchMedia("(max-width:900px)");
   const TINTS = ["#D9650A", "#2f6f8f", "#6a579c", "#5f7a55", "#9a4b33", "#8E3B5A", "#3d6e9e", "#7a6a2f"];
   const STATES = { unread: "unread", all: "all", saved: "starred" };
 
-  let side = { unread: 0, saved: 0, links: 0, podcasts: 0, feeds: [], shows: [] };
+  let side = { unread: 0, saved: 0, links: 0, podcasts: 0, feeds: [], shows: [], collections: [] };
   let place = { name: "unread" }, items = [], next = "", query = "", openUid = "", turn = 0;
 
   // ---- small helpers ----
@@ -63,14 +64,15 @@
     const name = old[first] || first || "unread";
     if (name === "kw") return { name: "kw", keyword: rest.join("/") };
     if (name === "feed") return { name: "feed", uid: rest.join("/") };
+    if (name === "col") return { name: "col", uid: rest.join("/") };
     if (name === "podcast") return { name: "podcast", uid: rest.join("/") };
     if (name === "track") return { name: "track", uid: rest.join("/") };  // from Curotrack: the show its entry lists
     return ["unread", "all", "saved", "links", "feeds", "settings", "podcasts"].includes(name) ? { name } : { name: "unread" };
   }
-  const isList = () => ["unread", "all", "saved", "kw", "feed"].includes(place.name);
+  const isList = () => ["unread", "all", "saved", "kw", "feed", "col"].includes(place.name);
 
   function markNav() {
-    const here = place.name === "kw" ? "kw/" + place.keyword : place.name === "feed" ? "feed/" + place.uid : place.name === "podcast" ? "podcast/" + place.uid : place.name;
+    const here = place.name === "kw" ? "kw/" + place.keyword : ["feed", "podcast", "col"].includes(place.name) ? place.name + "/" + place.uid : place.name;
     document.querySelectorAll("[data-nav]").forEach((a) => {
       const on = a.dataset.nav === here || (a.dataset.nav === "unread" && here === "all") || (a.dataset.nav === "podcasts" && place.name === "podcast" && !!a.closest(".cst-tabbar"));
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -85,11 +87,11 @@
   function paintSide() {
     const count = (name, n) => { const el = document.querySelector('[data-count="' + name + '"]'); if (el) el.textContent = n ? String(n) : ""; };
     count("unread", side.unread); count("saved", side.saved); count("links", side.links); count("feeds", side.feeds.length); count("podcasts", side.podcasts);
-    const groups = new Map(), loose = [];
-    side.feeds.forEach((f) => { const k = (f.keyword || "").trim().toLowerCase(); if (!k) loose.push(f); else (groups.get(k) || groups.set(k, []).get(k)).push(f); });
-    const links = [...groups.entries()].map(([k, feeds]) => h("a", { href: "#/kw/" + encodeURIComponent(k), "data-nav": "kw/" + k, title: keywordName(k) },
-      icon("folder"), h("span", {}, keywordName(k)), h("em", {}, String(feeds.reduce((n, f) => n + f.unread, 0) || ""))));
-    loose.forEach((f) => links.push(h("a", { href: "#/feed/" + encodeURIComponent(f.uid), "data-nav": "feed/" + f.uid, title: f.title || host(f.url), class: f.failures >= 3 ? "is-failing" : null },
+    // The collections took the keyword folders' place (István 2026-12-26): the feeds stand one by one, the collections above.
+    if (sideCollections) sideCollections.replaceChildren(...(side.collections || []).map((c) => h("a", { href: "#/col/" + encodeURIComponent(c.uid), "data-nav": "col/" + c.uid, "data-collection": c.uid, title: c.name },
+      icon("layers"), h("span", {}, c.name), h("em", {}, String(c.new || "")))));
+    const links = [];
+    side.feeds.slice().sort((a, b) => (a.title || host(a.url)).localeCompare(b.title || host(b.url))).forEach((f) => links.push(h("a", { href: "#/feed/" + encodeURIComponent(f.uid), "data-nav": "feed/" + f.uid, title: f.title || host(f.url), class: f.failures >= 3 ? "is-failing" : null },
       tile(f.uid, f.title || host(f.url)), h("span", {}, f.title || host(f.url)), h("em", {}, String(f.unread || "")))));
     sideFeeds.replaceChildren(...links);
     if (sideShows) sideShows.replaceChildren(...(side.shows || []).map((s) => h("a", { href: "#/podcast/" + encodeURIComponent(s.uid), "data-nav": "podcast/" + s.uid, "data-show": s.uid, title: s.title },
@@ -97,10 +99,15 @@
     markNav();
   }
   const feedOf = (uid) => side.feeds.find((f) => f.uid === uid);
+  const collectionOf = (uid) => (side.collections || []).find((c) => c.uid === uid);
+  const sourceOf = (uid) => feedOf(uid) || side.shows.find((s) => s.uid === uid);
+  // What in a collection still calls moves with each article or episode quieted or called again.
+  const countCollections = (source, by) => (side.collections || []).forEach((c) => { if (c.sources.includes(source)) c.new = Math.max(0, c.new + by); });
 
   // ---- the list of articles and the article ----
   function listTitle() {
     if (place.name === "kw") return keywordName(place.keyword);
+    if (place.name === "col") { const c = collectionOf(place.uid); return c ? c.name : t("Collection"); }
     if (place.name === "feed") { const f = feedOf(place.uid); return f ? f.title || host(f.url) : t("Feed"); }
     return { unread: t("Unread"), all: t("All articles"), saved: t("Saved") }[place.name];
   }
@@ -108,6 +115,7 @@
     if (place.name === "unread") return side.unread;
     if (place.name === "saved") return side.saved;
     if (place.name === "feed") { const f = feedOf(place.uid); return f ? f.unread : 0; }
+    if (place.name === "col") { const c = collectionOf(place.uid); return c ? c.new : 0; }
     if (place.name === "kw") return side.feeds.filter((f) => (f.keyword || "").toLowerCase() === place.keyword).reduce((n, f) => n + f.unread, 0);
     return 0;
   }
@@ -115,7 +123,7 @@
   const SHOW = "curocast-show-all";
   const showAll = () => { try { return localStorage.getItem(SHOW) === "1"; } catch (e) { return false; } };
   function stateNow() {
-    if (place.name === "kw" || place.name === "feed") return showAll() ? "all" : "unread";
+    if (["kw", "feed", "col"].includes(place.name)) return showAll() ? "all" : "unread";
     return STATES[place.name] || "unread";
   }
 
@@ -124,8 +132,9 @@
     const params = { state: stateNow(), q: query, before: append ? next : "" };
     if (place.name === "kw") params.keyword = place.keyword;
     if (place.name === "feed") params.source = place.uid;
+    const url = place.name === "col" ? "/curocast/data/collections/" + encodeURIComponent(place.uid) + "/items?" : "/curocast/data/items?";
     try {
-      const got = await call("GET", "/curocast/data/items?" + new URLSearchParams(params));
+      const got = await call("GET", url + new URLSearchParams(params));
       if (mark !== turn) return;
       items = append ? items.concat(got.items) : got.items;
       next = got.next;
@@ -136,6 +145,7 @@
   function listHead() {
     const tools = [];
     const unreadHere = place.name !== "saved" && stateNow() === "unread";
+    if (place.name === "col") tools.push(queueButton());
     if (unreadHere || place.name === "feed") tools.push(iconBtn("check-check", t("Mark all read"), markAllRead));
     if (place.name !== "saved") {
       const menuBtn = iconBtn("sliders-horizontal", t("What to show"), () => cd.menu(menuBtn, [
@@ -147,6 +157,10 @@
       const f = feedOf(place.uid);
       if (f) tools.push(iconBtn("ellipsis", t("More"), (e) => feedMenu(f, e.currentTarget)));
     }
+    if (place.name === "col") {
+      const c = collectionOf(place.uid);
+      if (c) tools.push(iconBtn("ellipsis", t("More"), (e) => cd.menu(e.currentTarget, collectionItems(c), { label: c.name })));
+    }
     const n = listCount();
     return h("div", { class: "cst-list-head" }, h("h1", {}, listTitle(), n ? h("small", {}, String(n)) : null), ...tools);
   }
@@ -157,7 +171,9 @@
   }
   async function markAllRead() {
     const scoped = place.name === "feed" ? place.uid : "";
-    if (place.name === "kw") {  // a keyword: each of its feeds
+    if (place.name === "col") {  // its articles are read, its episodes stop being new and wait to be heard
+      try { await call("POST", "/curocast/data/collections/" + encodeURIComponent(place.uid) + "/read-all"); } catch (e) { fail(e); return; }
+    } else if (place.name === "kw") {  // a keyword: each of its feeds
       const feeds = side.feeds.filter((f) => (f.keyword || "").toLowerCase() === place.keyword && f.unread);
       try { for (const f of feeds) await call("POST", "/curocast/data/read-all", { source: f.uid }); } catch (e) { fail(e); }
     } else if (!scoped && !(await cd.confirm(t("Mark every unread article read?"), { confirmLabel: t("Mark all read") }))) {
@@ -184,7 +200,9 @@
   function paintList() {
     const list = h("section", { class: "cst-list", "aria-label": t("Articles") }, listHead());
     if (!items.length) {
-      const none = query ? t("No articles match.") : place.name === "saved" ? t("No saved articles yet. Save one with the bookmark beside it.")
+      const none = query ? t("No articles match.") : place.name === "col" && !(collectionOf(place.uid) || { sources: [1] }).sources.length
+        ? t("This collection gathers no feeds or podcasts yet. Add some with ⋯ > Edit.") : place.name === "col" && stateNow() === "unread" ? t("Nothing new here. You are up to date.")
+        : place.name === "saved" ? t("No saved articles yet. Save one with the bookmark beside it.")
         : stateNow() === "unread" ? t("Nothing unread. You are up to date.") : t("No articles yet.");
       list.append(h("p", { class: "cst-none" }, none));
     }
@@ -192,12 +210,13 @@
     items.forEach((a) => {
       const label = dayLabel(a.published);
       if (label !== day) { day = label; list.append(h("div", { class: "cst-day" }, label)); ul = h("ul", { class: "cst-rows" }); list.append(ul); }
-      ul.append(articleRow(a));
+      ul.append(a.kind === "episode" ? episodeRow(a) : articleRow(a));
     });
     if (next) list.append(h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: () => loadItems(true) }, t("Show more"))));
     const open = items.find((a) => a.uid === openUid);
     view.className = "cst-main" + (open ? " is-reading" : "");
-    view.replaceChildren(list, open ? reader(open) : h("div", { class: "cst-read" }, h("div", { class: "cst-empty" }, icon("rss"), t("Pick an article to read it here."))));
+    const empty = place.name === "col" ? t("Pick an article or an episode.") : t("Pick an article to read it here.");
+    view.replaceChildren(list, open ? (open.kind === "episode" ? episodePane(open) : reader(open)) : h("div", { class: "cst-read" }, h("div", { class: "cst-empty" }, icon(place.name === "col" ? "layers" : "rss"), empty)));
   }
 
   // Curocast's one rule (István 2026-12-26): opening is not reading. What was opened is seen: it stops calling (no dot, not counted)
@@ -206,7 +225,7 @@
   async function setItem(a, fields) {
     const before = { quiet: quiet(a), starred: a.starred };
     Object.assign(a, await call("POST", "/curocast/data/items/" + encodeURIComponent(a.uid), fields));
-    if (before.quiet !== quiet(a)) { const by = quiet(a) ? -1 : 1; side.unread += by; const f = feedOf(a.source); if (f) f.unread += by; }
+    if (before.quiet !== quiet(a)) { const by = quiet(a) ? -1 : 1; side.unread += by; const f = feedOf(a.source); if (f) f.unread += by; countCollections(a.source, by); }
     if (before.starred !== a.starred) side.saved += a.starred ? 1 : -1;
     paintSide();
   }
@@ -264,6 +283,7 @@
   const feedItems = (f) => [
     { label: t("Look for new articles"), icon: "refresh-cw", onSelect: () => refreshFeed(f) },
     { label: t("Details"), icon: "settings-2", onSelect: () => feedWindow(f) },
+    { label: t("Collections"), icon: "layers", onSelect: () => sourceCollectionsWindow(f) },
     { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => unfollow(f) }];
   function feedMenu(f, anchor) { cd.menu(anchor, feedItems(f), { label: f.title }); }
   async function refreshFeed(f) {
@@ -279,11 +299,9 @@
     const head = h("div", { class: "cst-head" }, h("h1", {}, t("All feeds")));
     const out = [head];
     if (!feeds.length) out.push(h("p", { class: "cst-none" }, query ? t("No feeds match.") : t("You follow no feeds yet. Follow one with the + above.")));
-    const groups = new Map();
-    feeds.forEach((f) => { const k = (f.keyword || "").trim().toLowerCase(); (groups.get(k) || groups.set(k, []).get(k)).push(f); });
-    [...groups.keys()].sort((a, b) => (!a) - (!b) || a.localeCompare(b)).forEach((k) => {
-      out.push(h("div", { class: "cst-group" }, keywordName(k)));
-      out.push(h("ul", { class: "cst-lines" }, groups.get(k).map((f) => {
+    {
+      feeds.sort((a, b) => (a.title || host(a.url)).localeCompare(b.title || host(b.url)));
+      out.push(h("ul", { class: "cst-lines" }, feeds.map((f) => {
         const more = iconBtn("ellipsis", t("More"), (e) => { e.stopPropagation(); feedMenu(f, more); });
         const row = h("li", { class: "cst-line", tabindex: "0", "data-feed": f.uid }, tile(f.uid, f.title || host(f.url)),
           h("div", {}, h("div", { class: "cst-line-title" }, f.title || host(f.url)), feedSub(f)),
@@ -292,12 +310,12 @@
         row.addEventListener("keydown", (e) => { if (e.key === "Enter") location.hash = "#/feed/" + encodeURIComponent(f.uid); });
         return row;
       })));
-    });
+    }
     view.className = "cst-main is-wide";
     view.replaceChildren(...out);
   }
 
-  // One window for a feed's details: its name, its keyword, how important it is and how many articles it keeps.
+  // One window for a feed's details: its name, its collections, how important it is and how many articles it keeps.
   function pick(label, choices, value, paint) {
     let current = value;
     const text = h("span", {}, paint(current));
@@ -312,9 +330,7 @@
     let kept = { importance: ["high", "medium", "low"], keep: [50, 100, 200, 500, 1000] };
     try { kept = await call("GET", "/curocast/data/settings"); } catch (e) { /* the usual choices */ }
     const name = h("input", { type: "text", autocomplete: "off", value: f.title || "" });
-    const keyword = h("input", { type: "text", autocomplete: "off", value: f.keyword || "", list: "cst-keywords" });
-    const known = [...new Set(side.feeds.map((x) => x.keyword).filter(Boolean))];
-    const datalist = h("datalist", { id: "cst-keywords" }, known.map((k) => h("option", { value: k })));
+    const inCollections = (side.collections || []).length ? ticks(collectionChoices(), collectionsOfSource(f.uid)) : null;
     const importance = pick(t("Importance"), kept.importance, f.importance, importanceName);
     const keep = pick(t("Articles kept"), [...new Set([...kept.keep, f.keep_limit])].sort((a, b) => a - b), f.keep_limit, keepName);
     const w = cd.window({ title: f.title || host(f.url), kind: "view", className: "cst-feed-window", done: t("Done"),
@@ -322,17 +338,94 @@
         { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => { w.close(true); unfollow(f); } }],
       body: [cd.rows(null,
         cd.openRow("type", t("Name"), name),
-        cd.openRow("folder", t("Keyword"), keyword, datalist),
         cd.openRow("flag", t("Importance"), importance),
         cd.openRow("archive", t("Articles kept"), keep),
-        cd.openRow("rss", t("Address"), h("span", { class: "cst-line-sub" }, f.url)))],
+        cd.openRow("rss", t("Address"), h("span", { class: "cst-line-sub" }, f.url))),
+        inCollections ? h("div", { class: "cst-group" }, t("Collections")) : null, inCollections],
       submit: async () => {
-        await call("PATCH", "/curocast/data/feeds/" + encodeURIComponent(f.uid), { title: name.value.trim(), keyword: keyword.value.trim(), importance: importance.value(), keep_limit: keep.value() });
+        await call("PATCH", "/curocast/data/feeds/" + encodeURIComponent(f.uid), { title: name.value.trim(), keyword: f.keyword || "", importance: importance.value(), keep_limit: keep.value() });
+        if (inCollections) await fileSource(f.uid, inCollections.value());
         await loadSide();
         render();
         return true;
       } });
   }
+
+  // ---- collections (István 2026-12-26): one stream from several sources, articles and episodes together; a source may sit in several ----
+  // Play the new episodes: the collection's episodes not heard, oldest first, one after the other (a morning briefing). Its button is
+  // the turn's play state, as every Play here: Pause while the turn plays, Go on while it waits.
+  function queueButton() {
+    const b = iconBtn("list-music", t("Play the new episodes in order"), () => playQueue(place.uid), { "data-queue-play": place.uid });
+    paintQueueButton(b);
+    return b;
+  }
+  function paintQueueButton(b) {
+    const mine = player.queueOf === b.dataset.queuePlay && !!player.episode;
+    const on = mine && !audio.paused;
+    const label = on ? t("Pause") : mine ? t("Go on with the new episodes") : t("Play the new episodes in order");
+    b.replaceChildren(icon(on ? "pause" : mine ? "play" : "list-music"));
+    b.title = label; b.setAttribute("aria-label", label); b.setAttribute("aria-pressed", String(on));
+  }
+  async function playQueue(uid) {
+    if (player.queueOf === uid && player.episode) { if (audio.paused) play(player.episode, true, true); else audio.pause(); return; }
+    let got;
+    try { got = await call("GET", "/curocast/data/collections/" + encodeURIComponent(uid) + "/items?" + new URLSearchParams({ state: "unread", only: "episodes" })); } catch (e) { fail(e); return; }
+    const [first, ...rest] = got.items;
+    if (!first) { cd.toast(t("No new episodes here.")); return; }
+    player.queue = rest; player.queueOf = uid;
+    play(first, true, true);
+  }
+
+  const collectionItems = (c) => [
+    { label: t("Edit"), icon: "pencil", onSelect: () => collectionWindow(c) },
+    { label: t("Delete the collection"), icon: "trash", danger: true, onSelect: () => deleteCollection(c) }];
+  async function deleteCollection(c) {
+    if (!(await cd.confirm(t("Delete %(name)s? Its feeds and podcasts stay followed.", { name: c.name }), { confirmLabel: t("Delete"), danger: true }))) return;
+    try { await call("DELETE", "/curocast/data/collections/" + encodeURIComponent(c.uid)); cd.toast(t("Deleted")); await loadSide(); if (place.name === "col" && place.uid === c.uid) location.hash = "#/"; } catch (e) { fail(e); }
+  }
+  // A list of ticks: the feeds and podcasts a collection gathers, or the collections a feed or podcast sits in.
+  function ticks(choices, chosen) {
+    const boxes = choices.map((c) => ({ uid: c.uid, box: h("input", { type: "checkbox", class: "row-select", checked: chosen.includes(c.uid), "aria-label": c.name }) }));
+    const list = h("ul", { class: "cst-ticks" }, choices.map((c, n) => h("li", {}, h("label", {}, c.picture || null, h("span", {}, c.name), c.sub ? h("small", {}, c.sub) : null, boxes[n].box))));
+    list.value = () => boxes.filter((b) => b.box.checked).map((b) => b.uid);
+    return list;
+  }
+  const sourceChoices = () => [
+    ...side.shows.map((s) => ({ uid: s.uid, name: s.title, sub: t("Podcast"), picture: cover(s.has_image ? s.uid : "", s.title, "is-side") })),
+    ...side.feeds.map((f) => ({ uid: f.uid, name: f.title || host(f.url), sub: t("Feed"), picture: tile(f.uid, f.title || host(f.url)) }))]
+    .sort((a, b) => a.name.localeCompare(b.name));
+  function collectionWindow(c) {
+    const name = h("input", { type: "text", autocomplete: "off", value: c ? c.name : "", placeholder: t("Morning news") });
+    const choices = sourceChoices();
+    const picked = ticks(choices, c ? c.sources : place.name === "feed" || place.name === "podcast" ? [place.uid] : []);
+    cd.window({ title: c ? c.name : t("New collection"), kind: c ? "view" : "new", done: c ? t("Done") : t("Make"), className: "cst-collection-window",
+      body: [cd.rows(null, cd.openRow("type", t("Name"), name)),
+        h("div", { class: "cst-group" }, t("What it gathers")),
+        choices.length ? picked : h("p", { class: "cst-line-sub" }, t("Follow a feed or a podcast first, with the + above."))],
+      submit: async () => {
+        const body = { name: name.value.trim(), sources: picked.value() };
+        const made = c ? await call("PATCH", "/curocast/data/collections/" + encodeURIComponent(c.uid), body) : await call("POST", "/curocast/data/collections", body);
+        await loadSide();
+        if (!c) location.hash = "#/col/" + encodeURIComponent(made.uid); else render();
+        return true;
+      } });
+  }
+  const collectionChoices = () => (side.collections || []).map((c) => ({ uid: c.uid, name: c.name, picture: icon("layers") }));
+  const collectionsOfSource = (uid) => (side.collections || []).filter((c) => c.sources.includes(uid)).map((c) => c.uid);
+  async function fileSource(uid, chosen) {
+    await call("PUT", "/curocast/data/feeds/" + encodeURIComponent(uid) + "/collections", { collections: chosen });
+  }
+  // A feed's or a podcast's collections, from its ⋯ menu.
+  function sourceCollectionsWindow(src) {
+    const title = src.title || host(src.url);
+    if (!(side.collections || []).length) { collectionWindow(null); return; }
+    const picked = ticks(collectionChoices(), collectionsOfSource(src.uid));
+    let w = null;
+    w = cd.window({ title: t("Collections of %(name)s", { name: title }), kind: "view", done: t("Done"), className: "cst-collection-window",
+      body: [picked, h("button", { type: "button", class: "btn ghost", onclick: () => { w.close(true); collectionWindow(null); } }, icon("plus"), " ", t("New collection"))],
+      submit: async () => { await fileSource(src.uid, picked.value()); await loadSide(); render(); return true; } });
+  }
+  document.querySelectorAll("[data-cst-new-collection]").forEach((b) => b.addEventListener("click", () => collectionWindow(null)));
 
   // ---- the + : any address; a feed is followed, any other page is kept as a link ----
   // A podcast is a feed too: whichever way it is followed, it opens on its own page among the podcasts.
@@ -616,7 +709,7 @@
     const phoneOpen = PHONE.matches && !openUid;
     openUid = e.uid;
     if (phoneOpen) history.pushState({ ...(history.state || {}), cstRead: e.uid }, "");
-    paintEpisodes();
+    repaintEpisodes();
     const pane = view.querySelector(".cst-read");
     if (PHONE.matches) window.scrollTo(0, 0); else if (pane) pane.scrollTop = 0;
     if (e.new) setEpisode(e, { new: false });
@@ -625,6 +718,7 @@
   const showItems = (s) => [
     { label: t("Look for new episodes"), icon: "refresh-cw", onSelect: async () => { try { const r = await call("POST", "/curocast/data/feeds/" + encodeURIComponent(s.uid) + "/refresh"); cd.toast(t("%(num)s new", { num: r.new })); await loadSide(); render(); } catch (e) { fail(e); } } },
     { label: t("No episode stays new"), icon: "check-check", onSelect: () => seen(s.uid) },
+    { label: t("Collections"), icon: "layers", onSelect: () => sourceCollectionsWindow(s) },
     s.track_uid ? { label: t("Open in Curotrack"), icon: "list-checks", onSelect: () => { location.href = "/curotrack#/item/" + encodeURIComponent(s.track_uid); } } : null,
     { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => unfollowShow(s) }].filter(Boolean);
   async function unfollowShow(s) {
@@ -646,6 +740,7 @@
     const by = e.new ? 1 : -1, s = side.shows.find((x) => x.uid === e.show);
     side.podcasts = Math.max(0, side.podcasts + by);
     if (s) s.new = Math.max(0, s.new + by);
+    countCollections(e.show, by);
     paintSide();
   }
   async function setEpisode(e, fields) {
@@ -657,12 +752,14 @@
       repaintEpisodes();
     } catch (err) { fail(err); }
   }
-  function repaintEpisodes() { if (isEpisodes()) paintEpisodes(); }
+  function repaintEpisodes() { if (isEpisodes()) paintEpisodes(); else if (place.name === "col") paintList(); }
+  // The episodes the page lists now: a podcast place's, or those in a collection's stream.
+  const listedEpisodes = () => (isEpisodes() ? episodesHere : place.name === "col" ? items.filter((x) => x.kind === "episode") : []);
 
   // The player at the foot: one <audio>, the episode's picture and names, back 15 s, play, ahead 30 s, where it is, the speed.
   const audio = new Audio();
   audio.preload = "metadata";
-  const player = { episode: null, saved: 0, el: null };
+  const player = { episode: null, saved: 0, el: null, queue: [], queueOf: "" };
   try { audio.playbackRate = Number(localStorage.getItem(SPEED)) || 1; } catch (e) { /* storage blocked */ }
   function buildPlayer() {
     const el = h("div", { class: "cst-player", role: "region", "aria-label": t("Player"), hidden: true });
@@ -705,8 +802,9 @@
     audio.currentTime = Math.max(0, Math.min(end, (audio.currentTime || 0) + by));
     report();
   }
-  async function play(e, start) {
+  async function play(e, start, queued) {
     if (!e.has_audio) return;
+    if (!queued && start !== false && !(player.episode && player.episode.uid === e.uid)) { player.queue = []; player.queueOf = ""; }  // played by hand: the turn ends
     if (!player.episode || player.episode.uid !== e.uid) {
       if (player.episode) report();
       player.episode = { ...e };
@@ -718,7 +816,7 @@
     }
     paintPlayer();
     if (start === false) return;
-    if (player.episode.new) { const listed = episodesHere.find((x) => x.uid === e.uid) || e; setEpisode(listed, { new: false }); player.episode.new = false; }
+    if (player.episode.new) { const listed = listedEpisodes().find((x) => x.uid === e.uid) || e; setEpisode(listed, { new: false }); player.episode.new = false; }
     markPlaying();
     try { await audio.play(); } catch (err) { if (err && err.name !== "AbortError") cd.toast(t("This episode could not be played"), { variant: "error" }); }
     paintPlayer(); markPlaying();  // whatever the browser's events did, the buttons show what the audio does now
@@ -737,7 +835,7 @@
         if (!got) return;
         const wasNew = e.new, wasPlayed = e.played;
         Object.assign(e, got);
-        [episodesHere, resume ? [resume] : []].forEach((list) => list.forEach((x) => { if (x.uid === got.uid) Object.assign(x, got); }));
+        [listedEpisodes(), resume ? [resume] : []].forEach((list) => list.forEach((x) => { if (x.uid === got.uid) Object.assign(x, got); }));
         countNew(e, wasNew);
         if (ended || got.played !== wasPlayed) repaintEpisodes();
       }).catch(() => { /* the next report carries it */ });
@@ -754,12 +852,17 @@
   function markPlaying() {
     view.querySelectorAll("[data-episode]").forEach((row) => row.classList.toggle("is-playing", !!player.episode && player.episode.uid === row.dataset.episode && !audio.paused));
     view.querySelectorAll("[data-ep-play]").forEach((b) => {
-      const e = episodesHere.find((x) => x.uid === b.dataset.epPlay) || (resume && resume.uid === b.dataset.epPlay ? resume : null) || (player.episode && player.episode.uid === b.dataset.epPlay ? player.episode : null);
+      const e = listedEpisodes().find((x) => x.uid === b.dataset.epPlay) || (resume && resume.uid === b.dataset.epPlay ? resume : null) || (player.episode && player.episode.uid === b.dataset.epPlay ? player.episode : null);
       if (e) paintPlayButton(b, e);
     });
+    view.querySelectorAll("[data-queue-play]").forEach(paintQueueButton);
     view.querySelectorAll("[data-show-play]").forEach((b) => { const s = showOf(b.dataset.showPlay); const e = s && showTarget(s, b._first); if (e) { b.disabled = !e.has_audio; paintPlayButton(b, e); } });
   }
-  audio.addEventListener("ended", () => { report(true); paintPlayer(); });
+  audio.addEventListener("ended", () => {
+    report(true); paintPlayer();
+    const following = player.queue.shift();  // Play the new episodes: the next one starts when one ends
+    if (following) play(following, true, true); else { player.queueOf = ""; markPlaying(); }
+  });
   audio.addEventListener("error", () => { if (player.episode && audio.src) cd.toast(t("This episode could not be played"), { variant: "error" }); });
   window.addEventListener("pagehide", () => { if (!audio.paused) report(); });
   function mediaSession(e) {
@@ -884,6 +987,7 @@
       link ? { label: t("Open the page"), icon: "external-link", onSelect: () => window.open(link, "_blank", "noopener,noreferrer") } : null].filter(Boolean);
   });
 
+  if (sideCollections) cd.contextMenu(sideCollections, (el) => { const a = el.closest("[data-collection]"); const c = a && collectionOf(a.dataset.collection); return c ? collectionItems(c) : null; });
   if (sideShows) cd.contextMenu(sideShows, (el) => { const a = el.closest("[data-show]"); const s = a && showOf(a.dataset.show); return s ? showItems(s) : null; });
 
   place = readPlace();

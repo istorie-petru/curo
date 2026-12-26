@@ -82,8 +82,15 @@ def _podcasts(conn: sqlite3.Connection) -> None:
     podcast_columns(conn)
 
 
+def _collections(conn: sqlite3.Connection) -> None:
+    from .feeds_collections import tables
+
+    tables(conn)
+
+
 DB = plugin_db.register(plugin_db.PluginDB("curocast", "Curocast", TABLES, (
     (1, "Curocast's tables, as they were when they left Curo's database", _tables),
     (2, "Feeds and episodes gain the podcast columns where migration 1 left them out", _podcasts),
     (3, "An article or episode opened is seen: quiet, yet not read", _podcasts),
+    (4, "Collections: one stream from several sources; each keyword in use becomes one", _collections),
 )))

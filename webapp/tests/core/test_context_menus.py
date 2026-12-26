@@ -23,7 +23,7 @@ ALLOWED = {
     "sound/menus.js": 1,  # a song line, a queued song, the playing song, a playlist, album or artist link
     "sound/extras.js": 1,  # a song line
     "plack/plack.js": 2,  # an item ([data-uid]) or a collection link; a set rule in the collection window (Remove this rule)
-    "curocast/curocast.js": 2,  # an article ([data-uid]), a feed line ([data-feed]) or an episode ([data-episode]); a show in the sidebar ([data-show])
+    "curocast/curocast.js": 3,  # an article ([data-uid]), a feed line ([data-feed]) or an episode ([data-episode]); a show in the sidebar ([data-show]); a collection in the sidebar ([data-collection])
 }
 
 
