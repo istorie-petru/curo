@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RssFeed
@@ -39,7 +40,7 @@ class IconExportTest {
             "sticky_note" to Icons.Rounded.StickyNote2, "task_alt" to Icons.Rounded.TaskAlt, "event_available" to Icons.Rounded.EventAvailable,
             "auto_stories" to Icons.Rounded.AutoStories, "menu_book" to Icons.AutoMirrored.Rounded.MenuBook, "music_note" to Icons.Rounded.MusicNote,
             "headphones" to Icons.Rounded.Headphones, "graphic_eq" to Icons.Rounded.GraphicEq, "palette" to Icons.Rounded.Palette, "brush" to Icons.Rounded.Brush, "draw" to Icons.Rounded.Draw, "rss_feed" to Icons.Rounded.RssFeed,
-            "wallet" to Icons.Rounded.AccountBalanceWallet)
+            "wallet" to Icons.Rounded.AccountBalanceWallet, "movie" to Icons.Rounded.Movie)
         File(folder!!).mkdirs()
         icons.forEach { (name, icon) -> File(folder, "$name.txt").writeText(paths(icon).joinToString("\n")) }
     }

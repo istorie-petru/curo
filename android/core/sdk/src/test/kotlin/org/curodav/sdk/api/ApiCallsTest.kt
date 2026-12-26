@@ -65,8 +65,8 @@ class ApiCallsTest {
 
     @Test
     fun aFileIsSentAsAForm() = runTest {
-        client("""{"uid":"p"}""").imagesUpload(ApiFile("a.png", byteArrayOf(1, 2), "image/png"), title = "Cat")
-        assertTrue(sent.contains("filename=\"a.png\"") && sent.contains("Cat"))
+        client("""{"uid":"p"}""").musicSetPicture("p", ApiFile("a.png", byteArrayOf(1, 2), "image/png"))
+        assertTrue(sent.contains("filename=\"a.png\"") && sent.contains("image/png"))
     }
 
     @Test

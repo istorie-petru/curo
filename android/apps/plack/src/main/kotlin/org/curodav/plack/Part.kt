@@ -9,6 +9,8 @@ import org.curodav.sdk.MediaItem
 object Part {
     val key: String get() = BuildConfig.PART
     val watches: Boolean get() = key == "finn"
+    /** The app's own colours (brand.json "apps"): Curofinn its blue, Curoread Plack's. */
+    val app get() = if (watches) org.curodav.design.CurodavApp.Finn else org.curodav.design.CurodavApp.Plack
     private val screen = setOf("film", "tv", "anime")
     private val articles = setOf("article-journal", "article-magazine", "article-newspaper", "webpage", "post", "post-weblog")
 

@@ -66,242 +66,8 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** The hub's "All apps" (sidebar_apps.grouped), so an app that runs on its own can show the same panel. Names and headings are the English keys of the catalogs: the app translates them into its own reader's language. */
     suspend fun apps(): Apps = read(send("GET", "apps"))
 
-    /** Add Board */
-    suspend fun artAddBoard(body: ArtBoardBody): Uid = read(send("POST", "media/art/boards", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Add Link */
-    suspend fun artAddLink(body: ArtLinkBody): Uid = read(send("POST", "media/art/links", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Add Rule */
-    suspend fun artAddRule(body: ArtRuleBody): Uid = read(send("POST", "media/art/rules", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Add Version */
-    suspend fun artAddVersion(uid: String, file: ApiFile, label: String? = null): Uid = read(send("POST", "media/art/items/${uid.encodeURLPathPart()}/versions", content = form("file" to file, "label" to label)))
-
-    /** Board Items */
-    suspend fun artBoardItems(uid: String, body: ArtBoardItemsBody): EmptyAnswer = read(send("PUT", "media/art/boards/${uid.encodeURLPathPart()}/items", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Bulk */
-    suspend fun artBulk(body: ArtBulkBody): EmptyAnswer = read(send("POST", "media/art/bulk", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Change Board */
-    suspend fun artChangeBoard(uid: String, body: ArtBoardBody): Uid = read(send("PATCH", "media/art/boards/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Change Item */
-    suspend fun artChangeItem(uid: String, body: ArtItemBody): Uid = read(send("PATCH", "media/art/items/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Change Link */
-    suspend fun artChangeLink(uid: String, body: ArtLinkBody): Uid = read(send("PATCH", "media/art/links/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Every picture and board, with the keywords, categories, graph rules, links, profile and bin. Pictures with a keyword marked sensitive are left out unless asked for. */
-    suspend fun artCollection(sensitive: Boolean? = null, since: String? = null): ArtCollection = read(send("GET", "media/art", listOf("sensitive" to sensitive, "since" to since)))
-
-    /** `{box, target?, board?, width?, show?}`: `box` is left, top, right and bottom as fractions; `target` is a new picture (new) or another version of this one (version), which `show` makes the one shown; `width` makes it smaller, in pixels. */
-    suspend fun artCrop(uid: String, body: ArtCropBody): Uid = read(send("POST", "media/art/items/${uid.encodeURLPathPart()}/crop", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Delete Board */
-    suspend fun artDeleteBoard(uid: String): EmptyAnswer = read(send("DELETE", "media/art/boards/${uid.encodeURLPathPart()}"))
-
-    /** Delete Category */
-    suspend fun artDeleteCategory(name: String): EmptyAnswer = read(send("DELETE", "media/art/categories/${name.encodeURLPathPart()}"))
-
-    /** Delete Item */
-    suspend fun artDeleteItem(uid: String, forever: Boolean? = null): Uid = read(send("DELETE", "media/art/items/${uid.encodeURLPathPart()}", listOf("forever" to forever)))
-
-    /** Delete Keyword */
-    suspend fun artDeleteKeyword(name: String): EmptyAnswer = read(send("DELETE", "media/art/keywords/${name.encodeURLPathPart()}"))
-
-    /** Delete Link */
-    suspend fun artDeleteLink(uid: String): EmptyAnswer = read(send("DELETE", "media/art/links/${uid.encodeURLPathPart()}"))
-
-    /** Delete Rule */
-    suspend fun artDeleteRule(uid: String): EmptyAnswer = read(send("DELETE", "media/art/rules/${uid.encodeURLPathPart()}"))
-
-    /** Detach Version */
-    suspend fun artDetachVersion(uid: String, version: String): Uid = read(send("DELETE", "media/art/items/${uid.encodeURLPathPart()}/versions/${version.encodeURLPathPart()}"))
-
-    /** The picture; `size` asks for a smaller copy for walls or for the screen, `own` for this file even when another version is chosen. */
-    suspend fun artImage(uid: String, size: Long? = null, own: Boolean? = null): ByteArray = send("GET", "media/art/items/${uid.encodeURLPathPart()}/image", listOf("size" to size, "own" to own)).body()
-
-    /** Link Cover */
-    suspend fun artLinkCover(uid: String, file: ApiFile): Uid = read(send("PUT", "media/art/links/${uid.encodeURLPathPart()}/cover", content = form("file" to file)))
-
-    /** Merge Keyword */
-    suspend fun artMergeKeyword(name: String, body: ArtMergeBody): ArtName = read(send("POST", "media/art/keywords/${name.encodeURLPathPart()}/merge", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Near Duplicates */
-    suspend fun artNearDuplicates(): ArtNearDuplicates = read(send("GET", "media/art/near-duplicates"))
-
-    /** Profile */
-    suspend fun artProfile(body: ArtProfileBody): EmptyAnswer = read(send("PUT", "media/art/profile", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Related */
-    suspend fun artRelated(uid: String, sensitive: Boolean? = null): ArtRelated = read(send("GET", "media/art/items/${uid.encodeURLPathPart()}/related", listOf("sensitive" to sensitive)))
-
-    /** Restore Item */
-    suspend fun artRestoreItem(uid: String): Uid = read(send("POST", "media/art/items/${uid.encodeURLPathPart()}/restore"))
-
-    /** Keeps one picture; `tags` is comma-separated. A picture already kept gains the tags and board. */
-    suspend fun artSave(file: ApiFile, title: String? = null, tags: String? = null, board: String? = null, source_url: String? = null): ArtSaved = read(send("POST", "media/art/items", content = form("file" to file, "title" to title, "tags" to tags, "board" to board, "source_url" to source_url)))
-
-    /** Save Category */
-    suspend fun artSaveCategory(name: String, body: ArtCategoryBody): ArtName = read(send("PUT", "media/art/categories/${name.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Save Keyword */
-    suspend fun artSaveKeyword(name: String, body: ArtKeywordBody): ArtName = read(send("PUT", "media/art/keywords/${name.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Show Version */
-    suspend fun artShowVersion(uid: String, body: ArtShownBody): Uid = read(send("PUT", "media/art/items/${uid.encodeURLPathPart()}/shown", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
     /** Book Contents */
     suspend fun bookContents(uid: String, edition: String? = null, format: String? = null): BookContents = read(send("GET", "citations/${uid.encodeURLPathPart()}/book/contents", listOf("edition" to edition, "format" to format)))
-
-    /** The other accounts on this Captures, the only ones anything can be shared with. */
-    suspend fun capturesAccounts(): CapturesShareAccounts = read(send("GET", "captures/accounts"))
-
-    /** One file in one piece, for a browser that cannot work out its hash. A file the account already keeps is not stored twice. */
-    suspend fun capturesAddFile(file: ApiFile): CapturesFileKept = read(send("POST", "captures/files", content = form("file" to file)))
-
-    /** An album, the account's own or one shared with it (`role`, `owner_name`). */
-    suspend fun capturesAlbum(uid: String): CapturesAlbum = read(send("GET", "captures/albums/${uid.encodeURLPathPart()}"))
-
-    /** Album Choices */
-    suspend fun capturesAlbumChoices(): CapturesAlbumChoices = read(send("GET", "captures/albums/choices"))
-
-    /** `{add, remove}`; in an auto album removing takes an item out and adding puts a taken-out one back. A contributor adds and takes out its own photos of an album shared with it. */
-    suspend fun capturesAlbumItems(uid: String, body: CapturesAlbumItemsBody): CapturesAlbumItemsChanged = read(send("POST", "captures/albums/${uid.encodeURLPathPart()}/items", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Who the account's album is shared with, and the accounts it could be shared with. */
-    suspend fun capturesAlbumMembers(uid: String): CapturesAlbumMembers = read(send("GET", "captures/albums/${uid.encodeURLPathPart()}/members"))
-
-    /** How many items a set of rules matches. */
-    suspend fun capturesAlbumPreview(body: CapturesPreviewBody): CapturesCount = read(send("POST", "captures/albums/preview", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** The account's albums with their count and cover (an auto album's `rules` say what it gathers), then the albums shared with it, with `role` (viewer or contributor) and `owner_name`; `shared` marks an own album that has members. */
-    suspend fun capturesAlbums(): CapturesAlbums = read(send("GET", "captures/albums"))
-
-    /** The manual albums one of the account's pictures is in, its own and the ones it contributed it to. */
-    suspend fun capturesAlbumsWith(uid: String): CapturesAlbumIds = read(send("GET", "captures/${uid.encodeURLPathPart()}/albums"))
-
-    /** Change Album */
-    suspend fun capturesChangeAlbum(uid: String, body: CapturesAlbumChangeBody): CapturesOwnAlbum = read(send("PATCH", "captures/albums/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** When a selection was taken: `{uids, day, time?}` gives a new date (each keeps its own time unless `time` is set), `{uids, shift_minutes}` moves the dates (a wrong camera clock), `{exact: {uid: taken_at}}` puts back the dates `before` named. */
-    suspend fun capturesChangeDates(body: CapturesDatesBody): CapturesDatesChanged = read(send("POST", "captures/items/date", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** A selection, `{uids, favourite?, archived?, bin?: true, restore?: true}`: favourite or archive it, put it in the bin or take it out. The bin never removes a file, and nothing here deletes on the server what a phone deleted. Answers `{changed}`. */
-    suspend fun capturesChangeMany(body: CapturesItemsBody): CapturesChanged = read(send("POST", "captures/items", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** `{name?, hidden?}`. */
-    suspend fun capturesChangePerson(person: String, body: CapturesPersonBody): CapturesPerson = read(send("PATCH", "captures/people/${person.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** What the filters offer: years, places, countries, cameras and albums. */
-    suspend fun capturesChoices(): CapturesSearchChoices = read(send("GET", "captures/choices"))
-
-    /** The days that have something, with how many pictures and videos each holds. */
-    suspend fun capturesDays(before: String? = null, limit: Long? = null, kind: String? = null): CapturesDays = read(send("GET", "captures/days", listOf("before" to before, "limit" to limit, "kind" to kind)))
-
-    /** The album goes; its pictures stay. */
-    suspend fun capturesDeleteAlbum(uid: String): Ok = read(send("DELETE", "captures/albums/${uid.encodeURLPathPart()}"))
-
-    /** This face is not the person it was put with; it is never put back by itself. */
-    suspend fun capturesFaceApart(face: String): Ok = read(send("POST", "captures/faces/${face.encodeURLPathPart()}/apart"))
-
-    /** A face, cut round from its picture, as WebP. */
-    suspend fun capturesFaceImage(face: String): ByteArray = send("GET", "captures/faces/${face.encodeURLPathPart()}").body()
-
-    /** Keeps the uploaded file. `{replaces: uid}` makes it the edited version of that item: same uid, date, albums and favourite; the file it replaces is kept in the account's .edits. */
-    suspend fun capturesFinishUpload(upload_id: String, body: CapturesFinishBody): CapturesFileKept = read(send("POST", "captures/uploads/${upload_id.encodeURLPathPart()}/finish", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** A real folder of the account's folder: breadcrumb, subfolders with counts and covers, and its own item count. */
-    suspend fun capturesFolders(path: String? = null): CapturesFolderListing = read(send("GET", "captures/folders", listOf("path" to path)))
-
-    /** One picture or video with the timeline's fields, `binned`, and `albums` (manual and auto) it shows in. Another account's shared item comes with `theirs` and `by`, no albums, and is never a favourite here. */
-    suspend fun capturesItem(uid: String): CapturesItemDetail = read(send("GET", "captures/${uid.encodeURLPathPart()}"))
-
-    /** `{uids}`: keep these as they are; a group of kept items is not offered again. Nothing is binned or removed here. */
-    suspend fun capturesKeepSimilar(body: UidsBody): CapturesKept = read(send("POST", "captures/similar/keep", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Which of these SHA-256 hashes are already kept, so the phone sends only what is missing. */
-    suspend fun capturesKnown(body: CapturesHashesBody): CapturesKnown = read(send("POST", "captures/known", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Leaves an album shared with the account; the photos it put in leave with it. */
-    suspend fun capturesLeaveAlbum(uid: String): Ok = read(send("POST", "captures/albums/${uid.encodeURLPathPart()}/leave"))
-
-    /** `{others}`: these people's faces become this person's. */
-    suspend fun capturesMergePeople(person: String, body: CapturesMergeBody): CapturesPerson = read(send("POST", "captures/people/${person.encodeURLPathPart()}/merge", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Months */
-    suspend fun capturesMonths(): CapturesMonths = read(send("GET", "captures/months"))
-
-    /** `{name, kind: manual|auto, description?, sort?, rules?}`. */
-    suspend fun capturesNewAlbum(body: CapturesNewAlbumBody): CapturesOwnAlbum = read(send("POST", "captures/albums", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** The file as stored (a video plays from here: it answers Range requests, so it can seek); `download` names it, so a browser saves it. */
-    suspend fun capturesOriginal(uid: String, download: Boolean? = null): ByteArray = send("GET", "captures/${uid.encodeURLPathPart()}/file", listOf("download" to download)).body()
-
-    /** The account's people (`people`, how many are `hidden`, whether search by look is `smart`); `off` while faces are off. */
-    suspend fun capturesPeople(hidden: Boolean? = null): CapturesPeople = read(send("GET", "captures/people", listOf("hidden" to hidden)))
-
-    /** The named or gathered people in one of the account's own pictures. */
-    suspend fun capturesPeopleIn(uid: String): CapturesPeopleIn = read(send("GET", "captures/${uid.encodeURLPathPart()}/people"))
-
-    /** A person with their `faces` (each with the picture it is in); their pictures are the timeline with `person`. */
-    suspend fun capturesPerson(person: String): CapturesPersonFaces = read(send("GET", "captures/people/${person.encodeURLPathPart()}"))
-
-    /** `{pinned: bool}`: a pinned album stays in the sidebar. */
-    suspend fun capturesPinAlbum(uid: String, body: CapturesPinBody): Ok = read(send("POST", "captures/albums/${uid.encodeURLPathPart()}/pin", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Where things were taken, a list of place names with counts. */
-    suspend fun capturesPlaces(): CapturesPlaces = read(send("GET", "captures/places"))
-
-    /** A video for the player: its playable copy when one was made (videos.py), else the original. */
-    suspend fun capturesPlay(uid: String): ByteArray = send("GET", "captures/${uid.encodeURLPathPart()}/play").body()
-
-    /** A smaller copy as WebP with no metadata, at the next step of 160, 480, 960, 1600 or 2400 above `w`. */
-    suspend fun capturesRendition(uid: String, w: Long? = null): ByteArray = send("GET", "captures/${uid.encodeURLPathPart()}/rendition", listOf("w" to w)).body()
-
-    /** `{"problems": [{"method", "path", "kind", "reason", "times"}]}`: what a page or a phone could not reach. Each becomes a line in Settings, Logs. */
-    suspend fun capturesReportProblems(body: ProblemsBody): Written = read(send("POST", "captures/problems", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Puts back every item taken out of an auto album: `{restored}`. */
-    suspend fun capturesRestoreAlbumItems(uid: String): CapturesRestored = read(send("POST", "captures/albums/${uid.encodeURLPathPart()}/restore"))
-
-    /** Keeps what arrived in the account's folder by itself (Syncthing). */
-    suspend fun capturesScan(): CapturesScan = read(send("POST", "captures/scan"))
-
-    /** `{account, role: viewer|contributor}`: shares the account's album with another account on this Captures, or changes its role. */
-    suspend fun capturesShareAlbum(uid: String, body: CapturesShareBody): CapturesMembers = read(send("POST", "captures/albums/${uid.encodeURLPathPart()}/share", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Phone Signin */
-    suspend fun capturesSignin(body: SignInBody): PhoneSignedIn = read(send("POST", "captures/signin", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Phone Signout */
-    suspend fun capturesSignout() { send("POST", "captures/signout") }
-
-    /** Groups of alike photos, for review. Without the AI, photos from the same day by their small copies, and each visit works out more while `waiting`; with it (`by_look`), any two photos by their look, `waiting` for the AI worker. */
-    suspend fun capturesSimilar(): CapturesSimilar = read(send("GET", "captures/similar"))
-
-    /** Starts an upload, or finds the one for the same file: `{id, received}`, or `{duplicate}` when it is already kept. */
-    suspend fun capturesStartUpload(body: CapturesUploadBody): CapturesUploadStarted = read(send("POST", "captures/uploads", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Search suggestions for what is typed, grouped by kind; each entry carries the filter it becomes. */
-    suspend fun capturesSuggest(q: String? = null): CapturesSuggestions = read(send("GET", "captures/suggest", listOf("q" to q)))
-
-    /** Everything around the timeline in one answer: how many items, the months (with the partners' photos the account shows), places, the sidebar's albums, and what is switched on. */
-    suspend fun capturesSummary(): CapturesSummary = read(send("GET", "captures/summary"))
-
-    /** A page of pictures and videos, newest first. The search filters (q, kind, place, camera, album, folder, name, favourites, shape, from, to) narrow it and add `count` and `months` on the first page; `album` alone is that album in its own order; `inside` is a folder's own items; `state` is archive or bin for those lists instead of the timeline; `until` (a day) makes the page reach back to that day in one go (up to 5000 items), for the scrubber. */
-    suspend fun capturesTimeline(cursor: String? = null, limit: Long? = null, day: String? = null, inside: String? = null, state: String? = null, until: String? = null, q: String? = null, look: String? = null, person: String? = null, kind: String? = null, place: String? = null, camera: String? = null, album: String? = null, folder: String? = null, name: String? = null, favourites: String? = null, shape: String? = null, from: String? = null, to: String? = null): CapturesTimeline = read(send("GET", "captures", listOf("cursor" to cursor, "limit" to limit, "day" to day, "inside" to inside, "state" to state, "until" to until, "q" to q, "look" to look, "person" to person, "kind" to kind, "place" to place, "camera" to camera, "album" to album, "folder" to folder, "name" to name, "favourites" to favourites, "shape" to shape, "from" to from, "to" to to)))
-
-    /** `{account}`: takes an account off the album, with the photos it put in. */
-    suspend fun capturesUnshareAlbum(uid: String, body: CapturesUnshareBody): CapturesMembers = read(send("POST", "captures/albums/${uid.encodeURLPathPart()}/unshare", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** One chunk of the file, starting at `offset`. A 409 says where the server is, so the phone can carry on from there. */
-    suspend fun capturesUploadChunk(upload_id: String, body: ByteArray, offset: Long? = null): CapturesReceived = read(send("PUT", "captures/uploads/${upload_id.encodeURLPathPart()}", listOf("offset" to offset), content = body, kind = ContentType.Application.OctetStream))
-
-    /** Upload Status */
-    suspend fun capturesUploadStatus(upload_id: String): CapturesUploadStatus = read(send("GET", "captures/uploads/${upload_id.encodeURLPathPart()}"))
 
     /** Change Contact */
     suspend fun changeContact(uid: String, body: ContactBody): Contact = read(send("PATCH", "contacts/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
@@ -489,21 +255,6 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Resume */
     suspend fun habitResume(uid: String): HabitDetail = read(send("POST", "habits/${uid.encodeURLPathPart()}/resume"))
 
-    /** Albums */
-    suspend fun imagesAlbums(sensitive: Boolean? = null): ImageAlbums = read(send("GET", "images/albums", listOf("sensitive" to sensitive)))
-
-    /** The picture as WebP, as wide as the next step of 160, 480, 960, 1600 or 2400 above `w`. */
-    suspend fun imagesFile(uid: String, w: Long? = null, sensitive: Boolean? = null): ByteArray = send("GET", "images/${uid.encodeURLPathPart()}", listOf("w" to w, "sensitive" to sensitive)).body()
-
-    /** A page of pictures, newest first; `fit` (width over height) keeps those that suit that shape. Pictures with a sensitive keyword are left out unless asked for. */
-    suspend fun imagesList(q: String? = null, album: String? = null, cursor: String? = null, limit: Long? = null, sensitive: Boolean? = null, fit: Double? = null): ImagePage = read(send("GET", "images", listOf("q" to q, "album" to album, "cursor" to cursor, "limit" to limit, "sensitive" to sensitive, "fit" to fit)))
-
-    /** Copies a picture to where `kind` (profile, contact, banner, cover, playlist) keeps its own, cut to `box` (left, top, right, bottom as fractions) or the middle. `target` is the avatar or banner of the profile, a contact, page, entry or playlist uid; empty for Home's banner. */
-    suspend fun imagesSlot(kind: String, target: String, body: ImageSlotBody): ImageSlot = read(send("PUT", "images/slots/${kind.encodeURLPathPart()}/${target.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
-    /** Keeps one picture, once however often it is sent; `album` is a board filled by hand. */
-    suspend fun imagesUpload(file: ApiFile, title: String? = null, album: String? = null): ArtSaved = read(send("POST", "images", content = form("file" to file, "title" to title, "album" to album)))
-
     /** Import Opml */
     suspend fun importOpml(body: ByteArray): FeedImported = read(send("POST", "feeds/opml", content = body, kind = ContentType.Application.OctetStream))
 
@@ -515,9 +266,6 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
 
     /** Reading statistics: time read, progress, books finished, streaks, for the week, month, year or all time. */
     suspend fun libraryStats(range: String? = null): ReadingStats = read(send("GET", "library/stats", listOf("range" to range)))
-
-    /** The preview picture of a link; `size` asks for a smaller copy. */
-    suspend fun linkCover(uid: String, size: Long? = null): ByteArray = send("GET", "links/${uid.encodeURLPathPart()}/cover", listOf("size" to size)).body()
 
     /** List Links */
     suspend fun listAppLinks(app: String, kind: String? = null, tag: String? = null, space: String? = null, day: String? = null, cursor: String? = null, limit: Long? = null): AppLinkPage = read(send("GET", "app-links/${app.encodeURLPathPart()}", listOf("kind" to kind, "tag" to tag, "space" to space, "day" to day, "cursor" to cursor, "limit" to limit)))
@@ -1125,7 +873,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Sync Bin */
     suspend fun syncBin(folder_id: String): SyncBin = read(send("GET", "sync/bin", listOf("folder_id" to folder_id)))
 
-    /** A fresh challenge, only for a computer on the list (X-Curodav-Computer). */
+    /** A fresh challenge, only for a computer on the list (X-Curo-Computer). */
     suspend fun syncChallenge(): SyncChallenge = read(send("GET", "sync/challenge"))
 
     /** The computer's own fuse asked and got "Yes, remove": the server's fuse lets exactly these paths through (sync_fuse.expect). */
@@ -1182,7 +930,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Sleep and leisure time as set on the web, for the phone's own reminders and its calendar. */
     suspend fun timeBlocks(): TimeBlocks = read(send("GET", "time-blocks"))
 
-    /** Ends the presented token: an app that signed its admin in with Curodav needs it no longer (canon 23). */
+    /** Ends the presented token: an app that signed its admin in with Curo needs it no longer (canon 23). */
     suspend fun tokenEnd(): Ok = read(send("DELETE", "token"))
 
     /** What the presented token may do: the apps beside the hub (Captures) ask this for a phone's token (canon 23). */

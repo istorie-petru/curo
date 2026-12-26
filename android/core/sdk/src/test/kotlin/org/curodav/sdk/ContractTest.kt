@@ -192,11 +192,7 @@ class ContractTest {
             step("restore playlist") { c.api.musicRestorePlaylist(list) }
             step("listening stats") { c.api.musicStats("all").kept() }
         }
-        val saved = step("save picture") { c.api.artSave(org.curodav.sdk.api.ApiFile("picture", png, "image/png"), "Red", "colour,red", "", "https://example.org") }
-        step("art") { c.api.artCollection(false) }
-        if (saved != null) {
-            step("picture") { c.get("media/art/items/${saved.uid}/image?size=480").length }
-        }
+        // Art left with Pineart (it has its own server now), so no art steps here.
         done()
     }
 }

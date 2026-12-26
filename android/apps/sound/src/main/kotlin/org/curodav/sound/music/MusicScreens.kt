@@ -6,8 +6,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.WindowInsets
 
-import org.curodav.sdk.pictureUrl
-import org.curodav.sdk.api.ArtCollection
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts

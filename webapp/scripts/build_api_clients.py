@@ -21,7 +21,8 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import build_api_kotlin  # noqa: E402
 
 STATIC = ROOT / "src" / "static" / "api"
-ANDROID = ROOT.parents[1] / "curodav-android" / "core" / "sdk" / "src" / "main" / "kotlin" / "org" / "curodav" / "sdk"
+# The phone apps sit beside webapp/ in the one Curo repository.
+ANDROID = ROOT.parent / "android" / "core" / "sdk" / "src" / "main" / "kotlin" / "org" / "curodav" / "sdk"
 METHODS = ("get", "post", "put", "patch", "delete")
 NOTE = "Written by scripts/build_api_clients.py from api/openapi.json. Change the server's routes and models, not this file."
 

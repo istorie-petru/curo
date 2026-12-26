@@ -156,250 +156,6 @@ data class Apps(
 )
 
 @Serializable
-data class ArtBinned(
-    val uid: String = "",
-    val title: String = "",
-    val deleted_at: String = "",
-    val version: String = "",
-    val width: Long = 0,
-    val height: Long = 0,
-    val color: String = "",
-)
-
-/** `items` are uids of pictures. An automatic board (this day, a busy keyword) has no `query` and no `match_mode`. `cover` is empty for a board without pictures. */
-@Serializable
-data class ArtBoard(
-    val uid: String = "",
-    val name: String = "",
-    val description: String = "",
-    val automatic: Boolean = false,
-    val by_hand: Boolean = false,
-    val cover: String = "",
-    val sub_tags: List<String> = emptyList(),
-    val items: List<String> = emptyList(),
-    val query: List<String> = emptyList(),
-    val match_mode: String = "",
-)
-
-@Serializable
-data class ArtBoardBody(
-    val name: String? = null,
-    val description: String? = null,
-    val dynamic: Boolean? = null,
-    val match_mode: String? = null,
-    val cover: String? = null,
-    val query: List<String>? = null,
-    val sub_tags: List<String>? = null,
-)
-
-@Serializable
-data class ArtBoardItemsBody(
-    val add: List<String>? = null,
-    val remove: List<String>? = null,
-    val order: List<String>? = null,
-)
-
-@Serializable
-data class ArtBulkBody(
-    val uids: List<String>? = null,
-    val add: List<String>? = null,
-    val remove: List<String>? = null,
-    val board: String? = null,
-    val delete: Boolean? = null,
-)
-
-@Serializable
-data class ArtCategory(
-    val name: String = "",
-    val color: String = "",
-    val icon: String = "",
-    val links_enabled: Boolean = false,
-)
-
-@Serializable
-data class ArtCategoryBody(
-    val name: String? = null,
-    val color: String? = null,
-    val icon: String? = null,
-    val links_enabled: Boolean? = null,
-)
-
-/** `synced` is when Pineart was last imported, empty when never. Asked with `since=<cursor>` (feature changes.since), `items` holds only the pictures new or changed since, `removed` the uids of those gone, and `partial` is true; the rest is always whole, and a cursor that cannot be served gets every picture with `partial` false. */
-@Serializable
-data class ArtCollection(
-    val items: List<ArtItem> = emptyList(),
-    val boards: List<ArtBoard> = emptyList(),
-    val synced: String = "",
-    val keywords: List<ArtKeyword> = emptyList(),
-    val categories: List<ArtCategory> = emptyList(),
-    val rules: List<ArtRule> = emptyList(),
-    val links: List<ArtLink> = emptyList(),
-    val profile: ArtProfile = ArtProfile(),
-    val trash: List<ArtBinned> = emptyList(),
-    val cursor: String = "",
-    val partial: Boolean = false,
-    val removed: List<String> = emptyList(),
-)
-
-@Serializable
-data class ArtCropBody(
-    val box: List<Double>,
-    val target: String? = null,
-    val board: String? = null,
-    val width: Long? = null,
-    val show: Boolean? = null,
-)
-
-/** `shown` is the uid of the version shown, the picture's own when none was chosen; `width`, `height`, `filesize` and `version` are that file's. `versions` starts with the picture itself and is empty when it has no other. */
-@Serializable
-data class ArtItem(
-    val uid: String = "",
-    val title: String = "",
-    val description: String = "",
-    val source_url: String = "",
-    val width: Long = 0,
-    val height: Long = 0,
-    val color: String = "",
-    val added_at: String = "",
-    val version: String = "",
-    val tags: List<String> = emptyList(),
-    val filesize: Long = 0,
-    val shown: String = "",
-    val versions: List<ArtVersion> = emptyList(),
-)
-
-@Serializable
-data class ArtItemBody(
-    val title: String? = null,
-    val description: String? = null,
-    val source_url: String? = null,
-    val variant_label: String? = null,
-    val tags: List<String>? = null,
-)
-
-@Serializable
-data class ArtKeyword(
-    val name: String = "",
-    val color: String = "",
-    val category: String = "",
-    val sensitive: Boolean = false,
-    val link_url: String = "",
-    val icon: String = "",
-)
-
-@Serializable
-data class ArtKeywordBody(
-    val name: String? = null,
-    val color: String? = null,
-    val category: String? = null,
-    val link_url: String? = null,
-    val icon: String? = null,
-    val sensitive: Boolean? = null,
-)
-
-/** `cover` is the uid of a picture, empty when the link has none. */
-@Serializable
-data class ArtLink(
-    val uid: String = "",
-    val title: String = "",
-    val url: String = "",
-    val description: String = "",
-    val group_name: String = "",
-    val icon: String = "",
-    val cover: String = "",
-    val keywords: List<String> = emptyList(),
-    val nsfw: Boolean = false,
-)
-
-@Serializable
-data class ArtLinkBody(
-    val url: String? = null,
-    val title: String? = null,
-    val description: String? = null,
-    val group_name: String? = null,
-    val icon: String? = null,
-)
-
-@Serializable
-data class ArtMergeBody(
-    val into: String,
-)
-
-/** The name as it is kept, which may differ from the one sent. */
-@Serializable
-data class ArtName(
-    val name: String = "",
-)
-
-/** Pairs of picture uids. */
-@Serializable
-data class ArtNearDuplicates(
-    val pairs: List<List<String>> = emptyList(),
-)
-
-/** `avatar` and `banner` are picture uids for artImage, empty when there is none. */
-@Serializable
-data class ArtProfile(
-    val display_name: String = "",
-    val description: String = "",
-    val avatar: String = "",
-    val banner: String = "",
-)
-
-@Serializable
-data class ArtProfileBody(
-    val display_name: String? = null,
-    val description: String? = null,
-)
-
-/** Uids of pictures, the closest first. */
-@Serializable
-data class ArtRelated(
-    val items: List<String> = emptyList(),
-)
-
-/** Pictures of two categories are joined in the graph through a third. */
-@Serializable
-data class ArtRule(
-    val uid: String = "",
-    val name: String = "",
-    val from_category: String = "",
-    val to_category: String = "",
-    val via_category: String = "",
-)
-
-@Serializable
-data class ArtRuleBody(
-    val from_category: String,
-    val to_category: String,
-    val via_category: String,
-    val name: String? = null,
-)
-
-/** `new` is false for a picture that was already kept. */
-@Serializable
-data class ArtSaved(
-    val uid: String = "",
-    val new: Boolean = false,
-)
-
-@Serializable
-data class ArtShownBody(
-    val version: String? = null,
-)
-
-/** One file of a picture that has several. `version` changes with the file; `label` is the user's own name for it. */
-@Serializable
-data class ArtVersion(
-    val uid: String = "",
-    val width: Long = 0,
-    val height: Long = 0,
-    val filesize: Long = 0,
-    val label: String = "",
-    val version: String = "",
-)
-
-@Serializable
 data class ArtistCountryBody(
     val name: String,
     val country: String,
@@ -521,573 +277,6 @@ data class BrowseLists(
 data class CalendarDeleted(
     val uid: String = "",
     val deleted: Boolean = false,
-)
-
-/** An album, the account's own or one shared with it. `shared` marks an own album that has members. `kind`: manual, auto. `sort`: newest, oldest. `role`: owner, viewer, contributor. */
-@Serializable
-data class CapturesAlbum(
-    val uid: String = "",
-    val name: String = "",
-    val description: String = "",
-    val kind: String = "",
-    val sort: String = "",
-    val rules: JsonObject = JsonObject(emptyMap()),
-    val cover: String = "",
-    val cover_set: Boolean = false,
-    val count: Long = 0,
-    val first: String = "",
-    val last: String = "",
-    val excluded: Long = 0,
-    val created_at: String = "",
-    val pinned: Boolean = false,
-    val role: String = "",
-    val shared: Boolean = false,
-    val owner_name: String = "",
-)
-
-/** `sort`: newest, oldest. */
-@Serializable
-data class CapturesAlbumChangeBody(
-    val name: String? = null,
-    val description: String? = null,
-    val sort: String? = null,
-    val cover: String? = null,
-    val rules: CapturesRulesBody? = null,
-)
-
-@Serializable
-data class CapturesAlbumChoices(
-    val years: List<Long> = emptyList(),
-    val places: List<String> = emptyList(),
-    val countries: List<String> = emptyList(),
-    val cameras: List<String> = emptyList(),
-)
-
-/** The manual albums a picture is in, by uid. */
-@Serializable
-data class CapturesAlbumIds(
-    val albums: List<String> = emptyList(),
-)
-
-@Serializable
-data class CapturesAlbumItemsBody(
-    val add: List<String>? = null,
-    val remove: List<String>? = null,
-)
-
-@Serializable
-data class CapturesAlbumItemsChanged(
-    val added: Long = 0,
-    val removed: Long = 0,
-)
-
-@Serializable
-data class CapturesAlbumMembers(
-    val members: List<CapturesMember> = emptyList(),
-    val accounts: List<CapturesShareAccount> = emptyList(),
-)
-
-@Serializable
-data class CapturesAlbums(
-    val albums: List<CapturesAlbum> = emptyList(),
-)
-
-@Serializable
-data class CapturesChanged(
-    val changed: Long = 0,
-)
-
-@Serializable
-data class CapturesChoiceAlbum(
-    val uid: String = "",
-    val name: String = "",
-    val auto: Boolean = false,
-)
-
-@Serializable
-data class CapturesChoicePerson(
-    val uid: String = "",
-    val name: String = "",
-    val face_uid: String? = null,
-)
-
-@Serializable
-data class CapturesCount(
-    val count: Long = 0,
-)
-
-@Serializable
-data class CapturesCountedPerson(
-    val id: Long = 0,
-    val uid: String = "",
-    val name: String = "",
-    val hidden: Boolean = false,
-    val face: Long? = null,
-    val face_uid: String? = null,
-    val count: Long = 0,
-)
-
-@Serializable
-data class CapturesCrumb(
-    val name: String = "",
-    val path: String = "",
-)
-
-@Serializable
-data class CapturesDatesBody(
-    val uids: List<String>? = null,
-    val day: String? = null,
-    val time: String? = null,
-    val shift_minutes: Long? = null,
-    val exact: Map<String, String>? = null,
-)
-
-/** `before` holds the dates to send back as `exact` to undo it. */
-@Serializable
-data class CapturesDatesChanged(
-    val changed: Long = 0,
-    val before: Map<String, String> = emptyMap(),
-)
-
-@Serializable
-data class CapturesDay(
-    val day: String = "",
-    val count: Long = 0,
-    val photos: Long = 0,
-    val videos: Long = 0,
-)
-
-@Serializable
-data class CapturesDays(
-    val days: List<CapturesDay> = emptyList(),
-    val total: Long = 0,
-    val photos: Long = 0,
-    val videos: Long = 0,
-)
-
-/** `uid` is the picture it is in. */
-@Serializable
-data class CapturesFace(
-    val id: Long = 0,
-    val face_uid: String = "",
-    val uid: String = "",
-)
-
-@Serializable
-data class CapturesFileKept(
-    val uid: String = "",
-    val new: Boolean = false,
-)
-
-@Serializable
-data class CapturesFinishBody(
-    val replaces: String? = null,
-)
-
-@Serializable
-data class CapturesFolder(
-    val name: String = "",
-    val path: String = "",
-    val count: Long = 0,
-    val first: String = "",
-    val last: String = "",
-    val cover: String = "",
-)
-
-@Serializable
-data class CapturesFolderListing(
-    val path: String = "",
-    val name: String = "",
-    val crumbs: List<CapturesCrumb> = emptyList(),
-    val folders: List<CapturesFolder> = emptyList(),
-    val count: Long = 0,
-)
-
-@Serializable
-data class CapturesHashesBody(
-    val hashes: List<String>,
-)
-
-/** A picture or a video. `theirs` and `by` are there only for another account's, shared with this one. `kind`: photo, video. */
-@Serializable
-data class CapturesItem(
-    val uid: String = "",
-    val kind: String = "",
-    val mime: String = "",
-    val width: Long = 0,
-    val height: Long = 0,
-    val duration: Double = 0.0,
-    val taken_at: String = "",
-    val taken_day: String = "",
-    val camera: String = "",
-    val place: String = "",
-    val favourite: Boolean = false,
-    val archived: Boolean = false,
-    val filesize: Long = 0,
-    val name: String = "",
-    val raw: Boolean = false,
-    val theirs: Boolean = false,
-    val by: String = "",
-)
-
-/** `kind`: manual, auto. */
-@Serializable
-data class CapturesItemAlbum(
-    val uid: String = "",
-    val name: String = "",
-    val kind: String = "",
-)
-
-/** `kind`: photo, video. */
-@Serializable
-data class CapturesItemDetail(
-    val uid: String = "",
-    val kind: String = "",
-    val mime: String = "",
-    val width: Long = 0,
-    val height: Long = 0,
-    val duration: Double = 0.0,
-    val taken_at: String = "",
-    val taken_day: String = "",
-    val camera: String = "",
-    val place: String = "",
-    val favourite: Boolean = false,
-    val archived: Boolean = false,
-    val filesize: Long = 0,
-    val name: String = "",
-    val raw: Boolean = false,
-    val theirs: Boolean = false,
-    val by: String = "",
-    val binned: Boolean = false,
-    val albums: List<CapturesItemAlbum> = emptyList(),
-)
-
-@Serializable
-data class CapturesItemsBody(
-    val uids: List<String>,
-    val favourite: Boolean? = null,
-    val archived: Boolean? = null,
-    val bin: Boolean? = null,
-    val restore: Boolean? = null,
-)
-
-@Serializable
-data class CapturesKept(
-    val kept: Long = 0,
-)
-
-/** Hash to uid, for the files that are already kept. */
-@Serializable
-data class CapturesKnown(
-    val known: Map<String, String> = emptyMap(),
-)
-
-/** `role`: viewer, contributor. */
-@Serializable
-data class CapturesMember(
-    val id: Long = 0,
-    val name: String = "",
-    val role: String = "",
-)
-
-@Serializable
-data class CapturesMembers(
-    val members: List<CapturesMember> = emptyList(),
-)
-
-@Serializable
-data class CapturesMergeBody(
-    val others: List<String>,
-)
-
-@Serializable
-data class CapturesMonth(
-    val month: String = "",
-    val count: Long = 0,
-)
-
-@Serializable
-data class CapturesMonths(
-    val months: List<CapturesMonth> = emptyList(),
-)
-
-/** `sort`: newest, oldest. `kind`: manual, auto. */
-@Serializable
-data class CapturesNewAlbumBody(
-    val name: String,
-    val description: String? = null,
-    val sort: String? = null,
-    val cover: String? = null,
-    val rules: CapturesRulesBody? = null,
-    val kind: String? = null,
-)
-
-/** What the AI gives this account now. */
-@Serializable
-data class CapturesOffered(
-    val search: Boolean = false,
-    val faces: Boolean = false,
-    val alike: Boolean = false,
-)
-
-/** An album of the account's own. An auto album's `rules` say what it gathers. `kind`: manual, auto. `sort`: newest, oldest. */
-@Serializable
-data class CapturesOwnAlbum(
-    val uid: String = "",
-    val name: String = "",
-    val description: String = "",
-    val kind: String = "",
-    val sort: String = "",
-    val rules: JsonObject = JsonObject(emptyMap()),
-    val cover: String = "",
-    val cover_set: Boolean = false,
-    val count: Long = 0,
-    val first: String = "",
-    val last: String = "",
-    val excluded: Long = 0,
-    val created_at: String = "",
-    val pinned: Boolean = false,
-)
-
-/** `hidden`: how many are hidden. `smart`: search by look works. `off`: faces are off. */
-@Serializable
-data class CapturesPeople(
-    val people: List<CapturesCountedPerson> = emptyList(),
-    val hidden: Long = 0,
-    val smart: Boolean = false,
-    val off: Boolean = false,
-)
-
-@Serializable
-data class CapturesPeopleIn(
-    val people: List<CapturesPersonName> = emptyList(),
-)
-
-/** `face` is the face shown for them. `id` and `face` are the numbers `uid` and `face_uid` replace. */
-@Serializable
-data class CapturesPerson(
-    val id: Long = 0,
-    val uid: String = "",
-    val name: String = "",
-    val hidden: Boolean = false,
-    val face: Long? = null,
-    val face_uid: String? = null,
-)
-
-@Serializable
-data class CapturesPersonBody(
-    val name: String? = null,
-    val hidden: Boolean? = null,
-)
-
-@Serializable
-data class CapturesPersonFaces(
-    val id: Long = 0,
-    val uid: String = "",
-    val name: String = "",
-    val hidden: Boolean = false,
-    val face: Long? = null,
-    val face_uid: String? = null,
-    val faces: List<CapturesFace> = emptyList(),
-)
-
-@Serializable
-data class CapturesPersonName(
-    val id: Long = 0,
-    val uid: String = "",
-    val name: String = "",
-)
-
-@Serializable
-data class CapturesPinBody(
-    val pinned: Boolean? = null,
-)
-
-@Serializable
-data class CapturesPlace(
-    val place: String = "",
-    val count: Long = 0,
-    val latest: String = "",
-)
-
-@Serializable
-data class CapturesPlaces(
-    val places: List<CapturesPlace> = emptyList(),
-)
-
-@Serializable
-data class CapturesPreviewBody(
-    val rules: CapturesRulesBody,
-)
-
-@Serializable
-data class CapturesReceived(
-    val received: Long = 0,
-)
-
-@Serializable
-data class CapturesRestored(
-    val restored: Long = 0,
-)
-
-/** `match`: all, any. */
-@Serializable
-data class CapturesRulesBody(
-    val match: String? = null,
-    val date_from: String? = null,
-    val date_to: String? = null,
-    val year: Long? = null,
-    val month: Long? = null,
-    val season: String? = null,
-    val kind: String? = null,
-    val orientation: String? = null,
-    val gps: String? = null,
-    val place: String? = null,
-    val country: String? = null,
-    val camera: String? = null,
-    val path: String? = null,
-    val favourite: String? = null,
-    val duration_min: Double? = null,
-    val duration_max: Double? = null,
-)
-
-@Serializable
-data class CapturesScan(
-    val added: Long = 0,
-    val known: Long = 0,
-    val moved: Long = 0,
-    val gone: Long = 0,
-    val skipped: Long = 0,
-)
-
-/** `folders` are paths inside Photos, each taking in its subfolders; `people` the named ones, empty while faces are off. */
-@Serializable
-data class CapturesSearchChoices(
-    val years: List<Long> = emptyList(),
-    val places: List<String> = emptyList(),
-    val countries: List<String> = emptyList(),
-    val cameras: List<String> = emptyList(),
-    val albums: List<CapturesChoiceAlbum> = emptyList(),
-    val folders: List<String> = emptyList(),
-    val people: List<CapturesChoicePerson> = emptyList(),
-)
-
-@Serializable
-data class CapturesShareAccount(
-    val id: Long = 0,
-    val name: String = "",
-    val username: String = "",
-)
-
-@Serializable
-data class CapturesShareAccounts(
-    val accounts: List<CapturesShareAccount> = emptyList(),
-)
-
-/** `role`: viewer, contributor. */
-@Serializable
-data class CapturesShareBody(
-    val account: Long,
-    val role: String? = null,
-)
-
-/** `kind`: manual, auto. */
-@Serializable
-data class CapturesSideAlbum(
-    val uid: String = "",
-    val name: String = "",
-    val kind: String = "",
-    val count: Long = 0,
-    val cover: String = "",
-    val pinned: Boolean = false,
-)
-
-/** `by_look`: compared by the AI over all days, not by the day's small copies. */
-@Serializable
-data class CapturesSimilar(
-    val groups: List<CapturesSimilarGroup> = emptyList(),
-    val waiting: Long = 0,
-    val by_look: Boolean = false,
-)
-
-@Serializable
-data class CapturesSimilarGroup(
-    val day: String = "",
-    val items: List<CapturesItem> = emptyList(),
-)
-
-@Serializable
-data class CapturesSuggestion(
-    val label: String = "",
-    val filter: JsonObject = JsonObject(emptyMap()),
-    val count: Long = 0,
-    val face: Long? = null,
-    val face_uid: String? = null,
-    val auto: Boolean = false,
-    val cover: String = "",
-    val uid: String = "",
-)
-
-@Serializable
-data class CapturesSuggestionGroup(
-    val kind: String = "",
-    val title: String = "",
-    val entries: List<CapturesSuggestion> = emptyList(),
-)
-
-@Serializable
-data class CapturesSuggestions(
-    val groups: List<CapturesSuggestionGroup> = emptyList(),
-)
-
-/** What the page around the timeline shows. `immich` is the state of an import from Immich, empty without one. */
-@Serializable
-data class CapturesSummary(
-    val total: Long = 0,
-    val photos: Long = 0,
-    val videos: Long = 0,
-    val months: List<CapturesMonth> = emptyList(),
-    val places: List<CapturesPlace> = emptyList(),
-    val albums: List<CapturesSideAlbum> = emptyList(),
-    val ai: CapturesOffered = CapturesOffered(),
-    val videos_playable: Boolean = false,
-    val immich: String = "",
-)
-
-/** `next` is the cursor of the page after this one, empty at the end. `count` and `months` come with the first page of a search. */
-@Serializable
-data class CapturesTimeline(
-    val items: List<CapturesItem> = emptyList(),
-    val next: String = "",
-    val count: Long = 0,
-    val months: List<CapturesMonth> = emptyList(),
-)
-
-@Serializable
-data class CapturesUnshareBody(
-    val account: Long,
-)
-
-@Serializable
-data class CapturesUploadBody(
-    val name: String,
-    val size: Long,
-    val sha256: String,
-)
-
-/** `duplicate` (the item's uid) alone when the file is already kept, else `id` and how much is `received`. */
-@Serializable
-data class CapturesUploadStarted(
-    val id: String = "",
-    val received: Long = 0,
-    val duplicate: String = "",
-)
-
-@Serializable
-data class CapturesUploadStatus(
-    val id: String = "",
-    val size: Long = 0,
-    val received: Long = 0,
 )
 
 @Serializable
@@ -1707,10 +896,6 @@ data class EditionsBody(
     val editions: List<String>? = null,
 )
 
-/** An empty object. Not called Nothing in the contract: the phones' Kotlin has a Nothing of its own. */
-@Serializable
-class EmptyAnswer
-
 @Serializable
 data class Entries(
     val items: List<Entry> = emptyList(),
@@ -2013,7 +1198,7 @@ data class FileInTrash(
     val origin: String = "",
 )
 
-/** `size` is 0 for a folder. `kind`: own is the user's, managed and generated are kept by Curodav. `type`: folder, file. `kind`: own, managed, generated, protected. */
+/** `size` is 0 for a folder. `kind`: own is the user's, managed and generated are kept by Curo. `type`: folder, file. `kind`: own, managed, generated, protected. */
 @Serializable
 data class FileItem(
     val name: String = "",
@@ -2261,55 +1446,6 @@ data class HighlightChangeBody(
     val color: String? = null,
 )
 
-/** `cover` is the uid of a picture, empty for an album without any. */
-@Serializable
-data class ImageAlbum(
-    val uid: String = "",
-    val name: String = "",
-    val count: Long = 0,
-    val cover: String = "",
-    val by_hand: Boolean = false,
-)
-
-@Serializable
-data class ImageAlbums(
-    val albums: List<ImageAlbum> = emptyList(),
-)
-
-/** `version` changes with the file. */
-@Serializable
-data class ImageItem(
-    val uid: String = "",
-    val title: String = "",
-    val width: Long = 0,
-    val height: Long = 0,
-    val color: String = "",
-    val version: String = "",
-    val added_at: String = "",
-    val tags: List<String> = emptyList(),
-)
-
-/** `next` is the cursor of the page after this one, empty at the end. */
-@Serializable
-data class ImagePage(
-    val items: List<ImageItem> = emptyList(),
-    val next: String = "",
-)
-
-/** `kind`: profile, contact, banner, cover, playlist. */
-@Serializable
-data class ImageSlot(
-    val kind: String = "",
-    val target: String = "",
-    val uid: String = "",
-)
-
-@Serializable
-data class ImageSlotBody(
-    val uid: String,
-    val box: List<Double>? = null,
-)
-
 @Serializable
 data class LimitGone(
     val tag: String = "",
@@ -2508,13 +1644,14 @@ data class MediaChanges(
     val items: List<MediaChange> = emptyList(),
 )
 
-/** `rules` is null for a hand-picked one. `picture` is the address of its own picture, or "". */
+/** `rules` is null for a hand-picked one. `picture` is the address of its own picture, or "". `part` is the player it belongs to (read, finn, game), or "" for Curotrack's own. */
 @Serializable
 data class MediaCollection(
     val uid: String = "",
     val name: String = "",
     val description: String = "",
     val icon: String = "",
+    val part: String = "",
     val rules: MediaCollectionRules? = null,
     val entries: List<String> = emptyList(),
     val picture: String = "",
@@ -2534,17 +1671,21 @@ data class MediaCollectionBody(
     val icon: String? = null,
     val rules: MediaRulesBody? = null,
     val entries: List<String>? = null,
+    val part: String? = null,
 )
 
 /** Only the rules that are set. `view`: books, comics or shows; `status`: a status key, or none for no status; `order`: added, title, year, rating or recent. */
 @Serializable
 data class MediaCollectionRules(
     val view: String = "",
+    val kinds: List<String> = emptyList(),
     val genre: String = "",
+    val tag: String = "",
     val status: String = "",
     val author: String = "",
     val year_from: Long = 0,
     val year_to: Long = 0,
+    val score_from: Long = 0,
     val order: String = "",
     val limit: Long = 0,
 )
@@ -2782,6 +1923,7 @@ data class MediaLibrary(
     val scale: MediaScale = MediaScale(),
     val genres: List<String> = emptyList(),
     val collections: List<MediaCollection> = emptyList(),
+    val lists: MediaListPrefs = MediaListPrefs(),
 )
 
 /** `score` is 0 to 100 whatever the scale. `screen` is null without videos on the server. `read_fraction` is 0 to 1. */
@@ -2811,6 +1953,23 @@ data class MediaLibraryEntry(
     val read_at: String? = null,
     val readable: Boolean = false,
     val screen: MediaScreen? = null,
+)
+
+/** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view. */
+@Serializable
+data class MediaListPrefs(
+    val hidden: List<String> = emptyList(),
+    val pinned: List<String> = emptyList(),
+    val order: List<String> = emptyList(),
+    val views: Map<String, String> = emptyMap(),
+)
+
+@Serializable
+data class MediaListPrefsBody(
+    val hidden: List<String>? = null,
+    val pinned: List<String>? = null,
+    val order: List<String>? = null,
+    val views: Map<String, String>? = null,
 )
 
 @Serializable
@@ -2933,7 +2092,10 @@ data class MediaReview(
 @Serializable
 data class MediaRulesBody(
     val view: String? = null,
+    val kinds: List<String>? = null,
     val genre: String? = null,
+    val tag: String? = null,
+    val score_from: Long? = null,
     val status: String? = null,
     val author: String? = null,
     val year_from: Long? = null,
@@ -2973,6 +2135,7 @@ data class MediaSettings(
     val scale: String = "",
     val scales: List<MediaScaleChoice> = emptyList(),
     val sources: List<MediaSource> = emptyList(),
+    val lists: MediaListPrefs = MediaListPrefs(),
 )
 
 @Serializable
@@ -2980,6 +2143,7 @@ data class MediaSettingsBody(
     val genres: List<String>? = null,
     val scale: String? = null,
     val source: MediaSourceBody? = null,
+    val lists: MediaListPrefsBody? = null,
 )
 
 @Serializable
@@ -4260,20 +3424,6 @@ data class OwnDetailsBody(
 )
 
 @Serializable
-data class PhoneAccount(
-    val id: Long = 0,
-    val username: String = "",
-    val name: String = "",
-)
-
-/** What a phone's sign-in answers, typed so the phone clients follow the OpenAPI. */
-@Serializable
-data class PhoneSignedIn(
-    val token: String = "",
-    val account: PhoneAccount = PhoneAccount(),
-)
-
-@Serializable
 data class PlaylistBody(
     val name: String? = null,
     val description: String? = null,
@@ -4469,15 +3619,6 @@ data class ServerInfo(
     val features: List<String> = emptyList(),
 )
 
-/** A phone signing in to an account local to an app beside the hub (src/apps/kit). */
-@Serializable
-data class SignInBody(
-    val username: String,
-    val password: String,
-    val code: String? = null,
-    val device: String? = null,
-)
-
 @Serializable
 data class SongAddBody(
     val tags: SongTagsBody,
@@ -4605,7 +3746,7 @@ data class SongsTrashBody(
     val keep: String? = null,
 )
 
-/** A Notebook source (5.9.0): `ref` names it (`uid`, or `uid@edition`), `handle` is what a note cites it by ([@handle, page]). `plack_uid` is the owned Plack book it opens, "" when there is none. */
+/** A Notebook source (5.9.0): `ref` names it (`uid`, or `uid@edition`), `handle` is what a note cites it by ([@handle, page]). `plack_uid` is the owned Curotrack book it opens, "" when there is none. */
 @Serializable
 data class Source(
     val ref: String = "",
@@ -5320,7 +4461,7 @@ data class TokenInfo(
     val name: String = "",
 )
 
-/** A library entry. `cited_work`: there is no file behind it. `url` is its own link, `url_in_app` its page in Curodav. */
+/** A library entry. `cited_work`: there is no file behind it. `url` is its own link, `url_in_app` its page in Curo. */
 @Serializable
 data class TrackedCitation(
     val uid: String = "",

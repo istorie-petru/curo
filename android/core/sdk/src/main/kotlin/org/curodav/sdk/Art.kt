@@ -1,16 +1,9 @@
 package org.curodav.sdk
 
-import org.curodav.sdk.api.ArtItem
-
 /*
- * Art's calls and types are the generated client's (`client.api.artCollection()`, org.curodav.sdk.api.ArtItem and the rest).
- * What stays here are the addresses the picture loader fetches, which are no calls.
+ * Pineart left Curo (it has its own server, István 2026-12-25), and the server no longer serves its art, so its picture
+ * addresses went with it. What stays is the small JSON helper below.
  */
-
-/** `size` 480 for walls, 1600 for the screen, 0 for the original. `version` keeps a changed file out of the cache. */
-fun CurodavClient.artImageUrl(uid: String, version: String, size: Int) = url("media/art/items/$uid/image") + "?size=$size&v=$version"
-
-fun CurodavClient.pictureUrl(picture: ArtItem, size: Int) = artImageUrl(picture.uid, picture.version, size)
 
 /** Text, numbers, switches and lists as the server takes them, for the calls that still send their own JSON (Captures). */
 fun fields(vararg pairs: Pair<String, Any?>): kotlinx.serialization.json.JsonObject {

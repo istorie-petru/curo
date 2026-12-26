@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val saved = rememberSaveableStateHolder()
             val settings by model.settingsStore.flow.collectAsState()
-            CurodavTheme(dynamicColor = settings.dynamicColor, mode = settings.theme, app = org.curodav.design.CurodavApp.Plack) {
+            CurodavTheme(dynamicColor = settings.dynamicColor, mode = settings.theme, app = Part.app) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val state by model.state.collectAsState()
                     // Keyed by the connection read here, so covers appear as soon as the app is paired.

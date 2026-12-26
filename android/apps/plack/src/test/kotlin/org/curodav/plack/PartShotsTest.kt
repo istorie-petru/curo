@@ -49,7 +49,7 @@ class PartShotsTest {
 
     private fun shoot(name: String, state: MediaState, dark: Boolean = false, page: @androidx.compose.runtime.Composable (MediaState, MediaViewModel) -> Unit) {
         val model = MediaViewModel(ApplicationProvider.getApplicationContext())
-        compose.setContent { CurodavTheme(mode = if (dark) ThemeMode.Dark else ThemeMode.Light, app = org.curodav.design.CurodavApp.Plack) { page(state, model) } }
+        compose.setContent { CurodavTheme(mode = if (dark) ThemeMode.Dark else ThemeMode.Light, app = Part.app) { page(state, model) } }
         compose.mainClock.advanceTimeBy(500)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${Part.key}-$name.png")
     }

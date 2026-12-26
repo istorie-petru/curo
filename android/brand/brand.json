@@ -53,6 +53,13 @@
       "icon": "auto_stories",
       "glyphDp": 43
     },
+    "finn": {
+      "name": "Finn",
+      "seed": "#2F5F8A",
+      "icon": "movie",
+      "glyphDp": 42,
+      "res": "plack/src/finn/res"
+    },
     "sound": {
       "name": "Sound",
       "seed": "#6E44C9",

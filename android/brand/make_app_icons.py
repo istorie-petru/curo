@@ -198,7 +198,8 @@ def main():
             report.append(f"<tr><td>{app['name']}</td><td>{mode}</td><td style='background:{s['primary']};color:{s['onPrimary']}'>{s['primary']}</td>"
                           f"<td style='background:{s['primaryContainer']};color:{s['onPrimaryContainer']}'>{s['primaryContainer']}</td>"
                           f"<td style='background:{s['surface']};color:{s['onSurface']}'>{s['surface']}</td><td>{worst:.1f}:1</td></tr>")
-        res = ROOT.parent / "apps" / key / "src" / "main" / "res"
+        # A second app made from one module (Curofinn, plack's `finn` flavour) keeps its icon in that flavour's res folder.
+        res = ROOT.parent / "apps" / app.get("res", f"{key}/src/main/res")
         x = 20 + i * 150
         if app["icon"] == "mark":
             # The Curodav mark is stroked; make_logo.py writes its launcher icon.
@@ -209,10 +210,15 @@ def main():
             art = f'<g transform="translate({60 - m["center"] * k:.2f},{60 - m["center"] * k:.2f}) scale({k:.4f})">{inner}</g>'
         else:
             paths = [d for d in (ROOT / "icons" / f"{app['icon']}.txt").read_text().split("\n") if d.strip()]
+            # An app that left this repository (Pineart, Captures) keeps its scheme but has no folder to write icons into.
+            if not res.is_dir():
+                res = None
+        if app["icon"] != "mark" and res is not None:
             (res / "values" / "ic_launcher_background.xml").write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">{app["seed"]}</color></resources>\n')
             (res / "drawable" / "ic_launcher_foreground.xml").write_text(vector(paths, "#FFFFFFFF", app.get("glyphDp")))
             (res / "drawable" / "ic_launcher_monochrome.xml").write_text(vector(paths, "#FF000000", app.get("glyphDp")))
             (res / "drawable" / "ic_notification.xml").write_text(small(paths))
+        if app["icon"] != "mark":
             k, dx, dy = fit(paths, 120, app.get("glyphDp"))
             art = f'<g transform="translate({dx:.2f},{dy:.2f}) scale({k:.4f})">' + "".join(f'<path d="{d}" fill="#fff"/>' for d in paths) + "</g>"
         svg.append(f'<g transform="translate({x},20)"><rect width="120" height="120" rx="32" fill="{app["seed"]}"/>{art}'
