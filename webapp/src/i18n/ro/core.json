@@ -876,5 +876,20 @@
  "Watching now": "Privești acum",
  "Read in Curoread": "Citește în Curoread",
  "Watch in Curofinn": "Privește în Curofinn",
- "Open in Curogame": "Deschide în Curogame"
+ "Open in Curogame": "Deschide în Curogame",
+ "%(r)s or more": "%(r)s sau mai mult",
+ "Any genre": "Orice gen",
+ "Browse": "Explorează",
+ "Built-in collections": "Colecții implicite",
+ "By status": "După stare",
+ "Hidden from the sidebar": "Ascunsă din bara laterală",
+ "Hide from the sidebar": "Ascunde din bara laterală",
+ "No groups": "Fără grupuri",
+ "Nothing here yet. Add something with + or from Browse.": "Nimic aici încă. Adaugă ceva cu + sau din Explorează.",
+ "Nothing in progress. Find something in Browse.": "Nimic în curs. Găsește ceva în Explorează.",
+ "Rated at least": "Notă cel puțin",
+ "Romance, favourite…": "Romantic, preferat…",
+ "Show in the sidebar": "Arată în bara laterală",
+ "Show while empty": "Arată și când e goală",
+ "Your collections": "Colecțiile tale"
 }

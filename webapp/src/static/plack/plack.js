@@ -29,6 +29,7 @@
   // Curotrack is for tracking, its players for reading and playing (István 2026-12-26): Curotrack's places are Tracking and its
   // statuses, a player's are Library and its kinds; each address of the other kind leads to this part's own.
   const TRACKS = PART_KEY === "track";
+  const SEARCH_HREF = TRACKS ? "#/browse" : "#/search";
   const LIST = TRACKS ? "tracking" : "library";
   const PARTS_ON = (document.body.dataset.parts || "track").split(",").filter((k) => PARTS[k]);
   const PART_OF = { book: "read", comic: "read", manga: "read", anime: "finn", film: "finn", tv: "finn", game: "game", article: "track" };
@@ -36,6 +37,9 @@
   const HEADINGS = { current: "Watching and reading", planned: "To watch or read", finished: "Finished", paused: "On hold", dropped: "Dropped", ...PART.headings };
   // The kinds the tabs offer, in this order, when the library holds any; Search asks the sources for these five.
   const KINDS = [["book", "Books"], ["manga", "Manga"], ["comic", "Comics"], ["article", "Articles"], ["tv", "Series"], ["anime", "Anime"], ["film", "Films"], ["game", "Games"]];
+  // Curotrack's built-in collections, one per kind (István 2026-12-26, "like AniList"): made from the kind, not stored; the
+  // server keeps which are hidden, shown while empty, their order and each one's view (lib.lists).
+  const LIST_ICON = { book: "book", manga: "book-open", comic: "book-image", article: "file-text", anime: "clapperboard", tv: "tv", film: "film", game: "gamepad-2" };
   const FIND_KINDS = [["book", "Books"], ["manga", "Manga"], ["anime", "Anime"], ["tv", "Series"], ["film", "Films"]].filter(([k]) => PART.find.includes(k));
   const ORDERS = [["recent", "Last opened"], ["added", "Newest added"], ["title", "Title"], ["author", "Author"], ["year", "Year"], ["rating", "Rating"], ["started", "Started"], ["finished", "Finished"]];
   // Tracking and Library show as a list, a table or a grid, picked in the header's View, sort and filter panel (István 2026-12-17).
@@ -45,6 +49,7 @@
 
   let lib = { items: [], words: {}, scale: { top: 5, step: 1 } }, byUid = new Map(), allByUid = new Map(), loaded = false;
   let open = null; // {uid} of the entry whose page shows
+  let cameFrom = "";  // Curotrack: the collection an entry was opened from, which stays lit on its page
   let asked = "";  // an entry asked for by the address (?open=<uid>), opened once the library is read
   let query = "", searchTimer = 0, turn = 0;
   const browseKept = new Map();
@@ -64,7 +69,8 @@
   const route = () => {
     const [path, search = ""] = location.hash.replace(/^#\/?/, "").split("?");
     const parts = path.split("/").filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch (e) { return p; } });
-    return { name: parts[0] || "home", arg: parts.slice(1).join("/"), params: Object.fromEntries(new URLSearchParams(search)) };
+    // Curotrack's Browse (István 2026-12-26) is the sources' search at #/browse; the players keep #/search.
+    return { name: (parts[0] === "browse" ? "search" : parts[0]) || "home", arg: parts.slice(1).join("/"), params: Object.fromEntries(new URLSearchParams(search)) };
   };
   const clockTime = (s) => { s = Math.max(0, Math.floor(s || 0)); const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60); return (hh ? hh + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(s % 60).padStart(2, "0"); };
   const minutes = (s) => { const m = Math.round((s || 0) / 60); return m >= 60 ? t("%(h)s h %(m)s min", { h: Math.floor(m / 60), m: m % 60 }) : t("%(m)s min", { m }); };
@@ -245,8 +251,8 @@
       parts.push(h("section", { class: "plk-welcome" }, h("h1", {}, PART.none),
         h("p", { class: "plk-note" }, PART.find.length ? t("Add something you read or watch, or pick from what the sources suggest below.") : t("Add a game you play or want to play; drop a cover on it later.")),
         h("div", { class: "plk-welcome-actions" }, h("button", { type: "button", class: "btn primary", onclick: () => addWindow() }, icon("plus"), t("Add")),
-          PART.find.length ? h("a", { class: "btn", href: "#/search" }, icon("search"), t("Search the sources")) : null)));
-      parts.push(suggestions());
+          PART.find.length ? h("a", { class: "btn", href: SEARCH_HREF }, icon(TRACKS ? "compass" : "search"), TRACKS ? t("Browse") : t("Search the sources")) : null)));
+      if (!TRACKS) parts.push(suggestions());  // Curotrack's discovery is Browse
       parts.push(elsewhere());
       return parts;
     }
@@ -281,16 +287,24 @@
   // Curotrack's Home is for tracking: what you are on, what you plan, what you finished lately, the year, and what to try next.
   function trackHome(items) {
     const parts = [];
-    const current = order(items.filter((i) => i.status === "current"), "recent");
-    parts.push(shelf(t("In progress"), current.slice(0, 24), current.length > 8 ? "#/tracking?status=current" : null));
-    const planned = order(items.filter((i) => i.status === "planned"), "added");
-    parts.push(shelf(t("Planned"), planned.slice(0, 24), planned.length > 8 ? "#/tracking?status=planned" : null));
+    // What is in progress, a shelf per kind ("Watching · Anime"), each leading to its collection.
+    for (const k of shownLists()) {
+      const some = order(items.filter((i) => i.status === "current" && typeOf(i.type) === k), "recent");
+      if (some.length) parts.push(shelf(word(some[0], "current") + " · " + kindName(k), some.slice(0, 24), "#/list/" + k));
+    }
     const finished = order(items.filter((i) => i.status === "finished"), "finished");
-    parts.push(shelf(t("Recently finished"), finished.slice(0, 16), finished.length > 8 ? "#/tracking?status=finished" : null));
+    const kindsDone = [...new Set(finished.map((i) => typeOf(i.type)))];
+    parts.push(shelf(t("Recently finished"), finished.slice(0, 16), kindsDone.length === 1 ? "#/list/" + kindsDone[0] : null));
     const year = h("p", { class: "plk-year" });
     call("mediaYear").then((y) => { if (y.finished) year.textContent = t("This year: %(what)s", { what: t("%(n)s finished", { n: y.finished }) }); }).catch(() => {});
     parts.push(year);
-    parts.push(suggestions());
+    // What changed lately: a status given, a rating, progress; discovery is Browse's (István 2026-12-26).
+    const lately = items.filter((i) => i.status && i.updated_at).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at))).slice(0, 6);
+    if (lately.length) parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Recent activity"))),
+      h("div", { class: "plk-activity", role: "list" }, lately.map((i) => h("button", { type: "button", class: "plk-activity-row", role: "listitem", onclick: () => openItem(i.uid) },
+        cover(i, 80), h("span", { class: "plk-line-text" }, h("strong", {}, i.title), h("span", { class: "plk-card-sub" }, [word(i, i.status), kindName(typeOf(i.type)), stars(rated(i))].filter(Boolean).join(" · "))),
+        h("small", { class: "plk-card-sub" }, day(i.updated_at)))))));
+    if (!parts.some(Boolean)) parts.push(h("p", { class: "plk-note" }, t("Nothing in progress. Find something in Browse."), " ", h("a", { href: SEARCH_HREF }, t("Browse"))));
     parts.push(elsewhere());
     return parts;
   }
@@ -313,7 +327,7 @@
       const have = new Set(lib.items.map((i) => (i.title || "").toLowerCase()));
       box.replaceChildren(...found.sections.filter((x) => PART.find.includes(x.key)).map((x) => {
         const items = x.items.filter((i) => !i.in_library && !have.has((i.title || "").toLowerCase())).slice(0, 16);
-        return items.length ? foundShelf(t("Popular %(kind)s", { kind: kindLabel(x.key).toLowerCase() }), "", items, x.key, () => { location.hash = "#/search"; }) : null;
+        return items.length ? foundShelf(t("Popular %(kind)s", { kind: kindLabel(x.key).toLowerCase() }), "", items, x.key, () => { location.hash = SEARCH_HREF; }) : null;
       }).filter(Boolean));
     }).catch(() => {});
     return box;
@@ -327,7 +341,7 @@
   const kindLabel = (k) => t((FIND_KINDS.find(([x]) => x === k) || [k, k])[1]);
   function foundShelf(title, sub, items, kind, more) {
     return h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("span", { class: "plk-sec-title" }, h("h2", {}, title), sub ? h("span", { class: "plk-card-sub" }, sub) : null),
-      more ? h("a", { href: "#/search", onclick: (e) => { e.preventDefault(); more(); } }, t("See all")) : null),
+      more ? h("a", { href: SEARCH_HREF, onclick: (e) => { e.preventDefault(); more(); } }, t("See all")) : null),
     h("div", { class: "plk-row" }, items.map((x) => foundCard(x, x.type || kind))));
   }
   function search(r) {
@@ -335,6 +349,18 @@
     const q = query.trim();
     const box = h("div", { class: "plk-found" });
     const parts = [box];
+    // Curotrack's Browse: discovery from the sources, the kinds as chips on top, a genre row for anime and manga.
+    if (TRACKS) {
+      const chip = (label, on, go, ic) => h("button", { type: "button", class: "plk-kind-chip", "aria-pressed": on ? "true" : "false", onclick: go }, ic ? icon(ic) : null, label);
+      const bar = h("div", { class: "plk-browse-kinds", role: "group", "aria-label": t("Kinds") }, chip(t("All"), !kind, () => change({ find: "", genre: "", year: "" })),
+        ...FIND_KINDS.map(([k, n]) => chip(t(n), kind === k && inView().includes(f.find), () => change({ find: k, genre: "", year: "" }), LIST_ICON[k])));
+      parts.unshift(heading(t("Browse")), bar);
+      if (kind === "anime" || kind === "manga") {
+        const genres = (browseKept.get(kind + "||") || {}).genres || ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Thriller"];
+        parts.splice(2, 0, h("div", { class: "plk-browse-kinds is-genres", role: "group", "aria-label": t("Genre") }, chip(t("Any genre"), !f.genre, () => change({ genre: "" })),
+          ...genres.map((g) => chip(t(g), f.genre === g, () => change({ genre: g })))));
+      }
+    }
     // What you have, as cover cards, a plain line, then what the sources offer, leaving out what you already have (István
     // 2026-12-23: "just have a divider line between them", "keep them all in grid").
     const mine = q ? order(lib.items.filter((i) => matches(i, q)), "title") : [];
@@ -659,6 +685,59 @@
     return h("div", { class: "plk-table-box" }, h("table", { class: "cd-table plk-table" }, head, body), h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length)));
   }
 
+  // ---- Curotrack's collections: entries grouped by status, as AniList's lists (István 2026-12-26) ----
+  const listPrefs = () => lib.lists || { hidden: [], pinned: [], order: KINDS.map(([k]) => k), views: {} };
+  const kindCount = (k) => lib.items.filter((i) => typeOf(i.type) === k).length;
+  // The built-in collections the sidebar shows: in their order, not hidden, holding something or pinned.
+  const shownLists = () => listPrefs().order.filter((k) => PART.kinds.includes(k) && !listPrefs().hidden.includes(k) && (kindCount(k) || listPrefs().pinned.includes(k)));
+  async function saveLists(change) {
+    await saveSettings({ lists: change });  // reads the library again, which paints the sidebar and the page
+  }
+  // The status groups: each a heading with its count that folds, then its entries in the collection's view.
+  const folded = () => new Set(f.folded || []);
+  function grouped(items, key, layout, how, grouping) {
+    const draw = (some) => (layout === "table" ? table(some) : layout === "grid" ? grid(some, (i) => card(i, { pill: !grouping })) : h("div", { class: "plk-list", role: "list" }, some.map(trackRow)));
+    if (!grouping) return [draw(how ? order(items, how) : items), layout === "table" ? null : h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length))];
+    const shut = folded(), out = [];
+    for (const s of STATUSES.concat(["none"])) {
+      let some = items.filter((i) => (s === "none" ? !i.status : i.status === s));
+      if (!some.length) continue;
+      if (how) some = order(some, how);
+      const id = key + ":" + s, open = !shut.has(id);
+      const verbs = new Set(some.map((i) => i.verb));
+      const name = s === "none" ? t("Not tracked") : verbs.size === 1 ? word(some[0], s) : t(NEUTRAL[s]);
+      out.push(h("section", { class: "plk-status-group" + (open ? "" : " is-folded") },
+        h("button", { type: "button", class: "plk-status-head", "aria-expanded": open ? "true" : "false", onclick: () => {
+          const now = folded(); if (now.has(id)) now.delete(id); else now.add(id); change({ folded: [...now] }); } },
+          icon("chevron-right"), h("span", {}, name), h("small", {}, String(some.length))),
+        open ? draw(some) : null));
+    }
+    return out;
+  }
+  function listPage(r) {
+    const k = r.arg;
+    if (!KINDS.some(([x]) => x === k)) return [empty(t("This collection is not here any more."))];
+    const items = lib.items.filter((i) => typeOf(i.type) === k && matches(i, query) && ofGenre(i) && (!f.status || (f.status === "none" ? !i.status : i.status === f.status)));
+    const prefs = listPrefs(), hidden = prefs.hidden.includes(k), pinned = prefs.pinned.includes(k);
+    const at = prefs.order.indexOf(k);
+    const move = (by) => { const o = prefs.order.slice(); o.splice(at, 1); o.splice(Math.max(0, Math.min(o.length, at + by)), 0, k); saveLists({ order: o }); };
+    const menu = [
+      { label: hidden ? t("Show in the sidebar") : t("Hide from the sidebar"), icon: hidden ? "eye" : "eye-off", onSelect: () => saveLists({ hidden: hidden ? prefs.hidden.filter((x) => x !== k) : prefs.hidden.concat([k]) }) },
+      { label: t("Show while empty"), icon: "pin", checked: pinned, onSelect: () => saveLists({ pinned: pinned ? prefs.pinned.filter((x) => x !== k) : prefs.pinned.concat([k]) }) },
+      null,
+      { label: t("Move up"), icon: "arrow-up", disabled: at <= 0, onSelect: () => move(-1) },
+      { label: t("Move down"), icon: "arrow-down", disabled: at >= prefs.order.length - 1, onSelect: () => move(1) }];
+    const more = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), onclick: (e) => cd.menu(e.currentTarget, menu, { label: t("More") }) }, icon("ellipsis"));
+    const all = kindCount(k);
+    const head = h("div", { class: "plk-coll-head" }, h("span", { class: "plk-coll-art" }, icon(LIST_ICON[k])),
+      h("div", { class: "plk-coll-text" }, h("span", { class: "plk-coll-kind" }, t("Collection")),
+        h("div", { class: "plk-coll-title" }, h("h1", {}, kindName(k)), more),
+        h("span", { class: "plk-card-sub" }, tn("%(num)s entry", "%(num)s entries", all))));
+    if (!items.length) return [head, empty(query || f.status || f.shelf_genre ? t("Nothing matches.") : t("Nothing here yet. Add something with + or from Browse."))];
+    return [head, ...grouped(items, "list:" + k, listLayout(k), f.order || "recent", f.group !== "off")];
+  }
+  const listLayout = (k) => listPrefs().views[k] || "list";
+
   // ---- Library and series ----
   const PAGE = 48;
   function library(r) {
@@ -742,12 +821,11 @@
   }));
   function paintKinds() {
     if (!sideKinds) return;
-    if (TRACKS) {  // Curotrack: the statuses under Tracking, each with how many
-      const have = STATUSES.filter((st) => lib.items.some((i) => i.status === st));
+    if (TRACKS) {  // Curotrack: its built-in collections, one per kind, above the user's own
+      const have = shownLists();
       sideKinds.hidden = !have.length;
-      sideKinds.replaceChildren(...have.map((st) => h("a", { href: "#/tracking", "data-nav": "status:" + st,
-        onclick: (e) => { e.preventDefault(); change({ status: st }); if (route().name !== "tracking") location.hash = "#/tracking"; } },
-        h("span", {}, t(HEADINGS[st] || NEUTRAL[st])), h("small", {}, String(lib.items.filter((i) => i.status === st).length)))));
+      sideKinds.replaceChildren(...have.map((k) => h("a", { href: "#/list/" + k, "data-nav": "list:" + k, title: kindName(k) },
+        icon(LIST_ICON[k]), h("span", {}, kindName(k)), h("small", {}, String(kindCount(k))))));
       return;
     }
     const have = KINDS.filter(([k]) => PART.kinds.includes(k) && lib.items.some((i) => typeOf(i.type) === k));
@@ -780,7 +858,15 @@
   // Every collection, for when the sidebar shows only the newest.
   function collectionsPage() {
     const all = collections().filter((c) => !query || fold(c.name).includes(fold(query.trim())));
-    if (!all.length) return [empty(query ? t("Nothing matches.") : t("No collections yet."))];
+    // Curotrack: its built-in ones first, hidden ones too (marked), so a hidden one can be shown again.
+    const builtIn = TRACKS ? listPrefs().order.filter((k) => PART.kinds.includes(k) && (kindCount(k) || listPrefs().pinned.includes(k) || listPrefs().hidden.includes(k)) && (!query || fold(kindName(k)).includes(fold(query.trim())))) : [];
+    const builtBox = builtIn.length ? h("div", { class: "plk-words" }, builtIn.map((k, n) => h("a", { class: "plk-word plk-tint-" + (n % 4) + (listPrefs().hidden.includes(k) ? " is-hidden" : ""), href: "#/list/" + k, title: listPrefs().hidden.includes(k) ? t("Hidden from the sidebar") : kindName(k) },
+      icon(LIST_ICON[k]), h("span", {}, kindName(k)), h("small", {}, String(kindCount(k)))))) : null;
+    if (!all.length && !builtBox) return [empty(query ? t("Nothing matches.") : t("No collections yet."))];
+    if (TRACKS) return [heading(t("Collections"), h("button", { type: "button", class: "btn btn-sm", onclick: () => collectionWindow(null) }, icon("plus"), t("New collection"))), builtBox,
+      all.length ? h("h2", { class: "plk-sub-head" }, t("Your collections")) : null,
+      all.length ? h("div", { class: "plk-words" }, all.map((c, n) => h("a", { class: "plk-word plk-tint-" + (n % 4), href: "#/collection/" + encodeURIComponent(c.uid) },
+        icon(collectionIcon(c)), h("span", {}, c.name), h("small", {}, String(c.entries.length))))) : null];
     return [heading(t("Collections"), h("span", { class: "plk-card-sub" }, String(all.length))),
       h("div", { class: "plk-words" }, all.map((c, n) => h("a", { class: "plk-word plk-tint-" + (n % 4), href: "#/collection/" + encodeURIComponent(c.uid) },
         icon(collectionIcon(c)), h("span", {}, c.name), h("small", {}, String(c.entries.length)))))];
@@ -849,8 +935,19 @@
     const filling = cd("switch", { checked: byRules, label: t("Fill by rules") }).make();
     const fillRow = cd.openRow("wand-sparkles", t("Fill by rules"), filling);
     fillRow.hidden = !!(c || (entries && entries.length));
-    const viewBtn = pick(t("Kind"), () => t((COLLECTION_VIEWS.find(([k]) => k === (rules.view || "")) || COLLECTION_VIEWS[0])[1]),
-      () => COLLECTION_VIEWS.map(([k, n]) => ({ label: t(n), checked: (rules.view || "") === k, onSelect: () => { rules.view = k; viewBtn.paint(); } })));
+    // Kinds, any of them (István 2026-12-26: "combines Manga and Anime"); an old Books, Comics or Shows rule shows as its kinds.
+    const OLD_VIEW = { books: ["book", "article"], comics: ["comic", "manga"], shows: ["film", "tv", "anime"] };
+    let kinds = new Set(rules.kinds || OLD_VIEW[rules.view] || []);
+    const kindChips = h("div", { class: "plk-kind-chips", role: "group", "aria-label": t("Kinds") }, KINDS.filter(([k]) => PART.kinds.includes(k)).map(([k, n]) => {
+      const b = h("button", { type: "button", class: "plk-kind-chip", "aria-pressed": kinds.has(k) ? "true" : "false", onclick: () => {
+        if (kinds.has(k)) kinds.delete(k); else kinds.add(k); b.setAttribute("aria-pressed", kinds.has(k) ? "true" : "false"); } }, icon(LIST_ICON[k]), t(n));
+      return b;
+    }));
+    const keyword = text(rules.tag || "");
+    keyword.placeholder = t("Romance, favourite…");
+    const ratingName = () => (rules.score_from ? t("%(r)s or more", { r: stars((rules.score_from * lib.scale.top) / 100) }) : t("Any"));
+    const ratingBtn = pick(t("Rated at least"), ratingName, () => [{ label: t("Any"), checked: !rules.score_from, onSelect: () => { rules.score_from = 0; ratingBtn.paint(); } }, null,
+      ...ratingChoices(lib.scale).filter(([x]) => x > 0).map(([x, label]) => { const sc = Math.round((x * 100) / lib.scale.top); return { label, checked: rules.score_from === sc, onSelect: () => { rules.score_from = sc; ratingBtn.paint(); } }; })]);
     const genreBtn = pick(t("Genre"), () => (rules.genre ? t(rules.genre) : t("Any")),
       () => [{ label: t("Any"), checked: !rules.genre, onSelect: () => { rules.genre = ""; genreBtn.paint(); } }, null, ...(lib.genres || []).map((g) => ({ label: t(g), checked: rules.genre === g, onSelect: () => { rules.genre = g; genreBtn.paint(); } }))]);
     const statusBtn = pick(t("Status"), () => (rules.status ? (rules.status === "none" ? t("No status") : t(NEUTRAL[rules.status])) : t("Any")),
@@ -860,7 +957,8 @@
     const orderBtn = pick(t("Order"), () => t((COLLECTION_ORDERS.find(([k]) => k === (rules.order || "added")) || COLLECTION_ORDERS[0])[1]),
       () => COLLECTION_ORDERS.map(([k, n]) => ({ label: t(n), checked: (rules.order || "added") === k, onSelect: () => { rules.order = k; orderBtn.paint(); } })));
     const author = text(rules.author || ""), from = text(rules.year_from || "", true), to = text(rules.year_to || "", true), limit = text(rules.limit || "", true);
-    const ruleBox = cd.rows(t("Rules"), cd.openRow("layers", t("Kind"), viewBtn), cd.openRow("tag", t("Genre"), genreBtn), cd.openRow("flag", t("Status"), statusBtn),
+    const ruleBox = cd.rows(t("Rules"), cd.openRow("layers", t("Kinds"), kindChips), cd.openRow("tag", t("Genre"), genreBtn), cd.openRow("hash", t("Keyword"), keyword),
+      cd.openRow("star", t("Rated at least"), ratingBtn), cd.openRow("flag", t("Status"), statusBtn),
       cd.openRow("user", t("Author"), author), cd.openRow("calendar", t("From year"), from), cd.openRow("calendar", t("To year"), to),
       cd.openRow("list", t("Order"), orderBtn), cd.openRow("hash", t("At most"), limit));
     const show = () => { byRules = filling.checked; ruleBox.hidden = !byRules; };
@@ -872,7 +970,9 @@
     m.footer.append(...(c ? [] : [h("button", { type: "button", class: "btn ghost", onclick: () => m.close() }, t("Cancel"))]), h("span", { class: "spacer" }), go);
     const ruled = () => {
       const out = { order: rules.order || "added" };  // never empty: an empty rule set would make it hand-picked
-      for (const k of ["view", "genre", "status"]) if (rules[k]) out[k] = rules[k];
+      for (const k of ["genre", "status", "score_from"]) if (rules[k]) out[k] = rules[k];
+      if (kinds.size) out.kinds = [...kinds];
+      if (keyword.value.trim()) out.tag = keyword.value.trim();
       if (author.value.trim()) out.author = author.value.trim();
       for (const [k, x] of [["year_from", from], ["year_to", to], ["limit", limit]]) {
         const v = x.value.trim();
@@ -914,7 +1014,7 @@
     try {
       await call("mediaDeleteCollection", { uid: c.uid });
       cd.toast(t("%(c)s deleted", { c: c.name }), { level: "quiet" });
-      location.hash = "#/library";
+      location.hash = TRACKS ? "#/collections" : "#/library";
       await load();
       return true;
     } catch (e) { failed(); return false; }
@@ -940,11 +1040,14 @@
         h("span", { class: "plk-card-sub" }, [tn("%(num)s entry", "%(num)s entries", all.length), c.rules ? t("fills itself") : ""].filter(Boolean).join(" · ")),
         c.description ? h("p", { class: "plk-coll-about" }, c.description) : null));
     if (!items.length) return [head, empty(query || f.status ? t("Nothing matches.") : c.rules ? t("No entry fits the rules yet.") : (window.matchMedia("(max-width: 720px)").matches ? t("Nothing here yet. Add entries from their ⋯ menu.") : t("Nothing here yet. Add entries from their ⋯ menu, or drag them onto the collection in the sidebar.")))];
-    const layout = layoutOf("collection");
+    const layout = collectionLayout(c.uid);
+    if (TRACKS) return [head, ...grouped(items, "collection:" + c.uid, layout, f.collection_order || "", f.group !== "off")];
     if (layout === "table") return [head, table(items)];
     if (layout === "list") return [head, h("div", { class: "plk-list", role: "list" }, items.map(trackRow))];
     return [head, grid(items, (i) => card(i, { pill: true }))];
   }
+  // Each collection keeps its own view (2026-12-26); one never set has the old shared one.
+  const collectionLayout = (uid) => (LAYOUTS.some(([k]) => k === f["layout_c_" + uid]) ? f["layout_c_" + uid] : layoutOf("collection"));
   function series(r) {
     const items = lib.items.filter((i) => i.series === r.arg && matches(i, query))
       .sort((a, b) => (parseFloat(a.volume) || 0) - (parseFloat(b.volume) || 0) || a.title.localeCompare(b.title));
@@ -1379,21 +1482,28 @@
       history.replaceState(null, "", "#/tracking");
       r = route();
     }
-    if (TRACKS && r.name === "library") { history.replaceState(null, "", location.hash.replace("#/library", "#/tracking")); r = route(); }
+    // Curotrack has Home and collections (István 2026-12-26): the old Tracking, Library and Genres addresses lead Home.
+    if (TRACKS && ["library", "tracking", "genres", "genre"].includes(r.name)) { history.replaceState(null, "", "#/"); r = route(); }
     if (!TRACKS && r.name === "tracking") { history.replaceState(null, "", "#/library"); r = route(); }
     // One place is lit, the deepest one you are in: a status or a kind alone, not its list too; an entry keeps its list lit;
     // Search and Settings light nothing in the places (the phone's bar lights Search).
     const sub = r.name === "tracking" && STATUSES.includes(f.status) ? "status:" + f.status
       : r.name === "library" && f.kind && sideKinds && sideKinds.querySelector('[data-nav="kind:' + f.kind + '"]') ? "kind:" + f.kind : "";
-    const lit = sub || ({ genre: "genres", item: LIST, found: "", author: "", authors: "" }[r.name] ?? (r.arg ? r.name + ":" + r.arg : r.name));
-    document.querySelectorAll(".plk-nav a[data-nav]").forEach((a) => {
+    let lit = sub || ({ genre: "genres", item: LIST, found: "", author: "", authors: "" }[r.name] ?? (r.arg ? r.name + ":" + r.arg : r.name));
+    if (TRACKS) {  // the collection you are in; an entry keeps the one you came from, or its kind's
+      if (r.name === "list" || r.name === "collection") cameFrom = lit;
+      if (r.name === "item") { const it = byUid.get(r.arg); lit = cameFrom || (it ? "list:" + typeOf(it.type) : ""); }
+      else if (r.name !== "list" && r.name !== "collection") cameFrom = "";
+    }
+    document.querySelectorAll(".plk-nav a[data-nav], .plk-side-head a[data-nav]").forEach((a) => {
       if (a.dataset.nav === lit) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     document.querySelectorAll(".plk-tabbar a[data-nav]").forEach((a) => {
-      const on = a.dataset.nav === (sub ? LIST : lit.split(":")[0]) || (a.dataset.nav === "search" && r.name === "search");
+      const on = a.dataset.nav === (sub ? LIST : lit.split(":")[0]) || (a.dataset.nav === "search" && r.name === "search")
+        || (TRACKS && a.dataset.nav === "collections" && /^(list|collection):/.test(lit));
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    const pages = { home, search, tracking, library, series, collection, collections: collectionsPage, authors, author, genres, genre, care, settings: settingsPage, item: itemPage, found: foundPage };
+    const pages = { home, search, tracking, library, list: listPage, series, collection, collections: collectionsPage, authors, author, genres, genre, care, settings: settingsPage, item: itemPage, found: foundPage };
     const draw = pages[r.name] || home;
     if (r.name !== "care") careHeader(null);
     view.replaceChildren(...draw(r).filter(Boolean));
@@ -1468,7 +1578,7 @@
     if (k === "started_on" || k === "finished_on") return { ...base, edit: "date", empty: t("Add a date"), show: (v) => day(v) };
     if (k === "authors") return { ...base, edit: "text", split: ";", join: "; ", show: (v) => h("span", { class: "plk-row-links" }, v.map((n) => h("a", { href: "#/author/" + encodeURIComponent(n), onclick: (e) => e.stopPropagation() }, n))) };
     if (k === "keywords") return { ...base, edit: "text", split: ",", show: (v) => chips(v) };
-    if (k === "genres") return { ...base, edit: "choices", max: 3, choices: () => (lib.genres || []).map((g) => [g, t(g)]), show: (v) => chips(v, "is-genre", (g) => "#/genre/" + encodeURIComponent(g)) };
+    if (k === "genres") return { ...base, edit: "choices", max: 3, choices: () => (lib.genres || []).map((g) => [g, t(g)]), show: (v) => chips(v, "is-genre", TRACKS ? null : (g) => "#/genre/" + encodeURIComponent(g)) };
     if (k === "series") return { ...base, edit: "text", show: (v) => h("a", { href: "#/series/" + encodeURIComponent(v), onclick: (e) => e.stopPropagation() }, v) };
     if (k === "summary") return { ...base, edit: "long", show: (v) => h("span", { class: "plk-summary" }, v) };
     if (k === "title") return { ...base, save: async (v) => { const saved = await base.save(v); panelHeading.textContent = saved; return saved; }, edit: "text" };
@@ -1548,7 +1658,7 @@
     // The details as Goodreads shows a book, in Curo's way (István 2026-12-23): the genres, one line of pages, files and
     // first publication, then the entry's details as calm rows; the tracking stays in the line under the title (István 2026-12-23). All of it is text.
     if (filled(detail.subtitle)) { subtitle.textContent = detail.subtitle; subtitle.hidden = false; }
-    genresLine.replaceChildren(...(filled(detail.genres) ? [chips(detail.genres, "is-genre", (g) => "#/genre/" + encodeURIComponent(g))] : []));
+    genresLine.replaceChildren(...(filled(detail.genres) ? [chips(detail.genres, "is-genre", TRACKS ? null : (g) => "#/genre/" + encodeURIComponent(g))] : []));
     const formats = [...new Set((item.files || []).map((x) => x.format))];
     const eps = detail.videos.length;
     formatLine.textContent = [filled(detail.pages) && /^\d+$/.test(String(detail.pages).trim()) ? tn("%(num)s page", "%(num)s pages", Number(detail.pages)) : "",
@@ -1672,13 +1782,13 @@
   }
   function foundPage(r) {
     const kept = foundKept.get(r.arg);
-    if (!kept) return [cd("empty", { title: t("Search again to see this result."), icon: "search" }, h("a", { class: "btn primary", href: "#/search" }, icon("search"), t("Search")))];
+    if (!kept) return [cd("empty", { title: t("Search again to see this result."), icon: "search" }, h("a", { class: "btn primary", href: SEARCH_HREF }, icon("search"), t("Search")))];
     const { found, kind } = kept;
     let status = "planned";
     const verb = SCREEN.has(kind) ? "watch" : "read";
     const words = lib.words[verb] || {};
     const byline = [kindLabel(kind), found.year, (found.authors || []).slice(0, 2).map((a) => (typeof a === "string" ? a : a.name || "")).filter(Boolean).join(", ") || found.publisher].filter(Boolean).join(" · ");
-    const back = h("button", { type: "button", class: "plk-entry-back", onclick: () => { if (history.length > 1) history.back(); else location.hash = "#/search"; } }, icon("arrow-left"), t("Back"));
+    const back = h("button", { type: "button", class: "plk-entry-back", onclick: () => { if (history.length > 1) history.back(); else location.hash = SEARCH_HREF; } }, icon("arrow-left"), t("Back"));
     const statusBtn = h("button", { type: "button", class: "btn", "aria-haspopup": "menu" }, h("span", {}, words[status] || t(NEUTRAL[status])), icon("chevron-down"));
     statusBtn.addEventListener("click", () => cd.menu(statusBtn, STATUSES.map((x) => ({ label: words[x] || t(NEUTRAL[x]), checked: x === status,
       onSelect: () => { status = x; statusBtn.firstChild.textContent = words[x] || t(NEUTRAL[x]); } })), { label: t("Status") }));
@@ -1900,21 +2010,29 @@
       groups.push(group(t("View"), ...LAYOUTS.map(([k, n]) => opt(t(n), layoutOf(page) === k, () => change({ ["layout_" + page]: k })))));
       groups.push(group(t("Sort"), ...ORDERS.map(([k, n]) => opt(t(n), (f.order || (page === "tracking" ? "recent" : "added")) === k, () => change({ order: k })))));
     }
+    if (page === "list") {
+      const k = route().arg;
+      groups.push(group(t("View"), ...LAYOUTS.map(([v, n]) => opt(t(n), listLayout(k) === v, () => saveLists({ views: { [k]: v } })))));
+      groups.push(group(t("Sort"), ...ORDERS.map(([v, n]) => opt(t(n), (f.order || "recent") === v, () => change({ order: v })))));
+    }
+    if (TRACKS && (page === "list" || page === "collection")) {
+      groups.push(group(t("Group"), opt(t("By status"), f.group !== "off", () => change({ group: "" })), opt(t("No groups"), f.group === "off", () => change({ group: "off" }))));
+    }
     if (page === "collection") {
       const c = collections().find((x) => x.uid === route().arg);
-      groups.push(group(t("View"), ...LAYOUTS.map(([k, n]) => opt(t(n), layoutOf(page) === k, () => change({ layout_collection: k })))));
+      groups.push(group(t("View"), ...LAYOUTS.map(([k, n]) => opt(t(n), (c ? collectionLayout(c.uid) : layoutOf(page)) === k, () => change({ [c ? "layout_c_" + c.uid : "layout_collection"]: k })))));
       groups.push(group(t("Sort"), opt(c && c.rules ? t("By its rules") : t("Your order"), !f.collection_order, () => change({ collection_order: "" })),
         ...ORDERS.map(([k, n]) => opt(t(n), f.collection_order === k, () => change({ collection_order: k })))));
     }
-    if (TRACKS && (page === "series" || page === "tracking" || page === "collection")) {  // a player has no tracking filter
+    if (TRACKS && (page === "series" || page === "tracking" || page === "collection" || page === "list")) {  // a player has no tracking filter
       groups.push(group(t("Status"), opt(t("Any"), !f.status, () => change({ status: "" })), ...STATUSES.map((s) => opt(t(NEUTRAL[s]), f.status === s, () => change({ status: s }))),
         page === "tracking" ? null : opt(t("No status"), f.status === "none", () => change({ status: "none" }))));
     }
-    if (page === "library" || page === "tracking") {
+    if (page === "library" || page === "tracking" || page === "list") {
       const have = counted("genres").map(([g]) => g);
       if (have.length) groups.push(group(t("Genre"), opt(t("Any"), !f.shelf_genre, () => change({ shelf_genre: "" })), ...have.map((g) => opt(t(g), f.shelf_genre === g, () => change({ shelf_genre: g })))));
     }
-    if (page === "search") {
+    if (page === "search" && !TRACKS) {  // Curotrack's Browse shows the kinds and genres as chips on the page
       const kinds = findKinds(), kind = kinds.length === 1 ? kinds[0] : "", offered = FIND_KINDS.filter(([k]) => inView().includes(k));
       if (offered.length > 1) groups.push(group(t("Look for"), opt(t("All"), !inView().includes(f.find), () => change({ find: "", genre: "", year: "" })),
         ...offered.map(([k, n]) => opt(t(n), f.find === k, () => change({ find: k, genre: "", year: "" })))));
@@ -1935,8 +2053,8 @@
   function activeChips() {
     const page = route().name, chips = [];
     if (f.kind && KIND_PAGES.has(page)) chips.push([t((KINDS.find(([k]) => k === f.kind) || [f.kind, f.kind])[1]), "kind"]);
-    if (TRACKS && (page === "series" || page === "collection" || (page === "tracking" && f.status !== "none")) && f.status) chips.push([f.status === "none" ? t("No status") : t(NEUTRAL[f.status]), "status"]);
-    if ((page === "library" || page === "tracking") && f.shelf_genre) chips.push([t(f.shelf_genre), "shelf_genre"]);
+    if (TRACKS && (page === "series" || page === "collection" || page === "list" || (page === "tracking" && f.status !== "none")) && f.status) chips.push([f.status === "none" ? t("No status") : t(NEUTRAL[f.status]), "status"]);
+    if ((page === "library" || page === "tracking" || page === "list") && f.shelf_genre) chips.push([t(f.shelf_genre), "shelf_genre"]);
     const kinds = findKinds(), kind = kinds.length === 1 ? kinds[0] : "";
     if (page === "search" && inView().length > 1 && inView().includes(f.find)) chips.push([kindLabel(f.find), "find"]);
     if (page === "search" && f.genre && ["anime", "manga"].includes(kind)) chips.push([t(f.genre), "genre"]);
@@ -1985,7 +2103,7 @@
     field.addEventListener("input", () => {
       query = field.value;
       const r = route();
-      if (["home", "item", "found"].includes(r.name) && query.trim()) { location.hash = "#/search"; return; }
+      if (["home", "item", "found"].includes(r.name) && query.trim()) { location.hash = SEARCH_HREF; return; }
       clearTimeout(searchTimer);
       searchTimer = setTimeout(render, r.name === "search" ? 350 : 80);
     });
@@ -2017,7 +2135,7 @@
     if (filtersPanel && !filtersPanel.hidden) { closeFilters(); filtersButton.focus(); return; }  // floating panels close on Esc (rules)
     if (document.body.classList.contains("plk-drawer-open")) drawer(false);
   });
-  window.addEventListener("hashchange", () => { closeFilters(); drawer(false); if (route().name !== "item") open = null; if (!["search", "library", "tracking", "series", "collection", "authors", "genres", "care"].includes(route().name)) { query = ""; if (field) field.value = ""; } render(); view.scrollTop = 0; window.scrollTo(0, 0); });
+  window.addEventListener("hashchange", () => { closeFilters(); drawer(false); if (route().name !== "item") open = null; if (!["search", "library", "tracking", "list", "series", "collection", "authors", "genres", "care"].includes(route().name)) { query = ""; if (field) field.value = ""; } render(); view.scrollTop = 0; window.scrollTo(0, 0); });
   // Back from the reader: the place read may have moved on.
   window.addEventListener("pageshow", (e) => { if (e.persisted) load(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && loaded && !player) load(); });

@@ -30,15 +30,20 @@
     <button type="button" class="header-add plk-add-btn" data-plk-add data-accept="{{ add_accept }}" title="{{ _("Add") }}" aria-label="{{ _("Add to Curotrack") }}">{{ icon('plus', 'icon-sm') }}</button>
 {% endcall %}
 <aside class="plk-side" id="plkSide" aria-label="{{ part_name|tr }}">
-    {# Curotrack tracks, its players read and play (István 2026-12-26): Curotrack's places are Tracking and its statuses, a
-       player's are Library and its kinds. One place is lit at a time, the deepest one you are in (plack.js, render). #}
+    {# Curotrack tracks, its players read and play (István 2026-12-26). Curotrack is Home, Browse (the sources), then collections, as AniList: one
+       built in per kind (Books, Manga, Anime…, grouped by status inside), then the user's own. A player is Home, Library and
+       its kinds, Genres, then collections. One place is lit at a time, the deepest one you are in (plack.js, render). #}
     <nav class="plk-nav" aria-label="{{ _("Places") }}">
         <a href="#/" data-nav="home" title="{{ _("Home") }}">{{ icon('home', 'icon-sm') }}<span>{{ _("Home") }}</span></a>
-        {% if part == 'track' %}<a href="#/tracking" data-nav="tracking" title="{{ _("Tracking") }}">{{ icon('list-checks', 'icon-sm') }}<span>{{ _("Tracking") }}</span></a>
-        {% else %}<a href="#/library" data-nav="library" title="{{ _("Library") }}">{{ icon('library', 'icon-sm') }}<span>{{ _("Library") }}</span></a>{% endif %}
+        {% if part == 'track' %}<a href="#/browse" data-nav="search" title="{{ _("Browse") }}">{{ icon('compass', 'icon-sm') }}<span>{{ _("Browse") }}</span></a>{% endif %}
+        {% if part != 'track' %}<a href="#/library" data-nav="library" title="{{ _("Library") }}">{{ icon('library', 'icon-sm') }}<span>{{ _("Library") }}</span></a>{% endif %}
     </nav>
-    {# Under it: Curotrack's statuses, or the player's kinds (Books, Comics…), filled by plack.js. #}
-    <nav class="plk-nav plk-kinds" aria-label="{{ _("Statuses") if part == 'track' else _("Kinds") }}" data-side-kinds hidden></nav>
+    {% if part == 'track' %}
+    <div class="plk-side-label plk-side-head"><a href="#/collections" data-nav="collections">{{ _("Collections") }}</a><button type="button" class="icon-btn plk-side-add" data-plk-new-collection title="{{ _("New collection") }}" aria-label="{{ _("New collection") }}">{{ icon('plus', 'icon-sm') }}</button></div>
+    <nav class="plk-nav plk-lists" aria-label="{{ _("Built-in collections") }}" data-side-kinds hidden></nav>
+    <nav class="plk-nav plk-collections" aria-label="{{ _("Your collections") }}" data-side-collections></nav>
+    {% else %}
+    <nav class="plk-nav plk-kinds" aria-label="{{ _("Kinds") }}" data-side-kinds hidden></nav>
     <nav class="plk-nav" aria-label="{{ _("More places") }}">
         <a href="#/genres" data-nav="genres" title="{{ _("Genres") }}">{{ icon('tags', 'icon-sm') }}<span>{{ _("Genres") }}</span></a>
     </nav>
@@ -46,6 +51,7 @@
        Search, Authors and Care left the sidebar (István 2026-12-24): the header searches, authors show in search, Care is in Settings. #}
     <div class="plk-side-label plk-side-head"><span>{{ _("Collections") }}</span><button type="button" class="icon-btn plk-side-add" data-plk-new-collection title="{{ _("New collection") }}" aria-label="{{ _("New collection") }}">{{ icon('plus', 'icon-sm') }}</button></div>
     <nav class="plk-nav plk-collections" aria-label="{{ _("Collections") }}" data-side-collections></nav>
+    {% endif %}
     <span class="plk-side-fill"></span>
     <nav class="plk-nav" aria-label="{{ _("More") }}">
         <a href="#/settings" data-nav="settings" title="{{ _("Settings") }}">{{ icon('settings', 'icon-sm') }}<span>{{ _("Settings") }}</span></a>
@@ -56,8 +62,9 @@
 {# On a phone: the four places at the foot, as the Android app's bar. #}
 <nav class="plk-tabbar" aria-label="{{ _("Curotrack") }}">
     <a href="#/" data-nav="home" title="{{ _("Home") }}">{{ icon('home', 'icon-sm') }}<span>{{ _("Home") }}</span></a>
-    <a href="#/search" data-nav="search" title="{{ _("Search") }}">{{ icon('search', 'icon-sm') }}<span>{{ _("Search") }}</span></a>
-    {% if part == 'track' %}<a href="#/tracking" data-nav="tracking" title="{{ _("Tracking") }}">{{ icon('list-checks', 'icon-sm') }}<span>{{ _("Tracking") }}</span></a>
+    {% if part == 'track' %}<a href="#/browse" data-nav="search" title="{{ _("Browse") }}">{{ icon('compass', 'icon-sm') }}<span>{{ _("Browse") }}</span></a>
+    {% else %}<a href="#/search" data-nav="search" title="{{ _("Search") }}">{{ icon('search', 'icon-sm') }}<span>{{ _("Search") }}</span></a>{% endif %}
+    {% if part == 'track' %}<a href="#/collections" data-nav="collections" title="{{ _("Collections") }}">{{ icon('layers', 'icon-sm') }}<span>{{ _("Collections") }}</span></a>
     {% else %}<a href="#/library" data-nav="library" title="{{ _("Library") }}">{{ icon('library', 'icon-sm') }}<span>{{ _("Library") }}</span></a>{% endif %}
 </nav>
 <script src="{{ static_url('icon_library.js') }}" data-src="{{ static_url('icons/lucide-library.svg') }}"></script>

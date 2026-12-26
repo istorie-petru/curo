@@ -19,7 +19,15 @@ VIEWS = {"books": lambda t: t not in ("manga", "comic", "film", "tv", "anime", "
          "shows": lambda t: t in ("film", "tv", "anime")}
 STATUSES = ("planned", "current", "finished", "paused", "dropped", "none")
 ORDERS = ("added", "title", "year", "rating", "recent")
-RULES = ("view", "genre", "status", "author", "year_from", "year_to", "order", "limit")
+RULES = ("view", "kinds", "genre", "tag", "status", "author", "year_from", "year_to", "score_from", "order", "limit")
+# The kinds a rule can name (István 2026-12-26: "a collection that combines Manga and Anime"), as Curotrack's page names them:
+# journal articles, web pages, theses and reports are articles; any other type it does not know is a book.
+KINDS = ("book", "comic", "manga", "article", "anime", "film", "tv", "game")
+ARTICLES = {"article-journal", "conference-paper", "report", "thesis", "webpage", "article"}
+
+
+def kind_of(type_: str) -> str:
+    return "article" if type_ in ARTICLES else type_ if type_ in KINDS else "book"
 
 
 def _rules(value: Any) -> str:
@@ -32,7 +40,12 @@ def _rules(value: Any) -> str:
     for key, v in value.items():
         if key not in RULES:
             raise ValueError(f"Unknown rule {key}")
-        if v in (None, "", 0):
+        if v in (None, "", 0, []):
+            continue
+        if key == "kinds":
+            if not isinstance(v, list) or any(k not in KINDS for k in v):
+                raise ValueError("Unknown kind")
+            out[key] = sorted(set(v), key=KINDS.index)
             continue
         if key == "view" and v not in VIEWS:
             raise ValueError("Pick Books, Comics or Shows")
@@ -40,17 +53,54 @@ def _rules(value: Any) -> str:
             raise ValueError("Unknown status")
         if key == "order" and v not in ORDERS:
             raise ValueError("Unknown order")
-        if key in ("year_from", "year_to", "limit"):
+        if key in ("year_from", "year_to", "limit", "score_from"):
             try:
                 v = int(v)
             except (TypeError, ValueError):
                 raise ValueError(f"{key} must be a number") from None
-            if v < 0:
+            if v < 0 or (key == "score_from" and v > 100):
                 raise ValueError(f"{key} must be a number")
         else:
             v = " ".join(str(v).split())[:200]
         out[key] = v
     return json.dumps(out, ensure_ascii=False, sort_keys=True) if out else ""
+
+
+# Curotrack's built-in collections, one per kind (István 2026-12-26, "like AniList"): not stored rows, made from the kind.
+# What can change is kept in app_meta: hidden ones, pinned ones (shown while empty), their order and each one's view.
+LISTS_KEY = "plack_lists"
+LAYOUTS = ("list", "table", "grid")
+
+
+def list_prefs(conn: sqlite3.Connection) -> dict[str, Any]:
+    try:
+        kept = json.loads(db.get_app_meta(conn, LISTS_KEY) or "{}")
+    except ValueError:
+        kept = {}
+    kinds = lambda v: [k for k in v if k in KINDS] if isinstance(v, list) else []
+    order = kinds(kept.get("order"))
+    views = kept.get("views") if isinstance(kept.get("views"), dict) else {}
+    return {"hidden": kinds(kept.get("hidden")), "pinned": kinds(kept.get("pinned")),
+            "order": order + [k for k in KINDS if k not in order],
+            "views": {k: v for k, v in views.items() if k in KINDS and v in LAYOUTS}}
+
+
+def save_list_prefs(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, Any]:
+    """Any of {"hidden", "pinned", "order"} as lists of kinds and {"views": {kind: layout}}; the rest stays."""
+    if not isinstance(body, dict):
+        raise ValueError("The built-in collections take a set of named values")
+    now = list_prefs(conn)
+    for key in ("hidden", "pinned", "order"):
+        if key in body:
+            if not isinstance(body[key], list) or any(k not in KINDS for k in body[key]):
+                raise ValueError("Unknown kind")
+            now[key] = list(dict.fromkeys(body[key]))
+    if "views" in body:
+        if not isinstance(body["views"], dict) or any(k not in KINDS or v not in LAYOUTS for k, v in body["views"].items()):
+            raise ValueError("Pick list, table or grid")
+        now["views"].update(body["views"])
+    db.set_app_meta(conn, LISTS_KEY, json.dumps(now, sort_keys=True))
+    return list_prefs(conn)
 
 
 def _year(item: dict[str, Any]) -> int:
@@ -65,7 +115,13 @@ def matching(items: list[dict[str, Any]], rules: dict[str, Any]) -> list[str]:
     for i in items:
         if rules.get("view") and not VIEWS[rules["view"]](i.get("type") or ""):
             continue
+        if rules.get("kinds") and kind_of(i.get("type") or "") not in rules["kinds"]:
+            continue
         if rules.get("genre") and fold(rules["genre"]) not in {fold(g) for g in i.get("genres") or []}:
+            continue
+        if rules.get("tag") and fold(rules["tag"]) not in {fold(g) for g in (i.get("tags") or []) + (i.get("genres") or [])}:
+            continue
+        if rules.get("score_from") and (i.get("score") is None or i["score"] < rules["score_from"]):
             continue
         status = i.get("status") or "none"
         if rules.get("status") and status != rules["status"]:

@@ -137,7 +137,10 @@ class VideoPlaceBody(Body):
 
 class MediaRulesBody(Body):
     view: Text = None
+    kinds: Texts = Field(None, description="book, comic, manga, article, anime, film, tv or game; any of them")
     genre: Text = None
+    tag: Text = Field(None, description="a keyword or genre the entry has")
+    score_from: WholeOrText | None = Field(None, description="rated at least this, 0 to 100 whatever the scale")
     status: Text = None
     author: Text = None
     year_from: Year = None
@@ -226,10 +229,18 @@ class MediaSourceBody(Body):
     on: bool
 
 
+class MediaListPrefsBody(Body):
+    hidden: Texts = None
+    pinned: Texts = None
+    order: Texts = None
+    views: dict[str, str] | None = Field(None, description="kind: list, table or grid")
+
+
 class MediaSettingsBody(Body):
     genres: Texts = Field(None, description="null goes back to the built-in list")
     scale: Text = None
     source: MediaSourceBody | None = None
+    lists: MediaListPrefsBody | None = Field(None, description="Curotrack's built-in collections, one per kind")
 
 
 # ---------------------------------------------------------------- music

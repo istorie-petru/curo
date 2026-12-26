@@ -8440,6 +8440,14 @@
       "title": "Genre",
       "type": "string"
      },
+     "kinds": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Kinds",
+      "type": "array"
+     },
      "limit": {
       "default": 0,
       "title": "Limit",
@@ -8450,9 +8458,19 @@
       "title": "Order",
       "type": "string"
      },
+     "score_from": {
+      "default": 0,
+      "title": "Score From",
+      "type": "integer"
+     },
      "status": {
       "default": "",
       "title": "Status",
+      "type": "string"
+     },
+     "tag": {
+      "default": "",
+      "title": "Tag",
       "type": "string"
      },
      "view": {
@@ -9663,6 +9681,9 @@
       "title": "Items",
       "type": "array"
      },
+     "lists": {
+      "$ref": "#/components/schemas/MediaListPrefs"
+     },
      "scale": {
       "$ref": "#/components/schemas/MediaScale"
      },
@@ -9675,7 +9696,8 @@
      "words",
      "scale",
      "genres",
-     "collections"
+     "collections",
+     "lists"
     ],
     "title": "MediaLibrary",
     "type": "object"
@@ -9862,6 +9884,110 @@
      "screen"
     ],
     "title": "MediaLibraryEntry",
+    "type": "object"
+   },
+   "MediaListPrefs": {
+    "description": "Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view.",
+    "properties": {
+     "hidden": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Hidden",
+      "type": "array"
+     },
+     "order": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Order",
+      "type": "array"
+     },
+     "pinned": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Pinned",
+      "type": "array"
+     },
+     "views": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Views",
+      "type": "object"
+     }
+    },
+    "required": [
+     "hidden",
+     "pinned",
+     "order",
+     "views"
+    ],
+    "title": "MediaListPrefs",
+    "type": "object"
+   },
+   "MediaListPrefsBody": {
+    "properties": {
+     "hidden": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hidden"
+     },
+     "order": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order"
+     },
+     "pinned": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pinned"
+     },
+     "views": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "kind: list, table or grid",
+      "title": "Views"
+     }
+    },
+    "title": "MediaListPrefsBody",
     "type": "object"
    },
    "MediaLookedUp": {
@@ -10624,6 +10750,21 @@
       ],
       "title": "Genre"
      },
+     "kinds": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "book, comic, manga, article, anime, film, tv or game; any of them",
+      "title": "Kinds"
+     },
      "limit": {
       "anyOf": [
        {
@@ -10654,6 +10795,26 @@
       ],
       "title": "Order"
      },
+     "score_from": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "x-sent-as": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "rated at least this, 0 to 100 whatever the scale",
+      "title": "Score From"
+     },
      "status": {
       "anyOf": [
        {
@@ -10664,6 +10825,18 @@
        }
       ],
       "title": "Status"
+     },
+     "tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "a keyword or genre the entry has",
+      "title": "Tag"
      },
      "view": {
       "anyOf": [
@@ -10824,6 +10997,9 @@
       "title": "Genres",
       "type": "array"
      },
+     "lists": {
+      "$ref": "#/components/schemas/MediaListPrefs"
+     },
      "scale": {
       "title": "Scale",
       "type": "string"
@@ -10848,7 +11024,8 @@
      "built_in",
      "scale",
      "scales",
-     "sources"
+     "sources",
+     "lists"
     ],
     "title": "MediaSettings",
     "type": "object"
@@ -10869,6 +11046,17 @@
       ],
       "description": "null goes back to the built-in list",
       "title": "Genres"
+     },
+     "lists": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MediaListPrefsBody"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Curotrack's built-in collections, one per kind"
      },
      "scale": {
       "anyOf": [

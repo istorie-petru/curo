@@ -1466,11 +1466,14 @@
 /** Only the rules that are set. `view`: books, comics or shows; `status`: a status key, or none for no status; `order`: added, title, year, rating or recent.
  * @typedef {object} MediaCollectionRules
  * @property {string} [view]
+ * @property {Array<string>} [kinds]
  * @property {string} [genre]
+ * @property {string} [tag]
  * @property {string} [status]
  * @property {string} [author]
  * @property {number} [year_from]
  * @property {number} [year_to]
+ * @property {number} [score_from]
  * @property {string} [order]
  * @property {number} [limit]
  */
@@ -1677,6 +1680,7 @@
  * @property {MediaScale} scale
  * @property {Array<string>} genres
  * @property {Array<MediaCollection>} collections
+ * @property {MediaListPrefs} lists
  */
 /** `score` is 0 to 100 whatever the scale. `screen` is null without videos on the server. `read_fraction` is 0 to 1.
  * @typedef {object} MediaLibraryEntry
@@ -1704,6 +1708,20 @@
  * @property {(string|null)} read_at
  * @property {boolean} readable
  * @property {(MediaScreen|null)} screen
+ */
+/** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view.
+ * @typedef {object} MediaListPrefs
+ * @property {Array<string>} hidden
+ * @property {Array<string>} pinned
+ * @property {Array<string>} order
+ * @property {Record<string, string>} views
+ */
+/**
+ * @typedef {object} MediaListPrefsBody
+ * @property {(Array<string>|null)} [hidden]
+ * @property {(Array<string>|null)} [pinned]
+ * @property {(Array<string>|null)} [order]
+ * @property {(Record<string, string>|null)} [views] kind: list, table or grid
  */
 /**
  * @typedef {object} MediaLookedUp
@@ -1809,7 +1827,10 @@
 /**
  * @typedef {object} MediaRulesBody
  * @property {(string|null)} [view]
+ * @property {(Array<string>|null)} [kinds] book, comic, manga, article, anime, film, tv or game; any of them
  * @property {(string|null)} [genre]
+ * @property {(string|null)} [tag] a keyword or genre the entry has
+ * @property {((string|number)|null)} [score_from] rated at least this, 0 to 100 whatever the scale
  * @property {(string|null)} [status]
  * @property {(string|null)} [author]
  * @property {((string|number)|null)} [year_from]
@@ -1843,12 +1864,14 @@
  * @property {string} scale
  * @property {Array<MediaScaleChoice>} scales
  * @property {Array<MediaSource>} sources
+ * @property {MediaListPrefs} lists
  */
 /**
  * @typedef {object} MediaSettingsBody
  * @property {(Array<string>|null)} [genres] null goes back to the built-in list
  * @property {(string|null)} [scale]
  * @property {(MediaSourceBody|null)} [source]
+ * @property {(MediaListPrefsBody|null)} [lists] Curotrack's built-in collections, one per kind
  */
 /**
  * @typedef {object} MediaSkipped

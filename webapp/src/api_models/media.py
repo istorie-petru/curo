@@ -134,11 +134,14 @@ class MediaCollectionRules(Model):
     `order`: added, title, year, rating or recent."""
 
     view: str = ""
+    kinds: list[str] = []
     genre: str = ""
+    tag: str = ""
     status: str = ""
     author: str = ""
     year_from: int = 0
     year_to: int = 0
+    score_from: int = 0
     order: str = ""
     limit: int = 0
 
@@ -156,12 +159,22 @@ class MediaCollection(Model):
     created_at: str = ""  # the sidebar shows the five newest
 
 
+class MediaListPrefs(Model):
+    """Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view."""
+
+    hidden: list[str]
+    pinned: list[str]
+    order: list[str]
+    views: dict[str, str]
+
+
 class MediaLibrary(Model):
     items: list[MediaLibraryEntry]
     words: MediaWords
     scale: MediaScale
     genres: list[str]
     collections: list[MediaCollection]
+    lists: MediaListPrefs
 
 
 # ---- one entry
@@ -512,6 +525,7 @@ class MediaSettings(Model):
     scale: str
     scales: list[MediaScaleChoice]
     sources: list[MediaSource]
+    lists: MediaListPrefs
 
 
 # ---- Library care's Review page and its whole-library run (István 2026-12-21)

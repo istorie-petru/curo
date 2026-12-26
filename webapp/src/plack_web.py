@@ -58,7 +58,7 @@ def library(conn: sqlite3.Connection) -> dict[str, Any]:
     label, top, step = media.SCALES.get(scale, media.SCALES[media.DEFAULT_SCALE])
     words = {verb: dict(media.status_options(verb)) for verb in media.VERBS}
     return {"items": items, "words": words, "scale": {"key": scale, "label": label, "top": top, "step": step}, "genres": plack_genres.genre_list(conn),
-            "collections": plack_collections.listing(conn, items)}
+            "collections": plack_collections.listing(conn, items), "lists": plack_collections.list_prefs(conn)}
 
 
 def item(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
@@ -224,12 +224,13 @@ def settings(conn: sqlite3.Connection) -> dict[str, Any]:
     return {"genres": plack_genres.genre_list(conn), "built_in": list(plack_genres.GENRES), "scale": db.rating_scale(conn),
             "scales": [{"key": k, "label": v[0]} for k, v in media.SCALES.items()],
             "sources": [{"key": k, "name": media_metadata.PROVIDERS[k], "used_for": media_metadata.SOURCES[k]["used_for"], "on": k not in off,
-                         "needs_key": media_metadata.SOURCES[k]["keyed"] and not keyed.get(k, False)} for k in PLACK_SOURCES]}
+                         "needs_key": media_metadata.SOURCES[k]["keyed"] and not keyed.get(k, False)} for k in PLACK_SOURCES],
+            "lists": plack_collections.list_prefs(conn)}
 
 
 def save_settings(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, Any]:
     """One or more of {"genres": [...] or null, "scale": key, "source": {"key", "on"}}; anything else is refused."""
-    unknown = [k for k in body if k not in ("genres", "scale", "source")]
+    unknown = [k for k in body if k not in ("genres", "scale", "source", "lists")]
     if unknown:
         raise ValueError(f"Curotrack settings do not hold {', '.join(unknown)}")
     if "genres" in body:
@@ -243,6 +244,8 @@ def save_settings(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, A
         if source.get("key") not in PLACK_SOURCES:
             raise ValueError("That is not one of Curotrack's sources")
         db.set_source_off(conn, source["key"], not source.get("on"))
+    if "lists" in body:
+        plack_collections.save_list_prefs(conn, body["lists"] or {})
     return settings(conn)
 
 

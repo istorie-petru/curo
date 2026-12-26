@@ -395,6 +395,25 @@ def test_collections_are_hand_picked_in_order_or_filled_by_rules(client):
     assert _entry(client, ion) is not None and made not in {c["uid"] for c in client.get("/api/v1/media/library").json()["collections"]}
 
 
+def test_a_collection_can_mix_kinds_ask_for_a_keyword_or_a_rating_and_the_built_in_ones_keep_their_choices(client):
+    manga = _add(client, type="manga", title="Nana", keywords=["Romance"])
+    anime = _add(client, type="anime", title="Mushishi")
+    book = _add(client, type="book", title="Emma", keywords=["romance"])
+    client.put(f"/api/v1/media/items/{anime}/mark", json={"rating": 5}, headers=ORIGIN)
+    mixed = client.post("/api/v1/media/collections", json={"name": "Asian", "rules": {"kinds": ["anime", "manga"], "order": "title"}}, headers=ORIGIN).json()["uid"]
+    loved = client.post("/api/v1/media/collections", json={"name": "Loved", "rules": {"score_from": 80}}, headers=ORIGIN).json()["uid"]
+    romance = client.post("/api/v1/media/collections", json={"name": "Romance", "rules": {"tag": "ROMANCE"}}, headers=ORIGIN).json()["uid"]
+    got = {c["uid"]: c for c in client.get("/api/v1/media/library").json()["collections"]}
+    assert got[mixed]["entries"] == [anime, manga] and got[loved]["entries"] == [anime] and set(got[romance]["entries"]) == {manga, book}
+    for refused in ({"kinds": ["podcast"]}, {"score_from": 120}):
+        assert client.post("/api/v1/media/collections", json={"name": "X", "rules": refused}, headers=ORIGIN).status_code == 422
+    # the built-in collections are not rows: hiding, order and views are kept, and an unknown kind or view is refused
+    kept = client.put("/api/v1/media/settings", json={"lists": {"hidden": ["film"], "order": ["anime", "book"], "views": {"anime": "grid"}}}, headers=ORIGIN).json()["lists"]
+    assert kept["hidden"] == ["film"] and kept["order"][:2] == ["anime", "book"] and len(kept["order"]) == 8 and kept["views"] == {"anime": "grid"}
+    assert client.get("/api/v1/media/library").json()["lists"] == kept
+    assert client.put("/api/v1/media/settings", json={"lists": {"views": {"anime": "wall"}}}, headers=ORIGIN).status_code == 422
+
+
 def test_migrations_178_and_179_make_the_collection_tables_safely_twice(tmp_path):
     import sqlite3
 

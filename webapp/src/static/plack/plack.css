@@ -392,3 +392,37 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-entry-text.is-clamped{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:5; line-clamp:5; overflow:hidden;}
 .plk-entry-text-box{display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-1);}
 .plk-chip-more{border:0; font:inherit; cursor:pointer; color:var(--fg-secondary);}
+/* Curotrack's collections (István 2026-12-26): the label leads to all of them; the built-in ones carry their kind's icon and count. */
+.plk-side-head a{color:inherit; text-decoration:none;}
+.plk-side-head a:hover{color:var(--fg-primary);}
+.plk-lists a small{margin-left:auto; color:var(--fg-tertiary); font-size:var(--text-xs);}
+.plk-lists + .plk-collections:not(:empty){margin-top:var(--space-2); padding-top:var(--space-2); border-top:1px solid var(--separator);}
+/* A status group: its heading folds it, the count beside the name. */
+.plk-status-group{margin:0 0 var(--space-4);}
+.plk-status-head{display:flex; align-items:center; gap:var(--space-2); width:100%; padding:6px 0; margin:0 0 var(--space-2); border:0; border-bottom:1px solid var(--separator); background:none; color:var(--fg-primary); font:inherit; font-size:var(--text-md, 1rem); text-align:left; cursor:pointer;}
+.plk-status-head .icon{width:16px; height:16px; color:var(--fg-tertiary); transition:transform var(--dur-fast) var(--ease-standard); transform:rotate(90deg);}
+.plk-status-group.is-folded .plk-status-head .icon{transform:none;}
+.plk-status-head small{color:var(--fg-tertiary); font-size:var(--text-sm);}
+.plk-status-head:hover small, .plk-status-head:hover .icon{color:var(--fg-secondary);}
+.plk-status-head:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:var(--radius-sm);}
+.plk-sub-head{font-size:var(--text-md, 1rem); font-weight:var(--font-weight-regular); color:var(--fg-secondary); margin:var(--space-5) 0 var(--space-2);}
+.plk-word.is-hidden{opacity:.55;}
+/* The new-collection window's kinds: toggles, any of them. */
+.plk-kind-chips{display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end;}
+.plk-kind-chip{display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border:1px solid var(--border); border-radius:999px; background:none; color:var(--fg-secondary); font:inherit; font-size:var(--text-sm); cursor:pointer;}
+.plk-kind-chip .icon{width:14px; height:14px;}
+.plk-kind-chip[aria-pressed="true"]{background:var(--selected-bg); border-color:var(--selected-ring); color:var(--fg-primary);}
+.plk-kind-chip[aria-pressed="true"] .icon{color:var(--accent);}
+@media (prefers-reduced-motion: reduce){.plk-status-head .icon{transition:none;}}
+/* Curotrack's Browse: the kinds, and for anime and manga the genres, as one wrapping row of toggles. */
+.plk-browse-kinds{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 var(--space-4);}
+.plk-browse-kinds.is-genres{margin-top:calc(-1 * var(--space-2));}
+.plk-browse-kinds .plk-kind-chip{padding:6px 12px;}
+/* Home's recent activity: calm rows, newest first. */
+.plk-activity{display:flex; flex-direction:column;}
+.plk-activity-row{display:flex; align-items:center; gap:var(--space-3); padding:6px 4px; border:0; border-radius:var(--radius-sm); background:none; color:inherit; font:inherit; text-align:left; cursor:pointer;}
+.plk-activity-row:hover{background:var(--row-hover, var(--bg-hover));}
+.plk-activity-row .plk-line-text{flex:1;}
+.plk-activity-row strong{font-weight:var(--font-weight-regular);}
+.plk-activity-row .plk-cover{width:36px; flex:none;} .plk-activity-row .plk-cover-title{display:none;}
+.plk-side-head a[aria-current="page"]{color:var(--accent);}
