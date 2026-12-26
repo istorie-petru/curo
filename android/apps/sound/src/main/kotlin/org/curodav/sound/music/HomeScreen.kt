@@ -1,4 +1,4 @@
-/** Home: search, then playlists, mixes and songs that play with one tap, with albums and artists further down. */
+/** Home: search, then playlists, mixes, albums and artists that open with a tap (holding plays), and songs that play with a tap. */
 package org.curodav.sound.music
 
 import androidx.compose.material.icons.filled.MusicNote
@@ -97,20 +97,22 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
     }.filter { it.tracks.isNotEmpty() }
     val grid = remember(state.tracks, seed) { Picks.grid(state.tracks, seed) }
     fun play(s: Shortcut) { model.player.play(s.tracks.map { it.path }) }
+    // Only songs play on a tap; anything with a page of its own opens it. The Daily mix has no page, so it plays.
+    fun tap(s: Shortcut) { if (s.open.isNotEmpty()) open(s.open) else play(s) }
 
     Column(Modifier.fillMaxSize()) {
         org.curodav.design.CurodavHeader(SEARCH_HINT, search)
         CurodavPage(state.page, model::refresh, tr(R.string.your_music)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
             if (state.tracks.isEmpty()) item { CurodavEmpty(Icons.Filled.MusicNote, NO_MUSIC) }
-            // A tap plays; holding opens.
+            // A tap opens; holding plays.
             item {
                 Column(Modifier.padding(horizontal = Side, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     tiles.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             pair.forEach { s ->
                                 Row(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainer)
-                                    .combinedClickable(onClickLabel = tr(R.string.play_2, s.name), onLongClickLabel = tr(R.string.open, s.name), onLongClick = { open(s.open) }) { play(s) },
+                                    .combinedClickable(onClickLabel = tr(R.string.open, s.name), onLongClickLabel = tr(R.string.play_2, s.name), onLongClick = { play(s) }) { tap(s) },
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Art(s.cover, Modifier.size(56.dp), 160, RoundedCornerShape(0.dp), s.picture)
                                     Text(s.name, Modifier.padding(end = 8.dp, top = 6.dp, bottom = 6.dp), style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -123,7 +125,7 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
             }
             if (made.isNotEmpty()) {
                 item { Heading(tr(R.string.made_for_you)) }
-                item { Covers(made, { play(it) }, { if (it.open.isNotEmpty()) open(it.open) }) }
+                item { Covers(made, { tap(it) }, { play(it) }) }
             }
             if (grid.isNotEmpty()) {
                 item { Heading(tr(R.string.songs_2)) }
@@ -155,7 +157,7 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
             }
             if (playlists.isNotEmpty()) {
                 item { Heading(tr(R.string.your_playlists)) { all("playlists") } }
-                item { Covers(playlists, { open(it.open) }, { play(it) }) }
+                item { Covers(playlists, { tap(it) }, { play(it) }) }
             }
             if (albums.isNotEmpty()) { item { Heading(tr(R.string.albums_for_you)) { all("albums") } }; item { Albums(albums) } }
             if (artists.isNotEmpty()) {
