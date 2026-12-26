@@ -80,7 +80,9 @@ import org.curodav.sdk.browse
 import org.curodav.sdk.findNew
 import org.curodav.sdk.foundCoverUrl
 
-private val Kinds get() = listOf("anime" to tr(R.string.anime), "manga" to tr(R.string.manga), "book" to tr(R.string.books), "tv" to tr(R.string.series), "film" to tr(R.string.films))
+/** What this app adds (D21): Curoread books and manga, Curofinn anime, series and films. */
+private val Kinds get() = if (Part.watches) listOf("anime" to tr(R.string.anime), "tv" to tr(R.string.series), "film" to tr(R.string.films))
+    else listOf("book" to tr(R.string.books), "manga" to tr(R.string.manga))
 
 private fun trouble(e: Exception): String = when {
     e is ApiException && e.status == 404 -> tr(R.string.the_server_needs_updating_to_5_1_6_for_this)
@@ -93,7 +95,7 @@ private fun verbOf(kind: String) = if (kind in setOf("anime", "tv", "film")) "wa
 
 @Composable
 fun AddScreen(model: MediaViewModel) {
-    var kind by rememberSaveable { mutableStateOf("anime") }
+    var kind by rememberSaveable { mutableStateOf(if (Part.watches) "anime" else "book") }
     var query by rememberSaveable { mutableStateOf("") }
     var genre by rememberSaveable { mutableStateOf("") }
     var year by rememberSaveable { mutableIntStateOf(0) }
