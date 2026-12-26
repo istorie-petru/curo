@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Curodav for Desktop
+Comment=Your Curo on this computer: today, folders, storage
+Exec=curo window
+Icon=org.curo.Desktop
+Terminal=false
+Categories=Office;Calendar;FileTransfer;
+StartupNotify=true

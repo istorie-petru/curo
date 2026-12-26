@@ -1,0 +1,23 @@
+# For the merged repository's .github/workflows/ (the merge thread places it): the desktop's checks.
+name: desktop
+on:
+  push:
+  schedule:
+    - cron: "30 2 * * *"  # the nightly run
+jobs:
+  tests:
+    strategy:
+      matrix:
+        image: ["archlinux:latest", "debian:13", "debian:12"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: desktop/ci/distro-tests.sh "${{ matrix.image }}"
+  nightly:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pacman -Syu --noconfirm python python-gobject python-mutagen python-cryptography syncthing dbus uv git
+      - run: useradd -m t && chown -R t . && su t -c "python desktop/ci/nightly.py webapp"

@@ -1,0 +1,13 @@
+{
+  "server": "https://curo.example",
+  "device_name": "",
+  "folders": {},
+  "music_dirs": [],
+  "features": {
+    "calendar": true,
+    "notifications": true,
+    "files": true,
+    "search": true
+  },
+  "sync_minutes": 7
+}

@@ -1,0 +1,4 @@
+data/org.curo.Curodemic.desktop usr/share/applications/
+data/org.curo.CurodemicText.desktop usr/share/applications/
+packaging/icons/hicolor/scalable/apps/org.curo.Curodemic.svg usr/share/icons/hicolor/scalable/apps/
+packaging/icons/hicolor/symbolic/apps/org.curo.Curodemic-symbolic.svg usr/share/icons/hicolor/symbolic/apps/

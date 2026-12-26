@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Curodemic Text
+GenericName=Text Editor
+Comment=Markdown, plain text, LaTeX and BibTeX files
+Exec=curo curodemic text %F
+Icon=org.curo.Curodemic
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=text;editor;markdown;latex;bibtex;tex;
+MimeType=text/markdown;text/x-markdown;text/plain;text/x-tex;text/x-bibtex;
+StartupNotify=true
+StartupWMClass=org.curo.CurodemicText

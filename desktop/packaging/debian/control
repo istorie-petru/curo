@@ -1,0 +1,25 @@
+Source: curo-desktop
+Section: utils
+Priority: optional
+Maintainer: Curo <noreply@curodav.invalid>
+Build-Depends: debhelper-compat (= 13), dh-python, python3-all, pybuild-plugin-pyproject, python3-hatchling
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: curo-desktop
+Architecture: all
+Depends: ${misc:Depends}, ${python3:Depends}, python3-textual, python3-mutagen, python3-cryptography, syncthing, libnotify-bin, python3-gi,
+ gir1.2-ecal-2.0, gir1.2-ebook-1.2, gir1.2-edataserver-1.2, evolution-data-server, gir1.2-gstreamer-1.0,
+ gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libsecret-tools, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7)
+Suggests: mpv, python3-nautilus
+Description: Curo for GNOME
+ Calendar, tasks and contacts from your Curo inside GNOME's own apps, folder sync with the server through
+ Curo's own Syncthing, reminders in the notification center, and a local-first music player. Command line and
+ text interface included.
+
+Package: curo-curodemic
+Architecture: all
+Depends: ${misc:Depends}, curo-desktop (= ${binary:Version}), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7), gir1.2-gtksource-5
+Description: Curodemic, notes and books for Curo
+ Notes, notebooks, books and highlights over your synced Curo Notes folder: every note a plain Markdown file,
+ quick notes from anywhere, books and articles from your Library with highlights, and books you write.

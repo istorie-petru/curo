@@ -1,0 +1,8 @@
+data/org.curo.Desktop.desktop usr/share/applications/
+data/org.curo.Sound.desktop usr/share/applications/
+packaging/nautilus/curo-files.py usr/share/nautilus-python/extensions/
+packaging/icons/hicolor/scalable/emblems/*.svg usr/share/icons/hicolor/scalable/emblems/
+packaging/icons/hicolor/scalable/apps/org.curo.Desktop.svg usr/share/icons/hicolor/scalable/apps/
+packaging/icons/hicolor/scalable/apps/org.curo.Sound.svg usr/share/icons/hicolor/scalable/apps/
+packaging/icons/hicolor/symbolic/apps/org.curo.Desktop-symbolic.svg usr/share/icons/hicolor/symbolic/apps/
+packaging/icons/hicolor/symbolic/apps/org.curo.Sound-symbolic.svg usr/share/icons/hicolor/symbolic/apps/

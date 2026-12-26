@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Curodemic
+Comment=Notes, notebooks, books and highlights
+Exec=curo curodemic %F
+Icon=org.curo.Curodemic
+Terminal=false
+Categories=Office;TextEditor;Education;
+Keywords=notes;notebook;markdown;books;highlights;journal;
+MimeType=text/markdown;text/x-markdown;
+StartupNotify=true
+DBusActivatable=false
+Actions=quick-note;
+
+[Desktop Action quick-note]
+Name=Quick Note
+Exec=curo curodemic quick

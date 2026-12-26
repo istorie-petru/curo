@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Curosound
+Comment=Your music, from this computer and your Curo
+Exec=curo sound
+Icon=org.curo.Sound
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;player;songs;playlist;
+StartupNotify=true
+DBusActivatable=false
