@@ -21,6 +21,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -41,10 +50,17 @@ fun CurodavSearchBar(
     onSearch: (() -> Unit)? = null, clear: () -> Unit = { onQuery("") }, canClear: Boolean = query.isNotEmpty(), trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val keyboard = LocalFocusManager.current
+    // The field takes focus only when it is touched (or the caller asks through `focus`): when a sheet or a dialog closes, Compose
+    // hands focus back to the first field it finds, and the keyboard used to pop up over the page.
+    val touches = remember { MutableInteractionSource() }
+    var touched by remember { mutableStateOf(false) }
+    LaunchedEffect(touches) { touches.interactions.collect { if (it is PressInteraction.Press) touched = true } }
     Surface(modifier.fillMaxWidth().heightIn(min = 56.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(Modifier.heightIn(min = 56.dp).padding(end = CurodavSpacing.Xs), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Search, null, Modifier.padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Md).size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            BasicTextField(query, onQuery, Modifier.weight(1f).then(if (focus != null) Modifier.focusRequester(focus) else Modifier).semantics { contentDescription = hint },
+            BasicTextField(query, onQuery, Modifier.weight(1f).then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
+                .focusProperties { canFocus = touched || focus != null }.onFocusChanged { if (!it.isFocused) touched = false }
+                .semantics { contentDescription = hint }, interactionSource = touches,
                 singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke(); keyboard.clearFocus() }),
