@@ -410,10 +410,11 @@ body.plk-playing .toast-stack{z-index:100;}
 /* The collection window: years as one row, a quiet remove on each rule, the two Add lines side by side. */
 .plk-years{display:inline-flex; align-items:center; gap:6px;}
 .plk-years .plk-year-in{width:6ch; text-align:center;}
-.plk-rule-drop{opacity:.55;}
+/* A rule's × shows only while its row is pointed at or holds the focus, as the other calm rows' actions; on touch, long press. */
+.plk-rule-drop{opacity:0; transition:opacity var(--dur-fast) var(--ease-standard);}
+.vi-row:hover .plk-rule-drop, .vi-row:focus-within .plk-rule-drop{opacity:.7;}
 .plk-rule-drop:hover, .plk-rule-drop:focus-visible{opacity:1;}
-.plk-add-lines{display:flex; flex-wrap:wrap; gap:var(--space-2); margin:calc(-1 * var(--space-2)) 0 var(--space-3);}
-.plk-add-lines > [hidden]{display:none;}
+@media (hover:none){.plk-rule-drop{display:none;}}
 .plk-kind-chip{display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border:1px solid var(--border); border-radius:999px; background:none; color:var(--fg-secondary); font:inherit; font-size:var(--text-sm); cursor:pointer;}
 .plk-kind-chip .icon{width:14px; height:14px;}
 .plk-kind-chip[aria-pressed="true"]{background:var(--selected-bg); border-color:var(--selected-ring); color:var(--fg-primary);}

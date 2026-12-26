@@ -21,7 +21,7 @@ ALLOWED = {
     "sound/sound.js": 1,  # a track card
     "sound/menus.js": 1,  # a song line, a queued song, the playing song, a playlist, album or artist link
     "sound/extras.js": 1,  # a song line
-    "plack/plack.js": 1,  # an item ([data-uid]) or a collection link
+    "plack/plack.js": 2,  # an item ([data-uid]) or a collection link; a set rule in the collection window (Remove this rule)
 }
 
 

@@ -940,11 +940,10 @@
     const iconRow = cd.openRow("sparkles", t("Icon"), iconPick.el), aboutRow = cd.openRow("align-left", t("About"), about);
     const details = [[iconRow, t("Icon"), "sparkles", !!iconValue], [pictureRow, t("Cover"), "image", !!(c && c.picture)], [aboutRow, t("About"), "align-left", !!about.value]];
     details.forEach(([row, , , on]) => { row.hidden = !on; });
-    const moreDetail = h("button", { type: "button", class: "btn ghost btn-sm add-more", "aria-haspopup": "true" }, icon("plus"), " ", t("Add a detail"));
-    const paintDetails = () => { moreDetail.hidden = details.every(([row]) => !row.hidden); };
-    moreDetail.addEventListener("click", () => cd.menu(moreDetail, details.filter(([row]) => row.hidden).map(([row, label, ic]) => ({ label, icon: ic, onSelect: () => {
-      row.hidden = false; paintDetails(); const to = row.querySelector("input, textarea, button"); if (to) to.focus(); } })), { label: t("Add a detail"), align: "left" }));
-    paintDetails();
+    // The Add lines are rows of their card, as the kit's inspector draws them (vf-add-detail): the card's last row, quiet + and words.
+    const addLine = (label) => { const b = h("button", { type: "button", class: "action-menu-trigger vf-add-detail-btn", "aria-haspopup": "menu" }, icon("plus"), h("span", {}, label)); return [b, h("div", { class: "vf-add-detail" }, b)]; };
+    const [moreDetail, moreDetailLine] = addLine(t("Add a detail"));
+    const reveal = (row) => { row.hidden = false; paintAdds(); const to = row.querySelector("input, textarea, button.plk-select"); if (to) { to.focus(); if (to.nodeName === "BUTTON") to.click(); } };
 
     // Rules: a row each for the ones set, each with its own remove; the value reads as plain words.
     const OLD_VIEW = { books: ["book", "article"], comics: ["comic", "manga"], shows: ["film", "tv", "anime"] };  // the old Books, Comics, Shows rule
@@ -974,28 +973,39 @@
       ["years", t("Years"), "calendar", years, !!(rules.year_from || rules.year_to), () => { from.value = ""; to.value = ""; }],
       ["limit", t("At most"), "list", limit, !!rules.limit, () => { limit.value = ""; }],
     ].map(([key, label, ic, control, on, clear]) => {
+      // A set rule is taken away from its row's menu (right-click), or the × that shows while the row is pointed at.
       const drop = h("button", { type: "button", class: "icon-btn plk-rule-drop", title: t("Remove this rule"), "aria-label": t("Remove this rule") }, icon("x"));
       const row = cd.openRow(ic, label, control, drop);
       row.hidden = !on;
       const rule = { key, label, ic, row, clear };
-      drop.addEventListener("click", () => { clear(); row.hidden = true; paintRules(); });
+      const remove = () => { clear(); row.hidden = true; paintAdds(); };
+      drop.addEventListener("click", remove);
+      cd.contextMenu(row, [{ label: t("Remove this rule"), icon: "x", onSelect: remove }]);  // right click and long press (kit)
       return rule;
     });
-    const addRule = h("button", { type: "button", class: "btn ghost btn-sm add-more", "aria-haspopup": "true" }, icon("plus"), " ", t("Add a rule"));
-    const ruleBox = cd.rows(t("Rules"), ...RULES.map((r) => r.row));
-    const paintRules = () => {
+    // A collection made from an entry, or one already hand-picked, stays hand-picked (its entries would be lost): no rules offered.
+    const rulesOffered = !((!c && entries && entries.length) || (c && !c.rules));
+    const [addRule, addRuleLine] = addLine(t("Add a rule"));
+    const ruleBox = cd.rows(t("Rules"), ...RULES.map((r) => r.row), addRuleLine);
+    const ruleEntries = () => (rulesOffered ? RULES.filter((r) => r.row.hidden).map((r) => ({ label: r.label, icon: r.ic, onSelect: () => reveal(r.row) })) : []);
+    // "Add a detail" holds the details not shown and, while no rule is set, the rules; once one is, its own card has "Add a rule".
+    const detailEntries = () => details.filter(([row]) => row.hidden).map(([row, label, ic]) => ({ label, icon: ic, onSelect: () => reveal(row) }));
+    function paintAdds() {
       byRules = !!(c && c.rules) || RULES.some((r) => !r.row.hidden);  // a smart one stays smart with its last rule removed
-      ruleBox.hidden = RULES.every((r) => r.row.hidden);
-      addRule.hidden = RULES.every((r) => !r.row.hidden);
-    };
-    addRule.addEventListener("click", () => cd.menu(addRule, RULES.filter((r) => r.row.hidden).map((r) => ({ label: r.label, icon: r.ic, onSelect: () => {
-      r.row.hidden = false; paintRules(); const to = r.row.querySelector("input, button"); if (to) { to.focus(); if (to.nodeName === "BUTTON") to.click(); } } })), { label: t("Add a rule"), align: "left" }));
-    paintRules();
-    // A collection made from an entry, or one already hand-picked, stays hand-picked (its entries would be lost).
-    if ((!c && entries && entries.length) || (c && !c.rules)) addRule.hidden = true;
+      const noRules = RULES.every((r) => r.row.hidden);
+      ruleBox.hidden = noRules;
+      addRuleLine.hidden = !ruleEntries().length;
+      moreDetailLine.hidden = !detailEntries().length && !(noRules && ruleEntries().length);
+    }
+    moreDetail.addEventListener("click", () => {
+      const rest = RULES.every((r) => r.row.hidden) ? ruleEntries() : [];
+      cd.menu(moreDetail, [...detailEntries(), ...(rest.length ? [null, ...rest] : [])], { label: t("Add a detail"), align: "left" });
+    });
+    addRule.addEventListener("click", () => cd.menu(addRule, ruleEntries(), { label: t("Add a rule"), align: "left" }));
+    paintAdds();
     const go = h("button", { type: "button", class: "btn primary" }, c ? null : icon("plus"), c ? t("Done") : " " + t("Create"));
     about.rows = 2;
-    m.body.append(cd.rows(t("Collection"), cd.openRow("type", t("Name"), name), iconRow, pictureRow, aboutRow), h("div", { class: "plk-add-lines" }, moreDetail, addRule), ruleBox);
+    m.body.append(cd.rows(t("Collection"), cd.openRow("type", t("Name"), name), iconRow, pictureRow, aboutRow, moreDetailLine), ruleBox);
     m.footer.append(...(c ? [] : [h("button", { type: "button", class: "btn ghost", onclick: () => m.close() }, t("Cancel"))]), h("span", { class: "spacer" }), go);
     const ruled = () => {
       const out = { order: rules.order || "added" };  // never empty: an empty rule set would make it hand-picked
