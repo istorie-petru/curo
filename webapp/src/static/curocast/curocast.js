@@ -572,13 +572,18 @@
       iconBtn(e.played ? "circle-check" : "circle", e.played ? t("Not heard yet") : t("Mark heard"), () => setEpisode(e, { played: !e.played }), { "aria-pressed": String(!!e.played) }),
       link ? h("a", { class: "icon-btn", href: link, target: "_blank", rel: "noopener noreferrer", title: t("Open the episode's page"), "aria-label": t("Open the episode's page") }, icon("external-link")) : null);
     const facts = [dayLabel(e.published), length(e.duration), e.played ? t("Heard") : e.position && e.duration ? episodeState(e) : ""].filter(Boolean).join(" · ");
-    const body = h("div", { class: "cst-article" },
-      h("div", { class: "cst-ep-top" }, coverOf(e.show, e.show_title, "is-pane"),
-        h("div", {}, h("a", { class: "cst-article-src", href: "#/podcast/" + encodeURIComponent(e.show) }, e.show_title), h("h2", {}, e.title || t("Untitled episode")), h("div", { class: "cst-article-by" }, facts))),
-      h("div", { class: "cst-ep-actions" }, playButton(e),
-        h("button", { type: "button", class: "btn ghost", onclick: () => setEpisode(e, { starred: !e.starred }) }, icon(e.starred ? "bookmark-check" : "bookmark"), " ", e.starred ? t("Saved") : t("Save"))),
-      h("div", { class: "cst-article-body" }, e.summary || t("This episode comes with no notes.")));
+    const body = podcastCard(coverOf(e.show, e.show_title, "is-huge"), e.title || t("Untitled episode"),
+      h("a", { href: "#/podcast/" + encodeURIComponent(e.show) }, e.show_title), facts, [playButton(e)], e.summary || t("This episode comes with no notes."));
     return h("article", { class: "cst-read", "aria-live": "polite" }, bar, body);
+  }
+  // One card for a show and for an episode (István 2026-12-26): opening an episode changes the words, not the look. On a wide screen
+  // the title, the byline, the facts and the Play stand beside the picture; the words run below.
+  function podcastCard(picture, title, by, facts, actions, words) {
+    return h("div", { class: "cst-article cst-pod" },
+      h("div", { class: "cst-pod-top" }, picture,
+        h("div", { class: "cst-pod-text" }, h("h2", {}, title), by ? h("div", { class: "cst-article-by" }, by) : null,
+          facts ? h("div", { class: "cst-line-sub" }, facts) : null, actions.length ? h("div", { class: "cst-ep-actions" }, ...actions) : null)),
+      words ? h("div", { class: "cst-article-body cst-pod-words" }, words) : null);
   }
   // A show with no episode open: its picture, its words and a Play for the first episode not heard.
   function showPane(s) {
@@ -586,20 +591,15 @@
     const facts = [t("%(num)s episodes", { num: s.episodes }), s.heard ? t("%(num)s heard", { num: s.heard }) : "",
       s.failures >= 3 ? t("Could not be read %(num)s times in a row", { num: s.failures }) : ""].filter(Boolean).join(" · ");
     return h("div", { class: "cst-read" }, h("div", { class: "cst-read-bar" }),
-      h("div", { class: "cst-article cst-show-pane" }, cover(s.has_image ? s.uid : "", s.title, "is-huge"),
-        h("h2", {}, s.title), s.author ? h("div", { class: "cst-article-by" }, s.author) : null,
-        h("div", { class: "cst-line-sub" }, facts),
-        first ? h("div", { class: "cst-ep-actions" }, playButton(first)) : null,
-        s.about ? h("div", { class: "cst-article-body cst-show-about" }, s.about) : null));
+      podcastCard(cover(s.has_image ? s.uid : "", s.title, "is-huge"), s.title, s.author, facts, first ? [playButton(first)] : [], s.about));
   }
   // New episodes with none open: the episode to go on with, when one waits, or a word on what to do.
   function restPane() {
     if (resume && !resume.played && !query && !(player.episode && player.episode.uid === resume.uid)) {
       const e = resume;
       return h("div", { class: "cst-read" }, h("div", { class: "cst-read-bar" }),
-        h("div", { class: "cst-article cst-show-pane" }, h("div", { class: "cst-day cst-pane-label" }, t("Go on")), coverOf(e.show, e.show_title, "is-huge"),
-          h("h2", {}, e.title), h("div", { class: "cst-article-by" }, [e.show_title, episodeState(e)].filter(Boolean).join(" · ")),
-          h("div", { class: "cst-ep-actions" }, playButton(e), h("button", { type: "button", class: "btn ghost", onclick: () => openEpisode(e) }, t("Notes")))));
+        podcastCard(coverOf(e.show, e.show_title, "is-huge"), e.title, e.show_title, [t("Go on"), episodeState(e)].filter(Boolean).join(" · "),
+          [playButton(e), h("button", { type: "button", class: "btn ghost", onclick: () => openEpisode(e) }, t("Notes"))], ""));
     }
     return h("div", { class: "cst-read" }, h("div", { class: "cst-empty" }, icon("mic"), t("Pick an episode to hear it here.")));
   }
@@ -710,7 +710,9 @@
     paintPlayer();
     if (start === false) return;
     if (player.episode.new) { const listed = episodesHere.find((x) => x.uid === e.uid) || e; setEpisode(listed, { new: false }); player.episode.new = false; }
+    markPlaying();
     try { await audio.play(); } catch (err) { if (err && err.name !== "AbortError") cd.toast(t("This episode could not be played"), { variant: "error" }); }
+    paintPlayer(); markPlaying();  // whatever the browser's events did, the buttons show what the audio does now
   }
   // Where it is goes to the server every 15 seconds while playing, on pause, after a jump and when the page closes.
   function report(ended) {
@@ -737,6 +739,7 @@
   });
   audio.addEventListener("durationchange", () => { if (player.episode) paintPlayer(); });
   audio.addEventListener("play", () => { paintPlayer(); markPlaying(); });
+  audio.addEventListener("playing", () => { paintPlayer(); markPlaying(); });
   audio.addEventListener("pause", () => { report(); paintPlayer(); markPlaying(); });
   // Play and pause change only the rows' mark and the Play buttons, so the list keeps where it was scrolled.
   function markPlaying() {
