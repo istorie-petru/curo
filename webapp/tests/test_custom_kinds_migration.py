@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+from contextlib import closing
 
 from src import db, migrations_library
+from tests import legacy_layout
 
 
 def _kind(conn, uid, name, verb="read"):
@@ -12,7 +14,7 @@ def _kind(conn, uid, name, verb="read"):
 
 
 def test_clear_kinds_move_and_unclear_ones_stay(tmp_path):
-    with db.connect(tmp_path / "a.sqlite") as conn:
+    with closing(legacy_layout.opened(tmp_path / "a.sqlite")) as conn:  # migration 174 ran where the tables were then
         _kind(conn, "k1", "Movies", "watch")
         _kind(conn, "k2", "Comics")
         _kind(conn, "k3", "Board games", "play")

@@ -10,6 +10,7 @@ from starlette.requests import Request
 
 from src import citation_handles, db, migrations_sources, sources, sources_bib, sources_find
 from src.routers import sources as sources_router
+from tests import legacy_layout
 
 
 @pytest.fixture()
@@ -144,7 +145,8 @@ def test_deleting_the_plack_book_unlinks_its_source(conn):
     assert rec is not None and rec["plack_uid"] == "" and "plackid" not in _bib(conn)
 
 
-def test_migration_186_turns_cited_works_into_sources(conn):
+def test_migration_186_turns_cited_works_into_sources(tmp_path):
+    conn = legacy_layout.opened(tmp_path / "cache.sqlite")  # migration 186 ran where the tables were then
     conn.execute("DELETE FROM sources")
     _plack_book(conn, "owned")  # has a file: stays in Plack, its source links to it
     _plack_book(conn, "cited", with_file=False)  # no file, not tracked: only a source now

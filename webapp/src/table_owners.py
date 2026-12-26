@@ -44,7 +44,7 @@ PLACK = """
 citations citation_editions citation_handles citation_ratings citations_fts rating_criteria
 media_kinds media_progress_log plack_collections plack_collection_entries
 book_annotations book_bookmarks book_found book_reading_state book_reading_time book_store book_store_files
-video_files video_places
+video_files video_places track_jobs curotrack_migrations
 """.split()
 
 SOUND = """
@@ -79,7 +79,7 @@ def tables_of(owner: str) -> list[str]:
 # An app's own files, as paths under src/ (fnmatch patterns). Everything else is the hub's.
 FILES: dict[str, tuple[str, ...]] = {
     "sound": ("music*.py", "routers/sound.py", "routers/music.py", "routers/api_music*.py"),
-    "plack": ("book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
+    "plack": ("curotrack_*.py", "book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
               "manga_folder.py", "db/media.py", "db/citation_library.py", "routers/plack.py", "routers/api_plack.py", "routers/api_video.py",
               "routers/media.py", "routers/opds.py"),
 }

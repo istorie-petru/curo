@@ -41,7 +41,11 @@ UPDATE = "UPDATE book_store SET title = ?, authors = ?, author_sorts = ?, pubdat
 
 
 def schema(conn: sqlite3.Connection) -> None:
-    conn.executescript(SCHEMA_SQL)
+    """Only a database that still holds the Library's tables (before migration 194) makes them here; Curotrack's own has them."""
+    from . import curotrack_db
+
+    if not curotrack_db.holds(conn, "book_store"):
+        conn.executescript(SCHEMA_SQL)
 
 
 def in_use(conn: sqlite3.Connection) -> bool:

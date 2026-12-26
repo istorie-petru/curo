@@ -110,6 +110,7 @@ def make(db_path: Path, backup_dir: Path, kind: str, skip_unchanged: bool = Fals
         source, copy = sqlite3.connect(db_path), sqlite3.connect(raw)
         try:
             source.backup(copy)
+            _fold_in_plugins(db_path, copy)
             check = [r[0] for r in copy.execute("PRAGMA quick_check").fetchall()]
             mark = fingerprint(copy) if check == ["ok"] else ""
         finally:
@@ -138,6 +139,30 @@ def make(db_path: Path, backup_dir: Path, kind: str, skip_unchanged: bool = Fals
     picture_backups.safely(db_path, backup_dir)
     _warm_size(backup_dir)
     return path
+
+
+def _fold_in_plugins(db_path: Path, copy: sqlite3.Connection) -> None:
+    """Curotrack's own database goes into the same copy, as Curodav kept it, so one backup file still holds everything; a restore
+    puts it back and the next start moves those tables out again (migration 194)."""
+    from . import curotrack_db, curotrack_move
+
+    track = curotrack_db.path_for(db_path)
+    if not track.exists():
+        return
+    snap = Path(copy.execute("PRAGMA database_list").fetchone()[2]).with_name("curotrack.sqlite")
+    live, out = sqlite3.connect(track), sqlite3.connect(snap)
+    try:
+        live.backup(out)  # a consistent copy first: attaching the live file would read it while the worker writes
+    finally:
+        out.close()
+        live.close()
+    copy.execute(f"ATTACH DATABASE ? AS {curotrack_db.SCHEMA}", (str(snap),))
+    try:
+        with copy:
+            curotrack_move.fold_in(copy)
+    finally:
+        copy.execute(f"DETACH DATABASE {curotrack_db.SCHEMA}")
+        snap.unlink(missing_ok=True)
 
 
 def _new_path(target_dir: Path, kind: str) -> Path:
@@ -620,7 +645,7 @@ def _put_back(db_path: Path, raw: Path) -> None:
         finally:
             source.close()
             live.close()
-        with db.connect(db_path) as conn:
+        with db.connect(db_path) as conn:  # a backup holds Curotrack's tables (_fold_in_plugins): this start moves them into its file again
             notes_files.sync(conn, restored=True)
 
 

@@ -29,6 +29,7 @@ class Migration:
     name: str
     apply: Callable[[sqlite3.Connection], None]
     destructive: bool = False
+    prepare: Callable[[sqlite3.Connection], None] | None = None  # runs before the migration's transaction (an ATTACH cannot run inside one)
 
 
 def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
@@ -674,6 +675,21 @@ def _activity_target(conn: sqlite3.Connection) -> None:
     access_tokens.add_activity_target(conn)
 
 
+CUROTRACK_MOVED = 194
+
+
+def _curotrack_moves_out(conn: sqlite3.Connection) -> None:
+    from . import curotrack_move
+
+    curotrack_move.move(conn)
+
+
+def _open_curotrack(conn: sqlite3.Connection) -> None:
+    from . import curotrack_db
+
+    curotrack_db.attach(conn, _database_file(conn))
+
+
 MIGRATIONS: list[Migration] = [
     Migration(1, "notebook documents get an is_template flag", _note_templates),
     Migration(2, "frontmatter fields lose the required column", _field_config_without_required, destructive=True),
@@ -774,6 +790,8 @@ MIGRATIONS: list[Migration] = [
     Migration(191, "Academic courses you teach keep each lesson's plans, worksheet and note, and syllabus topics may carry hours", migrations_university.lessons),
     Migration(192, "Pineart is a module of its own and holds Feeds; an existing installation keeps it on", _pineart_on),
     Migration(193, "Curotrack collections belong to Curotrack or to one of its players; old ones go to the player that holds all their entries", migrations_library.plack_collection_parts),
+    Migration(CUROTRACK_MOVED, "Curotrack's tables move into its own database, plugins/curotrack/curotrack.sqlite; the old ones leave Curo's", _curotrack_moves_out,
+              destructive=True, prepare=_open_curotrack),
 ]
 
 
@@ -801,7 +819,27 @@ def _backup(conn: sqlite3.Connection, number: int) -> Path | None:
         copy.close()
     target.chmod(0o600)
     compress_old_backups(source)
+    _backup_attached(conn, number, stamp)
     return target
+
+
+def _backup_attached(conn: sqlite3.Connection, number: int, stamp: str) -> None:
+    """The plugins' own databases (Curotrack's) are copied beside theirs too, so going back has both halves."""
+    for schema, path in _attached_files(conn).items():
+        if not path.exists():
+            continue
+        target = path.with_name(f"{path.name}.before-migration-{number:04d}-{stamp}")
+        copy = sqlite3.connect(target)
+        try:
+            conn.backup(copy, name=schema)
+        finally:
+            copy.close()
+        target.chmod(0o600)
+        compress_old_backups(path)
+
+
+def _attached_files(conn: sqlite3.Connection) -> dict[str, Path]:
+    return {r[1]: Path(r[2]) for r in conn.execute("PRAGMA database_list") if r[1] not in ("main", "temp") and r[2]}
 
 
 def known_numbers() -> set[int]:
@@ -861,6 +899,9 @@ def run(conn: sqlite3.Connection) -> list[int]:
         if migration.destructive and backup is None and _has_data(conn):
             backup = _backup(conn, migration.number)
         try:
+            if migration.prepare:
+                conn.commit()
+                migration.prepare(conn)
             if not conn.in_transaction:
                 conn.execute("BEGIN IMMEDIATE")  # DDL is transactional in SQLite; Python only opens a transaction for DML on its own
             migration.apply(conn)
@@ -879,6 +920,17 @@ def _has_data(conn: sqlite3.Connection) -> bool:
     return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'notebook_field_config'").fetchone() is not None
 
 
+def _copy_read_only(path: Path, copy: Path) -> None:
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    source = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    target = sqlite3.connect(copy)
+    try:
+        source.backup(target)
+    finally:
+        source.close()
+        target.close()
+
+
 def dry_run(db_path: Path) -> list[int]:
     """Runs the pending migrations on a throw-away copy of the database, through the same start-up path the app uses, and
     returns their numbers. The real database is never touched; raises MigrationError when a migration would fail."""
@@ -888,13 +940,12 @@ def dry_run(db_path: Path) -> list[int]:
 
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / db_path.name
-        source = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-        target = sqlite3.connect(copy)
-        try:
-            source.backup(target)
-        finally:
-            source.close()
-            target.close()
+        _copy_read_only(db_path, copy)
+        from . import curotrack_db
+
+        track = curotrack_db.path_for(db_path)
+        if track.exists():  # Curotrack's own database goes along, in the same place beside the copy
+            _copy_read_only(track, curotrack_db.path_for(copy))
         before = sqlite3.connect(copy)
         try:
             ahead = ahead_of_this_version(before)

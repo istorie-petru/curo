@@ -149,6 +149,7 @@ def _no_texign_worker(monkeypatch):
     from src import modules
 
     monkeypatch.delitem(modules.WORKERS, "texign", raising=False)
+    monkeypatch.delitem(modules.WORKERS, "library", raising=False)  # Curotrack's worker: without it the jobs run in the test's own process
     monkeypatch.delitem(modules.WORKERS, "captures", raising=False)  # Captures' own worker: its tests run it in-process (tests/captures_helpers.py)
 
 

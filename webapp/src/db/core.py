@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from ..log import get_logger
-from .schema import SCHEMA_SQL
+from .schema import LEGACY_LIBRARY_SQL, SCHEMA_SQL
 
 
 logger = get_logger(__name__)
@@ -147,6 +147,10 @@ def init_schema(conn: sqlite3.Connection) -> None:
     from .pages import migrate_label_page_type
     from .notebook import seed_builtin_notebook_fields
     conn.executescript(SCHEMA_SQL)
+    from ..migrations import CUROTRACK_MOVED, applied_numbers
+
+    if CUROTRACK_MOVED not in applied_numbers(conn):
+        conn.executescript(LEGACY_LIBRARY_SQL)
     _ensure_column(conn, "tasks", "deleted_at", "TEXT")
     _ensure_column(conn, "events", "deleted_at", "TEXT")
     _ensure_column(conn, "contacts", "deleted_at", "TEXT")
@@ -304,7 +308,11 @@ def init_schema(conn: sqlite3.Connection) -> None:
     _ensure_column(conn, "notebook_field_config", "builtin", "INTEGER NOT NULL DEFAULT 0")
     seed_builtin_notebook_fields(conn)
     from .. import migrations
-    migrations.run(conn)
+    migrations.run(conn)  # without the plugins' databases: old migrations must find only this one's tables (194 opens Curotrack's)
+    from .. import plugin_databases
+
+    conn.commit()  # an ATTACH cannot run inside a transaction
+    plugin_databases.attach_all(conn, _main_file(conn))
     from .. import module_apps  # noqa: F401  (the modules declare their own schema changes)
     from .. import modules as _modules
     _modules.run_migrations(conn)
@@ -315,6 +323,10 @@ def init_schema(conn: sqlite3.Connection) -> None:
 # Schema setup and migrations are idempotent but cost milliseconds. Startup and scripts run them on every connect;
 # the request path passes reuse_schema=True and skips them for a database this process already set up.
 _initialized: set[tuple[str, int]] = set()
+
+
+def _main_file(conn: sqlite3.Connection) -> Path:
+    return Path(conn.execute("PRAGMA database_list").fetchone()[2])
 
 
 def _init_once(conn: sqlite3.Connection, db_path: Path, reuse_schema: bool) -> None:
@@ -420,6 +432,9 @@ def connect(db_path: Path, reuse_schema: bool = False) -> Iterator[sqlite3.Conne
     conn.execute("PRAGMA busy_timeout = 5000")
     try:
         _init_once(conn, db_path, reuse_schema)
+        from .. import plugin_databases
+
+        plugin_databases.attach_all(conn, db_path)  # Curotrack's database and any other a plugin keeps beside this one
         yield conn
     finally:
         conn.close()

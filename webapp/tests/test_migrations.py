@@ -5,10 +5,12 @@ from __future__ import annotations
 import gzip
 import sqlite3
 import threading
+from contextlib import closing
 
 import pytest
 
 from src import db, migrations
+from tests import legacy_layout
 
 
 def _legacy(path):
@@ -43,9 +45,17 @@ def test_running_twice_applies_nothing_the_second_time(tmp_path):
 
 
 def test_every_migration_is_safe_to_run_again_by_itself(tmp_path):
-    with db.connect(tmp_path / "a.sqlite") as conn:
+    """On the layout the migrations before 194 knew (Curotrack's tables in Curo's database); 194 then moves them out, twice."""
+    path = legacy_layout.make(tmp_path / "a.sqlite")
+    with closing(legacy_layout.connect(path)) as conn:
         for migration in migrations.MIGRATIONS:
+            if migration.prepare:
+                conn.commit()
+                migration.prepare(conn)
             migration.apply(conn)
+        migrations._curotrack_moves_out(conn)
+        conn.commit()
+        assert "citations" not in {r[0] for r in conn.execute("SELECT name FROM main.sqlite_master")}
 
 
 def test_a_destructive_migration_copies_the_database_first(tmp_path):
@@ -183,8 +193,8 @@ def test_a_database_from_before_handles_upgrades_and_its_cited_work_becomes_a_so
     made then is the source's handle afterwards."""
     import json
 
-    path = tmp_path / "old.sqlite"
-    with db.connect(path) as conn:
+    path = legacy_layout.make(tmp_path / "old.sqlite")
+    with closing(legacy_layout.connect(path)) as conn:
         uid = db.upsert_citation(conn, {"title": "Istoria românilor", "authors": [{"family": "Giurescu", "given": "Constantin"}], "year": "1966"})
         conn.execute("DROP TABLE sources")
         conn.execute("DROP TABLE IF EXISTS citation_handles")

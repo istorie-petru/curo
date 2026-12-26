@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+from contextlib import closing
 from types import SimpleNamespace
 
 import pytest
@@ -11,6 +12,7 @@ from PIL import Image
 
 from src import db, media, media_metadata
 from src.routers import media as media_router
+from tests import legacy_layout
 
 
 @pytest.fixture()
@@ -89,7 +91,7 @@ def test_criteria_apply_to_their_kinds_or_to_all():
 def test_old_star_rating_becomes_a_score_and_status_is_renamed(tmp_path):
     from src import migrations_media
 
-    with db.connect(tmp_path / "cache.sqlite") as conn:
+    with closing(legacy_layout.opened(tmp_path / "cache.sqlite")) as conn:  # migration 60 ran where the tables were then
         conn.execute("ALTER TABLE citations DROP COLUMN score")
         conn.execute("ALTER TABLE citations ADD COLUMN rating INTEGER NOT NULL DEFAULT 0")
         conn.execute("INSERT INTO citations (uid, title, status, rating) VALUES ('c1', 'Capital', 'reading', 4)")

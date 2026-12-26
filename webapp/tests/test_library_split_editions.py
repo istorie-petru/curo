@@ -4,16 +4,18 @@ an entry of its own, and the handle, note links and note text that cited it foll
 from __future__ import annotations
 
 import json
+from contextlib import closing
 
 import pytest
 
 from src import db
 from src.migrations_library import split_editions
+from tests import legacy_layout
 
 
 @pytest.fixture()
 def conn(tmp_path):
-    with db.connect(tmp_path / "cache.sqlite") as c:
+    with closing(legacy_layout.opened(tmp_path / "cache.sqlite")) as c:  # migration 99 ran where the tables were then
         yield c
 
 

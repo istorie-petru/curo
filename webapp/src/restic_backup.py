@@ -177,9 +177,10 @@ def held(backup_dir: Path, wait: float = 0) -> Iterator[bool]:
 # A snapshot
 
 def databases(db_path: Path) -> list[Path]:
-    """The live databases in the data folder: the app's, and one per web app that keeps its own (Captures)."""
+    """The live databases in the data folder: the app's, one per plugin that keeps its own (plugins/curotrack/curotrack.sqlite) and
+    one per web app that keeps its own."""
     base = Path(db_path).parent
-    others = sorted(p for p in base.glob("apps/*/*.sqlite") if p.is_file() and not p.is_symlink())
+    others = sorted(p for pattern in ("plugins/*/*.sqlite", "apps/*/*.sqlite") for p in base.glob(pattern) if p.is_file() and not p.is_symlink())
     return [Path(db_path), *others]
 
 

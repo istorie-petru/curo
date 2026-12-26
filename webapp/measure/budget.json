@@ -1,6 +1,6 @@
 {
  "GET /api/v1/changes": {
-  "queries": 10,
+  "queries": 11,
   "best_ms": 6.7
  },
  "GET /api/v1/citations": {
@@ -12,71 +12,71 @@
   "best_ms": 6.8
  },
  "GET /api/v1/contacts": {
-  "queries": 18,
+  "queries": 19,
   "best_ms": 9.2
  },
  "GET /api/v1/contacts/{uid}": {
-  "queries": 18,
+  "queries": 19,
   "best_ms": 5.5
  },
  "GET /api/v1/entries": {
-  "queries": 10,
+  "queries": 11,
   "best_ms": 5.1
  },
  "GET /api/v1/entry-kinds": {
-  "queries": 12,
+  "queries": 13,
   "best_ms": 5.1
  },
  "GET /api/v1/entry-subjects": {
-  "queries": 10,
+  "queries": 11,
   "best_ms": 5.3
  },
  "GET /api/v1/events": {
-  "queries": 13,
+  "queries": 17,
   "best_ms": 6.7
  },
  "GET /api/v1/events/{uid}": {
-  "queries": 14,
+  "queries": 18,
   "best_ms": 5.3
  },
  "GET /api/v1/feeds": {
-  "queries": 11,
+  "queries": 12,
   "best_ms": 5.1
  },
  "GET /api/v1/feeds/items": {
-  "queries": 10,
+  "queries": 11,
   "best_ms": 5.4
  },
  "GET /api/v1/feeds/opml": {
-  "queries": 11,
+  "queries": 12,
   "best_ms": 4.7
  },
  "GET /api/v1/files": {
-  "queries": 9,
+  "queries": 10,
   "best_ms": 5.4
  },
  "GET /api/v1/files/recent": {
-  "queries": 9,
+  "queries": 61,
   "best_ms": 27.2
  },
  "GET /api/v1/files/search": {
-  "queries": 9,
+  "queries": 10,
   "best_ms": 8.0
  },
  "GET /api/v1/files/trash": {
-  "queries": 9,
+  "queries": 10,
   "best_ms": 4.6
  },
  "GET /api/v1/finance": {
-  "queries": 16,
+  "queries": 17,
   "best_ms": 5.6
  },
  "GET /api/v1/finance/transactions": {
-  "queries": 10,
+  "queries": 11,
   "best_ms": 5.0
  },
  "GET /api/v1/habits": {
-  "queries": 12,
+  "queries": 13,
   "best_ms": 5.3
  },
  "GET /api/v1/images": {
@@ -88,11 +88,11 @@
   "best_ms": 2.9
  },
  "GET /api/v1/library/stats": {
-  "queries": 16,
+  "queries": 17,
   "best_ms": 4.9
  },
  "GET /api/v1/links": {
-  "queries": 11,
+  "queries": 12,
   "best_ms": 4.7
  },
  "GET /api/v1/media/art": {
@@ -104,47 +104,47 @@
   "best_ms": 2.9
  },
  "GET /api/v1/media/author": {
-  "queries": 16,
+  "queries": 17,
   "best_ms": 3.8
  },
  "GET /api/v1/media/care/authors": {
-  "queries": 7,
+  "queries": 8,
   "best_ms": 4.6
  },
  "GET /api/v1/media/care/duplicates": {
-  "queries": 9,
+  "queries": 10,
   "best_ms": 5.5
  },
  "GET /api/v1/media/care/files": {
-  "queries": 9,
+  "queries": 10,
   "best_ms": 3.0
  },
  "GET /api/v1/media/care/history": {
-  "queries": 7,
+  "queries": 8,
   "best_ms": 3.1
  },
  "GET /api/v1/media/care/job": {
-  "queries": 6,
+  "queries": 8,
   "best_ms": 2.9
  },
  "GET /api/v1/media/care/missing": {
-  "queries": 8,
+  "queries": 9,
   "best_ms": 6.5
  },
  "GET /api/v1/media/care/overview": {
-  "queries": 18,
+  "queries": 19,
   "best_ms": 9.0
  },
  "GET /api/v1/media/care/review": {
-  "queries": 7,
+  "queries": 8,
   "best_ms": 3.3
  },
  "GET /api/v1/media/define": {
-  "queries": 6,
+  "queries": 7,
   "best_ms": 2.7
  },
  "GET /api/v1/media/items": {
-  "queries": 17,
+  "queries": 18,
   "best_ms": 11.5
  },
  "GET /api/v1/media/items/{uid}": {
@@ -164,31 +164,31 @@
   "best_ms": 3.5
  },
  "GET /api/v1/media/library": {
-  "queries": 22,
+  "queries": 24,
   "best_ms": 15.1
  },
  "GET /api/v1/media/music/care/albums": {
-  "queries": 9,
+  "queries": 10,
   "best_ms": 6.0
  },
  "GET /api/v1/media/music/care/artists": {
-  "queries": 17,
+  "queries": 18,
   "best_ms": 3.3
  },
  "GET /api/v1/media/music/care/changes": {
-  "queries": 7,
+  "queries": 8,
   "best_ms": 4.9
  },
  "GET /api/v1/media/music/care/duplicates": {
-  "queries": 15,
+  "queries": 16,
   "best_ms": 3.3
  },
  "GET /api/v1/media/music/care/genres": {
-  "queries": 16,
+  "queries": 17,
   "best_ms": 3.2
  },
  "GET /api/v1/media/music/care/job": {
-  "queries": 6,
+  "queries": 7,
   "best_ms": 2.9
  },
  "GET /api/v1/media/music/care/loose": {
@@ -196,107 +196,107 @@
   "best_ms": 3.0
  },
  "GET /api/v1/media/music/care/lyrics": {
-  "queries": 18,
+  "queries": 19,
   "best_ms": 4.2
  },
  "GET /api/v1/media/music/care/names": {
-  "queries": 10,
+  "queries": 11,
   "best_ms": 3.0
  },
  "GET /api/v1/media/music/care/origins": {
-  "queries": 9,
+  "queries": 10,
   "best_ms": 2.8
  },
  "GET /api/v1/media/music/care/wrong-matches": {
-  "queries": 10,
+  "queries": 11,
   "best_ms": 3.1
  },
  "GET /api/v1/media/music/genres": {
-  "queries": 7,
+  "queries": 8,
   "best_ms": 2.8
  },
  "GET /api/v1/media/music/library": {
-  "queries": 35,
+  "queries": 36,
   "best_ms": 3.4
  },
  "GET /api/v1/media/music/lyrics-online": {
-  "queries": 7,
+  "queries": 8,
   "best_ms": 3.6
  },
  "GET /api/v1/media/music/playlists": {
-  "queries": 15,
+  "queries": 16,
   "best_ms": 3.6
  },
  "GET /api/v1/media/music/stats": {
-  "queries": 10,
+  "queries": 11,
   "best_ms": 2.7
  },
  "GET /api/v1/media/music/tracks": {
-  "queries": 27,
+  "queries": 28,
   "best_ms": 4.0
  },
  "GET /api/v1/media/now": {
-  "queries": 25,
+  "queries": 26,
   "best_ms": 7.3
  },
  "GET /api/v1/media/settings": {
-  "queries": 19,
+  "queries": 21,
   "best_ms": 3.9
  },
  "GET /api/v1/media/starter": {
-  "queries": 28,
+  "queries": 29,
   "best_ms": 4.6
  },
  "GET /api/v1/media/stats": {
-  "queries": 13,
+  "queries": 14,
   "best_ms": 3.2
  },
  "GET /api/v1/media/videos": {
-  "queries": 11,
+  "queries": 12,
   "best_ms": 6.8
  },
  "GET /api/v1/media/year": {
-  "queries": 13,
+  "queries": 14,
   "best_ms": 3.4
  },
  "GET /api/v1/notebook/index": {
-  "queries": 26,
+  "queries": 27,
   "best_ms": 8.6
  },
  "GET /api/v1/notebook/library": {
-  "queries": 16,
+  "queries": 17,
   "best_ms": 10.0
  },
  "GET /api/v1/notebook/names": {
-  "queries": 13,
+  "queries": 14,
   "best_ms": 7.3
  },
  "GET /api/v1/notes": {
-  "queries": 13,
+  "queries": 14,
   "best_ms": 7.1
  },
  "GET /api/v1/notes/{uid}": {
-  "queries": 43,
+  "queries": 44,
   "best_ms": 8.2
  },
  "GET /api/v1/notes/{uid}/versions": {
-  "queries": 11,
+  "queries": 12,
   "best_ms": 6.1
  },
  "GET /api/v1/notifications": {
-  "queries": 12,
+  "queries": 13,
   "best_ms": 3.5
  },
  "GET /api/v1/organisation": {
-  "queries": 13,
+  "queries": 14,
   "best_ms": 5.3
  },
  "GET /api/v1/profile": {
-  "queries": 15,
+  "queries": 16,
   "best_ms": 3.0
  },
  "GET /api/v1/reminders": {
-  "queries": 11,
+  "queries": 12,
   "best_ms": 3.9
  },
  "GET /api/v1/search": {
@@ -304,63 +304,63 @@
   "best_ms": 13.0
  },
  "GET /api/v1/server": {
-  "queries": 6,
+  "queries": 7,
   "best_ms": 3.8
  },
  "GET /api/v1/sources": {
-  "queries": 10,
+  "queries": 11,
   "best_ms": 5.7
  },
  "GET /api/v1/spaces": {
-  "queries": 10,
+  "queries": 11,
   "best_ms": 6.1
  },
  "GET /api/v1/tags": {
-  "queries": 11,
+  "queries": 12,
   "best_ms": 6.1
  },
  "GET /api/v1/tasks": {
-  "queries": 13,
+  "queries": 14,
   "best_ms": 8.9
  },
  "GET /api/v1/tasks/{uid}": {
-  "queries": 14,
+  "queries": 15,
   "best_ms": 5.3
  },
  "GET /api/v1/time-allocations": {
-  "queries": 11,
+  "queries": 12,
   "best_ms": 6.7
  },
  "GET /api/v1/time-blocks": {
-  "queries": 7,
+  "queries": 8,
   "best_ms": 3.9
  },
  "GET /api/v1/token": {
-  "queries": 6,
+  "queries": 7,
   "best_ms": 3.4
  },
  "GET /api/v1/university": {
-  "queries": 11,
+  "queries": 12,
   "best_ms": 6.1
  },
  "GET /api/v1/university/exams": {
-  "queries": 11,
+  "queries": 12,
   "best_ms": 6.2
  },
  "GET /api/v1/university/next": {
-  "queries": 11,
+  "queries": 12,
   "best_ms": 5.6
  },
  "page /": {
-  "queries": 47,
+  "queries": 48,
   "best_ms": 10.7
  },
  "page /calendar": {
-  "queries": 6,
+  "queries": 7,
   "best_ms": 3.3
  },
  "page /contacts": {
-  "queries": 27,
+  "queries": 28,
   "best_ms": 18.0
  },
  "page /explorer": {
@@ -372,7 +372,7 @@
   "best_ms": 4.4
  },
  "page /habits": {
-  "queries": 18,
+  "queries": 19,
   "best_ms": 10.8
  },
  "page /library": {
@@ -392,15 +392,15 @@
   "best_ms": 11.1
  },
  "page /search?q=the": {
-  "queries": 35,
+  "queries": 38,
   "best_ms": 22.0
  },
  "page /settings": {
-  "queries": 15,
+  "queries": 16,
   "best_ms": 10.6
  },
  "page /settings/backups": {
-  "queries": 14,
+  "queries": 15,
   "best_ms": 8.3
  },
  "page /settings/general": {
@@ -412,11 +412,11 @@
   "best_ms": 11.0
  },
  "page /tasks": {
-  "queries": 21,
+  "queries": 23,
   "best_ms": 15.2
  },
  "page search 'the'": {
-  "queries": 35,
+  "queries": 38,
   "best_ms": 12.7
  },
  "search '2026'": {

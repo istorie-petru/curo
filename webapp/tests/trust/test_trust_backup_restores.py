@@ -10,7 +10,7 @@ import sqlite3
 
 import pytest
 
-from src import auto_backups, backup_watch, db, notes_files, restic_backup
+from src import auto_backups, backup_watch, curotrack_db, db, notes_files, restic_backup
 from tests.test_restic_backup import stand_in
 from tests.trust.conftest import Data, at
 
@@ -19,13 +19,18 @@ PASSING = {"perf_daily", "notifications", "processes", "login_sessions", "api_ac
 
 
 def rows(path) -> dict[str, list[str]]:
-    conn = sqlite3.connect(path)
-    try:
-        tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
-        return {t: sorted(repr(r) for r in conn.execute(f'SELECT * FROM "{t}"')) for t in tables
-                if t not in PASSING and "_fts" not in t and not t.startswith("sqlite_") and t != "app_meta"}
-    finally:
-        conn.close()
+    """Every table's rows, Curo's and Curotrack's (its own database beside Curo's)."""
+    out: dict[str, list[str]] = {}
+    for file in (path, curotrack_db.path_for(path)):
+        conn = sqlite3.connect(file)
+        try:
+            tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
+            out.update({t: sorted(repr(r) for r in conn.execute(f'SELECT * FROM "{t}"' if t != "schema_migrations" else "SELECT number, name FROM schema_migrations"))
+                        for t in tables
+                        if t not in PASSING and "_fts" not in t and not t.startswith("sqlite_") and t not in ("app_meta", "track_jobs")})
+        finally:
+            conn.close()
+    return out
 
 
 def ruin(data: Data) -> None:

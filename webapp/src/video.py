@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import files_tree, modules, stable_ids
+from . import files_tree
 from .log import get_logger
 
 logger = get_logger(__name__)
@@ -33,16 +33,7 @@ WATCHED = 0.9
 _ONLY_FILES = ("-protocol_whitelist", "file,pipe")  # a file dressed as a playlist must not make ffmpeg fetch anything
 
 
-def _schema(conn) -> None:
-    conn.execute("""CREATE TABLE IF NOT EXISTS video_files (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL UNIQUE, size INTEGER NOT NULL,
-        mtime INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, show TEXT NOT NULL DEFAULT '', season INTEGER NOT NULL DEFAULT 0,
-        episode INTEGER NOT NULL DEFAULT 0, year TEXT NOT NULL DEFAULT '', probe TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL)""")
-    conn.execute("""CREATE TABLE IF NOT EXISTS video_places (path TEXT PRIMARY KEY, position REAL NOT NULL, duration REAL NOT NULL,
-        watched INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)""")
-
-
-modules.migration("video", "001_files", _schema)
-modules.migration("video", "002_uids", lambda conn: stable_ids.give(conn, "video_files"))
+# video_files and video_places are Curotrack's, made in its own database (curotrack_db).
 
 
 def folder(conn: sqlite3.Connection) -> Path | None:

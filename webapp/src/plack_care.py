@@ -556,7 +556,15 @@ _job: dict[str, Any] = {"running": False, "name": "", "done": 0, "total": 0, "no
 _job_lock = __import__("threading").Lock()
 
 
-def job() -> dict[str, Any]:
+def job(conn: sqlite3.Connection | None = None) -> dict[str, Any]:
+    """The run in progress or the last one: from Curotrack's worker when it holds it, otherwise from this process."""
+    from . import curotrack_jobs
+
+    if conn is not None and curotrack_jobs.worker_up():
+        last = curotrack_jobs.latest(conn, "care")
+        if last is not None:
+            return {"running": last["state"] in curotrack_jobs.OPEN, "name": _run_name(last["args"].get("uids")), "done": last["done"],
+                    "total": last["total"], "note": last["note"], "message": last["message"]}
     return dict(_job)
 
 
@@ -699,43 +707,66 @@ def tidy(conn: sqlite3.Connection, progress, uids: list[str] | None = None) -> s
     return words
 
 
+def _run_name(uids: list[str] | None) -> str:
+    return "Tidying the library" if uids is None else "Looking up the picked entries"
+
+
+def run(conn: sqlite3.Connection, uids: list[str] | None, on_progress: Any = None) -> str:
+    """One run, to its end, in this process (Curotrack's worker, or a thread of the app when the worker is not running). Its
+    progress, Stop and outcome show in the bell; returns the run's message."""
+    from . import notifications
+
+    name = _run_name(uids)
+    _job.update(running=True, name=name, done=0, total=0, note="", message="")
+
+    def progress(done: int, total: int, note: str = "") -> None:
+        notifications.check(PROCESS)  # the bell's Stop ends the run here, between two batches
+        _job.update(done=done, total=total, note=note)
+        if on_progress:
+            on_progress(done, total, note)
+        notifications.report(conn, PROCESS, name, done=done, total=total, note=note, kind="plack", url="/plack#/care")
+
+    state = "failed"
+    notifications.report(conn, PROCESS, name, kind="plack", url="/plack#/care")
+    try:
+        with notifications.stoppable(PROCESS):
+            _job["message"] = tidy(conn, progress, uids)
+        state = "done"
+    except notifications.Stopped:
+        state = "stopped"
+        _job["message"] = notifications.STOPPED
+    except Exception:
+        get_logger(__name__).exception("%s failed", name)
+        _job["message"] = f"{name} failed; see Settings, Logs"
+    finally:
+        _job["running"] = False
+        notifications.report(conn, PROCESS, name, state, _job["done"], _job["total"], message=_job["message"] or "")
+    return _job["message"] or ""
+
+
 def start(db_path, uids: list[str] | None = None) -> dict[str, Any]:
-    """Starts the run in the background; its progress, Stop and outcome show in the bell."""
+    """Starts the run in the background: in Curotrack's worker when it runs, otherwise in a thread of the app."""
     import threading
     from pathlib import Path
 
-    from . import notifications
+    from . import curotrack_jobs
 
-    name = "Tidying the library" if uids is None else "Looking up the picked entries"
+    if curotrack_jobs.worker_up():
+        with db.connect(Path(db_path), reuse_schema=True) as conn:
+            if curotrack_jobs.open_jobs(conn, "care"):
+                raise ValueError("Library care is busy already")
+            curotrack_jobs.enqueue(conn, "care", {"uids": uids})
+        return {"running": True, "name": _run_name(uids), "done": 0, "total": 0, "note": "", "message": ""}
     with _job_lock:
         if _job["running"]:
             raise ValueError("Library care is busy already")
-        _job.update(running=True, name=name, done=0, total=0, note="", message="")
+        _job.update(running=True, name=_run_name(uids), done=0, total=0, note="", message="")
 
-    def run() -> None:
-        state = "failed"
-        with db.connect(Path(db_path), reuse_schema=True) as conn:
-            def progress(done: int, total: int, note: str = "") -> None:
-                notifications.check(PROCESS)  # the bell's Stop ends the run here, between two batches
-                _job.update(done=done, total=total, note=note)
-                notifications.report(conn, PROCESS, name, done=done, total=total, note=note, kind="plack", url="/plack#/care")
+    def work() -> None:
+        with db.connect(Path(db_path), reuse_schema=True) as c:
+            run(c, uids)
 
-            notifications.report(conn, PROCESS, name, kind="plack", url="/plack#/care")
-            try:
-                with notifications.stoppable(PROCESS):
-                    _job["message"] = tidy(conn, progress, uids)
-                state = "done"
-            except notifications.Stopped:
-                state = "stopped"
-                _job["message"] = notifications.STOPPED
-            except Exception:
-                get_logger(__name__).exception("%s failed", name)
-                _job["message"] = f"{name} failed; see Settings, Logs"
-            finally:
-                _job["running"] = False
-                notifications.report(conn, PROCESS, name, state, _job["done"], _job["total"], message=_job["message"] or "")
-
-    threading.Thread(target=run, daemon=True).start()
+    threading.Thread(target=work, daemon=True).start()
     return job()
 
 

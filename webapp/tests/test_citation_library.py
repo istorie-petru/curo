@@ -10,11 +10,13 @@ import html
 import json
 import re
 import time
+from contextlib import closing
 
 import pytest
 
 from src import db, migrations
 from src.routers import notebook as notebook_router
+from tests import legacy_layout
 
 COUNT = 10_000
 YEARS = ["", "1850", "1999", "2010", "2024", "ca. 1900"]
@@ -102,7 +104,8 @@ def test_search_index_follows_edits_and_deletes(conn):
     assert db.page_citations(conn, q="beta")["total"] == 0
 
 
-def test_migration_indexes_entries_that_already_exist(conn):
+def test_migration_indexes_entries_that_already_exist(tmp_path):
+    conn = legacy_layout.opened(tmp_path / "cache.sqlite")  # migration 34 reshaped the table where it was then
     conn.execute("INSERT INTO citations (uid, title) VALUES ('old', 'Legacy Treatise')")
     conn.execute("DELETE FROM citations_fts")
     conn.commit()
@@ -195,7 +198,7 @@ def test_source_filter_separates_files_links_and_metadata_only(conn):
 
 
 def test_editions_migration_moves_an_existing_pdf_into_a_first_edition(tmp_path):
-    with db.connect(tmp_path / "cache.sqlite") as c:
+    with closing(legacy_layout.opened(tmp_path / "cache.sqlite")) as c:
         c.execute("ALTER TABLE citations ADD COLUMN file_name TEXT NOT NULL DEFAULT ''")
         c.execute("ALTER TABLE citations ADD COLUMN file_label TEXT NOT NULL DEFAULT ''")
         for (trigger,) in c.execute("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'citation%'").fetchall():
@@ -271,7 +274,8 @@ def test_saving_the_book_alone_keeps_stored_keywords_and_details(conn):
     assert (c["keywords"], c["status"], c["score"], c["publisher"]) == (["a"], "finished", 90.0, "Old")
 
 
-def test_editions_migration_moves_the_work_level_details_into_a_first_edition(conn):
+def test_editions_migration_moves_the_work_level_details_into_a_first_edition(tmp_path):
+    conn = legacy_layout.opened(tmp_path / "cache.sqlite")
     conn.execute("INSERT INTO citations (uid, title, year, publisher, isbn, url) VALUES ('old', 'Old', '1950', 'Pub', '123', 'https://x.org')")
     conn.commit()
     migrations.citation_editions(conn)

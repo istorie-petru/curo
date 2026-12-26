@@ -12,7 +12,7 @@ import sqlite3
 import subprocess
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import timedelta
 from typing import Any
@@ -78,14 +78,25 @@ def run(ref: str, cmd: list[str], timeout: float, check_exit: bool = False, **kw
     return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
 
 
+_remote_stops: list[Callable[[sqlite3.Connection, str], bool]] = []
+
+
+def register_remote_stop(stop_elsewhere: Callable[[sqlite3.Connection, str], bool]) -> None:
+    """A run held by another process (a plugin's worker) is stopped through it: True when it took the request."""
+    if stop_elsewhere not in _remote_stops:
+        _remote_stops.append(stop_elsewhere)
+
+
 def stop(conn: sqlite3.Connection, ident: int) -> bool:
     """Asks a running run to stop; False when it is not running or cannot be stopped. Its row says "Stopping" until the job
     notices, at its next step."""
     row = process(conn, ident)
     event = _stops.get(row["ref"]) if row and row["state"] == "running" else None
     if event is None:
-        return False
-    event.set()
+        if not (row and row["state"] == "running" and any(stop_elsewhere(conn, row["ref"]) for stop_elsewhere in _remote_stops)):
+            return False
+    else:
+        event.set()
     conn.execute("UPDATE processes SET note = 'Stopping' WHERE id = ?", (ident,))
     conn.commit()
     return True

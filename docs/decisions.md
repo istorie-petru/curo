@@ -250,3 +250,23 @@ different ... reading as default, not all books are planned. Series should feel 
 - Header bar (István 13:17): Calm is the default; only an account that picks Banner keeps it (app_meta header_look = "banner").
 - István 13:33: the header's Add has the bar's see-through look like its other buttons, and every sidebar button is only its icon,
   with no coloured square (apps and spaces alike); the lit one has the accent icon.
+
+## D24. Curotrack has its own database and worker (István 2026-12-26)
+
+István 13:14: "Remove the old library tables and build its own worker and database"; he said yes to the plan at 13:39.
+- Before: Curotrack and its players read the Library's tables in Curo's database, and its long jobs ran as threads of the web app.
+- Now: Curotrack's 18 tables (entries, editions, handles, ratings and criteria, kinds, progress log, collections, highlights,
+  bookmarks, reading state and time, Find details answers, the book store, video files and places) live in
+  `plugins/curotrack/curotrack.sqlite` beside `curo.sqlite`, with their own migration series from 1 (curotrack_db). Every connection
+  attaches it as `track`, so SQL that names a table without a schema finds it there; the secretary files that still read it by SQL
+  are the joints in tests/core/table_reach.json, which become API calls later.
+- Migration 194 moves the rows (Curo's copy is the truth while it holds a table, so a move an update rolled back is replaced), checks
+  count and keys per table, then drops the old tables; Curo's database is copied first. `python -m src.curotrack_move check` shows
+  what would move; `revert --yes` puts the tables back for an older Curo. A database by another name gets its own Curotrack file.
+- The automatic backups stay one file: Curotrack's tables are folded into the copy as Curodav kept them, and a restore moves them
+  out again at its start. restic copies `plugins/*/*.sqlite` too; `curo-ctl import --replace` sets an old Curotrack file aside.
+- The worker (curotrack_worker) runs while Curotrack is on and takes the queue in `track_jobs`: Library jobs of Settings (Calibre,
+  Find details, the music scan), Library care, reading a changed Calibre library. Stop in the bell reaches it through the job row.
+  Without the worker (tests, scripts) the work runs in the calling process as before.
+- Not moved: Sources and citations (Curodemic, sources.bib), the highlight-to-note tables, Curosound's music tables (its own
+  database next), the files on disk.

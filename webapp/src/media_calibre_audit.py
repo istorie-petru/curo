@@ -385,6 +385,17 @@ def start_job(conn: sqlite3.Connection, job: str, queue: bool = False) -> bool:
     and for an unknown name, False."""
     if job not in JOBS and job not in BACKGROUND:
         return False
+    from . import curotrack_jobs
+
+    if curotrack_jobs.worker_up():  # Curotrack's worker runs it, one at a time, outside the web app
+        waiting = [j["args"].get("job") for j in curotrack_jobs.open_jobs(conn, "library")]
+        if waiting:
+            if queue and job not in waiting:
+                curotrack_jobs.enqueue(conn, "library", {"job": job})
+            return queue
+        _set_job(conn, job, "running")
+        curotrack_jobs.enqueue(conn, "library", {"job": job})
+        return True
     row = conn.execute("PRAGMA database_list").fetchone()
     path = row[2] if row and row[2] else ""
     if not path:

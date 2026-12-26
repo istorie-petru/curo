@@ -267,8 +267,8 @@ def care_overview(conn=Depends(_ready), token=Read):
 
 
 @router.get("/care/job", response_model=m.MediaCareJob, operation_id="mediaCareJob")
-def care_job(token=Read):
-    return plack_care.job()
+def care_job(conn=Depends(_ready), token=Read):
+    return plack_care.job(conn)
 
 
 @router.post("/care/run", response_model=m.MediaCareJob, operation_id="mediaCareRun")

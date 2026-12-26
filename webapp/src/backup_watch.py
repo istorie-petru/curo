@@ -132,8 +132,13 @@ def _try_copy(raw: Path, db_path: Path) -> dict[str, Any]:
         found["migrations"] = migrations.dry_run(raw)
     except migrations.MigrationError as exc:
         return {**found, "detail": f"The copy does not start on this version: {exc}"}
+    from . import curotrack_db
+
     live = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
+        track = curotrack_db.path_for(db_path)
+        if track.exists():  # the Library's entries are in Curotrack's own database
+            live.execute("ATTACH DATABASE ? AS track", (f"file:{track}?mode=ro",))
         now = auto_backups._counts(live)
     finally:
         live.close()

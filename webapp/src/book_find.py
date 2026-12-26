@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import db, library_edit, media_books, media_metadata, modules
+from . import db, library_edit, media_books, media_metadata
 from .log import get_logger
 
 log = get_logger("media")
@@ -258,11 +258,7 @@ def apply(conn: sqlite3.Connection, picks: dict[str, dict[str, str]]) -> dict[st
 
 # The list of answers waiting for review, filled by the Settings job. A row with no data is a book already looked at.
 
-def _schema(conn) -> None:
-    conn.execute("CREATE TABLE IF NOT EXISTS book_found (uid TEXT PRIMARY KEY, data TEXT NOT NULL DEFAULT '', sure INTEGER NOT NULL DEFAULT 0, found_at TEXT NOT NULL)")
-
-
-modules.migration("library", "001_book_found", _schema)
+# book_found is Curotrack's, made in its own database (curotrack_db).
 
 
 def keep(conn: sqlite3.Connection, uid: str, found: dict[str, Any] | None) -> bool:

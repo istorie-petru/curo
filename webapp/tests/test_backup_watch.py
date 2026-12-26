@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from src import auto_backups, backup_watch, clock, db, main, notes_files, notifications
+from src import auto_backups, backup_watch, clock, db, main, migrations, notes_files, notifications
 
 
 @pytest.fixture()
@@ -53,7 +53,7 @@ def test_a_rehearsal_restores_the_newest_backup_into_a_copy_and_counts_it(paths)
     result = backup_watch.rehearse(db_path, backups)
     assert result["ok"] and result["backup"] == "curodav-20261102-1005-morning.sqlite.gz"
     assert result["counts"]["Notes"] == {"then": 1, "now": 2}
-    assert result["migrations"] == []
+    assert result["migrations"] == [migrations.CUROTRACK_MOVED]  # a backup holds Curotrack's tables as Curodav kept them; a restore moves them out again
     assert backup_watch.state(backups)["rehearsal"]["ok"]
 
 

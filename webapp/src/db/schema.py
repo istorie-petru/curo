@@ -1063,44 +1063,6 @@ CREATE TABLE IF NOT EXISTS notebook_field_options (
 
 CREATE INDEX IF NOT EXISTS idx_notebook_field_options_field ON notebook_field_options(field_uid);
 
--- Citations (2026-10-03, curodav-notes STATE.md's "citations are the
--- priority feature" decision + architecture-notes-module-2026-09-29.md
--- §5) -- document-level, not inline: a citation is never anchored to a
--- specific block, so there's no `block_id` column here (an earlier draft
--- of this schema had one, corrected before any code existed -- see that
--- doc's own note). `authors_json` is a JSON array of {family, given}
--- objects (CSL-JSON's own author shape), not a single free-text string,
--- so author-index/"used in" style lookups stay possible later without a
--- re-parse-and-guess step. `type` is a short, app-defined list
--- (CITATION_TYPES below) close to CSL-JSON's own type vocabulary, not
--- freeform text or a DB enum -- same reasoning as `note_type`.
-CREATE TABLE IF NOT EXISTS citations (
-    uid TEXT PRIMARY KEY,
-    type TEXT NOT NULL DEFAULT 'book',
-    title TEXT NOT NULL DEFAULT '',
-    authors_json TEXT NOT NULL DEFAULT '[]',
-    year TEXT NOT NULL DEFAULT '',
-    container_title TEXT NOT NULL DEFAULT '',
-    doi TEXT NOT NULL DEFAULT '',
-    url TEXT NOT NULL DEFAULT '',
-    created_at TEXT,
-    updated_at TEXT,
-    subtitle TEXT NOT NULL DEFAULT '',
-    edition TEXT NOT NULL DEFAULT '',
-    volume TEXT NOT NULL DEFAULT '',
-    issue TEXT NOT NULL DEFAULT '',
-    pages TEXT NOT NULL DEFAULT '',
-    publisher TEXT NOT NULL DEFAULT '',
-    place TEXT NOT NULL DEFAULT '',
-    isbn TEXT NOT NULL DEFAULT '',
-    issn TEXT NOT NULL DEFAULT '',
-    accessed TEXT NOT NULL DEFAULT '',
-    institution TEXT NOT NULL DEFAULT '',
-    degree TEXT NOT NULL DEFAULT '',
-    editors TEXT NOT NULL DEFAULT '',
-    note TEXT NOT NULL DEFAULT ''
-);
-
 -- A document's attached citation list -- the bibliography (sidebar) and
 -- footnotes (bottom, read-only) sections both read this same join table,
 -- no separate storage per placement (STATE.md's "document apparatus"
@@ -1280,4 +1242,46 @@ CREATE INDEX IF NOT EXISTS idx_notebook_image_refs_image ON notebook_image_refs(
 
 CREATE INDEX IF NOT EXISTS idx_notebook_links_source ON notebook_links(source_uid);
 CREATE INDEX IF NOT EXISTS idx_notebook_links_target ON notebook_links(target_uid);
+"""
+
+# The Library's first table, as Curodav made it. Curotrack keeps its tables in its own database now (curotrack_db); this only runs
+# for a database that has not had migration 194 yet, so the old migrations that reshape it find it, and 194 then moves its rows out.
+LEGACY_LIBRARY_SQL = """
+-- Citations (2026-10-03, curodav-notes STATE.md's "citations are the
+-- priority feature" decision + architecture-notes-module-2026-09-29.md
+-- §5) -- document-level, not inline: a citation is never anchored to a
+-- specific block, so there's no `block_id` column here (an earlier draft
+-- of this schema had one, corrected before any code existed -- see that
+-- doc's own note). `authors_json` is a JSON array of {family, given}
+-- objects (CSL-JSON's own author shape), not a single free-text string,
+-- so author-index/"used in" style lookups stay possible later without a
+-- re-parse-and-guess step. `type` is a short, app-defined list
+-- (CITATION_TYPES below) close to CSL-JSON's own type vocabulary, not
+-- freeform text or a DB enum -- same reasoning as `note_type`.
+CREATE TABLE IF NOT EXISTS citations (
+    uid TEXT PRIMARY KEY,
+    type TEXT NOT NULL DEFAULT 'book',
+    title TEXT NOT NULL DEFAULT '',
+    authors_json TEXT NOT NULL DEFAULT '[]',
+    year TEXT NOT NULL DEFAULT '',
+    container_title TEXT NOT NULL DEFAULT '',
+    doi TEXT NOT NULL DEFAULT '',
+    url TEXT NOT NULL DEFAULT '',
+    created_at TEXT,
+    updated_at TEXT,
+    subtitle TEXT NOT NULL DEFAULT '',
+    edition TEXT NOT NULL DEFAULT '',
+    volume TEXT NOT NULL DEFAULT '',
+    issue TEXT NOT NULL DEFAULT '',
+    pages TEXT NOT NULL DEFAULT '',
+    publisher TEXT NOT NULL DEFAULT '',
+    place TEXT NOT NULL DEFAULT '',
+    isbn TEXT NOT NULL DEFAULT '',
+    issn TEXT NOT NULL DEFAULT '',
+    accessed TEXT NOT NULL DEFAULT '',
+    institution TEXT NOT NULL DEFAULT '',
+    degree TEXT NOT NULL DEFAULT '',
+    editors TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT ''
+);
 """

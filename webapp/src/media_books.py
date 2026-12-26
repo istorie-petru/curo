@@ -526,6 +526,12 @@ def pull_soon(conn: sqlite3.Connection, force: bool = False) -> None:
             return
     except OSError:
         return
+    from . import curotrack_jobs
+
+    if curotrack_jobs.worker_up():  # Curotrack's worker reads it; one waiting read is enough
+        if not curotrack_jobs.open_jobs(conn, "pull"):
+            curotrack_jobs.enqueue(conn, "pull", {"force": force})
+        return
     row = conn.execute("PRAGMA database_list").fetchone()
     path = Path(row[2]) if row and row[2] else None
     if path is None:
