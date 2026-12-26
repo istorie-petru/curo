@@ -303,6 +303,7 @@
     <string name="episode">Episode %1$s</string>
     <string name="tab_browse">Browse</string>
     <string name="tab_collections">Collections</string>
+    <string name="curofinn_is_off">Curofinn is off in Curo\'s Settings, Plugins</string>
     <string name="films_and_shows_with_videos_show_here">Films and shows with videos on your server show here</string>
     <string name="books_with_a_file_show_here">Books, comics and manga with a file show here</string>
     <string name="series_kind">Series</string>

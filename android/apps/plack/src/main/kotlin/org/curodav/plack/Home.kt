@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FilledIconButton
@@ -89,7 +90,8 @@ fun HomeTab(state: MediaState, model: MediaViewModel) {
                 items(shown, key = { it.uid }) { Cover(it) { model.show(Screen.Item(it.uid)) } }
             }
         } else CurodavPage(state.page, model::refresh, tr(R.string.your_library)) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
-            if (items.isEmpty()) item { CurodavEmpty(Icons.AutoMirrored.Filled.LibraryBooks, tr(if (Part.watches) R.string.films_and_shows_with_videos_show_here else R.string.books_with_a_file_show_here), action = tr(R.string.add_the_first)) { model.show(Screen.Add) } }
+            if (items.isEmpty() && state.partOff) item { CurodavEmpty(Icons.AutoMirrored.Filled.LibraryBooks, tr(R.string.curofinn_is_off)) }
+            else if (items.isEmpty()) item { CurodavEmpty(Icons.AutoMirrored.Filled.LibraryBooks, tr(if (Part.watches) R.string.films_and_shows_with_videos_show_here else R.string.books_with_a_file_show_here), action = tr(R.string.add_the_first)) { model.show(Screen.Add) } }
             if (allWords) {
                 item { Heading(tr(R.string.keywords)) }
                 item { Words(Catalogue.frequent(items.flatMap { it.tags }, 200), items) { keyword = it } }
@@ -100,6 +102,11 @@ fun HomeTab(state: MediaState, model: MediaViewModel) {
                     item { Words(words.take(4), items) { keyword = it } }
                 }
                 if (current.isNotEmpty()) { item { Heading(readingName(), if (current.size > 12) ({ model.show(Screen.Collection("")) }) else null) }; item { CoverShelf(current.take(12), model) } }
+                // A library with nothing begun and no keywords would leave Home blank: say what fills it and open Browse.
+                if (items.isNotEmpty() && continuing.isEmpty() && words.isEmpty() && current.isEmpty()) item {
+                    CurodavEmpty(Icons.Filled.CollectionsBookmark, tr(if (Part.watches) R.string.what_you_start_watching_shows_here else R.string.what_you_start_reading_shows_here),
+                        action = tr(R.string.tab_browse)) { model.tab(Tab.Library) }
+                }
             }
         } }
     }

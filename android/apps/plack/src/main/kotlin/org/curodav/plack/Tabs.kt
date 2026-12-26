@@ -105,6 +105,7 @@ fun LibraryTab(state: MediaState, model: MediaViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Lg)) {
                 if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                     if (query.isNotBlank() || status != null || narrow.any || kind.isNotEmpty()) CurodavEmpty(tr(R.string.nothing_matches), Modifier.fillMaxWidth())
+                    else if (state.partOff) CurodavEmpty(Icons.AutoMirrored.Filled.LibraryBooks, tr(R.string.curofinn_is_off))
                     else CurodavEmpty(Icons.AutoMirrored.Filled.LibraryBooks, tr(if (Part.watches) R.string.films_and_shows_with_videos_show_here else R.string.books_with_a_file_show_here), action = tr(R.string.add_the_first)) { model.show(Screen.Add) }
                 } else item(span = { GridItemSpan(maxLineSpan) }) { Text(if (shown.size == 1) tr(R.string.n_1_entry) else tr(R.string.entries, shown.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(shown, key = { it.key }) { tile -> Tile(tile, state, model) }

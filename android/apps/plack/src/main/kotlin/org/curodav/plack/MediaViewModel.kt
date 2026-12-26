@@ -129,6 +129,8 @@ data class MediaState(
     /** What the lists show: the entries of the kinds whose plugin is on. */
     val shown: List<MediaItem> get() = plugins?.let { on -> items.filter { OTHER_PLAYERS[it.type]?.let(on::contains) ?: true } } ?: items
     val page get() = org.curodav.design.CurodavPageData(read || items.isNotEmpty(), loading, offline, problem)
+    /** Curofinn switched off on the server: its lists stay empty and say why. */
+    val partOff: Boolean get() = Part.watches && plugins?.contains("curofinn") == false
 }
 
 class MediaViewModel(app: Application) : AndroidViewModel(app) {
