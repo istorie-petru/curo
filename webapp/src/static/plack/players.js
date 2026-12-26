@@ -70,32 +70,108 @@
     }
 
     // ---- Home: what is in hand, then what came in last ----
-    // A calm row as the secretary's: small cover, title, one line under it, how far it got at the end.
-    function homeRow(u) {
-      const i = u.series ? u.items.find((x) => x.cover) || u.items[0] : u.item;
-      const p = u.series ? seriesProgress(u.items) : k.progress(i);
-      const sub = u.series ? counted(u.items) : [k.kindName(i.type), i.year, (i.authors || [])[0]].filter(Boolean).join(" · ");
-      const go = () => { if (u.series) location.hash = seriesLink(u.series); else k.openItem(i.uid); };
-      return h("div", { class: "plr-row", role: "listitem", tabindex: "0", "data-uid": i.uid, onclick: go, onkeydown: (e) => { if (e.key === "Enter") go(); } },
-        k.cover(i, 80), h("span", { class: "plr-row-text" }, h("strong", {}, u.series || i.title), h("span", { class: "plk-card-sub" }, sub)),
-        p && p.value > 0 ? h("span", { class: "plr-row-prog" }, k.bar(p.value), h("small", {}, p.text)) : null);
+    // ---- Home, after István's example (2026-12-26 12:12, 12:20): the figures as cards across the top, then a wide column
+    //      (two rows of covers, then Your reading: figures that make one want to go on) and a narrow one (Continue reading,
+    //      the authors held most). No other card backgrounds. Only what the server holds; empty blocks hide.
+    const panel = (cls, title, more, ...body) => h("section", { class: "plr-panel " + cls },
+      title ? h("div", { class: "plr-panel-head" }, h("h2", {}, title), more || null) : null, ...body);
+    const seeAll = (href) => h("a", { class: "plr-see", href }, t("See all"));
+    const fig = (tone, ic, v, l) => h("div", { class: "plr-fig" }, h("span", { class: "plr-fig-icon is-" + tone }, icon(ic)),
+      h("span", { class: "plr-fig-text" }, h("strong", {}, String(v)), h("small", {}, l)));
+    // The top figures, each its own card (István 12:20: only these stay cards).
+    function figures(here) {
+      const fin = here.filter(done), authors = new Set(here.flatMap((i) => i.authors || [])).size;
+      const box = h("div", { class: "plr-figs" },
+        fig("blue", KEY === "game" ? "gamepad-2" : KEY === "finn" ? "film" : "library", here.length, KEY === "game" ? t("Games") : t("On the server")),
+        fig("green", WORDS.readingIcon, reading().length, WORDS.reading),
+        fig("purple", "check-check", fin.length, t("Finished")));
+      if (KEY === "finn") box.append(fig("orange", "tv", here.reduce((n, i) => n + ((i.screen && i.screen.watched) || 0), 0), t("Episodes watched")));
+      else if (KEY === "read") {
+        const slot = fig("orange", "users", authors, t("Authors"));  // until the hours come, and when there are none
+        box.append(slot);
+        k.call("mediaStats", { range: "year" }).then((st) => { const n = Math.round((st.seconds || 0) / 3600); if (n > 0) slot.replaceWith(fig("orange", "clock", n, t("Hours read this year"))); }).catch(() => {});
+      } else box.append(fig("orange", "users", authors, t("Authors")));
+      return box;
     }
-    const rowBlock = (title, list, more) => h("section", { class: "plr-block" },
-      h("div", { class: "plk-sec" }, h("h2", {}, title), more ? h("a", { href: more }, t("See all")) : null),
-      h("div", { class: "plr-rows", role: "list" }, list.map(homeRow)));
-    // The figures card: only what the server holds (what is here, in hand, finished, this year; hours read, episodes watched).
-    function statsCard(here) {
-      const year = String(new Date().getFullYear()), fin = lib().items.filter((i) => hasFile(i) && done(i));
-      const figs = [[here.length, KEY === "game" ? t("Games") : t("On the server")], [reading().length, WORDS.reading],
-        [fin.length, t("Finished")], [fin.filter((i) => String(i.finished_on || "").startsWith(year)).length, t("Finished this year")]];
-      if (KEY === "finn") figs.push([here.reduce((n, i) => n + ((i.screen && i.screen.watched) || 0), 0), t("Episodes watched")]);
-      const box = h("div", { class: "plr-stat-figs" }, figs.filter(([v], n) => n === 0 || v > 0).map(([v, l]) => fig(v, l)));
-      if (KEY === "read") {
-        k.call("mediaStats", { range: "year" }).then((st) => { if (st.seconds >= 3600) box.append(fig(Math.round(st.seconds / 3600), t("Hours read this year"))); }).catch(() => {});
+    // The shelf: two rows of covers, no header and no buttons (István 12:20): the rest of what is in hand, then what came in last.
+    function shelfRows(here) {
+      const seen = new Set(k.order(reading(), "recent").slice(0, 3).map((i) => i.uid)), list = [];  // not again what Continue reading shows
+      [...k.order(reading(), "recent"), ...k.order(here, "added")].forEach((i) => { if (!seen.has(i.uid)) { seen.add(i.uid); list.push(i); } });
+      if (!list.length) return null;
+      return h("div", { class: "plr-shelf-rows" }, units(list).slice(0, 12).map(tile));
+    }
+    // ---- Your reading: figures that make one want to go on (István 12:20), each only when the server holds it ----
+    const MONTHS = Array.from({ length: 12 }, (_, m) => new Date(2026, m, 1).toLocaleDateString(document.documentElement.lang || undefined, { month: "narrow" }));
+    const DAYS = Array.from({ length: 7 }, (_, d) => new Date(2026, 0, 5 + d).toLocaleDateString(document.documentElement.lang || undefined, { weekday: "narrow" }));
+    const isoDay = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const hm = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? t("%(h)s h %(m)s min", { h: Math.floor(m / 60), m: m % 60 }) : t("%(m)s min", { m }); };
+    function bars(values, labels, mark) {
+      const top = Math.max(1, ...values);
+      return h("div", { class: "plr-bars" }, values.map((v, n) => {
+        const col = h("i"); col.style.height = (v ? Math.max(6, (v / top) * 100) : 3) + "%";
+        return h("span", { class: "plr-bar" + (n === mark ? " is-now" : "") + (v ? "" : " is-empty"), title: String(v) }, h("span", { class: "plr-bar-fill" }, col), h("small", {}, labels[n]));
+      }));
+    }
+    const statBlock = (title, big, note, ...body) => h("div", { class: "plr-stat-block" }, h("h3", {}, title),
+      big != null ? h("strong", { class: "plr-big" }, big) : null, note ? h("p", { class: "plr-note" }, note) : null, ...body);
+    function yourReading(here) {
+      const now = new Date(), year = now.getFullYear();
+      const fin = lib().items.filter((i) => i.status === "finished" && i.finished_on);
+      const thisYear = fin.filter((i) => i.finished_on.startsWith(String(year))), lastYear = fin.filter((i) => i.finished_on.startsWith(String(year - 1)));
+      const sameTimeLast = lastYear.filter((i) => i.finished_on.slice(5) <= isoDay(now).slice(5)).length;
+      const perMonth = Array(12).fill(0); thisYear.forEach((i) => { perMonth[+i.finished_on.slice(5, 7) - 1] += 1; });
+      const blocks = [];
+      const yearNote = thisYear.length > sameTimeLast && sameTimeLast ? t("%(n)s more than by this time last year", { n: thisYear.length - sameTimeLast })
+        : !thisYear.length ? t("Finish one to start the year") : lastYear.length ? t("%(n)s in all of last year", { n: lastYear.length }) : "";
+      blocks.push(statBlock(t("Finished in %(y)s", { y: year }), String(thisYear.length), yearNote, bars(perMonth, MONTHS, now.getMonth())));
+      // The one closest to its end: a nudge to finish it.
+      const near = reading().map((i) => [i, k.progress(i)]).filter(([, p]) => p && p.value < 0.995).sort((x, y) => y[1].value - x[1].value)[0];
+      if (near) {
+        const [i, p] = near;
+        blocks.push(statBlock(t("Almost there"), Math.round((1 - p.value) * 100) + "%", t("left of %(t)s", { t: i.title }),
+          h("button", { type: "button", class: "btn btn-sm", onclick: () => k.openItem(i.uid) }, icon(WORDS.readingIcon), WORDS.go)));
       }
-      return h("section", { class: "plr-block", "aria-label": t("Figures") }, h("div", { class: "plk-sec" }, h("h2", {}, t("Figures"))), h("div", { class: "plr-stats" }, box));
+      // Three columns: the streak and the nudge stacked, this week, the year.
+      const first = h("div", { class: "plr-stat-stack" }, near ? blocks.pop() : null);
+      const grid = h("div", { class: "plr-stat-grid" }, first, ...blocks);
+      if (!first.children.length) first.remove();
+      const wrap = h("section", { class: "plr-reading" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Your reading"))), grid);
+      if (KEY === "read") {
+        // Days in a row and this week's minutes, from the reader's own clock.
+        k.call("mediaStats", { range: "week" }).then((st) => {
+          const s = st.streak || { current: 0, longest: 0 };
+          const streak = statBlock(t("Days in a row"), String(s.current),
+            s.current && s.current >= s.longest ? t("Your longest run yet") : s.current ? t("Longest: %(n)s days", { n: s.longest }) : t("Read a page today to start a run"));
+          const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+          const secs = Array.from({ length: 7 }, (_, d) => { const day = new Date(monday); day.setDate(monday.getDate() + d); const row = (st.per_day || []).find((r) => r.day === isoDay(day)); return row ? row.seconds : 0; });
+          const week = statBlock(t("This week"), hm(secs.reduce((a, b) => a + b, 0)), st.days_read ? tn("%(num)s day read", "%(num)s days read", st.days_read) : t("Nothing read yet this week"),
+            bars(secs.map((x) => Math.round(x / 60)), DAYS, (now.getDay() + 6) % 7));
+          if (!first.isConnected) grid.prepend(first);
+          first.prepend(streak);
+          first.after(week);
+        }).catch(() => {});
+      }
+      return wrap;
     }
-    const fig = (v, l) => h("span", { class: "plr-stat" }, h("strong", {}, String(v)), h("small", {}, l));
+    function keepReading() {
+      const list = k.order(reading(), "recent").slice(0, 3);
+      if (!list.length) return null;
+      return panel("plr-keep-panel", WORDS.going, reading().length > 3 ? seeAll("#/reading") : null, h("div", { class: "plr-keep" }, list.map((i) => {
+        const p = k.progress(i);
+        return h("div", { class: "plr-keep-row", tabindex: "0", "data-uid": i.uid, onclick: () => k.openItem(i.uid), onkeydown: (e) => { if (e.key === "Enter") k.openItem(i.uid); } },
+          k.cover(i, 160), h("span", { class: "plr-keep-text" }, h("strong", {}, i.title), h("span", { class: "plk-card-sub" }, (i.authors || []).slice(0, 2).join(", ") || k.kindName(i.type)),
+            p ? h("span", { class: "plr-keep-prog" }, h("small", {}, p.text), k.bar(p.value)) : null));
+      })));
+    }
+    function authorsPanel(here) {
+      const by = new Map();
+      here.forEach((i) => (i.authors || []).forEach((a) => { const c = by.get(a) || [0, 0]; c[0] += 1; if (done(i)) c[1] += 1; by.set(a, c); }));
+      const top = [...by].sort((x, y) => y[1][0] - x[1][0] || x[0].localeCompare(y[0])).slice(0, 5);
+      if (top.length < 2 || KEY === "finn") return null;
+      return panel("plr-authors-panel", t("Authors"), null, h("div", { class: "plr-authors", role: "list" }, top.map(([a, [c, f]]) => h("a", { class: "plr-author", role: "listitem", href: "#/author/" + enc(a) },
+        h("span", { class: "plr-author-dot" }, a.trim().charAt(0).toUpperCase()), h("span", { class: "plr-author-name" }, a),
+        h("small", {}, f ? t("%(a)s of %(b)s finished", { a: f, b: c }) : tn("%(num)s entry", "%(num)s entries", c))))));
+    }
 
     function home() {
       const here = lib().items.filter(hasFile);
@@ -104,24 +180,9 @@
           h("div", { class: "plk-welcome-actions" }, h("button", { type: "button", class: "btn primary", onclick: () => k.addWindow() }, icon("plus"), t("Add")),
             h("a", { class: "btn", href: "/curotrack#/search" }, icon("search"), t("Find in Curotrack"))))];
       }
-      const parts = [];
-      // Three equal cards side by side, not one big banner (István 2026-12-26).
-      const going = k.continuing(lib().items).slice(0, 3);
-      if (going.length) parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, WORDS.going)),
-        h("div", { class: "plr-conts" }, going.map(k.continueCard))));
-      // Then two columns, as the secretary's Home (István 11:14): what is in hand and what came in on the left, the figures and the
-      // collections on the right. Each block shows only when it holds something; one column on a narrow screen.
-      const shown = new Set(going.map((i) => i.uid));
-      const rest = units(k.order(reading().filter((i) => !shown.has(i.uid)), "recent"));
-      const fresh = units(k.order(here, "added"));
-      const left = [], right = [statsCard(here)];
-      if (rest.length) left.push(rowBlock(WORDS.reading, rest.slice(0, 6), rest.length > 6 ? "#/reading" : null));
-      if (fresh.length) left.push(rowBlock(t("Recently added"), fresh.slice(0, 8), fresh.length > 8 ? "#/browse" : null));
-      const mine = k.collections();
-      if (mine.length) right.push(h("section", { class: "plr-block" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Collections")), h("a", { href: "#/collections" }, t("See all"))),
-        h("div", { class: "plr-colls is-rows" }, mine.slice(0, 6).map(collectionTile))));
-      parts.push(h("div", { class: "plr-split" }, h("div", { class: "plr-col" }, left), h("div", { class: "plr-col" }, right)));
-      return parts;
+      const wide = [shelfRows(here), yourReading(here)].filter(Boolean);
+      const narrow = [keepReading(), authorsPanel(here)].filter(Boolean);
+      return [figures(here), h("div", { class: "plr-dash" }, h("div", { class: "plr-dash-wide" }, wide), h("div", { class: "plr-dash-narrow" }, narrow))];
     }
 
     // ---- Browse: only what has a file, a series as one cover ----

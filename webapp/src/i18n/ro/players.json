@@ -1,11 +1,18 @@
 {
  "%(a)s of %(b)s finished": "%(a)s din %(b)s terminate",
  "%(go)s · S%(s)s · E%(e)s": "%(go)s · S%(s)s · E%(e)s",
+ "%(n)s in all of last year": "%(n)s în tot anul trecut",
+ "%(n)s more than by this time last year": "Cu %(n)s mai multe decât anul trecut la vremea asta",
  "%(name)s settings": "Setări %(name)s",
  "%(num)s collection of its own": [
   "%(num)s colecție proprie",
   "%(num)s colecții proprii",
   "%(num)s de colecții proprii"
+ ],
+ "%(num)s day read": [
+  "%(num)s zi de citit",
+  "%(num)s zile de citit",
+  "%(num)s de zile de citit"
  ],
  "%(num)s film": [
   "%(num)s film",
@@ -21,6 +28,7 @@
  "Add a film or the episodes of a series with their files, or find one in Curotrack.": "Adaugă un film sau episoadele unui serial cu fișierele lor, ori găsește unul în Curotrack.",
  "Add a game you play, or find one in Curotrack.": "Adaugă un joc pe care îl joci, ori găsește unul în Curotrack.",
  "Add to %(a)s": "Adaugă în %(a)s",
+ "Almost there": "Aproape gata",
  "Book series": "Serie de cărți",
  "Browse": "Răsfoiește",
  "Built in": "Inclusă",
@@ -28,25 +36,31 @@
  "Curofinn settings": "Setări Curofinn",
  "Curogame settings": "Setări Curogame",
  "Curoread settings": "Setări Curoread",
+ "Days in a row": "Zile la rând",
  "Episode %(n)s": "Episodul %(n)s",
  "Fills itself": "Se umple singură",
  "Fills itself with what you started and did not finish": "Se umple singură cu ce ai început și n-ai terminat",
  "Film series": "Serie de filme",
  "Find in Curotrack": "Caută în Curotrack",
+ "Finish one to start the year": "Termină una ca să începi anul",
+ "Finished in %(y)s": "Terminate în %(y)s",
  "Finished this year": "Terminate anul acesta",
  "Genres, the rating scale and where details are found": "Genurile, scara de note și de unde se iau detaliile",
  "Hours read this year": "Ore de citit anul acesta",
  "In Curo's settings": "În setările Curo",
  "Loading the episodes…": "Se încarcă episoadele…",
+ "Longest: %(n)s days": "Cel mai lung: %(n)s zile",
  "No episodes on the server yet.": "Încă nu sunt episoade pe server.",
  "No file to open yet.": "Încă nu e niciun fișier de deschis.",
  "No games here yet": "Încă nu sunt jocuri aici",
  "Nothing in hand. Open something from Browse and it shows here.": "Nimic început. Deschide ceva din Răsfoiește și apare aici.",
+ "Nothing read yet this week": "Nimic citit încă săptămâna aceasta",
  "Nothing to read here yet": "Încă nu e nimic de citit aici",
  "Nothing to watch here yet": "Încă nu e nimic de văzut aici",
  "On the server": "Pe server",
  "Part %(n)s": "Partea %(n)s",
  "Play next": "Redă următorul",
+ "Read a page today to start a run": "Citește o pagină azi ca să începi un șir",
  "Read next": "Citește următorul",
  "S%(s)s · E%(e)s": "S%(s)s · E%(e)s",
  "Season %(n)s": "Sezonul %(n)s",
@@ -54,5 +68,8 @@
  "The address and the keys for the sources": "Adresa și cheile pentru surse",
  "The reader, word look-ups, the address": "Cititorul, căutarea cuvintelor, adresa",
  "This series is not here any more.": "Seria aceasta nu mai este aici.",
- "What you have started and not finished, and what you set as in progress. It fills itself.": "Ce ai început și n-ai terminat, plus ce ai pus în curs. Se umple singură."
+ "What you have started and not finished, and what you set as in progress. It fills itself.": "Ce ai început și n-ai terminat, plus ce ai pus în curs. Se umple singură.",
+ "Your longest run yet": "Cel mai lung șir de până acum",
+ "Your reading": "Cititul tău",
+ "left of %(t)s": "rămas din %(t)s"
 }
