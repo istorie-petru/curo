@@ -18,27 +18,26 @@ def test_a_player_has_home_browse_and_its_collections_not_tracking(client):  # n
     assert 'href="#/browse"' in page and "plack/players.js" in page and "plack/players.css" in page
     assert 'href="#/tracking"' not in page and 'href="#/genres"' not in page
     track = client.get("/curotrack").text
-    assert 'href="#/tracking"' in track and "players.js" not in track
+    assert "players.js" not in track  # the old Tracking address leads Home now (plack.js, render)
 
 
 def test_the_profile_menu_marks_the_player_you_are_in(client):  # noqa: F811
-    """Curoread and Curofinn borrow Curotrack's page; the menu still marks themselves, with their own three rows."""
+    """Curoread and Curofinn borrow Curotrack's page; the menu still marks themselves."""
     for path, name in (("/curoread", "Curoread"), ("/curofinn", "Curofinn"), ("/curogame", "Curogame"), ("/curotrack", "Curotrack")):
         page = client.get(path).text
         assert _marked(page) == [name], path
-    assert "Curofinn settings" in client.get("/curofinn").text
     assert _marked(client.get("/").text) == ["Curo"]
 
 
-def test_the_profile_menu_starts_with_curos_settings_in_every_app(client):  # noqa: F811
-    """István 2026-12-26: Curo's Settings, named Settings, is always the first row; an app's own settings come after it."""
-    for path in ("/", "/curoread", "/curofinn", "/curotrack"):
+def test_the_profile_menu_is_homes_in_every_app(client):  # noqa: F811
+    """István 2026-12-26: the same menu on every page (only the marked app differs); an app's settings sit in its own sidebar."""
+    for path in ("/", "/curoread", "/curofinn", "/curotrack", "/sound"):
         page = client.get(path).text
         rows = re.findall(r'class="action-menu-item" role="menuitem" href="([^"]+)">', page)
-        assert rows[0] == "/settings", path
-        assert rows[:3].count("/settings") == 1, path
-    assert client.get("/curofinn").text.index("Curofinn settings") > client.get("/curofinn").text.index('href="/settings"')
-
+        assert rows[:3] == ["/settings", "/settings/logs", "/settings/backups"], path
+        assert "#/settings" not in rows, path
+        if path != "/":
+            assert 'href="#/settings" data-nav="settings"' in page, path
 
 def test_a_players_collection_is_its_own_and_stays_where_it_was_made(client):  # noqa: F811
     made = client.post("/api/v1/media/collections", json={"name": "Summer shelf", "part": "read"}, headers=ORIGIN).json()["uid"]

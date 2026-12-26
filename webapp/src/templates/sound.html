@@ -45,6 +45,10 @@
     </nav>
     {# Fewer places than the hub's sidebar (István 2026-12-24): Genres is a filter on Songs, Guess the song a card on Home,
        Library care in Settings, Liked songs the first playlist, and only the five newest playlists here. #}
+    <span class="snd-side-fill"></span>
+    <nav class="snd-nav" aria-label="{{ _("More") }}">
+        <a href="#/settings" data-nav="settings" title="{{ _("Settings") }}">{{ icon('settings', 'icon-sm') }}<span>{{ _("Settings") }}</span></a>
+    </nav>
 </aside>
 <div class="snd-scrim" data-scrim hidden></div>
 <div class="snd-main" role="main">
