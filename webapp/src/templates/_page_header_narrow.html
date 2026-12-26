@@ -27,7 +27,8 @@
 {%- for v in (_views or []) %}<a slot="views" class="header-view{% if v.active %} active{% endif %}" href="{{ v.url }}"{% if v.active %} aria-current="page"{% endif %}>{{ v.label|tr }}</a>{% endfor -%}
 {%- if quick_add and not edit_mode and not (page_add_hidden is defined and page_add_hidden) and not request.scope.get('path', '').startswith('/settings') -%}
 {%- set _hadd = page_add if (page_add is defined and page_add) else {'href': quick_add_href(), 'label': quick_add_title()} -%}
-{%- if _hadd.get('items') %}
+{%- if _hadd.href and not page_visible(_hadd.href) %}
+{%- elif _hadd.get('items') %}
 <cd-menu slot="add" class="header-add-menu" label="{{ _hadd.label|tr }}">
     <button slot="trigger" type="button" class="header-add" aria-label="{{ _hadd.label|tr }}" title="{{ _hadd.label|tr }}">{{ icon('plus', 'icon-sm') }}</button>
     <div class="action-menu-section">

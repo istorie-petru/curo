@@ -5,10 +5,10 @@ tunnel: {{TUNNEL_ID}}
 credentials-file: /etc/cloudflared/{{TUNNEL_ID}}.json
 
 ingress:
-  # nginx listens here and passes everything to curodav
-  # (see ../nginx/curodav.nginx.conf.template).
+  # nginx listens here and passes everything to curo
+  # (see ../nginx/curo.nginx.conf.template).
   - hostname: {{DOMAIN_APP}}
-    service: http://127.0.0.1:8080
+    service: http://127.0.0.1:8380
   # Further hosts from EXTRA_DOMAINS in deploy.env.
 {{EXTRA_INGRESS}}
 

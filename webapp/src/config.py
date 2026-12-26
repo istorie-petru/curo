@@ -15,7 +15,7 @@ from pathlib import Path
 from .log import get_logger
 
 DEFAULT_DATA_DIR = Path.home() / ".curo"
-DEFAULT_PORT = 8300  # never Curo's 8000 or its previews (8100 and up), so both can run on one machine
+DEFAULT_PORT = 8300  # never Curodav's 8000 or its previews (8100 and up), so both can run on one machine
 
 
 def apply_curodav_aliases() -> None:

@@ -1,13 +1,13 @@
 # Public deployment: Cloudflare Tunnel
 
-How Curodav on your server becomes reachable from the internet, so phones and
+How Curo on your server becomes reachable from the internet, so phones and
 the web apps work away from home. Everything here is scripts and config, run
-once on the server. The [Deploying with curodav-ctl](../../../wiki/Deploying-with-curodav-ctl)
+once on the server. The [Deploying with curo-ctl](../../../wiki/Deploying-with-curo-ctl)
 wiki page is the short version.
 
 This assumes the app is already deployed on the same host with
-[`scripts/curodav-ctl`](../scripts/curodav-ctl) (see the root `README.md`):
-`curodav.service` listens on `127.0.0.1:8000`.
+[`scripts/curo-ctl`](../scripts/curo-ctl) (see the root `README.md`):
+`curo.service` listens on `127.0.0.1:8300`.
 
 Phones get the calendar and contacts through Curodav Mini, over the same
 address. Radicale and DAVx5 are gone since 5.4.1; see "Leaving Radicale" below.
@@ -21,7 +21,7 @@ Internet
 cloudflared   (an outbound tunnel from this host; no inbound port is opened)
    |
    v
-https://DOMAIN_APP  -->  127.0.0.1:8080 (nginx)  -->  127.0.0.1:8000 (curodav)
+https://DOMAIN_APP  -->  127.0.0.1:8380 (nginx)  -->  127.0.0.1:8300 (curo)
 ```
 
 - `cloudflared` connects out to Cloudflare, which terminates TLS and sends the
@@ -34,13 +34,13 @@ https://DOMAIN_APP  -->  127.0.0.1:8080 (nginx)  -->  127.0.0.1:8000 (curodav)
 
 1. A domain whose nameservers point at Cloudflare (the free "add a site" flow).
    No DNS records by hand: the installer creates the tunnel's CNAME.
-2. Root SSH access to the Debian 13 host that runs Curodav.
+2. Root SSH access to the Debian 13 host that runs Curo.
 3. A browser on any device for the one-time `cloudflared tunnel login` link.
 
 ## Setup: one command (recommended)
 
 ```bash
-sudo curodav-ctl network setup --domain=app.example.com
+sudo curo-ctl network setup --domain=app.example.com
 ```
 
 It asks for a tunnel name the first time, then runs `firewall.sh`,
@@ -49,15 +49,15 @@ order. The first run pauses for `cloudflared tunnel login`: open the link it
 prints, sign in to Cloudflare and pick the zone that owns your domain. That
 authorization is kept, so later runs skip it.
 
-- Answers are kept in `/srv/curodav/shared/deploy.env`, so re-running asks
+- Answers are kept in `/srv/curo/shared/deploy.env`, so re-running asks
   nothing. `--reconfigure` changes the domain or tunnel name.
 - Files edited by hand are kept before a rewrite
-  (`/etc/cloudflared/config.yml.bak-*`, `/etc/nginx/curodav-site.bak-*`), and
+  (`/etc/cloudflared/config.yml.bak-*`, `/etc/nginx/curo-site.bak-*`), and
   tunnel routes to other services are carried over.
-- `curodav-ctl adopt` writes a host set up by hand into `deploy.env`.
-- `sudo curodav-ctl apps add sound sound.example.com` (also `pineart`,
+- `curo-ctl adopt` writes a host set up by hand into `deploy.env`.
+- `sudo curo-ctl apps add sound sound.example.com` (also `pineart`,
   `captures`) gives a web app its own host name.
-- `curodav-ctl status` shows each piece; `curodav-ctl network status` only this one.
+- `curo-ctl status` shows each piece; `curo-ctl network status` only this one.
 
 ## Setup by hand
 
@@ -69,19 +69,19 @@ cp deploy.env.example deploy.env
 nano deploy.env                             # DOMAIN_APP, TUNNEL_NAME
 
 sudo ./firewall.sh                          # ssh only
-sudo ./nginx/install-nginx.sh               # loopback router in front of :8000
+sudo ./nginx/install-nginx.sh               # loopback router in front of :8300
 sudo ./cloudflared/install-cloudflared.sh   # cloudflared, the tunnel, DNS, the service
 ```
 
 ## Bringing your own reverse proxy
 
 ```bash
-sudo curodav-ctl network setup --proxy=manual
+sudo curo-ctl network setup --proxy=manual
 ```
 
 This runs the firewall and nginx steps and skips Cloudflare. Afterwards:
 
-1. Point your proxy at `127.0.0.1:8080` under your public host name. A proxy
+1. Point your proxy at `127.0.0.1:8380` under your public host name. A proxy
    on another machine needs a port opened to it alone, not to everyone.
 2. Terminate TLS yourself (Let's Encrypt through Caddy or nginx is the usual way).
 
@@ -89,14 +89,14 @@ The choice is kept in `deploy.env` as `PROXY_MODE`.
 
 ## Leaving Radicale (5.4.1)
 
-Until 5.4.1 a server could run Radicale for DAVx5. Curodav's own database has
+Until 5.4.1 a server could run Radicale for DAVx5. Curo's own database has
 held tasks, events and contacts since 1.0.0; Radicale only held copies. The
-first `curodav-ctl update` to 5.4.1 retires it once, by itself:
+first `curo-ctl update` to 5.4.1 retires it once, by itself:
 
 1. Packs `/srv/radicale` into `data/backups/radicale-retired-<date>.tar.gz`.
-2. Imports what a phone changed through DAVx5 after 2026-08-07 and Curodav does
-   not have (`python -m src.radicale_import`). Curodav's own copy always wins,
-   and items deleted in Curodav stay deleted.
+2. Imports what a phone changed through DAVx5 after 2026-08-07 and Curo does
+   not have (`python -m src.radicale_import`). Curo's own copy always wins,
+   and items deleted in Curo stay deleted.
 3. Writes older missing items to `data/backups/radicale-leftovers.ics` and
    `.vcf` (Settings > Data > Import reads them) and a report to
    `data/backups/radicale-import.txt`.
@@ -110,7 +110,7 @@ tries again. On the phone, remove the DAVx5 account and turn on Calendar and
 Contacts in Curodav Mini.
 
 Published lists keep their public link: a read-only `.ics` or `.vcf` served by
-Curodav itself, which any calendar app can subscribe to.
+Curo itself, which any calendar app can subscribe to.
 
 ## Troubleshooting
 
@@ -125,9 +125,9 @@ Curodav itself, which any calendar app can subscribe to.
 |---|---|
 | `deploy.env.example` | Copy to `deploy.env` and fill in your domain |
 | `firewall.sh` | ufw: only ssh open from outside |
-| `nginx/curodav.nginx.conf.template` | The loopback router: everything to `:8000` |
+| `nginx/curo.nginx.conf.template` | The loopback router: everything to `:8300` |
 | `nginx/install-nginx.sh` | Installs nginx and the site, restarts it |
 | `cloudflared/config.yml.template` | Tunnel ingress (one host name to nginx) |
 | `cloudflared/cloudflared.service` | systemd unit for the tunnel |
 | `cloudflared/install-cloudflared.sh` | Installs cloudflared, creates or reuses the tunnel, routes DNS, starts it |
-| `docker/` | The Docker Compose alternative to curodav-ctl |
+| `docker/` | The Docker Compose alternative to curo-ctl |

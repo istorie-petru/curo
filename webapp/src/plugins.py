@@ -67,7 +67,7 @@ BY_KEY = {p.key: p for p in PLUGINS}
 # The pages each part owns, by the plugin, option or module that shows them: a browser asking for one while it is hidden gets
 # "not found". The shell's own pages (sign-in, Settings, search, notifications) and the API are nobody's.
 PAGES: tuple[tuple[str, str], ...] = (
-    ("/calendar", "curodav"), ("/tasks", "curodav"), ("/explorer", "curodav"), ("/projects", "curodav"), ("/spaces", "curodav"),
+    ("/calendar", "curodav"), ("/tasks", "curodav"), ("/explorer", "curodav"), ("/projects", "curodav"), ("/quick", "curodav"), ("/spaces", "curodav"),
     ("/habits", "habits"), ("/contacts", "contacts"),
     ("/notebook", "notebook"), ("/documents", "texign"), ("/university", "academic"), ("/academic", "academic"), ("/teaching", "teaching"),
     ("/finance", "finance"),

@@ -242,6 +242,7 @@ cmd_install() {
   cmd_update --from-install
   systemctl enable --now "${APP_NAME}.service"
   log "Installed and started ${APP_NAME}.service."
+  home_access
   log "Edit ${ENV_FILE} then 'systemctl restart ${APP_NAME}' if you need to change config."
 
   local admin_user
@@ -292,6 +293,19 @@ cmd_install() {
     ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
     log "Done. Open http://${ip:-this-machine}:${TARGET_PORT}/ and sign in; a short guide opens on your first visit."
   fi
+}
+
+# Curo is reached at home on its own port while Curodav still owns the tunnel. A host Curodav's 'network setup' locked
+# down to ssh (ufw, deny incoming) would refuse it, so home and Tailscale addresses are let in to that port; nothing else.
+home_access() {
+  command -v ufw >/dev/null 2>&1 || return 0
+  ufw status 2>/dev/null | grep -q "^Status: active" || return 0
+  local net
+  for net in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12 100.64.0.0/10; do
+    ufw status 2>/dev/null | grep -q "${TARGET_PORT}/tcp.*ALLOW.*${net}" && continue
+    ufw insert 1 allow proto tcp from "$net" to any port "$TARGET_PORT" comment 'curo at home' >/dev/null
+  done
+  log "The firewall lets home and Tailscale addresses reach Curo on port ${TARGET_PORT}."
 }
 
 # The three questions of 'install --guided'; the answers land in the GUIDED_* variables.

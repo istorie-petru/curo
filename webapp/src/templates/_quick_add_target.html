@@ -16,7 +16,8 @@
 {{ page_add if page_add is defined and page_add else {'href': quick_add_href(), 'label': quick_add_title()} }}
 {%- endmacro %}
 {% macro add_control(add, cls, label_text='Add') -%}{% set label_text = label_text|tr %}
-{% if add.post %}
+{% if not add %}
+{% elif add.post %}
 <form method="post" action="{{ add.post }}" class="form-inline sidebar-add-form">{% for k, v in (add.fields or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
 <button type="submit" class="{{ cls }}" title="{{ add.label|tr }}" aria-label="{{ add.label|tr }}">{{ icon('plus') }}<span>{{ label_text }}</span></button></form>
 {% else %}

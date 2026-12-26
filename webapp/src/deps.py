@@ -233,6 +233,16 @@ templates.env.globals["icon_exists"] = lambda name: bool(name) and name in _spri
 templates.env.globals["icon"] = _icon
 
 
+def _page_visible(path: str) -> bool:
+    from . import plugins
+
+    return plugins.page_visible(path.split("?", 1)[0])
+
+
+# A link to a page of a plugin that is off goes nowhere (plugins.py): the header's + hides rather than open "not found".
+templates.env.globals["page_visible"] = _page_visible
+
+
 def _raise_error(message: str) -> None:
     raise ValueError(message)
 

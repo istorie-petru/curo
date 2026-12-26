@@ -2,7 +2,7 @@
 # Installs cloudflared, creates (or reuses) a named Tunnel, routes
 # DOMAIN_APP's DNS at it, and runs it as a systemd service.
 # EXTRA_DOMAINS (optional, space-separated) names more hosts for the same
-# server, such as sound.<zone> and pineart.<zone> ('curodav-ctl apps add').
+# server, such as sound.<zone> and pineart.<zone> ('curo-ctl apps add').
 # Idempotent except the interactive login (skipped if already authorized).
 set -euo pipefail
 
@@ -126,7 +126,7 @@ mkdir -p "$CF_DIR"
 cp "$CRED_FILE" "${CF_DIR}/${TUNNEL_ID}.json"
 extra="$(mktemp)"
 for host in ${EXTRA_DOMAINS:-}; do
-  printf '  - hostname: %s\n    service: http://127.0.0.1:8080\n' "$host" >> "$extra"
+  printf '  - hostname: %s\n    service: http://127.0.0.1:8380\n' "$host" >> "$extra"
 done
 # A config edited by hand is backed up first, and its routes to other services (not nginx) are carried over, so a
 # re-run never drops them. Options written under such a route are not carried over; the backup still has them.
@@ -147,7 +147,7 @@ for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
     found = re.match(r"\s*-?\s*service:\s*['\"]?([^'\"\s]+)", line)
     if found and host:
         service = found.group(1)
-        if host not in ours and service not in ("http://127.0.0.1:8080", "http://localhost:8080"):
+        if host not in ours and service not in ("http://127.0.0.1:8380", "http://localhost:8380"):
             print(f"  - hostname: {host}\n    service: {service}")
             print(f"==> Keeping the route {host} -> {service}.", file=sys.stderr)
     host = None if found else host
@@ -181,7 +181,7 @@ else
 fi
 
 echo "==> Done. Once DNS has propagated:"
-echo "      https://${DOMAIN_APP}/          -> localhost:8080 (nginx) -> localhost:8000 (curodav)"
+echo "      https://${DOMAIN_APP}/          -> localhost:8380 (nginx) -> localhost:8300 (curo)"
 for host in ${EXTRA_DOMAINS:-}; do
-  echo "      https://${host}/ -> localhost:8080 (nginx) -> localhost:8000 (curodav)"
+  echo "      https://${host}/ -> localhost:8380 (nginx) -> localhost:8300 (curo)"
 done

@@ -336,11 +336,24 @@ def merge_env(path: Path, values: dict[str, str]) -> None:
         tmp.replace(path)
 
 
+# What a person makes. A database where all of these are empty is the one a fresh install made: the import sets it aside
+# without asking for --replace.
+_OWN_TABLES = ("tasks", "events", "notes", "contacts", "habits", "entries", "finance_transactions", "documents")
+
+
+def _holds_data(path: Path) -> bool:
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        return any(_has_table(conn, t) and conn.execute(f'SELECT 1 FROM "{t}" LIMIT 1').fetchone() for t in _OWN_TABLES)
+    finally:
+        conn.close()
+
+
 def run(p: Plan, env_file: Path | None, replace: bool = False, log=None) -> Path:
     """Does the import planned in `p`. Returns Curo's database."""
     log = log or _say
     target = p.new_data / DB_NAME
-    if target.exists() and not replace:
+    if target.exists() and not replace and _holds_data(target):
         raise ImportError_(f"Curo already has a database at {target}; give --replace to set it aside and import anyway")
     if p.bytes + p.old_db.stat().st_size > _free(p.new_data):
         raise ImportError_("Not enough room for the copy; nothing was written")

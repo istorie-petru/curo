@@ -117,12 +117,61 @@ Newest decisions last. István's own words are dated; the rest are the reasons t
 ## D14. Names and version
 
 - The interface says Curo (Curodav stays as the secretary plugin's name), Curotrack, Curosound, Curocast, Purse.
-- The phone apps keep their names (Curodav Mini and the others) until they are rebuilt; the pairing link scheme stays
-  `curodav://` so today's phones can pair.
+- The phone apps were renamed with Curo (D15); the pairing link became `curo://` then, so a code made in Curo opens Curo's apps
+  and never Curodav's.
 - Names that devices and tools already know stay as they were: backup files (`curodav-<date>-<kind>.sqlite.gz`), the
   backup disk's marker, Syncthing folder ids (`curodav-home`), the pairing code's salt. Renaming them would only break pairings
   and restores for no gain anyone sees.
 - Version 6.0.0-dev; the first stable is Curo 6 (István 23:14). The API contract (`api/kept.json`) was reset as Curo 6's.
+
+## D15. The phone apps go with Curo, beside Curodav's
+
+- Five apps, in `android/` of this repository (copied from curodav-sdk): Curodav Mini (the secretary's app, named after the
+  plugin), Curoread (was Plack: books and the reader), Curosound (was Sound), Curocast (was Feeds), Purse.
+  Pineart has its own project; Captures was dropped; Curotrack is not on the phone (23:14), so the phone's Plack is now the
+  reader, Curoread.
+- New application ids `org.curo.<app>` (the suffix is the server's app key, so pairing hands tokens over by package name as
+  before). Before: `org.curodav.<app>`. Why: with the old ids a Curo build would replace the Curodav app on the phone, and both
+  must run while Curodav is still in use. The Kotlin packages (`org.curodav.*`) stay: renaming them changes nothing anyone sees.
+- Everything two installs could fight over is Curo's own now: the pairing link (`curo://pair`), the in-app links
+  (`curo-notes://`, `curo-plack://` ...), the phone account type (`org.curo.mini.contacts`, the "Curo" account in Contacts and
+  Calendar), the hand-over broadcast and its signature permission (`org.curo.action.PAIR`).
+- Version: release 1 for Curo 6.0.0, and it needs a 6.0.0 server; a development server (6.0.0-dev) counts as 6.0.0, a 5.9.0
+  Curodav is "too old", which is the right warning for a phone pointed at the wrong server. The update check and source links
+  point at istorie-petru/curo (private: the check finds nothing and stays quiet).
+- On the server the app is named Curoread on Settings, Connections (it was Curotrack). The API did not change, so the apps
+  needed no other change to talk to Curo.
+
+## D16. The desktop goes with Curo too
+
+- `desktop/` (copied from curodav-gnome): the package is `curo-desktop`, the command `curo`, the Python package
+  `curo_desktop`, application and D-Bus names `org.curo.*`, its folders `~/.config/curo`, `~/.local/share/curo` and so on,
+  the background unit `curo-desktop.service`, its own Syncthing on 8486/22020 and the away pipe on 22021 (were 8484/22010/22011),
+  the GNOME Calendar/Contacts sources `curo-calendar`, `curo-tasks`, `curo-contacts`, the keyring entries under "curo".
+  Why: all of these are per computer, so Curodav's desktop and Curo's would otherwise share a config, a keyring entry, a
+  Syncthing and a calendar, and one would undo the other.
+- Kept: names the server writes and the desktop only reads (`@curodav` event uids, `curodavid` in sources.bib, the
+  `curodav-music` Syncthing folder ids, `Music/.curodav`), for the same reason as D14.
+- Desktop apps today: Curodav for Desktop (the window), Curodemic, Curodemic Text, Curosound. Curonotes and Curoread for
+  Desktop are open (István 23:04).
+
+## D17. Getting Curo onto the server
+
+- The repository is private, so the server gets a read-only deploy key and an ssh alias `github-curo` (docs/DEPLOY.md).
+  Before: the public curodav repository needed nothing. A personal token was the other way; a deploy key reads one repository
+  only and can't write, and it never passes through a chat.
+- `curo-ctl import` takes the empty database a fresh `install` leaves without asking for `--replace` (it is still kept aside).
+  Before: the first import after install refused, a step every first-time user would trip over.
+- `install` lets home and Tailscale addresses (192.168/16, 10/8, 172.16/12, 100.64/10) reach port 8300 when ufw is on.
+  Curodav's `network setup` locked the host to ssh only, so Curo at home would have been unreachable without it. Nothing from
+  outside is let in.
+- `deploy/` (nginx, the tunnel, the firewall, Docker) now speaks Curo's ports: it still sent everything to Curodav's 8000/8080,
+  which `curo-ctl network setup` would have pointed at Curodav after the switch.
+
+## D18. The header's + follows the plugins
+
+- With the secretary off, the + (a new task or event) is gone and `/quick/add` is "not found", like every page of a plugin
+  that is off. Before: it opened a task form for a plugin that is off.
 
 ## Open, for the phases
 
@@ -130,4 +179,4 @@ Newest decisions last. István's own words are dated; the rest are the reasons t
 - Curonotes vs Curodemic still share the old Notebook; the split (quick notes and journal vs lecture notes and articles) is
   phase 2 and 3.
 - Highlights and "send to note" belong to Curodemic (23:14); today they still live in the reader.
-- Curotrack is not on the phone (23:14); the phone apps are not touched tonight.
+- Curoread on the phone still shows films; they belong to Curofinn, which has no phone app yet.

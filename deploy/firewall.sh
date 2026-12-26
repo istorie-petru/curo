@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Locks the host down to SSH only via ufw. Everything else (8000 curodav,
-# 8080 nginx) is reached only through the Cloudflare Tunnel,
+# Locks the host down to SSH only via ufw. Everything else (8300 Curo,
+# 8380 nginx) is reached only through the Cloudflare Tunnel,
 # which is outbound-only -- no inbound port needs to be open for it.
 #
 # SAFETY: if sshd is actually listening on a non-standard port and this
@@ -50,8 +50,8 @@ echo "==> Allowing ssh (${SSH_PORT}) only..."
 ufw allow "${SSH_PORT}/tcp" comment 'ssh'
 
 echo "==> Explicitly denying direct access to the app ports..."
-ufw deny 8000/tcp comment 'curodav -- reachable only via nginx + cloudflared tunnel'
-ufw deny 8080/tcp comment 'nginx path-router -- reachable only via cloudflared tunnel'
+ufw deny 8300/tcp comment 'curo -- reachable only via nginx + cloudflared tunnel (and at home, if allowed above)'
+ufw deny 8380/tcp comment 'nginx path-router -- reachable only via cloudflared tunnel'
 
 echo "==> Enabling ufw..."
 ufw --force enable

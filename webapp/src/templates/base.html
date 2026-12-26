@@ -1,5 +1,6 @@
 {% from "_quick_add_target.html" import quick_add_href, quick_add_title, add_control with context %}
 {% set _add = page_add if (page_add is defined and page_add) else {'href': quick_add_href(), 'label': quick_add_title()} %}
+{% if _add.href and not page_visible(_add.href) %}{% set _add = none %}{% endif %}
 {% set active_tab = 'library' if (request is defined and request.url.path.startswith('/library')) else active_tab %}
 <!DOCTYPE html>
 <html lang="{{ language() }}" data-palette="{{ color_theme(request) if request is defined else 'fidelity' }}" data-mode="{{ color_mode(request) if request is defined else 'system' }}" data-terminology="{{ terminology(request) if request is defined else 'standard' }}">

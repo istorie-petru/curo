@@ -54,9 +54,9 @@ def _pairing(base: str, secret: str = "", secrets: dict[str, str] | None = None)
     """The link that connects a phone app (or, with `secrets`, every app at once, each with its own token), and the same
     link as a QR code drawn here, so the tokens go to no other service."""
     if secrets:
-        link = f"curodav://pair-all?url={quote(base, safe='')}&" + "&".join(f"{k}={quote(v, safe='')}" for k, v in secrets.items())
+        link = f"curo://pair-all?url={quote(base, safe='')}&" + "&".join(f"{k}={quote(v, safe='')}" for k, v in secrets.items())
     else:
-        link = f"curodav://pair?url={quote(base, safe='')}&token={quote(secret, safe='')}"
+        link = f"curo://pair?url={quote(base, safe='')}&token={quote(secret, safe='')}"
     # Black on white in both themes: scanners need the contrast.
     code = segno.make(link, error="m").svg_inline(scale=4, border=4, dark="#000", light="#fff", omitsize=True)
     parts = urlsplit(base)

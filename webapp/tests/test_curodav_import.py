@@ -132,3 +132,15 @@ def test_a_shared_library_is_not_copied_and_keeps_its_path(curodav, tmp_path):
     env.write_text("")
     assert imp.main(["--from", str(base), "--data", str(new), "--env", str(env), "--library", "share"]) == 0
     assert not library.with_name("curo-library").exists() and f"CURO_LIBRARY_PATH={library}" in env.read_text()
+
+
+def test_the_empty_database_of_a_fresh_install_is_set_aside_without_asking(curodav, tmp_path):
+    base, _, _ = curodav
+    new = tmp_path / "curo" / "data"
+    new.mkdir(parents=True)
+    with db.connect(new / "curo.sqlite"):
+        pass  # what the first start after 'curo-ctl install' leaves: every table there, none holding anything
+    assert imp.main(["--from", str(base), "--data", str(new), "--library", "skip"]) == 0
+    assert len(list(new.glob("curo.sqlite.before-import-*"))) == 1
+    with sqlite3.connect(new / "curo.sqlite") as conn:
+        assert conn.execute("SELECT count(*) FROM tasks").fetchone()[0] > 0

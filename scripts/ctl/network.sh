@@ -1,4 +1,4 @@
-# curo-ctl, network part: reaching Curo from outside (nginx on 127.0.0.1:8080, a Cloudflare Tunnel or your own proxy)
+# curo-ctl, network part: reaching Curo from outside (nginx on 127.0.0.1:8380, a Cloudflare Tunnel or your own proxy)
 # and the firewall. The separate web apps have their own part and only lean on this one.
 # Sourced by scripts/curo-ctl, never run on its own.
 

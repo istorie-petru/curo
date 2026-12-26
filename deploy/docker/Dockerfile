@@ -1,5 +1,5 @@
 # Build context is the REPO ROOT (see docker-compose.yml's `context: ../..`)
-# -- curodav.pyproject.toml declares webapp/ as a uv workspace member, and
+# -- the root pyproject.toml declares webapp/ as a uv workspace member, and
 # uv.lock lives at the root, so both have to be present for `uv sync
 # --frozen` to resolve the workspace at all.
 FROM python:3.12-slim-trixie AS base
@@ -32,6 +32,6 @@ ENV CC_DB_PATH=/data/cache.sqlite
 # Without compose the app runs in local mode, which would otherwise listen inside the container only until a login is set.
 ENV CC_HOST=0.0.0.0
 VOLUME ["/data"]
-EXPOSE 8000
+EXPOSE 8300
 
 CMD ["uv", "run", "python", "-m", "src.main"]

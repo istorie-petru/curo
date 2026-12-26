@@ -116,3 +116,12 @@ def test_home_without_the_secretary_opens_the_first_plugin_that_is_on(client, mo
         plugins.switch(conn, "curoread", True)
     home = client.get("/", headers={"Accept": "text/html"}, follow_redirects=False)
     assert home.status_code == 303 and home.headers["location"] == "/curotrack"  # Curotrack came on with Curoread, and comes first
+
+
+def test_without_the_secretary_the_header_offers_no_new_task(client):
+    client.post("/settings/plugins/curodav", data={"enabled": "0"}, headers={"Origin": "http://testserver"})
+    page = client.get("/notebook").text
+    assert "/quick/add" not in page, "the + would open a window of a plugin that is off"
+    assert client.get("/quick/add?default_tab=task").status_code == 404
+    client.post("/settings/plugins/curodav", data={"enabled": "1"}, headers={"Origin": "http://testserver"})
+    assert "/quick/add" in client.get("/calendar").text

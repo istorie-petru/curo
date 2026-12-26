@@ -35,13 +35,13 @@ Versions: Curo counts its own, from 6. This is 6.0.0-dev; the first stable relea
 Curo has its own everything, so it runs next to a Curodav that keeps working: `/srv/curo`, the user `curo`, port 8300,
 nginx on 8380, its own sign-in cookie (signing in to Curo never signs you out of Curodav) and its own `curo-ctl`.
 
-    git clone <this repo> /tmp/curo && sudo /tmp/curo/scripts/curo-ctl install
+Step by step, with the read-only deploy key the private repository needs: docs/DEPLOY.md. In short:
+
+    sudo git clone -b dev git@github-curo:istorie-petru/curo.git /tmp/curo-boot && sudo /tmp/curo-boot/scripts/curo-ctl install
     sudo curo-ctl import --from /srv/curodav --dry-run     # reads only: what would come over, how big, whether it fits
     sudo curo-ctl import --from /srv/curodav               # copies; Curodav is only read and keeps running
 
-Then open `http://<server>:8300/` at home and sign in with your Curodav account. What the import does and leaves behind is in
-`webapp/src/curodav_import.py` and in docs/decisions.md. The repository is private: the server needs a way to read it for
-`install` and `update` (a deploy key, or a token in `/srv/curo/shared/repo_url`). Until Curo 6, updates come from the `dev`
+Then open `http://<server>:8300/` at home and sign in with your Curodav account. Until Curo 6, updates come from the `dev`
 branch (`CURO_BRANCH` changes it).
 
 While Curodav still answers on the public address, `curo-ctl network setup` refuses, so the two never fight over the tunnel;
@@ -52,6 +52,9 @@ While Curodav still answers on the public address, `curo-ctl network setup` refu
 - `webapp/src/plugins.py`: the plugins, what each one shows, and the switch.
 - `webapp/src/curodav_import.py` and `scripts/ctl/import.sh`: bringing a Curodav server's data over.
 - `scripts/curo-ctl`, `scripts/ctl/*.sh`: installing and looking after Curo on a Debian 13 host.
+- `android/`: the phone apps (Curodav Mini, Curoread, Curosound, Curocast, Purse); `./gradlew assembleDebug`.
+- `desktop/`: Curo on the GNOME desktop (`curo` command, window, Curodemic, Curosound); see desktop/README.md.
+- `docs/DEPLOY.md`: putting Curo on the Curodav server.
 - `docs/decisions.md`: every change from Curodav, how it was, why it changed.
 - `docs/plan.md` and https://claude.ai/artifact/4DQPetbBwXK2nadTbc33h1: the phases of the rebuild.
 - `rewrite/`: the first skeleton of the plugin contract (phase 0), kept for the later phases.

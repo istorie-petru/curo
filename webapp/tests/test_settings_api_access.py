@@ -38,7 +38,7 @@ def test_a_new_token_is_shown_once_in_its_window(client):
 def test_connecting_an_app_makes_its_token_and_shows_the_qr_code(client):
     made = client.post("/settings/api-access/apps/plack", headers={"Origin": "http://testserver"})
     window = client.get(made.headers["location"]).text
-    assert 'class="api-qr pair-qr"' in window and "curodav://pair?url=" in window and "Curotrack" in window
+    assert 'class="api-qr pair-qr"' in window and "curo://pair?url=" in window and "Curoread" in window
     page = client.get("/settings/connections").text
     assert page.count("Not connected") == 4 and "Connect another phone" in page and "Curo Media" not in page
     assert "Not used yet · Reads media; edits media" in page  # a paired app says what it may do (ST-3)
@@ -51,7 +51,7 @@ def test_connecting_an_app_makes_its_token_and_shows_the_qr_code(client):
 def test_one_code_connects_every_phone_app_each_with_its_own_token(client):
     made = client.post("/settings/api-access/apps-all", headers={"Origin": "http://testserver"})
     window = client.get(made.headers["location"]).text
-    assert "curodav://pair-all?url=" in window and 'class="api-qr pair-qr"' in window and "Copy token" not in window
+    assert "curo://pair-all?url=" in window and 'class="api-qr pair-qr"' in window and "Copy token" not in window
     with _conn(client) as conn:
         tokens = {access_tokens.app_of(t): t for t in access_tokens.list_tokens(conn)}
         assert set(tokens) == {"mini", "plack", "sound", "purse", "feeds"}  # Pineart and Captures left Curo
@@ -60,7 +60,7 @@ def test_one_code_connects_every_phone_app_each_with_its_own_token(client):
         assert all("finance" not in tokens[app]["scopes"] for app in ("mini", "plack", "sound", "feeds"))
         assert all("feeds" not in tokens[app]["scopes"] for app in ("plack", "sound"))
         assert set(tokens["mini"]["scopes"].split()) == {f"{verb}:{area}" for area in ("calendar", "notes", "files", "contacts") for verb in ("read", "write")} | {"write:library", "read:university"} and tokens["sound"]["scopes"] == "read:media write:media"
-        link = window.split('href="curodav://pair-all?', 1)[1].split('"', 1)[0].replace("&amp;", "&")
+        link = window.split('href="curo://pair-all?', 1)[1].split('"', 1)[0].replace("&amp;", "&")
         secrets = dict(part.split("=", 1) for part in link.split("&"))
         assert access_tokens.check_token(conn, secrets["mini"], "read:notes")["uid"] == tokens["mini"]["uid"]
         assert access_tokens.check_token(conn, secrets["mini"], "read:media") is None
