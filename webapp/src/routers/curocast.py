@@ -47,7 +47,7 @@ def items(state: str = "unread", source: str = "", keyword: str = "", q: str = "
 
 @router.post("/curocast/data/items/{uid}")
 def mark(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
-    return _run(feeds.mark_item, conn, uid, {k: v for k, v in body.items() if k in ("read", "starred")})
+    return _run(feeds.mark_item, conn, uid, {k: v for k, v in body.items() if k in ("read", "seen", "starred")})
 
 
 @router.post("/curocast/data/read-all")

@@ -50,3 +50,18 @@ def test_curocasts_settings_and_opml_live_in_the_page(web):
     assert done == {"added": 1, "skipped": []}
     assert web.get("/curocast/data/side").json()["feeds"][0]["importance"] == "low"
     assert web.post("/curocast/data/opml", content=b"", headers=ORIGIN).status_code == 400
+
+
+def test_opening_an_article_only_quiets_it_read_is_set_by_hand(web):
+    """Curocast's one rule (István 2026-12-26): a click is not reading. Seen stops the count and the dot; read is by hand."""
+    web.post("/curocast/data/add", json={"url": "tech.example/"}, headers=ORIGIN)
+    first = web.get("/curocast/data/items?state=unread").json()["items"][0]
+    seen = web.post(f"/curocast/data/items/{first['uid']}", json={"seen": True}, headers=ORIGIN).json()
+    assert (seen["seen"], seen["read"]) == (True, False)
+    side = web.get("/curocast/data/side").json()
+    assert (side["unread"], side["feeds"][0]["unread"]) == (1, 1), "seen: not counted"
+    assert first["uid"] in [i["uid"] for i in web.get("/curocast/data/items?state=unread").json()["items"]], "still listed as unread"
+    assert web.post(f"/curocast/data/items/{first['uid']}", json={"read": True}, headers=ORIGIN).json()["read"] is True
+    back = web.post(f"/curocast/data/items/{first['uid']}", json={"read": False}, headers=ORIGIN).json()
+    assert (back["read"], back["seen"]) == (False, False), "marked unread by hand: it calls again"
+    assert web.get("/curocast/data/side").json()["unread"] == 2

@@ -118,7 +118,7 @@ def for_api(source: dict[str, Any]) -> dict[str, Any]:
 
 def list_sources(conn: sqlite3.Connection, kind: str = "") -> list[dict[str, Any]]:
     """The feeds followed; `kind` ("articles" or "podcast") keeps one kind, empty keeps both."""
-    counts = dict(conn.execute("SELECT source_uid, COUNT(*) FROM feed_items WHERE is_read = 0 GROUP BY source_uid").fetchall())
+    counts = dict(conn.execute("SELECT source_uid, COUNT(*) FROM feed_items WHERE is_read = 0 AND seen = 0 GROUP BY source_uid").fetchall())
     where, args = "deleted_at = ''", ()
     if kind:
         where, args = "deleted_at = '' AND kind = ?", (kind,)
@@ -130,7 +130,7 @@ def get_source(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     row = conn.execute("SELECT * FROM feed_sources WHERE uid = ? AND deleted_at = ''", (uid,)).fetchone()
     if row is None:
         raise FeedsError("not_found", f"No feed with uid {uid}")
-    return _source(row, conn.execute("SELECT COUNT(*) FROM feed_items WHERE source_uid = ? AND is_read = 0", (uid,)).fetchone()[0])
+    return _source(row, conn.execute("SELECT COUNT(*) FROM feed_items WHERE source_uid = ? AND is_read = 0 AND seen = 0", (uid,)).fetchone()[0])
 
 
 def _options(fields: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
@@ -302,7 +302,7 @@ def refresh_due(conn: sqlite3.Connection, get: Getter | None = None) -> int:
 def _item(row: sqlite3.Row) -> dict[str, Any]:
     return {"uid": row["uid"], "source": row["source_uid"], "source_title": row["source_title"], "keyword": row["keyword"], "importance": row["importance"],
             "title": row["title"], "link": row["link"], "author": row["author"], "published": row["published"], "summary": row["summary"],
-            "read": bool(row["is_read"]), "starred": bool(row["starred"])}
+            "read": bool(row["is_read"]), "seen": bool(row["seen"]), "starred": bool(row["starred"])}
 
 
 def list_items(conn: sqlite3.Connection, *, source: str = "", state: str = "all", q: str = "", before: str = "", importance: str = "", keyword: str = "", limit: int = 50,
@@ -337,22 +337,24 @@ def list_items(conn: sqlite3.Connection, *, source: str = "", state: str = "all"
 
 
 def counts(conn: sqlite3.Connection) -> dict[str, int]:
-    """What Curocast's sidebar counts: the unread and saved articles of the feeds followed, the new episodes of the podcasts, and the
-    saved links it shows."""
+    """What Curocast's sidebar counts: the unread articles not yet opened and the saved ones, the new episodes of the podcasts (not
+    opened or played either), and the saved links it shows. One rule (István 2026-12-26): opening is not reading; it only quiets."""
     unread, saved, episodes = conn.execute(
-        "SELECT COALESCE(SUM(i.is_read = 0 AND s.kind = 'articles'), 0), COALESCE(SUM(i.starred = 1 AND s.kind = 'articles'), 0), "
-        "COALESCE(SUM(i.is_read = 0 AND s.kind = 'podcast'), 0) FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE s.deleted_at = ''").fetchone()
+        "SELECT COALESCE(SUM(i.is_read = 0 AND i.seen = 0 AND s.kind = 'articles'), 0), COALESCE(SUM(i.starred = 1 AND s.kind = 'articles'), 0), "
+        "COALESCE(SUM(i.is_read = 0 AND i.seen = 0 AND s.kind = 'podcast'), 0) FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE s.deleted_at = ''").fetchone()
     return {"unread": unread, "saved": saved, "podcasts": episodes, "links": len(list_links(conn, sensitive=False))}
 
 
 def mark_item(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
     if not conn.execute("SELECT 1 FROM feed_items WHERE uid = ?", (uid,)).fetchone():
         raise FeedsError("not_found", f"No article with uid {uid}")
-    for key, column in (("read", "is_read"), ("starred", "starred")):
+    for key, column in (("read", "is_read"), ("seen", "seen"), ("starred", "starred")):
         if key in fields:
             if not isinstance(fields[key], bool):
                 raise FeedsError("invalid", f"{key} is true or false")
             conn.execute(f"UPDATE feed_items SET {column} = ? WHERE uid = ?", (int(fields[key]), uid))
+    if fields.get("read") is False:  # marked unread by hand: it calls for attention again
+        conn.execute("UPDATE feed_items SET seen = 0 WHERE uid = ?", (uid,))
     conn.commit()
     row = conn.execute("SELECT i.*, s.title AS source_title, s.keyword AS keyword, s.importance AS importance FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE i.uid = ?", (uid,)).fetchone()
     return _item(row)

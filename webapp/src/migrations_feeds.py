@@ -75,12 +75,15 @@ _PODCAST_COLUMNS = {
                      ("about", "TEXT NOT NULL DEFAULT ''"), ("track_uid", "TEXT NOT NULL DEFAULT ''")),
     "feed_items": (("audio_url", "TEXT NOT NULL DEFAULT ''"), ("audio_type", "TEXT NOT NULL DEFAULT ''"), ("audio_bytes", "INTEGER NOT NULL DEFAULT 0"),
                    ("duration", "INTEGER NOT NULL DEFAULT 0"), ("position", "INTEGER NOT NULL DEFAULT 0"), ("played", "INTEGER NOT NULL DEFAULT 0"),
-                   ("heard_at", "TEXT NOT NULL DEFAULT ''")),
+                   ("heard_at", "TEXT NOT NULL DEFAULT ''"),
+                   # Opened or played: it no longer calls for attention, yet it is not read (István 2026-12-26, Curocast's one rule).
+                   ("seen", "INTEGER NOT NULL DEFAULT 0")),
 }
 
 
 def podcast_columns(conn: sqlite3.Connection) -> None:
-    """Migration 195: podcasts in Curocast (sources know their kind, episodes their audio and place). Idempotent."""
+    """Migration 195: podcasts in Curocast (sources know their kind, episodes their audio and place); Curocast's migration 3 adds
+    `seen` the same way. Idempotent."""
     for table, columns in _PODCAST_COLUMNS.items():
         have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}  # noqa: S608 (this module's own table names)
         for name, kind in columns:

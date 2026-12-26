@@ -171,7 +171,7 @@
   }
 
   function articleRow(a) {
-    const row = h("li", { class: "cst-row" + (a.read ? " is-read" : "") + (a.uid === openUid ? " is-open" : ""), tabindex: "0", "data-uid": a.uid },
+    const row = h("li", { class: "cst-row" + (quiet(a) ? " is-read" : "") + (a.uid === openUid ? " is-open" : ""), tabindex: "0", "data-uid": a.uid },
       h("div", { class: "cst-row-src" }, tile(a.source, a.source_title), h("span", {}, a.source_title || host(a.link))),
       h("div", { class: "cst-row-time" }, a.starred ? h("span", { class: "cst-row-saved", title: t("Saved") }, icon("bookmark-check")) : null, ago(a.published)),
       h("div", { class: "cst-row-title" }, a.title || host(a.link)),
@@ -200,10 +200,13 @@
     view.replaceChildren(list, open ? reader(open) : h("div", { class: "cst-read" }, h("div", { class: "cst-empty" }, icon("rss"), t("Pick an article to read it here."))));
   }
 
+  // Curocast's one rule (István 2026-12-26): opening is not reading. What was opened is seen: it stops calling (no dot, not counted)
+  // yet stays unread; read is set by hand (or, for an episode, by hearing past three quarters of it).
+  const quiet = (a) => a.read || a.seen;
   async function setItem(a, fields) {
-    const before = { read: a.read, starred: a.starred };
+    const before = { quiet: quiet(a), starred: a.starred };
     Object.assign(a, await call("POST", "/curocast/data/items/" + encodeURIComponent(a.uid), fields));
-    if (before.read !== a.read) { side.unread += a.read ? -1 : 1; const f = feedOf(a.source); if (f) f.unread += a.read ? -1 : 1; }
+    if (before.quiet !== quiet(a)) { const by = quiet(a) ? -1 : 1; side.unread += by; const f = feedOf(a.source); if (f) f.unread += by; }
     if (before.starred !== a.starred) side.saved += a.starred ? 1 : -1;
     paintSide();
   }
@@ -213,7 +216,8 @@
     const save = iconBtn(a.starred ? "bookmark-check" : "bookmark", a.starred ? t("Saved") : t("Save"), () => toggleSave(a), { "aria-pressed": String(!!a.starred) });
     const bar = h("div", { class: "cst-read-bar" },
       iconBtn("arrow-left", t("Back to the list"), closeArticle), h("span", { class: "cst-grow" }), save,
-      iconBtn("circle-dot", t("Mark unread"), async () => { try { await setItem(a, { read: false }); closeArticle(); } catch (e) { fail(e); } }),
+      a.read ? iconBtn("circle-dot", t("Mark unread"), async () => { try { await setItem(a, { read: false }); paintList(); } catch (e) { fail(e); } })
+        : iconBtn("check", t("Mark as read"), async () => { try { await setItem(a, { read: true }); paintList(); } catch (e) { fail(e); } }),
       link ? h("a", { class: "icon-btn", href: link, target: "_blank", rel: "noopener noreferrer", title: t("Open the page"), "aria-label": t("Open the page") }, icon("external-link")) : null);
     const when = [dayLabel(a.published), timeOf(a.published)].filter(Boolean).join(", ");
     const article = h("div", { class: "cst-article" },
@@ -237,7 +241,7 @@
     paintList();
     const pane = view.querySelector(".cst-read");
     if (PHONE.matches) window.scrollTo(0, 0); else if (pane) pane.scrollTop = 0;
-    if (!a.read) { try { await setItem(a, { read: true }); paintList(); } catch (e) { fail(e); } }
+    if (!quiet(a)) { try { await setItem(a, { seen: true }); paintList(); } catch (e) { fail(e); } }
   }
   function closeArticle() {
     if (!openUid) return;
@@ -720,11 +724,11 @@
       headers: { "Content-Type": "application/json" }, body: JSON.stringify({ position, duration, ended: !!ended }) })
       .then((r) => (r.ok ? r.json() : null)).then((got) => {
         if (!got) return;
-        const wasNew = e.new;
+        const wasNew = e.new, wasPlayed = e.played;
         Object.assign(e, got);
         [episodesHere, resume ? [resume] : []].forEach((list) => list.forEach((x) => { if (x.uid === got.uid) Object.assign(x, got); }));
         countNew(e, wasNew);
-        if (ended || got.played) repaintEpisodes();
+        if (ended || got.played !== wasPlayed) repaintEpisodes();
       }).catch(() => { /* the next report carries it */ });
   }
   audio.addEventListener("timeupdate", () => {
@@ -851,7 +855,8 @@
     const link = safeUrl(a.link);
     return [{ label: t("Read"), icon: "book-open", onSelect: () => openArticle(a) },
       { label: a.starred ? t("No longer saved") : t("Save"), icon: a.starred ? "bookmark-x" : "bookmark", onSelect: () => toggleSave(a) },
-      { label: a.read ? t("Mark unread") : t("Mark as read"), icon: "circle-dot", onSelect: async () => { try { await setItem(a, { read: !a.read }); paintList(); } catch (e) { fail(e); } } },
+      a.read ? null : { label: t("Mark as read"), icon: "check", onSelect: async () => { try { await setItem(a, { read: true }); paintList(); } catch (e) { fail(e); } } },
+      quiet(a) ? { label: t("Mark unread"), icon: "circle-dot", onSelect: async () => { try { await setItem(a, { read: false }); paintList(); } catch (e) { fail(e); } } } : null,
       link ? { label: t("Open the page"), icon: "external-link", onSelect: () => window.open(link, "_blank", "noopener,noreferrer") } : null].filter(Boolean);
   });
 

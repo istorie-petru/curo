@@ -30,7 +30,7 @@ from .log import get_logger
 logger = get_logger(__name__)
 FOLDER = ("plugins", "curocast", "covers")
 STATES = ("new", "all", "progress", "saved", "heard")
-HEARD_LEFT = 30  # seconds: less than this left and the episode is heard
+HEARD_SHARE = 0.75  # an episode heard past three quarters is read (István 2026-12-26)
 COVER_BYTES = 5 * 1024 * 1024
 
 
@@ -47,7 +47,7 @@ def _show(row: sqlite3.Row) -> dict[str, Any]:
             "latest": row["latest"] or ""}
 
 
-_SHOWS = ("SELECT s.*, COUNT(i.uid) AS episodes, COALESCE(SUM(i.is_read = 0), 0) AS new, COALESCE(SUM(i.played = 1), 0) AS heard, "
+_SHOWS = ("SELECT s.*, COUNT(i.uid) AS episodes, COALESCE(SUM(i.is_read = 0 AND i.seen = 0), 0) AS new, COALESCE(SUM(i.played = 1), 0) AS heard, "
           "MAX(i.published) AS latest FROM feed_sources s LEFT JOIN feed_items i ON i.source_uid = s.uid "
           "WHERE s.deleted_at = '' AND s.kind = 'podcast'")
 
@@ -69,7 +69,8 @@ def show(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 def _episode(row: sqlite3.Row) -> dict[str, Any]:
     return {"uid": row["uid"], "show": row["source_uid"], "show_title": row["show_title"], "title": row["title"], "link": row["link"],
             "published": row["published"], "summary": row["summary"], "audio_type": row["audio_type"], "audio_bytes": row["audio_bytes"],
-            "duration": row["duration"], "position": row["position"], "played": bool(row["played"]), "new": not row["is_read"],
+            "duration": row["duration"], "position": row["position"], "played": bool(row["played"]), "new": not row["is_read"] and not row["seen"],
+            "read": bool(row["is_read"]),
             "starred": bool(row["starred"]), "heard_at": row["heard_at"], "has_audio": bool(row["audio_url"])}
 
 
@@ -116,12 +117,13 @@ def last_heard(conn: sqlite3.Connection) -> dict[str, Any] | None:
 
 
 def _heard(position: int, duration: int) -> bool:
-    return duration > 0 and (position >= duration - HEARD_LEFT or position >= duration * 0.95)
+    return duration > 0 and position >= duration * HEARD_SHARE
 
 
 def set_place(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
     """The player's report: {"position": seconds, "duration": seconds the audio really lasts (optional), "ended": true at the end}.
-    Hearing an episode makes it no longer new; reaching its end makes it heard (and starts it at 0 next time)."""
+    Playing an episode makes it seen (quiet, still not read); past three quarters, or at its end, it is heard and read. The place
+    stays where it is until the very end, which starts it at 0 next time."""
     current = episode(conn, uid)
     position, duration = fields.get("position", 0), fields.get("duration", 0)
     for name, value in (("position", position), ("duration", duration)):
@@ -129,9 +131,11 @@ def set_place(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dic
             raise feeds.FeedsError("invalid", f"{name} is a number of seconds")
     duration = int(duration) or current["duration"]
     position = int(position)
-    heard = bool(fields.get("ended")) or _heard(position, duration)
-    conn.execute("UPDATE feed_items SET position = ?, duration = ?, played = CASE WHEN ? THEN 1 ELSE played END, is_read = 1, heard_at = ? WHERE uid = ?",
-                 (0 if heard else position, duration, int(heard), _now(), uid))
+    ended = bool(fields.get("ended"))
+    heard = ended or _heard(position, duration)
+    conn.execute("UPDATE feed_items SET position = ?, duration = ?, played = CASE WHEN ? THEN 1 ELSE played END, "
+                 "is_read = CASE WHEN ? THEN 1 ELSE is_read END, seen = 1, heard_at = ? WHERE uid = ?",
+                 (0 if ended else position, duration, int(heard), int(heard), _now(), uid))
     conn.commit()
     if heard and not current["played"]:
         sync_track(conn, current["show"])
@@ -139,15 +143,18 @@ def set_place(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dic
 
 
 def mark(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
-    """Heard or not (`played`, the place goes back to the start), new or not (`new`), saved or not (`starred`)."""
+    """Heard or not (`played`: read or not, the place goes back to the start), new or not (`new`: false only quiets it, true makes it
+    call for attention again), saved or not (`starred`)."""
     current = episode(conn, uid)
     for key in ("played", "new", "starred"):
         if key in fields and not isinstance(fields[key], bool):
             raise feeds.FeedsError("invalid", f"{key} is true or false")
     if "played" in fields:
-        conn.execute("UPDATE feed_items SET played = ?, position = 0, is_read = 1 WHERE uid = ?", (int(fields["played"]), uid))
-    if "new" in fields:
-        conn.execute("UPDATE feed_items SET is_read = ? WHERE uid = ?", (int(not fields["new"]), uid))
+        conn.execute("UPDATE feed_items SET played = ?, position = 0, is_read = ? WHERE uid = ?", (int(fields["played"]), int(fields["played"]), uid))
+    if fields.get("new") is True:
+        conn.execute("UPDATE feed_items SET seen = 0, is_read = 0, played = 0 WHERE uid = ?", (uid,))
+    elif fields.get("new") is False:
+        conn.execute("UPDATE feed_items SET seen = 1 WHERE uid = ?", (uid,))
     if "starred" in fields:
         conn.execute("UPDATE feed_items SET starred = ? WHERE uid = ?", (int(fields["starred"]), uid))
     conn.commit()
@@ -157,10 +164,15 @@ def mark(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str
 
 
 def mark_show_seen(conn: sqlite3.Connection, show: str = "") -> dict[str, int]:
-    """No episode stays new: of one show, or of every podcast."""
+    """No episode stays new, of one show or of every podcast: they go quiet (seen), not heard; heard is by hand or by listening."""
+    where, args = ["is_read = 0", "seen = 0"], []
     if show:
-        return feeds.mark_all_read(conn, show)
-    return feeds.mark_all_read(conn, kind="podcast")
+        where.append("source_uid = ?"); args.append(show)
+    else:
+        where.append("source_uid IN (SELECT uid FROM feed_sources WHERE kind = 'podcast')")
+    done = conn.execute(f"UPDATE feed_items SET seen = 1 WHERE {' AND '.join(where)}", args)  # noqa: S608 (this function's own clauses)
+    conn.commit()
+    return {"marked": done.rowcount}
 
 
 # ---- The audio ----

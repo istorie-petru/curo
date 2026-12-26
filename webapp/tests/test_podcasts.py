@@ -77,10 +77,10 @@ def test_a_curocast_database_made_without_the_podcast_columns_gets_them(tmp_path
     conn.execute(f"INSERT INTO {curocast_db.DB.series_table} VALUES (1, 'tables', '2026-12-26')")
     conn.commit()
     conn.close()
-    assert plugin_db.migrate(curocast_db.DB, path) == [2]
+    assert plugin_db.migrate(curocast_db.DB, path) == [2, 3]
     conn = sqlite3.connect(path)
     assert {"kind", "track_uid"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_sources)")}
-    assert {"audio_url", "position", "played"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_items)")}
+    assert {"audio_url", "position", "played", "seen"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_items)")}
     conn.close()
 
 
@@ -123,13 +123,21 @@ def test_the_place_is_kept_and_an_episode_is_heard_near_its_end(web):
     assert (placed["position"], placed["duration"], placed["played"], placed["new"]) == (600, 3700, False, False)
     assert web.get("/curocast/data/podcasts").json()["resume"]["uid"] == rome["uid"]
     assert [e["uid"] for e in web.get("/curocast/data/episodes?state=progress").json()["items"]] == [rome["uid"]]
-    heard = web.post(f"/curocast/data/episodes/{rome['uid']}/place", json={"position": 3680}, headers=ORIGIN).json()
-    assert (heard["played"], heard["position"]) == (True, 0), "less than 30 seconds left: heard, and starts again from 0"
+    assert (placed["read"], web.get("/curocast/data/side").json()["podcasts"]) == (False, 2), "played: quiet, not counted, not read"
+    assert rome["uid"] in [e["uid"] for e in web.get("/curocast/data/episodes?state=new").json()["items"]], "still unread, listed"
+    almost = web.post(f"/curocast/data/episodes/{rome['uid']}/place", json={"position": 2700}, headers=ORIGIN).json()
+    assert (almost["played"], almost["read"]) == (False, False), "under three quarters"
+    heard = web.post(f"/curocast/data/episodes/{rome['uid']}/place", json={"position": 2800}, headers=ORIGIN).json()
+    assert (heard["played"], heard["read"], heard["position"]) == (True, True, 2800), "past three quarters: heard and read, the place kept"
+    assert web.post(f"/curocast/data/episodes/{rome['uid']}/place", json={"position": 3700, "ended": True}, headers=ORIGIN).json()["position"] == 0
     assert web.get("/curocast/data/podcasts").json()["resume"] is None
     dacia = web.get("/curocast/data/episodes?state=new").json()["items"][0]
     assert web.post(f"/curocast/data/episodes/{dacia['uid']}/place", json={"position": 10, "ended": True}, headers=ORIGIN).json()["played"]
     assert web.post(f"/curocast/data/episodes/{dacia['uid']}", json={"played": False, "starred": True}, headers=ORIGIN).json()["played"] is False
     assert [e["uid"] for e in web.get("/curocast/data/episodes?state=saved").json()["items"]] == [dacia["uid"]]
+    quiet = web.post(f"/curocast/data/episodes/{dacia['uid']}", json={"new": False}, headers=ORIGIN).json()
+    assert (quiet["new"], quiet["read"]) == (False, False), "not new is quiet, not heard"
+    assert web.post(f"/curocast/data/episodes/{dacia['uid']}", json={"new": True}, headers=ORIGIN).json()["new"] is True
     for bad in ({"position": -1}, {"position": "x"}, {"position": True}):
         assert web.post(f"/curocast/data/episodes/{dacia['uid']}/place", json=bad, headers=ORIGIN).status_code == 400
     assert web.get("/curocast/data/episodes?state=whatever").status_code == 400
