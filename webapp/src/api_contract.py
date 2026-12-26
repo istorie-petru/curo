@@ -29,7 +29,7 @@ from . import api_log
 PREFIX = "/api/v1"
 PAGE = "x-page-media"  # in the document: a page's media cookie opens this file too
 SHAPE = "x-model"  # only while the document is made: the model of a body, which FastAPI would write out in the call itself
-MEDIA_COOKIE = "cdv_media_"
+MEDIA_COOKIE = "curo_media_"
 STRICT = "CURODAV_API_STRICT"  # set by the tests: a mismatch is an error there
 MOST_CHECKED = 256 * 1024  # a longer answer (a whole library) is checked by the tests only
 

@@ -53,7 +53,7 @@ logger = get_logger(__name__)
 # persisted under (see module docstring). Both are module-level constants
 # so src/routers/auth.py (the login/logout routes) and main.py (middleware
 # wiring) can reference them without importing each other.
-SESSION_COOKIE = "curodav_session"
+SESSION_COOKIE = "curo_session"  # not Curodav's name: both may run on one host, and cookies ignore the port
 AUTH_SECRET_KEY = "auth_session_secret"
 
 AUTH_USERNAME_KEY = "auth_username"

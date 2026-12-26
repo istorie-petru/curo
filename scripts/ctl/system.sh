@@ -1,10 +1,10 @@
 # shellcheck shell=bash
-# The host under Curodav, for a server that runs a year with nobody looking: security updates (and cloudflared's, which Cloudflare
-# supports for one year), the clock, and the watchdog that restarts Curodav when it stops answering or a background job of it stops.
+# The host under Curo, for a server that runs a year with nobody looking: security updates (and cloudflared's, which Cloudflare
+# supports for one year), the clock, and the watchdog that restarts Curo when it stops answering or a background job of it stops.
 #
 #   system status               automatic updates, the clock, the watchdog, the disk
 #   system autoupdate on|off    Debian's security updates and cloudflared's, installed by themselves each day; never a reboot
-#   system watchdog             one look (the curodav-watchdog timer runs it every 5 minutes)
+#   system watchdog             one look (the curo-watchdog timer runs it every 5 minutes)
 
 WATCHDOG_UNIT="${APP_NAME}-watchdog"
 WATCHDOG_STATE="/var/lib/${APP_NAME}-watchdog"
@@ -14,7 +14,7 @@ UNATTENDED_CONF="/etc/apt/apt.conf.d/52${APP_NAME}-unattended"
 PIPER_DROPIN="/etc/systemd/system/${APP_NAME}-piper.service.d/backoff.conf"
 
 system_usage() {
-  err "Usage: curodav-ctl system status | autoupdate on|off | watchdog"
+  err "Usage: curo-ctl system status | autoupdate on|off | watchdog"
 }
 
 # Written on every install and update: the timer that looks at the app every 5 minutes, and a restart policy for the read-aloud
@@ -22,9 +22,9 @@ system_usage() {
 install_watchdog() {
   install -d -m 0755 "$WATCHDOG_STATE"
   cat > "/etc/systemd/system/${WATCHDOG_UNIT}.service" <<EOF
-# ${WATCHDOG_UNIT} -- managed by curodav-ctl: restarts ${APP_NAME} when it stops answering or one of its background jobs stopped.
+# ${WATCHDOG_UNIT} -- managed by curo-ctl: restarts ${APP_NAME} when it stops answering or one of its background jobs stopped.
 [Unit]
-Description=Curodav watchdog (one look)
+Description=Curo watchdog (one look)
 After=${APP_NAME}.service
 
 [Service]
@@ -32,9 +32,9 @@ Type=oneshot
 ExecStart=${INSTALLED_CTL} system watchdog
 EOF
   cat > "/etc/systemd/system/${WATCHDOG_UNIT}.timer" <<EOF
-# ${WATCHDOG_UNIT} -- managed by curodav-ctl.
+# ${WATCHDOG_UNIT} -- managed by curo-ctl.
 [Unit]
-Description=Curodav watchdog, every 5 minutes
+Description=Curo watchdog, every 5 minutes
 
 [Timer]
 OnBootSec=10min
@@ -47,7 +47,7 @@ EOF
   if has_unit "${APP_NAME}-piper"; then
     install -d -m 0755 "$(dirname "$PIPER_DROPIN")"
     cat > "$PIPER_DROPIN" <<EOF
-# managed by curodav-ctl: a voice service that keeps failing waits longer each time (5 s up to an hour) and is never given up.
+# managed by curo-ctl: a voice service that keeps failing waits longer each time (5 s up to an hour) and is never given up.
 [Unit]
 StartLimitIntervalSec=0
 
@@ -116,7 +116,7 @@ system_autoupdate() {
   local mode="${1:-}" origin
   case "$mode" in
     on | off) ;;
-    *) err "Usage: curodav-ctl system autoupdate on | off"; exit 2 ;;
+    *) err "Usage: curo-ctl system autoupdate on | off"; exit 2 ;;
   esac
   require_root
   if [ "$mode" = off ]; then
@@ -131,7 +131,7 @@ system_autoupdate() {
   fi
   origin="$(cloudflared_origin || true)"
   {
-    echo "// managed by curodav-ctl ('system autoupdate'): security updates and cloudflared, every day, never a reboot."
+    echo "// managed by curo-ctl ('system autoupdate'): security updates and cloudflared, every day, never a reboot."
     echo 'APT::Periodic::Update-Package-Lists "1";'
     echo 'APT::Periodic::Unattended-Upgrade "1";'
     echo 'APT::Periodic::AutocleanInterval "7";'
@@ -157,12 +157,12 @@ system_status() {
   local synced zone free pct last
   if [ -f "$UNATTENDED_CONF" ]; then
     if has_unit cloudflared && ! grep -qi 'cloudflare' "$UNATTENDED_CONF"; then
-      row updates problem "security updates on, but not cloudflared's; 'sudo curodav-ctl system autoupdate on' again"
+      row updates problem "security updates on, but not cloudflared's; 'sudo curo-ctl system autoupdate on' again"
     else
       row updates running "security updates$(grep -qi cloudflare "$UNATTENDED_CONF" && echo " and cloudflared") install by themselves daily"
     fi
   else
-    row updates off "nothing updates by itself; cloudflared older than a year may stop: 'sudo curodav-ctl system autoupdate on'"
+    row updates off "nothing updates by itself; cloudflared older than a year may stop: 'sudo curo-ctl system autoupdate on'"
   fi
   synced="$(timedatectl show -p NTPSynchronized --value 2>/dev/null || echo "")"
   zone="$(timedatectl show -p Timezone --value 2>/dev/null || echo "")"
@@ -175,7 +175,7 @@ system_status() {
     last="$(cat "${WATCHDOG_STATE}/last-restart" 2>/dev/null || true)"
     row watchdog running "looks every 5 minutes${last:+; last restart ${last}}"
   else
-    row watchdog off "'sudo curodav-ctl update' sets it up"
+    row watchdog off "'sudo curo-ctl update' sets it up"
   fi
   if [ -d "$SHARED_DIR" ]; then
     free="$(df -h --output=avail "$SHARED_DIR" | tail -n1 | tr -d ' ')"

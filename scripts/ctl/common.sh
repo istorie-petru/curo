@@ -1,12 +1,12 @@
-# curodav-ctl, common part: the layout, the messages and the small helpers every other part uses.
-# Sourced by scripts/curodav-ctl, never run on its own.
+# curo-ctl, common part: the layout, the messages and the small helpers every other part uses.
+# Sourced by scripts/curo-ctl, never run on its own.
 # release files must stay readable by the app user on hosts with a strict root umask
 umask 022
 
-APP_NAME="curodav"
-APP_USER="curodav"
-GIT_BRANCH="main"
-TARGET_PORT=8000
+APP_NAME="curo"
+APP_USER="curo"
+GIT_BRANCH="${CURO_BRANCH:-dev}"  # Curo is released from dev until Curo 6; main from then on
+TARGET_PORT=8300  # beside Curodav (8000, previews 8100+) on the same host
 # 2026-09-17 (design-system unification pass, deploy alignment with
 # sibling app Pineart's artboard-ctl, which already checks /api/health):
 # was "/", which happened to work (any 2xx counts) but isn't a real
@@ -24,7 +24,7 @@ SHARED_DIR="${BASE_DIR}/shared"
 DATA_DIR="${SHARED_DIR}/data"
 CURRENT_LINK="${BASE_DIR}/current"
 PREVIOUS_LINK="${BASE_DIR}/previous"
-DB_FILE="${DATA_DIR}/cache.sqlite"
+DB_FILE="${DATA_DIR}/curo.sqlite"
 BACKUP_DIR="${DATA_DIR}/backups"
 # "<snapshot file>|<release dir it was taken for>": which data snapshot belongs to the release that is current
 SNAPSHOT_FILE="${SHARED_DIR}/last_update_snapshot"
@@ -39,10 +39,10 @@ UNIT_FILE="/etc/systemd/system/${APP_NAME}.service"
 PIPER_DIR="${BASE_DIR}/piper"
 PIPER_VOICES_DIR="${SHARED_DIR}/voices"
 PIPER_PORT=5150
-PIPER_VERSION="${CURODAV_PIPER_VERSION:-1.9.2}"  # piper-tts, pinned (voice install)
+PIPER_VERSION="${CURO_PIPER_VERSION:-1.9.2}"  # piper-tts, pinned (voice install)
 PIPER_UNIT_FILE="/etc/systemd/system/${APP_NAME}-piper.service"
 
-# Texign ('texign install'): Curodav carries its own Texign in every release (texign/ beside webapp/); the standalone repository is archived.
+# Texign ('texign install'): Curo carries its own Texign in every release (texign/ beside webapp/); the standalone repository is archived.
 # The marker file says Texign is on here and holds the fingerprint of the Texign last test-built. TEXIGN_BASE held the old separate clones.
 TEXIGN_BASE="${BASE_DIR}/texign"
 TEXIGN_SOURCE_FILE="${SHARED_DIR}/texign_source"
@@ -58,11 +58,9 @@ PLEX_MATH_DIR="/usr/local/share/texmf/fonts/opentype/ibm/plex"
 
 # The public side ('network setup', 'apps add'): DOMAIN_APP, TUNNEL_NAME, PROXY_MODE, EXTRA_DOMAINS.
 DEPLOY_ENV_FILE="${SHARED_DIR}/deploy.env"
-NGINX_PORT=8080
+NGINX_PORT=8380  # Curodav's nginx keeps 8080 while both run
 NGINX_SITE="/etc/nginx/sites-available/${APP_NAME}"
 CLOUDFLARED_CONFIG="/etc/cloudflared/config.yml"
-# Where an old Radicale (retired in 5.4.1, see radicale.sh) kept its data.
-RADICALE_BASE="/srv/radicale"
 LIBRARY_DEFAULT="/srv/${APP_NAME}-library"
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; NC='\033[0m'
@@ -72,7 +70,7 @@ log()  { echo -e "${GREEN}==>${NC} $*"; }
 warn() { echo -e "${YELLOW}==>${NC} $*"; }
 err()  { echo -e "${RED}==>${NC} $*" >&2; }
 
-# Debian 13 (trixie) is the oldest release supported. An older Debian stops here unless CURODAV_ALLOW_OLD_OS=1; other systems get a warning.
+# Debian 13 (trixie) is the oldest release supported. An older Debian stops here unless CURO_ALLOW_OLD_OS=1; other systems get a warning.
 check_os() {
   local id="" version="" name=""
   if [ -r /etc/os-release ]; then
@@ -80,21 +78,21 @@ check_os() {
     id="$(. /etc/os-release; echo "${ID:-}")"; version="$(. /etc/os-release; echo "${VERSION_ID:-}")"; name="$(. /etc/os-release; echo "${PRETTY_NAME:-}")"
   fi
   if [ "$id" = "debian" ] && [ "${version%%.*}" -lt 13 ] 2>/dev/null; then
-    if [ "${CURODAV_ALLOW_OLD_OS:-}" = "1" ]; then
-      warn "${name} is older than Debian 13, the minimum supported; going on because CURODAV_ALLOW_OLD_OS=1."
+    if [ "${CURO_ALLOW_OLD_OS:-}" = "1" ]; then
+      warn "${name} is older than Debian 13, the minimum supported; going on because CURO_ALLOW_OLD_OS=1."
     else
-      err "${name} is too old: Curodav needs Debian 13 (trixie) or newer. Upgrade the host, or set CURODAV_ALLOW_OLD_OS=1 to try anyway, unsupported."
+      err "${name} is too old: Curo needs Debian 13 (trixie) or newer. Upgrade the host, or set CURO_ALLOW_OLD_OS=1 to try anyway, unsupported."
       exit 1
     fi
   elif [ "$id" != "debian" ]; then
-    warn "${name:-This system} is not Debian; Curodav is tested on Debian 13 only, so some steps may need doing by hand."
+    warn "${name:-This system} is not Debian; Curo is tested on Debian 13 only, so some steps may need doing by hand."
   fi
 }
 
 require_root() {
   check_os
   if [ "$(id -u)" -ne 0 ]; then
-    err "curodav-ctl must run as root (sudo)."
+    err "curo-ctl must run as root (sudo)."
     exit 1
   fi
 }
@@ -118,7 +116,7 @@ looks_like_hostname() {
 set_env_var() {
   local key="$1" value="$2" tmp
   if [ ! -f "$ENV_FILE" ]; then
-    warn "${ENV_FILE} doesn't exist yet -- skipping ${key} (run 'curodav-ctl install' first)."
+    warn "${ENV_FILE} doesn't exist yet -- skipping ${key} (run 'curo-ctl install' first)."
     return 1
   fi
   local escaped
@@ -178,7 +176,7 @@ deploy_set() {
     exit 1
   fi
   tmp="$(mktemp)"
-  { [ -f "$DEPLOY_ENV_FILE" ] && grep -vE "^${key}=" "$DEPLOY_ENV_FILE" || echo "# The public side of curodav, written by curodav-ctl."; } > "$tmp" || true
+  { [ -f "$DEPLOY_ENV_FILE" ] && grep -vE "^${key}=" "$DEPLOY_ENV_FILE" || echo "# The public side of Curo, written by curo-ctl."; } > "$tmp" || true
   printf '%s="%s"\n' "$key" "$value" >> "$tmp"
   chmod 0600 "$tmp"
   mv "$tmp" "$DEPLOY_ENV_FILE"
@@ -193,7 +191,7 @@ restart_app() {
 
 need_env_file() {
   if [ ! -f "$ENV_FILE" ]; then
-    err "${ENV_FILE} not found -- run 'sudo curodav-ctl install' first."
+    err "${ENV_FILE} not found -- run 'sudo curo-ctl install' first."
     exit 1
   fi
 }
@@ -219,8 +217,8 @@ detect_repo_url_from_self() {
 }
 
 resolve_repo_url_for_install() {
-  if [ -n "${CURODAV_REPO_URL:-}" ]; then
-    echo "$CURODAV_REPO_URL"
+  if [ -n "${CURO_REPO_URL:-}" ]; then
+    echo "$CURO_REPO_URL"
     return
   fi
   local detected
@@ -231,9 +229,9 @@ resolve_repo_url_for_install() {
   fi
   err "Could not determine the app repo's URL."
   err "Run this from inside a git clone of the app repo, e.g.:"
-  err "    git clone <repo-url> /tmp/bootstrap && sudo /tmp/bootstrap/scripts/curodav-ctl install"
+  err "    git clone <repo-url> /tmp/bootstrap && sudo /tmp/bootstrap/scripts/curo-ctl install"
   err "or set it explicitly:"
-  err "    sudo CURODAV_REPO_URL=<repo-url> -E curodav-ctl install"
+  err "    sudo CURO_REPO_URL=<repo-url> -E curo-ctl install"
   exit 1
 }
 
@@ -243,8 +241,8 @@ trusted_file() {
 }
 
 load_repo_url() {
-  if [ -n "${CURODAV_REPO_URL:-}" ]; then
-    echo "$CURODAV_REPO_URL"
+  if [ -n "${CURO_REPO_URL:-}" ]; then
+    echo "$CURO_REPO_URL"
     return
   fi
   if trusted_file "$REPO_URL_FILE"; then
@@ -306,7 +304,7 @@ ensure_dirs() {
 take_lock() {
   exec 9>"$LOCK_FILE"
   if ! flock -n 9; then
-    err "Another curodav-ctl update or revert is running."
+    err "Another curo-ctl update or revert is running."
     exit 1
   fi
 }
@@ -348,12 +346,12 @@ ensure_base_tools() {
 
 ocr_langs() {
   [ -r "$ENV_FILE" ] || return 0
-  grep -E '^CC_OCR_LANGS=' "$ENV_FILE" | tail -n1 | cut -d= -f2- | tr -d '"' | tr -cd 'a-z+_' || true
+  grep -E '^(CURO|CC)_OCR_LANGS=' "$ENV_FILE" | tail -n1 | cut -d= -f2- | tr -d '"' | tr -cd 'a-z+_' || true
 }
 
 # Debian packages of the tools the app shells out to that are not on this host, one per line: Calibre's ebook-convert (Word,
 # OpenDocument, RTF and text books to EPUB), LibreOffice Writer (an old .doc first becomes a .docx), poppler's pdftotext
-# (searching PDFs), ocrmypdf with tesseract and the languages of CC_OCR_LANGS, espeak-ng (reading aloud), Syncthing (brings
+# (searching PDFs), ocrmypdf with tesseract and the languages of CURO_OCR_LANGS, espeak-ng (reading aloud), Syncthing (brings
 # music and books from the user's computer), ffmpeg with ffprobe (Sound's videos), Chromaprint's fpcalc (songs recognised by
 # their sound) and restic (backups that keep only differences).
 missing_book_tools() {
@@ -426,7 +424,7 @@ deploy_dir() {
   elif [ -d "$(dirname "$(dirname "$CTL_PARTS")")/deploy" ]; then
     echo "$(dirname "$(dirname "$CTL_PARTS")")/deploy"
   else
-    err "No deploy/ folder found -- run 'sudo curodav-ctl install' first."
+    err "No deploy/ folder found -- run 'sudo curo-ctl install' first."
     exit 1
   fi
 }

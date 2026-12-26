@@ -1,7 +1,7 @@
-# curodav-ctl, adopt part: a host set up by an older curodav-ctl, or partly by hand, is read once and written down in
+# curo-ctl, adopt part: a host set up by an older curo-ctl, or partly by hand, is read once and written down in
 # deploy.env, so the parts that rewrite configuration (network setup, apps add) keep what is there. It only reads the
-# services and changes nothing but deploy.env. 'update' runs it by itself the first time; 'curodav-ctl adopt' runs it again.
-# Sourced by scripts/curodav-ctl, never run on its own.
+# services and changes nothing but deploy.env. 'update' runs it by itself the first time; 'curo-ctl adopt' runs it again.
+# Sourced by scripts/curo-ctl, never run on its own.
 
 ADOPT_MARKER="${SHARED_DIR}/ctl_adopted"
 
@@ -40,14 +40,14 @@ for t in tunnels:
 ' "$1" 2>/dev/null || true
 }
 
-# A web app's address as Curodav keeps it (Settings, Web apps), as a bare host name; empty without one.
+# A web app's address as Curo keeps it (Settings, Web apps), as a bare host name; empty without one.
 app_address_host() {
   [ -f "${CURRENT_LINK}/webapp/scripts/web_app_address.py" ] && [ -f "$ENV_FILE" ] || return 0
   web_app_address "$1" 2>/dev/null | sed -E 's#^[a-z]+://##; s#[:/].*$##' || true
 }
 
 cmd_adopt() {
-  [ $# -eq 0 ] || { err "Usage: curodav-ctl adopt"; exit 2; }
+  [ $# -eq 0 ] || { err "Usage: curo-ctl adopt"; exit 2; }
   require_root
   adopt_host
 }
@@ -121,12 +121,12 @@ adopt_host() {
   else log "  Nothing to write down; no service was touched."; fi
 }
 
-# What changed for someone used to the flag forms; shown once, right after the update that brings this curodav-ctl.
+# What changed for someone used to the flag forms; shown once, right after the update that brings this curo-ctl.
 adopt_news() {
   cat <<'EOF'
 
-  curodav-ctl now works part by part: 'curodav-ctl PART ACTION'. 'curodav-ctl help' lists everything.
-    curodav-ctl status                 every part at a glance (no sudo needed)
+  curo-ctl now works part by part: 'curo-ctl PART ACTION'. 'curo-ctl help' lists everything.
+    curo-ctl status                 every part at a glance (no sudo needed)
     install --dav                  ->  network setup (Radicale is gone: Curodav Mini syncs the phone)
     install --library/--ocr/--voice/--texign  ->  library install, ocr install, voice install, texign install
     password-reset, token          ->  login reset, login token
@@ -138,7 +138,7 @@ EOF
 # Once per host, after an update: adopt, then the short news. A failure only warns, the update stands.
 adopt_once() {
   [ -e "$ADOPT_MARKER" ] && return 0
-  adopt_host || { warn "Could not read the whole setup; run 'sudo curodav-ctl adopt' to try again."; return 0; }
+  adopt_host || { warn "Could not read the whole setup; run 'sudo curo-ctl adopt' to try again."; return 0; }
   adopt_news
   echo
   cmd_status || true

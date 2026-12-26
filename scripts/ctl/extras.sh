@@ -1,5 +1,5 @@
-# curodav-ctl, extras part: library, ocr, voice and texign, each with install, status and remove.
-# Sourced by scripts/curodav-ctl, never run on its own.
+# curo-ctl, extras part: library, ocr, voice and texign, each with install, status and remove.
+# Sourced by scripts/curo-ctl, never run on its own.
 
 # The book library: an existing Calibre library is used as it is, an empty
 # folder becomes one on the app's first visit to the Library. Safe to re-run.
@@ -10,7 +10,7 @@ library_install() {
   for arg in "$@"; do
     case "$arg" in
       --path=*) path="${arg#--path=}" ;;
-      *) err "Usage: curodav-ctl library install [--path=/srv/${APP_NAME}-library]"; exit 2 ;;
+      *) err "Usage: curo-ctl library install [--path=/srv/${APP_NAME}-library]"; exit 2 ;;
     esac
   done
   case "$path" in
@@ -30,20 +30,20 @@ library_install() {
     log "Using the Calibre library in ${path}; giving ${APP_USER} write access to it..."
     chown -R "$APP_USER":"$APP_USER" "$path"
   fi
-  set_env_var CC_LIBRARY_PATH "$path"
+  set_env_var CURO_LIBRARY_PATH "$path"
   restart_app
   log "Book library: ${path}. Open Settings, Library to see it; 'remove' leaves this folder alone."
 }
 
 # OCR for scanned PDFs: ocrmypdf with tesseract and the language packs asked for (tesseract codes joined with +, English by
-# default), and CC_OCR_LANGS in the environment file so the app uses the same languages. Safe to re-run with other languages.
+# default), and CURO_OCR_LANGS in the environment file so the app uses the same languages. Safe to re-run with other languages.
 ocr_install() {
   require_root
   local langs="eng"
   for arg in "$@"; do
     case "$arg" in
       --langs=*) langs="${arg#--langs=}" ;;
-      *) err "Usage: curodav-ctl ocr install [--langs=eng+ron]"; exit 2 ;;
+      *) err "Usage: curo-ctl ocr install [--langs=eng+ron]"; exit 2 ;;
     esac
   done
   case "$langs" in
@@ -51,7 +51,7 @@ ocr_install() {
   esac
   need_env_file
   if ! command -v apt-get >/dev/null 2>&1; then
-    err "Install ocrmypdf and tesseract with the language packs for ${langs} by hand, then set CC_OCR_LANGS=${langs} in ${ENV_FILE}."
+    err "Install ocrmypdf and tesseract with the language packs for ${langs} by hand, then set CURO_OCR_LANGS=${langs} in ${ENV_FILE}."
     exit 1
   fi
   local pkgs=(ocrmypdf tesseract-ocr) code
@@ -64,16 +64,16 @@ ocr_install() {
   local have
   have="$(tesseract --list-langs 2>/dev/null || true)"
   for code in ${langs//+/ }; do
-    grep -qx "$code" <<<"$have" || { err "tesseract still has no '${code}' language; CC_OCR_LANGS was not changed."; exit 1; }
+    grep -qx "$code" <<<"$have" || { err "tesseract still has no '${code}' language; CURO_OCR_LANGS was not changed."; exit 1; }
   done
-  set_env_var CC_OCR_LANGS "$langs"
+  set_env_var CURO_OCR_LANGS "$langs"
   restart_app
   log "OCR is ready for: ${langs}. Open a PDF without text in the reader and use 'Make it searchable'."
 }
 
 # Natural read-aloud voices for the book reader: Piper (piper-tts) in its own venv under ${PIPER_DIR}, the voices asked for in
 # ${PIPER_VOICES_DIR}, and a ${APP_NAME}-piper service that keeps them loaded and answers only on 127.0.0.1:${PIPER_PORT}.
-# CC_PIPER_URL tells the app where it is. Voice names are Piper's, for example en_US-lessac-medium or ro_RO-mihai-medium (the full
+# CURO_PIPER_URL tells the app where it is. Voice names are Piper's, for example en_US-lessac-medium or ro_RO-mihai-medium (the full
 # list: https://huggingface.co/rhasspy/piper-voices). Safe to re-run, also to add voices. espeak-ng stays the fallback.
 voice_install() {
   require_root
@@ -82,7 +82,7 @@ voice_install() {
   for arg in "$@"; do
     case "$arg" in
       --voices=*) voices="${arg#--voices=}" ;;
-      *) err "Usage: curodav-ctl voice install [--voices=en_US-lessac-medium,ro_RO-mihai-medium]"; exit 2 ;;
+      *) err "Usage: curo-ctl voice install [--voices=en_US-lessac-medium,ro_RO-mihai-medium]"; exit 2 ;;
     esac
   done
   local list=()
@@ -105,9 +105,9 @@ voice_install() {
   log "Downloading the voices: ${list[*]}..."
   runuser -u "$APP_USER" -- env HOME="$SHARED_DIR" "${PIPER_DIR}/.venv/bin/python" -m piper.download_voices "${list[@]}" --data-dir "$PIPER_VOICES_DIR"
   cat > "$PIPER_UNIT_FILE" <<EOF
-# ${APP_NAME}-piper -- read-aloud voices for ${APP_NAME}, managed by curodav-ctl ('voice install').
+# ${APP_NAME}-piper -- read-aloud voices for ${APP_NAME}, managed by curo-ctl ('voice install').
 [Unit]
-Description=Curodav read-aloud voices (Piper)
+Description=Curo read-aloud voices (Piper)
 After=network.target
 
 [Service]
@@ -131,7 +131,7 @@ EOF
   systemctl restart "${APP_NAME}-piper.service"
   sleep 3
   systemctl is-active --quiet "${APP_NAME}-piper.service" || { err "${APP_NAME}-piper.service did not stay up -- see 'journalctl -u ${APP_NAME}-piper -e'."; exit 1; }
-  set_env_var CC_PIPER_URL "http://127.0.0.1:${PIPER_PORT}"
+  set_env_var CURO_PIPER_URL "http://127.0.0.1:${PIPER_PORT}"
   restart_app
   log "Read-aloud voices ready: ${list[*]}. The reader uses them for books in those languages, and espeak-ng for the rest."
 }
@@ -185,7 +185,7 @@ texign_fingerprint() {
 # Every step checks its own result: 'update' calls this with '||', where 'set -e' does not apply.
 setup_texign() {
   local root="${CURRENT_LINK}/texign" missing tmp print changed=0
-  [ -x "$root/tools/texign-build" ] || [ -f "$root/tools/texign-build" ] || { err "This Curodav release carries no Texign (${root}); update Curodav first."; return 1; }
+  [ -x "$root/tools/texign-build" ] || [ -f "$root/tools/texign-build" ] || { err "This Curo release carries no Texign (${root}); update Curo first."; return 1; }
   missing="$(texign_missing)"
   if [ -n "$missing" ]; then
     if ! command -v apt-get >/dev/null 2>&1; then
@@ -211,9 +211,9 @@ setup_texign() {
     tmp="$(mktemp -d)" || return 1
     mkdir "$tmp/check" && cp -R "$root/tests/install/." "$tmp/check/" && chmod 0755 "$tmp" && chown -R "$APP_USER":"$APP_USER" "$tmp/check" \
       || { err "This Texign has no test document."; rm -rf "$tmp"; return 1; }
-    log "Test build with Curodav's Texign as ${APP_USER} (the first one prepares the font cache and is slow)..."
+    log "Test build with Curo's Texign as ${APP_USER} (the first one prepares the font cache and is slow)..."
     if ! runuser -u "$APP_USER" -- env HOME="$SHARED_DIR" bash "$root/tools/texign-build" "$tmp/check/check.tex" || [ ! -s "$tmp/check/check.pdf" ]; then
-      err "Curodav's Texign could not build its test document; PDF export stays as it was."
+      err "Curo's Texign could not build its test document; PDF export stays as it was."
       rm -rf "$tmp"
       return 1
     fi
@@ -224,13 +224,13 @@ setup_texign() {
   rm -f "$TEXIGN_SOURCE_FILE"
   printf '%s\n%s\n' "bundled" "$print" > "$TEXIGN_SOURCE_FILE" || return 1
   # the separate clones of the archived standalone Texign are no longer read
-  if grep -q '^CC_TEXIGN_DIR=' "$ENV_FILE" 2>/dev/null; then
-    unset_env_var CC_TEXIGN_DIR || return 1
+  if grep -qE '^(CURO|CC)_TEXIGN_DIR=' "$ENV_FILE" 2>/dev/null; then
+    unset_env_var CURO_TEXIGN_DIR || return 1
     changed=1
   fi
   if [ -d "$TEXIGN_BASE" ]; then
     rm -rf "$TEXIGN_BASE"
-    log "Removed the old separate Texign in ${TEXIGN_BASE}; Curodav uses its own."
+    log "Removed the old separate Texign in ${TEXIGN_BASE}; Curo uses its own."
   fi
   [ "$changed" -eq 1 ] && restart_app
   return 0
@@ -241,7 +241,7 @@ texign_install() {
   for arg in "$@"; do
     case "$arg" in
       --dry-run) dry=1 ;;
-      *) err "Usage: curodav-ctl texign install [--dry-run]"; exit 2 ;;
+      *) err "Usage: curo-ctl texign install [--dry-run]"; exit 2 ;;
     esac
   done
 
@@ -256,7 +256,7 @@ texign_install() {
     else
       echo "All tools and fonts are already here."
     fi
-    echo "Would test-build Curodav's own Texign (${CURRENT_LINK}/texign) as ${APP_USER} and turn PDF export on."
+    echo "Would test-build Curo's own Texign (${CURRENT_LINK}/texign) as ${APP_USER} and turn PDF export on."
     return 0
   fi
 
@@ -264,14 +264,14 @@ texign_install() {
   need_env_file
   secure_layout
   setup_texign || exit 1
-  log "Texign is ready. It updates with Curodav."
+  log "Texign is ready. It updates with Curo."
 }
 
 # On every update of a host that has Texign: any missing tool, and a test build when the release's Texign changed. A failure only warns.
 refresh_texign() {
   trusted_file "$TEXIGN_SOURCE_FILE" || return 0
   log "Checking Texign..."
-  setup_texign || warn "Texign could not be checked; PDF export may fail until 'curodav-ctl texign install' succeeds."
+  setup_texign || warn "Texign could not be checked; PDF export may fail until 'curo-ctl texign install' succeeds."
 }
 
 # The extras, in the order 'install all' brings them. Network asks questions, so it is never part of "all".
@@ -286,7 +286,7 @@ is_extra() {
 library_status() {
   local path
   if [ -e "$ENV_FILE" ] && [ ! -r "$ENV_FILE" ]; then row library "?" "run with sudo to see"; return 0; fi
-  path="$(env_var CC_LIBRARY_PATH)"
+  path="$(env_var CURO_LIBRARY_PATH)"
   if [ -z "$path" ]; then
     row library "not set up" "the app keeps books in its own folder; 'library install' picks another"
   elif [ -f "$path/metadata.db" ]; then
@@ -303,17 +303,17 @@ library_remove() {
   require_root
   need_env_file
   local path
-  path="$(env_var CC_LIBRARY_PATH)"
+  path="$(env_var CURO_LIBRARY_PATH)"
   [ -n "$path" ] || { log "No library folder is set; nothing to do."; return 0; }
-  unset_env_var CC_LIBRARY_PATH
+  unset_env_var CURO_LIBRARY_PATH
   restart_app
-  log "Curodav no longer uses ${path}; the books in it were kept. A folder chosen in Settings, Library still applies."
+  log "Curo no longer uses ${path}; the books in it were kept. A folder chosen in Settings, Library still applies."
 }
 
 ocr_status() {
   local langs have
   if ! command -v ocrmypdf >/dev/null 2>&1 || ! command -v tesseract >/dev/null 2>&1; then
-    row ocr missing "ocrmypdf or tesseract is not installed; 'sudo curodav-ctl update' or 'ocr install' adds them"
+    row ocr missing "ocrmypdf or tesseract is not installed; 'sudo curo-ctl update' or 'ocr install' adds them"
     return 0
   fi
   have="$(tesseract --list-langs 2>/dev/null | tail -n +2 | grep -vx osd | tr '\n' ' ' || true)"
@@ -325,7 +325,7 @@ ocr_status() {
 ocr_remove() {
   require_root
   need_env_file
-  unset_env_var CC_OCR_LANGS
+  unset_env_var CURO_OCR_LANGS
   restart_app
   log "OCR reads English only again. The language packs stay; 'apt-get remove tesseract-ocr-<code>' takes one away."
 }
@@ -338,7 +338,7 @@ voice_status() {
     return 0
   fi
   voices="$(find "$PIPER_VOICES_DIR" -maxdepth 1 -name '*.onnx' -printf '%f ' 2>/dev/null | sed 's/\.onnx//g' || true)"
-  if [ "$state" = running ]; then row voice running "${voices:-no voices}"; else row voice problem "${APP_NAME}-piper is stopped; 'curodav-ctl logs voice'"; fi
+  if [ "$state" = running ]; then row voice running "${voices:-no voices}"; else row voice problem "${APP_NAME}-piper is stopped; 'curo-ctl logs voice'"; fi
 }
 
 voice_remove() {
@@ -349,7 +349,7 @@ voice_remove() {
   rm -rf "${PIPER_UNIT_FILE}.d"
   systemctl daemon-reload
   rm -rf "$PIPER_DIR" "$PIPER_VOICES_DIR"
-  unset_env_var CC_PIPER_URL
+  unset_env_var CURO_PIPER_URL
   restart_app
   log "Piper and its voices are gone; the reader reads aloud with espeak-ng."
 }
@@ -362,9 +362,9 @@ texign_status() {
   fi
   missing="$(texign_missing)"
   if [ -n "$missing" ]; then
-    row texign problem "Curodav's Texign, missing: $(echo $missing)"
+    row texign problem "Curo's Texign, missing: $(echo $missing)"
   else
-    row texign installed "Curodav's Texign, every tool there; it updates with Curodav"
+    row texign installed "Curo's Texign, every tool there; it updates with Curo"
   fi
 }
 
@@ -374,7 +374,7 @@ texign_remove() {
   if [ ! -e "$TEXIGN_SOURCE_FILE" ] && [ ! -d "$TEXIGN_BASE" ]; then log "Texign is not set up; nothing to do."; return 0; fi
   rm -rf "$TEXIGN_BASE"
   rm -f "$TEXIGN_SOURCE_FILE"
-  unset_env_var CC_TEXIGN_DIR
+  unset_env_var CURO_TEXIGN_DIR
   restart_app
   log "PDF export is off. TeX Live stays; to free its space:"
   log "    sudo apt-get remove ${TEXIGN_PACKAGES[*]}"

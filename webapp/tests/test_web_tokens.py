@@ -39,7 +39,7 @@ def test_asking_for_tokens_leaves_the_sign_in_as_it_was(app_client):
     _login(app_client)
     before = app_client.cookies.get(auth.SESSION_COOKIE)
     for _ in range(3):
-        assert [c.split("=")[0] for c in _token(app_client).headers.get_list("set-cookie")] == ["cdv_media_sound"], "only the cookie for its files"
+        assert [c.split("=")[0] for c in _token(app_client).headers.get_list("set-cookie")] == ["curo_media_sound"], "only the cookie for its files"
     assert app_client.cookies.get(auth.SESSION_COOKIE) == before and app_client.get("/tasks").status_code == 200
 
 
@@ -144,7 +144,7 @@ def song(app_client, tmp_path, monkeypatch):
 def test_a_page_plays_and_seeks_a_song_with_its_media_cookie_and_not_with_the_sign_in(app_client, song):
     assert app_client.get(song).status_code == 401, "the session alone opens nothing"
     given = _token(app_client).headers["set-cookie"].lower()
-    assert "httponly" in given and "samesite=strict" in given and "path=/api/v1/media/music" in given and "cdv_media_sound" in given
+    assert "httponly" in given and "samesite=strict" in given and "path=/api/v1/media/music" in given and "curo_media_sound" in given
     part = app_client.get(song, headers={"Range": "bytes=2-4"})
     assert part.status_code == 206 and part.content == b"234"
 
@@ -156,18 +156,18 @@ def test_the_media_cookie_reads_files_only_and_only_its_own_app(app_client, song
     assert app_client.get("/api/v1/media/library").status_code == 401  # Sound's cookie opens none of Curotrack's
     assert app_client.get(song, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 401
     assert app_client.get(song, headers=_bearer("cdv_wrong")).status_code == 401, "a request with a token is judged by it"
-    secret = next(c.value for c in app_client.cookies.jar if c.name == "cdv_media_sound")
+    secret = next(c.value for c in app_client.cookies.jar if c.name == "curo_media_sound")
     assert app_client.get("/api/v1/media/music/library", headers=_bearer(secret)).status_code == 401, "it is no bearer token"
 
 
 def test_the_media_cookie_ends_with_the_sign_in_and_after_two_hours(app_client, song):
     _token(app_client)
-    kept = next(c.value for c in app_client.cookies.jar if c.name == "cdv_media_sound")
+    kept = next(c.value for c in app_client.cookies.jar if c.name == "curo_media_sound")
     now = clock.now()
     clock.set_override(now + timedelta(hours=2, minutes=1))
-    assert app_client.get(song, headers={"Cookie": f"cdv_media_sound={kept}"}).status_code == 401
+    assert app_client.get(song, headers={"Cookie": f"curo_media_sound={kept}"}).status_code == 401
     clock.set_override(now)
     assert app_client.get(song).status_code == 200
     app_client.post("/logout", headers=ORIGIN)
     for _ in range(40):  # a page still open: its pictures are refused, and nobody is shut out for it
-        assert app_client.get(song, headers={"Cookie": f"cdv_media_sound={kept}"}).status_code == 401
+        assert app_client.get(song, headers={"Cookie": f"curo_media_sound={kept}"}).status_code == 401

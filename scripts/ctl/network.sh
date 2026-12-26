@@ -1,9 +1,9 @@
-# curodav-ctl, network part: reaching Curodav from outside (nginx on 127.0.0.1:8080, a Cloudflare Tunnel or your own proxy)
+# curo-ctl, network part: reaching Curo from outside (nginx on 127.0.0.1:8080, a Cloudflare Tunnel or your own proxy)
 # and the firewall. The separate web apps have their own part and only lean on this one.
-# Sourced by scripts/curodav-ctl, never run on its own.
+# Sourced by scripts/curo-ctl, never run on its own.
 
 network_usage() {
-  err "Usage: curodav-ctl network setup [--domain=HOST] [--proxy=cloudflare|manual] [--reconfigure] | status | remove"
+  err "Usage: curo-ctl network setup [--domain=HOST] [--proxy=cloudflare|manual] [--reconfigure] [--take-over] | status | remove"
   exit 2
 }
 
@@ -20,7 +20,7 @@ network_collect() {
     domain="$(deploy_var DOMAIN_APP)"
     if [ -z "$domain" ] || [ "$reconfigure" -eq 1 ]; then
       while true; do
-        domain="$(prompt_default "Public hostname, for example curodav.example.com" "$domain")"
+        domain="$(prompt_default "Public hostname, for example curo.example.com" "$domain")"
         looks_like_hostname "$domain" && break
         warn "That does not look like a hostname -- try again."
       done
@@ -52,25 +52,33 @@ network_route() {
 }
 
 network_setup() {
-  local domain="" proxy="" reconfigure=0 arg deploy
+  local domain="" proxy="" reconfigure=0 take_over=0 arg deploy
   for arg in "$@"; do
     case "$arg" in
       --domain=?*) domain="${arg#--domain=}" ;;
       --proxy=cloudflare | --proxy=manual) proxy="${arg#--proxy=}" ;;
       --reconfigure) reconfigure=1 ;;
+      --take-over) take_over=1 ;;
       *) network_usage ;;
     esac
   done
   require_root
+  # Curodav on this host still owns the tunnel and nginx's Cloudflare config: Curo is reached at home on its port until the switch.
+  if [ "${take_over:-0}" -ne 1 ] && [ -d /srv/curodav ] && grep -qs curodav "$CLOUDFLARED_CONFIG"; then
+    err "Curodav still answers on this server's public address (${CLOUDFLARED_CONFIG})."
+    err "Until you switch, open Curo at home: http://$(hostname -I 2>/dev/null | awk '{print $1}'):${TARGET_PORT}/"
+    err "To hand the public address to Curo (Curodav is then reached only at home): curo-ctl network setup --take-over"
+    exit 1
+  fi
   deploy="$(deploy_dir)"
-  # a host set up before this curodav-ctl: what is there is written down first, so the rewrite keeps it
+  # a host set up before this curo-ctl: what is there is written down first, so the rewrite keeps it
   [ -e "$ADOPT_MARKER" ] || adopt_host
   network_collect "$domain" "$proxy" "$reconfigure"
   firewall_setup
-  log "Installing nginx on 127.0.0.1:${NGINX_PORT}, in front of Curodav..."
+  log "Installing nginx on 127.0.0.1:${NGINX_PORT}, in front of Curo..."
   bash "${deploy}/nginx/install-nginx.sh"
   network_route
-  log "Curodav is at https://$(deploy_var DOMAIN_APP)/ once DNS has caught up. 'curodav-ctl apps add sound sound.<your domain>' adds a web app."
+  log "Curo is at https://$(deploy_var DOMAIN_APP)/ once DNS has caught up. 'curo-ctl apps add sound sound.<your domain>' adds a web app."
   network_status
 }
 
@@ -89,7 +97,7 @@ network_status() {
   state="$(unit_state nginx | sed 's/^none$/not installed/')"
   code="$(http_code "http://127.0.0.1:${NGINX_PORT}${HEALTH_PATH}")"
   if [ "$state" = running ] && [ "$code" = 200 ]; then row nginx running "127.0.0.1:${NGINX_PORT} answers"
-  else row nginx problem "${state}, 127.0.0.1:${NGINX_PORT} gives HTTP ${code}; 'curodav-ctl logs network'"; fi
+  else row nginx problem "${state}, 127.0.0.1:${NGINX_PORT} gives HTTP ${code}; 'curo-ctl logs network'"; fi
   if [ "${proxy:-cloudflare}" = cloudflare ]; then
     state="$(unit_state cloudflared | sed 's/^none$/not installed/')"
     if [ "$state" = running ]; then row tunnel running "$(deploy_var TUNNEL_NAME)"; else row tunnel problem "cloudflared is ${state}"; fi
@@ -125,7 +133,7 @@ tls_check() {
 network_remove() {
   require_root
   if [ ! -f "$NGINX_SITE" ] && ! has_unit cloudflared; then log "The network side is not set up; nothing to do."; return 0; fi
-  warn "Curodav and its web apps will no longer be reachable from outside; this network keeps working."
+  warn "Curo and its web apps will no longer be reachable from outside; this network keeps working."
   read -r -p "Type 'yes' to confirm: " confirm
   [ "$confirm" = yes ] || { err "Aborted."; exit 1; }
   if has_unit cloudflared; then
@@ -143,7 +151,7 @@ firewall_setup() {
   require_root
   log "Locking the firewall down to ssh..."
   # firewall.sh refuses when sshd is not on 22, rather than lock the host out:
-  #   sudo FIREWALL_SSH_PORT=<port> curodav-ctl firewall setup
+  #   sudo FIREWALL_SSH_PORT=<port> curo-ctl firewall setup
   bash "$(deploy_dir)/firewall.sh"
 }
 

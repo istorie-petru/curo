@@ -37,7 +37,7 @@ DRIFT_STEPS = 1  # one step either side: a phone clock 30 seconds off still sign
 BACKUP_COUNT = 10
 ISSUER = "Curo"
 
-PENDING_COOKIE = "curodav_two_step"
+PENDING_COOKIE = "curo_two_step"
 PENDING_MAX_AGE_SECONDS = 5 * 60
 
 _BACKUP_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"

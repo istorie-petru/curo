@@ -1,12 +1,12 @@
-# curodav-ctl, preview part: the server leaves the release for a while to try the next release's candidate (the 'preview' branch,
+# curo-ctl, preview part: the server leaves the release for a while to try the next release's candidate (the 'preview' branch,
 # which git-push.sh --preview writes from the prepared release commit) on the real data, and comes back to the release with its
 # data as it was when it left. A candidate is tried as its update would run: its own packages, the same checks and refreshes.
-# Sourced by scripts/curodav-ctl, never run on its own.
+# Sourced by scripts/curo-ctl, never run on its own.
 #
 # The way back is fixed when the server leaves the release and never moves while a preview runs:
 #   - PREVIEW_FILE (root's) names the release it left, its revert point, the data snapshot and the copy of the notes;
 #   - that snapshot is a pre-preview-*.sqlite, which prune_snapshots never touches, and the release is kept by prune_releases;
-#   - a preview never installs its own curodav-ctl, so the scripts that bring the server back are the released ones;
+#   - a preview never installs its own curo-ctl, so the scripts that bring the server back are the released ones;
 #   - 'update' and 'revert' refuse while a preview runs, so nothing else moves the server in between.
 # Going back always puts the release's data back: everything saved during the preview is discarded, after a copy of it is kept.
 
@@ -22,7 +22,7 @@ preview_var() { file_var "$PREVIEW_FILE" "$1"; }
 refuse_during_preview() {
   preview_active || return 0
   err "A preview is running (since $(preview_var since)). Go back to the release first:"
-  err "    sudo curodav-update --back"
+  err "    sudo curo-update --back"
   err "Nothing changed."
   exit 1
 }
@@ -30,8 +30,7 @@ refuse_during_preview() {
 # Where the files tree lives: the app's own setting, else beside the database.
 files_root() {
   local dir
-  dir="$(env_var CURODAV_FILES_DIR)"
-  [ -n "$dir" ] || dir="$(env_var CC_FILES_DIR)"
+  dir="$(env_var CURO_FILES_DIR)"
   [ -n "$dir" ] || dir="$(dirname "$DB_FILE")/files"
   echo "$dir"
 }
@@ -91,13 +90,13 @@ prune_preview_data() {
   { ls -1t "${BACKUP_DIR}"/preview-data-*.sqlite 2>/dev/null || true; } | tail -n +$((KEEP_PREVIEW_DATA + 1)) | while read -r old; do rm -f "$old"; done
 }
 
-# The packages the candidate's own curodav-ctl asks for, installed (or with --dry-run only named) by its own common part, in a
+# The packages the candidate's own curo-ctl asks for, installed (or with --dry-run only named) by its own common part, in a
 # subshell: a release candidate is tried as its update will run, so a package it adds is caught now and not on release day.
 # Installing packages only adds; the way back does not depend on it. Its other parts are never run.
 candidate_tools() {
   local parts="$1/scripts/ctl" mode="$2"
   if [ ! -f "$parts/common.sh" ] || ! bash -n "$parts/common.sh"; then
-    warn "The candidate's curodav-ctl is missing or does not parse; the installed one checks the packages."
+    warn "The candidate's curo-ctl is missing or does not parse; the installed one checks the packages."
     parts="$CTL_PARTS"
   fi
   (
@@ -119,7 +118,7 @@ cmd_preview() {
       --force) force=1 ;;
       --dry-run) dry=1 ;;
       --yes) assume_yes=1 ;;
-      *) err "Usage: curodav-update --preview [--dry-run | --force | --yes]"; exit 2 ;;
+      *) err "Usage: curo-update --preview [--dry-run | --force | --yes]"; exit 2 ;;
     esac
   done
   require_root
@@ -143,7 +142,7 @@ cmd_preview() {
     err "There is no '${PREVIEW_BRANCH}' branch at ${repo_url} (or GitHub is not reachable). Nothing changed."
     exit 1
   fi
-  # This clone's scripts/ are deliberately not installed: the way back runs the release's curodav-ctl.
+  # This clone's scripts/ are deliberately not installed: the way back runs the release's curo-ctl.
 
   local hash current running_preview=0
   hash="$(git -C "$UPDATE_TMP" rev-parse --short HEAD)"
@@ -157,7 +156,7 @@ cmd_preview() {
     echo "Running: $(release_version "$CURRENT_LINK") ($(release_hash)). Candidate: $(release_version "$UPDATE_TMP") (${hash})."
     echo "Packages the candidate (and so the release) would install: ${needed:-none}"
     if [ -n "$needed" ]; then
-      err "The candidate cannot be built for a try until they are there; 'sudo curodav-update --preview' installs them."
+      err "The candidate cannot be built for a try until they are there; 'sudo curo-update --preview' installs them."
       exit 1
     fi
     check_free_space
@@ -168,7 +167,7 @@ cmd_preview() {
     if [ "$running_preview" -eq 1 ]; then
       echo "A preview would replace the running one; the way back stays the release of $(preview_var since)."
     else
-      echo "A preview would snapshot the data and copy the notes, then run it. 'sudo curodav-update --back' returns to"
+      echo "A preview would snapshot the data and copy the notes, then run it. 'sudo curo-update --back' returns to"
       echo "$(release_version "$current") with the data as it is now; anything saved during the preview is discarded."
     fi
     return 0
@@ -187,7 +186,7 @@ cmd_preview() {
     fi
     if [ "$assume_yes" -eq 0 ]; then
       warn "The server leaves $(release_version "$current") to run the preview ${hash}."
-      warn "Going back ('sudo curodav-update --back') puts today's data back: what you save during the preview is discarded."
+      warn "Going back ('sudo curo-update --back') puts today's data back: what you save during the preview is discarded."
       warn "Continue? [y/N]"
       local answer
       read -r answer
@@ -262,9 +261,8 @@ cmd_preview() {
     # what the release's update does after a healthy start, so the candidate is tried the same way
     ensure_upload_limit
     refresh_texign
-    atlas_cleanup_later
     log "Preview running: $(release_version "$release_dir") (${release_name})."
-    log "Back to the release: sudo curodav-update --back"
+    log "Back to the release: sudo curo-update --back"
   else
     err "Health check FAILED. Rolling back..."
     systemctl stop "${APP_NAME}.service" || true
@@ -293,7 +291,7 @@ cmd_back() {
     case "$arg" in
       --yes) assume_yes=1 ;;
       --restore-notes) restore_notes=1 ;;
-      *) err "Usage: curodav-update --back [--yes] [--restore-notes]"; exit 2 ;;
+      *) err "Usage: curo-update --back [--yes] [--restore-notes]"; exit 2 ;;
     esac
   done
   require_root
@@ -317,7 +315,7 @@ cmd_back() {
   # Everything is checked before anything moves.
   if [ ! -x "${release}/.venv/bin/python" ]; then
     err "The release to go back to (${release}) is missing or broken. Nothing changed."
-    err "'sudo curodav-update --back' cannot help; ask for help before anything else."
+    err "'sudo curo-update --back' cannot help; ask for help before anything else."
     exit 1
   fi
   if [ -n "$snapshot" ] && [ ! -f "$snapshot" ]; then
@@ -373,13 +371,13 @@ cmd_back() {
   else
     # The preview stays recorded, so a second '--back' tries again from the same point.
     err "Back on $(basename "$release"), but the health check failed -- see 'journalctl -u ${APP_NAME} -e'."
-    err "Nothing was deleted; 'sudo curodav-update --back' can be run again."
+    err "Nothing was deleted; 'sudo curo-update --back' can be run again."
     exit 1
   fi
 }
 
 preview_status() {
   if preview_active; then
-    row preview running "$(release_version "$CURRENT_LINK") since $(preview_var since); back with: sudo curodav-update --back"
+    row preview running "$(release_version "$CURRENT_LINK") since $(preview_var since); back with: sudo curo-update --back"
   fi
 }
