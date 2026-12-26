@@ -20,6 +20,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CreditCard
@@ -86,6 +92,7 @@ private fun monthWords(change: Long) = if (change == 0L) tr(R.string.no_change_t
 @Composable
 fun AccountsTab(state: PurseState, model: PurseViewModel) {
     var adding by remember { mutableStateOf(false) }
+    var chosen by rememberSaveable { mutableStateOf(state.kept.overview.currency) }
     val accounts = state.accounts
     val now = YearMonth.now()
     val changes = remember(state.kept, state.ops) { accounts.associate { it.uid to Ledger.change(it.uid, state.items, state.arrives, now) } }
@@ -94,9 +101,7 @@ fun AccountsTab(state: PurseState, model: PurseViewModel) {
     val open = accounts.filter { it.uid !in state.kept.closed }
     val worth = open.groupBy { it.currency }.map { (c, list) -> Triple(c, list.sumOf { it.balance }, list.sumOf { changes[it.uid] ?: 0 }) }
     Column(Modifier.fillMaxSize()) {
-        org.curodav.design.CurodavHeader(SEARCH_HINT, { model.tab(Tab.Transactions) }, actions = {
-            if (state.can("finance.accounts")) IconButton({ adding = true }) { Icon(Icons.Filled.Add, tr(R.string.new_account)) }
-        })
+        org.curodav.design.CurodavHeader(SEARCH_HINT, { model.tab(Tab.Transactions) })
         CurodavPage(state.page, model::refresh, tr(R.string.your_money)) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = CurodavSpacing.Xl * 4)) {
                 if (accounts.isEmpty()) item {
@@ -106,29 +111,69 @@ fun AccountsTab(state: PurseState, model: PurseViewModel) {
                         OpenOnWeb(model, "/finance/accounts")
                     }
                 }
-                // The net worth: one small card per currency, never added together.
+                // The net worth of one currency at the top, with its line and the add buttons; currencies are never added together.
                 if (worth.isNotEmpty()) item(key = "worth") {
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                        worth.forEach { (currency, net, change) ->
-                            Surface(Modifier.widthIn(min = 150.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-                                Column(Modifier.padding(CurodavSpacing.Lg)) {
-                                    Text(tr(R.string.net_worth), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text("${Amounts.text(net)} $currency", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                    Text(monthWords(change), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
+                    val (currency, net, change) = worth.firstOrNull { it.first == chosen } ?: worth.first()
+                    val months = remember { (5 downTo 0).map { now.minusMonths(it.toLong()) } }
+                    val line = remember(state.kept, state.ops, currency) { Ledger.trend(open.filter { it.currency == currency }, state.items, state.arrives, months) }
+                    WorthHero(currency, net, change, line, months, worth.map { it.first }, { chosen = it }, if (state.can("finance.accounts")) ({ adding = true }) else null) { model.adding(it) }
                 }
                 groups.forEach { (group, list) ->
-                    item(key = "g-$group") { CurodavSectionHeader(group.title()) }
-                    items(list, key = { "a-${it.uid}" }) { a -> AccountRow(a, changes[a.uid] ?: 0, group == Ledger.Group.Closed, state) { model.show(Screen.Account(a.uid)) } }
+                    item(key = "g-$group") { GroupCard(group, list, changes, state) { model.show(Screen.Account(it)) } }
                 }
                 if (accounts.isNotEmpty()) item { Box(Modifier.fillMaxWidth().padding(CurodavSpacing.Md), contentAlignment = Alignment.Center) { OpenOnWeb(model, "/finance/accounts") } }
             }
         }
     }
     if (adding) NewAccountSheet(state, model) { adding = false }
+}
+
+/** The net worth panel: the big number, this month's change, a six-month line, the currencies, and the ways to add. */
+@Composable
+private fun WorthHero(currency: String, net: Long, change: Long, line: List<Long>, months: List<YearMonth>, currencies: List<String>, choose: (String) -> Unit, newAccount: (() -> Unit)?, add: (String) -> Unit) {
+    val on = MaterialTheme.colorScheme.onPrimary
+    PurseHero {
+        if (currencies.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Xs)) {
+            currencies.forEach { c ->
+                Surface({ choose(c) }, shape = CircleShape, color = if (c == currency) on.copy(alpha = 0.2f) else androidx.compose.ui.graphics.Color.Transparent, contentColor = on) {
+                    Text(c, Modifier.padding(horizontal = CurodavSpacing.Md, vertical = CurodavSpacing.Xs), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        Text(tr(R.string.net_worth), style = MaterialTheme.typography.labelLarge, color = on.copy(alpha = 0.85f))
+        Text("${Amounts.text(net)} $currency", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Xs)) {
+            if (change != 0L) Icon(if (change > 0) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward, null, Modifier.size(16.dp).clip(CircleShape).background(on).padding(2.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(monthWords(change), style = MaterialTheme.typography.bodyMedium)
+        }
+        WorthLine(line)
+        Row {
+            Text(org.curodav.design.CurodavWords.month(months.first().month, java.time.format.TextStyle.SHORT), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = on.copy(alpha = 0.8f))
+            Text(tr(R.string.today), style = MaterialTheme.typography.labelSmall, color = on.copy(alpha = 0.8f))
+        }
+        Row(Modifier.padding(top = CurodavSpacing.Xs), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
+            HeroButton(Icons.Filled.ArrowUpward, tr(R.string.expense)) { add("expense") }
+            HeroButton(Icons.Filled.SwapHoriz, tr(R.string.transfer)) { add("transfer") }
+            if (newAccount != null) HeroButton(Icons.Filled.Add, tr(R.string.new_account), newAccount)
+        }
+    }
+}
+
+/** One group of accounts as a card: its name and total, then its accounts. */
+@Composable
+private fun GroupCard(group: Ledger.Group, list: List<MoneyAccount>, changes: Map<String, Long>, state: PurseState, open: (String) -> Unit) {
+    Surface(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 1.dp, tonalElevation = 0.dp) {
+        Column(Modifier.padding(vertical = CurodavSpacing.Sm)) {
+            Row(Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
+                Text(group.title(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                // A total only where it is one currency; sums of two currencies would mean nothing.
+                val currencies = list.map { it.currency }.distinct()
+                if (currencies.size == 1 && group != Ledger.Group.Closed) Text("${Amounts.text(list.sumOf { it.balance })} ${currencies.first()}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            list.forEach { a -> AccountRow(a, changes[a.uid] ?: 0, group == Ledger.Group.Closed, state) { open(a.uid) } }
+        }
+    }
 }
 
 /** One account, as a Tasks row: the type's tile, the name with what it did this month, and the balance in a pill with its currency. */

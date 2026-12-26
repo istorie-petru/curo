@@ -16,6 +16,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.unit.dp
+import org.curodav.sdk.api.MonthlyLimit as MoneyLimit
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -84,13 +92,12 @@ fun TransactionsTab(state: PurseState, model: PurseViewModel) {
     // The sums and the limits always count the whole month, whatever the chips show.
     val whole = remember(state.kept, state.ops, month) { Ledger.sections(state.items, accounts, shown, main) }
     val limits = state.limits.filter { l -> whole.any { it.currency == l.currency } }
+    // Income and transfers start folded, so the spending and its limits come first, as on the web's phone page.
+    var folded by rememberSaveable { mutableStateOf(listOf("income", "transfer")) }
+    var limiting by remember { mutableStateOf<MoneyLimit?>(null) }
+    val green = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxSize()) {
-        org.curodav.design.CurodavHeader(query, { query = it }, SEARCH_HINT, actions = {
-            if (!searching) {
-                IconButton({ month = shown.minusMonths(1).toString() }, enabled = oldest.isEmpty() || month > oldest) { Icon(Icons.Filled.ChevronLeft, tr(R.string.month_before)) }
-                IconButton({ month = shown.plusMonths(1).toString() }, enabled = shown < YearMonth.now()) { Icon(Icons.Filled.ChevronRight, tr(R.string.month_after)) }
-            }
-        }, chips = {
+        org.curodav.design.CurodavHeader(query, { query = it }, SEARCH_HINT, chips = {
             listOf("" to tr(R.string.all), "expense" to tr(R.string.spent), "income" to tr(R.string.income), "transfer" to tr(R.string.transfers)).forEach { (key, name) -> CurodavChip(name, type == key) { type = key } }
             val open = state.named.filter { it.uid !in state.kept.closed }
             if (open.size > 1) open.forEach { a -> CurodavChip(a.short, account == a.uid) { account = if (account == a.uid) "" else a.uid } }
@@ -123,20 +130,32 @@ fun TransactionsTab(state: PurseState, model: PurseViewModel) {
                         OpenOnWeb(model, "/finance/accounts")
                     }
                 } else {
-                    item(key = "month") { CurodavSectionHeader(CurodavWords.date(shown, "MMMM yyyy")) }
-                    items(whole, key = { "sum-${it.currency}" }) { s -> Sums(s, whole.size > 1) }
-                    if (limits.isNotEmpty()) {
-                        item(key = "limits") { CurodavSectionHeader(tr(R.string.monthly_limits)) }
-                        items(limits, key = { "l-${it.currency}-${it.tag}" }) { l -> TagRow(l.tag, Ledger.against(l, state.items, accounts, shown), l, l.currency, 1, null) {} }
+                    item(key = "hero") {
+                        MonthHero(whole.firstOrNull() ?: Ledger.Section(accounts.first().currency, emptyList(), emptyList(), emptyList(), 0), whole.drop(1), shown, oldest, { month = shown.minusMonths(1).toString() }, { month = shown.plusMonths(1).toString() }) { model.adding(it) }
+                    }
+                    if (state.can("finance.limits") || limits.isNotEmpty()) {
+                        val over = limits.count { Ledger.against(it, state.items, accounts, shown) > it.amount }
+                        item(key = "f-limits") { FoldHeader(tr(R.string.monthly_limits), if (over > 0) tr(R.string.n_over_limit, over) else if (limits.isEmpty()) "" else tr(R.string.on_track),
+                            "limits" !in folded, if (over > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) { folded = folded.flip("limits") } }
+                        if ("limits" !in folded) {
+                            items(limits, key = { "l-${it.currency}-${it.tag}" }) { l ->
+                                LimitRow(l, Ledger.against(l, state.items, accounts, shown), if (state.can("finance.limits")) ({ limiting = l }) else null)
+                            }
+                            if (state.can("finance.limits")) item(key = "l-add") {
+                                TextButton({ limiting = MoneyLimit("", main.ifEmpty { accounts.first().currency }) }, Modifier.padding(start = CurodavSpacing.Sm)) {
+                                    Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Text(" " + tr(R.string.set_a_monthly_limit))
+                                }
+                            }
+                        }
                     }
                     if (sections.all { it.income.isEmpty() && it.expenses.isEmpty() && it.transfers.isEmpty() }) item {
                         CurodavEmpty(Icons.AutoMirrored.Filled.ReceiptLong, if (state.items.isEmpty()) tr(R.string.what_you_spend_and_earn_shows_here) else tr(R.string.nothing_this_month))
                     }
                     val many = sections.size > 1
                     sections.forEach { s ->
-                        part(s.currency, "income", tr(R.string.income), s.income, "+${Amounts.text(s.incomeTotal)} ${s.currency}", many, state, model)
-                        part(s.currency, "expense", tr(R.string.expenses), s.expenses, "-${Amounts.text(s.expensesTotal)} ${s.currency}", many, state, model)
-                        part(s.currency, "transfer", tr(R.string.transfers), s.transfers, tr(R.string.not_counted), many, state, model)
+                        part(s.currency, "income", tr(R.string.income), s.income, "+${Amounts.text(s.incomeTotal)} ${s.currency}", many, folded, green, { folded = folded.flip(it) }, state, model)
+                        part(s.currency, "expense", tr(R.string.expenses), s.expenses, "-${Amounts.text(s.expensesTotal)} ${s.currency}", many, folded, null, { folded = folded.flip(it) }, state, model)
+                        part(s.currency, "transfer", tr(R.string.transfers), s.transfers, tr(R.string.not_counted), many, folded, null, { folded = folded.flip(it) }, state, model)
                     }
                 }
                 // The phone keeps a year; the rest is one tap away.
@@ -144,39 +163,47 @@ fun TransactionsTab(state: PurseState, model: PurseViewModel) {
             }
         }
     }
-}
-
-/** One kind of the month: its heading with the total (transfers say they are not counted), then its rows, newest first. */
-private fun LazyListScope.part(currency: String, kind: String, title: String, rows: List<Money>, total: String, many: Boolean, state: PurseState, model: PurseViewModel) {
-    if (rows.isEmpty()) return
-    item(key = "h-$currency-$kind") {
-        Row(Modifier.fillMaxWidth().padding(end = CurodavSpacing.Lg), verticalAlignment = Alignment.Bottom) {
-            Box(Modifier.weight(1f)) { CurodavSectionHeader(if (many) "$title · $currency" else title) }
-            Text(total, Modifier.padding(bottom = CurodavSpacing.Xs), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    limiting?.let { l ->
+        val taken = state.limits.filter { it.currency == l.currency }.map { it.tag }.toSet()
+        LimitEditSheet(l, state.kept.overview.tags.map { it.name }.filter { it !in taken }, { limiting = null }, { model.purse.limit(it); limiting = null },
+            if (l.tag.isEmpty()) null else ({ model.purse.noLimit(l); limiting = null }))
     }
-    items(rows, key = { it.uid }) { m -> MoneyRow(m, state) { model.show(Screen.Entry(m)) } }
 }
 
-/** The month's sums in one currency, two by two, the label over the value, as on the web's phone page. */
+private fun List<String>.flip(key: String) = if (key in this) this - key else this + key
+
+/** One kind of the month: a folding heading with its total (transfers say they are not counted), then its rows, newest first. */
+private fun LazyListScope.part(currency: String, kind: String, title: String, rows: List<Money>, total: String, many: Boolean, folded: List<String>, color: androidx.compose.ui.graphics.Color?,
+                               flip: (String) -> Unit, state: PurseState, model: PurseViewModel) {
+    if (rows.isEmpty()) return
+    val open = kind !in folded
+    item(key = "h-$currency-$kind") { FoldHeader(if (many) "$title · $currency" else title, total, open, color ?: MaterialTheme.colorScheme.onSurface) { flip(kind) } }
+    if (open) items(rows, key = { it.uid }) { m -> MoneyRow(m, state) { model.show(Screen.Entry(m)) } }
+}
+
+/** The month at the top: what is left of the income, how much of it is spent against how far the month is, and the three ways to add. */
 @Composable
-private fun Sums(s: Ledger.Section, many: Boolean) {
-    val cells = listOfNotNull(tr(R.string.income) to Amounts.text(s.incomeTotal), tr(R.string.spent) to Amounts.text(s.expensesTotal),
-        tr(R.string.left_label) to Amounts.text(s.left), if (s.savings != 0L) tr(R.string.into_savings) to Amounts.text(s.savings) else null)
-    Surface(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Xs), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(CurodavSpacing.Lg), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-            if (many) Text(s.currency, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            cells.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth()) {
-                    pair.forEach { (label, value) ->
-                        Column(Modifier.weight(1f)) {
-                            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("$value ${s.currency}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    if (pair.size == 1) Box(Modifier.weight(1f))
-                }
-            }
+private fun MonthHero(s: Ledger.Section, others: List<Ledger.Section>, shown: YearMonth, oldest: String, before: () -> Unit, after: () -> Unit, add: (String) -> Unit) {
+    val on = MaterialTheme.colorScheme.onPrimary
+    PurseHero {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(CurodavWords.date(shown, "MMMM yyyy"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            IconButton(before, enabled = oldest.isEmpty() || shown.toString() > oldest) { Icon(Icons.Filled.ChevronLeft, tr(R.string.month_before), tint = on) }
+            IconButton(after, enabled = shown < YearMonth.now()) { Icon(Icons.Filled.ChevronRight, tr(R.string.month_after), tint = if (shown < YearMonth.now()) on else on.copy(alpha = 0.35f)) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
+            Text("${Amounts.text(s.left)} ${s.currency}", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+            HeroTag(tr(R.string.left_label))
+        }
+        val today = if (shown == YearMonth.now()) LocalDate.now().dayOfMonth.toFloat() / shown.lengthOfMonth() else null
+        SpentBar(if (s.incomeTotal > 0) s.expensesTotal.toFloat() / s.incomeTotal else if (s.expensesTotal > 0) 1f else 0f, today)
+        Text(if (s.incomeTotal > 0) tr(R.string.spent_of_income, Amounts.text(s.expensesTotal), Amounts.text(s.incomeTotal)) else tr(R.string.spent_no_income, Amounts.text(s.expensesTotal)),
+            style = MaterialTheme.typography.bodyMedium)
+        others.forEach { o -> Text(tr(R.string.other_currency_left, o.currency, Amounts.text(o.left)), style = MaterialTheme.typography.bodySmall, color = on.copy(alpha = 0.85f)) }
+        Row(Modifier.padding(top = CurodavSpacing.Sm), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
+            HeroButton(Icons.Filled.ArrowUpward, tr(R.string.expense)) { add("expense") }
+            HeroButton(Icons.Filled.ArrowDownward, tr(R.string.income)) { add("income") }
+            HeroButton(Icons.Filled.SwapHoriz, tr(R.string.transfer)) { add("transfer") }
         }
     }
 }

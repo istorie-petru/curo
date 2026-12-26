@@ -136,6 +136,15 @@ object Ledger {
     fun change(account: String, items: List<Money>, arrives: Map<String, Long>, month: YearMonth): Long =
         items.filter { it.date.take(7) == month.toString() }.sumOf { effect(account, it, arrives[it.uid]) }
 
+    /** What the open accounts of one currency held at the end of each month (today for this one), counted back from today's balances. */
+    fun trend(accounts: List<MoneyAccount>, items: List<Money>, arrives: Map<String, Long>, months: List<YearMonth>): List<Long> {
+        val now = accounts.sumOf { it.balance }
+        return months.map { m ->
+            val end = m.atEndOfMonth().toString()
+            if (m >= YearMonth.now()) now else now - items.filter { it.date > end }.sumOf { t -> accounts.sumOf { effect(it.uid, t, arrives[t.uid]) } }
+        }
+    }
+
     data class Line(val money: Money, val effect: Long, val after: Long)
 
     /** One account's transactions, newest first, each with the balance it left, counted back from today's [balance]. */

@@ -185,4 +185,9 @@
     <string name="new_transaction_here">Tranzacție nouă în acest cont</string>
     <string name="nothing_this_month">Nimic scris luna aceasta</string>
     <string name="no_transactions_in_this_account">Nimic în acest cont în ultimul an</string>
+    <string name="n_over_limit">%1$s depășite</string>
+    <string name="on_track">În grafic</string>
+    <string name="spent_of_income">%1$s cheltuiți din %2$s</string>
+    <string name="spent_no_income">%1$s cheltuiți, încă niciun venit</string>
+    <string name="other_currency_left">%1$s: rămân %2$s</string>
 </resources>

@@ -75,7 +75,9 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { CurodavAlertHost(alerts) },
-        floatingActionButton = { if (root) ExtendedFloatingActionButton(onClick = { model.adding() }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(tr(R.string.add)) }) },
+        // The top panels of Transactions and Accounts hold the add buttons; there the round button only stays at hand further down.
+        floatingActionButton = { if (root) { if (shell.tab == Tab.Insights) ExtendedFloatingActionButton(onClick = { model.adding() }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(tr(R.string.add)) })
+            else androidx.compose.material3.SmallFloatingActionButton({ model.adding() }) { Icon(Icons.Filled.Add, tr(R.string.add)) } } },
         bottomBar = {
             Column(if (root) Modifier else Modifier.navigationBarsPadding()) {
                 if ((root || state.offline) && shell.screens.lastOrNull() != Screen.Review) CurodavStatusStrip(state.offline, syncing = state.syncing, waiting = if (state.offline) state.waiting else 0,

@@ -184,4 +184,9 @@
     <string name="new_transaction_here">New transaction in this account</string>
     <string name="nothing_this_month">Nothing written down this month</string>
     <string name="no_transactions_in_this_account">Nothing in this account in the last year</string>
+    <string name="n_over_limit">%1$s over</string>
+    <string name="on_track">On track</string>
+    <string name="spent_of_income">%1$s of %2$s spent</string>
+    <string name="spent_no_income">%1$s spent, no income yet</string>
+    <string name="other_currency_left">%1$s: %2$s left</string>
 </resources>
