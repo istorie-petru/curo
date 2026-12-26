@@ -97,7 +97,7 @@ def test_the_second_disk_gets_everything_and_this_disk_what_is_small(program, pl
     _set_up(place)
     made = restic_backup.snapshot(db_path, backups)
     assert {w: r["ok"] for w, r in made.items()} == {"local": True, "disk": True}, made
-    small = {"cache.sqlite", "plugins/curotrack/curotrack.cache.sqlite", "apps/captures/captures.sqlite", "files/Collections/Notes/Kant.md", "accounts.kdbx",
+    small = {"cache.sqlite", *(f"plugins/{k}/{k}.cache.sqlite" for k in ("curotrack", "curosound", "purse", "curocast", "documents", "curodemic")), "apps/captures/captures.sqlite", "files/Collections/Notes/Kant.md", "accounts.kdbx",
              "banners/b.jpg"}
     media = {"files/Collections/Books/Critique.epub", "libraries/Music/song.flac", "apps/captures/files/admin/p.jpg"}
     for where, expected in (("local", small), ("disk", small | media)):

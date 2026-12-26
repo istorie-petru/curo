@@ -109,7 +109,7 @@ class Names:
 
 def _handles(conn: sqlite3.Connection) -> str:
     """Where handles are: Notebook Sources since migration 186; the migrations before it (98, 172, 182) find them in citation_handles."""
-    if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sources'").fetchone():
+    if conn.execute("SELECT 1 FROM pragma_table_list('sources')").fetchone():
         return "SELECT uid, edition, handle FROM sources"
     return "SELECT * FROM (SELECT citation_uid AS uid, edition_uid AS edition, handle FROM citation_handles)"
 

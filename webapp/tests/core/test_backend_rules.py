@@ -108,6 +108,7 @@ SRC = Path(__file__).resolve().parents[2] / "src"
 F_STRING_SQL_FILES = {
     "curodav_import.py",  # table and column names read from sqlite_master, quoted; values bound
     "curotrack_db.py", "curotrack_move.py",  # reviewed 2026-12-26: the schema name and Curotrack's fixed table list, column names read by PRAGMA; values bound
+    "plugin_db.py",  # reviewed 2026-12-26: schema names and table lists of the plugins' own code, column names read by PRAGMA; values bound
     "db/citation_library.py", "db/contacts.py", "db/core.py", "db/events.py", "db/labels.py", "db/notebook.py", "db/pages.py", "db/sync.py", "db/tasks.py", "api_activity.py", "api_history.py", "auto_backups.py", "api_service.py", "finance.py", "migrations.py", "migrations_citations.py", "migrations_library.py", "migrations_media.py", "db/media.py", "calibre_library.py", "offline_sync.py", "search_index.py", "secret_store.py", "citation_handles.py",
     "db/allocations.py", "migrations_time.py", "music_loudness.py",  # reviewed 2026-12-22: "?" placeholder lists, a fixed column list and literal fragments
     "sources.py", "migrations_sources.py", "notebook_markdown_names.py",  # reviewed 2026-12-22: a fixed column list and "LIKE ?" fragments joined in code, every value bound; PRAGMA of fixed table names

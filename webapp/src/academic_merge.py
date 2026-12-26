@@ -281,11 +281,15 @@ def merge_at_start(conn: sqlite3.Connection) -> None:
         finally:
             target.close()
         copy_path.chmod(0o600)
+    from . import plugin_db
+
+    plugin_copies = plugin_db.copy_attached(conn, "academic-merge")  # Academic's tables are in Curodemic's own database once it moved
     try:
         rep = run(conn, dry_run=False)
     except Exception:
         conn.rollback()
         logger.exception("Moving Teaching's classes into Academic failed; Teaching stays as it was")
+        plugin_db.put_back_attached(conn, plugin_copies)  # before Curo's own: writing that one back closes the attached files
         if copy_path:
             back = sqlite3.connect(copy_path)
             try:

@@ -1,9 +1,12 @@
 """University module scaffolding: pasted-list parser, versioned JSON format, module tables and the module framework."""
 
+from contextlib import closing
+
 import pytest
 from starlette.requests import Request
 
 from src import db, header_views, migrations, modules, study_format, study_lists, university
+from tests import legacy_layout
 
 
 def _request(path="/"):
@@ -139,7 +142,7 @@ def _legacy_exams(conn):
 
 def test_a_database_that_ran_the_first_migration_32_gets_the_later_columns(tmp_path):
     path = tmp_path / "old.sqlite"
-    with db.connect(path) as conn:
+    with closing(legacy_layout.opened(path)) as conn:  # migrations 33 and 35 ran where Academic's tables were then
         _legacy_exams(conn)
         conn.commit()
     with db.connect(path) as conn:
@@ -151,7 +154,7 @@ def test_existing_exams_become_milestones_of_a_way_with_their_task_event_and_a_b
     import json
 
     path = tmp_path / "old.sqlite"
-    with db.connect(path) as conn:
+    with closing(legacy_layout.opened(path)) as conn:  # migrations 33 and 35 ran where Academic's tables were then
         _legacy_exams(conn)
         conn.execute("ALTER TABLE university_exams ADD COLUMN component TEXT")
         conn.execute("ALTER TABLE university_exams ADD COLUMN notes TEXT")

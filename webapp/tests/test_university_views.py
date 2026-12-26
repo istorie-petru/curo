@@ -101,7 +101,11 @@ def _class_uid_from_db():
     import os
     import sqlite3
 
-    row = sqlite3.connect(os.environ["CC_DB_PATH"]).execute(
+    from src import plugin_db
+
+    con = sqlite3.connect(os.environ["CC_DB_PATH"])
+    plugin_db.attach_read_only(con, os.environ["CC_DB_PATH"])  # a join of Curo's events with Curodemic's slots
+    row = con.execute(
         "SELECT e.uid FROM events e JOIN university_slots s ON s.series_uid = e.series_uid ORDER BY e.start_at LIMIT 1").fetchone()
     return row[0]
 
@@ -116,8 +120,11 @@ def test_a_weekly_class_changes_its_weeks_rule_and_keeps_one_slot(client):
     import os
     import sqlite3
 
+    from src import plugin_db
+
     con = sqlite3.connect(os.environ["CC_DB_PATH"])
     con.row_factory = sqlite3.Row
+    plugin_db.attach_read_only(con, os.environ["CC_DB_PATH"])  # Academic's tables are in Curodemic's own database
     sem = up.current_semester(con)
     slots = up.list_slots(con, sem["uid"])
     assert [(s["weeks"], s["weekday"]) for s in slots] == [("all", 1)]

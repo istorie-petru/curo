@@ -528,7 +528,7 @@ def _planned_dates(conn: sqlite3.Connection, semester: dict[str, Any], slot: dic
 
 def _follow_split(conn: sqlite3.Connection, old_series: str, new_series: str) -> None:
     """The later half of a class series that was split (a class deleted, or an edit from some day on) is a slot of the same kind."""
-    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'university_slots'").fetchone():
+    if not conn.execute("SELECT 1 FROM pragma_table_list('university_slots')").fetchone():
         return
     row = conn.execute("SELECT * FROM university_slots WHERE series_uid = ?", (old_series,)).fetchone()
     if row:
@@ -539,7 +539,7 @@ def _follow_split(conn: sqlite3.Connection, old_series: str, new_series: str) ->
 
 event_series.SPLIT_HOOKS.append(_follow_split)
 event_series.SPLIT_ON_DELETE.append(lambda conn, series_uid: bool(
-    conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'university_slots'").fetchone()
+    conn.execute("SELECT 1 FROM pragma_table_list('university_slots')").fetchone()
     and conn.execute("SELECT 1 FROM university_slots WHERE series_uid = ?", (series_uid,)).fetchone()))
 
 
@@ -1178,7 +1178,7 @@ def is_class(conn: sqlite3.Connection, event: dict[str, Any] | None) -> bool:
 
 def is_locked(conn: sqlite3.Connection, kind: str, uid: str) -> bool:
     """A class or an exam (its event or its task) keeps its title and description: only the module edits them."""
-    if not uid or not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'university_slots'").fetchone():
+    if not uid or not conn.execute("SELECT 1 FROM pragma_table_list('university_slots')").fetchone():
         return False
     if kind == "event":
         event = db.get_event(conn, uid)
@@ -1212,7 +1212,7 @@ def rename_everywhere(conn: sqlite3.Connection, kind: str, uid: str, title: str)
     """A class or an exam edited elsewhere (the calendar, the task page) can take a new title: it is applied to every class of the
     slot, or to the exam's event and task together, so the module and the item never disagree."""
     title = (title or "").strip()
-    if not title or not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'university_slots'").fetchone():
+    if not title or not conn.execute("SELECT 1 FROM pragma_table_list('university_slots')").fetchone():
         return
     column = "event_uid" if kind == "event" else "task_uid"
     ms = conn.execute(f"SELECT * FROM university_milestones WHERE {column} = ?", (uid,)).fetchone()

@@ -318,6 +318,10 @@ def init_schema(conn: sqlite3.Connection) -> None:
     _modules.run_migrations(conn)
     _ensure_column(conn, "notebook_glossary_terms", "auto", "INTEGER NOT NULL DEFAULT 0")
     conn.commit()
+    from .. import plugin_db
+
+    plugin_db.move_waiting(conn)  # the plugins' tables the migrations above made or kept in this database move into their own files
+    plugin_db.move_between(conn)  # and a table that changed plugin moves from the old one's file to the new one's
 
 
 # Schema setup and migrations are idempotent but cost milliseconds. Startup and scripts run them on every connect;

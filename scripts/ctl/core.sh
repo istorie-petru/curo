@@ -903,3 +903,34 @@ academic_merge() {
   systemctl start "${APP_NAME}.service" || warn "systemd could not start ${APP_NAME}.service."
   return "$status"
 }
+
+# The plugins' own databases (plugin_db): what would move, moving now, and the way back for an older Curo. Each move and each way
+# back copies Curo's database and the plugin's file first, beside them (*.before-plugin-move-*, *.before-<key>-revert-*).
+plugins_move() {
+  local mode=move key="" a status=0
+  for a in "$@"; do
+    case "$a" in
+      --check) mode=check ;;
+      --revert) mode=revert ;;
+      -*) err "Usage: curo-ctl plugins move [--check | --revert] [PLUGIN]"; exit 2 ;;
+      *) [ -z "$key" ] || { err "Usage: curo-ctl plugins move [--check | --revert] [PLUGIN]"; exit 2; }; key="$a" ;;
+    esac
+  done
+  require_root
+  local args=("$mode" "$DB_FILE")
+  [ -n "$key" ] && args+=(--plugin "$key")
+  if [ "$mode" = check ]; then
+    runuser -u "$APP_USER" -- bash -c 'set -a; . "$1"; set +a; cd "$2/webapp" && shift 2 && exec "$0" -m src.plugin_move "$@"' \
+      "$CURRENT_LINK/.venv/bin/python" "$ENV_FILE" "$CURRENT_LINK" "${args[@]}"
+    return
+  fi
+  systemctl stop "${APP_NAME}.service" || true
+  runuser -u "$APP_USER" -- bash -c 'set -a; . "$1"; set +a; cd "$2/webapp" && shift 2 && exec "$0" -m src.plugin_move "$@" --yes' \
+    "$CURRENT_LINK/.venv/bin/python" "$ENV_FILE" "$CURRENT_LINK" "${args[@]}" || status=$?
+  [ "$status" -eq 0 ] || warn "Nothing was dropped that was not checked first; the copies made before it are beside the databases."
+  if [ "$mode" = revert ] && [ "$status" -eq 0 ]; then
+    warn "This version moves the tables out again at its next start: start an older Curo now (curo-ctl revert), or start this one to undo the way back."
+  fi
+  systemctl start "${APP_NAME}.service" || warn "systemd could not start ${APP_NAME}.service."
+  return "$status"
+}

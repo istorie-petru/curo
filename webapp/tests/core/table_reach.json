@@ -1,7 +1,12 @@
 {
  "api_history.py": [
   "citation_ratings",
-  "citations"
+  "citations",
+  "university_attendance",
+  "university_semesters",
+  "university_sheet",
+  "university_slots",
+  "university_topic_classes"
  ],
  "api_media.py": [
   "book_annotations",
@@ -11,17 +16,45 @@
  "api_notebook.py": [
   "citation_editions"
  ],
+ "api_service.py": [
+  "university_milestones",
+  "university_slots"
+ ],
+ "art.py": [
+  "feed_links"
+ ],
+ "art_edit.py": [
+  "feed_links"
+ ],
  "art_images.py": [
   "citations"
  ],
  "auto_backups.py": [
+  "citations",
+  "university_semesters"
+ ],
+ "book_annotations.py": [
   "citations"
  ],
+ "citation_handles.py": [
+  "sources"
+ ],
+ "data_exchange.py": [
+  "finance_accounts"
+ ],
  "data_health.py": [
-  "citations"
+  "citations",
+  "finance_accounts",
+  "finance_transactions"
+ ],
+ "db/citation_library.py": [
+  "university_readings"
  ],
  "db/labels.py": [
   "citations"
+ ],
+ "db/note_body.py": [
+  "sources"
  ],
  "db/notebook.py": [
   "citation_editions",
@@ -29,6 +62,12 @@
  ],
  "demo_data.py": [
   "citations"
+ ],
+ "deps.py": [
+  "university_semesters"
+ ],
+ "duplicate.py": [
+  "university_slots"
  ],
  "explorer.py": [
   "citations"
@@ -47,7 +86,12 @@
   "citation_editions"
  ],
  "notebook_markdown_names.py": [
-  "citation_handles"
+  "citation_handles",
+  "sources"
+ ],
+ "plack_care.py": [
+  "sources",
+  "university_readings"
  ],
  "search_more.py": [
   "music_tracks"
@@ -57,7 +101,13 @@
   "art_items",
   "art_tags"
  ],
+ "study_page.py": [
+  "university_slots"
+ ],
  "tags.py": [
   "citations"
+ ],
+ "tags_legacy.py": [
+  "university_semesters"
  ]
 }

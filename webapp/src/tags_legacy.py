@@ -588,7 +588,7 @@ def plan_migration(conn: sqlite3.Connection, fold: dict[str, str] | None = None)
 
 
 def _has(conn: sqlite3.Connection, table: str) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone() is not None
+    return conn.execute("SELECT 1 FROM pragma_table_list(?) WHERE type = 'table'", (table,)).fetchone() is not None  # a plugin's file too
 
 
 def apply_migration(conn: sqlite3.Connection, fold: dict[str, str] | None = None) -> dict[str, Any]:

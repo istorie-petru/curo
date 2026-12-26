@@ -140,7 +140,6 @@ def test_a_file_without_tags_is_named_from_its_folders(conn, tmp_path, file, exp
     (root / file).parent.mkdir(parents=True, exist_ok=True)
     (root / file).write_bytes(b"x")
     seen = []
-    music._schema(conn)
     music.scan(conn, root, lambda p: {}, lambda n, total: seen.append((n, total)))
     row = conn.execute("SELECT artist, album, tracknumber, title FROM music_tracks").fetchone()
     assert tuple(row) == expected and seen == [(1, 1)]

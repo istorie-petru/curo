@@ -3,7 +3,7 @@
 Curotrack (and the players that need it: Curoread, Curofinn, Curogame) keep their entries, editions, ratings, collections, reading
 state, bookmarks, highlights in the reader and video files here, not in Curo's database (István 2026-12-26: "remove the old library
 tables and build its own worker and database"). Every connection Curo opens attaches this file as the schema `track`
-(plugin_databases), so SQL that names a table without a schema finds it here once Curo's own copy is gone; joints that still read it
+(plugin_db), so SQL that names a table without a schema finds it here once Curo's own copy is gone; joints that still read it
 from the secretary's code are listed in tests/core/table_reach.json and become API calls later.
 
 The series runs on a plain connection to this file alone, so a CREATE here can never land in Curo's database. Migration 194 of Curo
@@ -13,24 +13,19 @@ moves the rows of a database that still holds the old tables (curotrack_move). T
 from __future__ import annotations
 
 import sqlite3
-import threading
 from collections.abc import Callable
-from datetime import datetime, timezone
 from pathlib import Path
 
-from . import plugin_databases
-from .log import get_logger
-
-logger = get_logger(__name__)
+from . import plugin_db
 
 SCHEMA = "track"
-FOLDER = ("plugins", "curotrack")
-NAME = "curotrack.sqlite"
-SERIES_TABLE = "curotrack_migrations"
+SERIES_TABLE = "curotrack_migrations"  # plugin_db names every series <key>_migrations
 
 # Curotrack's tables, in the order rows move (an entry before what hangs on it). citations_fts is rebuilt, not moved.
+# book_annotations (the highlights) are Curodemic's since 2026-12-26 (István 2026-12-25): migration 1 still makes the table here, and
+# plugin_db.move_between hands it to Curodemic's file at the next start.
 TABLES = ("citations", "citation_editions", "citation_handles", "citation_ratings", "rating_criteria", "media_kinds", "media_progress_log",
-          "plack_collections", "plack_collection_entries", "book_annotations", "book_bookmarks", "book_found", "book_reading_state",
+          "plack_collections", "plack_collection_entries", "book_bookmarks", "book_found", "book_reading_state",
           "book_reading_time", "book_store", "book_store_files", "video_files", "video_places")
 
 # What the search index holds for one entry: its text, its authors' names and its editions.
@@ -151,101 +146,6 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[sqlite3.Connection], None]], ...] = 
     (2, "The worker's queue of jobs", _jobs),
 )
 
-_ready: set[tuple[str, int]] = set()
-_ready_lock = threading.Lock()
-
-
-class TrackError(RuntimeError):
-    """Curotrack's database could not be opened or migrated."""
-
-
-def path_for(main_db: Path | str) -> Path:
-    """Where Curotrack's database sits for Curo's database `main_db`: in the same data folder, plugins/curotrack/curotrack.sqlite.
-    A database by another name (a copy, a test's) gets its own beside it, so two databases in one folder never share one."""
-    main_db = Path(main_db)
-    name = NAME if main_db.stem == "curo" else f"curotrack.{main_db.stem}.sqlite"
-    return main_db.parent.joinpath(*FOLDER, name)
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
-
-
-def applied(conn: sqlite3.Connection) -> set[int]:
-    conn.execute(f"CREATE TABLE IF NOT EXISTS {SERIES_TABLE} (number INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)")
-    return {r[0] for r in conn.execute(f"SELECT number FROM {SERIES_TABLE}")}
-
-
-def migrate(path: Path) -> list[int]:
-    """Brings the file at `path` up to date on a connection of its own and returns the numbers applied."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, timeout=30)
-    try:
-        conn.execute("PRAGMA journal_mode = WAL")
-        conn.execute("PRAGMA busy_timeout = 5000")
-        have = applied(conn)
-        conn.commit()
-        ahead = sorted(have - {m[0] for m in MIGRATIONS})
-        if ahead:
-            raise TrackError(f"Curotrack's database was migrated by a newer release (migrations {', '.join(map(str, ahead))})")
-        done = []
-        for number, name, apply in MIGRATIONS:
-            if number in have:
-                continue
-            try:
-                apply(conn)  # executescript commits what came before and runs its own statements
-                conn.execute(f"INSERT INTO {SERIES_TABLE} (number, name, applied_at) VALUES (?, ?, ?)", (number, name, _now()))
-                conn.commit()
-            except Exception as exc:
-                conn.rollback()
-                raise TrackError(f"Curotrack migration {number} ({name}) failed: {exc}") from exc
-            done.append(number)
-        if done:
-            logger.info("Curotrack's database %s: migrations %s applied", path, ", ".join(map(str, done)))
-        return done
-    finally:
-        conn.close()
-
-
-def ensure(main_db: Path | str) -> Path:
-    """Curotrack's database for `main_db`, made and migrated once per process (again when the file is replaced)."""
-    path = path_for(main_db)
-    try:
-        key = (str(path), path.stat().st_ino)
-    except OSError:
-        key = None
-    if key is not None and key in _ready:
-        return path
-    with _ready_lock:
-        migrate(path)
-        _ready.add((str(path), path.stat().st_ino))
-    return path
-
-
-def attached(conn: sqlite3.Connection) -> bool:
-    return any(r[1] == SCHEMA for r in conn.execute("PRAGMA database_list"))
-
-
-def holds(conn: sqlite3.Connection, table: str) -> bool:
-    """True when the table is Curotrack's own already (attached and made there)."""
-    return attached(conn) and bool(conn.execute(f"SELECT 1 FROM {SCHEMA}.sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone())
-
-
-def attach(conn: sqlite3.Connection, main_db: Path | str) -> None:
-    """One statement per connection (pages count their queries): the file's WAL mode is stored in it, its sync level stays FULL."""
-    if getattr(conn, "_track_attached", False):
-        return
-    path = ensure(main_db)
-    try:
-        conn.execute(f"ATTACH DATABASE ? AS {SCHEMA}", (str(path),))
-    except sqlite3.OperationalError:
-        if not attached(conn):  # "database track is already in use" is the only failure that is fine
-            raise
-    try:
-        conn._track_attached = True
-    except AttributeError:  # a plain sqlite3 connection takes no attributes: attached() asks next time
-        pass
-
 
 def fill_search(conn: sqlite3.Connection, schema: str = SCHEMA) -> None:
     """Writes every entry's search row again (after rows moved in without their triggers having seen the editions)."""
@@ -253,4 +153,32 @@ def fill_search(conn: sqlite3.Connection, schema: str = SCHEMA) -> None:
     conn.execute(f"INSERT INTO {schema}.citations_fts({FTS_COLUMNS}) {_FTS_ROW.replace('FROM citations c', f'FROM {schema}.citations c').replace('FROM citation_editions e', f'FROM {schema}.citation_editions e')}")
 
 
-plugin_databases.register(SCHEMA, attach)
+DB = plugin_db.register(plugin_db.PluginDB("curotrack", "Curotrack", TABLES, MIGRATIONS, schema=SCHEMA, rebuilt=("citations_fts",),
+                                           after_copy=fill_search, moved_by=194))
+TrackError = plugin_db.PluginDBError
+
+
+def path_for(main_db: Path | str) -> Path:
+    """Where Curotrack's database sits for Curo's database `main_db`: plugins/curotrack/curotrack.sqlite in the same data folder."""
+    return plugin_db.path_for(DB, main_db)
+
+
+def migrate(path: Path) -> list[int]:
+    return plugin_db.migrate(DB, path)
+
+
+def ensure(main_db: Path | str) -> Path:
+    return plugin_db.ensure(DB, main_db)
+
+
+def attached(conn: sqlite3.Connection) -> bool:
+    return plugin_db.attached(DB, conn)
+
+
+def holds(conn: sqlite3.Connection, table: str) -> bool:
+    """True when the table is Curotrack's own already (attached and made there)."""
+    return plugin_db.holds(DB, conn, table)
+
+
+def attach(conn: sqlite3.Connection, main_db: Path | str) -> None:
+    plugin_db.attach(DB, conn, main_db)

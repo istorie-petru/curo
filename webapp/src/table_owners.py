@@ -16,7 +16,7 @@ import re
 from fnmatch import fnmatch
 from pathlib import Path
 
-OWNERS = ("hub", "plack", "sound", "pineart")
+OWNERS = ("hub", "plack", "sound", "purse", "curocast", "documents", "curodemic", "pineart")
 
 HUB = """
 app_meta app_links change_feed schema_migrations module_migrations module_activity module_records module_record_terms perf_daily processes list_snapshots
@@ -30,33 +30,38 @@ events events_fts event_occurrence_overrides event_series event_task_relations s
 file_tree file_moves
 notebook_documents notebook_citations notebook_field_config notebook_field_options notebook_folder_readmes notebook_glossary_excluded_terms
 notebook_glossary_terms notebook_image_refs notebook_images notebook_json_archive notebook_links notebook_properties notebook_settings
-note_files note_refs note_template_files sources note_versions notes_fts notes_fts_pending
+note_files note_refs note_template_files note_versions notes_fts notes_fts_pending
 glossary_terms glossary_term_references glossary_term_sections glossary_section_refs entry_kinds entry_kind_fields entry_subjects entries_fts
-book_highlight_blocks book_highlight_notes book_highlight_optout
-feed_items feed_links feed_sources
-finance_accounts finance_limits finance_scheduled finance_transactions
-texign_jobs
-university_attendance university_grades university_milestones university_readings university_semesters university_sheet university_slots
-university_topic_classes university_topics university_lessons
 """.split()
 
 PLACK = """
 citations citation_editions citation_handles citation_ratings citations_fts rating_criteria
 media_kinds media_progress_log plack_collections plack_collection_entries
-book_annotations book_bookmarks book_found book_reading_state book_reading_time book_store book_store_files
+book_bookmarks book_found book_reading_state book_reading_time book_store book_store_files
 video_files video_places track_jobs curotrack_migrations
 """.split()
 
 SOUND = """
 music_tracks music_favourites music_plays music_playlists music_playlist_tracks music_moves music_changes
-music_album_lookups music_latin music_lyrics music_lyrics_state music_origins music_release_languages
+music_album_lookups music_latin music_lyrics music_lyrics_state music_origins music_release_languages curosound_migrations
+""".split()
+
+# The plugins that got databases of their own after Curotrack (plugin_db, 2026-12-26): their tables, and their series.
+PURSE = "finance_accounts finance_limits finance_scheduled finance_transactions purse_migrations".split()
+CUROCAST = "feed_items feed_links feed_sources curocast_migrations".split()
+DOCUMENTS = "texign_jobs documents_migrations".split()
+CURODEMIC = """
+university_attendance university_grades university_milestones university_readings university_semesters university_sheet university_slots
+university_topic_classes university_topics university_lessons sources book_annotations book_highlight_blocks book_highlight_notes book_highlight_optout
+curodemic_migrations
 """.split()
 
 PINEART = """
 art_items art_boards art_board_items art_board_tags art_categories art_item_tags art_tags art_kept art_links art_profile art_rules art_seen art_collections
 """.split()
 
-TABLES: dict[str, str] = {table: owner for owner, tables in zip(OWNERS, (HUB, PLACK, SOUND, PINEART)) for table in tables}
+TABLES: dict[str, str] = {table: owner for owner, tables in zip(OWNERS, (HUB, PLACK, SOUND, PURSE, CUROCAST, DOCUMENTS, CURODEMIC, PINEART))
+                          for table in tables}
 
 # SQLite makes these beside each full-text table; they belong to whoever owns it.
 _FTS_PARTS = ("_config", "_content", "_data", "_docsize", "_idx")
@@ -78,14 +83,19 @@ def tables_of(owner: str) -> list[str]:
 
 # An app's own files, as paths under src/ (fnmatch patterns). Everything else is the hub's.
 FILES: dict[str, tuple[str, ...]] = {
-    "sound": ("music*.py", "routers/sound.py", "routers/music.py", "routers/api_music*.py"),
+    "sound": ("music*.py", "curosound_db.py", "routers/sound.py", "routers/music.py", "routers/api_music*.py"),
+    "purse": ("finance*.py", "purse_db.py", "routers/finance*.py", "routers/api_finance*.py"),
+    "curocast": ("feeds*.py", "podcasts.py", "curocast_db.py", "routers/curocast*.py", "routers/feeds*.py", "routers/api_feeds*.py"),
+    "documents": ("texign/*.py", "documents_db.py"),
+    "curodemic": ("university*.py", "academic*.py", "teaching*.py", "sources*.py", "curodemic_db.py", "book_highlight_notes.py", "book_annotations.py",
+                  "routers/teaching*.py", "routers/sources.py", "routers/notebook_highlights.py", "routers/api_university*.py"),
     "plack": ("curotrack_*.py", "book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
               "manga_folder.py", "db/media.py", "db/citation_library.py", "routers/plack.py", "routers/api_plack.py", "routers/api_video.py",
               "routers/media.py", "routers/opds.py"),
     "pineart": ("art*.py", "photos.py", "places.py", "routers/pineart.py", "routers/api_art.py"),
 }
 # Where a table is made or reshaped: these may name every table.
-SCHEMA_FILES = ("migrations*.py", "db/schema.py", "table_owners.py")
+SCHEMA_FILES = ("migrations*.py", "db/schema.py", "table_owners.py", "*_db.py")  # *_db.py: a plugin's own database (plugin_db)
 _SQL = re.compile(r"\b(?:FROM|JOIN|INTO|UPDATE|TABLE(?:\s+IF\s+(?:NOT\s+)?EXISTS)?)\s+[\"`\[]?([a-z_][a-z0-9_]*)")
 
 

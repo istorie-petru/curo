@@ -1,6 +1,7 @@
 """Shared pytest setup: orders core tests first and provides the clock fixture."""
 
 import shutil
+from pathlib import Path
 import sqlite3
 from datetime import date, datetime, time, timezone
 
@@ -58,6 +59,10 @@ def _template_database(tmp_path_factory):
             return
         with sqlite3.connect(template) as made:
             made.backup(conn)
+        from src import plugin_databases, plugin_db
+
+        plugin_databases.attach_all(conn, Path(path))  # as the real start: the plugins' new files, and a table one gave up handed on
+        plugin_db.move_between(conn)
         from src import files_tree
 
         tree = str(files_tree.root_for(conn))  # CC_FILES_DIR when a test sets it, else files/ beside the database

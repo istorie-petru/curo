@@ -145,8 +145,11 @@ def test_songs_waiting_to_be_read_again_do_not_hold_the_page(client, tmp_path):
     import sqlite3
 
     assert len(client.get("/api/v1/media/music/library").json()["tracks"]) == 2
-    with sqlite3.connect(tmp_path / "c.sqlite") as conn:
+    from src import db
+
+    with db.connect(tmp_path / "c.sqlite") as conn:  # the tracks are in Curosound's own database, attached by db.connect
         conn.execute("UPDATE music_tracks SET mtime = -1, title = 'Old'")
+        conn.commit()
     found = client.get("/api/v1/media/music/library").json()
     assert len(found["tracks"]) == 2  # answered from the index as it is; the reading runs in the background
     for _ in range(50):

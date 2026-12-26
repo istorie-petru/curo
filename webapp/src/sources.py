@@ -57,7 +57,12 @@ class SourceError(ValueError):
 
 
 def schema(conn: sqlite3.Connection) -> None:
-    """The table and its indexes, one statement at a time so a migration's transaction stays open."""
+    """The table and its indexes, one statement at a time so a migration's transaction stays open. Nothing once the table is
+    Curodemic's own (curodemic_db): a CREATE here would make an empty one in Curo's database in front of it."""
+    from . import plugin_db
+
+    if plugin_db.owned(conn, "sources"):
+        return
     for statement in SCHEMA_SQL.split(";"):
         if statement.strip():
             conn.execute(statement)

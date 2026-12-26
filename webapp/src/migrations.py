@@ -942,11 +942,9 @@ def dry_run(db_path: Path) -> list[int]:
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / db_path.name
         _copy_read_only(db_path, copy)
-        from . import curotrack_db
+        from . import plugin_db
 
-        track = curotrack_db.path_for(db_path)
-        if track.exists():  # Curotrack's own database goes along, in the same place beside the copy
-            _copy_read_only(track, curotrack_db.path_for(copy))
+        plugin_db.copy_beside(db_path, copy)  # the plugins' own databases go along, in the same places beside the copy
         before = sqlite3.connect(copy)
         try:
             ahead = ahead_of_this_version(before)

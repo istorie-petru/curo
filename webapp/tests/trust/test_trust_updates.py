@@ -30,7 +30,7 @@ def _with(monkeypatch, *extra: migrations.Migration) -> None:
 
 def _wipes_then_fails(conn) -> None:
     conn.execute("DELETE FROM tasks")
-    conn.execute("DROP TABLE finance_accounts")
+    conn.execute("DROP TABLE habits")  # a table of Curo's own (Purse's are in its own database)
     raise ValueError("disk on fire")
 
 

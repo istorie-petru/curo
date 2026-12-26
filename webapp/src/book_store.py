@@ -313,7 +313,7 @@ def follow(conn: sqlite3.Connection, old: str, new: str) -> None:
     prefix = "Collections/Books/"
     old, new = old.strip("/"), new.strip("/")
     if not (old.startswith(prefix) and new.startswith(prefix)) or not conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'book_store'").fetchone():
+            "SELECT 1 FROM pragma_table_list('book_store')").fetchone():
         return
     a, b = old[len(prefix):], new[len(prefix):]
     for (book_uuid, path) in conn.execute("SELECT uuid, path FROM book_store").fetchall():

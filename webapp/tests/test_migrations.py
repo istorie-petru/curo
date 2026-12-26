@@ -127,13 +127,13 @@ def test_the_backup_holds_what_was_still_in_the_wal(tmp_path):
 
 def test_the_dry_run_migrates_a_copy_and_leaves_the_database_alone(tmp_path):
     path = tmp_path / "a.sqlite"
-    with db.connect(path) as conn:
+    with closing(legacy_layout.opened(path)) as conn:  # migration 36 ran where Academic's tables were then
         conn.execute("DELETE FROM schema_migrations WHERE number = 36")
         conn.execute("ALTER TABLE university_milestones DROP COLUMN end_day")
         conn.commit()
     listing = lambda: sorted(f.name for f in tmp_path.iterdir() if not f.name.endswith(("-wal", "-shm")))  # noqa: E731
     before, files = path.read_bytes(), listing()
-    assert migrations.dry_run(path) == [36]
+    assert migrations.dry_run(path) == [36, migrations.CUROTRACK_MOVED]  # the legacy layout has Curotrack's tables back too
     assert path.read_bytes() == before and listing() == files
     with sqlite3.connect(path) as conn:
         assert 36 not in {r[0] for r in conn.execute("SELECT number FROM schema_migrations")}

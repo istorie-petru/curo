@@ -65,7 +65,7 @@ def revert_class_contents(conn: sqlite3.Connection) -> None:
     class description, that text is taken out again. Attendance is untouched. The topic rows stay (unused) so nothing typed is lost."""
     from . import db
 
-    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'university_topic_classes'").fetchone():
+    if not conn.execute("SELECT 1 FROM pragma_table_list('university_topic_classes')").fetchone():
         return
     for r in conn.execute("SELECT DISTINCT event_uid FROM university_topic_classes").fetchall():
         event = db.get_event(conn, r["event_uid"])

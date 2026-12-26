@@ -12,7 +12,7 @@ from contextlib import closing
 
 import pytest
 
-from src import curotrack_db, curotrack_jobs, curotrack_move, curotrack_worker, db, media_calibre_audit, migrations, notifications
+from src import curotrack_db, curotrack_jobs, curotrack_move, curotrack_worker, db, media_calibre_audit, migrations, notifications, plugin_db
 from tests import legacy_layout
 
 
@@ -108,8 +108,8 @@ def test_rows_left_by_a_rolled_back_move_give_way_to_curos(old):
 
 
 def test_a_row_that_did_not_arrive_stops_the_move_and_drops_nothing(old, monkeypatch):
-    real = curotrack_move._count
-    monkeypatch.setattr(curotrack_move, "_count", lambda conn, schema, table: real(conn, schema, table) - (schema == "track" and table == "book_annotations"))
+    real = plugin_db._count
+    monkeypatch.setattr(plugin_db, "_count", lambda conn, schema, table: real(conn, schema, table) - (schema == "track" and table == "plack_collection_entries"))
     with pytest.raises(migrations.MigrationError, match="did not reach"):
         with db.connect(old):
             pass
@@ -122,7 +122,7 @@ def test_a_row_that_did_not_arrive_stops_the_move_and_drops_nothing(old, monkeyp
 def test_check_says_what_would_move_and_changes_nothing(old):
     before = old.read_bytes()
     text = curotrack_move.check(old)
-    assert "Would move" in text and "citations                  29" in text and "video_files                1" in text
+    assert "would move" in text and "citations                  29" in text and "video_files                1" in text
     assert old.read_bytes() == before
     assert migrations.dry_run(old) == [migrations.CUROTRACK_MOVED]  # the whole update, tried on a copy
     assert "citations" in _main_tables(old) and not curotrack_db.path_for(old).exists()
@@ -148,7 +148,7 @@ def test_revert_puts_the_tables_back_for_an_older_curo_and_the_next_start_moves_
 
 def test_the_command_line_check_and_revert(old, capsys):
     assert curotrack_move.main(["check", str(old)]) == 0
-    assert "Would move" in capsys.readouterr().out
+    assert "would move" in capsys.readouterr().out
     with db.connect(old):
         pass
     assert curotrack_move.main(["revert", str(old)]) == 2  # it asks for --yes: Curo must be stopped first

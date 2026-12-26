@@ -409,15 +409,9 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=None) -> Path
         for side in ("-wal", "-shm"):
             Path(f"{target}{side}").unlink(missing_ok=True)
         log(f"Curo's earlier database is kept as {kept}")
-    from . import curotrack_db
+    from . import plugin_db
 
-    track = curotrack_db.path_for(target)
-    if track.exists():  # its rows belong to the database just set aside; the imported one fills a new one at its first start
-        aside = track.with_name(f"{track.name}.before-import-{time.strftime('%Y%m%d-%H%M%S')}")
-        track.rename(aside)
-        for side in ("-wal", "-shm"):
-            Path(f"{track}{side}").unlink(missing_ok=True)
-        log(f"Curotrack's earlier database is kept as {aside}")
+    plugin_db.set_aside(target, "before-import", log)  # their rows belong to the database just set aside; the imported one fills new ones
     staging.rename(target)
 
     log("Running Curo's migrations on the copy...")
