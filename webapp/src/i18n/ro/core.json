@@ -365,7 +365,6 @@
  "Settings": "Setări",
  "Settings, Connections shows one code that pairs every Curo app.": "Setări, Conexiuni arată un singur cod care asociază toate aplicațiile Curo.",
  "Shape": "Formă",
- "Share folders: as a volume, or as Music, Videos, Notes, Books or Pineart": "Partajează dosare: ca volum sau ca Muzică, Videoclipuri, Notițe, Cărți sau Pineart",
  "Share with ": "Partajează cu ",
  "Sharing": "Partajare",
  "Short text": "Text scurt",
@@ -867,5 +866,6 @@
  "Search your links": "Caută în linkurile tale",
  "This feed sends no text with its articles.": "Acest flux nu trimite text cu articolele sale.",
  "You follow no feeds yet. Type the address of a site above.": "Încă nu urmărești niciun flux. Scrie mai sus adresa unui site.",
- "Elsewhere": "În altă parte"
+ "Elsewhere": "În altă parte",
+ "Share folders: as a volume, or as Music, Videos, Notes, Books or Photos": "Partajează dosare: ca volum sau ca Muzică, Videoclipuri, Notițe, Cărți sau Fotografii"
 }

@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Form
 from fastapi.responses import RedirectResponse
 
-from .. import db, i18n
+from .. import db, i18n, modules
 from ..deps import get_db
 from ..texign import settings as texign_settings
 
@@ -24,6 +24,8 @@ def language_rows(conn) -> list[dict]:
                  "items": [{"uid": "same", "name": i18n.gettext("Same as interface")}] + [{"uid": k, "name": v} for k, v in i18n.LANGS.items()],
                  "selected": own if own in i18n.LANGS else "same"})
     for feature, label in i18n.FEATURES.items():
+        if feature == "documents" and not modules.is_enabled("texign"):
+            continue  # Documents is off: its PDFs' language has nothing to apply to (the choice is kept)
         own = db.get_app_meta(conn, f"language_{feature}")
         if feature == "documents" and own is None:  # never set here: what Texign's own settings make new documents in
             own = texign_settings.get(conn)["lang"]

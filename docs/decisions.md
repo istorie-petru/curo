@@ -189,4 +189,5 @@ István 08:22: "don't strive too far from the Curodav look ... just fix smaller 
 - Profile: the Bio hint no longer mentions Pineart (gone from Curo).
 - Notebook: Entries and Sources are Curodemic's. With only Curonotes on, the Notebook shows Notes alone, and those pages answer "not found".
 - Purse is called Purse on its own pages too (header, settings, export); Curosound's search says Curosound.
+- No broken pictures and no Pineart left: a banner whose file is gone (an import without files) counts as none, so the accent shows; Syncthing no longer offers a Pineart folder (an old one keeps working), Sound's cover picker has no Pineart tab, the profile menu and the storage list don't name it, and the OPML import returns to Curocast's settings. The Documents PDF language row shows only while Documents is on.
 - Kept on purpose: Curotrack and its players stay out of the sidebar and open from the avatar menu (István 2026-12-24); the parts of Curotrack share one menu and their Home ends with "Elsewhere" (István 2026-12-23).

@@ -1,6 +1,6 @@
 {# The profile picture at the far right of every page's header bar (style.css, .header-profile), with a border. A click opens a menu:
    the app's own three rows (Curo: Settings, Logs, Backups), then Curo and every web app, and Sign out when someone is signed in. A <cd-menu> (ui/kit/menu.js) whose trigger is the picture. Needs `_hp` from deps.profile_info.
-   `profile_app` names the web app the menu is in (sound, plack, pineart); without it the menu is Curo's. #}
+   `profile_app` names the web app the menu is in (sound, plack); without it the menu is Curo's. #}
 {% include "_header_bell.html" %}
 <cd-menu class="header-profile" label="{{ _("Your menu") }}" panel-class="profile-menu">
     <button slot="trigger" type="button" class="header-profile-trigger" aria-label="{{ _hp.name or 'Your menu' }}" title="{{ _hp.name or 'Your menu' }}">
@@ -16,11 +16,9 @@
         {% set _own = {
             'sound': [('#/settings', 'settings', 'Sound settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/stats', 'bar-chart', 'Statistics')],
             'plack': [('#/settings', 'settings', 'Curotrack settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/tracking', 'list-checks', 'Tracking')],
-            'pineart': [('#/settings', 'settings', 'Pineart settings'), ('', 'upload', 'Import images'), ('#/links', 'link', 'Links')],
         }.get(_app, [('/settings', 'settings', 'Settings'), ('/settings/logs', 'file-text', 'Logs'), ('/settings/backups', 'database', 'Backups')]) %}
         <div class="action-menu-section">
-            {% for href, ic, label in _own %}{% if href %}<a class="action-menu-item" role="menuitem" href="{{ href }}">{{ icon(ic, 'icon-sm') }} {{ label|tr }}</a>
-            {% else %}<button type="button" class="action-menu-item" role="menuitem" data-pineart-import>{{ icon(ic, 'icon-sm') }} {{ label|tr }}</button>{% endif %}{% endfor %}
+            {% for href, ic, label in _own %}<a class="action-menu-item" role="menuitem" href="{{ href }}">{{ icon(ic, 'icon-sm') }} {{ label|tr }}</a>{% endfor %}
         </div>
         {% set _apps = (web_app_links(request) if request is defined else []) %}
         <div class="action-menu-section">

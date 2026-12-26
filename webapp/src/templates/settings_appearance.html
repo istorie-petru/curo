@@ -88,7 +88,7 @@
     <div class="settings-field-row sidebar-app-row" data-key="{{ app.key }}" draggable="true">
         <button type="button" class="icon-btn sidebar-app-grip" aria-label="{{ _("Move %(a)s", a=(app.name)) }}" title="{{ _("Drag to move; arrow keys move it too") }}">{{ icon('grip-vertical', 'icon-sm') }}</button>
         <span class="settings-row-badge" aria-hidden="true">{{ icon(app.icon, 'icon-sm') }}</span>
-        <span class="settings-field-label">{{ app.name|tr }}{% if app.key == 'spaces' %}<span class="settings-field-hint">{{ _("The spaces under the app links") }}</span>{% elif app.key == 'music' %}<span class="settings-field-hint">{{ _("Opens Sound") }}</span>{% elif app.key == 'pictures' %}<span class="settings-field-hint">{{ _("Opens Pineart") }}</span>{% endif %}</span>
+        <span class="settings-field-label">{{ app.name|tr }}{% if app.key == 'spaces' %}<span class="settings-field-hint">{{ _("The spaces under the app links") }}</span>{% endif %}</span>
         <span class="spacer"></span>
         <label class="switch-row">{{ switch_input({'name': 'shown', 'value': '1', 'checked': app.shown, 'disabled': app.fixed, 'aria-label': _("Show %(a)s in the sidebar", a=(app.name|tr))}) }}</label>
     </div>

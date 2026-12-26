@@ -36,7 +36,7 @@ PARTS = (
     ("music", "Music", 4, ""),
     ("videos", "Films and videos", 5, ""),
     ("photos", "Photos", 6, ""),
-    ("pictures", "Pictures and art", 7, "Pineart, banners and covers"),
+    ("pictures", "Pictures and art", 7, "Banners and covers"),
     ("trash", "Syncthing trash and Bin", 8, "What a sync deleted or replaced is kept 30 days; the Bin until emptied"),
     ("notes", "Notes", 0, "The notes' Markdown files and their pictures"),
     ("maps", "Maps", 0, "Map files, and what Atlas left on the server until it is removed"),

@@ -34,6 +34,7 @@ IGNORES = ["(?d).DS_Store", "(?d)Thumbs.db", "(?d)desktop.ini", "(?d)*.tmp", "(?
 NOTES_OPTIONS = {"fsWatcherDelayS": 30, "order": "newestFirst"}  # the Notes folder: wait for typing to pause, newest note first
 VOLUMES_META = "syncthing_volumes"  # {folder id: {"name": shown name}}; a volume's files live in libraries/Volumes/<folder id>
 SERVER_IS_SOURCE = {"music", "calibre", "videos"}  # canon 5.1: made by share_kind, these send only; a desktop keeps a read-only copy
+OFFERED = [k for k in TARGETS if k != "pineart"]  # Pineart left Curo (D7): an old Pineart folder keeps working, no new one is offered
 RECEIVE_ONLY = {"pineart", "photos"}  # folders Curo only reads from the computer: Pineart's own data, and the pictures a computer sends to Photos
 HOME_ID = "curodav-home"  # α, the user's own volume on the server (Home before 2026-12-17), offered by Curo to the devices the user picks
 KEY_META = "syncthing_api_key"
@@ -323,7 +324,7 @@ def accept_folder(conn, db_path: str | Path, folder_id: str, device_id: str, kin
     """Takes a folder the computer offers as the Music, Calibre or Pineart folder, at the place Curo reads it from. Music
     and Calibre sync both ways; Pineart only comes in."""
     if kind not in TARGETS:
-        raise SyncthingError("Choose Music, Videos, Notes, Calibre library, Pineart or Photos")
+        raise SyncthingError("Choose Music, Videos, Notes, Calibre library or Photos")
     path = target(db_path, kind)
     taken = [f for f in _call(conn, "GET", "/rest/config/folders") or [] if Path(f["path"]).resolve() == path.resolve()]
     if taken:

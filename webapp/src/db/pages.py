@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from pathlib import Path
 from typing import Any
 
 from .core import _SEASON_DATE_FIELD, get_app_meta, set_app_meta
@@ -299,7 +300,16 @@ def get_page_banner(conn: sqlite3.Connection, page_key: str) -> dict[str, Any] |
         b64 = banner.get("image_b64") or ""
         banner["version"] = hashlib.md5(b64.encode("ascii")).hexdigest()[:12]
         set_app_meta(conn, _page_banner_key(page_key), json.dumps(banner))
+    if banner.get("kind") == "upload" and banner.get("image_file") and not _banner_file_there(conn, banner["image_file"]):
+        return None  # its file is gone (an import without the files): no broken picture, the accent shows instead
     return banner
+
+
+def _banner_file_there(conn: sqlite3.Connection, name: Any) -> bool:
+    from ..banner_files import banners_dir
+
+    directory = banners_dir(conn)
+    return directory is None or (directory / Path(str(name)).name).is_file()
 
 
 def card_strip(conn: sqlite3.Connection, task: dict[str, Any], banners: dict[str, Any] | None = None) -> dict[str, Any]:

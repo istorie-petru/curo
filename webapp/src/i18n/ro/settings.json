@@ -445,7 +445,6 @@
  "Logs": "Jurnale",
  "Other": "Altele",
  "Records, notes' text and versions, the index of your files": "Înregistrări, textul și versiunile notițelor, indexul fișierelor",
- "Pineart, banners and covers": "Pineart, bannere și coperți",
  "What a sync deleted or replaced is kept 30 days; the Bin until emptied": "Ce a șters sau înlocuit o sincronizare se păstrează 30 de zile; Coșul până la golire",
  "The notes' Markdown files and their pictures": "Fișierele Markdown ale notițelor și imaginile lor",
  "α, Templates and the folders devices share": "α, Șabloane și folderele partajate de dispozitive",
@@ -540,5 +539,7 @@
  "Your own server for the things you keep: the secretary, notes, study, money and what you read, watch and listen to. Each part is a plugin you switch on or off; spaces and tags tie them together. Your data stays on a machine you control, with no cloud account and no telemetry.": "Serverul tău pentru ce păstrezi: secretariatul, notițele, studiul, banii și ce citești, privești și asculți. Fiecare parte e un plugin pe care îl pornești sau îl oprești; spațiile și etichetele le leagă. Datele rămân pe o mașină pe care o controlezi, fără cont în cloud și fără telemetrie.",
  "In the phone and desktop apps": "În aplicațiile de telefon și de calculator",
  "Switch the parts of Curo on or off and open their settings": "Pornește sau oprește părțile Curo și deschide-le setările",
- "Plugins": "Pluginuri"
+ "Plugins": "Pluginuri",
+ "Banners and covers": "Bannere și coperți",
+ "Brings music, videos, notes, books, photos and your volumes from your devices": "Aduce muzica, videoclipurile, notițele, cărțile, fotografiile și volumele tale de pe dispozitive"
 }

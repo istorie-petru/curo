@@ -97,7 +97,7 @@ def sync_status(request: Request, conn=Depends(get_db), token=Depends(sealed)):
     out = st.status(conn, _db_path(request))
     return {"running": out["running"], "installed": out["installed"], "device_id": out["device_id"], "sync_port": st.sync_port(),
             "devices": out["devices"], "folders": out["folders"], "home_shared": out["home_shared"], "error": out["error"],
-            "kinds": [{"kind": k, "name": v[0]} for k, v in st.TARGETS.items()]}
+            "kinds": [{"kind": k, "name": st.TARGETS[k][0]} for k in st.OFFERED]}
 
 
 @router.post("/start", response_model=SyncRunning, operation_id="syncStart")

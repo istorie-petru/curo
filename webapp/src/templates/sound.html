@@ -129,7 +129,7 @@
         {% call vi_rows('Playlist') %}
         {% call open_row('type', 'Name') %}{{ text_input({'name': 'name', 'required': true, 'maxlength': 200, 'autocomplete': 'off', 'aria-label': _('Name')}) }}{% endcall %}
         {% call open_row('align-left', 'About', cls='vf-row-text', attrs='data-more') %}{{ textarea_input({'data-md': '', 'name': 'description', 'rows': 2, 'maxlength': 2000, 'aria-label': _('About')}) }}{% endcall %}
-        {% call open_row('image', 'Picture', attrs='data-more') %}{{ upload_input('picture', accept='image/*', remove_name='remove_picture', attrs={'crop': 'square', 'pineart': true}) }}{% endcall %}
+        {% call open_row('image', 'Picture', attrs='data-more') %}{{ upload_input('picture', accept='image/*', remove_name='remove_picture', attrs={'crop': 'square'}) }}{% endcall %}
         {% call open_row('wand-sparkles', 'Fill by rules', attrs='data-fills') %}<label class="switch-row">{{ switch_input({'name': 'by_rules', 'aria-label': _('Fill by rules')}) }}</label>{% endcall %}
         {% endcall %}
         <div data-rule>{% call vi_rows('Rules') %}

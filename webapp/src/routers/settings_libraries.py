@@ -34,7 +34,7 @@ def library_context(request: Request, conn) -> dict:
     place = music.place()
     return {"music_folder": folder, "music_link": place.resolve() if place.is_symlink() else None, "music_counts": music.counts(conn),
             "music_reader": music.reader() is not None, "sync": st.status(conn, _db_path(request)), "local": files_tree.linking(),
-            "kinds": [{"uid": k, "name": v[0]} for k, v in st.TARGETS.items()],
+            "kinds": [{"uid": k, "name": st.TARGETS[k][0]} for k in st.OFFERED],
             "sync_computers": [{"id": k, **v, "last_day": _day(v.get("last_seen"))} for k, v in sync_computers.computers(conn).items()],
             "sync_trips": [{"id": k, **v} for k, v in sync_fuse.trips(conn).items()],
             "sync_pair_code": sync_computers.shown_code(), "sync_home_address": sync_computers.home_address(request)}

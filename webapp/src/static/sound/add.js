@@ -84,7 +84,7 @@
     const { tags } = read, rows = Object.fromEntries(Object.keys(FIELDS).map((key) => [key, textRow(key, key === "date" ? (tags.date || "").slice(0, 4) : tags[key])]));
     const people = S.artistPicker(read.artists, "Artists", "None"), genre = S.genreField(tags.genre, read.genres, null, "No genre", 3);
     const country = S.codeField("country", tags.releasecountry), language = S.codeField("language", tags.language), playlist = playlistPick();
-    const cover = cd("upload", { accept: "image/*", crop: "square", pineart: true, label: window.t("Choose a cover") }).make();
+    const cover = cd("upload", { accept: "image/*", crop: "square", label: window.t("Choose a cover") }).make();
     const find = cd.add.find({ label: window.t("Search MusicBrainz"),
       ask: async (title) => hits((await api.musicCareMatchSongs({ title, artist: people.value()[0] || "", album: rows.album.input.value.trim() })).songs, "MusicBrainz knows no such song",
         (r) => ({ title: r.title, sub: [r.artist, r.album, (r.date || "").slice(0, 4)].filter(Boolean).join(" · "), found: r })),
