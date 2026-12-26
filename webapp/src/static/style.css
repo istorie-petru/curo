@@ -6591,8 +6591,3 @@ body.panel-docked .sec-col:nth-child(2){grid-column:1;}
 .sec-action{display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 14px; border:0; border-radius:16px; background:var(--bg-hover, rgba(0,0,0,.05)); color:var(--fg-secondary); font:inherit; font-size:var(--text-sm); text-decoration:none; white-space:nowrap; cursor:pointer; transition:background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);}
 .sec-action svg{width:15px; height:15px;}
 .sec-action:hover{color:var(--fg-primary); background:var(--accent-neutral-subtle-strong, rgba(0,0,0,.09));}
-.sec-window{display:flex; flex-direction:column; gap:var(--space-5);}
-.sec-window .sec-heading{font-size:var(--text-lg);}
-.sec-window-link{display:inline-flex; align-items:center; gap:6px; align-self:flex-start; color:var(--accent-text, var(--accent)); text-decoration:none;}
-.sec-window-link:hover{text-decoration:underline;}
-.sec-quiet{color:var(--fg-tertiary); margin:0;}

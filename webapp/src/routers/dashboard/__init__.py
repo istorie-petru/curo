@@ -30,7 +30,6 @@ from .views import (
     WIDGET_WIDTHS,
     _page_banner_context,
     dashboard_view,
-    home_list,
     quick_add_form,
     quick_next_rows,
     router,

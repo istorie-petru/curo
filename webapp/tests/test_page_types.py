@@ -141,26 +141,16 @@ class TestSecretariatLayout:
 
 
 class TestSmarterHome:
-    """Home adapts (István 2026-12-26): "N more" opens a window, the hour shows (free time, rest), spaces show their people."""
+    """Home adapts (István 2026-12-26): "N more" goes to Tasks or Calendar, the hour shows (free time, rest), spaces show their people."""
 
     def _home(self, conn):
         return dashboard_router.dashboard_view(_request(), conn=conn).body.decode()
 
-    def test_a_long_section_folds_into_a_window_with_every_row_and_the_tasks_page(self, conn):
+    def test_a_long_section_folds_into_n_more_that_goes_to_the_tasks_page(self, conn):
         for n in range(15):
             _task(conn, f"t{n:02}", ["Gym"])
         body = self._home(conn)
-        assert 'href="/home/list/tasks_today"' in body and "Task t14" not in body
-        window = dashboard_router.home_list("tasks_today", _request("/home/list/tasks_today"), conn=conn)
-        text = window.body.decode()
-        assert window.template.name == "home_list_modal.html" and "Task t00" in text and "Task t14" in text
-        assert 'href="/tasks"' in text
-
-    def test_an_unknown_section_is_not_found(self, conn):
-        from fastapi import HTTPException
-
-        with pytest.raises(HTTPException):
-            dashboard_router.home_list("nope", _request("/home/list/nope"), conn=conn)
+        assert 'href="/tasks?date_filter=today"' in body and "Task t14" not in body and "/home/list" not in body
 
     def test_free_time_offers_a_book_a_film_and_writing(self, conn, monkeypatch):
         monkeypatch.setattr("src.plugins.is_on", lambda key: True)

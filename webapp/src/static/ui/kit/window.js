@@ -727,10 +727,8 @@
     }
     if (closingPanel) { closingPanel.cancel(); closingPanel = null; }
     // A view window opened from a list page docks as the right panel, and so does a window marked data-modal-dock (New event
-    // from a picked slot, so the slot stays in sight); whatever opens inside the panel stays in it. A window marked
-    // data-modal-float never docks (Home's "N more" list: a window over the page, not a third column).
-    const float = !wasOpen && !!body.querySelector("[data-modal-float]");
-    const dock = !float && PANEL_WIDE.matches && !!document.querySelector("main[data-panel-page]") && (wasOpen ? server.docked : reads(fragment) || !!body.querySelector("[data-modal-dock]"));
+    // from a picked slot, so the slot stays in sight); whatever opens inside the panel stays in it.
+    const dock = PANEL_WIDE.matches && !!document.querySelector("main[data-panel-page]") && (wasOpen ? server.docked : reads(fragment) || !!body.querySelector("[data-modal-dock]"));
     if (dock !== server.docked) setDocked(dock);
     if (dock && trigger && !overlay.contains(trigger)) panelRow = url;
     // Navigating inside an open window (a habit's month arrows) keeps an earlier change pending for close.

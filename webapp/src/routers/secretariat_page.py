@@ -7,7 +7,7 @@ from __future__ import annotations
 from .. import i18n
 
 from datetime import timedelta
-from urllib.parse import parse_qs, quote, urlencode
+from urllib.parse import parse_qs, quote
 
 from fastapi import Request
 
@@ -139,7 +139,6 @@ def render(conn, request: Request, *, scope_key: str | None, title: str, icon_na
         "moment": data.get("moment"),
         "agenda_sections": data["agenda_sections"],
         "players": {"book": plugins.is_on("curoread"), "film": plugins.is_on("curofinn"), "notes": plugins.is_on("curonotes") and modules.is_enabled("notebook")},
-        "list_query": urlencode({k: v for k, v in (("space", space), ("scope", chosen), ("label", "" if (is_home or space) else (scope_key or ""))) if v}),
         "scope_choice": chosen,
         "scope_options": [{"value": "", "name": "Everything"}] + filter_options,
         "today": today.isoformat(),

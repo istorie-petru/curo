@@ -14,7 +14,7 @@ SPACE_NOTES = 8  # a space's view of Home lists more of its notes: they are most
 UPCOMING_EVENT_DAYS = 3  # Next days: the events of the next three days
 AGENDA_DAYS = 30
 # Home adapts to what there is (István 2026-12-26, "adaptive and modular, in one word smart"): the page holds about ROW_BUDGET rows,
-# shared by the sections that have something, each between CAP_MIN and CAP_MAX before the rest folds into "N more" (a window).
+# shared by the sections that have something, each between CAP_MIN and CAP_MAX before the rest folds into "N more" (MORE_URLS).
 ROW_BUDGET = 26
 CAP_MIN, CAP_MAX = 4, 10
 # Coming up looks two weeks past this week's end, and past an empty stretch (holidays, then exams) up to four months, until it
@@ -25,6 +25,10 @@ COMING_MIN = 3
 THIN_ROWS = 6  # a page with fewer rows offers its quick actions under them
 LEFT = ("overdue", "events_today", "tasks_today", "tasks_week")  # bound to a time: they lead, in the first column
 ORDER = LEFT + ("habits", "next_days", "in_progress", "coming", "someday", "people", "notes")
+# Where a section's "N more" row leads (István 2026-12-26: "it should simply go to tasks"): the page that holds them all.
+MORE_URLS = {"overdue": "/tasks", "tasks_today": "/tasks?date_filter=today", "tasks_week": "/tasks?date_filter=this_week",
+             "in_progress": "/tasks", "someday": "/tasks", "events_today": "/calendar", "next_days": "/calendar", "coming": "/calendar",
+             "habits": "/habits", "people": "/contacts", "notes": "/notebook"}
 TITLES = {"overdue": "Overdue", "events_today": "Events today", "tasks_today": "Tasks due today", "tasks_week": "Tasks due this week",
           "habits": "Habits", "next_days": "Next days", "in_progress": "In progress", "coming": "Coming up", "someday": "Someday",
           "people": "People", "notes": "Notes"}
@@ -164,7 +168,7 @@ def build(today: date, tasks: list[dict], events: list[dict], habits: list[dict]
     sections = []
     for k in keys:
         shown_rows, more = _fold(rows[k], cap)
-        sections.append({"key": k, "title": TITLES[k], "rows": shown_rows, "all": rows[k], "more": more,
+        sections.append({"key": k, "title": TITLES[k], "rows": shown_rows, "all": rows[k], "more": more, "more_url": MORE_URLS[k],
                          **({"earlier": earlier} if k == "events_today" else {})})
     thin = sum(len(s["rows"]) for s in sections) < THIN_ROWS
     # A page with little on it reads top to bottom in one column, in ORDER, rather than scattered over two.
