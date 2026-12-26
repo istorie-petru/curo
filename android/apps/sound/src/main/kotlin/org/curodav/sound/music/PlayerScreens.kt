@@ -137,10 +137,14 @@ private fun Modifier.playerSwipes(model: MusicViewModel, shift: Animatable<Float
                                   vertical: (Int) -> Unit): Modifier {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val far = with(density) { 64.dp.toPx() }
-    val fast = with(density) { 500.dp.toPx() }
-    val farDown = with(density) { 96.dp.toPx() }
-    val fastDown = with(density) { 700.dp.toPx() }
+    // How far a slow swipe must go, and how fast (a second) a flick, however short: up only opens the player and is the most
+    // lenient, down closes it and asks a little more than the side.
+    val far = with(density) { 56.dp.toPx() }
+    val fast = with(density) { 400.dp.toPx() }
+    val farUp = with(density) { 24.dp.toPx() }
+    val fastUp = with(density) { 250.dp.toPx() }
+    val farDown = with(density) { 80.dp.toPx() }
+    val fastDown = with(density) { 450.dp.toPx() }
     return curodavSwipe(setOf(SwipeAxis.Side, SwipeAxis.UpDown),
         onMove = { axis, d -> scope.launch { if (axis == SwipeAxis.Side) shift.snapTo(shift.value + d) else follow?.let { it.snapTo((it.value + d).coerceAtLeast(0f)) } } },
         onCancel = { scope.launch { shift.animateTo(0f) }; scope.launch { follow?.animateTo(0f) } },
@@ -152,7 +156,7 @@ private fun Modifier.playerSwipes(model: MusicViewModel, shift: Animatable<Float
                 shift.animateTo(0f)
             }
         } else {
-            val way = CurodavSwipe.commits(distance, velocity, if (distance < 0) far / 2 else farDown, if (distance < 0) fast else fastDown)
+            val way = CurodavSwipe.commits(distance, velocity, if (distance < 0) farUp else farDown, if (distance < 0) fastUp else fastDown)
             if (way != 0) vertical(way)
             if (way != 1) scope.launch { follow?.animateTo(0f) }
         }

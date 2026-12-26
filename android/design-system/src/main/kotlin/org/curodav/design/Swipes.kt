@@ -8,8 +8,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -49,17 +50,18 @@ fun Modifier.curodavSwipe(
     return pointerInput(axes) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            val tracker = VelocityTracker().apply { addPosition(down.uptimeMillis, down.position) }
+            val tracker = VelocityTracker().apply { addPointerInputChange(down) }
             var total = Offset.Zero
             var axis: SwipeAxis? = null
             var ended = false
             while (true) {
                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                if (axis == null && change.isConsumed) break  // a seek bar or a list took it
-                if (!change.pressed) { ended = true; break }
-                val delta = change.positionChange()
+                if (axis == null && change.isConsumed && change.pressed) break  // a seek bar or a list took it
+                // The lifting event counts too: it can carry the last stretch of a quick flick, and the batched points of a
+                // fast move go into the speed (a plain position per event reads a flick as slower and shorter than it was).
+                val delta = change.positionChangeIgnoreConsumed()
                 total += delta
-                tracker.addPosition(change.uptimeMillis, change.position)
+                tracker.addPointerInputChange(change)
                 if (axis == null && total.getDistance() > viewConfiguration.touchSlop) {
                     val found = CurodavSwipe.axis(total)
                     if (found !in axes) break
@@ -70,6 +72,7 @@ fun Modifier.curodavSwipe(
                     change.consume()
                     move(axis, if (axis == SwipeAxis.Side) delta.x else delta.y)
                 }
+                if (!change.pressed) { ended = true; break }
             }
             val held = axis ?: return@awaitEachGesture
             if (!ended) { cancel(); return@awaitEachGesture }
