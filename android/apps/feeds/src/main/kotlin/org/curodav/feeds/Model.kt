@@ -34,7 +34,9 @@ data class Shell(val connection: Connection? = null, val tab: Tab = Tab.Articles
                  /** Only the articles of this source, or of this keyword group when `group` is set. */
                  val source: String = "", val group: String = "", val query: String = "", val connecting: Boolean = false, val message: String? = null,
                  /** A source or link change is on its way to the server. */
-                 val working: Boolean = false)
+                 val working: Boolean = false,
+                 /** Why the server refused the last source or link change, shown in its sheet (a snackbar would sit under the sheet). */
+                 val refused: String? = null)
 
 class FeedsViewModel(app: Application) : AndroidViewModel(app) {
     private val connections = ConnectionStore(app)
@@ -153,7 +155,7 @@ class FeedsViewModel(app: Application) : AndroidViewModel(app) {
     private fun change(said: String, done: () -> Unit, offline: (() -> Unit)? = null, run: suspend (CurodavClient) -> Unit) {
         val c = connections.load() ?: return
         if (_shell.value.working) return
-        _shell.update { it.copy(working = true) }
+        _shell.update { it.copy(working = true, refused = null) }
         viewModelScope.launch {
             val client = CurodavClient(c)
             try {
@@ -163,7 +165,8 @@ class FeedsViewModel(app: Application) : AndroidViewModel(app) {
                 store.sync(client)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                if (e is IOException && offline != null) offline() else say(if (e is IOException) tr(R.string.changing_feeds_and_links_needs_the_server) else explain(e))
+                if (e is IOException && offline != null) offline()
+                else _shell.update { it.copy(refused = if (e is IOException) tr(R.string.changing_feeds_and_links_needs_the_server) else explain(e)) }
             } finally { client.close(); _shell.update { it.copy(working = false) } }
         }
     }
@@ -178,6 +181,7 @@ class FeedsViewModel(app: Application) : AndroidViewModel(app) {
     fun back() = _shell.update { if (it.screens.isNotEmpty()) it.copy(screens = it.screens.dropLast(1)) else if (it.source.isNotEmpty() || it.group.isNotEmpty()) it.copy(source = "", group = "") else it.copy(tab = Tab.Articles) }
     fun say(message: String) = _shell.update { it.copy(message = message) }
     fun clearMessage() = _shell.update { it.copy(message = null) }
+    fun clearRefused() = _shell.update { it.copy(refused = null) }
 }
 
 /** A failure in words for a person. */

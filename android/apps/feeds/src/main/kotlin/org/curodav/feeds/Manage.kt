@@ -13,6 +13,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +42,8 @@ fun SourceSheet(source: FeedSource?, keywords: List<String>, working: Boolean, m
     var keyword by remember { mutableStateOf(source?.keyword.orEmpty()) }
     var importance by remember { mutableStateOf(source?.importance ?: "medium") }
     var dropping by remember { mutableStateOf(false) }
+    val refused = model.shell.collectAsState().value.refused
+    DisposableEffect(Unit) { onDispose { model.clearRefused() } }
     CurodavSheet(if (source == null) tr(R.string.follow_a_feed) else tr(R.string.edit_feed), close) {
         if (source == null) OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth(), label = { Text(tr(R.string.address_of_the_feed_or_the_site)) }, singleLine = true,
             supportingText = { Text(tr(R.string.a_sites_own_address_is_enough_when_it)) },
@@ -54,6 +58,7 @@ fun SourceSheet(source: FeedSource?, keywords: List<String>, working: Boolean, m
         CurodavSegments(Importance, importance, { importance = it })
         Text(Format.importance(importance), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+        refused?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
         val ready = !working && (source != null || Format.webAddress(address) != null) && (source == null || title.isNotBlank())
         CurodavButton(if (source == null) tr(R.string.follow) else tr(R.string.save), {
             if (source == null) model.addSource(address, keyword, importance, close) else model.changeSource(source.uid, title, keyword, importance, close)
@@ -72,6 +77,8 @@ fun LinkSheet(link: FeedLink?, keywords: List<String>, working: Boolean, model: 
     var words by remember { mutableStateOf(link?.keywords?.joinToString(", ").orEmpty()) }
     var note by remember { mutableStateOf(link?.note.orEmpty()) }
     var deleting by remember { mutableStateOf(false) }
+    val refused = model.shell.collectAsState().value.refused
+    DisposableEffect(Unit) { onDispose { model.clearRefused() } }
     CurodavSheet(if (link == null) tr(R.string.save_a_link) else tr(R.string.edit_link), close) {
         OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth(), label = { Text(tr(R.string.address)) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next))
@@ -81,6 +88,7 @@ fun LinkSheet(link: FeedLink?, keywords: List<String>, working: Boolean, model: 
         Choices(keywords, "") { k -> words = Format.addKeyword(words, k) }
         OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text(tr(R.string.note)) }, minLines = 2)
         if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+        refused?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
         val list = Format.keywords(words)
         CurodavButton(tr(R.string.save), {
             if (link == null) model.addLink(address, title, list, note, close) else model.changeLink(link.uid, address, title, list, note, close)

@@ -2,6 +2,7 @@
 <resources>
     <string name="articles">Articles</string>
     <string name="feeds">Curocast</string>
+    <string name="tab_feeds">Feeds</string>
     <string name="links">Links</string>
     <string name="unread">Unread</string>
     <string name="starred">Starred</string>

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="articles">Articole</string>
-    <string name="feeds">Fluxuri</string>
+    <string name="feeds">Curocast</string>
+    <string name="tab_feeds">Fluxuri</string>
     <string name="links">Linkuri</string>
     <string name="unread">Necitite</string>
     <string name="starred">Cu stea</string>

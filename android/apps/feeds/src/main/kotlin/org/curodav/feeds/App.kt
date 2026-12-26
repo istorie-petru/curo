@@ -90,7 +90,7 @@ fun FeedsApp(shell: Shell, model: FeedsViewModel) {
                     offlineText = state.page.offlineText, onRetry = model::refresh)
                 if (!wide) CurodavBottomBarSlot(root) {
                     NavigationBar {
-                        listOf(Triple(Tab.Articles, Icons.AutoMirrored.Filled.Article, tr(R.string.articles)), Triple(Tab.Feeds, Icons.Filled.RssFeed, tr(R.string.feeds)), Triple(Tab.Links, Icons.Filled.BookmarkBorder, tr(R.string.links))).forEach { (tab, icon, name) ->
+                        listOf(Triple(Tab.Articles, Icons.AutoMirrored.Filled.Article, tr(R.string.articles)), Triple(Tab.Feeds, Icons.Filled.RssFeed, tr(R.string.tab_feeds)), Triple(Tab.Links, Icons.Filled.BookmarkBorder, tr(R.string.links))).forEach { (tab, icon, name) ->
                             NavigationBarItem(shell.tab == tab, { model.tab(tab) }, { Icon(icon, null) }, label = { Text(name) })
                         }
                     }
@@ -99,7 +99,7 @@ fun FeedsApp(shell: Shell, model: FeedsViewModel) {
         },
     ) { pad ->
         org.curodav.design.CurodavRailFrame(wide, {
-            val tabs = listOf(Triple(Tab.Articles, Icons.AutoMirrored.Filled.Article, tr(R.string.articles)), Triple(Tab.Feeds, Icons.Filled.RssFeed, tr(R.string.feeds)), Triple(Tab.Links, Icons.Filled.BookmarkBorder, tr(R.string.links)))
+            val tabs = listOf(Triple(Tab.Articles, Icons.AutoMirrored.Filled.Article, tr(R.string.articles)), Triple(Tab.Feeds, Icons.Filled.RssFeed, tr(R.string.tab_feeds)), Triple(Tab.Links, Icons.Filled.BookmarkBorder, tr(R.string.links)))
             org.curodav.design.CurodavRail(tabs.map { (_, icon, name) -> org.curodav.design.CurodavNavItem(name, icon) }, tabs.indexOfFirst { it.first == shell.tab }) { model.tab(tabs[it].first) }
         }) {
         CurodavScreens(shell.tab to shell.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
