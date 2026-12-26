@@ -1,7 +1,7 @@
 # Curo for GNOME, for Curo's own signed pacman repository (not the AUR).
 # Build: makepkg -s   Publish: packaging/repo/publish.sh (needs István's go; see packaging/repo/README.md)
 pkgbase=curo-desktop
-pkgname=(curo-desktop curo-curodemic)
+pkgname=(curo-desktop curo-curodemic curo-curonote curo-curoread)
 pkgver=0.1.0
 pkgrel=1
 pkgdesc="Curo for GNOME: calendar, tasks and contacts in GNOME, folder sync with your Curo, a local-first music player"
@@ -45,4 +45,25 @@ package_curo-curodemic() {
   install -Dm644 data/org.curo.CurodemicText.desktop "$pkgdir/usr/share/applications/org.curo.CurodemicText.desktop"
   install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/apps" packaging/icons/hicolor/scalable/apps/org.curo.Curodemic.svg
   install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/symbolic/apps" packaging/icons/hicolor/symbolic/apps/org.curo.Curodemic-symbolic.svg
+}
+
+# Curonote: quick notes and the journal. Its code ships in curo-desktop; this adds the launcher and the icon.
+package_curo-curonote() {
+  pkgdesc="Curonote: quick notes and the journal as plain Markdown files in a folder you pick"
+  depends=("curo-desktop=$pkgver-$pkgrel" 'python-gobject' 'libadwaita>=1:1.7')
+  optdepends=('gtksourceview5: undo, search and faint Markdown marks while writing')
+  cd "$startdir/../.."
+  install -Dm644 data/org.curo.Curonote.desktop "$pkgdir/usr/share/applications/org.curo.Curonote.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/apps" packaging/icons/hicolor/scalable/apps/org.curo.Curonote.svg
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/symbolic/apps" packaging/icons/hicolor/symbolic/apps/org.curo.Curonote-symbolic.svg
+}
+
+# Curoread: books, comics and manga from Curo. Its code ships in curo-desktop; this adds the launcher and the icon.
+package_curo-curoread() {
+  pkgdesc="Curoread: books, comics and manga from your Curo, read here and kept for offline"
+  depends=("curo-desktop=$pkgver-$pkgrel" 'python-gobject' 'libadwaita>=1:1.7')
+  cd "$startdir/../.."
+  install -Dm644 data/org.curo.Curoread.desktop "$pkgdir/usr/share/applications/org.curo.Curoread.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/apps" packaging/icons/hicolor/scalable/apps/org.curo.Curoread.svg
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/symbolic/apps" packaging/icons/hicolor/symbolic/apps/org.curo.Curoread-symbolic.svg
 }

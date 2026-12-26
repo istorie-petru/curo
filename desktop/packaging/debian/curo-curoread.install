@@ -1,0 +1,3 @@
+data/org.curo.Curoread.desktop usr/share/applications/
+packaging/icons/hicolor/scalable/apps/org.curo.Curoread.svg usr/share/icons/hicolor/scalable/apps/
+packaging/icons/hicolor/symbolic/apps/org.curo.Curoread-symbolic.svg usr/share/icons/hicolor/symbolic/apps/

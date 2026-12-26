@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Curoread
+Comment=Books, comics and manga from your Curo
+Exec=curo curoread
+Icon=org.curo.Curoread
+Terminal=false
+Categories=Office;Viewer;Literature;
+Keywords=books;reader;ebook;epub;comics;manga;cbz;
+StartupNotify=true
+DBusActivatable=false

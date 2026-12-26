@@ -23,3 +23,19 @@ Depends: ${misc:Depends}, curo-desktop (= ${binary:Version}), python3-gi, gir1.2
 Description: Curodemic, notes and books for Curo
  Notes, notebooks, books and highlights over your synced Curo Notes folder: every note a plain Markdown file,
  quick notes from anywhere, books and articles from your Library with highlights, and books you write.
+
+Package: curo-curonote
+Architecture: all
+Depends: ${misc:Depends}, curo-desktop (= ${binary:Version}), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7)
+Recommends: gir1.2-gtksource-5
+Description: Curonote, quick notes and the journal for Curo
+ Quick, simple notes and a weekly journal with a heading for each day, every note a plain Markdown file in a
+ folder you pick, the same files Curodemic and the web write. A small window, and a quick note from anywhere.
+
+Package: curo-curoread
+Architecture: all
+Depends: ${misc:Depends}, curo-desktop (= ${binary:Version}), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7)
+Description: Curoread, books, comics and manga from Curo
+ Your Curo's books, comics and manga: Browse what has a file, Reading that fills itself, your collections, series
+ opened like albums, books read a chapter at a time and comics page by page, kept on this computer for offline.
+

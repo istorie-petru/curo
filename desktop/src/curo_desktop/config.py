@@ -57,6 +57,18 @@ class Config:
     curodemic_size: int = 13  # writing and reading size, in points
     curodemic_reader_font: str = "system"  # the reader's font: system (the desktop's document font) or literata
     curodemic_grid: bool = True  # books and articles as covers (else a list)
+    curonote_folder: str = ""  # Curonote's notes: only a folder the person picks (no automatic place, István 2026-12-25)
+    curonote: dict[str, bool] = field(default_factory=dict)  # Curonote's parts, each switchable (missing = on): curonote/notes.py PARTS
+    curonote_sort: str = "changed"  # changed, name, created
+    curonote_size: int = 12  # writing size, in points
+    curoread_folder: str = ""  # Curoread's copies kept for offline; empty = Curo's own cache (out of the home folder)
+    curoread: dict[str, bool] = field(default_factory=dict)  # Curoread's parts, each switchable (missing = on): curoread/shelf.py PARTS
+    curoread_theme: str = "system"  # reading background: system, light, sepia, dark
+    curoread_size: int = 14  # reading size, in points
+    curoread_font: str = "system"  # system or literata
+    curoread_direction: str = "auto"  # comics: auto (manga right to left), ltr, rtl
+    curoread_fit: str = "page"  # comics: page (whole page) or width
+    curoread_grid: bool = True  # Browse as covers (else a list)
     text_numbers: bool = True  # Curodemic Text: line numbers
     text_wrap: bool = True  # Curodemic Text: wrap long lines
     appearance: str = "system"  # system | light | dark (the window only)

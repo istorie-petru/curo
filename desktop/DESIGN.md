@@ -94,3 +94,39 @@ Every part, now and later, is checked against these three.
     per item, named after its title; each kind is off until switched on in Settings, Files, As Files. Edits from any program
     go back after the grace window; a deleted file sends the delete and leaves the item's copy in the Curo Bin (90 days),
     and dropping that copy back brings it again; a missing folder is made again, never read as everything deleted.
+
+## Curonote (2026-12-26)
+
+34. Curonote (org.curo.Curonote, `curo curonote`) is the desktop side of the Curonotes plugin: quick notes and the journal, nothing
+    else (no wikilinks, lecture notes or documents: those are Curodemic's). A small window (460 × 640, down to 360 wide) with one
+    header bar: + at the left, Notes and Journal in the middle, search and the menu at the right. A note opens on its own page
+    with its title as the first line; the file keeps its name while typing and takes the new title when the page is left.
+    The folder is only one the person picks (no automatic place); until then the window shows Choose Folder. It writes the same
+    files as Curodemic and the web (Quick Notes/<title>.md, Journal/<year>/<YYYY-WW>.md), so one folder can be open in both.
+    The journal is the week's file, ‹ and › a week back and on; today's heading ("## Saturday 26 December") is shown ready to
+    write under and written only once something is typed. A folder that is gone, or that lost many notes in one read
+    (urgency numbers), is never read as deleted: what was there stays shown, nothing is written, and a banner offers to read
+    the folder again. `curo curonote quick` opens only the quick note window; text written before a folder is picked waits in
+    Curo's data folder and comes in once one is. Parts: Journal, Day Headings, Search, Quick Note Window, Faint Markdown.
+
+## Curoread (2026-12-26)
+
+35. Curoread (org.curo.Curoread, `curo curoread [uid]`) follows the web's Curoread pages (decisions D20, D21) in the Curodav
+    look and Sound's calm: one header bar (sidebar, Back, one search in the middle, the menu), the places at the left (Home,
+    Browse, then Reading and Curoread's own collections, + beside their heading to make one), every page starting with its
+    title. Home: Continue Reading as three equal cards, then Reading and Recently Added on the left, Figures and Collections on
+    the right. Browse holds only what has a file on the server, as covers (or a list); a series (two or more of one kind with
+    the same series name, manga and comics one kind) is one cover with its count, and opens like a Sound album: a compact
+    head (small cover, name, facts, Read Next, ⋯), then numbered rows with the year and how far each got. Reading fills
+    itself (In progress, or opened and not finished); nothing is planned by being downloaded. Statuses and finding books stay
+    in Curotrack.
+36. A book reads a chapter at a time from the server's text, kept once read (as Curodemic reads); the Aa menu has size, System,
+    Light, Sepia, Dark and the font; a selection offers the four highlight colours and Copy. A comic or manga reads page by
+    page from its archive (CBZ or ZIP), fetched once and kept; manga goes right to left (Preferences can change it), the
+    whole page or its width. Any other file opens in another app. The place read is one place per book, shared with the web
+    and the phone, kept and sent later when offline.
+37. Copies kept offline live in Curo's cache unless another folder is picked; a download goes to a part file and is renamed
+    when whole, never leaves less than 512 MB free, and is removed only by the person. The library list is kept for offline;
+    one calm toast says the shelves are what this computer has. A list from the server that lost far more than usual is not
+    taken: the kept one stays and a banner offers "Take the New List". Parts: Home, Reading, Collections, Figures, Keep
+    Offline, Highlights, Series as One Cover.

@@ -7,6 +7,7 @@ plain command, for scripts and SSH.
     curo folders [keep KIND | off KIND | yes KIND | restore KIND | server-only KIND SUB | keep-here KIND SUB]
     curo storage
     curo music [scan | list [SEARCH] | play SEARCH]
+    curo sound | curodemic | curonote [quick] | curoread    the windows
     curo service run | install
 """
 
@@ -454,6 +455,22 @@ def cmd_curodemic(a) -> None:
     raise SystemExit(curodemic_main(list(a.files)))
 
 
+def cmd_curonote(a) -> None:
+    try:
+        from .gui.curonote import main as curonote_main
+    except (ImportError, ValueError) as exc:
+        raise SystemExit(f"Curonote needs GTK 4 and libadwaita (python-gobject, gtk4, libadwaita): {exc}") from None
+    raise SystemExit(curonote_main(["quick"] if a.quick == "quick" else []))
+
+
+def cmd_curoread(a) -> None:
+    try:
+        from .gui.curoread import main as curoread_main
+    except (ImportError, ValueError) as exc:
+        raise SystemExit(f"Curoread needs GTK 4 and libadwaita (python-gobject, gtk4, libadwaita): {exc}") from None
+    raise SystemExit(curoread_main(list(a.open)))
+
+
 def cmd_window(a) -> None:
     try:
         from .gui.window import main as window_main
@@ -523,6 +540,12 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("curodemic", help="Curodemic: notes, books and highlights (quick: a quick note; or .md files to open)")
     s.add_argument("files", nargs="*")
     s.set_defaults(fn=cmd_curodemic)
+    s = sub.add_parser("curonote", help="Curonote: quick notes and the journal (quick: only the quick note window)")
+    s.add_argument("quick", nargs="?", choices=["quick"])
+    s.set_defaults(fn=cmd_curonote)
+    s = sub.add_parser("curoread", help="Curoread: books, comics and manga from your Curo")
+    s.add_argument("open", nargs="*", help="an entry's uid to open")
+    s.set_defaults(fn=cmd_curoread)
     a = p.parse_args(argv)
     try:
         (getattr(a, "fn", None) or cmd_tui)(a)
