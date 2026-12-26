@@ -46,7 +46,7 @@ def test_changing_an_entry_keeps_the_fields_left_out(conn):
 
 
 def test_unknown_types_are_refused(conn):
-    assert _call(conn, "plack_save_item", entry={"type": "podcast", "title": "x"})["isError"]
+    assert _call(conn, "plack_save_item", entry={"type": "radio", "title": "x"})["isError"]
 
 
 def test_tracking_follows_the_window_rules(conn, frozen_today):
