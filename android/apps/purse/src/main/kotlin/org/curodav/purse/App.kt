@@ -18,7 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -54,6 +54,9 @@ import org.curodav.purse.data.Amounts
 import org.curodav.purse.data.PurseState
 import org.curodav.sdk.api.Transaction as Money
 
+/** The three tabs, named as on the web. */
+private val TABS = listOf(Tab.Transactions to Icons.AutoMirrored.Filled.ReceiptLong, Tab.Accounts to Icons.Filled.AccountBalance, Tab.Insights to Icons.Filled.Insights)
+
 @Composable
 fun PurseApp(shell: Shell, model: PurseViewModel) {
     AskForNotifications()
@@ -64,7 +67,7 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
         if (undo == null) alerts.show(text) else alerts.show(CurodavAlert(text, AlertKind.Undo, tr(R.string.undo), undo.undo, undo.passed))
         model.clearMessage()
     } }
-    org.curodav.design.CurodavBackHandler(enabled = shell.screens.isNotEmpty() || shell.tab != Tab.Home) { model.back() }
+    org.curodav.design.CurodavBackHandler(enabled = shell.screens.isNotEmpty() || shell.tab != Tab.Transactions) { model.back() }
     val saved = rememberSaveableStateHolder()
     val root = shell.screens.isEmpty()
     // Wide screens: a rail on the left instead of the bottom bar (design-system Adaptive.kt).
@@ -79,7 +82,7 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
                     offlineText = state.page.offlineText, onRetry = model::refresh)
                 if (!wide) CurodavBottomBarSlot(root) {
                     NavigationBar {
-                        listOf(Tab.Home to Icons.Filled.Home, Tab.History to Icons.AutoMirrored.Filled.ReceiptLong, Tab.Insights to Icons.Filled.Insights).forEach { (tab, icon) ->
+                        TABS.forEach { (tab, icon) ->
                             NavigationBarItem(shell.tab == tab, { model.tab(tab) }, { Icon(icon, null) }, label = { Text(tab.label) })
                         }
                     }
@@ -88,7 +91,7 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
         },
     ) { pad ->
         org.curodav.design.CurodavRailFrame(wide, {
-            val tabs = listOf(Tab.Home to Icons.Filled.Home, Tab.History to Icons.AutoMirrored.Filled.ReceiptLong, Tab.Insights to Icons.Filled.Insights)
+            val tabs = TABS
             org.curodav.design.CurodavRail(tabs.map { (tab, icon) -> org.curodav.design.CurodavNavItem(tab.label, icon) }, tabs.indexOfFirst { it.first == shell.tab }) { model.tab(tabs[it].first) }
         }) {
         CurodavScreens(shell.tab to shell.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else screenKey(screens) },
@@ -98,11 +101,12 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
             saved.SaveableStateProvider(if (screen == null) tab.name else screenKey(screens)) {
                 when (screen) {
                     null -> when (tab) {
-                        Tab.Home -> HomeTab(state, model)
-                        Tab.History -> HistoryTab(state, model)
+                        Tab.Transactions -> TransactionsTab(state, model)
+                        Tab.Accounts -> AccountsTab(state, model)
                         Tab.Insights -> InsightsTab(state, model)
                     }
-                    is Screen.Entry -> EntryScreen(screen.editing, state, model, screen.kind)
+                    is Screen.Entry -> EntryScreen(screen.editing, state, model, screen.kind, screen.account)
+                    is Screen.Account -> AccountScreen(screen.uid, state, model)
                     Screen.Settings -> SettingsScreen(shell, state, model)
                     Screen.Review -> PurseReview(state, model::back)
                     Screen.Statistics -> org.curodav.design.CurodavStatisticsPage(tr(R.string.your_purse_receipts, java.time.LocalDate.now().year), model::back) { model.show(Screen.Review) }
@@ -126,7 +130,11 @@ fun OpenOnWeb(model: PurseViewModel, path: String) {
 
 /** One transaction in a list: what it was, where from, and the amount with its sign. */
 @Composable
-fun MoneyRow(m: Money, state: PurseState, onClick: () -> Unit) {
+fun MoneyRow(m: Money, state: PurseState, onClick: () -> Unit) = MoneyRow(m, state, null, null, onClick)
+
+/** In one account's list: [effect] is what it did to that account, [after] the balance it left. */
+@Composable
+fun MoneyRow(m: Money, state: PurseState, effect: Pair<Long, String>?, after: String?, onClick: () -> Unit) {
     val accounts = state.named
     val from = accounts.firstOrNull { it.uid == m.account_uid }
     val to = accounts.firstOrNull { it.uid == m.to_account_uid }
@@ -137,13 +145,17 @@ fun MoneyRow(m: Money, state: PurseState, onClick: () -> Unit) {
         TonalIcon(when (m.type) { "income" -> Icons.Filled.ArrowDownward; "transfer" -> Icons.Filled.SwapHoriz; else -> Icons.Filled.ArrowUpward },
             container = if (m.type == "income") colors.primaryContainer else colors.secondaryContainer, tint = if (m.type == "income") colors.onPrimaryContainer else colors.onSecondaryContainer)
         Column(Modifier.weight(1f)) {
-            Text(m.description.ifBlank { m.tags.firstOrNull() ?: if (m.type == "adjustment") tr(R.string.balance_correction) else tr(when (m.type) { "income" -> R.string.income; "transfer" -> R.string.transfer; else -> R.string.expense }) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (m.type == "adjustment") tr(R.string.balance_correction) else m.description.ifBlank { m.tags.firstOrNull() ?: tr(when (m.type) { "income" -> R.string.income; "transfer" -> R.string.transfer; else -> R.string.expense }) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val arrives = state.arrives[m.uid]
             val where = if (m.type == "transfer") "${from?.short.orEmpty()} → ${to?.short.orEmpty()}" + (if (arrives != null) ", ${Amounts.text(arrives)} ${to?.currency.orEmpty()}" else "") else from?.short.orEmpty()
             Text(listOf(where, m.tags.joinToString(", "), if (waiting) tr(R.string.waiting_to_send) else "").filter { it.isNotBlank() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(signed(m) + " " + from?.currency.orEmpty(), fontWeight = FontWeight.Medium, color = if (m.type == "income") colors.primary else colors.onSurface, maxLines = 1)
+        Column(horizontalAlignment = Alignment.End) {
+            if (effect == null) Text(signed(m) + " " + from?.currency.orEmpty(), fontWeight = FontWeight.Medium, color = if (m.type == "income") colors.primary else colors.onSurface, maxLines = 1)
+            else Text((if (effect.first > 0) "+" else "") + Amounts.text(effect.first) + " " + effect.second, fontWeight = FontWeight.Medium, color = if (effect.first > 0) colors.primary else colors.onSurface, maxLines = 1)
+            if (after != null) Text(after, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+        }
     }
 }
 

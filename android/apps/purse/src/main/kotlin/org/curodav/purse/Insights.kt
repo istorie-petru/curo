@@ -82,7 +82,7 @@ fun InsightsTab(state: PurseState, model: PurseViewModel) {
         Ledger.runway(items, accounts, currency, months.filter { first != null && it.toString() >= first })
     }
     Column(Modifier.fillMaxSize()) {
-    org.curodav.design.CurodavHeader(SEARCH_HINT, { model.tab(Tab.History) }, chips = {
+    org.curodav.design.CurodavHeader(SEARCH_HINT, { model.tab(Tab.Transactions) }, chips = {
         org.curodav.design.CurodavChip(tr(R.string.this_month), !year) { year = false }
         org.curodav.design.CurodavChip(tr(R.string.this_year), year) { year = true }
         if (currencies.size > 1) currencies.forEach { c -> org.curodav.design.CurodavChip(c, currency == c) { chosen = c } }
@@ -119,6 +119,8 @@ fun InsightsTab(state: PurseState, model: PurseViewModel) {
             CurodavSectionHeader(tr(R.string.at_this_pace))
             Text(tr(R.string.your_money_outside_credit_cards_covers, it, currency), Modifier.padding(horizontal = CurodavSpacing.Lg))
         }
+        // The year's cards, the months and every tag are on the web's Insights.
+        Box(Modifier.fillMaxWidth().padding(CurodavSpacing.Md), contentAlignment = Alignment.Center) { OpenOnWeb(model, "/finance/insights") }
     }
     }
     }
@@ -127,7 +129,7 @@ fun InsightsTab(state: PurseState, model: PurseViewModel) {
 
 /** One tag: what it cost, and a bar against its limit or, without one, against the largest tag. The words say it too, never the colour alone. */
 @Composable
-private fun TagRow(tag: String, amount: Long, limit: MoneyLimit?, currency: String, most: Long, edit: (() -> Unit)?, remove: () -> Unit) {
+internal fun TagRow(tag: String, amount: Long, limit: MoneyLimit?, currency: String, most: Long, edit: (() -> Unit)?, remove: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val near = if (limit == null) Ledger.Near.Fine else Ledger.near(amount, limit.amount)
     Row(Modifier.fillMaxWidth().padding(start = CurodavSpacing.Lg, end = if (edit == null) CurodavSpacing.Lg else CurodavSpacing.Xs), verticalAlignment = Alignment.CenterVertically) {

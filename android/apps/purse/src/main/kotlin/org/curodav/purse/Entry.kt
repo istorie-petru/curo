@@ -58,7 +58,7 @@ import org.curodav.purse.data.PurseState
 import org.curodav.sdk.api.Transaction as Money
 
 @Composable
-fun EntryScreen(editing: Money?, state: PurseState, model: PurseViewModel, kind: String = "expense") {
+fun EntryScreen(editing: Money?, state: PurseState, model: PurseViewModel, kind: String = "expense", startAccount: String? = null) {
     // A closed account takes nothing new, but an entry already in it keeps it.
     val accounts = state.named.filter { it.uid !in state.kept.closed || it.uid == editing?.account_uid || it.uid == editing?.to_account_uid }
     val correction = editing?.type == "adjustment"
@@ -68,7 +68,7 @@ fun EntryScreen(editing: Money?, state: PurseState, model: PurseViewModel, kind:
     var arrives by rememberSaveable { mutableStateOf(editing?.let { state.arrives[it.uid] }?.let(Amounts::typed) ?: "") }
     var second by rememberSaveable { mutableStateOf(false) }
     var less by rememberSaveable { mutableStateOf((editing?.amount ?: 0) < 0) }
-    var from by rememberSaveable { mutableStateOf(editing?.account_uid ?: state.lastAccount.orEmpty()) }
+    var from by rememberSaveable { mutableStateOf(editing?.account_uid ?: startAccount ?: state.lastAccount.orEmpty()) }
     var to by rememberSaveable { mutableStateOf(editing?.to_account_uid.orEmpty()) }
     var date by rememberSaveable { mutableStateOf(editing?.date ?: LocalDate.now().toString()) }
     var note by rememberSaveable { mutableStateOf(editing?.description.orEmpty()) }
@@ -90,7 +90,7 @@ fun EntryScreen(editing: Money?, state: PurseState, model: PurseViewModel, kind:
             if (editing != null) IconButton({ model.delete(editing) }) { Icon(Icons.Filled.Delete, tr(R.string.delete)) }
         }
     }) { pad ->
-        if (account == null) { CurodavEmpty(Icons.Filled.AccountBalanceWallet, tr(R.string.an_entry_needs_an_account_first), Modifier.padding(pad).fillMaxWidth(), tr(R.string.to_home)) { model.back(); model.tab(Tab.Home) }; return@Scaffold }
+        if (account == null) { CurodavEmpty(Icons.Filled.AccountBalanceWallet, tr(R.string.an_entry_needs_an_account_first), Modifier.padding(pad).fillMaxWidth(), tr(R.string.to_home)) { model.back(); model.tab(Tab.Accounts) }; return@Scaffold }
         Column(Modifier.padding(pad).fillMaxSize().imePadding()) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
                 if (correction) TextButton({ less = !less }) { Text(if (less) tr(R.string.balance_correction_takes_away) else tr(R.string.balance_correction_adds)) }

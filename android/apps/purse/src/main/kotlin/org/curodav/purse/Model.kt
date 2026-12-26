@@ -18,27 +18,30 @@ import org.curodav.sdk.api.api
 import org.curodav.sdk.api.Transaction as Money
 
 enum class Tab {
-    Home, History, Insights;
+    Transactions, Accounts, Insights;
 
-    val label get() = tr(when (this) { Home -> R.string.tab_home; History -> R.string.tab_history; Insights -> R.string.tab_insights })
+    val label get() = tr(when (this) { Transactions -> R.string.tab_transactions; Accounts -> R.string.tab_accounts; Insights -> R.string.tab_insights })
 }
 
 /** What a screen's composition and kept state live under: each opening of an entry is its own. */
 internal fun screenKey(screens: List<Screen>): String = "${screens.size}:" + when (val screen = screens.last()) {
     is Screen.Entry -> "entry:${screen.editing?.uid.orEmpty()}:${screen.opened}"
+    is Screen.Account -> "account:${screen.uid}"
     else -> screen.toString()
 }
 
 sealed interface Screen {
-    /** A new entry, or `editing` one. [opened] tells one opening from the next, so a form never shows another entry's fields. */
-    data class Entry(val editing: Money? = null, val kind: String = "expense", val opened: Long = System.nanoTime()) : Screen
+    /** A new transaction, or `editing` one; `account` is the one a new one starts from. [opened] tells one opening from the next, so a form never shows another one's fields. */
+    data class Entry(val editing: Money? = null, val kind: String = "expense", val opened: Long = System.nanoTime(), val account: String? = null) : Screen
+    /** One account: its balance and its transactions, each with the balance after it. */
+    data class Account(val uid: String) : Screen
     data object Settings : Screen
     data object Review : Screen
     data object Statistics : Screen
     data object About : Screen
 }
 
-data class Shell(val connection: Connection? = null, val tab: Tab = Tab.Home, val screens: List<Screen> = emptyList(),
+data class Shell(val connection: Connection? = null, val tab: Tab = Tab.Transactions, val screens: List<Screen> = emptyList(),
                  val connecting: Boolean = false, val message: String? = null, val undo: Undoable? = null, val locked: Boolean = false)
 
 /** What the message at the bottom can take back, and what happens once it is gone. */
@@ -104,9 +107,24 @@ class PurseViewModel(app: Application) : AndroidViewModel(app) {
         // An entry being written stays as it is.
         if (it.screens.lastOrNull() is Screen.Entry) it else it.copy(screens = it.screens + Screen.Entry(kind = kind?.takeIf { k -> k in setOf("expense", "income", "transfer") } ?: "expense"))
     }
-    fun back() = _shell.update { if (it.screens.isNotEmpty()) it.copy(screens = it.screens.dropLast(1)) else it.copy(tab = Tab.Home) }
+    fun back() = _shell.update { if (it.screens.isNotEmpty()) it.copy(screens = it.screens.dropLast(1)) else it.copy(tab = Tab.Transactions) }
     fun say(message: String, undo: Undoable? = null) = _shell.update { it.copy(message = message, undo = undo) }
     fun clearMessage() = _shell.update { it.copy(message = null, undo = null) }
+
+    /** A change the server refused, let go at once, with Undo for a while instead of a question first. */
+    fun discard(op: org.curodav.purse.data.Op) {
+        purse.forget(op)
+        say(tr(R.string.discarded), Undoable({ purse.restore(op) }) {})
+    }
+
+    /** "Set balance", as on the web: the difference to what the account holds now goes in as a balance correction dated today. */
+    fun setBalance(account: org.curodav.sdk.api.Account, target: Long) {
+        val difference = target - account.balance
+        if (difference == 0L) { say(tr(R.string.balance_already_right)); return }
+        purse.add(Money(java.util.UUID.randomUUID().toString(), java.time.LocalDate.now().toString(), "Balance correction", account.uid, null, "adjustment", difference))
+        say(tr(R.string.balance_set, Amounts.text(target), account.currency))
+        refresh()
+    }
 
     /** Gone at once, with Undo for a while instead of a question first. */
     fun delete(money: Money) {

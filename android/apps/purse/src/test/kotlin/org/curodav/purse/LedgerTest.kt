@@ -110,4 +110,36 @@ class LedgerTest {
     @Test fun `a typed balance may be below zero`() {
         assertEquals(listOf(0L, -125_050L, 1_200L, null, null), listOf("", "-1250,50", "12", "1.2.3", "abc").map { Amounts.signed(it) })
     }
+
+    @Test fun `a month keeps income, expenses and transfers apart, and only the first two count`() {
+        val items = listOf(spend("a", 1_000), Money("b", "2026-12-04", account_uid = "bank", type = "income", amount = 5_000),
+            Money("c", "2026-12-05", account_uid = "bank", to_account_uid = "save", type = "transfer", amount = 2_000),
+            Money("d", "2026-12-06", account_uid = "bank", type = "adjustment", amount = -300), spend("e", 700, "2026-11-30"), spend("f", 50, account = "eur"))
+        val month = Ledger.sections(items, accounts, YearMonth.of(2026, 12), "RON")
+        assertEquals(listOf("RON", "EUR"), month.map { it.currency })
+        val ron = month[0]
+        assertEquals(listOf("b"), ron.income.map { it.uid })
+        assertEquals(listOf("a"), ron.expenses.map { it.uid })
+        assertEquals(listOf("c", "d"), ron.transfers.map { it.uid })
+        assertEquals(4_000, ron.left)
+        assertEquals(2_000, ron.savings)
+        // The main currency stays, even in a month with nothing in it.
+        assertEquals(listOf("RON"), Ledger.sections(emptyList(), accounts, YearMonth.of(2026, 12), "RON").map { it.currency })
+    }
+
+    @Test fun `an account's lines count back from today's balance`() {
+        val items = listOf(spend("new", 1_000, "2026-12-05"), Money("in", "2026-12-04", account_uid = "save", to_account_uid = "bank", type = "transfer", amount = 3_000),
+            spend("other", 99, account = "eur"), Money("fix", "2026-12-01", account_uid = "bank", type = "adjustment", amount = -500))
+        val lines = Ledger.running("bank", items, emptyMap(), 10_000)
+        assertEquals(listOf("new", "in", "fix"), lines.map { it.money.uid })
+        assertEquals(listOf(-1_000L, 3_000L, -500L), lines.map { it.effect })
+        assertEquals(listOf(10_000L, 11_000L, 8_000L), lines.map { it.after })
+        assertEquals(1_500, Ledger.change("bank", items, emptyMap(), YearMonth.of(2026, 12)))
+    }
+
+    @Test fun `accounts are grouped as on the web, closed ones last`() {
+        val all = accounts + MoneyAccount("card", type = "credit_card", currency = "RON") + MoneyAccount("old", type = "cash", currency = "RON")
+        assertEquals(listOf(Ledger.Group.Everyday to listOf("bank", "eur"), Ledger.Group.Savings to listOf("save"), Ledger.Group.Credit to listOf("card"), Ledger.Group.Closed to listOf("old")),
+            Ledger.groups(all, setOf("old")).map { (g, list) -> g to list.map { it.uid } })
+    }
 }

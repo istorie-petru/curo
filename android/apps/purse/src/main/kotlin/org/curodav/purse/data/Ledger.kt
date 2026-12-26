@@ -109,6 +109,51 @@ object Ledger {
         return items.filter { it.type == "expense" && it.account_uid in mine && limit.tag in it.tags && it.date.take(7) == month.toString() }.sumOf { it.amount }
     }
 
+    /** One currency's month, as the web lays it out: income and expenses count; transfers and balance corrections are shown, never counted. */
+    data class Section(val currency: String, val income: List<Money>, val expenses: List<Money>, val transfers: List<Money>, val savings: Long) {
+        val incomeTotal get() = income.sumOf { it.amount }
+        val expensesTotal get() = expenses.sumOf { it.amount }
+        val left get() = incomeTotal - expensesTotal
+    }
+
+    /** The month's blocks, one per currency, the main currency first even when empty. Savings is what went into savings accounts less
+     *  what came out; a transfer between two currencies is neither. */
+    fun sections(items: List<Money>, accounts: List<MoneyAccount>, month: YearMonth, main: String = ""): List<Section> {
+        val byUid = accounts.associateBy { it.uid }
+        val mine = items.filter { it.date.take(7) == month.toString() }
+        val currencies = (listOf(main).filter { it.isNotEmpty() } + mine.mapNotNull { byUid[it.account_uid]?.currency }).distinct()
+        return currencies.map { c ->
+            val list = mine.filter { byUid[it.account_uid]?.currency == c }
+            val moves = list.filter { it.type != "income" && it.type != "expense" }
+            val savings = moves.filter { it.type == "transfer" && byUid[it.to_account_uid]?.currency == c }.sumOf { t ->
+                (if (byUid[t.to_account_uid]?.type == "savings") t.amount else 0) - (if (byUid[t.account_uid]?.type == "savings") t.amount else 0)
+            }
+            Section(c, list.filter { it.type == "income" }, list.filter { it.type == "expense" }, moves, savings)
+        }
+    }
+
+    /** What the month did to one account: in less out, transfers and corrections included. */
+    fun change(account: String, items: List<Money>, arrives: Map<String, Long>, month: YearMonth): Long =
+        items.filter { it.date.take(7) == month.toString() }.sumOf { effect(account, it, arrives[it.uid]) }
+
+    data class Line(val money: Money, val effect: Long, val after: Long)
+
+    /** One account's transactions, newest first, each with the balance it left, counted back from today's [balance]. */
+    fun running(account: String, items: List<Money>, arrives: Map<String, Long>, balance: Long): List<Line> {
+        var after = balance
+        return items.filter { it.account_uid == account || it.to_account_uid == account }.map { m ->
+            val e = effect(account, m, arrives[m.uid])
+            Line(m, e, after).also { after -= e }
+        }
+    }
+
+    /** The accounts as the web groups them: Everyday (bank, cash), Savings, Credit; closed ones last, on their own. */
+    enum class Group { Everyday, Savings, Credit, Closed }
+
+    fun groups(accounts: List<MoneyAccount>, closed: Set<String>): List<Pair<Group, List<MoneyAccount>>> = accounts.groupBy { a ->
+        when { a.uid in closed || a.closed -> Group.Closed; a.type == "savings" -> Group.Savings; a.type == "credit_card" -> Group.Credit; else -> Group.Everyday }
+    }.toSortedMap().toList()
+
     enum class Near { Fine, Close, Over }
 
     /** Close from 80 % of the limit on; at the limit itself nothing is over yet. */

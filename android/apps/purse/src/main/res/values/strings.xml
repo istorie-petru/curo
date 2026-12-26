@@ -2,7 +2,7 @@
 <resources>
     <string name="widget_add">One tap to write down money</string>
     <string name="widget_month">Spent and earned this month</string>
-    <string name="shortcut_add">New entry</string>
+    <string name="shortcut_add">New transaction</string>
     <string name="bank">Bank</string>
     <string name="cash">Cash</string>
     <string name="savings">Savings</string>
@@ -25,11 +25,11 @@
     <string name="open_on_the_web">Open on the web</string>
     <string name="balance_correction">Balance correction</string>
     <string name="waiting_to_send">waiting to send</string>
-    <string name="new_entry">New entry</string>
-    <string name="edit_entry">Edit entry</string>
+    <string name="new_entry">New transaction</string>
+    <string name="edit_entry">Edit transaction</string>
     <string name="delete">Delete</string>
-    <string name="an_entry_needs_an_account_first">An entry needs an account first</string>
-    <string name="to_home">To Home</string>
+    <string name="an_entry_needs_an_account_first">A transaction needs an account first</string>
+    <string name="to_home">To accounts</string>
     <string name="balance_correction_takes_away">Balance correction, takes away</string>
     <string name="balance_correction_adds">Balance correction, adds</string>
     <string name="expense">Expense</string>
@@ -93,12 +93,12 @@
     <string name="widgets">Widgets</string>
     <string name="add_button_and_month_on_the_home_screen">Add button and month on the home screen</string>
     <string name="add_the_add_button">Add the add button</string>
-    <string name="one_tap_to_a_new_entry">One tap to a new entry</string>
+    <string name="one_tap_to_a_new_entry">One tap to a new transaction</string>
     <string name="add_the_month">Add the month</string>
     <string name="spent_and_income_this_month">Spent and income this month</string>
     <string name="everything_is_on_the_server">Everything is on the server</string>
-    <string name="entries_waiting">%1$s entries waiting</string>
-    <string name="entries_waiting_2">Entries waiting</string>
+    <string name="entries_waiting">%1$s transactions waiting</string>
+    <string name="entries_waiting_2">Transactions waiting</string>
     <string name="none">None</string>
     <string name="not_yet_on_the_server">%1$s not yet on the server</string>
     <string name="locked">Locked</string>
@@ -140,7 +140,7 @@
     <string name="where_the_receipts_came_from">Where the receipts came from</string>
     <string name="dearest_months">Dearest months</string>
     <string name="total_for_thank_you_for_your_custom_no">Total for %1$s: %2$s. Thank you for your custom. No refunds.</string>
-    <string name="new_entry_in_purse">New entry in Purse</string>
+    <string name="new_entry_in_purse">New transaction in Purse</string>
     <string name="open_curodav_purse_to_connect">Open Purse to connect</string>
     <string name="income_3">Income %1$s</string>
     <string name="account_2">Account %1$s</string>
@@ -148,12 +148,12 @@
     <string name="the_server_did_not_accept_the_token">The server did not accept the token</string>
     <string name="this_token_is_not_for_purse_make_a_new_code">This token is not for Purse: make a new code in Curo, Settings, Connections</string>
     <string name="finance_is_off_on_the_server_or_the_server">Finance is off on the server, or the server is older than the app</string>
-    <string name="tab_home">Home</string>
-    <string name="tab_history">History</string>
+    <string name="tab_transactions">Transactions</string>
+    <string name="tab_accounts">Accounts</string>
     <string name="tab_insights">Insights</string>
     <string name="search_hint">Search notes, tags, amounts</string>
     <string name="untagged">Untagged</string>
-    <string name="widget_name_add">Add entry</string>
+    <string name="widget_name_add">Add a transaction</string>
     <string name="widget_name_month">This month</string>
     <string name="preview_december_eur">December · EUR</string>
     <string name="preview_spent">spent</string>
@@ -163,4 +163,25 @@
         <item quantity="other">%1$s visits</item>
     </plurals>
     <string name="tiny_spent">spent</string>
+    <string name="left_label">Left</string>
+    <string name="into_savings">Into savings</string>
+    <string name="monthly_limits">Monthly limits</string>
+    <string name="expenses">Expenses</string>
+    <string name="not_counted">not counted</string>
+    <string name="net_worth">Net worth</string>
+    <string name="n_this_month">%1$s this month</string>
+    <string name="no_change_this_month">No change this month</string>
+    <string name="everyday">Everyday</string>
+    <string name="credit">Credit</string>
+    <string name="closed">Closed</string>
+    <string name="set_balance">Set balance</string>
+    <string name="balance_today">Balance today, %1$s</string>
+    <string name="set_balance_explained">The difference is written down as a balance correction.</string>
+    <string name="balance_already_right">The balance is already right</string>
+    <string name="balance_set">Balance set to %1$s %2$s</string>
+    <string name="discarded">Discarded</string>
+    <string name="balance_after">%1$s after</string>
+    <string name="new_transaction_here">New transaction in this account</string>
+    <string name="nothing_this_month">Nothing written down this month</string>
+    <string name="no_transactions_in_this_account">Nothing in this account in the last year</string>
 </resources>

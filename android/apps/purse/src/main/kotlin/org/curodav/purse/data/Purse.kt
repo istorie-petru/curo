@@ -149,6 +149,9 @@ class Purse private constructor(private val context: Context) {
         sendLater()
     }
 
+    /** Puts a discarded change back, as it was, refusal and all. */
+    fun restore(op: Op) { ops { now -> if (now.any { it.id == op.id }) now else now + op }; refreshWidgets(context) }
+
     fun forget(op: Op) { ops { now -> now.filterNot { it.id == op.id } }; refreshWidgets(context) }
 
     /** Sends even when the app is closed, as soon as there is a network. */
