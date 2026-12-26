@@ -9,6 +9,7 @@ from datetime import date, timedelta
 
 MAX_HABITS = 2
 MAX_RECENT_NOTES = 2
+SPACE_NOTES = 8  # a space's view of Home lists more of its notes: they are most of what a space holds
 MAX_LATER = 6
 UPCOMING_EVENT_DAYS = 3
 AGENDA_DAYS = 30
@@ -27,11 +28,11 @@ def _is_open(task: dict) -> bool:
     return task.get("status") not in ("done", "archived")
 
 
-def notes_to_show(notes: list[dict], recent_uids: list[str]) -> list[dict]:
+def notes_to_show(notes: list[dict], recent_uids: list[str], most: int = MAX_RECENT_NOTES) -> list[dict]:
     """Every pinned note, then the MAX_RECENT_NOTES unpinned notes opened most recently (`recent_uids`, latest first)."""
     pinned = [n for n in notes if n.get("pinned")]
     by_uid = {n["uid"]: n for n in notes if not n.get("pinned")}
-    recent = [by_uid[u] for u in recent_uids if u in by_uid][:MAX_RECENT_NOTES]
+    recent = [by_uid[u] for u in recent_uids if u in by_uid][:most]
     return pinned + recent
 
 
@@ -40,7 +41,7 @@ def end_of_week(today: date) -> date:
 
 
 def build(today: date, tasks: list[dict], events: list[dict], habits: list[dict], notes: list[dict] | None = None,
-          recent_uids: list[str] | None = None) -> dict:
+          recent_uids: list[str] | None = None, most_notes: int = MAX_RECENT_NOTES) -> dict:
     """The Secretariat sections.
 
     `events` must already be expanded into occurrences. Overdue open tasks
@@ -92,7 +93,7 @@ def build(today: date, tasks: list[dict], events: list[dict], habits: list[dict]
         "tasks_today": [{"task": t, "overdue": _is_open(t) and _day(t["due_at"]) < today_iso} for t in due_today],
         "tasks_week": due_week,
         "reminders": reminders,
-        "notes": notes_to_show(notes or [], recent_uids or []),
+        "notes": notes_to_show(notes or [], recent_uids or [], most_notes),
     }
 
 

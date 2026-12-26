@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from .. import clock, db, habit_view, modules, recurrence_expand
 from .. import tags as tag_store
-from ..deps import EDIT_MODE_KEY, get_db, templates, wants_json
+from ..deps import EDIT_MODE_KEY, get_db, is_home_view, templates, wants_json
 from . import dashboard as dashboard_router
 from . import secretariat_page
 from . import tasks as tasks_router
@@ -508,6 +508,11 @@ def group_page(name: str, request: Request, conn=Depends(get_db)):
     if module_page and module_page.module in modules.enabled_keys():  # a module's page has its own views: no Agenda or Board
         return module_page.render(conn, request, name, {"name": name, "icon": icon_name, "color": style["color"]})
     view = requested_view(request)
+    if not view and is_home_view(request, name):  # one of Home's views: Home's page, cut to this space (István 2026-12-26)
+        return secretariat_page.render(
+            conn, request, scope_key=key, title=name, icon_name=icon_name, icon_color=style["color"],
+            banner_ctx=banner_ctx, page_url=group_url(name), header_edit_url=edit_url, space=name,
+        )
     if view == "agenda":
         return secretariat_page.render(
             conn, request, scope_key=key, title=name, icon_name=icon_name, icon_color=style["color"],

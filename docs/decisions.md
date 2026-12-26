@@ -296,6 +296,11 @@ István 13:14: "Remove the old library tables and build its own worker and datab
   that same picture cut to one part of life. Home never had Agenda and Board in its header, so a space shown as a view does not
   either (they stay at ?view=agenda and ?view=board); a space that is not a view keeps its own Overview, Agenda, Board.
 - Many views scroll sideways in the header (phone and desktop), and the lit one is brought into sight (ui/kit/header.js).
+- Update (István 2026-12-26 18:48, "rework a bit how spaces+home look"): a space shown as a view has Home's own layout (Events
+  today, tasks due, Notes, Other reminders) cut to the space, in place of the older Overview with its small grey headings; its
+  tags sit above as chips (All, then each tag) that narrow it further (?scope=). Its Notes list up to 8 of its notes, the latest
+  opened then the latest changed; the Journal button stays on Home. With nothing on the left the page is one column. A space
+  with a colour of its own shows it as a dot on its tab. Home's Notes heading no longer shows on a space with no notes.
 
 ## D26. One database per plugin (István 2026-12-26, gap 3 of the 8 before Curo 6)
 

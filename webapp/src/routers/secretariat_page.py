@@ -38,13 +38,26 @@ def _scope_deadlines(conn, scope: set[str] | None, today) -> list[dict]:
     return out
 
 
+def _recent_uids(conn, notes: list[dict], fill: bool) -> list[str]:
+    """The notes opened most recently; a space's view fills up with its latest changed notes, so it is never bare when nothing in it
+    was opened lately (its old Overview listed them all)."""
+    uids = db.recent_opened_note_uids(conn)
+    if fill:
+        uids = uids + [n["uid"] for n in sorted(notes, key=lambda n: n.get("updated_at") or "", reverse=True) if n["uid"] not in uids]
+    return uids
+
+
 def render(conn, request: Request, *, scope_key: str | None, title: str, icon_name: str, icon_color: str | None,
            banner_ctx: dict, page_url: str, label: dict | None = None, header_edit_url: str | None = None,
-           view: str = "overview"):
-    """`scope_key` is a label name, a group page key, or None for Home (everything)."""
+           view: str = "overview", space: str = ""):
+    """`scope_key` is a label name, a group page key, or None for Home (everything). `space` names the space when the page is one of
+    Home's views: Home's own layout, with the space's tags as a row of chips that narrow it (in place of the scope filter)."""
     today = clock.today()
     is_home = scope_key is None
     filter_options = _filter_options(conn)
+    if space:  # the chips narrow to one of the space's own tags
+        members = {n.lower() for n in db.group_member_names(conn, space)}
+        filter_options = [o for o in filter_options if o["value"].lower() in members]
     chosen = (parse_qs(request.scope.get("query_string", b"").decode()).get("scope") or [""])[0].strip()
     if chosen and chosen in {o["value"] for o in filter_options}:
         scope_key = chosen
@@ -72,8 +85,9 @@ def render(conn, request: Request, *, scope_key: str | None, title: str, icon_na
         agenda_sections = secretariat.build_agenda(today, tasks, events, _scope_deadlines(conn, scope, today))
     ctx = {
         "request": request,
-        "active_tab": "dashboard" if is_home else "label",
-        "page": secretariat.build(today, tasks, events, habits, notes, db.recent_opened_note_uids(conn)),
+        "active_tab": "dashboard" if is_home else "group" if space else "label",
+        "page": secretariat.build(today, tasks, events, habits, notes, _recent_uids(conn, notes, bool(space)),
+                                  secretariat.SPACE_NOTES if space else secretariat.MAX_RECENT_NOTES),
         "agenda_sections": agenda_sections,
         "scope_choice": chosen,
         "scope_options": [{"value": "", "name": "Everything"}] + filter_options,
@@ -91,6 +105,8 @@ def render(conn, request: Request, *, scope_key: str | None, title: str, icon_na
         "edit_mode": db.get_app_meta(conn, EDIT_MODE_KEY) == "1",
         "header_edit_url": header_edit_url,
         "scope_view": view,
+        "space": space,
+        "space_tags": [{**db.effective_label_config(conn, o["value"]), "name": o["value"]} for o in filter_options] if space else [],
     }
     ctx.update(banner_ctx)
     return templates.TemplateResponse("secretariat.html", ctx)

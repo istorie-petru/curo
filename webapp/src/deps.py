@@ -380,7 +380,7 @@ def home_views(request: Request, active: str = "") -> list[dict] | None:
     if not spaces:
         return None
     views = [{"key": "", "label": i18n.N_("Home"), "url": "/", "active": not active}]
-    views += [{"key": g["name"], "label": g["name"], "url": f"/groups/{quote(g['name'], safe='')}",
+    views += [{"key": g["name"], "label": g["name"], "url": f"/groups/{quote(g['name'], safe='')}", "color": g.get("color") if g.get("color") not in (None, "", "gray") else "",
                "active": g["name"].lower() == (active or "").lower()} for g in spaces]
     return views
 
