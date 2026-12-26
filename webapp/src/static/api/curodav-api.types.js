@@ -1168,7 +1168,7 @@
  * @property {number} added
  * @property {Array<string>} skipped
  */
-/** An article; `source` is the uid of its feed.
+/** An article; `source` is the uid of its feed. `seen`: opened, so it no longer calls for attention (no dot, not counted), yet it stays unread until marked read (Curocast's one rule, István 2026-12-26).
  * @typedef {object} FeedItem
  * @property {string} uid
  * @property {string} source
@@ -1181,11 +1181,13 @@
  * @property {string} published
  * @property {string} summary
  * @property {boolean} read
+ * @property {boolean} [seen]
  * @property {boolean} starred
  */
 /**
  * @typedef {object} FeedItemBody
  * @property {(boolean|null)} [read]
+ * @property {(boolean|null)} [seen]
  * @property {(boolean|null)} [starred]
  */
 /** `next` is what `before` takes for the page after this one, empty at the end.

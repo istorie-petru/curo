@@ -56,7 +56,7 @@ import org.curodav.sdk.api.FeedItem
 
 private fun app(context: Context): Action = actionStartActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
-/** An article opens in the app's reader, which marks it read. */
+/** An article opens in the app's reader, which marks it seen. */
 private fun article(context: Context, item: FeedItem): Action = actionStartActivity(
     Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse("$ITEM_LINK${item.uid}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
@@ -76,7 +76,7 @@ class FeedsWidget : GlanceAppWidget() {
         provideContent {
             // Collected here: a widget still on screen draws again without passing through the lines above.
             val state by FeedsStore.get(context).state.collectAsState()
-            val unread = remember(state) { state.items.filter { !it.read }.sortedWith(compareByDescending<FeedItem> { it.importance == "high" }.thenByDescending { it.published }) }
+            val unread = remember(state) { state.items.filter { !org.curodav.feeds.data.Marks.quiet(it) }.sortedWith(compareByDescending<FeedItem> { it.importance == "high" }.thenByDescending { it.published }) }
             CurodavWidgetTheme(CurodavApp.Feeds) { WidgetPanel(app(context)) { Content(context, connected, unread) } }
         }
     }
@@ -129,7 +129,7 @@ class MarkRead : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val uid = parameters[Uid] ?: return
         val store = FeedsStore.get(context)
-        store.mark(uid, read = true)
+        store.mark(uid, seen = true)
         FeedsWidget().updateAll(context)
         val client = FeedsStore.client(context) ?: return
         try { store.sync(client) } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e } finally { client.close() }

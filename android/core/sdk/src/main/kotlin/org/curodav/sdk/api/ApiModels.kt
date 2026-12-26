@@ -1319,7 +1319,7 @@ data class FeedImported(
     val skipped: List<String> = emptyList(),
 )
 
-/** An article; `source` is the uid of its feed. `importance`: high, medium, low. */
+/** An article; `source` is the uid of its feed. `seen`: opened, so it no longer calls for attention (no dot, not counted), yet it stays unread until marked read (Curocast's one rule, István 2026-12-26). `importance`: high, medium, low. */
 @Serializable
 data class FeedItem(
     val uid: String = "",
@@ -1333,12 +1333,14 @@ data class FeedItem(
     val published: String = "",
     val summary: String = "",
     val read: Boolean = false,
+    val seen: Boolean = false,
     val starred: Boolean = false,
 )
 
 @Serializable
 data class FeedItemBody(
     val read: Boolean? = null,
+    val seen: Boolean? = null,
     val starred: Boolean? = null,
 )
 

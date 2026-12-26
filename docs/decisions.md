@@ -369,7 +369,7 @@ offers the same under what it has. Not done: a Files section for spaces (nothing
 - One rule for all of Curocast (István 2026-12-26): a click is not reading. What was opened or played is seen (`feed_items.seen`,
   Curocast's migration 3): no dot, not counted, still listed as unread. Read is set by hand (Mark as read, Mark all read, Mark heard)
   or, for an episode, by hearing past three quarters of it (it was: less than 30 s or 5% left). Marking unread or New again makes it
-  call again. "No episode stays new" only quiets. The phones' /api/v1 items carry no `seen`.
+  call again. "No episode stays new" only quiets. /api/v1 items carry `seen` too, and the Android Curocast app opens an article as seen.
 - The player sits at the foot of every Curocast place: back 15 s, play, ahead 30 s, where it is, speed (kept on the browser), lock
   screen keys. Where it stopped goes to the server every 15 s, on pause, after a jump and when the page closes, so another browser
   goes on from there. Heard = past three quarters (read then too); at the very end it starts at 0 again.

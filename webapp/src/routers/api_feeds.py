@@ -51,8 +51,7 @@ def add_feed(request: Request, body: takes(bodies.NewFeedBody), conn=Depends(get
 def list_items(request: Request, source: str = "", state: str = "all", q: str = "", before: str = "", importance: str = "", limit: Limit = 50,
                conn=Depends(get_db), token=Depends(require("read:feeds"))):
     _log(conn, token, request)
-    got = _run(feeds.list_items, conn, source=source, state=state, q=q, before=before, importance=importance, limit=limit)
-    return {**got, "items": [_typed(i) for i in got["items"]]}
+    return _run(feeds.list_items, conn, source=source, state=state, q=q, before=before, importance=importance, limit=limit)
 
 
 @router.post("/feeds/items/read", response_model=m.FeedMarked, operation_id="markFeedsRead")
@@ -64,12 +63,7 @@ def mark_all_read(request: Request, body: takes(bodies.FeedReadBody), conn=Depen
 @router.patch("/feeds/items/{uid}", response_model=m.FeedItem, operation_id="markFeedItem")
 def mark_item(request: Request, uid: str, body: takes(bodies.FeedItemBody), conn=Depends(get_db), token=Depends(require("write:feeds"))):
     _log(conn, token, request)
-    return _typed(_run(feeds.mark_item, conn, uid, body))
-
-
-def _typed(item: dict) -> dict:
-    """The typed FeedItem of /api/v1 has no `seen` (Curocast's web page quiets what it opened; the phones keep read and unread)."""
-    return {k: v for k, v in item.items() if k != "seen"}
+    return _run(feeds.mark_item, conn, uid, body)
 
 
 @router.get("/feeds/opml", operation_id="exportOpml", **api_contract.binary("text/x-opml"))

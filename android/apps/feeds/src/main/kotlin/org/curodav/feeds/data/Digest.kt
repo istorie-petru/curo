@@ -42,7 +42,7 @@ object Digests {
      * only when there are none, from medium ones. Low never notifies. At most `count`; `more` says how many were left out.
      */
     fun pick(items: List<FeedItem>, plan: DigestPlan, since: String, name: String): Pair<Digest, Int>? {
-        val fresh = items.filter { !it.read && it.published > since }.sortedByDescending { it.published }
+        val fresh = items.filter { !Marks.quiet(it) && it.published > since }.sortedByDescending { it.published }
         for (level in listOf("high", "medium")) {
             val ofLevel = fresh.filter { it.importance == level }
             if (ofLevel.isEmpty()) continue

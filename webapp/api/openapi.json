@@ -6777,7 +6777,7 @@
     "type": "object"
    },
    "FeedItem": {
-    "description": "An article; `source` is the uid of its feed.",
+    "description": "An article; `source` is the uid of its feed. `seen`: opened, so it no longer calls for attention (no dot, not counted), yet it\nstays unread until marked read (Curocast's one rule, István 2026-12-26).",
     "properties": {
      "author": {
       "title": "Author",
@@ -6806,6 +6806,11 @@
      },
      "read": {
       "title": "Read",
+      "type": "boolean"
+     },
+     "seen": {
+      "default": false,
+      "title": "Seen",
       "type": "boolean"
      },
      "source": {
@@ -6862,6 +6867,17 @@
        }
       ],
       "title": "Read"
+     },
+     "seen": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seen"
      },
      "starred": {
       "anyOf": [

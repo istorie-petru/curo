@@ -21,9 +21,9 @@ import org.curodav.sdk.api.FeedItem
 import org.curodav.sdk.api.FeedSource
 import org.curodav.sdk.api.FeedLink
 
-/** A read or star change made here that the server has not heard yet. */
+/** A read, seen or star change made here that the server has not heard yet. */
 @Serializable
-data class Mark(val uid: String, val read: Boolean? = null, val starred: Boolean? = null)
+data class Mark(val uid: String, val read: Boolean? = null, val starred: Boolean? = null, val seen: Boolean? = null)
 
 /** What was last read, and the changes waiting. The server stays the truth; this is a copy for reading offline. */
 @Serializable
@@ -48,20 +48,24 @@ data class FeedsState(val kept: Kept = Kept(), val syncing: Boolean = false, val
 }
 
 object Marks {
-    /** A change to an article that already waits joins it. */
+    /** A change to an article that already waits joins it. Marked unread by hand, it calls for attention again (seen goes too). */
     fun add(marks: List<Mark>, mark: Mark): List<Mark> {
-        val old = marks.firstOrNull { it.uid == mark.uid } ?: return marks + mark
-        return marks.map { if (it.uid == mark.uid) old.copy(read = mark.read ?: old.read, starred = mark.starred ?: old.starred) else it }
+        val m = if (mark.read == false) mark.copy(seen = false) else mark
+        val old = marks.firstOrNull { it.uid == m.uid } ?: return marks + m
+        return marks.map { if (it.uid == m.uid) old.copy(read = m.read ?: old.read, starred = m.starred ?: old.starred, seen = m.seen ?: old.seen) else it }
     }
 
     fun apply(items: List<FeedItem>, marks: List<Mark>): List<FeedItem> {
         if (marks.isEmpty()) return items
         val by = marks.associateBy { it.uid }
-        return items.map { i -> by[i.uid]?.let { m -> i.copy(read = m.read ?: i.read, starred = m.starred ?: i.starred) } ?: i }
+        return items.map { i -> by[i.uid]?.let { m -> i.copy(read = m.read ?: i.read, starred = m.starred ?: i.starred, seen = m.seen ?: i.seen) } ?: i }
     }
 
-    /** What each source shows as unread once the waiting changes are counted. */
-    fun unread(items: List<FeedItem>): Map<String, Int> = items.filter { !it.read }.groupingBy { it.source }.eachCount()
+    /** Curocast's one rule (István 2026-12-26): opening is not reading. Seen (opened) is quiet like read, yet stays unread. */
+    fun quiet(item: FeedItem): Boolean = item.read || item.seen
+
+    /** What each source shows as unread once the waiting changes are counted: what was not opened or read. */
+    fun unread(items: List<FeedItem>): Map<String, Int> = items.filter { !quiet(it) }.groupingBy { it.source }.eachCount()
 }
 
 class FeedsStore private constructor(context: Context) {
@@ -86,7 +90,7 @@ class FeedsStore private constructor(context: Context) {
 
     fun clear() { file.delete(); _state.value = FeedsState() }
 
-    fun mark(uid: String, read: Boolean? = null, starred: Boolean? = null) = keep { it.copy(marks = Marks.add(it.marks, Mark(uid, read, starred))) }
+    fun mark(uid: String, read: Boolean? = null, starred: Boolean? = null, seen: Boolean? = null) = keep { it.copy(marks = Marks.add(it.marks, Mark(uid, read, starred, seen))) }
 
     /** Everything on the server read at the time of the call; the waiting changes go first. */
     suspend fun sync(client: CurodavClient) {
@@ -123,7 +127,7 @@ class FeedsStore private constructor(context: Context) {
     /** One change at a time; an article the server no longer has is forgotten. */
     private suspend fun send(client: CurodavClient) {
         for (m in _state.value.kept.marks) {
-            try { client.api.markFeedItem(m.uid, FeedItemBody(read = m.read, starred = m.starred)) } catch (e: ApiException) { if (e.status != 404) throw e }
+            try { client.api.markFeedItem(m.uid, FeedItemBody(read = m.read, seen = m.seen, starred = m.starred)) } catch (e: ApiException) { if (e.status != 404) throw e }
             keep { it.copy(marks = it.marks.filterNot { x -> x == m }) }
         }
         for (url in _state.value.kept.sharedLinks) {

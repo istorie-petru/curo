@@ -72,6 +72,19 @@ class FeedsLogicTest {
         assertEquals(mapOf("s-high" to 1), Marks.unread(shown))
     }
 
+    @Test fun anOpenedArticleIsQuietYetUnreadUntilMarkedByHand() {
+        // Curocast's one rule (István 2026-12-26): opening is not reading.
+        val items = listOf(item("a", "high", "2026-12-06T07:00:00"), item("b", "high", "2026-12-06T08:00:00"))
+        val seen = Marks.apply(items, Marks.add(emptyList(), Mark("a", seen = true)))
+        assertTrue(seen[0].seen && !seen[0].read && Marks.quiet(seen[0]))
+        assertEquals(mapOf("s-high" to 1), Marks.unread(seen))
+        assertEquals(listOf("a", "b"), Format.visible(seen, emptyList(), "Unread", "", "", "").map { it.uid }.sorted())
+        val again = Marks.add(listOf(Mark("a", seen = true)), Mark("a", read = false))
+        assertEquals(listOf(Mark("a", read = false, seen = false)), again)
+        assertEquals(mapOf("s-high" to 2), Marks.unread(Marks.apply(items, again)))
+        assertNull("opened: no notification", Digests.pick(seen.map { it.copy(seen = true) }, DigestPlan(), "2026-12-01T00:00:00", "Feeds"))
+    }
+
     @Test fun theListFiltersByStateGroupAndWords() {
         val sources = listOf(FeedSource("s-high", keyword = "Tech"), FeedSource("s-low", keyword = "News"))
         val items = listOf(item("a", "high", "2026-12-06T07:00:00", title = "Chips rise"), item("b", "low", "2026-12-06T08:00:00", keyword = "News", title = "Rain", read = true))

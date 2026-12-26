@@ -36,7 +36,8 @@ class FeedSources(Model):
 
 
 class FeedItem(Model):
-    """An article; `source` is the uid of its feed."""
+    """An article; `source` is the uid of its feed. `seen`: opened, so it no longer calls for attention (no dot, not counted), yet it
+    stays unread until marked read (Curocast's one rule, István 2026-12-26)."""
 
     uid: str
     source: str
@@ -49,6 +50,7 @@ class FeedItem(Model):
     published: str
     summary: str
     read: bool
+    seen: bool = False
     starred: bool
 
 

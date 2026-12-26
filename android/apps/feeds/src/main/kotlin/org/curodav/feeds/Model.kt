@@ -86,9 +86,9 @@ class FeedsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The article opens and is read; reading it again later is the user's own choice. */
+    /** The article opens and is seen: it stops calling for attention, yet stays unread until marked read (Curocast's one rule). */
     fun open(uid: String) {
-        store.mark(uid, read = true)
+        if (state.value.items.firstOrNull { it.uid == uid }?.let { org.curodav.feeds.data.Marks.quiet(it) } != true) store.mark(uid, seen = true)
         _shell.update { it.copy(screens = it.screens + Screen.Reader(uid)) }
         pushMarks()
     }

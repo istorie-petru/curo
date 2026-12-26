@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.MarkEmailUnread
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
@@ -69,7 +70,9 @@ fun ReaderScreen(item: FeedItem?, model: FeedsViewModel) {
     Scaffold(topBar = {
         CurodavTopBar("", onBack = model::back) {
             IconButton({ model.mark(item.uid, starred = !item.starred) }) { Icon(if (item.starred) Icons.Filled.Star else Icons.Filled.StarBorder, tr(R.string.star)) }
-            IconButton({ model.mark(item.uid, read = false); model.back() }) { Icon(Icons.Filled.MarkEmailUnread, tr(R.string.mark_unread)) }
+            // Opening only made it seen; read is set here by hand (Curocast's one rule), and marking unread makes it call again.
+            if (item.read) IconButton({ model.mark(item.uid, read = false); model.back() }) { Icon(Icons.Filled.MarkEmailUnread, tr(R.string.mark_unread)) }
+            else IconButton({ model.mark(item.uid, read = true); model.back() }) { Icon(Icons.Filled.MarkEmailRead, tr(R.string.mark_read)) }
             IconButton({ context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, item.link), null)) }) { Icon(Icons.Filled.Share, tr(R.string.share)) }
             IconButton({ openPage(context, item.link) }) { Icon(Icons.AutoMirrored.Filled.OpenInNew, tr(R.string.open_in_the_browser)) }
         }

@@ -328,6 +328,7 @@ class FeedReadBody(Body):
 
 class FeedItemBody(Body):
     read: Flag = None
+    seen: Flag = None
     starred: Flag = None
 
 
