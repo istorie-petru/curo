@@ -85,7 +85,7 @@ def test_the_plugins_page_switches_and_says_why_it_refused(client, monkeypatch):
     with db.connect(client.app.state.settings.db_path) as conn:
         plugins.load(conn)
     page = client.get("/settings/plugins").text
-    assert "Curotrack" in page and "plugin-curocast-form" not in page  # the players show under Curotrack once it is on
+    assert "Curotrack" in page and "plugin-curocast-form" in page  # every player has its row in Curotrack's group, on or off
     both = client.post("/settings/plugins/curocast", data={"enabled": "1"}, follow_redirects=False)
     assert both.status_code == 303 and "note=Curotrack%20is%20on%20too" in both.headers["location"]
     assert plugins.is_on("curocast") and plugins.is_on("curotrack")
@@ -128,10 +128,48 @@ def test_without_the_secretary_the_header_offers_no_new_task(client):
     assert "/quick/add" in client.get("/calendar").text
 
 
-def test_the_players_sit_under_curotrack_on_the_plugins_page():
+def test_the_plugins_page_is_in_labelled_groups():
+    """István 2026-12-26: Curodav, Curodemic and Curotrack are labels; under each, its parts and plugins with their own switches."""
     from src import plugins
 
-    rows = {r["key"]: r for r in plugins.rows()}
-    assert "curoread" not in rows and "curocast" not in rows
-    assert [q["key"] for q in rows["curotrack"]["players"]] == ["curoread", "curofinn", "curosound", "curogame", "curocast"]
-    assert rows["curodav"]["players"] == [] and {o["icon"] for o in rows["curodav"]["options"]} == {"repeat", "address-book"}
+    groups = {g["label"]: [r["key"] for r in g["items"]] for g in plugins.rows()}
+    assert list(groups) == ["Curodav", "Curodemic", "Curotrack", "More"]
+    assert groups["Curodav"] == ["tasks", "calendar", "explorer", "habits", "contacts", "curonotes"]
+    assert groups["Curodemic"] == ["academic", "documents", "lecture_notes", "citations"]
+    assert groups["Curotrack"] == ["curotrack", "curoread", "curofinn", "curosound", "curogame", "curocast"]
+    assert groups["More"] == ["purse"]
+    assert {k for keys in groups.values() for k in keys} >= set(plugins.BY_KEY) - {"curodav", "curodemic"}
+
+
+def test_the_secretary_parts_switch_on_their_own(client, monkeypatch):
+    monkeypatch.delenv("CC_MODULES", raising=False)
+    with db.connect(client.app.state.settings.db_path) as conn:
+        plugins.load(conn)
+        plugins.switch(conn, "explorer", False)
+        plugins.switch(conn, "calendar", False)
+    assert client.get("/explorer", headers={"Accept": "text/html"}).status_code == 404
+    assert client.get("/calendar", headers={"Accept": "text/html"}).status_code == 404
+    assert client.get("/tasks/open", headers={"Accept": "text/html"}).status_code == 200
+    assert plugins.is_on("curodav")
+    with db.connect(client.app.state.settings.db_path) as conn:
+        for key in ("tasks", "habits", "contacts"):
+            plugins.switch(conn, key, False)
+        assert not plugins.is_on("curodav")  # its last part went: the secretary is off
+        plugins.switch(conn, "calendar", True)  # one part brings it back, showing that part only
+        assert plugins.is_on("curodav") and plugins.is_on("calendar") and not plugins.is_on("tasks") and not plugins.is_on("explorer")
+
+
+def test_curodemic_parts_switch_on_their_own(monkeypatch, tmp_path):
+    monkeypatch.delenv("CC_MODULES", raising=False)
+    with _db(tmp_path) as conn:
+        conn.execute("DELETE FROM app_meta WHERE key IN ('curo_plugins', 'modules_enabled')")
+        plugins.load(conn)
+        assert not plugins.is_on("curodemic")
+        plugins.switch(conn, "citations", True)  # the plugin comes on with only the citation system
+        assert plugins.is_on("curodemic") and plugins.is_on("citations") and not plugins.is_on("academic")
+        assert modules.is_enabled("citations") and not modules.is_enabled("academic") and not modules.is_enabled("teaching")
+        plugins.switch(conn, "academic", True)
+        assert modules.is_enabled("academic") and modules.is_enabled("teaching")
+        plugins.switch(conn, "citations", False)
+        plugins.switch(conn, "academic", False)
+        assert not plugins.is_on("curodemic")

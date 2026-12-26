@@ -75,3 +75,22 @@ def test_the_header_look_is_a_setting():
 
     assert deps.HEADER_LOOK_KEY in deps._PAGE_META_KEYS
     assert "/settings/appearance/header" in _template("settings_appearance.html")
+
+
+def test_calm_is_the_header_look_until_the_banner_is_picked(tmp_path, monkeypatch):
+    """István 2026-12-26: Calm is the default header bar; an account keeps the banner only when it picked it."""
+    from fastapi.testclient import TestClient
+
+    from src import db, main
+
+    for name, value in {"CC_DB_PATH": str(tmp_path / "c.sqlite"), "CC_BACKUP_DIR": str(tmp_path / "bk"), "CC_SKIP_AUTH": "1",
+                        "CC_FILES_DIR": str(tmp_path / "files")}.items():
+        monkeypatch.setenv(name, value)
+    with TestClient(main.create_app()) as c:
+        assert 'look="calm"' in c.get("/settings").text
+        c.post("/settings/appearance/header", data={"look": "banner"}, headers={"Origin": "http://testserver"})
+        with db.connect(tmp_path / "c.sqlite") as conn:
+            assert db.get_app_meta(conn, "header_look") == "banner"
+        assert 'look="calm"' not in c.get("/settings").text
+        c.post("/settings/appearance/header", data={"look": "calm"}, headers={"Origin": "http://testserver"})
+        assert 'look="calm"' in c.get("/settings").text

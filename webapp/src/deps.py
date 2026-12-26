@@ -70,7 +70,7 @@ DEFAULT_ACCENT_KEY = "green"
 COLOR_THEME_KEY = "color_theme"
 # Light, dark or the system's (Settings > Appearance > Mode): one choice per account, read by every web app.
 COLOR_MODE_KEY = "color_mode"
-HEADER_LOOK_KEY = "header_look"  # Settings > Appearance > Header bar: "" (the banner or the accent) or "calm"
+HEADER_LOOK_KEY = "header_look"  # Settings > Appearance > Header bar: "banner" (the banner or the accent), else calm (the default)
 COLOR_MODES = ("system", "light", "dark")
 THEMES = [
     {"key": "fidelity", "name": "Fidelity"},
@@ -580,8 +580,9 @@ templates.env.globals["color_mode"] = _color_mode
 
 
 def _header_look(request: Request) -> str:
-    """The header bar's look (István 2026-12-21): "banner" (the profile banner, else the accent) or "calm" (the page's own colour)."""
-    return "calm" if _cached_app_meta(request, HEADER_LOOK_KEY, "") == "calm" else "banner"
+    """The header bar's look (István 2026-12-21): "banner" (the profile banner, else the accent) or "calm" (the page's own colour).
+    Calm unless the account picked the banner (István 2026-12-26: Calm is the default)."""
+    return "banner" if _cached_app_meta(request, HEADER_LOOK_KEY, "") == "banner" else "calm"
 
 
 templates.env.globals["header_look"] = _header_look

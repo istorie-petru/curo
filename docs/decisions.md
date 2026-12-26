@@ -233,3 +233,20 @@ different ... reading as default, not all books are planned. Series should feel 
 - Its settings (what new feeds start with, OPML import and export) are in the app; the address stays in Curo's Settings.
 - Addresses are `#/`, `#/all`, `#/saved`, `#/kw/<keyword>`, `#/feed/<uid>`, `#/links`, `#/feeds`, `#/settings`; old `/feeds` links land there.
 - Mockups and screenshots: project files curocast-app/.
+
+## D23. Settings in the table look; Plugins in labelled groups; Calm header by default (2026-12-26)
+
+- Before: every Settings section was a bordered card with lines between its rows and an UPPERCASE title; the Settings home was one
+  such card; the lit header tab was a grey fill (calm) or an underline; the phone bar lit Settings on every settings page.
+- Now (István 13:17, "follow the new table rules and highlight look rules"): a section has no box, a small grey title in normal case
+  with one thin line under it, rows of at least 44px with no lines and an 8px gap, a grey tint with round corners on hover
+  (rules K14). The Settings home is the same rows. The lit tab is the selected colour with plain text, no underline; Settings is never
+  lit in the phone bar (the tab inside Settings is the one lit place). Windows opened from Settings keep their soft cards.
+- Plugins (István 13:20): Curodav, Curodemic and Curotrack are labels, not switches. Under Curodav: Tasks, Calendar, Explorer,
+  Habits, Contacts and Notes (Curonotes); under Curodemic: Academic, Documents, Notebook and Citation system; under Curotrack:
+  Curotrack and its five players; Purse under More. Tasks, Calendar, Explorer (curodav) and Academic, Notebook, Citation system
+  (Curodemic) are new parts that switch on their own (`plugins.Option`, with the modules each shows). A plugin made of parts is on while
+  one of them is: the last part off turns it off, and one part on brings it back showing only that part.
+- Header bar (István 13:17): Calm is the default; only an account that picks Banner keeps it (app_meta header_look = "banner").
+- István 13:33: the header's Add has the bar's see-through look like its other buttons, and every sidebar button is only its icon,
+  with no coloured square (apps and spaces alike); the lit one has the accent icon.

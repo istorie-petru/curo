@@ -29,11 +29,13 @@ KEY = "curo_plugins"
 
 @dataclass(frozen=True)
 class Option:
-    """A part of a plugin that its own settings can hide (Habits and Contacts in curodav)."""
+    """A part of a plugin that can be hidden on its own (curodav's Tasks, Calendar, Explorer, Habits and Contacts; Curodemic's Academic,
+    Notebook and citation system). `modules` are the older modules it switches on while it shows."""
     key: str
     name: str
     description: str
     icon: str = "circle"
+    modules: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -50,11 +52,16 @@ class Plugin:
 
 PLUGINS: tuple[Plugin, ...] = (
     Plugin("curodav", "Curodav", "The secretary: Home, calendar, tasks and Explorer", "calendar-check",
-           options=(Option("habits", "Habits", "Habits beside your tasks", "repeat"), Option("contacts", "Contacts", "People and organisations", "address-book")),
+           options=(Option("tasks", "Tasks", "Your tasks, as a list or a board", "check-square"),
+                    Option("calendar", "Calendar", "Events, the week plan and time allocations", "calendar"),
+                    Option("explorer", "Explorer", "Your files and folders", "folder"),
+                    Option("habits", "Habits", "Habits beside your tasks", "repeat"), Option("contacts", "Contacts", "People and organisations", "address-book")),
            default_on=True),
     Plugin("curonotes", "Curonotes", "Quick notes and the journal", "notebook-pen", modules=("notebook",), default_on=True),
     Plugin("curodemic", "Curodemic", "Lecture notes, articles, sources, citations and highlights; university and teaching", "graduation-cap",
-           modules=("notebook", "academic", "teaching")),
+           options=(Option("academic", "Academic", "University and teaching: courses, timetable, school years", "graduation-cap", ("academic", "teaching")),
+                    Option("lecture_notes", "Notebook", "Lecture notes and articles in the full editor", "notebook", ("notebook",)),
+                    Option("citations", "Citation system", "Sources, entries, citations and highlights", "quote"))),
     Plugin("documents", "Documents", "Documents, worksheets and their PDFs", "file-text", modules=("notebook", "texign")),
     Plugin("purse", "Purse", "Accounts, transactions and spending limits", "wallet", modules=("finance",)),
     Plugin("curotrack", "Curotrack", "The lists of what you read, watch, listen to and play", "list-checks", modules=("library",)),
@@ -68,9 +75,9 @@ BY_KEY = {p.key: p for p in PLUGINS}
 # The pages each part owns, by the plugin, option or module that shows them: a browser asking for one while it is hidden gets
 # "not found". The shell's own pages (sign-in, Settings, search, notifications) and the API are nobody's.
 PAGES: tuple[tuple[str, str], ...] = (
-    ("/calendar", "curodav"), ("/tasks", "curodav"), ("/explorer", "curodav"), ("/projects", "curodav"), ("/quick", "curodav"), ("/spaces", "curodav"),
+    ("/calendar", "calendar"), ("/tasks", "tasks"), ("/explorer", "explorer"), ("/projects", "tasks"), ("/quick", "curodav"), ("/spaces", "curodav"),
     ("/habits", "habits"), ("/contacts", "contacts"),
-    ("/notebook/sources", "curodemic"), ("/notebook/glossary", "curodemic"),  # sources and entries are Curodemic's
+    ("/notebook/sources", "citations"), ("/notebook/glossary", "citations"),  # sources and entries are Curodemic's citation system
     ("/notebook", "notebook"), ("/documents", "texign"), ("/university", "academic"), ("/academic", "academic"), ("/teaching", "teaching"),
     ("/finance", "finance"),
     ("/curotrack", "curotrack"), ("/library", "library"), ("/plack", "library"), ("/opds", "library"),
@@ -78,6 +85,16 @@ PAGES: tuple[tuple[str, str], ...] = (
     ("/curocast", "curocast"), ("/feeds", "curocast"),
 )
 OPTIONS = {o.key: p.key for p in PLUGINS for o in p.options}  # option key -> its plugin
+OPTION = {o.key: o for p in PLUGINS for o in p.options}
+# The Plugins page in labelled groups (István 2026-12-26 13:20): a label is a heading, not a switch; under it, the parts and plugins
+# it gathers, each with its own switch. A plugin made of parts (curodav, Curodemic) is on while one of its parts is.
+GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Curodav", ("tasks", "calendar", "explorer", "habits", "contacts", "curonotes")),
+    ("Curodemic", ("academic", "documents", "lecture_notes", "citations")),
+    ("Curotrack", ("curotrack", "curoread", "curofinn", "curosound", "curogame", "curocast")),
+    ("More", ("purse",)),
+)
+ROW_NAMES = {"curonotes": "Notes", "curotrack": "Curotrack"}  # a plugin's name in its group's list, where the label says the rest
 
 
 class Refused(ValueError):
@@ -165,9 +182,12 @@ def is_on(key: str) -> bool:
 def module_keys() -> set[str]:
     """The older modules the plugins that are on switch on, with the plugin and option keys themselves (sidebar links name those)."""
     on = on_keys()
-    out = set(on) | {o for o, p in OPTIONS.items() if p in on and o not in _state["off"]}
+    shown = {o for o, p in OPTIONS.items() if p in on and o not in _state["off"]}
+    out = set(on) | shown
     for key in on:
         out |= set(BY_KEY[key].modules)
+    for key in shown:
+        out |= set(OPTION[key].modules)
     return out
 
 
@@ -190,7 +210,17 @@ def switch(conn: sqlite3.Connection, key: str, on: bool) -> str:
     before Curotrack (Curodav's way with modules) only made them work for the same result. Refused only when the server forces
     the plugin, or one that must go with it, on (CURO_PLUGINS)."""
     if key in OPTIONS:
-        (_state["off"].discard if on else _state["off"].add)(key)
+        owner = BY_KEY[OPTIONS[key]]
+        parts = {o.key for o in owner.options}
+        if on:
+            if owner.key not in on_keys():  # the plugin comes on showing only this part
+                _state["on"].add(owner.key)
+                _state["off"].update(parts - {key})
+            _state["off"].discard(key)
+        else:
+            _state["off"].add(key)
+            if parts <= _state["off"] and owner.key not in forced():  # its last part went: the plugin is off
+                _state["on"].discard(owner.key)
         _save(conn, _state)
         return ""
     if key not in BY_KEY:
@@ -227,7 +257,7 @@ def page_owner(path: str) -> str | None:
 
 
 # The page a plugin opens on, for Home while the secretary is off.
-FRONT = {"curonotes": "/notebook", "curodemic": "/notebook", "documents": "/documents", "purse": "/finance/transactions",
+FRONT = {"curonotes": "/notebook", "curodemic": "/university", "documents": "/documents", "purse": "/finance/transactions",
          "curotrack": "/curotrack", "curoread": "/curoread", "curofinn": "/curofinn", "curosound": "/sound", "curogame": "/curogame",
          "curocast": "/curocast"}
 
@@ -246,27 +276,28 @@ def page_visible(path: str) -> bool:
 
 
 # Each plugin's settings pages, reached from its row on the Plugins page while it is on.
-SETTINGS = {"curodav": (("Calendar", "/settings/calendar"), ("Tasks", "/settings/tasks")), "curonotes": (("Notebook", "/settings/notebook"),),
-            "curodemic": (("Academic", "/settings/academic"), ("Teaching", "/settings/teaching")), "documents": (("PDF engine", "/settings/pdf-engine"),),
+SETTINGS = {"calendar": (("Calendar", "/settings/calendar"),), "tasks": (("Tasks", "/settings/tasks"),), "curonotes": (("Notebook", "/settings/notebook"),),
+            "lecture_notes": (("Notebook", "/settings/notebook"),),
+            "academic": (("Academic", "/settings/academic"), ("Teaching", "/settings/teaching")), "documents": (("PDF engine", "/settings/pdf-engine"),),
             "purse": (("Purse", "/settings/finance"),), "curotrack": (("Curotrack", "/settings/web-apps/plack"),),
             "curosound": (("Curosound", "/settings/web-apps/sound"),), "curocast": (("Curocast", "/settings/web-apps/curocast"),)}
 
 
 def rows() -> list[dict]:
-    """Settings, Plugins: every plugin with its state, what it needs and its options."""
+    """Settings, Plugins: the labelled groups, each with its parts and plugins in order, their state and settings."""
     on = on_keys()
     out = []
-    for p in PLUGINS:
-        if p.needs:  # a player sits under the plugin it needs, the way Habits sits under Curodav
-            continue
-        out.append({"key": p.key, "name": p.name, "description": p.description, "icon": p.icon, "on": p.key in on,
-                    "forced": p.key in forced(), "needs": [BY_KEY[n].name for n in p.needs], "missing": [BY_KEY[n].name for n in missing(p.key)],
-                    "needed_by": [BY_KEY[n].name for n in dependents(p.key)], "settings": SETTINGS.get(p.key, ()),
-                    "options": [{"key": o.key, "name": o.name, "description": o.description, "icon": o.icon, "on": is_on(o.key)} for o in p.options],
-                    "players": [_row(q, on) for q in PLUGINS if p.key in q.needs]})
+    for label, keys in GROUPS:
+        items = []
+        for key in keys:
+            if key in OPTIONS:
+                o = OPTION[key]
+                items.append({"key": key, "name": o.name, "description": o.description, "icon": o.icon, "on": is_on(key),
+                              "forced": False, "settings": SETTINGS.get(key, ()) if is_on(key) else (), "needs": []})
+            else:
+                p = BY_KEY[key]
+                items.append({"key": key, "name": ROW_NAMES.get(key, p.name), "description": p.description, "icon": p.icon, "on": key in on,
+                              "forced": key in forced(), "settings": SETTINGS.get(key, ()) if key in on else (),
+                              "needs": [BY_KEY[n].name for n in missing(key)]})
+        out.append({"label": label, "items": items})
     return out
-
-
-def _row(p: Plugin, on: set[str]) -> dict:
-    return {"key": p.key, "name": p.name, "description": p.description, "icon": p.icon, "on": p.key in on, "forced": p.key in forced(),
-            "settings": SETTINGS.get(p.key, ())}

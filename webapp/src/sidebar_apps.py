@@ -34,9 +34,9 @@ class App:
 
 APPS: tuple[App, ...] = (
     App("dashboard", i18n.N_("Home"), "home", "/", "curodav", tabs=("dashboard",)),
-    App("calendar", "Calendar", "calendar", "/calendar/fourweek", "curodav", tabs=("calendar", "calendar_week")),
-    App("tasks", i18n.N_("Tasks"), "check-square", "/tasks/open", "curodav", tabs=("tasks", "habits")),
-    App("explorer", "Explorer", "folder", "/explorer", "curodav", tabs=("explorer",)),
+    App("calendar", "Calendar", "calendar", "/calendar/fourweek", "calendar", tabs=("calendar", "calendar_week")),
+    App("tasks", i18n.N_("Tasks"), "check-square", "/tasks/open", "tasks", tabs=("tasks", "habits")),
+    App("explorer", "Explorer", "folder", "/explorer", "explorer", tabs=("explorer",)),
     App("notebook", i18n.N_("Notebook"), "notebook", "/notebook", "notebook", ("notebook", "documents")),  # Documents is its view
     App("contacts", "Contacts", "address-book", "/contacts", "contacts", tabs=("contacts",)),
     App("finance", "Purse", "wallet", "/finance/transactions", "finance", ("finance",)),

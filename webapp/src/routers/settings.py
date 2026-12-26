@@ -215,7 +215,7 @@ def settings_plugins(request: Request):
 
     return templates.TemplateResponse("settings_plugins.html", {
         "request": request, "active_tab": "settings_modules", "crumbs": _ROOT_CRUMB, "title": "Plugins",
-        "plugin_rows": plugins.rows(),
+        "plugin_groups": plugins.rows(),
         "services": module_workers.services_status(request.app.state.settings.db_path),
         "services_file": str(module_workers.services_file(request.app.state.settings.db_path))})
 
@@ -808,8 +808,8 @@ def settings_appearance(request: Request, conn=Depends(get_db)):
             "current_theme": theme,
             "theme_mode_note": "Black is always dark" if theme in DARK_ONLY_THEMES else "White is always light" if theme in LIGHT_ONLY_THEMES else "",
             "current_page_header_banner": db.header_banner(conn),
-            "current_header_look": "calm" if db.get_app_meta(conn, HEADER_LOOK_KEY) == "calm" else "banner",
-            "header_look_items": [{"uid": "banner", "name": "Banner"}, {"uid": "calm", "name": "Calm"}],
+            "current_header_look": "banner" if db.get_app_meta(conn, HEADER_LOOK_KEY) == "banner" else "calm",
+            "header_look_items": [{"uid": "calm", "name": "Calm"}, {"uid": "banner", "name": "Banner"}],
             "sidebar_layout": sidebar_apps.layout(conn, modules.is_enabled),
             "volume_items": [{"uid": k, "name": n} for k, n in volumes.STYLES],
             "current_volume_names": volumes.style(conn),
@@ -869,7 +869,7 @@ def set_header_look(look: str = Form(...), conn=Depends(get_db)):
     """The header bar's look: the banner (or the accent) behind it, or calm in the page's own colour."""
     if look not in ("banner", "calm"):
         raise HTTPException(status_code=422, detail=f"Unknown header look: {look!r}")
-    db.set_app_meta(conn, HEADER_LOOK_KEY, "calm" if look == "calm" else "")
+    db.set_app_meta(conn, HEADER_LOOK_KEY, look)  # calm is also what an account that never picked gets
     return RedirectResponse(url="/settings/appearance", status_code=303)
 
 

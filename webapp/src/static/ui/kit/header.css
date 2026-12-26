@@ -18,6 +18,9 @@ cd-header-bar > .cal-nav-label{position:absolute; width:1px; height:1px; overflo
 :root cd-header-bar.page-header-region > .page-header-narrow > .header-sidebar-btn{margin:0;}
 :root cd-header-bar .page-header-narrow :is(.icon-btn, .header-icon, .header-add, .header-more-btn){width:34px; height:34px; min-width:34px; border-radius:12px;}
 :root cd-header-bar .page-header-narrow .header-bell{margin-left:var(--space-1);}
+/* Add looks like the bar's other buttons (István 2026-12-26): see-through glass in the bar's text colour, in both looks. */
+:root cd-header-bar.page-header-region .page-header-narrow .header-add{background:var(--hdr-glass); color:var(--hdr-fg); filter:none;}
+:root cd-header-bar.page-header-region .page-header-narrow .header-add:is(:hover, [aria-expanded="true"]){background:var(--hdr-glass-hover); color:var(--hdr-fg); filter:none;}
 :root cd-header-bar .page-header-narrow .header-bell-trigger,
 :root cd-header-bar .page-header-narrow .action-menu-trigger.header-profile-trigger{width:34px; height:34px;}
 :root cd-header-bar .page-header-narrow > .header-profile{margin-left:var(--space-1);}
@@ -49,14 +52,17 @@ cd-header-bar .header-bar-search input[type=search]::-webkit-search-cancel-butto
 :root cd-header-bar .header-bar-search:focus-within{background:var(--hdr-glass-hover); box-shadow:0 0 0 1.5px color-mix(in srgb, var(--hdr-fg) 45%, transparent);}
 
 /* The calm bar (István 2026-12-21, Settings > Appearance > Header bar): the page's own colour with a thin line under it, the
-   theme's text and buttons, no banner picture; Add keeps the accent. */
+   theme's text and buttons, no banner picture. */
 :root cd-header-bar[look="calm"].page-header-region > .page-header-narrow{
   --hdr-fg:var(--fg-primary); --hdr-glass:var(--bg-secondary); --hdr-glass-hover:var(--bg-hover, var(--bg-secondary)); --hdr-glass-active:var(--bg-hover, var(--bg-secondary));
   background:var(--bg-elevated); color:var(--fg-primary); border-color:var(--separator);}
 :root cd-header-bar[look="calm"] .page-header-narrow-bg{display:none;}
 :root cd-header-bar[look="calm"] .page-header-narrow .page-header-narrow-back{color:var(--fg-primary);}
-:root cd-header-bar[look="calm"].page-header-region .page-header-narrow .header-add{background:var(--accent); color:var(--fg-on-accent, #fff);}
-:root cd-header-bar[look="calm"] .header-view.active::after{background:var(--accent);}
+/* The lit tab (István 2026-12-26, one lit place): the selected colour with plain text, no underline and no bold. */
+:root cd-header-bar[look="calm"] .header-view.active{background:var(--selected-bg); color:var(--fg-primary); opacity:1; font-weight:var(--font-weight-regular);}
+:root cd-header-bar[look="calm"] .header-view.active::after{display:none;}
+:root cd-header-bar[look="calm"] .header-view.active{border-radius:var(--radius-md, 8px);}
+@media (max-width:720px){ :root cd-header-bar[look="calm"] .page-header-narrow .header-view.active{height:32px; align-self:center;} }
 :root cd-header-bar[look="calm"] .header-profile-trigger{border-color:var(--separator);}
 
 /* Up shows only where there is a folder or page above (István 2026-12-21): no greyed-out Up at the explorer's root. */

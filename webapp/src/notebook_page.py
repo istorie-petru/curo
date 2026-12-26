@@ -39,7 +39,7 @@ def tabs(views: list[dict[str, Any]], active: str = "", space: str = "") -> list
     Recent, Journal, Templates and the spaces are in the folder tree at the right)."""
     on = next((v["key"] for v in views if v["on"]), "all")
     out = [{"url": href(), "label": i18n.N_("Notes"), "active": not active and on != "terms"}]
-    if modules.is_enabled("curodemic"):  # entries and sources are Curodemic's: Curonotes alone keeps to notes
+    if modules.is_enabled("citations"):  # entries and sources are Curodemic's citation system: Curonotes alone keeps to notes
         out += [{"url": href(view="terms"), "label": i18n.N_("Entries"), "active": not active and on == "terms" and not space},
                 {"url": "/notebook/sources", "label": i18n.N_("Sources"), "active": active == "sources"}]
     return out + [{"url": url, "label": name, "active": key == active} for key, name, url, module in APP_VIEWS if modules.is_enabled(module)]

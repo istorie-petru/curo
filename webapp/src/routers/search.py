@@ -107,7 +107,7 @@ def api_search(
     exclude_uids: dict[str, set[str]] | None = None
     effective_types = types or _GLOBAL_SEARCH_TYPES
     effective_labels = labels or None
-    shown_by = {"task": "curodav", "event": "curodav", "contact": "contacts", "habit": "habits", "note": "notebook"}
+    shown_by = {"task": "tasks", "event": "calendar", "contact": "contacts", "habit": "habits", "note": "notebook"}
     effective_types = [t for t in effective_types if t not in shown_by or modules.is_enabled(shown_by[t])]  # hidden plugins stay hidden
 
     if for_task and for_event:

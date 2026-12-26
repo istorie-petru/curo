@@ -55,7 +55,7 @@ def current_settings_groups() -> list[dict]:
         if g["name"] == "Plugins":
             from . import plugins
 
-            own = g["items"][1:] if plugins.is_on("curodav") else []  # Calendar and Tasks are curodav's
+            own = [(name, url) for name, url in g["items"][1:] if plugins.is_on(name.lower())]  # curodav's Calendar and Tasks, each while it shows
             pages = list({url: (name, url) for name, url in [*own, *modules.settings_items(), *web_app_items()]}.values())  # one row per page
             pages.sort(key=lambda item: order.get(APP_SETTINGS.get(item[1], ""), len(order)))
             if web_app_items():

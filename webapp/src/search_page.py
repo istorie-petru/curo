@@ -30,7 +30,7 @@ KINDS = [
 LEFT = ("event", "task", "habit")
 # What shows each section: a hidden plugin's things are not found here either (plugins only change what is visible; the API and
 # MCP still answer, as before).
-OWNER = {"event": "curodav", "task": "curodav", "habit": "habits", "note": "notebook", "contact": "contacts", "academic": "academic",
+OWNER = {"event": "calendar", "task": "tasks", "habit": "habits", "note": "notebook", "contact": "contacts", "academic": "academic",
          "library": "library"}
 _MODULE_ICONS = {"library": "book", "finance": "credit-card", "captures": "image"}
 
