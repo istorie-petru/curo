@@ -45,6 +45,15 @@ import org.curodav.sdk.downloadBook
 import org.curodav.sdk.VideoFile
 import org.curodav.sdk.coverUrl
 
+/** The few parts of the library page the phone needs beside the catalogue: videos per entry and the collections. */
+@kotlinx.serialization.Serializable
+data class Shelves(val items: List<Entry> = emptyList(), val collections: List<Collection> = emptyList()) {
+    @kotlinx.serialization.Serializable data class Entry(val uid: String = "", val screen: Screen? = null)
+    @kotlinx.serialization.Serializable data class Screen(val count: Long = 0, val watched: Long = 0)
+    @kotlinx.serialization.Serializable data class Collection(val uid: String = "", val name: String = "", val part: String = "", val entries: List<String> = emptyList())
+}
+private val shelvesJson = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+
 /** The kinds of change Plack keeps in the shared outbox while the server is away. */
 private const val STATUS = "status"
 private const val RATING = "rating"
@@ -60,6 +69,10 @@ data class OpenBook(val item: MediaItem, val file: File, val format: String, val
 sealed interface Screen {
     data class Item(val uid: String) : Screen
     data class Series(val name: String) : Screen
+    /** A series or anime with episodes, laid out like a Curosound album. */
+    data class Show(val uid: String) : Screen
+    /** One of this app's collections; an empty uid is Reading (Watching). */
+    data class Collection(val uid: String) : Screen
     data object Add : Screen
     data object Statistics : Screen
     data object Review : Screen
@@ -68,7 +81,8 @@ sealed interface Screen {
     data object About : Screen
 }
 
-enum class Tab(private val words: Int) { Home(R.string.tab_home), Library(R.string.tab_library), Tracking(R.string.tab_tracking);
+/** Home, Browse (what has a file), Collections (Reading, then this app's own); tracking stays in Curotrack (D21). */
+enum class Tab(private val words: Int) { Home(R.string.tab_home), Library(R.string.tab_browse), Tracking(R.string.tab_collections);
     val label get() = tr(words)
 }
 
@@ -99,6 +113,12 @@ data class MediaState(
     val read: Boolean = false,
     /** What the server refused at the last read. */
     val problem: String? = null,
+    /** Curofinn: the entries with videos on the server, null before the server said. */
+    val withVideos: Set<String>? = null,
+    /** Curofinn: the entries with an episode or film watched. */
+    val watched: Set<String> = emptySet(),
+    /** This app's own collections (made on the web for Curoread or Curofinn). */
+    val collections: List<Shelves.Collection> = emptyList(),
 ) {
     val page get() = org.curodav.design.CurodavPageData(read || items.isNotEmpty(), loading, offline, problem)
 }
@@ -117,6 +137,9 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     /** Statuses and ratings set while the server is away; sent first on every refresh. */
     private val outbox = org.curodav.sdk.Outbox(File(app.filesDir, "plack-outbox.json"))
     private var client: CurodavClient? = null
+    /** The whole library as the server sent it, kept and merged; the screens get only this app's part of it ([Part]). */
+    private var everything: List<MediaItem> = emptyList()
+    private fun mine(all: List<MediaItem>): List<MediaItem> { everything = all; return all.filter { Part.keeps(it) } }
     private val _state = MutableStateFlow(MediaState(connection = connections.load()))
     val state = _state.asStateFlow()
 
@@ -124,13 +147,25 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
         _state.value.connection?.let { client = CurodavClient(it) }
         // The saved copies are read away from the screen's thread; a server answer that came first wins.
         viewModelScope.launch(Dispatchers.IO) {
-            runCatching { json.decodeFromString(ListSerializer(MediaItem.serializer()), cache.readText()) }.onSuccess { kept -> _state.update { if (it.read || it.items.isNotEmpty()) it else it.copy(items = kept) } }
+            runCatching { json.decodeFromString(ListSerializer(MediaItem.serializer()), cache.readText()) }.onSuccess { kept -> _state.update { if (it.read || it.items.isNotEmpty()) it else it.copy(items = mine(kept)) } }
             runCatching { json.decodeFromString(Lookups.serializer(), lookupsFile.readText()) }.onSuccess { kept -> _state.update { if (it.lookups.isNotEmpty()) it else it.copy(lookups = kept.items) } }
         }
         watchDownloads()
         viewModelScope.launch { outbox.changes.collect { w -> _state.update { it.copy(waiting = w.size) } } }
         viewModelScope.launch { org.curodav.sdk.ServerReach.unreachable.collect { away -> if (away) _state.update { it.copy(offline = true) } } }
         if (client != null) refresh()
+    }
+
+    /** What the library page knows beyond the catalogue: which entries have videos and what was watched, and this app's collections. */
+    private fun loadShelves(c: CurodavClient) {
+        viewModelScope.launch {
+            // Read as plain JSON: the generated client of this tree predates the collections' `part` (D21).
+            runCatching { shelvesJson.decodeFromString(Shelves.serializer(), c.get("media/library")) }.onSuccess { lib ->
+                val videos = lib.items.filter { (it.screen?.count ?: 0) > 0 }
+                _state.update { it.copy(withVideos = videos.map { v -> v.uid }.toSet(), watched = videos.filter { v -> (v.screen?.watched ?: 0) > 0 }.map { v -> v.uid }.toSet(),
+                    collections = lib.collections.filter { col -> col.part == Part.key }) }
+            }.onFailure { if (it is CancellationException) throw it }
+        }
     }
 
     private fun loadLookups(c: CurodavClient) {
@@ -189,7 +224,8 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
                 val items = next.api.mediaItems().kept().items
                 connections.save(connection); client?.close(); client = next
                 keep(items)
-                _state.update { it.copy(connection = connection, items = items, loading = false, offline = false, read = true, problem = null) }
+                _state.update { it.copy(connection = connection, items = mine(items), loading = false, offline = false, read = true, problem = null) }
+                loadShelves(next)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 next.close()
@@ -203,7 +239,7 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
         val can = readsChanges ?: runCatching { org.curodav.sdk.CHANGES_SINCE in c.serverFeatures() }.getOrDefault(false).also { readsChanges = it }
         if (!can) return c.api.mediaItems().kept().items to ""
         val since = withContext(Dispatchers.IO) { runCatching { cursorFile.readText() }.getOrDefault("") }
-        val kept = _state.value.items
+        val kept = everything
         if (since.isEmpty() || kept.isEmpty()) return c.api.mediaItems().kept().let { it.items to it.cursor }
         val answer = c.api.mediaItems(since).kept()
         return (if (answer.partial) org.curodav.sdk.Deltas.merge(kept, answer.items, answer.removed, MediaItem::uid) else answer.items) to answer.cursor
@@ -239,8 +275,9 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
                 cursorFile.writeText(next)
                 val away = org.curodav.sdk.ServerReach.unreachable.value
                 if (!away) readAt = System.currentTimeMillis()
-                _state.update { it.copy(items = items, loading = false, offline = away, read = true, problem = null) }
+                _state.update { it.copy(items = mine(items), loading = false, offline = away, read = true, problem = null) }
                 loadLookups(c)
+                loadShelves(c)
                 store.pending().forEach { send(it) }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -259,7 +296,7 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun disconnect() {
         Downloads.cancelAll(getApplication())
-        connections.clear(); client?.close(); client = null
+        connections.clear(); client?.close(); client = null; everything = emptyList()
         cache.delete(); lookupsFile.delete(); cursorFile.delete(); readsChanges = null
         _state.value = MediaState()
     }
@@ -278,9 +315,9 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setStatus(uid: String, status: String) {
         outbox.add(STATUS, uid, kotlinx.serialization.json.buildJsonObject { put("status", kotlinx.serialization.json.JsonPrimitive(status)) })
-        val items = withWaiting(_state.value.items)
+        val items = withWaiting(everything.ifEmpty { _state.value.items })
         keep(items)
-        _state.update { it.copy(items = items) }
+        _state.update { it.copy(items = mine(items)) }
         client?.let { c -> viewModelScope.launch { sendWaiting(c) } }
     }
 

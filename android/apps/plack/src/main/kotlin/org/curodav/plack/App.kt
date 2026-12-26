@@ -21,6 +21,8 @@ import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Home
@@ -55,8 +57,8 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
     // Wide screens: a rail instead of the bottom bar, and an item opens in the right panel beside its list.
     val wide = org.curodav.design.curodavWide()
     val icons = mapOf(Tab.Home to (Icons.Filled.Home to Icons.Outlined.Home),
-        Tab.Library to (Icons.AutoMirrored.Filled.LibraryBooks to Icons.AutoMirrored.Outlined.LibraryBooks),
-        Tab.Tracking to (Icons.Filled.Checklist to Icons.Outlined.Checklist))
+        Tab.Library to (Icons.Filled.Explore to Icons.Outlined.Explore),
+        Tab.Tracking to (Icons.Filled.CollectionsBookmark to Icons.Outlined.CollectionsBookmark))
     val panel = if (wide && state.screens.isNotEmpty() && state.screens.all { it is Screen.Item }) state.screens.last() as Screen.Item else null
     val stack = if (panel != null) emptyList() else state.screens
     Scaffold(
@@ -87,12 +89,14 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
                         when (tab) {
                             Tab.Home -> HomeTab(state, model)
                             Tab.Library -> LibraryTab(state, model)
-                            Tab.Tracking -> TrackingTab(state, model)
+                            Tab.Tracking -> CollectionsTab(state, model)
                         }
                     }
                 }
                 is Screen.Item -> ItemScreen(screen.uid, state, model)
                 is Screen.Series -> SeriesScreen(screen.name, state, model)
+                is Screen.Show -> ShowScreen(screen.uid, state, model)
+                is Screen.Collection -> CollectionScreen(screen.uid, state, model)
                 Screen.Add -> AddScreen(model)
                 Screen.Statistics -> StatisticsScreen(state, model)
                 Screen.Review -> PlackReview(state, model)

@@ -80,7 +80,7 @@ fun Heading(text: String, all: (() -> Unit)? = null) {
 @Composable
 fun CoverShelf(items: List<MediaItem>, model: MediaViewModel) {
     LazyRow(contentPadding = PaddingValues(horizontal = Side), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        items(items, key = { it.uid }) { Cover(it, Modifier.width(112.dp), subtitle = it.kind_name) { model.show(Screen.Item(it.uid)) } }
+        items(items, key = { it.uid }) { Cover(it, Modifier.width(112.dp), subtitle = it.kind_name) { open(model, model.state.value, it) } }
     }
 }
 

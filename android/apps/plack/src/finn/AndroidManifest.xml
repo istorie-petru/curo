@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Curofinn plays films and shows: the Continue reading widget stays Curoread's. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <receiver android:name="org.curodav.plack.ContinueWidgetReceiver" tools:node="remove" />
+    </application>
+</manifest>

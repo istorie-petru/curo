@@ -39,18 +39,15 @@ fun SeriesScreen(name: String, state: MediaState, model: MediaViewModel) {
         }
         LazyColumn(Modifier.padding(pad).fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = CurodavSpacing.Xl)) {
             item {
-                Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Lg), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                    Text(name, style = MaterialTheme.typography.headlineSmall)
-                    val authors = volumes.firstOrNull { it.authors.isNotEmpty() }?.authors?.joinToString(", ").orEmpty()
-                    val count = tr(R.string.volumes_read, trn(R.plurals.n_volumes, volumes.size), volumes.count(Series::isRead))
-                    Text(listOf(authors, count).filter { it.isNotBlank() }.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    next?.let { v ->
-                        val verb = if ((v.read_fraction ?: 0.0) > 0) tr(R.string.continue_text) else tr(R.string.read)
-                        CurodavButton(Series.number(v)?.let { tr(R.string.volume_2, verb, Series.label(it)) } ?: verb, { model.open(v) }, Modifier.fillMaxWidth(), enabled = state.opening == null)
-                    }
-                    if (toKeep.isNotEmpty()) androidx.compose.material3.OutlinedButton({ toKeep.forEach { v -> v.readableFile()?.let { model.download(v, it) } } }, Modifier.fillMaxWidth()) {
-                        Text(if (toKeep.size == 1) tr(R.string.download_the_next_volume) else tr(R.string.download_the_next, toKeep.size))
-                    }
+                // Like a Curosound album (István 2026-12-26): the cover beside the name, one round button for the next volume.
+                val authors = volumes.firstOrNull { it.authors.isNotEmpty() }?.authors?.joinToString(", ").orEmpty()
+                val count = tr(R.string.volumes_read, trn(R.plurals.n_volumes, volumes.size), volumes.count(Series::isRead))
+                val label = next?.let { v -> val verb = if ((v.read_fraction ?: 0.0) > 0) tr(R.string.continue_text) else tr(R.string.read)
+                    Series.number(v)?.let { tr(R.string.volume_2, verb, Series.label(it)) } ?: verb }
+                AlbumHead(next ?: volumes.first(), name, listOf(authors, count).filter { it.isNotBlank() }.joinToString(" · "), label,
+                    next?.takeIf { state.opening == null }?.let { v -> { model.open(v) } })
+                if (toKeep.isNotEmpty()) androidx.compose.material3.OutlinedButton({ toKeep.forEach { v -> v.readableFile()?.let { model.download(v, it) } } }, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg)) {
+                    Text(if (toKeep.size == 1) tr(R.string.download_the_next_volume) else tr(R.string.download_the_next, toKeep.size))
                 }
             }
             items(Series.rows(volumes), key = { it.item?.uid ?: tr(R.string.gap, it.number) }) { row ->
@@ -60,20 +57,13 @@ fun SeriesScreen(name: String, state: MediaState, model: MediaViewModel) {
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     val kept = remember(v, state.downloads) { model.isDownloaded(v) }
-                    val read = when {
-                        Series.isRead(v) -> tr(R.string.read)
-                        (v.read_fraction ?: 0.0) > 0 -> tr(R.string.read_3, ((v.read_fraction ?: 0.0) * 100).toInt())
-                        v.readableFile() == null -> tr(R.string.no_file_to_read)
-                        else -> tr(R.string.not_read)
+                    val note = when {
+                        (v.read_fraction ?: 0.0) > 0 && !Series.isRead(v) -> tr(R.string.read_3, ((v.read_fraction ?: 0.0) * 100).toInt())
+                        v.readableFile() == null && !Part.watches -> tr(R.string.no_file_to_read)
+                        kept -> tr(R.string.on_this_device)
+                        else -> ""
                     }
-                    Row(Modifier.fillMaxWidth().clickable { model.show(Screen.Item(v.uid)) }.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-                        Cover(v, Modifier.width(48.dp), subtitle = "", size = 200, caption = false) { model.show(Screen.Item(v.uid)) }
-                        Column(Modifier.weight(1f)) {
-                            Text(Series.number(v)?.let { tr(R.string.volume, Series.label(it)) } ?: v.title)
-                            Text(if (kept) tr(R.string.on_this_device_2, read) else read, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                    AlbumRow(row.number?.let(Series::label) ?: "·", v.title, note, Series.isRead(v), v.read_fraction?.toFloat()) { model.show(Screen.Item(v.uid)) }
                 }
             }
         }

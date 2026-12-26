@@ -39,13 +39,15 @@ subprojects {
 // Every APK that changed is also copied to apk/<version>-<date>/ (debug builds to apk/debug/<version>-<date>/), so a
 // day's folder holds only the apps that need updating on the phone.
 subprojects {
-    val app = name
     plugins.withId("com.android.application") {
         extensions.getByType(com.android.build.api.variant.ApplicationAndroidComponentsExtension::class.java).onVariants { variant ->
-            val type = variant.name
-            val cap = type.replaceFirstChar { it.uppercase() }
+            // One module can make two apps (plack: Curoread and Curofinn): the flavour names the APK, Curoread keeps "plack".
+            val flavor = variant.flavorName.orEmpty()
+            val app = if (flavor.isEmpty() || flavor == "read") name else flavor
+            val type = variant.buildType ?: variant.name
+            val cap = variant.name.replaceFirstChar { it.uppercase() }
             val version = variant.outputs.first().versionName
-            val built = layout.buildDirectory.dir("outputs/apk/$type")
+            val built = layout.buildDirectory.dir(if (flavor.isEmpty()) "outputs/apk/$type" else "outputs/apk/$flavor/$type")
             val root = rootProject.layout.projectDirectory.dir("apk").asFile
             val folder = if (type == "release") root else root.resolve(type)
             val keep = tasks.register("keep${cap}Apk") {

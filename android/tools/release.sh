@@ -8,7 +8,7 @@
 # Publishing needs István's go. Build BEFORE publishing: every release carries its APKs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APPS=(mini plack sound pineart purse feeds captures)
+APPS=(mini plack finn sound pineart purse feeds captures)  # finn (Curofinn) is plack's second flavour
 REPO=istorie-petru/curodav-sdk
 
 prop() { grep -E "^$1=" release.properties | head -1 | cut -d= -f2- | tr -d '[:space:]'; }
@@ -32,6 +32,7 @@ build)
     echo "released=$(date +%F) set in release.properties (commit it with the release)"
   fi
   for app in "${APPS[@]}"; do
+    [ "$app" = finn ] && continue  # built with plack
     echo "== $app"
     JAVA_HOME="$java" ./gradlew --max-workers=2 ":apps:$app:assembleRelease"
   done

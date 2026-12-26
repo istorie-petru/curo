@@ -295,4 +295,25 @@
     <string name="unit_volumes">volumes</string>
     <string name="unit_episodes">episodes</string>
     <string name="unit_hours">hours</string>
+    <string name="details">Details</string>
+    <string name="episodes_watched">%1$s of %2$s episodes watched</string>
+    <string name="continue_episode">Continue %1$s</string>
+    <string name="play_episode">Play %1$s</string>
+    <string name="season">Season %1$s</string>
+    <string name="episode">Episode %1$s</string>
+    <string name="tab_browse">Browse</string>
+    <string name="tab_collections">Collections</string>
+    <string name="films_and_shows_with_videos_show_here">Films and shows with videos on your server show here</string>
+    <string name="books_with_a_file_show_here">Books, comics and manga with a file show here</string>
+    <string name="series_kind">Series</string>
+    <string name="comics">Comics</string>
+    <string name="articles">Articles</string>
+    <string name="collections_are_made_on_the_web">Your own collections for this app are made on the web and show here.</string>
+    <string name="what_you_start_watching_shows_here">What you start watching shows here</string>
+    <string name="what_you_start_reading_shows_here">What you start reading shows here</string>
+    <string name="nothing_here_yet">Nothing here yet</string>
+    <plurals name="n_entries">
+        <item quantity="one">%1$s entry</item>
+        <item quantity="other">%1$s entries</item>
+    </plurals>
 </resources>

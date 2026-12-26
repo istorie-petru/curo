@@ -64,14 +64,13 @@ fun HomeTab(state: MediaState, model: MediaViewModel) {
     var allWords by rememberSaveable { mutableStateOf(false) }
     // Only the kinds the library holds are offered.
     val kinds = remember(state.items) {
-        listOf("" to tr(R.string.all)) + listOf("book" to tr(R.string.books), "manga" to tr(R.string.manga), "anime" to tr(R.string.anime), "tv" to tr(R.string.series), "film" to tr(R.string.films)).filter { (k, _) -> state.items.any { it.type == k } }
+        listOf("" to tr(R.string.all)) + Part.kinds().map { (k, w) -> k to tr(w) }.filter { (k, _) -> state.items.any { Part.kindOf(it) == k } }
     }
-    val items = remember(state.items, kind) { if (kind.isEmpty()) state.items else state.items.filter { it.type == kind } }
+    val items = remember(state.items, kind) { if (kind.isEmpty()) state.items else state.items.filter { Part.kindOf(it) == kind } }
     val continuing = remember(items) { Catalogue.continuing(items) }
     val words = remember(items) { Catalogue.frequent(items.flatMap { it.tags }) }
-    val planned = remember(items) { Catalogue.withStatus(items, "planned") }
-    val current = remember(items, continuing) { Catalogue.withStatus(items, "current").filter { it !in continuing.take(1) } }
-    val recent = remember(items) { Catalogue.recent(items) }
+    // Home (D21): the Continue card, then a short Reading (Watching) row; Planned and Recently added are Curotrack's now.
+    val current = remember(items, continuing, state.watched) { items.filter { Part.inHand(it, state.watched) && it !in continuing.take(1) }.sortedByDescending { maxOf(it.read_at ?: "", it.updated_at) } }
     fun leave() { searching = false; query = ""; keyword = ""; allWords = false }
     BackHandler(searching || keyword.isNotEmpty() || allWords) { leave() }
 
@@ -90,7 +89,7 @@ fun HomeTab(state: MediaState, model: MediaViewModel) {
                 items(shown, key = { it.uid }) { Cover(it) { model.show(Screen.Item(it.uid)) } }
             }
         } else CurodavPage(state.page, model::refresh, tr(R.string.your_library)) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
-            if (items.isEmpty()) item { CurodavEmpty(Icons.AutoMirrored.Filled.LibraryBooks, tr(R.string.books_films_and_series_you_add_show_here), action = tr(R.string.add_the_first)) { model.show(Screen.Add) } }
+            if (items.isEmpty()) item { CurodavEmpty(Icons.AutoMirrored.Filled.LibraryBooks, tr(if (Part.watches) R.string.films_and_shows_with_videos_show_here else R.string.books_with_a_file_show_here), action = tr(R.string.add_the_first)) { model.show(Screen.Add) } }
             if (allWords) {
                 item { Heading(tr(R.string.keywords)) }
                 item { Words(Catalogue.frequent(items.flatMap { it.tags }, 200), items) { keyword = it } }
@@ -100,9 +99,7 @@ fun HomeTab(state: MediaState, model: MediaViewModel) {
                     item { Heading(tr(R.string.browse_by_keyword), if (words.size > 4) ({ allWords = true }) else null) }
                     item { Words(words.take(4), items) { keyword = it } }
                 }
-                if (current.isNotEmpty()) { item { Heading(tr(R.string.in_progress)) }; item { CoverShelf(current.take(30), model) } }
-                if (planned.isNotEmpty()) { item { Heading(tr(R.string.plan_to_read_or_watch)) }; item { CoverShelf(planned.take(30), model) } }
-                if (recent.isNotEmpty()) { item { Heading(tr(R.string.recently_added)) }; item { CoverShelf(recent, model) } }
+                if (current.isNotEmpty()) { item { Heading(readingName(), if (current.size > 12) ({ model.show(Screen.Collection("")) }) else null) }; item { CoverShelf(current.take(12), model) } }
             }
         } }
     }

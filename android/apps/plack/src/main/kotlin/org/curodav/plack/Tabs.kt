@@ -7,6 +7,8 @@ import org.curodav.design.CurodavChoices
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -60,16 +62,22 @@ import org.curodav.design.CurodavSectionHeader
 import org.curodav.design.CurodavSpacing
 import org.curodav.design.CurodavTabTopBar
 import org.curodav.design.tr
+import org.curodav.design.trn
 import org.curodav.sdk.MediaItem
 
 private val CoverWidth = 108.dp
 
+/** Where a tile leads: a series to its album page, a show with episodes to its own, anything else to its entry. */
+fun open(model: MediaViewModel, state: MediaState, item: MediaItem) =
+    model.show(if (Part.watches && item.type != "film" && state.withVideos?.contains(item.uid) == true) Screen.Show(item.uid) else Screen.Item(item.uid))
+
+/**
+ * Browse (D21): only what has a file, a book to read or a film or show with videos on the server. The kinds as chips, a
+ * series as one cover with its count, sort and narrowing in the sheet. Finding new things is Curotrack's Browse.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryTab(state: MediaState, model: MediaViewModel) {
-    val walls = Catalogue.Wall.entries
-    val pager = rememberPagerState { walls.size }
-    val scope = rememberCoroutineScope()
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(Catalogue.Sort.Added) }
@@ -80,40 +88,33 @@ fun LibraryTab(state: MediaState, model: MediaViewModel) {
     var author by rememberSaveable { mutableStateOf("") }
     var series by rememberSaveable { mutableStateOf("") }
     val narrow = Catalogue.Narrow(tag, author, series)
+    val here = remember(state.items, state.withVideos) { state.items.filter { Part.hasFile(it, state.withVideos) } }
+    val kinds = remember(here) { Part.kinds().filter { (k, _) -> here.any { Part.kindOf(it) == k } } }
     Column(Modifier.fillMaxSize()) {
             if (searching) SearchRow(query, { query = it }, tr(R.string.search_the_library)) { searching = false; query = "" }
-            else TopRow(tr(R.string.search_the_library), walls.mapIndexed { i, wall -> i to wall.label }, pager.currentPage, { i -> scope.launch { pager.animateScrollToPage(i) } }, { searching = true }) {
+            else TopRow(tr(R.string.search_the_library), (listOf("" to tr(R.string.everything)) + kinds.map { (k, w) -> k to tr(w) }).takeIf { kinds.size > 1 } ?: emptyList(), kind, { kind = it }, { searching = true }) {
                 IconButton(onClick = { filters = true }) { Icon(Icons.Filled.FilterList, tr(R.string.sort_and_filter), tint = if (status != null || narrow.any) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) }
                 IconButton(onClick = { model.show(Screen.Add) }) { Icon(Icons.Filled.Add, tr(R.string.add_to_the_library)) }
             }
-            HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = false) { page ->
-                val wall = walls[page]
-                val shown = remember(state.items, query, sort, status, kind, wall, narrow) {
-                    Catalogue.sorted(state.items.filter { item -> Catalogue.inWall(item, wall) && (status == null || item.status == status) &&
-                        (wall != Catalogue.Wall.Books || kind.isEmpty() || item.type == kind) && narrow.keeps(item) && Catalogue.matches(item, query) }, sort)
-                }
-                CurodavPage(state.page, model::refresh, tr(R.string.your_library)) {
-                LazyVerticalGrid(GridCells.Adaptive(CoverWidth), Modifier.fillMaxSize(), contentPadding = PaddingValues(Side),
-                    horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Lg)) {
-                    if (wall == Catalogue.Wall.Books) item(span = { GridItemSpan(maxLineSpan) }) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                            listOf("" to tr(R.string.everything), "book" to tr(R.string.books), "manga" to tr(R.string.manga)).forEach { (key, name) -> FilterChip(kind == key, { kind = key }, { Text(name) }) }
-                        }
-                    }
-                    if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                        if (query.isNotBlank() || status != null || narrow.any) CurodavEmpty(tr(R.string.nothing_matches), Modifier.fillMaxWidth())
-                        else CurodavEmpty(Icons.AutoMirrored.Filled.LibraryBooks, tr(R.string.books_films_and_series_you_add_show_here), action = tr(R.string.add_the_first)) { model.show(Screen.Add) }
-                    } else item(span = { GridItemSpan(maxLineSpan) }) { Text(if (shown.size == 1) tr(R.string.n_1_entry) else tr(R.string.entries, shown.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    items(shown, key = { it.uid }) { Cover(it) { model.show(Screen.Item(it.uid)) } }
-                }
-                }
+            val shown = remember(here, query, sort, status, kind, narrow) {
+                Part.tiles(Catalogue.sorted(here.filter { item -> (status == null || item.status == status) && (kind.isEmpty() || Part.kindOf(item) == kind) &&
+                    narrow.keeps(item) && Catalogue.matches(item, query) }, sort))
+            }
+            CurodavPage(state.page, model::refresh, tr(R.string.your_library)) {
+            LazyVerticalGrid(GridCells.Adaptive(CoverWidth), Modifier.fillMaxSize(), contentPadding = PaddingValues(Side),
+                horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Lg)) {
+                if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                    if (query.isNotBlank() || status != null || narrow.any || kind.isNotEmpty()) CurodavEmpty(tr(R.string.nothing_matches), Modifier.fillMaxWidth())
+                    else CurodavEmpty(Icons.AutoMirrored.Filled.LibraryBooks, tr(if (Part.watches) R.string.films_and_shows_with_videos_show_here else R.string.books_with_a_file_show_here), action = tr(R.string.add_the_first)) { model.show(Screen.Add) }
+                } else item(span = { GridItemSpan(maxLineSpan) }) { Text(if (shown.size == 1) tr(R.string.n_1_entry) else tr(R.string.entries, shown.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                items(shown, key = { it.key }) { tile -> Tile(tile, state, model) }
+            }
             }
     }
     if (filters) CurodavSheet(tr(R.string.sort_and_filter), { filters = false }) {
         CurodavChoices(tr(R.string.sort_by), Catalogue.Sort.entries.map { it to it.label }, sort) { sort = it }
         CurodavChoices(tr(R.string.status), listOf(null to tr(R.string.any), "planned" to tr(R.string.planned), "current" to tr(R.string.in_progress), "finished" to tr(R.string.finished), "paused" to tr(R.string.on_hold), "dropped" to tr(R.string.dropped)), status) { status = it }
         // Each list offers what the wall in view holds.
-        val here = state.items.filter { Catalogue.inWall(it, walls[pager.currentPage]) }
         CurodavMoreOptions(tr(R.string.tag_author_and_series), open = tag.isNotEmpty() || author.isNotEmpty() || series.isNotEmpty()) {
             listOf(Triple(tr(R.string.tag), Catalogue.frequent(here.flatMap { it.tags }), tag), Triple(tr(R.string.author), Catalogue.frequent(here.flatMap { it.authors }), author),
                 Triple(tr(R.string.series), Catalogue.frequent(here.map { it.series }), series)).forEach { (name, values, chosen) ->
@@ -124,3 +125,17 @@ fun LibraryTab(state: MediaState, model: MediaViewModel) {
     }
 }
 
+
+/** A cover in a grid: one entry, or a series with its count on the corner, opening like an album. */
+@Composable
+fun Tile(tile: Part.Tile, state: MediaState, model: MediaViewModel) {
+    when (tile) {
+        is Part.Tile.One -> Cover(tile.item) { open(model, state, tile.item) }
+        is Part.Tile.Run -> Box {
+            Cover(tile.first.copy(title = tile.name, authors = tile.first.authors), subtitle = trn(R.plurals.n_volumes, tile.items.size)) { model.show(Screen.Series(tile.name)) }
+            androidx.compose.material3.Surface(Modifier.align(Alignment.TopEnd).padding(6.dp), shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                Text(tile.items.size.toString(), Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+}

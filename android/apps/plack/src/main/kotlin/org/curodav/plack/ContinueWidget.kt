@@ -77,7 +77,7 @@ class ContinueWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val connection = ConnectionStore(context).load()
-        val items = runCatching { Json { ignoreUnknownKeys = true }.decodeFromString(ListSerializer(MediaItem.serializer()), File(context.filesDir, "catalogue.json").readText()) }.getOrDefault(emptyList())
+        val items = runCatching { Json { ignoreUnknownKeys = true }.decodeFromString(ListSerializer(MediaItem.serializer()), File(context.filesDir, "catalogue.json").readText()) }.getOrDefault(emptyList()).filter { Part.keeps(it) }
         val going = items.filter { (it.read_fraction ?: 0.0) in 0.0001..0.995 }.sortedByDescending { it.read_at.orEmpty() }.take(3).let { books -> books + Catalogue.upNext(items).take(4 - books.size) }
         val reading = if (connection == null) null else {
             val client = CurodavClient(connection)

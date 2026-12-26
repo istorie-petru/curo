@@ -180,7 +180,7 @@ private fun RatingSheet(rating: Rating, onDismiss: () -> Unit, onSave: (Double?,
 
 private val SCREEN_KINDS = setOf("film", "tv", "anime")
 
-private fun minutes(seconds: Double): String = (seconds / 60).toInt().let { if (it >= 60) tr(R.string.h_min, it / 60, it % 60) else tr(R.string.min, it) }
+fun minutes(seconds: Double): String = (seconds / 60).toInt().let { if (it >= 60) tr(R.string.h_min, it / 60, it % 60) else tr(R.string.min, it) }
 
 /** What progress is counted in, from the server's own ids. */
 private fun unitName(unit: String) = when (unit) {

@@ -16,6 +16,13 @@ android {
         targetSdk = 35
     }
     buildFeatures { compose = true; buildConfig = true }
+    // One code, two apps (István 2026-12-26, D21): Curoread reads books, comics, manga and articles; Curofinn plays films,
+    // series and anime. Curoread keeps Plack's application id, so a phone updates it in place.
+    flavorDimensions += "part"
+    productFlavors {
+        create("read") { dimension = "part"; buildConfigField("String", "PART", "\"read\""); manifestPlaceholders["appLabel"] = "Curoread" }
+        create("finn") { dimension = "part"; applicationId = "org.curo.finn"; buildConfigField("String", "PART", "\"finn\""); manifestPlaceholders["appLabel"] = "Curofinn" }
+    }
     // Release signing comes from keystore.properties (never committed): storeFile, storePassword, keyAlias, keyPassword.
     val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
     if (keystore != null) signingConfigs.create("release") {
