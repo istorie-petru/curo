@@ -65,7 +65,7 @@ def test_the_dry_run_reads_only_and_says_what_comes_over(curodav, tmp_path, caps
     assert imp.main(["--from", str(base), "--data", str(tmp_path / "curo" / "data"), "--dry-run"]) == 0
     out = capsys.readouterr().out
     assert _tree_hash(base.parent) == before and not (tmp_path / "curo").exists()
-    assert "Stays behind:" in out and "accounts.kdbx: the Vault" in out and "libraries/Art: Pineart" in out and "apps: Captures" in out
+    assert "Stays behind:" in out and "accounts.kdbx: the Vault" in out and "apps: Captures" in out
     assert "syncthing: Curodav's Syncthing" in out and "backups: Curodav's backups" in out
     assert "CURO_OCR_LANGS" in out and "CC_AUTH_SECRET" in out.split("left out")[1]
     assert "Syncthing stays with Curodav" in out and "1 phone push subscription" in out
@@ -84,7 +84,8 @@ def test_the_import_brings_the_data_and_leaves_curodav_as_it_was(curodav, tmp_pa
 
     assert (new / "files/Collections/Notes/Idea.md").read_bytes() == b"# Idea\n"
     assert (new / "libraries/Music/song.mp3").exists() and (new / "libraries/Photos/2026/p.jpg").exists() and (new / "secrets.json").exists()
-    for gone in ("libraries/Art", "backups", "syncthing", "apps", "accounts.kdbx", "photo_cache", "cache.sqlite"):
+    assert (new / "libraries/Art/pic.png").read_bytes() == b"png"  # Pineart's pictures come over: it is a Curo plugin (D25)
+    for gone in ("backups", "syncthing", "apps", "accounts.kdbx", "photo_cache", "cache.sqlite"):
         assert not (new / gone).exists(), gone
     copied_library = library.with_name("curo-library")
     assert (copied_library / "Author/Book/book.epub").read_bytes() == b"epub"

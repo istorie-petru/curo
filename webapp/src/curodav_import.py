@@ -5,8 +5,7 @@ Curo never reads Curodav's folder by itself (config.py), so this is the only way
 1. Reads Curodav's .env to find its database, files and book library. Nothing there is ever written: the database is opened
    read only and copied with SQLite's backup API, so a running Curodav is not disturbed and the copy is consistent.
 2. Copies the data folder beside the database, leaving out what Curo dropped or must not share with a Curodav that keeps
-   running: the backups (Curo makes its own), the Vault (`*.kdbx`), Captures (`apps/`), Pineart's pictures (`libraries/Art`,
-   Pineart is its own app now), Curodav's own Syncthing (its keys are Curodav's device; two servers with one device id would
+   running: the backups (Curo makes its own), the Vault (`*.kdbx`), Captures (`apps/`), Curodav's own Syncthing (its keys are Curodav's device; two servers with one device id would
    confuse every paired computer) and caches that rebuild themselves.
 3. Copies (or shares) the book library, translates Curodav's settings (CC_X and CURODAV_X) into Curo's (CURO_X) and points
    every path that named Curodav's folders at Curo's.
@@ -40,7 +39,8 @@ LEFT_BEHIND = {
     "photo_cache": "a cache that rebuilds itself",
     "previews": "Curodav's preview runs",
 }
-LEFT_BEHIND_INSIDE = {Path("libraries") / "Art": "Pineart's pictures; Pineart is its own app now"}
+# Pineart's pictures (libraries/Art) come over again: Pineart is a Curo plugin (D25).
+LEFT_BEHIND_INSIDE: dict[Path, str] = {}
 LEFT_BEHIND_SUFFIXES = (".kdbx", ".kdbx.lock", ".lock", "-wal", "-shm", "-journal")
 # Settings that are about where Curodav lives, its own ports or its own choices: Curo has its own.
 NOT_CARRIED = {"DB_PATH", "BACKUP_DIR", "FILES_DIR", "PHOTO_CACHE_DIR", "ENV_FILE", "PORT", "HOST", "AUTH_SECRET", "DEPLOY_MODE",

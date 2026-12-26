@@ -468,6 +468,12 @@ class ArtRuleBody(Body):
     name: Text = None
 
 
+class ArtCollectionBody(Body):
+    name: Text = Field(None, description="a new collection needs one")
+    tag: Text = Field(None, description="the tag it shows; a new one takes its name when none is given")
+    position: int | None = Field(None, description="where it goes in the list, from 0")
+
+
 class ArtBoardBody(Body):
     name: Text = Field(None, description="a new board needs one")
     description: Text = None

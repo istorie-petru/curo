@@ -6,7 +6,7 @@ The core test tests/core/test_table_owners.py fails for a table that is missing 
 FILES says which source files are an app's own. `reach` finds every other file whose SQL names an app's table: those are the joints
 that still have to become API calls before the app can leave. tests/core/test_table_reach.py holds today's joints and fails on a
 new one, so the list only shrinks; `curo-ctl apps split <name> --dry-run` shows an app's joints too.
-Pineart left Curo (2026-12-25): its art_* tables stay untouched in a database brought over from Curodav, for Pineart's own import.
+Pineart is a Curo plugin again (2026-12-26, D25): its art_* tables are its own, read by its files only.
 canon: 23. Spheres and the ecosystem
 """
 
@@ -53,7 +53,7 @@ music_album_lookups music_latin music_lyrics music_lyrics_state music_origins mu
 """.split()
 
 PINEART = """
-art_items art_boards art_board_items art_board_tags art_categories art_item_tags art_tags art_kept art_links art_profile art_rules art_seen
+art_items art_boards art_board_items art_board_tags art_categories art_item_tags art_tags art_kept art_links art_profile art_rules art_seen art_collections
 """.split()
 
 TABLES: dict[str, str] = {table: owner for owner, tables in zip(OWNERS, (HUB, PLACK, SOUND, PINEART)) for table in tables}
@@ -82,6 +82,7 @@ FILES: dict[str, tuple[str, ...]] = {
     "plack": ("curotrack_*.py", "book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
               "manga_folder.py", "db/media.py", "db/citation_library.py", "routers/plack.py", "routers/api_plack.py", "routers/api_video.py",
               "routers/media.py", "routers/opds.py"),
+    "pineart": ("art*.py", "photos.py", "places.py", "routers/pineart.py", "routers/api_art.py"),
 }
 # Where a table is made or reshaped: these may name every table.
 SCHEMA_FILES = ("migrations*.py", "db/schema.py", "table_owners.py")

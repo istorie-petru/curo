@@ -38,7 +38,7 @@ def test_a_database_from_curodav_keeps_everything_it_showed(monkeypatch, tmp_pat
         db.set_app_meta(conn, "modules_enabled", "academic,finance,library,notebook,pineart,texign,accounts,captures")
         plugins.load(conn)
         assert plugins.on_keys() == {"curodav", "curonotes", "curodemic", "documents", "purse", "curotrack", "curoread", "curofinn",
-                                     "curosound", "curogame", "curocast"}
+                                     "curosound", "curogame", "curocast", "pineart"}
         assert db.get_app_meta(conn, plugins.KEY)  # worked out once and kept
 
 
@@ -137,7 +137,7 @@ def test_the_plugins_page_is_in_labelled_groups():
     assert groups["Curodav"] == ["tasks", "calendar", "explorer", "habits", "contacts", "curonotes"]
     assert groups["Curodemic"] == ["academic", "documents", "lecture_notes", "citations"]
     assert groups["Curotrack"] == ["curotrack", "curoread", "curofinn", "curosound", "curogame", "curocast"]
-    assert groups["More"] == ["purse"]
+    assert groups["More"] == ["purse", "pineart"]
     assert {k for keys in groups.values() for k in keys} >= set(plugins.BY_KEY) - {"curodav", "curodemic"}
 
 

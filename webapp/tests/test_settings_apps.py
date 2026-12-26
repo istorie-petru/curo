@@ -39,7 +39,7 @@ def test_each_new_app_has_its_own_settings_page_in_its_group(client):
         assert page.status_code == 200, url
         assert all(w in page.text for w in words), url
     urls = {k: m.settings_url for k, m in modules.MODULES.items()}
-    assert urls["texign"] == "/settings/pdf-engine/documents" and not {"atlas", "captures", "pineart"} & set(urls)
+    assert urls["texign"] == "/settings/pdf-engine/documents" and not {"atlas", "captures"} & set(urls)
     for old, new in (("/settings/documents", "/settings/pdf-engine/documents"),
                      ("/settings/documents/themes", "/settings/pdf-engine/themes"), ("/settings/documents/cover", "/settings/pdf-engine/documents/cover")):
         assert client.get(old, follow_redirects=False).headers["location"] == new, old

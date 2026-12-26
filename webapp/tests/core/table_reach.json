@@ -11,6 +11,9 @@
  "api_notebook.py": [
   "citation_editions"
  ],
+ "art_images.py": [
+  "citations"
+ ],
  "auto_backups.py": [
   "citations"
  ],

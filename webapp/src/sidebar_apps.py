@@ -49,6 +49,7 @@ APPS: tuple[App, ...] = (
     App("plack_game", "Curogame", "gamepad-2", "/curogame", "curogame", ("plack_game",)),
     App("music", "Curosound", "music", "/sound", "curosound", ("music",)),
     App("curocast", "Curocast", "rss", "/curocast", "curocast", ("curocast",)),
+    App("pictures", "Pineart", "image", "/pineart", "pineart", ("pictures",)),
 )
 BY_KEY = {a.key: a for a in APPS}
 FIXED = ("dashboard",)  # Home always shows while curodav is on: the way back from anywhere
@@ -56,7 +57,7 @@ FIXED = ("dashboard",)  # Home always shows while curodav is on: the way back fr
 ORDER = ("dashboard", "calendar", "tasks", "notebook", "contacts", "finance", "university", "teaching", "explorer")
 # Curotrack and its players stay out of the sidebar and All apps: they are opened from the profile
 # menu (István 2026-12-24, "they remain in the avatar menu"). Their entries stay in APPS for the pages' own tabs.
-WEB_APPS = ("plack", "plack_read", "plack_finn", "plack_game", "music", "curocast")
+WEB_APPS = ("plack", "plack_read", "plack_finn", "plack_game", "music", "curocast", "pictures")
 # Headings for a grouped list of the apps (GET /api/v1/apps); an app not named here goes under the last one.
 GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (i18n.N_("Plan"), ("dashboard", "calendar", "tasks")),

@@ -178,7 +178,8 @@ APPS = {
     "sound": {"name": "Curosound", "icon": "headphones", "scopes": "read:media write:media"},
     # Pineart left Curo (it has its own server now) and Captures was dropped (István 2026-12-25): their tokens stay listed until
     # revoked, but neither is offered any more.
-    "pineart": {"name": "Pineart", "icon": "image", "scopes": "read:media write:media read:feeds write:feeds", "retired": True},
+    # Pineart is a Curo plugin again (D25), but its phone app is not in Curo's Android apps yet: not offered for pairing until it is.
+    "pineart": {"name": "Pineart", "icon": "image", "scopes": "read:media write:media", "retired": True},
     "feeds": {"name": "Curocast", "icon": "rss", "scopes": "read:feeds write:feeds"},
     "purse": {"name": "Purse", "icon": "wallet", "scopes": "read:finance write:finance"},
     "captures": {"name": "Curodav Captures", "icon": "camera", "scopes": "read:images write:images", "retired": True},
@@ -219,7 +220,8 @@ _EVERY_APP = ("/api/v1/problems", "/api/v1/server", "/api/v1/profile", "/api/v1/
 WEB_APPS = {
     "sound": {"name": "Curosound in the browser", "paths": ("/api/v1/media/music",)},
     # Curotrack and its players (Curoread, Curofinn, Curogame) share one: the lists and the files behind them.
-    "plack": {"name": "Curotrack in the browser", "paths": ("/api/v1/media",), "not": ("/api/v1/media/music",)},
+    "plack": {"name": "Curotrack in the browser", "paths": ("/api/v1/media",), "not": ("/api/v1/media/music", "/api/v1/media/art")},
+    "pineart": {"name": "Pineart in the browser", "paths": ("/api/v1/media/art",)},
 }
 
 

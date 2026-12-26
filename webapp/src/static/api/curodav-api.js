@@ -6,6 +6,34 @@ const OPERATIONS = {
   addFeed: ["POST", "/feeds", "json", "json"],
   apiDocument: ["GET", "/openapi.json", "", "json"],
   apps: ["GET", "/apps", "", "json"],
+  artAddBoard: ["POST", "/media/art/boards", "json", "json"],
+  artAddCollection: ["POST", "/media/art/collections", "json", "json"],
+  artAddRule: ["POST", "/media/art/rules", "json", "json"],
+  artAddVersion: ["POST", "/media/art/items/{uid}/versions", "form", "json"],
+  artBoardItems: ["PUT", "/media/art/boards/{uid}/items", "json", "json"],
+  artBulk: ["POST", "/media/art/bulk", "json", "json"],
+  artChangeBoard: ["PATCH", "/media/art/boards/{uid}", "json", "json"],
+  artChangeCollection: ["PATCH", "/media/art/collections/{uid}", "json", "json"],
+  artChangeItem: ["PATCH", "/media/art/items/{uid}", "json", "json"],
+  artCollection: ["GET", "/media/art", "", "json"],
+  artCrop: ["POST", "/media/art/items/{uid}/crop", "json", "json"],
+  artDeleteBoard: ["DELETE", "/media/art/boards/{uid}", "", "json"],
+  artDeleteCategory: ["DELETE", "/media/art/categories/{name}", "", "json"],
+  artDeleteCollection: ["DELETE", "/media/art/collections/{uid}", "", "json"],
+  artDeleteItem: ["DELETE", "/media/art/items/{uid}", "", "json"],
+  artDeleteKeyword: ["DELETE", "/media/art/keywords/{name}", "", "json"],
+  artDeleteRule: ["DELETE", "/media/art/rules/{uid}", "", "json"],
+  artDetachVersion: ["DELETE", "/media/art/items/{uid}/versions/{version}", "", "json"],
+  artImage: ["GET", "/media/art/items/{uid}/image", "", "file"],
+  artMergeKeyword: ["POST", "/media/art/keywords/{name}/merge", "json", "json"],
+  artNearDuplicates: ["GET", "/media/art/near-duplicates", "", "json"],
+  artProfile: ["PUT", "/media/art/profile", "json", "json"],
+  artRelated: ["GET", "/media/art/items/{uid}/related", "", "json"],
+  artRestoreItem: ["POST", "/media/art/items/{uid}/restore", "", "json"],
+  artSave: ["POST", "/media/art/items", "form", "json"],
+  artSaveCategory: ["PUT", "/media/art/categories/{name}", "json", "json"],
+  artSaveKeyword: ["PUT", "/media/art/keywords/{name}", "json", "json"],
+  artShowVersion: ["PUT", "/media/art/items/{uid}/shown", "json", "json"],
   bookContents: ["GET", "/citations/{uid}/book/contents", "", "json"],
   changeContact: ["PATCH", "/contacts/{uid}", "json", "json"],
   changeEvent: ["PATCH", "/events/{uid}", "json", "json"],
@@ -469,6 +497,62 @@ export class CurodavApi extends Client {
   apiDocument(options) { return this.call("apiDocument", undefined, undefined, options); }
   /** The hub's "All apps" (sidebar_apps.grouped), so an app that runs on its own can show the same panel. Names and headings are the English keys of the catalogs: the app translates them into its own reader's language. @returns {Promise<import('./curodav-api.types.js').Apps>} */
   apps(options) { return this.call("apps", undefined, undefined, options); }
+  /** Add Board @param {import('./curodav-api.types.js').ArtBoardBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artAddBoard(body, options) { return this.call("artAddBoard", undefined, body, options); }
+  /** Add Collection @param {import('./curodav-api.types.js').ArtCollectionBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artAddCollection(body, options) { return this.call("artAddCollection", undefined, body, options); }
+  /** Add Rule @param {import('./curodav-api.types.js').ArtRuleBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artAddRule(body, options) { return this.call("artAddRule", undefined, body, options); }
+  /** Add Version @param {{uid: string}} params @param {import('./curodav-api.types.js').Body_artAddVersion|FormData} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artAddVersion(params, body, options) { return this.call("artAddVersion", params, body, options); }
+  /** Board Items @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtBoardItemsBody} body @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  artBoardItems(params, body, options) { return this.call("artBoardItems", params, body, options); }
+  /** Bulk @param {import('./curodav-api.types.js').ArtBulkBody} body @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  artBulk(body, options) { return this.call("artBulk", undefined, body, options); }
+  /** Change Board @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtBoardBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artChangeBoard(params, body, options) { return this.call("artChangeBoard", params, body, options); }
+  /** Change Collection @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtCollectionBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artChangeCollection(params, body, options) { return this.call("artChangeCollection", params, body, options); }
+  /** Change Item @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtItemBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artChangeItem(params, body, options) { return this.call("artChangeItem", params, body, options); }
+  /** Every picture and board, with the keywords, categories, graph rules, links, profile and bin. Pictures with a keyword marked sensitive are left out unless asked for. @param {{sensitive?: boolean, since?: string}} [params] @returns {Promise<import('./curodav-api.types.js').ArtCollection>} */
+  artCollection(params, options) { return this.call("artCollection", params, undefined, options); }
+  /** `{box, target?, board?, width?, show?}`: `box` is left, top, right and bottom as fractions; `target` is a new picture (new) or another version of this one (version), which `show` makes the one shown; `width` makes it smaller, in pixels. @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtCropBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artCrop(params, body, options) { return this.call("artCrop", params, body, options); }
+  /** Delete Board @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  artDeleteBoard(params, options) { return this.call("artDeleteBoard", params, undefined, options); }
+  /** Delete Category @param {{name: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  artDeleteCategory(params, options) { return this.call("artDeleteCategory", params, undefined, options); }
+  /** Forgets the collection; its pictures and its tag stay. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  artDeleteCollection(params, options) { return this.call("artDeleteCollection", params, undefined, options); }
+  /** Delete Item @param {{uid: string, forever?: boolean}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artDeleteItem(params, options) { return this.call("artDeleteItem", params, undefined, options); }
+  /** Delete Keyword @param {{name: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  artDeleteKeyword(params, options) { return this.call("artDeleteKeyword", params, undefined, options); }
+  /** Delete Rule @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  artDeleteRule(params, options) { return this.call("artDeleteRule", params, undefined, options); }
+  /** Detach Version @param {{uid: string, version: string}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artDetachVersion(params, options) { return this.call("artDetachVersion", params, undefined, options); }
+  /** The picture; `size` asks for a smaller copy for walls or for the screen, `own` for this file even when another version is chosen. @param {{uid: string, size?: number, own?: boolean}} params @returns {Promise<Blob>} */
+  artImage(params, options) { return this.call("artImage", params, undefined, options); }
+  /** Merge Keyword @param {{name: string}} params @param {import('./curodav-api.types.js').ArtMergeBody} body @returns {Promise<import('./curodav-api.types.js').ArtName>} */
+  artMergeKeyword(params, body, options) { return this.call("artMergeKeyword", params, body, options); }
+  /** Near Duplicates @returns {Promise<import('./curodav-api.types.js').ArtNearDuplicates>} */
+  artNearDuplicates(options) { return this.call("artNearDuplicates", undefined, undefined, options); }
+  /** Profile @param {import('./curodav-api.types.js').ArtProfileBody} body @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  artProfile(body, options) { return this.call("artProfile", undefined, body, options); }
+  /** Related @param {{uid: string, sensitive?: boolean}} params @returns {Promise<import('./curodav-api.types.js').ArtRelated>} */
+  artRelated(params, options) { return this.call("artRelated", params, undefined, options); }
+  /** Restore Item @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artRestoreItem(params, options) { return this.call("artRestoreItem", params, undefined, options); }
+  /** Keeps one picture; `tags` is comma-separated. A picture already kept gains the tags and board. `similar` names kept pictures that look like this one, so the page can offer to keep only the best. @param {import('./curodav-api.types.js').Body_artSave|FormData} body @returns {Promise<import('./curodav-api.types.js').ArtSaved>} */
+  artSave(body, options) { return this.call("artSave", undefined, body, options); }
+  /** Save Category @param {{name: string}} params @param {import('./curodav-api.types.js').ArtCategoryBody} body @returns {Promise<import('./curodav-api.types.js').ArtName>} */
+  artSaveCategory(params, body, options) { return this.call("artSaveCategory", params, body, options); }
+  /** Save Keyword @param {{name: string}} params @param {import('./curodav-api.types.js').ArtKeywordBody} body @returns {Promise<import('./curodav-api.types.js').ArtName>} */
+  artSaveKeyword(params, body, options) { return this.call("artSaveKeyword", params, body, options); }
+  /** Show Version @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtShownBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  artShowVersion(params, body, options) { return this.call("artShowVersion", params, body, options); }
   /** Book Contents @param {{uid: string, edition?: string, format?: string}} params @returns {Promise<import('./curodav-api.types.js').BookContents>} */
   bookContents(params, options) { return this.call("bookContents", params, undefined, options); }
   /** Change Contact @param {{uid: string}} params @param {import('./curodav-api.types.js').ContactBody} body @returns {Promise<import('./curodav-api.types.js').Contact>} */

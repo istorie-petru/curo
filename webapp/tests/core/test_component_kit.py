@@ -12,7 +12,7 @@ SRC = ROOT / "src"
 STATIC, TEMPLATES, KIT = SRC / "static", SRC / "templates", SRC / "static" / "ui" / "kit"
 SKIP = {"vendor", "foliate", "fonts", "icons", "i18n", "kit"}
 BUILT = {"bundle_a.js", "bundle_b.js", "bundle_c.js", "sw.js"}
-APPS = ("sound", "plack")
+APPS = ("sound", "plack", "pineart")
 _JS_COMMENTS = re.compile(r"/\*.*?\*/|(?<![:\"'\\])//[^\n]*", re.S)
 _HTML_COMMENTS = re.compile(r"\{#.*?#\}|<!--.*?-->", re.S)
 
@@ -27,6 +27,7 @@ GEOMETRY = {
     "library_book_reader.js": "the thumb and marks of the progress bar",
     "documents/designer.js": "numbered marks on a picture",
     "notebook/notebook_tiptap_toolbar.js": "the tint and the grip beside a block",
+    "pineart/pineart.js": "the masonry and the tag graph",
     "sound/game.js": "the two handles of a range",
 }
 
@@ -104,7 +105,7 @@ def test_every_page_loads_the_kit_before_its_own_scripts():
     for page in ("base.html", *(f"{app}.html" for app in APPS), "oauth_consent.html"):
         text = (TEMPLATES / page).read_text(encoding="utf-8")
         assert "ui/kit.js" in text and "ui/kit.css" in text, f"{page} must load the kit"
-        own = re.search(r"static_url\(\s*'(?:sound|plack|curocast)/\w+\.js'", text)
+        own = re.search(r"static_url\(\s*'(?:sound|plack|curocast|pineart)/\w+\.js'", text)
         assert not own or text.index("ui/kit.js") < own.start(), f"{page}: the kit comes first"
 
 

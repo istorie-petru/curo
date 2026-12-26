@@ -156,6 +156,261 @@ data class Apps(
 )
 
 @Serializable
+data class ArtBinned(
+    val uid: String = "",
+    val title: String = "",
+    val deleted_at: String = "",
+    val version: String = "",
+    val width: Long = 0,
+    val height: Long = 0,
+    val color: String = "",
+)
+
+/** `items` are uids of pictures. An automatic board (this day, a busy keyword) has no `query` and no `match_mode`. `cover` is empty for a board without pictures. */
+@Serializable
+data class ArtBoard(
+    val uid: String = "",
+    val name: String = "",
+    val description: String = "",
+    val automatic: Boolean = false,
+    val by_hand: Boolean = false,
+    val cover: String = "",
+    val sub_tags: List<String> = emptyList(),
+    val items: List<String> = emptyList(),
+    val query: List<String> = emptyList(),
+    val match_mode: String = "",
+)
+
+@Serializable
+data class ArtBoardBody(
+    val name: String? = null,
+    val description: String? = null,
+    val dynamic: Boolean? = null,
+    val match_mode: String? = null,
+    val cover: String? = null,
+    val query: List<String>? = null,
+    val sub_tags: List<String>? = null,
+)
+
+@Serializable
+data class ArtBoardItemsBody(
+    val add: List<String>? = null,
+    val remove: List<String>? = null,
+    val order: List<String>? = null,
+)
+
+@Serializable
+data class ArtBulkBody(
+    val uids: List<String>? = null,
+    val add: List<String>? = null,
+    val remove: List<String>? = null,
+    val board: String? = null,
+    val delete: Boolean? = null,
+)
+
+@Serializable
+data class ArtCategory(
+    val name: String = "",
+    val color: String = "",
+    val icon: String = "",
+    val links_enabled: Boolean = false,
+)
+
+@Serializable
+data class ArtCategoryBody(
+    val name: String? = null,
+    val color: String? = null,
+    val icon: String? = null,
+    val links_enabled: Boolean? = null,
+)
+
+/** `synced` is when Pineart was last imported, empty when never. Asked with `since=<cursor>` (feature changes.since), `items` holds only the pictures new or changed since, `removed` the uids of those gone, and `partial` is true; the rest is always whole, and a cursor that cannot be served gets every picture with `partial` false. */
+@Serializable
+data class ArtCollection(
+    val items: List<ArtItem> = emptyList(),
+    val boards: List<ArtBoard> = emptyList(),
+    val synced: String = "",
+    val keywords: List<ArtKeyword> = emptyList(),
+    val categories: List<ArtCategory> = emptyList(),
+    val rules: List<ArtRule> = emptyList(),
+    val links: List<ArtLink> = emptyList(),
+    val profile: ArtProfile = ArtProfile(),
+    val trash: List<ArtBinned> = emptyList(),
+    val cursor: String = "",
+    val collections: List<ArtCollectionView> = emptyList(),
+    val partial: Boolean = false,
+    val removed: List<String> = emptyList(),
+)
+
+@Serializable
+data class ArtCollectionBody(
+    val name: String? = null,
+    val tag: String? = null,
+    val position: Long? = null,
+)
+
+/** A collection (art_collections.py): the feed and the boards filtered to `tag`. */
+@Serializable
+data class ArtCollectionView(
+    val uid: String = "",
+    val name: String = "",
+    val tag: String = "",
+)
+
+@Serializable
+data class ArtCropBody(
+    val box: List<Double>,
+    val target: String? = null,
+    val board: String? = null,
+    val width: Long? = null,
+    val show: Boolean? = null,
+)
+
+/** `shown` is the uid of the version shown, the picture's own when none was chosen; `width`, `height`, `filesize` and `version` are that file's. `versions` starts with the picture itself and is empty when it has no other. */
+@Serializable
+data class ArtItem(
+    val uid: String = "",
+    val title: String = "",
+    val description: String = "",
+    val source_url: String = "",
+    val width: Long = 0,
+    val height: Long = 0,
+    val color: String = "",
+    val added_at: String = "",
+    val version: String = "",
+    val tags: List<String> = emptyList(),
+    val filesize: Long = 0,
+    val shown: String = "",
+    val versions: List<ArtVersion> = emptyList(),
+    val taken_at: String = "",
+    val camera: String = "",
+    val place: String = "",
+)
+
+@Serializable
+data class ArtItemBody(
+    val title: String? = null,
+    val description: String? = null,
+    val source_url: String? = null,
+    val variant_label: String? = null,
+    val tags: List<String>? = null,
+)
+
+@Serializable
+data class ArtKeyword(
+    val name: String = "",
+    val color: String = "",
+    val category: String = "",
+    val sensitive: Boolean = false,
+    val link_url: String = "",
+    val icon: String = "",
+)
+
+@Serializable
+data class ArtKeywordBody(
+    val name: String? = null,
+    val color: String? = null,
+    val category: String? = null,
+    val link_url: String? = null,
+    val icon: String? = null,
+    val sensitive: Boolean? = null,
+)
+
+/** `cover` is the uid of a picture, empty when the link has none. */
+@Serializable
+data class ArtLink(
+    val uid: String = "",
+    val title: String = "",
+    val url: String = "",
+    val description: String = "",
+    val group_name: String = "",
+    val icon: String = "",
+    val cover: String = "",
+    val keywords: List<String> = emptyList(),
+    val nsfw: Boolean = false,
+)
+
+@Serializable
+data class ArtMergeBody(
+    val into: String,
+)
+
+/** The name as it is kept, which may differ from the one sent. */
+@Serializable
+data class ArtName(
+    val name: String = "",
+)
+
+/** Pairs of picture uids. */
+@Serializable
+data class ArtNearDuplicates(
+    val pairs: List<List<String>> = emptyList(),
+)
+
+/** `avatar` and `banner` are picture uids for artImage, empty when there is none. */
+@Serializable
+data class ArtProfile(
+    val display_name: String = "",
+    val description: String = "",
+    val avatar: String = "",
+    val banner: String = "",
+)
+
+@Serializable
+data class ArtProfileBody(
+    val display_name: String? = null,
+    val description: String? = null,
+)
+
+/** Uids of pictures, the closest first. */
+@Serializable
+data class ArtRelated(
+    val items: List<String> = emptyList(),
+)
+
+/** Pictures of two categories are joined in the graph through a third. */
+@Serializable
+data class ArtRule(
+    val uid: String = "",
+    val name: String = "",
+    val from_category: String = "",
+    val to_category: String = "",
+    val via_category: String = "",
+)
+
+@Serializable
+data class ArtRuleBody(
+    val from_category: String,
+    val to_category: String,
+    val via_category: String,
+    val name: String? = null,
+)
+
+/** `new` is false for a picture that was already kept. */
+@Serializable
+data class ArtSaved(
+    val uid: String = "",
+    val new: Boolean = false,
+    val similar: List<String> = emptyList(),
+)
+
+@Serializable
+data class ArtShownBody(
+    val version: String? = null,
+)
+
+/** One file of a picture that has several. `version` changes with the file; `label` is the user's own name for it. */
+@Serializable
+data class ArtVersion(
+    val uid: String = "",
+    val width: Long = 0,
+    val height: Long = 0,
+    val filesize: Long = 0,
+    val label: String = "",
+    val version: String = "",
+)
+
+@Serializable
 data class ArtistCountryBody(
     val name: String,
     val country: String,
@@ -895,6 +1150,10 @@ data class DoublesRuleBody(
 data class EditionsBody(
     val editions: List<String>? = null,
 )
+
+/** An empty object. Not called Nothing in the contract: the phones' Kotlin has a Nothing of its own. */
+@Serializable
+class EmptyAnswer
 
 @Serializable
 data class Entries(

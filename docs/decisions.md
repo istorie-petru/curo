@@ -366,3 +366,22 @@ goes public when Curo 6 ships, so everything below points at the public address 
   three of its four rows opened "not found". It now has Plan your day, Write a note, Choose what Curo shows (Settings,
   Plugins) and Connect your phone, plus books and Academic when their plugins are on.
 - docs/INSTALL.md is the guide for someone who has never run a server; README starts with the one line.
+
+## D30. Pineart is a Curo plugin again (István 2026-12-26)
+
+- Before: D7 took Pineart out of Curo to become its own app with its own accounts (Pineart 2.0, built 2026-12-25 and 26, never
+  deployed), and Captures was merged into it as photos.
+- Now (István 16:14, "we fully drop again multi user. we will accept curo get a bit heavy again. we will not keep pineart on it's own";
+  16:15 "start migration"): Pineart is a plugin under More, beside Purse, for one person, on Curo's sign-in. There is no standalone
+  Pineart and no extra accounts. What changed against Curodav's Pineart:
+  - Photos: HEIC and camera RAW are kept as they came, with a JPEG shown beside them; when, with what camera and where a photo was
+    taken (places from a GeoNames list beside the code, nothing leaves the server); a near-copy found on upload offers "Review" in
+    the Duplicates window. Migration art:004_photos.
+  - Collections: the feed and the boards of one tag, Art, Pictures and Inspiration to start; one place lit in the sidebar; a
+    collection is a page of its boards then its pictures; a photo with camera details gets the Pictures tag. Migration art:005.
+  - Settings > Feed shows only: the Feed keeps pictures with any of the tags chosen (per browser).
+  - Links and articles stay Curocast's (D8): Pineart has no Articles, Bookmarks or Links pages and no link calls.
+- The art_* tables stay in curo.sqlite (as Curodav kept them, so an imported database already has them); its own database
+  comes with the other plugins' (plugin_db, D26). `curo-ctl import` brings `libraries/Art` over again.
+- Not brought back yet: the phone app (not in Curo's Android apps, so not offered for pairing), search and MCP hits for pictures,
+  the picture picker of other pages.

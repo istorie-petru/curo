@@ -18,6 +18,7 @@ ALLOWED = {
     "app.js": 1,  # an event or a task link on a page (calendar, Home): its window's ⋯ menu
     "explorer.js": 1,  # a file or folder in the list; the folder's own menu only on the list's empty part
     "care/table.js": 1,  # a row of Library care (Sound and Plack)
+    "pineart/pineart.js": 6,  # a board card, a version, the picture shown, a picture card, a collection in the sidebar
     "sound/sound.js": 1,  # a track card
     "sound/menus.js": 1,  # a song line, a queued song, the playing song, a playlist, album or artist link
     "sound/extras.js": 1,  # a song line

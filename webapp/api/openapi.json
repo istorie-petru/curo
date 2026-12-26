@@ -609,6 +609,1249 @@
     "title": "Apps",
     "type": "object"
    },
+   "ArtBinned": {
+    "properties": {
+     "color": {
+      "title": "Color",
+      "type": "string"
+     },
+     "deleted_at": {
+      "title": "Deleted At",
+      "type": "string"
+     },
+     "height": {
+      "title": "Height",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     },
+     "width": {
+      "title": "Width",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "uid",
+     "title",
+     "deleted_at",
+     "version",
+     "width",
+     "height",
+     "color"
+    ],
+    "title": "ArtBinned",
+    "type": "object"
+   },
+   "ArtBoard": {
+    "description": "`items` are uids of pictures. An automatic board (this day, a busy keyword) has no `query` and no `match_mode`. `cover` is empty\nfor a board without pictures.",
+    "properties": {
+     "automatic": {
+      "title": "Automatic",
+      "type": "boolean"
+     },
+     "by_hand": {
+      "title": "By Hand",
+      "type": "boolean"
+     },
+     "cover": {
+      "title": "Cover",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "match_mode": {
+      "default": "",
+      "title": "Match Mode",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "query": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Query",
+      "type": "array"
+     },
+     "sub_tags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sub Tags",
+      "type": "array"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "name",
+     "description",
+     "automatic",
+     "by_hand",
+     "cover",
+     "sub_tags",
+     "items"
+    ],
+    "title": "ArtBoard",
+    "type": "object"
+   },
+   "ArtBoardBody": {
+    "properties": {
+     "cover": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cover"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "dynamic": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "only for a new one: a saved search",
+      "title": "Dynamic"
+     },
+     "match_mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "any or all",
+      "title": "Match Mode"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "a new board needs one",
+      "title": "Name"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Query"
+     },
+     "sub_tags": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sub Tags"
+     }
+    },
+    "title": "ArtBoardBody",
+    "type": "object"
+   },
+   "ArtBoardItemsBody": {
+    "properties": {
+     "add": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Add"
+     },
+     "order": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order"
+     },
+     "remove": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remove"
+     }
+    },
+    "title": "ArtBoardItemsBody",
+    "type": "object"
+   },
+   "ArtBulkBody": {
+    "properties": {
+     "add": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "keywords",
+      "title": "Add"
+     },
+     "board": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Board"
+     },
+     "delete": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delete"
+     },
+     "remove": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "keywords",
+      "title": "Remove"
+     },
+     "uids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uids"
+     }
+    },
+    "title": "ArtBulkBody",
+    "type": "object"
+   },
+   "ArtCategory": {
+    "properties": {
+     "color": {
+      "title": "Color",
+      "type": "string"
+     },
+     "icon": {
+      "title": "Icon",
+      "type": "string"
+     },
+     "links_enabled": {
+      "title": "Links Enabled",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "color",
+     "icon",
+     "links_enabled"
+    ],
+    "title": "ArtCategory",
+    "type": "object"
+   },
+   "ArtCategoryBody": {
+    "properties": {
+     "color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Color"
+     },
+     "icon": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Icon"
+     },
+     "links_enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Links Enabled"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "title": "ArtCategoryBody",
+    "type": "object"
+   },
+   "ArtCollection": {
+    "description": "`synced` is when Pineart was last imported, empty when never. Asked with `since=<cursor>` (feature changes.since), `items`\nholds only the pictures new or changed since, `removed` the uids of those gone, and `partial` is true; the rest is always\nwhole, and a cursor that cannot be served gets every picture with `partial` false.",
+    "properties": {
+     "boards": {
+      "items": {
+       "$ref": "#/components/schemas/ArtBoard"
+      },
+      "title": "Boards",
+      "type": "array"
+     },
+     "categories": {
+      "items": {
+       "$ref": "#/components/schemas/ArtCategory"
+      },
+      "title": "Categories",
+      "type": "array"
+     },
+     "collections": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ArtCollectionView"
+      },
+      "title": "Collections",
+      "type": "array"
+     },
+     "cursor": {
+      "default": "",
+      "title": "Cursor",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ArtItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "keywords": {
+      "items": {
+       "$ref": "#/components/schemas/ArtKeyword"
+      },
+      "title": "Keywords",
+      "type": "array"
+     },
+     "links": {
+      "items": {
+       "$ref": "#/components/schemas/ArtLink"
+      },
+      "title": "Links",
+      "type": "array"
+     },
+     "partial": {
+      "default": false,
+      "title": "Partial",
+      "type": "boolean"
+     },
+     "profile": {
+      "$ref": "#/components/schemas/ArtProfile"
+     },
+     "removed": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Removed",
+      "type": "array"
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/ArtRule"
+      },
+      "title": "Rules",
+      "type": "array"
+     },
+     "synced": {
+      "title": "Synced",
+      "type": "string"
+     },
+     "trash": {
+      "items": {
+       "$ref": "#/components/schemas/ArtBinned"
+      },
+      "title": "Trash",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items",
+     "boards",
+     "synced",
+     "keywords",
+     "categories",
+     "rules",
+     "links",
+     "profile",
+     "trash"
+    ],
+    "title": "ArtCollection",
+    "type": "object"
+   },
+   "ArtCollectionBody": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "a new collection needs one",
+      "title": "Name"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "where it goes in the list, from 0",
+      "title": "Position"
+     },
+     "tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the tag it shows; a new one takes its name when none is given",
+      "title": "Tag"
+     }
+    },
+    "title": "ArtCollectionBody",
+    "type": "object"
+   },
+   "ArtCollectionView": {
+    "description": "A collection (art_collections.py): the feed and the boards filtered to `tag`.",
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "tag": {
+      "title": "Tag",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "name",
+     "tag"
+    ],
+    "title": "ArtCollectionView",
+    "type": "object"
+   },
+   "ArtCropBody": {
+    "properties": {
+     "board": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Board"
+     },
+     "box": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "description": "a number, whole or not"
+      },
+      "title": "Box",
+      "type": "array"
+     },
+     "show": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Show"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "new, or version for another version of this one",
+      "title": "Target"
+     },
+     "width": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Width"
+     }
+    },
+    "required": [
+     "box"
+    ],
+    "title": "ArtCropBody",
+    "type": "object"
+   },
+   "ArtItem": {
+    "description": "`shown` is the uid of the version shown, the picture's own when none was chosen; `width`, `height`, `filesize` and `version` are\nthat file's. `versions` starts with the picture itself and is empty when it has no other.",
+    "properties": {
+     "added_at": {
+      "title": "Added At",
+      "type": "string"
+     },
+     "camera": {
+      "default": "",
+      "title": "Camera",
+      "type": "string"
+     },
+     "color": {
+      "title": "Color",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "filesize": {
+      "title": "Filesize",
+      "type": "integer"
+     },
+     "height": {
+      "title": "Height",
+      "type": "integer"
+     },
+     "place": {
+      "default": "",
+      "title": "Place",
+      "type": "string"
+     },
+     "shown": {
+      "title": "Shown",
+      "type": "string"
+     },
+     "source_url": {
+      "title": "Source Url",
+      "type": "string"
+     },
+     "tags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+     },
+     "taken_at": {
+      "default": "",
+      "title": "Taken At",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/ArtVersion"
+      },
+      "title": "Versions",
+      "type": "array"
+     },
+     "width": {
+      "title": "Width",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "uid",
+     "title",
+     "description",
+     "source_url",
+     "width",
+     "height",
+     "color",
+     "added_at",
+     "version",
+     "tags",
+     "filesize",
+     "shown",
+     "versions"
+    ],
+    "title": "ArtItem",
+    "type": "object"
+   },
+   "ArtItemBody": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tags"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "variant_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Variant Label"
+     }
+    },
+    "title": "ArtItemBody",
+    "type": "object"
+   },
+   "ArtKeyword": {
+    "properties": {
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "color": {
+      "title": "Color",
+      "type": "string"
+     },
+     "icon": {
+      "title": "Icon",
+      "type": "string"
+     },
+     "link_url": {
+      "title": "Link Url",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sensitive": {
+      "title": "Sensitive",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "color",
+     "category",
+     "sensitive",
+     "link_url",
+     "icon"
+    ],
+    "title": "ArtKeyword",
+    "type": "object"
+   },
+   "ArtKeywordBody": {
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Color"
+     },
+     "icon": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Icon"
+     },
+     "link_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Link Url"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "sensitive": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sensitive"
+     }
+    },
+    "title": "ArtKeywordBody",
+    "type": "object"
+   },
+   "ArtLink": {
+    "description": "`cover` is the uid of a picture, empty when the link has none.",
+    "properties": {
+     "cover": {
+      "title": "Cover",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "group_name": {
+      "title": "Group Name",
+      "type": "string"
+     },
+     "icon": {
+      "title": "Icon",
+      "type": "string"
+     },
+     "keywords": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Keywords",
+      "type": "array"
+     },
+     "nsfw": {
+      "title": "Nsfw",
+      "type": "boolean"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "title",
+     "url",
+     "description",
+     "group_name",
+     "icon",
+     "cover",
+     "keywords",
+     "nsfw"
+    ],
+    "title": "ArtLink",
+    "type": "object"
+   },
+   "ArtMergeBody": {
+    "properties": {
+     "into": {
+      "title": "Into",
+      "type": "string"
+     }
+    },
+    "required": [
+     "into"
+    ],
+    "title": "ArtMergeBody",
+    "type": "object"
+   },
+   "ArtName": {
+    "description": "The name as it is kept, which may differ from the one sent.",
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "ArtName",
+    "type": "object"
+   },
+   "ArtNearDuplicates": {
+    "description": "Pairs of picture uids.",
+    "properties": {
+     "pairs": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Pairs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "pairs"
+    ],
+    "title": "ArtNearDuplicates",
+    "type": "object"
+   },
+   "ArtProfile": {
+    "description": "`avatar` and `banner` are picture uids for artImage, empty when there is none.",
+    "properties": {
+     "avatar": {
+      "title": "Avatar",
+      "type": "string"
+     },
+     "banner": {
+      "title": "Banner",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "display_name": {
+      "title": "Display Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "display_name",
+     "description",
+     "avatar",
+     "banner"
+    ],
+    "title": "ArtProfile",
+    "type": "object"
+   },
+   "ArtProfileBody": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "display_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Display Name"
+     }
+    },
+    "title": "ArtProfileBody",
+    "type": "object"
+   },
+   "ArtRelated": {
+    "description": "Uids of pictures, the closest first.",
+    "properties": {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "ArtRelated",
+    "type": "object"
+   },
+   "ArtRule": {
+    "description": "Pictures of two categories are joined in the graph through a third.",
+    "properties": {
+     "from_category": {
+      "title": "From Category",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "to_category": {
+      "title": "To Category",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     },
+     "via_category": {
+      "title": "Via Category",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "name",
+     "from_category",
+     "to_category",
+     "via_category"
+    ],
+    "title": "ArtRule",
+    "type": "object"
+   },
+   "ArtRuleBody": {
+    "properties": {
+     "from_category": {
+      "title": "From Category",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "to_category": {
+      "title": "To Category",
+      "type": "string"
+     },
+     "via_category": {
+      "title": "Via Category",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from_category",
+     "to_category",
+     "via_category"
+    ],
+    "title": "ArtRuleBody",
+    "type": "object"
+   },
+   "ArtSaved": {
+    "description": "`new` is false for a picture that was already kept.",
+    "properties": {
+     "new": {
+      "title": "New",
+      "type": "boolean"
+     },
+     "similar": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Similar",
+      "type": "array"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "new"
+    ],
+    "title": "ArtSaved",
+    "type": "object"
+   },
+   "ArtShownBody": {
+    "properties": {
+     "version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "title": "ArtShownBody",
+    "type": "object"
+   },
+   "ArtVersion": {
+    "description": "One file of a picture that has several. `version` changes with the file; `label` is the user's own name for it.",
+    "properties": {
+     "filesize": {
+      "title": "Filesize",
+      "type": "integer"
+     },
+     "height": {
+      "title": "Height",
+      "type": "integer"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     },
+     "width": {
+      "title": "Width",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "uid",
+     "width",
+     "height",
+     "filesize",
+     "label",
+     "version"
+    ],
+    "title": "ArtVersion",
+    "type": "object"
+   },
    "ArtistCountryBody": {
     "properties": {
      "country": {
@@ -653,6 +1896,59 @@
      }
     },
     "title": "AuthorBody",
+    "type": "object"
+   },
+   "Body_artAddVersion": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "type": "string"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_artAddVersion",
+    "type": "object"
+   },
+   "Body_artSave": {
+    "properties": {
+     "board": {
+      "default": "",
+      "title": "Board",
+      "type": "string"
+     },
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "type": "string"
+     },
+     "source_url": {
+      "default": "",
+      "title": "Source Url",
+      "type": "string"
+     },
+     "tags": {
+      "default": "",
+      "title": "Tags",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_artSave",
     "type": "object"
    },
    "Body_mediaCollectionPicture": {
@@ -4637,6 +5933,12 @@
      }
     },
     "title": "EditionsBody",
+    "type": "object"
+   },
+   "EmptyAnswer": {
+    "description": "An empty object. Not called Nothing in the contract: the phones' Kotlin has a Nothing of its own.",
+    "properties": {},
+    "title": "EmptyAnswer",
     "type": "object"
    },
    "Entries": {
@@ -27704,6 +29006,1314 @@
      }
     },
     "summary": "Add",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art": {
+   "get": {
+    "description": "Every picture and board, with the keywords, categories, graph rules, links, profile and bin. Pictures with a\nkeyword marked sensitive are left out unless asked for.",
+    "operationId": "artCollection",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "sensitive",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Sensitive",
+       "type": "boolean"
+      }
+     },
+     {
+      "description": "A cursor from an earlier answer: only what changed since then",
+      "in": "query",
+      "name": "since",
+      "required": false,
+      "schema": {
+       "default": "",
+       "description": "A cursor from an earlier answer: only what changed since then",
+       "title": "Since",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArtCollection"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Collection",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/boards": {
+   "post": {
+    "operationId": "artAddBoard",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtBoardBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Board",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/boards/{uid}": {
+   "delete": {
+    "operationId": "artDeleteBoard",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmptyAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Board",
+    "tags": [
+     "api-v1"
+    ]
+   },
+   "patch": {
+    "operationId": "artChangeBoard",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtBoardBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Board",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/boards/{uid}/items": {
+   "put": {
+    "operationId": "artBoardItems",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtBoardItemsBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmptyAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Board Items",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/bulk": {
+   "post": {
+    "operationId": "artBulk",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtBulkBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmptyAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Bulk",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/categories/{name}": {
+   "delete": {
+    "operationId": "artDeleteCategory",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmptyAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Category",
+    "tags": [
+     "api-v1"
+    ]
+   },
+   "put": {
+    "operationId": "artSaveCategory",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtCategoryBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArtName"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Category",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/collections": {
+   "post": {
+    "operationId": "artAddCollection",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtCollectionBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Collection",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/collections/{uid}": {
+   "delete": {
+    "description": "Forgets the collection; its pictures and its tag stay.",
+    "operationId": "artDeleteCollection",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmptyAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Collection",
+    "tags": [
+     "api-v1"
+    ]
+   },
+   "patch": {
+    "operationId": "artChangeCollection",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtCollectionBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Collection",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/items": {
+   "post": {
+    "description": "Keeps one picture; `tags` is comma-separated. A picture already kept gains the tags and board. `similar` names kept pictures\nthat look like this one, so the page can offer to keep only the best.",
+    "operationId": "artSave",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_artSave"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArtSaved"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/items/{uid}": {
+   "delete": {
+    "operationId": "artDeleteItem",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "forever",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Forever",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Item",
+    "tags": [
+     "api-v1"
+    ]
+   },
+   "patch": {
+    "operationId": "artChangeItem",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtItemBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Item",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/items/{uid}/crop": {
+   "post": {
+    "description": "`{box, target?, board?, width?, show?}`: `box` is left, top, right and bottom as fractions; `target` is a new picture (new) or\nanother version of this one (version), which `show` makes the one shown; `width` makes it smaller, in pixels.",
+    "operationId": "artCrop",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtCropBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Crop",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/items/{uid}/image": {
+   "get": {
+    "description": "The picture; `size` asks for a smaller copy for walls or for the screen, `own` for this file even when another version is chosen.",
+    "operationId": "artImage",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "title": "Size",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "own",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Own",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/jpeg": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "The file"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Image",
+    "tags": [
+     "api-v1"
+    ],
+    "x-page-media": true
+   }
+  },
+  "/api/v1/media/art/items/{uid}/related": {
+   "get": {
+    "operationId": "artRelated",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sensitive",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Sensitive",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArtRelated"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Related",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/items/{uid}/restore": {
+   "post": {
+    "operationId": "artRestoreItem",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Restore Item",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/items/{uid}/shown": {
+   "put": {
+    "operationId": "artShowVersion",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtShownBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Show Version",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/items/{uid}/versions": {
+   "post": {
+    "operationId": "artAddVersion",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_artAddVersion"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Version",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/items/{uid}/versions/{version}": {
+   "delete": {
+    "operationId": "artDetachVersion",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Detach Version",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/keywords/{name}": {
+   "delete": {
+    "operationId": "artDeleteKeyword",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmptyAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Keyword",
+    "tags": [
+     "api-v1"
+    ]
+   },
+   "put": {
+    "operationId": "artSaveKeyword",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtKeywordBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArtName"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Keyword",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/keywords/{name}/merge": {
+   "post": {
+    "operationId": "artMergeKeyword",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtMergeBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArtName"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Merge Keyword",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/near-duplicates": {
+   "get": {
+    "operationId": "artNearDuplicates",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArtNearDuplicates"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Near Duplicates",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/profile": {
+   "put": {
+    "operationId": "artProfile",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtProfileBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmptyAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Profile",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/rules": {
+   "post": {
+    "operationId": "artAddRule",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArtRuleBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Uid"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Rule",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/art/rules/{uid}": {
+   "delete": {
+    "operationId": "artDeleteRule",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmptyAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Rule",
     "tags": [
      "api-v1"
     ]

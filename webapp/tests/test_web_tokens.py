@@ -60,7 +60,10 @@ def test_no_web_token_reads_feeds_links_or_notes(app_client):
     sound, plack = (_token(app_client, app).json()["token"] for app in ("sound", "plack"))
     get = lambda path, secret: app_client.get("/api/v1" + path, headers=_bearer(secret)).status_code
     assert get("/feeds", sound) == 403 and get("/links", plack) == 403 and get("/notes", plack) == 403
-    assert _token(app_client, "pineart").status_code == 404  # Pineart left Curo
+    assert get("/media/art", sound) == 403 and get("/media/art", plack) == 403
+    pineart = _token(app_client, "pineart").json()["token"]  # Pineart is a plugin again (D25): its pictures, nothing else
+    assert get("/media/art", pineart) == 200 and get("/feeds", pineart) == 403 and get("/links", pineart) == 403 and get("/notes", pineart) == 403
+    assert get("/media/music/library", pineart) == 403 and get("/media/library", pineart) == 403
 
 
 def test_a_token_that_ran_out_is_told_apart_and_does_not_count_as_guessing(app_client):

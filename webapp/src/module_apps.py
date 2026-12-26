@@ -8,6 +8,7 @@ from . import i18n
 
 from . import curotrack_db, curotrack_jobs, curotrack_worker  # noqa: F401  Curotrack's own database (attached to every connection) and worker
 from . import book_find, module_kit, modules, music, teaching, teaching_docs, music_care, music_listening, music_loudness, video  # noqa: F401  they register their module and schemas
+from . import art, art_collections  # noqa: F401  Pineart's schema (D25): art_* tables in Curo's database, as Curodav kept them
 from . import academic_merge  # noqa: F401  Teaching's classes move into Academic once, at the first start after them (5.9.1)
 from .texign import jobs as texign_jobs  # noqa: F401  registers the Texign module, its table and its worker
 
@@ -52,6 +53,7 @@ modules.route("finance", _r(".routers.finance", "old_settings_router"), guard=Fa
 modules.route("library", _r(".routers.explorer_books", "router"))
 modules.route("notebook", _r(".routers.explorer_files", "router"), guard=False)
 modules.route("feeds", _r(".routers.curocast", "router"))
+modules.route("pineart", _r(".routers.pineart", "router"))
 modules.route("notebook", _r(".routers.settings_sidebar", "router"), guard=False)
 modules.route("notebook", _r(".routers.explorer_open", "router"), guard=False)
 modules.route("notebook", _r(".routers.explorer", "router"), guard=False)  # lists notes and entries of whichever of Notebook and Library is on

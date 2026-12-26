@@ -66,6 +66,90 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** The hub's "All apps" (sidebar_apps.grouped), so an app that runs on its own can show the same panel. Names and headings are the English keys of the catalogs: the app translates them into its own reader's language. */
     suspend fun apps(): Apps = read(send("GET", "apps"))
 
+    /** Add Board */
+    suspend fun artAddBoard(body: ArtBoardBody): Uid = read(send("POST", "media/art/boards", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Add Collection */
+    suspend fun artAddCollection(body: ArtCollectionBody): Uid = read(send("POST", "media/art/collections", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Add Rule */
+    suspend fun artAddRule(body: ArtRuleBody): Uid = read(send("POST", "media/art/rules", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Add Version */
+    suspend fun artAddVersion(uid: String, file: ApiFile, label: String? = null): Uid = read(send("POST", "media/art/items/${uid.encodeURLPathPart()}/versions", content = form("file" to file, "label" to label)))
+
+    /** Board Items */
+    suspend fun artBoardItems(uid: String, body: ArtBoardItemsBody): EmptyAnswer = read(send("PUT", "media/art/boards/${uid.encodeURLPathPart()}/items", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Bulk */
+    suspend fun artBulk(body: ArtBulkBody): EmptyAnswer = read(send("POST", "media/art/bulk", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Change Board */
+    suspend fun artChangeBoard(uid: String, body: ArtBoardBody): Uid = read(send("PATCH", "media/art/boards/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Change Collection */
+    suspend fun artChangeCollection(uid: String, body: ArtCollectionBody): Uid = read(send("PATCH", "media/art/collections/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Change Item */
+    suspend fun artChangeItem(uid: String, body: ArtItemBody): Uid = read(send("PATCH", "media/art/items/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Every picture and board, with the keywords, categories, graph rules, links, profile and bin. Pictures with a keyword marked sensitive are left out unless asked for. */
+    suspend fun artCollection(sensitive: Boolean? = null, since: String? = null): ArtCollection = read(send("GET", "media/art", listOf("sensitive" to sensitive, "since" to since)))
+
+    /** `{box, target?, board?, width?, show?}`: `box` is left, top, right and bottom as fractions; `target` is a new picture (new) or another version of this one (version), which `show` makes the one shown; `width` makes it smaller, in pixels. */
+    suspend fun artCrop(uid: String, body: ArtCropBody): Uid = read(send("POST", "media/art/items/${uid.encodeURLPathPart()}/crop", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Delete Board */
+    suspend fun artDeleteBoard(uid: String): EmptyAnswer = read(send("DELETE", "media/art/boards/${uid.encodeURLPathPart()}"))
+
+    /** Delete Category */
+    suspend fun artDeleteCategory(name: String): EmptyAnswer = read(send("DELETE", "media/art/categories/${name.encodeURLPathPart()}"))
+
+    /** Forgets the collection; its pictures and its tag stay. */
+    suspend fun artDeleteCollection(uid: String): EmptyAnswer = read(send("DELETE", "media/art/collections/${uid.encodeURLPathPart()}"))
+
+    /** Delete Item */
+    suspend fun artDeleteItem(uid: String, forever: Boolean? = null): Uid = read(send("DELETE", "media/art/items/${uid.encodeURLPathPart()}", listOf("forever" to forever)))
+
+    /** Delete Keyword */
+    suspend fun artDeleteKeyword(name: String): EmptyAnswer = read(send("DELETE", "media/art/keywords/${name.encodeURLPathPart()}"))
+
+    /** Delete Rule */
+    suspend fun artDeleteRule(uid: String): EmptyAnswer = read(send("DELETE", "media/art/rules/${uid.encodeURLPathPart()}"))
+
+    /** Detach Version */
+    suspend fun artDetachVersion(uid: String, version: String): Uid = read(send("DELETE", "media/art/items/${uid.encodeURLPathPart()}/versions/${version.encodeURLPathPart()}"))
+
+    /** The picture; `size` asks for a smaller copy for walls or for the screen, `own` for this file even when another version is chosen. */
+    suspend fun artImage(uid: String, size: Long? = null, own: Boolean? = null): ByteArray = send("GET", "media/art/items/${uid.encodeURLPathPart()}/image", listOf("size" to size, "own" to own)).body()
+
+    /** Merge Keyword */
+    suspend fun artMergeKeyword(name: String, body: ArtMergeBody): ArtName = read(send("POST", "media/art/keywords/${name.encodeURLPathPart()}/merge", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Near Duplicates */
+    suspend fun artNearDuplicates(): ArtNearDuplicates = read(send("GET", "media/art/near-duplicates"))
+
+    /** Profile */
+    suspend fun artProfile(body: ArtProfileBody): EmptyAnswer = read(send("PUT", "media/art/profile", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Related */
+    suspend fun artRelated(uid: String, sensitive: Boolean? = null): ArtRelated = read(send("GET", "media/art/items/${uid.encodeURLPathPart()}/related", listOf("sensitive" to sensitive)))
+
+    /** Restore Item */
+    suspend fun artRestoreItem(uid: String): Uid = read(send("POST", "media/art/items/${uid.encodeURLPathPart()}/restore"))
+
+    /** Keeps one picture; `tags` is comma-separated. A picture already kept gains the tags and board. `similar` names kept pictures that look like this one, so the page can offer to keep only the best. */
+    suspend fun artSave(file: ApiFile, title: String? = null, tags: String? = null, board: String? = null, source_url: String? = null): ArtSaved = read(send("POST", "media/art/items", content = form("file" to file, "title" to title, "tags" to tags, "board" to board, "source_url" to source_url)))
+
+    /** Save Category */
+    suspend fun artSaveCategory(name: String, body: ArtCategoryBody): ArtName = read(send("PUT", "media/art/categories/${name.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Save Keyword */
+    suspend fun artSaveKeyword(name: String, body: ArtKeywordBody): ArtName = read(send("PUT", "media/art/keywords/${name.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Show Version */
+    suspend fun artShowVersion(uid: String, body: ArtShownBody): Uid = read(send("PUT", "media/art/items/${uid.encodeURLPathPart()}/shown", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
     /** Book Contents */
     suspend fun bookContents(uid: String, edition: String? = null, format: String? = null): BookContents = read(send("GET", "citations/${uid.encodeURLPathPart()}/book/contents", listOf("edition" to edition, "format" to format)))
 

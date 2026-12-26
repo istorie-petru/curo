@@ -101,6 +101,8 @@ def phone_app(conn: sqlite3.Connection, key: str) -> dict[str, Any]:
     if key not in access_tokens.APPS:
         return {}
     tokens = [t for t in access_tokens.list_tokens(conn) if access_tokens.app_of(t) == key]
+    if access_tokens.APPS[key].get("retired") and not tokens:
+        return {}  # a phone app that is not offered (Pineart's, until it is in Curo's Android apps) gets no Connect button
     used = max((t["last_used_at"] or "" for t in tokens), default="")
     return {"key": key, "name": access_tokens.APPS[key]["name"], "connected": bool(tokens), "last_used_at": used}
 

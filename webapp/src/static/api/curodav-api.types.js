@@ -120,6 +120,222 @@
  * @property {Array<AppTileGroup>} groups
  */
 /**
+ * @typedef {object} ArtBinned
+ * @property {string} uid
+ * @property {string} title
+ * @property {string} deleted_at
+ * @property {string} version
+ * @property {number} width
+ * @property {number} height
+ * @property {string} color
+ */
+/** `items` are uids of pictures. An automatic board (this day, a busy keyword) has no `query` and no `match_mode`. `cover` is empty for a board without pictures.
+ * @typedef {object} ArtBoard
+ * @property {string} uid
+ * @property {string} name
+ * @property {string} description
+ * @property {boolean} automatic
+ * @property {boolean} by_hand
+ * @property {string} cover
+ * @property {Array<string>} sub_tags
+ * @property {Array<string>} items
+ * @property {Array<string>} [query]
+ * @property {string} [match_mode]
+ */
+/**
+ * @typedef {object} ArtBoardBody
+ * @property {(string|null)} [name] a new board needs one
+ * @property {(string|null)} [description]
+ * @property {(boolean|number|null)} [dynamic] only for a new one: a saved search
+ * @property {(string|null)} [match_mode] any or all
+ * @property {(string|null)} [cover]
+ * @property {(Array<string>|null)} [query]
+ * @property {(Array<string>|null)} [sub_tags]
+ */
+/**
+ * @typedef {object} ArtBoardItemsBody
+ * @property {(Array<string>|null)} [add]
+ * @property {(Array<string>|null)} [remove]
+ * @property {(Array<string>|null)} [order]
+ */
+/**
+ * @typedef {object} ArtBulkBody
+ * @property {(Array<string>|null)} [uids]
+ * @property {(Array<string>|null)} [add] keywords
+ * @property {(Array<string>|null)} [remove] keywords
+ * @property {(string|null)} [board]
+ * @property {(boolean|null)} [delete]
+ */
+/**
+ * @typedef {object} ArtCategory
+ * @property {string} name
+ * @property {string} color
+ * @property {string} icon
+ * @property {boolean} links_enabled
+ */
+/**
+ * @typedef {object} ArtCategoryBody
+ * @property {(string|null)} [name]
+ * @property {(string|null)} [color]
+ * @property {(string|null)} [icon]
+ * @property {(boolean|number|null)} [links_enabled]
+ */
+/** `synced` is when Pineart was last imported, empty when never. Asked with `since=<cursor>` (feature changes.since), `items` holds only the pictures new or changed since, `removed` the uids of those gone, and `partial` is true; the rest is always whole, and a cursor that cannot be served gets every picture with `partial` false.
+ * @typedef {object} ArtCollection
+ * @property {Array<ArtItem>} items
+ * @property {Array<ArtBoard>} boards
+ * @property {string} synced
+ * @property {Array<ArtKeyword>} keywords
+ * @property {Array<ArtCategory>} categories
+ * @property {Array<ArtRule>} rules
+ * @property {Array<ArtLink>} links
+ * @property {ArtProfile} profile
+ * @property {Array<ArtBinned>} trash
+ * @property {string} [cursor]
+ * @property {Array<ArtCollectionView>} [collections]
+ * @property {boolean} [partial]
+ * @property {Array<string>} [removed]
+ */
+/**
+ * @typedef {object} ArtCollectionBody
+ * @property {(string|null)} [name] a new collection needs one
+ * @property {(string|null)} [tag] the tag it shows; a new one takes its name when none is given
+ * @property {(number|null)} [position] where it goes in the list, from 0
+ */
+/** A collection (art_collections.py): the feed and the boards filtered to `tag`.
+ * @typedef {object} ArtCollectionView
+ * @property {string} uid
+ * @property {string} name
+ * @property {string} tag
+ */
+/**
+ * @typedef {object} ArtCropBody
+ * @property {Array<(number)>} box
+ * @property {(string|null)} [target] new, or version for another version of this one
+ * @property {(string|null)} [board]
+ * @property {(number|null)} [width]
+ * @property {(boolean|null)} [show]
+ */
+/** `shown` is the uid of the version shown, the picture's own when none was chosen; `width`, `height`, `filesize` and `version` are that file's. `versions` starts with the picture itself and is empty when it has no other.
+ * @typedef {object} ArtItem
+ * @property {string} uid
+ * @property {string} title
+ * @property {string} description
+ * @property {string} source_url
+ * @property {number} width
+ * @property {number} height
+ * @property {string} color
+ * @property {string} added_at
+ * @property {string} version
+ * @property {Array<string>} tags
+ * @property {number} filesize
+ * @property {string} shown
+ * @property {Array<ArtVersion>} versions
+ * @property {string} [taken_at]
+ * @property {string} [camera]
+ * @property {string} [place]
+ */
+/**
+ * @typedef {object} ArtItemBody
+ * @property {(string|null)} [title]
+ * @property {(string|null)} [description]
+ * @property {(string|null)} [source_url]
+ * @property {(string|null)} [variant_label]
+ * @property {(Array<string>|null)} [tags]
+ */
+/**
+ * @typedef {object} ArtKeyword
+ * @property {string} name
+ * @property {string} color
+ * @property {string} category
+ * @property {boolean} sensitive
+ * @property {string} link_url
+ * @property {string} icon
+ */
+/**
+ * @typedef {object} ArtKeywordBody
+ * @property {(string|null)} [name]
+ * @property {(string|null)} [color]
+ * @property {(string|null)} [category]
+ * @property {(string|null)} [link_url]
+ * @property {(string|null)} [icon]
+ * @property {(boolean|number|null)} [sensitive]
+ */
+/** `cover` is the uid of a picture, empty when the link has none.
+ * @typedef {object} ArtLink
+ * @property {string} uid
+ * @property {string} title
+ * @property {string} url
+ * @property {string} description
+ * @property {string} group_name
+ * @property {string} icon
+ * @property {string} cover
+ * @property {Array<string>} keywords
+ * @property {boolean} nsfw
+ */
+/**
+ * @typedef {object} ArtMergeBody
+ * @property {string} into
+ */
+/** The name as it is kept, which may differ from the one sent.
+ * @typedef {object} ArtName
+ * @property {string} name
+ */
+/** Pairs of picture uids.
+ * @typedef {object} ArtNearDuplicates
+ * @property {Array<Array<string>>} pairs
+ */
+/** `avatar` and `banner` are picture uids for artImage, empty when there is none.
+ * @typedef {object} ArtProfile
+ * @property {string} display_name
+ * @property {string} description
+ * @property {string} avatar
+ * @property {string} banner
+ */
+/**
+ * @typedef {object} ArtProfileBody
+ * @property {(string|null)} [display_name]
+ * @property {(string|null)} [description]
+ */
+/** Uids of pictures, the closest first.
+ * @typedef {object} ArtRelated
+ * @property {Array<string>} items
+ */
+/** Pictures of two categories are joined in the graph through a third.
+ * @typedef {object} ArtRule
+ * @property {string} uid
+ * @property {string} name
+ * @property {string} from_category
+ * @property {string} to_category
+ * @property {string} via_category
+ */
+/**
+ * @typedef {object} ArtRuleBody
+ * @property {string} from_category
+ * @property {string} to_category
+ * @property {string} via_category
+ * @property {(string|null)} [name]
+ */
+/** `new` is false for a picture that was already kept.
+ * @typedef {object} ArtSaved
+ * @property {string} uid
+ * @property {boolean} new
+ * @property {Array<string>} [similar]
+ */
+/**
+ * @typedef {object} ArtShownBody
+ * @property {(string|null)} [version]
+ */
+/** One file of a picture that has several. `version` changes with the file; `label` is the user's own name for it.
+ * @typedef {object} ArtVersion
+ * @property {string} uid
+ * @property {number} width
+ * @property {number} height
+ * @property {number} filesize
+ * @property {string} label
+ * @property {string} version
+ */
+/**
  * @typedef {object} ArtistCountryBody
  * @property {string} name
  * @property {string} country
@@ -128,6 +344,19 @@
  * @typedef {object} AuthorBody
  * @property {(string|null)} [family]
  * @property {(string|null)} [given]
+ */
+/**
+ * @typedef {object} Body_artAddVersion
+ * @property {Blob} file
+ * @property {string} [label]
+ */
+/**
+ * @typedef {object} Body_artSave
+ * @property {Blob} file
+ * @property {string} [title]
+ * @property {string} [tags]
+ * @property {string} [board]
+ * @property {string} [source_url]
  */
 /**
  * @typedef {object} Body_mediaCollectionPicture
@@ -799,6 +1028,9 @@
 /**
  * @typedef {object} EditionsBody
  * @property {(Array<string>|null)} [editions]
+ */
+/** An empty object. Not called Nothing in the contract: the phones' Kotlin has a Nothing of its own.
+ * @typedef {object} EmptyAnswer
  */
 /**
  * @typedef {object} Entries

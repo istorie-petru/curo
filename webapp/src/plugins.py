@@ -70,6 +70,8 @@ PLUGINS: tuple[Plugin, ...] = (
     Plugin("curosound", "Curosound", "Your music, with the player", "music", needs=("curotrack",)),
     Plugin("curogame", "Curogame", "The games you play", "gamepad-2", needs=("curotrack",)),
     Plugin("curocast", "Curocast", "Feeds, articles and podcasts", "rss", needs=("curotrack",), modules=("feeds",)),
+    # Pineart came back as a plugin (István 2026-12-26 16:14, D25): for one person, on Curo's sign-in, with photos and collections.
+    Plugin("pineart", "Pineart", "Pictures you collect and photos you keep: a feed, boards and collections", "image", modules=("pineart",)),
 )
 BY_KEY = {p.key: p for p in PLUGINS}
 # The pages each part owns, by the plugin, option or module that shows them: a browser asking for one while it is hidden gets
@@ -83,7 +85,7 @@ PAGES: tuple[tuple[str, str], ...] = (
     ("/finance", "finance"),
     ("/curotrack", "curotrack"), ("/library", "library"), ("/plack", "library"), ("/opds", "library"),
     ("/curoread", "curoread"), ("/curofinn", "curofinn"), ("/curogame", "curogame"), ("/sound", "curosound"), ("/music", "curosound"),
-    ("/curocast", "curocast"), ("/feeds", "curocast"),
+    ("/curocast", "curocast"), ("/feeds", "curocast"), ("/pineart", "pineart"),
 )
 OPTIONS = {o.key: p.key for p in PLUGINS for o in p.options}  # option key -> its plugin
 OPTION = {o.key: o for p in PLUGINS for o in p.options}
@@ -93,7 +95,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Curodav", ("tasks", "calendar", "explorer", "habits", "contacts", "curonotes")),
     ("Curodemic", ("academic", "documents", "lecture_notes", "citations")),
     ("Curotrack", ("curotrack", "curoread", "curofinn", "curosound", "curogame", "curocast")),
-    ("More", ("purse",)),
+    ("More", ("purse", "pineart")),
 )
 ROW_NAMES = {"curonotes": "Notes", "curotrack": "Curotrack"}  # a plugin's name in its group's list, where the label says the rest
 
@@ -119,6 +121,8 @@ def plugins_for(old: set[str]) -> set[str]:
         on |= {"curotrack", "curoread", "curofinn", "curosound", "curogame"}
     if "pineart" in old or "feeds" in old:  # Feeds lived in Pineart at the end; its articles are Curocast's now
         on |= {"curotrack", "curocast"}
+    if "pineart" in old:  # and Pineart itself is a plugin again (D25)
+        on.add("pineart")
     return on
 
 
