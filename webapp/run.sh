@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# One-command launch of the web app on http://127.0.0.1:8000 with your own data.
+# One-command launch of the web app on http://127.0.0.1:8300 with your own data.
 #
-#   ./run.sh                   the app (contacts and calendar reach phones through Curodav Mini)
+#   ./run.sh                   the app 
 #   ./run.sh skipauth          no login for this run (loopback only); the saved account and password are untouched
 #   ./run.sh preview [PORT]    a throwaway copy for checking work: its own seeded database in /tmp, all modules on,
-#                              no login, first free port from 8100. It never reads or writes ~/.curodav, never uses
-#                              port 8000, and never touches a running server or its login.
+#                              no login, first free port from 8310. It never reads or writes ~/.curo, never uses
+#                              port 8300, and never touches a running server or its login.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -26,20 +26,20 @@ port_taken() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 repair_urllib3() { uv run python -c "import urllib3" 2>/dev/null || uv sync --quiet --reinstall-package urllib3; }
 
 if [[ "$PREVIEW" == 1 ]]; then
-  PORT="${PREVIEW_PORT:-8100}"
+  PORT="${PREVIEW_PORT:-8310}"  # Curodav's previews keep 8100 and up
   if [[ -z "$PREVIEW_PORT" ]]; then
     while port_taken "$PORT"; do PORT=$((PORT + 1)); done
   elif port_taken "$PORT"; then
     echo "!!> Port $PORT is already in use." >&2; exit 1
   fi
-  [[ "$PORT" != 8000 ]] || { echo "!!> Port 8000 is the real app's; pick another." >&2; exit 1; }
-  DATA="/tmp/curodav-preview-$PORT"
+  [[ "$PORT" != 8300 ]] || { echo "!!> Port 8300 is the real app's; pick another." >&2; exit 1; }
+  DATA="/tmp/curo-preview-$PORT"
   mkdir -p "$DATA"
   unset CC_AUTH_USERNAME CC_AUTH_PASSWORD CC_AUTH_SECRET CC_ENV_FILE CC_FILES_DIR CC_MUSIC_DIR CC_BACKUP_DIR CC_PHOTO_CACHE_DIR \
         CURODAV_AUTH_USERNAME CURODAV_AUTH_PASSWORD CURODAV_AUTH_SECRET CURODAV_ENV_FILE CURODAV_FILES_DIR CURODAV_MUSIC_DIR \
         CURODAV_DB_PATH CURODAV_BACKUP_DIR CURODAV_PHOTO_CACHE_DIR
-  export CC_DB_PATH="$DATA/curodav.sqlite" CC_SKIP_AUTH=1 CC_DEPLOY_MODE=local
-  export CURODAV_PORT="$PORT" CURODAV_HUB_URL="http://127.0.0.1:$PORT"  # the app workers beside the hub (Captures) reach it here
+  export CC_DB_PATH="$DATA/curo.sqlite" CC_SKIP_AUTH=1 CC_DEPLOY_MODE=local
+  export CURO_PORT="$PORT"
   export CC_MODULES="${CC_MODULES:-notebook,library,pineart,finance,academic,teaching,captures,accounts,texign}"
   uv sync --quiet --extra ai  # Captures' AI packages too, so a preview can try the models (plain uv sync would remove them)
   repair_urllib3
@@ -56,10 +56,10 @@ if [[ "$PREVIEW" == 1 ]]; then
   exec uv run --quiet uvicorn src.main:app --host 127.0.0.1 --port "$PORT"
 fi
 
-# A leftover server on :8000 would keep answering (with its old login
+# A leftover server on :8300 would keep answering (with its old login
 # setting) while the new one fails to bind, so refuse to start instead.
-if port_taken 8000; then
-  echo "!!> Port 8000 is already in use (an earlier run still going?). Stop it and retry." >&2
+if port_taken 8300; then
+  echo "!!> Port 8300 is already in use (an earlier run still going?). Stop it and retry." >&2
   exit 1
 fi
 
@@ -68,5 +68,5 @@ uv sync
 repair_urllib3
 uv run python scripts/build_static_bundle.py
 
-echo "==> Starting web app on http://127.0.0.1:8000 ..."
+echo "==> Starting web app on http://127.0.0.1:8300 ..."
 uv run python -m src.main

@@ -67,3 +67,9 @@ tools/editor-bundle/node_modules/
 # Stray local files that were tracked until 4.9.0
 /curodav.db
 /encrypted.data
+
+# Data never belongs in git
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+/data/

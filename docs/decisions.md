@@ -1,0 +1,125 @@
+# Curo: decisions
+
+Every change from Curodav 5.9 (dev 6cfc9878) to Curo, with how it was, what was good or bad about it, and why it changed.
+Newest decisions last. István's own words are dated; the rest are the reasons the work took, open to his veto.
+
+## D1. Start from Curodav's code, not from zero
+
+- Before: the plan's phase 0 was a new skeleton (`rewrite/`), to grow plugin by plugin.
+- Good: clean, small. Bad: months before it could open István's data; tonight's goal (23:15) was a Curo that uses all of the
+  5.9.0 server's data in the morning.
+- Now: Curodav's tested code (4,700 tests) is the scaffolding, and each phase rewrites one plugin properly. `rewrite/` stays for
+  the plugin contract of the later phases. Everything touched is challenged, not copied as it was (István 23:24b).
+
+## D2. Plugins decide what is visible; data never goes away
+
+- Before: modules (notebook, library, finance, ...) switched routes on and off; a switched-off module answered 404 everywhere,
+  the API too, and its workers stopped.
+- Good: simple. Bad: one module could hold several things István sees as separate (the Library was books, films, music, games and
+  feeds), and turning it off looked like losing data.
+- Now (István 23:14, "plugins are all about what is visible, not what exists"): `plugins.py` lists the plugins, the pages each
+  one shows (`PAGES`) and the old modules they switch (so old code keeps working). A hidden plugin's pages answer 404 and its
+  things stay out of the web search, but the API, MCP and phone apps keep answering, and nothing is deleted.
+
+## D3. Curo never reads Curodav's names or folders
+
+- Before: Curodav read `CURODAV_X` and `CC_X` settings and looked in `~/.curodav`.
+- Bad for Curo: a Curo on the same machine would have picked up Curodav's database and login by accident.
+- Now: Curo reads `CURO_X` (copied to the `CC_X` names the old code reads), keeps data in `~/.curo` or `/srv/curo`, and its
+  database is `curo.sqlite`. Data comes over only through `curo-ctl import` (D10).
+
+## D4. Everything can be off, the secretary too
+
+- Before: Home and the secretary were always there.
+- Now (István 23:05, "when all is off, Curo is empty"): with every plugin off, Home shows "Nothing is on" with the way to
+  Settings, Plugins, and the header stays (search, bell, avatar), so nobody is stuck.
+
+## D5. A plugin brings what it needs and takes its users along
+
+- Before (Curodav and tonight's first cut): turning Curotrack off was refused until each of its five players was off, one by one;
+  turning a player on was refused until Curotrack was on.
+- Bad: five round trips for the same end, the kind of friction István called out before (2026-11-09).
+- Now: turning Curoread on turns Curotrack on too, and turning Curotrack off turns its players off too; a note says what else
+  changed. Refused only when the server forces a plugin on (`CURO_PLUGINS`).
+
+## D6. One list on Settings, Plugins
+
+- Before: the modules page and a separate "settings of each app" list above the switches, which pushed the switches off screen.
+- Now: one row per plugin: name, one line on what it shows, its settings in the ⋯ menu while it is on, and a real switch.
+  Habits and Contacts are rows under Curodav. Bold, left-border accents and explaining text stay out (canon rules).
+
+## D7. Pineart, the Vault and Captures leave
+
+- István 22:42: the Vault and Captures are dropped; Pineart is rebuilt as its own app (its own thread).
+- Removed: their pages, routes, workers, settings, MCP tools, search kinds, phone pairing offers and tests. Pineart's tables
+  (`art_*`) stay untouched inside an imported database, so Pineart's own import can read them later; nothing reads them in Curo.
+- Pictures and Photos are plain folders in Explorer now, no longer filled by an app.
+- Old Pineart and Captures phone tokens stay listed until revoked (so nothing breaks silently), but they are no longer offered.
+
+## D8. Feeds and saved links become Curocast
+
+- Before: Feeds lived inside Pineart (5.9.1 plan) with articles and bookmarks.
+- Now (István 22:42 and 23:14, "articles stay in Curocast"): Curocast has its own page (`/curocast`, Unread, All, Saved, Links,
+  Feeds), a reader pane, and Curocast's settings. Old `/feeds` addresses lead to the same view. Saved links lost their picked
+  covers (that was Pineart's art). Podcasts come with the Curotrack phase. Curotrack will list the followed shows and sources
+  (István 23:21); episodes and articles stay in Curocast.
+
+## D9. Plack becomes Curotrack and its players
+
+- Before: Plack with parts Books, Asiart, Video, Games.
+- Now (István 22:55, 23:04, 23:21): Curotrack (`/curotrack`, everything tracked) and the players Curoread (books, comics, manga),
+  Curofinn (anime, films, series), Curogame (games), Curosound (music). Old `/plack/...` addresses lead to the page that took the
+  part over. Articles are Curotrack's and Curocast's, not Curoread's. The deeper rewrite (episodes and pages "if done right", play
+  and skip counts, a real play = over 60%) is the Curotrack phase, last.
+- The stored keys of the web apps stay "plack" and "sound", so an imported database keeps its addresses.
+
+## D10. Data comes over with `curo-ctl import`, and Curodav is only read
+
+- Curodav's database is opened read only and copied with SQLite's backup API: safe while Curodav runs, and the copy is
+  consistent. Reading a stopped Curodav's database could leave root-owned `-wal`/`-shm` files that would stop Curodav from
+  opening its own database; the import removes the side files it made.
+- `--dry-run` reads only and prints what comes over, what stays behind and why, the settings carried, the size and the free space.
+- A Curo database already there is never overwritten without `--replace`, and then it is kept beside, renamed.
+- Paths that named Curodav's folders (in any table but the search indexes) are pointed at Curo's.
+- Tested on a real 5.9.0 database (GitHub tag v5.9.0 plus its seed script): every page opens on the imported data.
+
+## D11. What the import leaves behind
+
+- Curodav's backups (Curo makes its own), the Vault (`*.kdbx`), Captures (`apps/`), Pineart's pictures (`libraries/Art`),
+  restic, caches, and Curodav's Syncthing folder: its keys are Curodav's device, and two servers with one device id would confuse
+  every paired computer. Syncthing is marked off in the copy; Curo's own uses other ports (8395, 22100) when turned on after the
+  switch.
+- Phone push subscriptions are dropped from the copy: they belong to Curodav's address, and both servers would otherwise send
+  every reminder twice. Allowing notifications on Curo's address gives Curo its own.
+- Settings that are about where Curodav lives or its own choices (database path, port, sign-in secret, modules) are not
+  carried; the rest become `CURO_X`. Curo keeps its own sign-in secret.
+
+## D12. Curo and Curodav side by side on one server
+
+- Port 8300 (Curodav 8000, its previews 8100+), nginx 8380, `/srv/curo`, user `curo`, `curo-ctl` and `curo-update`.
+- Own cookie names (`curo_session`, `curo_two_step`, `curo_media_*`): browsers send cookies to every port of a host, so with
+  Curodav's names a sign-in to Curo would have replaced Curodav's cookie and signed István out of Curodav. Never log him out.
+- `curo-ctl network setup` refuses while Curodav answers on the public address; `--take-over` is the deliberate switch.
+- The book library is copied by default (`--library=share` keeps one, read by Curo; `skip` leaves it out): both apps writing one
+  Calibre `metadata.db` at once is how a library gets damaged.
+
+## D13. curo-ctl is Curodav's ctl, trimmed
+
+- Kept: install, update with migration dry runs and rollback, revert, backups, network, apps, extras, system watchdog, preview.
+- Removed: Atlas (moved to Cphy), Radicale retirement (Curo starts after it), Captures' split and AI, Pineart's app host.
+- Added: `import`. The branch is `dev` until Curo 6 (`CURO_BRANCH`).
+
+## D14. Names and version
+
+- The interface says Curo (Curodav stays as the secretary plugin's name), Curotrack, Curosound, Curocast, Purse.
+- The phone apps keep their names (Curodav Mini and the others) until they are rebuilt; the pairing link scheme stays
+  `curodav://` so today's phones can pair.
+- Version 6.0.0-dev; the first stable is Curo 6 (István 23:14). The API contract (`api/kept.json`) was reset as Curo 6's.
+
+## Open, for the phases
+
+- Collections in Explorer are still "automatic locations"; István wants real .md files where he picks the place (23:14).
+- Curonotes vs Curodemic still share the old Notebook; the split (quick notes and journal vs lecture notes and articles) is
+  phase 2 and 3.
+- Highlights and "send to note" belong to Curodemic (23:14); today they still live in the reader.
+- Curotrack is not on the phone (23:14); the phone apps are not touched tonight.

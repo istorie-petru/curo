@@ -1,30 +1,57 @@
 # Curo
 
-Curo is a self-hosted shell with plugins, the rebuild of Curodav. Curo itself is only a shell (account, spaces and tags,
-search, notifications, API, MCP, backups, the kit and the plugin switches). Everything a person uses is a plugin, and every
-plugin can be switched off: with all of them off, Curo is empty.
+Curo is a self-hosted secretary with plugins, the rebuild of Curodav. Curo itself is a shell (sign-in, spaces and tags, search,
+notifications, API, MCP, backups, the kit and the plugin switches). Everything a person uses is a plugin, and every plugin can
+be switched off; with all of them off, Curo is empty. A plugin only decides what is visible: its data stays when it is off,
+and the API and MCP keep answering.
 
-| Plugin | What it holds | Needs |
+| Plugin | What it shows | Comes with |
 | --- | --- | --- |
-| curodav | The secretary: tasks, calendar, time allocations, Today, reminders, Explorer; habits and contacts (each can be off) | |
-| Curonotes | Quick simple notes and the journal | |
-| Curodemic | Notebook, sources and citations, Academic (university and teaching) | |
-| Documents | Worksheets, articles, books, plans, slides; PDF | |
-| Finance | One-month ledger, accounts, transfers, limits | |
-| Curotrack | A tracker first, like AniList | |
-| Curoread | Books, articles, comics, manga | Curotrack |
-| Curofinn | Anime, films, shows | Curotrack |
-| Curosound | Music | Curotrack |
-| Curocast | Podcasts and feeds | Curotrack |
+| Curodav | The secretary: Home, calendar, tasks, time allocations, Explorer; Habits and Contacts can each be off | |
+| Curonotes | Quick notes and the journal | |
+| Curodemic | Notebook (lecture notes, articles), sources, citations, highlights; Academic (university and teaching) | |
+| Documents | Documents, worksheets and their PDFs | |
+| Purse | Accounts, transactions and spending limits | |
+| Curotrack | The lists of what you read, watch, hear and play (like AniList or Goodreads) | |
+| Curoread | Books, comics and manga, with the reader | Curotrack |
+| Curofinn | Anime, films and series, with the player | Curotrack |
+| Curosound | Music, with the player | Curotrack |
+| Curogame | The games you play | Curotrack |
+| Curocast | Feeds, articles, saved links and (later) podcasts | Curotrack |
 
-The plan: https://claude.ai/artifact/4DQPetbBwXK2nadTbc33h1 (phases 0 to 7, see docs/plan.md).
+Turning a player on turns Curotrack on with it; turning Curotrack off takes its players along (Settings, Plugins says so).
 
-## Run it
+Versions: Curo counts its own, from 6. This is 6.0.0-dev; the first stable release is Curo 6.
 
-    uv sync
-    CURO_DATA=/tmp/curo uv run curo-ctl run        # http://127.0.0.1:8300
-    ./check.sh                                     # tests
+## Try it on your own machine
 
-Curo keeps its data in its own folder (CURO_DATA, ~/.curo, /srv/curo on a server) and its tool is `curo-ctl`, so it runs
-beside old Curodav without touching it. Old data comes in with `curo-ctl import --from /srv/curodav` (a dry run unless
-`--real`).
+    cd webapp
+    ./run.sh preview          # throwaway seeded copy, no login, first free port from 8310
+    ./run.sh                  # your own data in ~/.curo, http://127.0.0.1:8300
+    ./check.sh                # tests (./check.sh --full for all of them)
+
+## On the server, beside Curodav
+
+Curo has its own everything, so it runs next to a Curodav that keeps working: `/srv/curo`, the user `curo`, port 8300,
+nginx on 8380, its own sign-in cookie (signing in to Curo never signs you out of Curodav) and its own `curo-ctl`.
+
+    git clone <this repo> /tmp/curo && sudo /tmp/curo/scripts/curo-ctl install
+    sudo curo-ctl import --from /srv/curodav --dry-run     # reads only: what would come over, how big, whether it fits
+    sudo curo-ctl import --from /srv/curodav               # copies; Curodav is only read and keeps running
+
+Then open `http://<server>:8300/` at home and sign in with your Curodav account. What the import does and leaves behind is in
+`webapp/src/curodav_import.py` and in docs/decisions.md. The repository is private: the server needs a way to read it for
+`install` and `update` (a deploy key, or a token in `/srv/curo/shared/repo_url`). Until Curo 6, updates come from the `dev`
+branch (`CURO_BRANCH` changes it).
+
+While Curodav still answers on the public address, `curo-ctl network setup` refuses, so the two never fight over the tunnel;
+`--take-over` hands the address to Curo when you decide to switch.
+
+## Where things are
+
+- `webapp/src/plugins.py`: the plugins, what each one shows, and the switch.
+- `webapp/src/curodav_import.py` and `scripts/ctl/import.sh`: bringing a Curodav server's data over.
+- `scripts/curo-ctl`, `scripts/ctl/*.sh`: installing and looking after Curo on a Debian 13 host.
+- `docs/decisions.md`: every change from Curodav, how it was, why it changed.
+- `docs/plan.md` and https://claude.ai/artifact/4DQPetbBwXK2nadTbc33h1: the phases of the rebuild.
+- `rewrite/`: the first skeleton of the plugin contract (phase 0), kept for the later phases.
