@@ -66,7 +66,10 @@ body.snd{--snd-side:232px; display:grid; grid-template-columns:var(--snd-side) m
 .snd .snd-art > .icon{width:32%; height:32%; min-width:0; min-height:0; stroke-width:1.5;}
 .snd-circle{border-radius:50%;}
 /* Liked songs: a made cover with a filled heart (heartArt in sound.js). */
-.snd .snd-mix-made.snd-liked-art > .icon{fill:currentColor; width:26%; height:26%;}
+.snd .snd-mix-made.snd-liked-art > .icon{fill:#fff; color:#fff; opacity:1; width:26%; height:26%;}
+/* A made cover keeps its white mark when its page is open: the open-page accent is for plain icons (István 2026-12-26 13:23). */
+.snd .snd-nav a[aria-current="page"] .snd-mix-made > .icon{color:#fff; opacity:1;}
+.snd .snd-nav a[aria-current="page"] .snd-liked-art > .icon{fill:#fff;}
 /* Guess the song, a card on Home since it left the sidebar. */
 .snd-guess-art{background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 25%, var(--bg-elevated)), color-mix(in srgb, var(--accent) 55%, var(--bg-elevated))); color:var(--fg-on-accent);}
 .snd .snd-guess-art > .icon{width:32%; height:32%;}
