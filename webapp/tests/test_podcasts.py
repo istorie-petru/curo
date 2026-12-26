@@ -64,6 +64,26 @@ def test_the_podcast_columns_arrive_once_on_an_older_database():
     assert {"audio_url", "position", "played", "heard_at"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_items)")}
 
 
+
+def test_a_curocast_database_made_without_the_podcast_columns_gets_them(tmp_path):
+    import sqlite3
+
+    from src import curocast_db, plugin_db
+
+    path = tmp_path / "curocast.sqlite"
+    conn = sqlite3.connect(path)
+    conn.executescript(curocast_db.TABLES_SQL)
+    plugin_db.applied(curocast_db.DB, conn)
+    conn.execute(f"INSERT INTO {curocast_db.DB.series_table} VALUES (1, 'tables', '2026-12-26')")
+    conn.commit()
+    conn.close()
+    assert plugin_db.migrate(curocast_db.DB, path) == [2]
+    conn = sqlite3.connect(path)
+    assert {"kind", "track_uid"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_sources)")}
+    assert {"audio_url", "position", "played"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_items)")}
+    conn.close()
+
+
 @pytest.fixture
 def web(client, monkeypatch, tmp_path):  # noqa: F811
     monkeypatch.setattr(feeds, "http_get", fake(ROUTES))
