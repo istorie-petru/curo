@@ -53,6 +53,10 @@ def test_highlights_and_bookmarks_sent_twice_make_one(app_client, tmp_path):
     for _ in range(2):
         assert app_client.post(base + "/highlights", json={"uid": "h1", "quote": "words", "cfi": "x", "color": "pink"}, headers=h).status_code == 201
         assert app_client.post(base + "/bookmarks", json={"uid": "b1", "label": "p. 3"}, headers=h).status_code == 201
+    from src import db, book_highlight_notes
+    with db.connect(app_client.app.state.settings.db_path, reuse_schema=True) as conn:  # sent twice, it is in the book's note once
+        note = book_highlight_notes.note_uid(conn, uid)
+        assert note and db.get_notebook_document(conn, note)["content_md"].count("> words") == 1
     assert app_client.patch(base + "/highlights/h1", json={"note": "mine"}, headers=h).status_code == 200
     got = app_client.get(base + "/reading", headers=h).json()
     assert [(a["uid"], a["note"], a["color"]) for a in got["highlights"]] == [("h1", "mine", "pink")] and len(got["bookmarks"]) == 1

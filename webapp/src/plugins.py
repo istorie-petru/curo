@@ -77,7 +77,8 @@ BY_KEY = {p.key: p for p in PLUGINS}
 PAGES: tuple[tuple[str, str], ...] = (
     ("/calendar", "calendar"), ("/tasks", "tasks"), ("/explorer", "explorer"), ("/projects", "tasks"), ("/quick", "curodav"), ("/spaces", "curodav"),
     ("/habits", "habits"), ("/contacts", "contacts"),
-    ("/notebook/sources", "citations"), ("/notebook/glossary", "citations"),  # sources and entries are Curodemic's citation system
+    ("/notebook/sources", "citations"), ("/notebook/glossary", "citations"),  # sources and entries are Curodemic's citation system,
+    ("/notebook/highlights", "citations"),  # and so are highlights; the readers highlight without it (highlights.py)
     ("/notebook", "notebook"), ("/documents", "texign"), ("/university", "academic"), ("/academic", "academic"), ("/teaching", "teaching"),
     ("/finance", "finance"),
     ("/curotrack", "curotrack"), ("/library", "library"), ("/plack", "library"), ("/opds", "library"),

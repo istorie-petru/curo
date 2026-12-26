@@ -313,3 +313,21 @@ István 13:14: "Remove the old library tables and build its own worker and datab
   up. Curotrack's "Listen in Curocast" opens the show.
 - Left for later: podcasts in the phone app (the typed /api/v1 FeedSource does not carry the new fields yet), episodes kept offline,
   podcast search (a directory would mean a third-party service).
+
+## D28. Highlights are Curodemic's (2026-12-26)
+
+István 2026-12-25 23:14: "Curodemic owns highlights, citing and sources; highlighting in the readers stays possible, sending to a
+note only when Curodemic is on". It was gap 5 of the "8 things before Curo 6" (2026-12-26: "start these, and finish them").
+- Before: the reader wrote every highlight into the book's "Highlights: <title>" note and showed "Copy with citation", "Cite as", the
+  note switch and "Cited in" whatever was on. Curodemic had no place that showed highlights; only the note editor's picker listed them.
+- Now a reader (web and phones) always highlights. While Curodemic's citation system is off, nothing goes into a note, the reader shows
+  "Copy" instead of "Copy with citation" and has no About tab (Cite as, Reference, Highlights note, Cited in), and /notebook/highlights
+  answers "not found". While it is on, a new highlight goes into its book's note as before (phone highlights too now, once even when
+  sent twice), and one made while it was off is sent by hand: "Send to its note" in the reader (popover and row menu) or the send
+  button on the new Notebook > Highlights tab (after Sources). That page holds every highlight grouped by book, searches quote, note
+  and title, filters by colour and "Not in a note yet", and a row opens the book at it (`?highlight=<uid>`). "Remove highlight and its
+  quote in the note" shows only for one that is in the note. The editor's picker moved to /notebook/highlights/pick.
+- Where the rows live: the highlights (book_annotations) go into Curodemic's own database with its other tables, by the one-database-
+  per-plugin move (plugin_db, D26), not into Curotrack's. book_annotations.py and book_highlight_notes.py are Curodemic's files.
+- Why: highlights are study material, so their notes and citing belong with sources and citations; Curotrack keeps the lists, Curoread
+  the reading.

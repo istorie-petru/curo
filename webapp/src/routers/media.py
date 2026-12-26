@@ -350,7 +350,7 @@ def reader_response(request: Request, conn, uid: str, edition: str = "", page: i
             "file_name": f"book.{ext}", "book_language": (db.get_edition(conn, euid) or {}).get("language") or "", "kind": kind, "is_pdf": kind == "pdf", "is_comic": kind == "comic", "converted": converted, "edition_uid": euid,
             "file_format": fmt, "manga": c.get("type") == "manga", "ocr_available": book_convert.ocr_available(),
             "crumbs": [{"url": "/library", "name": i18n.N_("Library")}],
-            **_reader_settings(conn), "position": book_reader.position(conn, uid), "annotations": book_annotations.listing(conn, uid),
+            **_reader_settings(conn), "position": book_reader.position(conn, uid), "annotations": book_highlight_notes.marked(conn, book_annotations.listing(conn, uid)),
             "bookmarks": book_bookmarks.listing(conn, uid), "start_page": max(0, page),
             "cited_by": db.list_entries_citing(conn, uid), "notes_citing": db.list_notes_citing(conn, uid), "reference": citation_formats.bibliography(c), "footnote": citation_formats.footnote(c),
             "pane": pane, "plack": plack, "plack_part": plack_web.part_of(c.get("type")), "hide_tabbar": pane or plack, "citation": {"uid": uid, "title": c["title"], "type": c["type"], "year": c.get("year") or "",
@@ -370,12 +370,13 @@ def add_annotation(uid: str, section: int = Form(0), quote: str = Form(""), note
     if db.get_citation_raw(conn, uid) is None:
         raise HTTPException(404)
     made = book_annotations.add(conn, uid, section, quote, note, cfi, color)
+    in_note = False
     if made:
-        try:
-            book_highlight_notes.add_highlight(conn, uid, made, quote, note)
+        try:  # into the book's highlights note only while Curodemic is on (book_highlight_notes.py)
+            in_note = bool(book_highlight_notes.add_highlight(conn, uid, made, quote, note))
         except Exception:  # the highlight is saved; its note is a convenience that must never lose it
             logger.exception("Could not add the highlight to the book's note")
-    return respond(x_requested_with, f"/library/{uid}/read?section={section}", uid=made)
+    return respond(x_requested_with, f"/library/{uid}/read?section={section}", uid=made, in_note=in_note)
 
 
 @router.get("/{uid}/highlight-note")

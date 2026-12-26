@@ -114,3 +114,15 @@
 .nbp-source-row .nbp-row-title{display:flex; align-items:baseline; gap:var(--space-2); min-width:0;}
 .nbp-source-by{color:var(--fg-secondary); font-size:var(--text-sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .nbp-source-handle{font-variant-numeric:tabular-nums;}
+
+/* Notebook > Highlights (2026-12-26): a coloured bar, the quote (three lines at most) and its note, then the note mark or the send button. */
+.nbp-hl-book .nbp-hl-book-title{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:none; letter-spacing:0; font-size:var(--text-sm); color:var(--fg-secondary);}
+.nbp-hl-book-note{text-transform:none; letter-spacing:0; font-size:var(--text-sm);}
+.nbp-hl-row{display:flex; align-items:flex-start; gap:var(--space-3); padding:var(--space-2); border-radius:var(--radius-md);}
+.nbp-hl-row:hover{background:var(--row-hover);}
+.nbp-hl-row .highlight-bar{flex:none; width:4px; border-radius:2px; align-self:stretch; min-height:20px; background:#e0b100;}
+.nbp-hl-row .highlight-bar-orange{background:#e8803a;} .nbp-hl-row .highlight-bar-green{background:#4caf50;} .nbp-hl-row .highlight-bar-blue{background:#3b82f6;} .nbp-hl-row .highlight-bar-pink{background:#e05297;}
+.nbp-hl-text{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; color:var(--fg-primary); text-decoration:none;}
+.nbp-hl-quote{display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+.nbp-hl-note{color:var(--fg-secondary); font-size:var(--text-sm); font-style:italic;}
+.nbp-hl-row .nbp-row-tags{align-self:center;}

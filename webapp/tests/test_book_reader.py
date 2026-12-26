@@ -250,8 +250,8 @@ def test_highlights_can_be_searched_across_books_and_picked_for_a_quote(tmp_path
         assert [x["n"] for x in book_annotations.books_with_highlights(c)] == [1, 1]
         app.dependency_overrides[get_db] = lambda: c
         try:
-            html = TestClient(app).get("/notebook/highlights?q=power").text
-            listing = TestClient(app).get("/notebook/highlights/list?color=blue").text
+            html = TestClient(app).get("/notebook/highlights/pick?q=power").text
+            listing = TestClient(app).get("/notebook/highlights/pick/list?color=blue").text
         finally:
             app.dependency_overrides.clear()
     assert "You have power over your mind" in html and "Aurelius" in html and "Time is the thing" not in html

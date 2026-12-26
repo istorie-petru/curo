@@ -127,5 +127,10 @@
  "What a replace would change shows here first.": "Aici apare întâi ce ar schimba o înlocuire.",
  "+ New source": "+ Sursă nouă",
  "Sources - Notebook": "Surse - Notițe",
- "You have it in Curotrack": "O ai în Curotrack"
+ "You have it in Curotrack": "O ai în Curotrack",
+ "Could not send it to its note": "Nu a putut fi trimis în notița ei",
+ "Highlights - Notebook": "Evidențieri - Notițe",
+ "In its note": "În notița ei",
+ "It is in the book's highlights note": "Este în notița cu evidențierile cărții",
+ "Open its note": "Deschide notița ei"
 }

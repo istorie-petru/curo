@@ -19,8 +19,11 @@ from typing import Any
 
 from PIL import Image, ImageOps
 
-from . import api_library, citation_formats, book_annotations, book_bookmarks, book_convert, book_reader, book_search, book_stats, clock, db, media, media_books
+from . import api_library, citation_formats, book_highlight_notes, book_annotations, book_bookmarks, book_convert, book_reader, book_search, book_stats, clock, db, media, media_books
 from .api_write import EditError
+from .log import get_logger
+
+logger = get_logger(__name__)
 
 BOOK_TYPES = ("book", "manga")
 
@@ -227,6 +230,10 @@ def add_highlight(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> d
                                 str(body.get("cfi") or ""), str(body.get("color") or "yellow"), uid=str(body.get("uid") or ""))
     if made is None:
         raise EditError("invalid", "A highlight needs the quoted text")
+    try:  # into the book's highlights note while Curodemic is on, as from the web reader; sent again, it is not added twice
+        book_highlight_notes.add_highlight(conn, uid, made, str(body.get("quote") or ""), str(body.get("note") or ""))
+    except Exception:  # the highlight is saved; its note is a convenience that must never lose it
+        logger.exception("Could not add the highlight to the book's note")
     return {"uid": made}
 
 

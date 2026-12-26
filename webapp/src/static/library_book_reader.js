@@ -8,6 +8,8 @@ if (root) {
   const uid = root.dataset.uid;
   const fileOnly = root.hasAttribute("data-file-only"); // a file with no library entry: nothing is saved for it
   const inPane = root.hasAttribute("data-pane"); // beside a note: a selection can go into that note
+  // Curodemic's citation system is on: citing, the book's highlights note and "send to note". Without it the reader still highlights.
+  const curodemic = root.hasAttribute("data-curodemic");
   // The language named for the attached file wins over the one the book file declares; both feed reading aloud and the lookups.
   const bookLanguage = () => root.dataset.language || (view.language && view.language.canonical) || "";
   const settings = JSON.parse(root.dataset.reader || "{}");
@@ -289,7 +291,9 @@ if (root) {
         li.append(go, rowMenu([
           { colors: a },
           { icon: "pencil", label: a.note ? window.t("Edit note") : window.t("Add a note"), run: () => editNote(a, li) },
+          ...(curodemic && !a.in_note ? [{ icon: "send", label: window.t("Send to its note"), run: () => sendToNote(a) }] : []),
           { icon: "trash", label: window.t("Remove highlight"), danger: true, run: () => removeAnnotation(a) },
+          ...(a.in_note ? [{ icon: "trash", label: window.t("Remove highlight and its quote in the note"), danger: true, run: () => removeAnnotation(a, true) }] : []),
         ]));
       } else {
         const b = m.item;
@@ -356,6 +360,15 @@ if (root) {
     undraw(a);
     renderAnnotations();
     hidePop();
+  }
+  // Curodemic's "send to note": this highlight goes at the end of the book's highlights note (made with the first one).
+  async function sendToNote(a) {
+    const resp = await fetch(`/notebook/highlights/${encodeURIComponent(a.uid)}/send`, { method: "POST", headers: { "X-Requested-With": "fetch" } });
+    if (!resp.ok) { cd.toast({ message: "Could not send it to its note", variant: "error" }); return; }
+    a.in_note = true;
+    renderAnnotations();
+    hidePop();
+    document.dispatchEvent(new CustomEvent("cc-highlight-note"));
   }
   function goToAnnotation(a) {
     view.goTo(isPdf ? a.section : a.cfi);
@@ -445,7 +458,9 @@ if (root) {
     pop.classList.toggle("is-existing", mode === "existing");
     pop.querySelector('[data-act="note"]').hidden = mode !== "existing";
     pop.querySelector('[data-act="delete"]').hidden = mode !== "existing";
-    pop.querySelector('[data-act="delete-both"]').hidden = mode !== "existing";
+    pop.querySelector('[data-act="delete-both"]').hidden = !(mode === "existing" && current && current.in_note);
+    const toNote = pop.querySelector('[data-act="to-note"]');
+    if (toNote) toNote.hidden = !(mode === "existing" && current && !current.in_note);
     pop.querySelector("[data-reader-sources]").hidden = true;
     pop.querySelector("[data-reader-define]").hidden = true;
     // Above the chosen words, or below them when there is more room (rule F15). The range is measured inside the
@@ -500,7 +515,7 @@ if (root) {
     const cfi = isPdf ? "" : view.getCFI(index, range);
     const resp = await post("annotations", { section: index, quote, note: "", cfi, color });
     const data = await resp.json().catch(() => ({}));
-    const a = { uid: data.uid, section: index, cfi, quote, note: "", color };
+    const a = { uid: data.uid, section: index, cfi, quote, note: "", color, in_note: !!data.in_note };
     annotations.push(a);
     redraw(a);
     renderAnnotations();
@@ -529,6 +544,13 @@ if (root) {
       case "cite":
         navigator.clipboard.writeText("“" + text + "” " + root.dataset.cite);
         hidePop();
+        break;
+      case "copy":
+        navigator.clipboard.writeText(text);
+        hidePop();
+        break;
+      case "to-note":
+        if (current) sendToNote(current);
         break;
       case "send-note":
       case "cite-note":
@@ -1160,6 +1182,10 @@ if (root) {
       if (isFixed) await view.goTo(page - 1);
       else if (listed) await view.goTo(listed.href);
     }
+    // Curodemic's Highlights page opens the book at one highlight (?highlight=<uid>).
+    const wanted = new URLSearchParams(location.search).get("highlight");
+    const mark = wanted && annotations.find((x) => x.uid === wanted);
+    if (mark) { goToAnnotation(mark); showPanel("highlights"); }
       ticks();
       paint(position.fraction || 0);
     } catch (err) {
@@ -1195,8 +1221,10 @@ if (root) {
     const resp = await fetch(`/library/${uidOf}/highlight-note`, { method: "POST", body, headers: { "X-Requested-With": "fetch" } });
     if (resp.ok) show(await resp.json());
   });
-  // The note exists after the first highlight; look again then.
+  // The note exists after the first highlight (or the first one sent to it); look again then.
+  const again = () => fetch(`/library/${uidOf}/highlight-note`).then((r) => r.json()).then(show).catch(() => {});
   document.addEventListener("click", (e) => {
-    if (e.target.closest && e.target.closest("[data-color]")) setTimeout(() => fetch(`/library/${uidOf}/highlight-note`).then((r) => r.json()).then(show).catch(() => {}), 1200);
+    if (e.target.closest && e.target.closest("[data-color]")) setTimeout(again, 1200);
   });
+  document.addEventListener("cc-highlight-note", again);
 })();

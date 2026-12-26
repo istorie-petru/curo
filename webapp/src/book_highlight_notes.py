@@ -1,10 +1,12 @@
-"""A note per book made from its highlights.
+"""A note per book made from its highlights: Curodemic's "send to note".
 
-The first highlight in a book makes the note "Highlights: <title>" (unless the book is opted out); every later highlight is added
-at its end as a quote with the book's citation. The note is the reader's own: it is never rewritten, and deleting text in it leaves
-the highlight in the book. Only `remove_with_quote` takes a highlight and its quote out together.
+While Curodemic's citation system is on, the first highlight in a book makes the note "Highlights: <title>" (unless the book is
+opted out); every later highlight is added at its end as a quote with the book's citation. The note is the reader's own: it is
+never rewritten, and deleting text in it leaves the highlight in the book. Only `remove_quote` takes a highlight's quote out.
 
-Feature document: curodav-notes/documentation/features/media.md
+While it is off, a reader still highlights (book_annotations.py) but nothing goes into a note (István 2026-12-25: highlighting in the
+readers stays possible, sending to a note only with Curodemic on). A highlight made then can be sent later, one by one (`send`),
+from the reader or from Curodemic's Highlights page.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ import re
 import sqlite3
 from typing import Any
 
-from . import api_write, citation_handles, db
+from . import api_write, book_annotations, citation_handles, db, modules
 
 SOURCE = "highlights"
 
@@ -29,6 +31,11 @@ def note_uid(conn: sqlite3.Connection, citation_uid: str) -> str:
     if row and db.get_notebook_document(conn, row[0]) is not None:
         return row[0]
     return ""
+
+
+def curodemic_on() -> bool:
+    """Whether Curodemic's citation system (sources, citations and highlights) is on, the only time a highlight goes into a note."""
+    return modules.is_enabled("citations")
 
 
 def enabled(conn: sqlite3.Connection, citation_uid: str) -> bool:
@@ -76,9 +83,37 @@ def _pattern(added: str) -> re.Pattern:
 
 
 def add_highlight(conn: sqlite3.Connection, citation_uid: str, annotation_uid: str, quote: str, note: str = "") -> str:
-    """Adds a highlight to the book's note at its end and remembers the Markdown it added; returns the note's uid, "" when the book is opted out."""
-    if not annotation_uid or not enabled(conn, citation_uid):
+    """A new highlight, at the end of the book's note while Curodemic is on and the book is not opted out; returns the note's uid, or ""
+    when it did not go in."""
+    if not annotation_uid or not curodemic_on() or not enabled(conn, citation_uid):
         return ""
+    return _append(conn, citation_uid, annotation_uid, quote, note)
+
+
+def send(conn: sqlite3.Connection, annotation_uid: str) -> str:
+    """Sends one highlight to its book's note now (asked for, so it goes in even when the book is opted out of the automatic ones).
+    Returns the note's uid; one already there is not added twice. Raises LookupError for a highlight that does not exist and
+    PermissionError while Curodemic is off."""
+    if not curodemic_on():
+        raise PermissionError("Curodemic is off")
+    h = book_annotations.get(conn, annotation_uid)
+    if h is None:
+        raise LookupError(annotation_uid)
+    return _append(conn, h["citation_uid"], annotation_uid, h["quote"], h["note"])
+
+
+def _in_note(conn: sqlite3.Connection, annotation_uid: str) -> str:
+    """The note this highlight was added to, if that note still exists."""
+    row = conn.execute("SELECT notebook_uid FROM book_highlight_blocks WHERE annotation_uid = ?", (annotation_uid,)).fetchone()
+    return row[0] if row and db.get_notebook_document(conn, row[0]) is not None else ""
+
+
+def _append(conn: sqlite3.Connection, citation_uid: str, annotation_uid: str, quote: str, note: str) -> str:
+    """Adds the highlight at the end of the book's note (made first if needed) and remembers the Markdown it added. A highlight
+    already in the note (a phone sending the same one again) is left as it is."""
+    there = _in_note(conn, annotation_uid)
+    if there:
+        return there
     uid = _ensure_note(conn, citation_uid)
     doc = db.get_notebook_document(conn, uid)
     before = _body(conn, uid)
@@ -117,6 +152,24 @@ def remove_quote(conn: sqlite3.Connection, annotation_uid: str) -> bool:
     return True
 
 
+def sent(conn: sqlite3.Connection, uids: list[str]) -> set[str]:
+    """Which of these highlights are in their book's highlights note."""
+    if not uids:
+        return set()
+    rows = conn.execute("SELECT annotation_uid FROM book_highlight_blocks WHERE annotation_uid IN (SELECT value FROM json_each(?))", (json.dumps(uids),))
+    return {r[0] for r in rows}
+
+
+def marked(conn: sqlite3.Connection, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The highlights, each with `in_note`: whether it is in its book's highlights note (the reader and the Highlights page show it)."""
+    there = sent(conn, [h["uid"] for h in items])
+    for h in items:
+        h["in_note"] = h["uid"] in there
+    return items
+
+
 def info(conn: sqlite3.Connection, citation_uid: str) -> dict[str, Any]:
+    """The book's highlights note for the reader: its uid ("" before the first one), whether highlights go into it, and whether
+    Curodemic is on at all (off: the reader shows no note, no switch and no "send to note")."""
     uid = note_uid(conn, citation_uid)
-    return {"note_uid": uid, "enabled": enabled(conn, citation_uid)}
+    return {"note_uid": uid, "enabled": enabled(conn, citation_uid), "curodemic": curodemic_on()}

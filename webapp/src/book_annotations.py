@@ -1,6 +1,10 @@
-"""Highlights and notes kept on the text of a book in the reader, by section.
+"""Highlights and notes kept on the text of a book in the reader, by section. They are Curodemic's (István 2026-12-25: Curodemic owns
+highlights, citing and sources).
 
-Feature document: curodav-notes/documentation/features/media.md
+A reader (Curoread on the web, the phone apps through /api/v1) always highlights, whether Curodemic is on or not: a highlight is the
+reader's own mark on the page. What makes one study material (the book's highlights note, "send to note", citing, the Highlights
+page) is shown only while Curodemic's citation system is on (book_highlight_notes.py, routers/notebook_highlights.py). Plugins decide
+what is visible: highlights made while it is off are all there when it comes back.
 """
 
 from __future__ import annotations
@@ -32,6 +36,11 @@ def listing(conn: sqlite3.Connection, citation_uid: str, section: int | None = N
     if section is not None:
         sql, args = sql + " AND section = ?", [*args, section]
     return [dict(r) for r in conn.execute(sql + " ORDER BY section, created_at", args)]
+
+
+def get(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
+    row = conn.execute("SELECT * FROM book_annotations WHERE uid = ?", (uid,)).fetchone()
+    return dict(row) if row else None
 
 
 def remove(conn: sqlite3.Connection, citation_uid: str, uid: str) -> None:
@@ -76,6 +85,6 @@ def search(conn: sqlite3.Connection, q: str = "", books: list[str] | None = None
         where.append("a.note != ''")
     base = f"FROM book_annotations a JOIN citations c ON c.uid = a.citation_uid WHERE {' AND '.join(where)}"
     total = conn.execute(f"SELECT count(*) {base}", args).fetchone()[0]
-    rows = conn.execute(f"SELECT a.uid, a.citation_uid, a.quote, a.note, a.color, a.section, a.created_at, c.title {base} ORDER BY a.created_at DESC LIMIT ?",
-                        [*args, max(1, min(limit, 200))]).fetchall()
+    rows = conn.execute(f"SELECT a.uid, a.citation_uid, a.quote, a.note, a.color, a.section, a.cfi, a.created_at, c.title {base} ORDER BY a.created_at DESC LIMIT ?",
+                        [*args, max(1, min(limit, 500))]).fetchall()
     return {"items": [dict(r) for r in rows], "total": total}

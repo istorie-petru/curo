@@ -78,7 +78,7 @@
         }
       };
       document.addEventListener("cc-highlight-picked", pickHandler);
-      cd.window.open("/notebook/highlights");
+      cd.window.open("/notebook/highlights/pick");
     }
     // The bar of the block the caret is in (table, timeline, callout, code, figure) floats over that block.
     var root = el("div", "nbtb nbtb-blockbar", { role: "toolbar", "aria-label": "Block controls" });

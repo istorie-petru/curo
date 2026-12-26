@@ -6,9 +6,9 @@
 {% call modal(kind="find", title="Book highlights", size="large", cancel_url='#') %}
 {{ split_start('book-highlights') }}
 <div class="find-search">{{ search_input({'name': 'q', 'value': q, 'aria-label': _('Search the highlights'), 'autocomplete': 'off', 'form': 'highlights-filters-form', 'autofocus': true}) }}</div>
-<div id="highlights-list" data-list-url="/notebook/highlights/list">{% include "_notebook_highlights_list.html" %}</div>
+<div id="highlights-list" data-list-url="/notebook/highlights/pick/list">{% include "_notebook_highlights_list.html" %}</div>
 {{ split_side('Filters') }}
-<form method="get" action="/notebook/highlights" id="highlights-filters-form" class="form-contents"></form>
+<form method="get" action="/notebook/highlights/pick" id="highlights-filters-form" class="form-contents"></form>
 <div class="field-grid" id="highlights-filters-grid">
     <div class="field field-wide">
         {% set ms_mode = 'select' %}{% set ms_form_id = 'highlights-filters-form' %}{% set ms_name = 'book' %}{% set ms_label = _('Book') %}
