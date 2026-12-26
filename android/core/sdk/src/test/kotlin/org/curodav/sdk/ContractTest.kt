@@ -49,9 +49,9 @@ class ContractTest {
     @Test fun files() = runBlocking<Unit> {
         val c = client("mini")
         val run = UUID.randomUUID().toString().take(6)
-        // Curo has no Home of its own: folders are made in the volumes a person adds, and in Templates.
+        // Curo has no Home of its own: one's own folders are made in α (Collections/Notes), as Mini's Files makes them.
         step("list root") { c.listFiles() }
-        val base = step("list Templates") { c.listFiles("Templates").also { check(it.can_add_folder == true) } }?.path ?: "Templates"
+        val base = step("list α") { c.listFiles("Collections/Notes").also { check(it.can_add_folder == true) } }?.path ?: "Collections/Notes"
         val folder = step("new folder") { c.newFolder(base, "Contract $run") } ?: return@runBlocking done()
         step("upload") { c.upload(folder.path, "Fișă de lectură.txt", "salut".toByteArray(), "text/plain") }
         step("upload odd name") { c.upload(folder.path, "a \"quoted\"; name.txt", "x".toByteArray(), "text/plain") }
