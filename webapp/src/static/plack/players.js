@@ -111,14 +111,27 @@
             p ? h("span", { class: "plr-keep-prog" }, h("small", {}, p.text), k.bar(p.value)) : null));
       })));
     }
+    // The people held most (István 13:21, after the "Popular author" card of his example): authors in Curoread; directors,
+    // creators and studios in Curofinn; developers in Curogame (Curo keeps them all as the entry's people, media.py
+    // AUTHOR_LABELS). Most held first; each row says what they make (their genre held most, else the kind) and opens their page.
+    const PEOPLE = { read: t("Authors"), finn: t("Directors and creators"), game: t("Developers") }[KEY];
     function authorsPanel(here) {
       const by = new Map();
-      here.forEach((i) => (i.authors || []).forEach((a) => { const c = by.get(a) || [0, 0]; c[0] += 1; if (done(i)) c[1] += 1; by.set(a, c); }));
-      const top = [...by].sort((x, y) => y[1][0] - x[1][0] || x[0].localeCompare(y[0])).slice(0, 5);
-      if (top.length < 2 || KEY === "finn") return null;
-      return panel("plr-authors-panel", t("Authors"), null, h("div", { class: "plr-authors", role: "list" }, top.map(([a, [c, f]]) => h("a", { class: "plr-author", role: "listitem", href: "#/author/" + enc(a) },
-        h("span", { class: "plr-author-dot" }, a.trim().charAt(0).toUpperCase()), h("span", { class: "plr-author-name" }, a),
-        h("small", {}, f ? t("%(a)s of %(b)s finished", { a: f, b: c }) : tn("%(num)s entry", "%(num)s entries", c))))));
+      here.forEach((i) => (i.authors || []).filter((a) => a && a.trim()).forEach((a) => {
+        const c = by.get(a) || { n: 0, done: 0, what: new Map() };
+        c.n += 1; if (done(i)) c.done += 1;
+        ((i.genres || []).length ? i.genres.map((g) => t(g)) : [k.kindName(i.type)]).forEach((w) => c.what.set(w, (c.what.get(w) || 0) + 1));
+        by.set(a, c);
+      }));
+      const top = [...by].sort((x, y) => y[1].n - x[1].n || y[1].done - x[1].done || x[0].localeCompare(y[0])).slice(0, 7);
+      if (top.length < 2) return null;
+      const what = (c) => [...c.what].sort((x, y) => y[1] - x[1])[0][0];
+      const head = h("div", { class: "plr-author plr-author-head", "aria-hidden": "true" }, h("span", {}), h("span", {}, t("Name")), h("span", {}, t("Makes")), h("span", {}, t("Held")));
+      return panel("plr-authors-panel", PEOPLE, by.size > top.length ? h("span", { class: "plr-see-count" }, tn("%(num)s in all", "%(num)s in all", by.size)) : null,
+        h("div", { class: "plr-authors", role: "list" }, head, top.map(([a, c]) => h("a", { class: "plr-author", role: "listitem", href: "#/author/" + enc(a),
+          title: c.done ? t("%(a)s of %(b)s finished", { a: c.done, b: c.n }) : "" },
+          h("span", { class: "plr-author-dot" }, a.trim().charAt(0).toUpperCase()), h("span", { class: "plr-author-name" }, a),
+          h("span", { class: "plr-author-what" }, what(c)), h("span", { class: "plr-author-count" }, String(c.n))))));
     }
 
     function home() {

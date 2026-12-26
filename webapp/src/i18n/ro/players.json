@@ -12,6 +12,11 @@
   "%(num)s filme",
   "%(num)s de filme"
  ],
+ "%(num)s in all": [
+  "%(num)s în total",
+  "%(num)s în total",
+  "%(num)s în total"
+ ],
  "%(num)s with a file": [
   "%(num)s cu fișier",
   "%(num)s cu fișier",
@@ -28,6 +33,8 @@
  "Curofinn settings": "Setări Curofinn",
  "Curogame settings": "Setări Curogame",
  "Curoread settings": "Setări Curoread",
+ "Developers": "Dezvoltatori",
+ "Directors and creators": "Regizori și creatori",
  "Episode %(n)s": "Episodul %(n)s",
  "Fills itself": "Se umple singură",
  "Fills itself with what you started and did not finish": "Se umple singură cu ce ai început și n-ai terminat",
@@ -35,9 +42,11 @@
  "Find in Curotrack": "Caută în Curotrack",
  "Finished this year": "Terminate anul acesta",
  "Genres, the rating scale and where details are found": "Genurile, scara de note și de unde se iau detaliile",
+ "Held": "Deținute",
  "Hours read this year": "Ore de citit anul acesta",
  "In Curo's settings": "În setările Curo",
  "Loading the episodes…": "Se încarcă episoadele…",
+ "Makes": "Face",
  "No episodes on the server yet.": "Încă nu sunt episoade pe server.",
  "No file to open yet.": "Încă nu e niciun fișier de deschis.",
  "No games here yet": "Încă nu sunt jocuri aici",
