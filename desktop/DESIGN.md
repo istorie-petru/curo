@@ -127,6 +127,19 @@ Every part, now and later, is checked against these three.
     and the phone, kept and sent later when offline.
 37. Copies kept offline live in Curo's cache unless another folder is picked; a download goes to a part file and is renamed
     when whole, never leaves less than 512 MB free, and is removed only by the person. The library list is kept for offline;
-    one calm toast says the shelves are what this computer has. A list from the server that lost far more than usual is not
+    one card in the bell says the shelves are what this computer has. A list from the server that lost far more than usual is not
     taken: the kept one stays and a banner offers "Take the New List". Parts: Home, Reading, Collections, Figures, Keep
     Offline, Highlights, Series as One Cover.
+38. Every app has a bell in its header bar, just left of the main menu (István 2026-12-26, as the web and the phone): what the
+    app is reading, refreshing, loading or downloading goes there, never a spinner in the header or a toast in the corner.
+    Two tabs, Notifications and Processes, each line a card. A notification with a key replaces the one before it (one
+    "Offline") and goes when the state is fine again; the count of unread ones sits on the bell. A process shows its
+    progress and puts a dot on the bell; a short load that ends well leaves no card, a long one stays as Finished until
+    cleared, one that fails stays and also shows one toast. Toasts stay for answers to what the person just did (Saved,
+    Copied, Undo). A placeholder spinner inside a page that is filling in is not a status and stays. Curonote's small
+    window shows the bell only while it holds something. Code: gui/bell.py.
+39. Sound's Filters are a button beside the search in the header bar, opening a menu as the web's Filters panel: Genre,
+    Decade, Country and Language where the songs have them, Liked, and the page's own Order; on search results also what
+    to Show (All, Songs, Albums, Artists, Playlists). Short lists are rows of round choices, long ones a drop-down you can
+    type in; the number of filters set sits on the button. The button shows only on pages with a list. Code:
+    gui/sound_filters.py, music/filters.py.

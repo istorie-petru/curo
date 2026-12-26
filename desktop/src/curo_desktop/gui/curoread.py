@@ -13,7 +13,7 @@ Curoread's own collections, + beside their heading), and every page starting wit
   reads page by page from its archive, kept on this computer; manga goes right to left.
 - The place read is shared with the web and the phone (one place per book), sent when the server answers, kept until then.
 
-Offline is a normal state (DESIGN.md 30): the shelves come from what was kept, one calm toast says so, places and highlights
+Offline is a normal state (DESIGN.md 30): the shelves come from what was kept, one card in the bell says so (DESIGN.md 38), places and highlights
 wait. A list from the server that lost far more than usual is not taken until the person says so (31). Every part can be
 switched off in Preferences (curoread/shelf.py PARTS, 32). Tracking, statuses and finding new books stay in Curotrack.
 """
@@ -37,6 +37,7 @@ from ..curodemic import library  # noqa: E402
 from ..curoread import files, shelf  # noqa: E402
 from ..curoread.shelf import Shelf  # noqa: E402
 from .curodemic import COVER_COLOURS, HL, SERIF, register_fonts, system_font  # noqa: E402
+from .bell import BellButton, board_of, toast_failures  # noqa: E402
 from .widgets import app_icon, background, confirm, empty_state, esc, new_enough, shortcuts_dialog, status_page, switch  # noqa: E402
 
 APP_ID = "org.curo.Curoread"
@@ -886,7 +887,6 @@ class Win(Adw.ApplicationWindow):
         self.library = library.Library()
         self.shelf = Shelf(self.library)
         self.loaded = False
-        self.told_offline = False
         self.order_by = "added"
         self.history: list[str] = []
         self.where = "home"
@@ -920,6 +920,9 @@ class Win(Adw.ApplicationWindow):
         more.append("About Curoread", "win.about")
         menu.append_section(None, more)
         head.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Main Menu", primary=True))
+        self.board = board_of(app)
+        head.pack_end(BellButton(self.board))  # refreshing, offline and downloads live here (István 2026-12-26)
+        toast_failures(self.board, self.toasts)
         for name, fn in (("refresh", self.refresh), ("prefs", self.prefs), ("keys", self.keys), ("about", self.about),
                          ("find", lambda: self.search.grab_focus()), ("back", self.back)):
             a = Gio.SimpleAction.new(name, None)
@@ -963,11 +966,21 @@ class Win(Adw.ApplicationWindow):
     # Loading -----------------------------------------------------------------------------------------------------------
 
     def refresh(self, quiet: bool = False) -> None:
-        background(lambda: self.shelf.load(), lambda _s, err: self.loaded_shelf(err, quiet))
+        run = self.board.start("Refreshing the shelves", key="refresh")
+
+        def done(_s, err) -> None:
+            if err is not None and not self.loaded:
+                run.fail(str(err)[:120] or "Server not reached")
+            else:
+                run.finish()
+            self.loaded_shelf(err, quiet)
+
+        background(lambda: self.shelf.load(), done)
 
     def loaded_shelf(self, err: Exception | None, quiet: bool = False) -> None:
         if err is not None:
             if self.loaded:  # what is shown stays
+                self.board.note("Offline", "Curoread shows the list it kept and refreshes once Curo answers.", key="offline")
                 return
             if isinstance(err, library.NotConnected):
                 self.say("network-offline-symbolic", "Not Connected", "Open Curo", self.open_curo)
@@ -977,11 +990,10 @@ class Win(Adw.ApplicationWindow):
                 self.say("network-offline-symbolic", "Server Not Reached", "Try Again", self.refresh)
             return
         self.loaded = True
-        if not self.shelf.fresh and not self.told_offline and not self.shelf.held:
-            self.told_offline = True
-            self.toast("Offline")
-        elif self.shelf.fresh:
-            self.told_offline = False
+        if not self.shelf.fresh:  # one card in the bell, not a toast each time (DESIGN.md 30)
+            self.board.note("Offline", "Curoread shows the list it kept and refreshes once Curo answers.", key="offline")
+        else:
+            self.board.drop("offline")
         self.banner.set_title(f"{self.shelf.held} entries are gone from the server" if self.shelf.held else "")
         self.banner.set_revealed(bool(self.shelf.held))
         self.body.set_visible_child_name("main")
@@ -1274,9 +1286,13 @@ class Win(Adw.ApplicationWindow):
             self.toast("Already kept")
             return
 
+        run = self.board.start(f"Keeping {len(todo)} offline" if len(todo) != 1 else f"Keeping {todo[0].get('title') or 'it'} offline",
+                               total=len(todo), keep=True)
+
         def work() -> int:
             n = 0
             for i in todo:
+                run.step(note=str(i.get("title") or ""))
                 files.download(i)
                 if not shelf.is_comic(i):  # a book reads from its chapters: those are kept too
                     try:
@@ -1285,11 +1301,17 @@ class Win(Adw.ApplicationWindow):
                     except Exception:  # noqa: BLE001  the file is kept; chapters come when read
                         pass
                 n += 1
+                run.step(done=n)
             return n
 
-        self.toast(f"Keeping {len(todo)} offline")
-        background(work, lambda n, err: (self.toast(str(err)[:80] if err else (f"{n} kept offline" if n != 1 else "Kept offline")),
-                                         self.downloads_changed()))
+        def done(n, err) -> None:
+            if err is not None:
+                run.fail(str(err)[:120])
+            else:
+                run.finish(f"{n} kept offline" if n != 1 else "Kept offline")
+            self.downloads_changed()
+
+        background(work, done)
 
     def remove_download(self, i: dict[str, Any]) -> None:
         files.remove(i["uid"])

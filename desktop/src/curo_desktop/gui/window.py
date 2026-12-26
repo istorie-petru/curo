@@ -22,6 +22,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk  # noqa: E402
 
 from .. import __version__, activity, config, tokens  # noqa: E402
 from ..cache import Cache  # noqa: E402
+from .bell import BellButton, board_of, toast_failures  # noqa: E402
 from .widgets import Group, background, button_row, confirm, empty_state, esc, flat_button, new_enough, open_path, row, status_page, switch  # noqa: E402
 
 APP_ID = "org.curo.Desktop"
@@ -254,16 +255,16 @@ class Window(Adw.ApplicationWindow):
         more.append("About Curo", "app.about")
         menu.append_section(None, more)
         self.head.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True, tooltip_text="Main Menu"))
-        self.sync_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
-        sync = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Sync Now (Ctrl+R)")
-        sync.connect("clicked", lambda _b: self.sync())
+        # syncing, the service's state and folder moves live in the bell beside the menu (István 2026-12-26), not a spinner
+        self.board = board_of(app)
+        self.head.pack_end(BellButton(self.board))
+        self.sync_button = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Sync Now (Ctrl+R)")
+        self.sync_button.connect("clicked", lambda _b: self.sync())
         # a click on the page around a dialog closes it, as Cancel would; with something typed it asks first
         outside = Gtk.GestureClick(propagation_phase=Gtk.PropagationPhase.CAPTURE)
         outside.connect("pressed", self.click_outside)
         self.add_controller(outside)
-        self.sync_stack.add_named(sync, "button")
-        self.sync_stack.add_named(Adw.Spinner(), "spinner")
-        self.head.pack_end(self.sync_stack)
+        self.head.pack_end(self.sync_button)
 
         self.banner = Adw.Banner(button_label="Answer")
         self.banner.connect("button-clicked", lambda _b: self.banner_clicked())
@@ -274,6 +275,7 @@ class Window(Adw.ApplicationWindow):
         view.add_bottom_bar(bar)
         self.toasts = Adw.ToastOverlay(child=view)
         self.set_content(self.toasts)
+        toast_failures(self.board, self.toasts)
 
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 640sp"))
         narrow.add_setter(self.head, "title-widget", Adw.WindowTitle(title="Curo"))
@@ -383,6 +385,7 @@ class Window(Adw.ApplicationWindow):
             status = read_status()
             last = self.cache.meta("last_sync", "")
             self.switcher.set_tooltip_text(status.get("message") or (f"Synced at {last[11:16]}" if last else "Not synced yet"))
+            self.service_note(status)
         self.fill_manage()
         return True
 
@@ -394,6 +397,19 @@ class Window(Adw.ApplicationWindow):
         self.folder_sig = None
         self.fill_manage()
 
+    def service_note(self, status: dict[str, Any]) -> None:
+        """The background service's state as one card in the bell: there while something is off, gone once it's fine."""
+        state = status.get("state") or ""
+        if state in ("", "ok") or (state == "not_paired" and not self.cfg.paired):
+            self.board.drop("service")
+            return
+        titles = {"offline": "Offline", "urgency": "Sync stopped", "auth": "Connection refused", "not_paired": "Not connected",
+                  "stopped": "The service is stopped", "error": "Sync problem"}
+        body = status.get("message") or ""
+        if status.get("waiting"):
+            body += f" · {status['waiting']} changes wait"
+        self.board.note(titles.get(state, "Sync problem"), body, problem=state not in ("offline", "stopped"), key="service")
+
     def sync(self) -> None:
         if not self.cfg.paired:
             self.connect_dialog()
@@ -401,7 +417,8 @@ class Window(Adw.ApplicationWindow):
         if self.syncing:
             return
         self.syncing = True
-        self.sync_stack.set_visible_child_name("spinner")
+        self.sync_button.set_sensitive(False)
+        run = self.board.start("Syncing", key="sync", keep=True)
 
         def work() -> str:
             from ..api import connect
@@ -426,13 +443,16 @@ class Window(Adw.ApplicationWindow):
             from .. import connect as connecting
 
             self.syncing = False
-            self.sync_stack.set_visible_child_name("button")
+            self.sync_button.set_sensitive(True)
             if isinstance(err, AuthError):  # removed on the server: this side forgets too and offers Connect
-                background(connecting.removed_on_server, lambda gone, _e: (self.refresh(), self.toast(
-                    "This computer was removed in Curo" if gone else f"Couldn't sync: {err}")))
+                background(connecting.removed_on_server, lambda gone, _e: (self.refresh(), run.fail(
+                    "This computer was removed in Curo" if gone else str(err))))
                 return
             self.refresh()
-            self.toast(f"Couldn't sync: {err}" if err else "Up to date")
+            if err:
+                run.fail(str(err))
+            else:
+                run.finish("Up to date")
 
         background(work, done)
 
@@ -878,9 +898,9 @@ class Window(Adw.ApplicationWindow):
             except GLib.Error:
                 return
             if f.get_path():
-                self.toast(f"Moving {folders.label(kind)}…")
+                run = self.board.start(f"Moving {folders.label(kind)}", keep=True)
                 background(lambda: folders.move_folder(Syncthing(), kind, Path(f.get_path())),
-                           lambda out, err: (self.toast(str(err) if err else out), self.refresh_folders()))
+                           lambda out, err: (run.fail(str(err)) if err else run.finish(str(out or "")), self.refresh_folders()))
 
         Gtk.FileDialog(title=f"Move {folders.label(kind)} to", initial_folder=Gio.File.new_for_path(
             str(folders.local_path(kind).parent))).select_folder(self, None, picked)
@@ -1009,9 +1029,10 @@ class Window(Adw.ApplicationWindow):
         from ..files import folders
         from ..files.syncthing import Syncthing
 
-        self.toast("Bringing the files back from the server…" if answer == "restore" else "Sending it as it is…")
+        run = self.board.start("Bringing the files back from the server" if answer == "restore" else "Sending it as it is", keep=True)
         background(lambda: folders.resolve(Syncthing(), kind, answer, server=folders.sealed_or_none(self.cfg)),
-                   lambda out, err: (self.toast(str(err) if err else out), setattr(self, "folder_sig", None), self.fill_manage()))
+                   lambda out, err: (run.fail(str(err)) if err else run.finish(str(out or "")), setattr(self, "folder_sig", None),
+                                     self.fill_manage()))
 
     # ---------------------------------------------------------------- dialogs
     def new_item(self, kind: str = "task") -> None:

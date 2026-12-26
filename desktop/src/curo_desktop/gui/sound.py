@@ -28,9 +28,11 @@ gi.require_version("Graphene", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk  # noqa: E402
 
 from .. import config, paths  # noqa: E402
-from ..music import art, sync  # noqa: E402
+from ..music import art, filters, sync  # noqa: E402
 from ..music.library import Library  # noqa: E402
 from ..music.player import Player, PlayerError  # noqa: E402
+from .bell import BellButton, board_of, toast_failures  # noqa: E402
+from .sound_filters import FilterButton, filterable  # noqa: E402
 from .widgets import background, esc, flat_button  # noqa: E402
 from .window import scroller, section, vbox  # noqa: E402
 
@@ -373,7 +375,10 @@ class SoundWindow(Adw.ApplicationWindow):
         self.player: Player = app.player
         self.place = "home"
         self.query = ""
-        self.pages: dict[str, tuple[int, Adw.NavigationPage]] = {}
+        self.pages: dict[str, tuple[int, str, Adw.NavigationPage]] = {}
+        self.filters: dict[str, str] = {}  # the web's Filters: genre, decade, country, language, liked (sound_filters.py)
+        self.sorts = dict(filters.DEFAULT_ORDER)
+        self.only = ""  # what search results show: "" for all, songs, albums, artists, playlists
         self.listed: list[dict[str, Any]] = []
         self.connect("close-request", self.on_close)
 
@@ -384,14 +389,18 @@ class SoundWindow(Adw.ApplicationWindow):
         self.back = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text="Back", visible=False)
         self.back.connect("clicked", lambda _b: self.nav.pop())
         head.pack_start(self.back)
-        self.spinner = Adw.Spinner(visible=getattr(app, "reading", False), tooltip_text="Reading the music folder")
-        head.pack_start(self.spinner)
         self.entry = Gtk.SearchEntry(placeholder_text="Search songs, albums, artists", width_request=420)
         self.entry.connect("search-changed", lambda e: self.search(e.get_text()))
         self.entry.connect("stop-search", lambda e: e.set_text(""))
         self.entry.set_key_capture_widget(self)  # typing anywhere searches
-        head.set_title_widget(self.entry)
+        self.filter_button = FilterButton(self)
+        title = Gtk.Box(spacing=6)
+        title.append(self.entry)
+        title.append(self.filter_button)
+        head.set_title_widget(title)
         head.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=self.app_menu(), tooltip_text="Menu", primary=True))
+        head.pack_end(BellButton(board_of(app)))  # reading the folder lives here, not as a spinner (István 2026-12-26)
+        toast_failures(board_of(app), self.toasts)
         root.add_top_bar(head)
         root.add_bottom_bar(Gtk.WindowHandle(child=self.player_bar()))  # held and dragged anywhere empty, the window moves
         self.over = Gtk.Overlay(child=root)  # the full-window lyrics go over everything
@@ -496,12 +505,48 @@ class SoundWindow(Adw.ApplicationWindow):
 
     def kept_page(self, key: str) -> Adw.NavigationPage:
         """Pages are kept while the library stays the same, scroll place and all: going back to one is instant."""
+        self.filter_button.set_visible(filterable(key))
+        sig = repr((sorted(self.filters.items()), sorted(self.sorts.items())))
         hit = self.pages.get(key)
-        if hit is not None and hit[0] == self.lib.gen and hit[1].get_parent() is None:
-            return hit[1]
+        if hit is not None and hit[0] == self.lib.gen and hit[1] == sig and hit[2].get_parent() is None:
+            return hit[2]
         page = self.build(key)
-        self.pages[key] = (self.lib.gen, page)
+        self.pages[key] = (self.lib.gen, sig, page)
         return page
+
+    # filters (the header's Filters button) ---------------------------------------------------------------------------
+
+    def kept(self, tracks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The songs the Filters keep."""
+        return filters.pick(tracks, self.filters)
+
+    def filters_changed(self) -> None:
+        self.filter_button.paint()
+        if self.query.strip():
+            self.search(self.query)
+        else:
+            self.nav.replace([self.kept_page(self.place)])
+        if self.filter_button.pop.get_visible():
+            GLib.idle_add(lambda: (self.filter_button.fill(), False)[1])
+
+    def set_filter(self, key: str, value: str) -> None:
+        if value:
+            self.filters[key] = value
+        else:
+            self.filters.pop(key, None)
+        self.filters_changed()
+
+    def set_order(self, kind: str, value: str) -> None:
+        self.sorts[kind] = value
+        self.filters_changed()
+
+    def set_only(self, value: str) -> None:
+        self.only = value
+        self.filters_changed()
+
+    def clear_filters(self) -> None:
+        self.filters.clear()
+        self.filters_changed()
 
     def drop_pages(self, *keys: str) -> None:
         for k in keys or list(self.pages):
@@ -523,19 +568,21 @@ class SoundWindow(Adw.ApplicationWindow):
         if key == "home":
             return self.page("Home", self.titled(greeting(), self.home()))
         if key == "songs":
-            songs = self.lib.tracks()
+            songs = filters.order_songs(self.kept(self.lib.tracks()), self.sorts["songs"])
             return self.page("Songs", self.titled("Songs", self.song_list(songs), f"{len(songs)} songs", inset=8))
         if key == "albums":
-            albums = self.lib.albums()
+            albums = filters.albums(self.kept(self.lib.tracks()), self.sorts["albums"])
             return self.page("Albums", self.titled("Albums", self.album_grid(albums), f"{len(albums)} albums"))
         if key == "artists":
-            artists = self.lib.artists()
+            artists = filters.artists(self.kept(self.lib.tracks()), self.sorts["artists"])
             return self.page("Artists", self.titled("Artists", self.artist_grid(artists), f"{len(artists)} artists"))
         if key == "genres":
-            genres = self.lib.genres()
+            genres = filters.genres(self.kept(self.lib.tracks()), self.sorts["genres"])
             return self.page("Genres", self.titled("Genres", self.genre_grid(genres), f"{len(genres)} genres"))
         if key == "liked":
             liked = self.lib.where("favourite = 1")
+            if self.sorts["songs"] != "album" or self.filters:
+                liked = filters.order_songs(self.kept(liked), self.sorts["songs"])
             if not liked:
                 return self.page("Liked Songs", Adw.StatusPage(
                     icon_name="emote-love-symbolic", title="No Liked Songs", vexpand=True),
@@ -545,23 +592,26 @@ class SoundWindow(Adw.ApplicationWindow):
         if key.startswith("playlist:"):
             uid = key.split(":", 1)[1]
             p = next((x for x in sync.playlists() if x["uid"] == uid), {"name": "Playlist", "tracks": []})
-            songs = self.lib.by_rel(p.get("tracks") or [], missing=config.load().sound_show_missing)
+            songs = self.kept(self.lib.by_rel(p.get("tracks") or [], missing=config.load().sound_show_missing))
             return self.page(p.get("name") or "Playlist", self.song_list(songs, heading=p.get("name"), playlist=uid, kind="Playlist",
                                                                          description=p.get("description") or "",
                                                                          icon="view-list-bullet-symbolic"))
         return self.page("Home", self.home())
 
-    def search(self, text: str, only: str = "") -> None:
+    def search(self, text: str) -> None:
         """One search for everything, as you type: songs, albums, artists and playlists, grouped. The web's search words
         work (artist:, album:, year:>2000, genre:, is:liked, -word). Empty again: back to where you were."""
         self.query = text
         if not text.strip():
             self.nav.replace([self.kept_page(self.place)])
             return
-        self.nav.replace([self.page("Search", self.titled(f"Results for “{text.strip()}”", self.results(text, only)))])
+        self.filter_button.set_visible(True)
+        self.nav.replace([self.page("Search", self.titled(f"Results for “{text.strip()}”", self.results(text, self.only)))])
 
     def results(self, text: str, only: str = "") -> Gtk.Widget:
-        songs = [t for t in self.lib.tracks() if matches(t, text)]
+        songs = [t for t in self.kept(self.lib.tracks()) if matches(t, text)]
+        if self.sorts["songs"] != "album":
+            songs = filters.order_songs(songs, self.sorts["songs"])
         words = " ".join(w for w in text.split() if ":" not in w and not w.startswith("-")).casefold()
         albums, seen = [], set()
         for t in songs:
@@ -572,14 +622,6 @@ class SoundWindow(Adw.ApplicationWindow):
         artists = sorted({who(t) for t in songs if who(t) and (not words or words in who(t).casefold())}, key=str.casefold)
         lists = [p for p in sync.playlists() if words and words in (p.get("name") or "").casefold()]
         col = vbox(10, margin_top=14, margin_bottom=24, margin_start=18, margin_end=18)
-        chips = Gtk.Box(spacing=6)
-        first = None
-        for key, label in (("", "All"), ("songs", "Songs"), ("albums", "Albums"), ("artists", "Artists"), ("playlists", "Playlists")):
-            b = Gtk.ToggleButton(label=label, active=key == only, css_classes=["chip"], group=first)
-            first = first or b
-            b.connect("toggled", lambda b, key=key: b.get_active() and key != only and GLib.idle_add(lambda: self.search(text, key) and False))
-            chips.append(b)
-        col.append(chips)
         if not (songs or albums or artists or lists):
             col.append(Adw.StatusPage(icon_name="system-search-symbolic", title="No Results", vexpand=True))
             return scroller(col, 1200)
@@ -2006,19 +2048,25 @@ class SoundApp(Adw.Application):
         if getattr(self, "reading", False):
             return
         self.reading = True
-        self.spin(True)
+        first = not getattr(self, "drawn", False)
+        run = board_of(self).start("Reading the music folder", key="read", keep=first)
 
         before = self.lib.gen
 
         def work():
             root = sync.music_root()
-            self.lib.scan([root])
+            out = self.lib.scan([root], progress=lambda n: run.step(note=f"{n:,} new or changed songs"))
             sync.read_curodav(self.lib, root)
-            return True
+            return out
 
-        def done(_o, _e) -> None:
+        def done(out, err) -> None:
             self.reading = False
-            self.spin(False)
+            if err is not None:
+                run.fail(str(err)[:120])
+            else:
+                bits = [f"{out[k]:,} {w}" for k, w in (("added", "new"), ("changed", "changed"), ("removed", "gone")) if out and out.get(k)]
+                # a read that found something stays as a card; the minute-by-minute look that found nothing leaves none
+                run.finish(", ".join(bits) or f"{self.lib.counts()['tracks']:,} songs", keep=first or bool(bits))
             if self.lib.gen != before or not getattr(self, "drawn", False):
                 self.drawn = True
                 self.redraw()  # only when something changed: a page you scrolled stays where it is
@@ -2046,11 +2094,6 @@ class SoundApp(Adw.Application):
             return made + art.warm([art.artist_card(a["artist"], a.get("path"), album_firsts(a)) for a in artists], stop=lambda: self.lib.gen != gen)
 
         background(work)
-
-    def spin(self, on: bool) -> None:
-        for w in self.get_windows():
-            if isinstance(w, SoundWindow):
-                w.spinner.set_visible(on)
 
     def preferences(self) -> None:
         """Which folder Sound plays. Sound only reads it: nothing in it is written, renamed or tagged (its index and covers

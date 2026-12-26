@@ -36,6 +36,7 @@ from .. import config  # noqa: E402
 from ..curodemic import bookmaker, library, reading, sources  # noqa: E402
 from ..curodemic import markdown as md  # noqa: E402
 from ..curodemic.store import JOURNAL, KINDS, QUICK, UNFILED, Note, Store, TooMany  # noqa: E402
+from .bell import BellButton, board_of, toast_failures  # noqa: E402
 from .widgets import background, esc, new_enough, status_page  # noqa: E402
 
 APP_ID = "org.curo.Curodemic"
@@ -1365,6 +1366,9 @@ class Win(Adw.ApplicationWindow):
         general.append("About Curodemic", "win.about")
         main_menu.append_section(None, general)
         head.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=main_menu, tooltip_text="Menu"))
+        self.board = board_of(app)
+        head.pack_end(BellButton(self.board))  # loading, offline and waiting highlights live here (István 2026-12-26)
+        toast_failures(self.board, self.toasts)
         head.pack_end(Adw.TabButton(view=self.tabs, action_name="win.overview"))
         self.split_button = Gtk.ToggleButton(icon_name="view-dual-symbolic", tooltip_text="Split", visible=on("split"))
         self.split_handler = self.split_button.connect("toggled", lambda b: self.toggle_split(b.get_active()))
@@ -2095,6 +2099,7 @@ class LibraryView(View):
         self.body.append(holder)
         place = self.win.place
         grid = config.load().curodemic_grid
+        run = self.win.board.start("Loading books" if kind == "books" else "Loading articles", key="library")
 
         def work():
             items, fresh = self.win.library.items(kind)
@@ -2111,6 +2116,14 @@ class LibraryView(View):
             return items, fresh, links
 
         def done(got, err) -> None:
+            if err is not None:
+                run.fail("Not connected" if isinstance(err, library.NotConnected) else "Server not reached")
+            else:
+                run.finish()
+                if got[1]:
+                    self.win.board.drop("offline")
+                else:
+                    self.win.board.note("Offline", "Books and articles come from what this computer kept.", key="offline")
             if self.win.place != place or holder.get_parent() is None:
                 return
             while (c := holder.get_first_child()) is not None:
@@ -2120,7 +2133,6 @@ class LibraryView(View):
                 holder.append(status_page("network-offline-symbolic", title, ""))
                 return
             items, fresh, links = got
-            self.heading.set_tooltip_text("" if fresh else "Offline")
             if not items and links == []:
                 holder.append(status_page(PLACE_ICONS[kind], "No Books" if kind == "books" else "No Articles", ""))
                 return
@@ -2522,9 +2534,12 @@ class App(Adw.Application):
             waiting = library.Library().waiting()
         except Exception:  # noqa: BLE001
             return True
+        board = board_of(self)
         if not waiting:
             self.offline_since, self.told = 0.0, False
+            board.drop("waiting")
             return True
+        board.note("Highlights wait to be sent", f"{waiting} go to Curo once it's reached", key="waiting")
         self.offline_since = self.offline_since or time.time()
         if not self.told and time.time() - self.offline_since >= OFFLINE_NOTICE_S:
             n = Gio.Notification.new("Highlights wait to be sent")

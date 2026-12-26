@@ -25,6 +25,7 @@ from .. import config, paths  # noqa: E402
 from ..curodemic.store import Note  # noqa: E402
 from ..curonote import notes as cn  # noqa: E402
 from .curodemic import Editor, register_fonts, shortcut, system_font, when  # noqa: E402
+from .bell import BellButton, board_of  # noqa: E402
 from .widgets import app_icon, confirm, empty_state, esc, new_enough, shortcuts_dialog, status_page, switch  # noqa: E402
 
 APP_ID = "org.curo.Curonote"
@@ -311,6 +312,8 @@ class Win(Adw.ApplicationWindow):
         more.append("About Curonote", "win.about")
         menu.append_section(None, more)
         head.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Main Menu", primary=True))
+        self.board = board_of(app)
+        head.pack_end(BellButton(self.board, only_when_needed=True))  # what happened to the folder lives here, as in every Curo app (István 2026-12-26)
         self.search_button = Gtk.ToggleButton(icon_name="system-search-symbolic", tooltip_text="Search")
         head.pack_end(self.search_button)
         for name, fn in (("folder", self.choose_folder), ("files", self.show_in_files), ("prefs", self.prefs), ("keys", self.keys),
@@ -421,12 +424,17 @@ class Win(Adw.ApplicationWindow):
         waiting = paths.data_dir() / "curonote-waiting"
         if not self.notes or not waiting.is_dir():
             return
+        came = 0
         for p in sorted(waiting.glob("*.md")):
             try:
                 if self.notes.new(p.read_text(encoding="utf-8")):
                     p.unlink()
+                    came += 1
             except OSError:
                 continue
+        if came:
+            self.board.note(f"{came} quick notes came into the folder" if came != 1 else "A quick note came into the folder",
+                            "They were written before a folder was picked.")
 
     # The list ----------------------------------------------------------------------------------------------------------
 
@@ -553,6 +561,8 @@ class Win(Adw.ApplicationWindow):
 
     def toast(self, text: str) -> None:
         self.toasts.add_toast(Adw.Toast(title=esc(text), timeout=3))
+        if text.startswith("Not saved"):  # a problem also stays in the bell after the toast goes
+            self.board.note("Not saved", text.removeprefix("Not saved: "), problem=True, key="save")
 
     def prefs(self) -> None:
         Prefs(self).present(self)
