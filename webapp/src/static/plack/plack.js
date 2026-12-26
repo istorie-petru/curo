@@ -338,6 +338,19 @@
       h("div", { class: "plk-genre-pills" }, top.map(([g, c], n) => h("span", { class: "plk-genre-pill" }, h("span", { class: "cell-tag tag-" + TONES[n] }, t(g)), h("small", {}, tn("%(num)s entry", "%(num)s entries", c))))),
       h("div", { class: "plk-genre-bar", role: "img", "aria-label": top.map(([g, c]) => t(g) + " " + Math.round((c / sum) * 100) + "%").join(", ") },
         top.map(([g, c], n) => styled(h("span", { title: t(g) }), { width: (c / sum) * 100 + "%", background: "var(--cal-accent-" + TONES[n] + ")" })))));
+    // 3b. The authors held most (István 2026-12-26, after AniList's Staff row): the server keeps no picture of a person, so each
+    //     tile wears the cover of their best rated entry (else their newest); ties go to the higher mean score.
+    const people = new Map();
+    items.forEach((i) => (i.authors || []).forEach((n) => { const p = people.get(n) || { name: n, items: [] }; p.items.push(i); people.set(n, p); }));
+    const meanOf = (l) => { const r = l.filter((i) => i.score != null); return r.length ? r.reduce((n, i) => n + i.score, 0) / r.length : -1; };
+    const best = [...people.values()].map((p) => ({ ...p, mean: meanOf(p.items) }))
+      .sort((x, y) => y.items.length - x.items.length || y.mean - x.mean || x.name.localeCompare(y.name)).slice(0, 10);
+    if (best.length) parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Authors")), people.size > best.length ? h("a", { href: "#/authors" }, t("See all")) : null),
+      h("div", { class: "plk-authors" }, best.map((p) => {
+        const face = [...p.items].sort((x, y) => (y.score ?? -1) - (x.score ?? -1) || String(y.added_at || "").localeCompare(String(x.added_at || "")))[0];
+        return h("a", { class: "plk-author", href: "#/author/" + encodeURIComponent(p.name), title: p.name }, cover(face, 160),
+          h("span", { class: "plk-author-name" }, p.name), h("small", {}, tn("%(num)s entry", "%(num)s entries", p.items.length)));
+      }))));
     // 4. What happened, from the entries' own dates: added, started, finished (no rating or status history is kept with a date).
     const events = [];
     items.forEach((i) => {

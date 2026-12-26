@@ -464,3 +464,11 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-sec .cd-seg, .plk-sec .plk-seg{margin-left:var(--space-3);}
 @media (max-width:520px){.plk-banner{grid-template-columns:84px minmax(0,1fr); padding:var(--space-3); gap:var(--space-3);} .plk-banner .plk-cover{width:84px;} .plk-stat-fig strong{font-size:var(--text-lg, 1.25rem);}}
 .plk-sec-title:has(.segmented){align-items:center; gap:var(--space-3);}
+
+/* Curotrack Home's Authors row: a portrait tile each (the cover of their best entry), the name and a muted count under it. */
+.plk-authors{display:grid; grid-template-columns:repeat(10, minmax(88px, 1fr)); gap:var(--space-3) var(--space-2); max-width:1100px; overflow-x:auto; scrollbar-width:none;}
+.plk-author{display:flex; flex-direction:column; gap:4px; min-width:0; color:var(--fg-primary); text-decoration:none;}
+.plk-author:hover{color:var(--fg-primary); text-decoration:none;}
+.plk-author:hover .plk-author-name{text-decoration:underline;}
+.plk-author-name{font-size:var(--text-sm); font-weight:var(--font-weight-regular); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.plk-author small{color:var(--fg-tertiary); font-size:var(--text-xs);}
