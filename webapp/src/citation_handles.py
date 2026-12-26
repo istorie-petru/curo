@@ -1,5 +1,5 @@
 """Citation handles: the short name a note cites a source by (`giurescu1966`), unique among Notebook Sources and used as the
-BibLaTeX key. Since 5.9.0 a handle is a source's own (src/sources.py); citing a Plack entry for the first time makes its source.
+BibLaTeX key. Since 5.9.0 a handle is a source's own (src/sources.py); citing a Curotrack entry for the first time makes its source.
 One work can have `giurescu1966` and `giurescu1975`, one source per edition cited.
 canon: 6.4 Sources
 """
@@ -35,7 +35,7 @@ def handle_for(conn: sqlite3.Connection, ref: str) -> str:
 
 
 def ensure(conn: sqlite3.Connection, ref: str) -> str:
-    """The handle of a cited source, its source made now when a Plack entry is cited for the first time."""
+    """The handle of a cited source, its source made now when a Curotrack entry is cited for the first time."""
     return sources.ensure(conn, ref)
 
 
@@ -46,7 +46,7 @@ def resolve(conn: sqlite3.Connection, handle: str) -> tuple[str, str] | None:
 
 
 def resolve_ref(conn: sqlite3.Connection, text: str) -> str | None:
-    """A cited source written by handle or by uid, as a ref (`uid` or `uid@edition`); None when neither Sources nor Plack knows it."""
+    """A cited source written by handle or by uid, as a ref (`uid` or `uid@edition`); None when neither Sources nor Curotrack knows it."""
     found = resolve(conn, text)
     if found:
         return sources.ref_of(*found)
@@ -56,7 +56,7 @@ def resolve_ref(conn: sqlite3.Connection, text: str) -> str | None:
 
 
 def set_handle(conn: sqlite3.Connection, ref: str, handle: str) -> str:
-    """Changes the handle of a source (made from Plack first when it is not one yet)."""
+    """Changes the handle of a source (made from Curotrack first when it is not one yet)."""
     if sources.get(conn, ref) is None:
         ref = sources.from_plack(conn, ref) or ref
     try:
@@ -94,5 +94,5 @@ def note_refs(conn: sqlite3.Connection, notebook_uid: str) -> list[str]:
 
 
 def forget(conn: sqlite3.Connection, citation_uid: str) -> None:
-    """A Plack entry is deleted: the sources made from it stay in Sources, unlinked."""
+    """A Curotrack entry is deleted: the sources made from it stay in Sources, unlinked."""
     sources.unlink_plack(conn, citation_uid)

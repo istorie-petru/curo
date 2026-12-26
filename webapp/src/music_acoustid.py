@@ -2,7 +2,7 @@
 of the file, AcoustID names the MusicBrainz recordings that sound like it, and MusicBrainz gives their releases, offered in
 Sound's Edit song like a MusicBrainz search. Nothing is written until the user picks a row and saves.
 
-Needs `fpcalc` (Debian: libchromaprint-tools, installed by `curodav-ctl update`) and a free AcoustID application key
+Needs `fpcalc` (Debian: libchromaprint-tools, installed by `curo-ctl update`) and a free AcoustID application key
 (Settings, Library, Find details).
 """
 
@@ -30,7 +30,7 @@ def available() -> bool:
 def fingerprint(path: Path) -> tuple[float, str]:
     """The song's length and Chromaprint fingerprint."""
     if not available():
-        raise ValueError("Recognising songs needs fpcalc on the server. Run: sudo curodav-ctl update")
+        raise ValueError("Recognising songs needs fpcalc on the server. Run: sudo curo-ctl update")
     try:
         done = subprocess.run(["fpcalc", "-json", "-length", str(LISTEN), str(path)], capture_output=True, timeout=60, check=False)
         data = json.loads(done.stdout or b"{}")

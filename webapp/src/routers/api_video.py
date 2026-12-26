@@ -1,4 +1,4 @@
-"""Films and series over /api/v1/media/videos, for the Plack phone app: the Videos folder with each file's Library entry,
+"""Films and series over /api/v1/media/videos, for the Curotrack phone app: the Videos folder with each file's Library entry,
 the file itself (seekable), subtitles, a poster frame and where playback stopped. Reading needs read:media, saving the
 place write:media. Nothing is transcoded: a file the phone cannot play is prepared once (repackaged) on request.
 

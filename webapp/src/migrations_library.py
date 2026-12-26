@@ -154,7 +154,7 @@ def custom_kinds_to_builtin(conn: sqlite3.Connection) -> None:
 
 
 def plack_genres(conn: sqlite3.Connection) -> None:
-    """Each entry gets a genres list of its own (Plack, 2026-12-17), first filled from what its keywords say; keywords stay."""
+    """Each entry gets a genres list of its own (Curotrack, 2026-12-17), first filled from what its keywords say; keywords stay."""
     import json
 
     from . import migrations, plack_genres as pg
@@ -173,7 +173,7 @@ def plack_genres(conn: sqlite3.Connection) -> None:
 
 
 def plack_collections(conn: sqlite3.Connection) -> None:
-    """Plack's collections (2026-12-17), like Sound's playlists: hand-picked in order, or filled by rules (rules_json)."""
+    """Curotrack's collections (2026-12-17), like Sound's playlists: hand-picked in order, or filled by rules (rules_json)."""
     conn.execute("""CREATE TABLE IF NOT EXISTS plack_collections (uid TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
         rules_json TEXT NOT NULL DEFAULT '', picture BLOB, picture_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
     conn.execute("""CREATE TABLE IF NOT EXISTS plack_collection_entries (collection_uid TEXT NOT NULL, citation_uid TEXT NOT NULL,

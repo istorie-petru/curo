@@ -1,4 +1,4 @@
-"""Plack: books, films, series, anime and manga. canon: 7. Library, reader and Plack, 23. Spheres and the ecosystem"""
+"""Curotrack: books, films, series, anime and manga. canon: 7. Library, reader and Curotrack, 23. Spheres and the ecosystem"""
 
 from __future__ import annotations
 
@@ -491,7 +491,7 @@ class MediaIncomingDropped(Model):
     token: str
 
 
-# ---- Plack's own settings
+# ---- Curotrack's own settings
 
 class MediaScaleChoice(Model):
     key: str

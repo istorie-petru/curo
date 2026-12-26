@@ -1,5 +1,5 @@
 """Brings what an old Radicale server still holds into Curo, once, when
-Radicale is retired (5.4.1). `curodav-ctl update` runs it on a copy of
+Radicale is retired (5.4.1). `curo-ctl update` runs it on a copy of
 /srv/radicale/collections; Docker users run it by hand (see the wiki).
 
     python -m src.radicale_import COLLECTIONS_DIR [--db PATH] [--out DIR] [--dry-run]

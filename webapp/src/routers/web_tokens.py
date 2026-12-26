@@ -1,4 +1,4 @@
-"""The bridge from a signed-in browser to /api/v1: POST /web-token/{app} gives a page of Sound, Plack or Pineart a token of its own.
+"""The bridge from a signed-in browser to /api/v1: POST /web-token/{app} gives a page of Sound, Curotrack or Pineart a token of its own.
 
 /api/v1 never reads the session cookie, so a page asks here first, with its cookie, behind the normal sign-in and the cross-site
 check. The token lives half an hour, the page keeps it in memory only and asks for the next one before it runs out

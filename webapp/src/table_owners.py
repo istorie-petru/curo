@@ -5,7 +5,7 @@ The core test tests/core/test_table_owners.py fails for a table that is missing 
 
 FILES says which source files are an app's own. `reach` finds every other file whose SQL names an app's table: those are the joints
 that still have to become API calls before the app can leave. tests/core/test_table_reach.py holds today's joints and fails on a
-new one, so the list only shrinks; `curodav-ctl apps split <name> --dry-run` shows an app's joints too.
+new one, so the list only shrinks; `curo-ctl apps split <name> --dry-run` shows an app's joints too.
 Pineart left Curo (2026-12-25): its art_* tables stay untouched in a database brought over from Curo, for Pineart's own import.
 canon: 23. Spheres and the ecosystem
 """

@@ -1,4 +1,4 @@
-"""AI connector tools for the day (today, time allocations), finance, feeds, habits, Plack, music, files, backups and the server. They call the same services as the REST API and the
+"""AI connector tools for the day (today, time allocations), finance, feeds, habits, Curotrack, music, files, backups and the server. They call the same services as the REST API and the
 apps, under the same scopes; a module's own error comes back as a tool error the model can read. Nothing here deletes.
 
 Feature document: curodav-notes/documentation/features/api-and-mcp.md
@@ -204,11 +204,11 @@ def allocations(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     return api_calendar.list_allocations(conn, _day(a.get("start")), _day(a.get("end")) if a.get("end") else "")
 
 
-# ---- Plack ----
+# ---- Curotrack ----
 
 def _plack_on() -> None:
     if not modules.is_enabled("library"):
-        raise EditError("not_found", "Plack is switched off on this server.")
+        raise EditError("not_found", "Curotrack is switched off on this server.")
 
 
 def book_marks(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
@@ -258,7 +258,7 @@ def plack_genre_list(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, 
 
 
 def note_on_item(conn: sqlite3.Connection, a: dict[str, Any], token: dict[str, Any]) -> dict[str, Any]:
-    """A new note about one Plack item, with the item in its bibliography (as Plack's own New note), and the AI's Markdown as its body."""
+    """A new note about one Curotrack item, with the item in its bibliography (as Curotrack's own New note), and the AI's Markdown as its body."""
     from . import api_write, db, notes_files, tags
 
     _plack_on()
@@ -279,7 +279,7 @@ def db_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 
     c = db.get_citation_raw(conn, uid)
     if c is None:
-        raise EditError("not_found", f"No Plack item with uid {uid}")
+        raise EditError("not_found", f"No Curotrack item with uid {uid}")
     return c
 
 
@@ -309,7 +309,7 @@ def save_collection(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, An
 
 
 def care(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    """What Plack's Library care sees: counts, what each item lacks, authors spelled more than one way, items that look doubled,
+    """What Curotrack's Library care sees: counts, what each item lacks, authors spelled more than one way, items that look doubled,
     found details waiting in Review, and the last changes with their Undo."""
     from . import plack_care
 
@@ -551,47 +551,47 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
               "song_ids": {"type": "array", "items": {"type": ["string", "integer"]}, "description": "Song ids, in order."}}, ("name",),
              run(new_playlist), scope="write:media"),
         Tool("book_highlights", "A book's highlights and bookmarks",
-             "The highlights (quote, note, colour, chapter) and bookmarks the user made reading one Plack item, and where reading stopped. "
+             "The highlights (quote, note, colour, chapter) and bookmarks the user made reading one Curotrack item, and where reading stopped. "
              "Useful for turning highlights into notes with create_note or edit_note.",
-             {"uid": s("The Plack item's uid, from list_plack.")}, ("uid",), run(book_marks), scope="read:media"),
-        Tool("plack_edit_details", "Edit a Plack item's details",
-             "Changes the details Plack shows for one item, as its details panel does: title, authors (names such as \"Ursula K. Le Guin\" or {family, given}), "
+             {"uid": s("The Curotrack item's uid, from list_plack.")}, ("uid",), run(book_marks), scope="read:media"),
+        Tool("plack_edit_details", "Edit a Curotrack item's details",
+             "Changes the details Curotrack shows for one item, as its details panel does: title, authors (names such as \"Ursula K. Le Guin\" or {family, given}), "
              "year, series, volume, publisher, isbn, summary, keywords, genres (up to three from plack_genres), started_on and finished_on (YYYY-MM-DD or empty). "
              "Only the details given change; a book's folder follows. Answers the item as the panel shows it.",
-             {"uid": s("The Plack item's uid."), "title": s("Title."), "authors": {"type": "array", "items": {"type": ["string", "object"]}, "description": "Authors."},
+             {"uid": s("The Curotrack item's uid."), "title": s("Title."), "authors": {"type": "array", "items": {"type": ["string", "object"]}, "description": "Authors."},
               "year": s("Year."), "series": s("Series."), "volume": s("Volume or number in the series."), "publisher": s("Publisher."), "isbn": s("ISBN."),
               "summary": s("A summary."), "keywords": arr("Keywords."), "genres": arr("Up to three genres from plack_genres."),
               "started_on": s("YYYY-MM-DD or empty."), "finished_on": s("YYYY-MM-DD or empty.")}, ("uid",), run(plack_details), scope="write:media"),
-        Tool("plack_set_genres", "Set genres on many Plack items",
-             "Sets the genres of many Plack items in one call (up to 500): each item's list (up to three from plack_genres) replaces its genres, "
+        Tool("plack_set_genres", "Set genres on many Curotrack items",
+             "Sets the genres of many Curotrack items in one call (up to 500): each item's list (up to three from plack_genres) replaces its genres, "
              "an empty list leaves it with none. One Undo for the whole call (plack_undo with change_uid). Items the user locked with "
              "\"Keep my own details\" are left alone. Answers only counts: changed, already_so, locked uids and failed [{uid, why}], never the items, "
              "so prefer it to plack_edit_details whenever more than one item's genres change.",
              {"items": {"type": "array", "description": "The items and their genres.",
-                        "items": {"type": "object", "properties": {"uid": s("The Plack item's uid, from list_plack."),
+                        "items": {"type": "object", "properties": {"uid": s("The Curotrack item's uid, from list_plack."),
                                                                    "genres": arr("Up to three genres from plack_genres.")},
                                   "required": ["uid", "genres"]}}},
              ("items",), run(plack_many_genres), scope="write:media"),
-        Tool("plack_genres", "List Plack genres", "The genres a Plack item can have (the user's list).", {}, (), run(plack_genre_list), scope="read:media"),
-        Tool("note_on_plack_item", "Write a note on a Plack item",
-             "Makes a new note about one Plack item (\"Notes on <title>\" unless title is given), with the item in the note's bibliography and in its "
+        Tool("plack_genres", "List Curotrack genres", "The genres a Curotrack item can have (the user's list).", {}, (), run(plack_genre_list), scope="read:media"),
+        Tool("note_on_plack_item", "Write a note on a Curotrack item",
+             "Makes a new note about one Curotrack item (\"Notes on <title>\" unless title is given), with the item in the note's bibliography and in its "
              "space's tag, and markdown as its body. Quote with a footnote citing it: [^1] in the text and [^1]: [@uid, page] (see edit_note). "
              "Read the book with book_contents, search_book and read_book first; add to the note later with edit_note.",
-             {"uid": s("The Plack item's uid."), "title": s("The note's title."), "markdown": s("The body as Markdown."),
+             {"uid": s("The Curotrack item's uid."), "title": s("The note's title."), "markdown": s("The body as Markdown."),
               "tag": s("An existing tag name; the item's space when left out, empty for none.")}, ("uid",),
              lambda c, a, t: note_on_item(c, a, t), scope="write:notes"),
         Tool("save_plack_collection", "Make or change a collection",
-             "Makes a Plack collection (no uid) or changes the one with uid: name, description, an icon name, and either entries (a hand-picked "
-             "list of item uids, in order, replacing the whole list; the items themselves always stay in Plack) or rules that fill it by themselves: {view: books|comics|shows, genre, status, "
+             "Makes a Curotrack collection (no uid) or changes the one with uid: name, description, an icon name, and either entries (a hand-picked "
+             "list of item uids, in order, replacing the whole list; the items themselves always stay in Curotrack) or rules that fill it by themselves: {view: books|comics|shows, genre, status, "
              "author, year_from, year_to, order, limit}. rules {} makes it hand-picked again. Collections cannot be deleted here.",
              {"uid": s("The collection to change."), "name": s("Its name."), "description": s("A few words."), "icon": s("An icon name such as book-open."),
               "entries": arr("Item uids, in order (hand-picked only)."), "rules": {"type": "object", "description": "Rules for a smart collection."}},
              (), run(save_collection), scope="write:media"),
-        Tool("plack_care", "Plack's library care",
-             "What needs care in Plack, as its Library care page shows: what each item lacks (author, year, cover, genres), author names spelled "
+        Tool("plack_care", "Curotrack's library care",
+             "What needs care in Curotrack, as its Library care page shows: what each item lacks (author, year, cover, genres), author names spelled "
              "more than one way, items that look doubled, how many found details wait in Review, and the last care changes with their uids for "
              "plack_undo. Start here to tidy the library.", {}, (), run(care), scope="read:media"),
-        Tool("plack_files", "Plack's book files",
+        Tool("plack_files", "Curotrack's book files",
              "Book files beside the items: new (a book with no item yet), gone (an item whose book file is missing) and moved (a folder not named "
              "Author/Title after the item's details), each with its book id.", {}, (), run(care_files), scope="read:media"),
         Tool("plack_add_new_books", "Add the new books", "Gives every book file that has no item yet its own item, in the background (as Settings does).",
@@ -608,7 +608,7 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
              "skip false with no keys shows every skipped one again.",
              {"keys": arr("Proposal keys."), "skip": flag("true (default) hides, false shows again.")}, (), run(care_skip), scope="write:media"),
         Tool("plack_look_up", "Look items up online",
-             "Looks up to 25 items in the online sources Plack uses (Open Library, AniList, TMDB...) and keeps what would fill their empty details "
+             "Looks up to 25 items in the online sources Curotrack uses (Open Library, AniList, TMDB...) and keeps what would fill their empty details "
              "in Review; nothing is written yet. genres_from_keywords also proposes genres from the items' keywords. Then plack_review and plack_accept.",
              {"item_uids": arr("Item uids, at most 25."), "genres_from_keywords": flag("Also propose genres from keywords.")}, ("item_uids",),
              run(look_up), scope="write:media"),
@@ -622,13 +622,13 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
         Tool("plack_merge_authors", "Merge author names",
              "Makes every item that names one of names name into instead (such as 'Hobsbawm, E.' and 'E. J. Hobsbawm' into 'Eric Hobsbawm'): one care change with one Undo.",
              {"names": arr("The spellings to replace."), "into": s("The name to keep.")}, ("names", "into"), run(merge_authors), scope="write:media"),
-        Tool("plack_undo", "Undo a care change", "Undoes one Plack care change (uid from plack_care's changes): merged authors or accepted details go back.",
+        Tool("plack_undo", "Undo a care change", "Undoes one Curotrack care change (uid from plack_care's changes): merged authors or accepted details go back.",
              {"change_uid": s("The change's uid.")}, ("change_uid",), run(care_undo), scope="write:media"),
-        Tool("list_plack_collections", "List Plack collections", "Plack's collections, hand-picked and smart (filled by rules), with their items.", {}, (),
+        Tool("list_plack_collections", "List Curotrack collections", "Curotrack's collections, hand-picked and smart (filled by rules), with their items.", {}, (),
              run(collections), scope="read:media"),
         Tool("add_to_plack_collection", "Add to a collection",
-             "Puts Plack items at the end of a hand-picked collection; items already there stay where they are. Smart collections fill themselves.",
-             {"collection_uid": s("The collection."), "item_uids": arr("Plack item uids.")}, ("collection_uid", "item_uids"),
+             "Puts Curotrack items at the end of a hand-picked collection; items already there stay where they are. Smart collections fill themselves.",
+             {"collection_uid": s("The collection."), "item_uids": arr("Curotrack item uids.")}, ("collection_uid", "item_uids"),
              run(add_to_collection), scope="write:media"),
         Tool("list_folder", "List a folder", "The files and folders in one folder of the file tree; the root when path is left out.",
              {"path": s("A folder path such as Home/Projects.")}, (), run(folder), scope="read:files"),

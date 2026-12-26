@@ -208,7 +208,7 @@ def test_restoring_everything_brings_the_notes_back_into_their_files(client):
 def test_settings_show_the_restore_check_and_rehearse_now_runs_it(client):
     auto_backups.make(client.db, client.backups, "manual")
     page = client.get("/settings/backups").text
-    assert "Restore check" in page and "Second disk" in page and "curodav-ctl backup disk" in page
+    assert "Restore check" in page and "Second disk" in page and "curo-ctl backup disk" in page
     resp = client.post("/settings/backups/rehearse", follow_redirects=False)
     assert resp.status_code == 303
     for _ in range(100):
@@ -226,7 +226,7 @@ def test_curodav_ctl_has_the_backup_commands():
     import subprocess
     from pathlib import Path
 
-    ctl = Path(__file__).resolve().parents[2] / "scripts" / "curodav-ctl"
+    ctl = Path(__file__).resolve().parents[2] / "scripts" / "curo-ctl"
     done = subprocess.run(["bash", str(ctl), "help"], capture_output=True, text=True, timeout=60)
     assert "backup rehearse" in done.stdout and "backup disk MOUNT_POINT" in done.stdout
     done = subprocess.run(["bash", str(ctl), "backup"], capture_output=True, text=True, timeout=60)

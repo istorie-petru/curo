@@ -1,4 +1,4 @@
-"""What the calls of /api/v1/media take: the library and Plack, videos, music and Sound's library care, Pineart. bodies.py says how
+"""What the calls of /api/v1/media take: the library and Curotrack, videos, music and Sound's library care, Pineart. bodies.py says how
 these are read. canon: 23. Spheres and the ecosystem"""
 
 from pydantic import Field
@@ -133,7 +133,7 @@ class VideoPlaceBody(Body):
     watched: Flag = Field(None, description="instead of a place: marks the whole video")
 
 
-# ---------------------------------------------------------------- Plack: collections, care, settings
+# ---------------------------------------------------------------- Curotrack: collections, care, settings
 
 class MediaRulesBody(Body):
     view: Text = None

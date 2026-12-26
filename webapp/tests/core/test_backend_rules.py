@@ -106,6 +106,7 @@ SRC = Path(__file__).resolve().parents[2] / "src"
 # fixed code-side list or from an allow-listed sync field set, never a request value. New files must not be added here
 # without the same review.
 F_STRING_SQL_FILES = {
+    "curodav_import.py",  # table and column names read from sqlite_master, quoted; values bound
     "db/citation_library.py", "db/contacts.py", "db/core.py", "db/events.py", "db/labels.py", "db/notebook.py", "db/pages.py", "db/sync.py", "db/tasks.py", "api_activity.py", "api_history.py", "auto_backups.py", "api_service.py", "finance.py", "migrations.py", "migrations_citations.py", "migrations_library.py", "migrations_media.py", "db/media.py", "calibre_library.py", "offline_sync.py", "search_index.py", "secret_store.py", "citation_handles.py",
     "db/allocations.py", "migrations_time.py", "music_loudness.py",  # reviewed 2026-12-22: "?" placeholder lists, a fixed column list and literal fragments
     "sources.py", "migrations_sources.py", "notebook_markdown_names.py",  # reviewed 2026-12-22: a fixed column list and "LIKE ?" fragments joined in code, every value bound; PRAGMA of fixed table names

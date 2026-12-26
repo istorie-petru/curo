@@ -19,7 +19,7 @@
     avatar: { maxOutput: 240, ratio: 1, round: true, outputName: "avatar" },
     banner: { maxOutput: 2400, ratio: 12, outputName: "banner" },
     cover: { maxOutput: 900, ratio: 2 / 3, outputName: "cover" },
-    // Sound's and Plack's pictures (covers, artist and playlist pictures): square, kept large.
+    // Sound's and Curotrack's pictures (covers, artist and playlist pictures): square, kept large.
     square: { maxOutput: 1200, ratio: 1, outputName: "picture" },
   };
   const KINDS = [

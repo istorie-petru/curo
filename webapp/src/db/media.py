@@ -388,7 +388,7 @@ def progress_log(conn: sqlite3.Connection, citation_uid: str, limit: int = 14) -
     return [dict(r) for r in rows]
 
 
-# Plack collections (István 2026-12-17): named groups of entries, like Sound's playlists; hand-picked keep their order,
+# Curotrack collections (István 2026-12-17): named groups of entries, like Sound's playlists; hand-picked keep their order,
 # smart ones (rules_json set) are worked out from the library each time.
 
 def plack_collections(conn: sqlite3.Connection) -> list[dict[str, Any]]:

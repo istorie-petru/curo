@@ -135,7 +135,7 @@
       else { fbtn.setAttribute("data-header-filters", ""); fbtn.setAttribute("aria-haspopup", "dialog"); fbtn.setAttribute("aria-expanded", "false"); }
       form.append(fbtn);
       strip.append(form);
-      // A page with filters of its own (Sound, Plack, Captures) fills an empty panel itself.
+      // A page with filters of its own (Sound, Curotrack, Captures) fills an empty panel itself.
       strip.append(a("filters-attr") ? h("div", { class: "header-filters-panel", role: "dialog", "aria-label": cd.tr("Filters"), "data-header-filters-panel": "", hidden: "" })
         : this.filtersPanel(filters, more, flag("everything") && !a("app"), extra));
       return strip;

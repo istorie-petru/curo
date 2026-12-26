@@ -15,7 +15,7 @@
         {% set _app = profile_app|default('') %}
         {% set _own = {
             'sound': [('#/settings', 'settings', 'Sound settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/stats', 'bar-chart', 'Statistics')],
-            'plack': [('#/settings', 'settings', 'Plack settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/tracking', 'list-checks', 'Tracking')],
+            'plack': [('#/settings', 'settings', 'Curotrack settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/tracking', 'list-checks', 'Tracking')],
             'pineart': [('#/settings', 'settings', 'Pineart settings'), ('', 'upload', 'Import images'), ('#/links', 'link', 'Links')],
         }.get(_app, [('/settings', 'settings', 'Settings'), ('/settings/logs', 'file-text', 'Logs'), ('/settings/backups', 'database', 'Backups')]) %}
         <div class="action-menu-section">

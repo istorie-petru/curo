@@ -3,7 +3,7 @@ always there, never deleted or renamed and fully writable: the user's notes and 
 `Collections/Notes`, where the notes always were; István 2026-12-17). The others are the Syncthing folders the user made volumes of
 (Settings, Connections), the `Volumes/<name>` folders. Templates shows inside α.
 
-Books, articles, songs, films, pictures and photos are not in the explorer: they open in Plack, Sound, Pineart and Photos, and stay
+Books, articles, songs, films, pictures and photos are not in the explorer: they open in Curotrack, Sound, Pineart and Photos, and stay
 on disk where they are (Collections/Books, Music...). Maps (Collections/Maps, built by Atlas before it left Curo) show inside α as
 ordinary files. A file of that kind put in α is an ordinary file until
 "Add to ..." sends it to its app (`send_targets`).
@@ -137,7 +137,7 @@ def refusal(rel: str, filename: str) -> str:
 
 
 # A file in α that an app keeps: right click, Add to ... moves it there (explorer_files.send_to_app). Kind -> (app, folder).
-SEND = (("Plack", "Books", BOOKS), ("Sound", "Music", MUSIC), ("Photos", "Photos", PHOTOS), ("Plack", "Videos", VIDEOS))
+SEND = (("Curotrack", "Books", BOOKS), ("Sound", "Music", MUSIC), ("Photos", "Photos", PHOTOS), ("Curotrack", "Videos", VIDEOS))
 
 
 def send_targets(filename: str) -> list[tuple[str, str]]:

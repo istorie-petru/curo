@@ -1,8 +1,8 @@
-"""Plack's genres: one broad list (Romance, not "romcom"), up to three per entry, kept apart from the keywords.
+"""Curotrack's genres: one broad list (Romance, not "romcom"), up to three per entry, kept apart from the keywords.
 
 István 2026-12-17: books, comics and shows get general genres like Sound's songs do. What the lookup sources say (subjects,
 AniList and TVmaze genres) and the keywords an entry already had are mapped onto the list by from_tags(); the keywords
-themselves are left as they are. The user's own list (Plack settings) is kept in app_meta under GENRES_KEY.
+themselves are left as they are. The user's own list (Curotrack settings) is kept in app_meta under GENRES_KEY.
 """
 
 from __future__ import annotations
@@ -71,7 +71,7 @@ def genre_list(conn: sqlite3.Connection) -> list[str]:
 
 
 def set_genre_list(conn: sqlite3.Connection, names: list[str] | None) -> list[str]:
-    """Keeps the user's list (Plack settings); None, an empty list or the built-in list itself goes back to GENRES. Entries keep the
+    """Keeps the user's list (Curotrack settings); None, an empty list or the built-in list itself goes back to GENRES. Entries keep the
     genres they have when one leaves the list (clean() keeps them editable), as Sound's songs do."""
     if names is not None and (not isinstance(names, list) or not all(isinstance(n, str) for n in names)):
         raise ValueError("genres is a list of names")
@@ -111,7 +111,7 @@ def clean(conn: sqlite3.Connection, names: list[str], keep: list[str] | None = N
     for n in names or []:
         g = known.get(str(n).strip().lower())
         if g is None:
-            raise ValueError(f"{n} is not one of Plack's genres")
+            raise ValueError(f"{n} is not one of Curotrack's genres")
         if g not in out:
             out.append(g)
     if len(out) > MOST:

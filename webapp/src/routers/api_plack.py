@@ -1,8 +1,8 @@
-"""Plack's library over /api/v1/media, beside what api_v1.py and api_video.py answer: the whole library as its page shows it, one
-entry with its details and cover, collections, Library care, adding with a file, and Plack's settings. Reading needs read:media,
+"""Curotrack's library over /api/v1/media, beside what api_v1.py and api_video.py answer: the whole library as its page shows it, one
+entry with its details and cover, collections, Library care, adding with a file, and Curotrack's settings. Reading needs read:media,
 changing write:media.
 
-canon: 7. Library, reader and Plack, 23. Spheres and the ecosystem
+canon: 7. Library, reader and Curotrack, 23. Spheres and the ecosystem
 """
 
 from __future__ import annotations
@@ -325,7 +325,7 @@ def _refresh_starter(db_path) -> None:
 
 
 def _warm_starter(db_path) -> None:
-    """Opening Plack makes the starter shelves once, so the first visit to Search finds them ready."""
+    """Opening Curotrack makes the starter shelves once, so the first visit to Search finds them ready."""
     if not api_discover.starter_file(db_path).exists():
         _refresh_starter(db_path)
 
@@ -351,7 +351,7 @@ def incoming_drop(waiting: str, conn=Depends(_ready), token=Write):
     return _run(plack_web.drop_waiting, conn, waiting)
 
 
-# ---- Plack's own settings
+# ---- Curotrack's own settings
 @router.get("/settings", response_model=m.MediaSettings, operation_id="mediaSettings")
 def settings(conn=Depends(_ready), token=Read):
     return plack_web.settings(conn)

@@ -10,7 +10,7 @@ from typing import Any
 from . import api_contract
 
 WORDS = {"string": "text", "integer": "whole number", "number": "number", "boolean": "true or false", "null": "null"}
-NAMES = {"citations": "Citations", "media": "Library (Plack)", "media/music": "Music (Sound)", "media/art": "Art (Pineart)", "media/videos": "Videos",
+NAMES = {"citations": "Citations", "media": "Library (Curotrack)", "media/music": "Music (Sound)", "media/art": "Art (Pineart)", "media/videos": "Videos",
          "documents": "Documents", "captures": "Captures", "finance": "Finance (Purse)", "notebook": "Notebook, for the phone",
          "token": "The token in use", "openapi.json": "This document", "problems": "Problems of an app"}
 

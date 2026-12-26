@@ -24,10 +24,14 @@ KINDS = [
     ("note", i18n.N_("Notes")),
     ("contact", i18n.N_("Contacts")),
     ("academic", i18n.N_("Academic")),
-    ("library", i18n.N_("Plack")),
+    ("library", i18n.N_("Curotrack")),
     ("other", i18n.N_("Pages and more")),
 ]
 LEFT = ("event", "task", "habit")
+# What shows each section: a hidden plugin's things are not found here either (plugins only change what is visible; the API and
+# MCP still answer, as before).
+OWNER = {"event": "curodav", "task": "curodav", "habit": "habits", "note": "notebook", "contact": "contacts", "academic": "academic",
+         "library": "library"}
 _MODULE_ICONS = {"library": "book", "finance": "credit-card", "captures": "image"}
 
 
@@ -139,6 +143,8 @@ def build(conn: sqlite3.Connection, q: str, kind: str, today: date | None = None
     out = []
     for key, title in KINDS:
         if kind and key != kind:
+            continue
+        if key in OWNER and not modules.is_enabled(OWNER[key]):
             continue
         rows = finders[key]()
         if rows:

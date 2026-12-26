@@ -82,7 +82,7 @@ def _special_path(folder: str, title: str, names: dict | None = None) -> list[di
         return [{"name": "Spaces", "href": ""}]
     path = [] if explorer_files.in_application(folder) else [{"name": "/", "href": "/explorer"}]  # an application's view starts at the application
     if folder.startswith("library:type:"):
-        path.append({"name": "Plack", "href": "/explorer?folder=library"})
+        path.append({"name": "Curotrack", "href": "/explorer?folder=library"})
     if ":" in folder and not folder.startswith("library:type:"):
         top = folder.split(":")[0]
         path.append({"name": (names or {}).get(top, top.capitalize()), "href": "/explorer?folder=" + top})
@@ -231,7 +231,7 @@ def _path(space: str, space_name: str, tag: str, kind: str, title: str) -> list[
     if space:
         path.append({"name": space_name, "href": "/explorer?" + urlencode({"space": space})})
     if kind:
-        path.append({"name": "Plack", "href": path[-1]["href"]})
+        path.append({"name": "Curotrack", "href": path[-1]["href"]})
     if tag or kind:
         path.append({"name": title, "href": ""})
     path[-1] = {**path[-1], "href": ""}

@@ -2,8 +2,8 @@
 
 Sources live in one file, `sources.bib` in the Notes folder, which LaTeX, Zotero or a text editor can read and edit; the `sources`
 table is its index, written back to the file on every change and read again from it when it changed outside Curo. A source
-may point at the Plack entry of a book that is owned (`plack_uid`), so it opens in the reader; citing never adds anything to
-Plack, and deleting a Plack entry only unlinks the source.
+may point at the Curotrack entry of a book that is owned (`plack_uid`), so it opens in the reader; citing never adds anything to
+Curotrack, and deleting a Curotrack entry only unlinks the source.
 
 A source is named by `uid` plus `edition`, the same pair the Library used (`uid@edition`), so notes written before 5.9.0 keep
 pointing at the same sources. Its handle is its BibLaTeX key. A source's record has the shape a Library citation had (title,
@@ -102,7 +102,7 @@ def get(conn: sqlite3.Connection, ref: str) -> dict[str, Any] | None:
 
 
 def lookup(conn: sqlite3.Connection, ref: str) -> dict[str, Any] | None:
-    """The record to cite a ref by: its source, or, for a Plack entry nobody cited yet, Plack's details (nothing is made)."""
+    """The record to cite a ref by: its source, or, for a Curotrack entry nobody cited yet, Curotrack's details (nothing is made)."""
     rec = get(conn, ref)
     if rec is not None and (rec["ref"] == ref or not split_ref(ref)[1]):
         return rec
@@ -255,33 +255,33 @@ def delete(conn: sqlite3.Connection, ref: str, write: bool = True) -> None:
 
 
 def unlink_plack(conn: sqlite3.Connection, plack_uid: str) -> None:
-    """A Plack entry is gone: its sources stay, without the link."""
+    """A Curotrack entry is gone: its sources stay, without the link."""
     if conn.execute("UPDATE sources SET plack_uid = '', plack_edition = '' WHERE plack_uid = ?", (plack_uid,)).rowcount:
         conn.commit()
         write_file(conn)
 
 
-# ---- Plack, the owned books
+# ---- Curotrack, the owned books
 
 def _plack(conn: sqlite3.Connection, ref: str) -> dict[str, Any] | None:
-    """A Plack entry as the Library would have cited it, or None."""
+    """A Curotrack entry as the Library would have cited it, or None."""
     from . import db
 
     uid, edition = split_ref(ref)
     try:
         return db.with_edition(conn, db.get_citation(conn, uid), edition)
-    except sqlite3.OperationalError:  # Plack's tables are gone (after 6.0's split): nothing to read here
+    except sqlite3.OperationalError:  # Curotrack's tables are gone (after 6.0's split): nothing to read here
         return None
 
 
 def plack_entry(conn: sqlite3.Connection, rec: dict[str, Any]) -> dict[str, Any] | None:
-    """The owned book a source points at, while it is still in Plack."""
+    """The owned book a source points at, while it is still in Curotrack."""
     return _plack(conn, ref_of(rec["plack_uid"], rec.get("plack_edition") or "")) if rec.get("plack_uid") else None
 
 
 def from_plack(conn: sqlite3.Connection, ref: str) -> str | None:
-    """Cites a Plack entry: the source that already points at it, or a new source holding its details and linking back. None when
-    Plack has no such entry. The source keeps Plack's ids so notes citing the entry by uid find it."""
+    """Cites a Curotrack entry: the source that already points at it, or a new source holding its details and linking back. None when
+    Curotrack has no such entry. The source keeps Curotrack's ids so notes citing the entry by uid find it."""
     existing = get(conn, ref)
     if existing is not None and existing["ref"] == ref:
         return ref
@@ -299,7 +299,7 @@ def from_plack(conn: sqlite3.Connection, ref: str) -> str | None:
 
 
 def ensure(conn: sqlite3.Connection, ref: str) -> str:
-    """The handle of a cited source; citing a Plack entry for the first time makes its source. Empty when nothing is known."""
+    """The handle of a cited source; citing a Curotrack entry for the first time makes its source. Empty when nothing is known."""
     rec = get(conn, ref)
     if rec is None or rec["ref"] != ref:
         made = from_plack(conn, ref)

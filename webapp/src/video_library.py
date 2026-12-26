@@ -1,4 +1,4 @@
-"""Films and episodes in the Videos folder, joined to the Library entries that track them, for phone apps (Plack).
+"""Films and episodes in the Videos folder, joined to the Library entries that track them, for phone apps (Curotrack).
 
 A film file belongs to the film entry with the same title (and the same year when both have one); an episode belongs to the
 series or anime entry named like its show. Finishing a film marks its entry finished; finishing an episode moves the

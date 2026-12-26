@@ -42,21 +42,18 @@ def test_a_database_from_curodav_keeps_everything_it_showed(monkeypatch, tmp_pat
         assert db.get_app_meta(conn, plugins.KEY)  # worked out once and kept
 
 
-def test_a_player_needs_curotrack_and_curotrack_stays_while_a_player_is_on(monkeypatch, tmp_path):
+def test_a_player_brings_curotrack_and_goes_with_it(monkeypatch, tmp_path):
     monkeypatch.delenv("CC_MODULES", raising=False)
     with _db(tmp_path) as conn:
         plugins.load(conn)
-        with pytest.raises(plugins.Refused, match="needs Curotrack"):
-            plugins.switch(conn, "curoread", True)
-        plugins.switch(conn, "curotrack", True)
-        plugins.switch(conn, "curoread", True)
-        plugins.switch(conn, "curosound", True)
-        with pytest.raises(plugins.Refused, match="Curoread and Curosound need Curotrack"):
+        assert plugins.switch(conn, "curoread", True) == "Curotrack is on too: Curoread needs it."
+        assert plugins.is_on("curotrack") and plugins.is_on("curoread")
+        assert plugins.switch(conn, "curosound", True) == ""
+        assert plugins.switch(conn, "curotrack", False) == "Curoread and Curosound are off too: they need Curotrack."
+        assert not {"curotrack", "curoread", "curosound"} & plugins.on_keys()
+        monkeypatch.setenv("CC_PLUGINS", "curosound")
+        with pytest.raises(plugins.Refused, match="Curotrack and Curosound are kept on"):
             plugins.switch(conn, "curotrack", False)
-        plugins.switch(conn, "curoread", False)
-        plugins.switch(conn, "curosound", False)
-        plugins.switch(conn, "curotrack", False)
-        assert not plugins.is_on("curotrack")
 
 
 def test_everything_can_be_off_and_then_curo_is_empty(client, monkeypatch):
@@ -89,11 +86,12 @@ def test_the_plugins_page_switches_and_says_why_it_refused(client, monkeypatch):
         plugins.load(conn)
     page = client.get("/settings/plugins").text
     assert "Curotrack" in page and "Curocast" in page and "Needs Curotrack" in page
-    refused = client.post("/settings/plugins/curocast", data={"enabled": "1"}, follow_redirects=False)
-    assert refused.status_code == 303 and "error=" in refused.headers["location"]
-    assert client.post("/settings/plugins/curotrack", data={"enabled": "1"}, follow_redirects=False).status_code == 303
+    both = client.post("/settings/plugins/curocast", data={"enabled": "1"}, follow_redirects=False)
+    assert both.status_code == 303 and "note=Curotrack%20is%20on%20too" in both.headers["location"]
+    assert plugins.is_on("curocast") and plugins.is_on("curotrack")
     assert client.post("/settings/plugins/curocast", data={"enabled": "1"}, follow_redirects=False).headers["location"] == "/settings/plugins"
-    assert plugins.is_on("curocast")
+    assert client.post("/settings/plugins/curocast", data={"enabled": "maybe"}).status_code == 422
+    assert client.post("/settings/plugins/nothing", data={"enabled": "1"}).status_code == 404
     assert client.get("/settings/modules", follow_redirects=False).headers["location"] == "/settings/plugins"
 
 

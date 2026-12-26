@@ -61,7 +61,7 @@ def missing(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return out
 
 
-# What Settings > Web apps > Plack lists under "Needs a look" (István 2026-12-13): the gaps worth a person's eye, worst first.
+# What Settings > Web apps > Curotrack lists under "Needs a look" (István 2026-12-13): the gaps worth a person's eye, worst first.
 NEEDS = {"filename": "Title is a file name", "author": "No author", "cover": "No cover", "year": "No year"}
 
 

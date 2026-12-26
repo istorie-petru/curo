@@ -866,7 +866,7 @@ def move(conn, rel: str, dest_rel: str) -> str:
 
 def send_to_app(conn, rel: str, app: str) -> str:
     """A book, song, photo or film in α goes to its app (István 2026-12-17): a book or article is added to the Library as one entry
-    with this one file; a song, photo or film moves into the app's folder, where Sound, Photos or Plack find it. The file leaves α
+    with this one file; a song, photo or film moves into the app's folder, where Sound, Photos or Curotrack find it. The file leaves α
     (a book's copy in α goes to the Bin, so it can be put back). Returns what to tell the user."""
     rel = alias(rel)
     path = resolve(conn, rel)
@@ -879,7 +879,7 @@ def send_to_app(conn, rel: str, app: str) -> str:
         with open(path, "rb") as stream:
             drops.handle(conn, "Collections/Books", path.name, stream)
         to_bin(conn, rel)
-        return f"Added to Plack: {path.name}"
+        return f"Added to Curotrack: {path.name}"
     root = files_tree.root_for(conn)
     dest_dir = root / "Collections" / folder
     dest_dir.mkdir(parents=True, exist_ok=True)

@@ -107,6 +107,8 @@ def api_search(
     exclude_uids: dict[str, set[str]] | None = None
     effective_types = types or _GLOBAL_SEARCH_TYPES
     effective_labels = labels or None
+    shown_by = {"task": "curodav", "event": "curodav", "contact": "contacts", "habit": "habits", "note": "notebook"}
+    effective_types = [t for t in effective_types if t not in shown_by or modules.is_enabled(shown_by[t])]  # hidden plugins stay hidden
 
     if for_task and for_event:
         return JSONResponse({"results": [], "context": None, "error": "for_task and for_event are mutually exclusive"}, status_code=400)
@@ -146,7 +148,7 @@ def api_search(
         exclude_uids=exclude_uids,
         exclude_past_events=not q and not for_task and not for_event,
         limit=limit,
-    )
+    ) if effective_types else []
     picked = [_picker_result(r) for r in results]
     if not for_task and not for_event and not types:
         # Global mode only, and only when the caller hasn't already
@@ -155,9 +157,13 @@ def api_search(
         # contacts gets exactly that, no pages mixed in) -- a page isn't
         # linkable to anything, and a type-filtered request has already
         # said it doesn't want anything outside that filter.
-        picked.extend(_page_result(p) for p in _matching_pages(conn, q) + _notebook_pages(conn, q))
+        from .. import plugins
+
+        pages = _matching_pages(conn, q) + (_notebook_pages(conn, q) if modules.is_enabled("notebook") else [])
+        picked.extend(_page_result(p) for p in pages if plugins.page_visible(p["url"]))
         if q:
-            picked.extend(_page_result({"url": r["url"], "title": r["title"], "subtitle": r.get("subtitle", "")}) for r in modules.search(conn, q))
+            picked.extend(_page_result({"url": r["url"], "title": r["title"], "subtitle": r.get("subtitle", "")}) for r in modules.search(conn, q)
+                          if plugins.page_visible(r["url"]))
     return JSONResponse({"results": picked, "context": context_title})
 
 

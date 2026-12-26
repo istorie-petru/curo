@@ -83,7 +83,7 @@
         link.remove();
     }
 
-    // Set details and Find details online left with the Library (5.9.0): Plack's library care does both.
+    // Set details and Find details online left with the Library (5.9.0): Curotrack's library care does both.
     window.ccBooks = {
         command(cmd, uids) {
             if (cmd === "book-undo") return undo();

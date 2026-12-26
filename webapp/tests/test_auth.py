@@ -454,7 +454,7 @@ class TestAuthMiddleware:
 
     def test_health_is_public(self):
         # 2026-09-17 (design-system unification pass, deploy alignment) --
-        # scripts/curodav-ctl polls this as a plain unauthenticated curl
+        # scripts/curo-ctl polls this as a plain unauthenticated curl
         # right after every deploy/rollback, same reasoning as /login.
         client = TestClient(_auth_app(_settings()), follow_redirects=False)
         resp = client.get("/health")

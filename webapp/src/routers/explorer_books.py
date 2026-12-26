@@ -1,5 +1,5 @@
 """The explorer's book editing: table cells and the bulk bar (Tidy, Swap, Undo). Set details and Find details online left with the
-Library (5.9.0): Plack's library care does both."""
+Library (5.9.0): Curotrack's library care does both."""
 
 from __future__ import annotations
 

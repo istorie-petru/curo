@@ -82,7 +82,7 @@ def test_the_information_pane_and_its_inline_edits(client):
 def test_the_address_bar_and_up_button(client):
     _seed(client)
     page = client.get("/explorer", params={"space": "Study", "kind": "film"}).text
-    assert "Plack" in page and 'aria-current="page">Film<' in page
+    assert "Curotrack" in page and 'aria-current="page">Film<' in page
     assert 'href="/explorer?space=Study" title="Up one folder"' in page
 
 

@@ -1,4 +1,4 @@
-"""curodav-ctl system: the watchdog that restarts a frozen Curodav (or one whose background job stopped), automatic security
+"""curo-ctl system: the watchdog that restarts a frozen Curodav (or one whose background job stopped), automatic security
 updates and the host's status rows. Nothing here needs root: systemctl, curl and the rest are stubbed in a temporary folder."""
 
 from __future__ import annotations
@@ -7,14 +7,14 @@ import subprocess
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
-CTL = SCRIPTS / "curodav-ctl"
+CTL = SCRIPTS / "curo-ctl"
 
 
 def _run(tmp_path, script: str) -> str:
     prelude = f"""
 set -euo pipefail
 CTL_PARTS='{SCRIPTS / "ctl"}'
-for part in common core network radicale apps extras atlas adopt preview system; do source "$CTL_PARTS/$part.sh"; done
+for part in common core network apps extras adopt preview system import; do source "$CTL_PARTS/$part.sh"; done
 WATCHDOG_STATE='{tmp_path / "wd"}'
 LOCK_FILE='{tmp_path / "lock"}'
 CURRENT_LINK='{tmp_path / "current"}'

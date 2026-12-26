@@ -3,5 +3,7 @@
 {% extends "base.html" %}
 {% block title %}Curo{% endblock %}
 {% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{{ page_header_narrow(self.title(), "home", quick_add=false) }}
 {% call empty_state('Nothing is on', icon_name='blocks', text='Curo shows only what its plugins bring. Turn one on to start.') %}<a href="/settings/plugins" class="btn primary">{{ icon('blocks') }} {{ _("Plugins") }}</a>{% endcall %}
 {% endblock %}

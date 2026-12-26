@@ -1,4 +1,4 @@
-// The Add window (Library, Plack, Sound): files first, in the Upload window's own list; once they are sent, one page an entry
+// The Add window (Library, Curotrack, Sound): files first, in the Upload window's own list; once they are sent, one page an entry
 // (1 file = 1 entry): the details on the left, a search on the right whose pick fills them. Nothing is added before Add.
 //
 //   cd.window.add(o)      opens the window: cd.window.upload's options (title, label, formats, accept, folders, wanted, files...) and

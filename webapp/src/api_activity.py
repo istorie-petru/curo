@@ -28,18 +28,18 @@ WHAT = {
     "academic_save_evaluation": "Evaluation", "academic_save_reading": "Reading",
     "academic_save_homework": "Homework",
     "search_book": "Searched in a book", "book_contents": "Book chapters", "read_book": "Read a book passage",
-    "list_plack": "List Plack", "get_plack_item": "Read Plack item", "plack_item_types": "Plack types", "plack_save_item": "Save Plack item",
-    "plack_set_tracking": "Track Plack item", "today": "Today", "server_info": "About the server", "list_time_allocations": "Time allocations",
+    "list_plack": "List Curotrack", "get_plack_item": "Read Curotrack item", "plack_item_types": "Curotrack types", "plack_save_item": "Save Curotrack item",
+    "plack_set_tracking": "Track Curotrack item", "today": "Today", "server_info": "About the server", "list_time_allocations": "Time allocations",
     "add_time_allocation": "Set time aside", "backup_status": "Backup status", "add_finance_account": "Add money account",
     "set_spending_limit": "Monthly limit", "finance_year": "A year of money", "new_playlist": "Make playlist", "book_highlights": "Book highlights",
-    "list_plack_collections": "Plack collections", "add_to_plack_collection": "Add to collection",
-    "plack_edit_details": "Edit Plack details", "plack_genres": "Plack genres", "plack_set_genres": "Set Plack genres", "note_on_plack_item": "Note on Plack item",
+    "list_plack_collections": "Curotrack collections", "add_to_plack_collection": "Add to collection",
+    "plack_edit_details": "Edit Curotrack details", "plack_genres": "Curotrack genres", "plack_set_genres": "Set Curotrack genres", "note_on_plack_item": "Note on Curotrack item",
     "note_guide": "Note guide", "save_plack_collection": "Save collection",
     "plack_care": "Library care", "plack_look_up": "Look up online", "plack_review": "Found details", "plack_accept": "Accept details",
     "plack_merge_authors": "Merge authors", "plack_undo": "Undo care change", "plack_files": "Book files", "plack_add_new_books": "Add new books",
     "plack_tidy_folders": "Tidy book folders", "plack_care_run": "Run library care", "plack_skip": "Skip care proposal",
 }
-# The Library's tools took Plack names in 5.9.0; the old names still work for one release.
+# The Library's tools took Curotrack names in 5.9.0; the old names still work for one release.
 _OLD_NAMES = {"list_citations": "list_plack", "get_citation": "get_plack_item", "library_entry_types": "plack_item_types",
               "library_save_entry": "plack_save_item", "library_set_tracking": "plack_set_tracking"}
 

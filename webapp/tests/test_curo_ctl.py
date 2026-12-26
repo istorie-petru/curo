@@ -1,4 +1,4 @@
-"""curodav-ctl: the command tree, the old forms gone, and the helpers that edit deploy.env and the app's .env.
+"""curo-ctl: the command tree, the old forms gone, and the helpers that edit deploy.env and the app's .env.
 
 Nothing here needs root or touches /srv: the commands tried only parse, print or report, and the helpers are sourced with the
 files pointed at a temporary folder.
@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
-CTL = SCRIPTS / "curodav-ctl"
+CTL = SCRIPTS / "curo-ctl"
 
 
 def _ctl(*args):
@@ -20,7 +20,7 @@ def _helpers(tmp_path, script):
     prelude = f"""
 set -euo pipefail
 CTL_PARTS='{SCRIPTS / "ctl"}'
-for part in common core network radicale apps extras adopt; do source "$CTL_PARTS/$part.sh"; done
+for part in common core network apps extras adopt import; do source "$CTL_PARTS/$part.sh"; done
 DEPLOY_ENV_FILE='{tmp_path / "deploy.env"}'
 ENV_FILE='{tmp_path / ".env"}'
 ADOPT_MARKER='{tmp_path / "ctl_adopted"}'
@@ -32,7 +32,7 @@ trusted_file() {{ [ -f "$1" ] && [ ! -L "$1" ]; }}
 
 
 def test_every_part_file_parses():
-    for path in [CTL, SCRIPTS / "curodav-update", *sorted((SCRIPTS / "ctl").glob("*.sh"))]:
+    for path in [CTL, SCRIPTS / "curo-update", *sorted((SCRIPTS / "ctl").glob("*.sh"))]:
         done = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True)
         assert done.returncode == 0, f"{path.name}: {done.stderr}"
 
@@ -49,7 +49,7 @@ def test_status_reports_every_part_without_root():
     done = _ctl("status")
     assert done.returncode == 0, done.stderr
     names = [line.split()[0] for line in done.stdout.splitlines() if line.strip()]
-    for part in ("core", "firewall", "library", "ocr", "voice", "texign", "sound", "pineart", "captures"):
+    for part in ("core", "firewall", "library", "ocr", "voice", "texign", "plack", "sound", "curocast"):
         assert part in names
     assert "radicale" not in names
 
@@ -58,12 +58,6 @@ def test_the_old_forms_are_gone():
     for args in (("install", "--dav"), ("install", "--voice"), ("install", "--library"), ("password-reset",), ("token",)):
         done = _ctl(*args)
         assert done.returncode == 2, args
-
-
-def test_radicale_commands_say_it_was_retired():
-    for args in (("radicale", "install"), ("radicale", "status"), ("radicale", "password")):
-        done = _ctl(*args)
-        assert done.returncode == 2 and "retired in 5.4.1" in done.stderr, args
 
 
 def test_unknown_parts_and_actions_are_refused():
@@ -106,13 +100,13 @@ def test_apps_add_and_remove_follow_deploy_env(tmp_path):
     (tmp_path / "site").write_text("")
     stubs = (f'require_root() {{ :; }}; restart_app() {{ :; }}; NGINX_SITE={tmp_path / "site"}; '
              'network_route() { echo "route $(deploy_var EXTRA_DOMAINS)"; }; web_app_address() { echo "address $*"; }; ')
-    out = _helpers(tmp_path, stubs + "apps_add sound sound.example.org; apps_add sound music.example.org; apps_add pineart PINEART.example.org; "
-                                     "apps_remove sound; echo \"$(deploy_var APP_SOUND)|$(deploy_var APP_PINEART)\"")
+    out = _helpers(tmp_path, stubs + "apps_add sound sound.example.org; apps_add sound music.example.org; apps_add curocast CUROCAST.example.org; "
+                                     "apps_remove sound; echo \"$(deploy_var APP_SOUND)|$(deploy_var APP_CUROCAST)\"")
     lines = [line for line in out.splitlines() if line.startswith(("route", "address")) or "|" in line]
     assert lines == ["route files.example.org sound.example.org", "address sound https://sound.example.org",
                      "route files.example.org music.example.org", "address sound https://music.example.org",
-                     "route files.example.org music.example.org pineart.example.org", "address pineart https://pineart.example.org",
-                     "route files.example.org pineart.example.org", "address sound ", "|pineart.example.org"]
+                     "route files.example.org music.example.org curocast.example.org", "address curocast https://curocast.example.org",
+                     "route files.example.org curocast.example.org", "address sound ", "|curocast.example.org"]
 
 
 def test_apps_add_refuses_the_main_address(tmp_path):
@@ -146,18 +140,18 @@ def test_adopt_writes_down_a_host_set_up_by_hand(tmp_path):
     (tmp_path / "deploy.env").write_text('DOMAIN_APP=cd.example.org\nTUNNEL_NAME=curodav\nEXTRA_DOMAINS=""\n')
     (tmp_path / ".env").write_text("CC_RADICALE_USER=curodav\n")
     (tmp_path / "config.yml").write_text(
-        "tunnel: abc-123\ningress:\n  - hostname: cd.example.org\n    service: http://127.0.0.1:8080\n"
-        "  - hostname: sound.example.org\n    service: http://127.0.0.1:8080\n"
-        "  - hostname: music.example.org   # by hand\n    service: http://127.0.0.1:8080\n"
+        "tunnel: abc-123\ningress:\n  - hostname: cd.example.org\n    service: http://127.0.0.1:8380\n"
+        "  - hostname: sound.example.org\n    service: http://127.0.0.1:8380\n"
+        "  - hostname: music.example.org   # by hand\n    service: http://127.0.0.1:8380\n"
         "  - hostname: ssh.example.org\n    service: ssh://localhost:22\n  - service: http_status:404\n")
     stubs = (f'require_root() {{ :; }}; CLOUDFLARED_CONFIG={tmp_path / "config.yml"}; ADOPT_MARKER={tmp_path / "adopted"}; '
              'tunnel_name_of() { echo home; }; '
-             'app_address_host() { [ "$1" = pineart ] && echo art.example.org || true; }; ')
-    out = _helpers(tmp_path, stubs + 'adopt_host 2>&1; for k in PROXY_MODE TUNNEL_NAME EXTRA_DOMAINS APP_SOUND APP_PINEART RADICALE_USER; '
+             'app_address_host() { [ "$1" = curocast ] && echo art.example.org || true; }; ')
+    out = _helpers(tmp_path, stubs + 'adopt_host 2>&1; for k in PROXY_MODE TUNNEL_NAME EXTRA_DOMAINS APP_SOUND APP_CUROCAST RADICALE_USER; '
                                      'do echo "$k=$(deploy_var $k)"; done')
     assert "PROXY_MODE=cloudflare" in out and "TUNNEL_NAME=home" in out
     assert "EXTRA_DOMAINS=sound.example.org music.example.org" in out
-    assert "APP_SOUND=sound.example.org" in out and "APP_PINEART=art.example.org" in out
+    assert "APP_SOUND=sound.example.org" in out and "APP_CUROCAST=art.example.org" in out
     assert "RADICALE_USER=\n" in out  # Radicale is retired: its user is no longer written down
     assert "ssh.example.org -> ssh://localhost:22" in out
     assert (tmp_path / "adopted").exists()
@@ -171,7 +165,7 @@ def test_adopt_writes_down_a_host_set_up_by_hand(tmp_path):
 # --------------------------------------------------------------------- #
 
 _OLD_SITE = """server {
-    listen 127.0.0.1:8080;
+    listen 127.0.0.1:8380;
     client_max_body_size 4100M;
 
     location = /radicale {
@@ -191,26 +185,6 @@ _OLD_SITE = """server {
     }
 }
 """
-
-
-def test_the_radicale_blocks_leave_nginx_and_everything_else_stays(tmp_path):
-    site = tmp_path / "sites-available" / "curodav"
-    site.parent.mkdir()
-    site.write_text(_OLD_SITE)
-    stubs = f'NGINX_SITE={site}; nginx() {{ :; }}; systemctl() {{ :; }}; '
-    _helpers(tmp_path, stubs + "radicale_drop_nginx_route")
-    left = site.read_text()
-    assert "radicale" not in left
-    assert "location / {" in left and "proxy_read_timeout 300s;" in left and left.count("{") == left.count("}")
-    assert [p.read_text() for p in tmp_path.glob("curodav-site.bak-*")] == [_OLD_SITE]
-
-
-def test_a_site_nginx_refuses_is_put_back(tmp_path):
-    site = tmp_path / "sites-available" / "curodav"
-    site.parent.mkdir()
-    site.write_text(_OLD_SITE)
-    out = _helpers(tmp_path, f'NGINX_SITE={site}; nginx() {{ return 1; }}; systemctl() {{ :; }}; radicale_drop_nginx_route 2>&1')
-    assert site.read_text() == _OLD_SITE and "the old one is back" in out
 
 
 def _retire(tmp_path, runuser_ok=True):
@@ -233,32 +207,9 @@ def _retire(tmp_path, runuser_ok=True):
     return _helpers(tmp_path, stubs + "radicale_retire 2>&1")
 
 
-def test_retiring_imports_packs_and_marks_once(tmp_path):
-    from src import db
-
-    out = _retire(tmp_path)
-    assert "Radicale is retired" in out
-    with db.connect(tmp_path / "curodav.sqlite") as conn:
-        assert db.get_event(conn, "from-phone")["title"] == "Dentist"
-    assert len(list((tmp_path / "backups").glob("radicale-retired-*.tar.gz"))) == 1
-    assert (tmp_path / "backups" / "radicale-import.txt").exists()
-    assert (tmp_path / "radicale" / "collections").is_dir()  # the folder itself is kept
-    assert (tmp_path / ".env").read_text() == f"CC_DB_PATH={tmp_path / 'curodav.sqlite'}\nCC_AUTH_SECRET=keep\n"
-    assert "RADICALE_USER" not in (tmp_path / "deploy.env").read_text()
-    assert (tmp_path / "radicale_retired").exists()
-    assert "Retiring" not in _retire_again(tmp_path)
-
-
 def _retire_again(tmp_path):
     stubs = f'RADICALE_RETIRED_MARKER={tmp_path / "radicale_retired"}; '
     return _helpers(tmp_path, stubs + "radicale_retire 2>&1")
-
-
-def test_a_failed_import_leaves_radicale_alone_and_tries_again(tmp_path):
-    out = _retire(tmp_path, runuser_ok=False)
-    assert "tried again on the next update" in out
-    assert not (tmp_path / "radicale_retired").exists()
-    assert "CC_RADICALE_URL" in (tmp_path / ".env").read_text()
 
 
 def _tls(tmp_path, days, old_versions):

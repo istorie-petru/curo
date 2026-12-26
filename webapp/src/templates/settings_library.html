@@ -4,14 +4,14 @@
 {% from "_settings_rows.html" import link_row, menu_row, select_row, switch_row, item_row, row_badge, text_row %}
 {% from "_inputs.html" import text_input, password_input, switch_input %}
 {% from "_action_menu.html" import action_menu %}
-{% block title %}{{ _("Plack - Settings") }}{% endblock %}
+{% block title %}{{ _("Curotrack - Settings") }}{% endblock %}
 {% block smart_main %}on{% endblock %}
 {% block content %}
 {% set views = {"reader": "Reader", "lookups": "Word lookups", "find": "Online sources"} %}
-{# Settings > Web apps > Plack (the old Settings > Library, 2026-12-13); its forms still post to /settings/library. #}
+{# Settings > Web apps > Curotrack (the old Settings > Library, 2026-12-13); its forms still post to /settings/library. #}
 {% from "_web_app_card.html" import web_app_card %}
 {% set base = '/settings/web-apps/plack' %}
-{{ page_header_narrow(views.get(view, "Plack"), "book-open") }}
+{{ page_header_narrow(views.get(view, "Curotrack"), "book-open") }}
 {% include "_flash.html" %}
 <div id="modal-target" data-job-watch>
 
@@ -30,7 +30,7 @@
 </div>
 {% call section_row('', id='books') %}{{ _("Books") }}{% endcall %}
 <div class="card">
-    {# Books are plain folders in Collections/Books (book_store); the Calibre library and its audit are gone from Plack (István 2026-12-13). #}
+    {# Books are plain folders in Collections/Books (book_store); the Calibre library and its audit are gone from Curotrack (István 2026-12-13). #}
     {{ menu_row('Books', calibre_linked ~ ' books in Collections/Books' ~ ((' · ' ~ calibre_new ~ ' without an entry') if calibre_new else ''),
                 ([{'label': _('Add ') ~ calibre_new ~ ' books without an entry', 'icon': 'download', 'form_action': '/settings/library/books/import'}] if calibre_new else [])
                 + [{'label': _('Open in the explorer'), 'icon': 'folder', 'href': '/explorer?folder=files:Collections/Books'}], 'Book library actions') }}

@@ -95,7 +95,7 @@ def plugins_for(old: set[str]) -> set[str]:
         on.add("documents")
     if "finance" in old:
         on.add("purse")
-    if "library" in old:  # the old Library was Plack and Sound together: every part of it comes over
+    if "library" in old:  # the old Library was Curotrack and Sound together: every part of it comes over
         on |= {"curotrack", "curoread", "curofinn", "curosound", "curogame"}
     if "pineart" in old or "feeds" in old:  # Feeds lived in Pineart at the end; its articles are Curocast's now
         on |= {"curotrack", "curocast"}
@@ -181,27 +181,34 @@ def missing(key: str) -> list[str]:
     return [n for n in BY_KEY[key].needs if n not in on]
 
 
-def switch(conn: sqlite3.Connection, key: str, on: bool) -> None:
-    """Turns a plugin or an option on or off for good. Refused when a need is off, or when an enabled plugin needs this one."""
+def switch(conn: sqlite3.Connection, key: str, on: bool) -> str:
+    """Turns a plugin or an option on or off for good, and answers what else changed with it ("" when nothing did).
+
+    A plugin comes on with what it needs, and goes off with what needs it: asking someone to switch five players off one by one
+    before Curotrack (Curodav's way with modules) only made them work for the same result. Refused only when the server forces
+    the plugin, or one that must go with it, on (CURO_PLUGINS)."""
     if key in OPTIONS:
         (_state["off"].discard if on else _state["off"].add)(key)
         _save(conn, _state)
-        return
+        return ""
     if key not in BY_KEY:
         raise KeyError(key)
+    note = ""
     if on:
         lacking = missing(key)
+        _state["on"].update([key, *lacking])
         if lacking:
-            raise Refused(f"{BY_KEY[key].name} needs {_names(lacking)}; turn that on first.")
-        _state["on"].add(key)
+            note = f"{_names(lacking)} {'is' if len(lacking) == 1 else 'are'} on too: {BY_KEY[key].name} needs {'it' if len(lacking) == 1 else 'them'}."
     else:
-        if key in forced():
-            raise Refused(f"{BY_KEY[key].name} is forced on by CURO_PLUGINS on this server.")
         users = dependents(key)
+        stuck = [k for k in [key, *users] if k in forced()]
+        if stuck:
+            raise Refused(f"{_names(stuck)} {'is' if len(stuck) == 1 else 'are'} kept on by this server's settings (CURO_PLUGINS).")
+        _state["on"].difference_update([key, *users])
         if users:
-            raise Refused(f"{_names(users)} {'needs' if len(users) == 1 else 'need'} {BY_KEY[key].name}; turn {'it' if len(users) == 1 else 'them'} off first.")
-        _state["on"].discard(key)
+            note = f"{_names(users)} {'is' if len(users) == 1 else 'are'} off too: {'it needs' if len(users) == 1 else 'they need'} {BY_KEY[key].name}."
     _save(conn, _state)
+    return note
 
 
 def _names(keys: list[str]) -> str:
@@ -224,6 +231,13 @@ def page_visible(path: str) -> bool:
     return owner is None or modules.is_enabled(owner)  # one question for every page: modules forced by CC_MODULES show theirs too
 
 
+# Each plugin's settings pages, reached from its row on the Plugins page while it is on.
+SETTINGS = {"curodav": (("Calendar", "/settings/calendar"), ("Tasks", "/settings/tasks")), "curonotes": (("Notebook", "/settings/notebook"),),
+            "curodemic": (("Academic", "/settings/academic"), ("Teaching", "/settings/teaching")), "documents": (("PDF engine", "/settings/pdf-engine"),),
+            "purse": (("Purse", "/settings/finance"),), "curotrack": (("Curotrack", "/settings/web-apps/plack"),),
+            "curosound": (("Curosound", "/settings/web-apps/sound"),), "curocast": (("Curocast", "/settings/web-apps/curocast"),)}
+
+
 def rows() -> list[dict]:
     """Settings, Plugins: every plugin with its state, what it needs and its options."""
     on = on_keys()
@@ -231,6 +245,6 @@ def rows() -> list[dict]:
     for p in PLUGINS:
         out.append({"key": p.key, "name": p.name, "description": p.description, "icon": p.icon, "on": p.key in on,
                     "forced": p.key in forced(), "needs": [BY_KEY[n].name for n in p.needs], "missing": [BY_KEY[n].name for n in missing(p.key)],
-                    "needed_by": [BY_KEY[n].name for n in dependents(p.key)],
+                    "needed_by": [BY_KEY[n].name for n in dependents(p.key)], "settings": SETTINGS.get(p.key, ()),
                     "options": [{"key": o.key, "name": o.name, "description": o.description, "on": is_on(o.key)} for o in p.options]})
     return out

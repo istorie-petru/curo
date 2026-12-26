@@ -92,7 +92,7 @@ def tree(conn: sqlite3.Connection) -> dict[str, Any]:
         from . import explorer_music
 
         music = explorer_music.tree(conn)  # music is part of the Library: its folder sits beside the kinds
-        apps.append({"key": "library", "name": "Plack", "icon": "book-open", "count": len(entries), "children": []})  # the entries in one list
+        apps.append({"key": "library", "name": "Curotrack", "icon": "book-open", "count": len(entries), "children": []})  # the entries in one list
         # Music and Pictures are applications of their own, not subfolders of the Library.
         if music:  # always there: it is where songs are added, even before the first one
             apps.append({"key": "music", "name": "Music", "icon": "music", "count": music["count"], "children": []})

@@ -1103,7 +1103,7 @@ def get_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
     for field in ("doi", "url", "publisher", "place", "edition", "isbn"):
         c[field] = next((e[field] for e in editions if e[field]), "") or c[field]
     c["year"] = c["year"] or next((e["year"] for e in editions if e["year"]), "")
-    c["edition_count"] = len(editions)  # Plack's entry page says how many editions there are, with no second query
+    c["edition_count"] = len(editions)  # Curotrack's entry page says how many editions there are, with no second query
     return c
 
 
@@ -1179,7 +1179,7 @@ def delete_citation(conn: sqlite3.Connection, uid: str) -> None:
     delete_citation_media(conn, uid)
     conn.execute("DELETE FROM citations WHERE uid = ?", (uid,))
     conn.commit()
-    sources.unlink_plack(conn, uid)  # a Plack entry goes; the sources notes cite stay in Sources (5.9.0)
+    sources.unlink_plack(conn, uid)  # a Curotrack entry goes; the sources notes cite stay in Sources (5.9.0)
 
 
 def list_notebook_citations(conn: sqlite3.Connection, notebook_uid: str) -> list[dict[str, Any]]:

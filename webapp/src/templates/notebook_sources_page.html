@@ -21,7 +21,7 @@
         <li><a class="nbp-row nbp-entry-row nbp-source-row" href="/notebook/sources/{{ s.ref | urlencode }}" data-modal>
             <span class="nbp-row-icon" data-style="color: var(--cal-text-{{ s.color }})">{{ icon(s.icon, 'icon-sm') }}</span>
             <span class="nbp-row-title">{{ s.title or _("Untitled") }}{% if s.display_authors or s.year %}<span class="nbp-source-by">{{ s.display_authors }}{% if s.display_authors and s.year %}, {% endif %}{{ s.year }}</span>{% endif %}</span>
-            <span class="nbp-row-tags">{% if s.owned %}<span class="cell-tag cal-teal" title="{{ _("You have it in Plack") }}">{{ icon('library', 'icon-sm') }} Plack</span>{% endif %}<span class="cell-tag cal-gray nbp-source-handle">@{{ s.handle }}</span></span>
+            <span class="nbp-row-tags">{% if s.owned %}<span class="cell-tag cal-teal" title="{{ _("You have it in Curotrack") }}">{{ icon('library', 'icon-sm') }} Curotrack</span>{% endif %}<span class="cell-tag cal-gray nbp-source-handle">@{{ s.handle }}</span></span>
         </a></li>
         {% endfor %}
     </ul>

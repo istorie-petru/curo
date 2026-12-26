@@ -2,5 +2,7 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Not found") }}{% endblock %}
 {% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{{ page_header_narrow(self.title(), "home", quick_add=false) }}
 {% call empty_state('Not found', icon_name='search', text='This page or item does not exist, or it was deleted.') %}<a href="/" class="btn primary">{{ icon('home') }} {{ _("Home") }}</a>{% endcall %}
 {% endblock %}

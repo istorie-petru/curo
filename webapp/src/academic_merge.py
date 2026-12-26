@@ -1,8 +1,8 @@
 """Teaching's classes move into Academic (István 2026-12-23, step 3 of the merge: curodav-notes/documentation/work/teaching-university-merge-plan.md).
 
-Run it with `python -m src.academic_merge --dry-run` first (on the server: `sudo curodav-ctl academic merge --dry-run`): the dry run writes
+Run it with `python -m src.academic_merge --dry-run` first (on the server: `sudo curo-ctl academic merge --dry-run`): the dry run writes
 nothing and says what would move. Without --dry-run it moves everything, once; a database that was merged says so and stops. The saves it
-reuses commit as they go, so curodav-ctl copies the database aside first and puts it back if the move fails.
+reuses commit as they go, so curo-ctl copies the database aside first and puts it back if the move fails.
 
 What moves, for every school year that has classes:
   school year  → a period (its name, dates and holiday calendar); a period of the same name is used when there is one
@@ -255,7 +255,7 @@ def _move_course(conn, rep: Report, course: dict, year: dict, sem: dict | None, 
 def merge_at_start(conn: sqlite3.Connection) -> None:
     """The move runs by itself once, at the first start of 5.9.1 (István 2026-12-25: "direct in the final release, without the command").
     A copy of the database is made beside it first. If the move fails, the copy is put back whole, the failure is logged and Teaching stays
-    as it was; `curodav-ctl academic merge` can try again. Academic is switched on when Teaching was, so the moved classes show."""
+    as it was; `curo-ctl academic merge` can try again. Academic is switched on when Teaching was, so the moved classes show."""
     from datetime import datetime, timezone
 
     from .log import get_logger

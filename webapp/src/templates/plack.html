@@ -19,15 +19,15 @@
 </head>
 <body class="plk" data-part="{{ part }}" data-parts="{{ parts_on }}">
 {% include "_icons_sprite.html" %}
-{# Plack's own sidebar under the Curo header, as Sound's (rule F14); an entry is a page of its own (István 2026-12-23). #}
+{# Curotrack's own sidebar under the Curo header, as Sound's (rule F14); an entry is a page of its own (István 2026-12-23). #}
 {# No view tabs in the header (István 2026-12-23): the kind is a filter in View, sort and filter like the others. #}
 {% call app_header('plack', side='[data-drawer]', cls='plk-top') %}
     <button type="button" class="plk-drawer-btn" data-drawer hidden aria-expanded="false" aria-controls="plkSide" aria-label="{{ _("Menu") }}"></button>
     {{ header_bar(scope=part_name, label='Search your library', live=true, field={'data-search': true, 'spellcheck': 'false'}, filters_attr='data-plk-filters') }}
     {# Library care's picker and action while it shows (as Sound's). #}
     <div class="plk-context" data-plk-context></div>
-    {# The header's one + (canon 2.2: no text in a header bar): every kind Plack holds. #}
-    <button type="button" class="header-add plk-add-btn" data-plk-add data-accept="{{ add_accept }}" title="{{ _("Add") }}" aria-label="{{ _("Add to Plack") }}">{{ icon('plus', 'icon-sm') }}</button>
+    {# The header's one + (canon 2.2: no text in a header bar): every kind Curotrack holds. #}
+    <button type="button" class="header-add plk-add-btn" data-plk-add data-accept="{{ add_accept }}" title="{{ _("Add") }}" aria-label="{{ _("Add to Curotrack") }}">{{ icon('plus', 'icon-sm') }}</button>
 {% endcall %}
 <aside class="plk-side" id="plkSide" aria-label="{{ part_name|tr }}">
     <nav class="plk-nav" aria-label="{{ _("Places") }}">
@@ -52,7 +52,7 @@
 <div class="plk-scrim" data-scrim hidden></div>
 <main class="plk-main" id="view" tabindex="-1"></main>
 {# On a phone: the four places at the foot, as the Android app's bar. #}
-<nav class="plk-tabbar" aria-label="{{ _("Plack") }}">
+<nav class="plk-tabbar" aria-label="{{ _("Curotrack") }}">
     <a href="#/" data-nav="home" title="{{ _("Home") }}">{{ icon('home', 'icon-sm') }}<span>{{ _("Home") }}</span></a>
     <a href="#/search" data-nav="search" title="{{ _("Search") }}">{{ icon('search', 'icon-sm') }}<span>{{ _("Search") }}</span></a>
     <a href="#/tracking" data-nav="tracking" title="{{ _("Tracking") }}">{{ icon('list-checks', 'icon-sm') }}<span>{{ _("Tracking") }}</span></a>

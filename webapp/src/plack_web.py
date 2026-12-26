@@ -17,7 +17,7 @@ import re
 from . import api_library, api_media, api_service, book_convert, book_reader, citation_formats, db, log, media, media_books, media_metadata, plack_care, plack_collections, plack_genres, video, video_library
 
 EDITABLE = ("status", "rating", "criteria")  # the tracking changed by track()
-# The details Plack edits in its inspector since it stands on its own like Sound (István 2026-12-17). Counts stay out.
+# The details Curotrack edits in its inspector since it stands on its own like Sound (István 2026-12-17). Counts stay out.
 DETAILS = ("title", "authors", "year", "series", "volume", "publisher", "isbn", "summary", "keywords")
 GENRES = ("genres",)  # up to three from plack_genres' list
 DATES = ("started_on", "finished_on")
@@ -85,7 +85,7 @@ def track(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str,
     """Status, rating and criteria only; anything else is refused."""
     unknown = [k for k in body if k not in EDITABLE]
     if unknown:
-        raise ValueError(f"Plack changes only status and rating, not {', '.join(unknown)}")
+        raise ValueError(f"Curotrack changes only status and rating, not {', '.join(unknown)}")
     if db.get_citation_raw(conn, uid) is None:
         raise KeyError(uid)
     api_media.track(conn, uid, body)
@@ -104,7 +104,7 @@ def edit(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str, 
     YYYY-MM-DD or empty. Anything else is refused, typed counts included."""
     unknown = [k for k in body if k not in DETAILS + DATES + GENRES]
     if unknown:
-        raise ValueError(f"Plack does not change {', '.join(unknown)} here")
+        raise ValueError(f"Curotrack does not change {', '.join(unknown)} here")
     for name in DATES:
         if name in body and body[name] and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(body[name])):
             raise ValueError(f"{name} must be a date like 2026-12-17")
@@ -213,12 +213,12 @@ def delete(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     return {"uid": uid, "binned": len(done)}
 
 
-# ---- Plack settings (István 2026-12-17, plan step 8): the genre list, the rating scale and the lookup sources, in the app ----
+# ---- Curotrack settings (István 2026-12-17, plan step 8): the genre list, the rating scale and the lookup sources, in the app ----
 PLACK_SOURCES = ("openlibrary", "googlebooks", "anilist", "tvmaze", "tmdb", "itunes", "mangadex")
 
 
 def settings(conn: sqlite3.Connection) -> dict[str, Any]:
-    """What Plack's own Settings page shows. Keys for the sources that need one stay in Settings > Web apps > Plack."""
+    """What Curotrack's own Settings page shows. Keys for the sources that need one stay in Settings > Web apps > Curotrack."""
     off = db.sources_off(conn)
     keyed = {"tmdb": bool(db.tmdb_key(conn))}
     return {"genres": plack_genres.genre_list(conn), "built_in": list(plack_genres.GENRES), "scale": db.rating_scale(conn),
@@ -231,7 +231,7 @@ def save_settings(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, A
     """One or more of {"genres": [...] or null, "scale": key, "source": {"key", "on"}}; anything else is refused."""
     unknown = [k for k in body if k not in ("genres", "scale", "source")]
     if unknown:
-        raise ValueError(f"Plack settings do not hold {', '.join(unknown)}")
+        raise ValueError(f"Curotrack settings do not hold {', '.join(unknown)}")
     if "genres" in body:
         plack_genres.set_genre_list(conn, body["genres"])
     if "scale" in body:
@@ -241,14 +241,14 @@ def save_settings(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, A
     if "source" in body:
         source = body["source"] or {}
         if source.get("key") not in PLACK_SOURCES:
-            raise ValueError("That is not one of Plack's sources")
+            raise ValueError("That is not one of Curotrack's sources")
         db.set_source_off(conn, source["key"], not source.get("on"))
     return settings(conn)
 
 
-# ---- Add (István 2026-12-17): one entry for every kind Plack holds, with its one file when the kind keeps files ----
+# ---- Add (István 2026-12-17): one entry for every kind Curotrack holds, with its one file when the kind keeps files ----
 ADD_KINDS = ("book", "manga", "film", "tv", "anime")
-# Plack's parts (István 2026-12-23), each at /plack/<part>: which part an entry's kind lives in; anything else is Books.
+# Curotrack's parts (István 2026-12-23), each at /plack/<part>: which part an entry's kind lives in; anything else is Books.
 PART_OF = {"manga": "asiart", "anime": "asiart", "film": "video", "tv": "video", "game": "games"}
 
 
@@ -502,7 +502,7 @@ def read_file(stream: Any, filename: str) -> dict[str, Any]:
 
 
 def _add_video(conn: sqlite3.Connection, chosen: dict[str, Any], kind: str, status: str, source, filename: str) -> dict[str, Any]:
-    """A film or an episode goes into Collections/Videos, where Plack plays it from: a film in "Title (Year)/", an episode in
+    """A film or an episode goes into Collections/Videos, where Curotrack plays it from: a film in "Title (Year)/", an episode in
     "Show/Season N/". Its entry is the one of that title the library holds, else a new one; episodes of one show share it."""
     import shutil
     from pathlib import PurePath

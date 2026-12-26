@@ -99,7 +99,7 @@ def export(conn, uids: list[str], fmt: str, together: bool, options: notebook_la
             return _tex_zip(conn, notes, options, title), base + ".zip", "application/zip"
         return _zip({_name(n["title"]) + ".zip": _tex_zip(conn, [n], options, "") for n in notes}), base + ".zip", "application/zip"
     if not texign_ready(conn):
-        raise ExportError("Texign or TeX Live (LuaLaTeX, Biber) is not installed on the server. On a server run: sudo curodav-ctl texign install")
+        raise ExportError("Texign or TeX Live (LuaLaTeX, Biber) is not installed on the server. On a server run: sudo curo-ctl texign install")
     root = texign_root(conn)
     if single or together:
         return _texign_pdf(conn, root, notes, options, title), base + ".pdf", "application/pdf"

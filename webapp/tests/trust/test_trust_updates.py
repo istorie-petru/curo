@@ -49,7 +49,7 @@ def test_a_failing_migration_is_found_on_the_copy_and_the_data_stays(data, monke
     before = _everything(data)
     with pytest.raises(migrations.MigrationError, match="disk on fire"):
         migrations.dry_run(data.db)
-    assert migrations.main(["check", str(data.db)]) == 1, "curodav-ctl stops the update on this exit code"
+    assert migrations.main(["check", str(data.db)]) == 1, "curo-ctl stops the update on this exit code"
     assert "disk on fire" in capsys.readouterr().err
     assert _everything(data) == before
 

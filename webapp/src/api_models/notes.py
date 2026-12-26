@@ -1,5 +1,5 @@
 """Notes and their versions, sources (citations) and the text of their books, notebook entries, and the phone's Notes app.
-canon: 6. Notebook, 7. Library, reader and Plack"""
+canon: 6. Notebook, 7. Library, reader and Curotrack"""
 
 from __future__ import annotations
 
@@ -183,7 +183,7 @@ class Citation(TrackedCitation):
 
 class Source(Model):
     """A Notebook source (5.9.0): `ref` names it (`uid`, or `uid@edition`), `handle` is what a note cites it by ([@handle, page]).
-    `plack_uid` is the owned Plack book it opens, "" when there is none."""
+    `plack_uid` is the owned Curotrack book it opens, "" when there is none."""
 
     ref: str
     handle: str

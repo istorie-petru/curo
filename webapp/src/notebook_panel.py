@@ -52,7 +52,7 @@ def sources(conn: sqlite3.Connection, uid: str) -> list[dict[str, Any]]:
     for c in db.list_notebook_citations(conn, uid):
         work = c["uid"].partition("@")[0]
         cited = pages.get(work, [])
-        book = c["plack_uid"] if "plack_uid" in c else work  # a source reads the owned Plack book it links to, if any
+        book = c["plack_uid"] if "plack_uid" in c else work  # a source reads the owned Curotrack book it links to, if any
         read = f"/library/{book}/read" if book and _readable(conn, book) else ""
         out.append({
             "uid": work, "reference": citation_formats.bibliography(c, style), "pages": [

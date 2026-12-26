@@ -2,7 +2,7 @@
 
 Every work a note, an entry or a handle cites gets a source with the same uid (and edition), its details and its handle, so every
 note keeps pointing at it. A work with no file behind it that nobody tracks (no status, score, progress, rating, collection or
-Academic reading) lived in the Library only to be cited: it becomes a source and leaves Plack. Everything else stays in Plack,
+Academic reading) lived in the Library only to be cited: it becomes a source and leaves Curotrack. Everything else stays in Curotrack,
 and its source links to it. sources.bib is written by the first pass of the Notes files after the start (sources.sync_file), not
 here, so a dry run on a copy writes no file.
 """

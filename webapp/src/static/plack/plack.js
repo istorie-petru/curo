@@ -1,6 +1,6 @@
 /* Curotrack in the browser: Home (what to go on with, then shelves), Search (your library and the lookup sources in one
    place, AniList-like), Tracking (the list by status) and Library (every cover); an entry and a source's result open as pages
-   of their own (István 2026-12-23). Plack Books, Asiart, Video and Games share this file (PARTS). Books open in the reader, films and episodes play here, full screen.
+   of their own (István 2026-12-23). Curotrack Books, Asiart, Video and Games share this file (PARTS). Books open in the reader, films and episodes play here, full screen.
    Tracking is never finer than what the server holds: a book shows how far it was read, a film or series the episodes played
    from the server, everything else its status. Status and rating are the only things changed here.
    Data comes from /api/v1/media through the generated client (static/api), covers and videos from there too, opened by the media cookie. */
@@ -262,7 +262,7 @@
     parts.push(elsewhere());  // every Home leads to the other parts (István 2026-12-23)
     return parts;
   }
-  // The other parts of Plack with what they hold, so an empty part still leads somewhere.
+  // The other parts of Curotrack with what they hold, so an empty part still leads somewhere.
   const PART_NAMES = { track: "Curotrack", read: "Curoread", finn: "Curofinn", game: "Curogame" };
   function elsewhere() {
     const all = [...allByUid.values()];
@@ -271,7 +271,7 @@
       return h("a", { class: "plk-part-card", href: PART_PATH[k] }, h("span", { class: "plk-part-covers" }, mine.slice(0, 3).map((i) => cover(i, 200))),
         h("span", { class: "plk-part-text" }, h("span", { class: "plk-part-name" }, PART_NAMES[k]), h("span", { class: "plk-card-sub" }, mine.length ? tn("%(num)s entry", "%(num)s entries", mine.length) : t("Nothing yet"))));
     });
-    return h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Elsewhere in Plack"))), h("div", { class: "plk-parts" }, cards));
+    return h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Elsewhere"))), h("div", { class: "plk-parts" }, cards));
   }
   // What the sources suggest for this part (the server's kept starter shelves, without what is owned), at the foot of Home.
   function suggestions() {
@@ -485,7 +485,7 @@
       reads.forEach((r) => { if (!used.has(r.token)) dropToken(r.token); }); // a cover or details.json of no manga
       return pages;
     };
-    adding = cd.window.add({ title: t("Add to Plack"), label: t("Drop books, comics, films or episodes here, or choose them"), formats: "EPUB, PDF, MOBI, CBZ, CBR, MP4, MKV, WEBM", accept: known,
+    adding = cd.window.add({ title: t("Add to Curotrack"), label: t("Drop books, comics, films or episodes here, or choose them"), formats: "EPUB, PDF, MOBI, CBZ, CBR, MP4, MKV, WEBM", accept: known,
       folders: true, files, skipped, bare: t("Add without a file"),
       wanted: (f) => exts.some((x) => f.name.toLowerCase().endsWith(x)) || /^(details\.json|cover\.(png|jpe?g|webp))$/i.test(f.name),
       before: (all) => { parts = new Set(mangaFolders(all).mangas.flatMap((r) => [...r.chapters.map((c) => c.file), r.details, r.cover])); },
@@ -498,7 +498,7 @@
         starterKept = null;
         await load();
         if (uids.length > 1) cd.toast(t("Added %(n)s entries", { n: uids.length }));
-        else { cd.toast(t("Added to Plack")); openItem(uids[0]); }  // one of another part opens there (openItem)
+        else { cd.toast(t("Added to Curotrack")); openItem(uids[0]); }  // one of another part opens there (openItem)
       } });
   }
   // One entry's page: its details on the left, the sources for its kind on the right.
@@ -573,9 +573,9 @@
   if (addButton) {
     addButton.addEventListener("click", () => addWindow());
   }
-  // Files dragged over any Plack page show Curo's drop overlay (cd-page-drop); dropped, they open the Add window with
+  // Files dragged over any Curotrack page show Curo's drop overlay (cd-page-drop); dropped, they open the Add window with
   // them, or join the one that is open. Another window open (a collection's) leaves the drop alone.
-  document.body.append(cd("page-drop", { title: t("Drop to add to %(name)s", { name: document.title.split(" ·")[0] || "Plack" }), note: PART.drop, folders: true,
+  document.body.append(cd("page-drop", { title: t("Drop to add to %(name)s", { name: document.title.split(" ·")[0] || "Curotrack" }), note: PART.drop, folders: true,
     when: () => (adding ? adding.listing() : !cd.window.isOpen()),
     onFiles: (files) => { if (!files.length) return; if (adding) adding.take(files); else addWindow(files); } }));
 
@@ -1207,7 +1207,7 @@
       menu: bulk || rows.some((x) => x.uid) ? (x) => [x.uid ? [t("Open"), () => openItem(x.uid), { icon: "external-link" }] : null, ...(bulk || []).map(([label, name, work]) => [label, () => work([x]), { icon: name }])].filter(Boolean) : undefined });
     const fresh = of("new");
     if (fresh.length) out.push(h("h3", { class: "plk-sub-head" }, t("Books without an entry")),
-      h("p", { class: "plk-note" }, t("Files in Collections/Books that Plack does not list yet.")),
+      h("p", { class: "plk-note" }, t("Files in Collections/Books that Curotrack does not list yet.")),
       table(fresh, ["Title", "Author", "Folder"], (x) => [x.title, x.authors.join(", "), x.path]),
       h("div", { class: "plk-care-bar" }, h("span", {}, tn("%(num)s book", "%(num)s books", fresh.length)),
         h("button", { type: "button", class: "btn btn-sm primary", onclick: () => careDo("mediaCareFilesAdd", undefined, () => cd.toast(t("Adding the books in the background, it can take a few minutes"))) }, icon("plus"), t("Add them"))));
@@ -1259,7 +1259,7 @@
       !c.undone_at && !c.undoes ? h("button", { type: "button", class: "btn btn-sm", onclick: () => undoCare(c.uid, () => cd.toast(t("Undone"))) }, icon("rotate-ccw"), t("Undo")) : null)))];
   }
 
-  // ---- Plack's own settings (plan step 8), rows as in Curo's Settings: the genre list, the rating scale, the lookup sources ----
+  // ---- Curotrack's own settings (plan step 8), rows as in Curo's Settings: the genre list, the rating scale, the lookup sources ----
   const badge = (name) => h("span", { class: "settings-row-badge", "aria-hidden": "true" }, icon(name));
   const setRow = (name, text, hint, ...controls) => h("div", { class: "settings-field-row" }, badge(name),
     h("span", { class: "settings-field-label" }, text, hint ? h("span", { class: "settings-field-hint" }, hint) : null), h("span", { class: "spacer" }), ...controls);
@@ -1309,11 +1309,11 @@
       body.replaceChildren(
         ...setGroup(t("Library"),
           setLink("tags", t("Genres"), tn("%(num)s genre in the list entries pick from", "%(num)s genres in the list entries pick from", kept.genres.length), null, () => genreWindow(kept)),
-          setRow("star", t("Rating scale"), t("How ratings are given and shown, in Plack and the Library"), scaleBtn),
+          setRow("star", t("Rating scale"), t("How ratings are given and shown in Curotrack"), scaleBtn),
           setLink("wand-sparkles", t("Library care"), t("Missing details, authors, duplicates, files"), "#/care")),
         ...setGroup(t("Find details"), ...kept.sources.map(sourceRow)),
         ...setGroup(t("More"),
-          setLink("settings", t("Plack in Curo's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
+          setLink("settings", t("Curotrack in Curo's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
           setLink("palette", t("Theme and mode"), t("Set once in Curo, the same in every app"), "/settings/appearance")));
     }).catch(() => { if (mark === turn) body.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))); });
     return [heading(t("Settings")), body];
@@ -1602,7 +1602,7 @@
       menu: item ? [{ label: t("Find details online"), icon: "search", onSelect: () => findOne(item) }] : null,
       onClose: () => { if (route().name === "item" && route().arg === uid) render(); } });
   }
-  // A result from the sources is a page too (#/found/<n>), shaped like an entry's: kept in memory while Plack is open.
+  // A result from the sources is a page too (#/found/<n>), shaped like an entry's: kept in memory while Curotrack is open.
   const SOURCE_NAMES = { openlibrary: "Open Library", googlebooks: "Google Books", crossref: "Crossref", anilist: "AniList", tvmaze: "TVmaze", tmdb: "TMDB", mangadex: "MangaDex" };
   const foundKept = new Map();
   let foundSeq = 0;

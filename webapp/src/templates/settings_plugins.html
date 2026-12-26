@@ -5,59 +5,33 @@
 {% from "_section_row.html" import section_row %}
 {% from "_action_menu.html" import action_menu %}
 {% from "_settings_rows.html" import row_badge %}
+{% from "_inputs.html" import switch_input %}
 {{ page_header_narrow("Plugins", "blocks") }}
 <div class="settings-stack">
 {% include "_flash.html" %}
-{# Every app's own settings, in the sidebar's order (ST-1); the switches follow. #}
-{% if app_pages %}{% call section_row('') %}{{ _("Settings of each plugin") }}{% endcall %}
-<div class="card settings-hub">
-    {% for a in app_pages %}
-    <a class="calendar-row settings-row settings-hub-row" href="{{ a.url }}">
-        <span class="settings-row-icon">{{ icon(a.icon) }}</span>
-        <span class="settings-row-text"><span class="settings-row-name">{{ a.name|tr }}</span></span>
-        <span class="spacer"></span>
-        <span class="settings-row-chevron">{{ icon('chevron-right', 'icon-sm') }}</span>
-    </a>
-    {% endfor %}
-</div>{% endif %}
-{% call section_row('') %}{{ _("What Curo shows") }}{% endcall %}
-{# Every plugin can be off, the secretary too: then Curo is empty. Turning one off only hides it; its data stays. #}
+{# One row per plugin: the switch, and its settings in the ⋯ menu while it is on. Turning one off only hides it; its data stays.
+   Every plugin can be off, the secretary too: then Curo is empty. #}
 <div class="card">
     {% for p in plugin_rows %}
     <form class="settings-field-row" method="post" action="/settings/plugins/{{ p.key }}" id="plugin-{{ p.key }}-form">
         {{ row_badge(p.icon) }}
-        <span class="settings-field-label">{{ p.name }}
-            <span class="settings-field-hint">{{ p.description|tr }}{% if p.missing %} · {{ _("Needs %(a)s", a=(p.missing | join(", "))) }}{% elif p.needs and p.on %} · {{ _("With %(a)s", a=(p.needs | join(", "))) }}{% endif %}{% if p.needed_by %} · {{ _("%(a)s use it", a=(p.needed_by | join(", "))) }}{% endif %}</span>
-        </span>
+        <label class="settings-field-label" for="plugin-{{ p.key }}-switch">{{ p.name }}
+            <span class="settings-field-hint">{{ p.description|tr }}{% if p.missing %} · {{ _("Needs %(a)s", a=(p.missing | join(", "))) }}{% endif %}</span>
+        </label>
         <span class="spacer"></span>
+        {% if p.on and p.settings %}{% set items = [] %}{% for name, url in p.settings %}{% set _ = items.append({'label': _('%(a)s settings', a=_(name)), 'icon': 'settings', 'href': url}) %}{% endfor %}{{ action_menu(items, _('Settings of %(what)s', what=p.name)) }}{% endif %}
         {% if p.forced %}<span class="pill-static" title="{{ _("Kept on by the server's settings") }}">{{ _("Always on") }}</span>{% else %}
-        {% set ms_name = 'enabled' %}
-        {% set ms_mode = 'single' %}
-        {% set ms_label = p.name %}
-        {% set ms_items = [{'uid': '1', 'name': _('On')}, {'uid': '0', 'name': _('Off')}] %}
-        {% set ms_selected = '1' if p.on else '0' %}
-        {% set ms_autosubmit = true %}
-        {% set ms_bare = true %}
-        {% set ms_form_id = 'plugin-' ~ p.key ~ '-form' %}
-        {% include "_widget_list_multiselect.html" %}
+        {{ switch_input({'name': 'enabled', 'value': '1', 'id': 'plugin-' ~ p.key ~ '-switch', 'checked': p.on, 'data-change-submit': true}) }}
         {% endif %}
     </form>
     {% if p.on %}{% for o in p.options %}
     <form class="settings-field-row settings-field-row-sub" method="post" action="/settings/plugins/{{ o.key }}" id="plugin-{{ o.key }}-form">
         {{ row_badge('corner-down-right') }}
-        <span class="settings-field-label">{{ o.name|tr }}
+        <label class="settings-field-label" for="plugin-{{ o.key }}-switch">{{ o.name|tr }}
             <span class="settings-field-hint">{{ o.description|tr }}</span>
-        </span>
+        </label>
         <span class="spacer"></span>
-        {% set ms_name = 'enabled' %}
-        {% set ms_mode = 'single' %}
-        {% set ms_label = o.name %}
-        {% set ms_items = [{'uid': '1', 'name': _('On')}, {'uid': '0', 'name': _('Off')}] %}
-        {% set ms_selected = '1' if o.on else '0' %}
-        {% set ms_autosubmit = true %}
-        {% set ms_bare = true %}
-        {% set ms_form_id = 'plugin-' ~ o.key ~ '-form' %}
-        {% include "_widget_list_multiselect.html" %}
+        {{ switch_input({'name': 'enabled', 'value': '1', 'id': 'plugin-' ~ o.key ~ '-switch', 'checked': o.on, 'data-change-submit': true}) }}
     </form>
     {% endfor %}{% endif %}
     {% endfor %}

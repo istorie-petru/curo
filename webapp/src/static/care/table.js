@@ -1,4 +1,4 @@
-/* Library care's table, one for Sound and Plack: columns on a wide screen, name over the rest on a phone; ticks with the
+/* Library care's table, one for Sound and Curotrack: columns on a wide screen, name over the rest on a phone; ticks with the
    bulk bar under it (o.bulk), a ⋯ menu and right click (o.menu), Enter or double click to open (o.open), F2 to rename
    (o.rename), "Show more" past o.page rows. use: { openMenu(anchor, entries), menuItems(entries), failed(error) }. */
 (function () {

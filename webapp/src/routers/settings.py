@@ -215,27 +215,30 @@ def settings_plugins(request: Request):
 
     return templates.TemplateResponse("settings_plugins.html", {
         "request": request, "active_tab": "settings_modules", "crumbs": _ROOT_CRUMB, "title": "Plugins",
-        "app_pages": _app_pages(), "plugin_rows": plugins.rows(),
+        "plugin_rows": plugins.rows(),
         "services": module_workers.services_status(request.app.state.settings.db_path),
         "services_file": str(module_workers.services_file(request.app.state.settings.db_path))})
 
 
 @router.post("/settings/plugins/{key}")
 def set_plugin(key: str, enabled: str = Form("0"), conn=Depends(get_db)):
-    """Turns a plugin or one of its options on or off. Its data is kept while it is off; a refusal says what is in the way."""
+    """Turns a plugin or one of its options on or off. Its data is kept while it is off; what else came on or went off with it is
+    said in a note, a refusal in an error."""
     from urllib.parse import quote
 
     from .. import plugins
 
+    if enabled not in ("0", "1"):
+        raise HTTPException(422, "enabled is 0 or 1")
     try:
-        plugins.switch(conn, key, enabled == "1")
+        note = plugins.switch(conn, key, enabled == "1")
     except KeyError:
         raise HTTPException(404, "No such plugin") from None
     except plugins.Refused as exc:
         return RedirectResponse(url="/settings/plugins?error=" + quote(str(exc)), status_code=303)
     for module in modules.MODULES:
         module_workers.sync(module)
-    return RedirectResponse(url="/settings/plugins", status_code=303)
+    return RedirectResponse(url="/settings/plugins" + (f"?note={quote(note)}" if note else ""), status_code=303)
 
 
 @router.get("/settings/modules")
@@ -387,7 +390,7 @@ def account_settings(
         CC_AUTH_USERNAME/PASSWORD both set):
 
         - Env-configured with `settings.env_file_path` known (`CC_ENV_FILE`,
-          set by curodav-ctl's generated unit): writes CC_AUTH_USERNAME
+          set by curo-ctl's generated unit): writes CC_AUTH_USERNAME
           (always) and CC_AUTH_PASSWORD (only when `new_password` is given)
           via env_file.update_env_file. Takes effect on the next process
           start -- Connections' "Restart app" applies it.
@@ -499,13 +502,13 @@ def restart_app(request: Request):
         with the new environment -- not by shelling out to `systemctl`
         itself, which would need granting the service user new privileges it
         deliberately doesn't have (NoNewPrivileges/ProtectSystem in
-        scripts/curodav-ctl's generated unit). `Restart=always` on that unit
+        scripts/curo-ctl's generated unit). `Restart=always` on that unit
         (changed from `on-failure` alongside this route) is what makes a
         plain, non-crashing `exit(0)` come back up at all.
 
         Gated on `deploy_mode == "production"` -- the one signal this app
         already has for "systemd-managed, something is watching to relaunch
-        me" (curodav-ctl's generated .env always sets it; local/manual runs
+        me" (curo-ctl's generated .env always sets it; local/manual runs
         default to "local"). Without that gate, clicking this on a bare
         `uvicorn` dev run would just kill the process with nothing to bring
         it back.
@@ -1230,7 +1233,7 @@ def _env_file_drift(settings) -> str | None:
     """None unless the on-disk env file's login values disagree with what
     THIS running process has loaded (which only changes at startup). A
     disagreement means curodav.env was edited (by the Sign-in form, by hand
-    or by curodav-ctl) and the app has not restarted since."""
+    or by curo-ctl) and the app has not restarted since."""
     env_path = getattr(settings, "env_file_path", None)
     if not env_path or not (getattr(settings, "auth_username", None) and getattr(settings, "auth_password", None)):
         return None

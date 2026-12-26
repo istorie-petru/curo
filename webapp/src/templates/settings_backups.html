@@ -56,7 +56,7 @@
     <div class="settings-field-row" id="restic-row">
         {{ row_badge('layers') }}
         <span class="settings-field-label">{{ _("Snapshots") }}
-            {% if not d.set_up %}<span class="settings-field-hint">{% if d.installed %}{{ _("They start with the next backup") }}{% else %}{{ _("They need restic. On the server: sudo curodav-ctl backup setup") }}{% endif %}</span>{% endif %}
+            {% if not d.set_up %}<span class="settings-field-hint">{% if d.installed %}{{ _("They start with the next backup") }}{% else %}{{ _("They need restic. On the server: sudo curo-ctl backup setup") }}{% endif %}</span>{% endif %}
             {% for repo in d.repos %}<span class="settings-field-hint">{{ repo.name|tr|capitalize }}: {% if repo.at %}{{ _("last snapshot %(a)s", a=(repo.at | fmt_dt)) }}{% else %}{{ _("the first snapshot comes with the next backup") }}{% endif %}{% if repo.detail %} · {{ repo.detail|tr }}{% endif %}</span>{% if repo.media_left_out %}<span class="settings-field-hint">{{ _("Books, music, films, pictures and photos are not in them: not enough room") }}</span>{% endif %}{% endfor %}
         </span>
         {% if d.set_up %}<span class="spacer"></span>
@@ -87,7 +87,7 @@
     {% else %}
     <div class="settings-field-row">
         {{ row_badge('hard-drive') }}
-        <span class="settings-field-label">{{ _("Second disk") }}<span class="settings-field-hint">{{ _("One disk: protects against mistakes and damaged data, not against the disk failing. To add one, on the server: sudo curodav-ctl backup disk /mnt/disk") }}</span></span>
+        <span class="settings-field-label">{{ _("Second disk") }}<span class="settings-field-hint">{{ _("One disk: protects against mistakes and damaged data, not against the disk failing. To add one, on the server: sudo curo-ctl backup disk /mnt/disk") }}</span></span>
     </div>
     {% endif %}
 </div>

@@ -120,7 +120,7 @@ def apply_persisted_timezone(conn) -> None:
 
     `time.tzset()` doesn't exist on Windows; guarded the same way this
     app already assumes a Linux/Docker host everywhere else (see
-    deploy/docker, deploy/nginx, scripts/curodav-ctl).
+    deploy/docker, deploy/nginx, scripts/curo-ctl).
 
     Local import of `db` keeps config.py's import graph acyclic."""
     from . import db

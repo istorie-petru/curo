@@ -336,8 +336,9 @@ def merge_env(path: Path, values: dict[str, str]) -> None:
         tmp.replace(path)
 
 
-def run(p: Plan, env_file: Path | None, replace: bool = False, log=print) -> Path:
+def run(p: Plan, env_file: Path | None, replace: bool = False, log=None) -> Path:
     """Does the import planned in `p`. Returns Curo's database."""
+    log = log or _say
     target = p.new_data / DB_NAME
     if target.exists() and not replace:
         raise ImportError_(f"Curo already has a database at {target}; give --replace to set it aside and import anyway")
@@ -400,6 +401,10 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=print) -> Pat
     return target
 
 
+def _say(text: str = "", err: bool = False) -> None:
+    (sys.stderr if err else sys.stdout).write(text + "\n")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m src.curodav_import", description="Bring a Curodav server's data into Curo.")
     parser.add_argument("--from", dest="old", type=Path, default=Path("/srv/curodav"), help="where Curodav is installed")
@@ -414,19 +419,19 @@ def main(argv: list[str] | None = None) -> int:
     try:
         p = plan(args.old, args.data, args.library, args.library_to)
         if args.json:
-            print(json.dumps({"bytes": p.bytes + p.old_db.stat().st_size, "free": _free(p.new_data),
+            _say(json.dumps({"bytes": p.bytes + p.old_db.stat().st_size, "free": _free(p.new_data),
                               "library": str(p.new_library or ""), "old_library": str(p.old_library or "")}))
             return 0
-        print("\n".join(describe(p)))
+        _say("\n".join(describe(p)))
         if args.dry_run:
-            print("\nDry run: nothing was written.")
+            _say("\nDry run: nothing was written.")
             return 0
-        print()
+        _say()
         run(p, args.env, args.replace)
-        print("\nDone. Curodav was only read; it keeps running as it was.")
+        _say("\nDone. Curodav was only read; it keeps running as it was.")
         return 0
     except ImportError_ as exc:
-        print(f"Import stopped: {exc}", file=sys.stderr)
+        _say(f"Import stopped: {exc}", err=True)
         return 1
 
 

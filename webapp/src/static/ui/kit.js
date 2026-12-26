@@ -3956,7 +3956,7 @@ try {
     avatar: { maxOutput: 240, ratio: 1, round: true, outputName: "avatar" },
     banner: { maxOutput: 2400, ratio: 12, outputName: "banner" },
     cover: { maxOutput: 900, ratio: 2 / 3, outputName: "cover" },
-    // Sound's and Plack's pictures (covers, artist and playlist pictures): square, kept large.
+    // Sound's and Curotrack's pictures (covers, artist and playlist pictures): square, kept large.
     square: { maxOutput: 1200, ratio: 1, outputName: "picture" },
   };
   const KINDS = [
@@ -5836,7 +5836,7 @@ try {
 } catch (err) { console.error('ui/kit/lists.js', err); }
 /* add.js */
 try {
-// The Add window (Library, Plack, Sound): files first, in the Upload window's own list; once they are sent, one page an entry
+// The Add window (Library, Curotrack, Sound): files first, in the Upload window's own list; once they are sent, one page an entry
 // (1 file = 1 entry): the details on the left, a search on the right whose pick fills them. Nothing is added before Add.
 //
 //   cd.window.add(o)      opens the window: cd.window.upload's options (title, label, formats, accept, folders, wanted, files...) and
@@ -6138,7 +6138,7 @@ try {
       else { fbtn.setAttribute("data-header-filters", ""); fbtn.setAttribute("aria-haspopup", "dialog"); fbtn.setAttribute("aria-expanded", "false"); }
       form.append(fbtn);
       strip.append(form);
-      // A page with filters of its own (Sound, Plack, Captures) fills an empty panel itself.
+      // A page with filters of its own (Sound, Curotrack, Captures) fills an empty panel itself.
       strip.append(a("filters-attr") ? h("div", { class: "header-filters-panel", role: "dialog", "aria-label": cd.tr("Filters"), "data-header-filters-panel": "", hidden: "" })
         : this.filtersPanel(filters, more, flag("everything") && !a("app"), extra));
       return strip;

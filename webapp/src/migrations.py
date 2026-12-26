@@ -757,15 +757,15 @@ MIGRATIONS: list[Migration] = [
     Migration(175, "Stored notifications and the process list", migrations_notifications.notification_tables),
     Migration(176, "Book format lists follow the files on the disk", migrations_files.book_formats_follow_files),
     Migration(177, "Library entries get up to three broad genres, read from their keywords", migrations_library.plack_genres),
-    Migration(178, "Plack collections, hand-picked or filled by rules", migrations_library.plack_collections),
-    Migration(179, "Plack collections get an icon of their own", migrations_library.plack_collection_icons),
+    Migration(178, "Curotrack collections, hand-picked or filled by rules", migrations_library.plack_collections),
+    Migration(179, "Curotrack collections get an icon of their own", migrations_library.plack_collection_icons),
     Migration(180, "Finance accounts get a colour, a closing date, a goal and a limit; transfers between currencies; monthly limits per tag", _finance_rework),
     Migration(181, "Contacts can be organisations, and a person links to the organisation they work at", migrations_contacts.organisations),
     Migration(182, "Notes are stored as Markdown only: the old block column goes, names keep what they point at", migrations_notes.markdown_only, destructive=True),
     Migration(183, "Phones paired with Mini may read University, for its Academic card", migrations_tokens.mini_reads_university, destructive=True),
     Migration(184, "Songs and videos get an id that never changes, beside their number", stable_uids, destructive=True),
     Migration(185, "Time allocations: Work joins the Sleep and Leisure rules, and work sessions become Work allocations", migrations_time.sessions_become_allocations, destructive=True),
-    Migration(186, "The Library's cited works become Notebook Sources; works with no file that nobody tracks leave Plack", migrations_sources.library_to_sources, destructive=True),
+    Migration(186, "The Library's cited works become Notebook Sources; works with no file that nobody tracks leave Curotrack", migrations_sources.library_to_sources, destructive=True),
     Migration(187, "Long lists remember their last few versions, so a phone can ask for only what changed", _list_snapshots),
     Migration(188, "Tasks keep reminders, in minutes before they are due, as events do", _task_reminders),
     Migration(189, "Events that were told at their start without a reminder of their own keep it as a real reminder", _events_remind_as_they_say,
@@ -851,7 +851,7 @@ def run(conn: sqlite3.Connection) -> list[int]:
     ahead = ahead_of_this_version(conn)
     if ahead:
         raise MigrationError(f"This database was migrated by a newer release (migrations {', '.join(map(str, ahead))}). "
-                             f"Restore the backup taken before that update, or run the newer release: 'curodav-ctl revert' does the first.")
+                             f"Restore the backup taken before that update, or run the newer release: 'curo-ctl revert' does the first.")
     _run.existing_install = bool(applied_numbers(conn))
     todo = pending(conn)
     backup: Path | None = None

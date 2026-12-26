@@ -558,7 +558,7 @@
  "With an account on this Captures; they can look and download, never change": "Cu un cont din acest Captures; poate privi și descărca, niciodată schimba",
  "Your API key": "Cheia ta API",
  "Your own photos, albums and named people; nothing in Immich changes": "Pozele, albumele și persoanele tale cu nume; nimic nu se schimbă în Immich",
- "ffmpeg is not installed: sudo curodav-ctl update": "ffmpeg nu este instalat: sudo curodav-ctl update",
+ "ffmpeg is not installed: sudo curo-ctl update": "ffmpeg nu este instalat: sudo curo-ctl update",
  "limit %(size)s": "limită %(size)s",
  "No pictures yet": "Nicio imagine încă"
 }

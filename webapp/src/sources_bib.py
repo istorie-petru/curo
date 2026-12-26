@@ -2,7 +2,7 @@
 Zotero, JabRef or a hand edit wrote. Nothing here touches the database; src/sources.py does.
 
 An entry's key is the source's handle. Two fields of Curo's own keep what BibLaTeX has no word for: `curodavid` (the source's
-id, so a renamed key is the same source) and `plackid` (the Plack entry of the owned book). `curodavtype` keeps a type BibLaTeX
+id, so a renamed key is the same source) and `plackid` (the Curotrack entry of the owned book). `curodavtype` keeps a type BibLaTeX
 writes the same as another (a manga is a @book). Unknown fields are kept as they are, in the source's `extra`.
 canon: 6.4 Sources
 """

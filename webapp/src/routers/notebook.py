@@ -1320,8 +1320,8 @@ def _citation_edit_context(request: Request, c: dict | None, form_action: str, r
 
 @citations_router.get("")
 def citations_library(request: Request):
-    """The Library page became Plack's (István 2026-12-22, 5.9.0): an address of the old page lands there, an entry asked for
-    by `open` opening in Plack's panel. The works themselves stay here until 6.0 (roadmap SP-11)."""
+    """The Library page became Curotrack's (István 2026-12-22, 5.9.0): an address of the old page lands there, an entry asked for
+    by `open` opening in Curotrack's panel. The works themselves stay here until 6.0 (roadmap SP-11)."""
     opened = request.query_params.get("open", "")
     return RedirectResponse("/plack" + (f"?open={quote(opened)}" if opened else ""), status_code=303)
 
@@ -1337,7 +1337,7 @@ def search_citations(q: str = "", limit: int = 20, conn=Depends(get_db)):
 @citations_router.get("/options")
 def citation_options(q: str = "", selected: list[str] = Query([]), conn=Depends(get_db)):
     """Options for a server-searched dropdown (static/app.js, `data-ms-remote`): the chosen entries plus the best matches for `q`.
-    Academic readings pick Plack works here; a note's sources use /notebook/sources/options."""
+    Academic readings pick Curotrack works here; a note's sources use /notebook/sources/options."""
     return JSONResponse(db.picker_items(conn, selected, q))
 
 
@@ -1367,7 +1367,7 @@ def citation_view_modal(uid: str, request: Request, return_to: str = "", edition
     c = db.get_citation(conn, uid)
     if c is None:
         return RedirectResponse(url="/plack", status_code=303)
-    if request.headers.get("sec-fetch-mode") == "navigate":  # the address typed or followed: the entry opens in Plack (5.9.0)
+    if request.headers.get("sec-fetch-mode") == "navigate":  # the address typed or followed: the entry opens in Curotrack (5.9.0)
         return RedirectResponse(url=f"/plack?open={quote(uid)}", status_code=303)
     type_label = dict(db.CITATION_TYPES).get(c["type"], c["type"])
     rows = [(label, c.get(key)) for key, label in _CITATION_VIEW_FIELDS if c.get(key)]

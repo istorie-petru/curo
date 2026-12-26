@@ -28,7 +28,7 @@ router = APIRouter(prefix="/library", tags=["media"])
 settings_router = APIRouter(prefix="/settings/library", tags=["media"])
 calibre_router = APIRouter(prefix="/settings/calibre", tags=["media"])
 
-SETTINGS = "/settings/web-apps/plack"  # Settings > Library became Plack's view of Settings > Web apps (2026-12-13); its forms still post to /settings/library
+SETTINGS = "/settings/web-apps/plack"  # Settings > Library became Curotrack's view of Settings > Web apps (2026-12-13); its forms still post to /settings/library
 DATA_SETTINGS = "/settings/data-maintenance"
 WIKI_URL = "https://github.com/istorie-petru/curodav/wiki/Library-and-Media"
 _CROPPED_COVER_MAX = 6 * 1024 * 1024
@@ -79,7 +79,7 @@ def add_search(q: str = "", kind: str = "", conn=Depends(get_db)):
 
 @router.post("/new/file")
 def add_receive(file: UploadFile = File(...), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
-    """The Add window's first step: the file waits aside (as Plack's do) and what it says about itself comes back."""
+    """The Add window's first step: the file waits aside (as Curotrack's do) and what it says about itself comes back."""
     try:
         return plack_web.receive(conn, file.filename or "", file.file)
     except ValueError as exc:
@@ -335,7 +335,7 @@ def file_reader_response(request: Request, conn, rel: str, name: str, frame: dic
 def reader_response(request: Request, conn, uid: str, edition: str = "", page: int = 0, frame: dict | None = None, pane: bool = False,
                     plack: bool = False):
     """The reader for a library entry's book; `frame` (explorer_frame.context) sets it inside the explorer's frame, `pane` beside a note,
-    `plack` full screen inside Plack (its own thin bar, no Curo sidebar)."""
+    `plack` full screen inside Curotrack (its own thin bar, no Curo sidebar)."""
     c = db.get_citation_raw(conn, uid)
     if c is None:
         raise HTTPException(404)
@@ -534,7 +534,7 @@ def save_find_details(auto_covers: str = Form(""), x_requested_with: str | None 
 @settings_router.get("/maintenance")
 def maintenance_page(request: Request, conn=Depends(get_db)):
     """Where a finished or failed job's notification leads: its outcome, and the jobs that still apply (the Calibre ones left with Calibre, 2026-12-13)."""
-    return _modal_page("settings_library_maintenance.html", request, crumbs=[{"url": SETTINGS, "name": i18n.N_("Plack")}],
+    return _modal_page("settings_library_maintenance.html", request, crumbs=[{"url": SETTINGS, "name": i18n.N_("Curotrack")}],
                        jobs=[{"key": k, "label": v[0], "hint": v[1], "confirm": v[2]} for k, v in media_calibre_audit.JOBS.items() if k in PLACK_JOBS],
                        job=media_calibre_audit.job_state(conn))
 
@@ -543,7 +543,7 @@ PLACK_JOBS = ("find_missing",)
 
 
 def library_settings_page(request: Request, view: str, conn, **card):
-    """Settings > Web apps > Plack (the old Settings > Library), served by routers/settings_web_apps.py; card is the app's own first card."""
+    """Settings > Web apps > Curotrack (the old Settings > Library), served by routers/settings_web_apps.py; card is the app's own first card."""
     from .settings_libraries import library_context
 
     criteria = db.list_rating_criteria(conn)
@@ -551,7 +551,7 @@ def library_settings_page(request: Request, view: str, conn, **card):
     for c in criteria:
         c["kind_names"] = ", ".join(names.get(k, k) for k in c["kinds"]) or "All kinds"
     return templates.TemplateResponse("settings_library.html", {
-        "request": request, "view": view if view in ("reader", "lookups", "find") else "", "crumbs": [{"url": SETTINGS, "name": i18n.N_("Plack")}] if view in ("reader", "lookups", "find") else [{"url": "/settings", "name": "Settings"}], "criteria": criteria, "scale": db.rating_scale(conn),
+        "request": request, "view": view if view in ("reader", "lookups", "find") else "", "crumbs": [{"url": SETTINGS, "name": i18n.N_("Curotrack")}] if view in ("reader", "lookups", "find") else [{"url": "/settings", "name": "Settings"}], "criteria": criteria, "scale": db.rating_scale(conn),
         "scales": [{"uid": k, "name": v[0]} for k, v in media.SCALES.items()], "auto_covers": db.auto_covers(conn), "advanced_rating": db.advanced_rating(conn),
         **_book_library_state(conn), "sources": _sources(conn), "fpcalc": music_acoustid.available(), "wiki_url": WIKI_URL, "reader_rows": book_reader.rows(conn), "lookups": book_reader.lookups(conn),
         "jobs": [{"key": k, "label": v[0], "hint": v[1], "confirm": v[2]} for k, v in media_calibre_audit.JOBS.items()], "job": media_calibre_audit.job_state(conn),
@@ -566,7 +566,7 @@ LOOK_UP_AT_ONCE = 25  # books a "Look them up" window asks about in one go
 
 
 def _needs(conn) -> list[dict]:
-    """The rows of "Needs a look" on Plack's settings: each gap with how many books have it and the first ones to look up."""
+    """The rows of "Needs a look" on Curotrack's settings: each gap with how many books have it and the first ones to look up."""
     found = book_details.needs_a_look(conn)
     return [{"key": gap, "label": book_details.NEEDS[gap], "count": len(rows), "uids": ",".join(r["uid"] for r in rows[:LOOK_UP_AT_ONCE])}
             for gap, rows in found.items() if rows]
@@ -665,7 +665,7 @@ def calibre_page(request: Request, conn=Depends(get_db)):
     issues = media_calibre_audit.audit(conn) if lib else []
     counts = {k: sum(1 for i in issues if i["kind"] == k) for k in media_calibre_audit.KINDS}
     return templates.TemplateResponse("settings_calibre.html", {
-        "request": request, "crumbs": [{"url": SETTINGS, "name": i18n.N_("Plack")}], "ready": lib is not None, "path": str(media_books.library_path(conn) or ""), "issues": issues,
+        "request": request, "crumbs": [{"url": SETTINGS, "name": i18n.N_("Curotrack")}], "ready": lib is not None, "path": str(media_books.library_path(conn) or ""), "issues": issues,
         "counts": {k: v for k, v in counts.items() if v}, "kinds": media_calibre_audit.KINDS, "auto": media_calibre_audit.auto_on(conn),
         "books": len(lib.books()) if lib else 0, "linked": len(db.calibre_uuids(conn)),
         "fixable": sum(1 for i in issues if i["fix"]), "chosen": request.query_params.get("kind", ""),

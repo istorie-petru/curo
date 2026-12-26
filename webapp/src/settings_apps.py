@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 YES_NO = [{"uid": "1", "name": "Yes"}, {"uid": "0", "name": "No"}]
-TEXIGN_INSTALL = "sudo curodav-ctl texign install"
+TEXIGN_INSTALL = "sudo curo-ctl texign install"
 
 
 def _items(pairs) -> list[dict[str, str]]:

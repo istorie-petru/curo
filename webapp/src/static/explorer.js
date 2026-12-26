@@ -600,7 +600,7 @@ function explorerBoot() {
             [offers.length && { icon: "plus", label: t("New"), items: offers.map((o) => ({ icon: o.icon, label: o.label, href: o.href, attrs: { "data-modal": "" } })) }],
             [entry(path, "cut", "scissors", t("Cut"), "Ctrl+X"), entry(path, "copy", "copy", t("Copy"), "Ctrl+C"),
                 entry(single && type === "folder" && item.dataset.upload && path && clipboard(), "paste-into", "clipboard", t("Paste into folder"))],
-            [entry(sends.includes("Plack"), "send-Plack", "library", t("Add to Plack")),
+            [entry(sends.includes("Curotrack"), "send-Curotrack", "library", t("Add to Curotrack")),
                 entry(sends.includes("Sound"), "send-Sound", "music", t("Add to Sound")),
                 entry(sends.includes("Photos"), "send-Photos", "camera", t("Add to Photos")),
                 entry(single && type === "note", "pin", "pin", item.dataset.pinned === "1" ? t("Unpin") : t("Pin")),

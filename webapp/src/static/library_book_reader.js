@@ -953,7 +953,7 @@ if (root) {
     if (done === true || !speaking) return;
     stopSpeaking();
     cd.toast({ variant: "error", message: done === "server"
-      ? "The server cannot read aloud: install espeak-ng, or Piper with 'curodav-ctl voice install'"
+      ? "The server cannot read aloud: install espeak-ng, or Piper with 'curo-ctl voice install'"
       : "This browser would not play the reading; check that the page is allowed to play sound" });
   }
   function chunks(text) {

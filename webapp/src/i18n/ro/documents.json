@@ -92,7 +92,7 @@
  "Table": "Tabel",
  "TeX Live is not installed on the server": "TeX Live nu este instalat pe server",
  "TeX Live is not installed on the server, so the document cannot be printed yet.": "TeX Live nu este instalat pe server, deci documentul nu poate fi tipărit încă.",
- "TeX Live is not installed on the server. On the server run: sudo curodav-ctl texign install": "TeX Live nu este instalat pe server. Pe server rulează: sudo curodav-ctl texign install",
+ "TeX Live is not installed on the server. On the server run: sudo curo-ctl texign install": "TeX Live nu este instalat pe server. Pe server rulează: sudo curo-ctl texign install",
  "TeX Live is not installed on the server: you can design documents, and print them once it is.": "TeX Live nu este instalat pe server: poți crea documente și le tipărești după ce este instalat.",
  "Texign prints the document as a PDF in the background and keeps it in Home > Documents > Exports.": "Texign tipărește documentul ca PDF în fundal și îl păstrează în Acasă > Documente > Exporturi.",
  "Texign's own": "Ale Texign",

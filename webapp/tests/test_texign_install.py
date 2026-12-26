@@ -1,4 +1,4 @@
-"""Texign on a server: the PDF format shows only when it can be built, and `curodav-ctl texign install --dry-run` changes nothing."""
+"""Texign on a server: the PDF format shows only when it can be built, and `curo-ctl texign install --dry-run` changes nothing."""
 
 import subprocess
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 from src import db, notebook_export
 from src.routers.notebook_export import export_options
 
-CTL = Path(__file__).resolve().parents[2] / "scripts" / "curodav-ctl"
+CTL = Path(__file__).resolve().parents[2] / "scripts" / "curo-ctl"
 
 
 def _formats(conn):
@@ -39,7 +39,7 @@ def _ctl(*args):
 def test_a_dry_run_says_what_it_would_do_without_root():
     done = _ctl("--dry-run")
     assert done.returncode == 0, done.stderr
-    assert "nothing is changed" in done.stdout and "Curodav's own Texign" in done.stdout
+    assert "nothing is changed" in done.stdout and "Curo's own Texign" in done.stdout
 
 
 def test_texign_is_no_longer_fetched_from_elsewhere():

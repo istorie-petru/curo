@@ -2,7 +2,7 @@
 (api_plack.py, api_video.py), with a token and a media cookie of its own (web_tokens.py).
 
 Its host name, set under Settings > Web apps or starting with "plack.", opens it at its root, as Sound's does.
-canon: 7. Library, reader and Plack
+canon: 7. Library, reader and Curotrack
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ PARTS = {
     "finn": ("/curofinn", "Curofinn", "curofinn"),
     "game": ("/curogame", "Curogame", "curogame"),
 }
-OLD_PARTS = {"books": "read", "asiart": "read", "video": "finn", "games": "game"}  # Plack's parts before Curo
+OLD_PARTS = {"books": "read", "asiart": "read", "video": "finn", "games": "game"}  # Curotrack's parts before Curo
 pages = APIRouter(tags=["plack"])
 
 
@@ -71,7 +71,7 @@ def read(request: Request, uid: str, conn=Depends(get_db)):
 
 @router.get("/{part}")
 def part_page(request: Request, part: str):
-    """Plack's old part addresses open the Curo page that holds the same things."""
+    """Curotrack's old part addresses open the Curo page that holds the same things."""
     if part not in OLD_PARTS:
         raise HTTPException(status_code=404)
     query = request.url.query

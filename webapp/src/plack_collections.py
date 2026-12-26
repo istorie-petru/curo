@@ -1,4 +1,4 @@
-"""Plack's collections (István 2026-12-17), in the sidebar where Series were, like Calibre's shelves and Sound's playlists.
+"""Curotrack's collections (István 2026-12-17), in the sidebar where Series were, like Calibre's shelves and Sound's playlists.
 
 A collection is hand-picked (its entries in the order they were put there) or smart: rules pick from the library each time
 it is shown, so it never needs looking after. An entry can be in many collections; deleting a collection leaves its entries.

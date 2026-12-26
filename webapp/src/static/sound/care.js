@@ -365,7 +365,7 @@
   S.artistPicker = artistPicker;
 
   // ---------------------------------------------------------------- a table, as the explorer's
-  // Curo's care table, shared with Plack (static/care/table.js).
+  // Curo's care table, shared with Curotrack (static/care/table.js).
   const table = (o) => window.cdCareTable(o, { openMenu: S.openMenu, menuItems: S.menuItems, failed });
 
   function switchRow(name, text, on, changed, note) {
@@ -416,7 +416,7 @@
           apply: () => binOthers([{ keep, ids: g.map((s) => s.uid).filter((id) => id !== keep) }]) } };
     },
   };
-  // One proposal at a time in the shared Review window (static/care/review.js, also Plack's; István 2026-12-21).
+  // One proposal at a time in the shared Review window (static/care/review.js, also Curotrack's; István 2026-12-21).
   function oneByOne(items, start) {
     cdCareReview.open({ title: window.t("To review"), start, onDone: (n) => { if (n) S.render(); },
       items: items.map((p) => ({ key: p.key, title: p.title, sub: p.hint, why: p.deck.why || "", rows: p.deck.rows, body: p.deck.body,

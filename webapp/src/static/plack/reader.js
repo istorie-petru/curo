@@ -1,4 +1,4 @@
-/* Plack's full-screen reader: Back returns to Plack where you were, the bar shows the percent, the list button opens the
+/* Curotrack's full-screen reader: Back returns to Curotrack where you were, the bar shows the percent, the list button opens the
    reader's panel (over the right edge on a computer, a sheet on a phone). The reading itself is library_book_reader.js. */
 (function () {
   "use strict";
@@ -33,7 +33,7 @@
     find.setAttribute("aria-pressed", String(on));
     if (on) document.querySelector("[data-reader-search-input]")?.focus();
   });
-  // Back goes back to the Plack page you came from (its place and panel), else to Plack's home.
+  // Back goes back to the Curotrack page you came from (its place and panel), else to Curotrack's home.
   back && back.addEventListener("click", (e) => {
     let from = "";
     try { from = new URL(document.referrer).origin === location.origin ? new URL(document.referrer).pathname : ""; } catch (_) { from = ""; }

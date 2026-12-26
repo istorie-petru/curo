@@ -1,4 +1,4 @@
-"""Plack's Library care, as Sound's: what is missing, author spellings to merge, entries that look doubled, and details
+"""Curotrack's Library care, as Sound's: what is missing, author spellings to merge, entries that look doubled, and details
 found online. Nothing found online is written until the user ticks it (Review); every change is one run with one Undo
 (api_history, kind "library_many"). István 2026-12-17.
 """
@@ -456,7 +456,7 @@ def files(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 
 def add_unlisted(conn: sqlite3.Connection) -> dict[str, Any]:
-    """Books with no entry get one, in the background (the same import as Settings > Web apps > Plack)."""
+    """Books with no entry get one, in the background (the same import as Settings > Web apps > Curotrack)."""
     media_books.pull_soon(conn, force=True)
     return {"started": True}
 
@@ -823,7 +823,7 @@ _MOVES = (
 def merge_doubles(conn: sqlite3.Connection, keep: str, others: list[str]) -> dict[str, Any]:
     """The entry kept takes over what the others have: the furthest status with its dates and progress, ratings, highlights,
     bookmarks, reading time, collections, the works citing them in Sources, and any detail or cover it lacks. When it has no
-    file and another has, that file comes along (1 entry = 1 file). The others are then deleted as Plack's Delete does: their
+    file and another has, that file comes along (1 entry = 1 file). The others are then deleted as Curotrack's Delete does: their
     files go to the Explorer's Bin, where they can be put back."""
     from . import plack_web, sources
     from .db.media import covers_dir

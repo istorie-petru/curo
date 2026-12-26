@@ -91,7 +91,7 @@ READER_CSP = (
     "frame-ancestors 'none'; "
     "base-uri 'self'"
 )
-# The explorer's frame (/explorer/open/<path>) and Plack (/plack/read/<uid>) show the same reader, so they take the reader's policy too.
+# The explorer's frame (/explorer/open/<path>) and Curotrack (/plack/read/<uid>) show the same reader, so they take the reader's policy too.
 _READER_PATH = re.compile(r"^(/library/[0-9a-fA-F-]{8,}/read/?|/plack/read/[0-9a-fA-F-]{8,}/?|/explorer/open/.+)$")
 # The reader shown in a pane beside a note is framed by the note's page, so that one path may be framed by this origin only.
 _FRAMED_READER_PATH = re.compile(r"^/library/[0-9a-fA-F-]{8,}/read/?$")

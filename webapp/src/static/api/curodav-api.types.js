@@ -3200,7 +3200,7 @@
  * @property {Array<(string|number)>} ids
  * @property {(string|number|null)} [keep] the song that takes over their plays and playlists
  */
-/** A Notebook source (5.9.0): `ref` names it (`uid`, or `uid@edition`), `handle` is what a note cites it by ([@handle, page]). `plack_uid` is the owned Plack book it opens, "" when there is none.
+/** A Notebook source (5.9.0): `ref` names it (`uid`, or `uid@edition`), `handle` is what a note cites it by ([@handle, page]). `plack_uid` is the owned Curotrack book it opens, "" when there is none.
  * @typedef {object} Source
  * @property {string} ref
  * @property {string} handle

@@ -6,7 +6,7 @@
  "A username is 2 to 32 small letters, digits, dots, dashes or underscores": "Un nume de utilizator are 2–32 litere mici, cifre, puncte, cratime sau linii de subliniere",
  "Back to Captures": "Înapoi la Captures",
  "Captures is an app of its own: you sign in with Curo, the people you add sign in with their own password": "Captures este o aplicație separată: tu te conectezi cu Curo, persoanele pe care le adaugi se conectează cu parola lor",
- "Captures moved into an app of its own. Its pictures are still in Curo: run sudo curodav-ctl apps split captures on the server.": "Captures a devenit o aplicație separată. Pozele sunt încă în Curo: rulează sudo curodav-ctl apps split captures pe server.",
+ "Captures moved into an app of its own. Its pictures are still in Curo: run sudo curo-ctl apps split captures on the server.": "Captures a devenit o aplicație separată. Pozele sunt încă în Curo: rulează sudo curo-ctl apps split captures pe server.",
  "Continue": "Continuă",
  "Curodav Captures": "Curodav Captures",
  "Curo did not accept the sign-in; try again.": "Curo nu a acceptat conectarea; încearcă din nou.",

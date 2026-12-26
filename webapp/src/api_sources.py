@@ -27,7 +27,7 @@ def _out(conn: sqlite3.Connection, rec: dict[str, Any]) -> dict[str, Any]:
 def _find(conn: sqlite3.Connection, ref_or_handle: str) -> dict[str, Any]:
     rec = sources.get(conn, ref_or_handle) or sources.by_handle(conn, ref_or_handle)
     if rec is None:
-        made = sources.from_plack(conn, ref_or_handle)  # an owned Plack book, cited now
+        made = sources.from_plack(conn, ref_or_handle)  # an owned Curotrack book, cited now
         rec = sources.get(conn, made) if made else None
     if rec is None:
         raise NotFound(ref_or_handle)

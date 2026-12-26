@@ -178,7 +178,7 @@ async def move(request: Request, conn=Depends(get_db)):
 
 @router.post("/send")
 async def send(request: Request, conn=Depends(get_db)):
-    """Right click, Add to Plack, Sound or Photos: a file of α goes into that app's library."""
+    """Right click, Add to Curotrack, Sound or Photos: a file of α goes into that app's library."""
     payload = await request.json()
     try:
         message = explorer_files.send_to_app(conn, str(payload.get("path") or ""), str(payload.get("app") or ""))

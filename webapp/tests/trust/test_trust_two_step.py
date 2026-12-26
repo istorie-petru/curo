@@ -98,7 +98,7 @@ def test_a_restore_does_not_turn_two_step_off(app, data):
 
 
 def _login_reset(monkeypatch, token: str) -> int:
-    """What `curodav-ctl login reset` runs, answered from here."""
+    """What `curo-ctl login reset` runs, answered from here."""
     spec = importlib.util.spec_from_file_location("password_reset", Path(__file__).resolve().parents[2] / "scripts" / "password_reset.py")
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)

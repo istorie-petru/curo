@@ -12,8 +12,8 @@ restore and storing only what changed since the one before, encrypted.
   snapshots go by the same tiers as the database copies; room is given back (`--prune`) and a part of the stored data read and
   checked (`check --read-data-subset`) once a week.
 - The password lives in secrets.json, reaches restic through an owner-only file and is never logged; secrets.json itself is not
-  backed up, as with every other backup. Settings shows it after the account's password, `curodav-ctl backup password` on the
-  server, and the bell reminds weekly until it is marked as written down. `curodav-ctl backup setup` repairs or takes over.
+  backed up, as with every other backup. Settings shows it after the account's password, `curo-ctl backup password` on the
+  server, and the bell reminds weekly until it is marked as written down. `curo-ctl backup setup` repairs or takes over.
 - Without restic nothing here runs and the database copies carry on alone.
 - `restore` writes a new folder; `put_back` (István 2026-12-22) puts a whole snapshot back over the live data, a snapshot of now
   first and nothing deleted. What a run found is kept in `watch.json` (backup_watch).
@@ -157,7 +157,7 @@ def usable(backup_dir: Path) -> list[str]:
 
 @contextmanager
 def held(backup_dir: Path, wait: float = 0) -> Iterator[bool]:
-    """One run at a time, the app's and curodav-ctl's together; False when another still runs after `wait` seconds."""
+    """One run at a time, the app's and curo-ctl's together; False when another still runs after `wait` seconds."""
     path = Path(backup_dir) / "restic.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as handle:
@@ -613,7 +613,7 @@ def dump_database(db_path: Path, backup_dir: Path, where: str, snapshot_id: str,
 def find(db_path: Path, backup_dir: Path, wanted: str) -> dict[str, Any]:
     """The snapshot named by its id (or the start of it), or the latest; the second disk's first, which holds everything."""
     if not _ID.match(wanted):
-        raise ResticError(f"{wanted} is no snapshot id: curodav-ctl backup snapshots lists them")
+        raise ResticError(f"{wanted} is no snapshot id: curo-ctl backup snapshots lists them")
     there = [w for w in (DISK, LOCAL) if w in usable(backup_dir)]
     for where in there:
         for row in snapshots(db_path, backup_dir, where):
@@ -731,7 +731,7 @@ def set_up(db_path: Path, backup_dir: Path, existing: str = "") -> tuple[str, li
     elif not kept:
         if there:
             raise ResticError(f"There are already differences-only backups {' and '.join(NAMES[w] for w in there)}. "
-                              "Run curodav-ctl backup setup --existing with their password")
+                              "Run curo-ctl backup setup --existing with their password")
         backup_watch._save(backup_dir, "restic-password", {})  # a new password was not written down yet
         new = "-".join(secrets.token_hex(3) for _ in range(6))
         _keep_password(db_path, new)
@@ -771,7 +771,7 @@ def _keep_password(db_path: Path, value: str) -> None:
     secret_store._write(path, {**data, SECRET: value})
 
 
-# Command line, for curodav-ctl backup setup | password | snapshots | restore
+# Command line, for curo-ctl backup setup | password | snapshots | restore
 
 def _say(text: str) -> None:
     sys.stdout.write(text + "\n")
@@ -787,27 +787,27 @@ def _setup_command(db_path: Path, backup_dir: Path, existing: bool) -> int:
     if new:  # shown before anything else can fail
         _say("The password of the differences-only backups. Write it down now and keep it off this server:")
         _say(f"\n    {new}\n")
-        _say("Without it they cannot be opened if this server is lost. curodav-ctl backup password shows it again.")
+        _say("Without it they cannot be opened if this server is lost. curo-ctl backup password shows it again.")
     else:
         _say("The password is kept as it is." if not existing else "The password opens them and is kept.")
     for where in make_repositories(db_path, backup_dir):
         _say(f"Ready {NAMES[where]}: {repo_path(backup_dir, where)}")
     if backup_watch.disk_path(backup_dir) is None:
-        _say("One disk: they protect against mistakes and damaged data, not against the disk failing. To add one: curodav-ctl backup disk <mount point>")
+        _say("One disk: they protect against mistakes and damaged data, not against the disk failing. To add one: curo-ctl backup disk <mount point>")
     _say("The first snapshot is made with the next backup (10:00, 18:00 or a restart of Curo). With many files it can take hours.")
     return 0
 
 
 def _now_command(db_path: Path, backup_dir: Path) -> int:
-    """`curodav-ctl backup now`: a database copy, then a differences-only snapshot, waiting for both."""
+    """`curo-ctl backup now`: a database copy, then a differences-only snapshot, waiting for both."""
     made = auto_backups.make(db_path, backup_dir, "manual")
     _say(f"Backed up the database: {made.name}")
     if not binary():
-        _say("Differences-only backups: restic is not installed (sudo curodav-ctl backup setup installs it)")
+        _say("Differences-only backups: restic is not installed (sudo curo-ctl backup setup installs it)")
         return 0
     result = snapshot(db_path, backup_dir)
     if not result:
-        _say("A differences-only backup is running already; it shows in sudo curodav-ctl backup status when done")
+        _say("A differences-only backup is running already; it shows in sudo curo-ctl backup status when done")
         return 0
     for where, found in result.items():
         if found.get("ok"):
@@ -829,7 +829,7 @@ def main(argv: list[str]) -> int:
         if argv in (["setup"], ["setup", "--existing"]):
             return _setup_command(db_path, backup_dir, len(argv) == 2)
         if argv[:1] in (["snapshots"], ["restore"], ["password"]) and not ready(db_path):
-            _say("There are no differences-only backups yet; they start with the next backup, or now with curodav-ctl backup setup")
+            _say("There are no differences-only backups yet; they start with the next backup, or now with curo-ctl backup setup")
             return 1
         if argv == ["now"]:
             return _now_command(db_path, backup_dir)

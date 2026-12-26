@@ -32,7 +32,7 @@ ENV_PATH = "CC_LIBRARY_PATH"
 
 
 def library_path(conn: sqlite3.Connection) -> Path | None:
-    """The folder chosen in Settings, else the one `curodav-ctl library install` wrote into the environment."""
+    """The folder chosen in Settings, else the one `curo-ctl library install` wrote into the environment."""
     value = db.get_app_meta(conn, PATH_KEY) or os.environ.get(ENV_PATH, "")
     return Path(value) if value else None
 

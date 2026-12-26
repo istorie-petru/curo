@@ -1,4 +1,4 @@
-// Library care's Review, one proposal at a time, for Plack and Sound alike (István 2026-12-21: "make it easier to review").
+// Library care's Review, one proposal at a time, for Curotrack and Sound alike (István 2026-12-21: "make it easier to review").
 // A window shows one proposal big: what it changes, what is there now beside what would be written, and why it is not sure.
 // Apply (Enter or A) and Skip (S) move on to the next by themselves; ← and → step without deciding. One toast with Undo per
 // decision stays the app's own (`apply` may return a function that undoes it).

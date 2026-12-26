@@ -181,7 +181,7 @@ APPS = {
     "feeds": {"name": "Curocast", "icon": "rss", "scopes": "read:feeds write:feeds"},
     "purse": {"name": "Purse", "icon": "wallet", "scopes": "read:finance write:finance"},
     "captures": {"name": "Curodav Captures", "icon": "camera", "scopes": "read:images write:images"},
-    # Media became Plack, Sound and Pineart; its tokens stay listed until revoked, but it is no longer offered.
+    # Media became Curotrack, Sound and Pineart; its tokens stay listed until revoked, but it is no longer offered.
     "media": {"name": "Curo Media", "icon": "music", "scopes": "read:media write:media", "retired": True},
     # Files, Notes and Productivity became Mini.
     "files": {"name": "Curo Files", "icon": "folder", "scopes": "read:files write:files", "retired": True},

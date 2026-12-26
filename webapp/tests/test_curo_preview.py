@@ -1,4 +1,4 @@
-"""curodav-update --preview and --back on a pretend host in a temporary folder.
+"""curo-update --preview and --back on a pretend host in a temporary folder.
 
 The whole flow runs for real: a git repository with a 'preview' branch is cloned, the database is snapshotted and restored with
 SQLite, and the notes are copied with rsync. Only what needs root or a live service is stood in for: systemd, the build, the
@@ -48,7 +48,7 @@ def _run(tmp_path, command):
     prelude = f"""
 set -euo pipefail
 CTL_PARTS='{SCRIPTS / "ctl"}'
-for part in common core network radicale apps extras atlas adopt preview; do source "$CTL_PARTS/$part.sh"; done
+for part in common core network apps extras adopt preview import; do source "$CTL_PARTS/$part.sh"; done
 APP_USER=$(id -un)
 BASE_DIR='{base}'; RELEASES_DIR="$BASE_DIR/releases"; SHARED_DIR="$BASE_DIR/shared"; DATA_DIR="$SHARED_DIR/data"
 CURRENT_LINK="$BASE_DIR/current"; PREVIOUS_LINK="$BASE_DIR/previous"; DB_FILE="$DATA_DIR/cache.sqlite"
@@ -98,7 +98,7 @@ def test_a_preview_and_the_way_back_leave_the_release_and_its_data_as_they_were(
     (base / "shared" / "data" / "files" / "Notes" / "plan.md").write_text("preview text\n")
     for other in ("cmd_update", "cmd_revert --yes"):
         refused = _run(tmp_path, f"{other} 2>&1")
-        assert refused.returncode == 1 and "curodav-update --back" in refused.stdout, other
+        assert refused.returncode == 1 and "curo-update --back" in refused.stdout, other
 
     done = _run(tmp_path, "cmd_back --yes 2>&1")
     assert done.returncode == 0, done.stdout + done.stderr
@@ -170,7 +170,7 @@ def test_back_without_a_preview_changes_nothing(tmp_path):
 
 def test_the_commands_reach_the_preview_part():
     for args in (["--preview", "--nope"], ["--back", "--nope"], ["--dry-run", "--preview", "--nope"]):
-        done = subprocess.run(["bash", str(SCRIPTS / "curodav-ctl"), "update", *args], capture_output=True, text=True, timeout=60)
+        done = subprocess.run(["bash", str(SCRIPTS / "curo-ctl"), "update", *args], capture_output=True, text=True, timeout=60)
         assert done.returncode == 2 and ("--preview" in done.stderr or "--back" in done.stderr), args
 
 

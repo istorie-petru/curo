@@ -24,3 +24,4 @@
   .cc-cast.is-reading .cc-list { display: none; }
   .cc-read { position: static; max-height: none; }
 }
+.cc-more[hidden], [data-more][hidden] { display: none; }

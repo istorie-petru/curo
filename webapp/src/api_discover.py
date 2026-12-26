@@ -191,7 +191,7 @@ NAMES = {"book": "Books", "manga": "Manga", "anime": "Anime", "tv": "Series", "f
 
 
 def search_many(conn: sqlite3.Connection, kinds: list[str], q: str) -> dict[str, Any]:
-    """One search over several kinds at once (Plack's Search with no kind picked), each source asked side by side.
+    """One search over several kinds at once (Curotrack's Search with no kind picked), each source asked side by side.
     Answers a section per kind that found something, in the order asked; `failed` the kinds whose source did not answer."""
     for kind in kinds:
         _check(kind)
@@ -248,7 +248,7 @@ STARTER_FRESH = 12 * 3600  # older starter shelves are still shown at once, and 
 
 
 def starter_file(db_path: Path) -> Path:
-    """Plack's starter shelves, kept beside the database so Search is never empty, even right after a restart."""
+    """Curotrack's starter shelves, kept beside the database so Search is never empty, even right after a restart."""
     return Path(db_path).parent / "plack_starter.json"
 
 
@@ -298,7 +298,7 @@ def _starter_make(conn: sqlite3.Connection, path: Path) -> dict[str, Any]:
             part.write_text(json.dumps(made, ensure_ascii=False), encoding="utf-8")
             part.replace(path)
         except OSError as exc:
-            log.get_logger(__name__).warning("Plack starter shelves not kept: %s", exc)
+            log.get_logger(__name__).warning("Curotrack starter shelves not kept: %s", exc)
     return made
 
 

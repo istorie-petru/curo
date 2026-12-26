@@ -3,11 +3,11 @@
 - Rehearsal: once a week, after a daily backup, the newest backup is unpacked into a throw-away folder, checked whole
   (`PRAGMA integrity_check`), brought up to this version by the same start-up path the app uses (`migrations.dry_run`, which
   leaves the real files alone) and counted against the live data. "Rehearse now" in Settings, Data & Maintenance, Backups and
-  `curodav-ctl backup rehearse` run the same thing at once.
+  `curo-ctl backup rehearse` run the same thing at once.
 - Watch: once an hour the scheduler looks for a newest backup older than OLD_HOURS, a second-disk copy older than COPY_DAYS
   and a rehearsal that failed or is older than REHEARSE_DAYS + 1; each is a problem in the bell, at most once a day.
   Differences-only backups (restic_backup) are rehearsed and watched the same way.
-- Second disk: a folder on another disk, set up on the server with `curodav-ctl backup disk <mount point>`, which writes
+- Second disk: a folder on another disk, set up on the server with `curo-ctl backup disk <mount point>`, which writes
   `second-disk.json` beside the backups and a marker file into the folder. After every backup the new database copies and the
   picture files go there too. Nothing is written when the marker is missing (the disk is not mounted, so the folder would land
   on the system disk) or when the folder is on the data's own disk. The copies there are kept longer (COPY_TIERS): all of the last week, one a day for
@@ -450,7 +450,7 @@ def status(backup_dir: Path) -> dict[str, Any]:
             "warnings": warnings(backup_dir), "running": _running.locked()}
 
 
-# Command line, for curodav-ctl backup ...
+# Command line, for curo-ctl backup ...
 
 def _say(text: str) -> None:
     sys.stdout.write(text + "\n")
@@ -474,7 +474,7 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["copy"]:
         result = copy_to_disk(db_path, backup_dir)
         if result is None:
-            _say("No second disk is set up: curodav-ctl backup disk <mount point>")
+            _say("No second disk is set up: curo-ctl backup disk <mount point>")
             return 1
         _say(("Copied: " if result["ok"] else "Not copied: ") + result["detail"])
         return 0 if result["ok"] else 1
@@ -499,10 +499,10 @@ def main(argv: list[str]) -> int:
         r = s["rehearsal"]
         _say(f"Last rehearsal: {r['at'].replace('T', ' ')}, {'passed' if r.get('ok') else 'FAILED'}: {r.get('detail', '')}" if r else "Last rehearsal: never")
         c = s["copy"]
-        _say(f"Second disk: {s['disk']}; {c.get('detail', 'no copy yet')}" if s["disk"] else "One disk; a second one is optional: curodav-ctl backup disk <mount point>")
+        _say(f"Second disk: {s['disk']}; {c.get('detail', 'no copy yet')}" if s["disk"] else "One disk; a second one is optional: curo-ctl backup disk <mount point>")
         d = s["restic"]
         if not d["set_up"]:
-            _say("Differences-only backups: " + ("they start with the next backup" if d["installed"] else "restic is not installed (curodav-ctl backup setup installs it)"))
+            _say("Differences-only backups: " + ("they start with the next backup" if d["installed"] else "restic is not installed (curo-ctl backup setup installs it)"))
         for repo in d["repos"]:
             last = f"last snapshot {repo['at'].replace('T', ' ')} ({repo.get('snapshot', '')})" if repo.get("at") else "no snapshot yet"
             _say(f"Differences-only backups {repo['name']}: {last}" + (f"; {repo['detail']}" if repo.get("detail") else "")

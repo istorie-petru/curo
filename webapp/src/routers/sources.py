@@ -107,7 +107,7 @@ def sources_page(request: Request, q: str = "", conn=Depends(get_db)):
 
 @router.get("/search")
 def search(q: str = "", limit: int = 20, conn=Depends(get_db)):
-    """The citation picker's matches: sources first (by handle too), then books owned in Plack that are no source yet, each
+    """The citation picker's matches: sources first (by handle too), then books owned in Curotrack that are no source yet, each
     becoming one the first time it is cited. `uid` is the ref an endnote keeps."""
     return JSONResponse(sources_find.picker(conn, q, limit))
 
@@ -171,9 +171,9 @@ def view(ref: str, request: Request, return_to: str = "", conn=Depends(get_db)):
 
 @router.get("/{ref}/readable")
 def readable(ref: str, conn=Depends(get_db)):
-    """Whether the source's book is owned in Plack with a file, and the reader's address: a note opens it beside itself only then."""
+    """Whether the source's book is owned in Curotrack with a file, and the reader's address: a note opens it beside itself only then."""
     rec = sources.lookup(conn, ref)
-    owned = sources.plack_entry(conn, rec) if rec and "plack_uid" in rec else rec  # a Plack entry nobody cited yet is its own book
+    owned = sources.plack_entry(conn, rec) if rec and "plack_uid" in rec else rec  # a Curotrack entry nobody cited yet is its own book
     if owned is None or not sources_find.readable(conn, owned):
         return JSONResponse({"readable": False})
     return JSONResponse({"readable": True, "url": f"/library/{quote(owned['uid'])}/read?pane=1"})
@@ -192,7 +192,7 @@ async def update(ref: str, request: Request, x_requested_with: str | None = Head
 
 @router.post("/{ref}/find")
 def find_details(ref: str, x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
-    """Find details: fills the empty details from the owned Plack book, else from the book sources Plack searches (Open Library and
+    """Find details: fills the empty details from the owned Curotrack book, else from the book sources Curotrack searches (Open Library and
     the like). Nothing already written is changed."""
     filled = sources_find.fill(conn, ref)
     if filled is None:

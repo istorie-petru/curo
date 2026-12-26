@@ -1,6 +1,6 @@
-"""Finding sources: the note editor's citation picker (sources, then owned Plack books not cited yet), the dropdown options of a
-note's bibliography, and Find details, which fills a source's empty details from its Plack book or from the book and article
-sources Plack asks (Open Library, Google Books, Crossref). Nothing already written is changed.
+"""Finding sources: the note editor's citation picker (sources, then owned Curotrack books not cited yet), the dropdown options of a
+note's bibliography, and Find details, which fills a source's empty details from its Curotrack book or from the book and article
+sources Curotrack asks (Open Library, Google Books, Crossref). Nothing already written is changed.
 canon: 6.4 Sources
 """
 
@@ -24,7 +24,7 @@ def _item(rec: dict[str, Any], owned_only: bool = False) -> dict[str, Any]:
 def _plack_matches(conn: sqlite3.Connection, q: str, limit: int) -> list[dict[str, Any]]:
     try:
         found = db.search_citations(conn, q, limit) if q.strip() else []
-    except sqlite3.OperationalError:  # Plack's tables are gone (after 6.0's split)
+    except sqlite3.OperationalError:  # Curotrack's tables are gone (after 6.0's split)
         return []
     return [c for c in found if c.get("uid")]
 
@@ -55,13 +55,13 @@ def options(conn: sqlite3.Connection, selected: list[str], q: str = "", limit: i
             seen.add(ref)
     for item in picker(conn, q, limit):
         if item["uid"] not in seen:
-            items.append({"uid": item["uid"], "name": item["display"] + ("" if not item["in_plack"] else " (Plack)")})
+            items.append({"uid": item["uid"], "name": item["display"] + ("" if not item["in_plack"] else " (Curotrack)")})
             seen.add(item["uid"])
     return items
 
 
 def readable(conn: sqlite3.Connection, entry: dict[str, Any]) -> bool:
-    """Whether the owned Plack book has a file to read."""
+    """Whether the owned Curotrack book has a file to read."""
     from .db.citation_library import without_file
 
     try:

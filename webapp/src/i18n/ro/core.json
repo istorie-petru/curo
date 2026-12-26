@@ -616,7 +616,7 @@
  "Enter applies, S skips, ← → move": "Enter aplică, S sare, ← → mută",
  "Entries of one kind with the same title and author. Open one to keep it, and delete the other from its ⋯ menu.": "Intrări de același fel, cu același titlu și autor. Deschide una ca s-o păstrezi și șterge-o pe cealaltă din meniul ei ⋯.",
  "Every entry has its details. A run still merges spellings of one author.": "Fiecare intrare are detaliile ei. O rulare tot unește scrierile aceluiași autor.",
- "Files in Collections/Books that Plack does not list yet": "Fișiere din Collections/Books pe care Plack nu le listează încă",
+ "Files in Collections/Books that Curotrack does not list yet": "Fișiere din Collections/Books pe care Curotrack nu le listează încă",
  "Found": "Găsit",
  "Has one": "Are una",
  "Kept": "Păstrat",
@@ -753,7 +753,7 @@
  "Authors, as Family, Given; Family, Given": "Autori, ca Nume, Prenume; Nume, Prenume",
  "Cited as": "Citat ca",
  "Notes citing it": "Note care o citează",
- "Open Plack": "Deschide Plack",
+ "Open Curotrack": "Deschide Curotrack",
  "%(num)s double merged into the one kept": [
   "%(num)s dublură unită în cea păstrată",
   "%(num)s dubluri unite în cea păstrată",
@@ -827,7 +827,6 @@
  "Popular %(kind)s": "%(kind)s populare",
  "Rate": "Notează",
  "Your tracking": "Urmărirea ta",
- "Elsewhere in Plack": "În restul Plack",
  "%(n)s of 5": "%(n)s din 5",
  "No file to read yet.": "Încă nu are un fișier de citit.",
  "%(num)s page": [
@@ -867,5 +866,6 @@
  "Search the articles": "Caută în articole",
  "Search your links": "Caută în linkurile tale",
  "This feed sends no text with its articles.": "Acest flux nu trimite text cu articolele sale.",
- "You follow no feeds yet. Type the address of a site above.": "Încă nu urmărești niciun flux. Scrie mai sus adresa unui site."
+ "You follow no feeds yet. Type the address of a site above.": "Încă nu urmărești niciun flux. Scrie mai sus adresa unui site.",
+ "Elsewhere": "În altă parte"
 }
