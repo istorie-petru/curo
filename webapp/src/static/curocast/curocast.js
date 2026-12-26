@@ -471,11 +471,12 @@
     paintPodcasts();
   }
   function paintPodcasts() {
+    // On a phone the page starts with its content: the header's + follows a podcast, and there is no mark-all here.
     const seenAll = iconBtn("check-check", t("No episode stays new"), async () => {
       try { await call("POST", "/curocast/data/podcasts/all/seen"); cd.toast(t("Done")); await loadSide(); podcastsPage(); } catch (e) { fail(e); }
-    });
+    }, { class: "icon-btn cst-wide-only" });
     const out = [h("div", { class: "cst-head" }, h("h1", {}, t("Podcasts")), side.podcasts ? seenAll : null,
-      h("button", { type: "button", class: "btn primary", onclick: () => addWindow(true, true) }, icon("plus"), " ", t("Follow a podcast")))];
+      h("button", { type: "button", class: "btn primary cst-wide-only", onclick: () => addWindow(true, true) }, icon("plus"), " ", t("Follow a podcast")))];
     if (!shows.length) {
       out.push(h("p", { class: "cst-none" }, t("You follow no podcasts yet. Paste the address of a podcast's feed with the + above; Curotrack lists the shows you follow.")));
       view.replaceChildren(...out);
@@ -738,7 +739,9 @@
     field.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { query = field.value.trim(); if (place.name === "settings") location.hash = "#/all"; else render(); }, 250); });
     field.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); query = field.value.trim(); render(); } });
   }
-  document.querySelectorAll("[data-cst-add]").forEach((b) => b.addEventListener("click", () => addWindow(false)));
+  // Among the podcasts the header's + follows a podcast (István 2026-12-26: on a phone it is the only way, no buttons under the header).
+  const amongPodcasts = () => ["podcasts", "podcast", "track"].includes(place.name);
+  document.querySelectorAll("[data-cst-add]").forEach((b) => b.addEventListener("click", () => (amongPodcasts() ? addWindow(true, true) : addWindow(false))));
   document.querySelectorAll("[data-cst-follow]").forEach((b) => b.addEventListener("click", () => addWindow(true)));
 
   // ---- the sidebar: folded to the icon rail by the header's sidebar button (kept on this browser), a drawer on a phone ----

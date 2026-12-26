@@ -202,3 +202,5 @@ body.cst.modal-open .cst-tabbar{display:none;}
   .cst-ep > .cst-cover, .cst-ep > .cst-tile{display:none;}
 }
 body.cst.modal-open .cst-player{z-index:1;}
+/* A phone shows no buttons under the header on the Podcasts page: the header's + follows a podcast */
+@media (max-width:720px){ .cst-wide-only{display:none !important;} }
