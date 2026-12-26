@@ -70,6 +70,33 @@
     }
 
     // ---- Home: what is in hand, then what came in last ----
+    // A calm row as the secretary's: small cover, title, one line under it, how far it got at the end.
+    function homeRow(u) {
+      const i = u.series ? u.items.find((x) => x.cover) || u.items[0] : u.item;
+      const p = u.series ? seriesProgress(u.items) : k.progress(i);
+      const sub = u.series ? counted(u.items) : [k.kindName(i.type), i.year, (i.authors || [])[0]].filter(Boolean).join(" · ");
+      const go = () => { if (u.series) location.hash = seriesLink(u.series); else k.openItem(i.uid); };
+      return h("div", { class: "plr-row", role: "listitem", tabindex: "0", "data-uid": i.uid, onclick: go, onkeydown: (e) => { if (e.key === "Enter") go(); } },
+        k.cover(i, 80), h("span", { class: "plr-row-text" }, h("strong", {}, u.series || i.title), h("span", { class: "plk-card-sub" }, sub)),
+        p && p.value > 0 ? h("span", { class: "plr-row-prog" }, k.bar(p.value), h("small", {}, p.text)) : null);
+    }
+    const rowBlock = (title, list, more) => h("section", { class: "plr-block" },
+      h("div", { class: "plk-sec" }, h("h2", {}, title), more ? h("a", { href: more }, t("See all")) : null),
+      h("div", { class: "plr-rows", role: "list" }, list.map(homeRow)));
+    // The figures card: only what the server holds (what is here, in hand, finished, this year; hours read, episodes watched).
+    function statsCard(here) {
+      const year = String(new Date().getFullYear()), fin = lib().items.filter((i) => hasFile(i) && done(i));
+      const figs = [[here.length, KEY === "game" ? t("Games") : t("On the server")], [reading().length, WORDS.reading],
+        [fin.length, t("Finished")], [fin.filter((i) => String(i.finished_on || "").startsWith(year)).length, t("Finished this year")]];
+      if (KEY === "finn") figs.push([here.reduce((n, i) => n + ((i.screen && i.screen.watched) || 0), 0), t("Episodes watched")]);
+      const box = h("div", { class: "plr-stat-figs" }, figs.filter(([v], n) => n === 0 || v > 0).map(([v, l]) => fig(v, l)));
+      if (KEY === "read") {
+        k.call("mediaStats", { range: "year" }).then((st) => { if (st.seconds >= 3600) box.append(fig(Math.round(st.seconds / 3600), t("Hours read this year"))); }).catch(() => {});
+      }
+      return h("section", { class: "plr-block", "aria-label": t("Figures") }, h("div", { class: "plk-sec" }, h("h2", {}, t("Figures"))), h("div", { class: "plr-stats" }, box));
+    }
+    const fig = (v, l) => h("span", { class: "plr-stat" }, h("strong", {}, String(v)), h("small", {}, l));
+
     function home() {
       const here = lib().items.filter(hasFile);
       if (!here.length && !reading().length) {
@@ -82,15 +109,18 @@
       const going = k.continuing(lib().items).slice(0, 3);
       if (going.length) parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, WORDS.going)),
         h("div", { class: "plr-conts" }, going.map(k.continueCard))));
+      // Then two columns, as the secretary's Home (István 11:14): what is in hand and what came in on the left, the figures and the
+      // collections on the right. Each block shows only when it holds something; one column on a narrow screen.
       const shown = new Set(going.map((i) => i.uid));
-      const rest = k.order(reading().filter((i) => !shown.has(i.uid)), "recent");
-      if (rest.length) parts.push(k.shelf(WORDS.reading, rest.slice(0, 18), rest.length > 8 ? "#/reading" : null));
-      const fresh = units(k.order(here, "added")).slice(0, 18);
-      if (fresh.length) parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Recently added")), h("a", { href: "#/browse" }, t("See all"))),
-        h("div", { class: "plk-row" }, fresh.map(tile))));
+      const rest = units(k.order(reading().filter((i) => !shown.has(i.uid)), "recent"));
+      const fresh = units(k.order(here, "added"));
+      const left = [], right = [statsCard(here)];
+      if (rest.length) left.push(rowBlock(WORDS.reading, rest.slice(0, 6), rest.length > 6 ? "#/reading" : null));
+      if (fresh.length) left.push(rowBlock(t("Recently added"), fresh.slice(0, 8), fresh.length > 8 ? "#/browse" : null));
       const mine = k.collections();
-      if (mine.length) parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Collections")), h("a", { href: "#/collections" }, t("See all"))),
-        h("div", { class: "plr-colls" }, mine.slice(0, 6).map(collectionTile))));
+      if (mine.length) right.push(h("section", { class: "plr-block" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Collections")), h("a", { href: "#/collections" }, t("See all"))),
+        h("div", { class: "plr-colls is-rows" }, mine.slice(0, 6).map(collectionTile))));
+      parts.push(h("div", { class: "plr-split" }, h("div", { class: "plr-col" }, left), h("div", { class: "plr-col" }, right)));
       return parts;
     }
 
