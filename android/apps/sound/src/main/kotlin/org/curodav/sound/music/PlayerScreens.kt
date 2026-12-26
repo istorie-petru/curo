@@ -9,8 +9,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -119,28 +117,45 @@ import org.curodav.design.CurodavButton
 import org.curodav.design.CurodavEmpty
 import org.curodav.design.CurodavLoading
 import org.curodav.design.CurodavSpacing
+import org.curodav.design.CurodavSwipe
+import org.curodav.design.SwipeAxis
+import org.curodav.design.curodavSwipe
 import org.curodav.design.CurodavSwitchRow
 import org.curodav.design.rememberCurodavAlerts
 import org.curodav.design.tr
 import org.curodav.sdk.Track
 import org.curodav.sound.R
 
-/** A swipe to the side changes song; the content follows the finger and springs back. */
+/**
+ * The player's swipes, one detector for both directions (design-system Swipes.kt): to the side changes song, the content follows the
+ * finger and springs back; [vertical] gets an up or down swipe that counts (-1 up, 1 down) and [follow] the finger's way down.
+ * A quick flick is enough, and a slanted swipe still counts.
+ */
 @UnstableApi
 @Composable
-private fun Modifier.skipSwipe(model: MusicViewModel, shift: Animatable<Float, *>): Modifier {
+private fun Modifier.playerSwipes(model: MusicViewModel, shift: Animatable<Float, *>, follow: Animatable<Float, *>? = null,
+                                  vertical: (Int) -> Unit): Modifier {
     val scope = rememberCoroutineScope()
-    return pointerInput(Unit) {
-        detectHorizontalDragGestures(
-            onDragCancel = { scope.launch { shift.animateTo(0f) } },
-            onDragEnd = {
-                val by = shift.value
-                scope.launch {
-                    if (abs(by) > size.width / 5f) { if (by < 0) model.player.next() else model.player.earlier(); shift.snapTo(-by / 3) }
-                    shift.animateTo(0f)
-                }
-            },
-        ) { change, drag -> change.consume(); scope.launch { shift.snapTo(shift.value + drag) } }
+    val density = LocalDensity.current
+    val far = with(density) { 64.dp.toPx() }
+    val fast = with(density) { 500.dp.toPx() }
+    val farDown = with(density) { 96.dp.toPx() }
+    val fastDown = with(density) { 700.dp.toPx() }
+    return curodavSwipe(setOf(SwipeAxis.Side, SwipeAxis.UpDown),
+        onMove = { axis, d -> scope.launch { if (axis == SwipeAxis.Side) shift.snapTo(shift.value + d) else follow?.let { it.snapTo((it.value + d).coerceAtLeast(0f)) } } },
+        onCancel = { scope.launch { shift.animateTo(0f) }; scope.launch { follow?.animateTo(0f) } },
+    ) { axis, distance, velocity ->
+        if (axis == SwipeAxis.Side) {
+            val by = shift.value
+            scope.launch {
+                when (CurodavSwipe.commits(distance, velocity, far, fast)) { -1 -> { model.player.next(); shift.snapTo(-by / 3) }; 1 -> { model.player.earlier(); shift.snapTo(-by / 3) } }
+                shift.animateTo(0f)
+            }
+        } else {
+            val way = CurodavSwipe.commits(distance, velocity, if (distance < 0) far / 2 else farDown, if (distance < 0) fast else fastDown)
+            if (way != 0) vertical(way)
+            if (way != 1) scope.launch { follow?.animateTo(0f) }
+        }
     }
 }
 
@@ -152,8 +167,7 @@ fun MiniPlayer(playing: Playing, track: Track?, model: MusicViewModel, open: () 
     val shift = remember { Animatable(0f) }
     val up by rememberUpdatedState(open)
     Surface(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Sm, vertical = CurodavSpacing.Xs), color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
-        Column(Modifier.pointerInput(Unit) { var total = 0f; detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (total < -40) up() }) { _, d -> total += d } }
-            .skipSwipe(model, shift)) {
+        Column(Modifier.playerSwipes(model, shift) { if (it < 0) up() }) {
             Row(Modifier.fillMaxWidth().clickable(onClick = open).padding(CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
                 Art(track, Modifier.size(40.dp), 120, MaterialTheme.shapes.small)
@@ -183,6 +197,7 @@ fun PlayerScreen(playing: Playing, state: MusicState, model: MusicViewModel, clo
     val open = LocalOpen.current
     val scope = rememberCoroutineScope()
     val down = remember { Animatable(0f) }
+    val coverShift = remember { Animatable(0f) }
     val alerts = rememberCurodavAlerts()
     BackHandler { if (panel != Panel.Cover) panel = Panel.Cover else close() }
     LaunchedEffect(playing.path) { if (playing.path == null) close() }
@@ -190,14 +205,11 @@ fun PlayerScreen(playing: Playing, state: MusicState, model: MusicViewModel, clo
     Surface(Modifier.fillMaxSize().offset { IntOffset(0, down.value.roundToInt()) }, color = MaterialTheme.colorScheme.background) {
         Box {
             when (panel) {
-                Panel.Cover -> Column(Modifier.fillMaxSize().pointerInput(Unit) {
-                    detectVerticalDragGestures(
-                        onDragCancel = { scope.launch { down.animateTo(0f) } },
-                        onDragEnd = { if (down.value > size.height / 6f) close() else scope.launch { down.animateTo(0f) } },
-                    ) { change, drag -> change.consume(); scope.launch { down.snapTo((down.value + drag).coerceAtLeast(0f)) } }
-                }.statusBarsPadding().navigationBarsPadding()) {
+                // The whole cover page takes the swipes: down closes, to the side changes song, wherever the finger starts.
+                Panel.Cover -> Column(Modifier.fillMaxSize().playerSwipes(model, coverShift, down) { if (it > 0) close() }
+                    .statusBarsPadding().navigationBarsPadding()) {
                     Row(Modifier.fillMaxWidth().padding(CurodavSpacing.Sm)) { IconButton(onClick = close) { Icon(Icons.Filled.KeyboardArrowDown, tr(R.string.close_player)) } }
-                    Covers(playing, byPath, model, Modifier.weight(1f).fillMaxWidth())
+                    Covers(playing, byPath, coverShift, Modifier.weight(1f).fillMaxWidth())
                     Column(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(track?.title ?: playing.path.orEmpty(), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Xs)) {
@@ -259,9 +271,8 @@ private fun PanelTop(title: String, back: () -> Unit) {
 /** The playing cover with the ones before and after peeking in at the sides. */
 @UnstableApi
 @Composable
-private fun Covers(playing: Playing, byPath: Map<String, Track>, model: MusicViewModel, modifier: Modifier) {
-    val shift = remember { Animatable(0f) }
-    BoxWithConstraints(modifier.skipSwipe(model, shift), contentAlignment = Alignment.Center) {
+private fun Covers(playing: Playing, byPath: Map<String, Track>, shift: Animatable<Float, *>, modifier: Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val big = minOf(maxWidth - 56.dp, maxHeight - CurodavSpacing.Lg)
         val side = big * 0.88f
         val step = with(LocalDensity.current) { (big / 2 + side / 2 + CurodavSpacing.Md).roundToPx() }

@@ -53,7 +53,7 @@ fun Swipeable(task: TaskItem, model: TasksViewModel, enabled: Boolean = true, co
             SwipeToDismissBoxValue.Settled -> {}
         }
         false
-    }, positionalThreshold = { it * 0.35f })
+    }, positionalThreshold = { it * 0.25f })
     SwipeToDismissBox(state, enableDismissFromStartToEnd = enabled, enableDismissFromEndToStart = enabled && movable, gesturesEnabled = enabled, backgroundContent = {
         val side = state.dismissDirection
         if (side == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
