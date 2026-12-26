@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{% import "_sec_rows.html" as sr with context %}
+{# Every row of one Home section, behind its "N more" row (routers/dashboard/views.py home_list), with the page that holds them all. #}
+{% block title %}{{ title|tr }}{% endblock %}
+{% block content %}
+{% call modal(kind='view', title=title, size='large') %}
+<div class="sec-window">
+    {% if earlier %}
+    <section class="sec-section">
+        <h2 class="sec-heading">{{ _("Earlier today") }}</h2>
+        {% for x in earlier %}{{ sr.row(request, section, x) }}{% endfor %}
+    </section>
+    {% endif %}
+    <section class="sec-section">
+        {% if earlier %}<h2 class="sec-heading">{{ _("Still to come") }}</h2>{% endif %}
+        {% for x in rows %}{{ sr.row(request, section, x) }}{% endfor %}
+        {% if not rows and not earlier %}<p class="sec-quiet">{{ _("Nothing here any more.") }}</p>{% endif %}
+    </section>
+    <a class="sec-window-link" href="{{ page_link[0] }}">{{ icon('arrow-right', 'icon-sm') }}<span>{{ page_link[1]|tr }}</span></a>
+</div>
+{% endcall %}
+{% endblock %}

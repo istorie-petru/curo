@@ -7,12 +7,27 @@ curodav-notes/documentation/features/home-and-secretariat.md.
 
 from datetime import date, timedelta
 
-MAX_HABITS = 2
+from . import i18n
+
 MAX_RECENT_NOTES = 2
 SPACE_NOTES = 8  # a space's view of Home lists more of its notes: they are most of what a space holds
-MAX_LATER = 6
-UPCOMING_EVENT_DAYS = 3
+UPCOMING_EVENT_DAYS = 3  # Next days: the events of the next three days
 AGENDA_DAYS = 30
+# Home adapts to what there is (István 2026-12-26, "adaptive and modular, in one word smart"): the page holds about ROW_BUDGET rows,
+# shared by the sections that have something, each between CAP_MIN and CAP_MAX before the rest folds into "N more" (a window).
+ROW_BUDGET = 26
+CAP_MIN, CAP_MAX = 4, 10
+# Coming up looks two weeks past this week's end, and past an empty stretch (holidays, then exams) up to four months, until it
+# has COMING_MIN things ahead.
+COMING_DAYS = 14
+COMING_REACH = 120
+COMING_MIN = 3
+THIN_ROWS = 6  # a page with fewer rows offers its quick actions under them
+LEFT = ("overdue", "events_today", "tasks_today", "tasks_week")  # bound to a time: they lead, in the first column
+ORDER = LEFT + ("habits", "next_days", "in_progress", "coming", "someday", "people", "notes")
+TITLES = {"overdue": "Overdue", "events_today": "Events today", "tasks_today": "Tasks due today", "tasks_week": "Tasks due this week",
+          "habits": "Habits", "next_days": "Next days", "in_progress": "In progress", "coming": "Coming up", "someday": "Someday",
+          "people": "People", "notes": "Notes"}
 
 
 def greeting(hour: int, name: str | None = None) -> str:
@@ -24,12 +39,16 @@ def _day(value: str | None) -> str:
     return (value or "")[:10]
 
 
+def _hm(value: str | None) -> str:
+    return (value or "")[11:16]
+
+
 def _is_open(task: dict) -> bool:
     return task.get("status") not in ("done", "archived")
 
 
 def notes_to_show(notes: list[dict], recent_uids: list[str], most: int = MAX_RECENT_NOTES) -> list[dict]:
-    """Every pinned note, then the MAX_RECENT_NOTES unpinned notes opened most recently (`recent_uids`, latest first)."""
+    """Every pinned note, then the `most` unpinned notes opened most recently (`recent_uids`, latest first)."""
     pinned = [n for n in notes if n.get("pinned")]
     by_uid = {n["uid"]: n for n in notes if not n.get("pinned")}
     recent = [by_uid[u] for u in recent_uids if u in by_uid][:most]
@@ -40,61 +59,154 @@ def end_of_week(today: date) -> date:
     return today + timedelta(days=6 - today.weekday())
 
 
-def build(today: date, tasks: list[dict], events: list[dict], habits: list[dict], notes: list[dict] | None = None,
-          recent_uids: list[str] | None = None, most_notes: int = MAX_RECENT_NOTES) -> dict:
-    """The Secretariat sections.
+def coming_up(today: date, ahead: list[dict]) -> list[dict]:
+    """What lies ahead and is not listed above: everything up to COMING_DAYS past this week's end, or, when that is fewer than
+    COMING_MIN, the first COMING_MIN within COMING_REACH (a quiet stretch does not hide the exams after it). Items carry `day` (ISO)."""
+    start = today.isoformat()
+    near = (end_of_week(today) + timedelta(days=COMING_DAYS)).isoformat()
+    reach = (today + timedelta(days=COMING_REACH)).isoformat()
+    rows = sorted((a for a in ahead if start < a["day"] <= reach), key=lambda a: (a["day"], a.get("at") or "", a.get("title") or ""))
+    within = [a for a in rows if a["day"] <= near]
+    return within if len(within) >= COMING_MIN else rows[:max(COMING_MIN, len(within))]
 
-    `events` must already be expanded into occurrences. Overdue open tasks
-    lead the "due today" list. "Other reminders" holds up to MAX_HABITS
-    habits due today, events in the next UPCOMING_EVENT_DAYS days and
-    in-progress tasks that are not already listed above. A day with no events and
-    nothing due (`quiet`) lets the page bring the reminders and `later` forward:
-    open tasks due after this week, then undated ones, newest added first.
+
+def in_words(today: date, day: str) -> str:
+    """How far off a day is, for Coming up: "Tomorrow", "In 5 days", "In 3 weeks", "In 2 months"."""
+    n = (date.fromisoformat(day[:10]) - today).days
+    if n <= 1:
+        return i18n.gettext("Today") if n <= 0 else i18n.gettext("Tomorrow")
+    if n < 14:
+        return i18n.ngettext("In %(num)s day", "In %(num)s days", n)
+    if n < 60:
+        return i18n.ngettext("In %(num)s week", "In %(num)s weeks", round(n / 7))
+    return i18n.ngettext("In %(num)s month", "In %(num)s months", round(n / 30))
+
+
+def cap_for(count: int) -> int:
+    """How many rows each section shows when `count` sections have something."""
+    return max(CAP_MIN, min(CAP_MAX, ROW_BUDGET // max(count, 1)))
+
+
+def _fold(rows: list, cap: int) -> tuple[list, int]:
+    """The rows shown and how many fold into "N more"; one row over is shown rather than folded."""
+    return (rows, 0) if len(rows) <= cap + 1 else (rows[:cap], len(rows) - cap)
+
+
+def _columns(sections: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Sections bound to a time lead the first column; the others go to the shorter column. When the first column runs much longer
+    than the second, its last sections move over, so the page does not lean."""
+    height = lambda s: 2 + len(s["rows"]) + (1 if s["more"] else 0) + (1 if s.get("earlier") else 0)
+    left = [s for s in sections if s["key"] in LEFT]
+    right: list[dict] = []
+    for s in (s for s in sections if s["key"] not in LEFT):
+        (left if sum(map(height, left)) <= sum(map(height, right)) else right).append(s)
+    while len(left) > 1 and sum(map(height, left)) - sum(map(height, right)) > height(left[-1]):
+        right.insert(0, left.pop())
+    return left, right
+
+
+def build(today: date, tasks: list[dict], events: list[dict], habits: list[dict], notes: list[dict] | None = None,
+          recent_uids: list[str] | None = None, most_notes: int = MAX_RECENT_NOTES, *, now_hm: str = "",
+          ahead: list[dict] | None = None, people: list[dict] | None = None, later_events: list[dict] | None = None) -> dict:
+    """The sections of Home (or of a space's view of it), in ORDER, each {key, title, rows, all, more}, laid out in two columns.
+
+    `events` must already be expanded into occurrences. Overdue open tasks have a section of their own. Events today that ended
+    before `now_hm` (HH:MM) fold into `earlier`; the one running carries `now`. `ahead` holds the important things past this week
+    (deadlines, exams, birthdays, holidays) as {kind, title, day, at, url, icon, color}; dated tasks past this week join them.
+    `people` (a space's contacts) makes a People section. A section without rows is left out. `later_events` (further ahead than
+    `events`) only tell a clear day what comes next.
     """
     today_iso = today.isoformat()
     week_end_iso = end_of_week(today).isoformat()
     soon_iso = (today + timedelta(days=UPCOMING_EVENT_DAYS)).isoformat()
     open_tasks = [t for t in tasks if _is_open(t)]
-    # Tasks completed moments ago arrive in `tasks` too (the caller applies
-    # the check-off grace period); they stay in their list, shown done.
+    # Tasks completed moments ago arrive in `tasks` too (the caller applies the check-off grace period); they stay in their list, done.
     listable = [t for t in tasks if t.get("status") != "archived"]
+    by_due = lambda t: (not _is_open(t), t.get("due_at") or "", t.get("title") or "")
 
-    events_today = sorted(
-        (e for e in events if _day(e.get("start_at")) == today_iso), key=lambda e: e.get("start_at") or ""
-    )
-    due_today = sorted(
-        (t for t in listable if t.get("due_at") and _day(t["due_at"]) <= today_iso),
-        key=lambda t: (not _is_open(t), _day(t["due_at"]), t.get("title") or ""),
-    )
-    due_week = sorted(
-        (t for t in listable if t.get("due_at") and today_iso < _day(t["due_at"]) <= week_end_iso),
-        key=lambda t: (not _is_open(t), _day(t["due_at"]), t.get("title") or ""),
-    )
-    listed = {t["uid"] for t in due_today + due_week}
-    reminders = [{"kind": "habit", "item": h} for h in habits[:MAX_HABITS]]
-    reminders += [
-        {"kind": "event", "item": e}
-        for e in sorted(events, key=lambda e: e.get("start_at") or "")
-        if today_iso < _day(e.get("start_at")) <= soon_iso
-    ]
-    reminders += [
-        {"kind": "task", "item": t}
-        for t in open_tasks
-        if t.get("status") == "in_progress" and t["uid"] not in listed
-    ]
-    shown = listed | {r["item"]["uid"] for r in reminders if r["kind"] == "task"}
-    later = [t for t in open_tasks if t["uid"] not in shown and (not t.get("due_at") or _day(t["due_at"]) > week_end_iso)]
-    later.sort(key=lambda t: t.get("created_at") or "", reverse=True)
-    later.sort(key=lambda t: (not t.get("due_at"), _day(t.get("due_at"))))
-    return {
-        "quiet": not (events_today or due_today or due_week),
-        "later": later[:MAX_LATER],
-        "events_today": events_today,
-        "tasks_today": [{"task": t, "overdue": _is_open(t) and _day(t["due_at"]) < today_iso} for t in due_today],
+    events_today = sorted((e for e in events if _day(e.get("start_at")) == today_iso), key=lambda e: e.get("start_at") or "")
+    for e in events_today:
+        timed = not e.get("all_day") and len(e.get("start_at") or "") > 10
+        end = _hm(e.get("end_at")) if _day(e.get("end_at")) == today_iso else ("24:00" if e.get("end_at") else _hm(e.get("start_at")))
+        e["ended"] = bool(now_hm and timed and end and end <= now_hm)
+        e["now"] = bool(now_hm and timed and _hm(e.get("start_at")) <= now_hm < (end or "24:00"))
+        e["until"] = end if e["now"] and end != "24:00" else ""
+    overdue = sorted((t for t in open_tasks if t.get("due_at") and _day(t["due_at"]) < today_iso), key=by_due)
+    due_today = sorted((t for t in listable if t.get("due_at") and (_day(t["due_at"]) == today_iso
+                        or (not _is_open(t) and _day(t["due_at"]) < today_iso))), key=by_due)
+    due_week = sorted((t for t in listable if t.get("due_at") and today_iso < _day(t["due_at"]) <= week_end_iso), key=by_due)
+    listed = {t["uid"] for t in overdue + due_today + due_week}
+    in_progress = [t for t in open_tasks if t.get("status") == "in_progress" and t["uid"] not in listed]
+    shown = listed | {t["uid"] for t in in_progress}
+    someday = sorted((t for t in open_tasks if not t.get("due_at") and t["uid"] not in shown), key=lambda t: t.get("created_at") or "", reverse=True)
+    later_tasks = [{"kind": "task", "item": t, "day": _day(t["due_at"]), "at": t["due_at"], "title": t.get("title")}
+                   for t in open_tasks if t.get("due_at") and _day(t["due_at"]) > week_end_iso and t["uid"] not in shown]
+    next_days = sorted((e for e in events if today_iso < _day(e.get("start_at")) <= soon_iso), key=lambda e: e.get("start_at") or "")
+    rows = {
+        "overdue": overdue,
+        "events_today": [e for e in events_today if not e["ended"]],
+        "tasks_today": due_today,
         "tasks_week": due_week,
-        "reminders": reminders,
+        "habits": list(habits),
+        "next_days": next_days,
+        "in_progress": in_progress,
+        "coming": coming_up(today, [a for a in (ahead or []) if a["day"] > soon_iso or a["kind"] != "event"] + later_tasks),
+        "someday": someday,
+        "people": list(people or []),
         "notes": notes_to_show(notes or [], recent_uids or [], most_notes),
     }
+    for a in rows["coming"]:
+        a["rel"] = in_words(today, a["day"])
+        a["far"] = (date.fromisoformat(a["day"]) - today).days >= 14  # far off: the date shows beside "In 3 weeks"
+    earlier = [e for e in events_today if e["ended"]]
+    keys = [k for k in ORDER if rows[k]]  # events all over by now leave with their section (Calendar keeps them)
+    cap = cap_for(len(keys))
+    sections = []
+    for k in keys:
+        shown_rows, more = _fold(rows[k], cap)
+        sections.append({"key": k, "title": TITLES[k], "rows": shown_rows, "all": rows[k], "more": more,
+                         **({"earlier": earlier} if k == "events_today" else {})})
+    thin = sum(len(s["rows"]) for s in sections) < THIN_ROWS
+    # A page with little on it reads top to bottom in one column, in ORDER, rather than scattered over two.
+    left, right = ([], sections) if thin else _columns(sections)
+    return {
+        "sections": sections,
+        "left": left,
+        "right": right,
+        "empty": not sections,
+        "thin": thin,
+        # Nothing left to do today: no event still to come, nothing overdue, no open task due today.
+        "clear": not (rows["events_today"] or overdue or any(_is_open(t) for t in due_today)),
+        "next": _next_thing(today_iso, now_hm, later_events if later_events is not None else events, open_tasks),
+    }
+
+
+def _next_thing(today_iso: str, now_hm: str, events: list[dict], open_tasks: list[dict]) -> dict | None:
+    """The first event or dated task still ahead (later today or after): what a clear day points to."""
+    moment = f"{today_iso}T{now_hm or '00:00'}"
+    rows = [{"kind": "event", "item": e, "at": e.get("start_at") or ""} for e in events if (e.get("start_at") or "") > moment]
+    rows += [{"kind": "task", "item": t, "at": t.get("due_at") or ""} for t in open_tasks if (t.get("due_at") or "") > moment]
+    return min(rows, key=lambda r: r["at"]) if rows else None
+
+
+def moment(now_hm: str, allocations: list[dict], page: dict, yesterday: list[dict] | None = None) -> dict | None:
+    """What kind of time it is on Home: inside a sleep or leisure allocation (its kind and when it ends), or a clear day (nothing left
+    to do). None on a working moment with things to do. An allocation past midnight (end before start) runs into the next day:
+    yesterday's late ones count until they end this morning."""
+    def inside(a: dict, carried: bool) -> bool:
+        start, end = a.get("start") or "", a.get("end") or "24:00"
+        if end > start:
+            return not carried and start <= now_hm < end
+        return now_hm < end if carried else now_hm >= start
+
+    for carried, items in ((True, yesterday or []), (False, allocations)):
+        for a in items:
+            if a.get("kind") in ("sleep", "leisure") and inside(a, carried):
+                until = a.get("end") or ""
+                return {"kind": a["kind"], "until": "" if until >= "23:59" else until, "label": a.get("label") or ""}
+    if page["clear"]:
+        return {"kind": "clear", "until": "", "label": ""}
+    return None
 
 
 def build_agenda(today: date, tasks: list[dict], events: list[dict], deadlines: list[dict] | None = None,

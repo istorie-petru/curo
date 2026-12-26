@@ -302,6 +302,19 @@ István 13:14: "Remove the old library tables and build its own worker and datab
   opened then the latest changed; the Journal button stays on Home. With nothing on the left the page is one column. A space
   with a colour of its own shows it as a dot on its tab. Home's Notes heading no longer shows on a space with no notes.
 
+Update (István 2026-12-26 19:58, "adaptive and modular, in one word smart"): Home is built from sections (secretariat.build):
+Overdue (with its count), Events today (events already over fold into "N earlier today", the running one says "Now · until"),
+Tasks due today, Tasks due this week, Habits, Next days, In progress, Coming up, Someday, People (a space's contacts) and Notes.
+A section without rows is left out. The page holds about 26 rows shared by the sections present (4 to 10 each); the rest folds
+into a grey "N more" row that opens a window with every row and a link to Tasks, Calendar, Notebook, Contacts or Habits
+(GET /home/list/{section}). Coming up looks two weeks past Sunday, and past a quiet stretch up to four months until it has
+three things (holidays, then exams): deadlines, exams, birthdays, days off and dated tasks, with "In 3 weeks" and the date.
+Time-bound sections lead the first column, the others go to the shorter one; a page with fewer than six rows reads in one
+column. Home shows the hour: a clear day ("Today is clear", the next thing, Add a task / Add an event / Write a note), a leisure
+allocation (Pick a book, Pick a film when their players are on, Write in the journal, Quick note), a sleep allocation (rest, Note
+it down, the first thing tomorrow); a new Curo says "A clean start". An empty space offers to add a task or a note, a thin space
+offers the same under what it has. Not done: a Files section for spaces (nothing yet says which files belong to a space).
+
 ## D26. One database per plugin (István 2026-12-26, gap 3 of the 8 before Curo 6)
 
 - Curotrack's way (D24) is now one helper, `plugin_db`, instead of a copy per plugin: a plugin describes its tables and its migration

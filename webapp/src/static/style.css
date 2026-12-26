@@ -6561,3 +6561,32 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 @media (max-width:720px){ .sec-chips{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -12px var(--space-4); padding:0 12px;} .sec-chips::-webkit-scrollbar{display:none;} }
 .sec-grid.sec-grid-one{grid-template-columns:minmax(0, 1fr); max-width:760px;}
 .sec-grid.sec-grid-one .sec-col:nth-child(1){grid-column:1;}
+/* Smarter Home (István 2026-12-26): "N more" and "N earlier today" rows, Overdue's count, the moment line with its quiet actions. */
+.sec-count{display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 7px; margin-left:4px; border-radius:11px; background:var(--tag-red-bg); color:var(--tag-red-fg); font-size:var(--text-sm); font-weight:var(--font-weight-medium, 500); letter-spacing:0; vertical-align:middle;}
+.sec-more{color:var(--fg-tertiary); text-decoration:none; cursor:pointer; list-style:none; font-size:var(--text-sm);}
+.sec-more > svg{width:16px; flex:none; margin:0 5px;}
+.sec-more:hover{color:var(--fg-primary);}
+.sec-earlier > summary::-webkit-details-marker{display:none;}
+.sec-earlier > summary > svg{transition:transform var(--dur-fast) var(--ease-standard);}
+.sec-earlier[open] > summary > svg{transform:rotate(90deg);}
+.sec-earlier .sec-row:not(summary){opacity:.7;}
+.sec-row.is-now .sec-title{font-weight:var(--font-weight-medium, 500);}
+.sec-day{color:var(--fg-tertiary); font-size:var(--text-sm); margin-right:4px; white-space:nowrap;}
+.sec-lead-avatar .avatar-circle, .sec-lead-avatar img{width:24px; height:24px; min-width:24px; font-size:11px;}
+.sec-moment{margin:0 0 var(--space-6); padding:0 0 var(--space-5); border-bottom:1px solid var(--border-subtle, var(--border));}
+.sec-moment > p{max-width:760px;}
+.sec-actions-foot{margin-top:var(--space-6);}
+.sec-moment:only-child{border-bottom:0;}
+.sec-moment-text{margin:0; font-size:calc(var(--text-xl) + 6px); color:var(--fg-primary); letter-spacing:-0.3px;}
+.sec-moment-sub, .sec-moment-next{margin:var(--space-1) 0 0; color:var(--fg-secondary);}
+.sec-moment-next a{color:inherit; text-decoration:underline; text-decoration-color:var(--border); text-underline-offset:3px;}
+.sec-moment-next a:hover{color:var(--fg-primary);}
+.sec-actions{display:flex; flex-wrap:wrap; gap:6px; margin-top:var(--space-4);}
+.sec-action{display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 14px; border:0; border-radius:16px; background:var(--bg-hover, rgba(0,0,0,.05)); color:var(--fg-secondary); font:inherit; font-size:var(--text-sm); text-decoration:none; white-space:nowrap; cursor:pointer; transition:background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);}
+.sec-action svg{width:15px; height:15px;}
+.sec-action:hover{color:var(--fg-primary); background:var(--accent-neutral-subtle-strong, rgba(0,0,0,.09));}
+.sec-window{display:flex; flex-direction:column; gap:var(--space-5);}
+.sec-window .sec-heading{font-size:var(--text-lg);}
+.sec-window-link{display:inline-flex; align-items:center; gap:6px; align-self:flex-start; color:var(--accent-text, var(--accent)); text-decoration:none;}
+.sec-window-link:hover{text-decoration:underline;}
+.sec-quiet{color:var(--fg-tertiary); margin:0;}

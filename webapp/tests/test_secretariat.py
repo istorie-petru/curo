@@ -13,36 +13,140 @@ def _task(uid, due=None, status="active"):
     return {"uid": uid, "title": uid, "due_at": due, "status": status}
 
 
-def _event(uid, start):
-    return {"uid": uid, "title": uid, "start_at": start}
+def _event(uid, start, end=None, **more):
+    return {"uid": uid, "title": uid, "start_at": start, "end_at": end, **more}
 
 
-def test_events_today_are_in_time_order():
+def _rows(page, key):
+    found = next((s for s in page["sections"] if s["key"] == key), None)
+    return None if found is None else [(x.get("uid") or x.get("title") or (x.get("item") or {}).get("uid")) for x in found["all"]]
+
+
+def test_events_today_are_in_time_order_and_tomorrow_is_in_next_days():
     page = secretariat.build(TODAY, [], [_event("late", "2026-10-07T15:00"), _event("early", "2026-10-07T08:00"),
                                           _event("tomorrow", "2026-10-08T09:00")], [])
-    assert [e["uid"] for e in page["events_today"]] == ["early", "late"]
+    assert _rows(page, "events_today") == ["early", "late"]
+    assert _rows(page, "next_days") == ["tomorrow"]
 
 
-def test_overdue_tasks_lead_the_due_today_list_and_are_flagged():
+def test_events_already_over_fold_and_the_running_one_says_until_when():
+    events = [_event("breakfast", "2026-10-07T08:00", "2026-10-07T09:00"), _event("class", "2026-10-07T10:00", "2026-10-07T12:00"),
+              _event("dinner", "2026-10-07T19:00", "2026-10-07T20:00")]
+    page = secretariat.build(TODAY, [], events, [], now_hm="11:15")
+    section = page["sections"][0]
+    assert [e["uid"] for e in section["earlier"]] == ["breakfast"]
+    assert [(e["uid"], e["now"], e["until"]) for e in section["rows"]] == [("class", True, "12:00"), ("dinner", False, "")]
+
+
+def test_overdue_has_its_own_section_before_today():
     tasks = [_task("today", "2026-10-07"), _task("old", "2026-10-02"), _task("gone", "2026-10-07", "archived")]
     page = secretariat.build(TODAY, tasks, [], [])
-    assert [(r["task"]["uid"], r["overdue"]) for r in page["tasks_today"]] == [("old", True), ("today", False)]
+    assert [s["key"] for s in page["sections"]] == ["overdue", "tasks_today"]
+    assert _rows(page, "overdue") == ["old"] and _rows(page, "tasks_today") == ["today"]
 
 
 def test_week_list_runs_to_sunday():
     tasks = [_task("fri", "2026-10-09"), _task("sun", "2026-10-11"), _task("next-mon", "2026-10-12")]
     page = secretariat.build(TODAY, tasks, [], [])
-    assert [t["uid"] for t in page["tasks_week"]] == ["fri", "sun"]
+    assert _rows(page, "tasks_week") == ["fri", "sun"]
 
 
-def test_reminders_hold_two_habits_near_events_and_in_progress_tasks_not_listed_above():
+def test_habits_in_progress_and_someday_have_sections_of_their_own():
     tasks = [_task("working", status="in_progress"), _task("working-due", "2026-10-08", "in_progress"),
-             _task("waiting", status="waiting")]
-    events = [_event("soon", "2026-10-09T10:00"), _event("far", "2026-10-20T10:00")]
-    habits = [{"uid": f"h{n}"} for n in range(3)]
-    page = secretariat.build(TODAY, tasks, events, habits)
-    assert [(r["kind"], r["item"]["uid"]) for r in page["reminders"]] == [
-        ("habit", "h0"), ("habit", "h1"), ("event", "soon"), ("task", "working")]
+             {**_task("undated-old"), "created_at": "2026-09-01"}, {**_task("undated-new"), "created_at": "2026-10-01"},
+             _task("done", status="done")]
+    habits = [{"uid": f"h{n}", "title": f"h{n}"} for n in range(3)]
+    page = secretariat.build(TODAY, tasks, [], habits)
+    assert _rows(page, "habits") == ["h0", "h1", "h2"]
+    assert _rows(page, "in_progress") == ["working"]
+    assert _rows(page, "someday") == ["undated-new", "undated-old"]
+
+
+def test_a_long_section_folds_into_n_more_and_shows_one_row_over_rather_than_folding_it():
+    many = [_task(f"t{n:02}", "2026-10-07") for n in range(20)]
+    page = secretariat.build(TODAY, many, [], [])
+    (section,) = page["sections"]
+    assert len(section["rows"]) == secretariat.CAP_MAX and section["more"] == 20 - secretariat.CAP_MAX
+    exact = secretariat.build(TODAY, many[:secretariat.CAP_MAX + 1], [], [])["sections"][0]
+    assert exact["more"] == 0 and len(exact["rows"]) == secretariat.CAP_MAX + 1
+
+
+def test_caps_shrink_as_more_sections_share_the_page():
+    assert secretariat.cap_for(1) == secretariat.CAP_MAX
+    assert secretariat.cap_for(11) == secretariat.CAP_MIN
+
+
+def test_coming_up_reaches_past_a_quiet_stretch_to_what_matters():
+    ahead = [{"kind": "event", "what": "days_off", "title": "Holidays", "day": "2026-10-20"},
+             {"kind": "event", "what": "exam", "title": "History exam", "day": "2027-01-15"},
+             {"kind": "deadline", "title": "Thesis", "day": "2027-01-30"},
+             {"kind": "event", "what": "exam", "title": "Too far", "day": "2027-03-30"}]
+    page = secretariat.build(TODAY, [_task("essay", "2026-11-02")], [], [], ahead=ahead)
+    assert _rows(page, "coming") == ["Holidays", "essay", "History exam"]
+    rel = {x["title"]: x["rel"] for x in next(s for s in page["sections"] if s["key"] == "coming")["all"]}
+    assert rel["Holidays"] == "In 13 days" and rel["History exam"] == "In 3 months"
+
+
+def test_coming_up_keeps_to_two_weeks_past_sunday_when_it_is_full():
+    ahead = [{"kind": "deadline", "title": f"d{n}", "day": f"2026-10-{12 + n}"} for n in range(5)]
+    ahead.append({"kind": "deadline", "title": "later", "day": "2026-12-01"})
+    page = secretariat.build(TODAY, [], [], [], ahead=ahead)
+    assert _rows(page, "coming") == ["d0", "d1", "d2", "d3", "d4"]
+
+
+def test_time_bound_sections_lead_the_first_column_and_the_rest_balance():
+    tasks = [_task(f"t{n}", "2026-10-07") for n in range(3)] + [_task(f"s{n}") for n in range(4)]
+    notes = [{"uid": "p", "title": "p", "pinned": 1}]
+    page = secretariat.build(TODAY, tasks, [], [{"uid": "h", "title": "h"}], notes)
+    assert page["left"][0]["key"] == "tasks_today"
+    assert {s["key"] for s in page["right"]} == {"habits", "someday"}
+    assert [s["key"] for s in page["left"]] == ["tasks_today", "notes"]  # the shorter column takes the next section
+
+
+def test_a_page_with_only_notes_is_one_column():
+    page = secretariat.build(TODAY, [], [], [], [{"uid": "p", "title": "p", "pinned": 1}])
+    assert page["left"] == [] and [s["key"] for s in page["right"]] == ["notes"]
+
+
+def test_an_empty_page_has_no_sections_and_a_clear_day():
+    page = secretariat.build(TODAY, [], [], [])
+    assert page["sections"] == [] and page["empty"] and page["clear"]
+
+
+def test_the_moment_is_sleep_or_leisure_inside_an_allocation_else_clear_on_a_clear_day():
+    page = secretariat.build(TODAY, [], [], [])
+    allocations = [{"kind": "leisure", "start": "18:00", "end": "22:00"}, {"kind": "sleep", "start": "22:00", "end": "24:00"}]
+    assert secretariat.moment("19:30", allocations, page)["kind"] == "leisure"
+    assert secretariat.moment("19:30", allocations, page)["until"] == "22:00"
+    assert secretariat.moment("23:00", allocations, page)["kind"] == "sleep"
+    assert secretariat.moment("10:00", allocations, page)["kind"] == "clear"
+    busy = secretariat.build(TODAY, [_task("today", "2026-10-07")], [], [])
+    assert secretariat.moment("10:00", allocations, busy) is None
+
+
+def test_a_sleep_allocation_past_midnight_holds_until_morning():
+    page = secretariat.build(TODAY, [_task("today", "2026-10-07")], [], [])
+    night = [{"kind": "sleep", "start": "23:00", "end": "07:00"}]
+    assert secretariat.moment("06:30", [], page, night)["kind"] == "sleep"
+    assert secretariat.moment("23:30", night, page)["until"] == "07:00"
+    assert secretariat.moment("08:00", night, page, night) is None
+
+
+def test_a_clear_day_points_to_the_next_thing():
+    page = secretariat.build(TODAY, [_task("soon", "2026-10-09")], [], [], now_hm="10:00",
+                             later_events=[_event("trip", "2026-10-08T07:00")])
+    assert page["clear"] and page["next"]["item"]["uid"] == "trip"
+
+
+def test_a_thin_page_reads_in_one_column_in_order():
+    page = secretariat.build(TODAY, [_task("soon", "2026-10-09")], [_event("trip", "2026-10-08T07:00")], [],
+                             people=[{"uid": "c1", "full_name": "Ana"}])
+    assert page["thin"] and page["left"] == [] and [s["key"] for s in page["right"]] == ["tasks_week", "next_days", "people"]
+
+
+def test_people_make_a_section():
+    page = secretariat.build(TODAY, [], [], [], people=[{"uid": "c1", "full_name": "Ana"}])
+    assert _rows(page, "people") == ["c1"]
 
 
 @pytest.mark.parametrize("hour, expected", [(6, "Good morning, Ada"), (13, "Good afternoon, Ada"), (21, "Good evening, Ada")])
@@ -57,12 +161,12 @@ def test_greeting_without_a_name():
 def test_a_task_just_completed_stays_in_its_list_after_open_ones_and_is_not_overdue():
     tasks = [_task("done-now", "2026-10-02", "done"), _task("open", "2026-10-07")]
     page = secretariat.build(TODAY, tasks, [], [])
-    assert [(r["task"]["uid"], r["overdue"]) for r in page["tasks_today"]] == [("open", False), ("done-now", False)]
+    assert _rows(page, "tasks_today") == ["open", "done-now"] and _rows(page, "overdue") is None
 
 
-def test_a_completed_task_is_not_an_in_progress_reminder():
+def test_a_completed_task_is_not_in_progress_or_someday():
     page = secretariat.build(TODAY, [_task("t", status="done")], [], [])
-    assert page["reminders"] == []
+    assert page["sections"] == []
 
 
 def test_agenda_runs_30_days_with_overdue_and_deadlines_first():
@@ -76,19 +180,7 @@ def test_agenda_runs_30_days_with_overdue_and_deadlines_first():
                      "Later": ["Trip deadline", "e2"]}
 
 
-def test_a_quiet_day_brings_open_tasks_forward_dated_first_then_undated_newest_first():
-    tasks = [{**_task("undated-old"), "created_at": "2026-09-01"}, {**_task("undated-new"), "created_at": "2026-10-01"},
-             _task("far", "2026-12-30"), _task("next", "2026-10-20"), _task("done", status="done")]
-    page = secretariat.build(TODAY, tasks, [], [])
-    assert page["quiet"] is True
-    assert [t["uid"] for t in page["later"]] == ["next", "far", "undated-new", "undated-old"]
-
-
-def test_a_day_with_something_due_is_not_quiet():
-    assert secretariat.build(TODAY, [_task("today", "2026-10-07")], [], [])["quiet"] is False
-
-
 def test_notes_are_every_pinned_note_and_the_two_most_recently_opened():
     notes = [{"uid": "p", "pinned": 1}, {"uid": "a"}, {"uid": "b"}, {"uid": "c"}, {"uid": "never"}]
     page = secretariat.build(TODAY, [], [], [], notes, ["b", "gone", "c", "a"])
-    assert [n["uid"] for n in page["notes"]] == ["p", "b", "c"]
+    assert _rows(page, "notes") == ["p", "b", "c"]

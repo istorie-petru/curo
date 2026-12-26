@@ -102,6 +102,29 @@ def dashboard_view(request: Request, conn=Depends(get_db)):
     )
 
 
+@router.get("/home/list/{section}")
+def home_list(section: str, request: Request, space: str = "", label: str = "", conn=Depends(get_db)):
+    """The window behind a Home section's "N more" row: every row of that section, for Home, one of its space views (`space`, with
+    the chips' `scope`) or a tag's page (`label`), and a link to the page that holds them all (Tasks or Calendar)."""
+    from ... import secretariat
+    from .. import secretariat_page
+
+    if section not in secretariat.TITLES:
+        raise HTTPException(status_code=404)
+    scope_key = db.group_page_key(space) if space else (label or None)
+    page = secretariat_page.page_data(conn, request, scope_key, space)["page"]
+    found = next((s for s in page["sections"] if s["key"] == section), None)
+    rows = found["all"] if found else []
+    earlier = (found or {}).get("earlier") or []
+    events = section in ("events_today", "next_days")
+    return templates.TemplateResponse("home_list_modal.html", {
+        "request": request, "section": section, "title": secretariat.TITLES[section], "rows": rows, "earlier": earlier,
+        "page_link": ("/calendar", i18n.N_("Open Calendar")) if events else ("/notebook", i18n.N_("Open Notebook")) if section == "notes"
+        else ("/contacts", i18n.N_("Open Contacts")) if section == "people" else ("/habits", i18n.N_("Open Habits")) if section == "habits"
+        else ("/tasks", i18n.N_("Open Tasks")),
+    })
+
+
 @router.get("/today")
 def today_redirect():
     """important_urgent has since been

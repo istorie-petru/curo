@@ -7,11 +7,11 @@ from __future__ import annotations
 from .. import i18n
 
 from datetime import timedelta
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, quote, urlencode
 
 from fastapi import Request
 
-from .. import clock, db, habit_view, modules, secretariat
+from .. import clock, db, habit_view, modules, plugins, secretariat
 from ..deps import EDIT_MODE_KEY, get_db, templates
 from . import dashboard as dashboard_router
 
@@ -47,13 +47,40 @@ def _recent_uids(conn, notes: list[dict], fill: bool) -> list[str]:
     return uids
 
 
-def render(conn, request: Request, *, scope_key: str | None, title: str, icon_name: str, icon_color: str | None,
-           banner_ctx: dict, page_url: str, label: dict | None = None, header_edit_url: str | None = None,
-           view: str = "overview", space: str = ""):
-    """`scope_key` is a label name, a group page key, or None for Home (everything). `space` names the space when the page is one of
-    Home's views: Home's own layout, with the space's tags as a row of chips that narrow it (in place of the scope filter)."""
+def _ahead(conn, scope: set[str] | None, today, events: list[dict]) -> list[dict]:
+    """The important things ahead for Coming up: tag deadlines, exams (while Academic shows), birthdays and days off (an all-day
+    event over more than one day), as {kind, title, day, at, url, icon, color, item}."""
+    from .label_pages import deadline_info
+
+    out = []
+    for name in sorted(scope) if scope is not None else db.list_tag_names_in_use(conn):
+        cfg = db.effective_label_config(conn, name)
+        info = deadline_info(cfg, today)
+        if info and info["state"] not in ("archived", "overdue"):
+            out.append({"kind": "deadline", "title": name, "day": str(cfg["deadline_date"])[:10], "at": "",
+                        "url": f"/labels/{quote(name)}", "icon": "flag", "color": cfg.get("color") or "gray"})
+    exams = set()
+    if plugins.is_on("academic"):
+        from .. import university_context
+
+        exams = university_context.exam_item_uids(conn)["event"]
+    for e in events:
+        start, end = (e.get("start_at") or "")[:10], (e.get("end_at") or "")[:10]
+        kind = ("birthday" if str(e.get("uid", "")).startswith("birthday::") else "exam" if e.get("uid") in exams
+                else "days_off" if e.get("all_day") and end > start else "")
+        if kind and start > today.isoformat():
+            out.append({"kind": "event", "what": kind, "title": e.get("title") or "", "day": start, "at": e.get("start_at") or "",
+                        "url": f"/events/{quote(str(e['uid']))}", "item": e,
+                        "icon": {"birthday": "cake", "exam": "graduation-cap", "days_off": "sun"}[kind],
+                        "color": {"birthday": "orange", "exam": "teal", "days_off": "green"}[kind]})
+    return out
+
+
+def page_data(conn, request: Request, scope_key: str | None, space: str = "", view: str = "overview") -> dict:
+    """Everything Home, a space's view or a tag's page shows: the scope chosen in the filter or the chips, and the sections.
+    `scope_key` is a label name, a group page key, or None for Home (everything)."""
     today = clock.today()
-    is_home = scope_key is None
+    now_hm = clock.local_now().strftime("%H:%M")
     filter_options = _filter_options(conn)
     if space:  # the chips narrow to one of the space's own tags
         members = {n.lower() for n in db.group_member_names(conn, space)}
@@ -66,29 +93,53 @@ def render(conn, request: Request, *, scope_key: str | None, title: str, icon_na
     config = {"label_name": scope_key}
     scope = dashboard_router._scope_child_names(conn, scope_key)
     tasks = dashboard_router._agenda_with_grace(conn, config, lambda t: True)
-    agenda = view == "agenda"
-    events = dashboard_router._filtered_events_expanded(
-        conn, config, today, today + timedelta(days=secretariat.AGENDA_DAYS if agenda else secretariat.UPCOMING_EVENT_DAYS)
-    )
-    habits = [
-        h for h in habit_view.habit_items(conn)
-        if h["due_today"] and not h["is_avoid"] and dashboard_router._passes_scope(h["tags"], scope)
-    ]
-    notes = [n for n in db.list_notebook_documents(conn) if dashboard_router._passes_scope(n.get("tags"), scope)]
-    note_looks = db.notebook_note_type_looks(conn)
-    for n in notes:
-        look = note_looks.get(n.get("note_type") or "", db.NOTEBOOK_TYPE_LOOK_FALLBACK)
-        n["type_icon"], n["type_color"] = look["icon"], look["color"]
+    if view == "agenda":
+        events = dashboard_router._filtered_events_expanded(conn, config, today, today + timedelta(days=secretariat.AGENDA_DAYS))
+        return {"filter_options": filter_options, "chosen": chosen, "page": None,
+                "agenda_sections": secretariat.build_agenda(today, tasks, events, _scope_deadlines(conn, scope, today))}
+    reach = dashboard_router._filtered_events_expanded(conn, config, today, today + timedelta(days=secretariat.COMING_REACH))
+    events = [e for e in reach if (e.get("start_at") or "")[:10] <= (today + timedelta(days=secretariat.UPCOMING_EVENT_DAYS)).isoformat()]
+    habits = [h for h in habit_view.habit_items(conn)
+              if h["due_today"] and not h["is_avoid"] and dashboard_router._passes_scope(h["tags"], scope)]
+    notes = []
+    if modules.is_enabled("notebook"):
+        notes = [n for n in db.list_notebook_documents(conn) if dashboard_router._passes_scope(n.get("tags"), scope)]
+        note_looks = db.notebook_note_type_looks(conn)
+        for n in notes:
+            look = note_looks.get(n.get("note_type") or "", db.NOTEBOOK_TYPE_LOOK_FALLBACK)
+            n["type_icon"], n["type_color"] = look["icon"], look["color"]
+    people = []
+    if space and plugins.is_on("contacts"):  # a space's own people; Home has Contacts for everyone
+        people = [c for c in db.list_contacts(conn) if dashboard_router._passes_scope(c.get("tags"), scope)]
+    page = secretariat.build(today, tasks, events, habits, notes, _recent_uids(conn, notes, bool(space)),
+                             secretariat.SPACE_NOTES if space else secretariat.MAX_RECENT_NOTES,
+                             now_hm=now_hm, ahead=_ahead(conn, scope, today, reach), people=people, later_events=reach)
+    moment = None
+    if scope_key is None:  # Home only: a space or a tag page is about its things, not about the hour
+        yesterday = today - timedelta(days=1)
+        days = db.day_allocations(conn, [yesterday, today])
+        moment = secretariat.moment(now_hm, days.get(today.isoformat(), []), page, days.get(yesterday.isoformat(), []))
+    return {"filter_options": filter_options, "chosen": chosen, "page": page, "agenda_sections": None, "moment": moment}
+
+
+def render(conn, request: Request, *, scope_key: str | None, title: str, icon_name: str, icon_color: str | None,
+           banner_ctx: dict, page_url: str, label: dict | None = None, header_edit_url: str | None = None,
+           view: str = "overview", space: str = ""):
+    """`scope_key` is a label name, a group page key, or None for Home (everything). `space` names the space when the page is one of
+    Home's views: Home's own layout, with the space's tags as a row of chips that narrow it (in place of the scope filter)."""
+    today = clock.today()
+    is_home = scope_key is None
+    data = page_data(conn, request, scope_key, space, view)
+    filter_options, chosen = data["filter_options"], data["chosen"]
     display_name = db.get_app_meta(conn, dashboard_router.DISPLAY_NAME_KEY)
-    agenda_sections = None
-    if agenda:
-        agenda_sections = secretariat.build_agenda(today, tasks, events, _scope_deadlines(conn, scope, today))
     ctx = {
         "request": request,
         "active_tab": "dashboard" if is_home else "group" if space else "label",
-        "page": secretariat.build(today, tasks, events, habits, notes, _recent_uids(conn, notes, bool(space)),
-                                  secretariat.SPACE_NOTES if space else secretariat.MAX_RECENT_NOTES),
-        "agenda_sections": agenda_sections,
+        "page": data["page"],
+        "moment": data.get("moment"),
+        "agenda_sections": data["agenda_sections"],
+        "players": {"book": plugins.is_on("curoread"), "film": plugins.is_on("curofinn"), "notes": plugins.is_on("curonotes") and modules.is_enabled("notebook")},
+        "list_query": urlencode({k: v for k, v in (("space", space), ("scope", chosen), ("label", "" if (is_home or space) else (scope_key or ""))) if v}),
         "scope_choice": chosen,
         "scope_options": [{"value": "", "name": "Everything"}] + filter_options,
         "today": today.isoformat(),

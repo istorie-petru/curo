@@ -106,13 +106,13 @@ class TestSecretariatLayout:
     def test_empty_sections_are_left_out_and_a_blank_page_says_so(self, conn, monkeypatch):
         monkeypatch.setattr("src.modules.is_enabled", lambda key: False)
         body = self._render(conn)
-        assert "Events today" not in body and "Other reminders" not in body
-        assert "Nothing planned" in body
+        assert "Events today" not in body and "sec-section" not in body
+        assert "A clean start." in body and 'action="/notebook"' not in body
 
-    def test_notes_keep_a_journal_button_when_the_notebook_is_on(self, conn, monkeypatch):
+    def test_a_blank_home_offers_a_quick_note_when_the_notebook_is_on(self, conn, monkeypatch):
         monkeypatch.setattr("src.modules.is_enabled", lambda key: key == "notebook")
         body = self._render(conn)
-        assert 'action="/notebook/journal/week"' in body and "Nothing planned" not in body
+        assert 'action="/notebook"' in body and 'name="open_in" value="quick"' in body
 
     def test_only_sections_with_content_appear(self, conn):
         _task(conn, "a", ["Gym"])
@@ -138,3 +138,45 @@ class TestSecretariatLayout:
         _task(conn, "a", ["Gym"])
         body = self._render(conn)
         assert "label-pill-link" not in body and "pill-static" in body and 'data-start="' in body
+
+
+class TestSmarterHome:
+    """Home adapts (István 2026-12-26): "N more" opens a window, the hour shows (free time, rest), spaces show their people."""
+
+    def _home(self, conn):
+        return dashboard_router.dashboard_view(_request(), conn=conn).body.decode()
+
+    def test_a_long_section_folds_into_a_window_with_every_row_and_the_tasks_page(self, conn):
+        for n in range(15):
+            _task(conn, f"t{n:02}", ["Gym"])
+        body = self._home(conn)
+        assert 'href="/home/list/tasks_today"' in body and "Task t14" not in body
+        window = dashboard_router.home_list("tasks_today", _request("/home/list/tasks_today"), conn=conn)
+        text = window.body.decode()
+        assert window.template.name == "home_list_modal.html" and "Task t00" in text and "Task t14" in text
+        assert 'href="/tasks"' in text
+
+    def test_an_unknown_section_is_not_found(self, conn):
+        from fastapi import HTTPException
+
+        with pytest.raises(HTTPException):
+            dashboard_router.home_list("nope", _request("/home/list/nope"), conn=conn)
+
+    def test_free_time_offers_a_book_a_film_and_writing(self, conn, monkeypatch):
+        monkeypatch.setattr("src.plugins.is_on", lambda key: True)
+        monkeypatch.setattr("src.modules.is_enabled", lambda key: True)
+        db.create_allocation(conn, "leisure", "2026-10-07", "11:00", "14:00")
+        _task(conn, "a", ["Gym"])
+        body = self._home(conn)
+        assert "Free time until 14:00." in body
+        assert 'href="/curoread"' in body and 'href="/curofinn"' in body and 'name="open_in" value="quick"' in body
+
+    def test_a_space_view_shows_its_people_and_offers_to_add_when_thin(self, conn, monkeypatch):
+        monkeypatch.setattr("src.plugins.is_on", lambda key: True)
+        db.upsert_label_config(conn, {"name": "Family", "label_group": "Kin"})
+        db.upsert_contact(conn, {"uid": "c1", "full_name": "Ana Pop", "tags": ["Family"]})
+        conn.commit()
+        body = secretariat_page.render(conn, _request("/groups/Kin"), scope_key=db.group_page_key("Kin"), title="Kin",
+                                       icon_name="folder", icon_color=None, banner_ctx={}, page_url="/groups/Kin",
+                                       space="Kin").body.decode()
+        assert "People" in body and "Ana Pop" in body and "sec-actions-foot" in body
