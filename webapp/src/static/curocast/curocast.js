@@ -559,6 +559,17 @@
     paintPlayButton(b, e);
     return b;
   }
+  // A show's Play is the show's play state (as a Curosound album's): Pause while any of its episodes plays, Go on with the one in the
+  // player, else the first episode not heard.
+  const showTarget = (s, first) => (player.episode && player.episode.show === s.uid ? player.episode : first);
+  function showPlayButton(s, first) {
+    const b = h("button", { type: "button", class: "btn primary", "data-show-play": s.uid, onclick: () => { const e = showTarget(s, first); if (!e) return; if (playingNow(e)) audio.pause(); else play(e); } });
+    b._first = first;
+    const e = showTarget(s, first);
+    b.disabled = !e || !e.has_audio;
+    if (e) paintPlayButton(b, e);
+    return b;
+  }
   function paintPlayButton(b, e) {
     const on = playingNow(e);
     const words = on ? t("Pause") : e.played ? t("Play again") : e.position ? t("Go on") : t("Play");
@@ -591,7 +602,7 @@
     const facts = [t("%(num)s episodes", { num: s.episodes }), s.heard ? t("%(num)s heard", { num: s.heard }) : "",
       s.failures >= 3 ? t("Could not be read %(num)s times in a row", { num: s.failures }) : ""].filter(Boolean).join(" · ");
     return h("div", { class: "cst-read" }, h("div", { class: "cst-read-bar" }),
-      podcastCard(cover(s.has_image ? s.uid : "", s.title, "is-huge"), s.title, s.author, facts, first ? [playButton(first)] : [], s.about));
+      podcastCard(cover(s.has_image ? s.uid : "", s.title, "is-huge"), s.title, s.author, facts, first || player.episode ? [showPlayButton(s, first)] : [], s.about));
   }
   // New episodes with none open: the episode to go on with, when one waits, or a word on what to do.
   function restPane() {
@@ -748,6 +759,7 @@
       const e = episodesHere.find((x) => x.uid === b.dataset.epPlay) || (resume && resume.uid === b.dataset.epPlay ? resume : null) || (player.episode && player.episode.uid === b.dataset.epPlay ? player.episode : null);
       if (e) paintPlayButton(b, e);
     });
+    view.querySelectorAll("[data-show-play]").forEach((b) => { const s = showOf(b.dataset.showPlay); const e = s && showTarget(s, b._first); if (e) { b.disabled = !e.has_audio; paintPlayButton(b, e); } });
   }
   audio.addEventListener("ended", () => { report(true); paintPlayer(); });
   audio.addEventListener("error", () => { if (player.episode && audio.src) cd.toast(t("This episode could not be played"), { variant: "error" }); });
