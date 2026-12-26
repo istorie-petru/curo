@@ -72,7 +72,7 @@
 .dp-num{margin-right:.5em;}
 .dp-chapter{display:block; font-size:.55em; letter-spacing:.12em; text-transform:uppercase; color:var(--dp-muted); margin-bottom:.4em;}
 .dp-body h3, .dp-body h4, .dp-body h5{color:var(--dp-ink); margin:.9em 0 .3em; font-size:1.1em;}
-.dp-body p{margin:0 0 .55em; text-align:justify; hyphens:auto;}
+.dp-body p{margin:0 0 .55em; text-align:justify; hyphens:manual;}  /* the server marks where TeX may break a word (hyphens.py) */
 .dp-body blockquote{margin:.6em 1.5em; font-style:italic; color:var(--dp-muted);}
 .dp-body pre{font-size:.85em; background:#f6f7f8; padding:.6em; white-space:pre-wrap;}
 .dp-body table, .dp-part > .dp-body > table{border-collapse:collapse; margin:.6em auto; font-size:.92em;}
@@ -251,6 +251,9 @@
 .dp-al-center{margin-left:auto !important; margin-right:auto !important;}
 .dp-al-center:not([class*="dp-w-"]) .dp-body{text-align:center;}
 .dp-al-right{margin-left:auto !important; margin-right:0 !important;}
+/* a part's own 12px of padding sits outside the text (its negative margin): a right-aligned part keeps that, so it ends where the text does */
+.dp-part.dp-al-right{margin-right:calc(-12px * var(--dp-zoom)) !important;}
+.dp-part.dp-al-center:not([class*="dp-w-"]){margin-left:calc(-12px * var(--dp-zoom)) !important; margin-right:calc(-12px * var(--dp-zoom)) !important;}
 .dp-al-right:not([class*="dp-w-"]) .dp-body{text-align:right;}
 .dp-sp-tight{margin-top:calc(-6px * var(--dp-zoom)) !important;}
 .dp-sp-loose{margin-top:1.2em !important; margin-bottom:1.2em !important;}
@@ -708,7 +711,10 @@ h2.dp-ex-section{display:flex; align-items:baseline; gap:1em;}
    to it; each theme's Print and Screen faces; Ceremony and Bold; columns that line up their parts; a signature is one person. */
 .dp[data-paged] .dp-sheet{width:calc(var(--dp-pw) * 1px * var(--dp-zoom)); height:calc(var(--dp-ph) * 1px * var(--dp-zoom)); min-height:0;
   background:var(--dp-paper, #fff); overflow:hidden; font-size:calc(10.4px * var(--dp-zoom)); line-height:1.42;}
-.dp[data-paged] .dp-sheet:not(.dp-cover){padding:calc(var(--dp-mt) * 1px * var(--dp-zoom)) calc(var(--dp-mx) * 1px * var(--dp-zoom)) calc(var(--dp-mb) * 1px * var(--dp-zoom));}
+/* the left and right margins of a right-hand page; a two-sided book's left-hand pages (is-verso) swap them, as texign-layout does */
+.dp[data-paged] .dp-sheet{--dp-sl:var(--dp-ml, var(--dp-mx)); --dp-sr:var(--dp-mr, var(--dp-mx));}
+.dp[data-paged] .dp-sheet.is-verso{--dp-sl:var(--dp-mr, var(--dp-mx)); --dp-sr:var(--dp-ml, var(--dp-mx));}
+.dp[data-paged] .dp-sheet:not(.dp-cover){padding:calc(var(--dp-mt) * 1px * var(--dp-zoom)) calc(var(--dp-sr) * 1px * var(--dp-zoom)) calc(var(--dp-mb) * 1px * var(--dp-zoom)) calc(var(--dp-sl) * 1px * var(--dp-zoom));}
 .dp[data-paged].dp-size-small .dp-sheet{font-size:calc(9.2px * var(--dp-zoom));}
 .dp[data-paged].dp-size-large .dp-sheet{font-size:calc(12.2px * var(--dp-zoom));}
 .dp[data-paged].dp-size-larger .dp-sheet{font-size:calc(13.2px * var(--dp-zoom));}
@@ -718,13 +724,13 @@ h2.dp-ex-section{display:flex; align-items:baseline; gap:1em;}
 .dp[data-paged] .dp-break, .dp[data-paged] .dp-sheet ~ .dp-break{width:calc(var(--dp-pw) * 1px * var(--dp-zoom));}
 .dp[data-paged] .dp-section .dp-break, .dp[data-paged] .dp-col .dp-break{width:auto;}
 /* header and footer sit in the page's margins, as they print */
-.dp[data-paged] .dp-sheet > .dp-head, .dp[data-paged] .dp-sheet > .dp-foot{position:absolute; left:calc(var(--dp-mx) * 1px * var(--dp-zoom)); right:calc(var(--dp-mx) * 1px * var(--dp-zoom)); margin:0; padding:0;}
+.dp[data-paged] .dp-sheet > .dp-head, .dp[data-paged] .dp-sheet > .dp-foot{position:absolute; left:calc(var(--dp-sl) * 1px * var(--dp-zoom)); right:calc(var(--dp-sr) * 1px * var(--dp-zoom)); margin:0; padding:0;}
 .dp[data-paged] .dp-sheet > .dp-head{top:calc(var(--dp-mt) * .45px * var(--dp-zoom));}
 .dp[data-paged] .dp-sheet > .dp-foot{bottom:calc(var(--dp-mb) * .45px * var(--dp-zoom));}
 .dp[data-paged] .dp-sheet:has(> .dp-foot){display:block;}
 /* Fit on one page: the parts of each page in one box that grows or shrinks to fill it, centred; its size shows in the corner */
 .dp[data-fit] .dp-sheet:not(.dp-cover){overflow:hidden;}
-.dp-fit{position:absolute; left:calc(var(--dp-mx) * 1px * var(--dp-zoom)); top:calc(var(--dp-mt) * 1px * var(--dp-zoom)); width:var(--dp-fit-w, auto);
+.dp-fit{position:absolute; left:calc(var(--dp-sl, var(--dp-mx)) * 1px * var(--dp-zoom)); top:calc(var(--dp-mt) * 1px * var(--dp-zoom)); width:var(--dp-fit-w, auto);
   transform:translate(var(--dp-fit-x, 0px), var(--dp-fit-y, 0px)) scale(var(--dp-fit-s, 1)); transform-origin:0 0;}
 .dp-fit-badge{position:absolute; right:calc(8px * var(--dp-zoom)); bottom:calc(6px * var(--dp-zoom)); padding:1px 6px; border-radius:999px; font:500 10px system-ui, sans-serif;
   background:color-mix(in srgb, var(--dp-paper, #fff) 70%, var(--dp-ink) 12%); color:var(--dp-muted); pointer-events:none;}
@@ -801,8 +807,8 @@ h2.dp-ex-section{display:flex; align-items:baseline; gap:1em;}
 .dp[data-paged] .dp-part{padding-top:0; padding-bottom:0; margin-top:0; margin-bottom:0; outline-offset:calc(3px * var(--dp-zoom));}
 .dp[data-paged] :is(.dp-part, .dp-section, .dp-columns) + :is(.dp-part, .dp-section, .dp-columns){margin-top:var(--gap);}
 .dp[data-paged] .dp-body p{margin:0;}
-.dp[data-paged].dp .dp-body > * + *{margin-top:var(--gap);}
-.dp[data-paged] .dp-body :is(ul, ol){margin-bottom:0; padding-left:1.6em;}
+.dp[data-paged].dp .dp-body > * + *{margin-top:var(--par);}
+.dp[data-paged] .dp-body :is(ul, ol){margin-bottom:0; padding-left:calc(2.5 * var(--fs) * var(--pt));}
 .dp[data-paged] .dp-body li + li{margin-top:0;}
 /* questions as they print: an exercise adds no room of its own; one-question exercises follow each other a hair apart (the list's
    topsep is 0); choices sit 1 pt under their question, on lines of the text's own height */
@@ -884,20 +890,20 @@ h2.dp-ex-section{display:flex; align-items:baseline; gap:1em;}
 .dp[data-paged] .dp-h1:has(> .dp-num){counter-increment:dp-s; counter-set:dp-ss;}
 .dp[data-paged]:not(.dp-kind-worksheet) .dp-body h3{counter-increment:dp-s; counter-set:dp-ss;}
 .dp[data-paged]:not(.dp-kind-worksheet) .dp-body h4{counter-increment:dp-ss;}
-.dp[data-paged]:not(.dp-kind-worksheet):is(.dp-h1-number, .dp-h1-number_line) .dp-body h3::before{content:counter(dp-s); margin-right:.6em;}
-.dp[data-paged]:not(.dp-kind-worksheet):is(.dp-h2-number, .dp-h2-number_line) .dp-body h4::before{content:counter(dp-s) "." counter(dp-ss); margin-right:.6em;}
+.dp[data-paged]:not(.dp-kind-worksheet):is(.dp-h1-number, .dp-h1-number_line) .dp-body h3[data-n]::before{content:attr(data-n); margin-right:.6em;}
+.dp[data-paged]:not(.dp-kind-worksheet):is(.dp-h2-number, .dp-h2-number_line) .dp-body h4[data-n]::before{content:attr(data-n); margin-right:.6em;}
 /* body headings at their printed size: section \large, subsection \normalsize, both bold */
 .dp[data-paged] .dp-body h3{font-size:calc(var(--fs) * 1.2 * .94 * var(--pt)); line-height:calc(var(--fs) * 1.4 * var(--lsp) * var(--pt)); margin-bottom:calc(var(--gap) + 1.6 * var(--pt));}
-.dp[data-paged] .dp-body h4{font-size:calc(var(--fs) * .94 * var(--pt)); line-height:var(--bl); margin-bottom:var(--gap);}
+.dp[data-paged] .dp-body h4{font-size:calc(var(--fs) * .94 * var(--pt)); line-height:var(--bl); margin-bottom:var(--par);}
 /* a note under its own numbered title: its headings sit one level lower, as in print */
 .dp[data-paged]:not(.dp-kind-worksheet) .dp-part:has(> .dp-h1 > .dp-num) .dp-body h3{counter-increment:dp-ss; counter-set:none; font-size:calc(var(--fs) * .94 * var(--pt)); line-height:var(--bl); margin-bottom:var(--gap);}
-.dp[data-paged]:not(.dp-kind-worksheet):is(.dp-h1-number, .dp-h1-number_line) .dp-part:has(> .dp-h1 > .dp-num) .dp-body h3::before{content:counter(dp-s) "." counter(dp-ss);}
+.dp[data-paged]:not(.dp-kind-worksheet):is(.dp-h1-number, .dp-h1-number_line) .dp-part:has(> .dp-h1 > .dp-num) .dp-body h3[data-n]::before{content:attr(data-n);}
 .dp[data-paged]:not(.dp-kind-worksheet) .dp-part:has(> .dp-h1 > .dp-num) .dp-body h4{counter-increment:none;}
 .dp[data-paged]:not(.dp-kind-worksheet) .dp-part:has(> .dp-h1 > .dp-num) .dp-body h4::before{content:none;}
 /* footnotes at the foot of their page: \footnotesize under a short rule */
 .dp-fn{font-size:.7em; line-height:0; vertical-align:super;}
 .dp[data-paged] .dp-sheet{position:relative;}
-.dp[data-paged] .dp-fnbox{position:absolute; left:calc(var(--dp-mx) * 1px * var(--dp-zoom)); right:calc(var(--dp-mx) * 1px * var(--dp-zoom)); bottom:calc(var(--dp-mb) * 1px * var(--dp-zoom));
+.dp[data-paged] .dp-fnbox{position:absolute; left:calc(var(--dp-sl) * 1px * var(--dp-zoom)); right:calc(var(--dp-sr) * 1px * var(--dp-zoom)); bottom:calc(var(--dp-mb) * 1px * var(--dp-zoom));
   margin-top:calc(9 * var(--pt)); padding-top:calc(3 * var(--pt)); font-size:calc(var(--fs) * .8 * .94 * var(--pt)); line-height:calc(var(--fs) * 1.05 * var(--pt)); text-align:left;}
 .dp[data-paged] .dp-fnbox::before{content:""; position:absolute; top:0; left:0; width:33%; border-top:.5px solid var(--dp-ink);}
 .dp[data-paged] .dp-fnbox p{margin:0; padding-left:1.2em; text-indent:-1.2em;}
@@ -921,7 +927,7 @@ h2.dp-ex-section{display:flex; align-items:baseline; gap:1em;}
 .dp[data-paged] .dp-section.is-line .dp-section-head{font-size:calc(var(--fs) * .94 * var(--pt)); line-height:var(--bl); margin:0 0 calc(3 * var(--pt));}
 .dp[data-paged] .dp-section.is-line{margin-bottom:0;}
 .dp[data-paged] .dp-section.is-line .dp-section-head{margin-bottom:0;}
-.dp[data-paged] .dp-body h3{margin-bottom:calc(var(--gap) - 1.7 * var(--pt));}
+.dp[data-paged] .dp-body h3{margin-bottom:calc(var(--par) - 1.7 * var(--pt));}
 /* tcolorbox's 8pt before and after stand in for the paragraph gap around it */
 .dp[data-paged] .dp-section.is-line{margin-top:calc(8 * var(--pt) - var(--gap)); margin-bottom:calc(-1 * var(--pt) - var(--gap));}
 /* inside the box: tcolorbox's 2mm/3mm plus its 1mm boxsep, no paragraph gap (tcolorbox sets \parskip to 0), parts flush with its text */
@@ -957,9 +963,16 @@ h2.dp-ex-section{display:flex; align-items:baseline; gap:1em;}
 /* a book's page-opening heading (contents, chapters; Texign chapter look): lower on the page, 18/22pt, an accent rule under it */
 .dp[data-paged].dp-kind-book.dp-chap-texign .dp-sheet > .dp-h1:first-child, .dp[data-paged].dp-kind-book.dp-chap-texign .dp-sheet > .dp-part:first-child > .dp-h1:first-child{
   margin:calc(65.5 * var(--pt)) 0 calc(26 * var(--pt)); font-size:calc(18 * .94 * var(--pt)); line-height:calc(22 * var(--pt)); padding-bottom:calc(37.6 * var(--pt)); border-bottom:calc(.6 * var(--pt)) solid var(--dp-accent);}
+/* measured on the PDF (top margin 22 mm since the book left the margin-notes layout): the title of an unnumbered chapter (Contents) on its
+   baseline 146pt from the top, the rule 49pt under it; a numbered chapter's CHAPTER label 8pt lower, the title 63pt under the label,
+   the rule 47pt under the title and the first line of text 54pt under the rule */
+.dp[data-paged].dp-kind-book.dp-chap-texign .dp-sheet > .dp-h1:first-child, .dp[data-paged].dp-kind-book.dp-chap-texign .dp-sheet > .dp-part:first-child > .dp-h1:first-child{
+  margin-top:calc(66.3 * var(--pt)); padding-bottom:calc(43.4 * var(--pt));}
+.dp[data-paged].dp-kind-book.dp-chap-texign .dp-sheet > .dp-part:first-child > .dp-h1:first-child:has(> .dp-chapter){margin:calc(73.8 * var(--pt)) 0 calc(42.9 * var(--pt)); padding-bottom:calc(41.4 * var(--pt));}
+.dp[data-paged].dp-kind-book.dp-chap-texign .dp-sheet > .dp-part:first-child > .dp-h1:first-child > .dp-chapter{margin-bottom:calc(38 * var(--pt));}
 .dp[data-paged].dp-kind-book.dp-size-normal{--fs:10.5;}
 /* the colophon: at the foot of the page it ends up on, 1.5cm above the margin, in a column of 82% */
-.dp[data-paged] .dp-colophon-foot{position:absolute; left:calc(var(--dp-mx) * 1px * var(--dp-zoom)); width:calc((100% - 2 * var(--dp-mx) * 1px * var(--dp-zoom)) * .82); bottom:calc(var(--dp-mb) * 1px * var(--dp-zoom) + 1.5 * 26.6667px * var(--dp-zoom));
+.dp[data-paged] .dp-colophon-foot{position:absolute; left:calc(var(--dp-sl) * 1px * var(--dp-zoom)); width:calc((100% - (var(--dp-sl) + var(--dp-sr)) * 1px * var(--dp-zoom)) * .82); bottom:calc(var(--dp-mb) * 1px * var(--dp-zoom) + 1.5 * 26.6667px * var(--dp-zoom));
   font-family:var(--dp-sans); font-size:calc(var(--fs) * .8 * .94 * var(--pt)); line-height:calc(var(--fs) * .95 * var(--pt));}
 .dp-colophon-foot p{margin:0;}
 .dp-colophon-foot .is-title{font-size:calc(var(--fs) * .9 * .94 * var(--pt)); font-weight:700;}
@@ -988,11 +1001,9 @@ h2.dp-ex-section{display:flex; align-items:baseline; gap:1em;}
 .dp-foot.is-runhead .dp-pg{color:inherit;}
 .dp[data-paged]:not(.dp-kind-book) .dp-toc.is-leaders li{font-weight:700;}
 .dp[data-paged] .dp-toc.is-leaders .dp-toc-pg{color:var(--dp-accent);}
-/* each event of a timeline is a paragraph of its own in print: the paragraph gap comes on top of its 7pt (Compact has none) */
-.dp[data-paged] .dp-tl-row + .dp-tl-row{margin-top:calc(var(--gap) + 7 * var(--pt));}
-.dp[data-paged].dp-density-compact .dp-tl-row + .dp-tl-row{margin-top:calc(7 * var(--pt));}
-.dp[data-paged] .dp-tl-row:not(:last-child) .dp-tl-dot::after{height:calc(100% + var(--gap) + 7 * var(--pt));}
-.dp[data-paged].dp-density-compact .dp-tl-row:not(:last-child) .dp-tl-dot::after{height:calc(100% + 7 * var(--pt));}
+/* each event of a timeline is a paragraph of its own in print: the paragraph gap comes on top of its 7pt */
+.dp[data-paged] .dp-tl-row + .dp-tl-row{margin-top:var(--tl-gap);}
+.dp[data-paged] .dp-tl-row:not(:last-child) .dp-tl-dot::after{height:calc(100% + var(--tl-gap));}
 /* a section without a frame still prints as a (blank) box: no padding, its parts close together, 8pt before and after */
 .dp[data-paged]:not(.dp-kind-worksheet) .dp-section:not(.is-line){padding:0; border:0; margin-top:calc(8 * var(--pt) - var(--gap)); margin-bottom:calc(-1 * var(--pt) - var(--gap));}
 .dp[data-paged] .dp-section.is-filled{padding:calc(3 * 2.6667px * var(--dp-zoom)) calc(4 * 2.6667px * var(--dp-zoom));}
@@ -1002,7 +1013,24 @@ h2.dp-ex-section{display:flex; align-items:baseline; gap:1em;}
 /* after a box of text the document's gap between blocks follows (at least 8pt), as in print (István 2026-12-20) */
 .dp[data-paged]:not(.dp-kind-worksheet) .dp-section:not(:has(.dp-questions, .dp-exercise)){margin-bottom:calc(max(8 * var(--pt), var(--gap)) - 9 * var(--pt) - var(--gap));}
 /* the rule over the notes: light, and a little apart from them */
-.dp[data-paged] .dp-fnbox{margin-top:calc(13 * var(--pt)); padding-top:calc(6.5 * var(--pt));}
+/* footnotes measured on the PDF: \footnotesize (.8 of 10pt, .83 of the larger sizes), lines --fnlh apart, the first baseline --fn1 under the
+   rule, the last on the foot of the text area; at least \skip\footins (shrunk, 8pt) between the text and the rule */
+.dp[data-paged]{--fnf:.8; --fnlh:9.45; --fn1:13.4;}
+.dp[data-paged].dp-size-small{--fnlh:9; --fn1:13;}
+.dp[data-paged].dp-kind-book.dp-size-normal{--fnf:.833; --fnlh:10.6; --fn1:13.7;}
+.dp[data-paged].dp-size-large{--fnf:.834; --fnlh:13.6; --fn1:15.4;}
+.dp[data-paged].dp-size-larger{--fnf:.834; --fnlh:14.6; --fn1:16.2;}
+.dp[data-paged] .dp-fnbox{--fnsz:calc(var(--fs) * var(--fnf) * .94); font-size:calc(var(--fnsz) * var(--pt)); line-height:calc(var(--fnlh) * var(--pt));
+  margin-top:calc(9 * var(--pt)); padding-top:calc((var(--fn1) - var(--fnlh) / 2 - .375 * var(--fnsz)) * var(--pt));
+  bottom:calc(var(--dp-mb) * 1px * var(--dp-zoom) - (var(--fnlh) / 2 - .375 * var(--fnsz)) * var(--pt));}
+/* the note's number: Texign's own, sans in the accent with the note hanging 1.2em; Chicago's (biblatex-chicago), "1." in the text face, the
+   first line indented, the note in ink */
+.dp[data-paged] .dp-fnbox p{padding-left:1.2em; text-indent:-1.2em;}
+.dp[data-paged] .dp-fnbox .dp-fn-num{display:inline-block; min-width:1.2em; text-indent:0; font-family:var(--dp-sans); color:var(--dp-accent);}
+.dp[data-paged]:not(.dp-cite-chicago, .dp-cite-chicago-authordate) .dp-fnbox{font-family:var(--dp-sans); color:var(--dp-muted);}
+.dp[data-paged]:is(.dp-cite-chicago, .dp-cite-chicago-authordate) .dp-fnbox p{padding-left:0; text-indent:1.1em;}
+.dp[data-paged]:is(.dp-cite-chicago, .dp-cite-chicago-authordate) .dp-fnbox .dp-fn-num{display:inline; min-width:0; font-family:inherit; color:inherit;}
+.dp[data-paged]:is(.dp-cite-chicago, .dp-cite-chicago-authordate) .dp-fnbox .dp-fn-num::after{content:". ";}
 .dp[data-paged] .dp-fnbox::before{border-top:calc(.5 * var(--pt)) solid var(--dp-rule);}
 /* the Name line as a part of its own (István 2026-12-20): what follows it keeps the print's \bigskip */
 .dp[data-paged] .dp-part:has(> .dp-nameline) + *{margin-top:calc(12 * var(--pt) + var(--gap));}
@@ -1038,3 +1066,93 @@ h2.dp-ex-section{display:flex; align-items:baseline; gap:1em;}
 .dp[data-paged].dp .dp-part.dp-qnext{margin-top:var(--gap);}
 /* a worksheet section's heading sits right on its first question, as printed */
 .dp[data-paged].dp-kind-worksheet .dp-section:not(.is-line) > .dp-section-head.dp-h2{margin-bottom:0;}
+/* TeX's lines hold more than a browser's: it may shrink the spaces of a justified line by a third and microtype narrows the letters by up
+   to 2 %. The average of what it does, measured against the PDF (a third of the paragraphs broke one line later before), with the soft
+   hyphens the server puts where TeX may break a word (hyphens.py). List items are justified in print too. */
+.dp[data-paged] .dp-body :is(p, li){word-spacing:-.03em; letter-spacing:-.004em; hyphens:manual;}
+.dp[data-paged] .dp-body li{text-align:justify;}
+.dp[data-paged] .dp-al-center .dp-body li, .dp[data-paged] .dp-al-right .dp-body li, .dp[data-paged] .dp-columns.is-side > .dp-col .dp-body li{text-align:inherit;}
+/* the contents as texign-layout sets them: sections sans bold 5pt apart (chapters 8pt in a book), subsections in the text face 1pt apart and
+   indented, numbers in the accent, page numbers small, sans and muted, no leaders; Dot leaders and Chapters only keep their own look */
+.dp[data-paged] .dp-toc li{display:flex; align-items:baseline; gap:0; margin:0; padding:0;}
+.dp[data-paged] .dp-toc .dp-toc-name{min-width:0;}
+.dp[data-paged] .dp-toc .dp-num{display:inline-block; min-width:2.3em; margin:0; font-family:var(--dp-sans); color:var(--dp-accent); font-weight:inherit;}
+.dp[data-paged] .dp-toc-pg{padding-left:1em; font-family:var(--dp-sans); font-size:calc(var(--fs) * .9 * .94 * var(--pt)); color:var(--dp-muted);}
+.dp[data-paged] .dp-toc.is-texign .dp-toc-dots{border:0;}
+.dp[data-paged] .dp-toc.is-texign .dp-toc-l1{font-family:var(--dp-sans); font-weight:700; margin-top:calc(5 * var(--pt));}
+.dp[data-paged] .dp-toc.is-texign .dp-toc-l2{padding-left:1.5em; margin-top:calc(1 * var(--pt));}
+.dp[data-paged].dp-kind-book .dp-toc.is-texign .dp-toc-l0{font-family:var(--dp-sans); font-weight:700; margin-top:calc(8 * var(--pt));}
+.dp[data-paged].dp-kind-book .dp-toc.is-texign .dp-toc-l0 .dp-num{min-width:1.5em;}
+.dp[data-paged].dp-kind-book .dp-toc.is-texign .dp-toc-l1{font-family:inherit; font-weight:400; padding-left:1.5em; margin-top:calc(1 * var(--pt));}
+.dp[data-paged].dp-kind-book .dp-toc.is-texign .dp-toc-l2{padding-left:3.8em;}
+.dp[data-paged] .dp-toc li:first-child{margin-top:0;}
+.dp[data-paged] .dp-toc.is-leaders .dp-toc-l2, .dp[data-paged].dp-kind-book .dp-toc.is-leaders .dp-toc-l1{padding-left:1.2em; font-weight:400;}
+.dp[data-paged] .dp-toc.is-chapters .dp-toc-pg{font-size:inherit; color:var(--dp-accent);}
+/* texign-layout's own head: sans \footnotesize in ink, its baseline 23.5pt above the text, the running head inside, the page number outside
+   (a book's left-hand pages swap the two) */
+.dp[data-paged] .dp-sheet > .dp-head.is-texign{--hsz:calc(var(--fs) * var(--fnf) * .94); font-size:calc(var(--hsz) * var(--pt)); line-height:calc(var(--hsz) * 1.2 * var(--pt)); color:var(--dp-ink);
+  top:calc(var(--dp-mt) * 1px * var(--dp-zoom) - (23.5 + .975 * var(--hsz)) * var(--pt));}
+.dp[data-paged] .dp-sheet.is-verso > .dp-head.is-texign > :first-child{order:3; text-align:right;}
+.dp[data-paged] .dp-sheet.is-verso > .dp-head.is-texign > :last-child{order:-1; text-align:left;}
+.dp[data-paged] .dp-sheet > .dp-foot.is-texign{display:none;}
+/* lists (texign-layout's \setlist): items 1pt apart, no topsep; right under a heading a list gets the paragraph gap twice
+   (the env/itemize hook adds \parskip to the one the paragraph already brings) */
+.dp[data-paged] .dp-body :is(ul, ol) > li + li{margin-top:calc(1 * var(--pt));}
+.dp[data-paged].dp .dp-body > :is(h3, h4, h5) + :is(ul, ol){margin-top:calc(2 * var(--par));}
+/* a timeline event's title and description are \small inside groups that close before their \par: their lines keep the text's baselineskip */
+.dp[data-paged] .dp-timeline{line-height:var(--bl);}
+/* the centred title's first line stands on TeX's first baseline (the top of the text plus the line's height), not on a line box with
+   half its leading above; its subtitle is \large\itshape in the text colour */
+.dp[data-paged] .dp-title.is-academic .dp-title-main{margin-top:calc((8.85 - 13.3 * var(--lsp)) * var(--pt));}
+.dp[data-paged] .dp-title.is-academic .dp-title-sub{font-style:italic; color:var(--dp-ink); margin-top:calc(1.5 * var(--gap) + (5.67 * var(--lsp) - 9.02) * var(--pt));}
+/* texign-layout's title block, baseline by baseline: the title on TeX's first baseline, the subtitle \vspace{.5\texigngap} and a
+   \normalsize line below, author and date \vspace{.6\texigngap} and a \small line below (a line box puts its baseline .357em under
+   its middle in IBM Plex, so each margin takes away what the boxes already hold) */
+.dp[data-paged] .dp-title.is-texign .dp-title-main{margin-top:calc(-4.45 * var(--pt));}
+.dp[data-paged] .dp-title.is-texign .dp-title-sub{line-height:var(--bl); margin-top:calc(var(--par) + .5 * var(--gap) + .5 * var(--bl) - (4.96 + .336 * var(--fs)) * var(--pt));}
+.dp[data-paged] .dp-title.is-texign .dp-title-meta{line-height:calc(var(--fs) * 1.1 * var(--lsp) * var(--pt)); margin-top:calc(var(--par) + .6 * var(--gap) + (.034 * var(--fs) - .05 * var(--fs) * var(--lsp)) * var(--pt));}
+/* the gap between paragraphs (\parskip): \texigngap, but Compact narrows only the gap between blocks and leaves paragraphs
+   at 0.6 of a line (\texigngapsize) */
+.dp[data-paged]{--par:var(--gap);}
+.dp[data-paged].dp-density-compact{--par:calc(.6 * var(--bl));}
+.dp[data-paged] .dp-title.is-texign{padding-bottom:calc(1.2 * var(--gap) + 2.3 * var(--pt));}
+/* after a box without a frame tcolorbox leaves the larger of \texigngap and 8pt, and what follows starts a paragraph of its own
+   (measured against the PDF in Compact and Normal) */
+.dp[data-paged]:not(.dp-kind-worksheet) .dp-section:not(.is-line){margin-bottom:calc(4.31 * var(--pt) - .819 * var(--gap));}
+/* events stand one under another as boxes, \lineskip (1pt) apart (their lines are too deep for \baselineskip), plus the paragraph gap
+   and 7pt: so from the last line of one event to the first of the next goes the glyphs' height and depth (.98em of the \small text),
+   not a line; after the timeline its 8pt, the next block's own gap, and nothing of the last line's leading (measured) */
+.dp[data-paged] .dp-timeline{--tl-gap:calc(var(--par) + (8 + .829 * var(--fs)) * var(--pt) - var(--bl)); margin-bottom:calc(6 * var(--pt) - .725 * var(--bl));}
+/* a page's first line stands on TeX's first baseline: \topskip (10pt) below the top of the text, or the line's own height if taller,
+   not under half of its leading (a line box puts its baseline .357em below its middle in IBM Plex) */
+.dp[data-paged] .dp-sheet > .dp-part:first-of-type > .dp-body:first-child > h3:first-child{margin-top:calc(max(10 * var(--pt), .77 * var(--fs) * 1.2 * .94 * var(--pt)) - var(--fs) * .7 * var(--lsp) * var(--pt) - .357 * var(--fs) * 1.2 * .94 * var(--pt));}
+.dp[data-paged] .dp-sheet > .dp-part:first-of-type > .dp-body:first-child > p:first-child{margin-top:calc(max(10 * var(--pt), .74 * var(--fs) * .94 * var(--pt)) - .5 * var(--bl) - .357 * var(--fs) * .94 * var(--pt));}
+/* a book's contents: the first entry stands 18pt lower under its chapter-style heading (measured, less what the PDF's full page stretches) */
+.dp[data-paged].dp-kind-book .dp-h1 + .dp-toc.is-texign{padding-top:calc(18 * var(--pt));}
+/* a dated list as parts.py prints it: a 28mm date column (\small sans), 12pt between the columns (two \tabcolsep), the text at full
+   size, 1.2ex between rows */
+.dp[data-paged] .dp-dated-row{grid-template-columns:calc(28 * 2.6667px * var(--dp-zoom)) minmax(0, 1fr); column-gap:calc(12 * var(--pt)); margin-bottom:0;}
+.dp[data-paged] .dp-dated-row + .dp-dated-row{margin-top:1.2ex;}
+.dp[data-paged] .dp-dated .dp-body{font-size:inherit;}
+.dp[data-paged] .dp-dated-when{font-size:.9em;}
+/* lists: LaTeX's \leftmargini (2.5em of the text's 10pt), a \textbullet the size of the text's x-height */
+.dp[data-paged] .dp-body ul > li::marker{font-size:.8em;}
+/* a fitted page is set in a minipage, where \addvspace adds nothing at the top: the first box's 8pt before goes */
+.dp[data-paged] .dp-fit > .dp-part:first-child > .dp-section:first-child, .dp[data-paged] .dp-fit > .dp-part:first-child > .dp-break:first-child + .dp-section{margin-top:0;}
+/* big text is \fontsize{24}{29} (36/42, 54/60) followed by \medskip: the next line's baseline stands 6pt and one \baselineskip below
+   its baseline, whatever the big line's own leading; on top of a fitted page (a minipage) the big line starts at its letters' height */
+.dp[data-paged] .dp-big{--big-fs:calc(24 * .94); --big-lh:29;}
+.dp[data-paged] .dp-big.is-huge{--big-fs:calc(36 * .94); --big-lh:42;}
+.dp[data-paged] .dp-big.is-giant{--big-fs:calc(54 * .94); --big-lh:60;}
+.dp[data-paged] .dp-big:is(.is-large, .is-huge, .is-giant){margin-bottom:calc(6 * var(--pt) + .5 * var(--bl) - (.5 * var(--big-lh) * var(--lsp) - .357 * var(--big-fs) + .336 * var(--fs)) * var(--pt));}
+.dp[data-paged] .dp-fit > .dp-part:first-child > .dp-big:first-child, .dp[data-paged] .dp-fit > .dp-part:first-child > .dp-section > .dp-part:first-child > .dp-big:first-child{margin-top:calc((.72 * var(--big-fs) - .5 * var(--big-lh) * var(--lsp) - .357 * var(--big-fs)) * var(--pt));}
+/* a list opening a block of text has no space of its own above it (enumitem: topsep 0) */
+.dp[data-paged] .dp-body > :is(ul, ol):first-child{margin-top:0;}
+/* nor does anything count below a fitted page's last line (the box's after skip falls outside the measured minipage) */
+.dp[data-paged] .dp-fit > .dp-part:last-child > .dp-section:last-child{margin-bottom:0;}
+/* a callout is a tcolorbox with 6pt before and after, its label then \smallskip (3pt) */
+.dp[data-paged] .dp-callout{margin-top:calc(6 * var(--pt)); margin-bottom:calc(6 * var(--pt));}
+.dp[data-paged] .dp-callout-label{margin-bottom:calc(3 * var(--pt));}
+.dp[data-paged] .dp-fit > .dp-part:last-child > .dp-section:last-child > .dp-part:last-child > :last-child{margin-bottom:0;}
+/* columns side by side stand between two \medskip (parts.py: \par\medskip\noindent ... \par\medskip) */
+.dp[data-paged] .dp-columns.is-side{margin-top:calc(6 * var(--pt)); margin-bottom:calc(6 * var(--pt));}

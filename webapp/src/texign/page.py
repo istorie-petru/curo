@@ -8,11 +8,11 @@ import contextlib
 from urllib.parse import quote
 
 from fastapi import APIRouter, Body, Depends, Form, Header, HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .. import i18n, notebook_export, notebook_page, teaching_docs
 from ..deps import get_db, respond, templates
-from . import cover_rules, designer, jobs, library, notes_copy, settings, starts, themes
+from . import cover_rules, designer, hyphens, jobs, library, notes_copy, settings, starts, themes
 from . import spec as specs
 
 router = APIRouter(prefix="/documents", tags=["texign"])
@@ -315,7 +315,10 @@ def document_preview(request: Request, data: dict = Body(...), conn=Depends(get_
     # the paper speaks the document's language (Nume, Clasă, Adevărat...), as the print does, whatever the interface's
     lang = doc["design"].get("lang")
     with i18n.using(lang) if lang in i18n.LANGS else contextlib.nullcontext():
-        return templates.TemplateResponse("_document_preview.html", {"request": request, **view})
+        page = templates.get_template("_document_preview.html").render({"request": request, **view})
+    # on the editor's paper its words break where TeX may break them, so its lines end where the printed ones do (hyphens.py);
+    # other readers (tools, the assistant) get the words whole
+    return HTMLResponse(hyphens.soften(page, lang or "ro") if data.get("hyphens") else page)
 
 
 @router.post("/doc/build")

@@ -48,6 +48,9 @@ dependencies = [
     "unidic-lite>=1.0.8",
     "koroman>=1.0.16",
     "pypinyin>=0.55.0",
+    # Documents' paper preview breaks words where TeX may (src/texign/hyphens.py): LibreOffice's hyphenation patterns, made from
+    # TeX's. Optional at run time: without it the preview breaks lines between words only.
+    "pyphen>=0.17",
 ]
 
 [project.optional-dependencies]

@@ -75,16 +75,22 @@ MARGIN_MM = {"normal": (22, 26, 27), "narrow": (16, 20, 16), "wide": (30, 32, 38
 PX_PER_MM = 560 / 210  # the preview's A4 is 560 px wide at 100 %
 
 
-def page_box(look: dict, doc_class: str = "article") -> dict:
+def page_box(look: dict, doc_class: str = "article", notes: str = "foot", sides: str = "two") -> dict:
     """The page as the preview draws it, true to the paper (István 2026-12-17: a diploma is an A4 landscape, not a sheet that
-    grows): its width and height and its margins in the preview's pixels at 100 %."""
+    grows): its width and height and its margins in the preview's pixels at 100 %. `inner` and `outer` are the left and right
+    margins of a right-hand page; a two-sided book swaps them on its left-hand pages (texign-layout: inner 26 mm, outer 34 mm),
+    and margin notes leave a wide outer column (inner 22 mm, text 118 mm)."""
     w, h = PAPER_MM[look["paper"]]
     if look["orientation"] == "landscape" and look["paper"] != "slides":
         w, h = h, w
     top, bottom, side = MARGIN_MM[look["margins"]]
-    if doc_class == "book" and look["margins"] == "normal":
-        top, bottom, side = 24, 28, (w - 118) / 2
-    return {k: round(v * PX_PER_MM, 1) for k, v in (("w", w), ("h", h), ("top", top), ("bottom", bottom), ("side", side))}
+    inner = outer = side
+    if look["margins"] == "normal" and notes == "margin":
+        top, bottom, inner, outer = 24, 28, 22, w - 22 - 118
+    elif look["margins"] == "normal" and doc_class == "book" and sides != "one":
+        inner, outer = 26, 34
+    return {k: round(v * PX_PER_MM, 1) for k, v in (("w", w), ("h", h), ("top", top), ("bottom", bottom), ("side", (inner + outer) / 2),
+                                                     ("inner", inner), ("outer", outer))}
 
 
 def fit_pages(modules: list[dict]) -> list[list[dict]]:

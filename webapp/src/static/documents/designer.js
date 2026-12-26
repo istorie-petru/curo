@@ -72,7 +72,7 @@
   async function drawPages() {
     const mine = ++drawSeq;
     try {
-      const r = await api("/documents/doc/preview", { doc, answers, variant });
+      const r = await api("/documents/doc/preview", { doc, answers, variant, hyphens: true });
       const html = await r.text();
       if (mine !== drawSeq) return;
       const box = $("[data-dd-pages]");
@@ -109,16 +109,20 @@
   const SPLITS = ".dp-part, .dp-section, .dp-body, .dp-exercise, ol, ul, .dp-col, .dp-dated, .dp-fields, .dp-glossary, .dp-timeline";
   // Footnotes print at the foot of the page that holds their mark, numbered through the document: each sheet keeps a box of
   // its own notes at its foot, and its text stops above it.
-  function footnotes(sheet) {
-    const refs = $$(".dp-fn", sheet).filter((r) => !r.closest(".dp-fnbox"));
+  function footnotes(sheet, upto) {
+    // `upto`: only the notes marked before it (what TeX has put on the page when it gets there)
+    const refs = $$(".dp-fn", sheet).filter((r) => !r.closest(".dp-fnbox") && (!(upto instanceof Node) || r.compareDocumentPosition(upto) & Node.DOCUMENT_POSITION_FOLLOWING));
     let box = sheet.querySelector(":scope > .dp-fnbox");
     if (!refs.length) { if (box) box.remove(); return null; }
-    if (!box) { box = el("div", "dp-fnbox"); sheet.append(box); }
-    box.replaceChildren(...refs.map((r) => { const n = el("p"); n.append(el("sup", "", r.textContent)); n.insertAdjacentHTML("beforeend", " " + (r.dataset.note || "")); return n; }));
+    if (!box) box = el("div", "dp-fnbox");
+    // the box stays after the page's last piece, so that a part moved onto the page later still follows the one before it
+    const foot = sheet.querySelector(":scope > .dp-colophon-foot, :scope > .dp-foot");
+    if (box.nextElementSibling !== foot || box.parentElement !== sheet) sheet.insertBefore(box, foot);
+    box.replaceChildren(...refs.map((r) => { const n = el("p"); n.append(el("span", "dp-fn-num", r.textContent)); n.insertAdjacentHTML("beforeend", r.dataset.note || ""); return n; }));
     return box;
   }
-  function pageBottom(sheet) {
-    const box = footnotes(sheet), cs = getComputedStyle(sheet);
+  function pageBottom(sheet, upto) {
+    const box = footnotes(sheet, upto), cs = getComputedStyle(sheet);
     return sheet.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom || 0) - (box ? box.offsetHeight + parseFloat(getComputedStyle(box).marginTop || 0) : 0);
   }
   const lastPiece = (sheet) => [...sheet.children].filter((k) => !k.matches(".dp-fnbox, .dp-colophon-foot")).pop();
@@ -147,9 +151,56 @@
   // left on the page begins the next page instead
   const needsRoom = (k, sheet) => {
     if (!k || !k.matches(".dp-part") || !k.querySelector(":scope > .dp-exercise")) return false;
-    const line = parseFloat(getComputedStyle(sheet).lineHeight) || 0, room = pageBottom(sheet) - k.getBoundingClientRect().top;
+    const line = parseFloat(getComputedStyle(sheet).lineHeight) || 0, room = pageBottom(sheet, k) - k.getBoundingClientRect().top;
     return room > 0 && room < 5 * line - 1;
   };
+  // texign-layout's \__texign_need: a section heading that starts with less than nine lines of room left on the page (a subsection six,
+  // a subsubsection five) begins the next page instead, unless it follows another heading straight away or already opens the page
+  const HEADING = "h3, h4, h5, .dp-h1";
+  function linesNeeded(h) {
+    if (h.matches(".dp-h1")) return h.querySelector(".dp-chapter") ? 0 : 9;
+    const under = !!h.closest(".dp-part:has(> .dp-h1 > .dp-num)");  // a note under its own numbered title: its headings one level lower
+    const level = { H3: 1, H4: 2, H5: 3 }[h.tagName] + (under ? 1 : 0);
+    return [0, 9, 6, 5][Math.min(level, 3)];
+  }
+  const afterHeading = (h) => {
+    for (let k = h; k && !k.matches(".dp-sheet"); k = k.parentElement) {
+      const prev = k.previousElementSibling;
+      if (prev) return prev.matches(HEADING);
+    }
+    return true;  // nothing before it on the page
+  };
+  function needyHeading(p, sheet) {
+    const line = parseFloat(getComputedStyle(sheet).lineHeight) || 0, first = sheet.firstElementChild;
+    const top0 = first ? first.getBoundingClientRect().top : 0;
+    for (const h of [...(p.matches(HEADING) ? [p] : []), ...$$(HEADING, p)]) {
+      const n = linesNeeded(h);
+      if (!n || h.closest(".dp-contents, .dp-fit, .dp-exercise, .dp-section-head, .dp-col")) continue;
+      const top = h.getBoundingClientRect().top, room = pageBottom(sheet, h) - top;
+      if (room <= 0) return null;
+      if (top - top0 < 4 || afterHeading(h)) continue;
+      if (room < n * line - 1) return h;
+    }
+    return null;
+  }
+  // `target` and all that follows it inside `top` move to a twin of `top` (for the next sheet), the parts it sits in copied around it;
+  // null when nothing comes before it inside `top`
+  function cutBefore(top, target) {
+    let any = false;
+    for (let k = target; k && k !== top; k = k.parentElement) if (k.previousElementSibling) any = true;
+    if (!any) return null;
+    let twin = null, child = target;
+    for (let at = target.parentElement; ; at = at.parentElement) {
+      const copy = at.cloneNode(false);
+      if (twin) copy.append(twin);
+      let k = twin ? child.nextElementSibling : child;
+      while (k) { const next = k.nextElementSibling; copy.append(k); k = next; }
+      twin = copy;
+      if (at === top) break;
+      child = at;
+    }
+    return twin;
+  }
   function overflows(sheet) { const last = lastPiece(sheet); return !!last && last.getBoundingClientRect().bottom > pageBottom(sheet) + hang(sheet); }
   // A paragraph running over the foot breaks between two lines, as in print: at least three lines stay and three go over (\clubpenalties, \widowpenalties in texign-layout)
   // (otherwise it goes whole). The lines that go over become a paragraph of their own, marked as the same one going on.
@@ -207,6 +258,10 @@
       twin.prepend(...kept);
       node.remove();
     }
+    // nor does a heading stay last on the page while all its text went over
+    for (let words = pieces().filter((k) => k.innerText.trim()); node.isConnected && words.length > 1 && words[words.length - 1].matches(HEADS); words.pop()) {
+      twin.prepend(words[words.length - 1]);
+    }
     if (node.tagName === "OL") twin.start = (node.start || 1) + node.children.length;
     return twin;
   }
@@ -225,6 +280,12 @@
         }
         cur.append(p);
         if (cur.children.length > 1 && needsRoom(p, cur)) { p.remove(); cur = newSheet(cur, first); cur.append(p); }
+        for (let h, guard = 0; (h = needyHeading(p, cur)) && guard < 40; guard++) {
+          const twin = cutBefore(p, h);
+          if (twin) { cur = newSheet(cur, first); cur.append(twin); p = twin; continue; }
+          if (cur.children.length > 1) { p.remove(); cur = newSheet(cur, first); cur.append(p); continue; }
+          break;
+        }
         let guard = 0;
         while (overflows(cur) && guard++ < 80) {
           const twin = split(p, cur);
@@ -262,6 +323,58 @@
       badge.textContent = t("Fitted to the page") + " · " + Math.round(f * 100) + " %";
     });
   }
+  // Heading numbers as LaTeX counts them: one section counter through an article (part headings and headings in the text alike), sections
+  // within chapters in a book ("2.1"), subsections below; Roman when the document asks for it. Returns the headings the contents may list.
+  const ROMAN = [["M", 1000], ["CM", 900], ["D", 500], ["CD", 400], ["C", 100], ["XC", 90], ["L", 50], ["XL", 40], ["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1]];
+  const roman = (n) => ROMAN.reduce((out, [r, v]) => { while (n >= v) { out += r; n -= v; } return out; }, "");
+  function numberHeadings(dp) {
+    if (dp.classList.contains("dp-kind-worksheet")) return [];
+    const book = dp.classList.contains("dp-kind-book"), big = (n) => (dp.classList.contains("dp-sections-roman") ? roman(n) : String(n));
+    let c = 0, s = 0, ss = 0;
+    const out = [];
+    $$(".dp-h1, .dp-body h3, .dp-body h4", dp).forEach((h) => {
+      if (h.closest(".dp-contents, .dp-exercise, .dp-section-head, .dp-fnbox, .dp-col")) return;
+      let level, num;
+      if (h.matches(".dp-h1")) {
+        const chap = h.querySelector(".dp-chapter"), own = h.querySelector(":scope > .dp-num");
+        if (book && chap) {
+          c += 1; s = ss = 0; level = 0; num = big(c);
+          const last = chap.lastChild;
+          if (last && last.nodeType === 3) last.textContent = " " + num;
+        } else if (!book && own) {
+          s += 1; ss = 0; level = 1; num = big(s); own.textContent = num;
+        } else return;  // unnumbered: the contents, the bibliography, an answer key
+      } else {
+        level = (h.tagName === "H3" ? 1 : 2) + (!book && h.closest(".dp-part:has(> .dp-h1 > .dp-num)") ? 1 : 0);
+        if (level === 1) { s += 1; ss = 0; num = book ? `${big(c)}.${s}` : big(s); }
+        else if (level === 2) { ss += 1; num = `${book ? big(c) + "." + s : big(s)}.${ss}`; }
+        else return;
+        h.dataset.n = num;
+      }
+      out.push({ h, level, num });
+    });
+    return out;
+  }
+  // The contents as LaTeX writes them (texign-layout, texign-styles): chapters, sections and subsections (Chapters only, large: chapters in a
+  // book, sections in an article), each with its number when its heading shows one; the page numbers come once the pages are laid out.
+  function contents(dp, heads) {
+    const book = dp.classList.contains("dp-kind-book");
+    const label = (h) => { const c = h.cloneNode(true); $$(".dp-num, .dp-chapter", c).forEach((x) => x.remove()); return c.textContent.trim(); };
+    const shown = (x) => x.level === 0 || (x.h.matches(".dp-h1") ? getComputedStyle(x.h.querySelector(".dp-num")).display !== "none" : getComputedStyle(x.h, "::before").content !== "none");
+    $$(".dp-toc", dp).forEach((ol) => {
+      const depth = ol.classList.contains("is-chapters") ? (book ? 0 : 1) : 2;
+      const rows = heads.filter((x) => x.level <= depth);
+      if (!rows.length) return;  // nothing to list yet: the hint stays
+      ol.replaceChildren(...rows.map((x) => {
+        const li = el("li", "dp-toc-l" + x.level), name = el("span", "dp-toc-name");
+        if (shown(x)) name.append(el("span", "dp-num", x.num));
+        name.append(label(x.h));
+        li.append(name, el("span", "dp-toc-dots"), el("span", "dp-toc-pg"));
+        li.dpHeading = x.h;
+        return li;
+      }));
+    });
+  }
   function layOut(box) {
     const dp = $(".dp", box);
     if (!dp || !dp.hasAttribute("data-paged")) return;
@@ -273,6 +386,7 @@
       if (!prev || !prev.matches(".dp-sheet") || prev.matches(FIXED) || !kids.length || !kids.every(unprinted)) return;
       prev.append(...kids); s.remove();
     });
+    contents(dp, numberHeadings(dp));
     if (dp.hasAttribute("data-fit")) fitSheets(dp); else paginate(dp);
     // the colophon prints at the foot of the page it comes to (\null\vfill), not on a page of its own, when there is room left
     $$(".dp-sheet.dp-colophon", dp).forEach((c) => {
@@ -289,6 +403,8 @@
         page += 1;
         if (page % 2 === 0 && s.dataset.opens && !s.matches(".dp-cover, .dp-colophon")) { s.before(el("div", "dp-sheet dp-blank")); page += 1; }
       });
+      // a left-hand page has its wide margin on the left (texign-layout: inner 26 mm, outer 34 mm)
+      $$(".dp-sheet", dp).forEach((s, k) => s.classList.toggle("is-verso", k % 2 === 1));
     }
     $$(".dp-sheet", dp).forEach(footnotes);
   }
@@ -296,17 +412,39 @@
   function furnish(box) {
     const tpl = box.querySelector("template[data-dp-furniture]");
     const mark = ($(".dp", box) || {}).dataset ? $(".dp", box).dataset.watermark : "";
-    const sheets = $$(".dp-sheet", box).filter((x) => !x.classList.contains("dp-cover"));
+    // every page counts, the cover too (it is page 1 in print, only without a header or footer)
+    const all = $$(".dp-sheet", box), sheets = all.filter((x) => !x.classList.contains("dp-cover"));
     const label = (h) => { const c = h.cloneNode(true); $$(".dp-num, .dp-chapter", c).forEach((x) => x.remove()); return c.textContent.trim(); };
+    all.forEach((sheet, k) => { sheet.dataset.page = String(k + 1); });
     sheets.forEach((sheet, k) => {
-      sheet.dataset.page = String(k + 1);
+      const page = sheet.dataset.page;
       if (mark) sheet.dataset.watermark = mark;
       if (!tpl || sheet.classList.contains("dp-blank")) return;  // a blank left-hand page prints nothing
+      // a page a chapter opens prints neither head nor number (\chapterpagestyle empty)
+      if (tpl.content.querySelector(".is-texign") && sheet.dataset.opens && box.querySelector(".dp-kind-book")) return;
       const [head, foot] = tpl.content.cloneNode(true).children;
       [head, foot].forEach((bar) => {
         if (k === 0 && bar.classList.contains("skip-first")) return;
-        $$(".dp-pg", bar).forEach((x) => { x.textContent = String(k + 1); });
-        $$(".dp-pgs", bar).forEach((x) => { x.textContent = String(sheets.length); });
+        $$(".dp-pg", bar).forEach((x) => { x.textContent = page; });
+        $$(".dp-pgs", bar).forEach((x) => { x.textContent = String(all.length); });
+        // texign-layout's running head (\headmark): a book's left-hand page names the chapter in force, its right-hand page the first section
+        // begun on it (or the one in force, within the chapter); an article's page the first section begun on it, or the one in force
+        $$(".dp-run-mark", bar).forEach((x) => {
+          const verso = sheet.classList.contains("is-verso");
+          const on = (h) => { const i = all.indexOf(h.closest(".dp-sheet")); return i < 0 ? Infinity : i; }, here = all.indexOf(sheet);
+          const book = box.querySelector(".dp-kind-book");
+          const chapters = $$(".dp-h1", box).filter((h) => h.querySelector(".dp-chapter") || (book && !h.closest(".dp-part.dp-contents") && !h.querySelector(".dp-num")));
+          const sections = $$(book ? ".dp-body h3[data-n]" : ".dp-h1:has(> .dp-num), .dp-body h3[data-n]:not(.dp-part:has(> .dp-h1 > .dp-num) h3)", box);
+          const inForce = (list) => list.filter((h) => on(h) <= here).pop();
+          let h;
+          if (book && verso) h = inForce(chapters);
+          else {
+            h = sections.find((y) => on(y) === here) || inForce(sections);
+            const chap = book && inForce(chapters);
+            if (h && chap && on(h) < here && chap.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_PRECEDING) h = null;  // a section of an earlier chapter
+          }
+          x.textContent = h ? label(h) : "";
+        });
         // a book's running head names the chapter in force on that page (the last one begun on it or before)
         $$(".dp-chap-mark", bar).forEach((x) => {
           const before = $$(".dp-h1", box).filter((h) => !h.closest(".dp-contents") && sheets.indexOf(h.closest(".dp-sheet")) > -1 && sheets.indexOf(h.closest(".dp-sheet")) <= k);
@@ -317,16 +455,9 @@
       });
     });
     // Contents: each entry shows the page its heading landed on, as the printed contents does.
-    const heads = $$(".dp-h1", box).filter((h) => !h.closest(".dp-contents"));
-    let from = 0;
     $$(".dp-toc li", box).forEach((li) => {
-      const name = label(li.firstElementChild || li), pg = li.querySelector(".dp-toc-pg");
-      const k = heads.findIndex((h, j) => j >= from && label(h) === name);
-      if (k < 0 || !pg) return;
-      from = k + 1;
-      const sheet = heads[k].closest(".dp-sheet"), num = heads[k].querySelector(".dp-num");
-      if (sheet && sheet.dataset.page) pg.textContent = sheet.dataset.page;
-      if (num && getComputedStyle(num).display !== "none" && !li.querySelector(".dp-num")) li.firstElementChild.prepend(el("span", "dp-num", num.textContent));
+      const sheet = li.dpHeading && li.dpHeading.closest(".dp-sheet"), pg = li.querySelector(".dp-toc-pg");
+      if (sheet && pg) pg.textContent = sheet.dataset.page || "";
     });
   }
   function drawUndo() {

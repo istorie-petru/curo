@@ -603,7 +603,8 @@ FACES, BLOCKS, PX_PER_MM, fit_pages, _recipe_types, photo_look = pages.FACES, pa
 
 
 def page_box(doc: dict) -> dict:
-    return pages.page_box({**clean_look({}), **(doc.get("look") or {})}, (doc.get("design") or {}).get("doc_class") or "article")
+    d = doc.get("design") or {}
+    return pages.page_box({**clean_look({}), **(doc.get("look") or {})}, d.get("doc_class") or "article", d.get("notes") or "foot", d.get("sides") or "two")
 
 
 def question_labels(look: dict, items: list[dict] | None = None, title: str = ""):
@@ -1441,7 +1442,8 @@ def latex(conn: sqlite3.Connection, doc: dict, variant: str = "", exam=None, eve
                 if m["heading"]:
                     out.append(rf"{level}{{{esc(m['heading'])}}}")
                 blocks = notebook_markdown.markdown_to_blocks(m["body"])
-                out.append(notebook_latex.blocks_to_latex(blocks, collected, prefix, body_offset(m, blocks)))
+                # in a book a Text part without a heading of its own opens a chapter at each of its highest headings (as the preview does)
+                out.append(notebook_latex.blocks_to_latex(blocks, collected, prefix, body_offset(m, blocks), chapters=book and depth == 0 and not m["heading"]))
             elif kind in ("notes", "appendix"):
                 if kind == "appendix" and not appendix_started[0]:
                     out.append(r"\appendix")
@@ -1871,6 +1873,21 @@ def body_offset(m: dict, blocks: list[dict]) -> int:
     return 1 if m.get("heading") else 0
 
 
+def book_chapters(blocks: list[dict]) -> list[dict]:
+    """A book's Text part without a heading of its own, cut where its highest headings open chapters (\\chapter in print, a page of
+    its own in the preview): [{heading, html}], the first without a heading when the text starts before its first one."""
+    used = [int((b.get("data") or {}).get("level") or 2) for b in blocks if b.get("type") == "header"]
+    top, out = min(used, default=0), []
+    for b in blocks:
+        if b.get("type") == "header" and int((b.get("data") or {}).get("level") or 2) == top:
+            out.append({"heading": html.unescape(re.sub(r"<[^>]+>", "", (b.get("data") or {}).get("text", ""))), "blocks": []})
+        else:
+            if not out:
+                out.append({"heading": "", "blocks": []})
+            out[-1]["blocks"].append(b)
+    return [{"heading": c["heading"], "html": blocks_html(c["blocks"], 2)} for c in out]
+
+
 def blocks_html(blocks: list[dict], level: int = 2) -> str:
     """A note's blocks as plain HTML for the paper preview (figures by their source, no scripts)."""
     out = []
@@ -2069,6 +2086,9 @@ def preview(conn: sqlite3.Connection, doc: dict, answers: bool = False, variant:
     for m in doc["modules"]:
         state["section"] = section_label(m, top, d.get("lang", "")) if m["type"] == "section" else ""
         parts.append(one(m, top))
+        if d["doc_class"] == "book" and m["type"] == "text" and not m["heading"] and m.get("body"):
+            parts[-1]["chapters"] = book_chapters(notebook_markdown.markdown_to_blocks(m["body"]))
+            outline.extend(c["heading"] for c in parts[-1]["chapters"] if c["heading"])
     for p in parts:
         if p["type"] == "contents":
             p["outline"] = outline
@@ -2080,6 +2100,9 @@ def preview(conn: sqlite3.Connection, doc: dict, answers: bool = False, variant:
         # \texignrunhead{centred}: the article's title (a book's chapter) centred on top, the page number at the foot
         top = [{"k": "chapter"}] if doc["design"]["doc_class"] == "book" else [{"t": doc["title"]}]
         furniture = {"header": [[], top, []], "footer": [[], [{"k": "page"}], []], "runhead": True}
+    elif kind_of_doc(doc) != "slides":
+        # texign-layout's own furniture: the running head (the chapter or section in force) inside, the page number outside, on top
+        furniture = {"header": [[{"k": "mark"}], [], [{"k": "page"}]], "footer": [[], [], []], "texign": True}
     info = None
     if exam:
         info = {"names": [v["name"] for v in exam.variants], "index": exam.variants.index(shown) if shown else 0,

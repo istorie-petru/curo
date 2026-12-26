@@ -197,11 +197,15 @@ def has_chapters(blocks: list[dict]) -> bool:
     return any(b.get("type") == "header" and int((b.get("data") or {}).get("level") or 2) <= 2 for b in blocks or [])
 
 
-def blocks_to_latex(blocks: list[dict], collected: Collected, prefix: str = "n", heading_offset: int = 0, book: bool = False) -> str:
+def blocks_to_latex(blocks: list[dict], collected: Collected, prefix: str = "n", heading_offset: int = 0, book: bool = False,
+                    chapters: bool = False) -> str:
     """The note body. `heading_offset` 1 moves headings one level down, for a note that is a section of a document holding several notes.
     `book` keeps the Outline's meaning instead: Part and Chapter headings become the book's own parts and chapters (NB-2), so note
-    numbers restart and endnotes gather by chapter as in a book made of several notes."""
+    numbers restart and endnotes gather by chapter as in a book made of several notes. `chapters`: the highest heading is a chapter
+    (a Documents book's Text part without a heading of its own, as its preview shows it)."""
     levels = BOOK_LEVELS if book else [r"\section", r"\subsection", r"\subsubsection", r"\paragraph", r"\subparagraph"]
+    if chapters:
+        levels = [r"\chapter", r"\section", r"\subsection", r"\subsubsection", r"\paragraph"]
     used = [int((b.get("data") or {}).get("level") or 2) for b in blocks or [] if b.get("type") == "header"]
     top = 1 if book else min(used) if used else 1  # otherwise the note's highest heading becomes a section, whatever level it was typed at
     parts = []

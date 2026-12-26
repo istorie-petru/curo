@@ -131,23 +131,23 @@
 {% endmacro %}
 {% macro sheet_open(cls='') %}<div class="dp-sheet {{ cls }}">{% endmacro %}
 {% set lk = doc.look %}
-<div class="dp{% if answers %} is-answers{% endif %} dp-paper-{{ lk.paper }} dp-{{ lk.orientation }} dp-margins-{{ lk.margins }} dp-font-{{ lk.font }} dp-size-{{ lk.size }} dp-spacing-{{ lk.spacing }} dp-h1-{{ lk.h1 }} dp-h2-{{ lk.h2 }} dp-h3-{{ lk.h3 }} dp-q-{{ lk.questions }} dp-ex-{{ lk.exercise }} dp-room-{{ lk.room }} dp-em-{{ lk.emphasis }} dp-pts-{{ lk.points }} dp-tf-{{ lk.truefalse }}{% if lk.bw or style.print %} is-bw{% endif %} dp-style-{{ style.key }} dp-kind-{{ style.kind }}{% if book and d.sides != "one" %} is-twoside{% endif %} dp-density-{{ style.density }}{% if style.density != 'compact' %} is-airy{% endif %}{% if style.print %} is-print{% endif %} dp-face-{{ style.face }} dp-numbers-{{ style.numbers }} dp-callouts-{{ style.callouts }} dp-chap-{{ style.chapter }} dp-made-{{ style.made }}{% if style.frame %} has-frame{% endif %}{% if style.heavy %} is-heavy{% endif %}"
+<div class="dp{% if answers %} is-answers{% endif %} dp-paper-{{ lk.paper }} dp-{{ lk.orientation }} dp-margins-{{ lk.margins }} dp-font-{{ lk.font }} dp-size-{{ lk.size }} dp-spacing-{{ lk.spacing }} dp-h1-{{ lk.h1 }} dp-h2-{{ lk.h2 }} dp-h3-{{ lk.h3 }} dp-q-{{ lk.questions }} dp-ex-{{ lk.exercise }} dp-room-{{ lk.room }} dp-em-{{ lk.emphasis }} dp-pts-{{ lk.points }} dp-tf-{{ lk.truefalse }}{% if lk.bw or style.print %} is-bw{% endif %} dp-style-{{ style.key }} dp-kind-{{ style.kind }}{% if book and d.sides != "one" %} is-twoside{% endif %} dp-density-{{ style.density }}{% if style.density != 'compact' %} is-airy{% endif %}{% if style.print %} is-print{% endif %} dp-face-{{ style.face }} dp-numbers-{{ style.numbers }} dp-callouts-{{ style.callouts }} dp-chap-{{ style.chapter }} dp-made-{{ style.made }} dp-cite-{{ d.citations }} dp-sections-{{ lk.sections }}{% if style.frame %} has-frame{% endif %}{% if style.heavy %} is-heavy{% endif %}"
      data-paged{% if lk.fit %} data-fit{% endif %}
-     data-style="--dp-ink:{{ colors.ink }};--dp-muted:{{ colors.muted }};--dp-rule:{{ colors.rule }};--dp-accent:{{ lk.accent or colors.accent }};--dp-example:{{ colors.example }};--dp-remark:{{ colors.remark }};--dp-warning:{{ colors.warning }};--dp-source:{{ colors.source }};--dp-paper:{{ colors.paper }};--dp-write:{{ colors.write }};--dp-pw:{{ style.page.w }};--dp-ph:{{ style.page.h }};--dp-mt:{{ style.page.top }};--dp-mb:{{ style.page.bottom }};--dp-mx:{{ style.page.side }}"
+     data-style="--dp-ink:{{ colors.ink }};--dp-muted:{{ colors.muted }};--dp-rule:{{ colors.rule }};--dp-accent:{{ lk.accent or colors.accent }};--dp-example:{{ colors.example }};--dp-remark:{{ colors.remark }};--dp-warning:{{ colors.warning }};--dp-source:{{ colors.source }};--dp-paper:{{ colors.paper }};--dp-write:{{ colors.write }};--dp-pw:{{ style.page.w }};--dp-ph:{{ style.page.h }};--dp-mt:{{ style.page.top }};--dp-mb:{{ style.page.bottom }};--dp-mx:{{ style.page.side }};--dp-ml:{{ style.page.inner }};--dp-mr:{{ style.page.outer }}"
      {% if lk.watermark %}data-watermark="{{ lk.watermark }}"{% endif %}{% if exam %} data-exam-names="{{ exam.names|join('|') }}" data-exam-index="{{ exam.index }}" data-exam-short="{{ exam.short }}"{% endif %}
      data-variant="{{ variant_name }}">
 {# Header and footer, copied onto every sheet but the cover by designer.js; {page} becomes the sheet's number. #}
-{% macro slot(pieces) %}{% for x in pieces %}{% if x.k == 'page' %}<span class="dp-pg"></span>{% elif x.k == 'pages' %}<span class="dp-pgs"></span>{% elif x.k == 'chapter' %}<span class="dp-chap-mark"></span>{% elif x.k == 'name' %}<span class="dp-blank"></span>{% elif x.k == 'variant' %}{{ variant_name }}{% else %}{{ x.t }}{% endif %}{% endfor %}{% endmacro %}
+{% macro slot(pieces) %}{% for x in pieces %}{% if x.k == 'page' %}<span class="dp-pg"></span>{% elif x.k == 'pages' %}<span class="dp-pgs"></span>{% elif x.k == 'chapter' %}<span class="dp-chap-mark"></span>{% elif x.k == 'mark' %}<span class="dp-run-mark"></span>{% elif x.k == 'name' %}<span class="dp-blank"></span>{% elif x.k == 'variant' %}{{ variant_name }}{% else %}{{ x.t }}{% endif %}{% endfor %}{% endmacro %}
 {% if furniture %}
 <template data-dp-furniture>
-    <div class="dp-head{% if not lk.first %} skip-first{% endif %}{% if furniture.runhead %} is-runhead{% endif %}">{% for one in furniture.header %}<span>{{ slot(one) }}</span>{% endfor %}</div>
-    <div class="dp-foot{% if not lk.first %} skip-first{% endif %}{% if furniture.runhead %} is-runhead{% endif %}">{% for one in furniture.footer %}<span>{{ slot(one) }}</span>{% endfor %}</div>
+    <div class="dp-head{% if not lk.first %} skip-first{% endif %}{% if furniture.runhead %} is-runhead{% endif %}{% if furniture.texign %} is-texign{% endif %}">{% for one in furniture.header %}<span>{{ slot(one) }}</span>{% endfor %}</div>
+    <div class="dp-foot{% if not lk.first %} skip-first{% endif %}{% if furniture.runhead %} is-runhead{% endif %}{% if furniture.texign %} is-texign{% endif %}">{% for one in furniture.footer %}<span>{{ slot(one) }}</span>{% endfor %}</div>
 </template>
 {% endif %}
 {% set ns = namespace(open=false, chapter=0, letter=0) %}
 {% for p in parts %}
     {% set alone = p.type in ('cover', 'colophon') or (book and p.type == 'contents') or (book and p.type == 'title' and p.layout in ('academic', 'band', 'bandline', 'screen')) %}
-    {% if alone or p.type == 'pagebreak' or (book and p.type in ('notes', 'appendix', 'text', 'glossary', 'bibliography', 'answers', 'chapters')) or (style.kind == 'slides' and p.type == 'section' and not loop.first) %}
+    {% if alone or p.type == 'pagebreak' or (book and p.type in ('notes', 'appendix', 'glossary', 'bibliography', 'answers', 'chapters')) or (book and p.type == 'text' and (p.heading or not p.chapters or p.chapters[0].heading)) or (style.kind == 'slides' and p.type == 'section' and not loop.first) %}
         {% if ns.open %}</div>{% set ns.open = false %}{% endif %}
     {% endif %}
     {% if p.type == 'pagebreak' %}
@@ -211,11 +211,13 @@
     <div class="dp-sheet dp-colophon" data-part="{{ p.id }}"><div class="dp-colophon-foot" data-part="{{ p.id }}">
         <p class="is-title">{{ doc.title }}</p>{% if doc.subtitle %}<p class="is-sub">{{ doc.subtitle }}</p>{% endif %}
         {% set ns2 = namespace(gap=' is-gap') %}
-        {% if front.copyright and (doc.author or front.author) %}<p class="is-gap">© {{ front.copyright }} {{ doc.author or front.author }}. {{ _("All rights reserved") }}.</p>{% endif %}
-        {% if front.docid %}<p class="{{ ns2.gap }}">{{ _("Document ID") }}: <code>{{ front.docid }}</code></p>{% set ns2.gap = '' %}{% endif %}
-        {% if front.version %}<p class="{{ ns2.gap }}">{{ _("Version") }}: {{ front.version }}{% if front.status %} ({{ front.status }}){% endif %}</p>{% set ns2.gap = '' %}{% endif %}
-        {% if doc.written_date %}<p class="{{ ns2.gap }}">{{ _("Date") }}: {{ doc.written_date }}</p>{% endif %}
-        {% if front.organization %}<p class="is-gap"><b>{{ _("Institution") }}</b></p><p>{{ front.organization }}</p>{% if front.department %}<p>{{ front.department }}</p>{% endif %}{% endif %}
+        {# texign-core's own words for these lines, in the document's language, as the PDF prints them #}
+        {% set cw = {'ro': ('Toate drepturile rezervate', 'Cod intern', 'Versiune', 'Data', 'Instituție'), 'fr': ('Tous droits réservés', 'Référence', 'Version', 'Date', 'Établissement')}.get(d.lang, ('All rights reserved', 'Document ID', 'Version', 'Date', 'Institution')) %}
+        {% if front.copyright and (doc.author or front.author) %}<p class="is-gap">© {{ front.copyright }} {{ doc.author or front.author }}. {{ cw[0] }}.</p>{% endif %}
+        {% if front.docid %}<p class="{{ ns2.gap }}">{{ cw[1] }}: <code>{{ front.docid }}</code></p>{% set ns2.gap = '' %}{% endif %}
+        {% if front.version %}<p class="{{ ns2.gap }}">{{ cw[2] }}: {{ front.version }}{% if front.status %} ({{ front.status }}){% endif %}</p>{% set ns2.gap = '' %}{% endif %}
+        {% if doc.written_date %}<p class="{{ ns2.gap }}">{{ cw[3] }}: {{ doc.written_date }}</p>{% endif %}
+        {% if front.organization %}<p class="is-gap"><b>{{ cw[4] }}</b></p><p>{{ front.organization }}</p>{% if front.department %}<p>{{ front.department }}</p>{% endif %}{% endif %}
     </div></div>
     {% else %}
         {% if not ns.open %}<div class="dp-sheet">{% set ns.open = true %}{% endif %}
@@ -240,6 +242,12 @@
             <div class="dp-body">{{ n.html|safe }}</div>
             {% else %}
             {% if not p.heading %}<p class="dp-empty">{{ _("Choose the notes this part prints.") }}</p>{% endif %}
+            {% endfor %}
+        {% elif p.type == 'text' and p.chapters %}
+            {# a book's text without a heading of its own: each of its highest headings opens a chapter on a page of its own, as in print #}
+            {% for c in p.chapters %}
+            {% if c.heading %}{% if not loop.first %}</section></div><div class="dp-sheet"><section class="dp-part" data-part="{{ p.id }}">{% endif %}{% set ns.chapter = ns.chapter + 1 %}<h2 class="dp-h1"><span class="dp-chapter"><span class="dp-chapter-word">{{ _("Chapter") }}</span> {{ ns.chapter }}</span>{{ c.heading }}</h2>{% endif %}
+            <div class="dp-body">{{ c.html|safe }}</div>
             {% endfor %}
         {% elif p.type == 'text' %}
             {% if p.heading %}{% set ns.chapter = ns.chapter + 1 %}<h2 class="dp-h1">{% if book %}<span class="dp-chapter"><span class="dp-chapter-word">{{ _("Chapter") }}</span> {{ ns.chapter }}</span>{% else %}<span class="dp-num">{{ ns.chapter }}</span>{% endif %}{{ p.heading }}</h2>{% endif %}
