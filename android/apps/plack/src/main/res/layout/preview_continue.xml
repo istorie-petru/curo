@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The continue widget as the launcher's picker shows it, with made-up content. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/preview_panel" android:padding="12dp" android:gravity="center_horizontal">
+    <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:src="@drawable/widget_book" android:tint="@color/preview_on_box" android:background="@drawable/preview_tile" android:scaleType="center" android:importantForAccessibility="no" android:layout_weight="1"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp">
+        <ImageView android:layout_width="0dp" android:layout_height="4dp" android:layout_weight="42" android:background="@drawable/preview_bar" android:importantForAccessibility="no"/>
+        <ImageView android:layout_width="0dp" android:layout_height="4dp" android:layout_weight="58" android:background="@drawable/preview_track_bar" android:importantForAccessibility="no"/>
+    </LinearLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="42 % · A long novel" android:textSize="11sp" android:textColor="@color/preview_quiet" android:maxLines="1" android:layout_marginTop="2dp"/>
+</LinearLayout>

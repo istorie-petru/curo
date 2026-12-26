@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only apps signed with the same key as this one can hold it: the Curo apps hand each other their tokens with it. -->
+    <permission android:name="org.curo.permission.PAIR" android:protectionLevel="signature" />
+    <uses-permission android:name="org.curo.permission.PAIR" />
+    <queries>
+        <package android:name="org.curo.mini" />
+        <package android:name="org.curo.plack" />
+        <package android:name="org.curo.sound" />
+        <package android:name="org.curo.purse" />
+        <package android:name="org.curo.feeds" />
+    </queries>
+    <!-- Every app takes this: http:// to a home or Tailscale address (ServerAddress.kt checks which). -->
+    <application android:networkSecurityConfig="@xml/curodav_network">
+        <!-- Starts before each app's own code, in every process, to keep crashes for the server log (Crashes.kt). -->
+        <provider android:name="org.curodav.sdk.CrashCatcher" android:authorities="${applicationId}.crashes" android:exported="false" android:initOrder="1000" />
+        <!-- Gives every client of the app the answers kept for reading while the server is away (ResponseCache.kt). -->
+        <provider android:name="org.curodav.sdk.SdkStart" android:authorities="${applicationId}.curodav-answers" android:exported="false" android:initOrder="900" />
+        <receiver android:name="org.curodav.sdk.PairReceiver" android:exported="true" android:permission="org.curo.permission.PAIR">
+            <intent-filter><action android:name="org.curo.action.PAIR" /></intent-filter>
+        </receiver>
+    </application>
+</manifest>

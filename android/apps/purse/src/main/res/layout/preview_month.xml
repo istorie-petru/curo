@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The month widget as the launcher's picker shows it, with made-up content. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/preview_panel" android:padding="12dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_december_eur" android:textSize="14sp" android:textColor="@color/preview_primary" android:maxLines="1" android:textStyle="bold"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="412.50" android:textSize="22sp" android:textColor="@color/preview_text" android:maxLines="1" android:textStyle="bold" android:layout_marginTop="4dp"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_spent" android:textSize="11sp" android:textColor="@color/preview_quiet" android:maxLines="1"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_income_1_250_00" android:textSize="13sp" android:textColor="@color/preview_text" android:maxLines="1" android:layout_marginTop="6dp"/>
+</LinearLayout>

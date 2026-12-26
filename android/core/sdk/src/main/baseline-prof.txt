@@ -1,0 +1,10 @@
+# Start-up profile, written by hand: the client, its models and their serializers, and the parts of Ktor and
+# kotlinx.serialization every first read goes through.
+HSPLorg/curodav/sdk/**->**(**)**
+Lorg/curodav/sdk/**;
+HSPLio/ktor/client/**->**(**)**
+Lio/ktor/client/**;
+HSPLio/ktor/http/**->**(**)**
+Lio/ktor/http/**;
+HSPLkotlinx/serialization/json/**->**(**)**
+Lkotlinx/serialization/json/**;
