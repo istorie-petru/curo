@@ -15,7 +15,7 @@ import httpx
 
 MAX_HTML = 512 * 1024
 MAX_IMAGE = 8 * 1024 * 1024
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CurodavLinkPreview/1.0)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CuroLinkPreview/1.0)"}
 _META = re.compile(r"<meta\b[^>]*>", re.IGNORECASE)
 _ATTR = re.compile(r'([\w:-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')')
 _KEYS = {"og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"}

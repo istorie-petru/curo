@@ -34,13 +34,13 @@ class Client {
       resp = await fetch(this.#tokenUrl, { method: "POST", headers: { Accept: "application/json", "X-Requested-With": "fetch" }, credentials: "same-origin", cache: "no-store" });
     } catch (e) {
       this.#problem("POST", this.#tokenUrl, "network", String(e && e.message));
-      throw new CurodavError(say("Curodav did not answer. Check the connection and try again."), { kind: "network" });
+      throw new CurodavError(say("Curo did not answer. Check the connection and try again."), { kind: "network" });
     }
     if (resp.redirected || resp.status === 401) throw new CurodavError(say("You are signed out. Sign in again."), { status: 401, code: "signed_out", kind: "token", signedOut: true });
     const made = resp.ok ? await resp.json().catch(() => null) : null;
     if (!made || !made.token) {
       this.#problem("POST", this.#tokenUrl, "token", "answered " + resp.status);
-      throw new CurodavError(say("The page could not connect to Curodav. Try again."), { status: resp.status, kind: "token" });
+      throw new CurodavError(say("The page could not connect to Curo. Try again."), { status: resp.status, kind: "token" });
     }
     this.#token = made.token;
     this.#until = Date.now() + made.expires_in * 1000;
@@ -88,7 +88,7 @@ class Client {
         if (e && e.name === "AbortError") throw e; // the page itself gave up on it
         const slow = e && e.name === "TimeoutError";
         this.#problem(method, path, slow ? "timeout" : "network", String(e && e.message));
-        throw new CurodavError(say("Curodav did not answer. Check the connection and try again."), { kind: slow ? "timeout" : "network" });
+        throw new CurodavError(say("Curo did not answer. Check the connection and try again."), { kind: slow ? "timeout" : "network" });
       }
       if (resp.ok || resp.status === 304) return resp;
       if (resp.status === 401 && !again) { // ended early (a sign-out elsewhere, a restarted server): once more with a new one
@@ -108,7 +108,7 @@ class Client {
     } catch (e) {
       if (e && e.name === "AbortError") throw e;
       this.#problem(OPERATIONS[operation][0], PREFIX + OPERATIONS[operation][1], "unreadable", String(e && e.message));
-      throw new CurodavError(say("The answer from Curodav could not be read. Try again."), { status: resp.status, kind: "unreadable" });
+      throw new CurodavError(say("The answer from Curo could not be read. Try again."), { status: resp.status, kind: "unreadable" });
     }
   }
 
@@ -144,6 +144,6 @@ function form(fields) {
 async function failure(resp) {
   const body = await resp.json().catch(() => null), detail = body?.detail ?? body;
   const told = resp.status < 500 || resp.status === 502 ? (typeof detail === "string" ? detail : detail?.message) : "";
-  return new CurodavError(told ? say(told) : resp.status < 500 ? say("Curodav could not do that.") : say("Something went wrong on the server. Settings, Logs says what."),
+  return new CurodavError(told ? say(told) : resp.status < 500 ? say("Curo could not do that.") : say("Something went wrong on the server. Settings, Logs says what."),
     { status: resp.status, code: detail?.error ?? "" });
 }

@@ -23,7 +23,7 @@ from .texign import mcp as texign_mcp
 from .university_plan import SHEET_FIELDS
 
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
-SERVER_INFO = {"name": "curodav", "title": "Curo", "version": release.VERSION}
+SERVER_INFO = {"name": "curo", "title": "Curo", "version": release.VERSION}
 logger = get_logger(__name__)
 # The app's settings for the call being answered (backup folder and such), set by handle(); None outside a request.
 SETTINGS: contextvars.ContextVar[Any] = contextvars.ContextVar("mcp_settings", default=None)

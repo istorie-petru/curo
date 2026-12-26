@@ -468,7 +468,7 @@
     const later = [lyr.counts.none ? linkRow("mic", many(lyr.counts.none, "song") + " without lyrics", "Find them online or write them by hand", "#/care/lyrics") : null,
       alb.albums.length - matched ? linkRow("disc-3", many(alb.albums.length - matched, "album") + " not matched", "Match them on MusicBrainz for full tags and covers", "#/care/albums") : null,
       bare ? linkRow("music", many(bare, "song") + " missing an artist or album", "Find them on MusicBrainz by their sound or title", "#/care/songs") : null,
-      orig.artists.length ? linkRow("globe", many(orig.artists.length, "artist") + " without a country", "Sound could not find where they come from", "#/care/origins") : null,
+      orig.artists.length ? linkRow("globe", many(orig.artists.length, "artist") + " without a country", "Curosound could not find where they come from", "#/care/origins") : null,
       orig.albums.length ? linkRow("languages", many(orig.albums.length, "album") + " without a language", "No lyrics or title told it", "#/care/origins") : null].filter(Boolean);
     const cards = proposalCard(items, "To review");
     body.replaceChildren(...[
@@ -850,7 +850,7 @@
     const matchMany = (list) => {
       if (!list.length) { toast("Every song is matched"); return; }
       const how = found.listens ? window.t("Each is recognised by its sound first, then by its title.")
-        : window.t("Each is found by its title; an AcoustID key in Settings, Library lets Curo recognise songs by their sound.");
+        : window.t("Each is found by its title; an AcoustID key in Curosound's settings lets Curo recognise songs by their sound.");
       confirm(window.t("Match %(what)s on MusicBrainz? A song is written only when it clearly fits; the others wait for your choice.", { what: many(list.length, "song") }) + " " + how, "Match", async () => {
         await change("musicCareMatchLoose", list === left ? {} : { ids: list.map((x) => x.uid) });
         await follow();

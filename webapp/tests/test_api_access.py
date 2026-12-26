@@ -103,7 +103,7 @@ def test_mcp_over_http_initializes_and_calls_a_tool(app_client):
     _uid, secret = _personal_token(app_client)
     init = app_client.post("/mcp", headers=_bearer(secret), json={"jsonrpc": "2.0", "id": 1, "method": "initialize",
                                                                   "params": {"protocolVersion": "2025-06-18"}})
-    assert init.json()["result"]["serverInfo"]["name"] == "curodav"
+    assert init.json()["result"]["serverInfo"]["name"] == "curo"
     note = app_client.post("/mcp", headers=_bearer(secret), json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
                                                                   "params": {"name": "search", "arguments": {"query": "categorical"}}})
     assert note.json()["result"]["structuredContent"]["results"][0]["uid"] == "n1"

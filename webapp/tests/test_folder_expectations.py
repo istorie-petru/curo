@@ -93,7 +93,7 @@ def test_files_dropped_into_filled_folders_are_imported(monkeypatch, tmp_path):
             files_tree.sync(conn)
             assert (files_tree.root_for(conn) / "Collections" / "Pictures" / "red.png").is_file()
         wrong = _upload(client, "Collections/Books", "virus.exe", b"x")
-        assert wrong.status_code == 400 and "Books" in wrong.json()["error"] and "Library" in wrong.json()["error"]
+        assert wrong.status_code == 400 and "Books" in wrong.json()["error"] and "Curoread" in wrong.json()["error"]
 
 
 def test_home_is_the_users_and_collections_is_managed(monkeypatch, tmp_path):

@@ -37,8 +37,8 @@ MAPS = (".yaml", ".json", ".svg", ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bi
 ARTICLES = (".pdf", ".epub", ".html", ".htm", ".docx", ".doc", ".odt", ".rtf", ".txt", ".djvu")
 # folder of the first volume -> (what it holds, the extensions it takes)
 KINDS: dict[str, tuple[str, tuple[str, ...]]] = {
-    "Books": ("books and comics for the Library", BOOKS),
-    "Articles": ("articles for the Library", ARTICLES),
+    "Books": ("books and comics for Curoread", BOOKS),
+    "Articles": ("articles for Curocast", ARTICLES),
     "Notes": ("notes and lecture notes (Markdown)", NOTES),
     "Music": ("songs", MUSIC),
     "Videos": ("films and videos", VIDEOS),

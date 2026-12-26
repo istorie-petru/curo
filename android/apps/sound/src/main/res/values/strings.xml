@@ -25,7 +25,7 @@
     <string name="under_a_minute">under a minute</string>
     <string name="min">%1$s min</string>
     <string name="h_min">%1$s h %2$s min</string>
-    <string name="your_sound_replay">Your Sound Replay %1$s</string>
+    <string name="your_sound_replay">Your Curosound Replay %1$s</string>
     <string name="songs_played">songs played</string>
     <string name="top_songs">Top songs</string>
     <string name="top_artists">Top artists</string>

@@ -1,4 +1,4 @@
-/** Sound Replay: the year (or month) in music as a keepsake PDF, from the plays the server keeps. */
+/** Curosound Replay: the year (or month) in music as a keepsake PDF, from the plays the server keeps. */
 package org.curodav.sound.music
 
 import org.curodav.design.CurodavWords
@@ -49,7 +49,7 @@ fun SoundReview(state: MusicState, model: MusicViewModel, close: () -> Unit) {
         value = false to null
         if (stats != null) value = true to soundWrapped(context, covers, stats, state.tracks, state.artistPictures, if (period == "year") "${today.year}" else month)
     }
-    CurodavWrappedScreen("Sound Replay", listOf("year" to "${today.year}", "month" to month), period, { period = it }, made.second, made.first, close,
+    CurodavWrappedScreen("Curosound Replay", listOf("year" to "${today.year}", "month" to month), period, { period = it }, made.second, made.first, close,
         problem = if (state.offline && stats == null) tr(R.string.your_replay_needs_a_connection_to_the_server) else null)
 }
 
@@ -87,7 +87,7 @@ private suspend fun soundWrapped(context: Context, covers: Covers?, stats: Liste
         else -> tr(R.string.the_free_spirit) to tr(R.string.no_single_artist_could_pin_you_down_you)
     }
     return Wrapped(
-        product = "Sound Replay", period = period, color = 0xFF4A2A96.toInt(),
+        product = "Curosound Replay", period = period, color = 0xFF4A2A96.toInt(),
         headline = WrapFigure(n(minutes), tr(R.string.minutes_with_your_headphones_on)), persona = persona, personaLine = why,
         numbersTitle = tr(R.string.the_soundcheck),
         figures = listOf(

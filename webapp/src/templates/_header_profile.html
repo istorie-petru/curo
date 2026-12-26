@@ -15,7 +15,7 @@
         {# The app marked is the one whose address this is (Curoread borrows Curotrack's page frame); its own rows follow it. #}
         {% set _app = (web_app_here(request) if request is defined else '') or profile_app|default('') %}
         {% set _own = {
-            'sound': [('#/settings', 'settings', 'Sound settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/stats', 'bar-chart', 'Statistics')],
+            'sound': [('#/settings', 'settings', 'Curosound settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/stats', 'bar-chart', 'Statistics')],
             'plack': [('#/settings', 'settings', 'Curotrack settings'), ('#/care', 'wand-sparkles', 'Library care'), ('#/tracking', 'list-checks', 'Tracking')],
             'curoread': [('#/settings', 'settings', 'Curoread settings'), ('#/browse', 'library', 'Browse'), ('#/collections', 'layers', 'Collections')],
             'curofinn': [('#/settings', 'settings', 'Curofinn settings'), ('#/browse', 'library', 'Browse'), ('#/collections', 'layers', 'Collections')],

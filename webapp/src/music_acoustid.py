@@ -48,11 +48,11 @@ def lookup(key: str, duration: float, print_: str) -> list[tuple[float, str]]:
         data = media_metadata._json(LOOKUP, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
     except media_metadata.LookupError_ as exc:
         if exc.status == 400:  # AcoustID answers a wrong key with 400
-            raise ValueError("AcoustID refused the key. Check it in Settings, Library, Find details.") from None
+            raise ValueError("AcoustID refused the key. Check it in Settings, Curosound.") from None
         raise ValueError("AcoustID could not be reached. Try again later.") from None
     if data.get("status") != "ok":
         message = (data.get("error") or {}).get("message") or "no answer"
-        raise ValueError(f"AcoustID refused: {message}. Check the key in Settings, Library, Find details.")
+        raise ValueError(f"AcoustID refused: {message}. Check the key in Settings, Curosound.")
     out: list[tuple[float, str]] = []
     for result in data.get("results") or []:
         score = float(result.get("score") or 0)
@@ -64,12 +64,12 @@ def identify(conn, track_id: int) -> dict[str, Any]:
     """The candidates for one song from its sound, in the shape of music_care.find_songs."""
     off = db.sources_off(conn)
     if "acoustid" in off:
-        raise ValueError("AcoustID is off. Turn it on in Curo: Settings, Library, Find details.")
+        raise ValueError("AcoustID is off. Turn it on in Curo: Settings, Curosound.")
     if "musicbrainz" in off:
-        raise ValueError("MusicBrainz is off. Turn it on in Curo: Settings, Library, Find details.")
+        raise ValueError("MusicBrainz is off. Turn it on in Curo: Settings, Curotrack, Online sources.")
     key = db.acoustid_key(conn)
     if not key:
-        raise ValueError("Recognising songs needs a free AcoustID key: Settings, Library, Find details.")
+        raise ValueError("Recognising songs needs a free AcoustID key: Settings, Curosound.")
     t = music.track(conn, track_id)
     if t is None:
         raise KeyError(track_id)

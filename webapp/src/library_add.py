@@ -90,7 +90,7 @@ def online(conn: sqlite3.Connection, q: str, kind: str = "") -> dict[str, Any]:
     for r in results:
         r["kind"] = media.kind_for(r.get("type") or "book").name
         r["source"] = media_metadata.PROVIDERS.get(r.get("provider") or "", "")
-    hint = "Films are found online with a TMDB key, set in Settings, Library" if "film" in kinds and not results and media_metadata.provider_for("film", tmdb, off) != "tmdb" else ""
+    hint = "Films are found online with a TMDB key, set in Settings, Curotrack" if "film" in kinds and not results and media_metadata.provider_for("film", tmdb, off) != "tmdb" else ""
     return {"results": results, "errors": [e for _, e in answers if e], "hint": hint}
 
 

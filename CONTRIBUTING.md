@@ -1,6 +1,6 @@
-# Contributing to Curodav
+# Contributing to Curo
 
-Thanks for taking a look. Curodav is a single-user, self-hosted app with a small, deliberately narrow scope — read the [Architecture](../../wiki/Architecture) page on the Wiki before proposing anything that adds a new top-level concept; it explains the guiding rule the whole data model follows and why a lot of "obvious" additions have already been considered and rejected.
+Thanks for taking a look. Curo is a single-user, self-hosted secretary with plugins and a small, deliberately narrow scope — read the [Architecture](../../wiki/Architecture) page on the Wiki before proposing anything that adds a new top-level concept; it explains the guiding rule the whole data model follows and why a lot of "obvious" additions have already been considered and rejected.
 
 ## Before you start
 
@@ -40,11 +40,10 @@ The short version: comment the current reason something is built a certain way, 
 
 ## Release process
 
-Every change that lands on `main` ships as part of a version bump -- there
-is no "merge now, release later." The commit that lands the change (or,
-if that commit is already pushed, the very next one before anything else
-lands) is itself titled `Release vX.Y.Z: <title>` (a short, catchy name for the release, not a list of changes) and updates, in
-that same commit:
+Work happens on `dev`. Curo counts its own versions from 6: until the first
+stable release, Curo 6, `dev` carries `6.0.0-dev`. A release lands on `main`
+as one commit titled `vX.Y.Z: <title>` (a short, catchy name for the release,
+not a list of changes) and updates, in that same commit:
 
 - [`VERSION`](VERSION) (the authoritative source of truth -- see the root
   `README.md`'s [Versioning](README.md#versioning-and-license) section)
@@ -57,9 +56,9 @@ that same commit:
 - `uv.lock`, re-run `uv lock` (from the repo root) after bumping the
   `version` fields above so the lockfile's own embedded versions agree
 
-Bump the minor version (`X.Y.0`) for a normal batch of features/fixes,
-matching every release so far; reserve a major bump for something that
-actually breaks compatibility.
+Bump the minor version (`6.Y.0`) for a normal batch of features and fixes;
+the major number names the Curo (Curo 6, Curo 7) and changes only for
+something that actually breaks compatibility.
 
 Commits that land on `main` don't carry AI co-authorship trailers
 (`Co-Authored-By: Claude ...` or similar) -- the v2.8.0 release

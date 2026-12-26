@@ -92,7 +92,7 @@ def _comment(text: str) -> str:
 def javascript(doc: dict[str, Any]) -> str:
     ops = operations(doc)
     runtime = (ROOT / "scripts" / "api_client_runtime.js").read_text(encoding="utf-8")
-    out = [f"/* The browser's client of Curodav's API: a method for every call of /api/v1, with a token of this page's own. {NOTE}",
+    out = [f"/* The browser's client of Curo's API: a method for every call of /api/v1, with a token of this page's own. {NOTE}",
            "   Types: curodav-api.types.js. canon: 23. Spheres and the ecosystem */", "", "/** operation: [method, path, what it sends, what it gives] */",
            "const OPERATIONS = {"]
     out += [f"  {o.id}: {json.dumps([o.method, o.path, o.sends, o.gives])}," for o in ops]

@@ -1,42 +1,40 @@
 # Curo for Android
 
-The phone apps of [Curo](../README.md), each with its own Curo server address; they install beside Curodav's apps
+The phone apps of [Curo](../README.md), each with its own Curo server address; they install beside Curodav's old apps
 (ids `org.curo.*`) and pair with a `curo://` code from Curo's Settings, Connections. What changed from curodav-sdk and why:
-docs/decisions.md, D15.
+docs/decisions.md, D15. Each app shows only what its plugin shows: an app whose plugin is off on the server says so.
 
-| App | What it is for |
-|---|---|
-| Curodav Mini | The secretary: tasks, calendar, habits, notes and files, with reminders and home screen widgets |
-| Curoread | Books and comics: the reader for EPUB, MOBI, AZW3, FB2, PDF and comics (was Plack) |
-| Curosound | Music player with playlists, lyrics, equaliser, sleep timer and a widget (was Sound) |
-| Curocast | Feeds and saved articles (was Feeds) |
-| Purse | Money: add an expense in seconds, even offline, with accounts, insights and widgets |
+| App | Plugin | What it is for |
+|---|---|---|
+| Curodav Mini | Curodav (and Curonotes) | The secretary: tasks, calendar, habits, notes and files, with reminders and home screen widgets |
+| Curoread | Curoread | Books and comics: the reader for EPUB, MOBI, AZW3, FB2, PDF and comics |
+| Curofinn | Curofinn | Anime, films and series, with the player |
+| Curosound | Curosound | Music player with playlists, lyrics, equaliser, sleep timer and a widget |
+| Curocast | Curocast | Feeds and saved articles |
+| Purse | Purse | Money: add an expense in seconds, even offline, with accounts, insights and widgets |
 
-Build: `./gradlew assembleDebug` with Java 17 and the Android SDK (`local.properties`: `sdk.dir=...`).
-The rest of this file is from curodav-sdk and still names the old apps in places.
+Curotrack has no phone app: its lists live on the web.
 
 ## Requirements
 
 - Android 8.0 or newer.
-- Curodav server 5.1.6 or newer, reachable over HTTPS. Purse and the dictionary in Plack need 5.3.0.
+- A Curo server (6.0.0-dev or newer), reachable over HTTPS; plain HTTP only at home addresses.
 
 ## Install
 
-The easiest way is Droid-ify (or F-Droid, Neo Store): open https://istorie-petru.github.io/curodav-sdk/ on the phone and press "Add to Droid-ify", or add the repository by hand with the address and fingerprint shown there. Droid-ify then installs every Curodav app and keeps it up to date.
-
-You can also download the APK of the app you want from the releases page of this repository, open it on the phone and allow the install when Android asks. Updates install over the old version, from either place.
+Until Curo 6 is released, install the APK of the app you want from this repository's builds (`apk/`), open it on the phone
+and allow the install when Android asks. Updates install over the old version.
 
 All the apps are signed with the same key. Mixing builds signed with different keys stops them from sharing a pairing.
 
 ## Connect to your server
 
-1. In the web app, open Settings, then Connections.
+1. In Curo, open Settings, then Connections.
 2. Next to All phone apps, press Connect all.
-3. In any Curodav app, choose Scan QR code and point the phone at the code.
+3. In any Curo app, choose Scan QR code and point the phone at the code.
 
-The app that reads the code gives every other installed Curodav app its own access. The code is shown once. Each app can also be connected, or removed, on its own.
-
-The [wiki](https://github.com/istorie-petru/curodav/wiki/Android-Apps) has more about each app.
+The app that reads the code gives every other installed Curo app its own access. The code is shown once. Each app can also be
+connected, or removed, on its own.
 
 ## Build
 
@@ -46,7 +44,7 @@ You need JDK 17 and the Android SDK (platform 35). Put the SDK path in `local.pr
 ./gradlew :apps:mini:assembleDebug
 ```
 
-Replace `mini` with `plack`, `sound`, `pineart` or `purse`. Finished APKs are also copied to `apk/`.
+Replace `mini` with `plack` (Curoread and Curofinn), `sound` (Curosound), `feeds` (Curocast) or `purse`. Finished APKs are also copied to `apk/`.
 
 Debug builds allow plain HTTP for a test server. Release builds need HTTPS. A release build is signed with `keystore.properties` at the repository root (`tools/make-signing-key.sh` creates it). Without it the release APK is left unsigned and will not install.
 
@@ -69,4 +67,4 @@ The notes editor in `apps/mini/src/main/assets/editor` is built from `tools/edit
 
 ## Licence
 
-GNU Affero General Public License v3.0, the same as the web app. See [LICENSE](LICENSE). Bundled and linked third-party software is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+GNU Affero General Public License v3.0, the same as Curo. See [LICENSE](LICENSE). Bundled and linked third-party software is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

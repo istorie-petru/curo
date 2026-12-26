@@ -166,9 +166,9 @@ def browse(conn: sqlite3.Connection, kind: str, genre: str = "", year: int = 0) 
     source = media_metadata.provider_for(kind, key, off)
     answer: dict[str, Any] = {"sections": [], "note": "", "genres": list(GENRES) if kind in ("anime", "manga") else []}
     if not source or source in off:
-        return {**answer, "note": "The source for this kind is switched off in Settings, Library."}
+        return {**answer, "note": "The source for this kind is switched off in Settings, Curotrack, Online sources."}
     if kind == "film" and source != "tmdb":
-        return {**answer, "note": "Add a TMDB key in Settings, Library to browse films. Search works without it."}
+        return {**answer, "note": "Add a TMDB key in Settings, Curotrack to browse films. Search works without it."}
     try:
         lists = _lists(kind, key, genre, year)
     except media_metadata.LookupError_:
@@ -221,7 +221,7 @@ def by_author(conn: sqlite3.Connection, name: str) -> dict[str, Any]:
     if not name:
         raise EditError("invalid", "an author's name is needed")
     if "openlibrary" in db.sources_off(conn):
-        return {"items": [], "note": "Open Library is switched off in Settings, Library."}
+        return {"items": [], "note": "Open Library is switched off in Settings, Curotrack, Online sources."}
 
     def ask() -> list[dict[str, Any]]:
         params = {"author": name, "limit": "24", "sort": "editions", "fields": "key,title,author_name,first_publish_year,cover_i,subject"}

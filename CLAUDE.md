@@ -19,5 +19,5 @@ Curo is the rebuild of Curodav (old code: istorie-petru/curodav, server tree `we
 
 ## Git
 
-- Work on `dev`; releases go to `main` as calendar versions (2027.1.0...). No AI trailers in commit messages.
+- Work on `dev`; releases go to `main`. Curo counts its own versions from 6 (6.0.0-dev now; the first stable is Curo 6). No AI trailers in commit messages.
 - `./check.sh` before every commit.

@@ -101,5 +101,5 @@ def run(conn: sqlite3.Connection, spec: dict) -> dict:
                for m in notebook_latex._INLINE_CITE.finditer(_text(t)) for h in (m.group(2), m.group(3)) if h]
     unknown = citer.unknown + [h for h in written if citation_handles.resolve_ref(conn, h) is None]
     for handle in dict.fromkeys(unknown):
-        problems.append({"kind": "citation", "note": "", "message": f"@{handle} is not a source in the Library; it is printed as written"})
+        problems.append({"kind": "citation", "note": "", "message": f"@{handle} is not one of your sources; it is printed as written"})
     return {"problems": problems, **stats(notes)}
