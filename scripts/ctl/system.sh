@@ -71,6 +71,9 @@ remove_watchdog() {
 
 # One look. It does nothing while the app is stopped on purpose, while an update or revert holds the lock, or in the first minutes
 # after a start; otherwise three looks in a row with no answer (frozen) or with a stopped job (503) restart it.
+# Microseconds since boot, the clock systemd's ActiveEnterTimestampMonotonic counts in (its own function so tests can set it).
+uptime_us() { awk '{printf "%d", $1 * 1000000}' /proc/uptime; }
+
 system_watchdog() {
   local misses=0 code since now last_job=0 kind
   require_root
@@ -79,7 +82,7 @@ system_watchdog() {
   systemctl is-active --quiet "${APP_NAME}.service" || { echo 0 > "${WATCHDOG_STATE}/misses"; return 0; }
   if [ -e "$LOCK_FILE" ] && ! flock -n "$LOCK_FILE" true 2>/dev/null; then return 0; fi
   since="$(systemctl show -p ActiveEnterTimestampMonotonic --value "${APP_NAME}.service" 2>/dev/null || echo 0)"
-  now="$(awk '{printf "%d", $1 * 1000000}' /proc/uptime)"
+  now="$(uptime_us)"
   if [ "${since:-0}" -gt 0 ] && [ $(( (now - since) / 1000000 )) -lt 300 ]; then return 0; fi
   [ -f "${WATCHDOG_STATE}/misses" ] && misses="$(cat "${WATCHDOG_STATE}/misses" 2>/dev/null || echo 0)"
   [ -f "${WATCHDOG_STATE}/last-job-restart" ] && last_job="$(cat "${WATCHDOG_STATE}/last-job-restart" 2>/dev/null || echo 0)"

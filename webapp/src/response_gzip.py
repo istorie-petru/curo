@@ -24,9 +24,14 @@ def stored(content_type: str) -> bool:
 
 class _Responder(GZipResponder):
     async def send_with_compression(self, message: Message) -> None:
+        # A stored file's start goes out at once and its body untouched (starlette's own switch for that); starlette would
+        # otherwise hold the start back until it has seen the body, and then never send it for a body it was told to leave.
+        if message["type"] == "http.response.start" and stored(Headers(raw=message.get("headers", [])).get("content-type", "")):
+            self.initial_message = message
+            self.content_type_is_excluded = True
+            await self.send(message)
+            return
         await super().send_with_compression(message)
-        if message["type"] == "http.response.start" and stored(Headers(raw=message["headers"]).get("content-type", "")):
-            self.content_type_is_excluded = True  # starlette's own switch for "send this body untouched"
 
 
 class TextGZipMiddleware(GZipMiddleware):
@@ -37,7 +42,8 @@ class TextGZipMiddleware(GZipMiddleware):
             await self.app(scope, receive, send)
             return
         if "gzip" in Headers(scope=scope).get("Accept-Encoding", ""):
-            responder = _Responder(self.app, self.minimum_size, compresslevel=self.compresslevel)
+            responder = _Responder(self.app, self.minimum_size, compresslevel=self.compresslevel, thread_minimum_size=self.thread_minimum_size,
+                                   exclude_content_types=self.exclude_content_types)
         else:
-            responder = IdentityResponder(self.app, self.minimum_size)
+            responder = IdentityResponder(self.app, self.minimum_size, exclude_content_types=self.exclude_content_types)
         await responder(scope, receive, send)

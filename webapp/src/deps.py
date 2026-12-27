@@ -16,7 +16,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from fastapi.templating import Jinja2Templates
-from jinja2 import pass_context
+from jinja2 import Environment, FileSystemLoader, pass_context
 from jinja2.ext import Extension
 from markupsafe import Markup, escape
 
@@ -138,7 +138,21 @@ class _DropHtmlComments(Extension):
         return re.sub(r"<!--.*?-->", "", source, flags=re.S)
 
 
-templates = Jinja2Templates(directory=str(_BASE_DIR / "templates"), extensions=[_DropHtmlComments, "jinja2.ext.i18n"])
+class _Templates(Jinja2Templates):
+    """Starlette's templates, also taking the call most pages make, `TemplateResponse(name, context)` with the request in the
+    context. Starlette 1.x accepts only `TemplateResponse(request, name, context)`; the security fixes of 1.1 to 1.3 come only
+    with 1.x, and this keeps the ~180 pages written the first way working without touching each of them."""
+
+    def TemplateResponse(self, *args, **kwargs):  # noqa: N802 (Starlette's name)
+        if args and isinstance(args[0], str):
+            name, context, *rest = args
+            return super().TemplateResponse(context["request"], name, context, *rest, **kwargs)
+        return super().TemplateResponse(*args, **kwargs)
+
+
+# autoescape=True as Starlette before 1.x set it (1.x escapes only by file extension, and some templates are not .html).
+templates = _Templates(env=Environment(loader=FileSystemLoader(str(_BASE_DIR / "templates")), autoescape=True,
+                                       extensions=[_DropHtmlComments, "jinja2.ext.i18n"]))
 templates.env.install_gettext_callables(i18n.translate, i18n.ngettext, newstyle=True)
 
 

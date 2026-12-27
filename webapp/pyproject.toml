@@ -11,7 +11,7 @@ dependencies = [
     # `TypeError: cannot use 'tuple' as a dict key` on every render.
     # Confirmed via a minimal repro during development; revisit this pin
     # once either project ships a fix.
-    "starlette<1.0",
+    "starlette>=1.3.1",
     "uvicorn[standard]>=0.32",
     "jinja2>=3.1",
     "python-multipart>=0.0.12",
