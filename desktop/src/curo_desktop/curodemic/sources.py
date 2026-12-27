@@ -105,6 +105,45 @@ def for_item(root: Path, item: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     return handle, {**source, "handle": handle}
 
 
+def _words(*parts: Any) -> str:
+    """Lower case, accents gone, words kept apart (for searching, unlike _ascii, which makes handles)."""
+    text = unicodedata.normalize("NFKD", " ".join(str(p or "") for p in parts)).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9@]+", " ", text)
+
+
+def label(source: dict[str, Any]) -> str:
+    """"Title · Author, Author · 2020", as the citation picker lists a source or a Library entry."""
+    who = source.get("authors") or []
+    names = [a.get("family") or a.get("literal") or a.get("given") or "" for a in who] if who and isinstance(who[0], dict) else [str(a) for a in who]
+    return " · ".join(x for x in (source.get("title") or "Untitled", ", ".join(n for n in names[:2] if n), str(source.get("year") or "")[:4]) if x)
+
+
+def find(known: dict[str, dict[str, Any]], items: list[dict[str, Any]], query: str, limit: int = 40) -> list[tuple[str, Any, str]]:
+    """What the citation picker offers for a query: ("source", handle, label) for what sources.bib has, then ("item", entry,
+    label) for Library entries it does not have yet (picking one adds it). Every word of the query is in the title, the
+    authors, the year or the handle; accents and case do not matter."""
+    words = _words(query).split()
+
+    def hit(*parts: Any) -> bool:
+        text = _words(*parts)
+        return all(w in text for w in words)
+
+    out: list[tuple[str, Any, str]] = []
+    cited = {str(s.get("plack_uid") or "") for s in known.values()} - {""}
+    for handle, s in sorted(known.items(), key=lambda kv: kv[0].casefold()):
+        if hit(handle, label(s)):
+            out.append(("source", handle, f"{label(s)} · @{handle}"))
+    seen: set[str] = set()
+    for i in items:
+        uid = str(i.get("uid") or "")
+        if not uid or uid in cited or uid in seen:
+            continue
+        seen.add(uid)
+        if hit(label(i)):
+            out.append(("item", i, label(i)))
+    return out[:limit]
+
+
 def citation(handle: str, page: str = "") -> str:
     """The canon form: [@handle, page] (an endnote when the note is read or built)."""
     return f"[@{handle}, {page}]" if page else f"[@{handle}]"

@@ -504,7 +504,7 @@ class NoteView(View):
         self.split = Adw.OverlaySplitView(content=overlay, sidebar=Gtk.ScrolledWindow(child=self.panel, hscrollbar_policy=Gtk.PolicyType.NEVER),
                                           sidebar_position=Gtk.PackType.END, show_sidebar=False, min_sidebar_width=220, max_sidebar_width=280)
         self.append(self.split)
-        shortcut(self, [("<Control>e", self.toggle_read), ("<Control>s", self.save_now)])
+        shortcut(self, [("<Control>e", self.toggle_read), ("<Control>s", self.save_now), ("<Control><Shift>c", self.cite)])
         self.editor.set_text(note.body)
         self.fill_meta()
         self.count("Saved")
@@ -538,6 +538,16 @@ class NoteView(View):
     def count(self, state: str) -> None:
         words = len(re.findall(r"\w+", md.split(self.editor.text())[1]))
         self.stats.set_label(f"{words} words · {state}")
+
+    def cite(self) -> None:
+        """Insert Citation…: a source from sources.bib, or a Library entry (added to sources.bib), as [@handle, page] at the cursor."""
+        if self.win.store is not None:
+            CitePicker(self).present(self.get_root())
+
+    def put_citation(self, text: str) -> None:
+        b = self.editor.buffer
+        b.insert_at_cursor(text)
+        self.editor.view.grab_focus()
 
     def save_now(self) -> None:
         if self.pending:
@@ -1163,6 +1173,65 @@ class ReaderView(View):
         self.get_clipboard().set(self.selected())
 
 
+class CitePicker(Adw.Dialog):
+    """Insert Citation: type to find a source (title, author, year or handle), a page if wanted, Enter or a click puts it in.
+    Sources come from sources.bib first, then Library entries not cited yet; picking one of those adds it to sources.bib."""
+
+    def __init__(self, view: "NoteView"):
+        super().__init__(title="Insert Citation", content_width=520, content_height=520)
+        self.view = view
+        self.root = view.win.store.root
+        self.known = sources.load(self.root)
+        self.items = self.library_items()
+        head = Adw.HeaderBar()
+        self.search = Gtk.SearchEntry(placeholder_text="Title, author, year or handle", hexpand=True)
+        self.page = Gtk.Entry(placeholder_text="Page", width_chars=6, max_width_chars=8)
+        bar = Gtk.Box(spacing=6, margin_start=12, margin_end=12, margin_top=6, margin_bottom=6)
+        bar.append(self.search)
+        bar.append(self.page)
+        self.list = Gtk.ListBox(css_classes=["navigation-sidebar"], selection_mode=Gtk.SelectionMode.BROWSE)
+        self.list.connect("row-activated", lambda _l, r: self.pick(r))
+        tv = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=self.list, vexpand=True))
+        tv.add_top_bar(head)
+        tv.add_top_bar(bar)
+        self.set_child(tv)
+        self.search.connect("search-changed", lambda _e: self.fill())
+        self.search.connect("activate", lambda _e: self.pick(self.list.get_selected_row() or self.list.get_row_at_index(0)))
+        self.page.connect("activate", lambda _e: self.pick(self.list.get_selected_row() or self.list.get_row_at_index(0)))
+        self.fill()
+        self.search.grab_focus()
+
+    @staticmethod
+    def library_items() -> list[dict[str, Any]]:
+        from ..curoread import shelf
+
+        kept = (library._read(shelf.KEPT) or {}).get("items") or []
+        theirs = [i for i in kept if shelf.type_of(i.get("type")) in ("book", "article")]
+        return [*(library._read("items.json") or []), *theirs]
+
+    def fill(self) -> None:
+        self.list.remove_all()
+        for kind, value, text in sources.find(self.known, self.items, self.search.get_text()):
+            r = Gtk.ListBoxRow()
+            box = Gtk.Box(spacing=10, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
+            box.append(Gtk.Image(icon_name="x-office-address-book-symbolic" if kind == "source" else "list-add-symbolic"))
+            box.append(Gtk.Label(label=text, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END))
+            r.set_child(box)
+            r.pick = (kind, value)
+            self.list.append(r)
+        first = self.list.get_row_at_index(0)
+        if first is not None:
+            self.list.select_row(first)
+
+    def pick(self, row: Gtk.ListBoxRow | None) -> None:
+        if row is None:
+            return
+        kind, value = row.pick
+        handle = value if kind == "source" else sources.for_item(self.root, value)[0]
+        self.view.put_citation(sources.citation(handle, self.page.get_text().strip()))
+        self.close()
+
+
 class ChooserView(View):
     """The empty half of a split tab, or a new tab: what to put there."""
 
@@ -1362,6 +1431,7 @@ class Win(Adw.ApplicationWindow):
         head.set_title_widget(self.title_stack)
         main_menu = Gio.Menu()
         note_section = Gio.Menu()
+        note_section.append("Insert Citation…", "win.cite")
         note_section.append("Read Without Marks", "win.read")
         note_section.append("Export PDF", "win.export-pdf")
         note_section.append("Show in Files", "win.files")
@@ -1415,7 +1485,8 @@ class Win(Adw.ApplicationWindow):
                          ("import-files", lambda: self.import_dialog(False)), ("import-folder", lambda: self.import_dialog(True)),
                          ("prefs", self.prefs), ("keys", self.keys), ("about", self.about), ("overview", lambda: self.overview.set_open(True)),
                          ("read", lambda: isinstance(self.active_view(), NoteView) and self.active_view().toggle_read()),
-                         ("files", self.show_in_files), ("export-pdf", self.export_pdf), ("remove", lambda: isinstance(self.active_view(), NoteView) and self.active_view().remove()),
+                         ("files", self.show_in_files), ("export-pdf", self.export_pdf),
+                         ("cite", lambda: isinstance(self.active_view(), NoteView) and self.active_view().cite()), ("remove", lambda: isinstance(self.active_view(), NoteView) and self.active_view().remove()),
                          ("close-tab", self.close_tab)):
             a = Gio.SimpleAction.new(name, None)
             a.connect("activate", lambda _a, _p, f=fn: f())
@@ -1988,7 +2059,7 @@ class Win(Adw.ApplicationWindow):
         from .widgets import shortcuts_dialog
 
         shortcuts_dialog([("Notes", [("New note", "<Control>n"), ("Search", "<Control>f"), ("Read without marks", "<Control>e"),
-                                     ("Save now", "<Control>s")]),
+                                     ("Save now", "<Control>s"), ("Insert citation", "<Control><Shift>c")]),
                           ("Tabs", [("New tab", "<Control>t"), ("Split", "<Control>backslash"), ("All tabs", "<Control><Shift>o"),
                                     ("Close tab", "<Control>w"), ("Sidebar", "F9")]),
                           ("General", [("Preferences", "<Control>comma"), ("Quit", "<Control>q")])]).present(self)

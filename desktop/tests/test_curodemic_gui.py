@@ -527,3 +527,28 @@ def test_one_header_row_and_the_desktop_font(win):
     css = C.css()
     assert ".cd-write, .cd-write text { font-family: Literata" not in css
     assert "font-family: " + C.system_font() in css.split(".cd-write text {")[1].split("}")[0]
+
+
+def test_insert_citation_puts_a_source_or_a_library_entry_at_the_cursor(win):
+    from curo_desktop.curodemic import library, sources
+    from curo_desktop.curoread import shelf
+    from curo_desktop.gui import curodemic as C
+
+    (win.store.root / "sources.bib").write_text("@book{doe2020,\n  title = {A Title},\n  author = {Doe, Jane},\n  year = {2020}\n}\n", encoding="utf-8")
+    library._keep(shelf.KEPT, {"items": [{"uid": "p7", "title": "Solenoid", "type": "book", "authors": ["Mircea Cartarescu"], "year": "2015",
+                                          "files": []}], "collections": []})
+    win.open_note(win.store.by_title("Beta"))
+    view = win.active_view()
+    view.editor.buffer.place_cursor(view.editor.buffer.get_end_iter())
+    picker = C.CitePicker(view)
+    picker.search.set_text("doe")
+    picker.fill()
+    picker.page.set_text("12")
+    picker.pick(picker.list.get_row_at_index(0))
+    assert view.editor.text().endswith("[@doe2020, 12]")
+    picker = C.CitePicker(view)
+    picker.search.set_text("solenoid")
+    picker.fill()
+    picker.pick(picker.list.get_row_at_index(0))
+    handle = next(h for h, s in sources.load(win.store.root).items() if s.get("plack_uid") == "p7")
+    assert view.editor.text().endswith(f"[@{handle}]"), "the Library entry joined sources.bib"

@@ -5,7 +5,8 @@ Your Curo inside GNOME, as four apps over one background service:
 - **Secretary** (`org.curo.Secretary`): Overview, Upcoming, and Manage with your volumes and syncing; calendar, tasks and
   contacts in GNOME's own apps, reminders in the notification center, GNOME Files marks and actions.
 - **Notes** (`org.curo.Notes`): notes, the journal, quick notes, sources, citations and highlights over your synced Notes
-  folder, a book beside a note to quote it, PDFs built by your Curo, and a text window for other Markdown, LaTeX and BibTeX files.
+  folder, Insert Citation (Ctrl+Shift+C) from sources.bib or the Library, a book beside a note to quote it, Export PDF built
+  by your Curo, and a text window for other Markdown, LaTeX and BibTeX files.
 - **Library** (`org.curo.Library`): books, articles, comics and manga, read here and kept for offline.
 - **Music** (`org.curo.Music`): your music, played from the synced Music folder.
 

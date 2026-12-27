@@ -148,3 +148,21 @@ def test_no_typed_folder_leaves_the_notes_folder(store):
     assert store.make_folder("../escape").resolve().is_relative_to(store.root.resolve())
     m = store.move(store.create("Mv", "A"), "../../x")
     assert m.path.resolve().is_relative_to(store.root.resolve())
+
+
+def test_the_citation_picker_finds_sources_then_library_entries(tmp_path):
+    from curo_desktop.curodemic import sources
+
+    (tmp_path / "sources.bib").write_text(
+        '@book{eliade1957,\n  title = {Le sacré et le profane},\n  author = {Eliade, Mircea},\n  year = {1957},\n  plackid = {p1}\n}\n',
+        encoding="utf-8")
+    known = sources.load(tmp_path)
+    items = [{"uid": "p1", "title": "Le sacré et le profane", "authors": ["Mircea Eliade"], "year": "1957"},
+             {"uid": "p2", "title": "Mythe et réalité", "authors": ["Mircea Eliade"], "year": "1963"},
+             {"uid": "p3", "title": "Solenoid", "authors": ["Mircea Cărtărescu"], "year": "2015"}]
+    got = sources.find(known, items, "eliade")
+    assert [(k, v if k == "source" else v["uid"]) for k, v, _ in got] == [("source", "eliade1957"), ("item", "p2")], "p1 is cited already"
+    assert sources.find(known, items, "sacre 1957")[0][2] == "Le sacré et le profane · Eliade · 1957 · @eliade1957"
+    assert [v["uid"] for k, v, _ in sources.find(known, items, "cartarescu")] == ["p3"], "accents do not matter"
+    handle, _ = sources.for_item(tmp_path, items[2])
+    assert sources.citation(handle, "12") == f"[@{handle}, 12]" and handle in sources.load(tmp_path)
