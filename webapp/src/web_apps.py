@@ -20,7 +20,7 @@ APPS = (("plack", "Curotrack", "list-checks", "The lists of what you read, watch
         ("curogame", "Curogame", "gamepad-2", "The games you play", "curogame"),
         ("curocast", "Curocast", "rss", "Feeds and articles", "curocast"),
         ("pineart", "Pineart", "image", "Pictures, photos, boards and collections", "pineart"))
-SETTINGS = ("plack", "sound", "curocast")  # the ones with a settings page of their own
+SETTINGS = ("plack", "curoread", "curofinn", "sound", "curogame", "curocast", "pineart")  # the ones with a settings page of their own
 # Where each app's page is. The keys stay the ones stored in Curodav's web_apps setting ("plack", "sound"), so an imported
 # database keeps its addresses; only the pages moved.
 PATHS = {"plack": "/curotrack", "sound": "/sound"}

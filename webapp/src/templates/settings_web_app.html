@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{# Settings > Web apps > Sound and > Pineart (2026-12-13). Curotrack's view is settings_library.html, Captures' settings_captures.html. #}
+{# Settings > Web apps > Sound, Curocast, Curoread, Curofinn, Curogame and Pineart (2026-12-13, players added 2026-12-27). Curotrack's view is settings_library.html, Captures' settings_captures.html. #}
 {% block title %}{{ _("%(a)s - Settings", a=(app.title|tr)) }}{% endblock %}
 {% block content %}
 {% from "_page_header_narrow.html" import page_header_narrow with context %}
@@ -32,6 +32,38 @@
                  {'label': _('Export OPML'), 'icon': 'download', 'href': '/settings/feeds/export.opml'}], 'Feeds actions', icon_name='rss') }}
     {{ select_row('/settings/feeds/new', 'feeds-keep-form', 'keep_limit', 'Articles kept', 'Older ones go, saved ones stay; each feed can change it', f.keep_items, f.keep, icon_name='archive') }}
     {{ select_row('/settings/feeds/new', 'feeds-importance-form', 'importance', 'Importance', '', f.importance_items, f.importance, icon_name='flag') }}
+</div>
+{% elif app.key == 'curoread' %}
+{% call section_row('', id='reading') %}{{ _("Reading") }}{% endcall %}
+<div class="card">
+    {{ link_row('/settings/web-apps/plack?view=reader', 'Reader', 'Font, spacing, theme and page turns', icon_name='book-open') }}
+    {{ link_row('/settings/web-apps/plack?view=lookups', 'Word lookups', 'Where a selected word is looked up', icon_name='search') }}
+    {{ menu_row('Books folder', 'Collections/Books', [{'label': _('Open in the explorer'), 'icon': 'folder', 'href': '/explorer?folder=files:Collections/Books'}], 'Books folder actions', icon_name='folder') }}
+</div>
+{% elif app.key == 'curofinn' %}
+{% call section_row('', id='watching') %}{{ _("Watching") }}{% endcall %}
+<div class="card">
+    {{ menu_row('Videos folder', 'Films and series stream from it', [{'label': _('Open in the explorer'), 'icon': 'folder', 'href': '/explorer?folder=files:Collections/Videos'}], 'Videos folder actions', icon_name='folder') }}
+    {{ link_row('/settings/connections#connections-sync', 'Sync from your computer', sync_hint, icon_name='folder-sync') }}
+</div>
+{% elif app.key == 'pineart' %}
+{% call section_row('', id='pictures') %}{{ _("Pictures") }}{% endcall %}
+<div class="card">
+    {{ menu_row('Pictures', 'Collections/Pictures', [{'label': _('Open in the explorer'), 'icon': 'folder', 'href': '/explorer?folder=files:Collections/Pictures'}], 'Pictures actions', icon_name='image') }}
+    {{ menu_row('Photos', 'Collections/Photos', [{'label': _('Open in the explorer'), 'icon': 'folder', 'href': '/explorer?folder=files:Collections/Photos'}], 'Photos actions', icon_name='camera') }}
+    {{ link_row('/settings/connections#connections-sync', 'Sync from your computer', sync_hint, icon_name='folder-sync') }}
+</div>
+{% endif %}
+{% if sources %}
+{# The online sources this app finds details with (media_metadata.SOURCE_APPS); the same switches as Curotrack's Online sources. #}
+{% call section_row('', id='sources') %}{{ _("Online sources") }}{% endcall %}
+<div class="card">
+    {% for s in sources %}
+    {{ switch_row('/settings/library/sources/' ~ s.key, 'source-' ~ s.key ~ '-form', 'on', s.name, s.used_for ~ ((' · ' ~ s.status) if s.status not in ('On', 'Off') else ''), s.status != 'Off', icon_name='globe', extra={'back': '/settings/web-apps/' ~ app.key}) }}
+    {% if s.keyed %}
+    {{ text_row('/settings/library/sources/' ~ s.key, 'source-' ~ s.key ~ '-key-form', 'api_key', s.name ~ ' key', 'Saved' if s.has_key else s.key_help, '', 'key-round', 'password', ({'on': '1', 'back': '/settings/web-apps/' ~ app.key} if s.status != 'Off' else {'back': '/settings/web-apps/' ~ app.key})) }}
+    {% endif %}
+    {% endfor %}
 </div>
 {% endif %}
 </div>

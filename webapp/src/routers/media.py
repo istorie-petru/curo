@@ -597,6 +597,12 @@ def _sources(conn) -> list[dict]:
     return rows
 
 
+def app_sources(conn, app: str) -> list[dict]:
+    """The lookup sources one app's settings page lists (media_metadata.SOURCE_APPS), in that order."""
+    keys = media_metadata.SOURCE_APPS.get(app, ())
+    return sorted((s for s in _sources(conn) if s["key"] in keys), key=lambda s: keys.index(s["key"]))
+
+
 @settings_router.post("/sources/{source}")
 def save_source(source: str, on: str = Form(""), api_key: str = Form(""), clear_key: str = Form(""), back: str = Form(""),
                 x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
@@ -609,7 +615,8 @@ def save_source(source: str, on: str = Form(""), api_key: str = Form(""), clear_
             store(conn, "")
         elif api_key.strip():
             store(conn, api_key)
-    return respond(x_requested_with, back if back == "/settings/web-apps/sound" else SETTINGS + "?view=find")  # AcoustID is also set on Sound's view
+    # AcoustID is also set on Sound's view, and each player's sources on its own page
+    return respond(x_requested_with, back if back.startswith("/settings/web-apps/") and "//" not in back else SETTINGS + "?view=find")
 
 
 def _book_library_state(conn) -> dict:

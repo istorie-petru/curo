@@ -53,7 +53,10 @@ def app_page(key: str, request: Request, view: str = "", conn=Depends(get_db)):
 
     values = settings_apps.sound(conn) if key == "sound" else {}
     feeds = settings_apps.feeds(conn) if key == "curocast" else {}
-    return templates.TemplateResponse("settings_web_app.html", {**common, "v": values, "f": feeds, "sync": library_context(request, conn)["sync"]})
+    from .media import app_sources
+
+    return templates.TemplateResponse("settings_web_app.html", {**common, "v": values, "f": feeds, "sync": library_context(request, conn)["sync"],
+                                                                "sources": app_sources(conn, key)})
 
 
 @router.post(WEB_APPS + "/{key}/menu")

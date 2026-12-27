@@ -25,9 +25,9 @@ log = get_logger("media")
 TIMEOUT = 8
 MAX_COVER_BYTES = 6 * 1024 * 1024
 COVER_HOSTS = ("covers.openlibrary.org", "books.google.com", "s4.anilist.co", "static.tvmaze.com", "image.tmdb.org")
-COVER_HOST_SUFFIXES = (".mzstatic.com",)
+COVER_HOST_SUFFIXES = (".mzstatic.com", ".steamstatic.com")
 USER_AGENT = "Curo library (self-hosted)"
-PROVIDERS = {"openlibrary": "Open Library", "googlebooks": "Google Books", "crossref": "Crossref", "anilist": "AniList", "tvmaze": "TVmaze", "tmdb": "TMDB", "itunes": "iTunes", "musicbrainz": "MusicBrainz", "acoustid": "AcoustID", "mangadex": "MangaDex"}
+PROVIDERS = {"openlibrary": "Open Library", "googlebooks": "Google Books", "crossref": "Crossref", "anilist": "AniList", "tvmaze": "TVmaze", "tmdb": "TMDB", "itunes": "iTunes", "musicbrainz": "MusicBrainz", "acoustid": "AcoustID", "mangadex": "MangaDex", "steam": "Steam"}
 # The sources Settings lists: what each one is used for and whether it asks for a key.
 SOURCES = {
     "openlibrary": {"used_for": "Books and web pages", "keyed": False},
@@ -40,7 +40,11 @@ SOURCES = {
     "musicbrainz": {"used_for": "Music albums, with the Cover Art Archive for covers", "keyed": False},  # music_brainz.py
     "acoustid": {"used_for": "Songs recognised by their sound, in Sound's Edit song", "keyed": True},  # music_acoustid.py
     "mangadex": {"used_for": "Which volume holds each chapter of a manga added from a folder", "keyed": False},  # manga_folder.py
+    "steam": {"used_for": "Games: title, year, studio and cover from the Steam store", "keyed": False},
 }
+# Which app's settings page lists each source (Settings > Plugins, István 2026-12-27); Curotrack's lists them all.
+SOURCE_APPS = {"curoread": ("openlibrary", "googlebooks", "anilist", "mangadex"), "curofinn": ("anilist", "tvmaze", "tmdb", "itunes"),
+               "curogame": ("steam",)}
 
 
 class LookupError_(Exception):
@@ -250,11 +254,35 @@ _ISBN = re.compile(r"^(97[89])?\d{9}[\dXx]$")
 _DOI = re.compile(r"^10\.\d{4,9}/\S+$")
 
 
+_STEAM = "https://store.steampowered.com/api/"
+
+
+def _steam(q: str) -> list[dict[str, Any]]:
+    """Games from the Steam store: its search, then the details (year, studio, summary) of the first few."""
+    data = _json(_STEAM + "storesearch/?" + urllib.parse.urlencode({"term": q, "l": "english", "cc": "US"}))
+    out = []
+    for i, g in enumerate([g for g in (data.get("items") or []) if g.get("type") == "app"][:8] if isinstance(data, dict) else []):
+        app_id = str(g.get("id", ""))
+        found = {"year": "", "publisher": "", "summary": ""}
+        if i < 4:
+            try:
+                d = ((_json(_STEAM + "appdetails?" + urllib.parse.urlencode({"appids": app_id, "l": "english"})) or {}).get(app_id) or {}).get("data") or {}
+                found = {"year": (re.findall(r"\d{4}", (d.get("release_date") or {}).get("date", "")) or [""])[0],
+                         "publisher": ", ".join(d.get("developers") or d.get("publishers") or []), "summary": _text(d.get("short_description"))}
+            except (LookupError_, AttributeError):
+                pass
+        out.append(_candidate(provider="steam", id=app_id, type="game", title=g.get("name", ""), url=f"https://store.steampowered.com/app/{app_id}",
+                              cover_url=f"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{app_id}/library_600x900.jpg", **found))
+    return out
+
+
 def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozenset(), google_key: str = "") -> list[dict[str, Any]]:
     """Candidates for an entry of `kind` matching `q` (a title, an ISBN or a DOI). Raises LookupError_ when the service fails."""
     q = " ".join((q or "").split())[:200]
-    if not q or kind == "game":
+    if not q:
         return []
+    if kind == "game":
+        return [] if "steam" in off else _steam(q)
     bare = q.replace("-", "").replace(" ", "")
     if _DOI.match(q.removeprefix("https://doi.org/")):
         return [] if "crossref" in off else _crossref("", q.removeprefix("https://doi.org/"))
@@ -275,9 +303,9 @@ def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozense
 
 
 def provider_for(kind: str, tmdb_key: str = "", off: frozenset[str] = frozenset()) -> str:
-    """The source that answers for a kind; "" when the kind has none (games) or its source is switched off."""
+    """The source that answers for a kind; "" when its source is switched off."""
     if kind == "game":
-        return ""
+        return "" if "steam" in off else "steam"
     if kind in ("manga", "anime"):
         return "anilist"
     if kind == "tv":

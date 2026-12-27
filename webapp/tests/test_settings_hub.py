@@ -142,6 +142,7 @@ class TestSettingsHub:
             "/settings/web-apps/sound",
             "/settings/web-apps/plack",
             "/settings/web-apps/curocast",  # 2026-12-25: feeds moved from Pineart into Curocast
+            "/settings/web-apps/curoread", "/settings/web-apps/curofinn", "/settings/web-apps/curogame", "/settings/web-apps/pineart",  # 2026-12-27: each player has its settings
             "/settings/teaching",
             "/settings/academic",  # Curodemic's, on with the Notebook the tests force
             "/settings/finance",

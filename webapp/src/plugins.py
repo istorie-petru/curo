@@ -313,7 +313,9 @@ SETTINGS = {"calendar": (("Calendar", "/settings/calendar"),), "tasks": (("Tasks
             "lecture_notes": (("Notebook", "/settings/notebook"),),
             "academic": (("Academic", "/settings/academic"), ("Teaching", "/settings/teaching")), "documents": (("PDF engine", "/settings/pdf-engine"),),
             "purse": (("Purse", "/settings/finance"),), "curotrack": (("Curotrack", "/settings/web-apps/plack"),),
-            "curosound": (("Curosound", "/settings/web-apps/sound"),), "curocast": (("Curocast", "/settings/web-apps/curocast"),)}
+            "curosound": (("Curosound", "/settings/web-apps/sound"),), "curocast": (("Curocast", "/settings/web-apps/curocast"),),
+            "curoread": (("Curoread", "/settings/web-apps/curoread"),), "curofinn": (("Curofinn", "/settings/web-apps/curofinn"),),
+            "curogame": (("Curogame", "/settings/web-apps/curogame"),), "pineart": (("Pineart", "/settings/web-apps/pineart"),)}
 
 
 def rows() -> list[dict]:

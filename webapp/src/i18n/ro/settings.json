@@ -606,5 +606,14 @@
  "A library list": "O listă din bibliotecă",
  "Same titles are updated": "Titlurile la fel se actualizează",
  "Keep deleted items": "Păstrează elementele șterse",
- "Then the sync cleanup removes them": "Apoi curățenia sincronizării le șterge"
+ "Then the sync cleanup removes them": "Apoi curățenia sincronizării le șterge",
+ "Font, spacing, theme and page turns": "Font, spațiere, temă și întoarcerea paginilor",
+ "Where a selected word is looked up": "Unde se caută un cuvânt selectat",
+ "Books folder": "Folderul cărților",
+ "Books folder actions": "Acțiuni pentru folderul cărților",
+ "Videos folder": "Folderul videoclipurilor",
+ "Films and series stream from it": "Filmele și serialele rulează de aici",
+ "Videos folder actions": "Acțiuni pentru folderul videoclipurilor",
+ "Photos actions": "Acțiuni pentru fotografii",
+ "Games: title, year, studio and cover from the Steam store": "Jocuri: titlu, an, studio și copertă din magazinul Steam"
 }

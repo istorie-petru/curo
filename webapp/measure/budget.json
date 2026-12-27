@@ -104,7 +104,7 @@
   "best_ms": 3.9
  },
  "GET /api/v1/media/author": {
-  "queries": 22,
+  "queries": 23,
   "best_ms": 4.5
  },
  "GET /api/v1/media/care/authors": {
@@ -248,11 +248,11 @@
   "best_ms": 4.0
  },
  "GET /api/v1/media/settings": {
-  "queries": 27,
+  "queries": 28,
   "best_ms": 5.0
  },
  "GET /api/v1/media/starter": {
-  "queries": 34,
+  "queries": 36,
   "best_ms": 5.4
  },
  "GET /api/v1/media/stats": {
