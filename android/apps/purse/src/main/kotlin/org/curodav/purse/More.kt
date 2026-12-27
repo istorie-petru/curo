@@ -54,7 +54,7 @@ fun purseSignOut(state: PurseState, model: PurseViewModel) = CurodavSignOut(tr(R
 fun SettingsScreen(shell: Shell, state: PurseState, model: PurseViewModel) {
     val settings by model.settings.flow.collectAsState()
     val context = LocalContext.current
-    val unlock = rememberCurodavUnlock("Purse", tr(R.string.confirm_to_change_the_lock))
+    val unlock = rememberCurodavUnlock("Money", tr(R.string.confirm_to_change_the_lock))
     val widgets = remember { AppWidgetManager.getInstance(context) }
     val pages = if (!widgets.isRequestPinAppWidgetSupported) emptyList() else listOf(
         CurodavSettingsPage(tr(R.string.widgets), Icons.Outlined.Widgets, tr(R.string.add_button_and_month_on_the_home_screen)) {
@@ -67,7 +67,7 @@ fun SettingsScreen(shell: Shell, state: PurseState, model: PurseViewModel) {
             CurodavValueRow(tr(R.string.entries_waiting_2), if (state.waiting == 0) tr(R.string.none) else tr(R.string.not_yet_on_the_server, state.waiting)) {}
         },
         privacy = CurodavSettingsSection(listOfNotNull(if (!settings.lock) null else if (hasScreenLock(context)) tr(R.string.locked) else tr(R.string.lock_on_waits_for_a_screen_lock), if (settings.hideInWidget) tr(R.string.amounts_hidden_in_the_widget) else null).joinToString(", ")) {
-            CurodavSectionHeader("Purse")
+            CurodavSectionHeader("Money")
             CurodavSwitchRow(tr(R.string.lock_with_the_screen_lock), settings.lock, { on -> if (on) model.settings.update { it.copy(lock = true) } else unlock { model.settings.update { it.copy(lock = false) } } },
                 if (hasScreenLock(context)) tr(R.string.asked_on_opening_and_after_half_a_minute) else tr(R.string.this_phone_has_no_screen_lock_yet))
             CurodavSwitchRow(tr(R.string.hide_amounts_in_the_widget), settings.hideInWidget, { on -> model.settings.update { it.copy(hideInWidget = on) }; refreshWidgets(context) })

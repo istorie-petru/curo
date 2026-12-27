@@ -20,7 +20,7 @@
     <string name="added">Added %1$s</string>
     <string name="undo">Undo</string>
     <string name="add">Add</string>
-    <string name="your_purse_receipts">Your Purse Receipts %1$s</string>
+    <string name="your_purse_receipts">Your Money Receipts %1$s</string>
     <string name="this_phone_has_no_browser">This phone has no browser</string>
     <string name="open_on_the_web">Open on the web</string>
     <string name="balance_correction">Balance correction</string>
@@ -84,7 +84,7 @@
     <string name="remove_the_limit">Remove the limit</string>
     <string name="in_a_month">In a month, %1$s</string>
     <string name="your_money_is_locked">Your money is locked</string>
-    <string name="purse_is_locked">Purse is locked</string>
+    <string name="purse_is_locked">Money is locked</string>
     <string name="unlock">Unlock</string>
     <string name="switch_finance_on">switch Purse on</string>
     <string name="deleted">Deleted %1$s</string>
@@ -108,7 +108,7 @@
     <string name="asked_on_opening_and_after_half_a_minute">Asked on opening and after half a minute away; screenshots are blocked</string>
     <string name="this_phone_has_no_screen_lock_yet">This phone has no screen lock yet</string>
     <string name="hide_amounts_in_the_widget">Hide amounts in the widget</string>
-    <string name="purse_receipts">Purse Receipts</string>
+    <string name="purse_receipts">Money Receipts</string>
     <string name="the_squirrel">The Squirrel</string>
     <string name="you_kept_of_what_came_in_winter_does_not">You kept %1$s%% of what came in. Winter does not scare you.</string>
     <string name="the_big_spender">The Big Spender</string>
@@ -140,13 +140,13 @@
     <string name="where_the_receipts_came_from">Where the receipts came from</string>
     <string name="dearest_months">Dearest months</string>
     <string name="total_for_thank_you_for_your_custom_no">Total for %1$s: %2$s. Thank you for your custom. No refunds.</string>
-    <string name="new_entry_in_purse">New transaction in Purse</string>
-    <string name="open_curodav_purse_to_connect">Open Purse to connect</string>
+    <string name="new_entry_in_purse">New transaction in Money</string>
+    <string name="open_curodav_purse_to_connect">Open Money to connect</string>
     <string name="income_3">Income %1$s</string>
     <string name="account_2">Account %1$s</string>
     <string name="the_server_refused_it">The server refused it</string>
     <string name="the_server_did_not_accept_the_token">The server did not accept the token</string>
-    <string name="this_token_is_not_for_purse_make_a_new_code">This token is not for Purse: make a new code in Curo, Settings, Connections</string>
+    <string name="this_token_is_not_for_purse_make_a_new_code">This token is not for Money: make a new code in Curo, Settings, Connections</string>
     <string name="finance_is_off_on_the_server_or_the_server">Purse is off on the server, or the server is older than the app</string>
     <string name="tab_transactions">Transactions</string>
     <string name="tab_accounts">Accounts</string>

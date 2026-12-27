@@ -17,7 +17,7 @@
     <string name="added">%1$s a fost adăugat</string>
     <string name="undo">Anulează acțiunea</string>
     <string name="add">Adaugă</string>
-    <string name="your_purse_receipts">Bonurile tale Purse %1$s</string>
+    <string name="your_purse_receipts">Bonurile tale Money %1$s</string>
     <string name="this_phone_has_no_browser">Telefonul nu are browser</string>
     <string name="open_on_the_web">Deschide pe web</string>
     <string name="balance_correction">Corecție de sold</string>
@@ -81,7 +81,7 @@
     <string name="remove_the_limit">Elimină limita</string>
     <string name="in_a_month">Într-o lună, %1$s</string>
     <string name="your_money_is_locked">Banii tăi sunt blocați</string>
-    <string name="purse_is_locked">Purse este blocat</string>
+    <string name="purse_is_locked">Money este blocat</string>
     <string name="unlock">Deblochează</string>
     <string name="switch_finance_on">pornește Purse</string>
     <string name="deleted">%1$s a fost șters</string>
@@ -105,7 +105,7 @@
     <string name="asked_on_opening_and_after_half_a_minute">Se cere la deschidere și după o jumătate de minut de absență; capturile de ecran sunt blocate</string>
     <string name="this_phone_has_no_screen_lock_yet">Telefonul nu are încă o blocare a ecranului</string>
     <string name="hide_amounts_in_the_widget">Ascunde sumele în widget</string>
-    <string name="purse_receipts">Bonuri Purse</string>
+    <string name="purse_receipts">Bonuri Money</string>
     <string name="the_squirrel">Veverița</string>
     <string name="you_kept_of_what_came_in_winter_does_not">Ai păstrat %1$s%% din ce a intrat. Iarna nu te sperie.</string>
     <string name="the_big_spender">Mâna Largă</string>
@@ -137,13 +137,13 @@
     <string name="where_the_receipts_came_from">De unde vin bonurile</string>
     <string name="dearest_months">Cele mai scumpe luni</string>
     <string name="total_for_thank_you_for_your_custom_no">Total pentru %1$s: %2$s. Îți mulțumim că ai cumpărat. Nu se dau banii înapoi.</string>
-    <string name="new_entry_in_purse">Tranzacție nouă în Purse</string>
-    <string name="open_curodav_purse_to_connect">Deschide Purse ca să te conectezi</string>
+    <string name="new_entry_in_purse">Tranzacție nouă în Money</string>
+    <string name="open_curodav_purse_to_connect">Deschide Money ca să te conectezi</string>
     <string name="income_3">Venit %1$s</string>
     <string name="account_2">Contul %1$s</string>
     <string name="the_server_refused_it">Serverul a refuzat</string>
     <string name="the_server_did_not_accept_the_token">Serverul nu a acceptat tokenul</string>
-    <string name="this_token_is_not_for_purse_make_a_new_code">Tokenul nu este pentru Purse: fă un cod nou în Curo, Setări, Conexiuni</string>
+    <string name="this_token_is_not_for_purse_make_a_new_code">Tokenul nu este pentru Money: fă un cod nou în Curo, Setări, Conexiuni</string>
     <string name="finance_is_off_on_the_server_or_the_server">Purse este oprit pe server sau serverul este mai vechi decât aplicația</string>
     <string name="widget_add">O atingere ca să notezi bani</string>
     <string name="widget_month">Cheltuit și câștigat luna aceasta</string>

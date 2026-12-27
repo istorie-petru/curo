@@ -25,7 +25,7 @@
     <string name="under_a_minute">under a minute</string>
     <string name="min">%1$s min</string>
     <string name="h_min">%1$s h %2$s min</string>
-    <string name="your_sound_replay">Your Curosound Replay %1$s</string>
+    <string name="your_sound_replay">Your Sound Replay %1$s</string>
     <string name="songs_played">songs played</string>
     <string name="top_songs">Top songs</string>
     <string name="top_artists">Top artists</string>
@@ -160,7 +160,7 @@
     <string name="shuffled_daily">Shuffled daily</string>
     <string name="not_on_this_phone_connect_to_play_it">Not on this phone. Connect to play it.</string>
     <string name="this_song_cant_be_moved_through_while_it">This song can\'t be moved through while it streams. Keep it on this phone, or update the server.</string>
-    <string name="this_token_is_not_for_sound_or_music_is">This token is not for Curosound, or Music is switched off on the server</string>
+    <string name="this_token_is_not_for_sound_or_music_is">This token is not for Sound, or Music is switched off on the server</string>
     <string name="the_server_has_music_switched_off_or_is">The server has Music switched off, or is older than the app</string>
     <string name="the_music_list_could_not_be_fetched">The music list could not be fetched</string>
     <string name="the_server_did_not_take_one_change_made">The server did not take one change made offline</string>

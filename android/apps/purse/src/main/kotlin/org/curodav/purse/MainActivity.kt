@@ -94,11 +94,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun purseApp() = CurodavAppIdentity("Purse", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground))
+fun purseApp() = CurodavAppIdentity("Money", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground))
 
 @Composable
 private fun LockScreen(model: PurseViewModel) {
-    val unlock = rememberCurodavUnlock("Purse", tr(R.string.your_money_is_locked))
+    val unlock = rememberCurodavUnlock("Money", tr(R.string.your_money_is_locked))
     LaunchedEffect(Unit) { unlock(model::unlocked) }
     Column(Modifier.fillMaxSize().padding(CurodavSpacing.Xl), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Lg, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
         CurodavAppMark(purseApp())

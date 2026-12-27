@@ -102,7 +102,7 @@
     <string name="page">Pagina</string>
     <string name="chapter_used_when_no_page_is_given">Capitol (folosit când nu este dată pagina)</string>
     <string name="copy">Copiază</string>
-    <string name="open_curodav_plack_to_connect">Deschide Curoread pentru conectare</string>
+    <string name="open_curodav_plack_to_connect">Deschide Read pentru conectare</string>
     <string name="nothing_to_continue">Nimic de continuat</string>
     <string name="next_up">Urmează</string>
     <string name="continue_reading">Continuă lectura</string>
@@ -167,7 +167,7 @@
     <string name="the_server_does_not_have_this_or_is_older">Serverul nu are asta sau este mai vechi decât aplicația</string>
     <string name="n_0_min">0 min</string>
     <string name="under_a_minute">sub un minut</string>
-    <string name="your_plack_marginalia">Curoread Marginalia %1$s</string>
+    <string name="your_plack_marginalia">Read Marginalia %1$s</string>
     <string name="time_read">timp de lectură</string>
     <string name="days_with_reading">zile cu lectură</string>
     <string name="books_read_in">cărți citite</string>

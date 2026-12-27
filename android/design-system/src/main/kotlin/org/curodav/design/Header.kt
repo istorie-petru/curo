@@ -271,8 +271,8 @@ private fun Avatar(person: AccountPerson?, size: Int) {
     }
 }
 
-/** The Curo apps, in the bar's order, by package. */
-private val Apps = listOf("mini" to "Mini", "plack" to "Curoread", "sound" to "Curosound", "feeds" to "Curocast", "purse" to "Purse")
+/** The Curo apps, in the bar's order, by package (Curo 6 names: Mini, Read, Movie, Sound, Art, Money). */
+private val Apps = listOf("mini" to "Mini", "plack" to "Read", "finn" to "Movie", "sound" to "Sound", "pineart" to "Art", "purse" to "Money", "feeds" to "Curocast")
 
 private fun iconOf(drawable: android.graphics.drawable.Drawable): ImageBitmap {
     val bitmap = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)

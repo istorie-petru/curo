@@ -24,7 +24,7 @@
     <string name="under_a_minute">sub un minut</string>
     <string name="min">%1$s min</string>
     <string name="h_min">%1$s h %2$s min</string>
-    <string name="your_sound_replay">Curosound Replay %1$s</string>
+    <string name="your_sound_replay">Sound Replay %1$s</string>
     <string name="songs_played">piese ascultate</string>
     <string name="top_songs">Piesele preferate</string>
     <string name="top_artists">Artiștii preferați</string>
@@ -159,7 +159,7 @@
     <string name="shuffled_daily">Amestecate zilnic</string>
     <string name="not_on_this_phone_connect_to_play_it">Nu este pe acest telefon. Conectează-te ca să o asculți.</string>
     <string name="this_song_cant_be_moved_through_while_it">Nu poți sări prin piesă cât timp vine de pe server. Păstreaz-o pe telefon sau actualizează serverul.</string>
-    <string name="this_token_is_not_for_sound_or_music_is">Codul de acces nu este pentru Curosound sau Muzica este oprită pe server</string>
+    <string name="this_token_is_not_for_sound_or_music_is">Codul de acces nu este pentru Sound sau Muzica este oprită pe server</string>
     <string name="the_server_has_music_switched_off_or_is">Muzica este oprită pe server sau serverul este mai vechi decât aplicația</string>
     <string name="the_music_list_could_not_be_fetched">Lista de muzică nu a putut fi adusă</string>
     <string name="the_server_did_not_take_one_change_made">Serverul nu a primit o modificare făcută fără conexiune</string>
