@@ -104,6 +104,31 @@ def test_places_and_pages(api):
     w.destroy()
 
 
+def test_a_big_shelf_builds_its_covers_as_it_scrolls_and_a_title_without_spaces_keeps_the_grid(api):
+    from curo_desktop.gui import curoread as C
+
+    many = [item(f"x{n}", f"Book {n}") for n in range(300)] + [item("long", "<CEF2EFE5F7E0F2EEEA20F4E0EAF1E020EDE020E2F1FE20F1F2F0E0EDE8F6F3>")]
+    LIB["items"], kept = many, LIB["items"]
+    try:
+        w = make_win()
+        w.set_default_size(1100, 760)
+        w.present()
+        w.go("browse")
+        page = w.pages.get_visible_child()
+        flow = page.box.get_last_child()
+        assert len(list(flow)) == C.STEP, "only the first covers are built at once"
+        widest = max(c.measure(Gtk.Orientation.HORIZONTAL, -1)[0] for c in flow)
+        assert widest < 200, "one unbreakable title would make every cover as wide as itself: one per row"
+        adj = page.get_vadjustment()
+        adj.set_upper(10000)
+        adj.set_value(adj.get_upper())
+        page.more(adj)
+        assert len(list(flow)) == 301, "scrolled to the end, the rest come"
+        w.destroy()
+    finally:
+        LIB["items"] = kept
+
+
 def test_parts_switch_off(api):
     from curo_desktop import config
 

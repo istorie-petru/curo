@@ -362,7 +362,7 @@ def recycled(n: int, setup: Callable[[], Gtk.Widget], bind: Callable[[Gtk.Widget
     factory.connect("setup", lambda _f, item: item.set_child(setup()))
     factory.connect("bind", lambda _f, item: bind(item.get_child(), int(item.get_item().get_string())))
     if grid:
-        view = Gtk.GridView(model=model, factory=factory, max_columns=12, min_columns=2, single_click_activate=True,
+        view = Gtk.GridView(model=model, factory=factory, max_columns=12, min_columns=1, single_click_activate=True,
                             css_classes=["album-grid"])
     elif picked:
         view = Gtk.ListView(model=model, factory=factory, enable_rubberband=True, css_classes=["song-list"])
@@ -415,7 +415,9 @@ class SoundWindow(Adw.ApplicationWindow):
         self.filter_button = FilterButton(self)
         title = Gtk.Box(spacing=6)
         title.append(self.entry)
-        title.append(self.filter_button)
+        self.filter_holder = Gtk.Box()  # the small breakpoint hides the holder; the button's own visibility follows the page
+        self.filter_holder.append(self.filter_button)
+        title.append(self.filter_holder)
         head.set_title_widget(title)
         head.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=self.app_menu(), tooltip_text="Menu", primary=True))
         head.pack_end(BellButton(board_of(app)))  # reading the folder lives here, not as a spinner (István 2026-12-26)
@@ -437,6 +439,7 @@ class SoundWindow(Adw.ApplicationWindow):
 
         self.places = Gtk.ListBox(css_classes=["navigation-sidebar"], margin_top=6)
         self.places.connect("row-activated", lambda _l, r: self.go(r.key))
+        self.places.connect("row-activated", lambda *_a: self.split.get_collapsed() and self.split.set_show_sidebar(False))
         self.split.set_sidebar(Gtk.WindowHandle(child=Gtk.ScrolledWindow(child=self.places, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)))
 
         # content: a navigation view, so an album or artist opens over its list and Back returns
@@ -447,6 +450,7 @@ class SoundWindow(Adw.ApplicationWindow):
         cfg = config.load()
         start = cfg.sound_last_page if cfg.sound_start == "last" else "home"
         self.go(start if start in ("home", "songs", "albums", "artists", "genres", "liked") or start.startswith("playlist:") else "home")
+        self.narrow_layout(head)
 
         keys = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
         keys.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("<Control>f"),
@@ -728,7 +732,7 @@ class SoundWindow(Adw.ApplicationWindow):
             section(col, "Recently Added", self.album_flow(recent))
         mixes = [m for m in sync.mixes() if m.get("tracks") and m.get("key") != "favourites"]
         if mixes:
-            flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, min_children_per_line=2,
+            flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, min_children_per_line=1,
                                row_spacing=8, column_spacing=8, valign=Gtk.Align.START)
             for m in mixes[:12]:
                 songs = self.lib.by_rel(m["tracks"])
@@ -1277,7 +1281,7 @@ class SoundWindow(Adw.ApplicationWindow):
         return self.lib.by_rel(p.get("tracks") or []) if p else []
 
     def album_flow(self, albums: list[dict[str, Any]]) -> Gtk.FlowBox:
-        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=False, max_children_per_line=12, min_children_per_line=2,
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=False, max_children_per_line=12, min_children_per_line=1,
                            row_spacing=8, column_spacing=8, valign=Gtk.Align.START, halign=Gtk.Align.START)
         for a in albums:
             first = [a] if a.get("path") else self.lib.where("COALESCE(NULLIF(albumartist, ''), artist) = ? AND album = ?",
@@ -1587,9 +1591,40 @@ class SoundWindow(Adw.ApplicationWindow):
         except PlayerError as exc:
             self.toast(str(exc))
 
+    def narrow_layout(self, head: Adw.HeaderBar) -> None:
+        """Music narrows like the other apps: under 900 px the sidebar folds behind a button and the player bar loses its fixed
+        widths; under 600 px the volume slider, lyrics and the song's words step aside, leaving the cover and the controls."""
+        side = Gtk.Button(icon_name="sidebar-show-symbolic", tooltip_text="Show Sidebar", visible=False)
+        side.connect("clicked", lambda _b: self.split.set_show_sidebar(not self.split.get_show_sidebar()))
+        head.pack_start(side)
+        mid = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 900sp"))
+        mid.add_setter(self.split, "collapsed", True)
+        mid.add_setter(side, "visible", True)
+        mid.add_setter(self.entry, "width-request", 220)
+        mid.add_setter(self.bar_left, "width-request", 0)
+        mid.add_setter(self.bar_mid, "width-request", 300)
+        mid.add_setter(self.bar_right, "width-request", 0)
+        mid.add_setter(self.vol, "width-request", 80)
+        mid.connect("apply", lambda *_a: self.split.set_show_sidebar(False))
+        mid.connect("unapply", lambda *_a: GLib.idle_add(lambda: self.split.set_show_sidebar(self.get_current_breakpoint() is None)))
+        self.add_breakpoint(mid)
+        small = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 600sp"))
+        for target, prop, value in ((self.split, "collapsed", True), (side, "visible", True), (self.entry, "width-request", 60),
+                                    (self.entry, "placeholder-text", "Search"),
+                                    (self.bar_left, "width-request", 0), (self.bar_mid, "width-request", 140),
+                                    (self.bar_right, "width-request", 0), (self.vol, "visible", False),
+                                    (self.lyrics_button, "visible", False), (self.now_title.get_parent(), "visible", False),
+                                    (self.now_heart, "visible", False), (self.vol_button, "visible", False),
+                                    (self.shuffle_button, "visible", False), (self.repeat_button, "visible", False),
+                                    (self.filter_holder, "visible", False)):
+            small.add_setter(target, prop, value)
+        small.connect("apply", lambda *_a: self.split.set_show_sidebar(False))
+        small.connect("unapply", lambda *_a: GLib.idle_add(lambda: self.split.set_show_sidebar(self.get_current_breakpoint() is None)))
+        self.add_breakpoint(small)
+
     def player_bar(self) -> Gtk.Widget:
         bar = Gtk.CenterBox(css_classes=["player-bar"])
-        left = Gtk.Box(spacing=12, width_request=260)
+        left = self.bar_left = Gtk.Box(spacing=12, width_request=260)
         self.now_cover = Cover(None, 48)
         left.append(self.now_cover)
         words = vbox(2, valign=Gtk.Align.CENTER)
@@ -1600,7 +1635,7 @@ class SoundWindow(Adw.ApplicationWindow):
         left.append(words)
         bar.set_start_widget(left)
 
-        mid = vbox(2, width_request=420)
+        mid = self.bar_mid = vbox(2, width_request=420)
         buttons = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
         self.shuffle_button = Gtk.ToggleButton(icon_name="media-playlist-shuffle-symbolic", tooltip_text="Shuffle", css_classes=["flat", "circular"])
         self.shuffle_button.connect("toggled", lambda b: self.player.set_shuffle(b.get_active()))
@@ -1624,7 +1659,7 @@ class SoundWindow(Adw.ApplicationWindow):
         mid.append(line)
         bar.set_center_widget(mid)
 
-        right = Gtk.Box(spacing=2, halign=Gtk.Align.END, valign=Gtk.Align.CENTER, width_request=300)
+        right = self.bar_right = Gtk.Box(spacing=2, halign=Gtk.Align.END, valign=Gtk.Align.CENTER, width_request=300)
         self.now_heart = Gtk.Button(icon_name="emote-love-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat", "circular", "dim-label"],
                                     tooltip_text="Like")
         self.now_heart.connect("clicked", lambda _b: self.player.current and self.like(self.player.current, not self.player.current.get("favourite")))

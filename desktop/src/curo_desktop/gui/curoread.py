@@ -164,6 +164,9 @@ def progress_bar(value: float, width: int = -1) -> Gtk.ProgressBar:
 
 # The library pages -----------------------------------------------------------------------------------------------------
 
+STEP = 120  # covers or rows a page builds at a time
+
+
 class Page(Gtk.ScrolledWindow):
     """A page of the library: its title first, then what it shows, at most 1200 px wide."""
 
@@ -209,10 +212,26 @@ class Grid(Page):
             self.box.append(empty_state("system-search-symbolic" if query else "accessories-dictionary-symbolic",
                                         "No Results" if query else self.empty))
             return
-        if config.load().curoread_grid:
-            self.box.append(self.win.tiles(shelf.units(got, on("series") and not query)))
+        units = shelf.units(got, on("series") and not query)
+        grid = config.load().curoread_grid
+        # a shelf of thousands built at once took seconds before the page showed: the first covers come now, the rest as
+        # the page is scrolled near its end
+        first, self.rest = units[:STEP], units[STEP:]
+        self.holder = self.win.tiles(first) if grid else self.win.rows(first)
+        self.box.append(self.holder)
+        if self.rest:
+            adj = self.get_vadjustment()
+            adj.connect("value-changed", self.more)
+            adj.connect("changed", self.more)
+
+    def more(self, adj: Gtk.Adjustment) -> None:
+        if not self.rest or adj.get_value() + adj.get_page_size() < adj.get_upper() - 900:
+            return
+        batch, self.rest = self.rest[:STEP], self.rest[STEP:]
+        if isinstance(self.holder, Gtk.FlowBox):
+            self.win.add_tiles(self.holder, batch)
         else:
-            self.box.append(self.win.rows(shelf.units(got, on("series") and not query)))
+            self.win.add_rows(self.holder, batch)
 
 
 class Home(Page):
@@ -255,7 +274,7 @@ class Home(Page):
         box.append(Cover(self.win, i, 64, 94))
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER, hexpand=True)
         text.append(Gtk.Label(label=i.get("title") or "", xalign=0, ellipsize=Pango.EllipsizeMode.END, lines=2, wrap=True,
-                              css_classes=["cr-tile-title"]))
+                              wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=["cr-tile-title"]))
         text.append(Gtk.Label(label=", ".join(list(map(str, i.get("authors") or []))[:1]), xalign=0, ellipsize=Pango.EllipsizeMode.END,
                               css_classes=["cr-dim"]))
         text.append(progress_bar(shelf.fraction(i)))
@@ -280,7 +299,7 @@ class Home(Page):
     def figures(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         box.append(Gtk.Label(label="Figures", xalign=0, css_classes=["cr-section"]))
-        grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=2, max_children_per_line=2, homogeneous=True,
+        grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=1, max_children_per_line=2, homogeneous=True,
                            column_spacing=8, row_spacing=8, css_classes=["cr-card"])
         for n, label in self.win.shelf.figures():
             fig = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0, margin_top=4, margin_bottom=4, margin_start=4)
@@ -323,12 +342,12 @@ class Series(Page):
         head.append(Cover(self.win, lead, 112, 166))
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.END, hexpand=True)
         text.append(Gtk.Label(label="Series", xalign=0, css_classes=["cr-series-kind"]))
-        text.append(Gtk.Label(label=self.name, xalign=0, wrap=True, css_classes=["cr-series-name"]))
+        text.append(Gtk.Label(label=self.name, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=["cr-series-name"]))
         _value, progress = shelf.series_progress(items)
         who = ", ".join(list(map(str, lead.get("authors") or []))[:2])
         years = sorted({str(i.get("year")) for i in items if i.get("year")})
         span = f"{years[0]}–{years[-1]}" if len(years) > 1 else (years[0] if years else "")
-        text.append(Gtk.Label(label=" · ".join(x for x in (who, span, progress) if x), xalign=0, wrap=True, css_classes=["cr-dim"]))
+        text.append(Gtk.Label(label=" · ".join(x for x in (who, span, progress) if x), xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=["cr-dim"]))
         acts = Gtk.Box(spacing=8, margin_top=10)
         nxt = shelf.next_up(items)
         go = Gtk.Button(label="Read Next" if any(shelf.started(i) or shelf.done(i) for i in items) else "Read",
@@ -1289,6 +1308,11 @@ class Win(Adw.ApplicationWindow):
     def tiles(self, units: list[dict[str, Any]]) -> Gtk.Widget:
         flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, min_children_per_line=1, max_children_per_line=10,
                            column_spacing=20, row_spacing=24, valign=Gtk.Align.START, activate_on_single_click=True)
+        flow.connect("child-activated", lambda _f, c: self.open_unit(c.unit))
+        self.add_tiles(flow, units)
+        return flow
+
+    def add_tiles(self, flow: Gtk.FlowBox, units: list[dict[str, Any]]) -> None:
         kept = files.kept_all()
         for u in units:
             i = shelf.lead(u)
@@ -1306,8 +1330,10 @@ class Win(Adw.ApplicationWindow):
                 art.add_overlay(mark)
             tile.append(art)
             title = u.get("series") or i.get("title") or "Untitled"
+            # WORD_CHAR: one title with no spaces (a file name, a broken encoding) would otherwise set every cover's width,
+            # since the grid is homogeneous, and the covers fell to one per row
             tile.append(Gtk.Label(label=title, xalign=0, wrap=True, lines=2, ellipsize=Pango.EllipsizeMode.END, max_width_chars=14, width_request=136,
-                                  css_classes=["cr-tile-title"], margin_top=4))
+                                  wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=["cr-tile-title"], margin_top=4))
             if "series" in u:
                 sub = shelf.series_progress(u["items"])[1]
                 value = shelf.series_progress(u["items"])[0]
@@ -1323,11 +1349,14 @@ class Win(Adw.ApplicationWindow):
             child.unit = u
             self.right_click(child, lambda u=u: self.unit_menu(u))
             flow.append(child)
-        flow.connect("child-activated", lambda _f, c: self.open_unit(c.unit))
-        return flow
 
     def rows(self, units: list[dict[str, Any]]) -> Gtk.Widget:
         lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["navigation-sidebar"])
+        lb.connect("row-activated", lambda _l, r: self.open_unit(r.unit))
+        self.add_rows(lb, units)
+        return lb
+
+    def add_rows(self, lb: Gtk.ListBox, units: list[dict[str, Any]]) -> None:
         for u in units:
             i = shelf.lead(u)
             row = Gtk.Box(spacing=12, css_classes=["cr-row"])
@@ -1350,8 +1379,6 @@ class Win(Adw.ApplicationWindow):
             r.unit = u
             self.right_click(r, lambda u=u: self.unit_menu(u))
             lb.append(r)
-        lb.connect("row-activated", lambda _l, r: self.open_unit(r.unit))
-        return lb
 
     def right_click(self, widget: Gtk.Widget, items: Callable[[], list[tuple[str, Callable[[], None]]]]) -> None:
         click = Gtk.GestureClick(button=3)
