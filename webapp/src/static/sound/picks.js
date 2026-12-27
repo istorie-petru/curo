@@ -59,5 +59,5 @@
   // 2026-12-26): most played, then heard last, then newest added; what is still even keeps its order.
   const popular = (tracks) => tracks.slice().sort((x, y) => (y.plays || 0) - (x.plays || 0) || (y.last_played || "").localeCompare(x.last_played || "")
     || (y.added_at || "").localeCompare(x.added_at || ""));
-  window.ccPicks = { similar, daily, grid, popular, shuffle: (list, seed) => shuffled(list, seeded(seed)) };
+  window.ccPicks = { similar, alike, daily, grid, popular, shuffle: (list, seed) => shuffled(list, seeded(seed)) };
 })();

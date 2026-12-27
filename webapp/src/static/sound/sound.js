@@ -285,13 +285,22 @@
       if (from !== place()) move(from, place());
     });
   }
+  // A hand-made playlist's column heads sort it, and the order is written into the playlist (sound/order.js); the head
+  // whose column the songs run by shows which way.
+  const columnHead = (text, cls, key, extra) => {
+    if (!extra || !window.ccSound.sortPlaylistBy) return h("span", { class: cls }, text);
+    const way = window.ccOrder.runs(tracksOf(extra.tracks), key);
+    return h("span", { class: cls, "aria-sort": way ? (way === "asc" ? "ascending" : "descending") : "none" },
+      h("button", { type: "button", class: "snd-sort", title: window.t("Sort by") + " " + window.t(text).toLowerCase(), onclick: () => window.ccSound.sortPlaylistBy(extra, key) },
+        h("span", {}, text), way ? icon(way === "asc" ? "arrow-up" : "arrow-down") : null));
+  };
   const songs = (list, extra) => {
     table = { list, playlist: extra || null };
     return paged(h("div", { class: "cd-table snd-table" },
       h("div", { class: "snd-line snd-line-head cd-table-head" }, h("span", { class: "snd-lead" },
         h("button", { type: "button", class: "snd-pick", role: "checkbox", "aria-checked": "false", "aria-label": "Select all", title: window.t("Select all"), "data-pick-all": true }, icon("check")),
-        h("span", { class: "snd-num" }, "#")), h("span", {}, "Title"), h("span", { class: "snd-album" }, "Album"),
-        h("span", { class: "snd-added" }, "Date added"), h("span", {}), h("span", { class: "snd-len" }, "Time"), h("span", {}))), list, (t, i) => songLine(t, i, list, extra));
+        h("span", { class: "snd-num" }, "#")), columnHead("Title", "", "title", extra), columnHead("Album", "snd-album", "album", extra),
+        columnHead("Date added", "snd-added", "added", extra), h("span", {}), columnHead("Time", "snd-len", "duration", extra), h("span", {}))), list, (t, i) => songLine(t, i, list, extra));
   };
   const albumSongs = (list) => { const box = songs(list); box.classList.add("snd-table-album"); return box; };
   const playActions = (list, ...more) => h("div", { class: "snd-actions" },
@@ -599,12 +608,13 @@
       const missing = p.tracks.length - list.length;
       const more = iconButton("Playlist options", "more", (e) => {
         const anchor = e.currentTarget;
-        openMenu(anchor, [["Edit", () => window.ccSound.editPlaylist(p)], ["Export as M3U", () => window.ccSound.exportPlaylist(p)], null, ["Delete", () => remove()]]);
+        // A playlist that fills itself keeps the order its rules give, so only a hand-made one is sorted.
+        openMenu(anchor, [["Edit", () => window.ccSound.editPlaylist(p)], ...(p.rules ? [] : [["Sort…", () => window.ccSound.sortPlaylist(p), { icon: "arrow-up-down" }]]),
+          ["Export as M3U", () => window.ccSound.exportPlaylist(p)], null, ["Delete", () => remove()]]);
       });
-      const similar = iconButton("Play similar songs together", "sparkles", () => play(window.ccPicks.similar(list), 0, false));
       return [hero(picture(p, list), "Playlist", heading, [many(list.length, "song"), p.rules ? "fills itself" : "", missing ? many(missing, "song") + " missing" : ""].filter(Boolean).join(" · "),
           p.description ? h("p", { class: "snd-about" }, p.description) : null),
-        playActions(list, similar, more), list.length ? songs(list, p.rules ? null : p) : empty(p.rules ? "No song fits the rules" : "No songs yet")];
+        playActions(list, more), list.length ? songs(list, p.rules ? null : p) : empty(p.rules ? "No song fits the rules" : "No songs yet")];
     },
     search(words) {
       // The search language is sound/query.js: artist:queen year:>1990 is:liked -live, and so on.

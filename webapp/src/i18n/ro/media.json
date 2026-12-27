@@ -583,5 +583,16 @@
  "Pictures with any of these tags. Empty shows every picture. Collections and Boards are not filtered by it.": "Pozele cu oricare dintre aceste etichete. Gol arată toate pozele. Colecțiile și panourile nu sunt filtrate.",
  "No picture has the tags the Feed shows": "Nicio poză nu are etichetele arătate de flux",
  "Settings, Feed shows only: %(tags)s": "Setări, Fluxul arată doar: %(tags)s",
- "Pictures tagged %(tag)s": "Poze cu eticheta %(tag)s"
+ "Pictures tagged %(tag)s": "Poze cu eticheta %(tag)s",
+ "Already in that order": "Deja în această ordine",
+ "Sorted by %(key)s, %(way)s": "Sortat după %(key)s, %(way)s",
+ "Similar songs put together": "Piesele asemănătoare, puse împreună",
+ "Track number": "Numărul piesei",
+ "Last played": "Ascultată ultima dată",
+ "Plays": "Ascultări",
+ "Z to A": "Z la A",
+ "Lowest first": "Cele mai mici întâi",
+ "Highest first": "Cele mai mari întâi",
+ "Oldest first": "Cele mai vechi întâi",
+ "Newest first": "Cele mai noi întâi"
 }
