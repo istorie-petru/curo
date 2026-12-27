@@ -162,6 +162,9 @@ def merge_authors(conn: sqlite3.Connection, names: list[str], into: str) -> dict
         raise ValueError("Pick the names and the one to keep")
     uids, target = _merge_into(conn, names, into)
     change_uid = _run(conn, f"Authors merged into {into}", uids, lambda: _rewrite_authors(conn, uids, names, into, target))
+    from . import plack_people
+
+    plack_people.follow(conn, names, into)  # the one kept shows the picture one of the others had
     return {"changed": len(uids), "change": change_uid}
 
 

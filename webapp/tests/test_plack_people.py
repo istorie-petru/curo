@@ -73,3 +73,16 @@ def test_what_is_not_a_picture_or_has_no_name_is_refused(client):
     assert _set(client, "   ", _png(10, 10)).status_code == 422
     assert client.get(f"{API}/people/picture", params={"name": ""}).status_code == 422
     assert client.get(f"{API}/people/picture", params={"name": "Nobody"}).status_code == 404
+
+
+def test_merged_authors_keep_the_picture_one_of_them_had(client):
+    from src import db
+
+    with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
+        db.upsert_citation(conn, {"type": "book", "title": "Earthsea", "authors": [{"family": "Le Guin", "given": "Ursula"}]})
+        db.upsert_citation(conn, {"type": "book", "title": "Lavinia", "authors": [{"family": "LeGuin", "given": "Ursula"}]})
+    _set(client, "Ursula LeGuin", _png(100, 100))
+    got = client.post(f"{API}/care/merge-authors", json={"names": ["Ursula LeGuin"], "into": "Ursula Le Guin"}, headers=ORIGIN)
+    assert got.status_code == 200 and got.json()["changed"] == 1
+    assert set(client.get(f"{API}/library").json()["people_pictures"]) == {"Ursula LeGuin", "Ursula Le Guin"}
+    assert client.get(f"{API}/people/picture", params={"name": "Ursula Le Guin"}).status_code == 200

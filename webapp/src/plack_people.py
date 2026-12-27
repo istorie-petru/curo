@@ -83,3 +83,17 @@ def set_picture(conn: sqlite3.Connection, name: str, data: bytes | None) -> dict
     conn.execute("INSERT INTO track_people (name, picture, picture_at) VALUES (?, ?, ?)", (name, kept, now))
     conn.commit()
     return {"name": name, "picture": now}
+
+
+def follow(conn: sqlite3.Connection, names: list[str], into: str) -> None:
+    """After authors are merged into `into`: when it has no picture, it takes the first merged name's. The merged names keep
+    theirs, so an Undo of the merge finds every picture where it was."""
+    if conn.execute("SELECT 1 FROM track_people WHERE name = ?", (into,)).fetchone():
+        return
+    for name in names:
+        row = conn.execute("SELECT picture FROM track_people WHERE name = ?", (name,)).fetchone()
+        if row:
+            now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            conn.execute("INSERT INTO track_people (name, picture, picture_at) VALUES (?, ?, ?)", (into, row[0], now))
+            conn.commit()
+            return
