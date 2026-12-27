@@ -62,7 +62,8 @@ def fix(m):
     return block
 sys.stdout.write(re.sub(r"(?ms)^\[\[package\]\]\n.*?(?=^\[\[package\]\]|\Z)", fix, text))' "$version" | put "$f"
 done
-show scripts/ctl/common.sh | sed -E 's/^GIT_BRANCH="\$\{CURO_BRANCH:-dev\}".*/GIT_BRANCH="${CURO_BRANCH:-main}"  # releases come from main; CURO_BRANCH=dev follows development/' | put scripts/ctl/common.sh
+# the last fallback (no CURO_BRANCH, no branch recorded at install) becomes main
+show scripts/ctl/common.sh | sed -E 's/^GIT_BRANCH="\$\{GIT_BRANCH:-dev\}"$/GIT_BRANCH="${GIT_BRANCH:-main}"/; s/^(# The branch updates come from: .*), else dev,$/\1, else main,/; s/^# which Curo is released from until Curo 6; main from then on\.$/# where Curo is released from (CURO_BRANCH=dev follows development)./' | put scripts/ctl/common.sh
 show docs/DEPLOY.md | sed -E 's/clone -q -b dev /clone -q -b main /; s/brings new versions from the `dev` branch until Curo 6/brings new releases from `main`/' | put docs/DEPLOY.md
 {
   show CHANGELOG.md | sed -n '1,/^## \[/p' | sed '$d'
@@ -76,7 +77,7 @@ tree="$(git write-tree)"
 echo "Release ${version} \"${title}\" from dev $(git rev-parse --short "$dev"), on top of ${parent:-nothing (first commit on main)}."
 echo "Files that differ from dev:"
 git diff-tree -r --name-only "$dev" "$tree" | sed 's/^/  /'
-grep -q 'main' <(git show "${tree}:scripts/ctl/common.sh" | grep '^GIT_BRANCH=') || { echo "The update branch was not switched to main; common.sh changed shape." >&2; exit 1; }
+git show "${tree}:scripts/ctl/common.sh" | grep -qx 'GIT_BRANCH="${GIT_BRANCH:-main}"' || { echo "The update branch was not switched to main; common.sh changed shape." >&2; exit 1; }
 if [ "$check" -eq 1 ]; then
   echo "Check only: nothing written."
   exit 0
