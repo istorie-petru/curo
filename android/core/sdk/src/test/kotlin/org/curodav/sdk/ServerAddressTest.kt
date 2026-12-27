@@ -9,7 +9,7 @@ import org.junit.Test
 
 class ServerAddressTest {
     @Test fun homeAndTailscaleAddressesMayUsePlainHttp() {
-        for (host in listOf("192.168.1.113", "10.0.2.2", "172.20.0.5", "100.101.102.103", "127.0.0.1", "localhost", "nas",
+        for (host in listOf("192.168.1.50", "10.0.2.2", "172.20.0.5", "100.101.102.103", "127.0.0.1", "localhost", "nas",
             "pc.local", "box.lan", "server.home.arpa", "machine.tail1234.ts.net", "[fd7a:115c:a1e0::1]", "::1"))
             assertTrue(host, plainHttpAllowed(host))
     }

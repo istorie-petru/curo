@@ -13,7 +13,7 @@ class FakeSt:
 
 
 def test_away_goes_through_the_pipe_capped_and_media_waits_for_home():
-    folders._save_state({"server_device": "SRV", "server_host": "192.168.1.113", "sync_port": 22000,
+    folders._save_state({"server_device": "SRV", "server_host": "192.168.1.50", "sync_port": 22000,
                          "folders": {"notes": "f-notes", "music": "f-music", "photos": "f-photos"}, "trips": {}})
     st, p = FakeSt(), pipe.Pipe("https://curo.example", None)
     assert folders.route(st, p, home=False) == "away"
@@ -21,7 +21,7 @@ def test_away_goes_through_the_pipe_capped_and_media_waits_for_home():
     assert st.paused == {"f-music": True}
     assert p.url == "wss://curo.example/sync/pipe"
     assert folders.route(st, p, home=True) == "home"
-    assert st.devices["SRV"]["addresses"] == ["tcp://192.168.1.113:22000"] and st.devices["SRV"]["maxRecvKbps"] == 0
+    assert st.devices["SRV"]["addresses"] == ["tcp://192.168.1.50:22000"] and st.devices["SRV"]["maxRecvKbps"] == 0
     assert st.paused == {"f-music": False}
 
 

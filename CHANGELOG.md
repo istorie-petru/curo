@@ -4,7 +4,7 @@ All notable changes to this project are documented here, one entry per
 tagged release. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-Curo counts its own versions from 6, as MAJOR.YY.MMDD (Curo 6, 27 December 2026, is 6.26.1227; a second release the same
+Curo counts its own versions from 6, as MAJOR.YY.MMDD (Curo 6, 28 December 2026, is 6.26.1228; a second release the same
 day adds .1). Every change from Curodav to Curo, with how it was and why it changed, is in
 [docs/decisions.md](docs/decisions.md). The entries below, up to 5.9.1, are Curodav's, kept for the record.
 

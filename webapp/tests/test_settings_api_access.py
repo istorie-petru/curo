@@ -153,7 +153,7 @@ def test_the_backups_page_lists_the_start_backup_and_opens_it(client):
 
 
 def test_phones_use_plain_http_only_at_home_or_over_tailscale():
-    home = ["192.168.1.113", "10.0.0.2", "172.20.0.5", "100.101.102.103", "localhost", "nas", "pc.local", "box.tail1234.ts.net", "[fd7a:115c:a1e0::1]"]
+    home = ["192.168.1.50", "10.0.0.2", "172.20.0.5", "100.101.102.103", "localhost", "nas", "pc.local", "box.tail1234.ts.net", "[fd7a:115c:a1e0::1]"]
     away = ["curodav.example", "8.8.8.8", "100.128.0.1", "ts.net.evil.com", "", None]
     assert all(access_tokens.phone_plain_http_ok(h) for h in home)
     assert not any(access_tokens.phone_plain_http_ok(h) for h in away)

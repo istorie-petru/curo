@@ -6,7 +6,7 @@ import pytest
 
 from curo_desktop.files import mirror
 
-RS = {"host": "192.168.1.113", "port": 2222, "user": "curo-mirror", "host_key_fingerprint": "SHA256:x", "modules": ["music", "books", "films"]}
+RS = {"host": "192.168.1.50", "port": 2222, "user": "curo-mirror", "host_key_fingerprint": "SHA256:x", "modules": ["music", "books", "films"]}
 
 
 def answer(stdout="", code=0, stderr=b""):
@@ -37,7 +37,7 @@ def test_a_run_copies_with_bytes_done_and_never_asks_anything(music):
     assert out == {"kind": "music", "copied": 1, "removed": 0, "bytes": 4000} and seen == [(4000, 4000)]
     ssh = streamed[0][streamed[0].index("-e") + 1]
     assert "BatchMode=yes" in ssh and "StrictHostKeyChecking=yes" in ssh and "HostKeyAlias=curo" in ssh
-    assert streamed[0][-2] == "curo-mirror@192.168.1.113:music/" and streamed[0][-1] == str(music) + "/"
+    assert streamed[0][-2] == "curo-mirror@192.168.1.50:music/" and streamed[0][-1] == str(music) + "/"
 
 
 def test_the_fuse_holds_a_run_that_would_remove_too_much(music):

@@ -348,14 +348,14 @@ def test_the_code_comes_with_the_address_to_type(monkeypatch):
             pass
 
         def getsockname(self):
-            return ("192.168.1.113", 50000)
+            return ("192.168.1.50", 50000)
 
     monkeypatch.setattr(socket, "socket", Sock)
 
     class Req:
         scope = {"server": ("127.0.0.1", 8000)}
 
-    assert sync_computers.home_address(Req()) == "http://192.168.1.113:8000"
+    assert sync_computers.home_address(Req()) == "http://192.168.1.50:8000"
     Sock.getsockname = lambda self: ("81.196.10.5", 1)
     assert sync_computers.home_address(Req()) == "", "never a public address"
 
@@ -363,7 +363,7 @@ def test_the_code_comes_with_the_address_to_type(monkeypatch):
 def test_through_the_domain_the_right_code_learns_where_home_is_and_pairs_only_there(app_client, fake, home, monkeypatch):
     """István 2026-12-25: typing the domain at home works. Through the tunnel the right code and password get the home address
     and a nonce with its proof, never a pairing; the home address proves it is the same server; pairing there works."""
-    monkeypatch.setattr(sync_computers, "home_address", lambda request: "http://192.168.1.113:8000")
+    monkeypatch.setattr(sync_computers, "home_address", lambda request: "http://192.168.1.50:8000")
     private, public = _key()
     with _conn(app_client) as conn:
         code = sync_computers.new_code(conn)
@@ -373,7 +373,7 @@ def test_through_the_domain_the_right_code_learns_where_home_is_and_pairs_only_t
     away = _pair(app_client, public, code=code, headers=tunnel)
     assert away.status_code == 409, away.text
     where = away.json()["detail"]["current"]
-    assert where["addresses"] == ["http://192.168.1.113:8000"] and len(where["nonce"]) == 32
+    assert where["addresses"] == ["http://192.168.1.50:8000"] and len(where["nonce"]) == 32
     with _conn(app_client) as conn:
         assert sync_computers.computers(conn) == {}, "nothing paired through the tunnel"
     assert app_client.get("/api/v1/sync/hello", params={"nonce": where["nonce"]}, headers=tunnel).status_code == 401, "home only"

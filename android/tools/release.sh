@@ -15,7 +15,7 @@ prop() { grep -E "^$1=" release.properties | head -1 | cut -d= -f2- | tr -d '[:s
 release=$(prop release); web=$(prop web); released=$(prop released)
 names=(); while IFS= read -r line; do line="${line%%#*}"; line="$(echo "$line" | xargs)"; [ -n "$line" ] && names+=("$line"); done < release-names.txt
 name=${names[$(( (release - 1) % ${#names[@]} ))]}
-# The phone apps' tags are android-v...: plain v... tags are the server's releases (v6.26.1227) in the same repository.
+# The phone apps' tags are android-v...: plain v... tags are the server's releases (v6.26.1228) in the same repository.
 version="$release.$web"; tag="android-v$version"; title="$version $name"
 java=${JAVA_HOME:-$HOME/Android/jdk-17.0.21.1+2}
 

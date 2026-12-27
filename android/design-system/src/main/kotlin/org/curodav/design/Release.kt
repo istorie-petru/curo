@@ -31,7 +31,7 @@ data class CurodavVersion(val release: Int, val web: List<Int>) : Comparable<Cur
 
     companion object {
         /** Reads "android-v1.6.0.0", "v6.5.5.0" or "6.5.5.0 Focșani"; null for anything else, such as the server's own tags in the
-         *  same repository ("v6.26.1227", three parts). */
+         *  same repository ("v6.26.1228", three parts). */
         fun parse(text: String): CurodavVersion? {
             val parts = text.trim().removePrefix("android-").removePrefix("v").substringBefore(' ').split('.')
             if (parts.size != 4) return null

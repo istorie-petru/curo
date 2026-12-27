@@ -1,76 +1,160 @@
-# Curo
+<p align="center"><img src="docs/images/icon.png" alt="Curo" width="96" height="96"></p>
 
-Curo is a self-hosted secretary with plugins, the rebuild of Curodav. Curo itself is a shell (sign-in, spaces and tags, search,
-notifications, API, MCP, backups, the kit and the plugin switches). Everything a person uses is a plugin, and every plugin can
-be switched off; with all of them off, Curo is empty. A plugin only decides what is visible: its data stays when it is off,
-and the API and MCP keep answering.
+<h1 align="center">Curo</h1>
 
-| Plugin | What it shows | Comes with |
-| --- | --- | --- |
-| Curodav | The secretary: Home, calendar, tasks, time allocations, Explorer; Habits and Contacts can each be off | |
-| Curonotes | Quick notes and the journal | |
-| Curodemic | Notebook (lecture notes, articles), sources, citations, highlights; Academic (university and teaching) | |
-| Documents | Documents, worksheets and their PDFs | |
-| Purse | Accounts, transactions and spending limits | |
-| Curotrack | The lists of what you read, watch, hear and play (like AniList or Goodreads) | |
-| Curoread | Books, comics and manga, with the reader | Curotrack |
-| Curofinn | Anime, films and series, with the player | Curotrack |
-| Curosound | Music, with the player | Curotrack |
-| Curocast | Feeds, articles, saved links and podcasts | Curotrack |
-| Pineart | Pictures you collect and photos you keep: a feed, boards and collections | |
+<p align="center"><b>Curate what's yours.</b><br>A secretary on a server you run.</p>
 
-Turning a player on turns Curotrack on with it; turning Curotrack off takes its players along (Settings, Plugins says so).
+<p align="center">
+<a href="https://github.com/istorie-petru/curo/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/istorie-petru/curo?filter=v*&label=release"></a>
+<a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
+<a href="https://istorie-petru.github.io/curo/fdroid/repo"><img alt="F-Droid repository" src="https://img.shields.io/badge/F--Droid-repository-1976d2?logo=f-droid&logoColor=white"></a>
+<a href="https://istorie-petru.github.io/curo/"><img alt="Website" src="https://img.shields.io/badge/website-curo-555"></a>
+</p>
 
-Versions: Curo counts its own, from 6, as MAJOR.YY.MMDD: Curo 6, released on 27 December 2026, is 6.26.1227 (a second release
-the same day adds .1). Releases are on `main`; `dev` is where work happens. What changed in each: CHANGELOG.md.
+Curo keeps your day on one calm page: tasks, calendar and habits first. Then notes, study, money and what you read,
+watch and hear, each a plugin you switch on when you need it. It runs on a machine you own and opens in any browser,
+on Android and on the GNOME desktop.
+
+No Curo cloud, no account with us, no subscription, no telemetry. Your notes are Markdown, your books are EPUBs, your
+music is music: your files open without Curo, so you can always leave.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.webp"><img src="docs/images/home.webp" alt="Curo's Home page: today's events, the tasks that are due and the reminders after them"></picture></p>
+
+**Contents:** [Is this for you?](#is-this-for-you) · [What's inside](#whats-inside) · [Apps](#apps) ·
+[Install](#install) · [Try it on your own computer](#try-it-on-your-own-computer) · [Documentation](#documentation) ·
+[Versions and license](#versions-and-license)
+
+## Is this for you?
+
+A good fit if:
+
+- You keep a lot in your head (a student, a teacher, a writer, a researcher) and want your tasks, notes, money and
+  media in **one place you own**. Curo is for one person; there are no shared accounts or team features, by design.
+- You, or someone you know, can run a small server: a spare PC, a Raspberry Pi, a small VPS or a NAS with Docker.
+
+Probably not a fit if:
+
+- Several people need to share it, or you want real-time collaboration.
+- You use an iPhone. The phone apps are Android only; the web app works in any browser.
+- You would rather not run a server at all. There is no hosted version.
+
+## What's inside
+
+Curo is a small core with plugins around it. Turn a plugin off and it is gone from every page; its data stays for
+when you want it back.
+
+| | |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-dark.webp"><img src="docs/images/calendar.webp" alt="The week view of the calendar with classes, meetings and plans"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tasks-dark.webp"><img src="docs/images/tasks.webp" alt="Tasks grouped by when they are due"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/academic-dark.webp"><img src="docs/images/academic.webp" alt="Academic: the week's classes, with the courses you study and the classes you teach"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/curotrack-dark.webp"><img src="docs/images/curotrack.webp" alt="Curotrack's Home with books and series in progress"></picture> |
+
+**The secretary**
+
+- **Curodav**: Home with today's events, what is due and what comes next; tasks, a calendar with four weeks at a
+  glance and a week with hours, time set aside for work, leisure and sleep, habits with fair streaks, contacts, and
+  Explorer, your files as real files.
+- **Curonotes**: quick notes and the journal.
+
+**Study, writing and money**
+
+- **Curodemic**: the notebook for lecture notes and articles, sources kept once and cited everywhere, highlights,
+  and Academic, one page for the courses you study and the classes you teach.
+- **Documents**: worksheets, tests and documents, printed as PDFs.
+- **Purse**: accounts, transactions, spending limits and insights, entered by you.
+
+**What you read, watch and hear**
+
+- **Curotrack**: the lists of the books, comics, films, series, anime, games and music you follow, with progress,
+  scores and collections. Its players switch on with it:
+- **Curoread** reads books, comics and manga. **Curofinn** plays anime, films and series. **Curosound** plays your
+  music. **Curocast** follows feeds, saved links and podcasts.
+- **Pineart**: the pictures you collect and the photos you keep, with boards and collections.
+
+**In every part of Curo**: one search box, reminders on every device you pair, five themes with light and dark,
+English and Romanian, backups and updates that roll back if something fails, and a documented API with a connector
+for AI assistants that can never delete.
+
+## Apps
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-home-dark.webp"><img src="docs/images/phone-home.webp" alt="Curo's Home on a phone" width="260"></picture> &nbsp; <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-tasks-dark.webp"><img src="docs/images/phone-tasks.webp" alt="Tasks on a phone" width="260"></picture></p>
+
+**Android**: Mini (the secretary), Read, Movie, Sound, Art and Money, each talking to your own server. Install them
+from Curo's F-Droid repository with Droid-ify, F-Droid or Neo Store: add
+`https://istorie-petru.github.io/curo/fdroid/repo` with the fingerprint
+`C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316`. The APKs are also attached to each
+[release](https://github.com/istorie-petru/curo/releases).
+
+**GNOME desktop**: Secretary, Notes, Library and Music, from Curo's own signed package repositories.
+
+<details><summary>Arch Linux</summary>
+
+```bash
+curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo pacman-key --add -
+sudo pacman-key --lsign-key 96890AF1846DBC4577904A0CD136362C43302596
+printf '\n[curo]\nServer = https://istorie-petru.github.io/curo/arch/$arch\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu curo-desktop curo-notes curo-library
+systemctl --user enable --now curo-desktop.service
+```
+</details>
+
+<details><summary>Debian and Ubuntu</summary>
+
+```bash
+curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo gpg --dearmor -o /usr/share/keyrings/curo.gpg
+echo 'deb [signed-by=/usr/share/keyrings/curo.gpg] https://istorie-petru.github.io/curo/debian stable main' | sudo tee /etc/apt/sources.list.d/curo.list
+sudo apt update && sudo apt install curo-desktop curo-notes curo-library
+systemctl --user enable --now curo-desktop.service
+```
+</details>
 
 ## Install
 
-On a machine that stays on, with Debian 13+ or Ubuntu 24.04+:
+On a machine that stays on, with Debian 13 or Ubuntu 24.04 and newer:
 
-    curl -fsSL https://raw.githubusercontent.com/istorie-petru/curo/HEAD/scripts/install.sh | sudo bash
+```bash
+curl -fsSL https://raw.githubusercontent.com/istorie-petru/curo/HEAD/scripts/install.sh | sudo bash
+```
 
-Three questions, a few minutes, and it prints the address to open. On Windows, macOS or a NAS, Docker:
-`docker compose up -d` with deploy/docker/docker-compose.yml. The whole guide, written for someone who has never run a
-server: [docs/INSTALL.md](docs/INSTALL.md).
+Three questions, a few minutes, and it prints the address to open. It makes your sign-in before Curo listens and turns
+on the system's security updates. Updates come from `main`, the releases, with `sudo curo-update`.
 
-## Try it on your own machine
+On Windows, macOS or a NAS, use Docker:
 
-    cd webapp
-    ./run.sh preview          # throwaway seeded copy, no login, first free port from 8310
-    ./run.sh                  # your own data in ~/.curo, http://127.0.0.1:8300
-    ./check.sh                # tests (./check.sh --full for all of them)
+```bash
+docker compose -f deploy/docker/docker-compose.yml up -d
+```
 
-## On the server, beside Curodav (István's move)
+The whole guide, written for someone who has never run a server, is [docs/INSTALL.md](docs/INSTALL.md): the first
+visit, pairing phones, reaching Curo away from home, and upkeep. Coming from Curodav? `curo-ctl import` brings your
+data over while Curodav keeps running; see [docs/DEPLOY.md](docs/DEPLOY.md).
 
-Curo has its own everything, so it runs next to a Curodav that keeps working: `/srv/curo`, the user `curo`, port 8300,
-nginx on 8380, its own sign-in cookie (signing in to Curo never signs you out of Curodav) and its own `curo-ctl`.
+## Try it on your own computer
 
-Step by step, with the read-only deploy key the private repository needs: docs/DEPLOY.md. In short:
+This runs in the project folder, touches nothing outside it and goes away with it.
 
-    sudo git clone -b main git@github-curo:istorie-petru/curo.git /tmp/curo-boot && sudo /tmp/curo-boot/scripts/curo-ctl install
-    sudo curo-ctl import --from /srv/curodav --dry-run     # reads only: what would come over, how big, whether it fits
-    sudo curo-ctl import --from /srv/curodav               # copies (or hard-links media when a copy won't fit); Curodav keeps running
+```bash
+cd webapp
+./run.sh preview          # a throwaway copy with made-up data, no sign-in
+./run.sh                  # your own data in ~/.curo, at http://127.0.0.1:8300
+./check.sh                # the tests (./check.sh --full for all of them)
+```
 
-Then open `http://<server>:8300/` at home and sign in with your Curodav account. Updates come from `main`, the
-releases (`CURO_BRANCH=dev` follows development instead).
+## Documentation
 
-Beside Curodav, `curo-ctl network setup` gives Curo its own address on Curodav's tunnel (for example `curo.` in front of your
-domain) and changes nothing of Curodav's; `sudo curo-ctl takeover` hands the main address to Curo when you decide to switch
-(`--check` first shows what changes, `--undo` gives it back; docs/DEPLOY.md).
+- The website: [istorie-petru.github.io/curo](https://istorie-petru.github.io/curo/), with a page for every plugin.
+- The [wiki](https://github.com/istorie-petru/curo/wiki): the tour, configuration and the API.
+- What is coming: the roadmap boards for [the web](https://github.com/users/istorie-petru/projects/5),
+  [Android](https://github.com/users/istorie-petru/projects/6) and [the desktop](https://github.com/users/istorie-petru/projects/7).
+- For contributors: [docs/laws.md](docs/laws.md) holds the rules every change keeps (plugins, one database per
+  plugin, the typed API, names, speed, tests); [docs/decisions.md](docs/decisions.md) explains every change from
+  Curodav; `webapp/` is the server, `android/` the phone apps, `desktop/` the GNOME apps, `scripts/` the installer and
+  `curo-ctl`.
+- Security issues: [SECURITY.md](SECURITY.md).
 
-## Where things are
+## Versions and license
 
-- `webapp/src/plugins.py`: the plugins, what each one shows, and the switch.
-- `webapp/src/curodav_import.py` and `scripts/ctl/import.sh`: bringing a Curodav server's data over.
-- `scripts/curo-ctl`, `scripts/ctl/*.sh`: installing and looking after Curo on a Debian 13 or Ubuntu 24.04 host; `scripts/install.sh` is the one-line installer.
-- `android/`: the phone apps (Curodav Mini, Curoread, Curosound, Curocast, Purse); `./gradlew assembleDebug`.
-- `desktop/`: Curo on the GNOME desktop (`curo` command, window, Curodemic, Curosound); see desktop/README.md.
-- `docs/INSTALL.md`: installing Curo anywhere (one line, Docker, first visit, phones, away from home, upkeep).
-- `docs/DEPLOY.md`: putting Curo on the Curodav server.
-- `docs/decisions.md`: every change from Curodav, how it was, why it changed.
-- `docs/canon.md` and `docs/rules/`: what each feature is (Curodav's canon, kept here now) and how to build it.
-- The roadmap boards [Curo web](https://github.com/users/istorie-petru/projects/5), [Curo Android](https://github.com/users/istorie-petru/projects/6) and [Curo desktop](https://github.com/users/istorie-petru/projects/7): everything still to do, one GitHub issue per item, titled by its ID (SW, PL, UX, CQ, MG, AP).
-- `docs/laws.md`: the laws every change keeps (plugins, databases, the typed API, the component kit, names, speed, tests) and the bugs that kept coming back.
-- `docs/plan.md` and https://claude.ai/artifact/4DQPetbBwXK2nadTbc33h1: the phases of the rebuild.
-- `rewrite/`: the first skeleton of the plugin contract (phase 0), kept for the later phases.
+Curo counts its versions from 6, after Curodav 5.9, and names them by date: MAJOR.YY.MMDD. Curo 6, released on
+28 December 2026, is 6.26.1228; a second release the same day adds .1. Releases are on `main`; work happens on `dev`.
+What changed in each: [CHANGELOG.md](CHANGELOG.md).
+
+Curo is free software under the [GNU Affero General Public License v3.0](LICENSE).

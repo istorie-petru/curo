@@ -472,7 +472,7 @@ goes public when Curo 6 ships, so everything below points at the public address 
   the Address row in Settings, Web apps (it shows where the app opens), `curo-ctl apps add` and `apps remove` (`apps` lists the
   paths), `APP_<KEY>`, `EXTRA_DOMAINS`, the host-to-app redirect, and `scripts/web_app_address.py`. `curo-ctl import` drops
   the addresses kept by Curodav; `curo-ctl adopt` and `network setup` take routes of such hosts to Curo out of the tunnel.
-- Curodav's own hosts on a shared tunnel (pineart.critoracy.ro) are Curodav's and stay.
+- Curodav's own hosts on a shared tunnel (pineart.example.org) are Curodav's and stay.
 
 ## D32. The Calendar's views carry Academic's right panel (István 2026-12-27)
 

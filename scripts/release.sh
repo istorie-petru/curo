@@ -2,8 +2,8 @@
 # Makes a Curo release on main from dev, as one commit, without touching the working tree or the shared index (other threads
 # work in this tree). Nothing is pushed: it prints the push command at the end.
 #
-#   scripts/release.sh 6.26.1227 "Curo 6"            builds main + tag v6.26.1227 from dev as it is now
-#   scripts/release.sh 6.26.1227 "Curo 6" --check    only shows what it would write
+#   scripts/release.sh 6.26.1228 "Curo 6"            builds main + tag v6.26.1228 from dev as it is now
+#   scripts/release.sh 6.26.1228 "Curo 6" --check    only shows what it would write
 #
 # Versions (István 2026-12-27): MAJOR.YY.MMDD, the Curo number, the year's last two digits, then month and day without a
 # leading zero (6.26.105 for 5 January); a second release the same day adds .1, .2. Decimal, so pip, uv and Android read it. The release notes come from docs/releases/VERSION.md (written beforehand,
@@ -18,7 +18,7 @@ set -euo pipefail
 version="${1:-}" title="${2:-}" check=0
 [ "${3:-}" = --check ] && check=1
 if ! [[ "$version" =~ ^[1-9][0-9]*\.[0-9]{2}\.(1[0-2]|[1-9])(0[1-9]|[12][0-9]|3[01])(\.[1-9][0-9]*)?$ ]] || [ -z "$title" ]; then
-  echo "Usage: scripts/release.sh MAJOR.YY.MMDD[.N] \"Title\" [--check]   (Curo 6 on 27 December 2026: 6.26.1227)" >&2
+  echo "Usage: scripts/release.sh MAJOR.YY.MMDD[.N] \"Title\" [--check]   (Curo 6 on 28 December 2026: 6.26.1228)" >&2
   exit 2
 fi
 cd "$(git rev-parse --show-toplevel)"

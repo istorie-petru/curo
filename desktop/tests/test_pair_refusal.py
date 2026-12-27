@@ -86,7 +86,7 @@ def test_typing_the_domain_pairs_at_the_home_address(monkeypatch):
     def pair(address, *a):
         asked.append(address)
         if address == "https://curo.example":
-            err = ApiError(409, "not_home", "home", {"addresses": ["http://192.168.1.113:8000"], "nonce": "n", "proof": "p"})
+            err = ApiError(409, "not_home", "home", {"addresses": ["http://192.168.1.50:8000"], "nonce": "n", "proof": "p"})
             raise err
         return {"computer_id": "pc-1", "server_syncthing_id": "SRV", "sync_port": 22000}, "file"
 
@@ -106,7 +106,7 @@ def test_typing_the_domain_pairs_at_the_home_address(monkeypatch):
     cfg.server = "https://curo.example"
     st = St()
     folders.pair(st, cfg, "12345678", "pw")
-    assert asked == ["https://curo.example", "http://192.168.1.113:8000"]
-    assert st.added[0] == "tcp://192.168.1.113:22000", "Syncthing goes to the home address"
-    assert folders.state()["server_host"] == "192.168.1.113"
+    assert asked == ["https://curo.example", "http://192.168.1.50:8000"]
+    assert st.added[0] == "tcp://192.168.1.50:22000", "Syncthing goes to the home address"
+    assert folders.state()["server_host"] == "192.168.1.50"
     assert cfg.server == "https://curo.example", "the domain stays for everything else, away included"
