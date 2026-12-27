@@ -15,7 +15,7 @@ This file says what Curodav is now: every feature, its settled decisions and its
 How to use it:
 
 - A decision István takes is written here, in its section, in place. The newest decision replaces the old line; the old one is not kept beside it.
-- How to build (code conventions, tests, git) stays in `rules/`. What is still to do is in `roadmap.md`. What was finished is in `log.md`.
+- How to build (code conventions, tests, git) stays in `rules/`. What is still to do is on the [Curo roadmap](https://github.com/users/istorie-petru/projects/5) board. What was finished is in `log.md`.
 - Sections follow the same order as the roadmap.
 
 ## 1. Principles

@@ -14,7 +14,7 @@ Read these, in this order:
 - [`docs/rules/`](docs/rules/): how to build it: API, components, windows and inputs, back and front end, tests, writing.
 - [`CLAUDE.md`](CLAUDE.md): the plugin contract and how code is brought over from Curodav.
 
-What is still to do is in [`docs/roadmap.md`](docs/roadmap.md), each item with an ID.
+What is still to do is on the [Curo roadmap](https://github.com/users/istorie-petru/projects/5) board, one issue per item, titled by its ID.
 
 ## Running it
 
