@@ -2,7 +2,7 @@
 
 Home, Features with a page per plugin, Apps, Install, Roadmap, Releases, Privacy and About. The documentation stays in
 the wiki. Built by `build.py` (Python 3 standard library only) and published with GitHub Pages by
-`.github/workflows/site.yml`, on every push to `main` that touches `site/` and once a day for new releases.
+`.github/workflows/site.yml`, on every push to `dev` or `main` that touches `site/` and once a day for new releases.
 
 ```bash
 cd site && python3 build.py dist     # SITE_URL=https://... sets the address used in links that must be absolute
