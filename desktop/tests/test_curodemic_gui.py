@@ -599,3 +599,13 @@ def test_typing_restyles_only_its_paragraph_and_the_outline_scrolls_its_own_page
     assert b.get_iter_at_offset(2).has_tag(b.get_tag_table().lookup("h1")), "the rest keeps its styling"
     ed.scroll_to(ed.text().index("## Far"))
     assert b.get_iter_at_mark(b.get_insert()).get_offset() == ed.text().index("## Far")
+
+
+def test_book_covers_stay_a_grid_with_a_title_that_has_no_spaces(win):
+    """István, 2026-12-27: covers came one per row; a long unbroken title set every tile's width."""
+    items = [{"uid": f"u{k}", "title": "A_very_long_file_name_with_no_spaces_at_all_" * 3 if k == 0 else f"Book {k}", "authors": ["X"]}
+             for k in range(8)]
+    win.library.cover = lambda uid: None
+    flow = win.library_view.covers(items)
+    widest = max(c.measure(Gtk.Orientation.HORIZONTAL, -1)[1] for c in [flow.get_child_at_index(k) for k in range(8)])
+    assert widest < 200

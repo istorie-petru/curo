@@ -2627,14 +2627,18 @@ class LibraryView(View):
             art = Gtk.Box(width_request=132, height_request=196)
             plain = Gtk.Label(label=i.get("title") or "", wrap=True, xalign=0, yalign=1, vexpand=True, hexpand=True,
                               css_classes=["cd-cover-plain", f"cd-c{k % len(COVER_COLOURS)}"], max_width_chars=12, lines=5,
-                              ellipsize=Pango.EllipsizeMode.END)
+                              ellipsize=Pango.EllipsizeMode.END, wrap_mode=Pango.WrapMode.WORD_CHAR, width_request=132)
             art.append(plain)
             tile.append(art)
+            # WORD_CHAR and a fixed width: one title with no spaces (a file name) set every tile's width in the homogeneous grid,
+            # and the covers fell to one per row (István, 2026-12-27; the Library app had the same fix)
             tile.append(Gtk.Label(label=i.get("title") or "Untitled", xalign=0, wrap=True, lines=2, ellipsize=Pango.EllipsizeMode.END,
-                                  max_width_chars=16, css_classes=["cd-book-title"], margin_top=4))
+                                  max_width_chars=14, width_request=132, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=["cd-book-title"],
+                                  margin_top=4))
             who = ", ".join(map(str, i.get("authors") or []))
             if who:
-                tile.append(Gtk.Label(label=who, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=16, css_classes=["cd-dim"]))
+                tile.append(Gtk.Label(label=who, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=14, width_request=132,
+                                      css_classes=["cd-dim"]))
             frac = float(i.get("read_fraction") or 0)
             if frac > 0:
                 tile.append(Gtk.ProgressBar(fraction=min(1.0, frac), margin_top=2))
