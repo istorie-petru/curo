@@ -130,7 +130,9 @@ class TestSidebarQuickAdd:
     def test_a_settings_page_has_no_add_in_its_header(self, conn):
         resp = labels_router.manage_labels(_request("/settings/labels", conn), conn=conn)
         body = resp.body.decode()
-        assert "plain" in tag(body, "cd-header-bar") and 'class="header-add"' not in body
+        # The header's look is FR-1's (the usual bar with Up); what matters here is that it has no Add.
+        head = tag(body, "cd-header-bar").inner
+        assert 'slot="add"' not in head and 'class="header-add"' not in body
 
 
 def test_home_views_can_be_hidden_and_reordered(conn):
