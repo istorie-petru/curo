@@ -142,10 +142,20 @@ def css() -> str:
                   "size": max(9, min(24, int(cfg.curodemic_size or 13))), "covers": covers}
 
 
-def from_curo(cfg: config.Config | None = None) -> bool:
-    """Notes come from Curo's volumes (kept on this computer, synced both ways) rather than a folder here."""
+def wants_curo(cfg: config.Config | None = None) -> bool:
+    """Notes are to come from Curo's volumes (kept on this computer, synced both ways) rather than a folder here."""
     cfg = cfg or config.load()
     return cfg.curodemic_source == "curo" and cfg.paired
+
+
+def from_curo(cfg: config.Config | None = None) -> bool:
+    """...and they do: the server has answered with its notes once. Until then (an older server, the first start offline)
+    the folder here shows, so no note seems gone."""
+    if not wants_curo(cfg):
+        return False
+    from ..curodemic import remote
+
+    return bool(remote.load_index().get("at"))
 
 
 def notes_root() -> Path | None:
@@ -1481,6 +1491,7 @@ class Win(Adw.ApplicationWindow):
         note_section.append("Move to Bin", "win.remove")
         main_menu.append_section(None, note_section)
         general = Gio.Menu()
+        general.append("Refresh", "win.refresh")
         general.append("Text Window", "app.text")
         general.append("Preferences", "win.prefs")
         general.append("Keyboard Shortcuts", "win.keys")
@@ -1531,7 +1542,7 @@ class Win(Adw.ApplicationWindow):
                          ("read", lambda: isinstance(self.active_view(), NoteView) and self.active_view().toggle_read()),
                          ("files", self.show_in_files), ("export-pdf", self.export_pdf),
                          ("cite", lambda: isinstance(self.active_view(), NoteView) and self.active_view().cite()), ("remove", lambda: isinstance(self.active_view(), NoteView) and self.active_view().remove()),
-                         ("close-tab", self.close_tab)):
+                         ("close-tab", self.close_tab), ("refresh", self.refresh)):
             a = Gio.SimpleAction.new(name, None)
             a.connect("activate", lambda _a, _p, f=fn: f())
             self.add_action(a)
@@ -1546,6 +1557,7 @@ class Win(Adw.ApplicationWindow):
                         ("<Control>minus", lambda: self.resize_text(-1)),
                         ("<Control>0", lambda: self.resize_text(13 - int(config.load().curodemic_size or 13))),
                         ("F11", lambda: self.unfullscreen() if self.is_fullscreen() else self.fullscreen()),
+                        ("F5", self.refresh), ("<Control>r", self.refresh),
                         ("<Control><Shift>o", lambda: self.overview.set_open(True))], Gtk.ShortcutScope.GLOBAL)
         drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
         drop.connect("drop", self.dropped)
@@ -1555,19 +1567,34 @@ class Win(Adw.ApplicationWindow):
         self.load_org()
         self.syncing = False
         self.sync_soon = 0
-        if from_curo():
+        if wants_curo():
             GLib.idle_add(lambda: (self.sync_notes(), False)[1])
             GLib.timeout_add_seconds(60, lambda: (self.sync_notes(), True)[1])
         GLib.idle_add(lambda: (self.set_focus(None), False)[1])  # nothing typed into the search by surprise
         self.watch = GLib.timeout_add_seconds(CHECK_DISK_S, self.check_disk)
         self.connect("close-request", self.closing)
 
+    def refresh(self) -> None:
+        """Looks again at everything: where the notes are (a volume set up since Notes opened), the notes on disk, the
+        spaces and tags from Curo, and a sync round with Curo's volumes."""
+        root = notes_root()
+        if root != self.root:
+            self.root = root
+            self.store = Store(root) if root else None
+            self.reload()
+        else:
+            self.check_disk()
+        self.load_org()
+        self.fill_places()
+        self.sync_notes()
+        self.toast("Refreshed")
+
     # notes from Curo's volumes
 
     def sync_notes(self) -> None:
         """A round with Curo in the background; the disk check (check_disk) shows what came in. Offline is no problem:
         the notes are here, and edits go up at the next round that reaches the server."""
-        if self.syncing or not from_curo():
+        if self.syncing or not wants_curo():
             return
         self.syncing = True
         from ..api import connect
@@ -1579,12 +1606,16 @@ class Win(Adw.ApplicationWindow):
                 from ..api.transport import ApiError, Unreachable
 
                 if isinstance(err, ApiError) and not isinstance(err, Unreachable) and getattr(err, "status", 0) == 404:
-                    self.board.note("Notes from Curo need a newer server", "Your notes here are kept and sent once it is updated.",
-                                    key="notes-sync")
+                    self.board.note("Notes from Curo need a newer server", "The folder here shows until then.", key="notes-sync")
                 elif not isinstance(err, Unreachable):
                     self.board.note("Notes didn't sync", str(err)[:160], problem=True, key="notes-sync")
                 return
             self.board.drop("notes-sync")
+            if notes_root() != self.root:  # the first round that reached Curo: its notes show from now on
+                self.root = notes_root()
+                self.store = Store(self.root) if self.root else None
+                self.reload()
+                return
             if did and did.get("kept_both"):
                 self.toast(f"{did['kept_both']} note(s) changed here and elsewhere: both kept")
             if did and did.get("changed"):
@@ -1594,7 +1625,7 @@ class Win(Adw.ApplicationWindow):
 
     def saved_note(self) -> None:
         """A save goes up a few seconds later (several saves in a row make one round)."""
-        if not from_curo():
+        if not wants_curo():
             return
         if self.sync_soon:
             GLib.source_remove(self.sync_soon)
@@ -1822,6 +1853,12 @@ class Win(Adw.ApplicationWindow):
         self.library_view.refresh()
 
     def check_disk(self) -> bool:
+        self.__dict__["root_look"] = self.__dict__.get("root_look", 0) + 1
+        if self.__dict__["root_look"] % 10 == 0 and notes_root() != self.root:  # a Notes volume set up while Notes was open
+            self.root = notes_root()
+            self.store = Store(self.root) if self.root else None
+            self.reload()
+            return True
         if self.store is None:
             return True
         if self.store.load():
@@ -1925,7 +1962,7 @@ class Win(Adw.ApplicationWindow):
             return Gtk.Image(paintable=texture, pixel_size=16)
         colour = TAG_COLORS.get(look.get("color") or "", TAG_COLORS["gray"])
         if space:
-            lab = Gtk.Label(label=(look.get("name") or "?")[:1].upper(), width_chars=2, css_classes=["caption-heading"])
+            lab = Gtk.Label(label=(look.get("name") or "?")[:1].upper(), css_classes=["caption-heading"])
             p = Gtk.CssProvider()
             p.load_from_string(f"label {{ color: {colour}; }}")
             lab.get_style_context().add_provider(p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
@@ -1941,21 +1978,31 @@ class Win(Adw.ApplicationWindow):
     def fill_places(self) -> None:
         self.places.remove_all()
         chosen = None
-        for item in self.place_rows():
+        rows = self.place_rows()
+        arrows = any(item["parent"] for item in rows)  # then every row keeps the arrow's room, so the counts line up
+        for item in rows:
             key = item["key"]
             box = Gtk.Box(spacing=10, margin_top=3, margin_bottom=3, margin_start=4 + 22 * item["level"], margin_end=6)
-            box.append(self.mark(item["look"], item["icon"], key[0] == "space"))
+            # every icon, picture, initial or dot in the same 16 px column, so the names line up (István, 2026-12-27)
+            mark = self.mark(item["look"], item["icon"], key[0] == "space")
+            mark.set_halign(Gtk.Align.CENTER)
+            mark.set_valign(Gtk.Align.CENTER)
+            holder = Gtk.CenterBox(width_request=16, height_request=16, valign=Gtk.Align.CENTER)
+            holder.set_center_widget(mark)
+            box.append(holder)
             box.append(Gtk.Label(label=item["label"], xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END))
             if item["count"] >= 0:
                 box.append(Gtk.Label(label=str(item["count"]), css_classes=["cd-count"]))
-            if item["parent"] is not None:
+            room = Gtk.Box(width_request=24, halign=Gtk.Align.END)
+            if item["parent"]:
                 name = key[1] if key[0] == "space" else key[0]
                 opened = name in self.open_spaces
                 arrow = Gtk.Button(icon_name="pan-down-symbolic" if opened else "pan-end-symbolic", css_classes=["flat", "cd-expander"],
-                                   tooltip_text="Hide" if opened else "Show", valign=Gtk.Align.CENTER, sensitive=bool(item["parent"]),
-                                   opacity=1 if item["parent"] else 0)
+                                   tooltip_text="Hide" if opened else "Show", valign=Gtk.Align.CENTER)
                 arrow.connect("clicked", lambda _b, n=name: self.expand(n))
-                box.append(arrow)
+                room.append(arrow)
+            if arrows:
+                box.append(room)
             r = Gtk.ListBoxRow(child=box)
             r.key, r.section = key, item["section"]
             self.places.append(r)
@@ -2162,7 +2209,7 @@ class Win(Adw.ApplicationWindow):
                                        ("Text bigger, smaller, as it was", "<Control>plus <Control>minus <Control>0"), ("Full screen", "F11")]),
                           ("Tabs", [("New tab", "<Control>t"), ("Split", "<Control>backslash"), ("All tabs", "<Control><Shift>o"),
                                     ("Close tab", "<Control>w"), ("Sidebar", "F9")]),
-                          ("General", [("Preferences", "<Control>comma"), ("Quit", "<Control>q")])]).present(self)
+                          ("General", [("Refresh", "F5 <Control>r"), ("Preferences", "<Control>comma"), ("Quit", "<Control>q")])]).present(self)
 
     def about(self) -> None:
         from .. import __version__
@@ -2545,7 +2592,7 @@ class Prefs(Adw.PreferencesDialog):
                                selected=0 if cfg.curodemic_source == "curo" else 1)
             src.connect("notify::selected", lambda r, _p: self.source(sources_[r.get_selected()][0]))
             notes.add(src)
-        if from_curo(cfg):
+        if wants_curo(cfg):
             page.add(self.volumes_group(cfg))
         else:
             folder_row = Adw.ActionRow(title="Folder", subtitle=esc(str(win.root or "")), activatable=True)
