@@ -455,9 +455,6 @@ class BookReader(Adw.NavigationPage):
         head = Adw.HeaderBar()
         self.contents = Gtk.ToggleButton(icon_name="sidebar-show-symbolic", tooltip_text="Sidebar (F9)")
         head.pack_start(self.contents)
-        self.mark_button = Gtk.ToggleButton(icon_name="user-bookmarks-symbolic", tooltip_text="Bookmark This Place (Ctrl+D)")
-        self.mark_handler = self.mark_button.connect("toggled", lambda b: self.toggle_bookmark(b.get_active()))
-        head.pack_end(self.mark_button)
         aa = Gtk.MenuButton(label="Aa", tooltip_text="Text and Background")
         aa.set_popover(self.look_menu())
         head.pack_end(aa)
@@ -548,7 +545,8 @@ class BookReader(Adw.NavigationPage):
             self.find_button.set_active(True)
             self.find_entry.grab_focus()
         elif keyval == Gdk.KEY_d and state & Gdk.ModifierType.CONTROL_MASK:
-            self.mark_button.set_active(not self.mark_button.get_active())
+            here = self.bookmark_here()
+            self.drop_bookmark(here) if here else self.add_bookmark()
         elif keyval in (Gdk.KEY_F9, Gdk.KEY_c):
             self.contents.set_active(not self.contents.get_active())
         else:
@@ -682,9 +680,6 @@ class BookReader(Adw.NavigationPage):
         shelf_button = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text="Library")
         shelf_button.connect("clicked", lambda _b: self.get_parent() and self.activate_action("navigation.pop", None))
         bar.pack_start(shelf_button)
-        self.pin = Gtk.ToggleButton(icon_name="view-pin-symbolic", tooltip_text="Pin Sidebar", active=True)
-        self.pin.connect("toggled", lambda *_: self.place_sidebar())
-        bar.pack_start(self.pin)
         self.find_button = Gtk.ToggleButton(icon_name="edit-find-symbolic", tooltip_text="Find in Book (Ctrl+F)")
         bar.pack_end(self.find_button)
         self.find_entry = Gtk.SearchEntry(placeholder_text="Find in book", hexpand=True)
@@ -754,8 +749,7 @@ class BookReader(Adw.NavigationPage):
         self.side_bin = bin_
 
     def place_sidebar(self) -> None:
-        self.side.set_collapsed(self.narrow or not self.pin.get_active())
-        self.pin.set_sensitive(not self.narrow)
+        self.side.set_collapsed(self.narrow)  # open or closed, no pin (István, 2026-12-27): beside the text, over it when narrow
 
     def section_name(self, section: Any) -> str:
         for k, s in enumerate(self.sections):
@@ -817,31 +811,30 @@ class BookReader(Adw.NavigationPage):
                      and abs(float(b.get("fraction") or 0) - f) < 0.04), None)
 
     def sync_mark_button(self) -> None:
-        self.mark_button.handler_block(self.mark_handler)
-        self.mark_button.set_active(self.bookmark_here() is not None)
-        self.mark_button.handler_unblock(self.mark_handler)
+        pass  # the bookmark lives in the selection's menu now; kept so callers need not know
 
-    def toggle_bookmark(self, on_: bool) -> None:
-        here = self.bookmark_here()
-        if not on_ and here is not None:
-            self.drop_bookmark(here)
-            return
-        if not on_ or here is not None or not self.sections:
+    def add_bookmark(self, at: Gtk.TextIter | None = None) -> None:
+        """A bookmark where the selection starts (or at the top of the screen), named by its first words."""
+        if not self.sections:
             return
         sec = self.sections[self.n].get("section")
-        at = self.view.get_iter_at_location(0, int(self.scroll.get_vadjustment().get_value()) + 40)[1]
+        adj = self.scroll.get_vadjustment()
+        if at is None:
+            at = self.view.get_iter_at_location(0, int(adj.get_value()) + 40)[1]
+        y = self.view.get_iter_location(at).y
+        fraction = max(0.0, min(1.0, (y - 40) / max(1.0, adj.get_upper() - adj.get_page_size())))
         words = self.buffer.get_text(at, self.buffer.get_iter_at_offset(at.get_offset() + 80), False).split("\n")[0].strip()
         label = words or self.section_name(sec)
 
         def done(b, err) -> None:
             if err is not None:
                 self.win.toast("Bookmarks need Curo: " + str(err)[:60])
-                self.sync_mark_button()
                 return
+            self.win.toast("Bookmarked")
             self.reading.setdefault("bookmarks", []).append(b)
             self.fill_marks()
 
-        background(lambda: self.win.library.bookmark(self.uid, sec, self.here_fraction(), label), done)
+        background(lambda: self.win.library.bookmark(self.uid, sec, fraction, label), done)
 
     def drop_bookmark(self, b: dict[str, Any]) -> None:
         def done(_r, err) -> None:
@@ -1066,20 +1059,119 @@ class BookReader(Adw.NavigationPage):
     # highlights: a selection offers the four colours and Copy
 
     def make_popup(self) -> Gtk.Popover:
+        """What a selection offers, as Foliate's: the four highlight colours, then Copy, Define (Wiktionary), Wikipedia,
+        Find in Book and Bookmark; a look-up opens in the same popup, with a way back."""
         pop = Gtk.Popover(has_arrow=True, autohide=False, position=Gtk.PositionType.TOP)  # never takes the mouse from a selection
-        box = Gtk.Box(spacing=6, margin_start=4, margin_end=4, margin_top=4, margin_bottom=4)
+        menu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_start=4, margin_end=4, margin_top=4, margin_bottom=4)
+        colours = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
         self.dots = []
         for colour in HL:
-            b = Gtk.Button(css_classes=["cd-dot", colour, "circular"], tooltip_text=colour.title(), valign=Gtk.Align.CENTER)
+            b = Gtk.Button(css_classes=["cd-dot", colour, "circular"], tooltip_text=f"Highlight ({colour.title()})", valign=Gtk.Align.CENTER)
             b.connect("clicked", lambda _b, c=colour: self.mark(c))
-            box.append(b)
+            colours.append(b)
             self.dots.append(b)
-        copy = Gtk.Button(label="Copy", css_classes=["flat"])
-        copy.connect("clicked", lambda _b: (self.view.get_clipboard().set(self.selected()), pop.popdown()))
-        box.append(copy)
-        pop.set_child(box)
+        menu.append(colours)
+        acts = Gtk.Box(spacing=2, css_classes=["linked"])
+        self.pop_actions: dict[str, Gtk.Button] = {}
+        for key, icon, label, fn in (("copy", "edit-copy-symbolic", "Copy", self.copy_selection),
+                                     ("define", "accessories-dictionary-symbolic", "Define", self.define),
+                                     ("wiki", "help-browser-symbolic", "Wikipedia", self.wiki),
+                                     ("find", "edit-find-symbolic", "Find in Book", self.find_selection),
+                                     ("bookmark", "user-bookmarks-symbolic", "Bookmark", self.bookmark_selection)):
+            b = Gtk.Button(css_classes=["flat"], tooltip_text=label)
+            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            inner.append(Gtk.Image(icon_name=icon))
+            inner.append(Gtk.Label(label=label, css_classes=["caption"]))
+            b.set_child(inner)
+            b.connect("clicked", lambda _b, f=fn: f())
+            acts.append(b)
+            self.pop_actions[key] = b
+        menu.append(acts)
+        self.look = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=8, margin_end=8, margin_top=6, margin_bottom=8)
+        self.pop_stack = Gtk.Stack(vhomogeneous=False, hhomogeneous=False, interpolate_size=True)
+        self.pop_stack.add_named(menu, "menu")
+        self.pop_stack.add_named(self.look, "look")
+        pop.set_child(self.pop_stack)
+        pop.connect("closed", lambda *_: self.pop_stack.set_visible_child_name("menu"))
         pop.set_parent(self.view)
         return pop
+
+    def copy_selection(self) -> None:
+        self.view.get_clipboard().set(self.selected())
+        self.popup.popdown()
+        self.win.toast("Copied")
+
+    def find_selection(self) -> None:
+        text = " ".join(self.selected().split())[:120]
+        self.popup.popdown()
+        self.contents.set_active(True)
+        self.find_button.set_active(True)
+        self.find_entry.set_text(text)
+        self.find()
+
+    def bookmark_selection(self) -> None:
+        got = self.buffer.get_selection_bounds()
+        self.popup.popdown()
+        self.add_bookmark(got[0] if got else None)
+
+    def define(self) -> None:
+        from ..curoread import lookup
+
+        word = self.selected().strip()
+        self.show_look("Define", f"“{word[:40]}”", lambda: lookup.define(word, lookup.language(self.item)), self.fill_definition)
+
+    def wiki(self) -> None:
+        from ..curoread import lookup
+
+        term = self.selected().strip()
+        self.show_look("Wikipedia", f"“{term[:40]}”", lambda: lookup.wikipedia(term, lookup.language(self.item)), self.fill_wiki)
+
+    def show_look(self, title: str, what: str, work: Callable[[], Any], fill: Callable[[Any], None]) -> None:
+        """A look-up in the popup: a back arrow and a title, a spinner, then the answer or why there is none."""
+        while (c := self.look.get_first_child()) is not None:
+            self.look.remove(c)
+        head = Gtk.Box(spacing=6)
+        back = Gtk.Button(icon_name="go-previous-symbolic", css_classes=["flat", "circular"], tooltip_text="Back")
+        back.connect("clicked", lambda _b: self.pop_stack.set_visible_child_name("menu"))
+        head.append(back)
+        head.append(Gtk.Label(label=f"{title} {what}", css_classes=["heading"], xalign=0, ellipsize=Pango.EllipsizeMode.END, hexpand=True))
+        self.look.append(head)
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        body.append(Adw.Spinner(height_request=32))
+        self.look_body = body
+        self.look.append(Gtk.ScrolledWindow(child=body, hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
+                                            max_content_height=320, width_request=340))
+        self.pop_stack.set_visible_child_name("look")
+        asked = body
+
+        def done(got, err) -> None:
+            if asked is not self.look_body:
+                return
+            while (c := body.get_first_child()) is not None:
+                body.remove(c)
+            if err is not None:
+                body.append(Gtk.Label(label=str(err), xalign=0, wrap=True, css_classes=["dim-label"]))
+                return
+            fill(got)
+
+        background(work, done)
+
+    def fill_definition(self, entries: list[dict[str, Any]]) -> None:
+        for e in entries:
+            self.look_body.append(Gtk.Label(label=f"{e['language']} · {e['part']}".strip(" ·"), xalign=0, css_classes=["caption-heading"],
+                                            margin_top=4))
+            for i, m in enumerate(e["meanings"], 1):
+                self.look_body.append(Gtk.Label(label=f"{i}. {m}", xalign=0, wrap=True, selectable=True,
+                                                wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=48))
+        self.look_body.append(Gtk.Label(label="From Wiktionary", xalign=0, css_classes=["caption", "dim-label"], margin_top=4))
+
+    def fill_wiki(self, page: dict[str, str]) -> None:
+        self.look_body.append(Gtk.Label(label=page["title"], xalign=0, css_classes=["caption-heading"]))
+        self.look_body.append(Gtk.Label(label=page["text"], xalign=0, wrap=True, selectable=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
+                                        max_width_chars=48))
+        if page.get("url"):
+            link = Gtk.LinkButton(uri=page["url"], label="Read on Wikipedia", halign=Gtk.Align.START)
+            self.look_body.append(link)
 
     def selected(self) -> str:
         got = self.buffer.get_selection_bounds()

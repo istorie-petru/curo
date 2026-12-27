@@ -71,6 +71,14 @@ def api(monkeypatch):
     return a
 
 
+def walk(w):
+    out, c = [w], w.get_first_child()
+    while c is not None:
+        out += walk(c)
+        c = c.get_next_sibling()
+    return out
+
+
 def make_win():
     from curo_desktop.gui import curoread as C
 
@@ -283,8 +291,18 @@ def test_the_sidebar_lists_annotations_bookmarks_and_finds_as_foliate(api, monke
     page.find_entry.set_text("green door")
     page.find()
     assert wait_for(lambda: page.found_stack.get_visible_child_name() == "some")
-    page.mark_button.set_active(True)
+    b = page.buffer
+    b.select_range(b.get_iter_at_offset(12), b.get_iter_at_offset(30))
+    page.bookmark_selection()  # the bookmark is in the selection's menu (István, 2026-12-27)
     assert wait_for(lambda: made and page.marks_list.get_row_at_index(1) is not None)
+    from curo_desktop.curoread import lookup
+
+    monkeypatch.setattr(lookup, "define", lambda word, lang="en": [{"language": "English", "part": "Noun", "meanings": ["an opening"]}])
+    b.select_range(b.get_iter_at_offset(0), b.get_iter_at_offset(5))
+    page.define()
+    assert page.pop_stack.get_visible_child_name() == "look"
+    assert wait_for(lambda: any(isinstance(c, Gtk.Label) and c.get_label() == "1. an opening" for c in walk(page.look_body)))
+    assert not hasattr(page, "pin") and not hasattr(page, "mark_button"), "no pin, no bookmark in the header"
 
 
 def test_the_books_own_contents_show_nested_and_open_inside_a_section(api, monkeypatch):
