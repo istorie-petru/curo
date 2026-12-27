@@ -481,6 +481,13 @@ def list_files(request: Request, path: str = "", conn=Depends(get_db), token=Dep
     return _edit(api_files.list_folder, conn, path)
 
 
+@router.get("/files/notes", response_model=files.FileNotes, operation_id="listNoteFiles")
+def list_note_files(request: Request, conn=Depends(get_db), token=Depends(require("read:files"))):
+    """Every Markdown file in α and the volumes in one answer, for a computer that keeps its notes in step."""
+    _log(conn, token, request)
+    return api_files.notes(conn)
+
+
 @router.get("/files/search", response_model=files.FileSearch, operation_id="searchFiles")
 def search_files(request: Request, q: str, conn=Depends(get_db), token=Depends(require("read:files"))):
     _log(conn, token, request)

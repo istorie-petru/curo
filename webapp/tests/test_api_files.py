@@ -206,3 +206,49 @@ def test_saving_text_from_an_older_copy_is_refused_with_the_file_as_it_is(app_cl
     assert app_client.put("/api/v1/files/content", params={"path": path}, json={"text": "mine"}, headers={**h, "If-Match": f'"{now}"'}).status_code == 200
     assert app_client.put("/api/v1/files/content", params={"path": path}, json={"text": "again"}, headers=h).status_code == 200  # no If-Match: as before
     assert file.read_text() == "again"
+
+
+def test_notes_lists_every_markdown_file_of_alpha_and_the_volumes_and_saves_by_its_etag(app_client):
+    """Desktop Notes: one call gives every .md in α and each volume (not dot folders, not the Bin), with the ETag /files/content
+    sends; a save with that If-Match works, an older one gets 409. The top of the tree shows α and the volumes too."""
+    from src import db, files_tree, syncthing_service as st
+
+    root = _root(app_client)
+    alpha = root / "Collections" / "Notes"
+    (alpha / "Ideas").mkdir(parents=True, exist_ok=True)
+    (alpha / "Ideas" / "Kant.md").write_text("# Kant")
+    (alpha / "read.markdown").write_text("x")
+    (alpha / "paper.pdf").write_bytes(b"%PDF")
+    (alpha / ".obsidian").mkdir()
+    (alpha / ".obsidian" / "x.md").write_text("hidden")
+    with db.connect(app_client.app.state.settings.db_path, reuse_schema=True) as conn:
+        shared = st.volumes(conn)
+        shared["pc-papers"] = {"name": "Papers"}
+        st._save_volumes(conn, shared)
+        vol = st.volume_path(app_client.app.state.settings.db_path, "pc-papers")
+        vol.mkdir(parents=True, exist_ok=True)
+        (vol / "draft.md").write_text("draft")
+        files_tree.sync(conn)
+    h = _h(app_client, "write:files")
+    got = app_client.get("/api/v1/files/notes", headers=h).json()
+    assert got["volumes"][0] == {"id": st.HOME_ID, "name": "α", "path": "Collections/Notes"}
+    assert {"id": "pc-papers", "name": "Papers", "path": "Volumes/Papers"} in got["volumes"]
+    paths = [i["path"] for i in got["items"]]
+    assert "Collections/Notes/Ideas/Kant.md" in paths and "Collections/Notes/read.markdown" in paths and "Volumes/Papers/draft.md" in paths
+    assert not any(".obsidian" in p or p.endswith(".pdf") for p in paths)
+    kant = next(i for i in got["items"] if i["path"].endswith("Kant.md"))
+    assert kant["volume"] == st.HOME_ID and kant["size"] == 6
+    read = app_client.get("/api/v1/files/content", params={"path": kant["path"]}, headers=h)
+    assert read.headers["etag"] == f'"{kant["modified"]}"'
+    saved = app_client.put("/api/v1/files/content", params={"path": kant["path"]}, json={"text": "# Kant 2"},
+                           headers={**h, "If-Match": f'"{kant["modified"]}"'})
+    assert saved.status_code == 200
+    import os
+    os.utime(alpha / "Ideas" / "Kant.md", (2_000_000_000, 2_000_000_000))
+    stale = app_client.put("/api/v1/files/content", params={"path": kant["path"]}, json={"text": "old"}, headers={**h, "If-Match": f'"{kant["modified"]}"'})
+    assert stale.status_code == 409
+    draft = app_client.get("/api/v1/files/content", params={"path": "Volumes/Papers/draft.md"}, headers=h)
+    assert draft.status_code == 200 and draft.content == b"draft"
+    top = app_client.get("/api/v1/files", headers=_h(app_client, "read:files")).json()["items"]
+    assert [i["name"] for i in top[:2]] == ["α", "Papers"] and top[1]["path"] == "Volumes/Papers"
+    assert app_client.get("/api/v1/files/notes", headers=_h(app_client, "read:notes")).status_code == 403

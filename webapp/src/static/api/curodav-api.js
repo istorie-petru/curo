@@ -115,6 +115,7 @@ const OPERATIONS = {
   listFiles: ["GET", "/files", "", "json"],
   listHabits: ["GET", "/habits", "", "json"],
   listLinks: ["GET", "/links", "", "json"],
+  listNoteFiles: ["GET", "/files/notes", "", "json"],
   listNoteVersions: ["GET", "/notes/{uid}/versions", "", "json"],
   listNotes: ["GET", "/notes", "", "json"],
   listSources: ["GET", "/sources", "", "json"],
@@ -719,6 +720,8 @@ export class CurodavApi extends Client {
   listHabits(options) { return this.call("listHabits", undefined, undefined, options); }
   /** List Links @param {{q?: string}} [params] @returns {Promise<import('./curodav-api.types.js').FeedLinks>} */
   listLinks(params, options) { return this.call("listLinks", params, undefined, options); }
+  /** Every Markdown file in α and the volumes in one answer, for a computer that keeps its notes in step. @returns {Promise<import('./curodav-api.types.js').FileNotes>} */
+  listNoteFiles(options) { return this.call("listNoteFiles", undefined, undefined, options); }
   /** List Note Versions @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').NoteVersions>} */
   listNoteVersions(params, options) { return this.call("listNoteVersions", params, undefined, options); }
   /** List Notes @param {{space?: string, tag?: string, note_type?: string, updated_since?: string, cursor?: string, limit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').NotePage>} */

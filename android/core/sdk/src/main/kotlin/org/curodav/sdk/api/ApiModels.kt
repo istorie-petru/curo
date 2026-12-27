@@ -1490,6 +1490,21 @@ data class FileNameBody(
     val expected_updated: String? = null,
 )
 
+/** `modified` is what /files/content sends as the ETag: give it as If-Match to save. */
+@Serializable
+data class FileNote(
+    val path: String = "",
+    val volume: String = "",
+    val modified: String = "",
+    val size: Long = 0,
+)
+
+@Serializable
+data class FileNotes(
+    val volumes: List<FileVolume> = emptyList(),
+    val items: List<FileNote> = emptyList(),
+)
+
 @Serializable
 data class FileSearch(
     val query: String = "",
@@ -1519,6 +1534,14 @@ data class FileUploaded(
     val can_change: Boolean = false,
     val skipped: Boolean = false,
     val imported: String = "",
+)
+
+/** α or a volume: its Syncthing folder id, its name, and its folder's path in the file tree. */
+@Serializable
+data class FileVolume(
+    val id: String = "",
+    val name: String = "",
+    val path: String = "",
 )
 
 @Serializable

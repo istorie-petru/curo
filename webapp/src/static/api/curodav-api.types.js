@@ -1310,6 +1310,18 @@
  * @property {string} name
  * @property {(string|null)} [expected_updated] the file's `modified` as it was read, when If-Match does not say it: a 409 with the file as it is now when it changed since. Only on a change
  */
+/** `modified` is what /files/content sends as the ETag: give it as If-Match to save.
+ * @typedef {object} FileNote
+ * @property {string} path
+ * @property {string} volume
+ * @property {string} modified
+ * @property {number} size
+ */
+/**
+ * @typedef {object} FileNotes
+ * @property {Array<FileVolume>} volumes
+ * @property {Array<FileNote>} items
+ */
 /**
  * @typedef {object} FileSearch
  * @property {string} query
@@ -1335,6 +1347,12 @@
  * @property {boolean} [can_change]
  * @property {boolean} [skipped]
  * @property {string} [imported]
+ */
+/** α or a volume: its Syncthing folder id, its name, and its folder's path in the file tree.
+ * @typedef {object} FileVolume
+ * @property {string} id
+ * @property {string} name
+ * @property {string} path
  */
 /**
  * @typedef {object} FinanceOverview

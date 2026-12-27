@@ -149,7 +149,74 @@ def list_folder(conn: sqlite3.Connection, rel: str = "") -> dict[str, Any]:
         except OSError:
             continue
     _remember(conn, seen)
+    if not rel:
+        items = _synced_places(conn, items)
     return {"path": rel, "can_add": explorer_files.accepts(rel), "can_add_folder": explorer_files.custom_area(rel), "items": items}
+
+
+def _synced_places(conn, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """At the top: α (Collections/Notes) and every volume, first, so a computer finds the folders it syncs without knowing where
+    Curo keeps them; each by its own path, which every other files call takes."""
+    have = {i["path"] for i in items}
+    out = []
+    for place in sync_volumes(conn):
+        if place["path"] in have:
+            continue
+        path = explorer_files.resolve(conn, place["path"])
+        if path is not None and path.is_dir():
+            try:
+                out.append({**_row(conn, place["path"], path), "name": place["name"]})
+            except OSError:
+                continue
+    return out + items
+
+
+def sync_volumes(conn: sqlite3.Connection) -> list[dict[str, str]]:
+    """α and the volumes, as {id: Syncthing folder id, name, path in the file tree}."""
+    from . import syncthing_service
+
+    places = [{"id": syncthing_service.HOME_ID, "name": "α", "path": files_tree.ALPHA}]
+    for folder_id, volume in sorted(syncthing_service.volumes(conn).items(), key=lambda kv: kv[1].get("name", "").lower()):
+        places.append({"id": folder_id, "name": volume.get("name") or folder_id, "path": "Volumes/" + files_tree.safe_name(volume.get("name") or "", folder_id)})
+    return places
+
+
+NOTE_TYPES = (".md", ".markdown")
+
+
+def notes(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Every Markdown file in α and the volumes, in one answer: each by the path the other files calls take, its volume, and
+    `modified` as /files/content sends it in the ETag (so a save with If-Match works from this list alone). Dot folders and the
+    Bin are left out."""
+    volumes_out, items = [], []
+    for place in sync_volumes(conn):
+        base = explorer_files.resolve(conn, place["path"])
+        if base is None or not base.is_dir():
+            continue
+        volumes_out.append(place)
+        stack = [(place["path"], str(base))]
+        while stack:
+            rel, folder = stack.pop()
+            try:
+                with os.scandir(folder) as listing:
+                    entries = list(listing)
+            except OSError:
+                continue
+            for entry in entries:
+                if entry.name.startswith(".") or entry.name == explorer_files.BIN:
+                    continue
+                child = rel + "/" + entry.name
+                if entry.is_dir(follow_symlinks=False):
+                    stack.append((child, entry.path))
+                elif entry.name.lower().endswith(NOTE_TYPES) and entry.is_file(follow_symlinks=False):
+                    try:
+                        st = entry.stat(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    items.append({"path": child, "volume": place["id"], "size": st.st_size,
+                                  "modified": datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat()})
+    items.sort(key=lambda i: i["path"].lower())
+    return {"volumes": volumes_out, "items": items}
 
 
 def file_path(conn: sqlite3.Connection, rel: str) -> Path:

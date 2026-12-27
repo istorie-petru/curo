@@ -7456,6 +7456,59 @@
     "title": "FileNameBody",
     "type": "object"
    },
+   "FileNote": {
+    "description": "`modified` is what /files/content sends as the ETag: give it as If-Match to save.",
+    "properties": {
+     "modified": {
+      "title": "Modified",
+      "type": "string"
+     },
+     "path": {
+      "title": "Path",
+      "type": "string"
+     },
+     "size": {
+      "title": "Size",
+      "type": "integer"
+     },
+     "volume": {
+      "title": "Volume",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path",
+     "volume",
+     "modified",
+     "size"
+    ],
+    "title": "FileNote",
+    "type": "object"
+   },
+   "FileNotes": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/FileNote"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "volumes": {
+      "items": {
+       "$ref": "#/components/schemas/FileVolume"
+      },
+      "title": "Volumes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "volumes",
+     "items"
+    ],
+    "title": "FileNotes",
+    "type": "object"
+   },
    "FileSearch": {
     "properties": {
      "items": {
@@ -7580,6 +7633,30 @@
      "name"
     ],
     "title": "FileUploaded",
+    "type": "object"
+   },
+   "FileVolume": {
+    "description": "α or a volume: its Syncthing folder id, its name, and its folder's path in the file tree.",
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "path": {
+      "title": "Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "path"
+    ],
+    "title": "FileVolume",
     "type": "object"
    },
    "FinanceOverview": {
@@ -27966,6 +28043,28 @@
      }
     },
     "summary": "Move File",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/files/notes": {
+   "get": {
+    "description": "Every Markdown file in α and the volumes in one answer, for a computer that keeps its notes in step.",
+    "operationId": "listNoteFiles",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FileNotes"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Note Files",
     "tags": [
      "api-v1"
     ]

@@ -86,3 +86,25 @@ class FileInTrash(Model):
 
 class FileTrash(Model):
     items: list[FileInTrash]
+
+
+class FileVolume(Model):
+    """α or a volume: its Syncthing folder id, its name, and its folder's path in the file tree."""
+
+    id: str
+    name: str
+    path: str
+
+
+class FileNote(Model):
+    """`modified` is what /files/content sends as the ETag: give it as If-Match to save."""
+
+    path: str
+    volume: str
+    modified: str
+    size: int
+
+
+class FileNotes(Model):
+    volumes: list[FileVolume]
+    items: list[FileNote]

@@ -393,6 +393,9 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** List Links */
     suspend fun listLinks(q: String? = null): FeedLinks = read(send("GET", "links", listOf("q" to q)))
 
+    /** Every Markdown file in α and the volumes in one answer, for a computer that keeps its notes in step. */
+    suspend fun listNoteFiles(): FileNotes = read(send("GET", "files/notes"))
+
     /** List Note Versions */
     suspend fun listNoteVersions(uid: String): NoteVersions = read(send("GET", "notes/${uid.encodeURLPathPart()}/versions"))
 
