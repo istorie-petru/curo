@@ -1031,6 +1031,8 @@ class Win(Adw.ApplicationWindow):
         self.covers: dict[str, Gdk.Texture | None] = {}
         self.waiting_covers: dict[str, list[Callable[[Gdk.Texture | None], None]]] = {}
         self.reread_timer = 0
+        self.narrow = False
+        self.progress_boxes: list[Gtk.Widget] = []
 
         self.toasts = Adw.ToastOverlay()
         self.nav = Adw.NavigationView()
@@ -1091,6 +1093,8 @@ class Win(Adw.ApplicationWindow):
         bp.add_setter(self.side_button, "active", False)
         self.add_breakpoint(bp)
         small = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 480sp"))  # a phone-wide window: the search slims
+        small.connect("apply", lambda *_a: self.set_narrow(True))
+        small.connect("unapply", lambda *_a: self.set_narrow(False))
         for target, prop, value in ((self.split, "collapsed", True), (self.side_button, "active", False),
                                     (self.search, "width-chars", 1), (self.search, "placeholder-text", "Search")):
             small.add_setter(target, prop, value)
@@ -1231,6 +1235,12 @@ class Win(Adw.ApplicationWindow):
             row.set_header(head)
         else:
             row.set_header(None)
+
+    def set_narrow(self, narrow: bool) -> None:
+        self.narrow = narrow
+        self.progress_boxes = [b for b in self.progress_boxes if b.get_parent() is not None and b.get_root() is self]
+        for b in self.progress_boxes:
+            b.set_visible(not narrow)
 
     def go(self, key: str) -> None:
         if key != self.where:
@@ -1374,7 +1384,11 @@ class Win(Adw.ApplicationWindow):
             row.append(text)
             value, label = (shelf.series_progress(u["items"]) if "series" in u else
                             (1.0 if shelf.done(i) else shelf.fraction(i), shelf.progress_text(i)))
-            prog = Gtk.Box(spacing=8, valign=Gtk.Align.CENTER)
+            # in a phone-wide window the progress steps aside, or the title shrank to "..." beside it
+            prog = Gtk.Box(spacing=8, valign=Gtk.Align.CENTER, visible=not self.narrow)
+            if len(self.progress_boxes) > 4000:  # rows of pages long gone
+                self.progress_boxes = [b for b in self.progress_boxes if b.get_root() is self]
+            self.progress_boxes.append(prog)
             row.append(prog)
             bar = progress_bar(value, 80)  # narrow enough that a row fits a phone-wide window
             bar.set_opacity(1 if value > 0 else 0)
