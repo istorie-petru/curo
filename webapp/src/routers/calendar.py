@@ -602,7 +602,7 @@ def _month_view_context(conn, request: Request, year: int | None, month: int | N
 
 
 @router.get("")
-def calendar_root_redirect(label: str | None = None, conn=Depends(get_db)):
+def calendar_root_redirect(label: str | None = None, open: str | None = None, conn=Depends(get_db)):
     """The "Calendar" tabbar destination is the 4-Week view now, not Month. Registered at the bare `/calendar` root (same URL
         base.html's "Calendar" tab links to and every event-mutation redirect
         already targets, e.g. create_event's `respond(x_requested_with,
@@ -620,10 +620,8 @@ def calendar_root_redirect(label: str | None = None, conn=Depends(get_db)):
         there's no dead-weight cost to keeping it importable.
     """
     view = app_defaults.view_of(conn, "calendar_view", app_defaults.CALENDAR_VIEWS) if hasattr(conn, "execute") else "fourweek"
-    url = f"/calendar/{view}"
-    if label:
-        url += f"?label={label}"
-    return RedirectResponse(url=url, status_code=302)
+    query = "&".join(f"{k}={quote(v, safe='')}" for k, v in (("label", label), ("open", open)) if v)  # a window to open goes along
+    return RedirectResponse(url=f"/calendar/{view}" + (f"?{query}" if query else ""), status_code=302)
 
 
 def month_view(
@@ -1148,6 +1146,9 @@ def event_detail(uid: str, request: Request, occurrence_date: str | None = None,
         occurrence" card (event_detail.html) offering Cancel/Move/Restore for
         just that one instance, never the whole series.
     """
+    if request.headers.get("sec-fetch-mode") == "navigate":  # typed or followed: the calendar, with the event's window open over it (WI-2)
+        here = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        return RedirectResponse("/calendar?open=" + quote(here, safe=""), status_code=303)
     event = db.get_event(conn, uid)
     if event and event.get("series_uid"):
         series = event_series.get_series(conn, event["series_uid"])

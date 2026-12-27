@@ -35,15 +35,21 @@
   }
   watchMore();
   document.addEventListener("cc-region-swapped", watchMore);
+  function listUrl() {
+    // An open window's ?open= is the page's, not the list's.
+    var q = new URLSearchParams(window.location.search);
+    q.delete("open");
+    q.set("region", "list");
+    return "/contacts/regions?" + q.toString();
+  }
   window.ccPageRefresh = function () {
-    return window.ccApi.refreshRegion("/contacts/regions?region=list" + (window.location.search || ""), "contacts-body");
+    return window.ccApi.refreshRegion(listUrl(), "contacts-body");
   };
   document.addEventListener("cc-entity-changed", function (e) {
     var detail = e.detail || {};
     if (detail.type !== "contact") return;
     detail.claimed = true;
-    var url =
-      "/contacts/regions?region=list" + (window.location.search || "");
+    var url = listUrl();
     window.ccApi.refreshRegion(url, "contacts-body").catch(function () {
       window.location.reload();
     });

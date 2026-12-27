@@ -2,6 +2,7 @@ from __future__ import annotations
 from .. import i18n
 
 import uuid
+from urllib.parse import quote
 from datetime import date, datetime, timedelta, timezone
 
 
@@ -759,6 +760,9 @@ def _task_edit_context(conn, task: dict | None) -> dict:
 @router.get("/{uid}")
 def task_detail(uid: str, request: Request, month: str | None = None, conn=Depends(get_db)):
     task = db.get_task(conn, uid)
+    if request.headers.get("sec-fetch-mode") == "navigate":  # typed or followed: the list, with the task's window open over it (WI-2)
+        here = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        return RedirectResponse(("/habits" if task and _is_habit_task(conn, task) else "/tasks") + "?open=" + quote(here, safe=""), status_code=303)
     ctx = _task_context(request)
     ctx.update(
         {

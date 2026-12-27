@@ -10,7 +10,11 @@
   function regionUrl() {
     // Forward the page's own query string so the refreshed region honors
     // the active filters/sort/page (design §5).
-    return "/tasks/regions?region=table" + (window.location.search || "");
+    // An open window's ?open= is the page's, not the list's.
+    const q = new URLSearchParams(window.location.search);
+    q.delete("open");
+    q.set("region", "table");
+    return "/tasks/regions?" + q.toString();
   }
 
   // A long group shows its first rows; Load more brings the next page of that group only (OR-1).
