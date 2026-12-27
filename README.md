@@ -78,7 +78,7 @@ for AI assistants that can never delete.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-home-dark.webp"><img src="docs/images/phone-home.webp" alt="Curo's Home on a phone" width="260"></picture> &nbsp; <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-tasks-dark.webp"><img src="docs/images/phone-tasks.webp" alt="Tasks on a phone" width="260"></picture></p>
 
-**Android**: Mini (the secretary), Read, Movie, Sound, Art and Money, each talking to your own server. Install them
+**Android**: Mini (the secretary), Read, Movie, Sound, Curocast, Art and Money, each talking to your own server. Install them
 from Curo's F-Droid repository with Droid-ify, F-Droid or Neo Store: add
 `https://istorie-petru.github.io/curo/fdroid/repo` with the fingerprint
 `C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316`. The APKs are also attached to each
@@ -142,7 +142,7 @@ cd webapp
 ## Documentation
 
 - The website: [istorie-petru.github.io/curo](https://istorie-petru.github.io/curo/), with a page for every plugin.
-- The [wiki](https://github.com/istorie-petru/curo/wiki): the tour, configuration and the API.
+- The guides: [installing Curo](docs/INSTALL.md) (one line, Docker, phones, away from home, upkeep) and [moving from Curodav](docs/DEPLOY.md).
 - What is coming: the roadmap boards for [the web](https://github.com/users/istorie-petru/projects/5),
   [Android](https://github.com/users/istorie-petru/projects/6) and [the desktop](https://github.com/users/istorie-petru/projects/7).
 - For contributors: [docs/laws.md](docs/laws.md) holds the rules every change keeps (plugins, one database per

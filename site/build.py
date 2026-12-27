@@ -11,7 +11,7 @@ OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
 SITE = os.environ.get("SITE_URL", "https://istorie-petru.github.io/curo").rstrip("/")
 E = html.escape
 GH = "https://github.com/istorie-petru/curo"
-WIKI = GH + "/wiki"
+DOCS = GH + "/blob/main/docs"
 REPO = "istorie-petru/curo"  # Curo and its phone apps are released from one repository
 YEAR = datetime.date.today().year
 
@@ -81,7 +81,7 @@ def icon(key, size=18):
             f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[key]}</svg>')
 
 NAV = [("features.html", "Features"), ("apps.html", "Apps"), ("install.html", "Install"), ("roadmap.html", "Roadmap"),
-       ("releases.html", "Releases"), (WIKI, "Docs")]
+       ("releases.html", "Releases"), (DOCS + "/INSTALL.md", "Docs")]
 PAGES = []  # (file, title) for the sitemap
 
 def frame(file, title, description, body, section=None, image="shots/home.webp"):
@@ -106,7 +106,7 @@ def frame(file, title, description, body, section=None, image="shots/home.webp")
 <footer class="foot"><div class="wrap cols">
 <div><a class="brand" href="index.html"><img src="assets/icon-192.png" alt="" width="28" height="28">Curo</a><p>Curate what's yours. A secretary on a server you run. Free software under the AGPL-3.0.</p></div>
 <div><h4>Curo</h4><a href="features.html">Features</a><a href="apps.html">Apps</a><a href="releases.html">Releases</a><a href="roadmap.html">Roadmap</a></div>
-<div><h4>Help</h4><a href="install.html">Install</a><a href="{WIKI}">Documentation</a><a href="{WIKI}/Moving-from-Curodav">Moving from Curodav</a><a href="{GH}/issues">Report a problem</a></div>
+<div><h4>Help</h4><a href="install.html">Install</a><a href="{DOCS}/INSTALL.md">Documentation</a><a href="{DOCS}/DEPLOY.md">Moving from Curodav</a><a href="{GH}/issues">Report a problem</a></div>
 <div><h4>Project</h4><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="{GH}/blob/main/LICENSE">Licence</a><a href="{GH}">GitHub</a></div>
 </div><div class="wrap" style="margin-top:28px;color:var(--fg3)">© {YEAR} Curo</div></footer>
 </body></html>'''
@@ -142,7 +142,7 @@ def home():
 </div></div></section>
 
 <section class="band"><div class="wrap split"><div><h2>Your week, as it is</h2><p class="lead">Classes, meetings and plans side by side, with the tasks of each day beside them.</p>
-<ul class="ticks"><li>Repeating events, all-day events and reminders</li><li>Time set aside for work, leisure, sleep and travel</li><li>The same calendar on your phone with Curodav Mini</li></ul></div>
+<ul class="ticks"><li>Repeating events, all-day events and reminders</li><li>Time set aside for work, leisure, sleep and travel</li><li>The same calendar on your phone with Mini</li></ul></div>
 {shot("calendar", "The week view of the calendar with classes, meetings and an archive visit")}</div></section>
 
 <section><div class="wrap"><h2>Plugins, not clutter</h2><p class="lead">Switch on only what you use. A plugin that is off disappears from every page. Its data stays, and it comes back as it was.</p>
@@ -165,12 +165,12 @@ def home():
 <div class="card"><span class="ic">{icon("shield")}</span><h3>Left alone for a year</h3><p>Curo looks after itself and makes its own backups. Updates are tried on a copy first.</p></div>
 </div></div></section>
 
-<section><div class="wrap split flip"><div><h2>On every device</h2><p class="lead">Use Curo in any browser, on Android with six small apps, and soon on the GNOME desktop. They all talk to your own server.</p>
+<section><div class="wrap split flip"><div><h2>On every device</h2><p class="lead">Use Curo in any browser, on Android with seven small apps, and on the GNOME desktop. They all talk to your own server.</p>
 <div class="btns"><a class="btn" href="apps.html">The apps</a></div></div>
 <figure style="display:flex;gap:20px;justify-content:center">{shot("phone-home", "Curo's Home on a phone", "phone")}</figure></div></section>
 
 <section class="band cta"><div class="wrap"><p class="quote">Curate what's yours.</p><p class="lead" style="margin:14px auto 28px">Free software. Runs on Debian or anywhere Docker does.</p>
-<div class="btns"><a class="btn p" href="install.html">Install Curo</a><a class="btn" href="{WIKI}/Tour">Take the tour</a></div></div></section>'''
+<div class="btns"><a class="btn p" href="install.html">Install Curo</a><a class="btn" href="{GH}#whats-inside">Take the tour</a></div></div></section>'''
     return frame("index.html", "Curo", "Curo is a self-hosted secretary with plugins: tasks, calendar and habits, notes, study, money, and what you read, watch and hear, on a server you run.", body)
 
 def features():
@@ -211,12 +211,13 @@ def plugin_page(p):
     return frame(f"{key}.html", name, lead, body, "features.html", image=f"shots/{img or 'home'}.webp")
 
 def apps():
-    table = [("curodav", "Curodav Mini", ("mini",), "Home, tasks, habits, notes, contacts and files"),
-             ("curoread", "Curoread", ("read", "plack"), "Your books, comics and manga, with your place kept"),
-             ("curofinn", "Curofinn", ("finn",), "Films, series and anime"),
-             ("curosound", "Curosound", ("sound",), "Your music, with synced lyrics"),
-             ("curocast", "Curocast", ("cast", "feeds"), "Feeds and saved articles"),
-             ("purse", "Purse", ("purse",), "Write a payment in seconds")]
+    table = [("curodav", "Mini", ("mini",), "Home, tasks, calendar, habits, notes, contacts and files"),
+             ("curoread", "Read", ("read", "plack"), "Your books, comics and manga, with your place kept"),
+             ("curofinn", "Movie", ("finn",), "Films, series and anime"),
+             ("curosound", "Sound", ("sound",), "Your music, with synced lyrics"),
+             ("curocast", "Curocast", ("cast", "feeds"), "Feeds, saved articles and podcasts"),
+             ("purse", "Money", ("purse",), "Write a payment in seconds"),
+             ("palette", "Art", ("pineart", "art"), "The pictures you collect, with boards and collections")]
     cards = ""
     for key, name, tokens, what in table:
         r, url = apk(tokens)
@@ -224,12 +225,21 @@ def apps():
         cards += f'<a class="card" href="{E(url or GH + "/releases")}"><span class="ic">{icon(key)}</span><h3>{name}</h3><p>{what}</p>{state}</a>'
     body = head("Curo on every device", "The web app does everything. The phone apps do the everyday things fast, and keep working when the connection drops.") + f'''
 <div class="wrap" style="padding-bottom:40px"><h2 style="font-size:22px;margin:0 0 14px">Android</h2><div class="grid3">{cards}</div>
-<p class="lead" style="font-size:16px;margin-top:20px">Pair them all at once: open Settings, Connections in Curo and scan one code. The apps need your server and keep only a cache on the phone.</p></div>
+<p class="lead" style="font-size:16px;margin-top:20px">Install and update them from Curo's F-Droid repository with Droid-ify, F-Droid or Neo Store: add <code>https://istorie-petru.github.io/curo/fdroid/repo</code>, fingerprint <code style="word-break:break-all">C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316</code>. Then pair them all at once: open Settings, Connections in Curo and scan one code. The apps need your server and keep only a cache on the phone.</p></div>
 <section class="band"><div class="wrap split"><div><h2>The web</h2><p class="lead">Any modern browser, on a computer or a phone. Curoread, Curosound and Curocast open as apps of their own.</p>
 <ul class="ticks"><li>Works on a phone screen too</li><li>Install it to your home screen</li><li>Light and dark, five themes</li></ul></div>{shot("phone-tasks", "Tasks on a phone", "phone")}</div></section>
-<section><div class="wrap"><h2>The desktop</h2><p class="lead">Native apps for GNOME are being tested: Curodav, Curonotes, Curodemic, Curoread and Curosound. They will keep working offline and catch up when your server is back.</p>
-<p><a href="roadmap.html">See the roadmap</a></p></div></section>'''
-    return frame("apps.html", "Apps", "Curo's Android apps, the web app and the coming GNOME desktop apps.", body, "apps.html")
+<section><div class="wrap"><h2>The desktop</h2><p class="lead">Native apps for GNOME: Secretary, Notes, Library and Music. They keep working offline and catch up when your server is back. Install them from Curo's own signed repositories.</p>
+<h3 style="margin-top:18px">Arch Linux</h3>
+<pre><code>curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo pacman-key --add -
+sudo pacman-key --lsign-key 96890AF1846DBC4577904A0CD136362C43302596
+printf '\\n[curo]\\nServer = https://istorie-petru.github.io/curo/arch/$arch\\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu curo-desktop curo-notes curo-library</code></pre>
+<h3 style="margin-top:18px">Debian and Ubuntu</h3>
+<pre><code>curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo gpg --dearmor -o /usr/share/keyrings/curo.gpg
+echo 'deb [signed-by=/usr/share/keyrings/curo.gpg] https://istorie-petru.github.io/curo/debian stable main' | sudo tee /etc/apt/sources.list.d/curo.list
+sudo apt update &amp;&amp; sudo apt install curo-desktop curo-notes curo-library</code></pre>
+<p>Then <code>systemctl --user enable --now curo-desktop.service</code>.</p></div></section>'''
+    return frame("apps.html", "Apps", "Curo's Android apps, the web app and the GNOME desktop apps.", body, "apps.html")
 
 def install():
     body = head("Install Curo", "Curo runs on a small server at home, a rented VPS or any computer that stays on. Pick the way that suits you.") + f'''
@@ -245,14 +255,14 @@ rm -rf /tmp/curo</code></pre><p>It asks three plain questions: who you are, whet
 <li><h3>Reach it from anywhere (optional)</h3><pre><code>sudo curo-ctl network setup --domain=curo.example.com</code></pre><p>This sets up an encrypted tunnel, so you forward no ports and manage no certificates.</p></li>
 <li><h3>Update</h3><pre><code>sudo curo-ctl update</code></pre></li>
 </ol>
-<p><a href="{WIKI}/Deploying-with-curo-ctl">The full guide</a> covers extras such as text recognition and voices for reading aloud.</p>
+<p><a href="{DOCS}/INSTALL.md#the-one-line-install">The full guide</a> covers extras such as text recognition and voices for reading aloud.</p>
 
 <h2 id="docker">With Docker</h2>
 <p>Works on any machine with Docker and Compose, including Windows and macOS.</p>
 <pre><code>git clone https://github.com/istorie-petru/curo.git
 cd curo/deploy/docker
 docker compose up -d</code></pre>
-<p>Open <code>http://localhost:8300</code> and make your account. <a href="{WIKI}/Deploying-with-Docker">More about Docker</a>.</p>
+<p>Open <code>http://localhost:8300</code> and make your account. <a href="{DOCS}/INSTALL.md#with-docker">More about Docker</a>.</p>
 
 <h2 id="try">Try it first</h2>
 <p>To look around on your own computer, with sample data and no account, you need Python 3.12 and <a href="https://docs.astral.sh/uv/">uv</a>:</p>
@@ -265,7 +275,7 @@ cd curo/webapp
 <p>Install the <a href="apps.html">Android apps</a>, then open Settings, Connections in Curo and scan the code once to pair them all.</p>
 
 <h2 id="curodav">Coming from Curodav</h2>
-<p>Curo installs beside Curodav and can copy all of its data over without changing the original. <a href="{WIKI}/Moving-from-Curodav">Moving from Curodav</a> explains each step.</p>
+<p>Curo installs beside Curodav and can copy all of its data over without changing the original. <a href="{DOCS}/DEPLOY.md">Moving from Curodav</a> explains each step.</p>
 </div></div>'''
     return frame("install.html", "Install", "Install Curo on Debian with one guided command, with Docker, or try it on your own computer first.", body, "install.html")
 
