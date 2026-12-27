@@ -197,7 +197,8 @@ def test_settings_shows_a_code_lists_computers_and_answers_a_trip(app_client, fa
                                                       "deleted": [], "deleted_count": 30, "rewritten": 0, "at": 1}})
     page = app_client.get("/settings/connections")
     assert page.status_code == 200
-    assert "Laptop" in page.text and "Notes is paused" in page.text and "Connect a computer" in page.text
+    assert "Notes is paused" in page.text and "Connect a computer" in page.text and "1 connected" in page.text
+    assert "Laptop" in app_client.get("/settings/connections/computers").text  # each computer is in Connect a computer's ⋯ window
     assert app_client.post("/settings/libraries/fuse", data={"folder": "curodav-notes", "answer": "yes"}, headers=origin).status_code == 303
     gone = app_client.post("/settings/libraries/computer-remove", data={"computer": answer.json()["computer_id"]}, headers=origin)
     assert gone.status_code == 303

@@ -19,26 +19,28 @@
     {'label': _('Remove'), 'icon': 'trash', 'danger': true, 'form_action': '/settings/api-access/tokens/' ~ t.uid ~ '/revoke', 'confirm': 'Remove access for ' ~ label ~ '? It stops working at once.'}], _('Actions for %(what)s', what=label)) }}
 {% endmacro %}
 
-{% call section_row('') %}{{ _("Phone apps") }}{% endcall %}
+{# Two rows (István 2026-12-27): connect a phone, connect a computer; each app, token and computer is in a window from the row's ⋯. #}
+{% call section_row('') %}{{ _("Devices") }}{% endcall %}
+{% set _connected = apps | selectattr('tokens') | list %}
 <div class="card settings-card" id="connections-apps">
-    {# Connected apps keep a row each; connecting opens the code in a window (settings_pair_modal.html): every app at once, or one in ⋯. #}
-    {% for app in apps %}{% for t in app.tokens %}
-    {% call item_row(app.name, 'Connected · ' ~ used(t) ~ (' · since ' ~ (t.created_at|short_day) if app.tokens | length > 1 else '') ~ ' · ' ~ t.access, app.icon) %}
-    {{ token_menu(t, app.name, [{'label': _('Connect another phone'), 'icon': 'qr-code', 'form_action': '/settings/api-access/apps/' ~ app.key, 'modal_follow': true}]) }}
-    {% endcall %}
-    {% endfor %}{% endfor %}
-    {% set _waiting = apps | rejectattr('tokens') | list %}
-    {% call item_row('Connect a phone', 'One code connects every Curo app on the phone, each with its own token' ~ ((' · ' ~ _waiting|length ~ ' not connected yet') if _waiting else ''), 'smartphone') %}
-    {% set _one = [] %}{% for app in _waiting %}{% set _void = _one.append({'label': _('Only %(a)s', a=app.name|tr), 'icon': 'qr-code', 'form_action': '/settings/api-access/apps/' ~ app.key, 'modal_follow': true}) %}{% endfor %}
-    {% if _one %}{{ action_menu(_one, _('Connect one app')) }}{% endif %}
+    {% call item_row('Connect a phone', 'One code connects every Curo app on the phone' ~ (' · ' ~ _connected|length ~ ' of ' ~ apps|length ~ ' apps connected' if _connected else ''), 'smartphone') %}
+    {{ action_menu([{'label': _('Phone apps'), 'icon': 'smartphone', 'href': '/settings/connections/phones', 'modal': true}], _('Phone apps')) }}
     <form class="form-inline" method="post" action="/settings/api-access/apps-all" data-modal-follow>
         <button type="submit" class="btn btn-sm">{{ icon('qr-code', 'icon-sm') }} {{ _("Connect") }}</button>
     </form>
     {% endcall %}
+    {% for t in sync_trips %}
+    {% call item_row(_("%(a)s is paused", a=t.label), t.reason ~ '. ' ~ _("Remove them here too, or bring them back from the Bin?"), 'shield-alert') %}
+    <form class="form-inline" method="post" action="/settings/libraries/fuse"><input type="hidden" name="folder" value="{{ t.id }}">
+        <button type="submit" name="answer" value="restore" class="btn primary btn-sm">{{ _("Restore") }}</button>
+        <button type="submit" name="answer" value="yes" class="btn btn-sm">{{ _("Yes, remove") }}</button></form>
+    {% endcall %}
+    {% endfor %}
+    {% call item_row(_("Connect a computer"), _("Tasks, calendar, contacts, music and folders, on your home network") ~ ((' · ' ~ _("%(a)s connected", a=(sync_computers|length))) if sync_computers else ''), 'monitor') %}
+    {{ action_menu([{'label': _('Connected computers'), 'icon': 'monitor', 'href': '/settings/connections/computers', 'modal': true}], _('Connected computers')) }}
+    <form method="post" action="/settings/libraries/pair-code" data-modal-follow class="form-inline"><button type="submit" class="btn btn-sm">{{ icon('key-round', 'icon-sm') }} {{ _("Connect") }}</button></form>
+    {% endcall %}
 </div>
-
-{% call section_row('') %}{{ _("Computers") }}{% endcall %}
-{% include "_sync_computers.html" %}
 <div id="connections-sync">
 {% set sync_in_page = true %}{% include "_sync_steps.html" %}
 </div>

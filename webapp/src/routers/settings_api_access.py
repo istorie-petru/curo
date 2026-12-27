@@ -68,11 +68,28 @@ def _redirect(url: str, **msg) -> RedirectResponse:
     return RedirectResponse(url=url + ("?" + urlencode(msg, quote_via=quote) if msg else ""), status_code=303)
 
 
-@router.get(PAGE)
-def connections_page(request: Request, conn=Depends(get_db)):
+def _tokens_and_apps(conn) -> tuple[list[dict], list[dict]]:
     tokens = [t | {"access": access_tokens.describe(t["scopes"]), "app": access_tokens.app_of(t)} for t in access_tokens.list_tokens(conn)]
     apps = [{"key": key, **app, "name": access_tokens.label(key), "tokens": [t for t in tokens if t["app"] == key]} for key, app in access_tokens.APPS.items()
             if not app.get("retired") or any(t["app"] == key for t in tokens)]
+    return tokens, apps
+
+
+@router.get(PAGE + "/phones")
+def phones_window(request: Request, conn=Depends(get_db)):
+    """Connect a phone's ⋯, Phone apps (István 2026-12-27): every app, connected or not, in a window; the page keeps one row."""
+    return templates.TemplateResponse(request, "settings_connections_phones_modal.html", {"apps": _tokens_and_apps(conn)[1]})
+
+
+@router.get(PAGE + "/computers")
+def computers_window(request: Request, conn=Depends(get_db)):
+    """Connect a computer's ⋯, Connected computers: each one with its last sync and Remove, in a window."""
+    return templates.TemplateResponse(request, "settings_connections_computers_modal.html", library_context(request, conn))
+
+
+@router.get(PAGE)
+def connections_page(request: Request, conn=Depends(get_db)):
+    tokens, apps = _tokens_and_apps(conn)
     from .. import sync_computers
     from . import settings as settings_page
 

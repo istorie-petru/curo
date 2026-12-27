@@ -615,5 +615,12 @@
  "Films and series stream from it": "Filmele și serialele rulează de aici",
  "Videos folder actions": "Acțiuni pentru folderul videoclipurilor",
  "Photos actions": "Acțiuni pentru fotografii",
- "Games: title, year, studio and cover from the Steam store": "Jocuri: titlu, an, studio și copertă din magazinul Steam"
+ "Games: title, year, studio and cover from the Steam store": "Jocuri: titlu, an, studio și copertă din magazinul Steam",
+ "Devices": "Dispozitive",
+ "Connected computers": "Calculatoare conectate",
+ "One code connects every Curo app on the phone": "Un singur cod conectează toate aplicațiile Curo de pe telefon",
+ "%(a)s connected": "%(a)s conectate",
+ "Tasks, calendar, contacts, music and folders, on your home network": "Sarcini, calendar, contacte, muzică și foldere, în rețeaua de acasă",
+ "No computer yet": "Încă niciun calculator",
+ "Connect one with a code from the page": "Conectează unul cu un cod de pe pagină"
 }
