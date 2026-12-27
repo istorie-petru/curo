@@ -27,6 +27,12 @@ SYNC_PORT = int(os.environ.get("CURO_SYNCTHING_PORT", "22020"))
 
 
 MARKER_LINE = "/.curodav-folder"
+# Two-way volumes and Home hold plain files, never audio or video (István, 2026-12-27: "never allow mp3 or mp4 on these
+# volumes or the explorer"): Music, Films and Photos have their own places. Ignored here, so they are never sent; the server
+# refuses them too and keeps listing what it already has.
+MEDIA = ("mp3", "flac", "ogg", "opus", "m4a", "aac", "wav", "wma", "aiff", "alac", "ape", "wv", "mka",
+         "mp4", "m4v", "mkv", "avi", "mov", "webm", "wmv", "flv", "mpg", "mpeg", "ts", "3gp")
+MEDIA_LINES = [f"(?i)*.{ext}" for ext in MEDIA]
 BIN_DAYS = 90  # canon 5.1: deleted or replaced files are kept 90 days
 
 
@@ -179,7 +185,8 @@ class Syncthing:
     def folders(self) -> list[dict[str, Any]]:
         return self.rest("GET", "/rest/config/folders") or []
 
-    def put_folder(self, folder_id: str, label: str, path: Path, device_ids: list[str], kind: str = "sendreceive", bin_dir: Path | None = None) -> None:
+    def put_folder(self, folder_id: str, label: str, path: Path, device_ids: list[str], kind: str = "sendreceive", bin_dir: Path | None = None,
+                   no_media: bool = False) -> None:
         """A folder shared with the server. What a sync deletes or replaces here goes to the Curo Bin (kept 90 days).
         Syncthing never scans on its own (no watcher, no timed rescans): Curo checks each batch first, then asks for a scan."""
         path.mkdir(parents=True, exist_ok=True)
@@ -188,8 +195,10 @@ class Syncthing:
                   {"id": folder_id, "label": label, "path": str(path), "type": kind, "devices": [{"deviceID": d} for d in device_ids],
                    "versioning": versioning, "fsWatcherEnabled": False, "rescanIntervalS": 0, "ignorePerms": True})
         lines = self.ignores(folder_id)
-        if MARKER_LINE not in lines:  # Curo's marker stays on this computer (a receive-only folder would put it "back" away)
-            self.set_ignores(folder_id, [MARKER_LINE] + lines)
+        head = [] if MARKER_LINE in lines else [MARKER_LINE]  # Curo's marker stays here (a receive-only folder would put it "back" away)
+        tail = [x for x in MEDIA_LINES if no_media and x not in lines]
+        if head or tail:
+            self.set_ignores(folder_id, head + lines + tail)
 
     def set_type(self, folder_id: str, kind: str) -> None:
         self.rest("PATCH", "/rest/config/folders/" + urllib.request.quote(folder_id), {"type": kind})

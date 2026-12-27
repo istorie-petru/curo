@@ -306,7 +306,7 @@ def join_volume(st: Syncthing, cfg: config.Config, folder_id: str, path: Path | 
     if not st.running():
         st.start()
     kind = VOLUME_PREFIX + folder_id
-    st.put_folder(folder_id, name, path, [s["server_device"]], kind="sendreceive", bin_dir=paths.data_dir() / "bin" / name)
+    st.put_folder(folder_id, name, path, [s["server_device"]], kind="sendreceive", bin_dir=paths.data_dir() / "bin" / name, no_media=True)
     s = state()
     s.setdefault("volumes", {})[kind] = {"name": name, "path": str(path)}
     s.setdefault("folders", {})[kind] = folder_id
@@ -338,7 +338,7 @@ def new_volume(st: Syncthing, cfg: config.Config, name: str, path: Path | None =
     alphabet = "abcdefghijklmnopqrstuvwxyz234567"
     folder_id = "-".join("".join(secrets.choice(alphabet) for _ in range(5)) for _ in range(2))
     kind = VOLUME_PREFIX + folder_id
-    st.put_folder(folder_id, name, path, [s["server_device"]], kind="sendreceive", bin_dir=paths.data_dir() / "bin" / name)
+    st.put_folder(folder_id, name, path, [s["server_device"]], kind="sendreceive", bin_dir=paths.data_dir() / "bin" / name, no_media=True)
     try:
         answer = sealed(cfg).call("POST", "/folders", {"folder_id": folder_id, "device_id": s["my_device"], "volume": name})
     except Exception:
@@ -578,7 +578,7 @@ def apply(api: Api | None, st: Syncthing, cfg: config.Config) -> list[str]:
             answer = server.share(kind, s["my_device"])
             mode = "sendonly" if answer.get("receive_only") else folder_type(kind)
             st.put_folder(answer["folder_id"], LABELS.get(kind, kind), local_path(kind), [s["server_device"]],
-                          kind=mode, bin_dir=bin_dir(kind))
+                          kind=mode, bin_dir=bin_dir(kind), no_media=kind == "home")
             Fuse().mark(answer["folder_id"], local_path(kind))
             shared[kind] = answer["folder_id"]
             said.append(f"{LABELS.get(kind, kind)} now syncs with {pretty(local_path(kind))}")

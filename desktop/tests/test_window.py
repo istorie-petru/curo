@@ -241,7 +241,7 @@ def test_volume_made_here(tmp_path, monkeypatch):
 
     class St:
         def running(self): return True
-        def put_folder(self, folder_id, label, path, devices, kind="sendreceive", bin_dir=None):
+        def put_folder(self, folder_id, label, path, devices, kind="sendreceive", bin_dir=None, no_media=False):
             made.update(id=folder_id, label=label, path=path, devices=devices, kind=kind, bin=bin_dir)
         def remove_folder(self, folder_id): made["removed"] = folder_id
 

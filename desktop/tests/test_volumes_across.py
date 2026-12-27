@@ -44,7 +44,7 @@ class Sync:
     def rest(self, *a, **k):
         return None
 
-    def put_folder(self, folder_id, label, path, devices, kind="", bin_dir=None):
+    def put_folder(self, folder_id, label, path, devices, kind="", bin_dir=None, no_media=False):
         self.put.append((folder_id, label, str(path), kind))
 
 
