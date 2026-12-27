@@ -92,7 +92,8 @@ def resolve(conn: sqlite3.Connection, rel: str) -> Path | None:
 
 STANDARD: tuple[str, ...] = ()  # folders that keep their names: none in α
 OWN_COLLECTIONS = ("Music", "Pictures", "Videos", "Photos")  # the managed folders that hold the user's real files (songs, videos, pictures you took)
-ARRANGED = ("Notes",) + OWN_COLLECTIONS + files_tree.MOVABLE  # the collections the user arranges in folders of their own
+ARRANGED = ("Notes",) + OWN_COLLECTIONS + files_tree.MOVABLE + files_tree.LEFT_BEHIND  # the collections the user arranges in folders of their own
+LEFT_ROOTS = tuple(f"Collections/{name}" for name in files_tree.LEFT_BEHIND)  # their folders: deleted or moved like any folder of the user's
 
 
 def _parts(rel: str) -> list[str]:
@@ -127,6 +128,8 @@ def custom_area(rel: str) -> bool:
 def custom_folder(rel: str) -> bool:
     """A folder the user made: not a volume itself or a collection itself."""
     rel = alias(rel)
+    if (rel or "").strip("/") in LEFT_ROOTS:
+        return True
     return custom_area(rel) and len(_parts(rel)) >= (3 if _parts(rel)[0] in ("Volumes", "Collections") else 2) and (rel or "").strip("/") not in STANDARD
 
 
@@ -150,7 +153,7 @@ def _notify(conn: sqlite3.Connection, *rels: str) -> None:
 
 def changeable_rules(rel: str) -> bool:
     """What the path alone says about changeable: not a standard folder, a volume or a collection itself."""
-    return writable(rel) and rel.count("/") >= 1 and rel not in STANDARD and not (_parts(rel)[0] == "Collections" and len(_parts(rel)) < 3)
+    return writable(rel) and rel.count("/") >= 1 and rel not in STANDARD and (rel in LEFT_ROOTS or not (_parts(rel)[0] == "Collections" and len(_parts(rel)) < 3))
 
 
 def changeable(conn, rel: str) -> bool:
@@ -449,8 +452,10 @@ def _inside_alpha_rows(conn) -> list[dict[str, Any]]:
         count = sum(1 for _ in _entries(path))
         if rel == MAPS and not count:
             continue
+        left = rel in LEFT_ROOTS
         out.append({"name": name, "href": _href(rel), "count": count, "color": "", "icon": volumes.ICONS.get(rel.rsplit("/", 1)[-1], "folder"),
-                    "drop_space": "", "drop_tag": "", "sub": "", "cover": "", "path": rel, "upload": rel if accepts(rel) else "", "draggable": False})
+                    "drop_space": "", "drop_tag": "", "sub": i18n.N_("Left by Atlas, which left Curo: yours to keep or delete") if left else "", "cover": "",
+                    "path": rel, "upload": rel if accepts(rel) else "", "draggable": left})
     return out
 
 
@@ -583,6 +588,10 @@ def _file_rows(conn, rel: str, files: list[Path]) -> list[dict[str, Any]]:
         try:
             st = p.stat()
         except OSError:
+            if p.is_symlink():  # a link to something that is gone: listed, so it can be deleted
+                out.append({"type": "file", "uid": child, "title": p.name, "icon": "link", "color": "gray", "tags": [], "space": "",
+                            "sub": i18n.N_("A link to something that is gone"), "updated": "", "cover": "", "progress": "", "open_url": "",
+                            "source": "", "type_name": "File", "inline": False, "note_like": False, "viewer": "", "src": "", "ref": ("", ""), "send": []})
             continue
         ext = p.suffix.lower().lstrip(".")
         source, uid = made.get(child, ("", ""))
@@ -805,6 +814,8 @@ def rename(conn, rel: str, name: str) -> str:
     path = resolve(conn, rel)
     if path is None or not changeable(conn, rel):
         raise PermissionError(why_not(conn, rel))
+    if rel.strip("/") in LEFT_ROOTS:
+        raise PermissionError("Move this folder into α to give it another name")
     new = path.with_name(_clean(name))
     if path.is_file() and volumes.is_media(new.name) and not volumes.is_media(path.name) and volumes.accepted(rel) is None:
         raise PermissionError(volumes.media_refusal(new.name))  # no song or film by a new name either
@@ -835,8 +846,19 @@ def move_to_bin(conn, path: Path, origin: str) -> Path | None:
     return place / path.name
 
 
+def dead_link(conn, rel: str) -> Path | None:
+    """A link of the user's that points outside Curo's folders or at nothing (one Curodav or Home's move left behind): its folder
+    is theirs, Curo keeps nothing at that path, and the link itself (never what it points at) may go to the Bin."""
+    rel = (rel or "").strip("/")
+    if "/" not in rel or not changeable_rules(rel) or _kept(conn, rel):
+        return None
+    parent = resolve(conn, rel.rsplit("/", 1)[0])
+    path = parent / rel.rsplit("/", 1)[1] if parent is not None else None
+    return path if path is not None and path.is_symlink() and resolve(conn, rel) is None else None
+
+
 def to_bin(conn, rel: str) -> bool:
-    path = resolve(conn, rel)
+    path = resolve(conn, rel) or dead_link(conn, rel)
     if path is None or not changeable(conn, rel):
         return False
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]

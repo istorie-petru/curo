@@ -539,8 +539,13 @@ def _clear(target: str, what: str) -> None:
                                "the import again") from None
 
 
-def _put_link(source: str, target: str, prefixes: list[tuple[str, str]]) -> None:
-    dest = _relink(os.readlink(source), prefixes)
+def _put_link(source: str, target: str, prefixes: list[tuple[str, str]], gone: tuple[str, ...] = ()) -> None:
+    """The link again, pointing into Curo's folders. One into a part of Curodav that stays behind (Captures, its Syncthing...)
+    is not made: in Curo it would lead nowhere. A link elsewhere stays as it is, even one whose place is not mounted now."""
+    raw = os.readlink(source)
+    if os.path.isabs(raw) and any(raw == g or raw.startswith(g + "/") for g in gone):
+        return
+    dest = _relink(raw, prefixes)
     if os.path.islink(target) and os.readlink(target) == dest:
         return
     if os.path.lexists(target):
@@ -567,7 +572,7 @@ def _put_file(source: str, target: str, link: bool) -> None:
         shutil.copy2(source, target, follow_symlinks=False)
 
 
-def _copy(source: Path, target: Path, link: bool = False, prefixes: list[tuple[str, str]] | None = None) -> None:
+def _copy(source: Path, target: Path, link: bool = False, prefixes: list[tuple[str, str]] | None = None, gone: tuple[str, ...] = ()) -> None:
     """Copies (or links) `source` to `target`, leaving behind what _ignored names. Curodav's links into its own folders
     are made again pointing into Curo's, so Curo never writes into Curodav through them. Safe to run again."""
     prefixes = prefixes or []
@@ -575,7 +580,7 @@ def _copy(source: Path, target: Path, link: bool = False, prefixes: list[tuple[s
 
     def walk(src: str, dst: str) -> None:
         if os.path.islink(src):
-            _put_link(src, dst, prefixes)
+            _put_link(src, dst, prefixes, gone)
         elif os.path.isdir(src):
             if os.path.lexists(dst) and (os.path.islink(dst) or not os.path.isdir(dst)):
                 _clear(dst, "a folder")
@@ -590,6 +595,18 @@ def _copy(source: Path, target: Path, link: bool = False, prefixes: list[tuple[s
             _put_file(src, dst, link)
 
     walk(str(source), str(target))
+
+
+def _gone(p: Plan) -> tuple[str, ...]:
+    """The parts of Curodav that stay behind, each as written and as resolved: links into them are not made again. Backups is
+    not one: Curo keeps its own in the same place, so the link leads there."""
+    out = set()
+    for rel, _why in p.left:
+        if rel == "backups":
+            continue
+        old = p.old_data / rel
+        out |= {str(old), str(old.resolve())}
+    return tuple(sorted(out))
 
 
 def _prefixes(p: Plan) -> list[tuple[str, str]]:
@@ -698,7 +715,7 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=None, yes_big
 
     for source, dest_path, size in p.copies:
         log(f"{'Linking and copying' if p.media == 'link' else 'Copying'} {source} ({_human(size)})...")
-        _copy(source, dest_path, link=p.media == "link", prefixes=_prefixes(p))
+        _copy(source, dest_path, link=p.media == "link", prefixes=_prefixes(p), gone=_gone(p))
 
     conn = sqlite3.connect(staging)
     try:

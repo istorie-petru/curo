@@ -27,6 +27,7 @@ TOP = (("Collections", MANAGED), ("Templates", OWN), ("System", PROTECTED))
 ALPHA = "Collections/Notes"  # α on disk (volumes.ROOT)
 COLLECTIONS = ("Notes", "Books", "Articles", "Library", "Music", "Pictures", "Photos", "Videos", "Maps")  # the managed folders; Maps holds the maps Atlas built, shown inside α
 COLLECTIONS_MADE = ("Notes", "Books", "Articles", "Music", "Pictures", "Videos")  # always there; Library appears with its first item
+LEFT_BEHIND = ("Maps",)  # collections an app that left Curo filled (Atlas, AT-22): ordinary folders now, the folder itself too; one left empty goes
 MOVABLE = ("Books", "Articles")  # collections whose kept files the user may rename and move inside the collection; file_tree follows
 MOVABLE_SOURCES = ("entry", "entry-file", "book-file", "art")
 ARTICLE_TYPES = ("article-journal", "article", "conference-paper", "report", "thesis", "webpage")  # Library entries kept in Articles
@@ -280,6 +281,8 @@ def kind_of(rel: str) -> str:
     if parts[0] == "Volumes":
         return OWN  # the volumes are the user's, like Home
     kind = dict(TOP).get(parts[0], PROTECTED if parts[0] else GENERATED)
+    if kind == MANAGED and len(parts) >= 2 and parts[1] in LEFT_BEHIND:
+        return OWN  # nothing in Curo fills it any more: it is the user's
     if kind == MANAGED and len(parts) > 2 and parts[1] in ("Notes", "Music", "Pictures", "Videos", "Photos", "Maps", *MOVABLE):
         return OWN  # what is inside them is the user's to arrange
     return kind
@@ -620,7 +623,7 @@ def _sync(conn: sqlite3.Connection) -> dict:
                 sub.rmdir()
             except OSError:
                 pass
-    for old in ("Collections/Contacts/Archived", "Collections/Contacts", "Collections/Finance", "Applications",
+    for old in (*(f"Collections/{name}" for name in LEFT_BEHIND), "Collections/Contacts/Archived", "Collections/Contacts", "Collections/Finance", "Applications",
                 "Notebook", "Library", "Music", "Contacts", "Finance", "Accounts", "Spaces", "Home/Music", "Home/Pictures", "Home/Videos",
                 "Home/Documents/Notes/Journal", "Home/Documents/Notes", "Home/Documents/Books", "Home/Documents/Contacts/Archived", "Home/Documents/Contacts",
                 "Home/Documents/Library", "Home/Documents/Finance"):  # earlier layouts' folders, once empty

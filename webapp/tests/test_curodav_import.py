@@ -303,6 +303,8 @@ def test_curodavs_links_point_into_curo_and_a_rerun_after_a_half_done_import_fin
     (data / "files/Collections/Music").symlink_to(data / "libraries/Music")
     (data / "files/Collections/Shared").symlink_to("/mnt/elsewhere/shared")  # outside Curodav: stays as it is
     (data / "files/Collections/Notes/same").symlink_to("Idea.md")  # relative: stays as it is
+    (data / "apps").mkdir(exist_ok=True)
+    (data / "files/Collections/Photos").symlink_to(data / "apps")  # Captures, left behind: no link to nothing in Curo
     before, stats = _tree_hash(base) + _tree_hash(library), _stats(base) | _stats(library)
 
     new = tmp_path / "srv" / "curo" / "data"
@@ -329,6 +331,7 @@ def test_curodavs_links_point_into_curo_and_a_rerun_after_a_half_done_import_fin
     assert Path(os.readlink(new / "files/Collections/Music")) == real / "libraries/Music"
     assert os.readlink(new / "files/Collections/Shared") == "/mnt/elsewhere/shared"
     assert os.readlink(new / "files/Collections/Notes/same") == "Idea.md"
+    assert not os.path.lexists(new / "files/Collections/Photos")
     for link in new.rglob("*"):
         if link.is_symlink():
             assert not os.readlink(link).startswith(str(base)), f"{link} leads into Curodav"
