@@ -97,7 +97,7 @@
 
 {% call section_row('', collapsed=true) %}{{ _("Cleanup") }}{% endcall %}
 <div class="card">
-    {{ select_row('/settings/data-health/sync-retention', 'sync-retention-form', 'days', 'Keep deleted items', 'Then the sync cleanup removes them', retention_items, sync_gc.retention_days | string) }}
+    {{ select_row('/settings/data-health/sync-retention', 'sync-retention-form', 'days', 'Keep deleted items', 'Then the sync cleanup removes them', retention_items, sync_gc.retention_days | string, badge='trash-2') }}
     {{ menu_row('Completed tasks', completed_task_count ~ ' done or archived',
                 [{'label': _('Delete them'), 'icon': 'trash', 'danger': true, 'form_action': '/settings/purge-completed',
                   'confirm': 'Delete every completed task (' ~ completed_task_count ~ ' task' ~ ('s' if completed_task_count != 1 else '') ~ ')? This cannot be undone.'}], icon_name='check-circle') }}

@@ -23,9 +23,10 @@
     {{ caller() }}
 </div>
 {% endmacro %}
-{% macro select_row(action, form_id, name, label, hint, items, selected, extra=none, icon_name=none) %}{% set label = label|tr %}{% set hint = hint|tr %}
+{% macro select_row(action, form_id, name, label, hint, items, selected, extra=none, icon_name=none, badge=none) %}{% set label = label|tr %}{% set hint = hint|tr %}
 <form class="settings-field-row" method="post" action="{{ action }}" id="{{ form_id }}">
     {% if extra %}{% for k, v in extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}
+    {{ row_badge(badge) }}
     <span class="settings-field-label">{{ label|tr }}{% if hint %}
         <span class="settings-field-hint">{{ hint }}</span>{% endif %}
     </span>
