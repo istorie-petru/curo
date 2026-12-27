@@ -53,8 +53,9 @@ class TestHome:
         body = notebook_router.list_documents(_request(), conn=conn).body.decode()
         for text in ("Thesis", "Reading", "Unfiled"):
             assert text in body
-        for empty in ('href="/notebook?view=entries"', 'href="/notebook?view=templates"', 'href="/notebook?view=journal"'):
+        for empty in ('href="/notebook?view=entries"', 'href="/notebook?view=templates"'):
             assert empty not in body  # a view shows once it holds something (calm by default)
+        assert 'href="/notebook?view=journal"' in body  # but the journal is always there (NB-1)
         tree = body[body.index('class="nbp-tree"'):]
         assert "Thesis" in tree[:tree.index("</nav>")]  # each space is a row in the right-hand tree (István 2026-12-12)
 

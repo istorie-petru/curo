@@ -19,18 +19,6 @@ https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher
 - SW-6 Switch week: both run side by side, then Curodav read-only, then removed one release later after a full backup.
 - SW-7 Find and write down gaps 1, 6, 7 and 8 of the "8 things before Curo 6" (2 to 5 are done: D26 to D29).
 
-## Calendar (CA)
-
-
-- CA-1 Under 600px the calendar opens on Plan (or a list of days) instead of 4 weeks, which shows two letters per event on a phone;
-  a choice of 4 weeks made by hand is remembered (L4.7). Needs István's yes.
-
-## Notebook and journal (NB)
-
-
-- NB-1 Journal is always listed in Notebook's side list (today it appears only once you are on `?view=journal`); an empty journal says
-  "No entries yet"; its "This week" leaves the body (M13).
-
 ## Header and frame (FR)
 
 

@@ -162,3 +162,12 @@ def test_the_sidebar_holds_every_app_and_there_is_no_all_apps(client):
         assert f'data-tab="{key}"' not in page
     assert "contacts" in _tabs(client.get("/contacts").text)
 
+
+
+def test_the_journal_is_always_listed_and_says_when_it_is_empty(client):
+    # NB-1 (audit 2): Journal in Notebook's side list even with no entries; an empty journal says so; This week is a header tool.
+    assert 'href="/notebook?view=journal"' in client.get("/notebook").text
+    page = client.get("/notebook", params={"view": "journal"}).text
+    body = page[page.index('id="nbp-body"'):]
+    assert "No entries yet" in body and 'action="/notebook/journal/week"' not in body
+    assert 'action="/notebook/journal/week"' in page

@@ -22,6 +22,8 @@
 {% set _filters = [] if view == 'terms' and not space else [{'name': 'sort', 'label': 'Sort', 'value': sort, 'default': 'updated', 'options': sorts}] %}
 {% call page_header_narrow("Notebook", "notebook", views=nb_tabs) %}
     {{ header_bar('/notebook', 'Search notes', q, keep={'view': view if view != 'all' else '', 'space': space, 'tag': tag, }, filters=_filters) }}
+    {# The journal's This week is a header tool, not a button in the body (NB-1, M13). #}
+    {% if view == 'journal' and not space %}<form method="post" action="/notebook/journal/week" class="form-inline"><input type="hidden" name="week" value="{{ current_week }}"><button type="submit" class="icon-btn" title="{{ _("This week") }}" aria-label="{{ _("This week") }}">{{ icon('calendar-plus', 'icon-sm') }}</button></form>{% endif %}
     <a href="/notebook/find" data-modal class="icon-btn" title="{{ _("Search inside notes") }}" aria-label="{{ _("Search inside notes") }}">{{ icon('text-search', 'icon-sm') }}</a>
     <button type="button" class="icon-btn header-rsb-btn" data-rsb-toggle="notebook" title="{{ _("Hide the sidebar") }}" aria-label="{{ _("Hide the sidebar") }}" aria-pressed="true">{{ icon('panel-right', 'icon-sm') }}</button>
 {% endcall %}
@@ -33,7 +35,8 @@
         {# Narrower than 1100px the tree is a row of chips with only the spaces and Unfiled (István 2026-12-13): the views stay wide-only. #}
         <div class="nbp-tree-heading nbp-tree-views">{{ _("Notes") }}</div>
         <ul class="nbp-tree-list nbp-tree-views">
-            {% for v in views if v.key != 'terms' and (v.count or v.on or v.key in ('all', 'recent')) %}
+            {# The journal is always listed, empty or not (NB-1). #}
+            {% for v in views if v.key != 'terms' and (v.count or v.on or v.key in ('all', 'recent', 'journal')) %}
             <li><a class="nbp-tree-row{% if v.on %} is-on{% endif %}" href="{{ v.href }}"{% if v.on %} aria-current="page"{% endif %}>{{ icon(v.icon, 'icon-sm') }}<span>{{ v.name|tr }}</span>{% if v.count %}<span class="nbp-tree-count">{{ v.count }}</span>{% endif %}</a></li>
             {% endfor %}
         </ul>
@@ -76,10 +79,6 @@
                folder still names itself. #}
             <h2 class="nbp-title">{{ title }}</h2>
             <span class="spacer"></span>
-            {% if view == 'journal' and not space %}
-            <form method="post" action="/notebook/journal/week" class="form-inline"><input type="hidden" name="week" value="{{ current_week }}">
-                <button type="submit" class="btn ghost">{{ icon('calendar-plus', 'icon-sm') }} {{ _("This week") }}</button></form>
-            {% endif %}
             {# Sort is in the header's filter panel; no second switch here. #}
         </div>
         {% if rows %}
@@ -88,6 +87,8 @@
         </ul>
         {% elif q %}
         {{ empty_state('No notes match', 'search') }}
+        {% elif view == 'journal' and not space %}
+        {{ empty_state('No entries yet', 'calendar') }}
         {% else %}
         {% call empty_state('No notes yet', 'notebook') %}<a class="btn primary" href="/notebook/new" data-modal data-nb-quick>{{ icon('plus', 'icon-sm') }} {{ _("New note") }}</a>{% endcall %}
         {% endif %}

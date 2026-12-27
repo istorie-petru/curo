@@ -20,7 +20,7 @@
 
 {% include "_calendar_fourweek_grid.html" %}
 {% endblock %}
-{% block extra_scripts %}
+{% block extra_scripts %}<script src="{{ static_url('calendar_phone_view.js') }}"></script>
 <script defer src="{{ static_url('calendar_month.js') }}"></script>
 <script defer src="{{ static_url('touch_hold.js') }}"></script><script defer src="{{ static_url('calendar_month_drag.js') }}"></script>
 <script defer src="{{ static_url('calendar_month_overflow.js') }}"></script>

@@ -28,7 +28,7 @@
      id="week-grid", refreshed by async_calendar.js instead of a reload). -->
 {% include "_calendar_week_grid.html" %}
 {% endblock %}
-{% block extra_scripts %}
+{% block extra_scripts %}<script src="{{ static_url('calendar_phone_view.js') }}"></script>
 <!-- Sleep and Leisure scheduling warning (static/time_blocks.js, Settings > Calendar > Time allocations), loaded before
      calendar.js so it can call window.ccTimeBlocks. -->
 <script type="application/json" id="cc-time-blocks" nonce="{{ csp_nonce() }}">{{ time_blocks_json | safe }}</script>

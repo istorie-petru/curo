@@ -1572,7 +1572,7 @@ main.main-calendar{
   display:flex; flex-direction:column; overflow:hidden;
 }
 main.main-calendar > h1.sr-only{flex:none;}
-main.main-calendar > .page-header-region{flex:none;}
+main.main-calendar > .page-header-region, main.main-calendar > .page-header-region > .page-header-narrow{flex:none;} /* the region is display:contents: its bar must not shrink, or a phone loses the view tabs under the grid (CA-1) */
 /* The direct main child that IS the widget -- .calendar-viewport for
    Month/4-Week/Day, .project-calendar-layout for Planner/Week (whose own
    .calendar-viewport is one level deeper, next to the Unscheduled work
