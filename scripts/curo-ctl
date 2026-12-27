@@ -181,6 +181,13 @@ core_status() {
     row core missing "nothing is deployed; 'sudo ./scripts/curo-ctl install' from a clone"
     return 0
   fi
+  local total
+  total="$(memory_mb)"
+  if [ -n "$total" ] && [ "$total" -lt "$MEMORY_FOR_CURO_MB" ]; then
+    row memory low "${total} MB on this machine; Curo beside Curodav wants about ${MEMORY_FOR_CURO_MB} MB (on Proxmox: pct set <id> -memory 4096)"
+  elif [ -n "$total" ]; then
+    row memory ok "${total} MB; Curo may use up to $(memory_limits "$total" | awk '{print $2}') MB"
+  fi
   state="$(unit_state "$APP_NAME")"
   code="$(http_code "http://127.0.0.1:${TARGET_PORT}${HEALTH_PATH}")"
   if [ "$state" = running ] && [ "$code" = 200 ]; then

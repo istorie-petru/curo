@@ -355,11 +355,24 @@ def test_beside_curodav_suggests_curo_next_to_curodavs_address(tmp_path):
 
 
 def test_every_update_fences_curo_in_so_it_never_freezes_the_server(tmp_path):
-    """A heavy first pass after the import on István's server took the whole container: Curo now gets a fixed share."""
-    out = _helpers(tmp_path, f"""UNIT_FILE='{tmp_path / "curo.service"}'; LIMITS_DROPIN="$UNIT_FILE.d/10-limits.conf"
-systemctl() {{ echo "systemctl $*"; }}
-write_limits; write_limits; cat "$LIMITS_DROPIN" """)
+    """A heavy first pass after the import on István's server (a 2 GB container beside Curodav) took the whole container:
+    Curo now gets a fixed share, smaller on a small machine."""
+    def limits(mb):
+        (tmp_path / "meminfo").write_text(f"MemTotal: {mb * 1024} kB\n")
+        return _helpers(tmp_path, f"""UNIT_FILE='{tmp_path / "curo.service"}'; LIMITS_DROPIN="$UNIT_FILE.d/10-limits.conf"
+MEMINFO='{tmp_path / "meminfo"}'; systemctl() {{ echo "systemctl $*"; }}
+write_limits; write_limits; cat "$LIMITS_DROPIN"; warn_memory 2>&1""")
+    out = limits(8192)
     assert out.count("systemctl daemon-reload") == 1, "unchanged limits need no reload"
-    for line in ("MemoryMax=50%", "MemoryHigh=40%", "CPUQuota=150%", "IOWeight=30", "Nice=10", "IOSchedulingClass=best-effort"):
+    for line in ("MemoryHigh=1536M", "MemoryMax=2048M", "MemorySwapMax=128M", "CPUQuota=150%", "IOWeight=30", "Nice=10",
+                 "IOSchedulingClass=best-effort"):
         assert line in out
+    assert "wants about" not in out
+    small = limits(2048)
+    assert "MemoryHigh=921M" in small and "MemoryMax=1228M" in small and "2048 MB of memory" in small and "pct set" in small
     assert "write_limits" in (SCRIPTS / "ctl" / "core.sh").read_text().split('log "Restarting ${APP_NAME}.service..."')[0][-200:]
+
+
+def test_the_unit_names_the_repository_as_a_web_address(tmp_path):
+    out = _helpers(tmp_path, "web_url git@github-curo:istorie-petru/curo.git; web_url https://github.com/istorie-petru/curo.git; web_url ''")
+    assert out.split() == ["https://github.com/istorie-petru/curo"] * 3

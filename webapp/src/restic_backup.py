@@ -93,6 +93,7 @@ def _run(args: list[str], repo: Path, secret: str, *, cwd: Path | None = None, i
     if not exe:
         raise ResticError("restic is not installed")
     env = {k: v for k, v in os.environ.items() if not k.startswith("RESTIC_")}
+    env.setdefault("GOGC", "25")  # restic's memory over a big folder (hundreds of MB) stays near a third: it shares Curo's limit
     # gently: a first snapshot reads every file, and must not take the disk from everything else on the server
     nice = (["nice", "-n", "15"] if shutil.which("nice") else []) + (["ionice", "-c", "3"] if shutil.which("ionice") else [])
     fd, key_file = tempfile.mkstemp(prefix="curodav-restic-")  # mkstemp makes it 0600

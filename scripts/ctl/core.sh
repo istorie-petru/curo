@@ -134,6 +134,16 @@ EOF
   rm -f "$tmp"
 }
 
+# The repository as a web address (systemd refuses anything else in Documentation=): git@github-curo:owner/repo.git, an ssh
+# alias for GitHub, becomes https://github.com/owner/repo.
+web_url() {
+  case "$1" in
+    http://* | https://*) echo "${1%.git}" ;;
+    *:*/*) local path="${1#*:}"; echo "https://github.com/${path%.git}" ;;
+    *) echo "https://github.com/istorie-petru/curo" ;;
+  esac
+}
+
 write_unit() {
   local repo_url
   repo_url="$(load_repo_url)"
@@ -143,7 +153,7 @@ write_unit() {
 # use a drop-in at ${UNIT_FILE}.d/ for local overrides.
 [Unit]
 Description=Curo -- personal organiser PWA
-Documentation=${repo_url}
+Documentation=$(web_url "$repo_url")
 After=network-online.target
 Wants=network-online.target
 
@@ -171,20 +181,41 @@ EOF
 }
 
 # Curo's share of the machine, kept in a drop-in that every install and update writes again: with its helper processes it
-# never takes more than half the memory or 1.5 cores, and yields disk and CPU to everything else, so a heavy first pass
-# (or a bug) slows Curo down instead of freezing the host or a Curodav beside it. Over the limit only Curo is restarted.
-# A drop-in with a higher number (20-*.conf) beside it changes these values.
+# takes at most 2 GB (60% of a small machine), slows down from 1.5 GB (45%), never more than 1.5 cores, and yields disk and
+# CPU to everything else, so a heavy pass (or a bug) slows Curo down instead of freezing the host or a Curodav beside it.
+# Over the limit only Curo is restarted. A drop-in with a higher number (20-*.conf) beside it changes these values.
 LIMITS_DROPIN="${UNIT_FILE}.d/10-limits.conf"
+MEMORY_FOR_CURO_MB=3072  # what curo-ctl warns under: Curo beside Curodav wants about this much of the machine's memory
+
+memory_mb() { awk '/^MemTotal:/ {printf "%d", $2 / 1024}' "${MEMINFO:-/proc/meminfo}"; }
+
+# The memory limits for a machine of $1 MB: "high max".
+memory_limits() {
+  local total="$1" high=1536 max=2048
+  [ $((total * 45 / 100)) -lt "$high" ] && high=$((total * 45 / 100))
+  [ $((total * 60 / 100)) -lt "$max" ] && max=$((total * 60 / 100))
+  echo "$high $max"
+}
+
+warn_memory() {
+  local total
+  total="$(memory_mb)"
+  if [ -n "$total" ] && [ "$total" -lt "$MEMORY_FOR_CURO_MB" ]; then
+    warn "This machine has ${total} MB of memory; Curo beside Curodav wants about ${MEMORY_FOR_CURO_MB} MB. Curo is held to $(memory_limits "$total" | awk '{print $2}') MB and may be slow; on Proxmox: pct set <id> -memory 4096"
+  fi
+}
+
 write_limits() {
-  local tmp
+  local tmp high max
+  read -r high max <<<"$(memory_limits "$(memory_mb)")"
   install -d -m 0755 "${UNIT_FILE}.d"
   tmp="$(mktemp "${LIMITS_DROPIN}.XXXXXX")"
-  cat > "$tmp" <<'LIMITS'
+  cat > "$tmp" <<LIMITS
 # curo -- managed by curo-ctl, written again on every install and update. Override in 20-*.conf beside it.
 [Service]
-MemoryHigh=40%
-MemoryMax=50%
-MemorySwapMax=256M
+MemoryHigh=${high}M
+MemoryMax=${max}M
+MemorySwapMax=128M
 CPUWeight=50
 CPUQuota=150%
 IOWeight=30
@@ -603,6 +634,7 @@ cmd_update() {
   fi
 
   write_limits
+  warn_memory
   log "Restarting ${APP_NAME}.service..."
   SERVICE_STOPPED=0
   systemctl restart "${APP_NAME}.service" || warn "systemd could not restart ${APP_NAME}.service."
