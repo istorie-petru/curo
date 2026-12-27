@@ -317,6 +317,31 @@ class TestFourWeekViewRoute:
         assert "Trip" in body
         assert "Essay" in body
 
+    def test_phone_day_card_lists_every_item_of_the_day(self, tmp_path):
+        # On a phone the grid shows dots, and the picked day's rows come from the cell's own template:
+        # the all-day bar covering the day, then timed events and tasks, past the desktop's cap of four.
+        db_path = tmp_path / "cache.sqlite"
+        with db.connect(db_path) as c:
+            db.upsert_event(c, {
+                "uid": "trip", "title": "Trip", "description": "", "status": "active",
+                "all_day": 1, "start_at": "2026-08-11T00:00:00", "end_at": "2026-08-13T23:59:00", "created_at": _now(),
+            })
+            for h in range(9, 15):
+                db.upsert_event(c, {
+                    "uid": f"e{h}", "title": f"Class {h}", "description": "", "status": "active",
+                    "all_day": 0, "start_at": f"2026-08-12T{h:02d}:00:00", "end_at": f"2026-08-12T{h:02d}:45:00", "created_at": _now(),
+                })
+            db.upsert_task(c, {"uid": "t1", "title": "Essay", "description": "", "status": "active", "due_at": "2026-08-12", "created_at": _now()})
+            resp = calendar_router.four_week_view(_request_with_app("/calendar/fourweek", db_path), date_="2026-08-10", conn=c)
+        body = resp.body.decode()
+        cell = body[body.index('data-date="2026-08-12"'):body.index('data-date="2026-08-13"')]
+        card = cell[cell.index('<template class="fw-day-data"'):cell.index("</template>")]
+        assert 'data-count="8 items"' in card
+        assert card.index("Trip") < card.index("Class 9") < card.index("Class 14") < card.index("Essay")
+        dots = cell[cell.index('class="fw-dots"'):cell.index("<template")]
+        assert dots.count("color-dot") == 3 and "+4" in dots
+        assert 'class="fw-day"' in body and "calendar_fourweek_phone.js" in body
+
 
 class TestFourWeekViewTemplate:
     def test_body_has_four_week_grids(self, conn):

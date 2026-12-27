@@ -21,6 +21,27 @@
     {% for day in week.days %}
     <div class="month-day-cell {% if not day.in_month %}not-in-month{% endif %} {% if day.is_today %}is-today{% endif %} {% if day.is_past %}is-past{% endif %}" data-date="{{ day.iso }}">
         <a href="/calendar/plan?date_={{ day.iso }}" class="month-day-num"><span>{{ day.date.day }}</span></a>
+        {#- On a phone the cell shows dots and the picked day's rows go in the card under the grid (calendar_fourweek_phone.js). #}
+        {%- set _col = loop.index %}
+        {%- set _all = day.rows + day.overflow %}
+        {%- set ns = namespace(whole=[]) %}
+        {%- for bar in week.bars %}{% if bar.col_start <= _col < bar.col_start + bar.col_span %}{% set ns.whole = ns.whole + [bar] %}{% endif %}{% endfor %}
+        <span class="fw-dots" aria-hidden="true">
+            {%- for item in _all[:3] %}{% if item.kind == "event" %}<span class="color-dot cal-{{ item.event.calendar_color }}"></span>{% else %}<span class="fw-dot-task"></span>{% endif %}{% endfor -%}
+            {%- if _all | length > 3 %}<span class="fw-dots-more">+{{ _all | length - 3 }}</span>{% endif -%}
+        </span>
+        <template class="fw-day-data" data-title="{% if day.is_today %}{{ _("Today") }}, {% endif %}{{ day.date|ldate('%A') }} {{ day.date.day }} {{ day.date|ldate('%B') }}" data-count="{{ ngettext("%(num)s item", "%(num)s items", ns.whole | length + _all | length) }}">
+            {%- for bar in ns.whole %}
+            <a class="fw-row" href="/events/{{ bar.event.uid }}{% if bar.event.recurrence %}?occurrence_date={{ bar.event.occurrence_date | urlencode }}{% endif %}" data-modal><span class="fw-row-time">{{ _("All day") }}</span><span class="color-dot cal-{{ bar.event.calendar_color }}"></span><span class="fw-row-title">{{ bar.event.title }}</span></a>
+            {%- endfor %}
+            {%- for item in _all %}
+                {%- if item.kind == "event" %}
+            <a class="fw-row{% if item.event.skipped %} is-skipped{% endif %}" href="/events/{{ item.event.uid }}{% if item.event.recurrence %}?occurrence_date={{ item.event.occurrence_date | urlencode }}{% endif %}" data-modal><span class="fw-row-time">{% if item.event.start_at %}{{ item.event.start_at | fmt_time }}{% endif %}</span><span class="color-dot cal-{{ item.event.calendar_color }}"></span><span class="fw-row-title">{{ item.event.title }}</span></a>
+                {%- else %}
+            <a class="fw-row fw-row-task{% if day.is_past and item.task.status not in ('done', 'archived') %} is-overdue{% endif %}" href="/tasks/{{ item.task.uid }}" data-modal><span class="fw-row-time"></span>{{ icon(((item.task.tag_items | first).icon if item.task.tag_items else '') | default('circle', true), 'icon-sm') }}<span class="fw-row-title">{{ item.task.title }}</span><span class="pill-static pill-gray">{{ _("Task") }}</span></a>
+                {%- endif %}
+            {%- endfor %}
+        </template>
         <div class="month-day-bottom month-bars-offset-{{ week.lane_count }}">
             {% for item in day.rows %}
                 {% if item.kind == "event" %}
@@ -50,4 +71,9 @@
     {% endfor %}
 </div>
 {% endfor %}
+<section class="fw-day" aria-live="polite" hidden>
+    <div class="fw-day-head"><span class="fw-day-title"></span><span class="fw-day-count"></span></div>
+    <div class="fw-day-rows"></div>
+    <p class="fw-day-empty" hidden>{{ _("Nothing planned") }}</p>
+</section>
 </div>

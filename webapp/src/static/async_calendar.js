@@ -170,6 +170,7 @@
       if (fourweekEl.dataset.label) url += "&label=" + encodeURIComponent(fourweekEl.dataset.label);
       return window.ccApi.refreshRegion(url, "fourweek-grid").then(function () {
         fourweekEl = document.getElementById("fourweek-grid");
+        if (window.CCFourWeekPhone) window.CCFourWeekPhone.init();
         // Same create/drag scripts as Month re-bind here -- they query by
         // class name only (.month-day-cell, .month-event-item[data-uid]),
         // never by a container id, so they work unmodified on this grid.

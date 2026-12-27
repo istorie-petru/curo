@@ -1998,6 +1998,50 @@ button.month-more-link{
 .month-bar-span-5{width:calc(5/7 * 100% - 6px);}
 .month-bar-span-6{width:calc(6/7 * 100% - 6px);}
 .month-bar-span-7{width:calc(7/7 * 100% - 6px);}
+
+/* 4-Week view on a phone (calendar_fourweek_phone.js): seven columns leave no room for titles, so each day
+   shows its number and up to three dots, days of a longer all-day event get a thin line, and the picked
+   day's rows sit in a card under the grid. Today is a quiet ring, the picked day a filled circle. */
+.fw-dots, .fourweek-viewport .fw-day{display:none;}
+@media (max-width:600px){
+  main.main-calendar .fourweek-viewport{background:none; border:0; box-shadow:none; padding:0; overflow-y:auto;}
+  .fourweek-viewport{--month-bar-h:3px; --month-bar-gap:2px;}
+  .fourweek-viewport .month-weekday-row{display:grid; grid-template-columns:repeat(7,1fr); position:static; background:none; padding:0 0 2px;}
+  .fourweek-viewport .month-weekday-row span{text-align:center; font-size:var(--text-xs); color:var(--fg-tertiary);}
+  main.main-calendar .fourweek-viewport .month-week-grid{flex:none;}
+  .fourweek-viewport .month-week-grid{grid-template-rows:auto; border:0;}
+  .fourweek-viewport .month-day-cell{min-height:0; padding:4px 0 12px; border:0; align-items:center; cursor:pointer;}
+  .fourweek-viewport .month-day-bottom{display:none;}
+  .fourweek-viewport .month-day-num{height:32px; margin:0;}
+  .fourweek-viewport .month-day-num span{width:32px; height:32px; font-size:var(--text-base); color:var(--fg-primary);}
+  .fourweek-viewport .month-day-cell.is-past > .month-day-num{opacity:1;}
+  .fourweek-viewport .month-day-cell.is-past .month-day-num span{color:var(--fg-tertiary); opacity:.75;}
+  .fourweek-viewport .month-day-cell.is-today .month-day-num span{background:none; color:var(--accent); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent);}
+  .fourweek-viewport .month-day-cell.is-picked .month-day-num span{background:var(--accent); color:var(--fg-on-accent); box-shadow:none;}
+  .fourweek-viewport .fw-dots{display:flex; align-items:center; justify-content:center; gap:3px; height:6px; margin-top:4px;}
+  .fourweek-viewport .fw-dots .color-dot{width:6px; height:6px; margin:0;}
+  .fourweek-viewport .fw-dot-task{width:6px; height:6px; border-radius:50%; box-shadow:inset 0 0 0 1.3px var(--fg-tertiary);}
+  .fourweek-viewport .fw-dots-more{font-size:var(--text-2xs); line-height:6px; color:var(--fg-secondary);}
+  .fourweek-viewport .month-day-cell.is-past .fw-dots{opacity:.55;}
+  /* number (4 + 32) + dots (4 + 6) + 3: the lines run under the dots */
+  .fourweek-viewport .month-week-bars{top:49px;}
+  .fourweek-viewport .month-bar{font-size:0; padding:0; border-radius:2px; pointer-events:none;}
+  .fourweek-viewport .month-bar-label, .fourweek-viewport .month-bar-resize-handle{display:none;}
+  .fourweek-viewport .fw-day{display:block; margin-top:var(--space-3); background:var(--bg-elevated); border:1px solid var(--separator); border-radius:16px; padding:var(--space-1) 0;}
+  .fourweek-viewport .fw-day[hidden]{display:none;}
+  .fw-day-head{display:flex; justify-content:space-between; align-items:baseline; gap:var(--space-2); padding:var(--space-3) var(--space-4) var(--space-2);}
+  .fw-day-count{font-size:var(--text-xs); color:var(--fg-secondary); white-space:nowrap;}
+  .fw-day-rows > .fw-row:first-child{border-top:0;}
+  .fw-row{display:flex; align-items:center; gap:var(--space-3); padding:11px var(--space-4); border-top:1px solid var(--separator); color:var(--fg-primary); text-decoration:none; min-width:0;}
+  .fw-row:hover{text-decoration:none; background:var(--row-hover);}
+  .fw-row-time{flex:none; width:52px; font-size:var(--text-sm); color:var(--fg-secondary); font-variant-numeric:tabular-nums;}
+  .fw-row .color-dot{flex:none; width:8px; height:8px; margin:0;}
+  .fw-row > .icon{flex:none; color:var(--fg-secondary);}
+  .fw-row-title{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .fw-row.is-skipped{opacity:.4;}
+  .fw-row.is-overdue > .icon{color:var(--danger);}
+  .fw-day-empty{padding:var(--space-2) var(--space-4) var(--space-3); color:var(--fg-secondary); margin:0;}
+}
 .month-bars-offset-0{margin-top:0;}
 .month-bars-offset-1{margin-top:calc(1 * (var(--month-bar-h) + var(--month-bar-gap)) + var(--month-bars-after-gap));}
 .month-bars-offset-2{margin-top:calc(2 * (var(--month-bar-h) + var(--month-bar-gap)) + var(--month-bars-after-gap));}
