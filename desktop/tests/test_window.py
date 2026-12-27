@@ -298,8 +298,8 @@ def test_folder_pause_and_move(tmp_path, monkeypatch):
     full.mkdir()
     (full / "a").write_text("x")
     try:
-        folders.move_folder(St(), "music", full)
-        raise AssertionError("moved into a folder that isn't empty")
+        folders.move_folder(St(), "notes", full)
+        raise AssertionError("a two-way folder moved into a folder that isn't empty")
     except folders.SyncthingError:
         pass
     folders.pause_folder(St(), "music", False)
@@ -517,3 +517,55 @@ def test_the_server_link_comes_from_syncthing_and_never_raises(tmp_path, monkeyp
     assert folders.server_link(st) == {"connected": False, "last_seen": ""}
     st.up = False
     assert folders.server_link(st) == {"connected": False, "last_seen": ""}
+
+
+def test_a_copy_of_the_servers_moves_into_a_folder_that_has_some_of_it_and_fills_from_another(tmp_path, monkeypatch):
+    # István, 2026-12-27: Music from the HDD to the SSD meant downloading 120 GB anew; the move and the fill reuse what is here.
+    monkeypatch.setenv("CURO_HOME", str(tmp_path))
+    from curo_desktop.files import folders, relocate
+
+    old = tmp_path / "hdd" / "Music"
+    (old / "A").mkdir(parents=True)
+    (old / "A" / "one.flac").write_bytes(b"1" * 10)
+    (old / "A" / "two.flac").write_bytes(b"2" * 20)
+    (old / ".stfolder").mkdir()
+    folders._save_state({"computer_id": "c1", "folders": {"music": "m1", "notes": "n1"}, "paths": {"music": str(old)}})
+    calls, steps, trashed = [], [], []
+
+    class St:
+        def pause(self, fid, on): calls.append(("pause", fid, on))
+        def rest(self, method, path, body=None, timeout=15): calls.append((method, path, body))
+        def scan(self, fid): calls.append(("scan", fid))
+
+    monkeypatch.setattr(relocate, "to_trash", lambda p: trashed.append(p) or True)
+    new = tmp_path / "ssd" / "Curomusic"
+    (new / "A").mkdir(parents=True)
+    (new / "A" / "one.flac").write_bytes(b"1" * 10)  # already there: kept, not copied again
+    out = folders.move_folder(St(), "music", new, progress=lambda d, t, w: steps.append((d, t)))
+    assert (new / "A" / "two.flac").read_bytes() == b"2" * 20 and "1 files were already there" in out
+    assert steps[-1] == (20, 20) and trashed == [old] and not (new / ".stfolder").exists()
+    assert folders.local_path("music") == new and ("scan", "m1") in calls and calls[-1] == ("pause", "m1", False)
+
+    clash = tmp_path / "clash"
+    (clash / "A").mkdir(parents=True)
+    (clash / "A" / "two.flac").write_bytes(b"other")
+    try:
+        folders.move_folder(St(), "music", clash)
+        raise AssertionError("overwrote a file with other contents")
+    except folders.SyncthingError as exc:
+        assert "nothing was moved" in str(exc)
+    assert (new / "A" / "two.flac").exists() and (clash / "A" / "two.flac").read_bytes() == b"other"
+
+    library = tmp_path / "Music"
+    (library / "B").mkdir(parents=True)
+    (library / "B" / "three.flac").write_bytes(b"3" * 30)
+    (library / "A").mkdir()
+    (library / "A" / "one.flac").write_bytes(b"1" * 10)
+    said = folders.fill_from(St(), "music", library)
+    assert (new / "B" / "three.flac").read_bytes() == b"3" * 30 and "1 files" in said
+    assert (library / "B" / "three.flac").exists()  # the source is only read
+    try:
+        folders.fill_from(St(), "notes", library)
+        raise AssertionError("filled a two-way folder")
+    except folders.SyncthingError:
+        pass

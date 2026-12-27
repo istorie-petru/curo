@@ -107,10 +107,13 @@ def pause_folder(st: Syncthing, kind: str, paused: bool) -> str:
     return f"{label(kind)} {'is paused' if paused else 'syncs again'}"
 
 
-def move_folder(st: Syncthing, kind: str, new: Path) -> str:
-    """Moves a folder that syncs to another place on this computer: paused, its files moved (a rename on the same disk), the
-    fuse told the new place, then going on. The new place must be empty or not there yet, and not inside another folder."""
-    import shutil as sh
+def move_folder(st: Syncthing, kind: str, new: Path, progress=None) -> str:
+    """Moves a volume to another place on this computer, as one action (István, 2026-12-27: moving Music to the SSD meant
+    removing it, adding it again and downloading it all anew). Paused while it moves; on the same disk a rename, across
+    disks a copy file by file with `progress(done, total, words)`, checked whole before the old place goes to the Trash; then
+    pointed there under the same id, so nothing downloads twice, and going on. A copy of the server's (Music, Books, Films,
+    Pineart) may move into a folder that already holds some of its files: those are kept, not copied again. Never overwrites."""
+    from . import relocate
 
     s = state()
     folder_id = (s.get("folders") or {}).get(kind)
@@ -122,17 +125,34 @@ def move_folder(st: Syncthing, kind: str, new: Path) -> str:
     others = [local_path(k).resolve() for k in s["folders"] if k != kind]
     if any(new.resolve().is_relative_to(o) or o.is_relative_to(new.resolve()) for o in others) or new.resolve().is_relative_to(old.resolve()):
         raise SyncthingError("Pick a folder that isn't inside another synced folder")
-    if new.exists() and any(new.iterdir()):
+    filled = new.exists() and any(new.iterdir())
+    if filled and kind not in MIRRORS:
         raise SyncthingError(f"{pretty(new)} isn't empty: pick an empty folder or a new one")
     st.pause(folder_id, True)
+    note, reused = "", 0
     try:
-        if old.exists():
+        new.parent.mkdir(parents=True, exist_ok=True)
+        if not old.exists():
+            new.mkdir(parents=True, exist_ok=True)
+        elif not filled and old.stat().st_dev == (new if new.exists() else new.parent).stat().st_dev:
             if new.exists():
                 new.rmdir()
-            new.parent.mkdir(parents=True, exist_ok=True)
-            sh.move(str(old), str(new))
+            os.rename(old, new)  # the same disk: instant, whatever the size
         else:
-            new.mkdir(parents=True, exist_ok=True)
+            plan = relocate.plan(old, new)
+            if plan.clashes:
+                raise SyncthingError(f"{len(plan.clashes)} files in {pretty(new)} have the same name but other contents "
+                                     f"(such as {plan.clashes[0]}); nothing was moved")
+            reused = plan.reused
+            if progress:
+                progress(0, plan.total, "Starting")
+            relocate.bring(plan, move=True, progress=progress)
+            missing = relocate.arrived(plan)
+            if missing:
+                raise SyncthingError(f"{len(missing)} files did not arrive whole (such as {missing[0]}); "
+                                     f"{label(kind)} stays in {pretty(old)}")
+            if not relocate.to_trash(old):
+                note = f"; the old copy stays in {pretty(old)}"
         st.rest("PATCH", "/rest/config/folders/" + __import__("urllib.request").request.quote(folder_id), {"path": str(new)})
         fuse = Fuse()
         fuse.mark(folder_id, new)
@@ -143,12 +163,52 @@ def move_folder(st: Syncthing, kind: str, new: Path) -> str:
         else:
             s.setdefault("paths", {})[kind] = str(new)
         _save_state(s)
+        try:
+            st.scan(folder_id)  # what was already there counts at once, and only the rest comes from the server
+        except (SyncthingError, AttributeError):
+            pass
     finally:
         s = state()
         if kind not in (s.get("paused") or []) and kind not in (s.get("trips") or {}) and not s.get("paused_by_hand"):
             st.pause(folder_id, False)
-    activity.log(f"{label(kind)} moved to {pretty(new)}")
-    return f"{label(kind)} is now in {pretty(new)}"
+    kept = f" ({reused} files were already there)" if reused else ""
+    activity.log(f"{label(kind)} moved to {pretty(new)}{kept}{note}")
+    return f"{label(kind)} is now in {pretty(new)}{kept}{note}"
+
+
+def fill_from(st: Syncthing, kind: str, source: Path, progress=None) -> str:
+    """Copies into a copy of the server's (Music, Books, Films, Pineart) the files another folder here already holds, so
+    Syncthing finds them and downloads only the rest. The source is only read. A file whose name is taken by another one
+    stays as it is; a file the server doesn't have is put back (removed) by the next check, as any change here is."""
+    from . import relocate
+
+    s = state()
+    folder_id = (s.get("folders") or {}).get(kind)
+    if not folder_id:
+        raise SyncthingError(f"{label(kind)} doesn't sync here")
+    if kind not in MIRRORS:
+        raise SyncthingError(f"Only a copy of the server's can be filled from another folder; {label(kind)} syncs both ways")
+    source, target = Path(source).expanduser(), local_path(kind)
+    if source.resolve() == target.resolve() or source.resolve().is_relative_to(target.resolve()):
+        raise SyncthingError("Pick a folder outside the volume")
+    st.pause(folder_id, True)
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        plan = relocate.plan(source, target)
+        if progress:
+            progress(0, plan.total, "Starting")
+        brought = relocate.bring(plan, move=False, progress=progress)
+        try:
+            st.scan(folder_id)
+        except (SyncthingError, AttributeError):
+            pass
+    finally:
+        s = state()
+        if kind not in (s.get("paused") or []) and kind not in (s.get("trips") or {}) and not s.get("paused_by_hand"):
+            st.pause(folder_id, False)
+    said = f"{label(kind)}: {len(plan.files)} files ({size_words(brought)}) copied from {pretty(source)}; only the rest downloads"
+    activity.log(said)
+    return said
 
 
 def label(kind: str) -> str:

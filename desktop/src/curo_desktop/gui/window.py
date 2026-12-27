@@ -920,11 +920,37 @@ class Window(Adw.ApplicationWindow):
                 return
             if f.get_path():
                 run = self.board.start(f"Moving {folders.label(kind)}", keep=True)
-                background(lambda: folders.move_folder(Syncthing(), kind, Path(f.get_path())),
+                background(lambda: folders.move_folder(Syncthing(), kind, Path(f.get_path()), progress=self.bytes_step(run)),
                            lambda out, err: (run.fail(str(err)) if err else run.finish(str(out or "")), self.refresh_folders()))
 
         Gtk.FileDialog(title=f"Move {folders.label(kind)} to", initial_folder=Gio.File.new_for_path(
             str(folders.local_path(kind).parent))).select_folder(self, None, picked)
+
+    @staticmethod
+    def bytes_step(run):
+        """Feeds a long copy's progress to its card in plain numbers ("3.2 GB of 16 GB")."""
+        from ..files.fuse import size_words
+
+        def step(done: int, total: int, _words: str) -> None:
+            GLib.idle_add(lambda: (run.step(done >> 20, max(1, total >> 20), f"{size_words(done)} of {size_words(total)}"), False)[1])
+        return step
+
+    def fill_folder(self, kind: str) -> None:
+        """Picks a folder on this computer whose files the volume can take instead of downloading them."""
+        from ..files import folders
+        from ..files.syncthing import Syncthing
+
+        def picked(dialog: Gtk.FileDialog, result) -> None:
+            try:
+                f = dialog.select_folder_finish(result)
+            except GLib.Error:
+                return
+            if f.get_path():
+                run = self.board.start(f"Filling {folders.label(kind)}", keep=True)
+                background(lambda: folders.fill_from(Syncthing(), kind, Path(f.get_path()), progress=self.bytes_step(run)),
+                           lambda out, err: (run.fail(str(err)) if err else run.finish(str(out or "")), self.refresh_folders()))
+
+        Gtk.FileDialog(title=f"Fill {folders.label(kind)} from").select_folder(self, None, picked)
 
     def stop_volume(self, kind: str) -> None:
         from ..files import folders
@@ -1798,11 +1824,17 @@ class VolumeEditor(Adw.Dialog):
         else:
             main.add(row("Name", folders.label(kind)))
         place = row("Folder", folders.pretty(folders.local_path(kind)), "folder-symbolic", activatable=True)
-        place.set_tooltip_text("Move to another folder")
+        place.set_tooltip_text("Move to another folder: the files go with it, nothing downloads again")
         place.connect("activated", lambda _r: win.move_folder(kind))
         place.add_suffix(flat_button("folder-open-symbolic", "Open in Files", lambda: open_path(win, folders.local_path(kind))))
         place.add_suffix(Gtk.Image(icon_name="go-next-symbolic", css_classes=["dim-label"]))
         main.add(place)
+        if kind in folders.MIRRORS:  # a copy of the server's: songs already elsewhere here need not download again
+            fill = row("Fill from a folder here", "Copies what another folder already has; only the rest downloads",
+                       "document-send-symbolic", activatable=True)
+            fill.connect("activated", lambda _r: win.fill_folder(kind))
+            fill.add_suffix(Gtk.Image(icon_name="go-next-symbolic", css_classes=["dim-label"]))
+            main.add(fill)
         page.add(main)
         f = {x["kind"]: x for x in (win.storage_info or {}).get("folders") or []}.get(kind)
         mirror = bool(f and f["mirror"])
