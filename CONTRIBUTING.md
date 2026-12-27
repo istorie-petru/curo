@@ -1,77 +1,63 @@
 # Contributing to Curo
 
-Thanks for taking a look. Curo is a single-user, self-hosted secretary with plugins and a small, deliberately narrow scope — read the [Architecture](../../wiki/Architecture) page on the Wiki before proposing anything that adds a new top-level concept; it explains the guiding rule the whole data model follows and why a lot of "obvious" additions have already been considered and rejected.
+Curo is a single-user, self-hosted secretary: a small shell with plugins. Its scope is deliberately narrow, so open an issue
+describing what you want to change and why before writing anything nontrivial.
 
 ## Before you start
 
-- **Read the [Architecture](../../wiki/Architecture) page.** It's the rulebook for how a feature gets built here, and it'll save you from rebuilding something that already exists in a different shape.
-- **Read [Code Style & Structure](../../wiki/Code-Style-and-Structure) and the [UI Design Guide](../../wiki/UI-Design-Guide)** before writing any code or markup. This codebase has a consistent, deliberate shape; a change that doesn't follow it will need to be redone before it can merge.
-- **For anything nontrivial, open an issue first** describing what you want to change and why, before writing code. It's a lot cheaper to align on scope up front than to rework a finished PR.
+Read these, in this order:
 
-## Development setup
+- [`README.md`](README.md): what Curo is and where things are.
+- [`docs/laws.md`](docs/laws.md): what every change keeps (L numbers) and the bugs that kept coming back (R numbers).
+- [`docs/decisions.md`](docs/decisions.md): what Curo is and why it changed from Curodav (D numbers).
+- [`docs/canon.md`](docs/canon.md): what each feature is, how it behaves and how it looks.
+- [`docs/rules/`](docs/rules/): how to build it: API, components, windows and inputs, back and front end, tests, writing.
+- [`CLAUDE.md`](CLAUDE.md): the plugin contract and how code is brought over from Curodav.
 
-See [Getting Started](../../wiki/Getting-Started) on the Wiki for running the app locally.
+What is still to do is in [`docs/roadmap.md`](docs/roadmap.md), each item with an ID.
 
-## Running the tests
+## Running it
+
+See [`docs/INSTALL.md`](docs/INSTALL.md). For a throwaway copy to look at a change, `cd webapp && ./run.sh preview` (the first
+free port from 8310).
+
+## Tests
 
 ```bash
-cd webapp && PYTHONPATH=src ../.venv/bin/python -m pytest -q
+cd webapp && ./check.sh
 ```
 
-The whole suite has to be green before a change is considered done — a change that breaks an existing test needs the test updated in the same change, not left red.
+`./check.sh` runs the core tests and the tests tied to the changed files, then the speed check when server code changed.
+`./check.sh --full` runs the whole suite and `./check.sh --help` lists the rest. A change that breaks a test updates the test in the
+same change; a test that fails at random is a bug to fix, never retried or skipped (laws L7).
 
 ## Making a change
 
-1. Fork the repository and create a branch for your change.
-2. Follow the shape described in [Architecture](../../wiki/Architecture) — a feature is a vertical slice (data layer, optional pure logic, router, template, optional JS), each with its own test file.
-3. Add or update tests for anything you change. See [Code Style & Structure](../../wiki/Code-Style-and-Structure) for what a good test looks like here.
-4. Run the full test suite and make sure it passes.
-5. Write commit messages that say what changed and why, in the same spirit as the in-code comments the style guide describes — not "wip" or "fix".
-6. Open a pull request describing the change and linking any relevant issue.
+1. Work on `dev`, or a branch of it.
+2. A feature belongs to one plugin, and a plugin never imports another except the `interface` of one it needs (laws L1).
+3. A new or changed `/api/v1` call has its model, and `api/openapi.json` and the clients are written again (laws L3).
+4. Add or update the tests for what you change, and run `./check.sh`.
+5. Commit messages say what changed and why, not "wip" or "fix", and carry no AI co-authorship trailers.
 
-## Code style
+## Releases
 
-Covered in full on the Wiki:
+Work happens on `dev`. Curo counts its own versions from 6: until the first stable release, Curo 6, `dev` carries `6.0.0-dev`.
+A release lands on `main` as one commit titled `vX.Y.Z: <title>` (a short name for the release, not a list of changes) and updates,
+in that same commit:
 
-- [Code Style & Structure](../../wiki/Code-Style-and-Structure) — naming, comments, file organization
-- [UI Design Guide](../../wiki/UI-Design-Guide) — the one canonical pattern per UI piece
+- [`VERSION`](VERSION), the source of truth
+- `version` in [`pyproject.toml`](pyproject.toml) and [`webapp/pyproject.toml`](webapp/pyproject.toml)
+- `VERSION` and `TITLE` in [`webapp/src/release.py`](webapp/src/release.py), which the Settings banner shows
+- [`CHANGELOG.md`](CHANGELOG.md), a new `## [X.Y.Z]` entry above the previous one
+- `uv.lock`, by running `uv lock` from the repository root after the version bump
 
-The short version: comment the current reason something is built a certain way, not the history of how it got there; a filename should say what's inside it without opening the file; and before adding a new UI pattern that's a near-copy of an existing one, check whether one already covers your case.
-
-## Release process
-
-Work happens on `dev`. Curo counts its own versions from 6: until the first
-stable release, Curo 6, `dev` carries `6.0.0-dev`. A release lands on `main`
-as one commit titled `vX.Y.Z: <title>` (a short, catchy name for the release,
-not a list of changes) and updates, in that same commit:
-
-- [`VERSION`](VERSION) (the authoritative source of truth -- see the root
-  `README.md`'s [Versioning](README.md#versioning-and-license) section)
-- `version` in both [`pyproject.toml`](pyproject.toml) (root) and
-  [`webapp/pyproject.toml`](webapp/pyproject.toml)
-- `VERSION` and `TITLE` in [`webapp/src/release.py`](webapp/src/release.py),
-  which the Settings banner shows
-- [`CHANGELOG.md`](CHANGELOG.md), a new `## [X.Y.Z]` entry above the
-  previous one, in the same terse bullet style as existing entries
-- `uv.lock`, re-run `uv lock` (from the repo root) after bumping the
-  `version` fields above so the lockfile's own embedded versions agree
-
-Bump the minor version (`6.Y.0`) for a normal batch of features and fixes;
-the major number names the Curo (Curo 6, Curo 7) and changes only for
-something that actually breaks compatibility.
-
-Commits that land on `main` don't carry AI co-authorship trailers
-(`Co-Authored-By: Claude ...` or similar) -- the v2.8.0 release
-deliberately scrubbed these from history before the repo went public, and
-that's the standing policy going forward, not a one-time cleanup.
-
-`main` is never force-pushed, and already-pushed commits are never
-rewritten -- fix forward with a new commit instead.
+The minor version (`6.Y.0`) grows with a normal batch of features and fixes; the major number names the Curo (Curo 6, Curo 7) and
+changes only for something that breaks compatibility. `main` is never force-pushed and pushed commits are never rewritten.
 
 ## Reporting bugs
 
-Open a GitHub issue with steps to reproduce, what you expected, and what actually happened. If it's a security issue, see [`SECURITY.md`](SECURITY.md) instead — please don't open a public issue for it.
+Open an issue with the steps, what you expected and what happened. For a security issue see [`SECURITY.md`](SECURITY.md) instead.
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the project's [AGPL-3.0 license](LICENSE).
+By contributing, you agree that your contributions are licensed under the project's [AGPL-3.0 license](LICENSE).

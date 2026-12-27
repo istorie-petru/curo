@@ -10,7 +10,7 @@ is built and what must never happen again. A report cites a law by its number, s
 
 How it fits with the older rules:
 
-- Curodav's rule documents (`curodav-notes/documentation/rules/`, prefixes P, F, K, M, B, T, W, G, A, N) still apply to Curo's
+- Curodav's rule documents (copied to `docs/rules/`, prefixes P, F, K, M, B, T, W, G, A, N) and its canon (`docs/canon.md`) still apply to Curo's
   `webapp/`, because Curo is Curodav's code (D1). Where this file speaks, it wins. Where a rule names a Curodav place (port 8000,
   `~/.curodav`, `curodav-ctl`), read Curo's (L8).
 - `CLAUDE.md`'s plugin contract describes the target in `rewrite/`. The running code is `webapp/`, which reaches it plugin by plugin
