@@ -339,6 +339,14 @@ class TestCreateDocument:
         assert 'class="nw-title" value=""' in body and "data-md-new" in body
         assert 'id="nb-props"' in body and "nb-addprop" not in body
 
+    def test_from_the_explorer_open_page_stays_in_the_explorer(self, conn):
+        """István 2026-12-27: the explorer opens a note in the small window first; its Open page leads to the note in the explorer's frame."""
+        _document(conn, uid="d1", title="Plato")
+        window = lambda page: notebook_router.note_window("d1", _bare_request("/notebook/d1/window"), page=page, conn=conn).body.decode()
+        assert 'href="/explorer/open/Collections/Notes/Plato.md"' in window("/explorer/open/Collections/Notes/Plato.md")
+        for elsewhere in ("", "https://evil.example/x", "//evil.example", "/explorer//evil.example"):
+            assert 'href="/notebook/d1"' in window(elsewhere)
+
     def test_create_document_with_label_json_response(self, conn):
         resp = notebook_router.create_document(label="University", x_requested_with="fetch", conn=conn)
         assert resp.status_code == 201

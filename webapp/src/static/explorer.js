@@ -375,6 +375,14 @@ function explorerBoot() {
             window.ccMusic.play(rows.map((el) => ({ src: el.dataset.src, title: el.dataset.title, sub: "", art: "" })), rows.indexOf(item));
             return;
         }
+        // A note opens first in the small note window over the explorer (István 2026-12-27); its Open page leads to the full
+        // editor inside the explorer's frame.
+        const note = (item.dataset.open || "").match(/^\/notebook\/([^/?#]+)$/);
+        if (note && (item.dataset.type === "note" || item.dataset.type === "file")) {
+            const page = item.dataset.type === "file" ? explorerFrameUrl(item.dataset.uid) : "/explorer/note/" + encodeURIComponent(item.dataset.uid);
+            openModal("/notebook/" + note[1] + "/window?" + new URLSearchParams({ page }));
+            return;
+        }
         if (item.dataset.type === "file") {
             if (["text", "image", "video"].includes(viewer)) { openViewer(item.dataset.uid, true); return; }
             if (viewer === "book" || /^\/(notebook\/|library\/[^/]+\/read)/.test(item.dataset.open)) { window.location.href = explorerFrameUrl(item.dataset.uid); return; }

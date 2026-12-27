@@ -534,15 +534,18 @@ def note_window_by_title(request: Request, title: str = "", conn=Depends(get_db)
 
 
 @router.get("/{uid}/window")
-def note_window(uid: str, request: Request, conn=Depends(get_db), new: str = ""):
+def note_window(uid: str, request: Request, conn=Depends(get_db), new: str = "", page: str = ""):
     """A note over the current page, in the compact editor (static/md_field.js), with full screen and a link to its page. Its
-    title and its space and tags edit in place at the top; `new` marks a note just made from the Notebook page's +."""
+    title and its space and tags edit in place at the top; `new` marks a note just made from the Notebook page's +. `page` is
+    where Open page leads when it is not the note's own page: the explorer passes the note inside its frame."""
     document = db.get_notebook_document(conn, uid) if uid else None
     props = None
     if document is not None:
         db.note_opened(conn, uid)
         props = notebook_props.context(conn, uid)
-    return templates.TemplateResponse("notebook_window.html", {"request": request, "document": document, "props": props, "made": new == "1"})
+    page = page if page.startswith("/explorer/") and "//" not in page and "\\" not in page else ""
+    return templates.TemplateResponse("notebook_window.html", {"request": request, "document": document, "props": props, "made": new == "1",
+                                                               "page": page})
 
 
 @router.get("/{uid}")

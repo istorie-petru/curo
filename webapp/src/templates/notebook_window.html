@@ -5,7 +5,7 @@
 {% from "_empty_state.html" import empty_state %}
 {% from "_inputs.html" import text_input %}
 {% block title %}{{ document.title if document else _("Note") }}{% endblock %}
-{% set _menu = [{'label': 'Open page', 'icon': 'external-link', 'href': '/notebook/' ~ document.uid}] if document else [] %}
+{% set _menu = [{'label': 'Open page', 'icon': 'external-link', 'href': page or '/notebook/' ~ document.uid}] if document else [] %}
 {% set _mark %}{% if document %}<span class="note-window-mark" data-note-mark role="status">{{ _("Saved") }}</span>{% endif %}{% endset %}
 {% block content %}
 {% call modal(kind="reader", title=(document.title or 'Untitled') if document else 'Note not found', size="large", id="note-window", extra_html=_mark, done_menu=_menu) %}
