@@ -166,7 +166,8 @@ class Look:
 
 def _base(rs: dict[str, Any], kind: str, local: Path, key: Path) -> list[str]:
     name = KINDS.get(kind, kind)
-    module = (rs.get("modules") or {}).get(name) or name
+    mods = rs.get("modules") or {}
+    module = (mods.get(name) if isinstance(mods, dict) else None) or name  # the server sends a list of names, or a name map
     return ["rsync", "-a", "--delete", "--partial-dir=.curo-partial", "--exclude=.curo-partial", "-e", ssh_command(key, rs.get("port", 2222)),
             f"{rs.get('user', 'curo-mirror')}@{rs['host']}:{module.strip('/')}/", str(local).rstrip("/") + "/"]
 

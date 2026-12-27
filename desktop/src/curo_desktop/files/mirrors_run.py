@@ -88,7 +88,7 @@ def run(cfg: config.Config, progress_for=None, allow: set[str] | None = None) ->
                             actions={"yes": "Yes, remove", "keep": "Not now"}, urgency="critical", icon="dialog-warning",
                             on_action=lambda key, k=kind: run(config.load(), allow={k}) if key == "yes" else None)
             continue
-        except mirror.MirrorError as exc:
+        except Exception as exc:  # noqa: BLE001  any fault says so on the row, never a "Syncing 0%" left standing
             _note(kind, state="Problem: " + str(exc))
             said.append(f"{folders.label(kind)}: {exc}")
             continue

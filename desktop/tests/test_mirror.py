@@ -6,7 +6,7 @@ import pytest
 
 from curo_desktop.files import mirror
 
-RS = {"host": "192.168.1.113", "port": 2222, "user": "curo-mirror", "host_key_fingerprint": "SHA256:x", "modules": {"music": "music"}}
+RS = {"host": "192.168.1.113", "port": 2222, "user": "curo-mirror", "host_key_fingerprint": "SHA256:x", "modules": ["music", "books", "films"]}
 
 
 def answer(stdout="", code=0, stderr=b""):

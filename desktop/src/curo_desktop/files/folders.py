@@ -621,7 +621,9 @@ def status(st: Syncthing) -> list[dict[str, Any]]:
         if kind not in (s.get("folders") or {}):
             total = m.get("total_bytes") or 0
             rows.append({"kind": kind, "label": label(kind), "path": str(local_path(kind)), "state": m.get("state") or "Starting",
-                         "files": 0, "done": round(100 * (m.get("done_bytes") or 0) / total) if total else 100, "by": "rsync"})
+                         "files": 0, "done": round(100 * (m.get("done_bytes") or 0) / total) if total else
+                         (0 if str(m.get("state") or "").startswith("Syncing") else 100), "by": "rsync",
+                         "bytes": m.get("done_bytes") or 0, "need": max(0, total - (m.get("done_bytes") or 0))})
     for kind, folder_id in (s.get("folders") or {}).items():
         row = {"kind": kind, "label": label(kind), "path": str(local_path(kind)), "state": "Off", "files": 0, "done": 0}
         if running:
