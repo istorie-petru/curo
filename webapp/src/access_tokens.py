@@ -170,18 +170,18 @@ def describe(scopes: str) -> str:
 
 
 # The Curo phone apps: the token each one needs, made in one step from Settings > Connections. The token's name marks
-# which app it belongs to.
+# which app it belongs to, so it never changes; "label" is what the app is called now (Curo 6's Mini, Read, Movie, Sound, Art
+# and Money), shown wherever Settings names the app.
 APPS = {
-    "mini": {"name": "Curodav Mini", "icon": "smartphone", "scopes": "read:calendar write:calendar read:notes write:notes write:library read:files write:files read:contacts write:contacts read:university"},
-    "plack": {"name": "Curoread", "icon": "book-open", "scopes": "read:media write:media"},
-    "finn": {"name": "Curofinn", "icon": "clapperboard", "scopes": "read:media write:media"},  # films and shows (D21)
-    "sound": {"name": "Curosound", "icon": "headphones", "scopes": "read:media write:media"},
-    # Pineart left Curo (it has its own server now) and Captures was dropped (István 2026-12-25): their tokens stay listed until
-    # revoked, but neither is offered any more.
-    # Pineart is a Curo plugin again (D25) and its phone app, Art, is one of Curo 6's Android apps: offered again.
-    "pineart": {"name": "Pineart", "icon": "image", "scopes": "read:media write:media"},
+    "mini": {"name": "Curodav Mini", "label": "Mini", "icon": "smartphone", "scopes": "read:calendar write:calendar read:notes write:notes write:library read:files write:files read:contacts write:contacts read:university"},
+    "plack": {"name": "Curoread", "label": "Read", "icon": "book-open", "scopes": "read:media write:media"},
+    "finn": {"name": "Curofinn", "label": "Movie", "icon": "clapperboard", "scopes": "read:media write:media"},  # films and shows (D21)
+    "sound": {"name": "Curosound", "label": "Sound", "icon": "headphones", "scopes": "read:media write:media"},
+    # Pineart is a Curo plugin again (D25) and its phone app, Art, is one of Curo 6's Android apps.
+    "pineart": {"name": "Pineart", "label": "Art", "icon": "image", "scopes": "read:media write:media"},
+    "purse": {"name": "Purse", "label": "Money", "icon": "wallet", "scopes": "read:finance write:finance"},
     "feeds": {"name": "Curocast", "icon": "rss", "scopes": "read:feeds write:feeds"},
-    "purse": {"name": "Purse", "icon": "wallet", "scopes": "read:finance write:finance"},
+    # Captures was dropped (István 2026-12-25): its tokens stay listed until revoked, but it is not offered any more.
     "captures": {"name": "Curodav Captures", "icon": "camera", "scopes": "read:images write:images", "retired": True},
     # Media became Curotrack, Sound and Pineart; its tokens stay listed until revoked, but it is no longer offered.
     "media": {"name": "Curo Media", "icon": "music", "scopes": "read:media write:media", "retired": True},
@@ -190,6 +190,15 @@ APPS = {
     "notes": {"name": "Curo Notes", "icon": "book-open", "scopes": "read:notes write:notes write:library", "retired": True},
     "productivity": {"name": "Curo Productivity", "icon": "check-square", "scopes": "read:calendar write:calendar", "retired": True},
 }
+
+
+def label(key: str) -> str:
+    """What a phone app is called in Settings: its Curo 6 name, else its token's name. A name, never a word to translate (the
+    `tr` filter would make Read "Citește"), so it comes back as escaped Markup, which `tr` leaves alone."""
+    from markupsafe import Markup
+
+    app = APPS.get(key, {})
+    return Markup.escape(app.get("label") or app.get("name", key))
 
 
 def app_of(token: dict[str, Any]) -> str | None:

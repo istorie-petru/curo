@@ -71,7 +71,7 @@ def _redirect(url: str, **msg) -> RedirectResponse:
 @router.get(PAGE)
 def connections_page(request: Request, conn=Depends(get_db)):
     tokens = [t | {"access": access_tokens.describe(t["scopes"]), "app": access_tokens.app_of(t)} for t in access_tokens.list_tokens(conn)]
-    apps = [{"key": key, **app, "tokens": [t for t in tokens if t["app"] == key]} for key, app in access_tokens.APPS.items()
+    apps = [{"key": key, **app, "name": access_tokens.label(key), "tokens": [t for t in tokens if t["app"] == key]} for key, app in access_tokens.APPS.items()
             if not app.get("retired") or any(t["app"] == key for t in tokens)]
     from .. import sync_computers
     from . import settings as settings_page
@@ -162,7 +162,8 @@ def pair_modal(uid: str, request: Request, conn=Depends(get_db)):
     if token is None:
         return _redirect(PAGE, error="That connection no longer exists")
     secret = _take_fresh(request, uid)
-    app = access_tokens.APPS.get(access_tokens.app_of(token) or "")
+    key = access_tokens.app_of(token) or ""
+    app = {**access_tokens.APPS[key], "name": access_tokens.label(key)} if key in access_tokens.APPS else None
     return templates.TemplateResponse(request, "settings_pair_modal.html", {
         "token": token, "app": app, "secret": secret,
         "pairing": _pairing(base_url(request), secret) if secret and app else None})
