@@ -468,8 +468,11 @@ fun PlaylistsPage(state: MusicState, model: MusicViewModel, back: (() -> Unit)? 
                 cell(p.name, tr(R.string.songs, p.tracks.size) + if (p.rules != null) tr(R.string.by_rules) else "", first(p.tracks),
                     p.picture.takeIf { it.isNotEmpty() }?.let { covers?.client?.playlistPictureUrl(p) }, "playlist:${p.uid}")
             }
-            if (state.playlists.collections.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text(tr(R.string.from_your_listening), style = MaterialTheme.typography.titleMedium) }
-            items(state.playlists.collections, key = { it.key }) { c -> cell(c.name, tr(R.string.songs, c.tracks.size), null, null, "collection:${c.key}", c.tracks.mapNotNull { byPath[it] }) }
+            if (state.playlists.live.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text(tr(R.string.from_your_listening), style = MaterialTheme.typography.titleMedium) }
+            items(state.playlists.live, key = { it.key }) { c -> cell(c.name, tr(R.string.songs, c.tracks.size), null, null, "collection:${c.key}", c.tracks.mapNotNull { byPath[it] }) }
+            // Tops kept when their month or year ended: below the playlists, apart from them (István 2026-12-27).
+            if (state.playlists.past.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text(tr(R.string.past_tops), style = MaterialTheme.typography.titleMedium) }
+            items(state.playlists.past, key = { it.key }) { c -> cell(c.name, tr(R.string.songs, c.tracks.size), null, null, "collection:${c.key}", c.tracks.mapNotNull { byPath[it] }) }
         }
         }
     }

@@ -217,6 +217,11 @@ def change_artists(body: takes(bodies_media.MusicArtistNamesBody), conn=Depends(
     return {"changed": _run(music_care.set_artist, conn, str(body.get("kind") or ""), _names(body), str(body.get("to") or ""))}
 
 
+@router.get("/summary", response_model=m.MusicCareSummary, operation_id="musicCareSummary")
+def summary(conn=Depends(_ready), token=Read):
+    return _run(music_care.summary, conn)
+
+
 @router.get("/lyrics", response_model=m.MusicCareLyrics, operation_id="musicCareLyrics")
 def lyrics(conn=Depends(_ready), token=Read):
     return _named(conn, _run(music_care.lyrics_overview, conn))

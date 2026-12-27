@@ -56,7 +56,7 @@
     remember({ n: Math.max(now.n, before ? before.n : 0), p: now.p > lastP ? now.p : lastP });
   }
 
-  let timer = null;
+  let timer = null, last = null;
   async function poll() {
     clearTimeout(timer);
     if (!bells().length) return;
@@ -65,6 +65,7 @@
       const resp = await fetch("/notifications/summary", { headers: { "X-Requested-With": "fetch" } });
       if (resp.ok) {
         const s = await resp.json();
+        last = s;
         paint(s);
         announce(s);
         if (openPop && s.running) refreshPanel();  // a running process moves on while the panel is open
@@ -187,19 +188,42 @@
     openPop = null;
   }
 
+  // The panel opens at once with what it showed last (or what was fetched while the pointer came to the bell), and is
+  // brought up to date in place with one request (István 2026-12-27: it opened empty, waited for two requests one after the
+  // other, then grew, so it stuttered). The tab comes from the last look at the summary instead of a request of its own.
+  let ready = null, readyAt = 0;
+  function prefetch() {
+    if (ready && Date.now() - readyAt < 15000) return ready;
+    readyAt = Date.now();
+    ready = fetch("/notifications/panel?tab=" + chosenTab(), { headers: { "X-Requested-With": "fetch" } })
+      .then((r) => (r.ok ? r.text() : null)).catch(() => null);
+    return ready;
+  }
+  const chosenTab = () => (last && !last.unread && last.running ? "processes" : "notifications");
   async function open(bell) {
     const pop = bell.querySelector(".header-bell-pop");
+    tab = chosenTab();
+    const asked = prefetch();
+    openPop = pop;
+    // The first opening of a page has nothing to show yet: it waits a moment for the panel instead of opening empty and growing.
+    if (!pop.querySelector("#notif-panel")) await Promise.race([asked, new Promise((r) => setTimeout(r, 350))]);
+    if (openPop !== pop) return;
     pop.hidden = false;
     place(bell, pop);
     release = cd.floating.open(close, { panel: pop, anchor: bell });
-    openPop = pop;
     bell.querySelector(".header-bell-trigger").setAttribute("aria-expanded", "true");
-    tab = "notifications";
-    const s = await fetch("/notifications/summary").then((r) => r.json()).catch(() => null);
-    if (s && !s.unread && s.running) tab = "processes";
-    pop.replaceChildren();
-    await refreshPanel();
-    poll();
+    const html = await asked;
+    ready = null;  // the next opening asks again
+    if (openPop !== pop || !html) return;
+    const fresh = new DOMParser().parseFromString(html, "text/html").getElementById("notif-panel");
+    const current = pop.querySelector("#notif-panel");
+    if (fresh) {
+      if (current && window.ccApi && window.ccApi.swap) await window.ccApi.swap(current, fresh, true);
+      else pop.replaceChildren(fresh);
+      reopen();
+      place(bell, pop);
+      if (pop.querySelector(".proc-running")) poll();  // a running process: looked at every few seconds while it shows
+    }
   }
 
   async function act(what) {
@@ -240,6 +264,10 @@
       else removeProcess(proc.closest(".notif-item"), proc.dataset.procId);
     }
   });
+  // Asked for as the pointer comes to the bell (or it takes the focus), so a click finds the panel ready.
+  const near = (e) => { if (!openPop && e.target.closest && e.target.closest(".header-bell-trigger")) prefetch(); };
+  document.addEventListener("pointerover", near, { passive: true });
+  document.addEventListener("focusin", near);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && openPop) {
       const trigger = openPop.closest("[data-notif-bell]").querySelector(".header-bell-trigger");

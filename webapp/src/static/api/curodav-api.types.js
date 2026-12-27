@@ -2299,6 +2299,13 @@
  * @property {MusicWordsCounts} counts
  * @property {boolean} online
  */
+/** What Library care's Review counts, without the lists behind it: lyrics by kind, albums matched on MusicBrainz (or kept as they are), and songs missing an artist or an album.
+ * @typedef {object} MusicCareSummary
+ * @property {MusicWordsCounts} lyrics
+ * @property {number} albums
+ * @property {number} matched
+ * @property {number} bare
+ */
 /** One action, over `files` files. `undo` when some of it can still be put back.
  * @typedef {object} MusicChange
  * @property {string} batch

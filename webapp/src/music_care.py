@@ -674,6 +674,15 @@ def lyrics_overview(conn) -> dict[str, Any]:
     return {"songs": songs, "counts": {k: counts.get(k, 0) for k in ("synced", "plain", "none")}, "online": music_lyrics.online(conn)}
 
 
+def summary(conn) -> dict[str, Any]:
+    """Review's figures alone (2026-12-27: Review read the lyrics, albums and loose songs lists whole, 1.3 MB at 4,100 songs,
+    to show four numbers)."""
+    every = albums(conn)
+    return {"lyrics": lyrics_overview(conn)["counts"], "albums": len(every),
+            "matched": sum(1 for a in every if a["matched"] or a.get("state") == "own"),
+            "bare": sum(1 for s in loose(conn) if s["bare"] and s.get("state") != "own")}
+
+
 def lyrics_of(conn, track_id: int) -> dict[str, str]:
     _, path, _rel = _file(conn, track_id)
     found = music_lyrics._beside(path) or music_lyrics._tags(path) or ("", "")
@@ -1418,11 +1427,48 @@ def artist_pictures(names: Any) -> dict[str, int]:
     return out
 
 
-def artist_picture(name: str) -> bytes:
+def artist_picture(name: str, size: int = 0) -> bytes:
+    """The artist's picture; with a size, scaled to fit it as a JPEG and kept in libraries/MusicCache, so an artists page asks
+    for small pictures instead of each artist.jpg whole (2026-12-27: up to 1200 pixels each, a page of them was slow)."""
+    path = _artist_picture_path(name)
     try:
-        return _artist_picture_path(name).read_bytes()
+        stat = path.stat()
     except OSError:
         raise KeyError(name) from None
+    if not size:
+        return path.read_bytes()
+    import hashlib
+
+    size = max(64, min(size, 1200))
+    key = hashlib.sha1(f"{path}|{stat.st_mtime_ns}|{stat.st_size}".encode()).hexdigest()
+    kept = music.place().parent / "MusicCache" / "artists" / key[:2] / f"{key}-{size}.jpg"
+    try:
+        return kept.read_bytes()
+    except OSError:
+        pass
+    data = path.read_bytes()
+    small = music.cover_jpeg((data, ""), size)
+    if not small:
+        return data
+    try:
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        part = kept.with_name(kept.name + ".part")
+        part.write_bytes(small)
+        part.replace(kept)
+    except OSError:
+        pass  # a read-only cache only costs speed
+    return small
+
+
+def artist_picture_etag(name: str, size: int = 0) -> str | None:
+    """The picture's validator from the file's time and size alone: a browser that has it gets a 304, nothing read."""
+    import hashlib
+
+    try:
+        stat = _artist_picture_path(name).stat()
+    except (OSError, ValueError):
+        return None
+    return '"' + hashlib.sha1(f"{name}|{stat.st_mtime_ns}|{stat.st_size}|{size}".encode()).hexdigest()[:20] + '"'
 
 
 def set_artist_picture(name: str, data: bytes) -> bool:

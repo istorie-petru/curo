@@ -57,7 +57,12 @@ data class Playlist(val uid: String, val name: String, val description: String =
 data class Collection(val key: String, val name: String, val since: String = "", val tracks: List<String> = emptyList())
 
 @Serializable
-data class Playlists(val items: List<Playlist> = emptyList(), val collections: List<Collection> = emptyList())
+data class Playlists(val items: List<Playlist> = emptyList(), val collections: List<Collection> = emptyList()) {
+    /** The collections still growing; a month's or a year's Top kept when it ended ("past-…") is apart, under [past]. */
+    val live: List<Collection> get() = collections.filterNot { it.key.startsWith("past-") }
+    /** Each month's and year's Top as it stood when that time ended, newest first (István 2026-12-27). */
+    val past: List<Collection> get() = collections.filter { it.key.startsWith("past-") }
+}
 
 @Serializable
 data class Lyrics(val synced: String = "", val plain: String = "", val source: String = "", val online: Boolean = false)

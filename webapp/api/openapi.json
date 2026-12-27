@@ -13456,6 +13456,34 @@
     "title": "MusicCareLyrics",
     "type": "object"
    },
+   "MusicCareSummary": {
+    "description": "What Library care's Review counts, without the lists behind it: lyrics by kind, albums matched on MusicBrainz (or kept\nas they are), and songs missing an artist or an album.",
+    "properties": {
+     "albums": {
+      "title": "Albums",
+      "type": "integer"
+     },
+     "bare": {
+      "title": "Bare",
+      "type": "integer"
+     },
+     "lyrics": {
+      "$ref": "#/components/schemas/MusicWordsCounts"
+     },
+     "matched": {
+      "title": "Matched",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "lyrics",
+     "albums",
+     "matched",
+     "bare"
+    ],
+    "title": "MusicCareSummary",
+    "type": "object"
+   },
    "MusicChange": {
     "description": "One action, over `files` files. `undo` when some of it can still be put back.",
     "properties": {
@@ -32940,7 +32968,7 @@
   },
   "/api/v1/media/music/artists/picture": {
    "get": {
-    "description": "An artist's own picture, as the web keeps it; 404 when they have none.",
+    "description": "An artist's own picture, as the web keeps it, scaled to fit `size` pixels when one is given; 404 when they have none.",
     "operationId": "musicArtistPicture",
     "parameters": [
      {
@@ -32951,6 +32979,16 @@
        "default": "",
        "title": "Name",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "title": "Size",
+       "type": "integer"
       }
      }
     ],
@@ -34683,6 +34721,27 @@
      }
     },
     "summary": "Change Song",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/music/care/summary": {
+   "get": {
+    "operationId": "musicCareSummary",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MusicCareSummary"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Summary",
     "tags": [
      "api-v1"
     ]

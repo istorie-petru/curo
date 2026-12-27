@@ -281,6 +281,16 @@ class MusicWordsCounts(Model):
     none: int
 
 
+class MusicCareSummary(Model):
+    """What Library care's Review counts, without the lists behind it: lyrics by kind, albums matched on MusicBrainz (or kept
+    as they are), and songs missing an artist or an album."""
+
+    lyrics: MusicWordsCounts
+    albums: int
+    matched: int
+    bare: int
+
+
 class MusicCareLyrics(Model):
     songs: list[MusicWordsOf]
     counts: MusicWordsCounts

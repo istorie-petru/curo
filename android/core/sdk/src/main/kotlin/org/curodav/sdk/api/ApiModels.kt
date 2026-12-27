@@ -2634,6 +2634,15 @@ data class MusicCareLyrics(
     val online: Boolean = false,
 )
 
+/** What Library care's Review counts, without the lists behind it: lyrics by kind, albums matched on MusicBrainz (or kept as they are), and songs missing an artist or an album. */
+@Serializable
+data class MusicCareSummary(
+    val lyrics: MusicWordsCounts = MusicWordsCounts(),
+    val albums: Long = 0,
+    val matched: Long = 0,
+    val bare: Long = 0,
+)
+
 /** One action, over `files` files. `undo` when some of it can still be put back. `kind`: tags, lyrics, move, trash. */
 @Serializable
 data class MusicChange(

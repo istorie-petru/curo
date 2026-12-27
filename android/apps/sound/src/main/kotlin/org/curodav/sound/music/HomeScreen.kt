@@ -93,7 +93,7 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
     }
     val made = remember(state.tracks, state.playlists, day, tiles) {
         listOf(Shortcut(tr(R.string.daily_mix), "", Picks.daily(state.tracks, day), mix = "daily")) +
-            state.playlists.collections.map { Shortcut(it.name, "collection:${it.key}", songs(it.tracks), mix = it.key) }
+            state.playlists.live.map { Shortcut(it.name, "collection:${it.key}", songs(it.tracks), mix = it.key) }
     }.filter { it.tracks.isNotEmpty() }
     val grid = remember(state.tracks, seed) { Picks.grid(state.tracks, seed) }
     fun play(s: Shortcut) { model.player.play(s.tracks.map { it.path }) }

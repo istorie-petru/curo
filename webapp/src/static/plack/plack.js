@@ -87,13 +87,39 @@
   const rated = (item) => (item.score == null ? null : (item.score * lib.scale.top) / 100);
 
   // ---- loading ----
-  async function load() {
+  // The library is kept in the browser (Cache API, as Sound keeps its own) and drawn from that copy at once on the next
+  // open; the server's answer follows quietly and is drawn again only when it differs (István 2026-12-27: pages open with
+  // their content, never a "Loading" line).
+  const LIB_BOX = "cc-plack-library", LIB_URL = "/plack/library";
+  let libText = "";
+  async function keptLibrary() {
     try {
-      lib = await call("mediaLibrary");
+      const copy = await (await caches.open(LIB_BOX)).match(LIB_URL);
+      return copy ? await copy.text() : "";
+    } catch (e) { return ""; }
+  }
+  async function load() {
+    if (!loaded && !libText) {
+      const kept = await keptLibrary();
+      if (kept && !loaded) {
+        try { libText = kept; take(JSON.parse(kept)); } catch (e) { libText = ""; }
+      }
+    }
+    let fresh;
+    try {
+      fresh = await call("mediaLibrary");
     } catch (e) {
       if (!loaded) view.replaceChildren(empty(t("The library could not be read. Please reload the page.")));
       return;
     }
+    const text = JSON.stringify(fresh);
+    if (text === libText) return;  // what is drawn is what the server has
+    libText = text;
+    caches.open(LIB_BOX).then((box) => box.put(LIB_URL, new Response(text, { headers: { "Content-Type": "application/json" } }))).catch(() => {});
+    take(fresh);
+  }
+  function take(found) {
+    lib = found;
     // Every page of this part shows only its own kinds; an entry of another part is still found, to send it there.
     allByUid = new Map(lib.items.map((i) => [i.uid, i]));
     lib.items = lib.items.filter(inPart);
@@ -1304,7 +1330,7 @@
   function care(r) {
     const key = r.arg in CARE_NAMES ? r.arg : "";
     careHeader(key);
-    const body = h("div", { class: "plk-care-body" }, h("p", { class: "plk-note" }, t("Loading…")));
+    const body = h("div", { class: "plk-care-body" });  // filled from the kept copy at once, else when the answer comes
     const mark = ++turn;
     let shown = null;
     const paint = (items) => { shown = JSON.stringify(items); body.replaceChildren(...(key === "" ? careReview(items) : careSection(key, items))); };
@@ -1592,9 +1618,20 @@
     text.scrollTop = 0;
   }
   function settingsPage() {
-    const body = h("div", { class: "plk-settings settings-stack" }, h("p", { class: "plk-note" }, t("Loading…")));
+    const body = h("div", { class: "plk-settings settings-stack" });
     const mark = ++turn;
-    call("mediaSettings").then((kept) => {
+    // Drawn from the settings kept at the last look, at once; a different answer from the server draws the page again.
+    const SETTINGS = "cc-plack-settings";
+    let before = null;
+    try { before = JSON.parse(localStorage.getItem(SETTINGS) || "null"); } catch (e) { /* blocked */ }
+    const asking = call("mediaSettings").then((got) => {
+      const text = JSON.stringify(got);
+      try { localStorage.setItem(SETTINGS, text); } catch (e) { /* full or blocked */ }
+      if (before && text !== JSON.stringify(before) && mark === turn) render();
+      return got;
+    });
+    if (before) asking.catch(() => {});  // drawn from what was kept: a failed look changes nothing
+    (before ? Promise.resolve(before) : asking).then((kept) => {
       if (mark !== turn) return;
       const scaleName = (k) => t((kept.scales.find((x) => x.key === k) || kept.scales[0]).label);
       const scaleBtn = h("button", { type: "button", class: "btn plk-select", "aria-haspopup": "true", onclick: (e) => cd.menu(e.currentTarget, kept.scales.map((x) => ({ label: t(x.label), checked: x.key === kept.scale, onSelect: async () => { const got = await saveSettings({ scale: x.key }); if (got) { kept.scale = got.scale; scaleBtn.firstChild.textContent = scaleName(got.scale); } } })), { label: t("Rating scale") }) },
@@ -1669,7 +1706,7 @@
   }
   function itemPage(r) {
     const box = h("div", { class: "plk-entry" });
-    if (!byUid.has(r.arg)) return [empty(loaded ? t("This entry is not in your library any more.") : t("Loading your library…"))];
+    if (!byUid.has(r.arg)) return loaded ? [empty(t("This entry is not in your library any more."))] : [];
     open = { uid: r.arg };
     drawItem(r.arg, true, box);
     return [box];
@@ -1870,14 +1907,11 @@
   // Related (István 2026-12-23): the same series first, then the same authors, then shared keywords, from this part of the
   // library; when it holds too few, the sources are asked for the series and the first author.
   function moreLikeThis(item, detail) {
-    const tags = new Set([...(item.tags || []), ...(detail.keywords || [])]), authors = new Set(item.authors || []);
-    const scored = lib.items.filter((i) => i.uid !== item.uid).map((i) => {
-      let n = 0;
-      if (detail.series && i.series === detail.series) n += 8;
-      n += 4 * (i.authors || []).filter((x) => authors.has(x)).length;
-      n += (i.tags || []).filter((x) => tags.has(x)).length;
-      return [n, i];
-    }).filter(([n]) => n >= 1).sort((x, y) => y[0] - x[0]).slice(0, 12).map(([, i]) => i);
+    // Both ways (István, 2026-12-27): when this entry lists another, that one lists this one back (ui/related.js).
+    const authors = new Set(item.authors || []);
+    const related = window.ccRelated.cached(lib.items, "related", { key: (i) => i.uid,
+      features: (i) => [...(i.series ? [["s:" + i.series, 8]] : []), ...(i.authors || []).map((a) => ["a:" + a, 4]), ...(i.tags || []).map((x) => ["t:" + x, 1])] });
+    const scored = related.of(item, 12).map(([i]) => i);
     const row = h("div", { class: "plk-row" }, scored.map((i) => card(i)));
     const section = h("section", { class: "plk-shelf plk-like-shelf", hidden: !scored.length }, h("div", { class: "plk-sec" }, h("h2", {}, t("Related"))), row);
     const kind = PART.find.includes(item.type) ? item.type : PART.find[0];
@@ -2297,7 +2331,7 @@
     setGroup, setLink,
     lib: () => lib, byUid: () => byUid, query: () => query, filters: () => f,
   }) : null;
-  view.replaceChildren(h("p", { class: "plk-note" }, t("Loading your library…")));
+  view.replaceChildren();  // the kept copy of the library is drawn in a moment, without a "Loading" line
   // An entry asked for by its address (/plack?open=<uid>, where the old Library's links now land) opens on its own page, in its own part.
   asked = new URLSearchParams(location.search).get("open") || "";
   if (asked) history.replaceState(null, "", location.pathname + location.hash);

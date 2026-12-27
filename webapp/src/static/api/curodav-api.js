@@ -236,6 +236,7 @@ const OPERATIONS = {
   musicCareReleaseCover: ["GET", "/media/music/care/release/{release_id}/cover", "", "file"],
   musicCareSetLyrics: ["POST", "/media/music/care/lyrics/{track_id}", "json", "json"],
   musicCareSong: ["GET", "/media/music/care/songs/{track_id}", "", "json"],
+  musicCareSummary: ["GET", "/media/music/care/summary", "", "json"],
   musicCareTrash: ["POST", "/media/music/care/trash", "json", "json"],
   musicCareUndo: ["POST", "/media/music/care/changes/{batch}/undo", "", "json"],
   musicCareUndoMerge: ["POST", "/media/music/care/artists/merges/{batch}/undo", "", "json"],
@@ -876,7 +877,7 @@ export class CurodavApi extends Client {
   mediaYear(options) { return this.call("mediaYear", undefined, undefined, options); }
   /** Move File options.headers may name if-match. @param {import('./curodav-api.types.js').FileMoveBody} body @returns {Promise<import('./curodav-api.types.js').FileItem>} */
   moveFile(body, options) { return this.call("moveFile", undefined, body, options); }
-  /** An artist's own picture, as the web keeps it; 404 when they have none. @param {{name?: string}} [params] @returns {Promise<Blob>} */
+  /** An artist's own picture, as the web keeps it, scaled to fit `size` pixels when one is given; 404 when they have none. @param {{name?: string, size?: number}} [params] @returns {Promise<Blob>} */
   musicArtistPicture(params, options) { return this.call("musicArtistPicture", params, undefined, options); }
   /** Add a song, second step: the checked details go into the file, which moves into the music. @param {{waiting: string}} params @param {import('./curodav-api.types.js').SongAddBody} body @returns {Promise<import('./curodav-api.types.js').MusicAddedSong>} */
   musicCareAddSong(params, body, options) { return this.call("musicCareAddSong", params, body, options); }
@@ -958,6 +959,8 @@ export class CurodavApi extends Client {
   musicCareSetLyrics(params, body, options) { return this.call("musicCareSetLyrics", params, body, options); }
   /** Song @param {{track_id: string}} params @returns {Promise<import('./curodav-api.types.js').MusicSong>} */
   musicCareSong(params, options) { return this.call("musicCareSong", params, undefined, options); }
+  /** Summary @returns {Promise<import('./curodav-api.types.js').MusicCareSummary>} */
+  musicCareSummary(options) { return this.call("musicCareSummary", undefined, undefined, options); }
   /** Trash @param {import('./curodav-api.types.js').SongsTrashBody} body @returns {Promise<import('./curodav-api.types.js').MusicRemoved>} */
   musicCareTrash(body, options) { return this.call("musicCareTrash", undefined, body, options); }
   /** Undo @param {{batch: string}} params @returns {Promise<import('./curodav-api.types.js').MusicUndone>} */

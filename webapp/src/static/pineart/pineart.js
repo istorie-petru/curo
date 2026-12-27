@@ -465,11 +465,15 @@
     async recommendations(n) {
       const raw = await data();
       const me = find(raw, n);
-      const mine = new Set(me.tags.map((t) => t.toLowerCase()));
       const channel = (c, i) => parseInt(c.slice(i, i + 2), 16) || 0;
-      const far = (c) => [1, 3, 5].reduce((sum, i) => sum + (channel(c, i) - channel(me.color, i)) ** 2, 0);
-      const shared = (i) => i.tags.filter((t) => mine.has(t.toLowerCase())).length;
-      return raw.items.filter((i) => i.uid !== me.uid && allowed(i)).sort((a, b) => shared(b) - shared(a) || far(a.color) - far(b.color)).slice(0, 12).map((i) => item(raw, i));
+      // Both ways (István, 2026-12-27): by the tags they share, then the nearer colour; when this picture lists another, that
+      // one lists this one back (ui/related.js). One relation per collection and sensitive mode, as allowed() reads them.
+      const apart = (x, y) => [1, 3, 5].reduce((sum, i) => sum + (channel(x || "", i) - channel(y || "", i)) ** 2, 0);
+      const view = JSON.stringify([(currentCollection() || {}).tag || "", !!local()["collection.nsfw_mode"]]);
+      const related = window.ccRelated.cached(raw.items, "like:" + view, { key: (i) => i.uid,
+        features: (i) => (allowed(i) ? [...new Set(i.tags.map((x) => x.toLowerCase()))].map((x) => [x, 1]) : []),
+        extra: (x, y) => 0.5 * (1 - apart(x.color, y.color) / 195075) });
+      return related.of(me, 12).map(([i]) => item(raw, i));
     },
     async upload(file, extra = {}) {
       const made = await send("artSave", void 0, { file, title: extra.title, tags: extra.tags });
@@ -1511,7 +1515,7 @@
   // src/router.ts
   var SETTINGS_TABS = ["general", "tags", "trash"];
   function parse2(hash) {
-    const path = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    const path = hash.split("?")[0].replace(/^#\/?/, "").split("/").filter(Boolean);  // ?q= is the search (cd.searchKeep)
     // Articles, bookmarks and links stayed in Curodav (Feeds) when Pineart became its own app again (2026-12-25): an old address
     // opens the boards.
     if (path[0] === "board" && path[1]) return { view: "board", id: Number(path[1]) };
@@ -2966,6 +2970,7 @@
       this.syncChipStates();
     }
     emit() {
+      cd.searchKeep.write(this.input.value.trim());  // Back, Forward and a reload bring the search back
       this.options.onChange(this.input.value.trim(), this.sort);
       this.syncChipStates();
     }
@@ -3152,10 +3157,11 @@
     const bulkDelete = el("button", {}, "Delete");
     const bulkClear = el("button", {}, "Clear");
     bulkBar.append(bulkCount, bulkTag, bulkBoard, bulkDelete, bulkClear);
-    let query = "";
+    let query = cd.searchKeep.read();
     let sort = rememberedSort("board", "added_at");
     const searchBar = new SearchBar({
       initialSort: sort,
+      initialValue: query,
       onChange: (nextQuery, nextSort) => {
         query = nextQuery;
         sort = nextSort;
@@ -3611,7 +3617,7 @@
     }
     const pendingQuery = sessionStorage.getItem("artboard.pendingQuery") ?? "";
     sessionStorage.removeItem("artboard.pendingQuery");
-    const initialQuery = pendingQuery || store.lastUnorganizedQuery;
+    const initialQuery = pendingQuery || cd.searchKeep.read() || store.lastUnorganizedQuery;
     let query = initialQuery;
     let sort = rememberedSort("feed", "random");
     const searchBar = new SearchBar({
@@ -5560,6 +5566,7 @@
         break;
     }
     syncNav(route);
+    if (cd.searchKeep.traverse()) cd.searchKeep.restore();  // Back to a board or the Feed: where it was left
   }
   function syncNav(route) {
     const activeView = route.view === "board" ? "boards" : route.view;

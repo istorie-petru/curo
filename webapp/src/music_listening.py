@@ -354,14 +354,74 @@ def collections(conn: sqlite3.Connection, today: date | None = None) -> list[dic
         if paths:
             out.append({"key": key, "name": name, "since": max(since, first) if since else first, "tracks": paths})
 
-    for year in [r[0] for r in conn.execute("SELECT DISTINCT substr(day, 1, 4) FROM music_plays ORDER BY 1 DESC")]:
-        add(f"top-{year}", f"Top {year}", _top(conn, f"{year}-01-01", f"{year}-12-31"), f"{year}-01-01")
+    # This year's top still grows; a year or a month that has ended is kept as it stood (keep_past_tops) and comes after, as "past-".
+    add(f"top-{today.year}", f"Top {today.year}", _top(conn, f"{today.year}-01-01", f"{today.year}-12-31"), f"{today.year}-01-01")
     month = today.replace(day=1)
     add("top-month", f"Top of {today:%B}", _top(conn, month.isoformat(), limit=50), month.isoformat())
     add("on-repeat", "On repeat", _top(conn, (today - timedelta(days=30)).isoformat(), minimum=3, limit=50), (today - timedelta(days=30)).isoformat())
     add("recently-played", "Recently played", [r[0] for r in conn.execute("SELECT path FROM music_plays GROUP BY path ORDER BY MAX(at) DESC LIMIT 100")])
     add("most-played", "Most played", _top(conn, "0000-01-01"))
     add("favourites", "Favourites", [r[0] for r in conn.execute("SELECT path FROM music_favourites ORDER BY at DESC")])
+    return out + past_tops(conn, today)
+
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+
+def keep_past_tops(conn: sqlite3.Connection, today: date | None = None) -> int:
+    """Keeps each month's Top (50 songs) and each year's (100) once that month or year has ended, as it stood then (István
+    2026-12-27: "autosave the Top playlists at the end of 2026, or the month, to search them later and relive them"). Made
+    from the plays, so a period ended while the server was off is kept at the next look, the same as on its last day. Each
+    is kept once and never redrawn. Answers how many were kept now."""
+    today = today or date.today()
+    first = conn.execute("SELECT MIN(day) FROM music_plays").fetchone()[0]
+    if not first:
+        return 0
+    have = {r[0] for r in conn.execute("SELECT key FROM music_past_tops")}
+    try:
+        start = date.fromisoformat(first[:10])
+    except ValueError:
+        return 0
+    wanted = []
+    month = start.replace(day=1)
+    while month < today.replace(day=1):
+        after = (month.replace(day=28) + timedelta(days=4)).replace(day=1)
+        wanted.append((f"{month:%Y-%m}", "month", f"Top of {MONTHS[month.month - 1]} {month.year}", month, after - timedelta(days=1), 50))
+        month = after
+    wanted += [(str(y), "year", f"Top {y}", date(y, 1, 1), date(y, 12, 31), 100) for y in range(start.year, today.year)]
+    kept = 0
+    for key, kind, name, since, until, limit in wanted:
+        if key in have:
+            continue
+        rows = conn.execute("SELECT path, MAX(title) AS title, MAX(artist) AS artist FROM music_plays WHERE day BETWEEN ? AND ? GROUP BY path "
+                            "ORDER BY COUNT(*) DESC, SUM(seconds) DESC, path LIMIT ?", (since.isoformat(), until.isoformat(), limit)).fetchall()
+        if not rows:
+            continue
+        conn.execute("INSERT OR IGNORE INTO music_past_tops (key, kind, name, since, until, tracks, saved_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                     (key, kind, name, since.isoformat(), until.isoformat(), json.dumps([[r["path"], r["title"], r["artist"]] for r in rows]), _now()))
+        kept += 1
+    if kept:
+        conn.commit()
+    return kept
+
+
+def past_tops(conn: sqlite3.Connection, today: date | None = None) -> list[dict[str, Any]]:
+    """The kept Tops, newest first, as collections keyed "past-<period>": the web and the phone leave them out of the
+    playlists and show them under Past tops. A song moved or renamed since is found at its new place (music_moves)."""
+    keep_past_tops(conn, today)
+    moved = dict(conn.execute("SELECT old, new FROM music_moves").fetchall())
+    out = []
+    for r in conn.execute("SELECT key, name, since, tracks FROM music_past_tops ORDER BY until DESC, kind = 'month'"):
+        paths = []
+        for entry in json.loads(r["tracks"] or "[]"):
+            path = entry[0]
+            for _ in range(5):  # a chain of moves, followed a few steps
+                if path not in moved:
+                    break
+                path = moved[path]
+            paths.append(path)
+        if paths:
+            out.append({"key": "past-" + r["key"], "name": r["name"], "since": r["since"], "tracks": paths})
     return out
 
 

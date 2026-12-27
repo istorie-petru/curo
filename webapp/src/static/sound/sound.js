@@ -414,6 +414,24 @@
     }
     return [...names].filter(([name]) => hasPage(name)).sort((a, b) => a[0].localeCompare(b[0])).map(([name, list]) => [name, albums(list)]);
   };
+  // Who is like whom, kept until the music or the choice of songs shown changes.
+  let likeKept = null;
+  const likeThem = () => {
+    const shown = mine();
+    if (likeKept && likeKept.tracks === lib.tracks && likeKept.count === shown.length) return likeKept.rel;
+    const list = artists().map(([name, albumList]) => ({ name, list: albumList }));
+    const share = new Map(), df = new Map();
+    for (const a of list) {
+      const tracks = a.list.flatMap((x) => x.tracks), counts = new Map();
+      for (const t of tracks) for (const g of genreList(t)) counts.set(g.toLowerCase(), (counts.get(g.toLowerCase()) || 0) + 1);
+      for (const g of counts.keys()) df.set(g, (df.get(g) || 0) + 1);
+      share.set(a.name, [...counts].map(([g, n]) => [g, n / tracks.length]));
+    }
+    const idf = (g) => Math.log(1 + list.length / (df.get(g) || 1));
+    const rel = window.ccRelated.make(list, { key: (a) => a.name, features: (a) => share.get(a.name).map(([g, s]) => [g, s * idf(g)]) });
+    likeKept = { tracks: lib.tracks, count: shown.length, rel };
+    return rel;
+  };
   const quick = (href, pictureEl, name) => h("a", { class: "snd-quick", href }, pictureEl, h("span", {}, name));
   const plays = (list) => list.reduce((sum, a) => sum + a.tracks.reduce((n, t) => n + (t.plays || 0), 0), 0);
   // A song to play now, followed by songs like it.
@@ -432,7 +450,7 @@
   // An artist's round picture: their own (artist.jpg in their folder, István 2026-12-13), else their face (person()).
   function artistArt(name, size) {
     const at = (lib.artist_pictures || {})[name];
-    const pictureEl = at ? h("span", { class: "snd-art" }, icon("user"), h("img", { alt: "", loading: "lazy", src: FILES + "/artists/picture?" + new URLSearchParams({ name, v: at }) })) : art(person(name).face, size);
+    const pictureEl = at ? h("span", { class: "snd-art" }, icon("user"), h("img", { alt: "", loading: "lazy", decoding: "async", src: FILES + "/artists/picture?" + new URLSearchParams({ name, size, v: at }) })) : art(person(name).face, size);
     pictureEl.classList.add("snd-circle");
     return pictureEl;
   }
@@ -546,13 +564,9 @@
       const kind = sorts.disco;
       const shownDisco = byYear(own.filter((a) => kind === "all" || (kind === "singles") === single(a)));
       const disco = h("div", { class: "snd-grid" }, shownDisco.map((a) => tile(link("album", a.artist, a.name), art(a.tracks[0], 300), a.name, [year(a) || "", single(a) ? "Single" : "Album"].filter(Boolean).join(" · "))));
-      // Artists like them: those sharing most of their genres, then most played.
-      const genresOf = new Map();
-      for (const t of theirs) for (const g of genreList(t)) genresOf.set(g, (genresOf.get(g) || 0) + 1);
-      const like = artists().filter(([other]) => other !== name).map(([other, list]) => {
-        const tracks = list.flatMap((a) => a.tracks);
-        return [other, list, tracks.reduce((n, t) => n + (genreList(t).some((g) => genresOf.get(g)) ? 1 : 0), 0) / tracks.length, tracks.reduce((n, t) => n + (t.plays || 0), 0)];
-      }).filter((x) => x[2] > 0).sort((x, y) => y[2] - x[2] || y[3] - x[3]).slice(0, 12);
+      // Artists like them: by the genres they share, rarer genres counting more, and both ways (István, 2026-12-27): when
+      // this page lists an artist, that artist's page lists this one (ui/related.js).
+      const like = likeThem().of({ name }, 12).map(([x]) => [x.name, x.list]);
       const facts = [many(own.length + guest.length, "album"), many(every.length, "song"), heard ? many(heard, "play") : ""].filter(Boolean).join(" · ");
       const more = iconButton("More", "more", (e) => openMenu(e.currentTarget, [["Play next", () => enqueue(every, true)], ["Add to queue", () => enqueue(every, false)],
         ["Add to playlist…", () => window.ccSound.pickPlaylist(every)], null, ["Change picture…", () => artistPicture(name, document.querySelector(".snd-artist-pic")), { icon: "image" }],
@@ -607,7 +621,7 @@
 
   // ---------------------------------------------------------------- the sidebar's playlists
   // The places of the sidebar and the phone's tabs light up for the page shown, and for the pages under them.
-  const UNDER = { album: "albums", artist: "artists", genre: "songs", genres: "songs", game: "home", collection: "home", mix: "home" };
+  const UNDER = { album: "albums", artist: "artists", genre: "songs", genres: "songs", game: "home", collection: "home", mix: "home", past: "playlists" };
   function paintSidebar() {
     const { name, args } = route();
     const here = UNDER[name] || name;
@@ -1162,16 +1176,22 @@
   }
   // The pages are drawn with parts from the scripts after this one (picks.js, extras.js, care.js...), so nothing is drawn before they all ran.
   const scriptsRan = new Promise((ran) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", ran, { once: true }) : ran()));
-  scriptsRan.then(() => window.addEventListener("hashchange", () => { closeFull(); render(); if (route().name === "search") { search.value = route().args[0] || ""; search.focus(); } }));
+  cd.searchKeep.scrollIn(view);
+  scriptsRan.then(() => window.addEventListener("hashchange", () => {
+    closeFull();
+    render();
+    if (route().name === "search") { search.value = route().args[0] || ""; search.focus(); }
+    else if (cd.searchKeep.traverse()) cd.searchKeep.restore();
+  }));
   search.addEventListener("focus", () => { if (!["search", "care"].includes(route().name) && !LOCAL.has(route().name) && lib.tracks.length) { history.pushState(null, "", "#/songs"); render(); } });
 
-  view.append(empty("Loading your music…"));
+  // No "Loading" line (István 2026-12-27): the kept copy of the library is drawn in a moment, else the server's answer.
   try { if (localStorage.getItem(FOLDED) || localStorage.getItem(HIDDEN)) document.body.classList.add("app-rail"); } catch (e) { /* storage blocked */ }
-  let started = false;
   function start() {
     if (started) return;
+    render();  // the first drawing reads the words a reload or Back left in the address
     started = true;
-    render();
+    if (cd.searchKeep.traverse()) cd.searchKeep.restore();
     try {
       const kept = P.kept();
       if (!kept || !Array.isArray(kept.queue)) return;

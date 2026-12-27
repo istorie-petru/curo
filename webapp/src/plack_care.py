@@ -57,10 +57,10 @@ def _name(a: dict[str, str]) -> str:
     return " ".join(x for x in (a.get("given", ""), a.get("family", "")) if x)
 
 
-def missing(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+def missing(conn: sqlite3.Connection, entries: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Entries without an author, a year, a cover or genres, with what each lacks."""
     out, locked = [], own(conn)
-    for c in db.list_citations(conn):
+    for c in (entries if entries is not None else db.list_citations(conn)):
         lacks = [label for label, gone in (("Author", not c["authors"]), ("Year", not (c.get("year") or "").strip()),
                                            ("Cover", not (c.get("cover_custom") or c.get("cover_fetched"))), ("Genres", not c.get("genres")))
                  if gone and not (label == "Author" and c["type"] in ("film", "tv", "anime"))]
@@ -115,12 +115,12 @@ def _givens_fit(a: str, b: str) -> bool:
     return wa[0][0] == wb[0][0] and (_sound(wa[0]) == _sound(wb[0]) or difflib.SequenceMatcher(None, wa[0], wb[0]).ratio() >= 0.66)
 
 
-def author_groups(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+def author_groups(conn: sqlite3.Connection, entries: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Names that are spellings of one author, each with how many entries use it, most used first. `sure` groups differ only in
     accents, case, dots or "Family, Given" order and the whole-library run merges them by itself; the others ("Dostoievski" and
     "Dostoevsky", "Leo" and "Lev", "T." and "Timothy") wait for a yes. An initial that fits two different people joins neither."""
     count: dict[str, int] = {}
-    for c in db.list_citations(conn):
+    for c in (entries if entries is not None else db.list_citations(conn)):
         for a in c["authors"]:
             n = _name(a)
             if n:
@@ -195,12 +195,12 @@ def set_doubles_rule(conn: sqlite3.Connection, changes: dict[str, Any]) -> dict[
     return rule
 
 
-def duplicates(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+def duplicates(conn: sqlite3.Connection, entries: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Entries with the same title, as groups; by default also of one kind, by a shared author and not other volumes of a series
     (doubles_rule). An entry with no author joins only when the title's other entries are all by one author (or none has one)."""
     rule = doubles_rule(conn)
     groups: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
-    for c in db.list_citations(conn):
+    for c in (entries if entries is not None else db.list_citations(conn)):
         key = (c["type"] if rule["kind"] else "", _same_title(c["title"]), (c.get("volume") or "").strip() if rule["volume"] else "")
         groups.setdefault(key, []).append(c)
     out = []
@@ -799,8 +799,8 @@ def _current(c: dict[str, Any], name: str) -> Any:
 
 
 def overview(conn: sqlite3.Connection) -> dict[str, Any]:
-    entries = db.list_citations(conn)
-    lacking = missing(conn)
+    entries = db.list_citations(conn)  # read once and handed on (2026-12-27: read four times, 0.29 of 0.35 s at 2,300 books)
+    lacking = missing(conn, entries)
     gone, locked = skipped(conn), own(conn)
     proposals: list[dict[str, Any]] = []
     for p in review(conn):
@@ -812,11 +812,11 @@ def overview(conn: sqlite3.Connection) -> dict[str, Any]:
                           "authors": [_name(a) for a in c["authors"]], "year": c.get("year") or "", "source": p.get("source", ""),
                           "match": p.get("match", ""), "why": p.get("why", ""), "fields": p["fields"],
                           "now": {k: _current(c, k) for k in p["fields"]}, "cover": bool(c.get("cover_custom") or c.get("cover_fetched"))})
-    for g in author_groups(conn):
+    for g in author_groups(conn, entries):
         key = "authors:" + "|".join(sorted(n["name"] for n in g["names"]))
         if key not in gone:
             proposals.append({"key": key, "kind": "authors", "names": g["names"], "sure": g["sure"]})
-    dups = duplicates(conn)
+    dups = duplicates(conn, entries)
     for g in dups:
         key = "dup:" + ",".join(sorted(e["uid"] for e in g["entries"]))
         if key not in gone:

@@ -20,7 +20,7 @@
   }
   // The lists behind the views are kept (in memory and the browser's Cache API), so a view opens at once with what it
   // showed last and is drawn again only when the server's answer differs (István, 2026-12-13). Any change forgets them.
-  const KEPT = new Set(["Duplicates", "Genres", "Artists", "Lyrics", "Albums", "Loose", "Names", "Changes", "WrongMatches", "Origins"].map((x) => "musicCare" + x)), BOX = "cc-sound-care";
+  const KEPT = new Set(["Duplicates", "Genres", "Artists", "Summary", "Lyrics", "Albums", "Loose", "Names", "Changes", "WrongMatches", "Origins"].map((x) => "musicCare" + x)), BOX = "cc-sound-care";
   const kept = new Map();  // address -> { data, fresh }
   let generation = 0, redrawSoon = 0;
   const box = () => (window.caches ? caches.open(BOX) : Promise.reject(new Error("no cache")));
@@ -457,16 +457,17 @@
 
   // ---------------------------------------------------------------- to review
   async function review(body) {
-    const [dup, gen, art, lyr, alb, loose, wrong, orig] = await Promise.all([ask("musicCareDuplicates"), ask("musicCareGenres"), ask("musicCareArtists"), ask("musicCareLyrics"), ask("musicCareAlbums"), ask("musicCareLoose"),
+    // The figures come from one small answer, not the lyrics, albums and loose songs lists whole (2026-12-27).
+    const [dup, gen, art, sum, wrong, orig] = await Promise.all([ask("musicCareDuplicates"), ask("musicCareGenres"), ask("musicCareArtists"), ask("musicCareSummary"),
       ask("musicCareWrongMatches").catch(() => ({ songs: [] })), ask("musicCareOrigins").catch(() => ({ artists: [], albums: [] }))]);
-    const bare = loose.songs.filter((x) => x.bare && x.state !== "own").length;
+    const bare = sum.bare, lyr = { counts: sum.lyrics }, albumCount = sum.albums, matched = sum.matched;
     const items = [...(wrong.songs.length ? [proposals.wrong(wrong.songs)] : []), ...dup.groups.map(proposals.duplicate), ...gen.suggestions.map(proposals.genre), ...art.suggestions.map(proposals.artist)];
     const hidden = items.filter((p) => skipped().has(p.key)).length;
-    const total = lyr.songs.length || 1, share = (n) => Math.round((n / total) * 100) + "%", matched = alb.albums.filter((a) => a.matched || a.state === "own").length;
+    const total = (sum.lyrics.synced + sum.lyrics.plain + sum.lyrics.none) || 1, share = (n) => Math.round((n / total) * 100) + "%";
     const tile = (label, figure, sub, href) => h("a", { class: "snd-figure", href: "#/care/" + href }, h("span", { class: "snd-sub" }, label), h("strong", {}, String(figure)), h("span", { class: "snd-sub" }, sub));
     const { linkRow, group } = S.look;
     const later = [lyr.counts.none ? linkRow("mic", many(lyr.counts.none, "song") + " without lyrics", "Find them online or write them by hand", "#/care/lyrics") : null,
-      alb.albums.length - matched ? linkRow("disc-3", many(alb.albums.length - matched, "album") + " not matched", "Match them on MusicBrainz for full tags and covers", "#/care/albums") : null,
+      albumCount - matched ? linkRow("disc-3", many(albumCount - matched, "album") + " not matched", "Match them on MusicBrainz for full tags and covers", "#/care/albums") : null,
       bare ? linkRow("music", many(bare, "song") + " missing an artist or album", "Find them on MusicBrainz by their sound or title", "#/care/songs") : null,
       orig.artists.length ? linkRow("globe", many(orig.artists.length, "artist") + " without a country", "Curosound could not find where they come from", "#/care/origins") : null,
       orig.albums.length ? linkRow("languages", many(orig.albums.length, "album") + " without a language", "No lyrics or title told it", "#/care/origins") : null].filter(Boolean);
@@ -475,7 +476,7 @@
       h("div", { class: "snd-figures" }, tile("Duplicates", dup.groups.length, dup.groups.length === 1 ? "song with copies" : "songs with copies", "duplicates"),
         tile("Genres", gen.genres.length, gen.without ? many(gen.without, "song") + " without" : "every song has one", "genres"),
         tile("With lyrics", share(lyr.counts.synced + lyr.counts.plain), share(lyr.counts.synced) + " timed", "lyrics"),
-        tile("Albums matched", matched + " of " + alb.albums.length, "on MusicBrainz", "albums")),
+        tile("Albums matched", matched + " of " + albumCount, "on MusicBrainz", "albums")),
       ...(cards.length ? cards : [h("div", { class: "snd-care-done", role: "status" }, h("span", { class: "snd-care-done-mark" }, icon("check")), h("span", { class: "snd-care-done-title" }, "All caught up"))]),
       hidden ? h("button", { type: "button", class: "btn ghost btn-sm", onclick: () => { items.forEach((p) => skip(p.key, false)); S.render(); } }, icon("rotate-ccw"), " Show " + many(hidden, "skipped proposal")) : null,
       ...(later.length ? group("Also worth a look", ...later) : [])].filter(Boolean));

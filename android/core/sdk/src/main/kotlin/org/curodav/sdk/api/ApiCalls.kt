@@ -633,8 +633,8 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Move File */
     suspend fun moveFile(body: FileMoveBody, if_match: String? = null): FileItem = read(send("POST", "files/move", content = JSON.encodeToString(body), kind = ContentType.Application.Json, headers = listOf("if-match" to if_match)))
 
-    /** An artist's own picture, as the web keeps it; 404 when they have none. */
-    suspend fun musicArtistPicture(name: String? = null): ByteArray = send("GET", "media/music/artists/picture", listOf("name" to name)).body()
+    /** An artist's own picture, as the web keeps it, scaled to fit `size` pixels when one is given; 404 when they have none. */
+    suspend fun musicArtistPicture(name: String? = null, size: Long? = null): ByteArray = send("GET", "media/music/artists/picture", listOf("name" to name, "size" to size)).body()
 
     /** Add a song, second step: the checked details go into the file, which moves into the music. */
     suspend fun musicCareAddSong(waiting: String, body: SongAddBody): MusicAddedSong = read(send("POST", "media/music/care/incoming/${waiting.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
@@ -755,6 +755,9 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
 
     /** Song */
     suspend fun musicCareSong(track_id: String): MusicSong = read(send("GET", "media/music/care/songs/${track_id.encodeURLPathPart()}"))
+
+    /** Summary */
+    suspend fun musicCareSummary(): MusicCareSummary = read(send("GET", "media/music/care/summary"))
 
     /** Trash */
     suspend fun musicCareTrash(body: SongsTrashBody): MusicRemoved = read(send("POST", "media/music/care/trash", content = JSON.encodeToString(body), kind = ContentType.Application.Json))

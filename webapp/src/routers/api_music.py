@@ -102,13 +102,25 @@ def library(request: Request, conn=Depends(_ready), token=Read):
     return etagged(request, music_listening.library(conn, clock.today()))
 
 
+def _picture_cache(request: Request) -> str:
+    """How long a browser keeps a picture without asking: a week when its address carries the version (`v`, the file's time,
+    which changes with an embedded cover or a new artist picture), so pages shown again that week ask for none of their
+    covers (2026-12-27: a day, then each cover was asked again); a day otherwise. A cover.jpg put beside unchanged files
+    shows within that week, at the latest."""
+    return "private, max-age=604800" if request.query_params.get("v") else "private, max-age=86400"
+
+
 @router.get("/artists/picture", operation_id="musicArtistPicture", **api_contract.binary("image/jpeg", page=True))
-def artist_picture(name: str = "", conn=Depends(_ready), token=Read):
-    """An artist's own picture, as the web keeps it; 404 when they have none."""
+def artist_picture(request: Request, name: str = "", size: int = 0, conn=Depends(_ready), token=Read):
+    """An artist's own picture, as the web keeps it, scaled to fit `size` pixels when one is given; 404 when they have none."""
     from .. import music_care
 
     name = music_latin.original(conn, name)
-    return Response(_run(music_care.artist_picture, name), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
+    etag = music_care.artist_picture_etag(name, size)
+    headers = {"Cache-Control": _picture_cache(request), **({"ETag": etag} if etag else {})}
+    if etag and request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+    return Response(_run(music_care.artist_picture, name, size), media_type="image/jpeg", headers=headers)
 
 
 @router.put("/artists/picture", response_model=m.MusicKept, operation_id="musicSetArtistPicture")
@@ -138,7 +150,7 @@ def stream(track_id: Track, conn=Depends(_ready), token=Read):
 async def cover(request: Request, track_id: Track, size: int = 0, conn=Depends(_ready), token=Read):
     path = _file(conn, track_id)[1]
     etag = music.cover_etag(path, size)
-    headers = {"Cache-Control": "private, max-age=86400", **({"ETag": etag} if etag else {})}
+    headers = {"Cache-Control": _picture_cache(request), **({"ETag": etag} if etag else {})}
     if etag and request.headers.get("if-none-match") == etag:  # the phone or page has it: nothing read or scaled
         return Response(status_code=304, headers=headers)
     found = await anyio.to_thread.run_sync(music.cover_answer, path, size, limiter=music.cover_limiter())  # the covers' own threads

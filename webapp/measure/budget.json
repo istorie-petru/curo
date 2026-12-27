@@ -203,6 +203,10 @@
   "queries": 15,
   "best_ms": 4.6
  },
+ "GET /api/v1/media/music/care/summary": {
+  "queries": 27,
+  "best_ms": 6.8
+ },
  "GET /api/v1/media/music/care/wrong-matches": {
   "queries": 16,
   "best_ms": 6.1

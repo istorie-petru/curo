@@ -72,6 +72,16 @@ def _tables(conn: sqlite3.Connection) -> None:
     conn.executescript(TABLES_SQL)
 
 
+def _past_tops(conn: sqlite3.Connection) -> None:
+    """Each month's and year's Top mix kept as it stood when the period ended (István 2026-12-27: to find and play them again
+    later; they leave All Playlists once their time has passed). `tracks` is a JSON list of [path, title, artist]."""
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS music_past_tops (key TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, since TEXT NOT NULL,
+            until TEXT NOT NULL, tracks TEXT NOT NULL DEFAULT '[]', saved_at TEXT NOT NULL);
+    """)
+
+
 DB = plugin_db.register(plugin_db.PluginDB("curosound", "Curosound", TABLES, (
     (1, "Curosound's tables, as they were when they left Curo's database", _tables),
+    (2, "Each month's and year's Top mix, kept when its time ends", _past_tops),
 )))
