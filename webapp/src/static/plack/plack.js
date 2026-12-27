@@ -64,6 +64,7 @@
   // ---- small helpers ----
   const h = cd.h, icon = cd.icon;
   const empty = (text) => cd("empty", { title: text, size: "compact" });
+  const PART_ICON = { track: "list-checks", read: "book-open", finn: "tv", game: "gamepad-2" };
   const fold = (s) => (s || "").normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
   const failed = () => cd.toast(t("That did not work. Please try again."), { variant: "error" });
   const api = window.CurodavApi.open("plack", { media: true });
@@ -281,10 +282,11 @@
     const parts = [];
     // No empty pages (István 2026-12-23): an empty part says what goes in it and shows what the sources suggest.
     if (!lib.items.length) {
-      parts.push(h("section", { class: "plk-welcome" }, h("h1", {}, PART.none),
-        h("p", { class: "plk-note" }, PART.find.length ? t("Add something you read or watch, or pick from what the sources suggest below.") : t("Add a game you play or want to play; drop a cover on it later.")),
-        h("div", { class: "plk-welcome-actions" }, h("button", { type: "button", class: "btn primary", onclick: () => addWindow() }, icon("plus"), t("Add")),
-          PART.find.length ? h("a", { class: "btn", href: SEARCH_HREF }, icon(TRACKS ? "compass" : "search"), TRACKS ? t("Browse") : t("Search the sources")) : null)));
+      // Curo's one empty state (<cd-empty>, as on Tasks and Notes): icon, title, a line, the buttons right under it.
+      parts.push(cd("empty", { title: PART.none, icon: PART_ICON[PART_KEY] || "library",
+        text: PART.find.length ? t("Add something you read or watch, or pick from what the sources suggest below.") : t("Add a game you play or want to play; drop a cover on it later.") },
+        h("button", { type: "button", class: "btn primary", onclick: () => addWindow() }, icon("plus"), t("Add")),
+        PART.find.length ? h("a", { class: "btn", href: SEARCH_HREF }, icon(TRACKS ? "compass" : "search"), TRACKS ? t("Browse") : t("Search the sources")) : null));
       if (!TRACKS) parts.push(suggestions());  // Curotrack's discovery is Browse
       parts.push(elsewhere());
       return parts;
@@ -1525,7 +1527,7 @@
       runLine(),
       h("p", { class: "plk-quiet-status" }, ...status.flatMap((x, n) => (n ? [" · ", x] : [x]))),
       items.length ? quietList(items, t("Review"), "")
-        : h("p", { class: "plk-quiet-empty" }, t("Nothing waits for a yes.")),
+        : empty(t("Nothing waits for a yes.")),
       o.skipped ? h("button", { type: "button", class: "plk-quiet-link", onclick: () => careDo("mediaCareSkip", { keys: [], skip: false }) }, tn("Show %(num)s skipped", "Show %(num)s skipped", o.skipped)) : null,
     ].filter(Boolean);
   }

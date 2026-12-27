@@ -2002,6 +2002,14 @@
     addFooterAction(node) {
       this.footer.append(node);
     }
+    /** Nothing to show: the empty state as on every Curo page (<cd-empty>), its actions (Surprise me) right under its words
+     * instead of far below the empty grid (István 2026-12-27); with pictures they go back under the grid. */
+    showEmpty(on) {
+      this.emptyEl.hidden = !on;
+      const actions = [...this.footer.children, ...this.emptyEl.querySelectorAll(":scope > [data-grid-action]")].filter((b) => b !== this.loadMoreBtn);
+      actions.forEach((b) => { b.dataset.gridAction = ""; (on ? this.emptyEl : this.footer).append(b); });
+      this.footer.hidden = on && this.loadMoreBtn.hidden;
+    }
     async reload() {
       this.generation += 1;
       this.cursor = null;
@@ -2026,7 +2034,7 @@
         this.exhausted = !page2.next_cursor;
         this.append(page2.items);
         this.loadMoreBtn.hidden = this.exhausted;
-        this.emptyEl.hidden = this.items.length > 0;
+        this.showEmpty(this.items.length === 0);
       } finally {
         this.loading = false;
         this.loadMoreBtn.disabled = false;
@@ -2044,7 +2052,7 @@
       this.total = total;
       this.loadMoreBtn.hidden = true;
       this.append(items);
-      this.emptyEl.hidden = items.length > 0;
+      this.showEmpty(items.length === 0);
       this.startObserving();
     }
     append(items) {
@@ -2122,7 +2130,7 @@
       this.items.splice(index, 1);
       const [entry] = this.entries.splice(index, 1);
       this.total = Math.max(0, this.total - 1);
-      this.emptyEl.hidden = this.items.length > 0;
+      this.showEmpty(this.items.length === 0);
       entry.el.classList.add("card-leaving");
       entry.el.addEventListener(
         "transitionend",

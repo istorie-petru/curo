@@ -1556,7 +1556,7 @@ img.avatar-circle{object-fit:cover;}
 .empty-state-icon .icon{width:22px; height:22px;}
 .empty-state-title{font-size:var(--text-lg); font-weight:var(--font-weight-regular); color:var(--fg-primary); margin-bottom:4px;}
 .empty-state-text{font-size:var(--text-base); color:var(--fg-tertiary); max-width:380px; margin:0 auto; line-height:1.5;}
-.empty-state-rich .btn{margin-top:16px;}
+.empty-state-rich .btn{margin-top:16px;} .empty-state-rich .btn + .btn{margin-left:8px;}
 
 /* Weekly schedule grid */
 .week-grid{padding:8px 4px 10px;}

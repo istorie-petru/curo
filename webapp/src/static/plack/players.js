@@ -137,9 +137,10 @@
     function home() {
       const here = lib().items.filter(hasFile);
       if (!here.length && !reading().length) {
-        return [h("section", { class: "plk-welcome" }, h("h1", {}, WORDS.none), h("p", { class: "plk-note" }, WORDS.noneNote),
-          h("div", { class: "plk-welcome-actions" }, h("button", { type: "button", class: "btn primary", onclick: () => k.addWindow() }, icon("plus"), t("Add")),
-            h("a", { class: "btn", href: "/curotrack#/search" }, icon("search"), t("Find in Curotrack"))))];
+        // Curo's one empty state (<cd-empty>, as on Tasks and Notes): icon, title, a line, the buttons right under it.
+        return [cd("empty", { title: WORDS.none, text: WORDS.noneNote, icon: WORDS.readingIcon },
+          h("button", { type: "button", class: "btn primary", onclick: () => k.addWindow() }, icon("plus"), t("Add")),
+          h("a", { class: "btn", href: "/curotrack#/search" }, icon("search"), t("Find in Curotrack")))];
       }
       const wide = [shelfRows(here)].filter(Boolean);
       const narrow = [keepReading(), authorsPanel(here)].filter(Boolean);

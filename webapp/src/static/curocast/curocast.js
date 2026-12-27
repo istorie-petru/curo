@@ -18,6 +18,9 @@
   const STATES = { unread: "unread", all: "all", saved: "starred" };
 
   let side = { unread: 0, saved: 0, links: 0, podcasts: 0, feeds: [], shows: [], collections: [] };
+  // Curo's one empty state (<cd-empty>, as on Tasks and Notes): a quiet line in a list, an icon and a title in the reading pane.
+  const emptyLine = (text) => cd("empty", { title: text, size: "compact" });
+  const emptyPane = (glyph, text) => cd("empty", { title: text, icon: glyph });
   let place = { name: "unread" }, items = [], next = "", query = "", openUid = "", turn = 0;
 
   // ---- small helpers ----
@@ -204,7 +207,7 @@
         ? t("This collection gathers no feeds or podcasts yet. Add some with ⋯ > Edit.") : place.name === "col" && stateNow() === "unread" ? t("Nothing new here. You are up to date.")
         : place.name === "saved" ? t("No saved articles yet. Save one with the bookmark beside it.")
         : stateNow() === "unread" ? t("Nothing unread. You are up to date.") : t("No articles yet.");
-      list.append(h("p", { class: "cst-none" }, none));
+      list.append(emptyLine(none));
     }
     let day = null, ul = null;
     items.forEach((a) => {
@@ -216,7 +219,7 @@
     const open = items.find((a) => a.uid === openUid);
     view.className = "cst-main" + (open ? " is-reading" : "");
     const empty = place.name === "col" ? t("Pick an article or an episode.") : t("Pick an article to read it here.");
-    view.replaceChildren(list, open ? (open.kind === "episode" ? episodePane(open) : reader(open)) : h("div", { class: "cst-read" }, h("div", { class: "cst-empty" }, icon(place.name === "col" ? "layers" : "rss"), empty)));
+    view.replaceChildren(list, open ? (open.kind === "episode" ? episodePane(open) : reader(open)) : h("div", { class: "cst-read" }, emptyPane(place.name === "col" ? "layers" : "rss", empty)));
   }
 
   // Curocast's one rule (István 2026-12-26): opening is not reading. What was opened is seen: it stops calling (no dot, not counted)
@@ -298,7 +301,7 @@
     const feeds = side.feeds.filter((f) => words.every((w) => [f.title, f.url, f.keyword].join(" ").toLowerCase().includes(w)));
     const head = h("div", { class: "cst-head" }, h("h1", {}, t("All feeds")));
     const out = [head];
-    if (!feeds.length) out.push(h("p", { class: "cst-none" }, query ? t("No feeds match.") : t("You follow no feeds yet. Follow one with the + above.")));
+    if (!feeds.length) out.push(emptyLine(query ? t("No feeds match.") : t("You follow no feeds yet. Follow one with the + above.")));
     {
       feeds.sort((a, b) => (a.title || host(a.url)).localeCompare(b.title || host(b.url)));
       out.push(h("ul", { class: "cst-lines" }, feeds.map((f) => {
@@ -492,7 +495,7 @@
       return row;
     });
     view.className = "cst-main is-wide";
-    view.replaceChildren(head, rows.length ? h("ul", { class: "cst-lines" }, rows) : h("p", { class: "cst-none" }, query ? t("No links match.") : t("No saved links yet. Save one with the + above.")));
+    view.replaceChildren(head, rows.length ? h("ul", { class: "cst-lines" }, rows) : emptyLine(query ? t("No links match.") : t("No saved links yet. Save one with the + above.")));
   }
 
   // ---- Curocast's own settings, rows as in Curo's Settings ----
@@ -631,7 +634,7 @@
       const none = query ? t("No episodes match.") : place.name === "podcast" ? t("No episodes yet.")
         : !side.shows.length ? t("You follow no podcasts yet. Paste the address of a podcast's feed with the + above; Curotrack lists the shows you follow.")
         : { new: t("No new episodes. You are up to date."), progress: t("No episode is half heard."), saved: t("No saved episodes yet."), all: t("No episodes yet.") }[epState];
-      list.append(h("p", { class: "cst-none" }, none));
+      list.append(emptyLine(none));
     }
     let day = null, ul = null;
     episodesHere.forEach((e) => {
@@ -703,7 +706,7 @@
         podcastCard(coverOf(e.show, e.show_title, "is-huge"), e.title, e.show_title, [t("Go on"), episodeState(e)].filter(Boolean).join(" · "),
           [playButton(e), h("button", { type: "button", class: "btn ghost", onclick: () => openEpisode(e) }, t("Notes"))], ""));
     }
-    return h("div", { class: "cst-read" }, h("div", { class: "cst-empty" }, icon("mic"), t("Pick an episode to hear it here.")));
+    return h("div", { class: "cst-read" }, emptyPane("mic", t("Pick an episode to hear it here.")));
   }
   async function openEpisode(e) {
     const phoneOpen = PHONE.matches && !openUid;
