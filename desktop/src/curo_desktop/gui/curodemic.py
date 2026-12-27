@@ -587,6 +587,29 @@ class View(Gtk.Box):
         pass
 
 
+# the header menu: a short list, and what else may join it, picked in Preferences > Menu (István, 2026-12-27: "too many")
+MENU_EXTRAS = {"overview": ("All Tabs", "win.overview", "view"), "cite": ("Insert Citation…", "win.cite", "note"),
+               "files": ("Show in Files", "win.files", "note"), "refresh": ("Refresh", "win.refresh", "general"),
+               "text": ("Text Window", "app.text", "general")}
+
+
+def main_menu() -> Gio.Menu:
+    extra = config.load().curodemic
+    sections = {"view": [("Side by Side", "win.split-toggle"), ("Outline or Highlights", "win.panel")],
+                "note": [("Read Without Marks", "win.read"), ("Export PDF", "win.export-pdf"), ("Move to Bin", "win.remove")],
+                "general": [("Preferences", "win.prefs"), ("Keyboard Shortcuts", "win.keys"), ("About Notes", "win.about")]}
+    for key, (label, action, where) in MENU_EXTRAS.items():
+        if extra.get("menu:" + key):
+            sections[where].insert(len(sections[where]) - (3 if where == "general" else 1) if where != "view" else 2, (label, action))
+    menu = Gio.Menu()
+    for items in sections.values():
+        sec = Gio.Menu()
+        for label, action in items:
+            sec.append(label, action)
+        menu.append_section(None, sec)
+    return menu
+
+
 class TagPicker:
     """Tags as Secretary picks them: a button showing the chosen ones with their icons, a drop-down with a search box, each
     tag with its mark, its space and a tick; a click adds or removes it and the list stays open; Enter picks the first match
@@ -618,7 +641,7 @@ class TagPicker:
         looks = self.win.tag_looks()
         for name in self.chosen[:4]:
             line.append(self.win.mark(looks.get(name.lower(), {"name": name}), "", False))
-            line.append(Gtk.Label(label=name, ellipsize=Pango.EllipsizeMode.END, max_width_chars=12))
+            line.append(Gtk.Label(label=name))  # whole: the page lays its header out at its least width
         if len(self.chosen) > 4:
             line.append(Gtk.Label(label=f"+{len(self.chosen) - 4}", css_classes=["cd-dim"]))
         if not self.chosen:
@@ -690,8 +713,9 @@ class NoteView(View):
         focus.connect("leave", lambda _c: self.rename_to(self.title_entry.get_text()))
         self.title_entry.add_controller(focus)
         head.append(self.title_entry)
-        self.meta = Gtk.MenuButton(css_classes=["flat", "cd-meta"], halign=Gtk.Align.START, margin_bottom=14)
-        self.meta.set_create_popup_func(lambda b: b.set_popover(self.details()))
+        # the details drawn one by one under the title, each its own control, not one menu (István, 2026-12-27): the type,
+        # the tags (Secretary's picker), the date, and the rest in a Details dialog
+        self.meta = Gtk.Box(spacing=2, halign=Gtk.Align.START, margin_bottom=14, css_classes=["cd-meta-row"])
         head.append(self.meta)
         self.editor = Editor(self.edited, self.open_link, page=True)
         self.editor.set_header(head)
@@ -830,13 +854,31 @@ class NoteView(View):
 
     def fill_meta(self) -> None:
         n = self.note
-        parts = [n.kind or "Note"] + [f"#{t}" for t in n.tags] + [when(n.mtime)]
-        self.meta.set_label("  ·  ".join(parts))
+        while (c := self.meta.get_first_child()) is not None:
+            self.meta.remove(c)
+        kinds = [(k, lambda k=k: self.set_meta("type", k)) for k in KINDS] + \
+            [("Other…", self.kind_other), ("None", lambda: self.set_meta("type", ""))]
+        self.meta.append(Gtk.MenuButton(label=n.kind or "Note", popover=popover_list(kinds), css_classes=["flat", "cd-meta"],
+                                        tooltip_text="Type"))
+        tags = TagPicker(self.win, n.tags, lambda tags: self.set_meta("tags", tags)).button
+        tags.add_css_class("cd-meta")
+        tags.set_tooltip_text("Tags")
+        self.meta.append(tags)
+        self.meta.append(Gtk.Label(label=when(n.mtime), css_classes=["cd-meta", "cd-dim"], tooltip_text=str(n.meta.get("created") or "")[:10]))
+        more = Gtk.Button(icon_name="view-more-horizontal-symbolic", css_classes=["flat", "cd-meta"], tooltip_text="Details")
+        more.connect("clicked", lambda _b: self.details_dialog())
+        self.meta.append(more)
 
-    def details(self) -> Gtk.Popover:
+    def meta_text(self) -> str:
         n = self.note
-        pop = Gtk.Popover()
-        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], width_request=340)
+        return "  ·  ".join([n.kind or "Note"] + [f"#{t}" for t in n.tags] + [when(n.mtime)])
+
+    def details_dialog(self) -> None:
+        """The note's other details, in a dialog: when it was made, its own properties, and adding one."""
+        n = self.note
+        dialog = Adw.Dialog(title="Details", content_width=420)
+        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], valign=Gtk.Align.START,
+                         margin_top=12, margin_bottom=18, margin_start=18, margin_end=18)
 
         def row(title: str, child: Gtk.Widget) -> None:
             r = Adw.ActionRow(title=title)
@@ -844,13 +886,7 @@ class NoteView(View):
             r.add_suffix(child)
             lb.append(r)
 
-        def later(fn: Callable[[], None]) -> Callable[[], None]:
-            return lambda: (pop.popdown(), fn())
-
-        kinds = [(k, later(lambda k=k: self.set_meta("type", k))) for k in KINDS] + \
-            [("Other…", later(self.kind_other)), ("None", later(lambda: self.set_meta("type", "")))]
-        row("Type", Gtk.MenuButton(label=n.kind or "Note", popover=popover_list(kinds), css_classes=["flat"]))
-        row("Tags", TagPicker(self.win, n.tags, lambda tags: self.set_meta("tags", tags)).button)
+        row("File", Gtk.Label(label=n.rel, css_classes=["cd-dim"], ellipsize=Pango.EllipsizeMode.START, max_width_chars=28))
         made = str(n.meta.get("created") or "")[:10]
         if made:
             row("Made", Gtk.Label(label=made, css_classes=["cd-dim"]))
@@ -859,13 +895,15 @@ class NoteView(View):
                 continue
             shown = ", ".join(map(str, v)) if isinstance(v, list) else str(v)
             b = Gtk.Button(label=shown[:30] or "—", css_classes=["flat"])
-            b.connect("clicked", lambda _b, k=k, v=shown: (pop.popdown(), ask_text(self.win, k, "Save", lambda val, k=k: self.set_meta(k, val), v)))
+            b.connect("clicked", lambda _b, k=k, v=shown: (dialog.close(), ask_text(self.win, k, "Save", lambda val, k=k: self.set_meta(k, val), v)))
             row(k, b)
         plus = Gtk.Button(icon_name="list-add-symbolic", css_classes=["flat"])
-        plus.connect("clicked", lambda _b: (pop.popdown(), self.add_property()))
+        plus.connect("clicked", lambda _b: (dialog.close(), self.add_property()))
         row("Add a Property", plus)
-        pop.set_child(lb)
-        return pop
+        tv = Adw.ToolbarView(content=lb)
+        tv.add_top_bar(Adw.HeaderBar())
+        dialog.set_child(tv)
+        dialog.present(self.get_root())
 
     def kind_other(self) -> None:
         ask_text(self.win, "Type", "Save", lambda k: self.set_meta("type", k), self.note.kind)
@@ -1661,27 +1699,8 @@ class Win(Adw.ApplicationWindow):
         self.title_stack.add_named(self.tabbar, "tabs")
         self.narrow = False
         head.set_title_widget(self.title_stack)
-        main_menu = Gio.Menu()
-        view_section = Gio.Menu()
-        view_section.append("Side by Side", "win.split-toggle")
-        view_section.append("Outline or Highlights", "win.panel")
-        view_section.append("All Tabs", "win.overview")
-        main_menu.append_section(None, view_section)
-        note_section = Gio.Menu()
-        note_section.append("Insert Citation…", "win.cite")
-        note_section.append("Read Without Marks", "win.read")
-        note_section.append("Export PDF", "win.export-pdf")
-        note_section.append("Show in Files", "win.files")
-        note_section.append("Move to Bin", "win.remove")
-        main_menu.append_section(None, note_section)
-        general = Gio.Menu()
-        general.append("Refresh", "win.refresh")
-        general.append("Text Window", "app.text")
-        general.append("Preferences", "win.prefs")
-        general.append("Keyboard Shortcuts", "win.keys")
-        general.append("About Notes", "win.about")
-        main_menu.append_section(None, general)
-        head.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=main_menu, tooltip_text="Menu"))
+        self.menu_button = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=main_menu(), tooltip_text="Menu")
+        head.pack_end(self.menu_button)
         self.board = board_of(app)
         head.pack_end(BellButton(self.board))  # loading, offline and waiting highlights live here (István 2026-12-26)
         toast_failures(self.board, self.toasts)
@@ -2809,6 +2828,12 @@ class Prefs(Adw.PreferencesDialog):
             r.connect("notify::active", lambda row, _p, k=key: self.part(k, row.get_active()))
             parts.add(r)
         page.add(parts)
+        menu = Adw.PreferencesGroup(title="Menu", description="The header menu keeps what is used most; these join it when on.")
+        for key, (label, _action, _where) in MENU_EXTRAS.items():
+            r = Adw.SwitchRow(title=label.rstrip("…"), active=bool(cfg.curodemic.get("menu:" + key)))
+            r.connect("notify::active", lambda row, _p, k=key: self.menu_extra(k, row.get_active()))
+            menu.add(r)
+        page.add(menu)
         quick = Adw.PreferencesGroup(title="Quick Note")
         r = Adw.SwitchRow(title="Ctrl+Alt+N Everywhere", active=quick_shortcut_on())
         r.connect("notify::active", lambda row, _p: set_quick_shortcut(row.get_active()) or None)
@@ -2888,6 +2913,12 @@ class Prefs(Adw.PreferencesDialog):
         if key == "curo":
             self.win.sync_notes()
         self.close()
+
+    def menu_extra(self, key: str, value: bool) -> None:
+        cfg = config.load()
+        cfg.curodemic["menu:" + key] = value
+        config.save(cfg)
+        self.win.menu_button.set_menu_model(main_menu())
 
     def part(self, key: str, value: bool) -> None:
         cfg = config.load()

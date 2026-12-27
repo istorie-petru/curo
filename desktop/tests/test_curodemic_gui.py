@@ -226,7 +226,7 @@ def test_a_note_opens_in_its_own_tab_once_and_is_written_to_its_file(win):
     assert page.stats.get_label().endswith("Saved")
     page.set_meta("tags", ["method"])
     assert "tags: [method]" in (win.store.root / "Thesis" / "Alpha.md").read_text()
-    assert page.meta.get_label().startswith("Note  ·  #method  ·  ")
+    assert page.meta_text().startswith("Note  ·  #method  ·  ")
 
 
 def test_a_link_opens_its_note_and_reading_shows_endnotes(win):
@@ -616,3 +616,28 @@ def test_the_tag_picker_adds_removes_and_makes_tags_like_secretary(win):
     picker.pick_first()
     picker.pop.emit("closed")
     assert got[-1] == ["draft", "brand new"]
+
+
+def test_the_menu_is_short_and_preferences_add_to_it(win):
+    from curo_desktop import config
+    from curo_desktop.gui import curodemic as C
+
+    def labels(menu):
+        out = []
+        for i in range(menu.get_n_items()):
+            sec = menu.get_item_link(i, "section")
+            out += [sec.get_item_attribute_value(j, "label").get_string() for j in range(sec.get_n_items())]
+        return out
+
+    assert "Show in Files" not in labels(C.main_menu()) and len(labels(C.main_menu())) == 8
+    cfg = config.load()
+    cfg.curodemic["menu:files"] = True
+    config.save(cfg)
+    assert labels(C.main_menu())[:6][-1] == "Show in Files" or "Show in Files" in labels(C.main_menu())
+    page = win.open_note(win.store.by_title("Alpha"))
+    kids = []
+    c = page.meta.get_first_child()
+    while c is not None:
+        kids.append(c)
+        c = c.get_next_sibling()
+    assert len(kids) == 4, "type, tags, date and Details, each its own control"
