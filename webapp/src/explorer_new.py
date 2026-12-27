@@ -1,7 +1,8 @@
 """What the Explorer's New menus offer to make, decided in one place.
 
-In α, a volume and the Templates folder: a note (in α, made in that very folder), a folder, an upload and a file from each
-template. The apps' own folders (Books, Music...) offer what their app takes, and the Files root offers nothing. A right click on
+In α, a volume and the Templates folder: a folder, one blank file of each kind (Markdown, text, table, bibliography,
+LaTeX; in α the Notebook's note stands in for the Markdown file), the person's own templates (two Markdown entries at
+most) and an upload. The apps' own folders (Books, Music...) offer what their app takes, and the Files root offers nothing. A right click on
 a folder row offers what the folder offers.
 Feature document: curodav-notes/documentation/features/files-explorer.md
 """
@@ -86,10 +87,27 @@ def _collections_root() -> list[dict]:
     return made
 
 
-def _plain_files(rel: str, folders: bool, templates: tuple) -> list[dict]:
-    return ([_folder(rel)] if folders else []) + [
-        _upload(rel, "Upload files")] + [{"href": "/explorer/files/new?" + urlencode({"path": rel, "template": t["path"]}), "label": "New " + t["name"], "icon": t["icon"]}
-                                          for t in templates]
+MARKDOWN_MOST = 2  # Markdown entries in one New menu: the blank file (a note in α) and one template of the person's own
+
+
+def _kinds(rel: str, alpha: bool) -> list[dict]:
+    """One blank file per kind. In α a Markdown file is a note, so the Notebook's Note stands in for it when it is on."""
+    note = alpha and _on("notebook")
+    return ([_note_here(rel)] if note else []) + [
+        {"href": "/explorer/files/new?" + urlencode({"path": rel, "kind": k["kind"]}), "label": k["name"], "icon": k["icon"]}
+        for k in explorer_files.KINDS if not (note and k["kind"] == "md")]
+
+
+def _plain_files(rel: str, folders: bool, templates: tuple, alpha: bool = False) -> list[dict]:
+    made = _kinds(rel, alpha)
+    markdown = 1
+    for t in templates:
+        if t["path"].lower().endswith(".md"):
+            if markdown >= MARKDOWN_MOST:
+                continue
+            markdown += 1
+        made.append({"href": "/explorer/files/new?" + urlencode({"path": rel, "template": t["path"]}), "label": t["name"].rsplit("/", 1)[-1], "icon": t["icon"]})
+    return ([_folder(rel)] if folders else []) + made + [_upload(rel, "Upload files")]
 
 
 def offers(folder: str, space: str, tag: str, kind: str, rel: str, writable: bool, folders: bool = False, templates: tuple = ()) -> list[dict]:
@@ -100,7 +118,7 @@ def offers(folder: str, space: str, tag: str, kind: str, rel: str, writable: boo
         if not parts:
             return []
         if volumes.in_alpha(rel):
-            return ([_note_here(rel)] if _on("notebook") else []) + _plain_files(rel, folders, templates)
+            return _plain_files(rel, folders, templates, alpha=True)
         if parts[0] == "Collections":
             return _collections_root() if len(parts) == 1 else ([_folder(rel)] if folders else []) + _collection(parts[1], rel)
         return _plain_files(rel, folders, templates) if writable else []

@@ -15,9 +15,9 @@
 {% endcall %}
 {% else %}
 {% call modal(kind=('action' if mode == 'rename' else 'new'), title=_titles[mode]|tr, size="small", form='explorer-files-form', creating=mode != 'rename', save_label={'folder': 'Create', 'rename': 'Rename', 'new': 'Create'}[mode]) %}
-<form method="post" id="explorer-files-form" class="vf-form" action="/explorer/files/{{ 'new-folder' if mode == 'folder' else mode }}">
+<form method="post" id="explorer-files-form" class="vf-form" action="/explorer/files/{{ 'new-folder' if mode == 'folder' else mode }}"{% if mode == 'new' %} data-follow-redirect{% endif %}>
     <input type="hidden" name="path" value="{{ path }}">
-    {% if mode == 'new' %}<input type="hidden" name="template" value="{{ template }}">{% endif %}
+    {% if mode == 'new' %}<input type="hidden" name="template" value="{{ template }}"><input type="hidden" name="kind" value="{{ kind or '' }}">{% endif %}
     {% call vi_rows('File' if mode == 'new' else 'Folder' if mode == 'folder' else 'Name') %}{{ fr.text_row('file' if mode == 'new' else 'folder' if mode == 'folder' else 'type', 'Name', 'name', name or '', '', open=true, attrs={'required': true, 'autofocus': true}) }}{% endcall %}
     <p class="text-muted">{{ 'In ' ~ (path.rsplit('/', 1)[0] if mode == 'rename' else path) }}</p>
 </form>

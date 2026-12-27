@@ -16,7 +16,8 @@ GENERATED = re.compile(r"(^|/)(bundle_[^/]*\.js|ui/kit\.js|vendor/|editor-bundle
 # file -> number of cd.contextMenu(...) calls, each for named items only
 ALLOWED = {
     "app.js": 1,  # an event or a task link on a page (calendar, Home): its window's ⋯ menu
-    "explorer.js": 1,  # a file or folder in the list; the folder's own menu only on the list's empty part
+    "explorer.js": 1,  # a file or folder in the list; the folder's own menu anywhere else on its space (New folder, New file, Upload, Paste)
+    "explorer_tables.js": 1,  # a cell, row number or column letter of the table editor (.csv): insert, move, sort, delete rows and columns
     "care/table.js": 1,  # a row of Library care (Sound and Plack)
     "pineart/pineart.js": 6,  # a board card, a version, the picture shown, a picture card, a collection in the sidebar
     "sound/sound.js": 1,  # a track card

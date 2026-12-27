@@ -16,6 +16,7 @@ import os
 import shutil
 import sqlite3
 import threading
+import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -32,7 +33,9 @@ ARTICLE_TYPES = ("article-journal", "article", "conference-paper", "report", "th
 BIN = "System/Bin"
 BINNED = "binned"  # the digest of a kept file the user put in the Bin: it is not written again while its item lasts
 # The starter files of the Templates folder. Each is written once: removed or changed, it stays that way.
-STARTERS = {
+# The starter files older versions wrote into Templates. New files are made by kind now (explorer_files.KINDS), so a
+# starter still exactly as it was written goes to the Bin once; one the person changed is theirs and stays.
+OLD_STARTERS = {
     "Markdown note.md": "# Title\n\n",
     "Meeting notes.md": "# Meeting\n\nDate:\nPresent:\n\n## Agenda\n\n- \n\n## Notes\n\n\n## Decisions\n\n- \n\n## Actions\n\n- [ ] Who: what, by when\n",
     "Reading notes.md": "# Title of the work\n\nAuthor:\nYear:\n\n## Summary\n\n\n## Key ideas\n\n- \n\n## Quotes\n\n> Quote (p. )\n\n## My thoughts\n\n",
@@ -43,7 +46,7 @@ STARTERS = {
     "Checklist.txt": "CHECKLIST\n\n[ ] \n[ ] \n[ ] \n",
     "LaTeX document.tex": "\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\n\\title{Title}\n\\author{}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\end{document}\n",
 }
-SEEDED = ".starters"  # which starters were already written, so a removed one does not come back
+RETIRED = ".starters-retired"  # the old starters were looked at once
 FILLED = ("Books", "Articles", "Library")  # filled from the database: nothing is dropped in as a file
 _BAD = '/\\\0:*?"<>|'
 NAME_LIMIT = 120
@@ -515,19 +518,26 @@ def sync_if_changed(conn: sqlite3.Connection) -> dict | None:
 
 
 def ensure_templates(root: Path) -> None:
-    """The Templates folder, with each starter file written the first time it is known."""
+    """The Templates folder. The starters older versions wrote there go to the Bin once if nobody changed them."""
     templates = root / "Templates"
     if templates.is_symlink():
         return
     templates.mkdir(parents=True, exist_ok=True)
-    marker = templates / SEEDED
-    done = set(marker.read_text(encoding="utf-8").splitlines()) if marker.is_file() else set()
-    new = [name for name in STARTERS if name not in done]
-    for name in new:
-        if not (templates / name).exists():
-            (templates / name).write_text(STARTERS[name], encoding="utf-8")
-    if new:
-        marker.write_text("\n".join(sorted(done | set(new))) + "\n", encoding="utf-8")
+    retired = templates / RETIRED
+    if retired.exists():
+        return
+    for name, text in OLD_STARTERS.items():
+        path = templates / name
+        try:
+            unchanged = path.is_file() and not path.is_symlink() and path.read_text(encoding="utf-8") == text
+        except (OSError, UnicodeDecodeError):
+            unchanged = False
+        if unchanged:
+            place = migrate_bin(root) / (datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6])
+            place.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(path), str(place / name))
+            (place / ".origin").write_text("Templates/" + name, encoding="utf-8")  # Restore puts it back
+    retired.write_text("Old starters looked at once; a file of yours here is offered by New.\n", encoding="utf-8")
 
 
 _syncing = threading.Lock()  # one pass at a time: Settings' "sync now", a folder opened and the scheduler may ask together

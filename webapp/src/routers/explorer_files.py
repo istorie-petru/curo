@@ -3,7 +3,7 @@
 from __future__ import annotations
 from .. import i18n
 
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -32,9 +32,12 @@ def open_file(path: str = "", download: int = 0, conn=Depends(get_db)):
     return FileResponse(target, filename=target.name, headers=SANDBOX)
 
 
+VISUAL = {"csv": "table", "tsv": "table", "bib": "bib"}  # text files with a visual editor; ?as_text=1 opens the text editor instead
+
+
 @router.get("/view")
-def view(request: Request, path: str = "", conn=Depends(get_db)):
-    """The viewer window for a file: the text editor, the picture editor or the video player."""
+def view(request: Request, path: str = "", as_text: int = 0, conn=Depends(get_db)):
+    """The viewer window for a file: a table or bibliography editor, the text editor, the picture editor or the video player."""
     target = explorer_files.resolve(conn, path)
     if target is None or not target.is_file():
         raise HTTPException(404, "Not found")
@@ -46,6 +49,11 @@ def view(request: Request, path: str = "", conn=Depends(get_db)):
             ctx["text"], ctx["writable"] = explorer_files.read_text(conn, path)
         except ValueError as exc:
             ctx["error"] = str(exc)
+        ctx["visual"], ctx["switch"] = ("" if as_text else VISUAL.get(ctx["ext"], "")), None
+        if ctx["ext"] in VISUAL:  # the ⋯ menu switches between the visual editor and the text
+            ctx["switch"] = {"label": "Edit as text" if ctx["visual"] else "Edit as a table" if VISUAL[ctx["ext"]] == "table" else "Edit as a list of sources",
+                             "icon": "code" if ctx["visual"] else "table" if VISUAL[ctx["ext"]] == "table" else "book-open",
+                             "href": "/explorer/files/view?" + urlencode({"path": path, "as_text": 1} if ctx["visual"] else {"path": path}), "modal": True}
         return templates.TemplateResponse("viewer_text_modal.html", ctx)
     if viewer == "image":
         return templates.TemplateResponse("viewer_image_modal.html", ctx)
@@ -99,20 +107,31 @@ def new_folder(path: str = Form(""), name: str = Form(""), conn=Depends(get_db))
 
 
 @router.get("/new")
-def new_file_modal(request: Request, path: str = "", template: str = "", conn=Depends(get_db)):
-    chosen = next((t for t in explorer_files.templates(conn) if t["path"] == template), None)
-    if chosen is None:
-        raise HTTPException(404, "Not found")
+def new_file_modal(request: Request, path: str = "", template: str = "", kind: str = "", conn=Depends(get_db)):
+    """The name window for a new file: a blank one of a kind (by extension) or a copy of one of the person's templates."""
+    if kind:
+        made = explorer_files.kind(kind)
+        if made is None:
+            raise HTTPException(404, "Not found")
+        name = made["name"] + "." + made["kind"]
+    else:
+        chosen = next((t for t in explorer_files.templates(conn) if t["path"] == template), None)
+        if chosen is None:
+            raise HTTPException(404, "Not found")
+        name = chosen["name"].rsplit("/", 1)[-1] + chosen["suffix"]
     return templates.TemplateResponse("explorer_files_modal.html", {"request": request, "mode": i18n.N_("new"), "path": path, "template": template,
-                                                                    "name": chosen["name"].rsplit("/", 1)[-1] + chosen["suffix"]})
+                                                                    "kind": kind, "name": name})
 
 
 @router.post("/new")
-def new_file(path: str = Form(""), template: str = Form(""), name: str = Form(""), conn=Depends(get_db)):
+def new_file(path: str = Form(""), template: str = Form(""), kind: str = Form(""), name: str = Form(""), conn=Depends(get_db)):
+    """Makes the file and opens it: a table and a bibliography in their visual editors, a text in the text editor."""
     try:
-        explorer_files.make_file(conn, path, template, name)
+        made = explorer_files.make_file(conn, path, template, name, kind)
     except (PermissionError, ValueError) as exc:
         return _back(path, error=str(exc))
+    if explorer_files.VIEWERS.get(made.rsplit(".", 1)[-1].lower()) == "text":  # the window follows this (data-follow-redirect)
+        return RedirectResponse("/explorer/open/" + quote(made), status_code=303)
     return _back(path)
 
 

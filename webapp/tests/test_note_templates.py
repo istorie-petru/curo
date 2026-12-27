@@ -49,7 +49,7 @@ def test_an_existing_template_becomes_a_file_and_keeps_its_content(conn, folder)
     assert "uid: t1" in text and "type: notes" in text and "room:" in text and "## Summary" in text
     assert db.get_notebook_document_content(conn, "t1") == before
     assert json.loads((conn.data / "template-backups" / "original-t1.json").read_text())["content"] == before
-    assert (folder.parent / "Markdown note.md").is_file()  # the starters are there too
+    assert folder.parent.is_dir()  # the Templates folder itself (New makes blank files by kind; no starters since 2026-12-26)
 
 
 def test_a_file_edited_added_or_removed_is_the_template_edited_added_or_removed(conn, folder):

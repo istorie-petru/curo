@@ -29,15 +29,15 @@ from . import drops, files_tree, music_watch, note_templates, uploads, volumes
 logger = get_logger(__name__)
 BIN = BIN_FOLDER = files_tree.BIN
 ORIGIN = ".origin"
-ICONS = {**{e: "file-text" for e in ("txt", "md", "tex", "bib", "json", "xml", "toml", "yml", "yaml", "csv", "centry")},
+ICONS = {**{e: "file-text" for e in ("txt", "md", "tex", "bib", "json", "xml", "toml", "yml", "yaml", "csv", "tsv", "centry")},
          **{e: "file-text" for e in ("doc", "docx", "odt", "ods", "pdf")}, **{e: "book" for e in ("epub", "mobi", "azw3")},
          **{e: "music" for e in ("mp3", "flac", "wav", "ogg", "opus", "m4a")}, **{e: "film" for e in ("mp4", "mkv", "webm")},
          **{e: "image" for e in ("jpg", "jpeg", "png", "svg", "webp", "gif")}, "vcf": "user", "kdbx": "lock"}
 INLINE = {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif",
-          "svg": "image/svg+xml", "txt": "text/plain", "md": "text/plain", "csv": "text/plain", "centry": "text/plain", "json": "text/plain",
+          "svg": "image/svg+xml", "txt": "text/plain", "md": "text/plain", "csv": "text/plain", "tsv": "text/plain", "centry": "text/plain", "json": "text/plain",
           "mp3": "audio/mpeg", "flac": "audio/flac", "ogg": "audio/ogg", "opus": "audio/ogg", "m4a": "audio/mp4", "wav": "audio/wav",
           "mp4": "video/mp4", "webm": "video/webm"}
-VIEWERS = {**{e: "text" for e in ("txt", "md", "tex", "bib", "sty", "cls", "json", "xml", "toml", "yml", "yaml", "csv", "centry", "log", "ini", "py", "js", "css", "html", "sh")},
+VIEWERS = {**{e: "text" for e in ("txt", "md", "tex", "bib", "sty", "cls", "json", "xml", "toml", "yml", "yaml", "csv", "tsv", "centry", "log", "ini", "py", "js", "css", "html", "sh")},
            **{e: "image" for e in ("jpg", "jpeg", "png", "webp", "gif")}, **{e: "video" for e in ("mp4", "webm", "mkv", "mov")},
            **{e: "audio" for e in ("mp3", "flac", "ogg", "opus", "m4a", "wav")}, **{e: "book" for e in ("epub", "mobi", "azw3", "fb2", "cbz", "pdf")}}
 MAX_IMAGE = 100 * 1024 * 1024  # an edited picture is held in memory
@@ -668,8 +668,26 @@ def make_folder(conn, rel: str, name: str) -> str:
     return (rel + "/" if rel else "") + new.name
 
 
+# What New makes in a folder of files: one blank file per kind, by extension (István 2026-12-26: templates by extension,
+# never fifteen Markdown templates, two at most). Tables and bibliographies open in their visual editors.
+KINDS = (
+    {"kind": "md", "name": "Markdown file", "icon": "file-text", "text": ""},
+    {"kind": "txt", "name": "Text file", "icon": "file-type", "text": ""},
+    {"kind": "csv", "name": "Table", "icon": "table", "text": "Name,Notes\n,\n"},
+    {"kind": "bib", "name": "Bibliography", "icon": "book-open", "text": ""},
+    {"kind": "tex", "name": "LaTeX document", "icon": "file-code",
+     "text": "\\documentclass{article}\n\n\\title{Title}\n\\author{}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\end{document}\n"},
+)
+OWN_TEMPLATES = 12  # files of the person's own in Templates that New offers, besides the kinds
+
+
+def kind(key: str) -> dict | None:
+    return next((k for k in KINDS if k["kind"] == key), None)
+
+
 def templates(conn) -> list[dict[str, str]]:
-    """The files of the Templates folder (and its folders): what "New" offers to make."""
+    """The person's own files in the Templates folder (and its folders): New offers them besides the kinds. The Notebook's
+    note templates (Templates/Notes) belong to the Notebook's New note, not here."""
     _ensure_templates(conn)
     note_templates.sync(conn)
     folder = resolve(conn, "Templates")
@@ -678,27 +696,34 @@ def templates(conn) -> list[dict[str, str]]:
     out = []
     for path in sorted(folder.rglob("*"), key=lambda p: p.as_posix().lower()):
         inside = path.relative_to(folder)
+        if inside.parts[0] == note_templates.FOLDER:
+            continue
         if path.is_file() and not path.is_symlink() and not any(part.startswith(".") for part in inside.parts):
             ext = path.suffix.lower().lstrip(".")
             out.append({"path": inside.as_posix(), "name": inside.with_suffix("").as_posix(), "suffix": path.suffix, "icon": ICONS.get(ext, "file")})
-    return out[:30]
+    return out[:OWN_TEMPLATES]
 
 
-def make_file(conn, rel: str, template: str, name: str) -> str:
-    """A new file in a folder of the user's, copied from a template. The template's extension is kept unless the name
-    has one of its own; a taken name gets a number."""
+def make_file(conn, rel: str, template: str, name: str, kind_key: str = "") -> str:
+    """A new file in a folder of the user's: a blank file of a kind (`kind_key`, its extension) or a copy of one of the
+    person's templates. The extension is kept unless the name has one of its own; a taken name gets a number."""
     if not writable(rel):
         raise PermissionError(drops.reason(rel, "added to") if drops.owner(rel) else "Your own files go in α or a volume")
+    clean = _clean(name)
+    if kind_key:
+        made = kind(kind_key)
+        if made is None:
+            raise ValueError("Curo does not make that kind of file")
+        if not Path(clean).suffix:
+            clean += "." + made["kind"]
+        return save_upload(conn, rel, clean, io.BytesIO(made["text"].encode("utf-8")))
     listed = next((t for t in templates(conn) if t["path"] == template), None)
     if listed is None:
         raise ValueError("That template is gone")
     source = resolve(conn, "Templates/" + template)
-    clean = _clean(name)
     if not Path(clean).suffix:
         clean += listed["suffix"]
     with open(source, "rb") as stream:
-        if template.startswith(note_templates.FOLDER + "/") and source.suffix.lower() == ".md" and not rel.startswith("Templates"):
-            stream = io.BytesIO(note_templates.plain_copy(stream.read().decode("utf-8-sig")).encode("utf-8"))
         saved = save_upload(conn, rel, clean, stream)
     return saved
 

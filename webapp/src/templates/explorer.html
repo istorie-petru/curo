@@ -169,12 +169,23 @@
         <button type="button" class="icon-btn" data-explorer-cmd="{{ cmd }}" title="{{ label|tr }}" aria-label="{{ label|tr }}">{{ icon(ic, 'icon-sm') }}</button>
         {% endfor %}
     </div>
-    {% macro _new(it) %}{% if it.form_action %}<form method="post" action="{{ it.form_action }}"><button type="submit" icon="{{ it.icon }}"><span>{{ it.label|tr }}</span></button></form>{% else %}<a href="{{ it.href }}" data-modal icon="{{ it.icon }}"><span>{{ it.label[4:] if it.label.startswith('New ') else it.label }}</span></a>{% endif %}{% endmacro %}
+    {% macro _new(it, label='') %}{% if it.form_action %}<form method="post" action="{{ it.form_action }}"><button type="submit" icon="{{ it.icon }}"><span>{{ it.label|tr }}</span></button></form>{% else %}<a href="{{ it.href }}" data-modal icon="{{ it.icon }}"><span>{{ label or (it.label[4:] if it.label.startswith('New ') else it.label|tr) }}</span></a>{% endif %}{% endmacro %}
     {% macro _pick(on, href, label, ic='') %}<a role="menuitemradio" aria-checked="{{ 'true' if on else 'false' }}" href="{{ href }}"{% if ic %} icon="{{ ic }}"{% endif %}><span>{{ label }}</span></a>{% endmacro %}
     {% set _uploads = context_new | selectattr('icon', 'equalto', 'upload') | list %}
-    {% set _makes = context_new | rejectattr('icon', 'equalto', 'upload') | list %}
-    {# A right click on the empty space of the folder (explorer.js opens it); an item's own menu is made there. #}
+    {% set _folders = context_new | selectattr('icon', 'equalto', 'folder-plus') | list %}
+    {% set _makes = context_new | rejectattr('icon', 'equalto', 'upload') | rejectattr('icon', 'equalto', 'folder-plus') | list %}
+    {# A right click anywhere on the folder's own space, around and between its items and in an empty folder (explorer.js
+       opens it): what can be made here comes first, New folder, New file (one per kind), Upload, Paste (István 2026-12-26).
+       An item's own menu is made in explorer.js. #}
     <cd-menu hidden data-no-context class="explorer-page-menu" panel-class="explorer-context" id="explorer-new-menu" label="{{ _("In %(a)s", a=(folder_title)) }}">
+        {% if context_new or files_writable %}
+        {% for it in _folders %}{{ _new(it, _("New folder")) }}{% endfor %}
+        {% if _makes | length > 2 %}<div submenu="{{ _("New file") if files_writable else _("New") }}" icon="file-plus">{% for it in _makes %}{{ _new(it) }}{% endfor %}</div>
+        {% else %}{% for it in _makes %}{{ _new(it) }}{% endfor %}{% endif %}
+        {% for it in _uploads %}{{ _new(it) }}{% endfor %}
+        {% if files_writable %}<button type="button" data-explorer-cmd="paste" icon="clipboard" key="Ctrl+V"><span>{{ _("Paste") }}</span></button>{% endif %}
+        <hr>
+        {% endif %}
         {% if not pictures %}<div submenu="{{ _("View") }}" icon="grid">
             {{ _pick(view == 'grid', qs({'view': 'grid'}), _("Icons"), 'grid') }}
             {{ _pick(view == 'list', qs({'view': 'list'}), _("Details"), 'list') }}
@@ -186,10 +197,6 @@
         <button type="button" data-explorer-cmd="refresh" icon="rotate-cw"><span>{{ _("Refresh") }}</span></button>
         {% if folder.startswith('finance:acct:') %}<hr><a href="/finance/accounts/{{ folder[13:] }}" data-modal icon="edit"><span>{{ _("Edit account") }}</span></a>{% endif %}
         {% if folder.startswith('music:album:') and items %}<hr><button type="button" data-explorer-play="{{ items[0].uid }}" icon="play"><span>{{ _("Play album") }}</span></button><a href="/music/album/match?{{ {'folder': folder} | urlencode }}" data-modal icon="search"><span>{{ _("Find on MusicBrainz") }}</span></a>{% endif %}
-        {% if files_writable %}<hr><button type="button" data-explorer-cmd="paste" icon="clipboard" key="Ctrl+V"><span>{{ _("Paste") }}</span></button>{% endif %}
-        {% if context_new %}<hr>
-        {% if _makes %}<div submenu="{{ _("New") }}" icon="plus">{% for it in _makes %}{{ _new(it) }}{% endfor %}</div>{% endif %}
-        {% for it in _uploads %}{{ _new(it) }}{% endfor %}{% endif %}
         <hr>
         {% if parent_href %}<a href="{{ parent_href }}" icon="arrow-up"><span>{{ _("Up one folder") }}</span></a>{% endif %}
         <button type="button" data-explorer-cmd="select-all" icon="check-square" key="Ctrl+A"><span>{{ _("Select all") }}</span></button>
@@ -216,11 +223,11 @@
             {% call vi_row('clock', 'Hours read') %}{{ summary.stats.hours }}{% endcall %}
             {% endif %}
             {% endcall %}
-            <p class="explorer-info-hint explorer-hint-wide">{{ _("A click opens an item; Ctrl or Shift selects.") }}</p>
-            <p class="explorer-info-hint explorer-hint-phone">{{ _("Tap an item to open it, or hold it for more actions.") }}</p>
+            <p class="explorer-info-hint explorer-hint-wide">{{ _("A click selects an item, a second click opens it; Ctrl or Shift selects more. Right click for New folder, New file and Upload.") }}</p>
+            <p class="explorer-info-hint explorer-hint-phone">{{ _("Tap an item to select it, tap it again to open it, or hold it for more actions.") }}</p>
         </div>
     </aside>
     </div>
 </div>
 {% endblock %}
-{% block extra_scripts %}<script defer src="{{ static_url('explorer.js') }}"></script><script defer src="{{ static_url('explorer_viewers.js') }}"></script><script defer src="{{ static_url('notebook/notebook_find.js') }}"></script><script defer src="{{ static_url('explorer_books.js') }}"></script><script defer src="{{ static_url('right_sidebar.js') }}"></script>{% endblock %}
+{% block extra_scripts %}<script defer src="{{ static_url('explorer.js') }}"></script><script defer src="{{ static_url('explorer_viewers.js') }}"></script><script defer src="{{ static_url('explorer_tables.js') }}"></script><script defer src="{{ static_url('notebook/notebook_find.js') }}"></script><script defer src="{{ static_url('explorer_books.js') }}"></script><script defer src="{{ static_url('right_sidebar.js') }}"></script>{% endblock %}

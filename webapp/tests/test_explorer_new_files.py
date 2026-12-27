@@ -28,45 +28,80 @@ def _new(client, **form):
     return client.post("/explorer/files/new", data=form, headers=ORIGIN, follow_redirects=False)
 
 
-def test_the_starter_templates_come_once_and_a_removed_one_stays_removed(client):
+def test_new_offers_one_blank_file_per_kind_and_the_old_starters_leave(client):
+    """István 2026-12-26: templates by extension, two Markdown entries at most. The old starters, untouched, go to the Bin."""
     from src import files_tree
 
     folder = client.root / "Templates"
-    names = {p.name for p in folder.iterdir() if not p.name.startswith(".")}
-    assert names == set(files_tree.STARTERS) and {"Meeting notes.md", "Checklist.txt", "Letter.txt"} <= names
-    assert "\\documentclass{article}" in (folder / "LaTeX document.tex").read_text()
-    (folder / "Text file.txt").unlink()
-    files_tree.ensure_templates(client.root)
-    assert not (folder / "Text file.txt").exists()
-    page = client.get("/explorer?folder=files%3ACollections%2FNotes").text
-    assert "New Text file" not in page and "New Meeting notes" in page
+    assert not [p for p in folder.iterdir() if p.name in files_tree.OLD_STARTERS]
+    menu = _new_menu(client.get("/explorer?folder=files%3ACollections%2FNotes%2FDocuments").text)
+    for label in ("New folder", "New file", "Note", "Text file", "Table", "Bibliography", "LaTeX document", "Upload files"):
+        assert label in menu, label
+    assert "Meeting notes" not in menu and "Reading notes" not in menu and "Markdown file" not in menu  # in α the note is the Markdown file
 
 
-def test_an_empty_folder_offers_a_new_file_from_each_template(client):
-    page = client.get("/explorer?folder=files%3ACollections%2FNotes%2FDocuments").text
-    assert "explorer-new-menu" in page and "New Markdown note" in page and "<span>Markdown note</span>" in page and "New LaTeX document" in page
+def test_an_old_starter_someone_changed_stays_a_template_of_theirs(tmp_path):
+    from src import files_tree
+
+    (tmp_path / "Templates").mkdir()
+    (tmp_path / "Templates" / "Letter.txt").write_text("My own letter\n")
+    (tmp_path / "Templates" / "Checklist.txt").write_text(files_tree.OLD_STARTERS["Checklist.txt"])
+    files_tree.ensure_templates(tmp_path)
+    assert (tmp_path / "Templates" / "Letter.txt").is_file() and not (tmp_path / "Templates" / "Checklist.txt").exists()
+    binned = list((tmp_path / "System" / "Bin").glob("*/Checklist.txt"))
+    origin = "Templates/" + "Checklist.txt"
+    assert binned and (binned[0].parent / ".origin").read_text() == origin
+    (tmp_path / "Templates" / "Checklist.txt").write_text(files_tree.OLD_STARTERS["Checklist.txt"])  # put back: it stays
+    files_tree.ensure_templates(tmp_path)
+    assert (tmp_path / "Templates" / "Checklist.txt").is_file()
+
+
+def test_a_blank_file_of_a_kind_opens_in_its_editor(client):
+    response = _new(client, path="Collections/Notes/Documents", kind="csv", name="Marks")
+    assert response.status_code == 303 and response.headers["location"] == "/explorer/open/Collections/Notes/Documents/Marks.csv"
+    assert (client.root / "Collections" / "Notes" / "Documents" / "Marks.csv").read_text() == "Name,Notes\n,\n"
+    _new(client, path="Collections/Notes/Documents", kind="bib", name="Sources")
+    assert (client.root / "Collections" / "Notes" / "Documents" / "Sources.bib").read_text() == ""
+    assert "error=" in _new(client, path="Collections/Notes/Documents", kind="exe", name="x").headers["location"]
+
+
+def test_a_table_and_a_bibliography_open_in_their_visual_editors(client):
+    docs = client.root / "Collections" / "Notes" / "Documents"
+    (docs / "Marks.csv").write_text("a,b\n1,2\n")
+    (docs / "Sources.bib").write_text("@book{k, title={T}}\n")
+    table = client.get("/explorer/files/view", params={"path": "Collections/Notes/Documents/Marks.csv"}).text
+    assert "data-table-editor" in table and "Edit as text" in table and "data-code-editor" not in table
+    as_text = client.get("/explorer/files/view", params={"path": "Collections/Notes/Documents/Marks.csv", "as_text": 1}).text
+    assert "data-code-editor" in as_text and "Edit as a table" in as_text
+    bib = client.get("/explorer/files/view", params={"path": "Collections/Notes/Documents/Sources.bib"}).text
+    assert "data-bib-editor" in bib and "Bibliography" in bib
+    plain = client.get("/explorer/files/view", params={"path": "Collections/Notes/Documents/Sources.bib", "as_text": 1}).text
+    assert "data-code-editor" in plain and "Edit as a list of sources" in plain
 
 
 def test_a_new_file_copies_its_template_and_never_overwrites(client):
-    (client.root / "Templates" / "Markdown note.md").write_text("# Mine\n")
+    (client.root / "Templates" / "Plan.md").write_text("# Mine\n")
     for _ in range(2):
-        assert _new(client, path="Collections/Notes/Documents", template="Markdown note.md", name="Plan").status_code == 303
+        assert _new(client, path="Collections/Notes/Documents", template="Plan.md", name="Plan").status_code == 303
     made = client.root / "Collections" / "Notes" / "Documents"
     assert (made / "Plan.md").read_text() == "# Mine\n" and (made / "Plan (2).md").is_file()
 
 
-def test_templates_of_your_own_are_offered_too(client):
+def test_templates_of_your_own_are_offered_too_but_not_the_notebooks(client):
     (client.root / "Templates" / "Code").mkdir()
     (client.root / "Templates" / "Code" / "Script.py").write_text("print()\n")
-    assert "New Code/Script" in client.get("/explorer?folder=files%3ACollections%2FNotes").text
+    (client.root / "Templates" / "Notes").mkdir(exist_ok=True)
+    (client.root / "Templates" / "Notes" / "Lecture.md").write_text("# Lecture\n")
+    menu = _new_menu(client.get("/explorer?folder=files%3ACollections%2FNotes").text)
+    assert "<span>Script</span>" in menu and "Lecture" not in menu
     _new(client, path="Collections/Notes", template="Code/Script.py", name="run.py")
     assert (client.root / "Collections" / "Notes" / "run.py").read_text() == "print()\n"
 
 
-def test_a_new_file_stays_in_the_users_folders_and_comes_only_from_templates(client):
-    assert "error=" in _new(client, path="Collections/Library", template="Text file.txt", name="x").headers["location"]
+def test_a_new_file_stays_in_the_users_folders(client):
+    assert "error=" in _new(client, path="Collections/Library", kind="txt", name="x").headers["location"]
     assert "error=" in _new(client, path="Collections/Notes", template="../Collections/x", name="x").headers["location"]
-    _new(client, path="Collections/Notes", template="Text file.txt", name="../../out")
+    _new(client, path="Collections/Notes", kind="txt", name="../../out")
     assert not (client.root.parent / "out.txt").exists()
 
 
@@ -76,11 +111,12 @@ def test_every_explorer_folder_has_the_page_menu(client):
         assert 'id="explorer-new-menu"' in page and 'data-explorer-cmd="refresh"' in page
 
 
-def test_a_tree_written_before_templates_gets_them_when_looked_at(client):
+def test_a_tree_written_before_templates_gets_the_folder_when_looked_at(client):
     import shutil
 
     shutil.rmtree(client.root / "Templates")
-    assert "New Meeting notes" in client.get("/explorer?folder=files%3ACollections%2FNotes").text
+    assert "Bibliography" in client.get("/explorer?folder=files%3ACollections%2FNotes").text
+    assert (client.root / "Templates").is_dir()
 
 
 def test_a_book_card_shows_the_book_and_its_path(client):
@@ -157,8 +193,8 @@ def test_a_folder_row_says_what_can_be_made_in_it_for_its_own_menu(client):
 TABLE = [  # folder key, its path, what a right click may offer to make there (labels), in order
     ("files", "", []),
     ("files:Collections", "Collections", ["Note", "Add to the library", "Upload songs", "Upload videos"]),
-    ("files:Collections/Notes", "Collections/Notes", ["Note", "Folder", "Upload files", "New Markdown file"]),  # α takes notes and any file
-    ("files:Collections/Notes/Work", "Collections/Notes/Work", ["Note", "Folder", "Upload files", "New Markdown file"]),
+    ("files:Collections/Notes", "Collections/Notes", ["Folder", "Note", "Text file", "Table", "Bibliography", "LaTeX document", "Markdown file", "Upload files"]),  # α takes notes and any file
+    ("files:Collections/Notes/Work", "Collections/Notes/Work", ["Folder", "Note", "Text file", "Table", "Bibliography", "LaTeX document", "Markdown file", "Upload files"]),
     ("files:Collections/Library", "Collections/Library", []),
     ("files:Collections/Books", "Collections/Books", ["Folder", "Add to the library", "Upload book files"]),
     ("files:Collections/Books/Fantasy", "Collections/Books/Fantasy", ["Folder", "Add to the library", "Upload book files"]),
@@ -170,7 +206,7 @@ TABLE = [  # folder key, its path, what a right click may offer to make there (l
     ("files:Collections/Photos/2026", "Collections/Photos/2026", ["Folder", "Upload photos"]),
     ("files:Collections/Videos", "Collections/Videos", ["Folder", "Upload videos"]),
     ("files:Collections/Videos/Film", "Collections/Videos/Film", ["Folder", "Upload videos"]),
-    ("files:Collections/Notes/Docs", "Collections/Notes/Docs", ["Note", "Folder", "Upload files", "New Markdown file"]),
+    ("files:Collections/Notes/Docs", "Collections/Notes/Docs", ["Folder", "Note", "Text file", "Table", "Bibliography", "LaTeX document", "Markdown file", "Upload files"]),
     ("files:System", "System", []),
     ("music", "", ["Upload songs"]),
     ("music:albums", "", ["Upload songs"]),
@@ -208,3 +244,14 @@ def test_no_markdown_or_plain_file_entries_outside_the_folders_for_plain_files(m
 def test_the_page_menu_of_a_collection_matches_what_it_holds(client, folder, wanted, unwanted):
     menu = _new_menu(client.get("/explorer", params={"folder": folder}).text)
     assert wanted in menu and unwanted not in menu
+
+
+def test_markdown_entries_stop_at_two(monkeypatch):
+    from src import explorer_new, modules
+
+    monkeypatch.setattr(modules, "is_enabled", lambda key: True)
+    many = tuple({"path": f"Mine {n}.md", "name": f"Mine {n}", "icon": "file-text"} for n in range(15))
+    for rel, alpha in (("Collections/Notes/Work", True), ("Volumes/Shared", False)):
+        got = explorer_new._plain_files(rel, True, many, alpha)
+        markdown = [o for o in got if o["label"] in ("Note", "Markdown file") or o["label"].startswith("Mine")]
+        assert len(markdown) == explorer_new.MARKDOWN_MOST, rel

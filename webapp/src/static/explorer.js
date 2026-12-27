@@ -1,5 +1,6 @@
 /* Explorer: the folder tree opens and closes and remembers it, Back and Forward walk the history, one click selects an item and fills
-   the information pane (its rows edit in place through ui/kit/rows.js), a double click or Enter opens it, and arrow keys move the selection. */
+   the information pane (its rows edit in place through ui/kit/rows.js), a second click, a double click or Enter opens it, and arrow
+   keys move the selection. A right click on the folder's space offers New folder, New file, Upload and Paste. */
 // Moving between folders swaps the page's main part in place (fetch, then the new main replaces the old) instead of loading a new
 // page; the address and history still follow, so Back, Forward and reload behave as before. Each swap starts the page script
 // again on the new content and drops the listeners of the last one.
@@ -524,9 +525,9 @@ function explorerBoot() {
         return all[index + step];
     }
 
-    // One click (or tap) opens the item, like a link anywhere else in the app (István 2026-12-16: a single click "had no
-    // function" and only the ⋯ menu worked; it filled the details pane, which sits under the tree or is hidden). The box,
-    // Shift and Ctrl select; while something is picked, a click adds to the selection; the details stay in ⋯ > Properties.
+    // One click (or tap) selects the item and shows it in the information pane; a second click on it opens it, so a double
+    // click opens too (István 2026-12-26, replacing the one-click open of 2026-12-16). The box, Shift and Ctrl pick several;
+    // while something is picked, a click adds to the selection.
     list.addEventListener("click", (event) => {
         const item = event.target.closest(".explorer-item");
         if (!item) return;
@@ -535,7 +536,8 @@ function explorerBoot() {
         if (event.target.closest("[data-explorer-check]")) select(item, event.shiftKey ? "range" : "toggle");
         else if (event.shiftKey) select(item, "range");
         else if (event.ctrlKey || event.metaKey || picked.size) select(item, "toggle");
-        else { view(item); open(item); }
+        else if (current === item) open(item);
+        else view(item);
     });
     // What was open, picked and scrolled here is kept when the page is left, so the way back (a note's Back) finds it as it was.
     const keyOf = (el) => el.dataset.path || el.dataset.uid || el.dataset.open || "";
@@ -619,9 +621,9 @@ function explorerBoot() {
         const item = target.closest(".explorer-item");
         if (item && list.contains(item)) return itemMenu(item);
         if (!newMenu || !newMenu.isConnected) return null;
-        // The folder's own menu only on the empty part of its list (the folder itself); the bars, the address and the side panes
-        // keep the browser's menu.
-        if (!list.contains(target) || target.closest("a, button")) return null;
+        // The folder's own menu anywhere on its space that is not an item: around and below the items, the table's head and an
+        // empty folder. The bars, the address and the side panes keep the browser's menu.
+        if (!(host || list).contains(target) || target.closest("a, button, input")) return null;
         menuItem = null;
         const pasting = newMenu.panel.querySelector('[data-explorer-cmd="paste"]');
         if (pasting) pasting.disabled = !clipboard();
