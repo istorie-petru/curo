@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from urllib.parse import quote
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, Form, Header, Request
@@ -143,6 +144,26 @@ def delete_pause(
 ):
     db.delete_habit_pause(conn, pause_uid)
     return respond(x_requested_with, request.headers.get("referer") or "/habits")
+
+
+@router.get("/new")
+def new_habit_form(request: Request, conn=Depends(get_db)):
+    """A habit's windows live under /habits, so they open while Tasks is off (PL-1); the form is the one Tasks makes."""
+    from . import tasks as tasks_router
+
+    return tasks_router.new_task_form(request, habit=True, conn=conn)
+
+
+@router.get("/{uid}")
+def habit_detail(uid: str, request: Request, conn=Depends(get_db)):
+    from . import tasks as tasks_router
+
+    task = db.get_task(conn, uid)
+    if not task or not tasks_router._is_habit_task(conn, task):
+        return RedirectResponse(url="/habits", status_code=302)
+    if request.headers.get("sec-fetch-mode") == "navigate":  # typed or followed: the list, with the window open over it (WI-2)
+        return RedirectResponse(url="/habits?open=" + quote(f"/habits/{uid}", safe=""), status_code=303)
+    return tasks_router.task_detail(uid, request, conn=conn)
 
 
 @router.get("/{rest:path}")

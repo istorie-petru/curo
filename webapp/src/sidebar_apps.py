@@ -36,6 +36,8 @@ APPS: tuple[App, ...] = (
     App("dashboard", i18n.N_("Home"), "home", "/", "curodav", tabs=("dashboard", "group")),  # a space is a view of Home
     App("calendar", "Calendar", "calendar", "/calendar/fourweek", "calendar", tabs=("calendar", "calendar_week")),
     App("tasks", i18n.N_("Tasks"), "check-square", "/tasks/open", "tasks", tabs=("tasks", "habits")),
+    # Habits is a view of Tasks; while Tasks is off it has its own link, so it stays reachable (PL-1).
+    App("habits", i18n.N_("Habits"), "repeat", "/habits", "habits", tabs=("habits",)),
     App("explorer", "Explorer", "folder", "/explorer", "explorer", tabs=("explorer",)),
     App("notebook", i18n.N_("Notebook"), "notebook", "/notebook", "notebook", ("notebook", "documents")),  # Documents is its view
     App("contacts", "Contacts", "address-book", "/contacts", "contacts", tabs=("contacts",)),
@@ -54,13 +56,13 @@ APPS: tuple[App, ...] = (
 BY_KEY = {a.key: a for a in APPS}
 FIXED = ("dashboard",)  # Home always shows while curodav is on: the way back from anywhere
 # The first order: the secretary first, then writing, then the rest (István 2026-12-24 mockup).
-ORDER = ("dashboard", "calendar", "tasks", "notebook", "contacts", "finance", "university", "teaching", "explorer")
+ORDER = ("dashboard", "calendar", "tasks", "habits", "notebook", "contacts", "finance", "university", "teaching", "explorer")
 # Curotrack and its players stay out of the sidebar and All apps: they are opened from the profile
 # menu (István 2026-12-24, "they remain in the avatar menu"). Their entries stay in APPS for the pages' own tabs.
 WEB_APPS = ("plack", "plack_read", "plack_finn", "plack_game", "music", "curocast", "pictures")
 # Headings for a grouped list of the apps (GET /api/v1/apps); an app not named here goes under the last one.
 GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    (i18n.N_("Plan"), ("dashboard", "calendar", "tasks")),
+    (i18n.N_("Plan"), ("dashboard", "calendar", "tasks", "habits")),
     (i18n.N_("Write"), ("notebook",)),
     (i18n.N_("Life and study"), ("contacts", "finance", "university", "teaching", "explorer")),
 )
@@ -91,6 +93,11 @@ def _stored(conn: sqlite3.Connection, raw: str | None = None) -> list[dict[str, 
     return [v for v in value if isinstance(v, dict) and v.get("key") in BY_KEY]
 
 
+def listed(app: App, enabled) -> bool:
+    """Whether an app has a link: not a web app, its module on, and Habits only while Tasks (its home) is off (PL-1)."""
+    return app.key not in WEB_APPS and (not app.module or enabled(app.module)) and not (app.key == "habits" and enabled("tasks"))
+
+
 def layout(conn: sqlite3.Connection, enabled=lambda module: True) -> list[dict[str, Any]]:
     """Every app whose module is on, in the chosen order, each with `shown`."""
     seen: set[str] = set()
@@ -100,7 +107,7 @@ def layout(conn: sqlite3.Connection, enabled=lambda module: True) -> list[dict[s
     moved = bool(meta.get(MOVED_KEY)) or not _teaching_classes(conn)  # Teaching lives in Academic: its link leaves the sidebar (2026-12-25/26)
     for row in stored + [{"key": key, "shown": True} for key in ORDER] + [{"key": a.key, "shown": True} for a in APPS]:
         app = BY_KEY[row["key"]]
-        if app.key in seen or app.key in WEB_APPS or (app.module and not enabled(app.module)) or (moved and app.key == "teaching"):
+        if app.key in seen or not listed(app, enabled) or (moved and app.key == "teaching"):
             continue
         seen.add(app.key)
         out.append({"key": app.key, "name": app.name, "icon": app.icon, "href": app.href, "tabs": app.tabs,

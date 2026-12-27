@@ -19,15 +19,6 @@ https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher
 - SW-6 Switch week: both run side by side, then Curodav read-only, then removed one release later after a full backup.
 - SW-7 Find and write down gaps 1, 6, 7 and 8 of the "8 things before Curo 6" (2 to 5 are done: D26 to D29).
 
-## Plugins and switches (PL)
-
-- PL-1 Switching Tasks off takes tasks away everywhere (audit 2, L1.1). Home's Overdue, Tasks due today and Coming up
-  (`routers/dashboard/widgets.py`) ask `plugins.is_on("tasks")`; `header_views("tasks", …)` drops List and Board while Tasks is off
-  (Habits keeps its own page and search label); Habits gets its own rail entry while Tasks is off, so it stays reachable. Test with
-  Tasks off: Home has no task section, /habits links to no 404.
-- PL-2 The 404 of a switched-off plugin's page says that the plugin is off and links to Settings, Plugins, instead of "does not exist,
-  or it was deleted" (audit 2, L1.1, F7).
-
 ## Home, Welcome and spaces (HO)
 
 

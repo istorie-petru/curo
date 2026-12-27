@@ -320,7 +320,7 @@ def habit_item(conn, task: dict, today: date, pauses: list[dict] | None = None, 
             else habit_schedule.parse_schedule(task.get("recurrence"), task.get("habits_per_period"), _created_date(task)),
         ),
         **habit_look(task),
-        "detail_url": f"/tasks/{task['uid']}",
+        "detail_url": f"/habits/{task['uid']}",
         "edit_url": f"/tasks/{task['uid']}/edit",
         "toggle_url": f"/tasks/{task['uid']}/completion/{today_iso}/toggle",
         "plus_url": f"/tasks/{task['uid']}/completions",
@@ -381,7 +381,7 @@ def habits_for_day(conn, d: date, today: date | None = None) -> list[dict]:
                 "plus_url": f"/tasks/{t['uid']}/completions",
                 "is_future": d > today,
                 "toggle_url": f"/tasks/{t['uid']}/completion/{iso}/toggle",
-                "detail_url": f"/tasks/{t['uid']}",
+                "detail_url": f"/habits/{t['uid']}",
                 **habit_look(t),
             }
         )

@@ -268,6 +268,8 @@
  "None": "Niciunul",
  "Normal": "Normal",
  "Not found": "Negăsit",
+ "%(name)s is off": "%(name)s este oprit",
+ "Turn it on in Settings, Plugins to open this page.": "Pornește-l în Setări, Pluginuri ca să deschizi pagina.",
  "Not used": "Nefolosit",
  "Notebook": "Notițe",
  "Notes": "Notițe",

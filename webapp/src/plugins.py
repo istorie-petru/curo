@@ -283,6 +283,24 @@ def first_page() -> str | None:
     return next((FRONT[p.key] for p in PLUGINS if p.key in on and p.key in FRONT), None)
 
 
+def owner_name(path: str) -> str:
+    """The name, on the Plugins page, of the switch that shows this page ("" for the shell's own): a hidden page says what is off (PL-2)."""
+    key = page_owner(path)
+    if key is None:
+        return ""
+    if key in OPTION:
+        return OPTION[key].name
+    if key in BY_KEY:
+        return ROW_NAMES.get(key, BY_KEY[key].name)
+    for o in OPTION.values():  # an older module: the option or the plugin that switches it on
+        if key in o.modules:
+            return o.name
+    for p in PLUGINS:
+        if key in p.modules:
+            return ROW_NAMES.get(p.key, p.name)
+    return ""
+
+
 def page_visible(path: str) -> bool:
     from . import modules
 

@@ -63,7 +63,7 @@ class TestPage:
         resp, body = _page(conn)
         assert resp.context["has_habits"] is False
         assert "No habits yet" in body
-        assert 'href="/tasks/new?habit=1"' in body
+        assert 'href="/habits/new"' in body
 
     def test_todo_and_on_track_split(self, conn):
         _habit(conn, "h1", "Read")
@@ -93,7 +93,7 @@ class TestPage:
         strip = body[body.index('class="habit-week"'):]
         assert strip.index(f"/tasks/h1/completion/{first}") <= strip.index(f"/tasks/h1/completion/{TODAY}/toggle")
         assert body.count('class="habit-day is-future"') == 6 - date.today().weekday()
-        assert 'href="/tasks/h1" data-modal class="habit-card-title"' in body
+        assert 'href="/habits/h1" data-modal class="habit-card-title"' in body
 
     def test_quantity_habit(self, conn):
         _habit(conn, "h1", "Water", target=8)

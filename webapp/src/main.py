@@ -263,7 +263,7 @@ def create_app() -> FastAPI:
                 from .deps import templates as _templates
 
                 if "text/html" in request.headers.get("accept", ""):
-                    return _templates.TemplateResponse(request, "not_found.html", {}, status_code=404)
+                    return _templates.TemplateResponse(request, "not_found.html", {"off": plugins.owner_name(path)}, status_code=404)
                 return HTMLResponse("Not found", status_code=404)
         return await call_next(request)
 

@@ -1392,7 +1392,7 @@ def _sidebar_apps(request: Request) -> list[dict]:
             rows = sidebar_apps.layout(conn, modules.is_enabled)
     except Exception:
         rows = [{"key": a.key, "name": a.name, "icon": a.icon, "href": a.href, "tabs": a.tabs, "shown": True, "fixed": False} for a in sidebar_apps.APPS
-                if a.key not in sidebar_apps.WEB_APPS and (not a.module or modules.is_enabled(a.module))]
+                if sidebar_apps.listed(a, modules.is_enabled)]
     for row in rows:
         if row["key"] == "university":
             row["name"] = _university_app_name(request)

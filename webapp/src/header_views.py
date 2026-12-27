@@ -19,6 +19,9 @@ def header_views(kind: str, active: str, label: str = "", day: str = "", agenda:
     elif kind == "tasks":
         from . import plugins
 
+        # While Tasks is off its views leave, and Habits stands alone with no switch (PL-1).
+        if not plugins.is_on("tasks"):
+            return []
         items = [("list", "List", "/tasks"), ("board", "Board", "/tasks/board")] + ([("habits", "Habits", "/habits")] if plugins.is_on("habits") else [])
     elif kind == "scope":
         base = label or "/"

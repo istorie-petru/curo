@@ -197,3 +197,36 @@ def test_an_option_the_server_forces_says_so_and_refuses_to_go_off(monkeypatch, 
             plugins.switch(conn, "academic", False)
         plugins.switch(conn, "tasks", False)  # an option nothing forces still goes
         plugins.switch(conn, "tasks", True)
+
+
+def test_tasks_off_takes_tasks_away_and_keeps_habits_reachable(client, tmp_path):
+    # PL-1 (audit 2): with Tasks off, Home has no task section, the Habits page has no List and Board switch, Habits has its own
+    # sidebar link, and a habit's window opens (it lives under /habits, not /tasks).
+    from src import sidebar_apps
+    from src.header_views import header_views
+
+    with _db(tmp_path) as conn:
+        db.upsert_task(conn, {"uid": "t-off", "title": "Hidden errand", "description": "", "status": "active", "due_at": "2020-01-01",
+                              "created_at": "2020-01-01T00:00:00Z"})
+        plugins.switch(conn, "tasks", False)
+        assert header_views("tasks", "habits") == []
+        keys = [a["key"] for a in sidebar_apps.layout(conn, modules.is_enabled)]
+        assert "habits" in keys and "tasks" not in keys
+        home = client.get("/", headers={"accept": "text/html"}).text
+        assert "Hidden errand" not in home and "Overdue" not in home
+        assert client.get("/habits/new", headers={"accept": "text/html"}).status_code == 200
+        assert client.get("/tasks/new", headers={"accept": "text/html"}).status_code == 404
+        plugins.switch(conn, "tasks", True)
+        keys = [a["key"] for a in sidebar_apps.layout(conn, modules.is_enabled)]
+        assert "habits" not in keys and "tasks" in keys
+        assert [v["key"] for v in header_views("tasks", "list")][:2] == ["list", "board"]
+
+
+def test_a_page_of_a_plugin_that_is_off_says_so(client, tmp_path):
+    # PL-2 (audit 2): not "does not exist, or it was deleted", but what is off and where to turn it on.
+    with _db(tmp_path) as conn:
+        plugins.switch(conn, "contacts", False)
+        page = client.get("/contacts", headers={"accept": "text/html"})
+        assert page.status_code == 404 and "Contacts is off" in page.text and 'href="/settings/plugins"' in page.text
+        assert plugins.owner_name("/settings/plugins") == "" and plugins.owner_name("/finance/transactions") == "Purse"
+        plugins.switch(conn, "contacts", True)

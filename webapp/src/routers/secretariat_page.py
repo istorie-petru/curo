@@ -92,14 +92,15 @@ def page_data(conn, request: Request, scope_key: str | None, space: str = "", vi
         chosen = ""
     config = {"label_name": scope_key}
     scope = dashboard_router._scope_child_names(conn, scope_key)
-    tasks = dashboard_router._agenda_with_grace(conn, config, lambda t: True)
+    # A plugin that is off leaves Home too (PL-1, L1.1): its sections are built from nothing.
+    tasks = dashboard_router._agenda_with_grace(conn, config, lambda t: True) if plugins.is_on("tasks") else []
     if view == "agenda":
-        events = dashboard_router._filtered_events_expanded(conn, config, today, today + timedelta(days=secretariat.AGENDA_DAYS))
+        events = dashboard_router._filtered_events_expanded(conn, config, today, today + timedelta(days=secretariat.AGENDA_DAYS)) if plugins.is_on("calendar") else []
         return {"filter_options": filter_options, "chosen": chosen, "page": None,
                 "agenda_sections": secretariat.build_agenda(today, tasks, events, _scope_deadlines(conn, scope, today))}
-    reach = dashboard_router._filtered_events_expanded(conn, config, today, today + timedelta(days=secretariat.COMING_REACH))
+    reach = dashboard_router._filtered_events_expanded(conn, config, today, today + timedelta(days=secretariat.COMING_REACH)) if plugins.is_on("calendar") else []
     events = [e for e in reach if (e.get("start_at") or "")[:10] <= (today + timedelta(days=secretariat.UPCOMING_EVENT_DAYS)).isoformat()]
-    habits = [h for h in habit_view.habit_items(conn)
+    habits = [h for h in (habit_view.habit_items(conn) if plugins.is_on("habits") else [])
               if h["due_today"] and not h["is_avoid"] and dashboard_router._passes_scope(h["tags"], scope)]
     notes = []
     if modules.is_enabled("notebook"):

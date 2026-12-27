@@ -63,11 +63,11 @@ class TestHabitItems:
         assert item["recurrence_label"] == "Daily"
         assert item["toggle_url"] == "/tasks/h1/completion/2026-09-24/toggle"
         assert item["plus_url"] == "/tasks/h1/completions"
-        assert item["detail_url"] == "/tasks/h1"
+        assert item["detail_url"] == "/habits/h1"  # a habit's window lives under /habits, so it opens while Tasks is off (PL-1)
 
 
 class TestHabitUrls:
-    @pytest.mark.parametrize("path", ["/habits/abc", "/habits/new", "/habits/abc/edit"])
+    @pytest.mark.parametrize("path", ["/habits/abc/edit", "/habits/abc/history"])  # /habits/<uid> and /habits/new are windows (PL-1)
     def test_old_urls_redirect_to_the_habits_page(self, path, tmp_path, monkeypatch):
         monkeypatch.setenv("CC_DB_PATH", str(tmp_path / "cache.sqlite"))
         from src.main import app
