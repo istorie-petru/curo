@@ -409,15 +409,29 @@
         editor.commands.setTextSelection(1);  // straight into the text's first line, before the next key arrives
         editor.view.focus();
       });
+      // More, in the line under the title, shows Kind and the properties too; they edit in place like space and tags.
+      host.addEventListener("click", (e) => {
+        const more = e.target.closest("[data-props-more]");
+        if (!more) return;
+        const extra = more.parentElement.querySelector(".nb-props-extra");
+        if (!extra) return;
+        const open = extra.hidden;
+        extra.hidden = !open;
+        more.setAttribute("aria-expanded", open ? "true" : "false");
+        const word = open ? "Less" : "More";
+        more.querySelector("span").textContent = typeof window.t === "function" ? window.t(word) : word;
+      });
       document.addEventListener("cc-vi-saved", function redraw(e) {
         if (!host.isConnected) { document.removeEventListener("cc-vi-saved", redraw); return; }
         const d = e.detail || {};
         if (d.url !== url) return;
         changedHere();
-        if (d.field !== "space") return;
+        if (d.field !== "space" && d.field !== "kind" && !String(d.field || "").startsWith("prop:")) return;
         const line = host.querySelector(".nb-props");
         if (!line) return;
-        fetch(line.dataset.propsUrl + "?lite=1", { headers: { "X-Requested-With": "fetch" } })
+        const more = line.querySelector("[data-props-more]");
+        const open = more && more.getAttribute("aria-expanded") === "true" ? "&more=1" : "";
+        fetch(line.dataset.propsUrl + "?lite=1" + open, { headers: { "X-Requested-With": "fetch" } })
           .then((r) => (r.ok ? r.text() : Promise.reject(new Error("props"))))
           .then((html) => { const now = host.querySelector(".nb-props"); if (now && !now.querySelector(".is-editing")) now.outerHTML = html; })
           .catch(() => {});

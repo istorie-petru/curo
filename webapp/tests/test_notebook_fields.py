@@ -65,11 +65,10 @@ def test_build_properties_validates_a_free_row_with_a_schema_key():
     assert errors == {"property_value": "Year must be a number"}
 
 
-def test_the_save_route_enforces_types(tmp_path):
+def test_an_in_place_property_edit_enforces_types(tmp_path):
     from datetime import datetime, timezone
 
-    from src import db
-    from src.routers import notebook as router
+    from src import db, notebook_props
 
     with db.connect(tmp_path / "c.sqlite") as conn:
         now = datetime.now(timezone.utc).isoformat()
@@ -77,13 +76,8 @@ def test_the_save_route_enforces_types(tmp_path):
                                            "note_type": "", "created_at": now, "updated_at": now, "tags": []})
         db.upsert_notebook_field_config(conn, {"key": "year", "label": "Year", "type": "number"})
 
-        def save(typed, header=None):
-            return router.update_document_properties(
-                "d", title="T", note_type="", note_type_new="", tags_labels=[], kind="", property_key=[], property_value=[],
-                typed=typed, x_requested_with=header, conn=conn)
-
-        bad = save({"field__year": ["soon"]}, "fetch")
-        assert bad.status_code == 422 and "Year must be a number" in bad.body.decode()
-        assert save({"field__year": [""]}, "fetch").status_code == 200
-        assert save({"field__year": ["1999"]}, "fetch").status_code == 200
+        with pytest.raises(ValueError, match="Year must be a number"):
+            notebook_props.set_field(conn, "d", "prop:year", "soon")
+        notebook_props.set_field(conn, "d", "prop:year", "")
+        notebook_props.set_field(conn, "d", "prop:year", "1999")
         assert db.get_notebook_document(conn, "d")["properties"][0]["value"] == "1999"

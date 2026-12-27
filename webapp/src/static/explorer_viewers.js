@@ -101,7 +101,8 @@
         editor.focus();
     }
 
-    // Markdown files: the note editor's compact core (static/md_field.js), saved back as Markdown with Save or Ctrl+S.
+    // Markdown files: the note editor's compact core (static/md_field.js), saved back as Markdown on its own a moment after
+    // typing stops, like a note (István 2026-12-27); Save and Ctrl+S save at once, and closing the window saves what is left.
     function wireMarkdown(box) {
         if (box.dataset.wired) return;
         box.dataset.wired = "1";
@@ -109,26 +110,31 @@
         const footer = footerOf(), status = footer.querySelector("[data-ce-status]"), saveBtn = footer.querySelector("[data-ce-save]");
         const lang = status ? status.dataset.ceLabel : "";
         let saved = area.value;
+        let busy = null, again = false, timer = 0;
         const ending = /\n$/.test(saved) ? "\n" : "";
         const current = () => (area.value.endsWith(ending) ? area.value : area.value + ending);
         const mark = () => { if (status) status.textContent = lang + (current() !== saved ? " · not saved" : ""); };
-        async function save() {
-            if (!saveBtn || saveBtn.disabled) return;
-            saveBtn.disabled = true;
+        async function save(loud) {
+            clearTimeout(timer);
+            if (busy) { again = true; return busy; }
             const text = current();
-            try {
-                await saveText(box.dataset.path, text);
-                saved = text;
-                toast("Saved");
-                mark();
-            } catch (err) { toast(err.message, "error"); }
-            saveBtn.disabled = false;
+            if (text === saved) { if (loud) toast("Saved"); return; }
+            if (saveBtn) saveBtn.disabled = true;
+            busy = saveText(box.dataset.path, text).then(() => { saved = text; if (loud) toast("Saved"); })
+                .catch((err) => toast(err.message, "error"))
+                .finally(() => { busy = null; if (saveBtn) saveBtn.disabled = false; mark(); if (again) { again = false; save(false); } });
+            return busy;
         }
-        area.addEventListener("input", mark);
+        area.addEventListener("input", () => { mark(); clearTimeout(timer); timer = setTimeout(() => save(false), 600); });
         box.addEventListener("keydown", (e) => {
-            if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); e.stopPropagation(); save(); }
+            if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); e.stopPropagation(); save(true); }
         }, true);
-        if (saveBtn) saveBtn.addEventListener("click", save);
+        if (saveBtn) saveBtn.addEventListener("click", () => save(true));
+        document.addEventListener("cc-modal-closed", function closed() {
+            if (box.isConnected) return;
+            document.removeEventListener("cc-modal-closed", closed);
+            if (current() !== saved) save(false);
+        });
         if (window.ccMdField) window.ccMdField.attach(area);
     }
 

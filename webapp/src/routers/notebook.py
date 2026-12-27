@@ -549,14 +549,14 @@ def note_window(uid: str, request: Request, conn=Depends(get_db), new: str = "",
 
 
 @router.get("/{uid}")
-def document_page(uid: str, request: Request, back_to: str = "", back_label: str = "", editor: str = "", conn=Depends(get_db)):
+def document_page(uid: str, request: Request, back_to: str = "", back_label: str = "", conn=Depends(get_db)):
     """The note page. A link from elsewhere passes `back_to` and `back_label`, so the header's back arrow returns where the
     person came from (Notebook home when the address was typed in).
     """
-    return document_response(request, conn, uid, back_to, back_label, editor)
+    return document_response(request, conn, uid, back_to, back_label)
 
 
-def document_response(request: Request, conn, uid: str, back_to: str = "", back_label: str = "", editor: str = "", frame: dict | None = None):
+def document_response(request: Request, conn, uid: str, back_to: str = "", back_label: str = "", frame: dict | None = None):
     """The note page; `frame` (explorer_frame.context) sets it inside the explorer's frame, at the note's folder."""
     document = db.get_notebook_document(conn, uid)
     if document is None:
@@ -595,7 +595,6 @@ def document_response(request: Request, conn, uid: str, back_to: str = "", back_
             "journal_weeks": db.journal_year_weeks(conn, document["journal_week"][:4], db.week_key(clock.today())) if document.get("journal_week") else [],
             "self_url": f"/notebook/{uid}", "self_title": document["title"],
             "toolbar_icons": icon_font.toolbar_icons(),
-            "editor_choice": editor,
             "props": notebook_props.context(conn, uid),
             "backlinks": db.list_notebook_backlinks(conn, uid),
             "sources": notebook_panel.sources(conn, uid),
@@ -616,12 +615,12 @@ def save_view(view: str = Form("live"), conn=Depends(get_db)):
 
 
 @router.get("/{uid}/props")
-def document_props(uid: str, request: Request, lite: str = "", conn=Depends(get_db)):
+def document_props(uid: str, request: Request, lite: str = "", more: str = "", conn=Depends(get_db)):
     """The line of properties under the title, drawn again after a change that alters it."""
     ctx = notebook_props.context(conn, uid)
     if ctx is None:
         raise HTTPException(404)
-    return templates.TemplateResponse("_notebook_props.html", {"request": request, "p": ctx, "p_lite": lite == "1"})
+    return templates.TemplateResponse("_notebook_props.html", {"request": request, "p": ctx, "p_lite": lite == "1", "p_more": more == "1"})
 
 
 @router.post("/{uid}/field")
@@ -706,70 +705,6 @@ def _resolve_note_type(note_type: str, note_type_new: str) -> str:
     if new:
         return new
     return (note_type or "").strip()
-
-
-@router.post("/{uid}")
-def update_document_properties(
-    uid: str,
-    title: str = Form(...),
-    note_type: str = Form(""),
-    note_type_new: str = Form(""),
-    tags_labels: list[str] = Form([]),
-    item_tags: list[str] = Form([]),
-    item_tags_field: str = Form(""),
-    project: str = Form(""),
-    project_field: str = Form(""),
-    kind: str = Form(""),
-    property_key: list[str] = Form([]),
-    property_value: list[str] = Form([]),
-    typed=Depends(_typed_field_values),
-    x_requested_with: str | None = Header(default=None),
-    conn=Depends(get_db),
-):
-    """Saves the properties modal's fields in one request -- title,
-        note_type (`_resolve_note_type` above), labels (`tags_labels`:
-        object_labels, no separate `_new` field needed here since select mode
-        shares one field name between its checkboxes and its allow-new text
-        input -- see _widget_list_multiselect.html's own ms_allow_new
-        docstring), and custom properties. Same `respond()`-based
-        JSON-or-redirect shape every other mutation route in this app uses.
-    """
-    existing = db.get_notebook_document(conn, uid)
-    if existing is None:
-        if wants_json(x_requested_with):
-            return JSONResponse({"error": "document not found"}, status_code=404)
-        return RedirectResponse(url="/notebook", status_code=303)
-    row = dict(existing)
-    row["title"] = title.strip() or "Untitled"
-    row["note_type"] = _resolve_note_type(note_type, note_type_new)
-    row["is_template"] = 1 if kind == "template" else 0
-    if row["is_template"]:
-        row["tags"] = []
-    else:
-        from . import dashboard as dashboard_router
-
-        if item_tags_field == "1":
-            tags_labels = tag_store.labels_of(conn, item_tags)
-
-        row["tags"] = dashboard_router._tags_list(dashboard_router._with_project(
-            conn, ",".join(tags_labels if isinstance(tags_labels, list) else []),
-            project if isinstance(project, str) else "", project_field if isinstance(project_field, str) else ""))
-    free = [{"key": k, "value": v} for k, v in zip(property_key, property_value)]
-    items, errors = notebook_fields.build_properties(
-        db.list_notebook_field_config(conn), typed if isinstance(typed, dict) else {}, free)
-    if errors:
-        if wants_json(x_requested_with):
-            detail = [{"loc": ["body", name], "msg": msg} for name, msg in errors.items()]
-            return JSONResponse({"detail": detail}, status_code=422)
-        return RedirectResponse(
-            url=f"/notebook/{uid}?error={quote(next(iter(errors.values())))}", status_code=303)
-    row["properties"] = items
-    row["updated_at"] = clock.now().isoformat()
-    db.upsert_notebook_document(conn, row)
-    notes_files.kick(conn)
-    if item_tags_field == "1" and not row["is_template"]:
-        tag_store.record(conn, "notebook", uid, item_tags)
-    return respond(x_requested_with, f"/notebook/{uid}")
 
 
 @router.post("/{uid}/delete")

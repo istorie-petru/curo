@@ -48,7 +48,7 @@
             {{ text_input({'id': 'nb-title', 'class': 'nb-title', 'value': document.title, 'aria-label': _('Title'), 'autocomplete': 'off', 'spellcheck': 'true', 'data-url': '/notebook/' ~ document.uid ~ '/field'}) }}
             {% set p = props %}{% include "_notebook_props.html" %}
         </div>
-        <div id="notebook-editor" class="card" data-uid="{{ document.uid }}" data-title="{{ document.title }}" data-content-url="/notebook/{{ document.uid }}/content" data-editor-choice="{{ editor_choice }}" data-toolbar-icons="{{ toolbar_icons }}" data-codemirror-url="{{ static_url('notebook/vendor/codemirror.bundle.js') }}" data-view="{{ note_view }}" data-line-numbers="{{ '1' if line_numbers else '' }}"></div>
+        <div id="notebook-editor" class="card" data-uid="{{ document.uid }}" data-title="{{ document.title }}" data-content-url="/notebook/{{ document.uid }}/content" data-toolbar-icons="{{ toolbar_icons }}" data-codemirror-url="{{ static_url('notebook/vendor/codemirror.bundle.js') }}" data-view="{{ note_view }}" data-line-numbers="{{ '1' if line_numbers else '' }}"></div>
         <noscript><p class="empty-state-text">{{ _("Editing a document requires JavaScript. The title above can still be changed without it.") }}</p></noscript>
     </div>
     {# The note's right sidebar looks like the Notebook page's folder sidebar (István 2026-12-22: the tab strip "looks very bad"):
@@ -97,11 +97,15 @@
             </ul>
         </section>
         {% endif %}
+        {# Entries and sources are Curodemic's citation system: with it off their windows answer "not found", so the adds hide. #}
+        {% set _entries_on, _sources_on = page_visible('/notebook/glossary'), page_visible('/notebook/sources') %}
+        {% if _entries_on or _sources_on %}
         <ul class="nb-side-list nb-side-adds">
-            <li><a class="nb-side-row" href="/notebook/{{ document.uid }}/glossary" data-modal>{{ icon('plus', 'icon-sm') }}<span>{{ _("Add an entry") }}</span></a></li>
-            <li><button type="button" class="nb-side-row" data-glossary-autofill="{{ document.uid }}">{{ icon('sparkles', 'icon-sm') }}<span>{{ _("Find entries in the text") }}</span></button></li>
-            <li><a class="nb-side-row" href="/notebook/{{ document.uid }}/bibliography" data-modal>{{ icon('plus', 'icon-sm') }}<span>{{ _("Add a source") }}</span></a></li>
+            {% if _entries_on %}<li><a class="nb-side-row" href="/notebook/{{ document.uid }}/glossary" data-modal>{{ icon('plus', 'icon-sm') }}<span>{{ _("Add an entry") }}</span></a></li>
+            <li><button type="button" class="nb-side-row" data-glossary-autofill="{{ document.uid }}">{{ icon('sparkles', 'icon-sm') }}<span>{{ _("Find entries in the text") }}</span></button></li>{% endif %}
+            {% if _sources_on %}<li><a class="nb-side-row" href="/notebook/{{ document.uid }}/bibliography" data-modal>{{ icon('plus', 'icon-sm') }}<span>{{ _("Add a source") }}</span></a></li>{% endif %}
         </ul>
+        {% endif %}
     </aside>
 </div>
 {% endblock %}

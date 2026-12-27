@@ -182,10 +182,11 @@ class TestBackToTheFolder:
         ctx = notebook_router.folder_view(_request("/notebook/folder"), kind="space", name="Uni", conn=conn).context
         assert ctx["crumbs"] == [{"url": "/notebook", "name": "Notebook"}]
 
-    def test_a_note_opened_from_a_folder_goes_back_to_that_folder(self, conn):
+    def test_a_note_opened_from_a_folder_opens_over_it(self, conn):
+        """István 2026-12-27: the note opens in the small window over the folder, so there is no way back to make."""
         _doc(conn, "a", tags=["Uni"])
         body = notebook_router.folder_view(_request("/notebook/folder"), kind="space", name="Uni", conn=conn).body.decode()
-        assert "back_to=/notebook/folder%3Fkind%3Dspace%26name%3DUni" in body
+        assert 'href="/notebook/a/window" data-modal' in body and "back_to=" not in body
 
 
     def test_pin_is_in_the_note_menu(self, conn):

@@ -179,6 +179,12 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{max-width:calc(70ch + 2 *
 .nb-prop[data-prop-key] .nb-prop-k::after{content:":";}
 .nb-prop-v{display:inline-flex; align-items:center; min-height:28px; padding:0 4px; border-radius:var(--radius-sm); cursor:pointer;}
 .nb-prop-v:hover, .nb-prop-v:focus-visible{background:var(--bg-hover);}
+/* The note window's More (static/md_field.js): Kind, the date and the properties, shown on demand. */
+.nb-props-extra{display:contents;}
+.nb-props-extra[hidden]{display:none;}
+.nb-prop-more{border:0; background:none; padding:0 4px; color:var(--fg-tertiary); font:inherit; cursor:pointer; border-radius:var(--radius-sm);}
+.nb-prop-more:hover, .nb-prop-more:focus-visible{background:var(--bg-hover); color:var(--fg-secondary);}
+.nb-prop-more[aria-expanded="true"] svg{transform:rotate(180deg);}
 .nb-prop-v.is-editing{padding:0; background:none;}
 .nb-prop-v .vi-display:not([hidden]){display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap;}
 .nb-prop-v .vi-edit input.vi-input{height:28px; min-width:12ch; padding:0 6px; font-size:var(--text-sm);}

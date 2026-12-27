@@ -61,7 +61,7 @@
 {% elif key == 'notes' %}
 <div class="sec-row">
     <span class="sec-lead">{{ icon_pill(x.type_color, x.type_icon) }}</span>
-    <a class="sec-title" href="/notebook/{{ x.uid }}">{{ x.title }}</a>
+    <a class="sec-title" href="/notebook/{{ x.uid }}/window" data-modal>{{ x.title }}</a>
     <span class="sec-pills">{% if x.pinned %}{{ widget_pill('Pinned', 'gray', 'pin') }}{% else %}{{ widget_pill(x.updated_at | relative_date, 'gray') }}{% endif %}</span>
 </div>
 {% endif %}

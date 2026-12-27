@@ -16,7 +16,7 @@ import pytest
 from cd_tags import tag
 from starlette.requests import Request
 
-from src import db
+from src import db, notebook_props
 from src.routers import dashboard as dashboard_router
 from src.routers import notebook as notebook_router
 
@@ -135,10 +135,7 @@ class TestDb:
         # actual use.
         _document(conn, uid="d1", note_type="wiki")
         assert db.list_notebook_note_types_in_use(conn) == ["wiki"]
-        notebook_router.update_document_properties(
-            "d1", title="D1", note_type="research", note_type_new="", tags_labels=[],
-            property_key=[], property_value=[], conn=conn
-        )
+        notebook_props.set_field(conn, "d1", "kind", "research")
         assert db.list_notebook_note_types_in_use(conn) == ["research"]
 
 
@@ -347,6 +344,35 @@ class TestCreateDocument:
         for elsewhere in ("", "https://evil.example/x", "//evil.example", "/explorer//evil.example"):
             assert 'href="/notebook/d1"' in window(elsewhere)
 
+    def test_the_note_windows_more_shows_kind_and_properties(self, conn):
+        """István 2026-12-27: the window keeps space and tags in sight; More opens Kind and the properties, editable in place."""
+        _document(conn, uid="d1", title="Plato", note_type="wiki")
+        db.set_notebook_properties(conn, "d1", [{"key": "Room", "value": "B12"}])
+        body = notebook_router.note_window("d1", _bare_request("/notebook/d1/window"), conn=conn).body.decode()
+        assert 'data-props-more aria-expanded="false"' in body and '<span class="nb-props-extra" hidden>' in body
+        assert tag(body, "cd-row", field="kind") and tag(body, "cd-row", field="prop:Room")
+        opened = notebook_router.document_props("d1", _bare_request("/notebook/d1/props"), lite="1", more="1", conn=conn).body.decode()
+        assert 'aria-expanded="true"' in opened and '<span class="nb-props-extra">' in opened
+        page = notebook_router.document_page("d1", _bare_request("/notebook/d1"), conn=conn).body.decode()
+        assert "data-props-more" not in page and "nb-addprop" in page
+
+    def test_a_notebook_folders_rows_open_the_note_window(self, conn):
+        """István 2026-12-27: every place opens a note in the small window first; Open page there leads to the full editor."""
+        _document(conn, uid="d1", title="Plato")
+        body = notebook_router.folder_view(_bare_request("/notebook/folder"), kind="unfiled", conn=conn).body.decode()
+        assert 'href="/notebook/d1/window" data-modal' in body
+
+    def test_a_notes_entry_and_source_adds_follow_the_citation_system(self, conn, monkeypatch):
+        from src import modules
+
+        _document(conn, uid="d1", title="Plato")
+        monkeypatch.setattr(modules, "is_enabled", lambda key: key != "citations")
+        off = notebook_router.document_page("d1", _bare_request("/notebook/d1"), conn=conn).body.decode()
+        assert "/notebook/d1/glossary" not in off and "/notebook/d1/bibliography" not in off and "data-glossary-autofill" not in off
+        monkeypatch.setattr(modules, "is_enabled", lambda key: True)
+        on = notebook_router.document_page("d1", _bare_request("/notebook/d1"), conn=conn).body.decode()
+        assert "/notebook/d1/glossary" in on and "/notebook/d1/bibliography" in on
+
     def test_create_document_with_label_json_response(self, conn):
         resp = notebook_router.create_document(label="University", x_requested_with="fetch", conn=conn)
         assert resp.status_code == 201
@@ -365,78 +391,6 @@ class TestCreateDocument:
         resp = notebook_router.document_page("missing", _bare_request("/notebook/missing"), conn=conn)
         assert resp.status_code == 303
         assert resp.headers["location"] == "/notebook"
-
-    def test_update_title_renames_document(self, conn):
-        _document(conn, uid="d1", title="Untitled")
-        resp = notebook_router.update_document_properties(
-            "d1", title="Renamed", note_type="", note_type_new="", tags_labels=[],
-            property_key=[], property_value=[], x_requested_with=None, conn=conn
-        )
-        assert resp.status_code == 303
-        assert db.get_notebook_document(conn, "d1")["title"] == "Renamed"
-
-    def test_update_title_blank_falls_back_to_untitled(self, conn):
-        _document(conn, uid="d1", title="Something")
-        notebook_router.update_document_properties(
-            "d1", title="   ", note_type="", note_type_new="", tags_labels=[],
-            property_key=[], property_value=[], x_requested_with=None, conn=conn
-        )
-        assert db.get_notebook_document(conn, "d1")["title"] == "Untitled"
-
-    def test_update_title_missing_document_is_a_404_for_json(self, conn):
-        resp = notebook_router.update_document_properties(
-            "missing", title="X", note_type="", note_type_new="", tags_labels=[], x_requested_with="fetch", conn=conn
-        )
-        assert resp.status_code == 404
-
-    def test_update_properties_sets_note_type_from_picked_radio(self, conn):
-        _document(conn, uid="d1", note_type="notes")
-        notebook_router.update_document_properties(
-            "d1", title="D1", note_type="research", note_type_new="", tags_labels=[],
-            property_key=[], property_value=[], conn=conn
-        )
-        assert db.get_notebook_document(conn, "d1")["note_type"] == "research"
-
-    def test_update_properties_typed_note_type_wins_over_radio(self, conn):
-        # Same "typed value always overrides the picked radio" rule as
-        # routers/settings.py's _resolve_calendar_name -- see
-        # _resolve_note_type's own docstring.
-        _document(conn, uid="d1", note_type="notes")
-        notebook_router.update_document_properties(
-            "d1", title="D1", note_type="research", note_type_new="historiography", tags_labels=[],
-            property_key=[], property_value=[], conn=conn
-        )
-        assert db.get_notebook_document(conn, "d1")["note_type"] == "historiography"
-
-    def test_update_properties_blank_note_type_clears_an_existing_type(self, conn):
-        # 2026-10-02 direct request ("allow 'No type' for notes") -- picking
-        # the always-present "No type" sentinel radio submits a blank
-        # note_type; that must actually clear a document's existing type,
-        # not silently keep it (the previous "fall back to existing value"
-        # behavior made "No type" permanently unreachable once any type was
-        # set -- see _resolve_note_type's own docstring).
-        _document(conn, uid="d1", note_type="wiki")
-        notebook_router.update_document_properties(
-            "d1", title="D1", note_type="", note_type_new="", tags_labels=[],
-            property_key=[], property_value=[], conn=conn
-        )
-        assert db.get_notebook_document(conn, "d1")["note_type"] == ""
-
-    def test_update_properties_sets_labels(self, conn):
-        _document(conn, uid="d1", tags=["Old"])
-        notebook_router.update_document_properties(
-            "d1", title="D1", note_type="", note_type_new="",
-            tags_labels=["University", "History"], property_key=[], property_value=[], conn=conn,
-        )
-        assert db.get_notebook_document(conn, "d1")["tags"] == ["History", "University"]
-
-    def test_update_properties_empty_labels_clears_them(self, conn):
-        _document(conn, uid="d1", tags=["Old"])
-        notebook_router.update_document_properties(
-            "d1", title="D1", note_type="", note_type_new="", tags_labels=[],
-            property_key=[], property_value=[], conn=conn
-        )
-        assert db.get_notebook_document(conn, "d1")["tags"] == []
 
     def test_the_note_page_has_its_title_and_one_line_of_properties(self, conn):
         _document(conn, uid="d1", title="Thesis Notes", note_type="research")
@@ -497,35 +451,6 @@ class TestCreateDocument:
             notebook_props.set_field(conn, "d1", "title", "  ")
         notebook_props.set_field(conn, "d1", "title", "New name")
         assert db.get_notebook_document(conn, "d1")["title"] == "New name"
-
-    def test_update_document_properties_persists_custom_properties(self, conn):
-        _document(conn, uid="d1")
-        notebook_router.update_document_properties(
-            "d1", title="D1", note_type="", note_type_new="", tags_labels=[],
-            property_key=["DOI", "Institution"], property_value=["10.1/x", "UBB"], conn=conn,
-        )
-        props = db.get_notebook_document(conn, "d1")["properties"]
-        assert [(p["key"], p["value"]) for p in props] == [("DOI", "10.1/x"), ("Institution", "UBB")]
-
-    def test_update_document_properties_drops_a_blank_key_row(self, conn):
-        # A blank Add-row left untouched (e.g. clicked "+" then Save
-        # without typing a name) shouldn't persist as a nameless property.
-        _document(conn, uid="d1")
-        notebook_router.update_document_properties(
-            "d1", title="D1", note_type="", note_type_new="", tags_labels=[],
-            property_key=["", "DOI"], property_value=["", "x"], conn=conn,
-        )
-        props = db.get_notebook_document(conn, "d1")["properties"]
-        assert [p["key"] for p in props] == ["DOI"]
-
-    def test_update_document_properties_empty_submission_clears_existing(self, conn):
-        _document(conn, uid="d1")
-        db.set_notebook_properties(conn, "d1", [{"key": "DOI", "value": "x"}])
-        notebook_router.update_document_properties(
-            "d1", title="D1", note_type="", note_type_new="", tags_labels=[],
-            property_key=[], property_value=[], conn=conn,
-        )
-        assert db.get_notebook_document(conn, "d1")["properties"] == []
 
     def test_delete_document_removes_it(self, conn):
         _document(conn, uid="d1")

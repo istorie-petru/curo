@@ -53,7 +53,7 @@
 {% elif r.kind == 'note' %}
 <div class="sec-row">
     <span class="sec-lead">{{ icon_pill(i.type_color, i.type_icon) }}</span>
-    <a class="sec-title" href="/notebook/{{ i.uid }}">{{ i.title }}</a>
+    <a class="sec-title" href="/notebook/{{ i.uid }}/window" data-modal>{{ i.title }}</a>
     {% if i.updated_at %}{{ pill(i.updated_at | relative_date) }}{% endif %}
 </div>
 {% elif r.kind == 'contact' %}

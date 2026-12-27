@@ -45,7 +45,7 @@
     <div class="sec-row"><span class="sec-lead">{{ icon('check-square', 'icon-sm') }}</span><a class="sec-title" href="/tasks/{{ t.uid }}" data-modal>{{ t.title }}</a><span class="sec-pills">{{ widget_pill(t.start_at | relative_date, 'gray') }}</span></div>
     {% endfor %}
     {% for d in pinned_here %}
-    <div class="sec-row"><span class="sec-lead">{{ icon('pin', 'icon-sm') }}</span><a class="sec-title" href="/notebook/{{ d.uid }}?back_to={{ back_to | urlencode }}&amp;back_label={{ back_label | urlencode }}">{{ d.title or 'Untitled' }}</a></div>
+    <div class="sec-row"><span class="sec-lead">{{ icon('pin', 'icon-sm') }}</span><a class="sec-title" href="/notebook/{{ d.uid }}/window" data-modal>{{ d.title or 'Untitled' }}</a></div>
     {% endfor %}
     {% if not agenda.event and not agenda.tasks and not pinned_here %}{{ empty_state('Nothing planned or pinned', size='compact') }}{% endif %}
 </section>

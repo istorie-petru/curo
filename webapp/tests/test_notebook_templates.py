@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 import pytest
 from starlette.requests import Request
 
-from src import db
+from src import db, notebook_props
 from src.routers import dashboard as dashboard_router
 from src.routers import notebook as router
 
@@ -30,23 +30,20 @@ def _note(conn, uid, title="Note", template=False, **extra):
         "is_template": 1 if template else 0, "created_at": now, "updated_at": now, **extra})
 
 
-def _save(conn, uid, **overrides):
-    form = dict(title="T", note_type="", note_type_new="", tags_labels=[], kind="", property_key=[],
-                property_value=[], typed={}, x_requested_with=None)
-    form.update(overrides)
-    return router.update_document_properties(uid, conn=conn, **form)
-
-
 def test_marking_a_note_as_a_template_removes_its_labels(conn):
     _note(conn, "d", tags=["History"])
-    _save(conn, "d", tags_labels=["History"], kind="template")
+    notebook_props.set_field(conn, "d", "kind", "template")
     doc = db.get_notebook_document(conn, "d")
     assert doc["is_template"] == 1 and doc["tags"] == []
 
 
 def test_a_template_can_be_turned_back_into_an_ordinary_note(conn):
+    from src import tags
+
+    tags.add_tag(conn, "History")
     _note(conn, "d", template=True)
-    _save(conn, "d", tags_labels=["History"], kind="note")
+    notebook_props.set_field(conn, "d", "kind", "")
+    notebook_props.set_field(conn, "d", "tags", ["History"])
     doc = db.get_notebook_document(conn, "d")
     assert doc["is_template"] == 0 and doc["tags"] == ["History"]
 

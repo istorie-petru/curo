@@ -3,7 +3,7 @@
 {% for d in documents %}
 <div class="contact-row-wrap" data-uid="{{ d.uid }}">
     {% if select | default(true) %}{{ checkbox_input({'class': 'row-select', 'data-uid': d.uid, 'aria-label': _("Select %(a)s", a=(d.title)), 'autocomplete': 'off'}) }}{% endif %}
-    <a class="contact-row" href="/notebook/{{ d.uid }}{% if back_to %}?back_to={{ back_to | urlencode }}&amp;back_label={{ back_label | urlencode }}{% endif %}">
+    <a class="contact-row" href="/notebook/{{ d.uid }}/window" data-modal>
         <span class="notebook-row-icon">{{ icon(d.type_icon, 'icon-sm cal-' ~ d.type_color) }}</span>
         <span class="contact-row-main">
             <span class="contact-row-name">{{ d.title or 'Untitled' }}</span>

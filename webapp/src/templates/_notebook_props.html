@@ -16,7 +16,9 @@
     {% set _tags_editor = choice_input('Tags', _tag_choices, p.tags | map(attribute='name') | list, mode='names', empty='No tags') %}
     {% call _chip('tags', 'Tags', 'tag', _tags_editor, 'No tags') %}{% for t in p.tags %}{{ tag_pill(t, link=false) }} {% else %}<span class="vi-empty">{{ _("No tags") }}</span>{% endfor %}{% endcall %}
     {% endif %}
-    {% if not p_lite %}{# The note window shows only space and tags: a quick note needs no more (István 2026-12-22). #}
+    {# The note window shows space and tags; More opens Kind, the date and the properties there too (István 2026-12-27). #}
+    {% if p_lite %}<button type="button" class="nb-prop nb-prop-more" data-props-more aria-expanded="{{ 'true' if p_more else 'false' }}">{{ icon('chevron-down', 'icon-sm') }}<span>{{ _("Less") if p_more else _("More") }}</span></button>
+    <span class="nb-props-extra"{% if not p_more %} hidden{% endif %}>{% endif %}
     {% call _chip('kind', 'Kind', 'shapes', _choice('kind', 'Kind', p.kinds, p.kind)) %}<span class="vi-text">{{ p.kind_label }}</span>{% endcall %}
     {% if p.edited %}<span class="nb-prop nb-prop-static" title="{{ _("Edited") }}"><span class="nb-prop-k">{{ icon('clock', 'icon-sm') }}<span class="sr-only">{{ _("Edited") }}</span></span><span class="vi-text">{{ p.edited | short_day }}</span></span>{% endif %}
     {% for prop in p.props %}
@@ -25,6 +27,7 @@
     {% else %}{% set _ed = text_input({'name': 'nbp-prop', 'value': prop.value, 'class': 'vi-input', 'aria-label': prop.label}) %}{% endif %}
     {% call _chip('prop:' ~ prop.key, prop.label, '', _ed, 'None') %}{% if prop.shown %}<span class="vi-text">{{ prop.shown }}</span>{% else %}<span class="vi-empty">{{ _("None") }}</span>{% endif %}{% endcall %}
     {% endfor %}
+    {% if p_lite %}</span>{% else %}
     <span class="nb-prop nb-prop-add">
         <cd-choice class="nb-addprop" mode="single" name="nb-addprop" allow-new label="{{ _("Add a property") }}"><button type="button" slot="trigger">{{ icon('plus', 'icon-sm') }} {{ _("Property") }}</button>
             {%- for k in p.addable %}<cd-option value="{{ k.name }}">{{ k.name }}</cd-option>{% endfor %}</cd-choice>
