@@ -34,11 +34,11 @@
     {% for p in g['items'] %}
     <form method="post" action="/settings/plugins/{{ p.key }}" data-modal-keep-open>
         <input type="hidden" name="enabled" value="{{ '0' if p.on else '1' }}">
-        <button type="submit" class="welcome-tile{% if p.on %} is-on{% endif %}" aria-pressed="{{ 'true' if p.on else 'false' }}"{% if p.forced %} disabled{% endif %}
+        <button type="submit" role="checkbox" aria-checked="{{ 'true' if p.on else 'false' }}" class="welcome-tile{% if p.on %} is-on{% endif %}"{% if p.forced %} disabled{% endif %}
             title="{{ p.description|tr }}{% if p.needs %} · {{ _("Needs %(a)s", a=(p.needs | join(", "))) }}{% endif %}{% if p.forced %} · {{ _("Kept on by the server's settings") }}{% endif %}">
+            <span class="welcome-tile-mark" aria-hidden="true">{{ icon('check', 'icon-sm') }}</span>
             <span class="welcome-tile-icon">{{ icon(p.icon) }}</span>
             <span class="welcome-tile-name">{{ p.name|tr }}</span>
-            <span class="welcome-tile-mark" aria-hidden="true">{{ icon('check', 'icon-sm') }}</span>
         </button>
     </form>
     {% endfor %}
