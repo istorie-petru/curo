@@ -176,3 +176,31 @@ def test_an_offer_can_be_ignored(client, monkeypatch):
     client.post("/settings/libraries/volume", data={"folder": "pc-music", "device": "PC", "name": "My Music", "action": "ignore"})
     patch = next(c for c in client.fake.calls if c[0] == "PATCH" and c[1] == "/rest/config/devices/PC")
     assert patch[2]["ignoredFolders"][0]["id"] == "pc-music"
+
+
+def test_the_api_key_never_shows_on_the_command_line(tmp_path, monkeypatch):
+    """István 2026-12-27: `ps` in the container showed Syncthing's API key to every user; it goes in the environment now."""
+    import subprocess
+
+    seen = {}
+
+    class FakeProcess:
+        def poll(self):
+            return None
+
+    def fake_popen(args, **kw):
+        seen["args"], seen["env"] = args, kw.get("env") or {}
+        return FakeProcess()
+
+    (tmp_path / "syncthing").mkdir()
+    (tmp_path / "syncthing" / "config.xml").write_text("<configuration/>")
+    monkeypatch.setattr(st, "binary", lambda: "/usr/bin/syncthing")
+    monkeypatch.setattr(st, "_process", None)
+    monkeypatch.setattr(st, "running", lambda conn=None: False)
+    monkeypatch.setattr(st, "_call", lambda *a, **k: [])
+    monkeypatch.setattr(subprocess, "Popen", fake_popen)
+    with db.connect(tmp_path / "c.sqlite") as conn:
+        st.start(conn, tmp_path / "c.sqlite")
+        key = st._key(conn)
+    assert not any(key in a for a in seen["args"]) and not any("apikey" in a for a in seen["args"])
+    assert seen["env"]["STGUIAPIKEY"] == key and "PATH" in seen["env"]

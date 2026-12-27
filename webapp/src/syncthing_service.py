@@ -166,9 +166,10 @@ def start(conn, db_path: str | Path) -> None:
         log_dir.mkdir(parents=True, exist_ok=True)
         supervise.cap_log(log_dir / "syncthing.log")
         with open(log_dir / "syncthing.log", "ab") as log:
-            _process = subprocess.Popen([exe, "serve", f"--home={folder}", f"--gui-address=127.0.0.1:{gui_port()}", f"--gui-apikey={_key(conn)}",
+            # The API key goes in the environment, not the command line, where every user of the machine could read it (ps).
+            _process = subprocess.Popen([exe, "serve", f"--home={folder}", f"--gui-address=127.0.0.1:{gui_port()}",
                                          "--no-browser", "--no-restart"], stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                                        start_new_session=True)
+                                        start_new_session=True, env={**os.environ, "STGUIAPIKEY": _key(conn)})
         db.set_app_meta(conn, ON_META, "1")
     for _ in range(60):
         try:
