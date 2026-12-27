@@ -3,6 +3,8 @@
 // like inputs: .value ("2026-12-21", "09:30", "2026-12-21T09:30") and a native `change`.
 // A start and an end: two cd-date-time-fields with part="start" and part="end" inside a [data-dtr]; moving the start keeps the
 // length, and a switch in a .dtr-allday there leaves the times out. `no-year="name"` on a day adds "No year" to its menu.
+// `optional-time` on a day with its time (a task's start and due) adds "No time" above the times: its value is then the day alone
+// ("2026-12-21"), and a stored time is kept as it is.
 // cd.dates: {parseDate, parseTime, fmtDate, fmtShort, iso} for a page that writes dates itself.
 (function () {
   "use strict";
@@ -150,7 +152,9 @@
 
   const allDay = (f) => !!f.closest("[data-dtr][data-all-day]");
   const noYear = (f) => f.querySelector(".dtf-no-year");
+  const optionalTime = (f) => f.hasAttribute("data-dtf-optional-time");
   function display(f, value) {
+    if (kindOf(f) === "moment" && optionalTime(f) && value.length === 10) return fmtDay(value);
     if (kindOf(f) === "moment") return value ? fmtDay(value.slice(0, 10)) + (allDay(f) ? "" : " " + fmtTime(value.slice(11, 16), is12h())) : "";
     if (noYear(f) && value) { const day = fmtDateShort(value).replace(/ \d{4}$/, ""); return noYear(f).disabled ? day + " " + value.slice(0, 4) : day; }
     return kindOf(f) === "date" ? (f.hasAttribute("data-dtf-short") ? fmtDay(value) : fmtDate(value)) : fmtTime(value, is12h());
@@ -346,6 +350,10 @@
     const start = range && f.dataset.dtrRole === "end" ? val(range, "start") : "";
     const startMin = start && (!value || value.slice(0, 10) === start.slice(0, 10)) ? minutes(start.slice(11, 16)) : null;
     let html = '<div class="dtf-times" role="listbox" aria-label="' + tr("Time") + '" data-start-min="' + (startMin === null ? "" : startMin) + '">';
+    if (optionalTime(f)) {
+      const none = value.length === 10;
+      html += '<button type="button" role="option" class="dtf-opt' + (none ? " is-selected" : "") + '" data-time=""' + (none ? ' aria-selected="true"' : "") + ">" + tr("No time") + "</button>";
+    }
     for (let m = 0; m < 24 * 60; m += 15) {
       const v = hhmmOf(m);
       let extra = "";
@@ -389,11 +397,11 @@
       return;
     }
     const moment = kindOf(f) === "moment";
-    const at = moment ? hidden(f).value.slice(11, 16) || "09:00" : "";
+    const at = moment ? hidden(f).value.slice(11, 16) || (optionalTime(f) ? "" : "09:00") : "";
     // A day of a day-with-time: the menu stays for the hour. All day has none, so it closes.
     const setDay = (iso) => {
       if (!moment) { setValue(f, iso); return close(true); }
-      setValue(f, iso + "T" + at);
+      setValue(f, at ? iso + "T" + at : iso);
       if (allDay(f)) return close(true);
       const d = dateOf(iso);
       view = new Date(d.getFullYear(), d.getMonth(), 1);
@@ -420,7 +428,8 @@
     }
     const t = e.target.closest(".dtf-opt");
     if (t) {
-      setValue(f, moment ? (hidden(f).value.slice(0, 10) || isoOf(new Date())) + "T" + t.dataset.time : t.dataset.time);
+      const day = hidden(f).value.slice(0, 10) || isoOf(new Date());
+      setValue(f, moment ? (t.dataset.time ? day + "T" + t.dataset.time : day) : t.dataset.time);
       close(true);
     }
   }
@@ -546,11 +555,12 @@
       if (this.flag("compact")) this.classList.add("dtf--compact");
       this.dataset.dtf = kind;
       if (this.flag("short")) this.dataset.dtfShort = "";
+      if (this.flag("optional-time")) this.dataset.dtfOptionalTime = "";
       if (this.flag("required")) this.dataset.dtfRequired = "";
       if (this.getAttribute("min")) this.dataset.dtfMin = this.getAttribute("min");
       if (this.getAttribute("max")) this.dataset.dtfMax = this.getAttribute("max");
       if (this.getAttribute("part")) this.dataset.dtrRole = this.getAttribute("part");
-      ["label", "value", "compact", "short", "required", "min", "max", "part", "kind", "no-year", "year-unknown"].forEach((k) => this.removeAttribute(k));
+      ["label", "value", "compact", "short", "required", "min", "max", "part", "kind", "no-year", "year-unknown", "optional-time"].forEach((k) => this.removeAttribute(k));
       const real = h("input", { type: "hidden", class: "dtf-value" });
       this.passTo(real, Object.keys(this.dataset).filter((k) => k.startsWith("dt")).map((k) => "data-" + k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())));
       real.value = value;
@@ -562,6 +572,7 @@
     clean(v) {
       v = String(v || "");
       if (this.kind === "date") return v.slice(0, 10);
+      if (this.kind === "moment" && v.length === 10 && (this.hasAttribute("optional-time") || this.hasAttribute("data-dtf-optional-time"))) return v;
       if (this.kind === "moment") return v.length < 10 ? "" : v.length > 11 ? v.slice(0, 16).replace(" ", "T") : v.slice(0, 10) + "T00:00";
       return v.includes("T") ? v.slice(11, 16) : v.includes(":") ? v.slice(0, 5) : "";
     }

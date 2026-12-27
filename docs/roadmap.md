@@ -38,9 +38,6 @@ https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher
 ## Windows and views (WI)
 
 
-- WI-1 First: the due time of a task is kept and shown (audit 2, M13, data loss). `_task_view_form.html:22` shows Due with `day` and
-  edits it with `date_field(task.due_at[:10])`, so picking a date drops 19:00. Start and Due use `date_time_field` as events do, shown
-  with `fmt_dt`. Test: editing the due date of a timed task keeps its time.
 - WI-2 One object opens one way (audit 2, M1, K2, L4.4). `/tasks/<id>` and `/events/<id>` open their list or Home with the window on
   top (`?open=`), as Welcome does; the bare page with a cover band and no header goes. On a phone the sheet keeps the desktop panel's
   head (no coloured cover). This also ends the event page writing All day as "No" instead of its switch.

@@ -56,9 +56,12 @@ class TestRendering:
         assert 'name="all_day"' in body and "data-dtr" in body
         assert 'type="date"' not in body and "data-dtp" not in body
 
-    def test_task_form_dates_are_date_only(self, conn):
+    def test_task_form_dates_take_an_optional_time(self, conn):
+        # WI-1: a task's start and due are a day with an optional time, so editing the day keeps a stored time.
         body = tasks_router.new_task_form(_req("/tasks/new"), conn=conn).body.decode()
-        assert {t["name"] for t in tags(body, "cd-date-field")} == {"start_at", "due_at"} and "<cd-time-field" not in body
+        fields = {t["name"]: t for t in tags(body, "cd-date-time-field")}
+        assert set(fields) == {"start_at", "due_at"} and all("optional-time" in t for t in fields.values())
+        assert "<cd-date-field" not in body and "<cd-time-field" not in body
 
 
     def test_time_block_modal_has_two_time_fields(self, conn):

@@ -1,7 +1,7 @@
 {# A task's rows inside their form: the task's view (task_detail.html) and the New window (quick_add.html). #}
 {% from "_view_rows.html" import vi_rows, vf_row, vi_person, vf_people, vf_reminders, vf_add_detail %}
 {% from "_inputs.html" import text_input, textarea_input %}
-{% from "_date_time_fields.html" import date_field with context %}
+{% from "_date_time_fields.html" import date_time_field with context %}
 {% from "_label_pill.html" import tag_pill with context %}
 {% from "_detail_section.html" import detail_section %}
 {% from "_linked_items.html" import linked_events_view %}
@@ -18,8 +18,8 @@
 <input type="hidden" name="contacts_present" value="1">
 {% call vi_rows('Task') %}
 {% call(part) vf_row('type', 'Title', open=not task) %}{% if part == 'show' %}<span class="vi-text">{{ task.title if task else '' }}</span>{% else %}<div class="field field-wide"><label class="sr-only" for="task-title">{{ _("Title") }}</label>{{ text_input({'id': 'task-title', 'name': 'title', 'value': (task.title if task else (prefill_title or '')), 'required': true, 'aria-label': _('Title'), 'autofocus': not task}) }}</div>{% endif %}{% endcall %}
-{% call(part) vf_row('calendar', 'Start', unset=_unset.start, key='start') %}{% if part == 'show' %}{% if task and task.start_at %}<span class="vi-text">{{ task.start_at | day }}</span>{% else %}<span class="vi-empty">{{ _("Add a start date") }}</span>{% endif %}{% else %}{{ date_field('start_at', task.start_at[:10] if task and task.start_at else ('' if task else today), label='Start date', short=true) }}{% endif %}{% endcall %}
-{% call(part) vf_row('calendar-check', 'Due', unset=_unset.due, key='due') %}{% if part == 'show' %}{% if task and task.due_at %}<span class="vi-text">{{ task.due_at | day }}</span>{% else %}<span class="vi-empty">{{ _("Add a due date") }}</span>{% endif %}{% else %}{{ date_field('due_at', task.due_at[:10] if task and task.due_at else '', label='Due date', short=true) }}{% endif %}{% endcall %}
+{% call(part) vf_row('calendar', 'Start', unset=_unset.start, key='start') %}{% if part == 'show' %}{% if task and task.start_at %}<span class="vi-text">{{ task.start_at | day }}{% if task.start_at | length > 10 %} {{ task.start_at | fmt_time }}{% endif %}</span>{% else %}<span class="vi-empty">{{ _("Add a start date") }}</span>{% endif %}{% else %}{{ date_time_field('start_at', task.start_at if task and task.start_at else ('' if task else today), label='Start date', attrs='optional-time') }}{% endif %}{% endcall %}
+{% call(part) vf_row('calendar-check', 'Due', unset=_unset.due, key='due') %}{% if part == 'show' %}{% if task and task.due_at %}<span class="vi-text">{{ task.due_at | day }}{% if task.due_at | length > 10 %} {{ task.due_at | fmt_time }}{% endif %}</span>{% else %}<span class="vi-empty">{{ _("Add a due date") }}</span>{% endif %}{% else %}{{ date_time_field('due_at', task.due_at if task and task.due_at else '', label='Due date', attrs='optional-time') }}{% endif %}{% endcall %}
 {% call(part) vf_row('flag', 'Status', unset=_unset.status, key='status') %}{% if part == 'show' %}<span class="cell-tag tag-{{ status_colors[_status] }}">{{ status_labels[_status] }}</span>{% else %}
     {% set st_name = 'status' %}{% set st_label = _('Status') %}{% set st_items = status_items %}{% set st_selected = _status %}{% set st_form_id = 'task-form' %}{% set ms_pill_colors = status_colors %}
     {% include "_status_type_row.html" %}{% set ms_pill_colors = none %}{% endif %}{% endcall %}
