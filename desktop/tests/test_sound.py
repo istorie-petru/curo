@@ -440,3 +440,32 @@ def test_the_details_window_sends_only_what_changed(tmp_path, monkeypatch):
     d.rows["genre"].set_text("Jazz, Blues")
     d.save()
     assert got == [{"title": "Lorem title", "tracknumber": "2", "genre": "Jazz; Blues"}]
+
+
+def test_a_song_only_on_the_server_shows_and_streams_the_original(tmp_path, monkeypatch):
+    """István, 2026-12-27: the Music app should stream from the server, with the local volume as the fallback."""
+    monkeypatch.setenv("CURO_HOME", str(tmp_path / "home"))
+    from curo_desktop.music import sync
+    from curo_desktop.music.library import Library
+    from curo_desktop.music.player import _uri
+
+    music = tmp_path / "Music"
+    (music / "A").mkdir(parents=True)
+    (music / "A" / "01 Here.flac").write_bytes(b"")
+    lib = Library(tmp_path / "sound.sqlite")
+    lib.scan([music])
+
+    class Api:
+        def tracks(self):
+            return {"items": [{"id": 7, "path": "A/01 Here.flac", "title": "Here"},
+                              {"id": 8, "path": "B/02 Away.flac", "title": "Away", "artist": "Someone", "album": "Far", "duration": 200}]}
+
+        def playlists(self):
+            return {"items": [], "collections": []}
+
+    assert sync.pull(Api(), every=0) and sync.read_curodav(lib, music)
+    rows = {r["title"]: r for r in lib.tracks()}
+    assert rows["Away"]["path"] == "" and rows["Away"]["artist"] == "Someone" and rows["Away"]["duration"] == 200
+    assert _uri(rows["Away"], "https://curo.example") == ("https://curo.example/api/v1/media/music/tracks/8/stream", True)
+    here = next(r for r in lib.tracks() if r["path"])
+    assert _uri(here, "https://curo.example")[1] is False  # on this computer: played from here, not streamed

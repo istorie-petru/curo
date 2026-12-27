@@ -3,7 +3,8 @@ offline too, and the server's other songs as streams. Laid out as the web's Soun
 Artists, Genres, Liked Songs, playlists), the page, the queue as a right panel and a flat player bar. GNOME's media
 controls drive it through MPRIS. Closing the window while music plays keeps it playing; Raise brings the window back.
 
-It works offline only: it reads the synced Music folder and nothing else. The songs carry their covers and lyrics; the
+It plays a song from the synced Music folder when the song is there, offline too; a song that isn't streams from the server
+as its original file (never re-encoded, Range for instant seeking). The songs carry their covers and lyrics; the
 data the web's Sound has besides (likes, playlists, mixes, play counts, genres) is in Music/.curodav/sound/, which the
 server writes and Syncthing brings down. A like, a playlist change or a play is kept in a small queue that Curo's
 background service sends (music/sync.py); Sound shows it at once. The files are never changed. Library care, adding songs,
@@ -1956,7 +1957,11 @@ class SoundApp(Adw.Application):
         Adw.StyleManager.get_default().set_color_scheme({"light": Adw.ColorScheme.FORCE_LIGHT, "dark": Adw.ColorScheme.FORCE_DARK}
                                                         .get(cfg.appearance, Adw.ColorScheme.DEFAULT))
         self.lib = Library(paths.data_dir() / "sound.sqlite")  # its own: the terminal player's library also holds server songs
-        self.player = Player()  # files only: no server, no token
+        # The file here when there is one; else the server's original file, streamed (Range, so seeking is instant). Played
+        # from here again whenever the server can't be reached and the song is here.
+        from .. import tokens
+
+        self.player = Player(cfg.server if cfg.paired else "", (tokens.load() or "") if cfg.paired else "")
         self.player.on_change = lambda _p: GLib.idle_add(lambda: (self.changed(), False)[1])
         cfg = config.load()
         self.player.volume = max(0.0, min(1.0, cfg.sound_volume))

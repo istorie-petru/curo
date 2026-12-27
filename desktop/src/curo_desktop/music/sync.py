@@ -53,7 +53,9 @@ def server_file() -> Path:
     return paths.data_dir() / "sound-curodav.json"  # the server's last answer, kept by the service
 
 
-SONG_FIELDS = ("id", "path", "favourite", "plays", "genre", "gain", "added_at")
+SONG_FIELDS = ("id", "path", "favourite", "plays", "genre", "gain", "added_at",
+               # the names too, so a song that isn't on this computer shows and streams (István, 2026-12-27)
+               "title", "artist", "albumartist", "album", "track", "disc", "date", "duration")
 
 
 _asked: list = []
@@ -430,6 +432,8 @@ def read_curodav(lib, root: Path | None) -> bool:
     waiting = _load()
     songs = [t for t in got.get("songs") or [] if isinstance(t, dict) and t.get("path")]
     if not local_mode():
+        if hasattr(lib, "merge_server"):
+            lib.merge_server(songs, root)  # the server's other songs, played as streams (the original file, never re-encoded)
         lib.apply_details(root, songs)
         if hasattr(lib, "apply_latin"):
             lib.apply_latin(root, {t["path"]: t["latin"] for t in songs if t.get("latin")}, _latin_on())
