@@ -87,11 +87,18 @@ class Plan:
     writable: int = 0  # ...and that every user may write: Curo could change Curodav's file through its link
     unreadable_group: bool = True  # ...and whether all of them are readable by their group
     stversions: int = 0  # bytes of Syncthing's old versions left behind
+    files: int = 0  # files that come over
+    done: int = 0  # bytes an earlier run that stopped has written already (real copies in place); a rerun continues from there
 
     @property
     def bytes(self) -> int:
         """What the copy takes on the disk: everything, or with links only what is really copied."""
         return self.total - (self.linkable if self.media == "link" else 0)
+
+    @property
+    def remaining(self) -> int:
+        """What this run still writes: a rerun after a stop keeps what is in place."""
+        return max(0, self.bytes - self.done)
 
     @property
     def total(self) -> int:
@@ -165,6 +172,52 @@ def _measure(path: Path) -> tuple[int, int, int, bool, int, int]:
             if not _ignored(name):
                 one(os.path.join(root, name), name)
     return total, linkable, unreadable, group_ok, stv, writable
+
+
+def _count(path: Path) -> int:
+    if path.is_symlink() or not path.is_dir():
+        return 1
+    n = 0
+    for root, dirs, files in os.walk(path):
+        dirs[:] = [d for d in dirs if not d.startswith(STVERSIONS)]
+        n += sum(1 for name in files if not _ignored(name))
+    return n
+
+
+def _written(path: Path) -> int:
+    """Bytes of real files already at a copy's target (an earlier run that stopped): hard links took no room, so they are left out."""
+    total = 0
+    if not path.exists() or path.is_symlink():
+        return 0
+    if path.is_file():
+        st = path.stat()
+        return st.st_size if st.st_nlink == 1 else 0
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            try:
+                st = os.lstat(os.path.join(root, name))
+            except OSError:
+                continue
+            if stat.S_ISREG(st.st_mode) and st.st_nlink == 1:
+                total += st.st_size
+    return total
+
+
+COPY_RATE = 80 * 1024 * 1024  # bytes a second a copy on one ordinary disk keeps up (read and write); a thin or busy disk is slower
+FILE_RATE = 1500  # files a second for links, folders and the many small files
+
+
+def estimate(p: Plan) -> int:
+    """Seconds this run should take, roughly: the bytes still to copy, the files to walk, and the database's copy and check."""
+    return int((p.remaining + 2 * p.old_db.stat().st_size) / COPY_RATE + p.files / FILE_RATE) + 30
+
+
+def _duration(seconds: int) -> str:
+    if seconds < 90:
+        return "about a minute"
+    if seconds < 3600:
+        return f"about {round(seconds / 60)} minutes"
+    return f"about {seconds // 3600} h {round(seconds % 3600 / 60)} min"
 
 
 def _size_all(path: str) -> int:
@@ -288,6 +341,8 @@ def _choose_media(out: Plan, media: str) -> None:
         out.writable += writable
         out.unreadable_group = out.unreadable_group and group_ok
         out.stversions += stv
+    out.files = sum(_count(source) for source, _target, _size_ in out.copies)
+    out.done = sum(_written(target) for _source, target, _size_ in out.copies)
     targets = {target.parent for _source, target, _size_ in out.copies} | {out.new_data}
     same = all(_device(source) == _device(target) for source, target, _size_ in out.copies) and \
         len({_device(t) for t in targets}) == 1
@@ -391,9 +446,11 @@ def describe(p: Plan) -> list[str]:
     lines.append("Differences-only backups wait until you start them in Curo (Settings, Backups): Curodav's keep the files the two share.")
     if pushes:
         lines.append(f"{pushes} phone push subscription(s) stay with Curodav; allow notifications on Curo's address to get Curo's.")
-    need = db_size + p.bytes
+    need = db_size + p.remaining
     free = _free(p.new_data)
     lines.append("")
+    if p.done or _resuming(p):
+        lines.append(f"An earlier run stopped: {_human(p.done)} is in place already and stays; this run continues from there.")
     if p.media == "link":
         lines.append(f"Files: hard links ({p.media_why}). {_human(p.linkable)} of songs, films, books and pictures (each file from "
                      f"{_human(LINK_MIN)}) are the same files as Curodav's, taking no second place on the disk; databases, notes and")
@@ -410,6 +467,8 @@ def describe(p: Plan) -> list[str]:
     else:
         lines.append(f"Files: real copies ({p.media_why}).")
     lines.append(f"Needs {_human(need)}; {_human(free)} free where Curo keeps its data.")
+    lines.append(f"Takes {_duration(estimate(p))} for {p.files} files (at about {COPY_RATE // 1024 // 1024} MB/s; a busy or thin disk takes longer). "
+                 "Curo is stopped meanwhile; Curodav keeps running. If it stops, run the same command again: it continues.")
     if need * 1.1 > free:
         hint = "--media=link (same filesystem: songs, films and books are not copied) or " if p.media != "link" and p.linkable else ""
         lines.append(f"NOT ENOUGH ROOM: free some space, or run with {hint}--library=share so the books are not copied.")
@@ -570,9 +629,31 @@ def _holds_data(path: Path) -> bool:
         conn.close()
 
 
+RUN_MARK = ".import-running"  # in Curo's data folder while an import runs: {"from", "stage"}; gone when it finished
+
+
+def _mark(p: Plan) -> Path:
+    return p.new_data / RUN_MARK
+
+
+def _resuming(p: Plan) -> dict:
+    """What an earlier run that stopped left in its mark, or {}: the same Curodav, so this run continues it."""
+    try:
+        found = json.loads(_mark(p).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return found if isinstance(found, dict) and found.get("from") == str(p.old_db) else {}
+
+
+def _set_mark(p: Plan, stage: str) -> None:
+    tmp = _mark(p).with_suffix(".tmp")
+    tmp.write_text(json.dumps({"from": str(p.old_db), "stage": stage, "at": time.strftime("%Y-%m-%d %H:%M:%S")}), encoding="utf-8")
+    tmp.replace(_mark(p))
+
+
 def big_copy(p: Plan) -> str:
     """Why a copy this big waits for --yes-big, or "" when it does not."""
-    need = p.bytes + p.old_db.stat().st_size
+    need = p.remaining + p.old_db.stat().st_size
     if need <= min(BIG_COPY, BIG_SHARE * _free(p.new_data)):
         return ""
     return (f"This would write {_human(need)}. On a Proxmox thin disk the real free space can be smaller than the container "
@@ -583,13 +664,20 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=None, yes_big
     """Does the import planned in `p`. Returns Curo's database."""
     log = log or _say
     target = p.new_data / DB_NAME
-    if target.exists() and not replace and _holds_data(target):
+    earlier = _resuming(p)
+    if earlier.get("stage") == "migrations" and target.exists():
+        log("An earlier run copied everything and stopped before Curo's migrations; continuing with them.")
+        return _finish(p, target, env_file, log)
+    if target.exists() and not replace and not earlier and _holds_data(target):
         raise ImportError_(f"Curo already has a database at {target}; give --replace to set it aside and import anyway")
-    if p.bytes + p.old_db.stat().st_size > _free(p.new_data):
+    if p.remaining + p.old_db.stat().st_size > _free(p.new_data):
         raise ImportError_("Not enough room for the copy; nothing was written")
     if not yes_big and big_copy(p):
         raise ImportError_(big_copy(p) + "; nothing was written")
     p.new_data.mkdir(parents=True, exist_ok=True)
+    if earlier:
+        log(f"Continuing the import that stopped ({earlier.get('at', '')}): what is in place stays.")
+    _set_mark(p, "copy")
     staging = p.new_data / (DB_NAME + ".importing")
     for side in (staging, Path(f"{staging}-wal"), Path(f"{staging}-shm")):
         side.unlink(missing_ok=True)
@@ -643,8 +731,12 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=None, yes_big
     from . import plugin_db
 
     plugin_db.set_aside(target, "before-import", log)  # their rows belong to the database just set aside; the imported one fills new ones
-    staging.rename(target)
+    staging.replace(target)
+    _set_mark(p, "migrations")
+    return _finish(p, target, env_file, log)
 
+
+def _finish(p: Plan, target: Path, env_file: Path | None, log) -> Path:
     log("Running Curo's migrations on the copy...")
     from . import db, plugins
 
@@ -655,6 +747,7 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=None, yes_big
     if env_file is not None:
         merge_env(env_file, p.env)
         log(f"Settings written to {env_file}")
+    _mark(p).unlink(missing_ok=True)
     return target
 
 
@@ -679,7 +772,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         p = plan(args.old, args.data, args.library, args.library_to, args.media)
         if args.json:
-            _say(json.dumps({"bytes": p.bytes + p.old_db.stat().st_size, "free": _free(p.new_data), "media": p.media,
+            _say(json.dumps({"bytes": p.remaining + p.old_db.stat().st_size, "free": _free(p.new_data), "media": p.media, "seconds": estimate(p),
                               "library": str(p.new_library or ""), "old_library": str(p.old_library or "")}))
             return 0
         _say("\n".join(describe(p)))

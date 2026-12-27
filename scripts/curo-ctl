@@ -16,7 +16,7 @@
 set -euo pipefail
 
 INSTALLED_PARTS="/usr/local/lib/curo/ctl"
-PARTS=(common core network apps extras adopt preview system import mirror)
+PARTS=(common core network apps extras adopt preview system import mirror doctor)
 
 CTL_SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 CTL_PARTS=""
@@ -88,6 +88,7 @@ Core: the app itself
   logs PART [-f]                          the service's log, -f to follow it
   login reset | login token [--new]       reset the sign-in with the recovery token; print or replace the token
   adopt                                   read how this server is set up (also by hand) into deploy.env; update does it once
+  doctor [--fix]                          look for stale service settings, leftovers, closed ports and DNS trouble; --fix repairs
 
 Backups: made by the app at 10:00, 18:00 and every start
   backup status                           the newest backup, the last restore rehearsal, the second disk, warnings
@@ -95,7 +96,7 @@ Backups: made by the app at 10:00, 18:00 and every start
   backup disk MOUNT_POINT | disk --off    copy every backup and its picture files to a second disk too, kept 30 days
   backup copy                             copy to the second disk now
   backup now                              a backup and a differences-only snapshot now, waiting for both
-  backup password                         the password of the differences-only backups (restic; they start by themselves)
+  backup password                         the password of the differences-only backups (restic; they start once you press Start in Settings, Backups)
   backup setup [--existing]               make or repair them now; --existing takes over ones made before, with their password
   backup snapshots                        the differences-only backups there are
   backup restore SNAPSHOT [--to DIR]      put one ('latest' too) into a new folder, never over the live data
@@ -181,8 +182,8 @@ core_status() {
   fi
   local total
   total="$(memory_mb)"
-  if [ -n "$total" ] && [ "$total" -lt "$MEMORY_FOR_CURO_MB" ]; then
-    row memory low "${total} MB on this machine; Curo beside Curodav wants about ${MEMORY_FOR_CURO_MB} MB (on Proxmox: pct set <id> -memory 4096)"
+  if [ -n "$total" ] && [ "$total" -lt "$(memory_wanted)" ]; then
+    row memory low "${total} MB on this machine; Curo$(beside_curodav && echo " beside Curodav") wants about $(memory_wanted) MB (on Proxmox: pct set <id> -memory 4096)"
   elif [ -n "$total" ]; then
     row memory ok "${total} MB; Curo may use up to $(memory_limits "$total") MB"
   fi
@@ -355,6 +356,7 @@ case "${1:-}" in
     [ "${1:-}" = merge ] || { err "Usage: curo-ctl academic merge [--dry-run]"; exit 2; }
     shift; academic_merge "$@" ;;
   import) shift; cmd_import "$@" ;;
+  doctor) shift; cmd_doctor "$@" ;;
   network | firewall | apps | library | ocr | voice | texign | system) cmd_part "$@" ;;
   *)
     err "No command '${1}'."

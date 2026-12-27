@@ -69,7 +69,7 @@ cmd_import() {
     systemctl stop "${APP_NAME}.service"
   fi
   if ! run_import "${args[@]}"; then
-    err "The import stopped; Curodav was not touched. Curo's own data is as it was."
+    err "The import stopped; Curodav was not touched. Run the same command again: it continues where it stopped, keeping what is copied."
     [ "$was_running" -eq 1 ] && systemctl start "${APP_NAME}.service"
     exit 1
   fi

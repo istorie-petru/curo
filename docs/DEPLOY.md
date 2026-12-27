@@ -70,7 +70,10 @@ Syncthing), which plugins will be on, and whether it fits on the disk. If it say
 sudo curo-ctl import --from /srv/curodav
 ```
 
-It asks once, stops Curo for the copy, starts it again and checks it. Curodav keeps running the whole time.
+It asks once, stops Curo for the copy, starts it again and checks it. Curodav keeps running the whole time. The dry run says
+how much it needs and about how long it takes. If the import stops (a full disk, a lost terminal), run the same command
+again: it continues, keeping what is already copied, and asks for no `--replace` for its own half-done work.
+`sudo curo-ctl doctor` names an import that stopped.
 
 When a full copy does not fit and Curodav and Curo are on one disk, the import links instead of copying (the dry run's
 "Files:" line says which, `--media=link` or `--media=copy` chooses yourself): songs, films, books and pictures from 1 MB are

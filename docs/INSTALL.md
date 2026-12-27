@@ -11,8 +11,9 @@ This guide assumes no experience with servers. Pick the way that fits what you h
 | Windows, a Mac, or a NAS (Synology, QNAP, Unraid, TrueNAS) | [With Docker](#with-docker) | 10 minutes |
 | Only want to look first | [Try it on your own computer](#try-it-on-your-own-computer) | 2 minutes |
 
-What Curo needs: a 64-bit machine with 1 GB of memory or more and 3 GB free disk (more for your books and music). It does not
-need to be powerful: an old laptop is plenty for one person.
+What Curo needs: a 64-bit machine with 2 GB of memory (3 GB beside Curodav; under 1 GB the installer stops) and 4 GB free disk
+(10 GB or more for your books, music and backups). The installer checks both before it changes anything. It does not need
+to be powerful: an old laptop is plenty for one person.
 
 ## The one-line install
 
@@ -127,10 +128,13 @@ not use Curo over plain `http://` from outside: passwords would travel unprotect
 | Copy backups to a second disk too | `sudo curo-ctl backup disk /mnt/your-disk` |
 | Make a backup now | `sudo curo-ctl backup now` |
 | Forgot the password | `sudo curo-ctl login reset` |
+| Look for trouble (stale service settings, leftovers, closed ports, DNS) | `sudo curo-ctl doctor`, then `sudo curo-ctl doctor --fix` |
 | Add the big book tools, natural voices, PDF export | `sudo curo-ctl library install`, `voice install`, `texign install` |
 | Everything else | `curo-ctl help` |
 
 Backups live on the same disk as Curo unless you add a second disk; a disk that dies takes both with it, so do add one.
+The differences-only backups (restic) stay off until you press Start them in Settings, Backups: their first snapshot reads and
+writes every file, so pick a quiet moment. The ordinary backups of the databases run from the first day.
 
 ## If something goes wrong
 
@@ -139,6 +143,9 @@ Backups live on the same disk as Curo unless you add a second disk; a disk that 
 - **"Curo needs Debian 13 or newer, or Ubuntu 24.04 or newer"**: the system is too old. Upgrade it, or use Docker.
 - **"Could not fetch Curo" or "Could not download uv"**: the machine cannot reach the internet (or a firewall blocks
   github.com, astral.sh or pypi.org).
+- **The outside address says "not found"**: `curo-ctl network setup` prints two lines to run on another computer
+  (`nslookup <host> 1.1.1.1` and a `curl --resolve` check). If they work, your router remembers the "not found" from
+  before the record existed: wait a few minutes or restart it. `sudo curo-ctl doctor` checks this server's own DNS too.
 - **The address does not open from another device**: check both are on the same network, and that the address is the one the
   installer printed. `sudo curo-ctl status` should say `core running`.
 - **The time is wrong in reminders**: `sudo timedatectl set-timezone Europe/Bucharest` (your own zone), and

@@ -56,11 +56,12 @@
     <div class="settings-field-row" id="restic-row">
         {{ row_badge('layers') }}
         <span class="settings-field-label">{{ _("Snapshots") }}
-            {% if d.waiting %}<span class="settings-field-hint">{{ _("Waiting: they were left off by the import from Curodav, whose own backups keep the files the two share. A first snapshot reads and writes every file") }}</span>
+            {% if d.waiting and d.waiting.startswith('import') %}<span class="settings-field-hint">{{ _("Waiting: they were left off by the import from Curodav, whose own backups keep the files the two share. A first snapshot reads and writes every file") }}</span>
+            {% elif d.waiting and d.installed %}<span class="settings-field-hint">{{ _("Off until you start them: a first snapshot reads and writes every file, so choose a quiet moment") }}</span>
             {% elif not d.set_up %}<span class="settings-field-hint">{% if d.installed %}{{ _("They start with the next backup") }}{% else %}{{ _("They need restic. On the server: sudo curo-ctl backup setup") }}{% endif %}</span>{% endif %}
             {% for repo in d.repos %}<span class="settings-field-hint">{{ repo.name|tr|capitalize }}: {% if repo.at %}{{ _("last snapshot %(a)s", a=(repo.at | fmt_dt)) }}{% else %}{{ _("the first snapshot comes with the next backup") }}{% endif %}{% if repo.detail %} · {{ repo.detail|tr }}{% endif %}</span>{% if repo.media_left_out %}<span class="settings-field-hint">{{ _("Books, music, films, pictures and photos are not in them: not enough room") }}</span>{% endif %}{% endfor %}
         </span>
-        {% if d.waiting %}<span class="spacer"></span>
+        {% if d.waiting and (d.installed or d.waiting.startswith('import')) %}<span class="spacer"></span>
         {{ action_menu([{'label': _('Start them'), 'icon': 'play', 'form_action': '/settings/backups/restic/start'}], _('Actions for the differences-only backups')) }}
         {% elif d.set_up %}<span class="spacer"></span>
         {{ action_menu([{'label': _('Compare and restore'), 'icon': 'git-pull-request', 'href': '/settings/backups/snapshots', 'modal': true}], _('Actions for the differences-only backups')) }}{% endif %}

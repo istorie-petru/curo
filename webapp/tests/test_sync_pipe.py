@@ -71,3 +71,11 @@ def test_a_paired_computer_reaches_syncthing_and_nobody_else_does(app_client, fa
     with pytest.raises(WebSocketDenialResponse):
         with app_client.websocket_connect("/sync/pipe", headers=used):
             pass
+
+
+def test_a_pipe_asked_without_upgrading_gets_the_plain_404_never_the_sign_in_redirect(app_client):
+    """The away-from-home bug (a5c963b): nginx dropped the Upgrade header, Curo saw a plain GET and sent the sign-in page's 302,
+    which the desktop could not tell from a broken pipe. Asked as a plain request, the pipe says Not Found, signed in or not."""
+    plain = app_client.get("/sync/pipe", follow_redirects=False)
+    assert plain.status_code == 404 and "location" not in plain.headers
+    assert app_client.get("/sync/pipe/other", follow_redirects=False).status_code == 302  # only the pipe itself

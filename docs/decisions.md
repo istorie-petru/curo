@@ -510,3 +510,22 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - **Streaming**: the API sends the original song, film (`original=true`) and book with Range, Content-Length and no gzip; nginx
   no longer spools a film to its temp files before sending it. Sound on the phone plays the copy on the phone and else streams the
   original; Plack streams the original and asks for the repackaged copy only when the phone cannot play it.
+
+## D34. A fresh install is checked first and a server can examine itself (István 2026-12-27, "Fix everything we identified")
+
+- **Before anything is written** (`curo-ctl install`): under 1 GB of memory or 4 GB of free disk it stops with how to give the
+  machine more (`pct set`, `pct resize`); under 2 GB (3 GB beside Curodav) or 10 GB it warns and installs. The memory cap
+  (10-limits.conf) is written by the update the install runs, before Curo first starts.
+- **Differences-only backups start only when Start is pressed** in Settings, Backups, on every install, not only after the import:
+  their first snapshot reads and writes every file. A server whose repository already holds snapshots counts as started.
+- **An import always resumes**: a mark (`.import-running`) says where it was; the same command continues, writes only what is not
+  in place, sets Curo's earlier database aside once and asks no `--replace` for its own work; stopped in Curo's migrations, it
+  runs only those. The dry run says what is in place, what it needs, and about how long it takes (80 MB/s, 1,500 files/s).
+- **`curo-ctl doctor [--fix]`**: settings for curo.service that curo-ctl did not write (`systemctl set-property` leaves them in
+  system.control, where they beat the limits), day-old temporary files, an import's staging copy with nothing to continue,
+  upload parts never finished, the firewall missing 8300, the folder sync port or 2222, and DNS (no server, github.com not
+  found, the address public but still "not found" here). Settings files go to /var/backups/curo-doctor with how to put them back.
+- **`network setup` ends with the check from outside**: `nslookup <host> 1.1.1.1` and `curl --resolve`, and why a router may
+  remember "not found" for minutes.
+- **The away pipe asked without Upgrade gets the plain 404**, never the sign-in redirect (a5c963b fixed nginx; this keeps a
+  proxy's mistake from looking like a sign-in problem).

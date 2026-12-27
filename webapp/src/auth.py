@@ -84,7 +84,9 @@ SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30
 # SESSION_MAX_AGE_SECONDS (same session id, so Sign out everywhere still ends it). Only a month without opening Curo signs out.
 SESSION_RENEW_WITHIN_SECONDS = 60 * 60 * 24 * 15
 
-PUBLIC_PATHS = {"/login", "/login/code", "/health"}
+# /sync/pipe is a WebSocket that checks its own signature (sync_pipe.py); asked as a plain request (a proxy that dropped the
+# Upgrade header) it gets the plain 404, never the sign-in page's redirect, which the desktop read as "away from home is broken".
+PUBLIC_PATHS = {"/login", "/login/code", "/health", "/sync/pipe"}
 
 # Paths that bring their own credentials (a bearer token, or the OAuth flow itself) and must never accept the session
 # cookie; see api_auth.py. The consent page /oauth/authorize is not among them: it needs the normal login.

@@ -81,7 +81,25 @@ network_setup() {
   bash "${deploy}/nginx/install-nginx.sh"
   network_route
   log "Curo is at https://$(deploy_var DOMAIN_APP)/ once DNS has caught up; its web apps are at /sound, /pineart and the like."
+  outside_check "$(deploy_var DOMAIN_APP)"
   network_status
+}
+
+# What to run on another computer to see the address from outside, past a router that remembers "not found".
+outside_check() {
+  local host="$1"
+  [ -n "$host" ] || return 0
+  cat <<EOF
+
+Check from outside, on your PC or phone (not on this server):
+  nslookup ${host} 1.1.1.1
+      asks Cloudflare's DNS directly: an "Address:" line means the record is there.
+  curl -sS -o /dev/null -w '%{http_code}\n' --resolve ${host}:443:ADDRESS https://${host}${HEALTH_PATH}
+      with ADDRESS from the line above: 200 means Curo answers through the tunnel, whatever your own DNS says.
+If both work but the browser still says the site is not found, your router (or the computer) remembers the "not found" from
+before the record existed, usually for 5 to 30 minutes: wait, or on the computer run 'sudo resolvectl flush-caches'
+(Windows: ipconfig /flushdns), or restart the router.
+EOF
 }
 
 network_status() {
@@ -211,6 +229,7 @@ network_beside() {
   NGINX_BESIDE=1 bash "${deploy}/nginx/install-nginx.sh"
   beside_routes add
   log "Curo is at https://${domain}/ once DNS has caught up (a minute or two). Curodav is where it was."
+  outside_check "$domain"
   network_status
 }
 

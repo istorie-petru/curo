@@ -75,7 +75,8 @@ def back_up_now(request: Request):
 
 @router.post(PATH + "/restic/start")
 def start_snapshots(request: Request, conn=Depends(get_db)):
-    """The differences-only backups the import left waiting start with the next backup."""
+    """The differences-only backups start with the next backup: they never start by themselves (a first snapshot reads and writes
+    every file), on a fresh install or after the import."""
     restic_backup.start_waiting(conn)
     return _back("Differences-only backups start with the next backup")
 

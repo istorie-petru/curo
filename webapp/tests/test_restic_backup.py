@@ -309,9 +309,15 @@ def test_two_runs_never_overlap(fake, place):
     assert restic_backup.snapshot(db_path, backups)["local"]["ok"]
 
 
+def _started(db_path) -> None:
+    with db.connect(db_path) as conn:
+        restic_backup.start_waiting(conn)
+
+
 def test_the_scheduler_makes_a_snapshot_after_each_of_its_backups(fake, place):
     db_path, backups, _ = place
     _set_up(place, second=False)
+    _started(db_path)
     restic_backup.after_backup(db_path, backups).join(60)
     assert len(restic_backup.snapshots(db_path, backups, "local")) == 1
 
@@ -445,6 +451,8 @@ def test_settings_show_them_and_storage_counts_them_under_backups(place, tmp_pat
         page = client.get("/settings/backups").text
         assert "They need restic" in page and "One disk: protects against mistakes" in page and "Backup password" not in page
         monkeypatch.setenv("CC_RESTIC_BIN", stand_in(tmp_path))
+        assert "Off until you start them" in client.get("/settings/backups").text  # never by themselves on a fresh install
+        client.post("/settings/backups/restic/start")
         assert "They start with the next backup" in client.get("/settings/backups").text
         restic_backup.snapshot(db_path, backups)
         page = client.get("/settings/backups").text
@@ -669,3 +677,16 @@ def test_settings_shows_waiting_snapshots_and_starts_them(fake, place, monkeypat
         assert "left off by the import from Curodav" in page and "/settings/backups/restic/start" in page
         assert client.post("/settings/backups/restic/start", follow_redirects=False).status_code in (302, 303)
     assert restic_backup.waiting(db_path) == ""
+
+
+def test_on_a_fresh_install_they_wait_for_start_and_a_server_that_had_them_keeps_them(fake, place):
+    """István 2026-12-27: the differences-only backups start only when Start is pressed in Settings, Backups, on every install.
+    A server whose repository already holds snapshots counts as started."""
+    db_path, backups, _ = place
+    assert restic_backup.waiting(db_path) == restic_backup.NOT_STARTED
+    assert restic_backup.after_backup(db_path, backups) is None and restic_backup.usable(backups) == []
+    _set_up(place, second=False)  # a repository alone is not a start
+    assert restic_backup.after_backup(db_path, backups) is None
+    restic_backup.snapshot(db_path, backups)  # snapshots made before the rule
+    restic_backup.after_backup(db_path, backups).join(60)
+    assert restic_backup.waiting(db_path) == "" and len(restic_backup.snapshots(db_path, backups, "local")) == 2

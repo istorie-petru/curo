@@ -348,3 +348,49 @@ def test_a_folder_of_curos_with_files_where_curodav_has_a_link_stops_the_import(
     assert "holds files" in capsys.readouterr().err
     assert (new / "files/System/Backups/mine.gz").read_bytes() == b"keep"
     assert not (new / "curo.sqlite").exists(), "the database is put in place only after every file came over"
+
+
+def test_a_stopped_import_continues_when_run_again_and_the_dry_run_says_space_and_time(curodav, tmp_path, monkeypatch, capsys):
+    """István 2026-12-27: an import that stops (a full disk, a lost terminal, Curo's migrations) is not a dead end. The same
+    command continues: what is copied stays and is not written twice, Curo's earlier database is set aside once, no --replace
+    is asked for its own half-done work. The dry run says what is in place already, what it needs and how long it takes."""
+    base, data, library = curodav
+    new = tmp_path / "curo" / "data"
+    assert imp.main(["--from", str(base), "--data", str(new), "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "Takes about a minute for " in out and " files (at about 80 MB/s" in out and "run the same command again" in out
+    real, calls = imp._copy, []
+
+    def stops(source, target, **kw):
+        calls.append(source)
+        if len(calls) == 2:
+            raise OSError("No space left on device")
+        real(source, target, **kw)
+
+    monkeypatch.setattr(imp, "_copy", stops)
+    with pytest.raises(OSError):
+        imp.run(imp.plan(base, new), None, log=lambda *_: None)
+    assert (new / imp.RUN_MARK).is_file() and not (new / imp.DB_NAME).exists()
+    monkeypatch.setattr(imp, "_copy", real)
+    again = imp.plan(base, new)
+    assert again.done > 0 and again.remaining < again.bytes
+    assert "An earlier run stopped" in "\n".join(imp.describe(again))
+    target = imp.run(again, None, log=lambda *_: None)
+    assert not (new / imp.RUN_MARK).exists()
+    with db.connect(target) as conn:
+        assert conn.execute("SELECT title FROM tasks WHERE uid = 't1'").fetchone()[0] == "Read Kant"
+
+
+def test_an_import_stopped_in_curos_migrations_finishes_them_when_run_again(curodav, tmp_path, monkeypatch):
+    base, data, library = curodav
+    new = tmp_path / "curo" / "data"
+    real = imp._finish
+    monkeypatch.setattr(imp, "_finish", lambda *a: (_ for _ in ()).throw(RuntimeError("migration 31 stopped")))
+    with pytest.raises(RuntimeError):
+        imp.run(imp.plan(base, new), None, log=lambda *_: None)
+    assert json.loads((new / imp.RUN_MARK).read_text())["stage"] == "migrations" and (new / imp.DB_NAME).exists()
+    monkeypatch.setattr(imp, "_finish", real)
+    said = []
+    imp.run(imp.plan(base, new), None, log=said.append)  # its own database: no --replace asked
+    assert any("continuing with them" in s for s in said) and not (new / imp.RUN_MARK).exists()
+    assert not list(new.glob(imp.DB_NAME + ".before-import-*"))

@@ -4,6 +4,7 @@ Nothing here needs root or touches /srv: the commands tried only parse, print or
 files pointed at a temporary folder.
 """
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -326,7 +327,7 @@ def test_every_update_fences_curo_in_so_it_never_freezes_the_server(tmp_path):
     def limits(mb):
         (tmp_path / "meminfo").write_text(f"MemTotal: {mb * 1024} kB\n")
         return _helpers(tmp_path, f"""UNIT_FILE='{tmp_path / "curo.service"}'; LIMITS_DROPIN="$UNIT_FILE.d/10-limits.conf"
-MEMINFO='{tmp_path / "meminfo"}'; systemctl() {{ echo "systemctl $*"; }}
+MEMINFO='{tmp_path / "meminfo"}'; systemctl() {{ echo "systemctl $*"; }}; beside_curodav() {{ true; }}
 write_limits; write_limits; cat "$LIMITS_DROPIN"; warn_memory 2>&1""")
     out = limits(8192)
     assert out.count("systemctl daemon-reload") == 1, "unchanged limits need no reload"
@@ -458,3 +459,81 @@ def test_media_streams_through_nginx_without_spooling_or_compression():
     rest = site[site.index("location / {"):]
     assert "proxy_max_temp_file_size 0;" in rest and "gzip off;" in rest and "proxy_read_timeout 1h;" in rest
     assert "proxy_set_header Range" not in rest  # nginx passes the client's Range and If-Range as they are
+
+
+def test_an_install_checks_memory_and_disk_before_it_changes_anything(tmp_path):
+    """A stranger's small box: under 1 GB of memory or 4 GB of free disk the install stops before anything is written, saying
+    how to give it more; a 2 GB machine of Curo's own installs quietly, beside Curodav it warns; under 10 GB free it warns."""
+    def run(mb, free_mb, beside):
+        (tmp_path / "meminfo").write_text(f"MemTotal: {mb * 1024} kB\n")
+        return _helpers(tmp_path, f"""MEMINFO='{tmp_path / "meminfo"}'; BASE_DIR='{tmp_path}/srv/curo'
+df() {{ printf 'Filesystem 1024-blocks Used Available Capacity Mounted\\n/dev/x 1 1 {free_mb * 1024} 1%% /\\n'; }}
+beside_curodav() {{ {"true" if beside else "false"}; }}
+( preflight ) 2>&1 && echo rc=0 || echo "rc=$?" """)
+    alone = run(2048, 20000, False)
+    assert alone.strip() == "rc=0"
+    beside = run(2048, 20000, True)
+    assert "beside Curodav wants about 3072 MB" in beside and beside.strip().endswith("rc=0")
+    tiny = run(768, 20000, False)
+    assert "needs at least 1024 MB" in tiny and "Nothing was installed" in tiny and "pct set" in tiny and tiny.strip().endswith("rc=1")
+    full = run(4096, 2000, False)
+    assert "an install needs 4096 MB" in full and "pct resize" in full and full.strip().endswith("rc=1")
+    tight = run(4096, 6000, False)
+    assert "want 10240 MB or more" in tight and tight.strip().endswith("rc=0")
+    install = (SCRIPTS / "ctl" / "core.sh").read_text().split("cmd_install() {", 1)[1]
+    assert install.index("preflight") < install.index("self_install") < install.index("cmd_update --from-install")
+    update = (SCRIPTS / "ctl" / "core.sh").read_text().split("cmd_update() {", 1)[1]
+    assert "write_limits" in update  # the memory cap: at install too, through the update it runs
+
+
+def test_doctor_finds_what_went_wrong_before_and_fixes_it_only_when_asked(tmp_path):
+    """curo-ctl doctor: a set-property override that beats curo-ctl's limits, a stray drop-in, a day-old temporary file, an import's
+    staging copy with nothing to continue, a firewall missing the mirrors' port and a resolver that still says "not found". It says
+    each with its fix; with --fix the settings files go to a dated folder (with how to put them back), the rest is repaired."""
+    control, unit, data, tmp, keep = (tmp_path / d for d in ("control", "unit", "data", "tmp", "keep"))
+    (control / "curo.service.d").mkdir(parents=True)
+    (control / "curo.service.d" / "50-MemoryHigh.conf").write_text("[Service]\nMemoryHigh=1500M\n")
+    (tmp_path / "curo.service.d").mkdir()
+    (tmp_path / "curo.service.d" / "10-limits.conf").write_text("# curo -- managed by curo-ctl\n[Service]\nMemoryMax=2048M\n")
+    (tmp_path / "curo.service.d" / "20-mine.conf").write_text("[Service]\nNice=5\n")
+    (tmp_path / "curo.service.d" / "override.conf").write_text("[Service]\nCPUQuota=50%\n")
+    tmp.mkdir()
+    (tmp / "old").write_text("x")
+    os.utime(tmp / "old", (1, 1))
+    data.mkdir()
+    (data / "curo.sqlite.importing").write_text("x")
+    (tmp_path / "resolv.conf").write_text("nameserver 192.168.1.1\n")
+    (tmp_path / "deploy.env").write_text("DOMAIN_APP=curo.example.org\n")
+    (tmp_path / ".env").write_text("CURO_SYNCTHING_PORT=22100\n")
+    script = f"""source '{tmp_path}/doctor.sh'; APP_NAME=curo; UNIT_FILE='{tmp_path}/curo.service'; DOCTOR_CONTROL='{control}'; DOCTOR_KEEP_DIR='{keep}'
+TMP_DIR='{tmp}'; DATA_DIR='{data}'; TARGET_PORT=8300; CURO_SYNCTHING_PORT=22100
+require_root() {{ :; }}; systemctl() {{ echo "systemctl $*"; }}; home_access() {{ echo "home_access ran"; }}
+ufw() {{ printf 'Status: active\\n8300/tcp ALLOW 192.168.0.0/16\\n22100 ALLOW 192.168.0.0/16\\n'; }}
+getent() {{ [ "$2" = github.com ]; }}; dns_ask() {{ echo ok; }}; resolvectl() {{ echo "resolvectl $*"; }}
+"""
+    doctor = (SCRIPTS / "ctl" / "doctor.sh").read_text().replace("/etc/resolv.conf", str(tmp_path / "resolv.conf"))
+    (tmp_path / "doctor.sh").write_text(doctor)
+    looked = _helpers(tmp_path, script + "cmd_doctor 2>&1")
+    assert "50-MemoryHigh.conf changes curo.service: MemoryHigh=1500M" in looked and "override.conf changes curo.service: CPUQuota=50%" in looked
+    assert "20-mine.conf" not in looked and "10-limits.conf" not in looked
+    assert "1 temporary file(s) older than a day" in looked and "staging copy with no import to continue" in looked
+    assert "port(s) 2222 closed" in looked and "still says it is not" in looked and "Found 6 thing(s)" in looked
+    assert (control / "curo.service.d" / "50-MemoryHigh.conf").exists() and (tmp / "old").exists() and "home_access ran" not in looked
+    fixed = _helpers(tmp_path, script + "cmd_doctor --fix 2>&1")
+    assert not (control / "curo.service.d" / "50-MemoryHigh.conf").exists() and not (tmp_path / "curo.service.d" / "override.conf").exists()
+    assert len(list(keep.rglob("50-MemoryHigh.conf"))) == 1 and "put it back with: sudo mv" in fixed and "systemctl daemon-reload" in fixed
+    assert not (tmp / "old").exists() and not (data / "curo.sqlite.importing").exists() and len(list(keep.rglob("curo.sqlite.importing"))) == 1
+    assert "home_access ran" in fixed and "resolvectl flush-caches" in fixed
+    (data / ".import-running").write_text("{}")
+    (data / "curo.sqlite.importing").write_text("x")
+    again = _helpers(tmp_path, script + "cmd_doctor 2>&1")
+    assert "run the same 'curo-ctl import' command again" in again
+
+
+def test_network_setup_says_how_to_check_the_address_from_outside(tmp_path):
+    out = _helpers(tmp_path, "HEALTH_PATH=/health; outside_check curo.example.org; outside_check ''")
+    assert "nslookup curo.example.org 1.1.1.1" in out
+    assert "--resolve curo.example.org:443:ADDRESS https://curo.example.org/health" in out and "%{http_code}\\n" in out
+    assert "router" in out and "remembers" in out and out.count("Check from outside") == 1
+    network = (SCRIPTS / "ctl" / "network.sh").read_text()
+    assert network.count("outside_check \"") == 2  # alone and beside Curodav

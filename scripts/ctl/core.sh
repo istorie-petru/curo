@@ -211,11 +211,46 @@ memory_limits() {
   echo "$max"
 }
 
+MEMORY_ALONE_MB=2048  # what curo-ctl warns under on a machine of Curo's own
+MEMORY_FLOOR_MB=1024  # under this an install is refused: the app, its search and a backup at once do not fit
+DISK_FLOOR_MB=4096    # free space an install needs: the release, its Python packages, the tools and the first databases
+DISK_WANTED_MB=10240  # under this an install warns: books, music and backups need room too
+
+# Whether Curodav runs on this machine too (Curo then shares the memory with it).
+beside_curodav() { [ -d /srv/curodav ] || systemctl cat curodav.service >/dev/null 2>&1; }
+
+# The memory this machine should have for Curo, alone or beside Curodav.
+memory_wanted() { if beside_curodav; then echo "$MEMORY_FOR_CURO_MB"; else echo "$MEMORY_ALONE_MB"; fi; }
+
 warn_memory() {
-  local total
+  local total wanted
   total="$(memory_mb)"
-  if [ -n "$total" ] && [ "$total" -lt "$MEMORY_FOR_CURO_MB" ]; then
-    warn "This machine has ${total} MB of memory; Curo beside Curodav wants about ${MEMORY_FOR_CURO_MB} MB. Curo is held to $(memory_limits "$total") MB and may be slow; on Proxmox: pct set <id> -memory 4096"
+  wanted="$(memory_wanted)"
+  if [ -n "$total" ] && [ "$total" -lt "$wanted" ]; then
+    warn "This machine has ${total} MB of memory; Curo$(beside_curodav && echo " beside Curodav") wants about ${wanted} MB. Curo is held to $(memory_limits "$total") MB and may be slow; on Proxmox: pct set <id> -memory 4096"
+  fi
+}
+
+# Before an install changes anything: enough memory and disk, or a clear refusal. A machine under what is wanted installs with a warning.
+preflight() {
+  local total free_kb free_mb dir="$BASE_DIR"
+  total="$(memory_mb)"
+  if [ -n "$total" ] && [ "$total" -lt "$MEMORY_FLOOR_MB" ]; then
+    err "This machine has ${total} MB of memory; Curo needs at least ${MEMORY_FLOOR_MB} MB (${MEMORY_ALONE_MB} MB to run well). Nothing was installed."
+    err "On Proxmox: pct set <id> -memory 2048, then run the install again."
+    exit 1
+  fi
+  warn_memory
+  while [ ! -d "$dir" ]; do dir="$(dirname "$dir")"; done
+  free_kb="$(df -Pk "$dir" | awk 'NR==2 {print $4}')"
+  free_mb=$((free_kb / 1024))
+  if [ "$free_mb" -lt "$DISK_FLOOR_MB" ]; then
+    err "Only ${free_mb} MB free on the disk that holds ${BASE_DIR}; an install needs ${DISK_FLOOR_MB} MB. Nothing was installed."
+    err "On Proxmox: pct resize <id> rootfs +10G, then run the install again."
+    exit 1
+  fi
+  if [ "$free_mb" -lt "$DISK_WANTED_MB" ]; then
+    warn "${free_mb} MB free on the disk that holds ${BASE_DIR}: Curo installs, but books, music and backups want ${DISK_WANTED_MB} MB or more."
   fi
 }
 
@@ -300,6 +335,7 @@ cmd_install() {
     is_extra "$part" || [ "$part" = network ] || { err "'${part}' cannot come with the install; give some of: $(echo "${EXTRA_PARTS[@]}") network"; exit 2; }
   done
   require_root
+  preflight
   self_install
 
   # --guided: the three questions come first and the long install runs without asking more.

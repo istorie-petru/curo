@@ -375,28 +375,46 @@ def _verify(backup_dir: Path, where: str, repo: Path, secret: str, now: str) -> 
 # Set by curo-ctl import (curodav_import.py): Curo then holds Curodav's media as hard links, and a first snapshot would write
 # tens of gigabytes beside Curodav's own backups of the same files, on a disk that may hold less than it shows. The snapshots
 # wait until someone starts them (Settings, Backups, Differences-only backups, Start).
-WAITING_KEY = "restic_waits"
+WAITING_KEY = "restic_waits"  # why they wait: "import <date>" after the import from Curodav
+STARTED_KEY = "restic_started"  # when Start was pressed: before that they never run, on any install (István 2026-12-27)
+NOT_STARTED = "not started"
+
+
+def waiting_in(conn: sqlite3.Connection) -> str:
+    """Why the snapshots wait, or "": the import's reason, or NOT_STARTED until Start is pressed in Settings, Backups. A first
+    snapshot reads and writes every file, so it never begins by itself on a fresh install."""
+    rows = dict(conn.execute("SELECT key, value FROM app_meta WHERE key IN (?, ?)", (WAITING_KEY, STARTED_KEY)).fetchall())
+    if rows.get(WAITING_KEY):
+        return rows[WAITING_KEY]
+    return "" if rows.get(STARTED_KEY) else NOT_STARTED
 
 
 def waiting(db_path: Path) -> str:
-    """Why the snapshots wait, or ""."""
     from . import db
 
     try:
         with db.connect(db_path, reuse_schema=True) as conn:
-            return db.get_app_meta(conn, WAITING_KEY) or ""
+            return waiting_in(conn)
     except sqlite3.Error:
         return ""
 
 
-def waiting_in(conn: sqlite3.Connection) -> str:
-    row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (WAITING_KEY,)).fetchone()
-    return row[0] if row else ""
-
-
 def start_waiting(conn: sqlite3.Connection) -> None:
     conn.execute("DELETE FROM app_meta WHERE key = ?", (WAITING_KEY,))
+    conn.execute("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                 (STARTED_KEY, time.strftime("%Y-%m-%d")))
     conn.commit()
+
+
+def _ran_before(db_path: Path, backup_dir: Path) -> bool:
+    """Snapshots made before Start existed count as started: a server that had them keeps them going."""
+    if not any(_state(backup_dir, where).get("at") for where in usable(backup_dir)):
+        return False  # a repository made by 'curo-ctl backup setup' alone is not a start
+    from . import db
+
+    with db.connect(db_path, reuse_schema=True) as conn:
+        start_waiting(conn)
+    return True
 
 
 def after_backup(db_path: Path, backup_dir: Path) -> threading.Thread | None:
@@ -404,7 +422,8 @@ def after_backup(db_path: Path, backup_dir: Path) -> threading.Thread | None:
     they wait to be started (WAITING_KEY)."""
     if not binary() and not password(db_path):
         return None
-    if waiting(db_path):
+    why = waiting(db_path)
+    if why and not (why == NOT_STARTED and _ran_before(db_path, backup_dir)):
         return None
 
     def work() -> None:

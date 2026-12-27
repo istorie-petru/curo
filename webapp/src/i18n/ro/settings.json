@@ -551,5 +551,6 @@
  "View %(n)s": "Vizualizarea %(n)s",
  "Home itself is the first": "Acasă însăși e prima",
  "Start them": "Pornește-le",
- "Waiting: they were left off by the import from Curodav, whose own backups keep the files the two share. A first snapshot reads and writes every file": "În așteptare: importul din Curodav le-a lăsat oprite, iar copiile Curodav păstrează fișierele pe care le au în comun. Prima captură citește și scrie fiecare fișier"
+ "Waiting: they were left off by the import from Curodav, whose own backups keep the files the two share. A first snapshot reads and writes every file": "În așteptare: importul din Curodav le-a lăsat oprite, iar copiile Curodav păstrează fișierele pe care le au în comun. Prima captură citește și scrie fiecare fișier",
+ "Off until you start them: a first snapshot reads and writes every file, so choose a quiet moment": "Oprite până le pornești: prima copie citește și scrie fiecare fișier, așa că alege un moment liniștit"
 }
