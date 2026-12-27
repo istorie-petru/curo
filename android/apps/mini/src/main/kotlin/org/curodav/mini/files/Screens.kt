@@ -1,5 +1,8 @@
 package org.curodav.mini.files
 
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.webkit.MimeTypeMap
@@ -143,8 +146,15 @@ private fun FilesBody(state: FilesState, settings: AppSettings, model: FilesView
         val chips: @Composable () -> Unit = {
             // One chip a volume, found on the server; a tap hops to that volume's top.
             val at = model.volumeOf(state.path)
-            state.volumes.forEach { v -> org.curodav.design.CurodavChip(v.label, tab == Tab.Files && v == at) { model.openFolder(v.path) } }
-            org.curodav.design.CurodavChip(tr(R.string.on_this_phone), tab == Tab.Saved) { model.selectTab(Tab.Saved) }
+            // Short chips (István 2026-12-27): α as home, the other volumes by their letter alone (the name is read aloud), Saved for the phone.
+            state.volumes.forEach { v ->
+                val home = v.path == org.curodav.mini.notes.data.Paths.ROOT
+                androidx.compose.material3.FilterChip(tab == Tab.Files && v == at, { model.openFolder(v.path) }, { Text(v.letter, maxLines = 1) },
+                    androidx.compose.ui.Modifier.semantics { contentDescription = if (home) "α" else v.label },
+                    leadingIcon = if (home) { { Icon(Icons.Filled.Home, null, androidx.compose.ui.Modifier.size(18.dp)) } } else null,
+                    shape = androidx.compose.foundation.shape.CircleShape)
+            }
+            org.curodav.design.CurodavChip(tr(R.string.saved), tab == Tab.Saved) { model.selectTab(Tab.Saved) }
         }
         when (tab) {
             Tab.Files -> FilesTab(state, settings, model, chips, onMenu = { menu = it }, onNewFolder = { dialog = Dialog.NewFolder }, onMoveSelected = { dialog = Dialog.Move(state.items.filter { it.path in state.selected }) },

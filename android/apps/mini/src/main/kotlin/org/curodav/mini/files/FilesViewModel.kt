@@ -42,6 +42,7 @@ enum class Tab { Files, Saved }
 /** A volume of the Explorer (the web's canon): α, Curo's own (Collections/Notes on the server: the notes and one's own files),
  *  then each folder a device syncs (Volumes/<name>), lettered β, γ... as the web letters them by default. */
 data class Volume(val label: String, val path: String) {
+    val letter get() = label.substringBefore(' ')
     fun holds(p: String) = p == path || p.startsWith("$path/") || (path == Paths.ROOT && (p == TEMPLATES || p.startsWith("$TEMPLATES/")))
 }
 
