@@ -34,8 +34,8 @@ UNITS = ("curodav.service", "curodav-watchdog.timer", "curodav-watchdog.service"
 
 
 def _host(tmp_path):
-    (tmp_path / "srv-curodav" / "shared").mkdir(parents=True)
-    (tmp_path / "srv-curodav" / "shared" / "deploy.env").write_text("DOMAIN_APP=app.example.org\nAPP_PINEART=pineart.example.org\n")
+    (tmp_path / "srv/curodav" / "shared").mkdir(parents=True)
+    (tmp_path / "srv/curodav" / "shared" / "deploy.env").write_text("DOMAIN_APP=app.example.org\nAPP_PINEART=pineart.example.org\n")
     (tmp_path / "config.yml").write_text(TUNNEL)
     for d in ("systemd", "available", "enabled", "shared", "data/files"):
         (tmp_path / d).mkdir(parents=True, exist_ok=True)
@@ -60,8 +60,8 @@ DEPLOY_ENV_FILE='{tmp_path / "deploy.env"}'
 ENV_FILE='{tmp_path / ".env"}'
 DATA_DIR='{tmp_path / "data"}'
 CLOUDFLARED_CONFIG='{tmp_path / "config.yml"}'
-CURODAV_BASE='{tmp_path / "srv-curodav"}'
-CURODAV_DEPLOY_ENV='{tmp_path / "srv-curodav" / "shared" / "deploy.env"}'
+CURODAV_BASE='{tmp_path / "srv/curodav"}'
+CURODAV_DEPLOY_ENV='{tmp_path / "srv/curodav" / "shared" / "deploy.env"}'
 SYSTEMD_DIR='{tmp_path / "systemd"}'
 NGINX_AVAILABLE='{tmp_path / "available"}'
 NGINX_ENABLED='{tmp_path / "enabled"}'
@@ -69,7 +69,13 @@ TAKEOVER_DIR='{tmp_path / "shared" / "takeover"}'
 TAKEOVER_STATE="$TAKEOVER_DIR/state"
 trusted_file() {{ [ -f "$1" ] && [ ! -L "$1" ]; }}
 require_root() {{ :; }}
-curodav_uid() {{ id -u; }}  # the test's files stand for Curodav's
+curodav_uid() {{ cat '{tmp_path / "curodav-uid"}' 2>/dev/null || id -u; }}  # the test's files stand for Curodav's until chown ran
+BASE_DIR='{tmp_path / "srv" / "curo"}'
+CURODAV_BIN_DIR='{tmp_path / "bin-local"}'; CURODAV_LIB_DIR='{tmp_path / "lib-local"}'; CURODAV_VAR_LIB='{tmp_path / "var-lib"}'; CURODAV_ETC='{tmp_path / "etc"}'
+id() {{ if [ "${{1:-}}" = curodav ]; then return 0; fi; command id "$@"; }}
+getent() {{ [ "$2" = curodav ]; }}
+userdel() {{ echo "userdel $*" >> '{calls}'; }}
+groupdel() {{ echo "groupdel $*" >> '{calls}'; }}
 APP_USER=curo
 log() {{ echo "==> $*"; }}
 sleep() {{ :; }}
@@ -77,7 +83,7 @@ curl() {{ return 0; }}
 nginx() {{ echo "nginx $*" >> '{calls}'; }}
 cloudflared() {{ echo "cloudflared $*" >> '{calls}'; }}
 chown() {{ echo "chown $*" >> '{calls}'; }}
-mkdir -p '{tmp_path / "bin"}'; printf '#!/bin/sh\necho "chown $*" >> "%s"\n' '{calls}' > '{tmp_path / "bin" / "chown"}'; chmod +x '{tmp_path / "bin" / "chown"}'
+mkdir -p '{tmp_path / "bin"}'; printf '#!/bin/sh\necho "chown $*" >> "%s"; echo 99999 > "%s"\n' '{calls}' '{tmp_path / "curodav-uid"}' > '{tmp_path / "bin" / "chown"}'; chmod +x '{tmp_path / "bin" / "chown"}'
 PATH='{tmp_path / "bin"}':"$PATH"  # xargs runs chown as a program
 say() {{ [ "$2" = --quiet ] || echo "$1"; }}
 systemctl() {{
@@ -110,7 +116,7 @@ def test_check_lists_what_would_change_and_changes_nothing(tmp_path):
     assert "https://plack.example.org/  ->  redirect to https://app.example.org/curofinn" in out
     assert "git.example.org" not in out  # not Curodav's
     assert "https://curo.example.org/  ->  Curo, as now" in out
-    assert "8000 (Curodav), 8080 (its nginx)" in out and "not changed or deleted" in out and "Nothing was changed" in out
+    assert "8000 (Curodav), 8080 (its nginx)" in out and "is not changed or deleted" in out and "Nothing was changed" in out
     assert "files and folders" in out
     assert {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file() and p.name not in ("calls", "chown")} == before
     assert "systemctl disable" not in (tmp_path / "calls").read_text()
@@ -182,3 +188,73 @@ def test_the_old_flag_points_at_takeover_and_network_keeps_the_routes_after_it()
     assert "--take-over) err \"Curo replaces Curodav with 'sudo curo-ctl takeover'" in network
     assert 'curo-ctl takeover --undo\' gives Curodav its addresses back first' in network
     assert "takeover)" in (SCRIPTS / "curo-ctl").read_text()
+
+
+def _old_curodav(tmp_path):
+    """What István's server holds besides: the app's data with a song Curo shares by hard link, leftovers beside it, its commands."""
+    _host(tmp_path)
+    srv = tmp_path / "srv"
+    (srv / "curo").mkdir()
+    (srv / "curodav" / "shared" / "data").mkdir(parents=True)
+    os.link(tmp_path / "data" / "files" / "song.flac", srv / "curodav" / "shared" / "data" / "song.flac")
+    (srv / "curodav" / "shared" / "data" / "only-curodav.bin").write_bytes(b"x" * 4096)
+    (srv / "curodav-books-rescue").mkdir()
+    (srv / "curodav-books-rescue" / "a.epub").write_bytes(b"epub")
+    (srv / "radicale").mkdir()
+    (srv / "radicale.tar").write_bytes(b"tar")
+    for d, name in (("bin-local", "curodav-ctl"), ("bin-local", "curodav-update"), ("etc/cron.d", "curodav-backup"), ("var-lib/curodav-watchdog", "misses")):
+        (tmp_path / d).mkdir(parents=True, exist_ok=True)
+        (tmp_path / d / name).write_text("x")
+    return srv
+
+
+def _final(tmp_path, answer="remove", extra=""):
+    return _run(tmp_path, f"{extra}\n(takeover_final <<< '{answer}') || echo refused", check=False)
+
+
+def test_final_check_lists_everything_that_would_go_and_changes_nothing(tmp_path):
+    srv = _old_curodav(tmp_path)
+    out = _run(tmp_path, "takeover_check; takeover_final_check")
+    for d in ("srv/curodav ", "srv/curodav-books-rescue", "srv/radicale ", "srv/radicale.tar", "curodav-ctl", "cron.d/curodav-backup",
+              "curodav.service", "the user and group curodav", "pct snapshot"):
+        assert d in out, d
+    assert "srv/curo " not in out and "of disk is freed" in out and "Only the container's snapshot" in out
+    assert (srv / "curodav").is_dir() and (srv / "radicale.tar").exists() and (tmp_path / "config.yml").read_text() == TUNNEL
+
+
+def test_final_takes_over_then_removes_curodav_for_good_and_a_second_run_does_nothing(tmp_path):
+    srv = _old_curodav(tmp_path)
+    out = _final(tmp_path)
+    assert "refused" not in out, out
+    assert "Curo took over from Curodav" in out and "Curodav is gone" in out
+    for gone in ("curodav", "curodav-books-rescue", "radicale", "radicale.tar"):
+        assert not os.path.lexists(srv / gone), gone
+    assert (srv / "curo").is_dir() and (tmp_path / "data" / "files" / "song.flac").read_bytes() == b"fLaC"  # Curo's link stays
+    for u in UNITS:
+        assert not (tmp_path / "systemd" / u).exists()
+    assert not (tmp_path / "available" / "curodav").exists() and not (tmp_path / "bin-local" / "curodav-ctl").exists()
+    assert not (tmp_path / "etc" / "cron.d" / "curodav-backup").exists() and not (tmp_path / "var-lib" / "curodav-watchdog").exists()
+    calls = (tmp_path / "calls").read_text()
+    assert "userdel curodav" in calls and "groupdel curodav" in calls
+    assert "Curodav removed on" in _run(tmp_path, "takeover_status")
+    assert "nothing to do" in _final(tmp_path)
+    undo = _run(tmp_path, "(takeover_undo 1) || echo refused", check=False)
+    assert "refused" in undo and "only the container's snapshot brings it back" in undo
+
+
+def test_final_refuses_before_changing_anything(tmp_path):
+    srv = _old_curodav(tmp_path)
+    (srv / "curodav" / "shared" / "library").mkdir()
+    cases = {
+        "library": (f"echo 'CURO_LIBRARY_PATH={srv / 'curodav' / 'shared' / 'library'}' > '{tmp_path / '.env'}'", "--library=share"),
+        "link": (f"ln -s '{srv / 'curodav-books-rescue' / 'a.epub'}' '{tmp_path / 'data' / 'files' / 'a.epub'}'", "Links in Curo lead into"),
+        "curo down": ("curl() { return 7; }", "does not answer"),
+        "word": ("", "Aborted"),
+    }
+    for name, (extra, reason) in cases.items():
+        out = _final(tmp_path, "yes" if name == "word" else "remove", extra)
+        assert "refused" in out and reason in out, (name, out)
+        assert (srv / "curodav").is_dir() and (srv / "radicale.tar").exists() and (tmp_path / "config.yml").read_text() == TUNNEL, name
+        assert not (tmp_path / "shared" / "takeover").exists(), name
+        (tmp_path / ".env").unlink(missing_ok=True)
+        (tmp_path / "data" / "files" / "a.epub").unlink(missing_ok=True)

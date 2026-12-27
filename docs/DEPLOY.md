@@ -179,6 +179,46 @@ This puts it back from that record: the files' old owners, the tunnel's config a
 go), and Curodav's services as enabled or running as they were. Curo keeps running at `curo.<zone>`. The record is kept as
 `takeover.undone-<time>`. If the undo is not enough, roll the container back to the snapshot.
 
+### All the way: Curodav removed
+
+```bash
+sudo curo-ctl takeover --final --check
+sudo curo-ctl takeover --final
+```
+
+The first only reads. It shows the takeover above and then what goes for good, with sizes:
+
+- `/srv/curodav`: the app, its data, its Syncthing, its backups and the library inside it.
+- Curodav's library, files and backup folders, where its settings put them elsewhere.
+- The leftovers of older work beside it: `/srv/curodav-*` (for example `curodav-books-rescue`) and `/srv/radicale` with its archive.
+- Its unit files, its nginx site, `curodav-ctl` and `curodav-update`, `/usr/local/lib/curodav`, the watchdog's state, its cron,
+  logrotate and sudoers files, and the `curodav` user and group.
+
+It also says how much disk that frees. A song or book Curo shares by hard link stays on the disk: Curo keeps its link.
+
+The second does the takeover if it has not run yet, then removes all of it. It asks for the word `remove`. Before anything changes,
+it refuses, and lists why, when:
+
+- Curo's book library is still inside a folder that would go (`import --library=share`).
+- Curo's settings (`.env`, `deploy.env`) or its Syncthing configuration name such a folder.
+- A link in Curo's data or library leads into one. Hard links are fine.
+- Curo does not answer.
+
+Once the takeover has run, files still owned by `curodav` in Curo's folders also stop the removal (the takeover hands them to Curo
+first). Folders that hold Curo, or are inside it, are never removed: `/srv/curo` stays Curo's home, and the ports stay. A second
+run does nothing. Afterwards `takeover --undo` refuses: only the container's snapshot brings Curodav back, so take it first. On
+the Proxmox host:
+
+```bash
+pct snapshot 113 before-curo-6
+```
+
+and to go back:
+
+```bash
+pct rollback 113 before-curo-6
+```
+
 What changes for the people using it:
 
 - Curo's address is the old Curodav one; `curo.<zone>` keeps working too. Curodav's sign-ins end with Curodav: sign in to Curo

@@ -89,7 +89,7 @@ Core: the app itself
   login reset | login token [--new]       reset the sign-in with the recovery token; print or replace the token
   adopt                                   read how this server is set up (also by hand) into deploy.env; update does it once
   doctor [--fix]                          look for stale service settings, leftovers, closed ports and DNS trouble; --fix repairs
-  takeover --check | [--yes] | --undo     Curo replaces the Curodav on this host (its addresses, same tunnel); --check only reads
+  takeover [--final] --check | [--yes] | --undo   Curo replaces Curodav (its addresses, same tunnel); --final also removes it for good
 
 Backups: made by the app at 10:00, 18:00 and every start
   backup status                           the newest backup, the last restore rehearsal, the second disk, warnings

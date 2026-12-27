@@ -553,4 +553,6 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - **Everything is written down first** (`shared/takeover/`), so `--undo` puts back every piece. The container snapshot remains
   the last way back.
 - **Curo is not restarted.** Nobody is signed out of it, and the address only pauses while cloudflared restarts.
-
+- **`--final` goes all the way** (István 2026-12-27: "I want a full migration, that could be saved only by the snapshot"). After the
+  takeover it deletes Curodav, its leftovers beside it and its user, with the snapshot as the only way back. It checks first that
+  nothing of Curo leads into what goes: a shared library, a setting, a link, or a Syncthing folder. It asks for the word `remove`.

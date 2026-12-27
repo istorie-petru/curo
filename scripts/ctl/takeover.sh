@@ -23,25 +23,29 @@ CURODAV_UNIT_GLOBS=("curodav*.service" "curodav*.timer" "radicale.service")
 TAKEOVER_PATHS="sound:/sound pineart:/pineart captures:/pineart plack:/curofinn"
 
 takeover_usage() {
-  err "Usage: curo-ctl takeover --check | takeover [--yes] | takeover --undo [--yes]"
+  err "Usage: curo-ctl takeover [--final] --check | takeover [--yes] | takeover --undo [--yes] | takeover --final"
+  err "  --final  takes over and then removes Curodav for good: only the container's snapshot brings it back"
   exit 2
 }
 
 cmd_takeover() {
-  local mode=run yes=0 a
+  local mode=run yes=0 final=0 a
   for a in "$@"; do
     case "$a" in
       --check) mode=check ;;
       --undo) mode=undo ;;
+      --final) final=1 ;;
       --yes) yes=1 ;;
       *) takeover_usage ;;
     esac
   done
   require_root
-  case "$mode" in
-    check) takeover_check ;;
-    undo) takeover_undo "$yes" ;;
-    run) takeover_run "$yes" ;;
+  case "$mode:$final" in
+    check:0) takeover_check ;;
+    check:1) TAKEOVER_FINAL=1; takeover_check; takeover_final_check ;;
+    undo:*) takeover_undo "$yes" ;;
+    run:0) takeover_run "$yes" ;;
+    run:1) takeover_final ;;
   esac
 }
 
@@ -166,7 +170,8 @@ takeover_check() {
   lib="$(takeover_library_left)"
   [ -z "$lib" ] || echo "    The book library ${lib} is Curodav's folder (import --library=share): it stays as it is; Curo reads it."
   echo
-  echo "  ${CURODAV_BASE} is not changed or deleted. Curo is not restarted: nobody is signed out of it."
+  [ "${TAKEOVER_FINAL:-0}" = 1 ] || echo "  ${CURODAV_BASE} is not changed or deleted."
+  echo "  Curo is not restarted: nobody is signed out of it."
   echo "  Curodav's sign-ins end with Curodav: sign in to Curo at https://${main}/ with Curo's account."
   echo
   [ "$about" = run ] || log "Nothing was changed. 'sudo curo-ctl takeover' does it; 'sudo curo-ctl takeover --undo' gives it back."
@@ -289,7 +294,7 @@ takeover_run() {
   echo "DONE=$(date -Is)" >> "$TAKEOVER_STATE"
   echo
   log "Curo took over from Curodav. https://${main}/ is Curo${old_domain:+; https://${old_domain}/ still leads to it too}."
-  log "Curodav is stopped, its files in ${CURODAV_BASE} are as they were. 'sudo curo-ctl takeover --undo' gives it back."
+  [ "${TAKEOVER_FINAL:-0}" = 1 ] || log "Curodav is stopped, its files in ${CURODAV_BASE} are as they were. 'sudo curo-ctl takeover --undo' gives it back."
 }
 
 takeover_own_files() {
@@ -312,6 +317,10 @@ takeover_own_files() {
 takeover_undo() {
   local yes="$1" owner path u enabled active link tmp main
   if [ ! -f "$TAKEOVER_STATE" ]; then log "Curo has not taken over from Curodav here; nothing to undo."; return 0; fi
+  if grep -q '^REMOVED=' "$TAKEOVER_STATE"; then
+    err "Curodav was removed from this server on $(takeover_var REMOVED); only the container's snapshot brings it back."
+    exit 1
+  fi
   if [ "$yes" -ne 1 ]; then
     warn "Curodav gets its addresses, its nginx site, its files and its services back; Curo keeps running at $(takeover_var OLD_DOMAIN)."
     read -r -p "Type 'yes' to confirm: " a
@@ -349,10 +358,168 @@ takeover_undo() {
 }
 
 takeover_status() {
-  if takeover_done; then
+  if [ -f "$TAKEOVER_STATE" ] && grep -q '^REMOVED=' "$TAKEOVER_STATE"; then
+    row takeover done "took over from Curodav on $(takeover_var DONE | cut -c1-16 | tr T ' '); Curodav removed on $(takeover_var REMOVED | cut -c1-16 | tr T ' ')"
+  elif takeover_done; then
     row takeover done "took over from Curodav on $(takeover_var DONE | cut -c1-16 | tr T ' '); 'sudo curo-ctl takeover --undo' gives it back"
   elif [ -d "$CURODAV_BASE" ] && [ -r "$CLOUDFLARED_CONFIG" ] && [ -n "$(curodav_hosts)" ]; then
     row takeover beside "Curodav keeps its address; 'sudo curo-ctl takeover --check' shows what replacing it changes"
   fi
   return 0
+}
+
+# --- --final: Curodav goes for good -----------------------------------------------------------------------------------------
+# Everything is checked before anything changes; the container's snapshot is the only way back afterwards.
+
+CURODAV_BIN_DIR="${CURODAV_BIN_DIR:-/usr/local/bin}"
+CURODAV_LIB_DIR="${CURODAV_LIB_DIR:-/usr/local/lib}"
+CURODAV_VAR_LIB="${CURODAV_VAR_LIB:-/var/lib}"
+CURODAV_ETC="${CURODAV_ETC:-/etc}"
+
+takeover_removed() { [ -f "$TAKEOVER_STATE" ] && grep -q '^REMOVED=' "$TAKEOVER_STATE"; }
+
+# Curodav's folders outside /srv/curodav named by its settings (its library, files, backups), and the leftovers of older work
+# beside it (/srv/curodav-*, /srv/radicale and its archive). One per line; never one Curo uses or lives in.
+curodav_folders() {
+  local env="${CURODAV_BASE}/shared/.env" srv f r key
+  {
+    echo "$CURODAV_BASE"
+    if [ -r "$env" ]; then
+      for key in LIBRARY_PATH FILES_DIR BACKUP_DIR; do
+        grep -E "^[A-Z_]*${key}=" "$env" | tail -n1 | cut -d= -f2- | sed -e 's/^"\(.*\)"$/\1/' || true
+      done
+    fi
+    srv="$(dirname "$CURODAV_BASE")"
+    for f in "$srv"/curodav-* "$srv"/radicale "$srv"/radicale[.-]*; do [ -e "$f" ] && echo "$f"; done
+  } | while read -r f; do
+    [ -n "$f" ] && { [ -e "$f" ] || [ -L "$f" ]; } || continue
+    r="$(readlink -f "$f")"
+    # never Curo's own home, nor a folder holding it or held by it; a link goes as a link, never what it leads to
+    case "$(readlink -f "$BASE_DIR")/" in "$r"/*) continue ;; esac
+    case "$r/" in "$(readlink -f "$BASE_DIR")"/*) continue ;; esac
+    echo "${f%/}"
+  done | sort -u
+}
+
+# Curo's files, settings and Syncthing folders that lead into a folder about to go, one reason per line.
+takeover_final_blockers() {
+  local doomed="$1" folders d lib f hits
+  folders="$(takeover_folders)"
+  lib="$(env_var CURO_LIBRARY_PATH)"
+  for d in $doomed; do
+    d="$(readlink -f "$d")"
+    if [ -n "$lib" ] && [[ "$(readlink -f "$lib")/" == "$d/"* ]]; then
+      echo "Curo's book library ${lib} is in ${d} (import --library=share): it must be Curo's own copy before Curodav goes."
+    fi
+    for f in "$ENV_FILE" "$DEPLOY_ENV_FILE" "$DATA_DIR"/syncthing/config.xml "$DATA_DIR"/syncthing/*/config.xml; do
+      [ -f "$f" ] && grep -qF "$d" "$f" && echo "$(basename "$f") (${f}) names ${d}: Curo still uses something there."
+    done
+    # symlinks anywhere in Curo's folders that resolve into it (hard links are fine: their data stays with Curo)
+    # shellcheck disable=SC2086
+    hits="$(find $folders -xdev -type l -printf '%p\n' 2>/dev/null | while read -r f; do
+      case "$(readlink -f "$f" 2>/dev/null)/" in "$d"/*) echo "$f" ;; esac
+    done | head -n 5 || true)"
+    [ -z "$hits" ] || echo "Links in Curo lead into ${d}: $(echo $hits | sed 's/ /, /g')"
+  done
+  if curodav_uid >/dev/null 2>&1; then
+    # shellcheck disable=SC2086
+    hits="$(find $folders -xdev -uid "$(curodav_uid)" -printf '%p\n' 2>/dev/null | head -n 3 || true)"
+    [ -z "$hits" ] || echo "Files in Curo still belong to ${CURODAV_USER} (the takeover gives them to Curo first): $(echo $hits | sed 's/ /, /g')"
+  fi
+  curl -fsS -m 5 -o /dev/null "http://127.0.0.1:${TARGET_PORT}${HEALTH_PATH}" 2>/dev/null || echo "Curo does not answer on 127.0.0.1:${TARGET_PORT}."
+  return 0
+}
+
+# What goes besides the folders: units, nginx site, commands, its watchdog state, cron, logrotate, sudoers.
+curodav_bits() {
+  local u f
+  for u in $(curodav_units); do echo "${SYSTEMD_DIR}/${u}"; [ -d "${SYSTEMD_DIR}/${u}.d" ] && echo "${SYSTEMD_DIR}/${u}.d"; done
+  for f in "${NGINX_ENABLED}/curodav" "${NGINX_AVAILABLE}/curodav" "${CURODAV_BIN_DIR}/curodav-ctl" "${CURODAV_BIN_DIR}/curodav-update" \
+           "${CURODAV_LIB_DIR}/curodav" "${CURODAV_VAR_LIB}/curodav-watchdog" "${CURODAV_ETC}"/cron.d/curodav* \
+           "${CURODAV_ETC}"/logrotate.d/curodav* "${CURODAV_ETC}"/sudoers.d/curodav*; do
+    if [ -e "$f" ] || [ -L "$f" ]; then echo "$f"; fi
+  done
+  return 0
+}
+
+# Bytes the folders free: files with no link left elsewhere (a file Curo shares by hard link stays on the disk).
+takeover_freed() {
+  local kb=0 d
+  for d in "$@"; do
+    kb=$((kb + $(find "$d" -xdev -type f -links 1 -printf '%k\n' 2>/dev/null | awk '{s+=$1} END {print s+0}')))
+  done
+  awk -v k="$kb" 'BEGIN { if (k >= 1048576) printf "%.1f GB", k/1048576; else printf "%d MB", k/1024 }'
+}
+
+takeover_ct_id() {
+  local id
+  id="$(grep -ohE '/lxc/[0-9]+' /proc/1/cgroup /proc/self/cgroup 2>/dev/null | head -n1 | tr -cd 0-9)"
+  echo "${id:-<CT id>}"
+}
+
+# --final --check: reads only.
+takeover_final_check() {
+  local doomed blockers d
+  if takeover_removed; then log "Curodav was removed on $(takeover_var REMOVED); there is nothing left to remove."; return 0; fi
+  doomed="$(curodav_folders)"
+  echo
+  log "With --final, Curodav then goes for good:"
+  for d in $doomed; do printf '    %-48s %s\n' "$d" "$(du -sh "$d" 2>/dev/null | cut -f1)"; done
+  curodav_bits | sed 's/^/    /'
+  id "$CURODAV_USER" >/dev/null 2>&1 && echo "    the user and group ${CURODAV_USER}"
+  echo "  About $(takeover_freed $doomed) of disk is freed (files Curo shares by hard link stay)."
+  blockers="$(takeover_final_blockers "$doomed")"
+  takeover_done || blockers="$(echo "$blockers" | grep -v "still belong to ${CURODAV_USER}" || true)"  # the takeover hands those over first
+  if [ -n "$blockers" ]; then
+    warn "It would refuse now:"
+    echo "$blockers" | sed 's/^/    /'
+  fi
+  echo "  Only the container's snapshot brings Curodav back afterwards. On the Proxmox host, before:"
+  echo "    pct snapshot $(takeover_ct_id) before-curo-6"
+}
+
+takeover_final() {
+  local doomed blockers bits d a
+  if takeover_removed; then
+    log "Curodav was removed from this server on $(takeover_var REMOVED); nothing to do."
+    return 0
+  fi
+  doomed="$(curodav_folders)"
+  # the takeover's own hand-over of files comes later, so a file still Curodav's is not a reason yet; every other one is
+  blockers="$(takeover_final_blockers "$doomed" | grep -v "still belong to ${CURODAV_USER}" || true)"
+  if [ -n "$blockers" ]; then
+    err "Curodav cannot be removed yet; nothing was changed:"
+    echo "$blockers" | sed 's/^/    /' >&2
+    exit 1
+  fi
+  TAKEOVER_FINAL=1
+  takeover_check run
+  takeover_final_check
+  echo
+  warn "Curodav is deleted for good: its app, data, Syncthing, backups and library, and the folders above."
+  warn "Only the Proxmox snapshot brings it back (pct rollback $(takeover_ct_id) before-curo-6)."
+  read -r -p "Type 'remove' to let Curo take over and remove Curodav: " a
+  [ "${a:-}" = remove ] || { err "Aborted; nothing was changed."; exit 1; }
+  takeover_done || takeover_run 1
+  blockers="$(takeover_final_blockers "$doomed")"
+  if [ -n "$blockers" ]; then
+    err "Curo took over, but Curodav was not removed:"
+    echo "$blockers" | sed 's/^/    /' >&2
+    err "Fix that and run 'sudo curo-ctl takeover --final' again; 'takeover --undo' still gives Curodav back."
+    exit 1
+  fi
+  bits="$(curodav_bits)"
+  log "Removing Curodav..."
+  for d in $bits; do rm -rf -- "$d"; echo "    removed ${d}"; done
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  for d in $doomed; do rm -rf --one-file-system -- "$d"; echo "    removed ${d}"; done
+  if id "$CURODAV_USER" >/dev/null 2>&1; then
+    userdel "$CURODAV_USER" >/dev/null 2>&1 && echo "    removed the user ${CURODAV_USER}" || warn "The user ${CURODAV_USER} could not be removed: 'userdel ${CURODAV_USER}' says why."
+  fi
+  if getent group "$CURODAV_USER" >/dev/null 2>&1; then
+    groupdel "$CURODAV_USER" >/dev/null 2>&1 && echo "    removed the group ${CURODAV_USER}" || warn "The group ${CURODAV_USER} stays (some user has it as their own)."
+  fi
+  nginx_reload || true
+  echo "REMOVED=$(date -Is)" >> "$TAKEOVER_STATE"
+  log "Curodav is gone; Curo runs this server at https://$(deploy_var DOMAIN_APP)/. Only the container's snapshot brings Curodav back."
 }
