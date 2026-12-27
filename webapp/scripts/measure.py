@@ -111,7 +111,8 @@ def all_modules_on() -> None:
 
 # ---------------------------------------------------------------- made-up rows
 
-SEED_TABLES = ("tasks", "events", "notebook_documents", "contacts", "finance_transactions", "citations", "media_entries", "feed_articles")
+SEED_TABLES = ("tasks", "events", "notebook_documents", "contacts", "habits", "note_versions", "finance_transactions", "citations",
+               "plack_collections", "feed_items", "music_tracks", "music_playlists", "video_files")  # in Curo's database or a plugin's
 
 
 def _value(column: str, kind: str, n: int, now: str) -> Any:
@@ -141,47 +142,56 @@ def _made(column: sqlite3.Row, n: int, now: str) -> Any:
 
 
 def seed(db_path: Path, rows: int) -> dict[str, int]:
-    """Copies each table's own rows (new uids, numbered titles) up to `rows`; a table with none gets rows made from its columns."""
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
+    """Copies each table's own rows (new uids, numbered titles) up to `rows`; a table with none gets rows made from its columns. A
+    table is looked for in Curo's database, then in each plugin's (plugins/<key>/<key>.*.sqlite beside it)."""
     made: dict[str, int] = {}
-    now = time.strftime("%Y-%m-%dT%H:%M:%S")
+    files = [db_path, *sorted((db_path.parent / "plugins").glob("*/*.sqlite"))]
     for table in SEED_TABLES:
-        info = conn.execute(f"PRAGMA table_info({table})").fetchall()
-        if not info:
-            continue
-        have = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-        if have >= rows:
-            continue
-        unique = {r["name"] for idx in conn.execute(f"PRAGMA index_list({table})").fetchall() if idx["unique"]
-                  for r in conn.execute(f"PRAGMA index_info({idx['name']})").fetchall()}
-        unique |= {c["name"] for c in info if c["pk"]}
-        auto = {c["name"] for c in info if c["pk"] and "INT" in (c["type"] or "").upper()}
-        samples = [dict(r) for r in conn.execute(f"SELECT * FROM {table} LIMIT 50")]
-        columns = [c["name"] for c in info if c["name"] not in auto]
-        batch = []
-        for n in range(have, rows):
-            base = dict(random.choice(samples)) if samples else {c["name"]: _made(c, n, now) for c in info}
-            for c in info:
-                name = c["name"]
-                if name in unique and name not in auto:
-                    base[name] = _value(name, c["type"], n, now) if name not in ("uid", "id") else str(uuid.uuid4())
-                elif base.get(name) is None and c["notnull"] and c["dflt_value"] is None:
-                    base[name] = _value(name, c["type"], n, now)
-                if name == "title" and isinstance(base.get(name), str):
-                    base[name] = f"{base[name].split(' #')[0]} #{n}"
-            batch.append([base.get(c) for c in columns])
-        marks = ", ".join("?" * len(columns))
-        try:
-            conn.executemany(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({marks})", batch)
-            conn.commit()
-            made[table] = rows - have
-        except sqlite3.Error as exc:
-            conn.rollback()
-            made[table] = 0
-            print(f"seed: {table} skipped ({exc})", file=sys.stderr)
-    conn.close()
+        for path in files:
+            conn = sqlite3.connect(path)
+            conn.row_factory = sqlite3.Row
+            try:
+                if conn.execute(f"PRAGMA table_info({table})").fetchall():
+                    _seed_table(conn, table, rows, made)
+                    break
+            finally:
+                conn.close()
     return made
+
+
+def _seed_table(conn: sqlite3.Connection, table: str, rows: int, made: dict[str, int]) -> None:
+    now = time.strftime("%Y-%m-%dT%H:%M:%S")
+    info = conn.execute(f"PRAGMA table_info({table})").fetchall()
+    have = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+    if have >= rows:
+        return
+    unique = {r["name"] for idx in conn.execute(f"PRAGMA index_list({table})").fetchall() if idx["unique"]
+              for r in conn.execute(f"PRAGMA index_info({idx['name']})").fetchall()}
+    unique |= {c["name"] for c in info if c["pk"]}
+    auto = {c["name"] for c in info if c["pk"] and "INT" in (c["type"] or "").upper()}
+    samples = [dict(r) for r in conn.execute(f"SELECT * FROM {table} LIMIT 50")]
+    columns = [c["name"] for c in info if c["name"] not in auto]
+    batch = []
+    for n in range(have, rows):
+        base = dict(random.choice(samples)) if samples else {c["name"]: _made(c, n, now) for c in info}
+        for c in info:
+            name = c["name"]
+            if name in unique and name not in auto:
+                base[name] = _value(name, c["type"], n, now) if name not in ("uid", "id") else str(uuid.uuid4())
+            elif base.get(name) is None and c["notnull"] and c["dflt_value"] is None:
+                base[name] = _value(name, c["type"], n, now)
+            if name == "title" and isinstance(base.get(name), str):
+                base[name] = f"{base[name].split(' #')[0]} #{n}"
+        batch.append([base.get(c) for c in columns])
+    marks = ", ".join("?" * len(columns))
+    try:
+        conn.executemany(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({marks})", batch)
+        conn.commit()
+        made[table] = rows - have
+    except sqlite3.Error as exc:
+        conn.rollback()
+        made[table] = 0
+        print(f"seed: {table} skipped ({exc})", file=sys.stderr)
 
 
 # ---------------------------------------------------------------- timing
@@ -243,13 +253,39 @@ def api_routes(app) -> list[Any]:
             and r.path.startswith("/api/v1") and not r.path.startswith("/api/v1/captures") and not any(s in r.path for s in SKIP_CALLS)]
 
 
+# Where a route's first path parameter is found when no list answer before it names one: (table, column), in Curo's database or a
+# plugin's. Only routes whose answer needs no file on disk (a stream, a cover or a poster has none in the seeded copy).
+FROM_TABLE = {"/api/v1/note-versions/{version_uid}": ("note_versions", "uid")}
+
+
+def _from_table(route_path: str) -> str | None:
+    table, column = FROM_TABLE.get(route_path, ("", ""))
+    if not table:
+        return None
+    main = Path(os.environ["CC_DB_PATH"])
+    for path in (main, *sorted((main.parent / "plugins").glob("*/*.sqlite"))):
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            row = conn.execute(f"SELECT {column} FROM {table} WHERE {column} != '' LIMIT 1").fetchone()
+        except sqlite3.Error:
+            row = None
+        finally:
+            conn.close()
+        if row:
+            return str(row[0])
+    return None
+
+
 def _fill(route, known: dict[str, list[dict]]) -> str | None:
-    """The route's address with its path parameters taken from a list answer that came before it; None when none fits."""
+    """The route's address with its path parameters taken from a list answer that came before it, or from FROM_TABLE; None when
+    none fits."""
     path = route.path
     for name in re.findall(r"\{(\w+)(?::\w+)?\}", path):
         head = path.split("{", 1)[0].rstrip("/")
         pool = next((v for k, v in sorted(known.items(), key=lambda kv: -len(kv[0])) if head.startswith(k) or k.startswith(head)), [])
         value = next((str(i[key]) for i in pool for key in (name, "uid", "id", "name", "path") if i.get(key) not in (None, "")), None)
+        if value is None and path == route.path:
+            value = _from_table(route.path)
         if value is None:
             return None
         path = re.sub(r"\{" + name + r"(?::\w+)?\}", value.replace("/", "%2F") if ":path" not in route.path else value, path, count=1)
@@ -707,6 +743,8 @@ def main() -> int:
     failed = {k: v["status"] for k, v in results.items() if isinstance(v, dict) and v.get("status", 200) >= 500}
     if failed:
         print("failed:", json.dumps(failed, indent=1))
+    if args.out:
+        Path(args.out).write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
     if args.check:
         if args.write_budget:
             BUDGET.write_text(json.dumps(budget_of(results), indent=1) + "\n")
@@ -719,8 +757,6 @@ def main() -> int:
         print(f"speed check: {len(budget_of(results))} routes and pages, {len(found)} over their budget, {len(wrong)} answers unlike their model")
         return 1 if found or failed or wrong else 0
     print(table(results))
-    if args.out:
-        Path(args.out).write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
     if args.compare:
         before = json.loads(Path(args.compare).read_text())
         for line in compare(results, before.get("results", {})):

@@ -73,6 +73,24 @@ def client(monkeypatch, tmp_path):
         yield c
 
 
+def _scan(client):
+    """Asks for a scan, which runs in the background, and waits for it to end: reading the songs before then is a race (R3)."""
+    import os
+    import time
+    from pathlib import Path
+
+    from src import media_calibre_audit
+
+    client.post("/settings/music/scan")
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        with db.connect(Path(os.environ["CC_DB_PATH"])) as conn:
+            if media_calibre_audit.job_state(conn).get("state") != "running":
+                return
+        time.sleep(0.05)
+    raise AssertionError("the music scan did not end within 20 seconds")
+
+
 def test_the_scan_button_fills_the_index_and_tracks_stream_with_seeking(client, tmp_path):
     assert client.post("/settings/music/scan", follow_redirects=False).status_code == 303
     for _ in range(50):  # the scan runs as a background job
@@ -100,7 +118,7 @@ def test_the_pages_are_gone_while_the_module_is_off(client, monkeypatch):
 
 
 def test_the_explorer_shows_artists_albums_and_an_albums_tracks_in_order(client):
-    client.post("/settings/music/scan")
+    _scan(client)
     assert "Music" in client.get("/explorer").text
     artists = client.get("/explorer?folder=music:artists").text
     assert "music%3Aartist%3ABand" in artists
@@ -119,7 +137,7 @@ def test_the_stream_type_comes_from_the_content_not_the_extension(tmp_path):
 
 
 def test_an_edit_in_the_info_pane_writes_the_tag(client, monkeypatch, tmp_path):
-    client.post("/settings/music/scan")
+    _scan(client)
     with db.connect(tmp_path / "c.sqlite") as conn:
         one = conn.execute("SELECT id FROM music_tracks WHERE title = 'One'").fetchone()[0]
     written = []
@@ -156,7 +174,7 @@ def test_write_tags_changes_the_file_and_the_index(tmp_path, monkeypatch):
 def test_musicbrainz_candidates_and_applying_one(client, monkeypatch, tmp_path):
     from src import music_brainz
 
-    client.post("/settings/music/scan")
+    _scan(client)
     monkeypatch.setattr(music_brainz, "search", lambda artist, album, n: [{"id": "r1", "title": "Record", "artist": "Band", "date": "2001", "country": "RO", "tracks": 2, "score": 100}])
     page = client.get("/explorer/?folder=music:album:Band|Record".replace("/?", "?")).text
     assert "Find on MusicBrainz" in page
@@ -173,7 +191,7 @@ def test_musicbrainz_candidates_and_applying_one(client, monkeypatch, tmp_path):
 def test_playlists_are_folders_with_their_tracks_in_order(client, tmp_path):
     from src import music_listening
 
-    client.post("/settings/music/scan")
+    _scan(client)
     with db.connect(tmp_path / "c.sqlite") as conn:
         paths = {r["title"]: r["path"] for r in conn.execute("SELECT title, path FROM music_tracks")}
         uid = music_listening.save_playlist(conn, {"name": "Road trip", "tracks": [paths["Two"], paths["One"]]})

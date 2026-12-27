@@ -241,11 +241,13 @@ def playlists(conn: sqlite3.Connection, all_tracks: list[dict[str, Any]] | None 
     if any(r["rules"] for r in rows) and all_tracks is None:
         all_tracks = tracks(conn)
     listed = music.genres(conn)
+    held: dict[str, list[str]] = {}  # every hand-made playlist's songs in one query, not one query a playlist
+    for uid, path in conn.execute("SELECT playlist_uid, path FROM music_playlist_tracks ORDER BY playlist_uid, position"):
+        held.setdefault(uid, []).append(path)
     out = []
     for r in rows:
         rules = json.loads(r["rules"]) if r["rules"] else None
-        paths = matching(all_tracks or [], rules, listed=listed) if rules is not None else [
-            x[0] for x in conn.execute("SELECT path FROM music_playlist_tracks WHERE playlist_uid = ? ORDER BY position", (r["uid"],))]
+        paths = matching(all_tracks or [], rules, listed=listed) if rules is not None else held.get(r["uid"], [])
         out.append({"uid": r["uid"], "name": r["name"], "description": r["description"], "rules": rules, "picture": r["picture_at"],
                     "updated_at": r["updated_at"], "tracks": paths})
     return out
