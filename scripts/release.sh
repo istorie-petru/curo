@@ -9,8 +9,9 @@
 # leading zero (6.26.105 for 5 January); a second release the same day adds .1, .2. Decimal, so pip, uv and Android read it. The release notes come from docs/releases/VERSION.md (written beforehand,
 # committed on dev); they open CHANGELOG.md in the release commit.
 #
-# What changes in the release commit only (dev keeps its own): VERSION, release.py's VERSION and TITLE, the version in both
-# pyproject.toml files and uv.lock, the update branch (curo-ctl and curo-update follow main), the deploy guide's clone line and
+# What changes in the release commit only (dev keeps its own): VERSION, release.py's VERSION and TITLE, the version in the
+# three pyproject.toml files (the desktop apps carry the Curo release number too), their uv.lock files and the desktop
+# PKGBUILD, the update branch (curo-ctl and curo-update follow main), the deploy guide's clone line and
 # CHANGELOG.md. The Android apps keep their own release number (android/release.properties); their builds are a step apart.
 set -euo pipefail
 
@@ -46,10 +47,12 @@ show() { git show "${dev}:$1"; }
 
 printf '%s\n' "$version" | put VERSION
 show webapp/src/release.py | sed -E "s/^VERSION = .*/VERSION = \"${version}\"/; s/^TITLE = .*/TITLE = \"${title//\//\\/}\"/" | put webapp/src/release.py
-for f in pyproject.toml webapp/pyproject.toml; do
+for f in pyproject.toml webapp/pyproject.toml desktop/pyproject.toml; do
   show "$f" | sed -E "0,/^version = /s/^version = .*/version = \"${version}\"/" | put "$f"
 done
-for f in uv.lock webapp/uv.lock; do
+# the desktop's Arch package takes it from here; its .deb from the wheel's name
+show desktop/packaging/arch/PKGBUILD | sed -E "s/^pkgver=.*/pkgver=${version}/; s/^pkgrel=.*/pkgrel=1/" | put desktop/packaging/arch/PKGBUILD
+for f in uv.lock webapp/uv.lock desktop/uv.lock; do
   git cat-file -e "${dev}:${f}" 2>/dev/null || continue
   # only the entry of the project itself (source = editable/virtual), not dependencies
   show "$f" | python3 -I -c '
