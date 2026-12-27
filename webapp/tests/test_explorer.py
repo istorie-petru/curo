@@ -267,16 +267,13 @@ def test_a_folders_count_is_the_number_of_items_it_lists(client):
 
 
 def test_the_root_lists_the_volumes_and_the_bin(client):
-    from src import explorer_files, files_tree, volumes
+    from src import explorer_files, files_tree
 
     with _conn(client) as conn:
         files_tree.sync(conn)
         names = [f["name"] for f in explorer_files.subfolders(conn, "files")]
         assert names == ["α", "Bin"]  # α, the user's own volume, shows only its letter; Home went into it
-        volumes.set_style(conn, "c")
-        assert [f["name"] for f in explorer_files.subfolders(conn, "files")] == ["C:", "Bin"]
-        volumes.set_style(conn, "a")
-        assert explorer_files.path_crumbs("files:Collections/Notes/Work", conn)[1:] == [{"name": "A:", "href": "/explorer?folder=files%3ACollections%2FNotes"},
+        assert explorer_files.path_crumbs("files:Collections/Notes/Work", conn)[1:] == [{"name": "α", "href": "/explorer?folder=files%3ACollections%2FNotes"},
                                                                                          {"name": "Work", "href": ""}]
 
 

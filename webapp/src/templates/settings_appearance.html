@@ -65,11 +65,6 @@
     {{ select_row('/settings/appearance/home-view', 'home-view-' ~ n, 'space', ['Second tab', 'Third tab', 'Fourth tab'][n - 1], ('Home itself is the first; a space for each tab after it' if n == 1 else ''), home_view_items, (home_view_picked[n - 1] if home_view_picked|length >= n else ''), extra={'slot': n}) }}
     {% endfor %}
 </div>
-{% call section_row('') %}{{ _("Display") }}{% endcall %}
-<div class="card">
-    {{ switch_row('/settings/label-icons', 'label-icons-form', 'show', 'Icons next to tags', 'Wherever tags appear', current_show_label_icons) }}
-    {{ select_row('/settings/appearance/volumes', 'volume-names-form', 'names', 'Explorer volume names', 'Your own volume shows only its letter', volume_items, current_volume_names) }}
-</div>
 {% call section_row('', collapsed=true) %}{{ _("Sidebar") }}{% endcall %}
 {# The app links of the sidebar: drag a row by its handle to move it, the switch shows or hides it (static/sidebar_settings.js saves at once).
    Every app shows unless hidden here (István 2026-12-24); there is no All apps. #}

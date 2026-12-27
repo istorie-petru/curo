@@ -60,11 +60,10 @@ def test_each_folder_of_curodavs_volume_takes_only_its_kind():
     assert "in α" in volumes.refusal("Collections/Videos", "setup.exe")
 
 
-def test_the_volume_names_setting(client):
-    assert client.post("/settings/appearance/volumes", data={"names": "greek"}, follow_redirects=False).status_code == 303
+def test_volumes_are_always_greek(client):
     with _conn(client) as conn:
+        db.set_app_meta(conn, volumes.KEY, "c")  # an older install's choice is no longer read (István 2026-12-27)
         assert volumes.style(conn) == "greek"
-    assert client.post("/settings/appearance/volumes", data={"names": "roman"}).status_code == 400
 
 
 def test_a_moved_file_keeps_to_the_kinds(client):

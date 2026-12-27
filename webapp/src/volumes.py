@@ -18,7 +18,6 @@ import sqlite3
 from pathlib import PurePosixPath
 from typing import Any
 
-from . import db
 
 KEY = "volume_names"
 STYLES = (("greek", "Greek letters"), ("c", "From C:, like Windows"), ("a", "From A:"))
@@ -57,14 +56,8 @@ ICONS = {"Books": "book-open", "Articles": "file-text", "Notes": "notebook", "Te
 
 
 def style(conn: sqlite3.Connection) -> str:
-    value = db.get_app_meta(conn, KEY) or DEFAULT
-    return value if value in dict(STYLES) else DEFAULT
-
-
-def set_style(conn: sqlite3.Connection, value: str) -> None:
-    if value not in dict(STYLES):
-        raise ValueError("Volume names are c, a or greek")
-    db.set_app_meta(conn, KEY, "" if value == DEFAULT else value)
+    """Volumes are always named by Greek letters (István 2026-12-27: no longer a setting)."""
+    return DEFAULT
 
 
 def hidden(conn: sqlite3.Connection) -> frozenset[str]:

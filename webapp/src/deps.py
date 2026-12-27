@@ -25,7 +25,6 @@ from .header_views import header_views, settings_group
 
 WEEK_START_KEY = "calendar_week_start"
 TIME_FORMAT_KEY = "display_time_format"
-SHOW_LABEL_ICONS_KEY = "show_label_icons"
 FOUR_WEEK_POSITION_KEY = "calendar_four_week_position"
 # 1.6 ("Configurable terminology", open-priority.md § Schedule &
 # recurrence rework): "standard" (default) or "playful" -- which set of
@@ -449,7 +448,7 @@ templates.env.globals["university_app_name"] = _university_app_name
 
 
 
-_PAGE_META_KEYS: tuple[str, ...] = (WEEK_START_KEY, TIME_FORMAT_KEY, SHOW_LABEL_ICONS_KEY, FOUR_WEEK_POSITION_KEY, EDIT_MODE_KEY, ACCENT_COLOR_KEY, COLOR_THEME_KEY, COLOR_MODE_KEY, HEADER_LOOK_KEY, *(accent_meta_key(t) for t in THEME_KEYS if t != DEFAULT_THEME), TERMINOLOGY_KEY,
+_PAGE_META_KEYS: tuple[str, ...] = (WEEK_START_KEY, TIME_FORMAT_KEY, FOUR_WEEK_POSITION_KEY, EDIT_MODE_KEY, ACCENT_COLOR_KEY, COLOR_THEME_KEY, COLOR_MODE_KEY, HEADER_LOOK_KEY, *(accent_meta_key(t) for t in THEME_KEYS if t != DEFAULT_THEME), TERMINOLOGY_KEY,
                                      HABIT_STREAK_TERMINOLOGY_KEY, "academic_app_name", i18n.INTERFACE_KEY, i18n.REGION_KEY)  # what every page reads
 
 
@@ -541,12 +540,8 @@ templates.env.globals["time_format"] = _time_format
 
 
 def _show_label_icons(request: Request) -> bool:
-    """Whether label icons render next to label names. Reads the
-        app_meta flag via the same per-request-memoized helper as
-        week_start()/time_format(). Off is the default: labels show as
-        plain text pills until the user turns the toggle on.
-    """
-    return _cached_app_meta(request, SHOW_LABEL_ICONS_KEY, "") == "1"
+    """Label icons always render next to label names (István 2026-12-27: no longer a setting)."""
+    return True
 
 
 templates.env.globals["show_label_icons"] = _show_label_icons

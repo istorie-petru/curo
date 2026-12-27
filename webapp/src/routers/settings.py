@@ -67,7 +67,7 @@ from .. import picture_backups
 from .. import log as app_log
 from .. import perf
 from ..log import get_logger
-from .. import clock, auth, config, data_health, db, env_file, event_series, finance, finance_stats, module_kit, module_workers, modules, offline_sync, push, release, reminders, secret_store, sidebar_apps, user_profile, volumes
+from .. import clock, auth, config, data_health, db, env_file, event_series, finance, finance_stats, module_kit, module_workers, modules, offline_sync, push, release, reminders, secret_store, sidebar_apps, user_profile
 from ..header_views import current_settings_groups
 from ..image_sniff import sniff_image_type
 from ..deps import (
@@ -91,7 +91,6 @@ from ..deps import (
     HIDE_SLEEP_HOURS_KEY,
     PAGE_HEADER_BANNER_SCOPE,
     RECURRENCE_TERMINOLOGY_KEY,
-    SHOW_LABEL_ICONS_KEY,
     TIME_FORMAT_KEY,
     WEEK_START_KEY,
     _four_week_position_from_value,
@@ -808,7 +807,6 @@ def settings_appearance(request: Request, conn=Depends(get_db)):
             "active_tab": "settings_appearance",
             "crumbs": _ROOT_CRUMB,
             "title": "Appearance",
-            "current_show_label_icons": db.get_app_meta(conn, SHOW_LABEL_ICONS_KEY) == "1",
             "current_edit_mode": db.get_app_meta(conn, EDIT_MODE_KEY) == "1",
             "current_accent_color": accent["key"],
             "current_accent_hex": accent["hex"],
@@ -822,24 +820,8 @@ def settings_appearance(request: Request, conn=Depends(get_db)):
             "sidebar_layout": sidebar_apps.layout(conn, modules.is_enabled),
             "home_view_items": [{"uid": "", "name": "None"}] + [{"uid": g["name"], "name": g["name"]} for g in db.list_groups(conn)],
             "home_view_picked": [g["name"] for g in db.home_view_spaces(conn)],
-            "volume_items": [{"uid": k, "name": n} for k, n in volumes.STYLES],
-            "current_volume_names": volumes.style(conn),
         },
     )
-
-
-@router.post("/settings/label-icons")
-def set_label_icons(show: str = Form(""), conn=Depends(get_db)):
-    """"Show icons next to labels" --
-        renders every label's assigned icon before its name wherever the app
-        shows a label (task/event label pills, Tasks table/board, calendar
-        chips). Reads via deps.py's show_label_icons()/label_icon() globals.
-        Default off -- an install that's never touched this stores nothing,
-        which reads as "" (off), so labels stay plain text until explicitly
-        turned on.
-    """
-    db.set_app_meta(conn, SHOW_LABEL_ICONS_KEY, "1" if show == "1" else "")
-    return RedirectResponse(url="/settings/appearance", status_code=303)
 
 
 @router.post("/settings/edit-mode")

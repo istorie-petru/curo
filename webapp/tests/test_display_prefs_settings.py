@@ -366,20 +366,9 @@ class TestSettingsAutoArchive:
 
 
 class TestShowLabelIcons:
-    def test_defaults_off(self):
-        assert deps._show_label_icons(_bare_request()) is False
-
-    def test_on_when_stored_1(self, tmp_path):
-        db_path = tmp_path / "cache.sqlite"
-        with db.connect(db_path) as c:
-            db.set_app_meta(c, deps.SHOW_LABEL_ICONS_KEY, "1")
-        assert deps._show_label_icons(_request_with_app("/", db_path)) is True
-
-    def test_off_when_stored_non_one(self, tmp_path):
-        db_path = tmp_path / "cache.sqlite"
-        with db.connect(db_path) as c:
-            db.set_app_meta(c, deps.SHOW_LABEL_ICONS_KEY, "banana")
-        assert deps._show_label_icons(_request_with_app("/", db_path)) is False
+    def test_always_on(self):
+        # István 2026-12-27: tag icons always show; it is no longer a setting.
+        assert deps._show_label_icons(_bare_request()) is True
 
 
 class TestEditModeEnabledGlobal:
@@ -413,43 +402,28 @@ class TestLabelIcon:
         with db.connect(db_path) as c:
             db.upsert_label_config(c, {"name": label, "color": color, "icon": icon})
 
-    def test_hidden_when_toggle_off_even_if_label_has_an_icon(self, tmp_path):
-        db_path = tmp_path / "cache.sqlite"
-        self._seed(db_path)
-        assert deps._label_icon(_request_with_app("/", db_path), "University") == ""
-
     def test_returns_assigned_icon_when_on(self, tmp_path):
         db_path = tmp_path / "cache.sqlite"
         self._seed(db_path)
-        with db.connect(db_path) as c:
-            db.set_app_meta(c, deps.SHOW_LABEL_ICONS_KEY, "1")
         assert deps._label_icon(_request_with_app("/", db_path), "University") == "book"
 
     def test_empty_for_label_without_config_when_on(self, tmp_path):
         db_path = tmp_path / "cache.sqlite"
-        with db.connect(db_path) as c:
-            db.set_app_meta(c, deps.SHOW_LABEL_ICONS_KEY, "1")
         assert deps._label_icon(_request_with_app("/", db_path), "NoSuchLabel") == ""
 
     def test_case_insensitive_match_same_as_labels(self, tmp_path):
         db_path = tmp_path / "cache.sqlite"
         self._seed(db_path)
-        with db.connect(db_path) as c:
-            db.set_app_meta(c, deps.SHOW_LABEL_ICONS_KEY, "1")
         assert deps._label_icon(_request_with_app("/", db_path), "university") == "book"
 
     def test_empty_when_no_icon_assigned(self, tmp_path):
         db_path = tmp_path / "cache.sqlite"
         self._seed(db_path, icon="")
-        with db.connect(db_path) as c:
-            db.set_app_meta(c, deps.SHOW_LABEL_ICONS_KEY, "1")
         assert deps._label_icon(_request_with_app("/", db_path), "University") == ""
 
     def test_memoized_within_one_request(self, tmp_path):
         db_path = tmp_path / "cache.sqlite"
         self._seed(db_path)
-        with db.connect(db_path) as c:
-            db.set_app_meta(c, deps.SHOW_LABEL_ICONS_KEY, "1")
         req = _request_with_app("/", db_path)
         assert deps._label_icon(req, "University") == "book"
         # Second call hits the per-request memo, not a fresh DB read.
@@ -460,7 +434,6 @@ class TestLabelIconInRenderedPages:
     def test_task_tag_pill_shows_icon_when_on(self, tmp_path):
         db_path = tmp_path / "cache.sqlite"
         with db.connect(db_path) as c:
-            db.set_app_meta(c, deps.SHOW_LABEL_ICONS_KEY, "1")
             db.upsert_label_config(c, {"name": "University", "color": "green", "icon": "book"})
             db.upsert_task(c, {
                 "uid": "t1", "title": "Essay", "description": "", "status": "active",
@@ -473,35 +446,11 @@ class TestLabelIconInRenderedPages:
 
 
 class TestSettingsAppearanceLabelIcons:
-    def test_renders_toggle_defaulting_to_off(self, conn):
+    def test_no_toggle_left(self, conn):
         resp = settings_router.settings_appearance(_settings_request("/settings/appearance"), conn=conn)
         body = resp.body.decode()
-        assert 'action="/settings/label-icons"' in body
-        assert resp.context["current_show_label_icons"] is False
-
-    def test_renders_toggle_on_when_set(self, conn):
-        db.set_app_meta(conn, deps.SHOW_LABEL_ICONS_KEY, "1")
-        resp = settings_router.settings_appearance(_settings_request("/settings/appearance"), conn=conn)
-        assert resp.context["current_show_label_icons"] is True
-
-    def test_page_does_not_shadow_the_deps_global(self, conn):
-        # Same regression guard as General's current_week_start/
-        # current_time_format: passing "show_label_icons" as a context key
-        # would shadow deps.py's same-named Jinja global on base.html.
-        resp = settings_router.settings_appearance(_settings_request("/settings/appearance"), conn=conn)
-        assert "current_show_label_icons" in resp.context
-        assert "show_label_icons" not in resp.context
-
-    def test_set_label_icons_route_stores_1(self, conn):
-        resp = settings_router.set_label_icons(show="1", conn=conn)
-        assert resp.status_code == 303
-        assert resp.headers["location"] == "/settings/appearance"
-        assert db.get_app_meta(conn, deps.SHOW_LABEL_ICONS_KEY) == "1"
-
-    def test_set_label_icons_route_clears_on_off(self, conn):
-        db.set_app_meta(conn, deps.SHOW_LABEL_ICONS_KEY, "1")
-        settings_router.set_label_icons(show="", conn=conn)
-        assert db.get_app_meta(conn, deps.SHOW_LABEL_ICONS_KEY) == ""
+        assert "/settings/label-icons" not in body and "/settings/appearance/volumes" not in body
+        assert "show_label_icons" not in resp.context  # never shadows deps.py's Jinja global
 
 
 class TestSettingsAppearanceEditMode:

@@ -6,7 +6,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Form, Header, Request
 from fastapi.responses import JSONResponse
 
-from .. import db, sidebar_apps, volumes
+from .. import db, sidebar_apps
 from ..deps import HOME_VIEW_SPACES, get_db, respond
 
 router = APIRouter(prefix="/settings/appearance", tags=["settings"])
@@ -27,15 +27,6 @@ async def save_sidebar(request: Request, conn=Depends(get_db)):
 def reset_sidebar(x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
     sidebar_apps.reset(conn)
     return respond(x_requested_with, "/settings/appearance#sidebar")
-
-
-@router.post("/volumes")
-def set_volume_names(names: str = Form(volumes.DEFAULT), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
-    try:
-        volumes.set_style(conn, names)
-    except ValueError as exc:
-        return JSONResponse({"error": str(exc)}, status_code=400)
-    return respond(x_requested_with, "/settings/appearance")
 
 
 
