@@ -107,6 +107,19 @@ def test_edits_go_both_ways_and_a_clash_keeps_both(env):
     assert any("this PC" in p for p in s.files)
 
 
+def test_the_same_note_on_both_sides_is_never_kept_twice(env):
+    remote, s, r, base = env
+    remote.sync(r, ["vol"], base)
+    from curo_desktop.curodemic.remote import _save_index
+    _save_index({})  # the index forgotten (a reset, a new layout): every note is "new here" and "there" at once
+    did = remote.sync(r, ["vol"], base)
+    assert did["kept_both"] == 0 and not list(base.rglob("*this PC*")), "identical notes made clash copies (25 on 27 Dec)"
+    touch_later(base / "Ideas.md", "mine")
+    _save_index({})
+    did = remote.sync(r, ["vol"], base)
+    assert did["kept_both"] == 1 and (base / "Ideas.md").read_bytes() == s.files["Vol/Ideas.md"], "different words still keep both"
+
+
 def test_new_notes_go_up_and_removals_follow(env):
     remote, s, r, base = env
     remote.sync(r, ["vol"], base)

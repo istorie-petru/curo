@@ -10,7 +10,7 @@ the server, both ways, a round at a time:
 - a note changed only on the server is fetched; changed only here, it is sent with the version it was read at (If-Match), so
   a change made elsewhere meanwhile is never written over;
 - changed in both places: the server's keeps the name, this computer's is kept beside it as "<title> (this PC, <date>).md"
-  and sent as a new note next round;
+  and sent as a new note next round, unless both hold the same words (then there is nothing to keep twice);
 - a new note here is uploaded into its volume (folders made as needed); one removed here is moved to the server's Bin if it
   wasn't changed there; one removed on the server leaves here unless it was changed here (then it goes back as new).
 
@@ -200,8 +200,8 @@ def sync(remote: Remote, picked_ids: list[str] | None = None, base: Path | None 
     here = _local_notes(base)
     did = {"fetched": 0, "sent": 0, "new": 0, "removed": 0, "kept_both": 0, "changed": False}
 
-    def fetch(rel: str, item: dict[str, Any]) -> None:
-        mtime, size = _write(base / rel, remote.fetch(item["path"]))
+    def fetch(rel: str, item: dict[str, Any], data: bytes | None = None) -> None:
+        mtime, size = _write(base / rel, remote.fetch(item["path"]) if data is None else data)
         known[rel] = {"server": item["path"], "version": item.get("modified") or "", "mtime": mtime, "size": size,
                       "volume": item.get("volume") or ""}
         did["fetched"] += 1
@@ -209,6 +209,12 @@ def sync(remote: Remote, picked_ids: list[str] | None = None, base: Path | None 
 
     def keep_both(rel: str, item: dict[str, Any]) -> None:
         mine = (base / rel).read_bytes()
+        theirs = remote.fetch(item["path"])
+        if theirs.strip() == mine.strip():  # the same words on both sides (a first round, a forgotten index): one note, no copy
+            mtime, size = _stat(base / rel)
+            known[rel] = {"server": item["path"], "version": item.get("modified") or "", "mtime": mtime, "size": size,
+                          "volume": item.get("volume") or ""}
+            return
         p = base / rel
         stem = p.stem
         beside = p.with_name(f"{stem} (this PC, {date.today().isoformat()}){p.suffix}")
@@ -217,7 +223,7 @@ def sync(remote: Remote, picked_ids: list[str] | None = None, base: Path | None 
             beside = p.with_name(f"{stem} (this PC, {date.today().isoformat()}, {n}){p.suffix}")
             n += 1
         _write(beside, mine)
-        fetch(rel, item)
+        fetch(rel, item, theirs)
         did["kept_both"] += 1
 
     def upload_new(rel: str, p: Path) -> None:
