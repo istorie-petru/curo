@@ -118,6 +118,13 @@ def menu_at(widget: Gtk.Widget, items: list[tuple[str, Callable[[], None]]], x: 
 
 # Covers ----------------------------------------------------------------------------------------------------------------
 
+
+def button_held(widget: Gtk.Widget) -> bool:
+    """Whether the mouse button is still down (a selection still being dragged)."""
+    seat = widget.get_display().get_default_seat()
+    pointer = seat.get_pointer() if seat else None
+    return bool(pointer and pointer.get_modifier_state() & Gdk.ModifierType.BUTTON1_MASK)
+
 class Cover(Gtk.Widget):
     """A cover of a set size whatever the picture's own: a plain tile in one of the cover colours with the title (none on the
     small ones), replaced by the picture once it comes."""
@@ -744,7 +751,7 @@ class BookReader(Adw.NavigationPage):
     # highlights: a selection offers the four colours and Copy
 
     def make_popup(self) -> Gtk.Popover:
-        pop = Gtk.Popover(has_arrow=True, autohide=True, position=Gtk.PositionType.TOP)
+        pop = Gtk.Popover(has_arrow=True, autohide=False, position=Gtk.PositionType.TOP)  # never takes the mouse from a selection
         box = Gtk.Box(spacing=6, margin_start=4, margin_end=4, margin_top=4, margin_bottom=4)
         self.dots = []
         for colour in HL:
@@ -763,11 +770,15 @@ class BookReader(Adw.NavigationPage):
         got = self.buffer.get_selection_bounds()
         return self.buffer.get_text(got[0], got[1], True) if got else ""
 
-    def selection(self, *_a) -> None:
+    def selection(self, *_a) -> bool:
         got = self.buffer.get_selection_bounds()
         if not got or not self.selected().strip():
             self.popup.popdown()
-            return
+            return False
+        if button_held(self.view):  # the popup waits for the drag to end: shown at the first letter, it took the mouse and
+            if not getattr(self, "waiting_pick", 0):  # a selection could not go past one line (István, 2026-12-27)
+                self.waiting_pick = GLib.timeout_add(120, self.picked_up)
+            return False
         for d in self.dots:
             d.set_visible(on("highlights"))
         loc = self.view.get_iter_location(got[0])
@@ -776,6 +787,14 @@ class BookReader(Adw.NavigationPage):
         rect.x, rect.y, rect.width, rect.height = x, y, max(1, loc.width), max(1, loc.height)
         self.popup.set_pointing_to(rect)
         self.popup.popup()
+        return False
+
+    def picked_up(self) -> bool:
+        if button_held(self.view):
+            return True
+        self.waiting_pick = 0
+        self.selection()
+        return False
 
     def mark(self, colour: str) -> None:
         quote = self.selected().strip()

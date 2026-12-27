@@ -337,6 +337,13 @@ def page_class(base: type) -> type:
     return _PAGES[base]
 
 
+
+def button_held(widget: Gtk.Widget) -> bool:
+    """Whether the mouse button is still down (a selection still being dragged)."""
+    seat = widget.get_display().get_default_seat()
+    pointer = seat.get_pointer() if seat else None
+    return bool(pointer and pointer.get_modifier_state() & Gdk.ModifierType.BUTTON1_MASK)
+
 class Editor(Gtk.Box):
     """A note's text: GtkSourceView (undo, search) in the desktop's document font, with its Markdown marks faint as you type. Ctrl-click opens a
     [[link]] or an address."""
@@ -1381,17 +1388,29 @@ class ReaderView(View):
         got = self.buffer.get_selection_bounds()
         return self.buffer.get_text(got[0], got[1], True).strip() if got else ""
 
-    def selection(self, *_a) -> None:
+    def selection(self, *_a) -> bool:
         got = self.buffer.get_selection_bounds()
         if not got:
             self.popup.popdown()
-            return
+            return False
+        if button_held(self.view):  # the popup waits for the drag to end: shown at the first letter, it took the mouse and
+            if not getattr(self, "waiting_pick", 0):  # a selection could not go past one line (István, 2026-12-27)
+                self.waiting_pick = GLib.timeout_add(120, self.picked_up)
+            return False
         rect = self.view.get_iter_location(got[0])
         x, y = self.view.buffer_to_window_coords(Gtk.TextWindowType.WIDGET, rect.x, rect.y)
         r = Gdk.Rectangle()
         r.x, r.y, r.width, r.height = x, y, max(rect.width, 1), rect.height
         self.popup.set_pointing_to(r)
         self.popup.popup()
+        return False
+
+    def picked_up(self) -> bool:
+        if button_held(self.view):
+            return True
+        self.waiting_pick = 0
+        self.selection()
+        return False
 
     def mark(self, note: str = "", colour: str = "yellow") -> None:
         quote = self.selected()
