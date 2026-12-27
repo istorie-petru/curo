@@ -58,6 +58,9 @@ CSS = """
 %(covers)s
 .cr-tile-title { font-weight: 600; font-size: 0.92em; }
 .cr-dim { color: alpha(currentColor, 0.6); font-size: 0.9em; }
+.cr-hl-dot { min-width: 10px; min-height: 10px; border-radius: 999px; }
+.cr-hl-yellow { background-color: #f6d32d; } .cr-hl-blue { background-color: #3584e4; }
+.cr-hl-orange { background-color: #e66100; } .cr-hl-purple { background-color: #9141ac; }
 .cr-count { background-color: alpha(black, 0.62); color: white; border-radius: 999px; padding: 1px 8px; font-size: 0.82em;
             font-feature-settings: "tnum"; margin: 6px; }
 .cr-num { color: alpha(currentColor, 0.55); font-feature-settings: "tnum"; min-width: 28px; }
@@ -450,8 +453,11 @@ class BookReader(Adw.NavigationPage):
         self.reading: dict[str, Any] = {"highlights": []}
         self.n, self.place_tick, self.resume = 0, 0, None
         head = Adw.HeaderBar()
-        self.contents = Gtk.ToggleButton(icon_name="view-list-symbolic", tooltip_text="Contents (F9)")
+        self.contents = Gtk.ToggleButton(icon_name="sidebar-show-symbolic", tooltip_text="Sidebar (F9)")
         head.pack_start(self.contents)
+        self.mark_button = Gtk.ToggleButton(icon_name="user-bookmarks-symbolic", tooltip_text="Bookmark This Place (Ctrl+D)")
+        self.mark_handler = self.mark_button.connect("toggled", lambda b: self.toggle_bookmark(b.get_active()))
+        head.pack_end(self.mark_button)
         aa = Gtk.MenuButton(label="Aa", tooltip_text="Text and Background")
         aa.set_popover(self.look_menu())
         head.pack_end(aa)
@@ -487,22 +493,11 @@ class BookReader(Adw.NavigationPage):
         self.bar = bar
         tv = Adw.ToolbarView(content=self.main)
         tv.add_top_bar(head)
-        # the contents as a sidebar, as Foliate has it: beside the text when the window is wide, over it when narrow, the
-        # chapter being read marked (István, 2026-12-27: the drop-down was "very wrong")
-        self.toc = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, css_classes=["navigation-sidebar"])
-        self.toc.connect("row-activated", lambda _l, r: self.toc_picked(r.n))
-        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        side_head = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False, show_back_button=False)
-        side_head.set_title_widget(Adw.WindowTitle(title="Contents", subtitle=", ".join(map(str, item.get("authors") or []))[:60]))
-        side.append(side_head)
-        side.append(Gtk.ScrolledWindow(child=self.toc, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
-        self.side = Adw.OverlaySplitView(sidebar=side, content=tv, show_sidebar=False, min_sidebar_width=240, max_sidebar_width=320)
-        self.contents.bind_property("active", self.side, "show-sidebar", GObject.BindingFlags.BIDIRECTIONAL)
-        bin_ = Adw.BreakpointBin(child=self.side, width_request=360, height_request=300)
-        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 820sp"))
-        narrow.add_setter(self.side, "collapsed", True)
-        bin_.add_breakpoint(narrow)
-        self.set_child(bin_)
+        self.set_sidebar(item, tv)
+        for prop in ("show-sidebar", "collapsed"):  # one way back to the shelf: the sidebar's, when it stands beside the text
+            self.side.connect(f"notify::{prop}", lambda *_: head.set_show_back_button(
+                not self.side.get_show_sidebar() or self.side.get_collapsed()))
+        self.set_child(self.side_bin)
         self.popup = self.make_popup()
         self.theme(config.load().curoread_theme)
         keys_first(self)
@@ -513,7 +508,11 @@ class BookReader(Adw.NavigationPage):
     def key(self, _c, keyval: int, _code: int, state: Gdk.ModifierType) -> bool:
         """Space, Page Down and Right go a screen on, into the next chapter at its end; Shift+Space, Page Up, Backspace and
         Left go back, into the end of the chapter before; Up and Down a few lines; [ and ] or Ctrl+Page Up/Down a chapter;
-        Home and End the chapter's start and end; F9 or c the contents."""
+        Home and End the chapter's start and end; F9 or c the sidebar; Ctrl+F find; Ctrl+D a bookmark."""
+        root = self.get_root()
+        focus = root.get_focus() if root else None
+        if isinstance(focus, Gtk.Text):  # typing in the sidebar's find box: its own keys
+            return False
         if self.stack.get_visible_child_name() != "text" and keyval not in (Gdk.KEY_Escape, Gdk.KEY_F11):
             return False
         ctrl = bool(state & Gdk.ModifierType.CONTROL_MASK)
@@ -544,6 +543,12 @@ class BookReader(Adw.NavigationPage):
         elif keyval == Gdk.KEY_End:
             adj = self.scroll.get_vadjustment()
             adj.set_value(adj.get_upper() - adj.get_page_size())
+        elif keyval in (Gdk.KEY_f, Gdk.KEY_F) and state & Gdk.ModifierType.CONTROL_MASK:
+            self.contents.set_active(True)
+            self.find_button.set_active(True)
+            self.find_entry.grab_focus()
+        elif keyval == Gdk.KEY_d and state & Gdk.ModifierType.CONTROL_MASK:
+            self.mark_button.set_active(not self.mark_button.get_active())
         elif keyval in (Gdk.KEY_F9, Gdk.KEY_c):
             self.contents.set_active(not self.contents.get_active())
         else:
@@ -661,10 +666,246 @@ class BookReader(Adw.NavigationPage):
             self.say("accessories-dictionary-symbolic", "Nothing to Read")
             return
         self.fill_toc()
+        self.fill_marks()
         self.scale.get_adjustment().set_upper(max(1, len(self.sections) - 1))
         place = float((self.reading.get("position") or {}).get("fraction") or shelf.fraction(self.item))
         self.show(self.section_at(place), at=place)
         self.scroll.get_vadjustment().connect("value-changed", lambda *_: self.moved())
+
+    def set_sidebar(self, item: dict[str, Any], content: Gtk.Widget) -> None:
+        """The sidebar as Foliate lays it out (István, 2026-12-27: "copy how Foliate does it"): its own bar (back to the
+        shelf, pin, find), a switcher for Contents, Annotations and Bookmarks, the book's cover, title and author above the
+        contents; pinned beside the text when wide, over it when narrow or unpinned."""
+        bar = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False, show_back_button=False)
+        bar.set_title_widget(Gtk.Label())
+        shelf_button = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text="Library")
+        shelf_button.connect("clicked", lambda _b: self.get_parent() and self.activate_action("navigation.pop", None))
+        bar.pack_start(shelf_button)
+        self.pin = Gtk.ToggleButton(icon_name="view-pin-symbolic", tooltip_text="Pin Sidebar", active=True)
+        self.pin.connect("toggled", lambda *_: self.place_sidebar())
+        bar.pack_start(self.pin)
+        self.find_button = Gtk.ToggleButton(icon_name="edit-find-symbolic", tooltip_text="Find in Book (Ctrl+F)")
+        bar.pack_end(self.find_button)
+        self.find_entry = Gtk.SearchEntry(placeholder_text="Find in book", hexpand=True)
+        self.find_entry.connect("activate", lambda *_: self.find())
+        self.find_entry.connect("stop-search", lambda *_: self.find_button.set_active(False))
+        find_bar = Gtk.SearchBar(child=self.find_entry, show_close_button=False)
+        self.find_button.bind_property("active", find_bar, "search-mode-enabled", GObject.BindingFlags.BIDIRECTIONAL)
+        self.find_button.connect("toggled", lambda b: self.side_stack.set_visible_child_name("found" if b.get_active() else "pages"))
+
+        self.pages = Adw.ViewStack(vexpand=True)
+        # contents: the book above its chapters
+        info = Gtk.Box(spacing=12, margin_start=12, margin_end=12, margin_top=6, margin_bottom=6)
+        info.append(Cover(self.win, item, 54, 80))
+        words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER, hexpand=True)
+        words.append(Gtk.Label(label=item.get("title") or "", xalign=0, wrap=True, lines=3, ellipsize=Pango.EllipsizeMode.END,
+                               css_classes=["heading"]))
+        words.append(Gtk.Label(label=", ".join(map(str, item.get("authors") or [])), xalign=0, ellipsize=Pango.EllipsizeMode.END,
+                               css_classes=["dim-label"]))
+        info.append(words)
+        self.toc = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, css_classes=["navigation-sidebar"])
+        self.toc.connect("row-activated", lambda _l, r: self.toc_picked(r.n))
+        contents = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        contents.append(info)
+        contents.append(Gtk.ScrolledWindow(child=self.toc, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        self.pages.add_titled_with_icon(contents, "contents", "Contents", "view-list-symbolic")
+        # annotations and bookmarks: a list each, or a status page when there are none
+        self.notes_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["navigation-sidebar"])
+        self.notes_list.connect("row-activated", lambda _l, r: self.go_to(r.place))
+        self.notes_stack = Gtk.Stack()
+        self.notes_stack.add_named(Adw.StatusPage(icon_name="document-edit-symbolic", title="No Annotations",
+                                                  description="Select text to highlight it", css_classes=["compact"]), "none")
+        self.notes_stack.add_named(Gtk.ScrolledWindow(child=self.notes_list, hscrollbar_policy=Gtk.PolicyType.NEVER), "some")
+        self.pages.add_titled_with_icon(self.notes_stack, "annotations", "Annotations", "document-edit-symbolic")
+        self.marks_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["navigation-sidebar"])
+        self.marks_list.connect("row-activated", lambda _l, r: self.go_to(r.place))
+        self.marks_stack = Gtk.Stack()
+        self.marks_stack.add_named(Adw.StatusPage(icon_name="user-bookmarks-symbolic", title="No Bookmarks",
+                                                  description="Ctrl+D keeps this place", css_classes=["compact"]), "none")
+        self.marks_stack.add_named(Gtk.ScrolledWindow(child=self.marks_list, hscrollbar_policy=Gtk.PolicyType.NEVER), "some")
+        self.pages.add_titled_with_icon(self.marks_stack, "bookmarks", "Bookmarks", "user-bookmarks-symbolic")
+        switcher = Adw.InlineViewSwitcher(stack=self.pages, display_mode=Adw.InlineViewSwitcherDisplayMode.ICONS,
+                                          halign=Gtk.Align.CENTER, margin_top=6, margin_bottom=6, homogeneous=True,
+                                          css_classes=["flat"])
+        with_switch = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        with_switch.append(switcher)
+        with_switch.append(self.pages)
+        self.found = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["navigation-sidebar"])
+        self.found.connect("row-activated", lambda _l, r: self.go_to(r.place))
+        self.found_stack = Gtk.Stack()
+        self.found_stack.add_named(Adw.StatusPage(icon_name="edit-find-symbolic", title="Find in Book",
+                                                  description="Type and press Enter", css_classes=["compact"]), "none")
+        self.found_stack.add_named(Gtk.ScrolledWindow(child=self.found, hscrollbar_policy=Gtk.PolicyType.NEVER), "some")
+        self.side_stack = Gtk.Stack(vexpand=True)
+        self.side_stack.add_named(with_switch, "pages")
+        self.side_stack.add_named(self.found_stack, "found")
+        side = Adw.ToolbarView(content=self.side_stack)
+        side.add_top_bar(bar)
+        side.add_top_bar(find_bar)
+        self.side = Adw.OverlaySplitView(sidebar=side, content=content, show_sidebar=False, min_sidebar_width=260, max_sidebar_width=340)
+        self.contents.bind_property("active", self.side, "show-sidebar", GObject.BindingFlags.BIDIRECTIONAL)
+        bin_ = Adw.BreakpointBin(child=self.side, width_request=360, height_request=300)
+        self.narrow = False
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 820sp"))
+        narrow.connect("apply", lambda *_: (setattr(self, "narrow", True), self.place_sidebar()))
+        narrow.connect("unapply", lambda *_: (setattr(self, "narrow", False), self.place_sidebar()))
+        bin_.add_breakpoint(narrow)
+        self.side_bin = bin_
+
+    def place_sidebar(self) -> None:
+        self.side.set_collapsed(self.narrow or not self.pin.get_active())
+        self.pin.set_sensitive(not self.narrow)
+
+    def section_name(self, section: Any) -> str:
+        for k, s in enumerate(self.sections):
+            if s.get("section") == section and k in getattr(self, "toc_rows", {}):
+                return self.toc_rows[k].get_tooltip_text() or ""
+        return ""
+
+    def fill_marks(self) -> None:
+        """Annotations (the highlights, each with its chapter) and bookmarks, newest last, as Foliate lists them."""
+        for lb in (self.notes_list, self.marks_list):
+            while (r := lb.get_first_child()) is not None:
+                lb.remove(r)
+        highlights = self.reading.get("highlights") or []
+        for h in highlights:
+            r = Gtk.ListBoxRow()
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_top=4, margin_bottom=4, margin_start=4, margin_end=4)
+            line = Gtk.Box(spacing=6)
+            colour = h.get("color") if h.get("color") in HL else "yellow"
+            line.append(Gtk.Box(css_classes=["cr-hl-dot", "cr-hl-" + colour], valign=Gtk.Align.CENTER))
+            line.append(Gtk.Label(label=self.section_name(h.get("section")), xalign=0, css_classes=["caption", "dim-label"],
+                                  ellipsize=Pango.EllipsizeMode.END, hexpand=True))
+            box.append(line)
+            box.append(Gtk.Label(label=(h.get("quote") or "").strip(), xalign=0, wrap=True, lines=4, ellipsize=Pango.EllipsizeMode.END))
+            if (h.get("note") or "").strip():
+                box.append(Gtk.Label(label=h["note"].strip(), xalign=0, wrap=True, css_classes=["dim-label"]))
+            r.set_child(box)
+            r.place = {"section": h.get("section"), "quote": (h.get("quote") or "").strip()}
+            self.notes_list.append(r)
+        self.notes_stack.set_visible_child_name("some" if highlights else "none")
+        marks = self.reading.get("bookmarks") or []
+        for b in marks:
+            r = Gtk.ListBoxRow()
+            box = Gtk.Box(spacing=8, margin_top=4, margin_bottom=4, margin_start=4, margin_end=4)
+            box.append(Gtk.Image(icon_name="user-bookmarks-symbolic"))
+            words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+            words.append(Gtk.Label(label=b.get("label") or self.section_name(b.get("section")) or "Bookmark", xalign=0,
+                                   ellipsize=Pango.EllipsizeMode.END))
+            words.append(Gtk.Label(label=f"{round(100 * float(b.get('fraction') or 0))}% into {self.section_name(b.get('section'))}",
+                                   xalign=0, css_classes=["caption", "dim-label"], ellipsize=Pango.EllipsizeMode.END))
+            box.append(words)
+            gone = Gtk.Button(icon_name="user-trash-symbolic", css_classes=["flat"], tooltip_text="Remove", valign=Gtk.Align.CENTER)
+            gone.connect("clicked", lambda _b, b=b: self.drop_bookmark(b))
+            box.append(gone)
+            r.set_child(box)
+            r.place = {"section": b.get("section"), "fraction": float(b.get("fraction") or 0)}
+            self.marks_list.append(r)
+        self.marks_stack.set_visible_child_name("some" if marks else "none")
+        self.sync_mark_button()
+
+    def here_fraction(self) -> float:
+        adj = self.scroll.get_vadjustment()
+        room = max(1.0, adj.get_upper() - adj.get_page_size())
+        return max(0.0, min(1.0, adj.get_value() / room))
+
+    def bookmark_here(self) -> dict[str, Any] | None:
+        sec = self.sections[self.n].get("section") if self.sections else None
+        f = self.here_fraction()
+        return next((b for b in self.reading.get("bookmarks") or [] if b.get("section") == sec
+                     and abs(float(b.get("fraction") or 0) - f) < 0.04), None)
+
+    def sync_mark_button(self) -> None:
+        self.mark_button.handler_block(self.mark_handler)
+        self.mark_button.set_active(self.bookmark_here() is not None)
+        self.mark_button.handler_unblock(self.mark_handler)
+
+    def toggle_bookmark(self, on_: bool) -> None:
+        here = self.bookmark_here()
+        if not on_ and here is not None:
+            self.drop_bookmark(here)
+            return
+        if not on_ or here is not None or not self.sections:
+            return
+        sec = self.sections[self.n].get("section")
+        at = self.view.get_iter_at_location(0, int(self.scroll.get_vadjustment().get_value()) + 40)[1]
+        words = self.buffer.get_text(at, self.buffer.get_iter_at_offset(at.get_offset() + 80), False).split("\n")[0].strip()
+        label = words or self.section_name(sec)
+
+        def done(b, err) -> None:
+            if err is not None:
+                self.win.toast("Bookmarks need Curo: " + str(err)[:60])
+                self.sync_mark_button()
+                return
+            self.reading.setdefault("bookmarks", []).append(b)
+            self.fill_marks()
+
+        background(lambda: self.win.library.bookmark(self.uid, sec, self.here_fraction(), label), done)
+
+    def drop_bookmark(self, b: dict[str, Any]) -> None:
+        def done(_r, err) -> None:
+            if err is not None:
+                self.win.toast("Bookmarks need Curo: " + str(err)[:60])
+                return
+            self.reading["bookmarks"] = [x for x in self.reading.get("bookmarks") or [] if x.get("uid") != b.get("uid")]
+            self.fill_marks()
+
+        background(lambda: self.win.library.unbookmark(self.uid, str(b.get("uid") or "")), done)
+
+    def find(self) -> None:
+        q = self.find_entry.get_text().strip()
+        if not q:
+            return
+        while (r := self.found.get_first_child()) is not None:
+            self.found.remove(r)
+
+        def done(hits, err) -> None:
+            if err is not None:
+                self.found_stack.get_child_by_name("none").set_title("Not Found" if isinstance(err, LookupError) else "Finding Needs Curo")
+                self.found_stack.set_visible_child_name("none")
+                return
+            for h in hits:
+                r = Gtk.ListBoxRow()
+                box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_top=4, margin_bottom=4, margin_start=4, margin_end=4)
+                box.append(Gtk.Label(label=self.section_name(h.get("section")) or str(h.get("title") or ""), xalign=0,
+                                     css_classes=["caption", "dim-label"], ellipsize=Pango.EllipsizeMode.END))
+                box.append(Gtk.Label(label=h.get("snippet") or "", xalign=0, wrap=True, lines=3, ellipsize=Pango.EllipsizeMode.END))
+                r.set_child(box)
+                r.place = {"section": h.get("section"), "quote": q}
+                self.found.append(r)
+            self.found_stack.get_child_by_name("none").set_title("Not Found")
+            self.found_stack.set_visible_child_name("some" if hits else "none")
+
+        background(lambda: self.win.library.search(self.uid, q), done)
+
+    def go_to(self, place: dict[str, Any]) -> None:
+        """To an annotation, a bookmark or a find: its chapter, then the words (selected) or the fraction."""
+        k = next((i for i, s in enumerate(self.sections) if s.get("section") == place.get("section")), None)
+        if k is None:
+            return
+        self.going = place
+        if k != self.n or self.stack.get_visible_child_name() != "text":
+            self.show(k)
+        else:
+            self.arrive()
+        if self.side.get_collapsed():
+            self.contents.set_active(False)
+
+    def arrive(self) -> None:
+        place, self.going = getattr(self, "going", None), None
+        if not place:
+            return
+        adj = self.scroll.get_vadjustment()
+        quote = place.get("quote") or ""
+        if quote:
+            text = self.buffer.get_text(self.buffer.get_start_iter(), self.buffer.get_end_iter(), True)
+            at = text.lower().find(quote.lower())
+            if at >= 0:
+                a, z = self.buffer.get_iter_at_offset(at), self.buffer.get_iter_at_offset(at + len(quote))
+                GLib.timeout_add(80, lambda: (self.view.scroll_to_iter(a, 0.2, True, 0, 0.3), False)[1])
+                return
+        f = float(place.get("fraction") or 0)
+        GLib.timeout_add(80, lambda: (adj.set_value(f * max(0, adj.get_upper() - adj.get_page_size())), self.sync_mark_button(), False)[2])
 
     def fill_toc(self) -> None:
         """One row a chapter; a part named only by its file (index_split_008) reads "Chapter n", and a file-named page of
@@ -776,6 +1017,7 @@ class BookReader(Adw.NavigationPage):
         if self.resume:
             r = self.resume
             GLib.timeout_add(80, lambda: (adj.set_value(r * max(0, adj.get_upper() - adj.get_page_size())), False)[1])
+        self.arrive()
         self.view.grab_focus()
 
     def paint(self) -> None:
@@ -853,6 +1095,7 @@ class BookReader(Adw.NavigationPage):
                 return
             self.reading.setdefault("highlights", []).append(h)
             self.paint()
+            self.fill_marks()
 
         background(lambda: self.win.library.highlight(self.uid, quote, sec, color=colour), done)
 

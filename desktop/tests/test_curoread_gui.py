@@ -257,3 +257,31 @@ def test_the_contents_are_a_sidebar_with_chapter_names_for_file_names(api, monke
     assert page.side.get_show_sidebar()
     page.toc_picked(2)
     assert page.n == 2 and page.toc.get_selected_row().n == 2
+
+
+def test_the_sidebar_lists_annotations_bookmarks_and_finds_as_foliate(api, monkeypatch):
+    from curo_desktop.curodemic import library
+
+    items = [{"section": 0, "title": "One", "passages": 5}, {"section": 1, "title": "Two", "passages": 5}]
+    monkeypatch.setattr(library.Library, "contents", lambda self, uid: {"items": items})
+    monkeypatch.setattr(library.Library, "reading", lambda self, uid: {
+        "highlights": [{"uid": "h1", "quote": "green door", "section": 1, "color": "blue"}],
+        "bookmarks": [{"uid": "m1", "section": 0, "fraction": 0.5, "label": "Halfway"}]})
+    monkeypatch.setattr(library.Library, "section", lambda self, uid, sec: ("Words here. " * 200) + (" the green door " if sec == 1 else ""))
+    monkeypatch.setattr(library.Library, "search", lambda self, uid, q: [{"hit": 3, "snippet": "the green door", "section": 1, "title": "Two"}])
+    made = []
+    monkeypatch.setattr(library.Library, "bookmark", lambda self, uid, s, f, label: made.append((s, label)) or {"uid": "m2", "section": s, "fraction": f, "label": label})
+    w = make_win()
+    w.set_default_size(1100, 700)
+    w.present()
+    w.open_item(w.shelf.get("b1"))
+    page = w.nav.get_visible_page()
+    assert wait_for(lambda: page.stack.get_visible_child_name() == "text")
+    assert page.notes_stack.get_visible_child_name() == "some" and page.marks_stack.get_visible_child_name() == "some"
+    page.go_to(page.notes_list.get_row_at_index(0).place)
+    assert wait_for(lambda: page.n == 1 and page.stack.get_visible_child_name() == "text")
+    page.find_entry.set_text("green door")
+    page.find()
+    assert wait_for(lambda: page.found_stack.get_visible_child_name() == "some")
+    page.mark_button.set_active(True)
+    assert wait_for(lambda: made and page.marks_list.get_row_at_index(1) is not None)

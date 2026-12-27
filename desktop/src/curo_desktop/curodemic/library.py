@@ -255,6 +255,47 @@ class Library:
             raise LookupError(str(exc)) from None
         return body
 
+    def search(self, uid: str, query: str) -> list[dict[str, Any]]:
+        """Places in the book where the words are: {hit, snippet, section, title}. Online only."""
+        from ..api import ApiError, AuthError, Unreachable
+
+        try:
+            return list((self.api().search_book(uid, q=query, limit=100) or {}).get("hits") or [])
+        except (Unreachable, AuthError, OSError) as exc:
+            raise Offline(str(exc)) from None
+        except ApiError as exc:
+            raise LookupError(str(exc)) from None
+
+    def bookmark(self, uid: str, section: int, fraction: float, label: str) -> dict[str, Any]:
+        """A bookmark kept on the server (made here with its own uid, so sending twice makes one). Online only."""
+        from ..api import ApiError, AuthError, Unreachable
+
+        body = {"uid": uuid.uuid4().hex, "section": section, "fraction": round(fraction, 4), "label": label[:120]}
+        try:
+            self.api().media_add_bookmark(uid, body=body)
+        except (Unreachable, AuthError, OSError) as exc:
+            raise Offline(str(exc)) from None
+        except ApiError as exc:
+            raise LookupError(str(exc)) from None
+        kept = _read(f"books/{uid}/reading.json") or {}
+        kept.setdefault("bookmarks", []).append(body)
+        _keep(f"books/{uid}/reading.json", kept)
+        return body
+
+    def unbookmark(self, uid: str, bookmark: str) -> None:
+        from ..api import ApiError, AuthError, Unreachable
+
+        try:
+            self.api().media_remove_bookmark(uid, bookmark)
+        except (Unreachable, AuthError, OSError) as exc:
+            raise Offline(str(exc)) from None
+        except ApiError as exc:
+            if exc.status != 404:
+                raise LookupError(str(exc)) from None
+        kept = _read(f"books/{uid}/reading.json") or {}
+        kept["bookmarks"] = [b for b in kept.get("bookmarks") or [] if b.get("uid") != bookmark]
+        _keep(f"books/{uid}/reading.json", kept)
+
     def waiting(self) -> int:
         """Highlights made here that the server has not had yet (all books)."""
         from ..cache import Cache
