@@ -38,3 +38,34 @@ def test_key_is_made_kept_privately_and_signs_what_the_server_checks(home, monke
     private.public_key().verify(base64.b64decode(sent["headers"]["X-Curodav-Signature"]), message)
     device.forget()
     assert device.key() is None
+
+
+def test_key_is_read_once_per_run_and_sealed_in_the_users_own_scope(home, monkeypatch):
+    # István, 2026-12-27: a system-scoped seal asked polkit for his password at every sync round.
+    calls = []
+    store = {}
+
+    def fake_run(cmd, data=None):
+        calls.append(cmd)
+        if cmd[:1] == ["systemd-analyze"]:
+            return b""
+        if "encrypt" in cmd:
+            store["sealed"] = data
+            device._tpm_file().parent.mkdir(parents=True, exist_ok=True)
+            device._tpm_file().write_bytes(b"sealed")
+            return b""
+        if "decrypt" in cmd:
+            return store.get("sealed")
+        return None
+
+    monkeypatch.delenv("CURO_NO_TPM", raising=False)
+    monkeypatch.setattr(device.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(device, "_run", fake_run)
+    private, public, where = device.new_key()
+    assert where == "tpm2"
+    device._cached = None  # a new run
+    for _ in range(5):
+        assert device.key().public_key().public_bytes_raw() == base64.b64decode(public)
+    creds = [c for c in calls if c[0] == "systemd-creds"]
+    assert all(c[1:3] == ["--user", "--no-ask-password"] for c in creds)
+    assert sum("decrypt" in c for c in creds) == 1

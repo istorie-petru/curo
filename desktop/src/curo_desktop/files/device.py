@@ -4,7 +4,8 @@ At pairing (only at home, with a code from the server's Settings page and the ac
 Ed25519 key and sends only the public half. Every later sync call is signed over a fresh challenge, so no bearer token exists
 for folder sync. The private key never leaves this computer:
 
-1. sealed to the machine's TPM2 with systemd-creds, where there is one (copying the files elsewhere copies nothing usable);
+1. sealed with systemd-creds in the user's own scope (`--user`: the TPM2 where there is one, with the host key), so reading it
+   back never asks polkit for a password (István, 2026-12-27: a system-scoped seal asked for his password at every sync round);
 2. else in the login keyring (secret-tool);
 3. else a 0600 file in Curo's config folder.
 """
@@ -24,6 +25,9 @@ from .. import paths
 from ..api.transport import Transport
 
 ATTRS = ["application", "curo", "kind", "device-key"]
+# Read once per run: every sync round signs with it, and the seal is not opened again each time.
+_cached: bytes | None = None
+CREDS = ["systemd-creds", "--user", "--no-ask-password"]
 
 
 def _tpm_file():
@@ -43,13 +47,13 @@ def _run(cmd: list[str], data: bytes | None = None) -> bytes | None:
 
 
 def _tpm_ok() -> bool:
-    return bool(shutil.which("systemd-creds")) and not os.environ.get("CURO_NO_TPM") and _run(["systemd-creds", "has-tpm2", "--quiet"]) is not None
+    return bool(shutil.which("systemd-creds")) and not os.environ.get("CURO_NO_TPM") and _run(["systemd-analyze", "has-tpm2", "--quiet"]) is not None
 
 
 def _store(raw: bytes) -> str:
     """Keeps the private key; answers where (tpm2, keyring or file)."""
     secret = base64.b64encode(raw)
-    if _tpm_ok() and _run(["systemd-creds", "encrypt", "--with-key=tpm2", "--name=curo-device", "-", str(_tpm_file())], secret) is not None:
+    if _tpm_ok() and _run([*CREDS, "encrypt", "--name=curo-device", "-", str(_tpm_file())], secret) is not None:
         return "tpm2"
     if shutil.which("secret-tool") and not os.environ.get("CURO_NO_KEYRING"):
         if _run(["secret-tool", "store", "--label=Curo device key", *ATTRS], secret) is not None:
@@ -63,8 +67,15 @@ def _store(raw: bytes) -> str:
 
 
 def _load() -> bytes | None:
+    global _cached
+    if _cached is None:
+        _cached = _read()
+    return _cached
+
+
+def _read() -> bytes | None:
     if _tpm_file().exists():
-        out = _run(["systemd-creds", "decrypt", "--name=curo-device", str(_tpm_file()), "-"])
+        out = _run([*CREDS, "decrypt", "--name=curo-device", str(_tpm_file()), "-"])
         if out:
             return base64.b64decode(out.strip())
     if shutil.which("secret-tool") and not os.environ.get("CURO_NO_KEYRING"):
@@ -76,7 +87,31 @@ def _load() -> bytes | None:
     return None
 
 
+def reseal() -> str:
+    """Moves a key sealed in the system's scope (Curo before 27 Dec 2026) into the user's own, so it is never asked again.
+    Opening the old seal asks the password this one time, in a terminal the person ran it from. Answers what happened."""
+    global _cached
+    if not _tpm_file().exists():
+        return "nothing to move: no sealed key here"
+    if _run([*CREDS, "decrypt", "--name=curo-device", str(_tpm_file()), "-"]):
+        return "already in your own seal"
+    try:  # the old seal: polkit asks the password here, once
+        done = subprocess.run(["systemd-creds", "decrypt", "--name=curo-device", str(_tpm_file()), "-"], capture_output=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return "could not open the old seal"
+    if done.returncode != 0 or not done.stdout.strip():
+        return "could not open the old seal (wrong password?); `curo pair` at home makes a new key"
+    raw = base64.b64decode(done.stdout.strip())
+    _tpm_file().unlink(missing_ok=True)
+    _cached = None
+    where = _store(raw)
+    _cached = raw
+    return f"moved into your own seal ({where}); it will not ask again"
+
+
 def forget() -> None:
+    global _cached
+    _cached = None
     _tpm_file().unlink(missing_ok=True)
     _plain_file().unlink(missing_ok=True)
     if shutil.which("secret-tool"):
@@ -88,9 +123,12 @@ def new_key() -> tuple[Any, str, str]:
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, PublicFormat
 
+    global _cached
     forget()
     key = Ed25519PrivateKey.generate()
-    where = _store(key.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption()))
+    raw = key.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption())
+    where = _store(raw)
+    _cached = raw
     return key, base64.b64encode(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)).decode(), where
 
 
@@ -109,6 +147,8 @@ class Sealed:
         self.computer_id = computer_id
         self.key = private_key or key()
         if self.key is None:
+            if _tpm_file().exists():
+                raise PermissionError("This computer's device key is in the old system seal: run `curo reseal` once in a terminal")
             raise PermissionError("This computer's device key is missing: connect again at home (curo pair)")
 
     def signed_headers(self, method: str, signed_path: str, raw: bytes = b"") -> dict[str, str]:

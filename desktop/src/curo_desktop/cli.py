@@ -114,6 +114,13 @@ def cmd_urgency(a) -> None:
     print(urgency.resolve(a.choice, st))
 
 
+def cmd_reseal(a) -> None:
+    """Moves the device key into the user's own seal, so sync never asks for a password again (asks it this once)."""
+    from .files import device
+
+    print(device.reseal())
+
+
 def cmd_doctor(a) -> None:
     from . import doctor
 
@@ -485,6 +492,7 @@ def main(argv: list[str] | None = None) -> None:
     s.set_defaults(fn=cmd_pair)
     sub.add_parser("unpair", help="disconnect this computer, here and on the server").set_defaults(fn=cmd_unpair)
     sub.add_parser("status").set_defaults(fn=cmd_status)
+    sub.add_parser("reseal", help="move the device key into your own seal, so sync never asks your password").set_defaults(fn=cmd_reseal)
     s = sub.add_parser("urgency", help="what stopped sync after a change far beyond the usual, and the answer")
     s.add_argument("choice", nargs="?", choices=("restore", "keep", "disconnect", "later"))
     s.set_defaults(fn=cmd_urgency)
