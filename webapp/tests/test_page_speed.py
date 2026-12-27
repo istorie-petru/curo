@@ -52,7 +52,7 @@ def _seed(client):
 BUDGETS = {
     "/": (120, 1500), "/tasks": (160, 1500), "/habits": (100, 1500), "/calendar": (80, 1500), "/explorer": (120, 1500), "/explorer?folder=notebook": (120, 1500),
     "/explorer?folder=library": (120, 1500), "/explorer?folder=files": (120, 1500), "/explorer?folder=contacts": (120, 1500), "/search?q=a": (100, 1500),
-    "/settings": (320, 2000), "/university": (1300, 2000), "/notebook/n1": (120, 1500),
+    "/settings": (320, 2000), "/academic": (1300, 2000), "/notebook/n1": (120, 1500),
 }
 
 

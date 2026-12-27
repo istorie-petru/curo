@@ -67,7 +67,7 @@ def _explorer_redirect(path, params):
 
 
 modules.redirect(_explorer_redirect)
-for _name in ("app_router", "router", "legacy_router", "notes_router"):
+for _name in ("app_router", "router", "legacy_router", "old_app_router", "notes_router"):
     modules.route("academic", _r(".university", _name), guard=False)  # these routers check the module themselves
 for _name in ("router", "legacy_router"):
     modules.route("academic", _r(".university_discipline", _name), guard=False)

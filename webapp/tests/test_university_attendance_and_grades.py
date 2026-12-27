@@ -74,7 +74,7 @@ def test_marking_from_a_menu_keeps_the_note_and_rejects_what_is_not_a_class(conn
     lecture = up.class_events(conn, sem["uid"], "Biology", "lecture")[0]
     ua.set_status(conn, lecture["uid"], "missed", "sick")
     resp = university.attendance_save(lecture["uid"], status="excused", note="", back="", keep_note="1", conn=conn)
-    assert resp.status_code == 303 and resp.headers["location"] == "/university/disciplines/Biology"
+    assert resp.status_code == 303 and resp.headers["location"] == "/academic/disciplines/Biology"
     assert ua.statuses_of(conn, [lecture["uid"]])[lecture["uid"]] == {"status": "excused", "note": "sick"}
     with pytest.raises(up.PlanError):
         ua.set_status(conn, lecture["uid"], "late")
@@ -159,7 +159,7 @@ def test_the_semester_lists_render_across_disciplines(conn, sem, frozen_today):
                                               "conditions": [], "min_grade": "5", "criteria": ""})
     ua.set_status(conn, _classes(conn, sem, "lecture")[0]["uid"], "missed")
     from src import study_page
-    html = study_page.render(conn, _request("/university", b"")).body.decode()
+    html = study_page.render(conn, _request("/academic", b"")).body.decode()
     assert "uni-tl-track" not in html and "Final" in html
     assert study_page.exams(conn, sem, date(2026, 10, 26))["groups"][0]["rows"][0]["title"] == "Final"
 

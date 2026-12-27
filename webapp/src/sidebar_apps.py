@@ -42,7 +42,7 @@ APPS: tuple[App, ...] = (
     App("notebook", i18n.N_("Notebook"), "notebook", "/notebook", "notebook", ("notebook", "documents")),  # Documents is its view
     App("contacts", "Contacts", "address-book", "/contacts", "contacts", tabs=("contacts",)),
     App("finance", "Purse", "wallet", "/finance/transactions", "finance", ("finance",)),
-    App("university", i18n.N_("Academic"), "graduation-cap", "/university", "academic", ("university",)),
+    App("university", i18n.N_("Academic"), "graduation-cap", "/academic", "academic", ("university",)),
     App("teaching", i18n.N_("Teaching"), "school", "/teaching", "teaching", ("teaching",)),
     # Curotrack and its players open from the profile menu (web_apps.py); their entries here light their own pages' tabs.
     App("plack", "Curotrack", "list-checks", "/curotrack", "curotrack", ("plack", "library")),

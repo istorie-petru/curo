@@ -76,7 +76,7 @@ def _owner():
 # ---------------------------------------------------------------- semester
 
 CURRENT_KEY = "academic_current"
-APP_URL = "/university"  # the University app, a top-level page of its own
+APP_URL = "/academic"  # the Academic app (was /university; university.py keeps those addresses redirecting), a top-level page of its own
 
 
 def discipline_url(name: str) -> str:

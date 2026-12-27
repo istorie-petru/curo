@@ -42,11 +42,11 @@ def test_a_course_is_one_you_study_unless_you_say_you_teach_it(client):
 
 
 def test_a_course_you_teach_lists_its_lessons_and_hides_attendance_and_grades(client):
-    teach = client.get("/university/disciplines/History91?view=lessons&month=2027-01").text
+    teach = client.get("/academic/disciplines/History91?view=lessons&month=2027-01").text
     assert "January 2027" in teach and "/settings/academic/lesson/" in teach
-    sheet = client.get("/university/disciplines/History91").text  # the Course view
+    sheet = client.get("/academic/disciplines/History91").text  # the Course view
     assert "Attendance" not in sheet and "Passing grade" not in sheet and "/settings/academic/lesson/" not in sheet and "?view=plan" in sheet
-    study = client.get("/university/disciplines/Latin").text
+    study = client.get("/academic/disciplines/Latin").text
     assert "Attendance" in study and "/settings/academic/lesson/" not in study
 
 
@@ -63,7 +63,7 @@ def test_a_lesson_keeps_its_plans_worksheet_and_note_and_an_empty_one_keeps_no_r
     with _conn(client) as conn:
         kept = at.lesson(conn, up.current_semester(conn), "History91", event)
     assert kept["plans"] == ["n1"] and kept["note"] == "Maps"
-    page = client.get("/university/disciplines/History91?view=lessons&month=" + kept["day"][:7]).text
+    page = client.get("/academic/disciplines/History91?view=lessons&month=" + kept["day"][:7]).text
     assert "Athens and Sparta" in page and "Maps" in page
     client.post(f"/settings/academic/lesson/{event}", data={"discipline": "History91", "plans_sent": "1", "worksheet": "", "note": ""}, headers=FETCH)
     with _conn(client) as conn:
@@ -86,7 +86,7 @@ def test_units_carry_hours_and_count_the_lessons_linked_to_them(client):
         u = at.units(conn, sem, "History91")
         assert u["hours"] == 6 and u["rows"][0]["planned"] == 2 and u["classes"] == len(events)
         assert at.lesson(conn, sem, "History91", events[0])["topic"] == "Antiquity"
-    page = client.get("/university/disciplines/History91?view=plan").text
+    page = client.get("/academic/disciplines/History91?view=plan").text
     assert "Antiquity" in page and "6 hours planned for" in page
     client.post(f"/settings/academic/unit/{unit}/delete?discipline=History91")
     with _conn(client) as conn:
@@ -114,7 +114,7 @@ def test_the_soon_card_shows_the_next_lesson_of_each_course_you_teach(client):
 
     clock.set_override(datetime(2026, 10, 5, 7, 0, tzinfo=timezone.utc))
     try:
-        page = client.get("/university").text
+        page = client.get("/academic").text
         assert "History91" in page and "No plan yet" in page  # in the Soon card, beside exams and work
         assert 'is-warn' not in page and '<span class="pill-static pill-orange">No plan yet</span>' in page  # AC-1: a pill, not coloured words
         with _conn(client) as conn:
@@ -123,7 +123,7 @@ def test_the_soon_card_shows_the_next_lesson_of_each_course_you_teach(client):
             conn.execute("INSERT INTO notebook_documents (uid, title, is_template, created_at, updated_at) VALUES ('n9', 'Greek colonies', 0, '', '')")
             conn.commit()
             at.save_lesson(conn, sem, "History91", event["uid"], plans=["n9"])
-        assert "Greek colonies" in client.get("/university").text
+        assert "Greek colonies" in client.get("/academic").text
     finally:
         clock.set_override(None)
 
@@ -140,18 +140,29 @@ def test_the_academic_page_shows_every_period_running_today_together(client):
     assert client.post("/settings/academic/slot", data={"discipline": "Archaeology7", "weekday": "1", "start": "12:00", "end": "13:50"}, headers=FETCH).status_code == 201
     clock.set_override(datetime(2026, 10, 5, 7, 0, tzinfo=timezone.utc))
     try:
-        page = client.get("/university").text
+        page = client.get("/academic").text
         assert "Archaeology7" in page and "History91" in page and "No plan yet" in page  # both timetables, and the lesson of the other period
         with _conn(client) as conn:
             year = next(p for p in up.list_semesters(conn) if p["shelf_name"] == "2026-2027")
-        assert f"/university/disciplines/History91?period={year['uid']}" in page  # its windows edit the picked period, so the link picks it
-        assert client.get(f"/university/disciplines/History91?period={year['uid']}").status_code == 200
+        assert f"/academic/disciplines/History91?period={year['uid']}" in page  # its windows edit the picked period, so the link picks it
+        assert client.get(f"/academic/disciplines/History91?period={year['uid']}").status_code == 200
         with _conn(client) as conn:
             assert up.current_semester(conn)["uid"] == year["uid"]
-        assert "Archaeology7" in client.get("/university").text  # and the page still shows both
+        assert "Archaeology7" in client.get("/academic").text  # and the page still shows both
         with _conn(client) as conn:
             up.select_semester(conn, next(p for p in up.list_semesters(conn) if p["shelf_name"] == "Semester 1")["uid"])
         clock.set_override(datetime(2027, 7, 1, 7, 0, tzinfo=timezone.utc))  # the school year is over: only the picked period
-        assert "History91" not in client.get("/university").text
+        assert "History91" not in client.get("/academic").text
     finally:
         clock.set_override(None)
+
+
+def test_the_old_university_addresses_open_the_same_pages_under_academic(client):
+    """The pages moved from /university to /academic in Curo 6; bookmarks and forms still land (POST stays POST)."""
+    resp = client.get("/university", follow_redirects=False)
+    assert resp.status_code == 307 and resp.headers["location"] == "/academic"
+    resp = client.get("/university/disciplines/Hist%20ory?view=plan", follow_redirects=False)
+    assert resp.status_code == 307 and resp.headers["location"] == "/academic/disciplines/Hist%20ory?view=plan"
+    resp = client.post("/university/class/e1/attendance", follow_redirects=False)
+    assert resp.status_code == 307 and resp.headers["location"] == "/academic/class/e1/attendance"
+    assert client.get("/university/disciplines/History91").status_code == 200

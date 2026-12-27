@@ -111,9 +111,9 @@ def test_after_the_move_teaching_pages_open_academic(tmp_path, monkeypatch):
             c = _teaching(conn)
             am.run(conn, dry_run=False)
         home = client.get("/teaching", follow_redirects=False)
-        assert home.status_code == 303 and home.headers["location"] == "/university"
+        assert home.status_code == 303 and home.headers["location"] == "/academic"
         page = client.get(f"/teaching/courses/{c['uid']}", follow_redirects=False)
-        assert page.status_code == 303 and page.headers["location"].startswith("/university/disciplines/History91A?period=")
+        assert page.status_code == 303 and page.headers["location"].startswith("/academic/disciplines/History91A?period=")
         assert client.get(page.headers["location"]).status_code == 200  # a period other than the one shown
         assert client.get("/teaching?view=programmes").status_code == 200  # programmes stay in Teaching
 

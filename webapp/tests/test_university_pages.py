@@ -52,14 +52,14 @@ def test_a_semester_with_a_space_that_does_not_exist_is_refused_and_not_made(con
 
 def test_the_page_lists_the_semester_and_its_disciplines(conn, sem):
     html = _html(university.university_settings(_request(), conn=conn))
-    assert "Autumn 2026" in html and "Biology" in html and "Dr Ionescu" in html and "/university/disciplines/Biology" in html and "Classes end" in html
+    assert "Autumn 2026" in html and "Biology" in html and "Dr Ionescu" in html and "/academic/disciplines/Biology" in html and "Classes end" in html
 
 
 def test_the_forms_and_the_discipline_view_render(conn, sem):
     series = up.save_slot(conn, sem, "Biology", {"weekday": 0, "start": "10:00", "end": "12:00", "room": "A2", "kind": "lecture", "weeks": "all"})
     add_exam(conn, sem, title="Final", day="2027-01-20", start="09:00", end="11:00", weight="60")
     up.save_reading(conn, sem, "Biology", task_uid=None, title="Cell Biology", author="Alberts")
-    page = _html(discipline_page("Biology", _request("/university/disciplines/Biology"), conn=conn))
+    page = _html(discipline_page("Biology", _request("/academic/disciplines/Biology"), conn=conn))
     for expected in ("Monday", "Final", "Cell Biology", "Timetable", "Attendance", "Other notes"):
         assert expected in page, expected
     reading = up.list_readings(conn, sem["uid"])[0]
@@ -124,7 +124,7 @@ def test_importing_needs_the_semester_dates(conn):
 
 
 def test_the_study_page_without_a_semester_points_to_the_settings(conn):
-    html = _html(study_page.render(conn, _request("/university")))
+    html = _html(study_page.render(conn, _request("/academic")))
     assert "No period set up" in html
 
 
@@ -405,7 +405,7 @@ LABEL = {"name": "Autumn 2026", "icon": "graduation-cap", "color": "blue"}
 
 
 def _study(conn, query=b""):
-    return _html(study_page.render(conn, _request("/university", query)))
+    return _html(study_page.render(conn, _request("/academic", query)))
 
 
 def test_the_schedule_is_the_timetable_with_odd_weeks_left_even_weeks_right_and_no_week_navigation(conn, sem):

@@ -44,7 +44,20 @@ def legacy_settings(request: Request, rest: str = ""):
     return RedirectResponse(f"/settings/academic{'/' + rest if rest else ''}{'?' + query if query else ''}", status_code=307)
 
 
-app_router = APIRouter(prefix="/university", tags=["university"], dependencies=[Depends(_enabled)])
+old_app_router = APIRouter(prefix="/university", tags=["academic"])
+
+
+@old_app_router.get("", include_in_schema=False)
+@old_app_router.api_route("/{rest:path}", methods=["GET", "POST"], include_in_schema=False)
+def legacy_app(request: Request, rest: str = ""):
+    """The Academic pages lived under /university until Curo 6; bookmarks and open tabs land on the same page under /academic
+    (307 keeps a form's POST a POST). The raw path is kept so an encoded discipline name stays encoded."""
+    query = request.scope.get("query_string", b"").decode("latin-1")
+    path = request.scope.get("raw_path", b"").decode("latin-1") or request.url.path
+    return RedirectResponse(f"/academic{path[len('/university'):]}{'?' + query if query else ''}", status_code=307)
+
+
+app_router = APIRouter(prefix="/academic", tags=["university"], dependencies=[Depends(_enabled)])
 
 
 @app_router.get("")
@@ -796,7 +809,7 @@ def other_event_delete(uid: str, discipline: str = "", conn=Depends(get_db)):
 
 # ---------------------------------------------------------------- lecture notes and class contents
 
-notes_router = APIRouter(prefix="/university", tags=["university"], dependencies=[Depends(_enabled)])
+notes_router = APIRouter(prefix="/academic", tags=["university"], dependencies=[Depends(_enabled)])
 
 
 @notes_router.post("/class/{event_uid}/note")

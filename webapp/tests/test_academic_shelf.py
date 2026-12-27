@@ -32,7 +32,7 @@ def test_old_addresses_redirect(conn):
     from src import university, university_discipline
 
     resp = university_discipline.legacy_discipline_page("Biology", group="Autumn")
-    assert resp.headers["location"] == "/university/disciplines/Biology"
+    assert resp.headers["location"] == "/academic/disciplines/Biology"
     resp = university.legacy_settings(_request("/settings/university/slot/new", b"weekday=1"), rest="slot/new")
     assert resp.headers["location"] == "/settings/academic/slot/new?weekday=1"
 

@@ -272,7 +272,7 @@ def page_owner(path: str) -> str | None:
 
 
 # The page a plugin opens on, for Home while the secretary is off.
-FRONT = {"curonotes": "/notebook", "curodemic": "/university", "documents": "/documents", "purse": "/finance/transactions",
+FRONT = {"curonotes": "/notebook", "curodemic": "/academic", "documents": "/documents", "purse": "/finance/transactions",
          "curotrack": "/curotrack", "curoread": "/curoread", "curofinn": "/curofinn", "curosound": "/sound", "curogame": "/curogame",
          "curocast": "/curocast"}
 

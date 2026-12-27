@@ -27,7 +27,7 @@ START = [
     "/quick/add", "/tasks/new", "/events/new", "/contacts/new", "/settings/labels/new", "/habits/new",
     "/groups/new", "/finance/transactions/new", "/settings/finance/new", "/notebook/new", "/library/new",
     "/notebook/glossary/new", "/settings/notebook/new", "/settings/holidays/new", "/settings/time-blocks/new",
-    "/export/import-modal", "/settings/academic", "/university/disciplines/Biology",
+    "/export/import-modal", "/settings/academic", "/academic/disciplines/Biology",
     "/settings/academic/discipline/new", "/settings/academic/evaluation/new?discipline=Biology",
     "/settings/academic/slot/new?discipline=Biology", "/settings/academic/reading/new?discipline=Biology",
     "/settings/academic/homework/new?discipline=Biology", "/settings/academic/sheet/Biology",

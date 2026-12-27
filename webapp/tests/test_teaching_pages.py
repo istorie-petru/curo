@@ -178,8 +178,8 @@ def test_each_part_of_a_class_opens_in_a_window_and_saves_from_it(client):
 def test_the_sidebar_shows_teaching_only_while_it_holds_classes_of_its_own(client):
     """Without classes of its own Teaching lives in Academic (István 2026-12-26): no link, and its home opens Academic."""
     home = client.get("/teaching", follow_redirects=False)
-    assert home.status_code == 303 and home.headers["location"].startswith("/university")
-    assert 'data-tab="teaching"' not in client.get("/university").text
+    assert home.status_code == 303 and home.headers["location"].startswith("/academic")
+    assert 'data-tab="teaching"' not in client.get("/academic").text
     with _conn(client) as conn:
         t.new_course(conn, "History91A", "9th A")
     page = client.get("/teaching").text

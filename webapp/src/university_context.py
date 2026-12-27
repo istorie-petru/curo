@@ -54,7 +54,7 @@ def for_event(conn: sqlite3.Connection, event: dict[str, Any]) -> dict[str, Any]
             if c["date"] > today and not upcoming:
                 topics = [f"{t['number']}. {t['title']}" for t in up.class_links(conn, c["uid"])["topics"]]
                 upcoming.append({"uid": c["uid"], "date": c["date"], "start": c["start"], "label": f"{c['kind_label']} {c['number']}", "topic": "; ".join(topics)})
-        return {"kind": "class", "edit_url": f"/university/class/{event['uid']}/content", "attendance": attendance, "topics": [f"{t['number']}. {t['title']}" for t in links["topics"]],
+        return {"kind": "class", "edit_url": f"/academic/class/{event['uid']}/content", "attendance": attendance, "topics": [f"{t['number']}. {t['title']}" for t in links["topics"]],
                 "competences": [f"{c['number']}. {c['title']}" for c in links["competences"]], "upcoming": upcoming, "composed": up.composed_text(conn, event["uid"])}
     row = _milestone_of(conn, "event_uid", event["uid"])
     return _exam(conn, row) if row else None

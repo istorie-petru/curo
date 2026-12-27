@@ -17,7 +17,7 @@ from . import academic_teach as at
 from .deps import get_db, templates
 from .university import _enabled
 
-router = APIRouter(prefix="/university/disciplines", tags=["university"], dependencies=[Depends(_enabled)])
+router = APIRouter(prefix="/academic/disciplines", tags=["university"], dependencies=[Depends(_enabled)])
 
 OLD_VIEWS = ("overview", "sheet", "bibliography", "exams", "contents", "attendance", "classes")
 

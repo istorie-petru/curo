@@ -21,8 +21,8 @@
 {% set _icons = {'attended': 'check', 'missed': 'x', 'excused': 'file-check', 'marked_present': 'user-check', 'made_up': 'rotate-ccw', 'cancelled': 'calendar-x'} %}
 {% set _retire = [] %}
 {% set _class_menu = [] %}
-{% set _void = _class_menu.append({'href': '/university/class/' ~ event.uid ~ '/makeup', 'modal': true, 'icon': _icons['made_up'], 'label': _('Make up on another day')}) %}
-{% if _a.moved %}{% set _void = _class_menu.append({'form_action': '/university/class/' ~ event.uid ~ '/attendance', 'fields': {'status': 'attended', 'keep_note': '1', 'back': 'calendar'}, 'icon': 'rotate-ccw', 'label': _('Put back at its own time')}) %}{% endif %}
+{% set _void = _class_menu.append({'href': '/academic/class/' ~ event.uid ~ '/makeup', 'modal': true, 'icon': _icons['made_up'], 'label': _('Make up on another day')}) %}
+{% if _a.moved %}{% set _void = _class_menu.append({'form_action': '/academic/class/' ~ event.uid ~ '/attendance', 'fields': {'status': 'attended', 'keep_note': '1', 'back': 'calendar'}, 'icon': 'rotate-ccw', 'label': _('Put back at its own time')}) %}{% endif %}
 {% endif %}
 {% set _dup = [{'label': ('Add an extra class' if (university and university.kind == 'class') else 'Duplicate'), 'icon': 'copy', 'form_action': '/events/' ~ event.uid ~ '/duplicate', 'modal_follow': true}] if duplicable else [] %}
 {# A changed occurrence of a repeating event (the older rule-based kind) is put back from the same menu as the other actions; it is
@@ -46,7 +46,7 @@
 {% set _loc_editor %}{{ text_input({'name': 'location', 'value': event.location or '', 'class': 'vi-input', 'aria-label': _('Location')}) }}{% endset %}
 {% set _desc_editor %}{{ textarea_input({'data-md': '', 'name': 'description', 'rows': 4, 'aria-label': _('Description')}, event.description or '') }}{% endset %}
 {% call vi_rows('Event') %}
-{% call vi_row('clock', 'When') %}{% if _class %}<a href="/university/class/{{ event.uid }}/makeup" data-modal title="{{ _("Move this class to another day or time") }}">{% endif %}{% if not (university and university.kind == 'class') %}<span class="color-dot cal-{{ event.calendar_color }}"></span>{% endif %}{% if event.all_day %}{{ event.start_at | day }} {{ _("(all day)") }}{% else %}{{ event.start_at | day }} {{ event.start_at | fmt_time }}{% if event.end_at %} {{ _("to") }} {{ event.end_at | fmt_time }}{% endif %}{% endif %}{% if _class %}</a>{% endif %}{% endcall %}
+{% call vi_row('clock', 'When') %}{% if _class %}<a href="/academic/class/{{ event.uid }}/makeup" data-modal title="{{ _("Move this class to another day or time") }}">{% endif %}{% if not (university and university.kind == 'class') %}<span class="color-dot cal-{{ event.calendar_color }}"></span>{% endif %}{% if event.all_day %}{{ event.start_at | day }} {{ _("(all day)") }}{% else %}{{ event.start_at | day }} {{ event.start_at | fmt_time }}{% if event.end_at %} {{ _("to") }} {{ event.end_at | fmt_time }}{% endif %}{% endif %}{% if _class %}</a>{% endif %}{% endcall %}
 {% if _can_inline %}{% call vi_row('map-pin', 'Location', 'location', _url, _loc_editor, 'Add a location') %}{% if event.location %}<span class="vi-text">{{ event.location }}</span>{% else %}<span class="vi-empty">{{ _("Add a location") }}</span>{% endif %}{% endcall %}
 {% elif event.location %}{% call vi_row('map-pin', 'Location') %}{{ event.location }}{% endcall %}{% endif %}
 {% if event.recurrence and not (university and university.attendance and university.attendance.extra) %}{% call vi_row('repeat', 'Repeats') %}{% if _class and event.series_uid %}<a href="/settings/academic/slot/{{ event.series_uid }}/edit" data-modal title="{{ _("Change the day or time of every class") }}">{{ event.recurrence | recurrence_text }}</a>{% else %}{{ event.recurrence | recurrence_text }}{% endif %}{% endcall %}{% endif %}
@@ -86,7 +86,7 @@
 {% if university and university.kind == 'class' %}
 {% call detail_section('Class') %}
 {% call vi_rows() %}
-{% set _att = university.attendance %}{% set _att_url = '/university/class/' ~ event.uid ~ '/attendance-field' %}
+{% set _att = university.attendance %}{% set _att_url = '/academic/class/' ~ event.uid ~ '/attendance-field' %}
 {% set _att_editor = choice_input('Attendance', _att.options, _att.status, pills=true) %}
 {% set _note_editor %}{{ text_input({'name': 'note', 'value': _att.note, 'class': 'vi-input', 'aria-label': _('Attendance note')}) }}{% endset %}
 {% call vi_row('check', 'Attendance', 'status', _att_url, _att_editor, '') %}<span class="cell-tag tag-{{ _att.tone }}">{{ _att.label|tr }}</span>{% endcall %}

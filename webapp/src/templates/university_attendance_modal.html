@@ -4,7 +4,7 @@
 {% block title %}{{ _("Attendance") }}{% endblock %}
 {% block content %}
 {% call modal(kind="action", title=discipline ~ ', ' ~ (event.start_at[:10]|short_day), size="small", form='university-attendance-form') %}
-<form method="post" id="university-attendance-form" action="/university/class/{{ event.uid }}/attendance">
+<form method="post" id="university-attendance-form" action="/academic/class/{{ event.uid }}/attendance">
     <input type="hidden" name="back" value="{{ back }}">
     <div class="field-grid">
         {% set ms_mode = 'single' %}{% set ms_form_id = 'university-attendance-form' %}{% set ms_name = 'status' %}{% set ms_label = _('Status') %}

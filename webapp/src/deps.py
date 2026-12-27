@@ -1347,7 +1347,7 @@ def _discipline_href(request: Request, tag: dict) -> str:
             with _request_conn(request) as conn:
                 row = conn.execute("SELECT shelf_name FROM university_semesters WHERE shelf_name = ? COLLATE NOCASE", (label,)).fetchone()
                 if row:
-                    cache[label] = f"/university/disciplines/"
+                    cache[label] = f"/academic/disciplines/"
         except Exception:
             pass
     if not cache[label]:

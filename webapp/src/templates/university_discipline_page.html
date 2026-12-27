@@ -105,14 +105,14 @@
     <div class="cd-table uni-held-table" role="table">
         <div class="cd-table-head" role="row"><span role="columnheader">{{ _("Date") }}</span><span role="columnheader">{{ _("Class") }}</span><span role="columnheader">{{ _("Status") }}</span><span role="columnheader">{{ _("Note") }}</span><span></span></div>
         {% for c in att.classes_held %}
-        {% set quick = [] %}{% for k in ['attended', 'missed', 'excused', 'marked_present', 'cancelled'] if k != c.status %}{% set _v = quick.append({'form_action': '/university/class/' ~ c.uid ~ '/attendance', 'fields': {'status': k, 'keep_note': '1', 'back': 'attendance'}, 'icon': 'check', 'label': statuses[k]}) %}{% endfor %}
+        {% set quick = [] %}{% for k in ['attended', 'missed', 'excused', 'marked_present', 'cancelled'] if k != c.status %}{% set _v = quick.append({'form_action': '/academic/class/' ~ c.uid ~ '/attendance', 'fields': {'status': k, 'keep_note': '1', 'back': 'attendance'}, 'icon': 'check', 'label': statuses[k]}) %}{% endfor %}
         <div class="cd-table-row uni-row-opens{{ ' is-unchecked' if c.uid in att.unchecked }}" role="row">
             <span role="cell" class="cd-table-main">{{ c.date|short_day }} {{ c.start }}</span>
             <span role="cell">{{ c.kind_label|tr }} {{ c.number }}</span>
             <span role="cell"><span class="cell-tag tag-{{ c.tone }}">{{ c.status_label|tr }}</span></span>
             <span role="cell">{{ c.note }}</span>
             <span class="cd-table-more">{{ action_menu(quick, _('Actions for %(what)s', what=(c.date|short_day))) }}</span>
-            <a class="uni-line-open" href="/university/class/{{ c.uid }}/attendance?back=attendance" data-modal aria-label="{{ _("Attendance") }}: {{ c.date|short_day }} {{ c.start }}"></a>
+            <a class="uni-line-open" href="/academic/class/{{ c.uid }}/attendance?back=attendance" data-modal aria-label="{{ _("Attendance") }}: {{ c.date|short_day }} {{ c.start }}"></a>
         </div>
         {% endfor %}
     </div>
@@ -237,7 +237,7 @@
     <h2 class="uni-sec-title">{{ _("Period book") }}</h2>
     <div class="uni-line"><span class="uni-line-label">{{ _("Notes of the course") }}</span>
         <div class="uni-line-value">{% if book_notes %}{{ book_notes }} {{ _("note") }}{{ '' if book_notes == 1 else 's' }} {{ _("carry this course's tag, bound by title into one PDF with a bibliography") }}{% else %}<span class="text-muted">{{ _("Tag notes with %(a)s to bind them into a book", a=(d.name)) }}</span>{% endif %}</div>
-        <div class="uni-line-actions"><form method="post" action="/university/disciplines/{{ enc }}/book"><button type="submit" class="btn btn-secondary"{% if not book_notes %} disabled{% endif %}>{{ icon('file-text', 'icon-sm') }} {{ _("Build the book") }}</button></form></div>
+        <div class="uni-line-actions"><form method="post" action="/academic/disciplines/{{ enc }}/book"><button type="submit" class="btn btn-secondary"{% if not book_notes %} disabled{% endif %}>{{ icon('file-text', 'icon-sm') }} {{ _("Build the book") }}</button></form></div>
     </div>
 </section>
 {% endif %}
