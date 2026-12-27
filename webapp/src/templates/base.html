@@ -107,7 +107,10 @@
         its own scripts says `on` once they survive the swap. #}
     {%- set _smart = self.smart_main()|trim %}
     <main id="main-content" class="{% block main_class %}{% endblock %}{% if request and (request.url.path.startswith('/settings') or settings_group(request)) %} settings-page{% endif %}"{% block main_attrs %}{% endblock %}{% if request and request.url.path.startswith('/settings') and not self.extra_scripts()|trim %} data-swap-group="settings"{% endif %}{% if _smart == "on" or (not _smart and not self.extra_scripts()|trim) %} data-smart-main data-smart-post{% endif %}>
-        {% block content %}{% endblock %}
+        {#- ?window=<title>: the page opens as a window (Settings > Plugins, István 2026-12-27); its forms re-render it in place. #}
+        {%- set _window = request.query_params.get('window') if request else none %}
+        {% if _window %}<cd-window id="modal-target" data-modal-kind="view" title="{{ _window }}" data-size="wide"><div class="settings-window" data-keep-open>{{ self.content() }}</div></cd-window>{% else %}
+        {% block content %}{% endblock %}{% endif %}
     </main>
 </div>
 
