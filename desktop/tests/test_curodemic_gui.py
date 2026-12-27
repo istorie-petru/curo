@@ -212,9 +212,17 @@ def test_places_and_the_list(win):
     assert ("folder", "Thesis") in [r.key for r in widgets(win.places) if isinstance(r, Gtk.ListBoxRow)]
     win.place = ("folder", "Thesis")
     win.library_view.refresh()
-    assert sorted(titles_in(win)) == ["Alpha", "Beta"]
-    subs = [b.get_label() for b in win.library_view.rows() if isinstance(b, Gtk.ToggleButton)]
-    assert subs == ["All", "Chapter 1"]
+    assert titles_in(win) == ["Chapter 1", "Alpha"]  # a small explorer: its folders first, then the notes right in it
+    win.library_view.pick_sub("Chapter 1")
+    win.library_view.refresh()
+    assert titles_in(win) == ["Beta"]
+    crumbs = [b.get_label() for b in win.library_view.rows() if isinstance(b, (Gtk.Button, Gtk.Label)) and "cd-crumb" in b.get_css_classes()]
+    assert crumbs == ["Thesis", "Chapter 1"]
+    win.library_view.pick_sub("")
+    win.library_view.search.set_text("a")  # searching inside: the folders show as filters now
+    win.library_view.searched("Beta")
+    filters = [b.get_label() for b in win.library_view.rows() if isinstance(b, Gtk.ToggleButton)]
+    assert filters == ["Everywhere", "Chapter 1"] and "Beta" in titles_in(win)
 
 
 def test_a_note_opens_in_its_own_tab_once_and_is_written_to_its_file(win):

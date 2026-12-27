@@ -82,6 +82,8 @@ CSS = """
 .cd-dot.yellow { background: #f6d32d; } .cd-dot.blue { background: #3584e4; } .cd-dot.orange { background: #e66100; }
 .cd-dot.purple { background: #9141ac; }
 .cd-sub { padding: 4px 14px; font-weight: 600; }
+.cd-crumb { padding: 2px 8px; min-height: 24px; font-weight: 600; }
+.cd-crumb-here { opacity: 1; }
 .cd-side-head { font-size: 0.8em; font-weight: 700; color: alpha(currentColor, 0.55); margin: 12px 12px 2px 12px; }
 .cd-tag-row { margin-left: 22px; }
 .cd-expander { min-width: 16px; min-height: 16px; padding: 0; margin: 0; background: none; box-shadow: none; opacity: 0.6; }
@@ -2315,6 +2317,10 @@ class LibraryView(View):
             self.heading.set_label("")
             self.body.append(status_page("folder-documents-symbolic", "Notes Folder Missing", "", "Choose Folder…", win.choose_folder))
             return
+        if self.query and kind == "folder" and value:  # searching inside a folder: its results, with its folders as filters
+            self.heading.set_label(value)
+            self.show_found_in(value, [n for n in s.search(self.query) if n.rel.startswith(value + "/")])
+            return
         if self.query:
             self.heading.set_label("Search")
             self.show_notes(s.search(self.query), ("search", "No Results"))
@@ -2345,14 +2351,85 @@ class LibraryView(View):
         if book is not None:
             self.show_book(book)
             return
-        subs = s.folders(value) if kind == "folder" and value else []
         new = (lambda: win.open_note(s.journal())) if kind == "journal" else (lambda: win.new_note(folder))
-        self.show_notes(s.in_folder(folder), (kind, "No Notes"), subs=subs, new=new)
+        if kind == "folder" and value:
+            self.show_explorer(value, folder, new)
+            return
+        self.show_notes(s.in_folder(folder), (kind, "No Notes"), new=new)
 
     def scrolled(self, child: Gtk.Widget, width: int = 820) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=12, margin_bottom=28, margin_start=18, margin_end=18)
         box.append(child)
         return Gtk.ScrolledWindow(child=Adw.Clamp(maximum_size=width, child=box), vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+
+    def show_explorer(self, top: str, folder: str, new: Callable[[], None]) -> None:
+        """A folder as a small file browser (István, 2026-12-27): where you are as a path you can click back along, its
+        folders first (each with how many notes it holds), then the notes right in it."""
+        s = self.win.store
+        if self.win.sub:
+            crumbs = Gtk.Box(spacing=2, margin_top=6, halign=Gtk.Align.CENTER, css_classes=["cd-crumbs"])
+            parts = self.win.sub.split("/")
+            for i, name in enumerate([top] + parts):
+                if i:
+                    crumbs.append(Gtk.Label(label="›", css_classes=["cd-dim"]))
+                if i == len(parts):  # where you are: plain, not a button
+                    crumbs.append(Gtk.Label(label=name, css_classes=["cd-crumb", "cd-crumb-here"]))
+                    continue
+                b = Gtk.Button(label=name, css_classes=["flat", "cd-crumb", "dim-label"])
+                b.connect("clicked", lambda _b, sub="/".join(parts[:i]): self.pick_sub(sub))
+                crumbs.append(b)
+            self.body.append(Gtk.ScrolledWindow(child=crumbs, vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True))
+        subs = s.folders(folder)
+        notes = s.in_folder(folder, deep=False)
+        if not subs and not notes:
+            self.body.append(status_page("folder-symbolic", "Empty Folder", "", "New Note", new))
+            return
+        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], valign=Gtk.Align.START)
+        for name in subs:
+            n = len(s.in_folder(f"{folder}/{name}"))
+            r = Adw.ActionRow(title=esc(name), subtitle=f"{n} note" + ("s" if n != 1 else ""), activatable=True)
+            r.add_prefix(Gtk.Image(icon_name="folder-symbolic"))
+            r.add_suffix(Gtk.Image(icon_name="go-next-symbolic", css_classes=["cd-dim"]))
+            r.connect("activated", lambda _r, sub=(self.win.sub + "/" if self.win.sub else "") + name: self.pick_sub(sub))
+            lb.append(r)
+        for note in Store.sort(notes, config.load().curodemic_sort)[:2000]:
+            lb.append(self.note_row(note))
+        self.body.append(self.scrolled(lb))
+
+    def show_found_in(self, top: str, found: list[Note]) -> None:
+        """Search results inside a folder; its folders show as filters only now, to narrow them."""
+        where = sorted({n.rel[len(top) + 1:].split("/")[0] for n in found if "/" in n.rel[len(top) + 1:]}, key=str.lower)
+        pick = self.__dict__.get("filter_in", "")
+        if pick not in where:
+            pick = ""
+        if where:
+            bar = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, margin_top=6)
+            first = None
+            for name in [""] + where:
+                b = Gtk.ToggleButton(label=name or "Everywhere", css_classes=["flat", "cd-sub"], active=(name == pick))
+                if first is None:
+                    first = b
+                else:
+                    b.set_group(first)
+                b.connect("toggled", lambda btn, nm=name: btn.get_active() and self.filter_to(nm))
+                bar.append(b)
+            self.body.append(Gtk.ScrolledWindow(child=bar, vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True))
+        if pick:
+            found = [n for n in found if n.rel.startswith(f"{top}/{pick}/")]
+        self.show_notes(found, ("search", "No Results"))
+
+    def filter_to(self, name: str) -> None:
+        if name != self.__dict__.get("filter_in", ""):
+            self.filter_in = name
+            GLib.idle_add(lambda: (self.refresh(), False)[1])
+
+    def note_row(self, n: Note) -> Gtk.Widget:
+        r = Adw.ActionRow(title=esc(n.title), subtitle=esc(md.excerpt(n.body)), activatable=True, subtitle_lines=1)
+        if n.kind:
+            r.add_suffix(Gtk.Label(label=n.kind, css_classes=["cd-dim"], valign=Gtk.Align.CENTER))
+        r.add_suffix(Gtk.Label(label=when(n.mtime), css_classes=["cd-date"], valign=Gtk.Align.CENTER))
+        r.connect("activated", lambda _r, n=n: self.win.open_note(n))
+        return r
 
     def subfolder_bar(self, subs: list[str]) -> Gtk.Widget:
         bar = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, margin_top=6)
@@ -2381,12 +2458,7 @@ class LibraryView(View):
             return
         lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], valign=Gtk.Align.START)
         for n in Store.sort(notes, config.load().curodemic_sort)[:2000]:
-            r = Adw.ActionRow(title=esc(n.title), subtitle=esc(md.excerpt(n.body)), activatable=True, subtitle_lines=1)
-            if n.kind:
-                r.add_suffix(Gtk.Label(label=n.kind, css_classes=["cd-dim"], valign=Gtk.Align.CENTER))
-            r.add_suffix(Gtk.Label(label=when(n.mtime), css_classes=["cd-date"], valign=Gtk.Align.CENTER))
-            r.connect("activated", lambda _r, n=n: self.win.open_note(n))
-            lb.append(r)
+            lb.append(self.note_row(n))
         self.body.append(self.scrolled(lb))
 
     def show_library(self, kind: str) -> None:
