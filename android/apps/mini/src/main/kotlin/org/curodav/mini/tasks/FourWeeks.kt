@@ -7,11 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.format.TextStyle
 import org.curodav.design.CurodavSpacing
@@ -56,8 +53,7 @@ import org.curodav.sdk.SpaceInfo
 import org.curodav.sdk.TaskItem
 
 /**
- * Four weeks on a phone (design A, István 2026-12-27), as the web's: four rows of days with coloured dots and lines for all-day
- * events, today in a ring, the picked day filled, and the picked day's items on a card under the grid. A tap picks a day; a
+ * Four weeks on a phone (design A, István 2026-12-27), as the web's: four rows of days with at most three coloured marks each, today in a ring, the picked day filled, and the picked day's items on a card under the grid. A tap picks a day; a
  * tap on the picked day opens it in the list. The arrows move a week.
  */
 @Composable
@@ -72,7 +68,6 @@ fun FourWeeksView(day: LocalDate, today: LocalDate, first: Int, events: List<Eve
     androidx.compose.runtime.LaunchedEffect(Unit) { val pick = FourWeeks.opening(days, today); if (pick != day) go(pick) }
     val owners = remember(spaces) { spaces.map { it.tags + it.name to it.color } }
     fun colour(e: EventItem) = TagColors.of(FourWeeks.colourOf(e.tags, owners, tagColors))
-    val bars = remember(events, days) { FourWeeks.bars(events, days) }
     val scheme = MaterialTheme.colorScheme
 
     LazyColumn(Modifier.fillMaxSize()) {
@@ -93,21 +88,12 @@ fun FourWeeksView(day: LocalDate, today: LocalDate, first: Int, events: List<Eve
                     }
                 }
                 (0 until 4).forEach { row ->
-                    Box(Modifier.fillMaxWidth().height(68.dp)) {
+                    Box(Modifier.fillMaxWidth().height(64.dp)) {
                         Row(Modifier.fillMaxSize()) {
                             (0 until 7).forEach { i ->
                                 val d = days[row * 7 + i]
                                 DayCell(d, d == today, d == day, d < today, Agenda.eventsOn(events, d).map(::colour), Agenda.tasksOn(tasks, d).count { !it.finished },
                                     Modifier.weight(1f)) { if (d == day) openDay(d) else go(d) }
-                            }
-                        }
-                        // All-day lines under the dots, broken at the row's end; the second lane sits 2dp lower.
-                        bars.filter { it.row == row }.forEach { bar ->
-                            val event = events.firstOrNull { it.uid == bar.uid } ?: return@forEach
-                            Row(Modifier.fillMaxWidth().offset(y = (58 + bar.lane * 5).dp)) {
-                                if (bar.from > 0) Spacer(Modifier.weight(bar.from.toFloat()))
-                                Box(Modifier.weight((bar.to - bar.from + 1).toFloat()).padding(horizontal = 4.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(colour(event)))
-                                if (bar.to < 6) Spacer(Modifier.weight((6 - bar.to).toFloat()))
                             }
                         }
                     }
@@ -155,9 +141,9 @@ private fun DayCell(d: LocalDate, isToday: Boolean, picked: Boolean, past: Boole
         }
         Row(Modifier.padding(top = 4.dp).height(16.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
             val fade = if (past) 0.55f else 1f
-            val marks = dots.map { it.copy(alpha = it.alpha * fade) to false } + List(tasks) { scheme.onSurfaceVariant.copy(alpha = fade) to true }
-            marks.take(3).forEach { (c, ring) -> if (ring) Ring(c, 6) else Dot(c, 6) }
-            if (marks.size > 3) Text("+${marks.size - 3}", style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp), color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+            val (shown, ring) = FourWeeks.marks(dots, tasks)
+            shown.forEach { Dot(it.copy(alpha = it.alpha * fade), 6) }
+            if (ring) Ring(scheme.onSurfaceVariant.copy(alpha = fade), 6)
         }
     }
 }

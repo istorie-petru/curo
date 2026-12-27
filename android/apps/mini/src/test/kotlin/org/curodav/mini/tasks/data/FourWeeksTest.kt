@@ -1,7 +1,6 @@
 package org.curodav.mini.tasks.data
 
 import java.time.LocalDate
-import org.curodav.sdk.EventItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -21,13 +20,10 @@ class FourWeeksTest {
         assertEquals(days.first(), FourWeeks.opening(days, sunday.plusMonths(2)))
     }
 
-    @Test fun aLongAllDayEventBreaksAtTheRowEndAndAThirdOverlapWaits() {
-        val days = FourWeeks.window(sunday, 1)
-        fun e(uid: String, from: String, to: String) = EventItem(uid = uid, title = uid, start_at = from, end_at = to, all_day = true)
-        val bars = FourWeeks.bars(listOf(e("trip", "2027-01-01", "2027-01-05"), e("a", "2027-01-01", "2027-01-01"), e("b", "2027-01-01", "2027-01-02")), days)
-        val trip = bars.filter { it.uid == "trip" }
-        assertEquals(listOf(1 to (4..6), 2 to (0..1)), trip.map { it.row to (it.from..it.to) })
-        assertEquals(2, bars.count { it.row == 1 })  // two lanes a row: the third overlapping line is left out
+    @Test fun aDayShowsAtMostThreeMarksOneAColour() {
+        assertEquals(listOf("blue", "red", "green") to false, FourWeeks.marks(listOf("blue", "blue", "red", "green", "grey"), 0))
+        assertEquals(listOf("blue", "red") to true, FourWeeks.marks(listOf("blue", "red", "green"), 4))  // open tasks: one ring, whatever their number
+        assertEquals(emptyList<String>() to true, FourWeeks.marks(emptyList<String>(), 1))
     }
 
     @Test fun anEventTakesItsFirstTagsSpaceColour() {
