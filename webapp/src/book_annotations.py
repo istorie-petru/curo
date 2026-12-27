@@ -61,6 +61,11 @@ def update(conn: sqlite3.Connection, citation_uid: str, uid: str, note: str | No
     conn.commit()
 
 
+def counts(conn: sqlite3.Connection) -> dict[str, int]:
+    """How many highlights each book has, by the book's uid."""
+    return {r[0]: r[1] for r in conn.execute("SELECT citation_uid, count(*) FROM book_annotations GROUP BY citation_uid")}
+
+
 def books_with_highlights(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """The books that have highlights, with how many, for the picker's book filter."""
     rows = conn.execute("SELECT c.uid AS uid, c.title AS title, count(*) AS n FROM book_annotations a JOIN citations c ON c.uid = a.citation_uid "

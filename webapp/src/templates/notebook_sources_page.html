@@ -3,16 +3,20 @@
 {% from "_page_header_narrow.html" import page_header_narrow with context %}
 {% from "_header_bar.html" import header_bar %}
 {# Notebook > Sources (canon 6.4): the works notes cite, one row each, as plain as Accounts. A row opens its window; + makes one.
-   They live in sources.bib in the Notes folder, which LaTeX, Zotero or an editor can read and change. #}
+   They live in sources.bib in the Notes folder, which LaTeX, Zotero or an editor can read and change.
+   Highlights live here too (István 2026-12-26): a highlighted book is a source, its row counts them, and Show "With highlights"
+   puts each source's highlights under it in the book's order: a highlight opens the book at it, its send button puts it at the end
+   of the book's highlights note. #}
 {% block title %}{{ _("Sources - Notebook") }}{% endblock %}
 {% block main_class %}main-full-width nbp-main{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ static_url('app_pages.css') }}">{% endblock %}
 {% block content %}
 {% call page_header_narrow("Notebook", "notebook", views=nb_tabs) %}
-    {{ header_bar('/notebook/sources', 'Search the sources', q) }}
+    {{ header_bar('/notebook/sources', 'Search the highlights' if show else 'Search the sources', q, filters=filters, keep={'show': show} if show else none) }}
     <a href="/notebook/sources/new" class="icon-btn" data-modal title="{{ _("New source") }}" aria-label="{{ _("New source") }}">{{ icon('plus', 'icon-sm') }}</a>
 {% endcall %}
-<div class="nbp nbp-one nbp-sources">
+{% set _reader = page_visible('/library') %}
+<div class="nbp nbp-one nbp-sources{% if show %} nbp-highlights{% endif %}">
     <section class="nbp-body" aria-label="{{ _("Sources") }}">
     {% if sources %}
     <ul class="nbp-list">
@@ -21,14 +25,32 @@
         <li><a class="nbp-row nbp-entry-row nbp-source-row" href="/notebook/sources/{{ s.ref | urlencode }}" data-modal>
             <span class="nbp-row-icon" data-style="color: var(--cal-text-{{ s.color }})">{{ icon(s.icon, 'icon-sm') }}</span>
             <span class="nbp-row-title">{{ s.title or _("Untitled") }}{% if s.display_authors or s.year %}<span class="nbp-source-by">{{ s.display_authors }}{% if s.display_authors and s.year %}, {% endif %}{{ s.year }}</span>{% endif %}</span>
-            <span class="nbp-row-tags">{% if s.owned %}<span class="cell-tag cal-teal" title="{{ _("You have it in Curotrack") }}">{{ icon('library', 'icon-sm') }} Curotrack</span>{% endif %}<span class="cell-tag cal-gray nbp-source-handle">@{{ s.handle }}</span></span>
+            <span class="nbp-row-tags">{% if s.highlights and not show %}<span class="cell-tag cal-amber" title="{{ _("Highlights made in it") }}">{{ icon('highlighter', 'icon-sm') }} {{ s.highlights }}</span>{% endif %}{% if s.owned %}<span class="cell-tag cal-teal" title="{{ _("You have it in Curotrack") }}">{{ icon('library', 'icon-sm') }} Curotrack</span>{% endif %}<span class="cell-tag cal-gray nbp-source-handle">@{{ s.handle }}</span></span>
         </a></li>
+        {% if show %}
+        {% if s.note_uid %}<li class="nbp-hl-of"><a class="nbp-hl-book-note" href="/notebook/{{ s.note_uid }}" data-modal="/notebook/{{ s.note_uid }}/window">{{ icon('notebook', 'icon-sm') }} {{ _("Open its highlights note") }}</a></li>{% endif %}
+        {% for h in s.hl %}
+        <li class="nbp-hl-row" data-uid="{{ h.uid }}">
+            <span class="highlight-bar highlight-bar-{{ h.color }}"></span>
+            {% if _reader %}<a class="nbp-hl-text" href="/library/{{ h.citation_uid }}/read?highlight={{ h.uid }}">{% else %}<span class="nbp-hl-text">{% endif %}
+                <span class="nbp-hl-quote">{{ h.quote }}</span>
+                {% if h.note %}<span class="nbp-hl-note">{{ h.note }}</span>{% endif %}
+            {% if _reader %}</a>{% else %}</span>{% endif %}
+            <span class="nbp-row-tags">
+                {% if h.in_note %}<span class="cell-tag cal-gray" title="{{ _("It is in the book's highlights note") }}">{{ icon('check', 'icon-sm') }} {{ _("In its note") }}</span>
+                {% else %}<button type="button" class="icon-btn" data-hl-send="{{ h.uid }}" title="{{ _("Send to its note") }}" aria-label="{{ _("Send to its note") }}">{{ icon('send', 'icon-sm') }}</button>{% endif %}
+            </span>
+        </li>
+        {% endfor %}
+        {% endif %}
         {% endfor %}
     </ul>
     {% else %}
-    {{ empty_state('No sources yet' if not q else 'No sources match', icon_name='quote') }}
+    {% if show and (q or color) %}{{ empty_state('No highlights match', icon_name='highlighter') }}
+    {% elif show %}{{ empty_state('No highlights yet', icon_name='highlighter', text='Select words in a book in the reader and pick a colour.') }}
+    {% else %}{{ empty_state('No sources yet' if not q else 'No sources match', icon_name='quote') }}{% endif %}
     {% endif %}
     </section>
 </div>
 {% endblock %}
-{% block extra_scripts %}<script defer src="{{ static_url('notebook/sources_page.js') }}"></script>{% endblock %}
+{% block extra_scripts %}<script defer src="{{ static_url('notebook/sources_page.js') }}"></script><script defer src="{{ static_url('notebook/highlights_page.js') }}"></script>{% endblock %}

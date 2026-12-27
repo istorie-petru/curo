@@ -10,7 +10,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import citation_formats, db, media, notebook_page, sources, sources_find
+from .. import book_annotations, book_highlight_notes, citation_formats, db, media, notebook_page, plugins, sources, sources_find
 from ..deps import get_db, respond, templates, validation_response, wants_json
 
 router = APIRouter(prefix="/notebook/sources", tags=["notebook-sources"])
@@ -75,9 +75,16 @@ def _window(request: Request, conn, rec: dict | None, return_to: str = "", q: st
         "read_href": (f"/plack/read/{quote(owned['uid'])}" if owned and sources_find.readable(conn, owned) else ""),
         "reference": citation_formats.bibliography(rec, db.get_citation_format(conn)) if rec else "",
         "usage": sources.usage(conn, rec["ref"]) if rec else {}, "notes": db.list_notes_citing(conn, rec["uid"]) if rec else [],
+        "highlights": _highlights_of(conn, rec) if rec else [], "reader_on": plugins.page_visible("/library"),
         "return_to": return_to if return_to.startswith("/") and not return_to.startswith("//") else "", "q": q,
     }
     return templates.TemplateResponse("source_view_modal.html", ctx)
+
+
+def _highlights_of(conn, rec: dict) -> list[dict]:
+    """The highlights made in the book a source is, in the book's order, each marked when it is in the book's highlights note."""
+    book = rec.get("plack_uid") or rec["uid"]
+    return book_highlight_notes.marked(conn, book_annotations.listing(conn, book))
 
 
 # Each type's icon and colour in the Sources view (István 2026-12-22: the table was bland; rows like Notes and Entries).
@@ -87,21 +94,56 @@ _LOOKS = {"book": ("book", "teal"), "manga": ("book-image", "teal"), "article-jo
           "game": ("cpu", "red"), "other": ("file", "gray")}
 
 
+SHOW = (("", "All sources"), ("highlights", "With highlights"), ("waiting", "Highlights not in a note yet"))
+
+
+def _with_highlights(conn, items: list[dict], q: str, color: str, show: str) -> list[dict]:
+    """The sources whose book has highlights matching the search, each holding them (`hl`) in the book's order (István 2026-12-26:
+    highlights and sources in one place). `q` matches a highlight's quote, its note or its book's title."""
+    found = book_annotations.search(conn, q, colors=[color] if color in book_annotations.COLORS else None, limit=2000)["items"]
+    found = book_highlight_notes.marked(conn, found)
+    if show == "waiting":
+        found = [h for h in found if not h["in_note"]]
+    by_book: dict[str, list[dict]] = {}
+    for h in found:
+        by_book.setdefault(h["citation_uid"], []).append(h)
+    kept = []
+    for s in items:
+        hl = by_book.get(s["plack_uid"] or s["uid"]) or by_book.get(s["uid"])
+        if hl:
+            s["hl"] = sorted(hl, key=lambda h: (h["section"], h["created_at"]))
+            s["note_uid"] = book_highlight_notes.note_uid(conn, s["plack_uid"] or s["uid"])
+            kept.append(s)
+    return kept
+
+
 @router.get("")
-def sources_page(request: Request, q: str = "", conn=Depends(get_db)):
-    """Every source, by title; a row opens its window. The file behind them is read again first if it changed."""
+def sources_page(request: Request, q: str = "", show: str = "", color: str = "", conn=Depends(get_db)):
+    """Every source, by title; a row opens its window. The file behind them is read again first if it changed, and every highlighted
+    book becomes a source first. With `show` (or a colour), each source holds its highlights under it: the Highlights view."""
     sources.sync_file(conn)
-    items = sources.listing(conn, q)
+    book_highlight_notes.ensure_sources(conn)
+    show = show if show in dict(SHOW) else ""
+    if color and not show:
+        show = "highlights"
+    items = sources.listing(conn, "" if show else q)
+    counts = book_annotations.counts(conn)
     names = dict(db.CITATION_TYPES)
     for s in items:
         s["display_authors"] = db.format_citation_authors(s["authors"])
         s["owned"] = bool(s["plack_uid"])
         s["type_name"] = names.get(s["type"], names["other"])
         s["icon"], s["color"] = _LOOKS.get(s["type"], ("file", "gray"))
+        s["highlights"] = counts.get(s["plack_uid"] or s["uid"], 0)
+    if show:
+        items = _with_highlights(conn, items, q, color, show)
     order = {key: n for n, (key, _) in enumerate(db.CITATION_TYPES)}
     items.sort(key=lambda s: (order.get(s["type"], len(order)), (s["title"] or "").lower()))  # grouped by type like Entries, then A to Z
     return templates.TemplateResponse("notebook_sources_page.html", {
-        "request": request, "active_tab": "notebook", "crumbs": _CRUMBS, "sources": items, "q": q,
+        "request": request, "active_tab": "notebook", "crumbs": _CRUMBS, "sources": items, "q": q, "show": show, "color": color,
+        "filters": [{"name": "show", "label": "Show", "value": show, "options": list(SHOW)},
+                    {"name": "color", "label": "Highlight colour", "value": color,
+                     "options": [("", "Any colour")] + [(c, c.capitalize()) for c in book_annotations.COLORS]}],
         "nb_tabs": notebook_page.app_tabs(conn, "sources")})
 
 

@@ -1,5 +1,5 @@
-// Notebook > Highlights (templates/notebook_highlights_page.html): the send button puts one highlight at the end of its book's
-// highlights note (Curodemic's "send to note") and becomes the "In its note" mark.
+// Highlights on Notebook > Sources (templates/notebook_sources_page.html, Show "With highlights"): the send button puts one highlight
+// at the end of its book's highlights note (Curodemic's "send to note") and becomes the "In its note" mark.
 (function () {
   document.addEventListener("click", function (e) {
     var btn = e.target.closest && e.target.closest("[data-hl-send]");

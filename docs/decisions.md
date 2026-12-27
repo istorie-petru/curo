@@ -405,6 +405,12 @@ note only when Curodemic is on". It was gap 5 of the "8 things before Curo 6" (2
   per-plugin move (plugin_db, D26), not into Curotrack's. book_annotations.py and book_highlight_notes.py are Curodemic's files.
 - Why: highlights are study material, so their notes and citing belong with sources and citations; Curotrack keeps the lists, Curoread
   the reading.
+- Update 2026-12-26 22:27, István: "The highlights and sources should be in the same place, a source can be created automatically after
+  a highlight is made, and it appears attached to it." Now a highlight made while Curodemic is on makes its book's source from the
+  Curotrack entry when it has none (even for a book opted out of the note); books highlighted while it was off, or brought by the
+  importer, become sources when Sources opens. The Highlights tab is gone: Sources counts each source's highlights on its row, its Show
+  filter ("With highlights", "Highlights not in a note yet") and a colour filter put each source's highlights under it, and a source's
+  window lists its highlights. /notebook/highlights leads to Sources with highlights shown.
 
 ## D29. Installable by a stranger (2026-12-26)
 

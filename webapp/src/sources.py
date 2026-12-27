@@ -284,7 +284,7 @@ def plack_entry(conn: sqlite3.Connection, rec: dict[str, Any]) -> dict[str, Any]
     return _plack(conn, ref_of(rec["plack_uid"], rec.get("plack_edition") or "")) if rec.get("plack_uid") else None
 
 
-def from_plack(conn: sqlite3.Connection, ref: str) -> str | None:
+def from_plack(conn: sqlite3.Connection, ref: str, write: bool = True) -> str | None:
     """Cites a Curotrack entry: the source that already points at it, or a new source holding its details and linking back. None when
     Curotrack has no such entry. The source keeps Curotrack's ids so notes citing the entry by uid find it."""
     existing = get(conn, ref)
@@ -300,7 +300,16 @@ def from_plack(conn: sqlite3.Connection, ref: str) -> str | None:
     fields = {name: c.get(name) or "" for name in TEXT_FIELDS}
     fields.update(type=c.get("type") or "book", authors=c.get("authors") or [], keywords=c.get("keywords") or [],
                   plack_uid=uid, plack_edition=c.get("edition_uid") or "", edition_label=c.get("edition_display") or "")
-    return create(conn, fields, uid=uid, edition=c.get("edition_uid") or "")
+    return create(conn, fields, uid=uid, edition=c.get("edition_uid") or "", write=write)
+
+
+def linked(conn: sqlite3.Connection) -> dict[str, str]:
+    """Each Curotrack entry that has a source, by the entry's uid: the source's ref. A source made from an entry keeps the entry's uid
+    as its own, so both are keys (a highlight names its book by the entry's uid)."""
+    rows = conn.execute("SELECT uid, edition, plack_uid FROM sources ORDER BY edition DESC").fetchall()  # the work's own ('') read last, so it wins
+    found = {plack_uid: ref_of(uid, edition) for uid, edition, plack_uid in rows if plack_uid}
+    found.update({uid: ref_of(uid, edition) for uid, edition, _plack_uid in rows})
+    return found
 
 
 def ensure(conn: sqlite3.Connection, ref: str) -> str:

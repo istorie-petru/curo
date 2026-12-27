@@ -1,12 +1,13 @@
 """Highlights are Curodemic's (István 2026-12-25): a reader highlights whether Curodemic is on or not, but the book's highlights
-note, "send to note", citing and the Highlights page are there only while Curodemic's citation system is on."""
+note, "send to note", citing and the highlights on Notebook > Sources are there only while Curodemic's citation system is on.
+Highlights and sources are in one place (István 2026-12-26): a highlight makes its book's source and shows attached to it."""
 
 from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
 
-from src import book_annotations, book_highlight_notes, db
+from src import book_annotations, book_highlight_notes, db, sources
 from src.deps import get_db
 from src.main import app
 
@@ -74,7 +75,7 @@ def test_a_highlight_made_while_curodemic_was_off_can_be_sent_once_it_is_on(conn
         note = client.post(f"/notebook/highlights/{a}/send").json()["note_uid"]
         assert client.post(f"/notebook/highlights/{a}/send").json()["note_uid"] == note  # twice: still once in the note
         page = client.get("/notebook/highlights").text
-        assert "In its note" in page and "Open its note" in page and "Groundwork" in page
+        assert "In its note" in page and "Open its highlights note" in page and "Groundwork" in page
         assert "Kingdom of ends" not in client.get("/notebook/highlights?show=waiting").text
     finally:
         app.dependency_overrides.clear()
@@ -120,3 +121,61 @@ def test_the_page_searches_by_title_and_filters_by_colour(conn):
         assert f"/library/{a}/read?highlight=" in client.get("/notebook/highlights").text
     finally:
         app.dependency_overrides.clear()
+
+
+def test_a_highlight_makes_its_books_source_and_shows_in_its_window(conn):
+    cuid = _book(conn, "The Prince")
+    try:
+        client = _client(conn)
+        made = client.post(f"/library/{cuid}/annotations", data={"quote": "It is better to be feared than loved"},
+                           headers={"X-Requested-With": "fetch"}).json()
+        ref = sources.linked(conn)[cuid]
+        window = client.get(f"/notebook/sources/{ref}").text
+        listing = client.get("/notebook/sources").text
+    finally:
+        app.dependency_overrides.clear()
+    rec = sources.get(conn, ref)
+    assert rec["title"] == "The Prince" and rec["plack_uid"] == cuid  # made from the Curotrack entry, linking back
+    assert "It is better to be feared than loved" in window and f"highlight={made['uid']}" in window
+    assert "The Prince" in listing and 'title="Highlights made in it"' in listing  # the row counts them
+    book_annotations.add(conn, cuid, 1, "A second one")
+    book_highlight_notes.add_highlight(conn, cuid, "x2", "A second one")
+    assert len([s for s in sources.listing(conn) if s["title"] == "The Prince"]) == 1  # the second highlight makes no second source
+
+
+def test_an_opted_out_book_still_becomes_a_source(conn):
+    cuid = _book(conn, "Leviathan")
+    book_highlight_notes.set_enabled(conn, cuid, False)
+    a = book_annotations.add(conn, cuid, 0, "Nasty, brutish, and short")
+    assert book_highlight_notes.add_highlight(conn, cuid, a, "Nasty, brutish, and short") == ""
+    assert cuid in sources.linked(conn) and book_highlight_notes.note_uid(conn, cuid) == ""
+
+
+def test_books_highlighted_while_curodemic_was_off_become_sources_when_sources_open(conn, monkeypatch):
+    cuid = _book(conn, "Discourses")
+    monkeypatch.setenv("CC_MODULES", "library")
+    a = book_annotations.add(conn, cuid, 0, "Some things are up to us")
+    book_highlight_notes.add_highlight(conn, cuid, a, "Some things are up to us")
+    assert cuid not in sources.linked(conn)  # Curodemic was off: nothing of it was made
+    monkeypatch.setenv("CC_MODULES", "notebook,library")
+    try:
+        page = _client(conn).get("/notebook/sources?show=highlights").text
+    finally:
+        app.dependency_overrides.clear()
+    assert cuid in sources.linked(conn)
+    assert "Discourses" in page and "Some things are up to us" in page and f'data-hl-send="{a}"' in page
+
+
+def test_highlights_live_on_sources(conn):
+    cuid = _book(conn, "Essays")
+    book_annotations.add(conn, cuid, 0, "Que sais-je?")
+    try:
+        client = _client(conn)
+        moved = client.get("/notebook/highlights?q=sais&color=yellow", follow_redirects=False)
+        page = client.get("/notebook/sources").text
+        plain = client.get("/notebook/sources?q=essays").text
+    finally:
+        app.dependency_overrides.clear()
+    assert moved.status_code == 303 and moved.headers["location"] == "/notebook/sources?show=highlights&q=sais&color=yellow"
+    assert 'href="/notebook/highlights"' not in page  # no Highlights tab of its own: Sources holds them
+    assert "Que sais-je?" not in plain and "Essays" in plain  # all sources: rows only, the highlights under Show

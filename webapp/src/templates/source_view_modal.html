@@ -51,6 +51,11 @@
 </form>
 {% if s %}
 <div class="vi-group source-reference"><div class="settings-window-title" role="heading" aria-level="2">{{ _("Cited as") }}</div><p class="source-reference-text">{{ reference | safe }}</p></div>
+{% if highlights %}
+{# Its highlights (István 2026-12-26: a highlight makes its source and shows attached to it), in the book's order; one opens the book at it. #}
+<div class="vi-group source-highlights"><div class="settings-window-title" role="heading" aria-level="2">{{ _("Highlights") }} <span class="muted">{{ highlights|length }}</span></div>
+    <div class="vi-rows">{% for h in highlights %}{% if reader_on %}<a class="entry-link source-hl" href="/library/{{ h.citation_uid }}/read?highlight={{ h.uid }}">{% else %}<span class="entry-link source-hl">{% endif %}<span class="highlight-bar highlight-bar-{{ h.color }}"></span><span class="entry-link-title">{{ h.quote }}</span>{% if h.in_note %}<span class="entry-link-when">{{ _("In its note") }}</span>{% endif %}{% if reader_on %}</a>{% else %}</span>{% endif %}{% endfor %}</div></div>
+{% endif %}
 {% if notes %}
 <div class="vi-group"><div class="settings-window-title" role="heading" aria-level="2">{{ _("Notes citing it") }}</div>
     <div class="vi-rows">{% for n in notes %}<a class="entry-link" href="/explorer/note/{{ n.uid }}">{{ icon('notebook', 'icon-sm') }}<span class="entry-link-title">{{ n.title }}</span>{% if n.pages %}<span class="entry-link-when">p. {{ n.pages | join(', ') }}</span>{% endif %}</a>{% endfor %}</div></div>

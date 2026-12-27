@@ -16,7 +16,10 @@ import re
 import sqlite3
 from typing import Any
 
-from . import api_write, book_annotations, citation_handles, db, modules
+from . import api_write, book_annotations, citation_handles, db, modules, sources
+from .log import get_logger
+
+logger = get_logger(__name__)
 
 SOURCE = "highlights"
 
@@ -84,10 +87,36 @@ def _pattern(added: str) -> re.Pattern:
 
 def add_highlight(conn: sqlite3.Connection, citation_uid: str, annotation_uid: str, quote: str, note: str = "") -> str:
     """A new highlight, at the end of the book's note while Curodemic is on and the book is not opted out; returns the note's uid, or ""
-    when it did not go in."""
-    if not annotation_uid or not curodemic_on() or not enabled(conn, citation_uid):
+    when it did not go in. While Curodemic is on, the book becomes a source first if it is none yet (István 2026-12-26: a highlight
+    makes its source and shows attached to it), whether or not its highlights go into a note."""
+    if not annotation_uid or not curodemic_on():
+        return ""
+    source_for(conn, citation_uid)
+    if not enabled(conn, citation_uid):
         return ""
     return _append(conn, citation_uid, annotation_uid, quote, note)
+
+
+def source_for(conn: sqlite3.Connection, citation_uid: str, write: bool = True) -> str:
+    """The ref of the book's source, made from its Curotrack entry when it has none; "" when the book is not in Curotrack."""
+    try:
+        return sources.from_plack(conn, citation_uid, write=write) or ""
+    except (sqlite3.Error, sources.SourceError, OSError):  # a highlight is never lost to its source: the page makes it later
+        logger.exception("Could not make the source of a highlighted book")
+        return ""
+
+
+def ensure_sources(conn: sqlite3.Connection) -> int:
+    """Makes a source for every highlighted book that has none (highlighted while Curodemic was off, or brought in by an import);
+    returns how many were made. sources.bib is written once at the end."""
+    have = sources.linked(conn)
+    made = 0
+    for book in book_annotations.books_with_highlights(conn):
+        if book["uid"] not in have and source_for(conn, book["uid"], write=False):
+            made += 1
+    if made:
+        sources.write_file(conn)
+    return made
 
 
 def send(conn: sqlite3.Connection, annotation_uid: str) -> str:

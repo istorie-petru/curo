@@ -126,3 +126,5 @@
 .nbp-hl-quote{display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
 .nbp-hl-note{color:var(--fg-secondary); font-size:var(--text-sm); font-style:italic;}
 .nbp-hl-row .nbp-row-tags{align-self:center;}
+.nbp-highlights .nbp-hl-row{margin-left:var(--space-6);} .nbp-hl-of{margin-left:var(--space-6); padding:0 var(--space-2); font-size:var(--text-sm);}
+.nbp-hl-of a{display:inline-flex; align-items:center; gap:var(--space-1); color:var(--fg-secondary); text-decoration:none;} .nbp-hl-of a:hover{color:var(--accent);}
