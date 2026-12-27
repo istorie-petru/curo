@@ -1,6 +1,6 @@
 # curodav-android
 
-Native Android apps for Curodav. Canon: ../docs/canon.md, section 19 (phone apps); open work on the Curo roadmap board on GitHub (AN and each app)
+Native Android apps for Curodav. Canon: ../docs/canon.md, section 19 (phone apps); open work on the [Curo Android](https://github.com/users/istorie-petru/projects/6) board on GitHub (AN and each app)
 
 - Layout: `core/sdk` (server client, pairing, cache helpers), `design-system`, `apps/<name>` (one installable APK each): mini (files, notes, tasks, calendar, habits), feeds (RSS articles and links), plack (books, films, reader), sound (music), pineart (art), purse (money), captures (the pictures and videos you take). Every app needs a server; the phone keeps a cache only.
 - App icons and colours: `brand/brand.json` "apps" (seed colour and a Material Rounded icon each; Mini uses the Curodav mark, drawn by `brand/make_logo.py`). `python3 brand/make_app_icons.py` writes each app's launcher icon and `design-system/AppSchemes.kt` (the Fidelity scheme turned to the app's hue); icon paths come from `CURODAV_ICONS=brand/icons ./gradlew :design-system:testDebugUnitTest` (IconExportTest). Pass `app = CurodavApp.X` to `CurodavTheme` and `CurodavWidgetTheme`.

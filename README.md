@@ -70,7 +70,7 @@ domain) and changes nothing of Curodav's; `--take-over` hands the main address t
 - `docs/DEPLOY.md`: putting Curo on the Curodav server.
 - `docs/decisions.md`: every change from Curodav, how it was, why it changed.
 - `docs/canon.md` and `docs/rules/`: what each feature is (Curodav's canon, kept here now) and how to build it.
-- [Curo roadmap](https://github.com/users/istorie-petru/projects/5): everything still to do, one GitHub issue per item, titled by its ID (SW, PL, UX, CQ, MG, AP).
+- The roadmap boards [Curo web](https://github.com/users/istorie-petru/projects/5), [Curo Android](https://github.com/users/istorie-petru/projects/6) and [Curo desktop](https://github.com/users/istorie-petru/projects/7): everything still to do, one GitHub issue per item, titled by its ID (SW, PL, UX, CQ, MG, AP).
 - `docs/laws.md`: the laws every change keeps (plugins, databases, the typed API, the component kit, names, speed, tests) and the bugs that kept coming back.
 - `docs/plan.md` and https://claude.ai/artifact/4DQPetbBwXK2nadTbc33h1: the phases of the rebuild.
 - `rewrite/`: the first skeleton of the plugin contract (phase 0), kept for the later phases.

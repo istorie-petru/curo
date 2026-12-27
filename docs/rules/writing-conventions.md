@@ -39,7 +39,7 @@ Curo's `docs/` holds these and nothing else:
 | `laws.md` | agents first | What every change keeps (L numbers) and the recurring bugs (R numbers) |
 | `INSTALL.md`, `DEPLOY.md` | István | Installing and deploying |
 | `canon.md` | István and agents | What each feature is, how it behaves and how it looks, web and phone together. Settled decisions only, the newest replacing the old in place |
-| [Curo roadmap](https://github.com/users/istorie-petru/projects/5) (GitHub) | István and agents | Every change still to do, one issue per item, titled by its ID |
+| Roadmap boards on GitHub: [Curo web](https://github.com/users/istorie-petru/projects/5), [Curo Android](https://github.com/users/istorie-petru/projects/6) and [Curo desktop](https://github.com/users/istorie-petru/projects/7) | István and agents | Every change still to do, one issue per item, titled by its ID |
 | `rules/` | agents first | How to build: these rule documents, numbered |
 
 There is no features or design folder, and no dated plan or audit kept beside them. Root `CLAUDE.md` is the agents' way in and only points here.
@@ -48,7 +48,7 @@ A plan, audit, review or mockup made to get a decision is temporary. It lives in
 
 ## W8 Keeping canon, roadmap and log true
 
-When a thread finishes a roadmap item, it closes the item's issue on the roadmap board, and writes what was decided into the feature's section of `canon.md`, in the same commit as the work's notes.
+When a thread finishes a roadmap item, it closes the item's issue on its roadmap board, and writes what was decided into the feature's section of `canon.md`, in the same commit as the work's notes.
 
 When István decides something new, the matching canon line is changed in place; the old wording is not kept beside it. A new feature gets a new numbered section in `canon.md` and in `roadmap.md`, in the same order in both.
 
