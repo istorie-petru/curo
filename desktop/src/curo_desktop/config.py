@@ -65,6 +65,11 @@ class Config:
     curoread_theme: str = "system"  # reading background: system, light, sepia, dark
     curoread_size: int = 14  # reading size, in points
     curoread_font: str = "system"  # system or literata
+    curoread_line: float = 1.5  # line height, times the text size
+    curoread_letters: float = 0.0  # letter spacing, in pixels
+    curoread_paragraph: int = 9  # space between paragraphs, in pixels
+    curoread_width: int = 720  # the text column's widest, in pixels
+    curoread_justify: bool = False  # text justified to both edges
     curoread_direction: str = "auto"  # comics: auto (manga right to left), ltr, rtl
     curoread_fit: str = "page"  # comics: page (whole page) or width
     curoread_grid: bool = True  # Browse as covers (else a list)

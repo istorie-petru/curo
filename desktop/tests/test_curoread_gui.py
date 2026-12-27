@@ -327,3 +327,29 @@ def test_the_books_own_contents_show_nested_and_open_inside_a_section(api, monke
     page.toc_picked(rows[1].n, rows[1].fraction)
     adj = page.scroll.get_vadjustment()
     assert wait_for(lambda: adj.get_value() > 0.3 * (adj.get_upper() - adj.get_page_size()))
+
+
+def test_the_aa_menu_sets_line_height_spacing_width_and_justify(api, monkeypatch):
+    from curo_desktop import config
+    from curo_desktop.curodemic import library
+
+    monkeypatch.setattr(library.Library, "contents", lambda self, uid: {"items": [{"section": 0, "title": "One", "passages": 5}]})
+    monkeypatch.setattr(library.Library, "reading", lambda self, uid: {"highlights": []})
+    monkeypatch.setattr(library.Library, "section", lambda self, uid, sec: "Words go on. " * 300)
+    w = make_win()
+    w.present()
+    w.open_item(w.shelf.get("b1"))
+    page = w.nav.get_visible_page()
+    assert wait_for(lambda: page.stack.get_visible_child_name() == "text")
+    wrap = page.view.get_pixels_inside_wrap()
+    for _ in range(3):
+        page.steppers["line"].get_last_child().emit("clicked")
+    assert config.load().curoread_line == 1.8 and page.view.get_pixels_inside_wrap() > wrap
+    page.steppers["width"].get_first_child().get_next_sibling().emit("clicked")
+    assert page.clamp.get_maximum_size() == 660
+    page.steppers["letters"].get_last_child().emit("clicked")
+    assert config.load().curoread_letters == 0.5
+    page.justify.set_active(True)
+    assert page.view.get_justification() == Gtk.Justification.FILL
+    page.reset_layout()
+    assert page.clamp.get_maximum_size() == 720 and config.load().curoread_line == 1.5 and not config.load().curoread_justify

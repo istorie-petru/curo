@@ -47,7 +47,7 @@ PLACE_AFTER_S = 3
 BOTH = GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE
 
 CSS = """
-.cr-reader, .cr-reader text { font-family: %(reader)s; font-size: %(size)spt; }
+.cr-reader, .cr-reader text { font-family: %(reader)s; font-size: %(size)spt; letter-spacing: %(letters)spx; }
 .cr-theme-light, .cr-theme-light text { background-color: #fdfdfc; color: #2b2b30; }
 .cr-theme-sepia, .cr-theme-sepia text { background-color: #f6efdf; color: #3b3326; }
 .cr-theme-dark, .cr-theme-dark text { background-color: #1f1f22; color: #dddad4; }
@@ -84,7 +84,24 @@ def css() -> str:
     cfg = config.load()
     doc = system_font()
     return CSS % {"serif": SERIF, "reader": SERIF if cfg.curoread_font == "literata" else doc,
-                  "size": max(9, min(28, int(cfg.curoread_size or 14))), "covers": covers}
+                  "size": max(9, min(28, int(cfg.curoread_size or 14))), "covers": covers,
+                  "letters": layout_value(cfg, "letters")}
+
+
+# the reading layout, as Foliate's: (title, low, high, step, default, how it reads)
+LAYOUT = {"line": ("Line Height", 1.0, 2.4, 0.1, 1.5, lambda v: f"{v:.1f}×"),
+          "letters": ("Letter Spacing", -1.0, 4.0, 0.5, 0.0, lambda v: f"{v:+.1f} px" if v else "Normal"),
+          "paragraph": ("Paragraph Spacing", 0, 40, 3, 9, lambda v: f"{int(v)} px"),
+          "width": ("Text Width", 420, 1200, 60, 720, lambda v: f"{int(v)} px")}
+
+
+def layout_value(cfg: Any, key: str) -> float:
+    _t, lo, hi, _s, default, _f = LAYOUT[key]
+    try:
+        v = float(getattr(cfg, "curoread_" + key))
+    except (TypeError, ValueError):
+        v = default
+    return max(lo, min(hi, v))
 
 
 def clear(box: Gtk.Widget) -> None:
@@ -466,9 +483,12 @@ class BookReader(Adw.NavigationPage):
         self.view = Gtk.TextView(buffer=self.buffer, editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD_CHAR,
                                  css_classes=["cr-reader"], top_margin=28, bottom_margin=48, left_margin=16, right_margin=16,
                                  pixels_below_lines=9, pixels_inside_wrap=2)
+        self.view.reader_page = self
         self.buffer.connect("notify::has-selection", self.selection)
         # ClampScrollable keeps the text view scrollable itself: inside a plain Clamp it laid out a whole chapter at once
-        self.scroll = Gtk.ScrolledWindow(child=Adw.ClampScrollable(maximum_size=720, child=self.view), hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        self.clamp = Adw.ClampScrollable(maximum_size=720, child=self.view)
+        self.scroll = Gtk.ScrolledWindow(child=self.clamp, hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        self.layout()
         self.stack = Gtk.Stack(vexpand=True)
         self.stack.add_named(self.scroll, "text")
         self.stack.add_named(Adw.Spinner(), "wait")
@@ -575,6 +595,43 @@ class BookReader(Adw.NavigationPage):
             step = 14 - int(cfg.curoread_size or 14)
         self.win.resize_text(step)
 
+    def layout(self) -> None:
+        """Line height, paragraph spacing, width and justification from the settings (letter spacing is in the CSS)."""
+        cfg = config.load()
+        px = max(9, min(28, int(cfg.curoread_size or 14))) * 96 / 72
+        self.view.set_pixels_inside_wrap(max(0, round((layout_value(cfg, "line") - 1.15) * px)))
+        self.view.set_pixels_above_lines(0)
+        self.view.set_pixels_below_lines(int(layout_value(cfg, "paragraph")) + max(0, round((layout_value(cfg, "line") - 1.15) * px)))
+        self.clamp.set_maximum_size(int(layout_value(cfg, "width")))
+        self.view.set_justification(Gtk.Justification.FILL if cfg.curoread_justify else Gtk.Justification.LEFT)
+
+    def set_layout(self, key: str, value: Any) -> None:
+        cfg = config.load()
+        setattr(cfg, "curoread_" + key, value)
+        config.save(cfg)
+        if key == "letters" and hasattr(self.win.get_application(), "restyle"):
+            self.win.get_application().restyle()
+        self.layout()
+
+    def stepper(self, key: str) -> Gtk.Box:
+        """A setting as Foliate's Aa menu has it: its name, − its value +."""
+        title, lo, hi, step, _d, fmt = LAYOUT[key]
+        row = Gtk.Box(spacing=6)
+        row.append(Gtk.Label(label=title, xalign=0, hexpand=True))
+        value = Gtk.Label(label=fmt(layout_value(config.load(), key)), width_chars=8, css_classes=["numeric", "dim-label"])
+
+        def move(sign: int) -> None:
+            v = round(max(lo, min(hi, layout_value(config.load(), key) + sign * step)), 2)
+            self.set_layout(key, int(v) if key in ("paragraph", "width") else v)
+            value.set_label(fmt(v))
+
+        for icon, sign in (("list-remove-symbolic", -1), ("list-add-symbolic", 1)):
+            b = Gtk.Button(icon_name=icon, css_classes=["flat", "circular"], tooltip_text=("Less " if sign < 0 else "More ") + title.lower())
+            b.connect("clicked", lambda _b, s=sign: move(s))
+            row.append(b) if sign > 0 else (row.append(b), row.append(value))
+        row.value = value
+        return row
+
     def look_menu(self) -> Gtk.Popover:
         pop = Gtk.Popover()
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=8, margin_bottom=8, margin_start=8, margin_end=8)
@@ -587,8 +644,34 @@ class BookReader(Adw.NavigationPage):
         box.append(self.toggles((("system", "System"), ("light", "Light"), ("sepia", "Sepia"), ("dark", "Dark")),
                                 config.load().curoread_theme or "system", self.set_theme))
         box.append(self.toggles((("system", "System Font"), ("literata", "Literata")), config.load().curoread_font or "system", self.set_font))
+        box.append(Gtk.Separator())
+        self.steppers = {k: self.stepper(k) for k in LAYOUT}
+        for row in self.steppers.values():
+            box.append(row)
+        justify = Gtk.Box(spacing=6)
+        justify.append(Gtk.Label(label="Justify", xalign=0, hexpand=True))
+        self.justify = Gtk.Switch(active=bool(config.load().curoread_justify), valign=Gtk.Align.CENTER)
+        self.justify.connect("notify::active", lambda s, _p: self.set_layout("justify", s.get_active()))
+        justify.append(self.justify)
+        box.append(justify)
+        reset = Gtk.Button(label="Reset Layout", css_classes=["flat"])
+        reset.connect("clicked", lambda _b: self.reset_layout())
+        box.append(reset)
         pop.set_child(box)
         return pop
+
+    def reset_layout(self) -> None:
+        cfg = config.load()
+        for k, (_t, _lo, _hi, _s, default, _f) in LAYOUT.items():
+            setattr(cfg, "curoread_" + k, int(default) if k in ("paragraph", "width") else default)
+        cfg.curoread_justify = False
+        config.save(cfg)
+        for k, row in self.steppers.items():
+            row.value.set_label(LAYOUT[k][5](layout_value(cfg, k)))
+        self.justify.set_active(False)
+        if hasattr(self.win.get_application(), "restyle"):
+            self.win.get_application().restyle()
+        self.layout()
 
     @staticmethod
     def toggles(choices, current: str, then: Callable[[str], None]) -> Gtk.Box:
@@ -2005,6 +2088,17 @@ class Prefs(Adw.PreferencesDialog):
         size.set_value(cfg.curoread_size)
         size.connect("notify::value", lambda r, _p: self.set("curoread_size", int(r.get_value()), restyle=True))
         reading.add(size)
+        for key, (title, lo, hi, step, _d, _f) in LAYOUT.items():
+            spin = Adw.SpinRow.new_with_range(lo, hi, step)
+            spin.set_title(title)
+            spin.set_digits(1 if key in ("line", "letters") else 0)
+            spin.set_value(layout_value(cfg, key))
+            spin.connect("notify::value", lambda r, _p, k=key: self.set("curoread_" + k, round(r.get_value(), 2) if k in ("line", "letters")
+                                                                         else int(r.get_value()), restyle=True))
+            reading.add(spin)
+        justify = Adw.SwitchRow(title="Justify", active=bool(cfg.curoread_justify))
+        justify.connect("notify::active", lambda r, _p: self.set("curoread_justify", r.get_active(), restyle=True))
+        reading.add(justify)
         reading.add(self.combo("Comics", [("auto", "Manga Right to Left"), ("ltr", "Left to Right"), ("rtl", "Right to Left")],
                                cfg.curoread_direction, "curoread_direction"))
         page.add(reading)
@@ -2099,6 +2193,11 @@ class App(Adw.Application):
 
         self.provider.load_from_string(css() + "\n".join(line for line in CD_CSS.splitlines() if "cd-dot" in line))
         Gtk.StyleContext.add_provider_for_display(display, self.provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        for w in self.get_windows():
+            nav = getattr(w, "nav", None)
+            page = nav.get_visible_page() if nav is not None else None
+            if hasattr(page, "layout") and hasattr(page, "clamp"):
+                page.layout()
 
     def do_startup(self) -> None:
         Adw.Application.do_startup(self)
