@@ -54,13 +54,24 @@ https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher
 
 ## Code and speed (CQ)
 
-- CQ-1 Trace CU-8 once more after the lock fix (2c26d24): full runs without "database is locked", and the two book-reader tests that fail under parallel load.
-- CQ-2 The speed check measures every GET: 67 routes are skipped for lack of test data to name in their address (audit 1).
-- CQ-3 126 source files name Curodav's local canon as their document; point them to Curo's decisions or laws (audit 1).
-- CQ-4 Compatibility code for old layouts and formats outside the importer: 111 places, such as the file tree's 21 old folders, the old citations addresses, Explorer's old pages (audit 1).
-- CQ-5 Seven files over about 2,000 lines: style.css, pineart.js, pineart.css, plack.js, texign/designer.py, documents/designer.js, db/notebook.py (audit 1).
-- CQ-6 Curodav names inside, when touched: backup file names, the second disk's marker, restic's host, CURODAV_I18N, curodav-api.js, the cdv_ prefix (audit 1, L5.3).
-- CQ-7 CONTRIBUTING.md written for Curo: no Curodav wiki pages or release story (audit 1).
+- CQ-5 Files still over about 2,000 lines, each split when its own thread is done with it: style.css, pineart.js, pineart.css,
+  plack.js, documents/designer.js, db/notebook.py (that one goes with MG-2).
+- CQ-4 Compatibility code outside the importer, removed in this order (each step changes behaviour, so each waits for its moment):
+  - after the import into Curo has run on the server (SW-2): old data read at run time, converted once by a migration instead:
+    reading statuses (`media._LEGACY_STATUS`), banners' inline copies, contacts' comma `tags` field, books in the old files folder
+    (`book_search`, `media_books.legacy_files`), pre-1.2 VTODOs (`ical_rows`), old activity rows (`api_activity._legacy`), Documents'
+    old parts and looks (`designer.OLD_PARTS`, `clean_look`);
+  - after the switch week (SW-6): migrations for Curodav's old shapes (`migrations*.py`, `tags_legacy.py`,
+    `migrate_legacy_contact_phone_email`, the `legacy_*` tag tables), squashed into Curo's starting schema;
+  - after the phones and Claude use Curo's names (MG-5): MCP's old tool names (`mcp_server.LEGACY_NAMES`), the "read" and "write"
+    token scopes (`access_tokens._LEGACY`, only once every token is issued again), `CC_MODULES=university`;
+  - with István's yes, since bookmarks stop working: old addresses that only redirect (`routers/projects.py`, Plack's old parts,
+    the calendar's week and timetable, `/settings/university`, University's discipline pages, Explorer's old pages and file
+    reader, Settings' libraries and music, `?classic=1`).
+- CQ-6 Curodav names inside, changed only when the file is touched for another reason, and never these without a migration and a
+  note: backup file names and restic's host (old backups and snapshots would no longer be found), OAuth client ids `cdv-client-*`
+  (registered apps would sign in again). Safe when touched: `CURODAV_I18N`, `curodav-api.js`, log names (`curodav.*`), the
+  `curodav-measure` cache.
 
 ## Migrations (MG)
 

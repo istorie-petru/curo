@@ -43,7 +43,9 @@ How it fits with the older rules:
 4. Write transactions are short (R1). A background job or a long loop commits in batches of at most a few hundred rows or about a
    second of work, never holding the write lock while it reads files, calls the network, converts a book or waits on a thread.
    Every connection sets `busy_timeout` (5 s in `db/core.py` and `plugin_db.py`); a job that can meet a lock retries its batch, and
-   a write that still fails is logged with the job's name, never swallowed. Guard: review only (see the audit).
+   a write that still fails is logged with the job's name, never swallowed. Writes open `BEGIN IMMEDIATE` (`isolation_level` in
+   `db/core.py`): a deferred transaction that writes a plugin's file and then Curo's own is refused at once, with no busy wait,
+   when another connection wrote there in between. Guard: `tests/test_short_write_locks.py`.
 5. Every table and every source file has an owner in `src/table_owners.py`; code reads another owner's tables only through the API or
    the hub contract. `tests/core/table_reach.json` lists today's joints and may only shrink. Guard: `tests/core/test_table_owners.py`,
    `tests/core/test_table_reach.py`.
@@ -148,9 +150,9 @@ Each came back at least twice, or cost István something real. The law that answ
 
 | R | What kept happening | Where it was seen | Law |
 | --- | --- | --- | --- |
-| R1 | "database is locked" from background threads holding a long write while requests waited | Curodav full runs; CU-8 in Curo (three failures per full run) | L2.4 |
+| R1 | "database is locked" from background threads holding a long write while requests waited, and from deferred writes that reach a second database file | Curodav full runs; CU-8 in Curo (2c26d24, 2121211) | L2.4 |
 | R2 | István logged out: his session ended by restarts, secret resets, or the PC hanging under load | 2026-12-03 twice, P3 "has gone wrong twice" | L8.1, L8.3 |
-| R3 | Tests that pass alone and fail in parallel: the file tree's two passes at once, the book reader's conversions under load | 14df1152; CU-8 | L7.2, L7.3 |
+| R3 | Tests that pass alone and fail under ./check.sh: the file tree's two passes at once; Calibre started under the app's Python (uv puts the venv first on PATH; `book_text.tool_env`); tests that read before a background job ended | 14df1152; CU-8, 2121211, f2785f1 | L7.2, L7.3 |
 | R4 | Every app start left a thread or an inotify handle behind (watchers started in tests and never stopped) | 5f4bc74a | L7.3 |
 | R5 | Menus and pickers under windows or the header: a z-index of their own, or a broken CSS line that dropped the layer | 8968c222; the multiselect portal Enter bug of 2026-10-02 | L4.3 |
 | R6 | A kit or CSS change passed every test while breaking what no test sees: bold back, empty states worse, rows changing on click | 2026-12-21 "canon rules you broke"; 324ac021 | L4.5, L4.7 |
