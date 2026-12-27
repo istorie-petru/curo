@@ -88,6 +88,7 @@ CSS = """
 .cd-space-mark { min-width: 10px; min-height: 10px; border-radius: 999px; margin: 3px; }
 tabbar.cd-head-tabs, tabbar.cd-head-tabs > revealer > box { background: none; box-shadow: none; border: none; padding: 0; }
 .cd-head { min-height: 46px; padding: 0 6px; }
+.cd-head > box.toolbar { padding-top: 0; padding-bottom: 0; min-height: 46px; }
 .cd-head > box > windowcontrols { margin: 0 3px; }
 """
 
@@ -1390,9 +1391,10 @@ class HeadRow(Gtk.WindowHandle):
         self.box = Gtk.Box(spacing=6, css_classes=["toolbar"])  # flat buttons, as in a header bar
         self.set_child(self.box)
         self.left_controls = Gtk.WindowControls(side=Gtk.PackType.START)
-        self.start = Gtk.Box(spacing=6)
-        self.middle = Gtk.Box(hexpand=True)
-        self.end = Gtk.Box(spacing=6)
+        # buttons sit in the middle of the bar at their own size, as in a header bar, never stretched to its height
+        self.start = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
+        self.middle = Gtk.Box(hexpand=True, valign=Gtk.Align.CENTER)
+        self.end = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
         for w in (self.left_controls, self.start, self.middle, self.end, Gtk.WindowControls(side=Gtk.PackType.END)):
             self.box.append(w)
 
