@@ -48,11 +48,13 @@ data class Volume(val label: String, val path: String) {
 
 /** Templates is kept at the top of the server's tree and shows inside α, as on the web. */
 const val TEMPLATES = "Templates"
-private val GREEK = "αβγδεζηθικλμνξοπρστυφχψω".map { it.toString() }
+const val ALPHA = "Alpha"
+/** The Greek letters written out, as István reads them (2026-12-27): Alpha, Beta, Gamma... */
+private val GREEK = listOf("Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota", "Kappa", "Lambda", "Mu", "Nu", "Xi", "Omicron", "Pi", "Rho", "Sigma", "Tau", "Upsilon", "Phi", "Chi", "Psi", "Omega")
 
 /** The volumes found on the server: α always, then the device folders in the order listed. */
 fun volumesOf(shared: List<FileItem>): List<Volume> =
-    listOf(Volume("α", Paths.ROOT)) + shared.filter { it.isFolder }.mapIndexed { i, f -> Volume("${GREEK.getOrElse(i + 1) { "·" }} ${f.name}", f.path) }
+    listOf(Volume(ALPHA, Paths.ROOT)) + shared.filter { it.isFolder }.mapIndexed { i, f -> Volume("${GREEK.getOrElse(i + 1) { "·" }} ${f.name}", f.path) }
 
 
 /** Full screens pushed over the tabs. */
@@ -88,7 +90,7 @@ data class FilesState(
     val selected: Set<String> = emptySet(),
     val spaces: List<FileItem> = emptyList(),
     /** The volumes to hop between; α is the default. */
-    val volumes: List<Volume> = listOf(Volume("α", Paths.ROOT)),
+    val volumes: List<Volume> = listOf(Volume(ALPHA, Paths.ROOT)),
     /** The managed folders on the server (Collections: Notes, Books, Music, ...), empty on a server older than files as the truth. */
     val collections: List<FileItem> = emptyList(),
     val recent: List<FileItem> = emptyList(),
@@ -187,7 +189,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         val order = listOf("Books", "Articles", "Library", "Music", "Pictures", "Photos", "Videos")
         val all = (kept ?: offline.loadListing("Collections"))?.items.orEmpty().filter { it.isFolder }
         val collections = all.filter { it.path != Paths.ROOT }.sortedBy { order.indexOf(it.name).let { i -> if (i < 0) order.size else i } }
-        val own = if (all.isEmpty()) emptyList() else listOf(FileItem("α", Paths.ROOT, "folder"), FileItem("Templates", "Templates", "folder"))
+        val own = if (all.isEmpty()) emptyList() else listOf(FileItem(ALPHA, Paths.ROOT, "folder"), FileItem("Templates", "Templates", "folder"))
         _state.update { it.copy(spaces = (own + volumes).filter { f -> f.isFolder }, collections = collections, read = it.read || kept != null,
             volumes = volumesOf(volumes)) }
     }

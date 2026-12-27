@@ -72,7 +72,7 @@ internal fun placeName(folder: String): String {
         folder.startsWith("Volumes/") -> return folder.removePrefix("Volumes/").replace("/", " / ")
         else -> return folder.ifEmpty { "/" }
     }.trim('/')
-    return if (inside.isEmpty()) "α" else "α / " + inside.replace("/", " / ")
+    return if (inside.isEmpty()) ALPHA else "$ALPHA / " + inside.replace("/", " / ")
 }
 
 /** A collection or a folder straight inside Home: drawn as on the Explore tiles. */

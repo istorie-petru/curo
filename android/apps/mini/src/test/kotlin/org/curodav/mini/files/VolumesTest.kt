@@ -9,7 +9,7 @@ import org.junit.Test
 class VolumesTest {
     @Test fun alphaComesFirstThenEachDeviceFolderLettered() {
         val found = volumesOf(listOf(FileItem("Laptop", "Volumes/Laptop", "folder"), FileItem("notes.txt", "Volumes/notes.txt", "file"), FileItem("Phone", "Volumes/Phone", "folder")))
-        assertEquals(listOf("α", "β Laptop", "γ Phone"), found.map { it.label })
+        assertEquals(listOf("Alpha", "Beta Laptop", "Gamma Phone"), found.map { it.label })
         assertEquals("Collections/Notes", found.first().path)
     }
 

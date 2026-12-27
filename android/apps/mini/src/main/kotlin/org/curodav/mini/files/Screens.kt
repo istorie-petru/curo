@@ -150,7 +150,7 @@ private fun FilesBody(state: FilesState, settings: AppSettings, model: FilesView
             state.volumes.forEach { v ->
                 val home = v.path == org.curodav.mini.notes.data.Paths.ROOT
                 androidx.compose.material3.FilterChip(tab == Tab.Files && v == at, { model.openFolder(v.path) }, { Text(v.letter, maxLines = 1) },
-                    androidx.compose.ui.Modifier.semantics { contentDescription = if (home) "α" else v.label },
+                    androidx.compose.ui.Modifier.semantics { contentDescription = v.label },
                     leadingIcon = if (home) { { Icon(Icons.Filled.Home, null, androidx.compose.ui.Modifier.size(18.dp)) } } else null,
                     shape = androidx.compose.foundation.shape.CircleShape)
             }
