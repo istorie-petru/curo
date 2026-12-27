@@ -763,5 +763,10 @@
  "For a screen": "Pentru ecran",
  "TeX engine": "Motor TeX",
  "TeX engine - Settings": "Motor TeX - Setări",
- "%(a)s - TeX engine": "%(a)s - Motor TeX"
+ "%(a)s - TeX engine": "%(a)s - Motor TeX",
+ "A copy of %(a)s, to change": "O copie a temei %(a)s, de schimbat",
+ "Make it": "Creează",
+ "This theme": "Această temă",
+ "You": "Tu",
+ "Where to reach you": "Unde poți fi găsit"
 }
