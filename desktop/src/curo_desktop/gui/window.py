@@ -859,6 +859,8 @@ class Window(Adw.ApplicationWindow):
             state = st.get("state") or "Starting"
             f = parts.get(kind)
             state = "Paused" if kind in (s.get("paused") or []) else state
+            if kind in (s.get("away_paused") or []) and kind not in (s.get("paused") or []):
+                state = "Waits for the server at home"  # Music, Books and Films sync only straight with the server, not through the tunnel
             sub = state + (f" · {st['files']} files" if st.get("files") else "")
             if f and f["bytes"]:
                 sub += f" · {size_words(f['bytes'])}"
@@ -1024,7 +1026,9 @@ class Window(Adw.ApplicationWindow):
         if link.get("connected"):
             g.add(row("Server", f"Connected {where}", "network-server-symbolic"))
         else:
-            g.add(row("Server", seen_words(link.get("last_seen") or ""), "network-offline-symbolic"))
+            # Says what was tried (István 2026-12-27: "Not reached yet" alone, while the server's folder sync was still off)
+            tried = f" · folder sync does not answer at {s['server_host']}:{s.get('sync_port') or 22000}" if s.get("server_host") else ""
+            g.add(row("Server", seen_words(link.get("last_seen") or "") + tried, "network-offline-symbolic"))
         records = status.get("message") or ""
         if status.get("waiting"):
             records += f" · {status['waiting']} waiting"
