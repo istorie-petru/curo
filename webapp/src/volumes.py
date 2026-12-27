@@ -31,6 +31,10 @@ BOOKS = (".epub", ".pdf", ".mobi", ".azw3", ".fb2", ".cbz", ".cbr", ".cb7", ".dj
 NOTES = (".md",)
 MUSIC = (".mp3", ".flac", ".wav", ".ogg", ".opus", ".m4a", ".aac", ".lrc")
 VIDEOS = (".mp4", ".mkv", ".webm", ".mov", ".srt", ".vtt")
+# Songs and films never go in α, a volume or Templates (D33, István 2026-12-27): those sync both ways with Syncthing and hold only
+# plain files; songs and films come from Music and Videos, one way, by rsync, and every app streams them. Files there already stay.
+AUDIO_VIDEO = (".mp3", ".flac", ".wav", ".ogg", ".oga", ".opus", ".m4a", ".m4b", ".aac", ".wma", ".aif", ".aiff", ".alac", ".ape", ".wv",
+               ".dsf", ".mka", ".mp4", ".m4v", ".mkv", ".webm", ".mov", ".avi", ".wmv", ".mpg", ".mpeg", ".ts", ".m2ts", ".3gp", ".flv", ".ogv")
 PICTURES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".bmp", ".svg")
 PHOTOS = PICTURES + (".heic", ".heif", ".mp4", ".mov", ".dng", ".cr2", ".cr3", ".nef", ".arw", ".orf", ".rw2", ".raf")
 MAPS = (".yaml", ".json", ".svg", ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bib")  # a map's folder as Atlas left it, or a finished map
@@ -128,12 +132,26 @@ def refusal(rel: str, filename: str) -> str:
     """Why a file cannot go in this folder and where it belongs, or "" when it can."""
     wanted = accepted(rel)
     ext = PurePosixPath(filename).suffix.lower()
+    if wanted is None and ext in AUDIO_VIDEO:
+        return media_refusal(filename)
     if wanted is None or ext in wanted:
         return ""
     home = next((name for name, (_, exts) in KINDS.items() if ext in exts and name != "Notes"), "")
     kind = kind_of(rel)
     here = f"{kind} takes only {KINDS[kind][0]}" if kind else "Files go in α or a volume of your own"
     return f"{here}. {filename} belongs in {home}." if home else f"{here}. Put {filename} in α."
+
+
+def media_refusal(filename: str) -> str:
+    """Why a song or a film cannot go in α or a volume, and where it goes instead."""
+    ext = PurePosixPath(filename).suffix.lower()
+    where = "Sound (Music, Import)" if ext in MUSIC or ext in (".oga", ".m4b", ".wma", ".aif", ".aiff", ".alac", ".ape", ".wv", ".dsf", ".mka") else "Curotrack (Films, Import)"
+    return (f"Songs and films do not go in α or a volume: they sync both ways and hold only plain files. Add {filename} in {where}; "
+            "every app plays it from there.")
+
+
+def is_media(filename: str) -> bool:
+    return PurePosixPath(filename).suffix.lower() in AUDIO_VIDEO
 
 
 # A file in α that an app keeps: right click, Add to ... moves it there (explorer_files.send_to_app). Kind -> (app, folder).

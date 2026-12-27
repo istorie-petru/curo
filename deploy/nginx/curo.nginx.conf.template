@@ -37,5 +37,11 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto https;
         proxy_http_version 1.1;
+        # Songs, films and books stream as they are (D33): Range passes to the app, which answers 206 with the exact part; nginx
+        # never spools a film to its own temp files first and never compresses media (the app gzips only text).
+        proxy_max_temp_file_size 0;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+        gzip off;
     }
 }

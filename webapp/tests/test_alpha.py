@@ -90,12 +90,15 @@ def test_old_home_paths_find_their_files_in_alpha(client):
         assert explorer_files.alias("Home") == volumes.ROOT
 
 
-def test_any_file_goes_anywhere_in_alpha_and_the_apps_folders_are_not_listed(client):
+def test_any_file_but_songs_and_films_goes_anywhere_in_alpha_and_the_apps_folders_are_not_listed(client):
     with db.connect(client.db) as conn:
         files_tree.sync(conn)
-    for name in ("song.mp3", "setup.exe", "paper.pdf"):
+    for name in ("setup.exe", "paper.pdf", "song.lrc"):
         r = client.post("/explorer/files/upload", data={"path": "Collections/Notes/Documents"}, files={"files": (name, b"x")}, headers={"X-Requested-With": "fetch"})
         assert r.status_code == 200, r.text
+    for name, app in (("song.mp3", "Sound (Music, Import)"), ("film.MP4", "Curotrack (Films, Import)"), ("live.flac", "Sound")):  # D33
+        r = client.post("/explorer/files/upload", data={"path": "Collections/Notes/Documents"}, files={"files": (name, b"x")}, headers={"X-Requested-With": "fetch"})
+        assert r.status_code == 400 and app in r.json()["error"] and not (client.alpha / "Documents" / name).exists()
     names = [n["name"] for n in client.get("/explorer/tree.json", params={"path": "Collections/Notes"}).json()["nodes"]]
     assert "Music" not in names and "Books" not in names
 
@@ -152,3 +155,24 @@ def test_the_explorer_opens_in_alpha_and_slash_goes_up_to_the_volumes(client):
         assert explorer_files.home_folder(conn) == "files:Collections/Notes"
     assert "opened-here.txt" in client.get("/explorer", headers={"Accept": "text/html"}).text
     assert "opened-here.txt" not in client.get("/explorer", params={"folder": "root", "view": "list"}).text
+
+
+def test_songs_already_in_alpha_stay_and_move_about_but_no_new_one_comes_in(client):
+    """D33: α and the volumes hold plain files. A song there from before is listed and may move inside α or go to Sound; a copy of
+    it, a song moved in from a volume, or a note renamed to .mp3 is refused."""
+    (client.alpha / "Old").mkdir()
+    (client.alpha / "Old" / "song.mp3").write_bytes(b"ID3")
+    (client.alpha / "Old" / "notes.txt").write_text("x")
+    (client.alpha / "Elsewhere").mkdir()
+    with db.connect(client.db) as conn:
+        files_tree.sync(conn)
+    assert (client.alpha / "Old" / "song.mp3").is_file()  # nothing removes it
+    moved = client.post("/explorer/files/move", json={"paths": ["Collections/Notes/Old/song.mp3"], "to": "Collections/Notes/Elsewhere"})
+    assert moved.status_code == 200, moved.text
+    copied = client.post("/explorer/files/copy", json={"paths": ["Collections/Notes/Elsewhere/song.mp3"], "to": "Collections/Notes/Old"})
+    assert copied.status_code == 400 and "Songs and films" in copied.json()["error"]
+    client.post("/explorer/files/rename", data={"path": "Collections/Notes/Old/notes.txt", "name": "notes.mp3"})
+    assert (client.alpha / "Old" / "notes.txt").exists() and not (client.alpha / "Old" / "notes.mp3").exists()
+    with db.connect(client.db) as conn:
+        assert explorer_files._wrong_kind(client.alpha / "Elsewhere" / "song.mp3", "Volumes/films/song.mp3", "Collections/Notes/Old", keep=True)
+        assert not explorer_files._wrong_kind(client.alpha / "Old" / "notes.txt", "Volumes/x/notes.txt", "Collections/Notes/Old", keep=True)

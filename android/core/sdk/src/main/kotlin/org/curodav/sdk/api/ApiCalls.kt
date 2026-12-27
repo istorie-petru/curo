@@ -990,6 +990,12 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Sync Restore Bin */
     suspend fun syncRestoreBin(body: SyncRestoreBody): SyncRestored = read(send("POST", "sync/bin/restore", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
+    /** This computer's ed25519 key for reading Music, Books and Films over SSH, in place of any earlier one. From then on it leaves the Syncthing folders that brought them (its files stay); older desktops that never sent a key keep those. */
+    suspend fun syncRsyncKey(body: SyncRsyncKeyBody): SyncRsyncKeyed = read(send("POST", "sync/rsync/key", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Each mirror's files, bytes and newest change: what a run should bring, and how much it may delete before it stops to ask. */
+    suspend fun syncRsyncStatus(): SyncMirrors = read(send("GET", "sync/rsync"))
+
     /** Shares the server's Music, Books, Notes, Videos, Pineart or Photos folder, or with kind "home" α, with a paired device. */
     suspend fun syncShare(body: SyncShareBody): SyncShared = read(send("POST", "sync/share", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 

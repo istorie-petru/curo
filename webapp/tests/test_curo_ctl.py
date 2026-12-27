@@ -20,7 +20,7 @@ def _helpers(tmp_path, script):
     prelude = f"""
 set -euo pipefail
 CTL_PARTS='{SCRIPTS / "ctl"}'
-for part in common core network apps extras adopt import; do source "$CTL_PARTS/$part.sh"; done
+for part in common core network apps extras adopt import mirror; do source "$CTL_PARTS/$part.sh"; done
 DEPLOY_ENV_FILE='{tmp_path / "deploy.env"}'
 ENV_FILE='{tmp_path / ".env"}'
 ADOPT_MARKER='{tmp_path / "ctl_adopted"}'
@@ -386,11 +386,11 @@ ufw() {{ if [ "$1" = status ]; then echo "Status: active"; cat "$RULES"; else sh
 home_access; home_access"""
     out = _helpers(tmp_path, script)
     added = (tmp_path / "added").read_text().splitlines()
-    assert len(added) == 12, "three ports for each of four home ranges, and nothing again the second time"
-    for proto, port in (("tcp", "8300"), ("tcp", "22100"), ("udp", "22100")):
+    assert len(added) == 16, "four ports for each of four home ranges, and nothing again the second time"
+    for proto, port in (("tcp", "8300"), ("tcp", "22100"), ("udp", "22100"), ("tcp", "2222")):
         assert f"allow proto {proto} from 192.168.0.0/16 to any port {port}" in " ".join(added).replace(" comment", "\n")
     assert not any("0.0.0.0/0" in a or "Anywhere" in a for a in added)
-    assert out.count("folder sync on 22100") == 1
+    assert out.count("folder sync on 22100 and its mirrors on 2222") == 1
     (tmp_path / ".env").write_text("")
     assert _helpers(tmp_path, "sync_port").strip() == "22000"
 
@@ -416,15 +416,45 @@ NGINX_SITE='{sites / "curo"}' refresh_nginx_site"""
     (sites / "curo").write_text("new site\n")
     assert "install-nginx" not in _helpers(tmp_path, script), "a site already up to date is left alone"
     core = (SCRIPTS / "ctl" / "core.sh").read_text()
-    assert core.count("refresh_nginx_site\n    home_access") == 2  # on every update, a redeploy or not
+    assert core.count("refresh_nginx_site\n    mirror_setup\n    home_access") == 2  # on every update, a redeploy or not
 
 
 def test_status_says_whether_home_reaches_the_page_and_the_folder_sync(tmp_path):
     (tmp_path / ".env").write_text("CURO_SYNCTHING_PORT=22100\n")
     base = """TARGET_PORT=8300; id() { echo 0; }; row() { echo "$*"; }
-ufw() { printf 'Status: active\\n\\n22/tcp ALLOW Anywhere\\n8300/tcp ALLOW 192.168.0.0/16 # curo at home\\n%s' "$EXTRA"; }
+ufw() { printf 'Status: active\\n\\n22/tcp ALLOW Anywhere\\n8300/tcp ALLOW 192.168.0.0/16 # curo at home\\n%b' "$EXTRA"; }
 firewall_status 2>&1"""
     closed = _helpers(tmp_path, "EXTRA=''; " + base)
-    assert "page 8300 open, folder sync 22100 closed at home" in closed and "'curo-ctl update' opens port 22100" in closed
-    opened = _helpers(tmp_path, "EXTRA='22100 ALLOW 192.168.0.0/16\\n'; " + base)  # a rule added by hand, no protocol named
-    assert "folder sync 22100 open at home" in opened and "cannot reach" not in opened
+    assert "page 8300 open, folder sync 22100 closed, mirrors 2222 closed at home" in closed and "'curo-ctl update' opens port 22100" in closed
+    assert "opens port 2222" in closed
+    opened = _helpers(tmp_path, "EXTRA='22100 ALLOW 192.168.0.0/16\\n2222/tcp ALLOW 192.168.0.0/16\\n'; " + base)  # one added by hand, no protocol named
+    assert "folder sync 22100 open, mirrors 2222 open at home" in opened and "cannot" not in opened
+
+
+def test_the_mirrors_door_is_curos_own_and_set_up_on_every_update(tmp_path):
+    """D33: Music, Books and Films by rsync over SSH through Curo's own sshd on 2222 (the machine's ssh stays as it is): one
+    user whose shell is mirror-serve, keys only, its places filled in from where Curo lives."""
+    (tmp_path / ".env").write_text("CURO_FILES_DIR=/data/files\n")
+    deploy = SCRIPTS.parent / "deploy" / "mirror"
+    out = _helpers(tmp_path, f"""DATA_DIR=/srv/curo/shared/data; install() {{ cp "${{@: -2:1}}" '{tmp_path}/put'; }}
+mirror_rrsync() {{ echo /usr/bin/rrsync; }}
+mirror_put '{deploy / "mirror-serve"}' '{tmp_path}/none' 0755; grep -E '^(MODULES|ROOTS|RRSYNC) =' '{tmp_path}/put'
+mirror_put '{deploy / "sshd_config"}' '{tmp_path}/none' 0644; grep -E '^(Port|AuthorizedKeysCommand|AllowUsers|PasswordAuthentication) ' '{tmp_path}/put'""")
+    assert 'MODULES = "/srv/curo/shared/data/mirror/modules.json"' in out and 'ROOTS = [r for r in "/srv/curo/shared/data:/data/files"' in out
+    assert 'RRSYNC = "/usr/bin/rrsync"' in out and out.count("changed") == 2
+    for line in ("Port 2222", "AuthorizedKeysCommand /usr/local/lib/curo/mirror-keys %u", "AllowUsers curo-mirror", "PasswordAuthentication no"):
+        assert line in out
+    import re
+
+    assert not re.search(r"@[A-Z_]+@", (tmp_path / "put").read_text())  # every place filled in
+    core = (SCRIPTS / "ctl" / "core.sh").read_text()
+    assert "  mirror_setup\n  home_access" in core  # at install too
+
+
+def test_media_streams_through_nginx_without_spooling_or_compression():
+    """D33: a film or a song through the public address streams as the app sends it, Range and all; nginx neither spools it
+    to its own temp files first (which held a seek back until the file was written) nor compresses it."""
+    site = (SCRIPTS.parent / "deploy" / "nginx" / "curo.nginx.conf.template").read_text()
+    rest = site[site.index("location / {"):]
+    assert "proxy_max_temp_file_size 0;" in rest and "gzip off;" in rest and "proxy_read_timeout 1h;" in rest
+    assert "proxy_set_header Range" not in rest  # nginx passes the client's Range and If-Range as they are

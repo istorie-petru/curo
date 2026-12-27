@@ -9,13 +9,43 @@ class SyncChallenge(Model):
     challenge: str
 
 
+class SyncRsync(Model):
+    """Where a computer reads the one-way mirrors (D33): rsync over SSH as `user` on `host`:`port`, the host key pinned by its
+    fingerprint, one of `modules` (music, books, films) at a time, home network only."""
+
+    host: str
+    port: int
+    user: str
+    host_key_fingerprint: str
+    modules: list[str]
+
+
 class SyncComputerPaired(Model):
-    """`computer_id` signs every later call; the desktop pairs its Syncthing with `server_syncthing_id` on `sync_port`."""
+    """`computer_id` signs every later call; the desktop pairs its Syncthing with `server_syncthing_id` on `sync_port`, and
+    reads the mirrors as `rsync` says when it sent an `rsync_key`."""
 
     computer_id: str
     server_syncthing_id: str
     sync_port: int
     token: str = ""  # the computer's own API connection (tasks, calendar, contacts, music), shown once
+    rsync: SyncRsync | None = None
+
+
+class SyncRsyncKeyed(Model):
+    rsync: SyncRsync
+
+
+class SyncMirror(Model):
+    files: int
+    bytes: int
+    updated_at: str
+
+
+class SyncMirrors(Model):
+    """Each mirror's size now, so a run knows what it should bring and stops before deleting far more."""
+
+    modules: dict[str, SyncMirror]
+    reachable_port: int
 
 
 class SyncTrip(Model):

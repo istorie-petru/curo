@@ -316,9 +316,11 @@ firewall_status() {
   if ! grep -q '^Status: active' <<<"$rules"; then row firewall off "ufw is installed but inactive"; return 0; fi
   sync="$(sync_port)"
   home="page ${TARGET_PORT} $(grep -qE "^${TARGET_PORT}(/tcp)? .*ALLOW.*192\.168\." <<<"$rules" && echo open || echo closed)"
-  home="${home}, folder sync ${sync} $(grep -qE "^${sync}(/tcp)? .*ALLOW.*192\.168\." <<<"$rules" && echo open || echo closed) at home"
+  home="${home}, folder sync ${sync} $(grep -qE "^${sync}(/tcp)? .*ALLOW.*192\.168\." <<<"$rules" && echo open || echo closed)"
+  home="${home}, mirrors ${MIRROR_PORT:-2222} $(grep -qE "^${MIRROR_PORT:-2222}(/tcp)? .*ALLOW.*192\.168\." <<<"$rules" && echo open || echo closed) at home"
   row firewall running "ufw, $(grep -c ALLOW <<<"$rules") allow rules; ${home}"
   grep -qE "^${sync}(/tcp)? .*ALLOW.*192\.168\." <<<"$rules" || warn "Desktops at home cannot reach Curo's folder sync: 'curo-ctl update' opens port ${sync} to the home network."
+  grep -qE "^${MIRROR_PORT:-2222}(/tcp)? .*ALLOW.*192\.168\." <<<"$rules" || warn "Desktops at home cannot read Music, Books and Films: 'curo-ctl update' opens port ${MIRROR_PORT:-2222} to the home network."
 }
 
 # A site installed before 5.1.4 stops uploads at 50 MB; only that line of the installed nginx configuration is changed.

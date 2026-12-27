@@ -1,0 +1,16 @@
+# Curo's own SSH door for the one-way mirrors (D33). Written by curo-ctl; the machine's ssh.service is not touched.
+[Unit]
+Description=Curo mirrors (rsync over SSH, home network only)
+After=network.target
+
+[Service]
+Type=simple
+ExecStartPre=/bin/mkdir -p -m 0755 /run/sshd
+ExecStartPre=/usr/sbin/sshd -t -f @CONF_DIR@/sshd_config
+ExecStart=/usr/sbin/sshd -D -e -f @CONF_DIR@/sshd_config
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

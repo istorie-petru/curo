@@ -483,3 +483,30 @@ goes public when Curo 6 ships, so everything below points at the public address 
   next event still to come, events, tasks due, overdue). Plan and Week keep All day, Time and Habits under them; 4 weeks lists
   what is soon after today. Built from what the view read (calendar_side.py): no query more while today is on screen.
 - Filters stay out of the panel: the search bar is becoming the place for them.
+
+## D33. Music, Books and Films go one way by rsync; volumes sync both ways with Syncthing and hold no songs or films (István 2026-12-27)
+
+- 16:32, "Rsync yes, especially for anything that is one way too. Syncthing for custom volumes, that work both ways, and contains
+  no database (so normal files, md txt etc). Add a rule to never allow mp3 or mp4 on these volumes or the explorer. Streaming
+  baked in all the apps so they work flowless, and at the highest quality if posible". Syncthing's single connection gave a
+  first copy of 122 GB of Music at about 40 MB/s; rsync over SSH runs at the disk's or the network's speed.
+- **The door**: Curo's own sshd instance, `curo-mirror-sshd` on port 2222 (the machine's sshd is not touched), its own ed25519
+  host key, keys only, one user `curo-mirror` whose login shell is `mirror-serve`, ufw open only from 10/8, 172.16/12,
+  192.168/16 and 100.64/10. curo-ctl sets it up at install and on every update (scripts/ctl/mirror.sh, deploy/mirror/).
+- **Keys**: the app never writes an authorized_keys file. It keeps {computer: ed25519 key} in data/mirror/keys.json; the
+  root-owned `mirror-keys` (AuthorizedKeysCommand) writes each line itself: home ranges only, `restrict`, `mirror-serve <computer>`
+  as the only command. A computer sends its key at pairing (`rsync_key`) or later (POST /api/v1/sync/rsync/key, signed); removing
+  it removes the key, and the door refuses it at once.
+- **Reading only**: `mirror-serve` takes music, books or films, finds the folder in data/mirror/modules.json (the folders
+  syncthing_service.target shares: Music, Books, Videos), accepts it only inside Curo's data or files folder, and runs
+  `rrsync -ro` there. Any other name, a write, or another command is refused; a missing or empty folder exits 77 with
+  "curo: module unavailable", which a computer takes as a hard stop (never a reason to delete its copy).
+- GET /api/v1/sync/rsync gives each mirror's files, bytes and newest change, so a run knows what it should bring and stops before
+  deleting far more. Once a computer has a key it leaves the Syncthing folders of Music, Books and Films (its files stay);
+  desktops that never sent one keep them.
+- **No songs or films in α, a volume or Templates**: upload, copy, move in and a rename to such a name are refused with where they go
+  (Sound or Curotrack, Import); Syncthing's patterns for α and every volume pass none either way (added to the patterns of folders
+  shared before). Songs and films there already stay, are listed, and may move inside the same α or volume or go to their app.
+- **Streaming**: the API sends the original song, film (`original=true`) and book with Range, Content-Length and no gzip; nginx
+  no longer spools a film to its temp files before sending it. Sound on the phone plays the copy on the phone and else streams the
+  original; Plack streams the original and asks for the repackaged copy only when the phone cannot play it.

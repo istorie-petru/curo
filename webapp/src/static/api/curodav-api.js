@@ -314,6 +314,8 @@ const OPERATIONS = {
   syncPairDevice: ["POST", "/sync/devices", "json", "json"],
   syncRenameVolume: ["POST", "/sync/volumes/{folder_id}/rename", "json", "json"],
   syncRestoreBin: ["POST", "/sync/bin/restore", "json", "json"],
+  syncRsyncKey: ["POST", "/sync/rsync/key", "json", "json"],
+  syncRsyncStatus: ["GET", "/sync/rsync", "", "json"],
   syncShare: ["POST", "/sync/share", "json", "json"],
   syncStart: ["POST", "/sync/start", "", "json"],
   syncStatus: ["GET", "/sync", "", "json"],
@@ -1115,6 +1117,10 @@ export class CurodavApi extends Client {
   syncRenameVolume(params, body, options) { return this.call("syncRenameVolume", params, body, options); }
   /** Sync Restore Bin @param {import('./curodav-api.types.js').SyncRestoreBody} body @returns {Promise<import('./curodav-api.types.js').SyncRestored>} */
   syncRestoreBin(body, options) { return this.call("syncRestoreBin", undefined, body, options); }
+  /** This computer's ed25519 key for reading Music, Books and Films over SSH, in place of any earlier one. From then on it leaves the Syncthing folders that brought them (its files stay); older desktops that never sent a key keep those. @param {import('./curodav-api.types.js').SyncRsyncKeyBody} body @returns {Promise<import('./curodav-api.types.js').SyncRsyncKeyed>} */
+  syncRsyncKey(body, options) { return this.call("syncRsyncKey", undefined, body, options); }
+  /** Each mirror's files, bytes and newest change: what a run should bring, and how much it may delete before it stops to ask. @returns {Promise<import('./curodav-api.types.js').SyncMirrors>} */
+  syncRsyncStatus(options) { return this.call("syncRsyncStatus", undefined, undefined, options); }
   /** Shares the server's Music, Books, Notes, Videos, Pineart or Photos folder, or with kind "home" α, with a paired device. @param {import('./curodav-api.types.js').SyncShareBody} body @returns {Promise<import('./curodav-api.types.js').SyncShared>} */
   syncShare(body, options) { return this.call("syncShare", undefined, body, options); }
   /** Starts the server's Syncthing; it stays on, as the switch in Settings does. @returns {Promise<import('./curodav-api.types.js').SyncRunning>} */

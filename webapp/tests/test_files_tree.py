@@ -264,6 +264,7 @@ def test_a_link_is_not_made_again_when_its_folder_changes_and_passes_together_do
     import threading
 
     with _client(monkeypatch, tmp_path):
+        (tmp_path / "bk").mkdir(exist_ok=True)  # the server-start backup waits a minute now (777cb72): the folder may not be there yet
         with db.connect(tmp_path / "c.sqlite") as conn:
             files_tree.sync(conn)
             link = files_tree.root_for(conn) / "System" / "Backups"

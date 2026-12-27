@@ -8,6 +8,8 @@ its folders, without the user ever opening Syncthing. The server side is the Syn
 - POST /api/v1/sync/folders   {folder_id, device_id, kind | volume}  -> {folder_id, name}   a folder the desktop offers, taken
 - POST /api/v1/sync/share     {kind, device_id}          -> {folder_id, label, receive_only}  a server folder (or α) offered to it
 - POST /api/v1/sync/pair      {code, password, name, public_key, syncthing_id, folders}  -> {computer_id, ...}  home network only
+- POST /api/v1/sync/rsync/key {public_key} -> {rsync}   this computer's ed25519 key for the one-way mirrors (D33), replacing any
+- GET  /api/v1/sync/rsync     -> {modules: {music|books|films: {files, bytes, updated_at}}, reachable_port}
 - GET  /api/v1/sync/challenge -> {challenge}   for a paired computer (X-Curo-Computer), single use, one minute
 - GET  /api/v1/sync/trips, POST /api/v1/sync/trips/{folder_id}/{yes|restore}   the server's fuse (sync_fuse.py)
 - GET  /api/v1/sync/bin?folder_id=, POST /api/v1/sync/bin/restore {folder_id, since}   the Curo Bin, 90 days
@@ -28,13 +30,13 @@ from typing import Any
 
 from fastapi import Depends, HTTPException, Request
 
-from .. import access_tokens, api_activity, api_auth, api_contract, sync_computers, sync_fuse
+from .. import access_tokens, api_activity, api_auth, api_contract, mirror, sync_computers, sync_fuse
 from .. import syncthing_service as st
 from ..api_contract import takes
 from ..api_models import bodies_sync, bodies_sync_pairing
 from ..api_models.sync import SyncFolder, SyncPaired, SyncRunning, SyncShared, SyncStatus
-from ..api_models.sync_pairing import (SyncAnswered, SyncBin, SyncChallenge, SyncComputerPaired, SyncExpected, SyncLeft, SyncRestored,
-                                      SyncHello, SyncTrips, SyncVolume, SyncVolumes)
+from ..api_models.sync_pairing import (SyncAnswered, SyncBin, SyncChallenge, SyncComputerPaired, SyncExpected, SyncLeft, SyncMirrors,
+                                      SyncRestored, SyncRsyncKeyed, SyncHello, SyncTrips, SyncVolume, SyncVolumes)
 from ..deps import get_db
 from ..log import get_logger
 
@@ -194,6 +196,31 @@ def sync_challenge(request: Request, conn=Depends(get_db)):
 def sync_leave(conn=Depends(get_db), token=Depends(sealed)):
     """Disconnect on the computer: off the list, its API connection and its Syncthing device gone, as Remove in Settings does."""
     return {"left": sync_computers.remove(conn, token["computer_id"]) is not None}
+
+
+# ---------------------------------------------------------------- the one-way mirrors (D33)
+@router.post("/rsync/key", response_model=SyncRsyncKeyed, operation_id="syncRsyncKey")
+def sync_rsync_key(request: Request, body: takes(bodies_sync_pairing.SyncRsyncKeyBody, optional=True) = None, conn=Depends(get_db),
+                   token=Depends(sealed)):
+    """This computer's ed25519 key for reading Music, Books and Films over SSH, in place of any earlier one. From then on it
+    leaves the Syncthing folders that brought them (its files stay); older desktops that never sent a key keep those."""
+    db_path = request.app.state.settings.db_path
+    try:
+        mirror.set_key(db_path, token["computer_id"], str((body or {}).get("public_key") or ""))
+    except mirror.BadKey as exc:
+        raise HTTPException(422, detail={"error": "invalid", "message": str(exc)}) from None
+    if token.get("syncthing_id"):
+        try:
+            st.leave_one_way(conn, db_path, token["syncthing_id"])
+        except st.SyncthingError:
+            logger.warning("Syncthing did not answer; %s keeps its music, books and films folders for now", token["computer_id"])
+    return {"rsync": mirror.target(request.app.state.settings.db_path)}
+
+
+@router.get("/rsync", response_model=SyncMirrors, operation_id="syncRsyncStatus")
+def sync_rsync_status(request: Request, token=Depends(sealed)):
+    """Each mirror's files, bytes and newest change: what a run should bring, and how much it may delete before it stops to ask."""
+    return mirror.status(request.app.state.settings.db_path)
 
 
 # ---------------------------------------------------------------- volumes across computers (FS-14, FS-15)

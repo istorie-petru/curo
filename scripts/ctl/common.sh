@@ -396,6 +396,8 @@ missing_book_tools() {
   command -v tesseract >/dev/null 2>&1 || printf '%s\n' tesseract-ocr tesseract-ocr-eng
   command -v espeak-ng >/dev/null 2>&1 || echo espeak-ng
   command -v syncthing >/dev/null 2>&1 || echo syncthing
+  command -v rsync >/dev/null 2>&1 || echo rsync  # the one-way mirrors (D33): rrsync comes with it
+  command -v sshd >/dev/null 2>&1 || [ -x /usr/sbin/sshd ] || echo openssh-server
   { command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1; } || echo ffmpeg
   command -v fpcalc >/dev/null 2>&1 || echo libchromaprint-tools
   command -v restic >/dev/null 2>&1 || echo restic

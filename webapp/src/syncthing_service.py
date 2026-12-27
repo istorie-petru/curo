@@ -31,6 +31,12 @@ TARGETS = {"music": ("Music", "Music"), "videos": ("Videos", "Videos"), "notes":
 IN_TREE = ("videos", "notes")  # folders that live in the file tree itself, under Collections
 IGNORES = ["(?d).DS_Store", "(?d)Thumbs.db", "(?d)desktop.ini", "(?d)*.tmp", "(?d)~$*", "(?d).~lock.*#", "(?d)*.lock", "(?d)*.swp",
            "metadata.db", "metadata_db_prefs_backup.json", "*.opf"]  # what other programs leave beside notes and books
+# α and the volumes sync both ways and hold only plain files (D33): Syncthing passes no song or film there, either way; what is
+# there already stays where it is. Music, Books and Films go one way, by rsync (mirror.py).
+NO_MEDIA = ["(?i)*" + ext for ext in (".mp3", ".flac", ".wav", ".ogg", ".oga", ".opus", ".m4a", ".m4b", ".aac", ".wma", ".aif", ".aiff",
+                                      ".alac", ".ape", ".wv", ".dsf", ".mka", ".mp4", ".m4v", ".mkv", ".webm", ".mov", ".avi", ".wmv",
+                                      ".mpg", ".mpeg", ".ts", ".m2ts", ".3gp", ".flv", ".ogv")]
+PLAIN_IGNORES = IGNORES + NO_MEDIA
 NOTES_OPTIONS = {"fsWatcherDelayS": 30, "order": "newestFirst"}  # the Notes folder: wait for typing to pause, newest note first
 VOLUMES_META = "syncthing_volumes"  # {folder id: {"name": shown name}}; a volume's files live in libraries/Volumes/<folder id>
 SERVER_IS_SOURCE = {"music", "calibre", "videos"}  # canon 5.1: made by share_kind, these send only; a desktop keeps a read-only copy
@@ -257,6 +263,23 @@ def _settle(conn) -> None:
             versioning = {**f["versioning"], "params": {**(f["versioning"].get("params") or {}), "cleanoutDays": BIN_DAYS}}  # 30 -> 90 days
             _call(conn, "PATCH", "/rest/config/folders/" + urllib.request.quote(f["id"], safe=""), {"versioning": versioning})
     _books_folder(conn)
+    _plain_folders(conn)
+
+
+def _plain_folders(conn) -> None:
+    """α and every volume pass no song or film (D33), also those shared before the rule: the patterns are added to theirs."""
+    db_path = conn.execute("PRAGMA database_list").fetchone()[2]
+    alpha = home_path(conn)
+    places = {p.resolve() for p in (alpha, target(db_path, "notes") if db_path else None) if p is not None}
+    plain = set(volumes(conn)) | {HOME_ID}
+    for f in _call(conn, "GET", "/rest/config/folders") or []:
+        if f["id"] not in plain and Path(f["path"]).resolve() not in places:
+            continue
+        url = "/rest/db/ignores?folder=" + urllib.request.quote(f["id"], safe="")
+        have = list((_call(conn, "GET", url) or {}).get("ignore") or [])
+        missing = [p for p in NO_MEDIA if p not in have]
+        if missing:
+            _call(conn, "POST", url, {"ignore": have + missing})
 
 
 def _books_folder(conn) -> None:
@@ -336,7 +359,7 @@ def accept_folder(conn, db_path: str | Path, folder_id: str, device_id: str, kin
         "devices": [{"deviceID": device_id}], "rescanIntervalS": 0, "fsWatcherEnabled": False, "ignorePerms": True, "versioning": VERSIONS,
         **(NOTES_OPTIONS if kind == "notes" else {})})
     if kind in ("notes", "calibre"):
-        _call(conn, "POST", "/rest/db/ignores?folder=" + urllib.request.quote(folder_id, safe=""), {"ignore": IGNORES})
+        _call(conn, "POST", "/rest/db/ignores?folder=" + urllib.request.quote(folder_id, safe=""), {"ignore": PLAIN_IGNORES if kind == "notes" else IGNORES})
 
 
 def scan_notes(conn, rels: list[str] = ()) -> None:
@@ -400,6 +423,7 @@ def accept_volume(conn, db_path: str | Path, folder_id: str, device_id: str, nam
     _call(conn, "PUT", _folder_url(folder_id), {
         "id": folder_id, "label": clean, "path": str(path), "type": "sendreceive", "devices": [{"deviceID": device_id}],
         "rescanIntervalS": 0, "fsWatcherEnabled": False, "ignorePerms": True, "versioning": VERSIONS})
+    _call(conn, "POST", "/rest/db/ignores?folder=" + urllib.request.quote(folder_id, safe=""), {"ignore": PLAIN_IGNORES})
     shared[folder_id] = {"name": clean}
     _save_volumes(conn, shared)
     return clean
@@ -469,7 +493,7 @@ def share_home(conn, device_id: str) -> None:
     _call(conn, "PUT", _folder_url(HOME_ID), {
         "id": HOME_ID, "label": "α", "path": str(path), "type": "sendreceive", "devices": [{"deviceID": device_id}],
         "rescanIntervalS": 0, "fsWatcherEnabled": False, "ignorePerms": True, "versioning": VERSIONS, **NOTES_OPTIONS})
-    _call(conn, "POST", "/rest/db/ignores?folder=" + urllib.request.quote(HOME_ID, safe=""), {"ignore": IGNORES})
+    _call(conn, "POST", "/rest/db/ignores?folder=" + urllib.request.quote(HOME_ID, safe=""), {"ignore": PLAIN_IGNORES})
 
 
 def rename_volume(conn, folder_id: str, name: str) -> str:
@@ -524,7 +548,7 @@ def share_kind(conn, db_path: str | Path, kind: str, device_id: str) -> dict:
         "devices": [{"deviceID": device_id}], "rescanIntervalS": 0, "fsWatcherEnabled": False, "ignorePerms": True, "versioning": VERSIONS,
         **(NOTES_OPTIONS if kind == "notes" else {})})
     if kind in ("notes", "calibre"):
-        _call(conn, "POST", "/rest/db/ignores?folder=" + urllib.request.quote(folder_id, safe=""), {"ignore": IGNORES})
+        _call(conn, "POST", "/rest/db/ignores?folder=" + urllib.request.quote(folder_id, safe=""), {"ignore": PLAIN_IGNORES if kind == "notes" else IGNORES})
     return {"folder_id": folder_id, "label": TARGETS[kind][0], "receive_only": kind in RECEIVE_ONLY}
 
 
@@ -536,6 +560,19 @@ def add_volume_device(conn, folder_id: str, device_id: str) -> None:
     devices = folder.get("devices") or []
     if not any(d["deviceID"] == device_id for d in devices):
         _call(conn, "PATCH", _folder_url(folder_id), {"devices": devices + [{"deviceID": device_id}]})
+
+
+def leave_one_way(conn, db_path: str | Path, device_id: str) -> int:
+    """A computer that reads Music, Books and Films by rsync now (D33) leaves the Syncthing folders that brought them; its files
+    stay where they are, and computers that have not moved on keep theirs. Returns how many folders it left."""
+    places = {target(db_path, kind).resolve() for kind in SERVER_IS_SOURCE} | {(libraries_dir(db_path) / TARGETS[k][1]).resolve() for k in SERVER_IS_SOURCE}
+    left = 0
+    for f in _call(conn, "GET", "/rest/config/folders") or []:
+        devices = f.get("devices") or []
+        if Path(f["path"]).resolve() in places and any(d["deviceID"] == device_id for d in devices):
+            _call(conn, "PATCH", _folder_url(f["id"]), {"devices": [d for d in devices if d["deviceID"] != device_id]})
+            left += 1
+    return left
 
 
 def ignore_folder(conn, folder_id: str, device_id: str, label: str = "") -> None:

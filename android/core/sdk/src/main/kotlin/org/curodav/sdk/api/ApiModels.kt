@@ -2060,6 +2060,8 @@ data class MediaEntry(
 data class MediaFile(
     val edition: String = "",
     val format: String = "",
+    val path: String = "",
+    val size: Long = 0,
 )
 
 /** The first words of the entry's book and a title read from them; `read_from` is the file's format, or "ocr" for a scan's searchable copy; all empty without a readable file. */
@@ -4164,13 +4166,14 @@ data class SyncChallenge(
     val challenge: String = "",
 )
 
-/** `computer_id` signs every later call; the desktop pairs its Syncthing with `server_syncthing_id` on `sync_port`. */
+/** `computer_id` signs every later call; the desktop pairs its Syncthing with `server_syncthing_id` on `sync_port`, and reads the mirrors as `rsync` says when it sent an `rsync_key`. */
 @Serializable
 data class SyncComputerPaired(
     val computer_id: String = "",
     val server_syncthing_id: String = "",
     val sync_port: Long = 0,
     val token: String = "",
+    val rsync: SyncRsync? = null,
 )
 
 @Serializable
@@ -4228,6 +4231,20 @@ data class SyncLeft(
 )
 
 @Serializable
+data class SyncMirror(
+    val files: Long = 0,
+    val bytes: Long = 0,
+    val updated_at: String = "",
+)
+
+/** Each mirror's size now, so a run knows what it should bring and stops before deleting far more. */
+@Serializable
+data class SyncMirrors(
+    val modules: Map<String, SyncMirror> = emptyMap(),
+    val reachable_port: Long = 0,
+)
+
+@Serializable
 data class SyncPairBody(
     val code: String? = null,
     val password: String? = null,
@@ -4235,6 +4252,7 @@ data class SyncPairBody(
     val public_key: String? = null,
     val syncthing_id: String? = null,
     val folders: List<String>? = null,
+    val rsync_key: String? = null,
 )
 
 @Serializable
@@ -4251,6 +4269,26 @@ data class SyncRestoreBody(
 @Serializable
 data class SyncRestored(
     val restored: Long = 0,
+)
+
+/** Where a computer reads the one-way mirrors (D33): rsync over SSH as `user` on `host`:`port`, the host key pinned by its fingerprint, one of `modules` (music, books, films) at a time, home network only. */
+@Serializable
+data class SyncRsync(
+    val host: String = "",
+    val port: Long = 0,
+    val user: String = "",
+    val host_key_fingerprint: String = "",
+    val modules: List<String> = emptyList(),
+)
+
+@Serializable
+data class SyncRsyncKeyBody(
+    val public_key: String? = null,
+)
+
+@Serializable
+data class SyncRsyncKeyed(
+    val rsync: SyncRsync = SyncRsync(),
 )
 
 @Serializable

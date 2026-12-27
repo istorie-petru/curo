@@ -806,6 +806,8 @@ def rename(conn, rel: str, name: str) -> str:
     if path is None or not changeable(conn, rel):
         raise PermissionError(why_not(conn, rel))
     new = path.with_name(_clean(name))
+    if path.is_file() and volumes.is_media(new.name) and not volumes.is_media(path.name) and volumes.accepted(rel) is None:
+        raise PermissionError(volumes.media_refusal(new.name))  # no song or film by a new name either
     if new.exists():
         raise ValueError("That name is taken")
     path.rename(new)
@@ -877,13 +879,24 @@ def _into_kept(rel: str, dest_rel: str) -> str:
     return ""
 
 
-def _wrong_kind(path: Path, rel: str, dest_rel: str) -> str:
+def _wrong_kind(path: Path, rel: str, dest_rel: str, keep: bool = False) -> str:
     """Why a file, or a file inside a folder, cannot go into this folder of Curo's own volume, or "". Within one managed folder
     (Books to a folder in Books) everything may move: what is there already belongs there."""
-    if volumes.accepted(dest_rel) is None or (volumes.kind_of(rel) and volumes.kind_of(rel) == volumes.kind_of(dest_rel)):
+    if volumes.accepted(dest_rel) is None:
+        if keep and _place(rel) == _place(dest_rel):
+            return ""  # a song already in this α or volume may move about in it (D33): nothing new comes in
+        files = [path] if path.is_file() else [p for p in path.rglob("*") if p.is_file() and not p.name.startswith(".")][:5000]
+        return next((volumes.media_refusal(f.name) for f in files if volumes.is_media(f.name)), "")
+    if volumes.kind_of(rel) and volumes.kind_of(rel) == volumes.kind_of(dest_rel):
         return ""
     files = [path] if path.is_file() else [p for p in path.rglob("*") if p.is_file() and not p.name.startswith(".")][:5000]
     return next((why for f in files if (why := volumes.refusal(dest_rel, f.name))), "")
+
+
+def _place(rel: str) -> str:
+    """The synced place a path is in: α (with Templates), one volume, or what else is at the top."""
+    parts = _parts(alias(rel))
+    return "/".join(parts[:2]) if parts[0] in ("Volumes", "Collections") else "Home" if parts[0] in ("Home", i18n.N_("Templates")) else parts[0]
 
 
 def copy(conn, rel: str, dest_rel: str) -> str:
@@ -917,7 +930,7 @@ def move(conn, rel: str, dest_rel: str) -> str:
         raise PermissionError(drops.reason(dest_rel, "moved to") if drops.owner(dest_rel) and _collection(dest_rel) not in ARRANGED else "Files and folders move only into folders of your own")
     if why := _into_kept(rel, dest_rel) or ("Books and pictures stay in their collection" if _kept(conn, rel) and _collection(rel) != _collection(dest_rel) else ""):
         raise PermissionError(why)
-    if why := _wrong_kind(path, rel, dest_rel):
+    if why := _wrong_kind(path, rel, dest_rel, keep=True):
         raise PermissionError(why)
     if (dest / path.name).exists():
         raise ValueError("A file with that name is already there")

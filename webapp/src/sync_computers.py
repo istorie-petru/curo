@@ -65,6 +65,15 @@ def _save(conn, value: dict) -> None:
     db.set_app_meta(conn, COMPUTERS_META, json.dumps(value))
 
 
+def _drop_mirror_key(conn, computer_id: str) -> None:
+    """Its key for the mirrors goes with it (D33): the next connection it tries is refused by the door itself."""
+    from . import mirror
+
+    row = conn.execute("PRAGMA database_list").fetchone()
+    if row and row[2]:
+        mirror.drop_key(row[2], computer_id)
+
+
 def remove(conn, computer_id: str) -> dict | None:
     """Cuts a computer at once: off the list, its API connection revoked and its Syncthing device unpaired."""
     from . import access_tokens
@@ -73,6 +82,7 @@ def remove(conn, computer_id: str) -> dict | None:
     value = computers(conn)
     gone = value.pop(computer_id, None)
     _save(conn, value)
+    _drop_mirror_key(conn, computer_id)
     if gone and gone.get("token_uid"):
         access_tokens.revoke_token(conn, gone["token_uid"])
     if gone and gone.get("syncthing_id"):
@@ -231,7 +241,15 @@ def pair(conn, settings, request, body: dict[str, Any]) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001  a bad key is refused like the rest
         raise Refused from exc
     syncthing_id = str(body.get("syncthing_id") or "").strip().upper()
+    from . import mirror
     from .routers.api_sync import DEVICE_ID
+
+    rsync_key = str(body.get("rsync_key") or "").strip()
+    if rsync_key:
+        try:
+            mirror.clean_key(rsync_key)
+        except mirror.BadKey as exc:  # a bad key is refused like the rest
+            raise Refused from exc
 
     if not DEVICE_ID.match(syncthing_id):
         raise Refused
@@ -254,7 +272,12 @@ def pair(conn, settings, request, body: dict[str, Any]) -> dict[str, Any]:
     notifications.notify(conn, "reminder", f"{name} is connected", "Paired in person on your home network. Remove it in Settings, Connections if that was not you.",
                          url="/settings/connections", key=f"sync-paired-{computer_id}")
     out = st.status(conn, settings.db_path)
-    return {"computer_id": computer_id, "server_syncthing_id": out.get("device_id") or "", "sync_port": st.sync_port(), "token": token}
+    rsync = None
+    if rsync_key:
+        mirror.set_key(settings.db_path, computer_id, rsync_key)
+        rsync = mirror.target(settings.db_path)
+    return {"computer_id": computer_id, "server_syncthing_id": out.get("device_id") or "", "sync_port": st.sync_port(), "token": token,
+            "rsync": rsync}
 
 
 # ---------------------------------------------------------------- lock 3: signed fresh challenges

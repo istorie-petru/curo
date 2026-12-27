@@ -27,7 +27,7 @@ def test_catalogue_and_file_need_the_media_scope(app_client, tmp_path):
     assert app_client.get("/api/v1/media/items", headers=_h(app_client, "read:notes")).status_code == 403
     h = _h(app_client, "read:media")
     item = next(i for i in app_client.get("/api/v1/media/items", headers=h).json()["items"] if i["uid"] == uid)
-    assert item["authors"] == ["Ana Pop"] and item["files"] == [{"edition": edition, "format": "PDF"}]
+    assert item["authors"] == ["Ana Pop"] and item["files"] == [{"edition": edition, "format": "PDF", "path": "", "size": 18}]  # not in the books mirror
     got = app_client.get(f"/api/v1/media/items/{uid}/file", params={"edition": edition, "format": "pdf"}, headers={**h, "Range": "bytes=0-3"})
     assert got.status_code == 206 and got.content == b"%PDF"
     for params in ({"edition": edition, "format": "epub"}, {"edition": "nope", "format": "pdf"}):
@@ -104,3 +104,16 @@ def test_define_asks_the_web_readers_dictionary(app_client, monkeypatch):
     monkeypatch.setattr(book_define, "define", lambda q, lang="en": {"title": q, "source": "Dictionary", "url": "", "entries": [], "summary": lang})
     found = app_client.get("/api/v1/media/define?q=entropy&lang=ro", headers=_h(app_client, "read:media")).json()
     assert (found["title"], found["summary"]) == ("entropy", "ro")
+
+
+def test_a_file_in_the_books_mirror_says_where_it_is_inside_it(tmp_path):
+    """D33: a computer that reads Books by rsync opens a book from its own copy, at `path` inside the mirror."""
+    from src import api_media
+
+    root = tmp_path / "Books"
+    (root / "Ana Pop" / "A book").mkdir(parents=True)
+    (root / "Ana Pop" / "A book" / "a.epub").write_bytes(b"x" * 7)
+    (tmp_path / "elsewhere.pdf").write_bytes(b"y")
+    assert api_media._where(root / "Ana Pop" / "A book" / "a.epub", root.resolve()) == {"path": "Ana Pop/A book/a.epub", "size": 7}
+    assert api_media._where(tmp_path / "elsewhere.pdf", root.resolve()) == {"path": "", "size": 1}
+    assert api_media._where(tmp_path / "gone.pdf", root.resolve()) == api_media._where(None, root) == {"path": "", "size": 0}

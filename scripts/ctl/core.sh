@@ -336,6 +336,7 @@ cmd_install() {
   cmd_update --from-install
   systemctl enable --now "${APP_NAME}.service"
   log "Installed and started ${APP_NAME}.service."
+  mirror_setup
   home_access
   log "Edit ${ENV_FILE} then 'systemctl restart ${APP_NAME}' if you need to change config."
 
@@ -410,8 +411,11 @@ home_access() {
       ufw status 2>/dev/null | grep -qE "^${sync}(/${proto})? .*ALLOW.*${net}" && continue  # one without a protocol covers both
       ufw insert 1 allow proto "$proto" from "$net" to any port "$sync" comment 'curo folder sync at home' >/dev/null; added=1
     done
+    if ! ufw status 2>/dev/null | grep -qE "^${MIRROR_PORT:-2222}(/tcp)? .*ALLOW.*${net}"; then
+      ufw insert 1 allow proto tcp from "$net" to any port "${MIRROR_PORT:-2222}" comment 'curo mirrors at home' >/dev/null; added=1
+    fi
   done
-  [ "$added" -eq 0 ] || log "The firewall lets home and Tailscale addresses reach Curo on port ${TARGET_PORT} and its folder sync on ${sync}."
+  [ "$added" -eq 0 ] || log "The firewall lets home and Tailscale addresses reach Curo on port ${TARGET_PORT}, its folder sync on ${sync} and its mirrors on ${MIRROR_PORT:-2222}."
 }
 
 # The port Curo's own Syncthing listens on: CURO_SYNCTHING_PORT in Curo's settings (22100 beside Curodav, set by the import),
@@ -637,6 +641,7 @@ cmd_update() {
     log "Already on the latest release ($(release_version "$CURRENT_LINK"), ${hash}) and healthy; nothing redeployed (--force to do it anyway)."
     refresh_texign
     refresh_nginx_site
+    mirror_setup
     home_access
     adopt_once
     install_watchdog
@@ -697,6 +702,7 @@ cmd_update() {
     log "Deploy complete: $(release_version "$release_dir") (${release_name})"
     refresh_texign
     refresh_nginx_site
+    mirror_setup
     home_access
     adopt_once
     install_watchdog

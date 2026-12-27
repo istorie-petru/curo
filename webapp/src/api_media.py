@@ -32,6 +32,7 @@ def _files(conn: sqlite3.Connection, edition: dict[str, Any], books: dict[str, d
     """The edition's files that are on the server now. The stored format list can fall behind the files (a synced library's
     files arrive late, a book moved out of Calibre or was moved by hand), so it is read from the book and written back."""
     formats: list[str] = []
+    paths: dict[str, Path] = {}
     calibre = edition.get("calibre_uuid") or ""
     if calibre:
         if books is None:
@@ -41,12 +42,34 @@ def _files(conn: sqlite3.Connection, edition: dict[str, Any], books: dict[str, d
             book = books.get(calibre)
         if book is not None:
             formats = [f["format"] for f in book["formats"] if f["path"].is_file()]
+            paths = {f["format"]: f["path"] for f in book["formats"] if f["path"].is_file()}
             if ",".join(formats) != (edition.get("calibre_formats") or ""):
                 db.set_edition_calibre(conn, edition["uid"], calibre, ",".join(formats))
     own = db.edition_file_format(edition)
-    if own and own not in formats and db.edition_file_path(conn, edition["uid"]) is not None:
+    if own and own not in formats and (own_path := db.edition_file_path(conn, edition["uid"])) is not None:
         formats.append(own)
-    return [{"edition": edition["uid"], "format": f} for f in formats]
+        paths[own] = own_path
+    root = _books_mirror(conn)
+    return [{"edition": edition["uid"], "format": f, **_where(paths.get(f), root)} for f in formats]
+
+
+def _books_mirror(conn: sqlite3.Connection) -> Path | None:
+    """The folder the books mirror serves (D33, mirror-serve's "books"), so a computer can open a book from its own copy."""
+    from . import syncthing_service
+
+    db_path = conn.execute("PRAGMA database_list").fetchone()[2]
+    return syncthing_service.target(db_path, "calibre").resolve() if db_path else None
+
+
+def _where(path: Path | None, root: Path | None) -> dict[str, Any]:
+    """`path` inside the books mirror ("" when the file is elsewhere) and `size` in bytes."""
+    if path is None:
+        return {"path": "", "size": 0}
+    try:
+        real, size = path.resolve(), path.stat().st_size
+    except OSError:
+        return {"path": "", "size": 0}
+    return {"path": real.relative_to(root).as_posix() if root is not None and real.is_relative_to(root) else "", "size": size}
 
 
 def catalogue(conn: sqlite3.Connection) -> dict[str, Any]:

@@ -1,0 +1,68 @@
+#!/usr/bin/python3 -I
+"""The only thing curo-mirror can run (D33), installed by curo-ctl, owned by root; it is also the user's login shell. A paired
+computer reads one of the one-way mirrors, music, books or films, from the folder Curo shares it from, through `rrsync -ro`:
+reading only, inside that folder only. Any other name, any write, any other command is refused."""
+
+import json
+import os
+import sys
+
+MODULES = "@DATA_DIR@/mirror/modules.json"
+ROOTS = [r for r in "@ROOTS@".split(":") if r]
+RRSYNC = "@RRSYNC@"
+NAMES = ("music", "books", "films")
+UNAVAILABLE = 77
+
+
+def fail(message: str, code: int = 1):
+    sys.stderr.write(f"curo: {message}\n")
+    sys.exit(code)
+
+
+def computer(argv: list[str]) -> str:
+    """The computer the key belongs to: `mirror-serve pc-…` from the key's command, run directly or through the login shell."""
+    args = argv[1:]
+    if args[:1] == ["-c"]:
+        args = (args[1] if len(args) > 1 else "").split()[1:]
+    return args[0] if args else ""
+
+
+def request(command: str) -> tuple[list[str], str, str]:
+    """rsync's server command split: (the command up to the ".", the module, the path inside it). Only a sender (reading)."""
+    words = command.split()
+    if len(words) < 4 or words[0] != "rsync" or words[1] != "--server" or "--sender" not in words or "." not in words:
+        fail("only reading a mirror is allowed")
+    dot = words.index(".")
+    paths = words[dot + 1:]
+    if len(paths) != 1:
+        fail("one mirror at a time")
+    parts = [p for p in paths[0].split("/") if p not in ("", ".")]
+    if not parts or parts[0] not in NAMES or ".." in parts:
+        fail("no such mirror (music, books or films)")
+    return words[:dot + 1], parts[0], "/".join(parts[1:])
+
+
+def folder(name: str) -> str:
+    try:
+        with open(MODULES, encoding="utf-8") as f:
+            path = (json.load(f).get("modules") or {}).get(name) or ""
+    except (OSError, ValueError, AttributeError):
+        path = ""
+    real = os.path.realpath(path) if path else ""
+    inside = real and any(os.path.commonpath([real, os.path.realpath(root)]) == os.path.realpath(root) for root in ROOTS)
+    if not (inside and os.path.isdir(real) and any(not e.startswith(".") for e in os.listdir(real))):
+        fail("module unavailable", UNAVAILABLE)
+    return real
+
+
+def main(argv: list[str]) -> None:
+    if not computer(argv):
+        fail("no computer named")
+    head, name, inside = request(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
+    real = folder(name)
+    os.environ["SSH_ORIGINAL_COMMAND"] = " ".join([*head, inside or "."])
+    os.execv(RRSYNC, [RRSYNC, "-ro", real])
+
+
+if __name__ == "__main__":
+    main(sys.argv)

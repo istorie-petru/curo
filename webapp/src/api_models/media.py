@@ -71,6 +71,8 @@ class MediaScale(Model):
 class MediaFile(Model):
     edition: str
     format: str
+    path: str = ""  # inside the books mirror a computer reads by rsync (D33); "" when the file is not in it
+    size: int = 0
 
 
 class MediaNextVideo(Model):

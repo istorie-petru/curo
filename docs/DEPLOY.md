@@ -112,6 +112,8 @@ sudo curo-ctl status
 ```
 
 `core`, `nginx`, `tunnel` and `public` should all say running. `sudo curo-ctl logs core` shows Curo's log if one does not.
+`mirrors` says running when the one-way mirrors' SSH door is up (port 2222, home network only, D33): a paired desktop reads
+Music, Books and Films from it with rsync. `firewall` lists 8300, the folder sync port and 2222 as open at home.
 
 ## During the trial week
 

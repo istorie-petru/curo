@@ -204,3 +204,36 @@ def test_the_api_key_never_shows_on_the_command_line(tmp_path, monkeypatch):
         key = st._key(conn)
     assert not any(key in a for a in seen["args"]) and not any("apikey" in a for a in seen["args"])
     assert seen["env"]["STGUIAPIKEY"] == key and "PATH" in seen["env"]
+
+
+def test_alpha_and_volumes_pass_no_songs_or_films_also_those_shared_before(client, tmp_path):
+    """D33: α and the volumes sync both ways and hold plain files; Music, Books and Films go one way by rsync. A new volume gets
+    the patterns at once; at start the old ones get them added to their own; Music keeps none."""
+    from src import db
+
+    ignores = {}
+    real = client.fake
+
+    def fake(conn, method, path, body=None):
+        if path.startswith("/rest/db/ignores"):
+            folder = path.split("folder=", 1)[1]
+            if method == "POST":
+                ignores[folder] = body["ignore"]
+            return {"ignore": ignores.get(folder, [])}
+        return real(conn, method, path, body)
+
+    st._call = fake
+    with db.connect(tmp_path / "c.sqlite") as conn:
+        st.accept_volume(conn, tmp_path / "c.sqlite", "pc-vol", "PC", "Papers")
+        assert {"(?i)*.mp3", "(?i)*.mp4", "(?i)*.flac", "(?i)*.mkv"} <= set(ignores["pc-vol"]) and "(?d)*.tmp" in ignores["pc-vol"]
+        real.folders.append({"id": "old-vol", "path": str(tmp_path / "libraries" / "Volumes" / "old-vol"), "label": "Old"})
+        real.folders.append({"id": "music", "path": str(tmp_path / "libraries" / "Music"), "label": "Music"})
+        shared = st.volumes(conn)
+        shared["old-vol"] = {"name": "Old"}
+        st._save_volumes(conn, shared)
+        ignores["old-vol"] = ["mine/*.bak"]
+        st._plain_folders(conn)
+        assert ignores["old-vol"][0] == "mine/*.bak" and "(?i)*.mp4" in ignores["old-vol"] and "music" not in ignores
+        before = len(ignores["old-vol"])
+        st._plain_folders(conn)
+        assert len(ignores["old-vol"]) == before  # once is enough

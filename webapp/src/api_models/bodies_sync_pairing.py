@@ -12,6 +12,11 @@ class SyncPairBody(Body):
     public_key: Text = None
     syncthing_id: Text = None
     folders: list[str] | None = None
+    rsync_key: Text = None  # its ed25519 public key for the one-way mirrors (D33)
+
+
+class SyncRsyncKeyBody(Body):
+    public_key: Text = None
 
 
 class SyncRestoreBody(Body):

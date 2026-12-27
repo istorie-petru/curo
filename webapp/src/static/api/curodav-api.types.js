@@ -1809,6 +1809,8 @@
  * @typedef {object} MediaFile
  * @property {string} edition
  * @property {string} format
+ * @property {string} [path]
+ * @property {number} [size]
  */
 /** The first words of the entry's book and a title read from them; `read_from` is the file's format, or "ocr" for a scan's searchable copy; all empty without a readable file.
  * @typedef {object} MediaFirstWords
@@ -3602,12 +3604,13 @@
  * @typedef {object} SyncChallenge
  * @property {string} challenge
  */
-/** `computer_id` signs every later call; the desktop pairs its Syncthing with `server_syncthing_id` on `sync_port`.
+/** `computer_id` signs every later call; the desktop pairs its Syncthing with `server_syncthing_id` on `sync_port`, and reads the mirrors as `rsync` says when it sent an `rsync_key`.
  * @typedef {object} SyncComputerPaired
  * @property {string} computer_id
  * @property {string} server_syncthing_id
  * @property {number} sync_port
  * @property {string} [token]
+ * @property {(SyncRsync|null)} [rsync]
  */
 /**
  * @typedef {object} SyncDeviceBody
@@ -3654,6 +3657,17 @@
  * @property {boolean} left
  */
 /**
+ * @typedef {object} SyncMirror
+ * @property {number} files
+ * @property {number} bytes
+ * @property {string} updated_at
+ */
+/** Each mirror's size now, so a run knows what it should bring and stops before deleting far more.
+ * @typedef {object} SyncMirrors
+ * @property {Record<string, SyncMirror>} modules
+ * @property {number} reachable_port
+ */
+/**
  * @typedef {object} SyncPairBody
  * @property {(string|null)} [code]
  * @property {(string|null)} [password]
@@ -3661,6 +3675,7 @@
  * @property {(string|null)} [public_key]
  * @property {(string|null)} [syncthing_id]
  * @property {(Array<string>|null)} [folders]
+ * @property {(string|null)} [rsync_key]
  */
 /**
  * @typedef {object} SyncPaired
@@ -3674,6 +3689,22 @@
 /**
  * @typedef {object} SyncRestored
  * @property {number} restored
+ */
+/** Where a computer reads the one-way mirrors (D33): rsync over SSH as `user` on `host`:`port`, the host key pinned by its fingerprint, one of `modules` (music, books, films) at a time, home network only.
+ * @typedef {object} SyncRsync
+ * @property {string} host
+ * @property {number} port
+ * @property {string} user
+ * @property {string} host_key_fingerprint
+ * @property {Array<string>} modules
+ */
+/**
+ * @typedef {object} SyncRsyncKeyBody
+ * @property {(string|null)} [public_key]
+ */
+/**
+ * @typedef {object} SyncRsyncKeyed
+ * @property {SyncRsync} rsync
  */
 /**
  * @typedef {object} SyncRunning

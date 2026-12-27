@@ -10364,6 +10364,16 @@
      "format": {
       "title": "Format",
       "type": "string"
+     },
+     "path": {
+      "default": "",
+      "title": "Path",
+      "type": "string"
+     },
+     "size": {
+      "default": 0,
+      "title": "Size",
+      "type": "integer"
      }
     },
     "required": [
@@ -20437,11 +20447,21 @@
     "type": "object"
    },
    "SyncComputerPaired": {
-    "description": "`computer_id` signs every later call; the desktop pairs its Syncthing with `server_syncthing_id` on `sync_port`.",
+    "description": "`computer_id` signs every later call; the desktop pairs its Syncthing with `server_syncthing_id` on `sync_port`, and\nreads the mirrors as `rsync` says when it sent an `rsync_key`.",
     "properties": {
      "computer_id": {
       "title": "Computer Id",
       "type": "string"
+     },
+     "rsync": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SyncRsync"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "server_syncthing_id": {
       "title": "Server Syncthing Id",
@@ -20672,6 +20692,51 @@
     "title": "SyncLeft",
     "type": "object"
    },
+   "SyncMirror": {
+    "properties": {
+     "bytes": {
+      "title": "Bytes",
+      "type": "integer"
+     },
+     "files": {
+      "title": "Files",
+      "type": "integer"
+     },
+     "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "files",
+     "bytes",
+     "updated_at"
+    ],
+    "title": "SyncMirror",
+    "type": "object"
+   },
+   "SyncMirrors": {
+    "description": "Each mirror's size now, so a run knows what it should bring and stops before deleting far more.",
+    "properties": {
+     "modules": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/SyncMirror"
+      },
+      "title": "Modules",
+      "type": "object"
+     },
+     "reachable_port": {
+      "title": "Reachable Port",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "modules",
+     "reachable_port"
+    ],
+    "title": "SyncMirrors",
+    "type": "object"
+   },
    "SyncPairBody": {
     "properties": {
      "code": {
@@ -20731,6 +20796,17 @@
        }
       ],
       "title": "Public Key"
+     },
+     "rsync_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rsync Key"
      },
      "syncthing_id": {
       "anyOf": [
@@ -20799,6 +20875,72 @@
      "restored"
     ],
     "title": "SyncRestored",
+    "type": "object"
+   },
+   "SyncRsync": {
+    "description": "Where a computer reads the one-way mirrors (D33): rsync over SSH as `user` on `host`:`port`, the host key pinned by its\nfingerprint, one of `modules` (music, books, films) at a time, home network only.",
+    "properties": {
+     "host": {
+      "title": "Host",
+      "type": "string"
+     },
+     "host_key_fingerprint": {
+      "title": "Host Key Fingerprint",
+      "type": "string"
+     },
+     "modules": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Modules",
+      "type": "array"
+     },
+     "port": {
+      "title": "Port",
+      "type": "integer"
+     },
+     "user": {
+      "title": "User",
+      "type": "string"
+     }
+    },
+    "required": [
+     "host",
+     "port",
+     "user",
+     "host_key_fingerprint",
+     "modules"
+    ],
+    "title": "SyncRsync",
+    "type": "object"
+   },
+   "SyncRsyncKeyBody": {
+    "properties": {
+     "public_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Public Key"
+     }
+    },
+    "title": "SyncRsyncKeyBody",
+    "type": "object"
+   },
+   "SyncRsyncKeyed": {
+    "properties": {
+     "rsync": {
+      "$ref": "#/components/schemas/SyncRsync"
+     }
+    },
+    "required": [
+     "rsync"
+    ],
+    "title": "SyncRsyncKeyed",
     "type": "object"
    },
    "SyncRunning": {
@@ -38219,6 +38361,69 @@
      }
     },
     "summary": "Sync Pair Computer",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/sync/rsync": {
+   "get": {
+    "description": "Each mirror's files, bytes and newest change: what a run should bring, and how much it may delete before it stops to ask.",
+    "operationId": "syncRsyncStatus",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SyncMirrors"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Sync Rsync Status",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/sync/rsync/key": {
+   "post": {
+    "description": "This computer's ed25519 key for reading Music, Books and Films over SSH, in place of any earlier one. From then on it\nleaves the Syncthing folders that brought them (its files stay); older desktops that never sent a key keep those.",
+    "operationId": "syncRsyncKey",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SyncRsyncKeyBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SyncRsyncKeyed"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Sync Rsync Key",
     "tags": [
      "api-v1"
     ]

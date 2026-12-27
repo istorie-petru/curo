@@ -16,7 +16,7 @@
 set -euo pipefail
 
 INSTALLED_PARTS="/usr/local/lib/curo/ctl"
-PARTS=(common core network apps extras adopt preview system import)
+PARTS=(common core network apps extras adopt preview system import mirror)
 
 CTL_SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 CTL_PARTS=""
@@ -194,6 +194,7 @@ core_status() {
     row core problem "$(release_version "$current"), ${state}, health gives HTTP ${code}; 'curo-ctl logs core'"
   fi
   preview_status
+  mirror_status
   missing="$(missing_base_tools; missing_book_tools)"
   command -v uv >/dev/null 2>&1 || missing="${missing} uv"
   if [ -n "$(echo $missing)" ]; then
