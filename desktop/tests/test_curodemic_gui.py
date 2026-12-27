@@ -576,3 +576,26 @@ def test_ctrl_b_i_k_wrap_the_selection_and_unwrap_it_again(win):
     page.wrap("[", "](https://)")
     assert buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True) == "say word here[](https://)"
     assert buf.get_iter_at_mark(buf.get_insert()).get_offset() == len("say word here[")
+
+
+def test_typing_restyles_only_its_paragraph_and_the_outline_scrolls_its_own_page(win):
+    """István, 2026-12-27: Notes slow in split view, the outline did nothing. The text view scrolls itself (it no longer
+    grows to the note's height), styling after a key covers only the touched paragraph, and a heading's place is reached."""
+    page = win.open_note(win.store.by_title("Alpha"))
+    ed = page.editor
+    assert isinstance(ed.view.get_parent(), Gtk.ScrolledWindow) or isinstance(ed.view.get_parent().get_parent(), Gtk.ScrolledWindow)
+    ed.set_text("# Top\n\n" + "words\n\n" * 400 + "## Far\n\nplain\n")
+    calls = []
+    real = ed.restyle
+    ed.restyle = lambda text=None, lo=0, hi=None: (calls.append((lo, hi)), real(text, lo, hi))[1]
+    end = ed.buffer.get_end_iter()
+    ed.buffer.insert(end, "**bold**\n")
+    ed._styled()
+    lo, hi = calls[-1]
+    assert hi is not None and hi - lo < 200, "only the paragraph typed in"
+    b = ed.buffer
+    at = ed.text().index("bold")
+    assert b.get_iter_at_offset(at).has_tag(b.get_tag_table().lookup("bold"))
+    assert b.get_iter_at_offset(2).has_tag(b.get_tag_table().lookup("h1")), "the rest keeps its styling"
+    ed.scroll_to(ed.text().index("## Far"))
+    assert b.get_iter_at_mark(b.get_insert()).get_offset() == ed.text().index("## Far")

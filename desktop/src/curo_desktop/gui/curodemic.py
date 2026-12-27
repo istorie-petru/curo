@@ -24,7 +24,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("PangoCairo", "1.0")
-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango, PangoCairo  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango, PangoCairo  # noqa: E402
 
 try:
     gi.require_version("GtkSource", "5")
@@ -289,23 +289,73 @@ STYLES = [
 ]
 
 
+def _page_of(base: type) -> type:
+    """A text view that scrolls itself and sets its own margins: a column of at most 720 px in the middle, and the note's
+    title above the text, scrolling with it. Growing to the note's whole height instead made GTK measure all of a long note
+    on each key, and a split tab twice (István, 2026-12-27: Notes unusable in split view)."""
+
+    class Page(base):
+        __gtype_name__ = "CurodemicPage" + base.__name__
+
+        def __init__(self, **kw):
+            super().__init__(**kw)
+            self.header: Gtk.Widget | None = None
+
+        def do_measure(self, orientation: Gtk.Orientation, for_size: int) -> tuple[int, int, int, int]:
+            got = base.do_measure(self, orientation, for_size)
+            if orientation != Gtk.Orientation.HORIZONTAL:
+                return got
+            # the wide margins follow the width, and a long title or details line ellipsizes: neither holds the window wide
+            extra = self.get_left_margin() + self.get_right_margin() - 56
+            return min(max(0, got[0] - extra), 240), max(0, got[1] - extra), got[2], got[3]
+
+        def do_size_allocate(self, width: int, height: int, baseline: int) -> None:
+            side = max(28, (width - 720) // 2)
+            if self.get_left_margin() != side:
+                self.set_left_margin(side)
+                self.set_right_margin(side)
+                quote = self.get_buffer().get_tag_table().lookup("quote")
+                if quote is not None:  # a tag's margin counts from the edge, not from the view's margin
+                    quote.set_property("left-margin", side + 22)
+            if self.header is not None:
+                inner = max(1, width - 2 * side)  # no size request: a child's width would hold the view (and the window) wide
+                top = 28 + self.header.measure(Gtk.Orientation.VERTICAL, inner)[1]
+                if self.get_top_margin() != top:
+                    self.set_top_margin(top)
+                self.move_overlay(self.header, side, 28 - top)
+            base.do_size_allocate(self, width, height, baseline)
+
+    return Page
+
+
+_PAGES: dict[type, type] = {}
+
+
+def page_class(base: type) -> type:
+    if base not in _PAGES:  # a GType is registered once
+        _PAGES[base] = _page_of(base)
+    return _PAGES[base]
+
+
 class Editor(Gtk.Box):
     """A note's text: GtkSourceView (undo, search) in the desktop's document font, with its Markdown marks faint as you type. Ctrl-click opens a
     [[link]] or an address."""
 
-    def __init__(self, on_change: Callable[[], None], on_link: Callable[[str], None]):
+    def __init__(self, on_change: Callable[[], None], on_link: Callable[[str], None], page: bool = False):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
         self.on_change, self.on_link = on_change, on_link
         self.loading = False
         self.styling = 0
+        self.page = page
         if GtkSource is not None:
             self.buffer = GtkSource.Buffer(highlight_matching_brackets=False)
-            self.view = GtkSource.View(buffer=self.buffer, show_line_numbers=False, auto_indent=True, indent_on_tab=True)
+            kind = page_class(GtkSource.View) if page else GtkSource.View
+            self.view = kind(buffer=self.buffer, show_line_numbers=False, auto_indent=True, indent_on_tab=True)
             self.scheme()
             Adw.StyleManager.get_default().connect("notify::dark", lambda *_: self.scheme())
         else:
             self.buffer = Gtk.TextBuffer()
-            self.view = Gtk.TextView(buffer=self.buffer)
+            self.view = (page_class(Gtk.TextView) if page else Gtk.TextView)(buffer=self.buffer)
         self.view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
         self.view.set_pixels_below_lines(6)
         self.view.set_pixels_inside_wrap(3)
@@ -313,10 +363,23 @@ class Editor(Gtk.Box):
         self.view.set_vexpand(True)
         text_tags(self.buffer)
         self.buffer.connect("changed", self.changed)
+        self.touched: list[int] = []  # where typing happened since the last styling: only those paragraphs are styled again
+        self.buffer.connect("insert-text", lambda _b, it, s, _n: self.touched.extend((it.get_offset(), it.get_offset() + len(s))))
+        self.buffer.connect("delete-range", lambda _b, a, _z: self.touched.append(a.get_offset()))
+        self.outer: Gtk.ScrolledWindow | None = None  # the page's scroller when the view grows instead of scrolling itself
         click = Gtk.GestureClick(button=1)
         click.connect("released", self.clicked)
         self.view.add_controller(click)
-        self.append(self.view)
+        if page:
+            self.view.set_bottom_margin(40)
+            self.append(Gtk.ScrolledWindow(child=self.view, hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True))
+        else:
+            self.append(self.view)
+
+    def set_header(self, header: Gtk.Widget) -> None:
+        """Widgets above the text that scroll with it (a page's title)."""
+        self.view.add_overlay(header, 0, 0)
+        self.view.header = header
 
     def scheme(self) -> None:
         if GtkSource is None:
@@ -336,6 +399,7 @@ class Editor(Gtk.Box):
             self.buffer.set_text(text)
         self.buffer.place_cursor(self.buffer.get_start_iter())
         self.loading = False
+        self.touched = []
         self.restyle()
 
     def text(self) -> str:
@@ -350,24 +414,42 @@ class Editor(Gtk.Box):
 
     def _styled(self) -> bool:
         self.styling = 0
-        self.restyle()
+        touched, self.touched = self.touched, []
+        text = self.text()
+        if not touched or len(text) > 400_000:
+            self.restyle(text)
+            return False
+        a = max(0, min(touched) - 1)
+        z = min(len(text), max(touched) + 1)
+        a = text.rfind("\n\n", 0, a) + 1  # whole paragraphs, so a ** or a heading keeps its whole span
+        nxt = text.find("\n\n", z)
+        z = len(text) if nxt < 0 else nxt + 1
+        if z - a > 20_000 or text.count("```", 0, a) % 2 or "```" in text[a:z]:
+            self.restyle(text)  # a code fence opened or closed: it changes what follows, so all of it
+        else:
+            self.restyle(text, a, z)
         return False
 
     def _tag(self, name: str, a: int, z: int) -> None:
         if z > a:
             self.buffer.apply_tag_by_name(name, self.buffer.get_iter_at_offset(a), self.buffer.get_iter_at_offset(z))
 
-    def restyle(self) -> None:
+    def restyle(self, text: str | None = None, lo: int = 0, hi: int | None = None) -> None:
+        """Markdown styling, of all the text or of [lo, hi) only: taking every tag off a long note and putting it back made GTK
+        measure the whole note again on each pause in typing (István, 2026-12-27: Notes very slow)."""
         b = self.buffer
-        start, end = b.get_start_iter(), b.get_end_iter()
+        text = self.text() if text is None else text
+        hi = len(text) if hi is None else hi
+        start, end = b.get_iter_at_offset(lo), b.get_iter_at_offset(hi)
         for name in ("h1", "h2", "h3", "h4", "h5", "h6", "bold", "italic", "strike", "code", "quote", "link", "cite", "mark"):
             b.remove_tag_by_name(name, start, end)
-        text = self.text()
         if len(text) > 400_000:  # a huge file stays plain: styling it would make typing slow
             return
+        part = text[lo:hi]
         for rx, kind in STYLES:
-            for m in rx.finditer(text):
+            for m in rx.finditer(part):
                 a, z = m.span()
+                a, z = a + lo, z + lo
                 if kind == "heading":
                     self._tag(f"h{min(len(m.group(1).strip()), 6)}", a, z)
                     self._tag("mark", a, a + len(m.group(1)))
@@ -426,9 +508,27 @@ class Editor(Gtk.Box):
         self.view.scroll_mark_onscreen(b.get_insert())
 
     def scroll_to(self, offset: int) -> None:
+        """To a place, also far down a long note: scroll_to_iter gives up on lines GTK hasn't measured yet (the outline did
+        nothing, István 2026-12-27), a mark waits for them."""
         it = self.buffer.get_iter_at_offset(offset)
         self.buffer.place_cursor(it)
-        self.view.scroll_to_iter(it, 0.1, True, 0, 0)
+        self.view.grab_focus()
+        if self.outer is not None:  # the view is as tall as the note; the page around it scrolls
+            def go() -> bool:
+                rect = self.view.get_iter_location(self.buffer.get_iter_at_offset(offset))
+                ok, p = self.view.compute_point(self.outer.get_child(), Graphene.Point().init(0, rect.y))
+                if ok:
+                    adj = self.outer.get_vadjustment()
+                    adj.set_value(min(max(0, p.y - 60), adj.get_upper() - adj.get_page_size()))
+                return False
+            go()
+            GLib.idle_add(go)
+            return
+        mark = self.buffer.get_mark("cd-goto") or self.buffer.create_mark("cd-goto", it, True)
+        self.buffer.move_mark(mark, it)
+        self.view.scroll_to_mark(mark, 0, True, 0, 0.1)
+        for wait in (60, 250):  # again once GTK has measured the lines on the way: the first guess lands short on a long note
+            GLib.timeout_add(wait, lambda: (self.view.scroll_to_mark(mark, 0, True, 0, 0.1), False)[1])
 
 
 # Views: what a tab (or one half of it) shows -------------------------------------------------------------------------
@@ -498,17 +598,18 @@ class NoteView(View):
         self.saved_digest = note.digest
         self.reading_mode = False
 
-        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_top=28, margin_bottom=40, margin_start=28, margin_end=28)
+        head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.title_entry = Gtk.Text(text=note.title, css_classes=["cd-title"])
         self.title_entry.connect("activate", lambda _e: (self.rename_to(self.title_entry.get_text()), self.editor.view.grab_focus()))
         focus = Gtk.EventControllerFocus()
         focus.connect("leave", lambda _c: self.rename_to(self.title_entry.get_text()))
         self.title_entry.add_controller(focus)
-        body.append(self.title_entry)
+        head.append(self.title_entry)
         self.meta = Gtk.MenuButton(css_classes=["flat", "cd-meta"], halign=Gtk.Align.START, margin_bottom=14)
         self.meta.set_create_popup_func(lambda b: b.set_popover(self.details()))
-        body.append(self.meta)
-        self.editor = Editor(self.edited, self.open_link)
+        head.append(self.meta)
+        self.editor = Editor(self.edited, self.open_link, page=True)
+        self.editor.set_header(head)
         self.reader = Gtk.TextView(editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD_CHAR, css_classes=["cd-write"],
                                    pixels_below_lines=6, pixels_inside_wrap=3)
         text_tags(self.reader.get_buffer())
@@ -516,12 +617,15 @@ class NoteView(View):
         click = Gtk.GestureClick()
         click.connect("released", self.reader_clicked)
         self.reader.add_controller(click)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vhomogeneous=False)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True)
         self.stack.add_named(self.editor, "write")
-        self.stack.add_named(self.reader, "read")
-        body.append(self.stack)
-        clamp = Adw.Clamp(maximum_size=720, tightening_threshold=560, child=body)
-        scroll = Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        self.read_title = Gtk.Label(xalign=0, wrap=True, css_classes=["cd-title"], margin_bottom=14)
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_top=28, margin_bottom=40, margin_start=28, margin_end=28)
+        page.append(self.read_title)
+        page.append(self.reader)
+        self.stack.add_named(Gtk.ScrolledWindow(child=Adw.Clamp(maximum_size=720, tightening_threshold=560, child=page),
+                                                hscrollbar_policy=Gtk.PolicyType.NEVER), "read")
+        scroll = self.stack
         self.stats = Gtk.Label(css_classes=["cd-stats"], halign=Gtk.Align.END, valign=Gtk.Align.END, margin_end=14, margin_bottom=12)
         overlay = Gtk.Overlay(child=scroll)
         overlay.add_overlay(self.stats)
@@ -579,7 +683,8 @@ class NoteView(View):
 
     def edited(self) -> None:
         self.dirty = True
-        self.count("Saving…")
+        if self.stats.get_label().endswith("Saved"):  # the word count waits for the save: counting a long note every key was slow
+            self.stats.set_label(self.stats.get_label().rsplit("·", 1)[0] + "· Saving…")
         if self.pending:
             GLib.source_remove(self.pending)
         self.pending = GLib.timeout_add(SAVE_AFTER_MS, self._save_tick)
@@ -726,6 +831,7 @@ class NoteView(View):
         self.save_now()
         self.reading_mode = not self.reading_mode
         if self.reading_mode:
+            self.read_title.set_label(self.title_entry.get_text())
             self.render()
         self.stack.set_visible_child_name("read" if self.reading_mode else "write")
         (self.reader if self.reading_mode else self.editor.view).grab_focus()
