@@ -318,7 +318,7 @@
   function inCollection(r, c) {
     return r.tags.some((t) => t.toLowerCase() === c.tag.toLowerCase() || sortsInto.get(t.toLowerCase()) === c.uid);
   }
-  // `inside` null: whatever collection is open (the tag graph counts every picture, or its lines go with the open collection).
+  // `inside` null: whatever collection is open.
   function allowed(r, inside = currentCollection()) {
     if (inside && !inCollection(r, inside)) return false;
     const sensitive = r.tags.map((t) => t.toLowerCase()).filter((t) => nsfwTags.has(t));
@@ -677,7 +677,9 @@
       const count = usage(raw);
       const nodes = raw.keywords.filter((k) => all || shownTag(k.name)).map((k) => ({ ...tag(raw, k.name), usage_count: count.get(k.name.toLowerCase()) ?? 0 }));
       const weights = /* @__PURE__ */ new Map();
-      for (const i of raw.items.filter((x) => allowed(x, null))) {
+      // Every collection's pictures, or the lines go with the open one; Settings, Tags (all) also counts every picture whatever the
+      // NSFW mode, as it shows every tag (with the mode on, only the NSFW pictures drew lines there).
+      for (const i of raw.items.filter((x) => all || allowed(x, null))) {
         const ids = i.tags.map(tagId).sort((a, b) => a - b);
         if (!all && i.tags.some((t) => !shownTag(t))) continue;
         for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) weights.set(`${ids[a]} ${ids[b]}`, (weights.get(`${ids[a]} ${ids[b]}`) ?? 0) + 1);
