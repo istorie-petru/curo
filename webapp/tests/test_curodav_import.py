@@ -159,3 +159,125 @@ def test_modules_curodavs_env_forced_on_keep_their_plugins_on(curodav, tmp_path)
     assert {"curodemic", "purse"} <= set(plugins.on_keys())
     with sqlite3.connect(data / "cache.sqlite") as conn:
         assert conn.execute("SELECT value FROM app_meta WHERE key = 'modules_enabled'").fetchone()[0] == "", "Curodav is only read"
+
+
+# --media=link: the big media files are hard links to Curodav's, so a 170 GB Curodav fits beside Curo on one disk.
+
+BIG = b"x" * imp.LINK_MIN
+
+
+def _with_media(data: Path, library: Path) -> None:
+    for rel in ("libraries/Music/album/big.flac", "files/Videos/film.mkv"):
+        (data / rel).parent.mkdir(parents=True, exist_ok=True)
+        (data / rel).write_bytes(BIG)
+    (library / "Author/Book/big.pdf").write_bytes(BIG)
+    (library / "metadata.db").write_bytes(BIG)  # a database is copied whatever its size
+    for rel in (".stversions/old.flac", "libraries/.stversions-calibre-1/b.epub", "files/Videos/.stversions/f.mkv"):
+        (data / rel).parent.mkdir(parents=True, exist_ok=True)
+        (data / rel).write_bytes(b"old" * 1000)
+
+
+def _stats(folder: Path) -> dict[str, tuple[int, int, int]]:
+    return {str(p.relative_to(folder)): (p.stat().st_mode, p.stat().st_uid, p.stat().st_nlink) for p in sorted(folder.rglob("*")) if p.is_file()}
+
+
+def test_link_mode_links_media_copies_the_rest_and_leaves_curodav_as_it_was(curodav, tmp_path):
+    base, data, library = curodav
+    _with_media(data, library)
+    before, stats = _tree_hash(base) + _tree_hash(library), _stats(base) | _stats(library)
+    new = tmp_path / "srv" / "curo" / "data"
+    for _ in range(2):  # safe to run twice
+        assert imp.main(["--from", str(base), "--data", str(new), "--media", "link", "--replace"]) == 0
+    assert _tree_hash(base) + _tree_hash(library) == before
+
+    copied_library = library.with_name("curo-library")
+    for old, mine in ((data / "libraries/Music/album/big.flac", new / "libraries/Music/album/big.flac"),
+                      (data / "files/Videos/film.mkv", new / "files/Videos/film.mkv"),
+                      (library / "Author/Book/big.pdf", copied_library / "Author/Book/big.pdf")):
+        assert mine.samefile(old) and old.stat().st_nlink == 2, mine
+    for old, mine in ((data / "secrets.json", new / "secrets.json"), (data / "libraries/Music/song.mp3", new / "libraries/Music/song.mp3"),
+                      (library / "metadata.db", copied_library / "metadata.db")):
+        assert mine.read_bytes() == old.read_bytes() and not mine.samefile(old), mine
+    assert not list(new.rglob(".stversions*")) and not list(copied_library.rglob(".stversions*"))
+
+    import shutil
+    shutil.rmtree(new.parent)
+    shutil.rmtree(copied_library)
+    assert _stats(base) | _stats(library) == stats, "removing Curo leaves every file of Curodav's as it was, link counts too"
+
+
+def test_auto_links_only_when_a_copy_would_not_fit_and_the_dry_run_says_so(curodav, tmp_path, capsys, monkeypatch):
+    base, data, library = curodav
+    _with_media(data, library)
+    new = tmp_path / "srv" / "curo" / "data"
+    p = imp.plan(base, new)
+    assert p.media == "copy" and p.linkable == 3 * len(BIG) and p.bytes == p.total
+    assert p.stversions == 3 * 3000
+
+    monkeypatch.setattr(imp, "_free", lambda path: 5 * len(BIG))  # room for the databases and small files, not for the media too
+    p = imp.plan(base, new)
+    assert p.media == "link" and p.bytes == p.total - p.linkable
+    assert imp.main(["--from", str(base), "--data", str(new), "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "Files: hard links (a full copy would not fit" in out and "Linked files stay Curodav's" in out
+    assert ".stversions folders (8.8 KB)" in out and "NOT ENOUGH ROOM" not in out
+    assert not new.exists(), "a dry run writes nothing"
+
+    monkeypatch.setattr(imp, "_free", lambda path: 10)
+    assert imp.main(["--from", str(base), "--data", str(new), "--dry-run", "--media", "copy"]) == 0
+    assert "or run with --media=link" in capsys.readouterr().out
+
+
+def test_link_mode_says_which_files_curos_user_could_not_read(curodav, tmp_path, capsys):
+    base, data, library = curodav
+    _with_media(data, library)
+    (data / "files/Videos/film.mkv").chmod(0o640)
+    (library / "Author/Book/big.pdf").chmod(0o600)
+    (data / "libraries/Music/album/big.flac").chmod(0o666)
+    assert imp.main(["--from", str(base), "--data", str(tmp_path / "curo"), "--dry-run", "--media", "link"]) == 0
+    out = capsys.readouterr().out
+    assert "2 of those files cannot be read by Curo's user" in out and "chmod o+r" in out
+    assert "1 of those files may be written by every user" in out
+
+
+def test_link_mode_refuses_two_filesystems(curodav, tmp_path, monkeypatch, capsys):
+    base, data, library = curodav
+    real = imp._device
+    monkeypatch.setattr(imp, "_device", lambda path: 2 if "curo-other" in str(path) else real(path))
+    assert imp.main(["--from", str(base), "--data", str(tmp_path / "curo-other"), "--dry-run", "--media", "link"]) == 1
+    assert "needs Curodav and Curo's data on one filesystem" in capsys.readouterr().err
+
+
+def test_curo_ctl_gives_curos_user_only_its_own_files_never_a_linked_one(tmp_path):
+    import subprocess
+    root = tmp_path / "data"
+    (root / "dir").mkdir(parents=True)
+    (root / "dir" / "own.md").write_text("mine")
+    (tmp_path / "curodav.flac").write_bytes(b"x")
+    (root / "dir" / "linked.flac").hardlink_to(tmp_path / "curodav.flac")
+    script = Path(__file__).resolve().parents[2] / "scripts" / "ctl" / "import.sh"
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "chown").write_text('#!/bin/sh\nshift 2\nprintf "%s\\n" "$@"\n')  # find runs chown itself: a stand-in that lists the files
+    (fake / "chown").chmod(0o755)
+    done = subprocess.run(["bash", "-c", f"""set -euo pipefail; source '{script}'; APP_USER=curo; PATH='{fake}':$PATH
+own_copies '{root}'"""], capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr
+    owned = {Path(line).name for line in done.stdout.split()}
+    assert owned == {"data", "dir", "own.md"}
+
+
+def test_a_big_real_copy_waits_for_yes_big_since_a_thin_disk_can_hold_less_than_it_shows(curodav, tmp_path, monkeypatch, capsys):
+    base, data, library = curodav
+    _with_media(data, library)
+    new = tmp_path / "srv" / "curo" / "data"
+    monkeypatch.setattr(imp, "BIG_COPY", len(BIG))  # 1 MB stands in for 20 GB
+    assert imp.main(["--from", str(base), "--data", str(new), "--media", "copy", "--dry-run"]) == 0
+    assert "This would write" in capsys.readouterr().out and "check `lvs` on the host first" in imp.big_copy(imp.plan(base, new, media="copy"))
+    assert imp.main(["--from", str(base), "--data", str(new), "--media", "copy"]) == 1
+    assert "check `lvs` on the host first" in capsys.readouterr().err and not (new / "curo.sqlite").exists()
+    monkeypatch.setattr(imp, "_free", lambda path: 8 * len(BIG))  # a quarter of the room is less than the 20 GB
+    monkeypatch.setattr(imp, "BIG_COPY", 100 * len(BIG))
+    assert imp.big_copy(imp.plan(base, new, media="copy"))
+    monkeypatch.setattr(imp, "_free", lambda path: 100 * len(BIG))
+    assert imp.main(["--from", str(base), "--data", str(new), "--media", "link"]) == 0, "links leave only small real copies"

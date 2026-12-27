@@ -24,6 +24,7 @@ import json
 import os
 import shutil
 import sqlite3
+import stat
 import sys
 import time
 from dataclasses import dataclass, field
@@ -42,6 +43,15 @@ LEFT_BEHIND = {
 # Pineart's pictures (libraries/Art) come over again: Pineart is a Curo plugin (D25).
 LEFT_BEHIND_INSIDE: dict[Path, str] = {}
 LEFT_BEHIND_SUFFIXES = (".kdbx", ".kdbx.lock", ".lock", "-wal", "-shm", "-journal")
+# Syncthing's old versions and the leftovers of a rescue (.stversions, .stversions-calibre-...): duplicates, never Curo's data.
+STVERSIONS = ".stversions"
+# --media=link: files from this size are hard links to Curodav's (songs, films, books, pictures: no second copy on the disk);
+# smaller ones (notes, covers, settings) and every database or secret are real copies, so the two apps never write into one.
+LINK_MIN = 1 << 20
+# A Proxmox thin disk can have less room than the container shows, so a big real copy waits for --yes-big.
+BIG_COPY = 20 << 30
+BIG_SHARE = 0.25
+NEVER_LINKED = (".sqlite", ".sqlite3", ".db", ".json", ".env", ".toml", ".ini", ".conf", ".yml", ".yaml")
 # Settings that are about where Curodav lives, its own ports or its own choices: Curo has its own.
 NOT_CARRIED = {"DB_PATH", "BACKUP_DIR", "FILES_DIR", "PHOTO_CACHE_DIR", "ENV_FILE", "PORT", "HOST", "AUTH_SECRET", "DEPLOY_MODE",
                "MODULES", "PLUGINS", "SERVICES_FILE", "MACHINE_SYNCTHING", "SYNCTHING_GUI_PORT", "SYNCTHING_PORT", "TEXIGN_DIR",
@@ -69,9 +79,21 @@ class Plan:
     env_dropped: list[str] = field(default_factory=list)
     paths: dict[str, str] = field(default_factory=dict)  # old prefix -> new prefix, rewritten in the database
     forced_modules: set[str] = field(default_factory=set)  # modules Curodav's .env forced on (CC_MODULES), shown by Curo's plugins
+    media: str = "copy"  # "copy" (every file copied) or "link" (big files hard-linked to Curodav's, see LINK_MIN)
+    media_why: str = ""
+    linkable: int = 0  # bytes that link mode links instead of copying
+    unreadable: int = 0  # files link mode would link that other users (Curo's user) cannot read
+    writable: int = 0  # ...and that every user may write: Curo could change Curodav's file through its link
+    unreadable_group: bool = True  # ...and whether all of them are readable by their group
+    stversions: int = 0  # bytes of Syncthing's old versions left behind
 
     @property
     def bytes(self) -> int:
+        """What the copy takes on the disk: everything, or with links only what is really copied."""
+        return self.total - (self.linkable if self.media == "link" else 0)
+
+    @property
+    def total(self) -> int:
         return sum(size for *_, size in self.copies)
 
 
@@ -99,11 +121,52 @@ def _setting(env: dict[str, str], name: str) -> str:
 
 
 def _size(path: Path) -> int:
-    if path.is_symlink() or path.is_file():
+    return _measure(path)[0]
+
+
+def _linkable(name: str, st: os.stat_result) -> bool:
+    return stat.S_ISREG(st.st_mode) and st.st_size >= LINK_MIN and not name.lower().endswith(NEVER_LINKED)
+
+
+def _ignored(name: str) -> bool:
+    return name.startswith(STVERSIONS) or name.endswith(LEFT_BEHIND_SUFFIXES)
+
+
+def _measure(path: Path) -> tuple[int, int, int, bool, int, int]:
+    """Bytes that come over, of them bytes link mode would link, linkable files other users cannot read (and whether their
+    group can), and bytes of Syncthing's old versions left behind. Reads only file metadata."""
+    total = linkable = unreadable = stv = writable = 0
+    group_ok = True
+
+    def one(full: str, name: str) -> None:
+        nonlocal total, linkable, unreadable, group_ok, writable
         try:
-            return path.lstat().st_size
+            st = os.lstat(full)
         except OSError:
-            return 0
+            return
+        total += st.st_size
+        if _linkable(name, st):
+            linkable += st.st_size
+            if st.st_mode & stat.S_IWOTH:
+                writable += 1
+            if not st.st_mode & stat.S_IROTH:
+                unreadable += 1
+                group_ok = group_ok and bool(st.st_mode & stat.S_IRGRP)
+
+    if path.is_symlink() or not path.is_dir():
+        one(str(path), path.name)
+        return total, linkable, unreadable, group_ok, stv, writable
+    for root, dirs, files in os.walk(path):
+        for d in [d for d in dirs if d.startswith(STVERSIONS)]:
+            dirs.remove(d)
+            stv += _size_all(os.path.join(root, d))
+        for name in files:
+            if not _ignored(name):
+                one(os.path.join(root, name), name)
+    return total, linkable, unreadable, group_ok, stv, writable
+
+
+def _size_all(path: str) -> int:
     total = 0
     for root, _dirs, files in os.walk(path):
         for name in files:
@@ -112,6 +175,12 @@ def _size(path: Path) -> int:
             except OSError:
                 pass
     return total
+
+
+def _device(path: Path) -> int:
+    while not path.exists():
+        path = path.parent
+    return path.stat().st_dev
 
 
 def _left_behind(rel: Path) -> str | None:
@@ -124,10 +193,12 @@ def _left_behind(rel: Path) -> str | None:
     return None
 
 
-def plan(old_base: Path, new_data: Path, library_mode: str = "copy", new_library: Path | None = None) -> Plan:
+def plan(old_base: Path, new_data: Path, library_mode: str = "copy", new_library: Path | None = None, media: str = "auto") -> Plan:
     """What would come over from the Curodav installed in `old_base` (/srv/curodav), read only."""
     if library_mode not in {"copy", "share", "skip"}:
         raise ImportError_("--library is copy, share or skip")
+    if media not in {"copy", "link", "auto"}:
+        raise ImportError_("--media is copy, link or auto")
     env = read_env(old_base / "shared" / ".env")
     old_db = Path(_setting(env, "DB_PATH") or old_base / "shared" / "data" / "cache.sqlite")
     if not old_db.is_file():
@@ -153,6 +224,9 @@ def plan(old_base: Path, new_data: Path, library_mode: str = "copy", new_library
         if backup_dir and entry.resolve() == Path(backup_dir).resolve():
             out.left.append((str(rel), LEFT_BEHIND["backups"]))
             continue
+        if entry.name.startswith(STVERSIONS):
+            out.stversions += _size_all(str(entry))
+            continue
         why = _left_behind(rel)
         if why:
             out.left.append((str(rel), why))
@@ -160,6 +234,9 @@ def plan(old_base: Path, new_data: Path, library_mode: str = "copy", new_library
         if entry.is_dir() and not entry.is_symlink() and rel.parts[0] == "libraries":
             for inner in sorted(entry.iterdir()):
                 why = _left_behind(inner.relative_to(old_data))
+                if inner.name.startswith(STVERSIONS):
+                    out.stversions += _size_all(str(inner))
+                    continue
                 if why:
                     out.left.append((str(inner.relative_to(old_data)), why))
                 else:
@@ -189,12 +266,41 @@ def plan(old_base: Path, new_data: Path, library_mode: str = "copy", new_library
         out.env.setdefault(f"CURO_{name}", value)  # CURODAV_X came first in Curodav, and is met first only if written first; both agree anyway
     out.env.update(CURO_DEFAULTS)
 
+    _choose_media(out, media)
+
     out.paths[str(old_data.resolve())] = str(new_data.resolve() if new_data.exists() else new_data)
     if old_files:
         out.paths[str(old_files.resolve())] = str(new_data / "files")
     if old_library and new_library and new_library != old_library:
         out.paths[str(old_library.resolve())] = str(new_library)
     return out
+
+
+def _choose_media(out: Plan, media: str) -> None:
+    """Measures what comes over and picks copies or links. Links need Curodav and Curo on one filesystem; "auto" links only
+    when a full copy would not fit."""
+    out.linkable = out.unreadable = out.writable = 0
+    for source, target, _size_ in out.copies:
+        _total, linkable, unreadable, group_ok, stv, writable = _measure(source)
+        out.linkable += linkable
+        out.unreadable += unreadable
+        out.writable += writable
+        out.unreadable_group = out.unreadable_group and group_ok
+        out.stversions += stv
+    targets = {target.parent for _source, target, _size_ in out.copies} | {out.new_data}
+    same = all(_device(source) == _device(target) for source, target, _size_ in out.copies) and \
+        len({_device(t) for t in targets}) == 1
+    full = out.total + out.old_db.stat().st_size
+    if media == "link" and not same:
+        raise ImportError_("--media=link needs Curodav and Curo's data on one filesystem (a hard link cannot cross disks)")
+    if media == "link":
+        out.media, out.media_why = "link", "asked for"
+    elif media == "auto" and same and out.linkable and full * 1.1 > _free(out.new_data):
+        out.media, out.media_why = "link", "a full copy would not fit, and Curodav and Curo share one filesystem"
+    else:
+        out.media = "copy"
+        out.media_why = "asked for" if media == "copy" else ("it fits" if same or full * 1.1 <= _free(out.new_data)
+                                                             else "Curodav and Curo are on different filesystems, so links cannot be made")
 
 
 def _text_columns(conn: sqlite3.Connection) -> list[tuple[str, str]]:
@@ -262,6 +368,8 @@ def describe(p: Plan) -> list[str]:
     lines.append("Stays behind:")
     for rel, why in p.left:
         lines.append(f"  {rel}: {why}")
+    if p.stversions:
+        lines.append(f"  .stversions folders ({_human(p.stversions)}): Syncthing's old versions and rescue leftovers, duplicates")
     lines.append("")
     lines.append("Settings carried over (as CURO_ names): " + (", ".join(sorted(p.env)) or "none"))
     if p.env_dropped:
@@ -284,9 +392,27 @@ def describe(p: Plan) -> list[str]:
     need = db_size + p.bytes
     free = _free(p.new_data)
     lines.append("")
+    if p.media == "link":
+        lines.append(f"Files: hard links ({p.media_why}). {_human(p.linkable)} of songs, films, books and pictures (each file from "
+                     f"{_human(LINK_MIN)}) are the same files as Curodav's, taking no second place on the disk; databases, notes and")
+        lines.append("  settings are real copies, so the two apps never write into one. Linked files stay Curodav's: Curo reads them, and"
+                     " a change Curo tries on one (a song's tags) is refused; what you add in Curo is Curo's own. Deleting in one app")
+        lines.append("  leaves the other's file. Removing Curo later leaves every file of Curodav's as it was.")
+        if p.unreadable:
+            fix = ("sudo usermod -aG curodav curo" if p.unreadable_group else
+                   "sudo find /srv/curodav -type f ! -perm -o=r -exec chmod o+r {} +  (makes them readable by every user)")
+            lines.append(f"  {p.unreadable} of those files cannot be read by Curo's user, so Curo would not open them. To let it: {fix}")
+        if p.writable:
+            lines.append(f"  {p.writable} of those files may be written by every user, so a change made in Curo would change Curodav's"
+                         " file too. To keep them apart: sudo find /srv/curodav -type f -perm -o=w -exec chmod o-w {} +")
+    else:
+        lines.append(f"Files: real copies ({p.media_why}).")
     lines.append(f"Needs {_human(need)}; {_human(free)} free where Curo keeps its data.")
     if need * 1.1 > free:
-        lines.append("NOT ENOUGH ROOM: free some space, or run with --library=share so the books are not copied.")
+        hint = "--media=link (same filesystem: songs, films and books are not copied) or " if p.media != "link" and p.linkable else ""
+        lines.append(f"NOT ENOUGH ROOM: free some space, or run with {hint}--library=share so the books are not copied.")
+    elif big_copy(p):
+        lines.append(big_copy(p) + ".")
     return lines
 
 
@@ -317,13 +443,27 @@ class _read_only:
                     side.unlink(missing_ok=True)
 
 
-def _copy(source: Path, target: Path) -> None:
+def _link_or_copy(source: str, target: str, *, follow_symlinks: bool = True) -> str:
+    """A hard link for a big media file, a real copy for the rest. Run again, a link already in place is kept."""
+    st = os.lstat(source)
+    if _linkable(os.path.basename(source), st):
+        if os.path.lexists(target):
+            if os.path.samefile(source, target):
+                return target
+            os.unlink(target)
+        os.link(source, target, follow_symlinks=False)
+        return target
+    return shutil.copy2(source, target, follow_symlinks=follow_symlinks)
+
+
+def _copy(source: Path, target: Path, link: bool = False) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
+    put = _link_or_copy if link else shutil.copy2
     if source.is_dir() and not source.is_symlink():
-        shutil.copytree(source, target, symlinks=True, dirs_exist_ok=True,
-                        ignore=lambda folder, names: [n for n in names if n.endswith(LEFT_BEHIND_SUFFIXES)])
+        shutil.copytree(source, target, symlinks=True, dirs_exist_ok=True, copy_function=put,
+                        ignore=lambda folder, names: [n for n in names if _ignored(n)])
     else:
-        shutil.copy2(source, target, follow_symlinks=False)
+        put(str(source), str(target), follow_symlinks=False)
 
 
 def merge_env(path: Path, values: dict[str, str]) -> None:
@@ -354,7 +494,16 @@ def _holds_data(path: Path) -> bool:
         conn.close()
 
 
-def run(p: Plan, env_file: Path | None, replace: bool = False, log=None) -> Path:
+def big_copy(p: Plan) -> str:
+    """Why a copy this big waits for --yes-big, or "" when it does not."""
+    need = p.bytes + p.old_db.stat().st_size
+    if need <= min(BIG_COPY, BIG_SHARE * _free(p.new_data)):
+        return ""
+    return (f"This would write {_human(need)}. On a Proxmox thin disk the real free space can be smaller than the container "
+            "shows; check `lvs` on the host first, then give --yes-big")
+
+
+def run(p: Plan, env_file: Path | None, replace: bool = False, log=None, yes_big: bool = False) -> Path:
     """Does the import planned in `p`. Returns Curo's database."""
     log = log or _say
     target = p.new_data / DB_NAME
@@ -362,6 +511,8 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=None) -> Path
         raise ImportError_(f"Curo already has a database at {target}; give --replace to set it aside and import anyway")
     if p.bytes + p.old_db.stat().st_size > _free(p.new_data):
         raise ImportError_("Not enough room for the copy; nothing was written")
+    if not yes_big and big_copy(p):
+        raise ImportError_(big_copy(p) + "; nothing was written")
     p.new_data.mkdir(parents=True, exist_ok=True)
     staging = p.new_data / (DB_NAME + ".importing")
     for side in (staging, Path(f"{staging}-wal"), Path(f"{staging}-shm")):
@@ -382,8 +533,8 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=None) -> Path
         check.close()
 
     for source, dest_path, size in p.copies:
-        log(f"Copying {source} ({_human(size)})...")
-        _copy(source, dest_path)
+        log(f"{'Linking and copying' if p.media == 'link' else 'Copying'} {source} ({_human(size)})...")
+        _copy(source, dest_path, link=p.media == "link")
 
     conn = sqlite3.connect(staging)
     try:
@@ -438,14 +589,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--env", type=Path, default=None, help="Curo's .env, where Curodav's settings are added")
     parser.add_argument("--library", choices=("copy", "share", "skip"), default="copy")
     parser.add_argument("--library-to", type=Path, default=None)
+    parser.add_argument("--media", choices=("copy", "link", "auto"), default="auto",
+                        help="copy every file, hard-link big media files to Curodav's, or link only when a copy would not fit")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--replace", action="store_true", help="set Curo's database aside (renamed) and import anyway")
+    parser.add_argument("--yes-big", action="store_true", help="write a real copy bigger than 20 GB or a quarter of the free space")
     parser.add_argument("--json", action="store_true", help="print the plan as JSON (for curo-ctl)")
     args = parser.parse_args(argv)
     try:
-        p = plan(args.old, args.data, args.library, args.library_to)
+        p = plan(args.old, args.data, args.library, args.library_to, args.media)
         if args.json:
-            _say(json.dumps({"bytes": p.bytes + p.old_db.stat().st_size, "free": _free(p.new_data),
+            _say(json.dumps({"bytes": p.bytes + p.old_db.stat().st_size, "free": _free(p.new_data), "media": p.media,
                               "library": str(p.new_library or ""), "old_library": str(p.old_library or "")}))
             return 0
         _say("\n".join(describe(p)))
@@ -453,7 +607,7 @@ def main(argv: list[str] | None = None) -> int:
             _say("\nDry run: nothing was written.")
             return 0
         _say()
-        run(p, args.env, args.replace)
+        run(p, args.env, args.replace, yes_big=args.yes_big)
         _say("\nDone. Curodav was only read; it keeps running as it was.")
         return 0
     except ImportError_ as exc:

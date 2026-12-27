@@ -5,21 +5,32 @@
 # Curo is stopped while its database is put in place, then started and health-checked.
 
 import_usage() {
-  err "Usage: curo-ctl import --from /srv/curodav [--dry-run] [--library=copy|share|skip] [--replace] [--yes]"
+  err "Usage: curo-ctl import --from /srv/curodav [--dry-run] [--library=copy|share|skip] [--media=auto|copy|link] [--replace] [--yes-big] [--yes]"
   err "  --dry-run    read only: what would come over, how big it is, whether it fits"
   err "  --library    copy the book library (default), share it with Curodav, or leave it out"
+  err "  --media      link: songs, films, books and pictures are hard links to Curodav's files (no second copy on the disk);"
+  err "               copy: every file copied; auto (default): links only when a full copy would not fit"
+  err "  --yes-big    allow a real copy over 20 GB or a quarter of the free space (check the host's thin disk first)"
   err "  --replace    Curo already has data: keep it aside (renamed) and import anyway"
   exit 2
 }
 
+# Gives Curo's user its folders and the files that are its own. A file with more than one link is shared with Curodav
+# (--media=link): it stays Curodav's, owner and mode untouched, since changing it would change Curodav's own file.
+own_copies() {
+  find "$1" -xdev \( -type d -o -links 1 \) -exec chown -h "${APP_USER}:${APP_USER}" {} +
+}
+
 cmd_import() {
-  local from="/srv/curodav" dry=0 library="copy" replace=0 yes=0 a was_running=0 py
+  local from="/srv/curodav" dry=0 library="copy" media="auto" replace=0 yes_big=0 yes=0 a was_running=0 py
   for a in "$@"; do
     case "$a" in
       --from=*) from="${a#--from=}" ;;
       --dry-run) dry=1 ;;
       --library=copy | --library=share | --library=skip) library="${a#--library=}" ;;
+      --media=auto | --media=copy | --media=link) media="${a#--media=}" ;;
       --replace) replace=1 ;;
+      --yes-big) yes_big=1 ;;
       --yes) yes=1 ;;
       --from) ;;  # its value follows
       -*) import_usage ;;
@@ -33,8 +44,9 @@ cmd_import() {
   [ -L "$CURRENT_LINK" ] || { err "Curo is not installed yet: 'sudo ./scripts/curo-ctl install' from a clone first."; exit 1; }
   py="${CURRENT_LINK}/.venv/bin/python"
 
-  local args=(--from "$from" --data "$DATA_DIR" --env "$ENV_FILE" --library "$library")
+  local args=(--from "$from" --data "$DATA_DIR" --env "$ENV_FILE" --library "$library" --media "$media")
   [ "$replace" -eq 1 ] && args+=(--replace)
+  [ "$yes_big" -eq 1 ] && args+=(--yes-big)
   run_import() {
     # Curo's own settings are loaded so the migrations see the same folders the app will; runs as root to read Curodav's files.
     bash -c 'set -a; [ -f "$1" ] && . "$1"; set +a; cd "$2/webapp" && exec "$3" -m src.curodav_import "${@:4}"' _ \
@@ -61,12 +73,12 @@ cmd_import() {
     [ "$was_running" -eq 1 ] && systemctl start "${APP_NAME}.service"
     exit 1
   fi
-  chown -R "${APP_USER}:${APP_USER}" "$DATA_DIR"
+  own_copies "$DATA_DIR"
   chown "${APP_USER}:${APP_USER}" "$ENV_FILE" 2>/dev/null || true
   local lib
   lib="$(env_var CURO_LIBRARY_PATH)"
   if [ "$library" = copy ] && [ -n "$lib" ] && [ -d "$lib" ]; then
-    chown -R "${APP_USER}:${APP_USER}" "$lib"
+    own_copies "$lib"
   elif [ "$library" = share ] && [ -n "$lib" ]; then
     warn "The book library ${lib} stays Curodav's; Curo reads it, and writes to it only if you give its user the right to."
   fi

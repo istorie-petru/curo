@@ -133,8 +133,8 @@ def _write(conn, batch: str, track_id: int, tags: dict[str, str], summary: str, 
         audio.set_artists(artists or [])
     if data.get("cover"):
         audio.set_cover(art) if art else audio.clear_cover()
+    audio.save()  # first: a file Curo may not write (one shared with Curodav) leaves no change in the log
     _log(conn, batch, "tags", summary, rel, data, picture)
-    audio.save()
     _touched(conn, path)
     conn.execute("DELETE FROM music_lyrics WHERE path = ? AND source = ''", (rel,))  # new names, ask again
     return True

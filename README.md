@@ -51,7 +51,7 @@ Step by step, with the read-only deploy key the private repository needs: docs/D
 
     sudo git clone -b main git@github-curo:istorie-petru/curo.git /tmp/curo-boot && sudo /tmp/curo-boot/scripts/curo-ctl install
     sudo curo-ctl import --from /srv/curodav --dry-run     # reads only: what would come over, how big, whether it fits
-    sudo curo-ctl import --from /srv/curodav               # copies; Curodav is only read and keeps running
+    sudo curo-ctl import --from /srv/curodav               # copies (or hard-links media when a copy won't fit); Curodav keeps running
 
 Then open `http://<server>:8300/` at home and sign in with your Curodav account. Updates come from `main`, the
 releases (`CURO_BRANCH=dev` follows development instead).

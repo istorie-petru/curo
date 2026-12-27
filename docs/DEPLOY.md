@@ -72,6 +72,16 @@ sudo curo-ctl import --from /srv/curodav
 
 It asks once, stops Curo for the copy, starts it again and checks it. Curodav keeps running the whole time.
 
+When a full copy does not fit and Curodav and Curo are on one disk, the import links instead of copying (the dry run's
+"Files:" line says which, `--media=link` or `--media=copy` chooses yourself): songs, films, books and pictures from 1 MB are
+hard links to Curodav's files and take no second place on the disk; databases, notes and settings are real copies.
+Linked files stay Curodav's: Curo reads them, and a change Curo tries on one (a song's tags) is refused. Deleting in one app
+leaves the other's file. Syncthing's `.stversions` folders stay behind. If the dry run says Curo's user cannot read some
+files, run the command it gives.
+
+The container cannot see how full the Proxmox thin pool really is, so a real copy over 20 GB (or a quarter of the free
+space) waits for `--yes-big`: check `lvs` on the Proxmox host first.
+
 The book library is copied, so the two apps never write one Calibre library at once. If the dry run says the copy does not
 fit, use `--library=share` instead: Curo then reads Curodav's library where it is, but cannot add books to it.
 
