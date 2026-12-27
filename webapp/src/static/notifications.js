@@ -3,7 +3,7 @@
 // while the page is visible; a notification or a finished process that is new since the last look shows as a toast once,
 // across every open page. Each line is a card (István 2026-12-17): a click opens a notification to its whole text (and marks it
 // read), brings a running process back to the corner as a toast that follows it, and removes a finished one; a run that can be
-// stopped has a Stop button on its card and on its toast. Feature document: curodav-notes/documentation/plan-notifications-2026-12-10.md
+// stopped has a Stop button on its card and on its toast. Feature document: docs/canon.md (2. The web frame)
 (function () {
   "use strict";
   if (window.ccBell) return;

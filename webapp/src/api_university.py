@@ -1,6 +1,6 @@
 """The University edits shared by the REST API and the MCP server, so a course sheet can be filled from a document.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Each function calls the same domain code as the University windows (`university_plan`, `university_evaluation`), so the
 same checks apply and the app shows the result exactly as if it had been typed. A refused input raises

@@ -2,7 +2,7 @@
 last two days, then one a day for two weeks, one a week for two months, one a month for a year), and the ways back from one:
 the whole database, or only one note or one discipline.
 
-Feature document: curodav-notes/documentation/canon.md (21. Server, backups)
+Feature document: docs/canon.md (21. Server, backups)
 
 An automatic copy whose data is the same as the newest backup's is not kept: the day's slot counts as made ("unchanged").
 The data is compared by a fingerprint of every table but the derived and passing ones (search indexes, sessions, the bell,

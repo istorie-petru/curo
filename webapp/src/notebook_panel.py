@@ -1,7 +1,7 @@
 """The note page's right panel: the notes that link here, the works the note cites (with the pages it cites and a way to read
 them) and the highlights made in those works.
 
-Feature document: curodav-notes/documentation/features/note-editor-3.md
+Feature document: docs/canon.md (6. Notebook)
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 """Demo data for a first visit: a small made-up study set (a book, notes that cite it, tasks) under the tag "Demo", loaded and removed
 in one click. Everything it makes is recorded, so removing it leaves nothing else touched.
 
-Feature document: curodav-notes/documentation/features/first-run.md
+Feature document: docs/canon.md (18. Settings)
 """
 
 from __future__ import annotations

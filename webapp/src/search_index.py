@@ -1,6 +1,6 @@
 """Full-text search over notes, entries, tasks, events and contacts (FTS5), used by the REST API and the MCP server.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Tasks, events, contacts and entries are kept in step by triggers, like `citations_fts`. A note's text needs Python
 (Editor.js JSON with inline HTML), so a trigger only queues the note in `notes_fts_pending` and `refresh_notes`

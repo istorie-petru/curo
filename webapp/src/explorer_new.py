@@ -4,7 +4,7 @@ In α, a volume and the Templates folder: a folder, one blank file of each kind 
 LaTeX; in α the Notebook's note stands in for the Markdown file), the person's own templates (two Markdown entries at
 most) and an upload. The apps' own folders (Books, Music...) offer what their app takes, and the Files root offers nothing. A right click on
 a folder row offers what the folder offers.
-Feature document: curodav-notes/documentation/features/files-explorer.md
+Feature document: docs/canon.md (5. Files, volumes and Syncthing)
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 """The library over /api/v1 for the phone Media app: the catalogue of every kind, book files and covers, and what a reader
 keeps (place, highlights, bookmarks, reading time, status and rating).
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 The same records as the web reader, so both see each other's changes. Writes from a phone carry the time they happened:
 an older reading place never replaces a newer one, and a highlight sent twice makes one highlight.

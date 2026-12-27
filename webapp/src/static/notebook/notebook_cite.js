@@ -1,7 +1,7 @@
 // Citing from a note (Markdown build plan, step 2): typing `[@` (or the slash command Cite a source) opens a picker over the
 // library, sources this note already cites first, matched by title, author or handle. Choosing one puts in a generated
 // endnote (Ibid. and op. cit. worked out from the endnotes before it) and a small page field next to it; Enter finishes.
-// Plan: curodav-notes/documentation/plan-next-2026-11-26/curodav-markdown/5-build-plan.md.
+// Plan: docs/canon.md (6. Notebook).
 (function () {
   var TRIGGER = /(^|[\s(])\[@([^\[\]\n]{0,40})$/;
   var SINGLE = { page_citation: true, confer: true, opere_citato: true, passim: true, idem: true, ibidem: true };

@@ -2,7 +2,7 @@
 
 Curo writes what Calibre has a place for (title, authors, date, publisher, ISBN, DOI, keywords as tags, summary, rating,
 cover, files) and keeps the rest (status, progress, criteria, place, edition) in its own tables, joined by the Calibre uuid.
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

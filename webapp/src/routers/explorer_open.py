@@ -1,7 +1,7 @@
 """Every file opens inside the explorer's frame, at /explorer/open/<its real path>: a note in the editor, a book, comic or
 PDF in the reader, and pictures, video and text in their viewer over the file's folder.
 
-Feature document: curodav-notes/documentation/features/explorer-hand-off.md
+Feature document: docs/canon.md (5. Files, volumes and Syncthing)
 """
 
 from __future__ import annotations

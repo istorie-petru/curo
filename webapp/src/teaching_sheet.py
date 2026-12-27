@@ -4,7 +4,7 @@ A worksheet (`sheet`) is a column of blocks kept in order in its `blocks` list. 
 the list itself; a question or a text block (`item`) points at its bank record (kind `question`, field `sheet`), so a question is edited in
 one place and the bank follows. A question that is not finished is kept and left out of automatic worksheets (`teaching.complete`).
 
-Feature document: curodav-notes/documentation/features/teaching.md
+Feature document: docs/canon.md (15. Teaching)
 """
 
 from __future__ import annotations

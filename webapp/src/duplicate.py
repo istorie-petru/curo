@@ -3,7 +3,7 @@
 A task copy starts open (a done or archived task is not copied as done). An event copy is always a single event, never a repeating one.
 A University class is copied as an extra class of the same discipline and kind: a slot of one occurrence (`university_plan.add_class`),
 so it counts in the discipline's attendance like any other class and a timetable edit leaves it alone.
-Feature notes: curodav-notes/documentation/features/duplicate.md.
+Feature notes: docs/canon.md (12. Calendar, tasks, habits and contacts).
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 """Pineart as the image store for the rest of Curodav: a paged list, albums, renditions from a fixed ladder, and slots, which
 copy a picture (cropped and re-encoded without metadata) to where another feature keeps its own.
 
-Feature document: curodav-notes/documentation/audit-images-pineart-2026-12-05.md
+Feature document: docs/canon.md (9. Pineart)
 """
 
 from __future__ import annotations

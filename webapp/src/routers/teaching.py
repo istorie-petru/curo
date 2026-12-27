@@ -3,7 +3,7 @@
 A page shows; a row edits in place through `POST /teaching/api/{uid}` (one field at a time); a button that adds, moves or removes something is a form that
 redirects back. The rules of teaching are in `src/teaching.py`, the shared record store in `src/module_kit.py`.
 
-Feature document: curodav-notes/documentation/features/teaching.md
+Feature document: docs/canon.md (15. Teaching)
 """
 
 from __future__ import annotations

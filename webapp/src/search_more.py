@@ -1,7 +1,7 @@
 """The search kinds beyond the full-text index: files, songs, articles, saved links, and transactions. Each reads its own
 module's lists, so a hit is what that app would show for the same words; api_service.search mixes them with the indexed kinds.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 """
 
 from __future__ import annotations

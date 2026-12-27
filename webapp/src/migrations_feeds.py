@@ -1,6 +1,6 @@
 """Feeds and links: the sources the reader follows, what they published, and the saved web addresses.
 
-Feature document: curodav-notes/documentation/features/rss-reader.md
+Feature document: docs/canon.md (11. Feeds)
 """
 
 from __future__ import annotations

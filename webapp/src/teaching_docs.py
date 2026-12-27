@@ -10,7 +10,7 @@ parts and exams from the bank are no longer offered, and the bank's records stay
 The worksheets and automatic worksheets of before 2026-12-12 (teaching_sheet.py, the `exam` designer) move once into documents
 (`migrate`), and the links of classes and examinations follow them.
 
-Feature document: curodav-notes/documentation/features/teaching.md
+Feature document: docs/canon.md (15. Teaching)
 """
 
 from __future__ import annotations

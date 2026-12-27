@@ -1,7 +1,7 @@
 """Routes of /api/v1/notebook, the phone Notes app's surface (src/api_notebook.py). Reading needs read:notes, writing
 notes and entries write:notes, writing sources write:library.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 """
 
 from __future__ import annotations

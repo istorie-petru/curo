@@ -1,7 +1,7 @@
 """Music over /api/v1/media/music for the phone Media app: the track index, streams and covers, lyrics, plays,
 favourites, playlists, collections and listening figures. Reading needs read:media, changes write:media.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 """
 
 from __future__ import annotations

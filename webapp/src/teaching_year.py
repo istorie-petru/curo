@@ -8,7 +8,7 @@
 - The year plan of a class (the planificare calendaristică) lays its units over its lessons by their hours, in order; a lesson may be
   moved to another unit by hand (`session.unit`). Holidays of the year's calendar show as rows between the units.
 
-Feature document: curodav-notes/documentation/features/teaching.md
+Feature document: docs/canon.md (15. Teaching)
 """
 
 from __future__ import annotations

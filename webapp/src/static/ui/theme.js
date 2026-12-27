@@ -1,6 +1,6 @@
 // The one theme loader of the web apps: the server writes the account's palette and mode on <html> (data-palette,
 // data-mode); this sets data-theme from them before the first paint and follows the system when the mode is "system".
-// Loaded as a plain script in <head>. Feature document: curodav-notes/documentation/plan-unified-web-ui-2026-12-06.md
+// Loaded as a plain script in <head>. Feature document: docs/canon.md (2. The web frame)
 (function () {
   var root = document.documentElement;
   var query = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;

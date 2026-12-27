@@ -3,7 +3,7 @@
 {% from "_view_rows.html" import vi_rows, vi_row, vf_row %}
 {% import "_citation_field_groups.html" as cg with context %}
 {% from "_inputs.html" import text_input as cg_text, upload_input %}
-{# A library entry's page reads like a book's (curodav-notes features/library-entries.md): the cover, title and the facts that matter
+{# A library entry's page reads like a book's (docs/canon.md (7. Library, reader and Plack)): the cover, title and the facts that matter
    in the header; below, the edition's filled fields one per row, "Add a detail" for the rest; beside, its
    notes, highlights and other editions. Every field is edited in place through the one form (static/ui/kit/forms.js). #}
 {% block title %}{{ c.title }}{% endblock %}

@@ -2,7 +2,7 @@
 details are checked; Add writes them into the file and moves it to its place (Library care's folder and file name
 patterns), so a half-sent or abandoned song never shows in the music or reaches a Syncthing peer.
 
-Feature document: curodav-notes/documentation/features/web-sound.md
+Feature document: docs/canon.md (8. Sound)
 """
 
 from __future__ import annotations

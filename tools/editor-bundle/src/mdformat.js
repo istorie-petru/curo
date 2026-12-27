@@ -1,6 +1,6 @@
 // Notes as Curodav Markdown: the Tiptap document to and from Markdown text. Mirrors webapp/src/notebook_markdown.py block for
 // block, so the editor and the server write the same text. References are written by name through a `Names` lookup.
-// Dialect: curodav-notes/documentation/plan-next-2026-11-26/curodav-markdown/.
+// Dialect: docs/canon.md (6. Notebook).
 import { DOMParser as PMDOMParser } from "@tiptap/pm/model";
 import { COLORS, Context, Reader, atomRun, escapeAttr, escapeHtml, escapedAt, firstUnescaped, markKind, markValue, merge, runsToHtml, textRun, unescape, writeRuns } from "./mdinline.js";
 

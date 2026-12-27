@@ -2,7 +2,7 @@
 the file itself (seekable), subtitles, a poster frame and where playback stopped. Reading needs read:media, saving the
 place write:media. Nothing is transcoded: a file the phone cannot play is prepared once (repackaged) on request.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 """
 
 from __future__ import annotations

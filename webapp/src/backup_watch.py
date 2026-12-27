@@ -15,7 +15,7 @@
 
 What was found is kept in `watch.json` beside the backups, not in the database, so restoring a backup does not undo it.
 
-Feature document: curodav-notes/documentation/canon.md (Backups)
+Feature document: docs/canon.md (Backups)
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Candidates for the editor's mention pickers: `@` contacts, `$` tasks and events, `:` icons.
 
-Feature notes: curodav-notes/documentation/features/notebook-editor.md.
+Feature notes: docs/canon.md (6. Notebook).
 """
 
 from __future__ import annotations

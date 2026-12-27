@@ -1,7 +1,7 @@
 """Reading Teaching over the API and MCP: the classes, one class with its syllabus, timetable, examinations and readings,
 and the notes its lessons link (the question bank was retired 2026-12-17). Nothing is changed here; Teaching is edited in its own pages. Needs read:teaching.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Undoable history of the changes made through the REST API and MCP.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Each write call becomes one row of `api_changes` holding a snapshot of what it touched, before and after: one note, one
 library entry, one semester, or everything of one discipline in one semester (course sheet, timetable with its classes,

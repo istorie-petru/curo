@@ -1,6 +1,6 @@
 """Media in the library: tracking fields, custom kinds, rating criteria and covers on the citations table.
 
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

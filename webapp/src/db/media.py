@@ -1,6 +1,6 @@
 """Media in the library: custom kinds, rating criteria and values, covers, progress and the reading and watching now page.
 
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

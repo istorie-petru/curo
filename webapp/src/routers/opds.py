@@ -2,7 +2,7 @@
 
 Readers cannot use the login page, so every path here asks for the Curo user name and password with HTTP Basic, only
 over HTTPS (or from this machine), under the same failed-login limit as the login page. The session cookie is never read.
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

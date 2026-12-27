@@ -1,6 +1,6 @@
 """The read side shared by the REST API (/api/v1) and the MCP server: plain functions over a connection returning JSON-ready dicts.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Words follow the app: a tag is a `label_config` row that belongs to one space (a label group), items link to tags in `object_labels` and keep their own space.
 A note's `revision` is its `updated_at`; a later write must name the revision it read.

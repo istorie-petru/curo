@@ -5,7 +5,7 @@ database keeps a copy of each (a note marked as template) so the editor, New not
 work on the same ids. An unchanged file leaves that copy exactly as it is. What a sync would overwrite or delete is
 first written to template-backups beside the database.
 
-Feature document: curodav-notes/documentation/features/notebook-templates.md
+Feature document: docs/canon.md (6. Notebook)
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Teaching's classes move into Academic (István 2026-12-23, step 3 of the merge: curodav-notes/documentation/work/teaching-university-merge-plan.md).
+"""Teaching's classes move into Academic (István 2026-12-23, step 3 of the merge: docs/canon.md (14. Academic)).
 
 Run it with `python -m src.academic_merge --dry-run` first (on the server: `sudo curo-ctl academic merge --dry-run`): the dry run writes
 nothing and says what would move. Without --dry-run it moves everything, once; a database that was merged says so and stops. The saves it

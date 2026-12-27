@@ -1,7 +1,7 @@
 """The Notebook for the phone Notes app: the whole index, note bodies, saving a note, its sources, and creating and
 editing sources and entries.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 The phone keeps every note and writes while offline, so each write carries ids made on the phone and is safe to send
 twice. What is typed on the phone wins; before it replaces text the app did not write itself, that text is kept in the

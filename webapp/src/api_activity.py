@@ -1,6 +1,6 @@
 """What the API and MCP did, in plain words: a short "what" and a "where" for each call, grouped into visits.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 A visit is one token's calls with no pause longer than VISIT_GAP between them, shown as one entry (who and when) that
 opens to the calls.

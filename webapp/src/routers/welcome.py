@@ -1,6 +1,6 @@
 """The first-run guide: a window over Home, opened once after the first sign-in on an empty install and later from /welcome.
 
-Feature document: curodav-notes/documentation/features/first-run.md
+Feature document: docs/canon.md (18. Settings)
 """
 
 from __future__ import annotations

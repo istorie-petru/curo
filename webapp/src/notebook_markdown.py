@@ -3,7 +3,7 @@
 Every block and inline piece the editor holds is written, and reading the text back gives the same note (`check-library.mjs`
 lists any note that does not). References are written by name: `[[Note]]`, `@[Contact]`, `$[Task]`, `[@handle, page]`; a
 `notebook_markdown_names.Names` gives the names and reads them back. The editor bundle's `markdown.js` writes the same text.
-Dialect: curodav-notes/documentation/plan-next-2026-11-26/curodav-markdown/.
+Dialect: docs/canon.md (6. Notebook).
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 database. It answers what calibre_library.Library answers (same methods, same book shape), so the reader, OPDS, Curotrack,
 conversions and the Library work on it unchanged; books keep their uuid, so editions, progress and highlights stay attached.
 
-Feature document: curodav-notes/documentation/features/books-out-of-calibre.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

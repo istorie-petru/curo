@@ -2,7 +2,7 @@
 
 Only the numbers are here (no goals, which belong with the habits feature). The reader reports time in small beats while a book
 is open and in use; progress comes from the daily progress log and the finished dates the library already keeps.
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

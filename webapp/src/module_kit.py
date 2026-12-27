@@ -4,7 +4,7 @@ A module declares its kinds of record once (`Kind`, with its `Field`s and option
 keywords, ordering under a parent, a per-record history of changes and a zip export without writing SQL. Values are plain dicts.
 The tables belong to the kit and are shared by every module, told apart by `module` and `kind`.
 
-Feature document: curodav-notes/documentation/features/module-kit.md
+Feature document: docs/canon.md (2. The web frame (every page))
 """
 
 from __future__ import annotations

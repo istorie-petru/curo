@@ -1,7 +1,7 @@
 """The "Add to the library" window: one search over the user's own library and the online sources, and the entry made from the
 answer chosen there, with its cover, its details and a dropped file.
 
-Feature document: curodav-notes/documentation/features/library-entries.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

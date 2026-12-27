@@ -18,7 +18,7 @@ restore and storing only what changed since the one before, encrypted.
 - `restore` writes a new folder; `put_back` (István 2026-12-22) puts a whole snapshot back over the live data, a snapshot of now
   first and nothing deleted. What a run found is kept in `watch.json` (backup_watch).
 
-Feature document: curodav-notes/documentation/canon.md (21. Server)
+Feature document: docs/canon.md (21. Server)
 """
 
 from __future__ import annotations

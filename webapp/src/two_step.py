@@ -9,7 +9,7 @@ scan can never lock the owner out. Turning it on or off never ends a session.
 
 Between the password and the code, the login page keeps a short-lived signed note (`pending_token`) in its own cookie.
 It is signed with a key derived from the session secret, so it can never pass as a session cookie.
-Feature document: curodav-notes/documentation/canon.md (Sign-in).
+Feature document: docs/canon.md (Sign-in).
 """
 
 from __future__ import annotations

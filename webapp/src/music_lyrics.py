@@ -1,6 +1,6 @@
 """Lyrics of a track: from files beside it, then from its tags, then, only when the user switched it on, from LRCLIB.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 The online source receives the artist, title, album and length of the track and nothing else. What is found (or that
 nothing was) is kept, so a track is asked about once. Music files are never changed.

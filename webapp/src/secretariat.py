@@ -2,7 +2,7 @@
 
 Pure and clock-free: callers pass today's date and the already scoped
 tasks, events and habits. Feature notes:
-curodav-notes/documentation/features/home-and-secretariat.md.
+docs/canon.md (4. Home and search).
 """
 
 from datetime import date, timedelta

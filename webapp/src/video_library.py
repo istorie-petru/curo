@@ -4,7 +4,7 @@ A film file belongs to the film entry with the same title (and the same year whe
 series or anime entry named like its show. Finishing a film marks its entry finished; finishing an episode moves the
 series' progress on to that episode, without ever moving it back.
 
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

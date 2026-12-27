@@ -4,7 +4,7 @@ A worksheet, its answer sheet and its scoresheet share the variant's name. `buil
 files of an export: one PDF per exam or all exams one after another, blank pages so that odd and even pages print in two passes, and an answer sheet
 that is one universal file when every exam is identical.
 
-Feature document: curodav-notes/documentation/features/teaching.md
+Feature document: docs/canon.md (15. Teaching)
 """
 
 from __future__ import annotations

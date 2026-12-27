@@ -1,6 +1,6 @@
 """The MCP server: JSON-RPC 2.0 messages in, responses out, with read tools over `api_service` and edit tools over `api_write`.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Transport is Streamable HTTP answered with plain JSON (routers/mcp.py); this module knows nothing about HTTP and gets the token
 only to pick the tools its scopes allow.

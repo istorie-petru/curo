@@ -2,7 +2,7 @@
 
 An endnote written as `[^1]: [@citation-uid, 45]` becomes the same marker the editor's Generate citation makes: the note text in the
 user's citation style, the kind and the cited sources, so Regenerate works in the editor and the bibliography picks the source up on
-save. Feature document: curodav-notes/documentation/features/api-and-mcp.md.
+save. Feature document: docs/canon.md (20. API and MCP).
 """
 
 from __future__ import annotations

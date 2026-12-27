@@ -2,7 +2,7 @@
 and transactions listed and changed, all under the web's own rules. Scheduled payments were removed (2026-12-09); the overview still answers an
 empty "scheduled" list so older Purse builds keep working.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Amounts are integer minor units both ways. The phone makes the uid of what it adds, so a request sent again after a
 lost answer never makes a second copy.

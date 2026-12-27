@@ -1,6 +1,6 @@
 """Films and series for Curosound: an index of the videos in the file tree's Collections/Videos folder, where reading
 stopped, and the one-time repackaging that lets a browser open a file without converting its picture.
-Feature document: curodav-notes/documentation/features/web-sound.md
+Feature document: docs/canon.md (8. Sound)
 """
 
 from __future__ import annotations

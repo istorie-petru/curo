@@ -1,6 +1,6 @@
 """Access for programs other than the browser: personal API tokens, the OAuth 2.0 server Claude connectors use, and an activity log.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Only SHA-256 hashes of tokens and codes are stored; a token is shown once, when it is made. OAuth follows the
 authorization code flow with PKCE (S256 only), dynamic client registration and rotating refresh tokens. An access

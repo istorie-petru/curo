@@ -934,7 +934,7 @@ CREATE TABLE IF NOT EXISTS label_aliases (
     created_at TEXT
 );
 
--- Notebook (curodav-notes/documentation/plans/STATE.md +
+-- Notebook (docs/canon.md (6. Notebook) +
 -- architecture-notes-module-2026-09-29.md, 2026-09-29) -- a block-based
 -- note-taking module, MVP schema only (Phase 0 of the 0-to-MVP roadmap).
 -- The body is Curo Markdown (`content_md`, canon.md "Curo Markdown"):
@@ -984,8 +984,7 @@ CREATE TABLE IF NOT EXISTS note_refs (
 );
 CREATE INDEX IF NOT EXISTS idx_note_refs_target ON note_refs(kind, target);
 
--- Custom document properties (2026-10-02, curodav-notes/documentation/
--- plans/architecture-notes-module-2026-09-29.md §4 + STATE.md) -- arbitrary
+-- Custom document properties (2026-10-02, docs/canon.md 6. Notebook) -- arbitrary
 -- user-named key/value fields per document (institution, author(s), DOI,
 -- date, ...), directly inspired by Obsidian's Properties/frontmatter
 -- block. Deliberately *not* a typed-field schema or a mechanism for
@@ -1010,8 +1009,8 @@ CREATE TABLE IF NOT EXISTS notebook_properties (
 
 CREATE INDEX IF NOT EXISTS idx_notebook_properties_notebook ON notebook_properties(notebook_uid);
 
--- 2026-10-02: Settings > Notebook's frontmatter field schema (curodav-notes
--- STATE.md's "custom frontmatter field schema" decision) -- a *descriptive*
+-- 2026-10-02: Settings > Notebook's frontmatter field schema (docs/canon.md
+-- 6. Notebook) -- a *descriptive*
 -- catalogue of the properties a Notebook document can carry (key, display
 -- label, type, default, whether it's required), edited via Settings the
 -- same Field/Type/Default/Required/Actions table shape as Labels/Holidays.
@@ -1247,7 +1246,7 @@ CREATE INDEX IF NOT EXISTS idx_notebook_links_target ON notebook_links(target_ui
 # The Library's first table, as Curodav made it. Curotrack keeps its tables in its own database now (curotrack_db); this only runs
 # for a database that has not had migration 194 yet, so the old migrations that reshape it find it, and 194 then moves its rows out.
 LEGACY_LIBRARY_SQL = """
--- Citations (2026-10-03, curodav-notes STATE.md's "citations are the
+-- Citations (2026-10-03, docs/canon.md 6. Notebook's "citations are the
 -- priority feature" decision + architecture-notes-module-2026-09-29.md
 -- §5) -- document-level, not inline: a citation is never anchored to a
 -- specific block, so there's no `block_id` column here (an earlier draft

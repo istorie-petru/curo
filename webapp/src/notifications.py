@@ -1,4 +1,4 @@
-"""Stored notifications and the process list (curodav-notes/documentation/plan-notifications-2026-12-10.md).
+"""Stored notifications and the process list (docs/canon.md (2. The web frame)).
 
 A notification is something to come back to: a reminder, or a problem a background job met. `notify` stores it once (its key
 stops doubles) and sends it as Web Push to the subscribed devices. A process is work that runs for a while (a library job, a

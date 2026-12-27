@@ -2,7 +2,7 @@
 
 Only Calibre's own tables are written (src/calibre_schema.sql), with the two SQL functions its triggers call. Curo's own
 data about a book lives in Curo's database, joined by the book's Calibre uuid.
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

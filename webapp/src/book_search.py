@@ -1,6 +1,6 @@
 """Searching inside books for the MCP server and the REST API: a rebuildable index of passages, searched by words, phrase or regex.
 
-Feature document: curodav-notes/documentation/features/book-search.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 
 The index is `book_search.sqlite` beside the main database. A book is read into it on its first search and again when its file
 changes. Nothing here returns a file or a path; text leaves only through `read`, which is capped per call and per hour.

@@ -2,7 +2,7 @@
 TVmaze, and TMDB (with a key) or the iTunes search for films.
 
 Only these fixed hosts are ever asked, and covers are only downloaded from their image hosts.
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """The Library search box: free words plus `key:value` terms (type:film status:current year:2000-2010 author:"le guin" space:z source:file).
 
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

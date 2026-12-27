@@ -1,6 +1,6 @@
 """Media kinds, tracking statuses, progress and the custom rating math; no database access.
 
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

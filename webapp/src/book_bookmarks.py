@@ -1,6 +1,6 @@
 """Bookmarks in a book: a place with a label, kept apart from highlights.
 
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

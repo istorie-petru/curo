@@ -1,6 +1,6 @@
 """The OAuth 2.0 server for Claude connectors and other apps: discovery documents, client registration, consent, tokens.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Discovery, registration and the token endpoint are public (auth.API_PATHS); the consent page sits behind the normal
 login, so only someone signed in to Curo can let an app in. On an install without a login nothing can be approved.

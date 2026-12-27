@@ -1,6 +1,6 @@
 """The write side shared by the REST API and the MCP server: edits to a note's Markdown, never a whole-note rewrite.
 
-Canon: curodav-notes/documentation/canon.md (API and MCP)
+Canon: docs/canon.md (API and MCP)
 
 A note is Markdown with no ids, so an edit names the revision it read and a list of operations anchored on text or headings
 of that Markdown (`note_edits`). The result is read back into blocks the way a hand edit of the note's file is, which escapes

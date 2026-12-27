@@ -3,7 +3,7 @@ default never rewrites an item that already exists.
 
 To add a default, add its key to app_defaults.KEYS, use it where the item is created, and list it in ROWS.
 
-Feature notes: curodav-notes/documentation/features/notebook.md.
+Feature notes: docs/canon.md (6. Notebook).
 """
 
 from __future__ import annotations

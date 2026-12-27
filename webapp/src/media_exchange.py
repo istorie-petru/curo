@@ -1,6 +1,6 @@
 """Media lists in open formats: MyAnimeList XML for anime and manga, Letterboxd CSV for films, and JSON for everything.
 
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """The citation library at scale: FTS5 search, keyset-paged listing, duplicate checks, usage counts and stored PDFs.
 
-Feature document: curodav-notes/documentation/features/bibliography.md
+Feature document: docs/canon.md (6. Notebook)
 """
 
 from __future__ import annotations

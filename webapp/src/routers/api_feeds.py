@@ -1,6 +1,6 @@
 """Feeds and saved links over /api/v1 (read:feeds, write:feeds): the sources, the articles and the links; the Feeds app reads and marks them.
 
-Feature document: curodav-notes/documentation/features/rss-reader.md
+Feature document: docs/canon.md (11. Feeds)
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 // text; its body lives in the marker's `data-note` attribute (sanitized rich text, or plain
 // generated text). The numbered endnote list at the end of the document is rebuilt from the markers
 // on every change, and is where every endnote is edited. Creation is only from the inline toolbar.
-// Feature notes: curodav-notes/documentation/features/notebook-citations-glossary.md.
+// Feature notes: docs/canon.md (6. Notebook).
 (function () {
   function footnoteIcon() {
     return '<svg class="icon" aria-hidden="true"><use href="#icon-hash"></use></svg>';

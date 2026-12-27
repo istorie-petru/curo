@@ -1,6 +1,6 @@
 """Media in the library: the reading and watching now page, covers, automatic details and the Library settings.
 
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

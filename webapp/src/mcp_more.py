@@ -1,7 +1,7 @@
 """AI connector tools for the day (today, time allocations), finance, feeds, habits, Curotrack, music, files, backups and the server. They call the same services as the REST API and the
 apps, under the same scopes; a module's own error comes back as a tool error the model can read. Nothing here deletes.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 """
 
 from __future__ import annotations

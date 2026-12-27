@@ -1,7 +1,7 @@
 """What listening leaves behind: playlists (made by hand or by rules), plays, favourites, and the collections and figures
 worked out from them. The phone Media app is the first to use them.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 A track is remembered by its path inside the music folder. A file renamed or moved outside Curo keeps its number and
 what listening knows, and a path a phone kept from before the move still reaches the song (music.repoint). A track

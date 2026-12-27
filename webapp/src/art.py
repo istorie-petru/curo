@@ -1,5 +1,5 @@
 """Art, part of the Library: a picture collection with tags and boards, moved in from Pineart
-(curodav-notes: plan-next-2026-11-26/android/media/4-art-and-pineart-migration.md).
+(docs/canon.md 9. Pineart).
 
 The pictures live in `libraries/Art` next to the database, named by their content hash, so a picture sent twice is kept
 once. Smaller copies are made on first use. Tags and boards are the module's own, apart from Curodav's tags.

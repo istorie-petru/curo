@@ -1,6 +1,6 @@
 """The University module's evaluation: the ways a discipline is evaluated (stored once, on the course sheet, as `eval:<id>` rows of
 `university_sheet`), their dated milestones (an event, a task or both, rows of `university_milestones`), the entry criteria of a way and
-the grades. Feature notes: curodav-notes/documentation/features/university-module.md.
+the grades. Feature notes: docs/canon.md (14. Academic).
 """
 
 from __future__ import annotations

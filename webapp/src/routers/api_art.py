@@ -1,7 +1,7 @@
 """Art over /api/v1/media/art for the phone Media app: the pictures, boards, related pictures and saving a new one.
 Reading needs read:media, saving write:media.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 """
 
 from __future__ import annotations

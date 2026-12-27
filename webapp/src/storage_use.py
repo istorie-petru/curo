@@ -7,7 +7,7 @@ Counting walks every file once (a large library takes a while), so it runs in th
 not followed: a folder linked in from elsewhere (a local build's music folder) is listed as linked, not counted. A file with
 several hard links is counted once.
 
-Feature document: curodav-notes/documentation/canon.md (21. Server, storage)
+Feature document: docs/canon.md (21. Server, storage)
 """
 
 from __future__ import annotations

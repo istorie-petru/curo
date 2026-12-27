@@ -4,7 +4,7 @@ The voice is Piper when its service is installed (`curo-ctl voice install`, CC_P
 of the book's language when there is one; else espeak-ng, mechanical but always there. The reader uses this unless the reader
 settings ask for the browser's own voices.
 
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Contacts over the REST API: read, add, change and delete one contact (the Mini phone app uses these).
 
-Feature document: curodav-notes/documentation/features/contacts.md
+Feature document: docs/canon.md (12. Calendar, tasks, habits and contacts)
 
 Plain fields only: kind (person or org), name, pseudonym, honorary title, organization, role, phones, emails, websites,
 addresses, birthday and notes. A person's organization links to the organization of that name when there is one (org_uid).

@@ -5,7 +5,7 @@ series (the room is its location, the teacher a contact), an exam is a task plus
 task, and a teacher is a contact carrying the discipline tag. Only what has no home elsewhere is stored here: the syllabus and its link
 to a class, and which series, task or event belongs to the module. Every change that touches many rows has a `plan_*` function that
 returns what would happen and a matching `save_*`/`apply_*` function that does it in one transaction.
-Feature notes: curodav-notes/documentation/features/university-module.md.
+Feature notes: docs/canon.md (14. Academic).
 """
 
 from __future__ import annotations

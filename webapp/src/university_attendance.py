@@ -3,7 +3,7 @@
 A past class with no row in `university_attendance` was attended, so nothing has to be marked after an ordinary week. A cancelled class
 keeps its event with the status `archived` (CANCELLED on the phone), so it leaves the calendar's count without being deleted. Excused, marked present (missed in fact, but the teacher wrote
 the student present), cancelled and made-up classes are not absences. The limit is "at most N absences" per class kind, on the Teaching section of the course
-sheet; no number means no limit. Feature notes: curodav-notes/documentation/features/university-module.md.
+sheet; no number means no limit. Feature notes: docs/canon.md (14. Academic).
 """
 
 from __future__ import annotations

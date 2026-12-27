@@ -1,7 +1,7 @@
 // A long text field in a window, written with the note editor's core in a smaller size: the same shortcuts, slash menu,
 // links and mentions, Ctrl+E for the Markdown text, no toolbar. A <textarea data-md> keeps the Markdown and is what the
 // form sends; the editor replaces it once the editor files have loaded (they load the first time a field is shown).
-// `data-md="block"` is the larger size used by the worksheet blocks. Plan: curodav-notes/documentation/features/note-editor-3.md.
+// `data-md="block"` is the larger size used by the worksheet blocks. Plan: docs/canon.md (6. Notebook).
 (function () {
   const script = document.currentScript;
   const JS = (script && script.dataset.js || "").split(" ").filter(Boolean);

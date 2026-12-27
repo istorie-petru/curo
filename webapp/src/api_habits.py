@@ -1,7 +1,7 @@
 """Habits over the REST API: the list with today's state and streaks, one habit's days, logging a day, making and
 changing a habit, archiving it, and pausing it for some days.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Streaks, due days and strength come from habit_view, so the phone and the web agree. A habit is a task with is_habit set,
 stored exactly as the web's habit form stores it.

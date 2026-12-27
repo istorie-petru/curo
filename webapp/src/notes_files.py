@@ -12,7 +12,7 @@ file and the note both changed, the later one wins and the other is kept as a ve
 version and is removed. Pictures sit in a hidden .attachments folder beside the note. The database keeps the note as the
 app works on it; this module keeps the two in line, in the background and shortly after a save.
 
-Feature document: curodav-notes/documentation/features/notes-as-files.md
+Feature document: docs/canon.md (6. Notebook)
 """
 
 from __future__ import annotations

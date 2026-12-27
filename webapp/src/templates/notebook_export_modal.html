@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_modal.html" import modal %}
 {% from "_inputs.html" import text_input, switch_input %}
-{# Export a selection of notes, tags and Markdown files (curodav-notes features/texign.md). #}
+{# Export a selection of notes, tags and Markdown files (docs/canon.md (16. Documents (Texign))). #}
 {% block title %}{{ _("Export") }}{% endblock %}
 {% block content %}
 {% call modal(kind="action", title="Export", size="medium", form='notebook-export-form', save_label='Export', save_icon='download', back=back or none, back_name='the note') %}

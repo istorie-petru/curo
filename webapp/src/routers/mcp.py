@@ -1,6 +1,6 @@
 """The MCP endpoint, /mcp: Streamable HTTP without a server stream, each POST answered with one JSON response.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 """
 
 from __future__ import annotations

@@ -4,7 +4,7 @@ that are specific to teaching: what a valid question is, how a design becomes ex
 
 No attendance and no grades: the school's own tools keep those.
 
-Feature document: curodav-notes/documentation/features/teaching.md
+Feature document: docs/canon.md (15. Teaching)
 """
 
 from __future__ import annotations

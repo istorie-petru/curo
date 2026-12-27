@@ -1,6 +1,6 @@
 """File tree reads and writes for the REST API (the phone Files app): list a folder, read a file, save a text file.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Built on explorer_files, so the same path rules apply (nothing outside the tree, Home is the only writable area, copies
 that sync keeps are read-only). Protected areas (Finance, Accounts, System) are neither listed nor readable here.

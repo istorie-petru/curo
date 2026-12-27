@@ -1,7 +1,7 @@
 """Settings > Connections: the phone apps, the computers that sync with Syncthing, AI and other tools (MCP, personal
 tokens), and the API's change history and activity.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 A new token's secret is shown once: the create POST keeps it in memory for a few minutes under the token's uid, and the
 pairing window takes it out on a plain page or modal load (a fetch that only follows the redirect leaves it), so it never

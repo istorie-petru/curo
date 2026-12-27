@@ -2,7 +2,7 @@
 // A pick becomes an inline chip, a <data class="cdx-mention"> element that opens the item when
 // clicked. Works in any text block and in table cells. In a table formula the pick is inserted as
 // quoted text instead, so it can be joined into a result. Feature notes:
-// curodav-notes/documentation/features/notebook-editor.md.
+// docs/canon.md (6. Notebook).
 (function () {
   var KINDS = {
     "@": { kind: "contact", endpoint: "contact", icon: "user" },

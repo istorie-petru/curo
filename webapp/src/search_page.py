@@ -2,7 +2,7 @@
 
 Each section is {"key", "title", "rows", "more"}; `rows` hold the item a Secretariat row needs (tasks with their tag pills,
 events with their colour, habits as habit_view gives them), and `more` counts the matches left out. One kind picked in the
-header's Filters shows up to MANY of that kind instead of FEW of each. Feature notes: curodav-notes features/search.md.
+header's Filters shows up to MANY of that kind instead of FEW of each. Feature notes: docs/canon.md (4. Home and search).
 """
 
 from __future__ import annotations

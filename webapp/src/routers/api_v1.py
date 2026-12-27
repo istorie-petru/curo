@@ -1,6 +1,6 @@
 """The versioned REST API, /api/v1: read-only JSON over `api_service`, for scripts and a future phone app.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Every route needs a bearer token holding the scope of its area (read:notes, read:calendar, read:university, read:media), and an
 edit the matching write scope. Errors are

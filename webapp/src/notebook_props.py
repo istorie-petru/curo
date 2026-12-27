@@ -1,6 +1,6 @@
 """The note page's line of properties under the title: what it shows and the one-field saves it makes in place.
 
-Feature document: curodav-notes/documentation/features/note-editor-3.md
+Feature document: docs/canon.md (6. Notebook)
 """
 
 from __future__ import annotations

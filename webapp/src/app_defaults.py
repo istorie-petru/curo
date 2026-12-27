@@ -1,6 +1,6 @@
 """Defaults that save a choice per item: where a new note's tag and a class's reminder start from. Stored in app_meta.
 
-Feature notes: curodav-notes/documentation/features/notebook.md.
+Feature notes: docs/canon.md (6. Notebook).
 """
 
 from __future__ import annotations

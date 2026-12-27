@@ -1,7 +1,7 @@
 """Reading Teaching over /api/v1/teaching: the overview, one class, the notes its lessons link and worksheet designs. Needs
 read:teaching; answers 404 while the Teaching module is off.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 """
 
 from __future__ import annotations

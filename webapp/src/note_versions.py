@@ -1,6 +1,6 @@
 """Earlier versions of a note: the content as it was before a change, so a change from the editor, the API or MCP can be undone.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 A version holds the title and Markdown from before a change, with what its names pointed at then (`refs`), and says who
 made the change (`source`: web, api or mcp, with the token). The editor saves every few seconds, so a web save keeps a version only when the newest one came from

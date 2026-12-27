@@ -1,4 +1,4 @@
-"""Citations (curodav-notes/documentation/plans/STATE.md's "citations are
+"""Citations (docs/canon.md (6. Notebook)'s "citations are
 the priority feature" decision, 2026-10-03) -- core slice coverage: db.py's
 citations/notebook_citations CRUD + formatting, routers/notebook.py's
 citations_router (the library) and the main router's /{uid}/bibliography

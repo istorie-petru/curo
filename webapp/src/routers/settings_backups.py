@@ -2,7 +2,7 @@
 copies and the differences-only snapshots, each with Compare and restore (all of it, or one note or discipline), the backup
 password, the restore check and the second disk.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md (Backups)
+Feature document: docs/canon.md (20. API and MCP) (Backups)
 """
 
 from __future__ import annotations

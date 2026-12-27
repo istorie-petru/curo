@@ -1,7 +1,7 @@
 // The Notebook's two views of one note: the live editor (Tiptap) and the raw Markdown (CodeMirror, loaded the first time
 // it is opened). The page header's button and Ctrl+E switch between them with the caret in the same place; the last choice is kept
 // for the account, and a note opens in the live view until the Markdown view is chosen. Typing in the raw view updates the live document, which saves as before.
-// Plan: curodav-notes/documentation/plan-next-2026-11-26/curodav-markdown/5-build-plan.md, step 4.
+// Plan: docs/canon.md (6. Notebook), step 4.
 (function () {
   var mount = document.getElementById("notebook-editor");
   if (!mount) return;

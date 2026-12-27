@@ -1,7 +1,7 @@
 """How a citation is written: footnote and bibliography forms in Chicago and in the Academia Română style.
 
 The functions are pure: they take a citation dict (as stored) and return HTML with only <i> for italics.
-Features and decisions: curodav-notes/documentation/features/notebook-rework/citations.md.
+Features and decisions: docs/canon.md (6. Notebook).
 """
 
 from __future__ import annotations

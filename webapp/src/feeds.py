@@ -1,6 +1,6 @@
 """Feed sources, their articles and saved links; the fetcher that keeps them current.
 
-Feature document: curodav-notes/documentation/features/rss-reader.md
+Feature document: docs/canon.md (11. Feeds)
 
 A source belongs to the Feeds collection of the explorer as a `.rss` file; a saved address is a `.link` file. The server keeps only
 the title and the first lines of an article; the Android app opens the full page itself. Every address fetched, redirects

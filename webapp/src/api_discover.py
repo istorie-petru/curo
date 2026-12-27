@@ -1,6 +1,6 @@
 """Finding something new to add from the phone: browse lists and search from the lookup sources, and adding a result.
 
-Feature document: curodav-notes: documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 The sources are the ones Find details uses, and a source switched off in Settings, Library stays unasked. Browse lists are kept
 in memory for an hour. Adding goes by the same rules as the library window.

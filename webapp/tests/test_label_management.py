@@ -132,8 +132,7 @@ class TestModalHeaderAppearanceButtons:
 
 
 class TestNewLabelModalReturnTo:
-    """Modal-stack Cancel fix (curodav-notes memory
-    curodav-webapp-modal-stack-cancel-fix, same family as routers/
+    """Modal-stack Cancel fix (same family as routers/
     notebook.py's citation/glossary "new" modals) -- when the New Label
     modal is opened from inside another picker modal with nothing to pick
     yet (for example Spaces' own picker), Cancel

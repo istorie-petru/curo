@@ -4,7 +4,7 @@ A repeating event is a series: every occurrence is its own event row (same `seri
 moved or deleted like any other event. Before and after are relative: "this and following" is every row of the
 series that starts from this one on. The series row keeps the rule, only to know how to extend an open-ended series
 and to describe it. Rows are created ahead to a horizon and topped up daily (`ensure_horizon`).
-Feature notes: curodav-notes/documentation/features/recurring-events.md.
+Feature notes: docs/canon.md (12. Calendar, tasks, habits and contacts).
 """
 
 from __future__ import annotations

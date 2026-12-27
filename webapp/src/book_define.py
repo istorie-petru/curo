@@ -2,7 +2,7 @@
 
 Only the selected text is sent, and only when the Define action is used. English words go to dictionaryapi.dev; other languages to
 Wiktionary, which holds definitions for every language; anything else to Wikipedia's summary of the phrase.
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

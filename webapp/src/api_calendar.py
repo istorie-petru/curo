@@ -1,6 +1,6 @@
 """Task and event writes shared by the REST API: add or change one task or one event (the phone apps use these).
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 Plain fields (title, description, dates, status, tags, location), and with calendar.repeats a repeat rule and reminders; a
 change or deletion of a repeating event names which dates it covers (scope this, following or all), as the web's form does.

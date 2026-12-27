@@ -5,7 +5,7 @@ user's, in folders of their own; Templates shows inside it), then the Syncthing 
 new folders, renames, moves and deletes; a delete moves the file to System/Bin. The apps' folders (Books, Music, Photos...) are not
 listed. A kept file opens the item it comes from. Paths never leave the root, except into the real folders sync linked in. Paths
 under Home, where the user's files were before α (2026-12-17), are read as α's.
-Feature document: curodav-notes/documentation/features/files-explorer.md
+Feature document: docs/canon.md (5. Files, volumes and Syncthing)
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 """The Calibre audit: where the book library and Curo disagree, and the fixes for each.
 
 Findings are plain rows with an id (`kind:key`), so a page can list them and apply the ones a person confirms.
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

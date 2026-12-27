@@ -1,7 +1,7 @@
 """The explorer's frame around an opened file: the folder tree in the sidebar, open at the file's folder, and the address bar
 with the file's real path. Notes, books and the viewers all open inside it (routers/explorer_open.py).
 
-Feature document: curodav-notes/documentation/features/explorer-hand-off.md
+Feature document: docs/canon.md (5. Files, volumes and Syncthing)
 """
 
 from __future__ import annotations

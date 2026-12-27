@@ -1,7 +1,7 @@
 """What the Notebook's raw (Markdown) editor asks the server: the names a note's Markdown uses, and generated text for the
 citations typed into it. Mounted before the notebook router, whose /{uid} would catch these addresses.
 
-Plan: curodav-notes/documentation/plan-next-2026-11-26/curodav-markdown/5-build-plan.md, step 4.
+Plan: docs/canon.md (6. Notebook), step 4.
 """
 
 from __future__ import annotations

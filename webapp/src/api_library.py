@@ -1,6 +1,6 @@
 """Library edits shared by the REST API and the MCP server: add or change an entry, its tracking and its ratings.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 The steps follow the library window (routers/notebook.py's `_write_citation`): the same duplicate check, status dates,
 rating scale and the copy into the Calibre library for books and manga. Files, covers and editions stay with the window.

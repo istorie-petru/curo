@@ -1,6 +1,6 @@
 """Citation editions: a work (citation) has many editions, each with its own details and PDF; the search index covers both.
 
-Feature document: curodav-notes/documentation/features/bibliography.md
+Feature document: docs/canon.md (6. Notebook)
 """
 
 from __future__ import annotations

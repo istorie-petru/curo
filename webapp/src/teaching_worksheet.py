@@ -4,7 +4,7 @@ A design is a list of blocks. A block asks for `count` questions of one type, fi
 shares (25% easy, 50% medium, ...), turned into whole numbers by the largest remainder so the total is always exact. `generate` makes the variants
 under one of four overlap modes and reports where the bank is too small. The same seed always gives the same exams.
 
-Feature document: curodav-notes/documentation/features/teaching.md
+Feature document: docs/canon.md (15. Teaching)
 """
 
 from __future__ import annotations

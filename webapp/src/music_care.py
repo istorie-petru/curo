@@ -2,7 +2,7 @@
 file names. Every change is made in the files (which a Syncthing folder carries to the other computers), written down so
 it can be undone, and a removed file waits in a bin beside the music folder.
 
-Feature document: curodav-notes/documentation/features/web-sound.md
+Feature document: docs/canon.md (8. Sound)
 """
 
 from __future__ import annotations

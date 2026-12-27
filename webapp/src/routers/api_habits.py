@@ -1,7 +1,7 @@
 """Making, changing, archiving and pausing habits over /api/v1/habits (reading and logging days are in api_v1). Needs
 write:calendar, as tasks do.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """The names a note's Markdown uses for what it points at: note titles, glossary terms, contacts, tasks, events and citation
-handles. Writing turns the ids stored in a note into these names; reading turns them back. Dialect: curodav-notes/documentation/
-plan-next-2026-11-26/curodav-markdown/1-principles.md, "Names instead of ids".
+handles. Writing turns the ids stored in a note into these names; reading turns them back. Dialect: docs/canon.md (6. Notebook),
+"Names instead of ids".
 """
 
 from __future__ import annotations

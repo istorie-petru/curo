@@ -1,4 +1,4 @@
-"""Notebook (curodav-notes/documentation/plans/STATE.md +
+"""Notebook (docs/canon.md (6. Notebook) +
 architecture-notes-module-2026-09-29.md, 2026-09-29) -- Phase 1 backend
 skeleton coverage: db.py's CRUD + content get/set, and
 routers/notebook.py's list/create/edit-title/delete/content endpoints.

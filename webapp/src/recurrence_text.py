@@ -1,7 +1,7 @@
 from . import i18n
 """Plain-language phrasing for an RRULE string ("Every 2 weeks on Monday, until 12 Dec 2026").
 
-Pure and clock-free. Feature notes: curodav-notes/documentation/features/recurrence-display.md.
+Pure and clock-free. Feature notes: docs/canon.md (12. Calendar, tasks, habits and contacts).
 """
 
 from datetime import date

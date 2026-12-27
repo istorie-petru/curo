@@ -1,4 +1,4 @@
-"""Settings > Notebook (2026-10-02, curodav-notes STATE.md's "custom
+"""Settings > Notebook (2026-10-02, docs/canon.md 6. Notebook's "custom
 frontmatter field schema" decision) -- the Frontmatter Fields table
 (routers/notebook.py's field_settings_router) and the underlying
 notebook_field_config/notebook_field_options db.py accessors. Same

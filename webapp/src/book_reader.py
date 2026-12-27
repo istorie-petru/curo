@@ -1,6 +1,6 @@
 """The in-app book reader: its settings (kept in the Library settings), where each book was left off, and what formats it draws as pages.
 
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations

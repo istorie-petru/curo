@@ -1,6 +1,6 @@
 """Bearer-token gate for /api/v1 and /mcp, with a per-address limit on failed attempts.
 
-Feature document: curodav-notes/documentation/features/api-and-mcp.md
+Feature document: docs/canon.md (20. API and MCP)
 
 These paths skip the session-cookie middleware (auth.API_PATHS) and accept only `Authorization: Bearer`, so a
 browser session can never be used to reach them and they stay closed on an install without a login. The one other way in is a web

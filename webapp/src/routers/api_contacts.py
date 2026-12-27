@@ -1,6 +1,6 @@
 """Contacts over /api/v1 (read:contacts, write:contacts): the phone app's contact list and edits.
 
-Feature document: curodav-notes/documentation/features/contacts.md
+Feature document: docs/canon.md (12. Calendar, tasks, habits and contacts)
 """
 
 from __future__ import annotations
