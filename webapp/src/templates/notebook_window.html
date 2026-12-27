@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {# A note over the current page (routers/notebook.py note_window): the compact editor (static/md_field.js) saves as you
-   write, the mark in the footer says when it has, and Open page in the ⋯ leaves for the note's own page. #}
+   write, the mark in the footer says when it has, and the ⋯ holds Open page, the note page's own actions and Delete. #}
 {% from "_modal.html" import modal %}
 {% from "_empty_state.html" import empty_state %}
 {% from "_inputs.html" import text_input %}
 {% block title %}{{ document.title if document else _("Note") }}{% endblock %}
-{% set _menu = [{'label': 'Open page', 'icon': 'external-link', 'href': page or '/notebook/' ~ document.uid}] if document else [] %}
+{% set _menu = ([{'label': 'Open page', 'icon': 'external-link', 'href': page or '/notebook/' ~ document.uid}] + note_menu) if document else [] %}
+{% set _retire = [{'action': 'delete', 'url': '/notebook/' ~ document.uid ~ '/delete', 'mode': 'undo', 'label': document.title or 'Untitled', 'redirect': '/notebook', 'change': 'notebook'}] if document else none %}
 {% set _mark %}{% if document %}<span class="note-window-mark" data-note-mark role="status">{{ _("Saved") }}</span>{% endif %}{% endset %}
 {% block content %}
-{% call modal(kind="reader", title=(document.title or 'Untitled') if document else 'Note not found', size="large", id="note-window", extra_html=_mark, done_menu=_menu) %}
+{% call modal(kind="reader", title=(document.title or 'Untitled') if document else 'Note not found', size="large", id="note-window", extra_html=_mark, done_menu=_menu, retire=_retire) %}
 {% if document %}
 {# The title and the note's space and tags sit at the top of the text, edited in place (md_field.js); the window's bar keeps
    only ⋯, full screen and Close (style.css "Note window"). A note just made here (?new=1) starts in its title and goes away

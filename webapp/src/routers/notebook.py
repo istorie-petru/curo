@@ -544,8 +544,10 @@ def note_window(uid: str, request: Request, conn=Depends(get_db), new: str = "",
         db.note_opened(conn, uid)
         props = notebook_props.context(conn, uid)
     page = page if page.startswith("/explorer/") and "//" not in page and "\\" not in page else ""
+    # The ⋯ holds what the note page's ⋯ holds; Delete comes last, as in every window (_modal.html retire).
+    menu = [i for i in _note_menu(document) if i["icon"] != "trash"] if document is not None else []
     return templates.TemplateResponse("notebook_window.html", {"request": request, "document": document, "props": props, "made": new == "1",
-                                                               "page": page})
+                                                               "page": page, "note_menu": menu})
 
 
 @router.get("/{uid}")
