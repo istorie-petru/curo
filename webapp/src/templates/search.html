@@ -12,7 +12,7 @@
 {% from "_page_header_narrow.html" import page_header_narrow with context %}
 {% from "_header_bar.html" import header_bar %}
 {% call page_header_narrow("Search", "command") %}
-{{ header_bar('/search', 'Search everything', q, filters=[{'name': 'type', 'label': 'Kind', 'value': type, 'default': '', 'options': kind_options}]) }}
+{{ header_bar('/search', 'Search everything', q, filters=[{'name': 'type', 'label': 'Kind', 'value': type, 'default': '', 'options': kind_options}], station=true) }}
 {% endcall %}
 <h1 class="sr-only">{{ _("Search") }}</h1>
 {# The header's field is the page's one search field (page frame, 2026-12-12); on a computer the cursor starts in it, a phone keeps

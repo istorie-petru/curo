@@ -14,7 +14,7 @@
 {{ header_bar('/tasks', 'Search tasks', q or '', filters=[{'name': 'date_filter', 'label': 'When', 'value': active_date_filter | default('all'), 'default': 'all',
     'options': [('all', 'Any time'), ('today', 'Today'), ('tomorrow', 'Tomorrow'), ('this_week', 'This week'), ('this_month', 'This month')]},
     {'name': 'group', 'label': 'Group by', 'value': group | default(''), 'default': '',
-    'options': [('', 'Date'), ('space', 'Space'), ('tag', 'Tag'), ('none', 'None')]}]) }}
+    'options': [('', 'Date'), ('space', 'Space'), ('tag', 'Tag'), ('none', 'None')]}], station=true) }}
 {% endcall %}
 
 

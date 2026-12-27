@@ -12,7 +12,7 @@
 {% block extra_head %}<link rel="stylesheet" href="{{ static_url('app_pages.css') }}">{% endblock %}
 {% block content %}
 {% call page_header_narrow("Notebook", "notebook", views=nb_tabs) %}
-    {{ header_bar('/notebook/sources', 'Search the highlights' if show else 'Search the sources', q, filters=filters, keep={'show': show} if show else none) }}
+    {{ header_bar('/notebook/sources', 'Search the highlights' if show else 'Search the sources', q, filters=filters, keep={'show': show} if show else none, station=true) }}
     <a href="/notebook/sources/new" class="icon-btn" data-modal title="{{ _("New source") }}" aria-label="{{ _("New source") }}">{{ icon('plus', 'icon-sm') }}</a>
 {% endcall %}
 {% set _reader = page_visible('/library') %}

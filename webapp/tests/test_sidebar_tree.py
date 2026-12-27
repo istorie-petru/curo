@@ -194,3 +194,23 @@ def test_home_has_at_most_three_space_views_picked_in_settings(conn):
     settings_sidebar.set_home_view(slot=2, space="", x_requested_with=None, conn=conn)
     assert [g["name"] for g in db.home_view_spaces(conn)] == ["S1"]
     assert settings_sidebar.set_home_view(slot=4, space="S0", x_requested_with=None, conn=conn).status_code == 400
+
+
+
+@pytest.fixture()
+def app_client(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from src import main
+    for name, value in {"CC_DB_PATH": str(tmp_path / "c.sqlite"), "CC_BACKUP_DIR": str(tmp_path / "bk"), "CC_SKIP_AUTH": "1",
+                        "CC_FILES_DIR": str(tmp_path / "files")}.items():
+        monkeypatch.setenv(name, value)
+    with TestClient(main.create_app()) as c:
+        yield c
+
+
+@pytest.mark.parametrize("path", ["/tasks", "/search?q=a", "/finance/transactions"])
+def test_pages_with_filters_open_them_from_the_search(app_client, path):
+    """István 2026-12-27: the search is the page's filter station; a page that hands it filters opens them when it is focused."""
+    spec = _search_spec(app_client.get(path).text)
+    assert spec["station"] is True and spec["filters"]
