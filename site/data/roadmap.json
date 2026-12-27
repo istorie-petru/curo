@@ -1,0 +1,20 @@
+{
+ "now": [
+  {"title": "Curo 6", "text": "The first stable release: the secretary and every plugin, ready for daily use."},
+  {"title": "Phone apps for Curo", "text": "Curodav Mini, Curoread, Curofinn, Curosound, Curocast and Purse, paired with one scan."},
+  {"title": "Install in one command", "text": "A guided install on Debian and a ready Docker image."},
+  {"title": "PDF previews in Documents", "text": "See the real page while you write a worksheet or an article."}
+ ],
+ "next": [
+  {"title": "Podcasts on the phone", "text": "Episodes in the Curocast app, with your place kept between devices."},
+  {"title": "Desktop apps for GNOME", "text": "Curodav, Curonotes, Curodemic, Curoread and Curosound as native desktop apps that keep working offline."},
+  {"title": "Files between your computers", "text": "Your notes and books kept in step with your computers, guarded against big surprise deletions."},
+  {"title": "Curogame", "text": "Track and launch the games you play, next to your books and films."}
+ ],
+ "later": [
+  {"title": "Reading goals", "text": "A quiet yearly goal in Curoread, with no streak pressure."},
+  {"title": "KOReader sync", "text": "Reading progress from e-ink readers."},
+  {"title": "Podcast search", "text": "Find new shows from inside Curocast."},
+  {"title": "Offline media on the phone", "text": "Take albums, books and episodes with you."}
+ ]
+}
