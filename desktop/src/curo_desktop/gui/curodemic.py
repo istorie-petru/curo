@@ -87,6 +87,7 @@ CSS = """
 .cd-expander { min-width: 16px; min-height: 16px; padding: 0; margin: 0; background: none; box-shadow: none; opacity: 0.6; }
 .cd-space-mark { min-width: 10px; min-height: 10px; border-radius: 999px; margin: 3px; }
 tabbar.cd-head-tabs, tabbar.cd-head-tabs > revealer > box { background: none; box-shadow: none; border: none; padding: 0; }
+tabbar.cd-head-tabs tab { min-height: 28px; font-size: 0.92em; }
 .cd-head { min-height: 46px; padding: 0 6px; }
 .cd-head > box.toolbar { padding-top: 0; padding-bottom: 0; min-height: 46px; }
 .cd-head > box > windowcontrols { margin: 0 3px; }
@@ -1468,7 +1469,7 @@ class Win(Adw.ApplicationWindow):
         self.tabs.connect("notify::selected-page", lambda *_: self.sync_header())
         self.tabs.connect("close-page", self.closing_tab)
         # one header bar (István 2026-12-25): the open tabs sit in it, where the title is, once there is more than the Library
-        self.tabbar = Adw.TabBar(view=self.tabs, autohide=False, hexpand=True, css_classes=["cd-head-tabs"])
+        self.tabbar = Adw.TabBar(view=self.tabs, autohide=False, hexpand=True, expand_tabs=False, css_classes=["cd-head-tabs"])
         self.tabs.connect("notify::n-pages", lambda *_: self.place_tabs())
         self.overview = Adw.TabOverview(view=self.tabs, child=self.tabs, enable_new_tab=True)
         self.overview.connect("create-tab", lambda *_: self.new_tab())
@@ -1483,6 +1484,11 @@ class Win(Adw.ApplicationWindow):
         self.narrow = False
         head.set_title_widget(self.title_stack)
         main_menu = Gio.Menu()
+        view_section = Gio.Menu()
+        view_section.append("Side by Side", "win.split-toggle")
+        view_section.append("Outline or Highlights", "win.panel")
+        view_section.append("All Tabs", "win.overview")
+        main_menu.append_section(None, view_section)
         note_section = Gio.Menu()
         note_section.append("Insert Citation…", "win.cite")
         note_section.append("Read Without Marks", "win.read")
@@ -1502,13 +1508,13 @@ class Win(Adw.ApplicationWindow):
         head.pack_end(BellButton(self.board))  # loading, offline and waiting highlights live here (István 2026-12-26)
         toast_failures(self.board, self.toasts)
         self.tab_button = Adw.TabButton(view=self.tabs, action_name="win.overview")
-        head.pack_end(self.tab_button)
+        # split, the panel and every tab live in the menu, so the bar keeps room for the tabs (István, 2026-12-27)
         self.split_button = Gtk.ToggleButton(icon_name="view-dual-symbolic", tooltip_text="Split", visible=on("split"))
         self.split_handler = self.split_button.connect("toggled", lambda b: self.toggle_split(b.get_active()))
-        head.pack_end(self.split_button)
+
         self.panel_button = Gtk.Button(icon_name="sidebar-show-right-symbolic", tooltip_text="Outline or Highlights")
         self.panel_button.connect("clicked", lambda _b: self.active_view() and self.active_view().toggle_panel())
-        head.pack_end(self.panel_button)
+
         content = Adw.ToolbarView(content=self.overview, top_bar_style=Adw.ToolbarStyle.FLAT)
         content.add_top_bar(head)
 
@@ -1546,6 +1552,12 @@ class Win(Adw.ApplicationWindow):
             a = Gio.SimpleAction.new(name, None)
             a.connect("activate", lambda _a, _p, f=fn: f())
             self.add_action(a)
+        self.split_action = Gio.SimpleAction.new_stateful("split-toggle", None, GLib.Variant.new_boolean(False))
+        self.split_action.connect("activate", lambda *_a: self.split_button.set_active(not self.split_button.get_active()))
+        self.add_action(self.split_action)
+        self.panel_action = Gio.SimpleAction.new("panel", None)
+        self.panel_action.connect("activate", lambda *_a: self.active_view() and self.active_view().toggle_panel())
+        self.add_action(self.panel_action)
         sort_action = Gio.SimpleAction.new_stateful("sort", GLib.VariantType.new("s"), GLib.Variant.new_string(config.load().curodemic_sort))
         sort_action.connect("change-state", self.sorted_by)
         self.add_action(sort_action)
@@ -1678,6 +1690,10 @@ class Win(Adw.ApplicationWindow):
         self.split_button.handler_unblock(self.split_handler)
         self.split_button.set_sensitive(ws is not None and not self.is_library(ws))
         self.panel_button.set_visible(isinstance(v, ReaderView) or (isinstance(v, NoteView) and on("panel")))
+        if self.__dict__.get("split_action") is not None:
+            self.split_action.set_state(GLib.Variant.new_boolean(bool(ws and ws.split)))
+            self.split_action.set_enabled(on("split") and ws is not None and not self.is_library(ws))
+            self.panel_action.set_enabled(self.panel_button.get_visible())
         if isinstance(v, NoteView):
             self.last_note = v.note
 
