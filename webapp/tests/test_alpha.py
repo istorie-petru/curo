@@ -142,3 +142,13 @@ def test_a_notes_space_follows_its_tags(client):
             notebook_props.set_field(conn, "n1", "space", "University")
         notebook_props.set_field(conn, "n1", "tags", ["Thesis"])
         assert tags.item_space(conn, "notebook", "n1") == "University"
+
+
+def test_the_explorer_opens_in_alpha_and_slash_goes_up_to_the_volumes(client):
+    """István 2026-12-27: the explorer opens in α's root, not among the volumes."""
+    client.alpha.mkdir(parents=True, exist_ok=True)
+    (client.alpha / "opened-here.txt").write_text("x")
+    with db.connect(client.db) as conn:
+        assert explorer_files.home_folder(conn) == "files:Collections/Notes"
+    assert "opened-here.txt" in client.get("/explorer", headers={"Accept": "text/html"}).text
+    assert "opened-here.txt" not in client.get("/explorer", params={"folder": "root", "view": "list"}).text

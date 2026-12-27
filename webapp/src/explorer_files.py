@@ -293,6 +293,12 @@ def volume_list(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return listed
 
 
+def home_folder(conn) -> str:
+    """Where the explorer opens: the root of α, or the volumes when α's folder is not there."""
+    path = resolve(conn, volumes.ROOT)
+    return "files:" + volumes.ROOT if path is not None and path.is_dir() else "files"
+
+
 def _root_rows(conn) -> list[dict[str, Any]]:
     """The explorer's root: the volumes, then the Bin. Templates shows inside α (subfolders); System is managed in Settings."""
     out = []

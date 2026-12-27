@@ -98,7 +98,7 @@ def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = 
                   source: list[str] = Query([]), month: str = "", group: str = "", ctag: list[str] = Query([]), missing: list[str] = Query([]),
                   sensitive: str = "", opened: str = "", offset: int = 0, conn=Depends(get_db)):
     if not request.url.query and not opened:
-        folder = "files"  # the explorer opens in the root folder
+        folder = explorer_files.home_folder(conn)  # the explorer opens in α's root; / in the address bar goes up to the volumes
     folder = "files" if folder == "root" else folder
     if folder == "files:Applications" or folder.startswith("files:Applications/"):
         return RedirectResponse("/explorer?folder=files", status_code=303)  # the applications open from the sidebar now

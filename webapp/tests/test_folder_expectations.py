@@ -146,7 +146,9 @@ def test_the_header_add_button_belongs_to_the_folder(monkeypatch, tmp_path):
     with _client(monkeypatch, tmp_path) as client:
         with db.connect(tmp_path / "c.sqlite") as conn:
             files_tree.sync(conn)
-        assert 'class="header-add"' not in client.get("/explorer").text and "header-add-menu" not in client.get("/explorer").text  # nothing is universal
+        root = client.get("/explorer", params={"folder": "files"}).text
+        assert 'class="header-add"' not in root and "header-add-menu" not in root  # nothing is universal: the volumes' root takes nothing
+        assert "header-add-menu" in client.get("/explorer").text  # the explorer opens in α (István 2026-12-27), which takes folders and files
         assert 'title="Add to the library"' in client.get("/explorer", params={"folder": "files:Collections/Books"}).text or 'title="New"' in client.get("/explorer", params={"folder": "files:Collections/Books"}).text
         downloads = client.get("/explorer", params={"folder": "files:Collections/Notes/Documents"}).text
         assert "header-add-menu" in downloads and "Upload files" in downloads  # a folder that takes folders and files has a small menu of its own
