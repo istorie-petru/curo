@@ -6,7 +6,7 @@ status: living (from 2026-12-27); everything still to do before and after Curo 6
 # Curo roadmap
 
 Built from the rebuild plan (https://claude.ai/artifact/4DQPetbBwXK2nadTbc33h1), the open points of `docs/decisions.md`, the CU items
-of Curodav's roadmap and the two audits of 2026-12-27 (first: https://claude.ai/artifact/CDjCYx5ZPE64nuLZpk3uVB, second:
+of Curodav's roadmap and the two audits (audit 1 = code and laws, audit 2 = workflow and design) of 2026-12-27 (first: https://claude.ai/artifact/CDjCYx5ZPE64nuLZpk3uVB, second:
 https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher in a list means sooner. Laws are in `docs/laws.md`.
 
 ## Server and the switch (SW)
@@ -19,31 +19,98 @@ https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher
 - SW-6 Switch week: both run side by side, then Curodav read-only, then removed one release later after a full backup.
 - SW-7 Find and write down gaps 1, 6, 7 and 8 of the "8 things before Curo 6" (2 to 5 are done: D26 to D29).
 
-## Plugins really off (PL)
+## Plugins and switches (PL)
 
-- PL-1 A plugin that is off leaves everywhere: Academic off still serves /university and keeps its rail icon; Tasks off still shows tasks on Home and leaves List and Board tabs (404) in Habits; Habits has no way in of its own (audit 2).
-- PL-2 "Always on" vs "every plugin can be off": Notes and Documents show Always on in Settings but are tickable in Welcome. Decide, then make the two screens agree (audit 1 and 2, D4).
-- PL-3 An off plugin's page says it is off, with a link to Settings, Plugins, not "does not exist, or it was deleted" (audit 2).
-- PL-4 The preview forces nine modules on (CC_MODULES), so switching plugins cannot be checked there (audit 1).
+- PL-0 Decide "Always on" against "every plugin can be off": Notes and Documents show Always on in Settings, Plugins but are tickable
+  in Welcome (audit 1 and 2, D4). On the preview this comes from CC_MODULES forcing nine modules, which also means switching cannot
+  be checked there; decide whether the preview keeps forcing them.
 
-## Windows and workflow (UX)
+- PL-1 Switching Tasks off takes tasks away everywhere (audit 2, L1.1). Home's Overdue, Tasks due today and Coming up
+  (`routers/dashboard/widgets.py`) ask `plugins.is_on("tasks")`; `header_views("tasks", …)` drops List and Board while Tasks is off
+  (Habits keeps its own page and search label); Habits gets its own rail entry while Tasks is off, so it stays reachable. Test with
+  Tasks off: Home has no task section, /habits links to no 404.
+- PL-2 The 404 of a switched-off plugin's page says that the plugin is off and links to Settings, Plugins, instead of "does not exist,
+  or it was deleted" (audit 2, L1.1, F7).
+- PL-3 An option held on by the server's settings (`CC_MODULES`, `CURO_PLUGINS`) shows "Always on" like a plugin does:
+  `plugins.rows()` gives every option `forced: False` (src/plugins.py:301), so its switch looks like it works and does nothing
+  (audit 2; seen on a preview, where Academic stayed visible after its switch was turned off).
 
-- UX-1 One task, one window: a direct link gives a bare page with a cover band and no header, Home gives a side panel, a phone a sheet with a blue cover. Same for events, whose page writes All day as "No" (audit 2).
-- UX-2 A task's due time shows in its own window ("Today" there, "Today 19:00" on Home); Status and Tags not hidden under Add a detail (audit 2).
-- UX-3 Welcome: switches as in Settings, no buttons or how-to line in the body, a title different from Set up's (audit 2).
-- UX-4 Empty Home and space pages: at most one action, no instructions; the header's + does the rest (audit 2).
-- UX-5 One way to write a date: pills everywhere, no "Tmw", no red text, "In progress" in one spelling (audit 2).
-- UX-6 Calendar on a phone opens on Plan or a list of days; four weeks stays a choice (audit 2).
-- UX-7 The journal has a way in: in Notebook's list, or the Notes plugin's own rail entry; its empty state without a body button (audit 2).
-- UX-8 One header everywhere: Settings with a title and search, Explorer at most two tools besides Add, the rail lit on the space you are in, "Home" not both page and first space (audit 2).
-- UX-9 A wrong password keeps the username and focuses the password (audit 2).
-- UX-10 No explaining lines or coloured words: Explorer's inspector hint, Academic's odd and even weeks line and orange words, Set up's paragraph (audit 2).
-- UX-11 Home: "Then" never names the event that is "Now"; done tasks from past days not under "Tasks due today", or the heading says why (audit 1 and 2).
-- UX-12 Phone lists use the whole width before cutting titles; the task page's tag pill stays clear of the chevron (audit 2).
-- UX-13 New task: Due filled rather than Start, Tags row aligned, the Time tab named so it reads as a time allocation (audit 2).
-- UX-14 Habits agree with themselves: "On track" with red days, a single box on Home against 0/8 on Habits, header tools that change between tabs (audit 2).
-- UX-15 One list look (K14): no lines in Notebook and Habits, one control on a task row's hover, Home's picked row a rounded tint (audit 2).
-- UX-16 No Content Security Policy error when a plugin switch flips; no notification badge on a fresh install (audit 2).
+## Windows and views (WI)
+
+
+- WI-1 First: the due time of a task is kept and shown (audit 2, M13, data loss). `_task_view_form.html:22` shows Due with `day` and
+  edits it with `date_field(task.due_at[:10])`, so picking a date drops 19:00. Start and Due use `date_time_field` as events do, shown
+  with `fmt_dt`. Test: editing the due date of a timed task keeps its time.
+- WI-2 One object opens one way (audit 2, M1, K2, L4.4). `/tasks/<id>` and `/events/<id>` open their list or Home with the window on
+  top (`?open=`), as Welcome does; the bare page with a cover band and no header goes. On a phone the sheet keeps the desktop panel's
+  head (no coloured cover). This also ends the event page writing All day as "No" instead of its switch.
+- WI-3 In the panel, rows that always have a value (Status) stay in sight instead of waiting under "Add a detail" (audit 2, M13).
+
+## Home, Welcome and spaces (HO)
+
+
+- HO-1 Welcome uses the rows and switches of Settings, Plugins instead of checkbox tiles (M5); Plan your day, Write a note and
+  Connect your phone leave the body (into ⋯, or dropped; M13); no how-to line (F7); its title differs from Set up's "Welcome to Curo". Needs István's yes.
+- HO-2 An empty Home is one quiet empty state with no buttons and no instructions (K8, F7); the header's + adds everything. Needs István's yes.
+- HO-3 Space pages (Hobbies, …) lose "Add a task" and "Write a note" under their list; on a space page the rail no longer marks Home,
+  and "Home" stops meaning both the page and the first space tab (one of the two gets another name). Dropping the two buttons needs István's yes.
+- HO-4 Home's "Then" never names the event that is "Now" (an event starting this minute counted as both).
+- HO-5 "Tasks due today" shows no done tasks of earlier days, or its heading says they were done today.
+
+## Dates and lists (DL)
+
+
+- DL-1 One way to write a date on every list: Home's pills ("Today 17:00", "Tomorrow"); no "Tmw"; overdue as a red pill, never red
+  text (F4, F5). One spelling, "In progress", in the list, the board and Home. Needs István's yes.
+- DL-2 One list look (K14): no lines between rows in Notebook and Habits; on hover a task's select box takes the status circle's place
+  instead of sitting beside it; the picked row on Home is the rounded row tint, not a band over the title.
+- DL-3 Phone lists use the width they have: titles end in dots only where the row is full (Tasks, Notebook); a task's tag pills wrap
+  without running under the chevron.
+
+## Calendar (CA)
+
+
+- CA-1 Under 600px the calendar opens on Plan (or a list of days) instead of 4 weeks, which shows two letters per event on a phone;
+  a choice of 4 weeks made by hand is remembered (L4.7). Needs István's yes.
+
+## Notebook and journal (NB)
+
+
+- NB-1 Journal is always listed in Notebook's side list (today it appears only once you are on `?view=journal`); an empty journal says
+  "No entries yet"; its "This week" leaves the body (M13).
+
+## Header and frame (FR)
+
+
+- FR-1 Settings and its pages get the usual header (Back, Forward, search) and their page title; Plugins is more than a back chevron.
+- FR-2 Explorer keeps two tools besides Add in its header (K10); its inspector's explanation of clicks goes (F7).
+
+## Sign-in (AU)
+
+
+- AU-1 Log in keeps the username after a wrong password and puts the focus on the password.
+- AU-2 Set up's window has no paragraph (M4); what it says goes into the shelves or nowhere.
+
+## Habits (HB)
+
+
+- HB-1 An avoid habit's days read the same as its section: "No sugar" under "On track" shows three red days. A counted habit
+  (Drink water, 0/8) is ticked on Home the way its page counts it, not with a single box.
+- HB-2 The Habits tab adds no header tools the List tab lacks, so the search box keeps its width between tabs.
+
+## Academic (AC)
+
+
+- AC-1 No explanation under the timetable ("Odd weeks top left, even weeks bottom right") and no coloured words ("No absences left",
+  "Overdue work") in the side list: status goes in a pill (F4, F7).
+
+## Small items (SM)
+
+
+- SM-1 The new-task window: Due is the date a new task starts with (Start stays empty), the Tags value lines up with the other rows,
+  and the "Time" tab says what it makes (a time allocation).
+- SM-2 Flipping a switch on Settings, Plugins logs a Content Security Policy error (an inline style without the nonce).
+- SM-3 (check) A fresh install shows a notification badge of 1 before anything has happened: find what it is and whether it should.
 
 ## Code and speed (CQ)
 
