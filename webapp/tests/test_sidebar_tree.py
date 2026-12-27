@@ -88,7 +88,7 @@ class TestSpacesAreHomeViews:
         body = _page(conn, "/groups/Uni")
         bar = body.split('id="mobile-nav-drawer"', 1)[1].split("</nav>", 1)[0]
         assert 'data-tab="dashboard" class="tab-btn tab-btn-app active"' in bar
-        assert '<a slot="views" class="header-view" href="/">Home</a>' in body
+        assert '<a slot="views" class="header-view" href="/">All</a>' in body
         assert '<a slot="views" class="header-view active" href="/groups/Uni" aria-current="page">Uni</a>' in body
         assert 'href="/groups/Work">Work</a>' in body and "?view=agenda" not in body
 
@@ -97,7 +97,7 @@ class TestSpacesAreHomeViews:
         db.set_group_sidebar(conn, "Uni", False, 0)
         conn.commit()
         body = _page(conn, "/groups/Uni")
-        assert 'href="/groups/Uni?view=agenda"' in body and '<a slot="views" class="header-view" href="/">Home</a>' not in body
+        assert 'href="/groups/Uni?view=agenda"' in body and '<a slot="views" class="header-view" href="/">All</a>' not in body
 
     def test_there_is_no_pinned_section(self, conn):
         _tag(conn, "CS101", "Uni", sidebar_pin=1)
@@ -142,9 +142,9 @@ def test_home_views_can_be_hidden_and_reordered(conn):
     db.set_group_sidebar(conn, "Home space", True, 1)
     views = deps.home_views(_request("/", conn))
     assert [(v["label"], v["url"], v["active"]) for v in views] == [
-        ("Home", "/", True), ("Home space", "/groups/Home%20space", False), ("Work space", "/groups/Work%20space", False)]
+        ("All", "/", True), ("Home space", "/groups/Home%20space", False), ("Work space", "/groups/Work%20space", False)]
     db.set_group_sidebar(conn, "Home space", False, 1)
-    assert [v["label"] for v in deps.home_views(_request("/", conn), "work space")] == ["Home", "Work space"]
+    assert [v["label"] for v in deps.home_views(_request("/", conn), "work space")] == ["All", "Work space"]
     assert deps.home_views(_request("/", conn), "Work space")[1]["active"]
     db.set_group_sidebar(conn, "Work space", False, 2)
     assert deps.home_views(_request("/", conn)) is None  # no space is a view: Home keeps a bare header
@@ -172,7 +172,7 @@ def test_home_has_at_most_three_space_views_picked_in_settings(conn):
     for n in range(5):
         _tag(conn, f"T{n}", f"S{n}")
     conn.commit()
-    assert [v["label"] for v in deps.home_views(_request("/", conn))] == ["Home", "S0", "S1", "S2"]  # all shown by default: the first three
+    assert [v["label"] for v in deps.home_views(_request("/", conn))] == ["All", "S0", "S1", "S2"]  # all shown by default: the first three
     settings_sidebar.set_home_view(slot=1, space="S4", x_requested_with=None, conn=conn)
     assert [g["name"] for g in db.home_view_spaces(conn)] == ["S4", "S1", "S2"]
     settings_sidebar.set_home_view(slot=3, space="S4", x_requested_with=None, conn=conn)  # moves it from the first slot

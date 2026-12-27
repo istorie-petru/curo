@@ -19,17 +19,6 @@ https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher
 - SW-6 Switch week: both run side by side, then Curodav read-only, then removed one release later after a full backup.
 - SW-7 Find and write down gaps 1, 6, 7 and 8 of the "8 things before Curo 6" (2 to 5 are done: D26 to D29).
 
-## Home, Welcome and spaces (HO)
-
-
-- HO-1 Welcome uses the rows and switches of Settings, Plugins instead of checkbox tiles (M5); Plan your day, Write a note and
-  Connect your phone leave the body (into ⋯, or dropped; M13); no how-to line (F7); its title differs from Set up's "Welcome to Curo". Needs István's yes.
-- HO-2 An empty Home is one quiet empty state with no buttons and no instructions (K8, F7); the header's + adds everything. Needs István's yes.
-- HO-3 Space pages (Hobbies, …) lose "Add a task" and "Write a note" under their list; on a space page the rail no longer marks Home,
-  and "Home" stops meaning both the page and the first space tab (one of the two gets another name). Dropping the two buttons needs István's yes.
-- HO-4 Home's "Then" never names the event that is "Now" (an event starting this minute counted as both).
-- HO-5 "Tasks due today" shows no done tasks of earlier days, or its heading says they were done today.
-
 ## Dates and lists (DL)
 
 

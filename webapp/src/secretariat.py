@@ -135,9 +135,9 @@ def build(today: date, tasks: list[dict], events: list[dict], habits: list[dict]
         e["ended"] = bool(now_hm and timed and end and end <= now_hm)
         e["now"] = bool(now_hm and timed and _hm(e.get("start_at")) <= now_hm < (end or "24:00"))
         e["until"] = end if e["now"] and end != "24:00" else ""
-    overdue = sorted((t for t in open_tasks if t.get("due_at") and _day(t["due_at"]) < today_iso), key=by_due)
-    due_today = sorted((t for t in listable if t.get("due_at") and (_day(t["due_at"]) == today_iso
-                        or (not _is_open(t) and _day(t["due_at"]) < today_iso))), key=by_due)
+    # A task checked off moments ago stays where it was, done: an overdue one in Overdue, never under "Tasks due today" (HO-5).
+    overdue = sorted((t for t in listable if t.get("due_at") and _day(t["due_at"]) < today_iso), key=by_due)
+    due_today = sorted((t for t in listable if t.get("due_at") and _day(t["due_at"]) == today_iso), key=by_due)
     due_week = sorted((t for t in listable if t.get("due_at") and today_iso < _day(t["due_at"]) <= week_end_iso), key=by_due)
     listed = {t["uid"] for t in overdue + due_today + due_week}
     in_progress = [t for t in open_tasks if t.get("status") == "in_progress" and t["uid"] not in listed]
@@ -180,7 +180,7 @@ def build(today: date, tasks: list[dict], events: list[dict], habits: list[dict]
         "empty": not sections,
         "thin": thin,
         # Nothing left to do today: no event still to come, nothing overdue, no open task due today.
-        "clear": not (rows["events_today"] or overdue or any(_is_open(t) for t in due_today)),
+        "clear": not (rows["events_today"] or any(_is_open(t) for t in overdue + due_today)),
         "next": _next_thing(today_iso, now_hm, later_events if later_events is not None else events, open_tasks),
     }
 
@@ -188,8 +188,10 @@ def build(today: date, tasks: list[dict], events: list[dict], habits: list[dict]
 def _next_thing(today_iso: str, now_hm: str, events: list[dict], open_tasks: list[dict]) -> dict | None:
     """The first event or dated task still ahead (later today or after): what a clear day points to."""
     moment = f"{today_iso}T{now_hm or '00:00'}"
-    rows = [{"kind": "event", "item": e, "at": e.get("start_at") or ""} for e in events if (e.get("start_at") or "") > moment]
-    rows += [{"kind": "task", "item": t, "at": t.get("due_at") or ""} for t in open_tasks if (t.get("due_at") or "") > moment]
+    # Compared to the minute, and never the event running now: one starting this minute was both "Now" and "Then" (HO-4).
+    rows = [{"kind": "event", "item": e, "at": e.get("start_at") or ""} for e in events
+            if (e.get("start_at") or "")[:16] > moment and not e.get("now")]
+    rows += [{"kind": "task", "item": t, "at": t.get("due_at") or ""} for t in open_tasks if (t.get("due_at") or "")[:16] > moment]
     return min(rows, key=lambda r: r["at"]) if rows else None
 
 
@@ -220,7 +222,7 @@ def moment(now_hm: str, allocations: list[dict], page: dict, yesterday: list[dic
     if page["clear"]:
         return {"kind": "clear", "until": "", "label": ""}
     work = next((a for a, _ in held if a.get("kind") == "work"), None)
-    left = {"overdue": len(rows.get("overdue", [])), "events": len(rows.get("events_today", [])),
+    left = {"overdue": sum(1 for t in rows.get("overdue", []) if _is_open(t)), "events": len(rows.get("events_today", [])),
             "tasks": sum(1 for t in rows.get("tasks_today", []) if _is_open(t))}
     if work:
         return {"kind": "work", "until": until(work), "label": work.get("aim") or work.get("label") or "", "left": left}

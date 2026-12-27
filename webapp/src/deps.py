@@ -381,7 +381,8 @@ def home_views(request: Request, active: str = "") -> list[dict] | None:
     spaces = home_spaces(request)
     if not spaces:
         return None
-    views = [{"key": "", "label": i18n.N_("Home"), "url": "/", "active": not active}]
+    # "All", not "Home": Home is the page, and its first view is everything in it, beside one space (HO-3).
+    views = [{"key": "", "label": i18n.N_("All"), "url": "/", "active": not active}]
     views += [{"key": g["name"], "label": g["name"], "url": f"/groups/{quote(g['name'], safe='')}", "color": g.get("color") if g.get("color") not in (None, "", "gray") else "",
                "active": g["name"].lower() == (active or "").lower()} for g in spaces]
     return views

@@ -109,10 +109,12 @@ class TestSecretariatLayout:
         assert "Events today" not in body and "sec-section" not in body
         assert "A clean start." in body and 'action="/notebook"' not in body
 
-    def test_a_blank_home_offers_a_quick_note_when_the_notebook_is_on(self, conn, monkeypatch):
+    def test_a_blank_home_is_one_quiet_line(self, conn, monkeypatch):
+        # HO-2 (audit 2): no buttons and no how-to; the header's + adds everything.
         monkeypatch.setattr("src.modules.is_enabled", lambda key: key == "notebook")
         body = self._render(conn)
-        assert 'action="/notebook"' in body and 'name="open_in" value="quick"' in body
+        main = body[body.index("<main"):body.index("</main>")]
+        assert "sec-actions" not in main and 'name="open_in" value="quick"' not in main
 
     def test_only_sections_with_content_appear(self, conn):
         _task(conn, "a", ["Gym"])
@@ -162,7 +164,7 @@ class TestSmarterHome:
         assert "Free time until 14:00." in body
         assert 'href="/curoread"' in body and 'href="/curofinn"' in body and 'name="open_in" value="quick"' in body
 
-    def test_a_space_view_shows_its_people_and_offers_to_add_when_thin(self, conn, monkeypatch):
+    def test_a_space_view_shows_its_people_and_no_buttons(self, conn, monkeypatch):
         monkeypatch.setattr("src.plugins.is_on", lambda key: True)
         db.upsert_label_config(conn, {"name": "Family", "label_group": "Kin"})
         db.upsert_contact(conn, {"uid": "c1", "full_name": "Ana Pop", "tags": ["Family"]})
@@ -170,4 +172,4 @@ class TestSmarterHome:
         body = secretariat_page.render(conn, _request("/groups/Kin"), scope_key=db.group_page_key("Kin"), title="Kin",
                                        icon_name="folder", icon_color=None, banner_ctx={}, page_url="/groups/Kin",
                                        space="Kin").body.decode()
-        assert "People" in body and "Ana Pop" in body and "sec-actions-foot" in body
+        assert "People" in body and "Ana Pop" in body and "sec-actions-foot" not in body  # HO-3: no Add a task / Write a note under it

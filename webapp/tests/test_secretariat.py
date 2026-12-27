@@ -167,10 +167,19 @@ def test_greeting_without_a_name():
     assert secretariat.greeting(9) == "Good morning"
 
 
-def test_a_task_just_completed_stays_in_its_list_after_open_ones_and_is_not_overdue():
-    tasks = [_task("done-now", "2026-10-02", "done"), _task("open", "2026-10-07")]
+def test_a_task_just_completed_stays_in_its_list_after_open_ones():
+    # HO-5 (audit 2): an overdue task checked off moments ago stays in Overdue, done; "Tasks due today" holds only today's.
+    tasks = [_task("done-now", "2026-10-02", "done"), _task("open", "2026-10-07"), _task("done-today", "2026-10-07", "done")]
     page = secretariat.build(TODAY, tasks, [], [])
-    assert _rows(page, "tasks_today") == ["open", "done-now"] and _rows(page, "overdue") is None
+    assert _rows(page, "tasks_today") == ["open", "done-today"] and _rows(page, "overdue") == ["done-now"]
+    assert secretariat.moment("12:00", [], page)["left"]["overdue"] == 0
+
+
+def test_then_never_names_the_event_running_now():
+    # HO-4 (audit 2): an event starting this minute (stored with seconds) was both "Now" and "Then".
+    events = [_event("lunch", "2026-10-07T12:00:00"), _event("gym", "2026-10-07T18:00")]
+    page = secretariat.build(TODAY, [], events, [], now_hm="12:00")
+    assert page["next"]["item"]["uid"] == "gym"
 
 
 def test_a_completed_task_is_not_in_progress_or_someday():

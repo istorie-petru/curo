@@ -1,48 +1,40 @@
 {% extends "base.html" %}
 {% from "_modal.html" import modal %}
-{% block title %}{{ _("Welcome to Curo") }}{% endblock %}
+{% from "_section_row.html" import section_row %}
+{% from "_settings_rows.html" import row_badge %}
+{% from "_inputs.html" import switch_input %}
+{% block title %}{{ _("Getting started") }}{% endblock %}
 {# The first-run guide, a window over Home (István 2026-12-27): it opens once on a new Curo and again from /welcome or the profile
-   menu. Little text: one line on what Curo is, three places to start, and every plugin as a tile that switches it on or off (the
-   same switch as Settings, Plugins; its description is the tile's tooltip). A tile or the demo button keeps the window open and
-   draws it again; closing it reloads Home, so the sidebar shows what came on. #}
+   menu. Little text: one line on what Curo is, then every plugin with its switch, as Settings, Plugins has them (HO-1; Set up says
+   "Welcome to Curo", so this says what to do). A switch or the demo button keeps the window open and draws it again; closing it
+   reloads Home, so the sidebar shows what came on. #}
 {% set _demo %}<form method="post" action="/welcome/demo{{ '/remove' if demo else '' }}" data-modal-keep-open><button type="submit" class="btn ghost" title="{{ (_('Three tasks, three notes and a book, tagged Demo') if not demo else _('Removes only what the demo added')) }}">{{ icon('trash' if demo else 'sparkles', 'icon-sm') }} {{ ('Remove the demo' if demo else 'Load the demo')|tr }}</button></form>{% endset %}
 {% block content %}
 {% call modal(kind="view", title="Getting started", size="medium", extra_html=_demo) %}
 <div class="welcome-window" data-modal-float>
 <div class="welcome-hero">
     <img class="welcome-logo" src="{{ static_url('apple-touch-icon.png') }}" alt="" width="56" height="56">
-    <h2 class="welcome-title">{{ _("Welcome to Curo") }}</h2>
+    <h2 class="welcome-title">{{ _("Choose what Curo shows") }}</h2>
     <p class="welcome-lead">{{ _("Your day, your notes and what you collect, on your own server.") }}</p>
 </div>
 
-{% set starts = [] %}
-{% if page_visible('/tasks') %}{% set _s = starts.append(('check-square', 'Plan your day', '/tasks')) %}{% endif %}
-{% if page_visible('/notebook') %}{% set _s = starts.append(('notebook-pen', 'Write a note', '/notebook')) %}{% endif %}
-{% set _s = starts.append(('smartphone', 'Connect your phone', '/settings/connections')) %}
-<nav class="welcome-starts" aria-label="{{ _("Start here") }}">
-    {% for ic, label, href in starts %}<a class="welcome-start" href="{{ href }}">{{ icon(ic) }}<span>{{ label|tr }}</span></a>{% endfor %}
-</nav>
-
-<div class="welcome-pick">
-    <h3 class="welcome-pick-title">{{ _("Choose what Curo shows") }}</h3>
-    <p class="welcome-pick-hint text-muted">{{ _("Switch off anything, anytime; its data stays.") }}</p>
-</div>
+{# The plugins as Settings, Plugins shows them (HO-1, M5): a heading per group, a row per part with its switch; nothing else in
+   the body, no how-to line (F7). #}
 {% for g in plugin_groups %}
-<div class="welcome-group" role="group" aria-label="{{ g.label|tr }}">
-    <div class="welcome-group-label">{{ g.label|tr }}</div>
-    <div class="welcome-tiles">
+{% call section_row('', id='welcome-' ~ g.label|lower) %}{{ g.label|tr }}{% endcall %}
+<div class="card">
     {% for p in g['items'] %}
-    <form method="post" action="/settings/plugins/{{ p.key }}" data-modal-keep-open>
-        <input type="hidden" name="enabled" value="{{ '0' if p.on else '1' }}">
-        <button type="submit" role="checkbox" aria-checked="{{ 'true' if p.on else 'false' }}" class="welcome-tile{% if p.on %} is-on{% endif %}"{% if p.forced %} disabled{% endif %}
-            title="{{ p.description|tr }}{% if p.needs %} · {{ _("Needs %(a)s", a=(p.needs | join(", "))) }}{% endif %}{% if p.forced %} · {{ _("Kept on by the server's settings") }}{% endif %}">
-            <span class="welcome-tile-mark" aria-hidden="true">{{ icon('check', 'icon-sm') }}</span>
-            <span class="welcome-tile-icon">{{ icon(p.icon) }}</span>
-            <span class="welcome-tile-name">{{ p.name|tr }}</span>
-        </button>
+    <form class="settings-field-row" method="post" action="/settings/plugins/{{ p.key }}" data-modal-keep-open>
+        {{ row_badge(p.icon) }}
+        <label class="settings-field-label" for="welcome-{{ p.key }}-switch">{{ p.name|tr }}
+            <span class="settings-field-hint">{{ p.description|tr }}{% if p.needs %} · {{ _("Needs %(a)s", a=(p.needs | join(", "))) }}{% endif %}</span>
+        </label>
+        <span class="spacer"></span>
+        {% if p.forced %}<span class="pill-static" title="{{ _("Kept on by the server's settings") }}">{{ _("Always on") }}</span>{% else %}
+        {{ switch_input({'name': 'enabled', 'value': '1', 'id': 'welcome-' ~ p.key ~ '-switch', 'checked': p.on, 'data-change-submit': true}) }}
+        {% endif %}
     </form>
     {% endfor %}
-    </div>
 </div>
 {% endfor %}
 </div>
