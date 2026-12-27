@@ -1,12 +1,12 @@
 {# Settings > PDF engine, its Engines view (István 2026-12-12: its own page on the Settings home, in views; header_views.pdf_engine_group).
    The documents themselves are made in the Notebook's Documents. #}
 {% extends "base.html" %}
-{% block title %}{{ _("%(a)s - PDF engine", a=_("Engines")) }}{% endblock %}
+{% block title %}{{ _("%(a)s - TeX engine", a=_("Engines")) }}{% endblock %}
 {% block content %}
 {% from "_page_header_narrow.html" import page_header_narrow with context %}
 {% from "_section_row.html" import section_row %}
 {% from "_settings_rows.html" import item_row %}
-{{ page_header_narrow("PDF engine", "file-cog") }}
+{{ page_header_narrow("TeX engine", "file-cog") }}
 <div class="settings-stack">
 {% set d = s.documents %}
 {% call section_row('') %}{{ _("Engines") }}{% endcall %}

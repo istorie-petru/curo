@@ -311,7 +311,7 @@ def page_visible(path: str) -> bool:
 # Each plugin's settings pages, reached from its row on the Plugins page while it is on.
 SETTINGS = {"calendar": (("Calendar", "/settings/calendar"),), "tasks": (("Tasks", "/settings/tasks"),), "curonotes": (("Notebook", "/settings/notebook"),),
             "lecture_notes": (("Notebook", "/settings/notebook"),),
-            "academic": (("Academic", "/settings/academic"), ("Teaching", "/settings/teaching")), "documents": (("PDF engine", "/settings/pdf-engine"),),
+            "academic": (("Academic", "/settings/academic"), ("Teaching", "/settings/teaching")), "documents": (("TeX engine", "/settings/pdf-engine"),),
             "purse": (("Purse", "/settings/finance"),), "curotrack": (("Curotrack", "/settings/web-apps/plack"),),
             "curosound": (("Curosound", "/settings/web-apps/sound"),), "curocast": (("Curocast", "/settings/web-apps/curocast"),),
             "curoread": (("Curoread", "/settings/web-apps/curoread"),), "curofinn": (("Curofinn", "/settings/web-apps/curofinn"),),

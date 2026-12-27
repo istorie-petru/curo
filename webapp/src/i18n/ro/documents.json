@@ -760,5 +760,8 @@
  "Text, sources": "Text, surse",
  "Chapters, cover": "Capitole, copertă",
  "Wide tables": "Tabele late",
- "For a screen": "Pentru ecran"
+ "For a screen": "Pentru ecran",
+ "TeX engine": "Motor TeX",
+ "TeX engine - Settings": "Motor TeX - Setări",
+ "%(a)s - TeX engine": "%(a)s - Motor TeX"
 }

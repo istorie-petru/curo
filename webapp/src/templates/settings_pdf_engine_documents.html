@@ -1,11 +1,11 @@
 {# Settings > PDF engine > Documents: what a new document or exported note starts from, per kind too. #}
 {% extends "base.html" %}
-{% block title %}{{ _("%(a)s - PDF engine", a=_("Documents")) }}{% endblock %}
+{% block title %}{{ _("%(a)s - TeX engine", a=_("Documents")) }}{% endblock %}
 {% block content %}
 {% from "_page_header_narrow.html" import page_header_narrow with context %}
 {% from "_section_row.html" import section_row %}
 {% from "_settings_rows.html" import item_row, select_row, link_row, menu_row %}
-{{ page_header_narrow("PDF engine", "file-cog") }}
+{{ page_header_narrow("TeX engine", "file-cog") }}
 <div class="settings-stack">
 {% call section_row('', id='new') %}{{ _("New documents") }}{% endcall %}
 <div class="card">

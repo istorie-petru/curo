@@ -89,7 +89,7 @@ def pdf_engine_group() -> dict:
     if modules.is_enabled("texign"):
         items += [("Documents", "/settings/pdf-engine/documents"), ("Themes", "/settings/pdf-engine/themes")]
     items.append(("Builds", "/settings/pdf-engine/builds"))
-    return {"name": "PDF engine", "icon": "file-cog", "items": items}
+    return {"name": "TeX engine", "icon": "file-cog", "items": items}
 
 
 def settings_group(request) -> dict | None:

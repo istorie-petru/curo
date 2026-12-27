@@ -6,7 +6,7 @@
 {% from "_inputs.html" import text_input, textarea_input %}
 {% from "_section_row.html" import section_row %}
 {% from "_page_header_narrow.html" import page_header_narrow with context %}
-{% block title %}{{ _(title) }} - {{ _("PDF engine") }}{% endblock %}
+{% block title %}{{ _(title) }} - {{ _("TeX engine") }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ static_url('app_pages.css') }}"><link rel="stylesheet" href="{{ static_url('documents.css') }}">{% if cover_options %}<link rel="stylesheet" href="{{ static_url('documents/cover_field.css') }}">{% endif %}{% endblock %}
 {% block content %}
 {{ page_header_narrow(title, view_icon) }}

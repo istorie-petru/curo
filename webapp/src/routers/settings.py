@@ -112,7 +112,7 @@ HUB_DESCRIPTIONS = {
     "General": "Profile, notifications, time zone, wording and colours",
     "Spaces and tags": "The spaces and tags that tie everything together",
     "Plugins": "Switch the parts of Curo on or off and open their settings",
-    "PDF engine": "Documents: TeX Live, new documents, themes and every build",
+    "TeX engine": "Documents: TeX Live, new documents, themes and every build",
     "Connections": "Phone apps, computers and volumes that sync, AI and other tools",
     "Data": "Storage, backups, export and import, maintenance, logs",
 }
