@@ -744,7 +744,7 @@ class ComicReader(Adw.NavigationPage):
         self.stack.set_visible_child_name("status")
 
     def open(self) -> None:
-        have = files.kept(self.uid)
+        have = files.kept(self.uid) or files.on_disk(self.item)  # kept offline, or in the Books volume here; else fetched
         if have:
             self.opened(have, None)
             return

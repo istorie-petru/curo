@@ -58,6 +58,29 @@ def kept(uid: str) -> Path | None:
     return p if p.is_file() else None
 
 
+def on_disk(item: dict[str, Any]) -> Path | None:
+    """The entry's file in the Books volume on this computer (rsync's copy of the server's library), when it is there and
+    whole: read from here, offline too, instead of fetched (István, 2026-12-27: stream, with the local volume as fallback).
+    Needs the file's path inside the library from the server ("path" on each file); None when it isn't known or not here."""
+    try:
+        from ..files import folders
+
+        if config.load().folders.get("calibre") != "keep":
+            return None
+        root = folders.local_path("calibre")
+    except Exception:  # noqa: BLE001  no volumes set up: fetched as before
+        return None
+    fmt = shelf.best_format(item)
+    for f in sorted(item.get("files") or [], key=lambda f: str(f.get("format") or "").lower() != fmt):
+        rel = str(f.get("path") or "")
+        if not rel or rel.startswith("/") or ".." in Path(rel).parts:
+            continue
+        p = root / rel
+        if p.is_file() and (not f.get("size") or p.stat().st_size == f["size"]):
+            return p
+    return None
+
+
 def kept_all() -> dict[str, Path]:
     out = {}
     for uid, got in _index().items():

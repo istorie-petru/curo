@@ -652,6 +652,18 @@ def status(st: Syncthing) -> list[dict[str, Any]]:
     return rows
 
 
+def link_mbit(host: str) -> int:
+    """The speed this PC's network link runs at toward `host` (Mbit/s), 0 when it can't be told (Wi-Fi often can't)."""
+    import subprocess
+
+    try:
+        out = subprocess.run(["ip", "route", "get", host], capture_output=True, text=True, timeout=5).stdout
+        dev = out.split(" dev ", 1)[1].split()[0]
+        return max(0, int(Path(f"/sys/class/net/{dev}/speed").read_text().strip()))
+    except (OSError, IndexError, ValueError, subprocess.TimeoutExpired):
+        return 0
+
+
 def server_link(st: Syncthing) -> dict[str, Any]:
     """Secretary's Syncing group: whether this computer's Syncthing has the server now, and when it last had it."""
     device = state().get("server_device")

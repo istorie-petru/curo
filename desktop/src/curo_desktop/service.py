@@ -391,7 +391,9 @@ class Service:
                 from .files import folders
 
                 if self.syncthing.running():
-                    _write_status(folders=folders.status(self.syncthing), server_link=folders.server_link(self.syncthing))
+                    host = folders.state().get("server_host") or ""
+                    _write_status(folders=folders.status(self.syncthing), server_link=folders.server_link(self.syncthing),
+                                  link_mbit=folders.link_mbit(host) if host else 0)
             except Exception:  # noqa: BLE001  the next round writes them again
                 pass
         if self.cfg.features.get("notifications"):

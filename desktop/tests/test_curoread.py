@@ -245,3 +245,26 @@ def test_every_part_can_be_switched_off():
     cfg.curoread["offline"] = False
     config.save(cfg)
     assert not shelf.on("offline") and shelf.on("reading")
+
+
+def test_a_book_in_the_books_volume_is_read_from_here(tmp_path, monkeypatch):
+    """István, 2026-12-27: stream, with the local volume as the fallback; Library too."""
+    monkeypatch.setenv("CURO_HOME", str(tmp_path / "home"))
+    from curo_desktop import config
+    from curo_desktop.curoread import files
+    from curo_desktop.files import folders
+
+    books = tmp_path / "Books"
+    (books / "Author" / "Title (1)").mkdir(parents=True)
+    (books / "Author" / "Title (1)" / "Title.epub").write_bytes(b"epub")
+    folders._save_state({"paths": {"calibre": str(books)}})
+    cfg = config.load()
+    cfg.folders = {"calibre": "keep"}
+    config.save(cfg)
+    item = {"uid": "u1", "type": "book", "files": [{"format": "epub", "path": "Author/Title (1)/Title.epub", "size": 4}]}
+    assert files.on_disk(item) == books / "Author" / "Title (1)" / "Title.epub"
+    assert files.on_disk({**item, "files": [{"format": "epub", "path": "../../etc/passwd"}]}) is None
+    assert files.on_disk({**item, "files": [{"format": "epub"}]}) is None  # an older server: fetched as before
+    cfg.folders = {}
+    config.save(cfg)
+    assert files.on_disk(item) is None

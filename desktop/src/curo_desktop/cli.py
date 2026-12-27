@@ -129,6 +129,29 @@ def cmd_doctor(a) -> None:
     raise SystemExit({"ok": 0, "warn": 0, "fail": 1}[doctor.worst(results)])
 
 
+UNIT = "curo-desktop"  # the background service's user unit; `curo restart` and `curo status` so no one needs its name
+
+
+def _unit_state() -> str:
+    import subprocess
+
+    try:
+        return subprocess.run(["systemctl", "--user", "is-active", UNIT], capture_output=True, text=True, timeout=10).stdout.strip() or "unknown"
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+
+
+def cmd_restart(a) -> None:
+    """Restarts Curo's background service (sync, reminders, folders): `systemctl --user restart curo-desktop`, never sudo."""
+    import subprocess
+
+    done = subprocess.run(["systemctl", "--user", "restart", UNIT], capture_output=True, text=True, timeout=60)
+    if done.returncode != 0:
+        print(done.stderr.strip() or f"Could not restart {UNIT}")
+        raise SystemExit(1)
+    print(f"Curo's service restarted ({_unit_state()})")
+
+
 def cmd_status(a) -> None:
     from . import service
 
@@ -137,7 +160,10 @@ def cmd_status(a) -> None:
     cache = _cache()
     print(f"Curo for GNOME {__version__}")
     print(f"Server:   {cfg.server or 'not paired'}")
-    print(f"Service:  {st.get('message', 'not running')}" + (f" (updated {st['updated'][11:16]})" if st.get("updated") else ""))
+    print(f"Service:  {_unit_state()}, {st.get('message', 'not running')}" + (f" (updated {st['updated'][11:16]})" if st.get("updated") else "")
+          + "   (curo restart restarts it)")
+    if st.get("link_mbit"):
+        print(f"Network:  this PC's link runs at {st['link_mbit']} Mbit")
     print(f"Last sync: {cache.meta('last_sync', 'never')[:16].replace('T', ' ')}   Waiting to send: {len(cache.outbox())}")
     for f in st.get("folders") or []:
         print(f"  {f['label']:<8} {f['state']:<22} {f['path']}")
@@ -491,7 +517,8 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--name", default="")
     s.set_defaults(fn=cmd_pair)
     sub.add_parser("unpair", help="disconnect this computer, here and on the server").set_defaults(fn=cmd_unpair)
-    sub.add_parser("status").set_defaults(fn=cmd_status)
+    sub.add_parser("status", help="the service, the server, each volume").set_defaults(fn=cmd_status)
+    sub.add_parser("restart", help="restart Curo's background service").set_defaults(fn=cmd_restart)
     sub.add_parser("reseal", help="move the device key into your own seal, so sync never asks your password").set_defaults(fn=cmd_reseal)
     s = sub.add_parser("urgency", help="what stopped sync after a change far beyond the usual, and the answer")
     s.add_argument("choice", nargs="?", choices=("restore", "keep", "disconnect", "later"))

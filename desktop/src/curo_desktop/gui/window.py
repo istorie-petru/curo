@@ -862,6 +862,11 @@ class Window(Adw.ApplicationWindow):
             if kind in (s.get("away_paused") or []) and kind not in (s.get("paused") or []):
                 state = "Waits for the server at home"  # Music, Books and Films sync only straight with the server, not through the tunnel
             sub = state + (f" · {st['files']} files" if st.get("files") else "")
+            from .. import service
+
+            link = int((service.read_status() or {}).get("link_mbit") or 0) if state.startswith("Syncing") else 0
+            if 0 < link < 1000:  # a slow copy explained (István, 2026-12-27: a cable that ran at 100 Mbit)
+                sub += f" · this PC's link runs at {link} Mbit"
             size = st.get("bytes") or (f or {}).get("bytes")  # Syncthing's count while it syncs, else the last storage look
             if size:
                 sub += f" · {size_words(size)}"
