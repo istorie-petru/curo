@@ -1,5 +1,5 @@
 {# One row of a Home section (secretariat.build). `key` is the
-   section's key; `x` its row: a task, an event occurrence, a habit, a note, a contact, or a Coming up item ({kind, item, title, day,
+   section's key; `x` its row: a task, an event occurrence, a habit, a note, a contact, a transaction, or a Coming up item ({kind, item, title, day,
    rel, url, icon, color}). Anything already past turns gray (static/calendar_past.js reads data-start / data-end). #}
 {% from "_widget_items.html" import widget_pill, task_pill, icon_pill %}
 {% from "_habit_page_row.html" import habit_check_control %}
@@ -58,6 +58,12 @@
     <span class="sec-lead sec-lead-avatar">{{ avatar(x, lazy=True) }}</span>
     <a class="sec-title" href="/contacts/{{ x.uid }}" data-modal>{{ x.full_name or x.org or _('(no name)') }}</a>
     {% if x.org and x.full_name %}<span class="sec-pills">{{ widget_pill(x.org, 'gray') }}</span>{% endif %}
+</div>
+{% elif key == 'money' %}
+<div class="sec-row">
+    <span class="sec-lead">{{ icon_pill(x.icon_color, x.icon) }}</span>
+    <a class="sec-title" href="/finance/transactions/{{ x.uid }}/edit" data-modal>{% if x.correction %}{{ _('Balance correction') }}{% else %}{{ x.title or _('No description') }}{% endif %}</a>
+    <span class="sec-pills"><span class="sec-day">{{ x.day | relative_date }}</span>{{ widget_pill(x.amount_text, x.color) }}</span>
 </div>
 {% elif key == 'notes' %}
 <div class="sec-row">

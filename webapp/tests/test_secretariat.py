@@ -202,3 +202,13 @@ def test_notes_are_every_pinned_note_and_the_two_most_recently_opened():
     notes = [{"uid": "p", "pinned": 1}, {"uid": "a"}, {"uid": "b"}, {"uid": "c"}, {"uid": "never"}]
     page = secretariat.build(TODAY, [], [], [], notes, ["b", "gone", "c", "a"])
     assert _rows(page, "notes") == ["p", "b", "c"]
+
+
+def test_a_thin_page_takes_the_latest_transactions_last_and_a_full_one_does_not():
+    money = [{"uid": "m1", "title": "Bread", "day": "2026-10-14", "amount_text": "-4.00 RON", "color": "gray", "icon": "x", "icon_color": "gray"}]
+    thin = secretariat.with_money(secretariat.build(TODAY, [_task("a", "2026-10-07")], [], []), money)
+    assert [s["key"] for s in thin["sections"]] == ["tasks_today", "money"] and thin["right"][-1]["rows"] == money and not thin["left"]
+    full = secretariat.build(TODAY, [_task(f"t{i}", "2026-10-07") for i in range(8)], [], [])
+    assert secretariat.with_money(full, money) is full
+    empty = secretariat.build(TODAY, [], [], [])
+    assert not secretariat.with_money(empty, money)["empty"] and secretariat.with_money(empty, [])["empty"]

@@ -24,14 +24,14 @@ COMING_REACH = 120
 COMING_MIN = 3
 THIN_ROWS = 6  # a page with fewer rows offers its quick actions under them
 LEFT = ("overdue", "events_today", "tasks_today", "tasks_week")  # bound to a time: they lead, in the first column
-ORDER = LEFT + ("habits", "next_days", "in_progress", "coming", "someday", "people", "notes")
+ORDER = LEFT + ("habits", "next_days", "in_progress", "coming", "someday", "people", "notes")  # then "money", which only a thin space's view takes (with_money)
 # Where a section's "N more" row leads (István 2026-12-26: "it should simply go to tasks"): the page that holds them all.
 MORE_URLS = {"overdue": "/tasks", "tasks_today": "/tasks?date_filter=today", "tasks_week": "/tasks?date_filter=this_week",
              "in_progress": "/tasks", "someday": "/tasks", "events_today": "/calendar", "next_days": "/calendar", "coming": "/calendar",
-             "habits": "/habits", "people": "/contacts", "notes": "/notebook"}
+             "habits": "/habits", "people": "/contacts", "notes": "/notebook", "money": "/finance/transactions"}
 TITLES = {"overdue": "Overdue", "events_today": "Events today", "tasks_today": "Tasks due today", "tasks_week": "Tasks due this week",
           "habits": "Habits", "next_days": "Next days", "in_progress": "In progress", "coming": "Coming up", "someday": "Someday",
-          "people": "People", "notes": "Notes"}
+          "people": "People", "notes": "Notes", "money": "Transactions"}
 
 
 def greeting(hour: int, name: str | None = None) -> str:
@@ -183,6 +183,16 @@ def build(today: date, tasks: list[dict], events: list[dict], habits: list[dict]
         "clear": not (rows["events_today"] or any(_is_open(t) for t in overdue + due_today)),
         "next": _next_thing(today_iso, now_hm, later_events if later_events is not None else events, open_tasks),
     }
+
+
+def with_money(page: dict, rows: list[dict]) -> dict:
+    """A thin page (a space's view of Home with little in it) takes the latest transactions as its last section, so it is not bare;
+    a fuller page is left as it was. The page keeps its one column."""
+    if not rows or not page["thin"]:
+        return page
+    section = {"key": "money", "title": TITLES["money"], "rows": list(rows), "all": list(rows), "more": 0, "more_url": MORE_URLS["money"]}
+    sections = page["sections"] + [section]
+    return {**page, "sections": sections, "left": [], "right": sections, "empty": False}
 
 
 def _next_thing(today_iso: str, now_hm: str, events: list[dict], open_tasks: list[dict]) -> dict | None:

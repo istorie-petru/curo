@@ -197,3 +197,33 @@ def _cards(totals, months, tags, accounts, currency, year, earning, average, las
     if totals["saved"]:
         cards.append(_card(N_("Into savings"), totals["saved"], signed=True, sub=N_("moved, not spent")))
     return cards
+
+
+HOME_ROWS = 5  # a thin space's view of Home shows this many of the latest transactions
+HOME_LOOK_BACK = 200  # how many of the latest transactions a space's own tags are looked for in
+
+
+def latest_for_home(conn: sqlite3.Connection, scope: set[str] | None, rows: int = HOME_ROWS) -> tuple[list[dict], bool]:
+    """The latest transactions for a space's view of Home, as {uid, title, correction, day, amount_text, color, icon,
+    icon_color}, and whether
+    they are the space's own: those carrying one of its tags when there are any, else the latest of all (István 2026-12-27: a
+    space with little in it shows the latest transactions)."""
+    from . import tags
+
+    recent = finance.list_transactions(conn, limit=HOME_LOOK_BACK)
+    wanted = {n.lower() for n in scope} if scope else set()
+    own = [t for t in recent if wanted & {n.lower() for n in t["tags"]}] if wanted else []
+    looks = tags.tag_styles(conn)
+    places = finance.decimals(conn)
+    out = []
+    for t in (own or recent)[:rows]:
+        look = next((looks[n] for n in t["tags"] if looks.get(n, {}).get("icon")), None)
+        icon = look["icon"] if look else {"income": "trending-up", "transfer": "arrow-left-right", "adjustment": "scale"}.get(t["type"], "trending-down")
+        color = look["color"] if look else (looks.get(t["tags"][0], {}).get("color", "gray") if t["tags"] else "gray")
+        sign = {"income": 1, "expense": -1}.get(t["type"], 0)
+        amount = finance_stats.format_money(t["amount"] * (sign or 1), t["currency"], signed=bool(sign) or t["type"] == "adjustment",
+                                            decimals=places)
+        route = f"{t['account_abbr']} → {t['to_account_abbr']}" if t["type"] == "transfer" else t["account_abbr"]
+        out.append({"uid": t["uid"], "title": t["description"] or route, "correction": t["type"] == "adjustment", "day": t["date"], "amount_text": amount, "icon": icon, "icon_color": color,
+                    "color": "green" if t["type"] == "income" else "gray"})
+    return out, bool(own)
