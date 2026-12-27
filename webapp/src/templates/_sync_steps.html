@@ -7,7 +7,7 @@
 {{ empty_state('The sync engine is not installed on the server', 'refresh-cw') }}
 {% else %}
 {% set _in_page = sync_in_page is defined and sync_in_page %}
-<div class="{{ 'card' if _in_page else 'settings-window-card' }}">{{ switch_row('/settings/libraries/syncthing', 'syncthing-form', 'on', 'Sync engine', 'Keeps music, videos, notes, books, photos and your volumes the same on the server and your computers', sync.running, icon_name='folder-sync') }}
+<div class="{{ 'card' if _in_page else 'settings-window-card' }}">{{ switch_row('/settings/libraries/syncthing', 'syncthing-form', 'on', 'Sync engine', 'Keeps music, videos, notes, books, photos and your volumes the same on the server and your computers', sync.running, icon_name='folder-sync', badge='refresh-cw') }}
 {% if _in_page and sync.running and sync.device_id %}
 {# On Connections the steps (pair, accept, share, volumes) open in their own window; the page keeps the switch, one row and the engine's settings. #}
 {{ link_row('/settings/libraries/sync', 'Devices and folders', (sync.devices|length) ~ ' ' ~ ('device' if sync.devices|length == 1 else 'devices') ~ ' · ' ~ (sync.folders|length + sync.volumes|length) ~ ' shared' ~ ((' · ' ~ (sync.pending_devices|length + sync.pending_folders|length) ~ ' waiting') if (sync.pending_devices or sync.pending_folders) else ''), modal=true, icon_name='folder-sync') }}

@@ -60,9 +60,10 @@
 {% endmacro %}
 
 {# An On/Off row that saves at once. #}
-{% macro switch_row(action, form_id, name, label, hint, checked, icon_name=none, extra=none) %}{% set label = label|tr %}{% set hint = hint|tr %}
+{% macro switch_row(action, form_id, name, label, hint, checked, icon_name=none, extra=none, badge=none) %}{% set label = label|tr %}{% set hint = hint|tr %}
 <form class="settings-field-row" method="post" action="{{ action }}" id="{{ form_id }}">
     {% if extra %}{% for k, v in extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}
+    {{ row_badge(badge) }}
     <label class="settings-field-label" for="{{ form_id }}-switch">{{ label|tr }}{% if hint %}
         <span class="settings-field-hint">{{ hint }}</span>{% endif %}
     </label>
