@@ -13,7 +13,7 @@
 {% from "_header_bar.html" import header_bar %}
 <h1 class="sr-only">{{ _("Habits") }}</h1>
 {% call page_header_narrow("Tasks", "check-square", views=header_views("tasks", "habits")) %}
-{% if page_visible('/tasks') %}{{ header_bar('/tasks', 'Search tasks') }}{% else %}{{ header_bar() }}{% endif %}
+{% if page_visible('/tasks') %}{{ header_bar('/tasks', 'Search habits and tasks', station=true, narrow={'items': '.habit-card', 'groups': '.habits-section', 'text': '.habit-card-title'}) }}{% else %}{{ header_bar() }}{% endif %}
 {% endcall %}
 {% include "_habits_body.html" %}
 {% endblock %}

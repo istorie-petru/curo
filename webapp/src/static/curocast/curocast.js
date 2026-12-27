@@ -150,12 +150,6 @@
     const unreadHere = place.name !== "saved" && stateNow() === "unread";
     if (place.name === "col") tools.push(queueButton());
     if (unreadHere || place.name === "feed") tools.push(iconBtn("check-check", t("Mark all read"), markAllRead));
-    if (place.name !== "saved") {
-      const menuBtn = iconBtn("sliders-horizontal", t("What to show"), () => cd.menu(menuBtn, [
-        { label: t("Unread articles"), checked: stateNow() === "unread", onSelect: () => show(false) },
-        { label: t("All articles"), checked: stateNow() === "all", onSelect: () => show(true) }], { label: t("What to show") }));
-      tools.push(menuBtn);
-    }
     if (place.name === "feed") {
       const f = feedOf(place.uid);
       if (f) tools.push(iconBtn("ellipsis", t("More"), (e) => feedMenu(f, e.currentTarget)));
@@ -599,10 +593,6 @@
       if (showHere) { const more = iconBtn("ellipsis", t("More"), () => cd.menu(more, showItems(showHere), { label: showHere.title })); tools.push(more); }
     } else {
       if (epState === "new" && side.podcasts) tools.push(iconBtn("check-check", t("No episode stays new"), () => seen("all")));
-      const menuBtn = iconBtn("sliders-horizontal", t("What to show"), () => cd.menu(menuBtn, EPSTATES.map((k) => ({
-        label: { new: t("New episodes"), progress: t("In progress"), saved: t("Saved episodes"), all: t("All episodes") }[k], checked: epState === k,
-        onSelect: () => { epState = k; try { localStorage.setItem(EPSTATE, k); } catch (e) { /* storage blocked */ } openUid = ""; loadEpisodes(); } })), { label: t("What to show") }));
-      tools.push(menuBtn);
     }
     const s = place.name === "podcast" ? showOf(place.uid) : null;
     const n = place.name === "podcast" ? (s ? s.new : 0) : epState === "new" ? side.podcasts : 0;
@@ -885,9 +875,71 @@
   }
   buildPlayer();
 
+  // ---- what to show: the header search's Filters (István 2026-12-27: the search is the filter station, no filter buttons
+  // in the page) ----
+  const filtersButton = document.querySelector("[data-cst-filters]");
+  const filtersPanel = filtersButton && filtersButton.closest(".header-bar").querySelector("[data-header-filters-panel]");
+  const fopt = (label, on, pick) => h("button", { type: "button", class: "header-filter-opt", "aria-pressed": on ? "true" : "false",
+    onclick: (e) => { e.stopPropagation(); pick(); paintFilters(); drawFilters(); } }, label);
+  const fgroup = (label, ...options) => h("div", { class: "header-filters-group" }, h("div", { class: "header-filters-label" }, label), h("div", { class: "header-filters-options" }, ...options));
+  const EPWORDS = () => ({ new: t("New episodes"), progress: t("In progress"), saved: t("Saved episodes"), all: t("All episodes") });
+  const pickEpisodes = (k) => { epState = k; try { localStorage.setItem(EPSTATE, k); } catch (e) { /* storage blocked */ } openUid = ""; loadEpisodes(); };
+  // The one choice of the place: unread or all articles, or which episodes; Saved and a show have none.
+  function filterNow() {
+    if (isList() && place.name !== "saved") return { label: t("Show"), value: stateNow(), options: [["unread", t("Unread articles")], ["all", t("All articles")]], pick: (v) => show(v === "all"), plain: "unread" };
+    if (place.name === "podcasts") return { label: t("Show"), value: epState, options: EPSTATES.map((k) => [k, EPWORDS()[k]]), pick: pickEpisodes, plain: "new" };
+    return null;
+  }
+  function drawFilters() {
+    if (!filtersPanel) return;
+    const now = filterNow();
+    const groups = now ? [fgroup(now.label, ...now.options.map(([v, l]) => fopt(l, now.value === v, () => now.pick(v))))]
+      : [h("p", { class: "header-filters-none" }, t("This page has no filters of its own."))];
+    const foot = h("div", { class: "header-filters-foot" }, h("span", { class: "spacer" }),
+      h("button", { type: "button", class: "btn btn-sm primary btn-keep-label", "data-filters-done": "", onclick: (e) => { e.stopPropagation(); closeFilters(); } }, t("Done")));
+    filtersPanel.replaceChildren(...groups, foot);
+  }
+  // A choice other than the plain one is a pill in the field; its × goes back to the plain one.
+  function paintFilters() {
+    if (!filtersButton) return;
+    const form = filtersButton.closest("[data-header-form]");
+    form.querySelectorAll(".cst-field-chip").forEach((el) => el.remove());
+    const now = filterNow(), on = now && now.value !== now.plain;
+    if (on) {
+      const at = field.closest(".search-field, .cc-search-field") || field;
+      at.before(h("button", { type: "button", class: "header-filter-chip cst-field-chip", title: t("Remove this filter"),
+        onclick: (e) => { e.stopPropagation(); now.pick(now.plain); paintFilters(); } }, (now.options.find(([v]) => v === now.value) || [0, now.value])[1], icon("x")));
+    }
+    filtersButton.classList.toggle("is-on", !!on);
+  }
+  let filtersRelease = null;
+  function closeFilters() {
+    if (!filtersPanel || filtersPanel.hidden) return;
+    if (filtersRelease) { filtersRelease(); filtersRelease = null; }
+    filtersPanel.hidden = true;
+    filtersButton.setAttribute("aria-expanded", "false");
+  }
+  function openFilters() {
+    drawFilters();
+    filtersPanel.style.width = Math.min(420, window.innerWidth - 16) + "px";
+    filtersPanel.hidden = false;
+    cd.place(filtersPanel, { anchor: filtersButton.closest("[data-header-form]") || filtersButton, gap: 6 });  // rule F15
+    filtersRelease = cd.floating.open(closeFilters, { panel: filtersPanel, anchor: filtersButton });
+    filtersButton.setAttribute("aria-expanded", "true");
+  }
+  if (filtersButton) {
+    filtersButton.setAttribute("aria-haspopup", "dialog");
+    filtersButton.setAttribute("aria-expanded", "false");
+    filtersButton.addEventListener("click", (e) => { e.stopPropagation(); if (filtersPanel.hidden) openFilters(); else closeFilters(); });
+    document.addEventListener("click", (e) => { if (!filtersPanel.hidden && !filtersPanel.contains(e.target) && !filtersButton.closest("[data-header-form]").contains(e.target)) closeFilters(); });
+    window.addEventListener("resize", closeFilters);
+  }
+
   // ---- drawing the place ----
   function render() {
     markNav();
+    closeFilters();
+    paintFilters();
     document.body.classList.toggle("cst-on-list", isList() || isEpisodes());
     if (isList()) { if (items.length) paintList(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…"))); return loadItems(); }
     if (place.name === "feeds") return feedsPage();

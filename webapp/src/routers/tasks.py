@@ -312,11 +312,13 @@ def _group_rows(conn, request: Request, date_filter: str, q: str | None, group: 
 
 
 @router.get("/board")
-def board_view(request: Request, conn=Depends(get_db)):
-    """Every open task on one status board; done tasks show the most recent few."""
+def board_view(request: Request, date_filter: str = "all", q: str | None = None, conn=Depends(get_db)):
+    """Every open task on one status board; done tasks show the most recent few. The header search narrows it as on the list:
+    its words (?q=) and When (?date_filter=), István 2026-12-27."""
     board_statuses = [s for s in STATUSES if s != "archived"]
     columns: dict[str, list] = {s: [] for s in board_statuses}
-    tasks = [t for t in db.list_tasks(conn) if t["status"] != "archived"]
+    date_filter = date_filter if date_filter in DATE_FILTERS else "all"
+    tasks = [t for t in _apply_date_filter(db.list_tasks(conn, q=q or None), date_filter) if t["status"] != "archived"]
     tasks.sort(key=_due_at_key)
     banners: dict = {}
     for t in tasks:
@@ -325,7 +327,7 @@ def board_view(request: Request, conn=Depends(get_db)):
             columns[t["status"]].append(t)
     columns["done"] = sorted(columns["done"], key=lambda t: t.get("completed_at") or "", reverse=True)[:20]
     ctx = _task_context(request)
-    ctx.update({"columns": columns, "board_statuses": board_statuses, "label": None, "active_tab": "tasks"})
+    ctx.update({"columns": columns, "board_statuses": board_statuses, "label": None, "active_tab": "tasks", "q": q or "", "active_date_filter": date_filter})
     return templates.TemplateResponse("tasks_board.html", ctx)
 
 

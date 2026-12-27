@@ -25,7 +25,7 @@
 {% include "_icons_sprite.html" %}
 {% call app_header('sound', side='[data-drawer]', cls='snd-top') %}
     <button type="button" class="snd-drawer-btn" data-drawer hidden aria-expanded="false" aria-controls="sndSide" aria-label="{{ _("Menu") }}"></button>
-    {{ header_bar(scope='Curosound', label='Search music', live=true, field={'data-search': true}, filters_attr='data-snd-filters') }}
+    {{ header_bar(scope='Curosound', label='Search music', live=true, field={'data-search': true}, filters_attr='data-snd-filters', station=true) }}
     <div class="snd-context" data-context></div>
     {# The header's one + (canon 2.2: no text in a header bar). #}
     <button type="button" class="header-add snd-add-btn" data-add-song title="{{ _("Add a song") }}" aria-label="{{ _("Add a song") }}">{{ icon('plus', 'icon-sm') }}</button>

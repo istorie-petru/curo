@@ -214,3 +214,30 @@ def test_pages_with_filters_open_them_from_the_search(app_client, path):
     """István 2026-12-27: the search is the page's filter station; a page that hands it filters opens them when it is focused."""
     spec = _search_spec(app_client.get(path).text)
     assert spec["station"] is True and spec["filters"]
+
+
+@pytest.mark.parametrize("path", ["/sound", "/pineart", "/curocast", "/habits", "/contacts"])
+def test_the_apps_searches_are_filter_stations_too(app_client, path):
+    """István 2026-12-27 (coordinator: "everywhere"): the apps' own Filters open from their search as well; Habits has none to
+    pick, so typing narrows its habits in place."""
+    spec = _search_spec(app_client.get(path).text)
+    assert spec["station"] is True
+    if path == "/habits":
+        assert spec["narrow"] == {"items": ".habit-card", "groups": ".habits-section", "text": ".habit-card-title"}
+    if path == "/curocast":
+        assert spec["filters-attr"] == "data-cst-filters"
+
+
+def test_the_task_board_takes_the_lists_when_and_words(app_client):
+    """The board hands the search the list's When and keeps its words (?q=), and only the tasks they pick are on it."""
+    import datetime
+    today = datetime.date.today().isoformat() + "T12:00"
+    for title, due in (("Board due today", today), ("Board due later", "")):
+        app_client.post("/tasks", data={"title": title, "due_at": due})
+    page = app_client.get("/tasks/board?date_filter=today").text
+    spec = _search_spec(page)
+    assert spec["station"] is True and spec["action"] == "/tasks/board"
+    assert [f["value"] for f in spec["filters"] if f["name"] == "date_filter"] == ["today"]
+    assert "Board due today" in page and "Board due later" not in page
+    page = app_client.get("/tasks/board?q=later").text
+    assert "Board due later" in page and "Board due today" not in page

@@ -20,6 +20,15 @@
 {# Spaces and tags are in the folder tree at the right; the Filters panel keeps the sort. #}
 {# Entries keep one order (type, then name), so they have no sort to pick. #}
 {% set _filters = [] if view == 'terms' and not space else [{'name': 'sort', 'label': 'Sort', 'value': sort, 'default': 'updated', 'options': sorts}] %}
+{# The search is the filter station (István 2026-12-27): the tree's spaces, and the open space's tags, are its choices too. #}
+{% if spaces %}
+{%- set _sp = [] -%}{%- for s in spaces -%}{%- set _x = _sp.append({'value': s.name, 'name': s.name, 'href': s.href}) -%}{%- endfor -%}
+{%- set _x = _filters.append({'name': 'space', 'label': 'Spaces', 'value': space or '', 'default': '', 'options': _sp}) -%}
+{%- for s in spaces if s.open and s.tags -%}
+{%- set _tg = [] -%}{%- for t in s.tags -%}{%- set _x = _tg.append({'value': t.name, 'name': t.name, 'href': t.href}) -%}{%- endfor -%}
+{%- set _x = _filters.append({'name': 'tag', 'label': 'Tags', 'value': tag or '', 'default': '', 'options': _tg}) -%}
+{%- endfor -%}
+{% endif %}
 {% call page_header_narrow("Notebook", "notebook", views=nb_tabs) %}
     {{ header_bar('/notebook', 'Search notes', q, keep={'view': view if view != 'all' else '', 'space': space, 'tag': tag, }, filters=_filters, station=true) }}
     {# The journal's This week is a header tool, not a button in the body (NB-1, M13). #}

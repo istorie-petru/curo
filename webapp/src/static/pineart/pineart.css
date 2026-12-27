@@ -2414,6 +2414,10 @@ main {
   left: auto;
   width: min(440px, 100%);
 }
+/* Opened from the header's search it sits over the page, at the header Filters panels' height (rule F15). */
+body > .filter-dropdown {
+  z-index: var(--z-overlay-panel);
+}
 .pa-hdr-sort {
   flex: none;
   display: flex;

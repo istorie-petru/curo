@@ -2923,18 +2923,38 @@
       const closeDropdown = () => {
         if (release) { const r = release; release = null; r(); }
         this.dropdown.classList.remove("open");
+        const btn = document.querySelector(".header-bar [data-header-mirror-filters]");
+        if (btn && mine()) btn.setAttribute("aria-expanded", "false");
       };
-      this.input.addEventListener("focus", () => {
+      const openDropdown = () => {
+        if (this.dropdown.classList.contains("open")) return;
+        // Over the page, not inside the view: the sidebar would cover the part of it left of the view.
+        if (this.dropdown.parentNode !== document.body) document.body.append(this.dropdown);
         this.dropdown.classList.add("open");
+        const btn = document.querySelector(".header-bar [data-header-mirror-filters]");
+        if (btn) btn.setAttribute("aria-expanded", "true");
         this.renderTags();
         // Under the header's search field like every app's Filters panel, or above it when there is more room (rule F15).
         const field = document.querySelector(".header-bar [data-header-form]");
         this.dropdown.style.width = `${Math.min(440, window.innerWidth - 16)}px`;
         cd.place(this.dropdown, { anchor: field && field.getClientRects().length ? field : container, gap: 6 });
         if (!release) release = cd.floating.open(closeDropdown, { panel: this.dropdown, anchor: this.input });
-      });
+      };
+      this.input.addEventListener("focus", openDropdown);
+      window.addEventListener("hashchange", closeDropdown);
+      // The header's search is the filter station (István 2026-12-27): its Filters button, or a click into it, opens this
+      // menu when this bar's view is the one in front; clicks in the header field keep it open.
+      const header = () => document.querySelector(".header-bar [data-header-form]");
+      const mine = () => container.isConnected && container.closest("section.view.active") && !container.closest(".subview:not(.active)");
       document.addEventListener("click", (event) => {
-        if (!container.contains(event.target)) closeDropdown();
+        const form = header();
+        if (form && form.contains(event.target)) {
+          if (!mine()) return;
+          if (event.target.closest("[data-header-mirror-filters]") && this.dropdown.classList.contains("open")) closeDropdown();
+          else if (event.target.closest("[data-header-mirror-filters], [data-header-search]")) openDropdown();
+          return;
+        }
+        if (!container.contains(event.target) && !this.dropdown.contains(event.target)) closeDropdown();
       });
       this.tagFilter.addEventListener("input", () => this.renderTags());
       let debounceTimer;

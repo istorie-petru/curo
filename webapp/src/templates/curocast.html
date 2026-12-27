@@ -22,7 +22,7 @@
    sidebar (a drawer on a phone), the list of articles and, beside it, the article. static/curocast/curocast.js draws the page. #}
 {% call app_header('curocast', side='[data-drawer]', cls='cst-top') %}
     <button type="button" class="cst-drawer-btn" data-drawer hidden aria-expanded="false" aria-controls="cstSide" aria-label="{{ _("Menu") }}"></button>
-    {{ header_bar(scope='Curocast', label='Search articles', live=true, field={'data-search': true}) }}
+    {{ header_bar(scope='Curocast', label='Search articles', live=true, field={'data-search': true}, filters_attr='data-cst-filters', station=true) }}
     {# The header's one + (canon 2.2: no text in a header bar): a feed is followed, any other page is kept as a link. #}
     <button type="button" class="header-add cst-add-btn" data-cst-add title="{{ _("Add") }}" aria-label="{{ _("Add") }}" aria-haspopup="menu">{{ icon('plus', 'icon-sm') }}</button>
 {% endcall %}

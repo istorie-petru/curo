@@ -24,7 +24,7 @@
 {# No view tabs in the header (István 2026-12-23): the kind is a filter in View, sort and filter like the others. #}
 {% call app_header('plack', side='[data-drawer]', cls='plk-top') %}
     <button type="button" class="plk-drawer-btn" data-drawer hidden aria-expanded="false" aria-controls="plkSide" aria-label="{{ _("Menu") }}"></button>
-    {{ header_bar(scope=part_name, label='Search your library', live=true, field={'data-search': true, 'spellcheck': 'false'}, filters_attr='data-plk-filters') }}
+    {{ header_bar(scope=part_name, label='Search your library', live=true, field={'data-search': true, 'spellcheck': 'false'}, filters_attr='data-plk-filters', station=true) }}
     {# Library care's picker and action while it shows (as Sound's). #}
     <div class="plk-context" data-plk-context></div>
     {# The header's one + (canon 2.2: no text in a header bar): every kind Curotrack holds. #}

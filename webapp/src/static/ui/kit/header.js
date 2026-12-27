@@ -131,6 +131,24 @@
         if (!going) form.append(h("input", { type: "hidden", name: f.name, value: f.value, "data-header-filter-input": "" }));
         form.append(h("button", { type: "button", class: "header-filter-chip", "data-filter-clear": f.name, title: cd.tr("Remove this filter") }, opt ? opt[1] : f.value, icon("x")));
       });
+      // A dropdown's choices before it is drawn (cd-option) or after (its boxes): [label, ticked].
+      const ticks = (c) => (c.inputs && c.inputs().length ? c.inputs().filter((i) => !i.disabled).map((i) => [(i.closest("label") || i).textContent.trim(), i.checked])
+        : [...c.querySelectorAll("cd-option:not([disabled])")].map((o) => [o.textContent.trim(), o.hasAttribute("checked")]));
+      const some = (c) => { const t = ticks(c), on = t.filter((x) => x[1]).length; return on > 0 && on < t.length; };
+      // A page's dropdown of several (Contacts' tags) with only some ticked is a chip too; its × ticks them all again.
+      extra.filter((c) => ["multi", "filter"].includes(c.getAttribute("mode"))).forEach((c) => {
+        const opts = ticks(c), on = opts.filter((x) => x[1]);
+        if (!on.length || on.length === opts.length) return;
+        const text = on.length <= 2 ? on.map((x) => x[0]).join(", ") : `${c.getAttribute("label") || ""} · ${on.length}`;
+        const chip = h("button", { type: "button", class: "header-filter-chip", title: cd.tr("Remove this filter") }, text, icon("x"));
+        chip.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const inputs = c.inputs ? c.inputs() : [];
+          inputs.forEach((i) => { i.checked = true; });
+          if (inputs.length) inputs[inputs.length - 1].dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        form.append(chip);
+      });
       if (ownField.length) form.append(...ownField);
       else {
         const label = a("label") || cd.tr("Search everything");
@@ -140,7 +158,7 @@
       }
       const more = json(a("more"), null);
       // A page's own dropdown (a tag to show, several tags) joins the Filters panel; a chosen single one counts as a filter.
-      const picked = extra.filter((c) => c.getAttribute("mode") === "single" && c.querySelector("cd-option[checked]:not([value=''])")).length;
+      const picked = extra.filter((c) => (c.getAttribute("mode") === "single" && c.querySelector("cd-option[checked]:not([value=''])")) || (["multi", "filter"].includes(c.getAttribute("mode")) && some(c))).length;
       const count = active.length + picked + ((more && more.count) || 0);
       if (a("view-attr")) {
         strip.append(form, attrs(h("button", { type: "button", class: "icon-btn explorer-view-trigger", title: cd.tr("View, sort and filter"), "aria-label": cd.tr("View, sort and filter") }, icon("sliders-horizontal")), a("view-attr")));
@@ -242,14 +260,17 @@
     if (!c.inputs || c.getAttribute("mode") === "custom" || c.hasAttribute("remote")) return null;
     const inputs = c.inputs().filter((i) => !i.disabled && !i.closest("[hidden]"));
     const label = (i) => (i.closest("label") || i).textContent.trim();
-    if (!inputs.length || inputs.length > 8 || inputs.map(label).join("").length > 70) return null;
+    // Up to two dozen short ones wrap as pills (István 2026-12-27: the search is the filter station, Contacts' tags included).
+    if (!inputs.length || inputs.length > 24 || inputs.map(label).join("").length > 260) return null;
     return h("div", { class: "header-filters-options" }, h("span", { hidden: "" }, c), inputs.map((input) => {
-      const pill = h("button", { type: "button", class: "header-filter-opt", "aria-pressed": String(input.checked) }, label(input));
+      // Every box ticked is no filter at all, so no pill is lit (as Home's tags): a wall of lit pills read as a choice.
+      const lit = (i) => String(i.checked && !(input.type !== "radio" && inputs.every((x) => x.checked)));
+      const pill = h("button", { type: "button", class: "header-filter-opt", "aria-pressed": lit(input) }, label(input));
       pill.addEventListener("click", () => {
         if (input.type === "radio") input.checked = true;
         else if (inputs.every((i) => i.checked)) inputs.forEach((i) => { i.checked = i === input; }); // all shown: a pick shows only that one
         else { input.checked = !input.checked; if (!inputs.some((i) => i.checked)) inputs.forEach((i) => { i.checked = true; }); } // none left: all again
-        pill.parentElement.querySelectorAll(".header-filter-opt").forEach((b, n) => b.setAttribute("aria-pressed", String(inputs[n].checked)));
+        pill.parentElement.querySelectorAll(".header-filter-opt").forEach((b, n) => b.setAttribute("aria-pressed", lit(inputs[n])));
         keepOpen();
         input.dispatchEvent(new Event("change", { bubbles: true }));
       });
@@ -272,9 +293,22 @@
   document.addEventListener("focusin", (e) => {
     const field = e.target.matches && e.target.matches("[data-header-search]") ? e.target : null;
     const form = field && field.closest("[data-header-station]");
-    const btn = form && form.querySelector("[data-header-filters]");
-    if (btn && !(open && open.btn === btn)) openFilters(btn);
+    const btn = form && form.querySelector(".header-filters-btn");
+    if (!btn) return;
+    if (btn.hasAttribute("data-header-filters")) {
+      // A page with nothing to pick (Habits: typing narrows it) opens no empty panel.
+      const panel = (btn.closest("cd-header-bar") || document).querySelector("[data-header-filters-panel]");
+      if (panel && panel.querySelector(".header-filters-none")) return;
+      if (!(open && open.btn === btn)) openFilters(btn);
+      return;
+    }
+    // An app's own Filters (filters-attr: Curotrack, Curosound): its button opens them, the cursor stays in the field. A click
+    // that focused the field would close them again as a click outside, so they open once that click is over.
+    const go = () => { if (btn.getAttribute("aria-expanded") !== "true") { btn.click(); field.focus({ preventScroll: true }); } };
+    if (pressed === field) field.addEventListener("click", () => setTimeout(go, 0), { once: true }); else go();
   });
+  let pressed = null;
+  document.addEventListener("pointerdown", (e) => { pressed = e.target.closest ? e.target.closest("[data-header-search]") : null; }, true);
   function narrow(form, words) {
     const spec = json(form.dataset.headerNarrow, null);
     if (!spec || !spec.items) return;

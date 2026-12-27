@@ -8,7 +8,8 @@
 {% from "_header_bar.html" import header_bar %}
 <h1 class="sr-only">{{ _("Tasks") }}</h1>
 {% call page_header_narrow("Tasks", "check-square", views=header_views("tasks", "board")) %}
-{{ header_bar('/tasks', 'Search tasks') }}{% endcall %}
+{{ header_bar('/tasks/board', 'Search tasks', q, filters=[{'name': 'date_filter', 'label': 'When', 'value': active_date_filter, 'default': 'all',
+    'options': [('all', 'Any time'), ('today', 'Today'), ('tomorrow', 'Tomorrow'), ('this_week', 'This week'), ('this_month', 'This month')]}], station=true) }}{% endcall %}
 <div class="main-shell-body">
 {% set label = none %}
 {% include "_kanban_board.html" %}
