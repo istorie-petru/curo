@@ -51,7 +51,7 @@ def _auto_archive_if_configured(conn) -> None:
 STATUSES = ["active", "in_progress", "waiting", "done", "archived"]
 STATUS_LABELS = {
     "active": i18n.N_("Active"),
-    "in_progress": i18n.N_("In Progress"),
+    "in_progress": i18n.N_("In progress"),  # one spelling in the list, the board and Home (DL-1)
     "waiting": i18n.N_("Waiting"),
     "done": i18n.N_("Done"),
     "archived": "Archived",
@@ -170,7 +170,7 @@ def _build_task_groups(conn, open_tasks: list[dict], completed_tasks: list[dict]
             key = "No date" if not day else "Overdue" if day < today else "Today" if day == today else "This week" if day <= week_end else "Later"
             buckets[key].append(t)
         groups = [{"kind": "unassigned" if name == "No date" else "date", "name": name, "tasks": members} for name, members in buckets.items() if members]
-    status_groups = [{"kind": kind, "name": name, "tasks": members} for kind, name, members in (("in_progress", i18n.N_("In Progress"), started), ("waiting", i18n.N_("Waiting"), waiting)) if members]
+    status_groups = [{"kind": kind, "name": name, "tasks": members} for kind, name, members in (("in_progress", i18n.N_("In progress"), started), ("waiting", i18n.N_("Waiting"), waiting)) if members]
     groups = status_groups + groups
     completed_sorted = sorted(completed_tasks, key=lambda t: t.get("updated_at") or "", reverse=True)
     if completed_sorted:

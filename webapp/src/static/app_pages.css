@@ -30,9 +30,11 @@
 .nbp-title .nbp-count{margin-left:0; font-size:var(--text-sm);}
 .nbp-list{list-style:none; margin:0; padding:0;}
 .nbp-list > .nbp-next{height:1px;}
-.nbp-row{display:flex; align-items:center; gap:var(--space-3); padding:10px var(--space-2); border-bottom:1px solid var(--border); color:inherit; text-decoration:none; min-width:0;}
-.nbp-row:hover{background:var(--bg-secondary);}
-.nbp-list > li:has(> .action-menu){display:flex; align-items:center; border-bottom:1px solid var(--border);}
+/* One list look (DL-2, K14): no lines between rows; hover is the row's rounded grey, as the Tasks list's. */
+.nbp-row{display:flex; align-items:center; gap:var(--space-3); padding:10px var(--space-2); border-radius:var(--radius-md); color:inherit; text-decoration:none; min-width:0;}
+.nbp-row:hover, .nbp-list > li:has(> .action-menu):hover{background:var(--row-hover, var(--bg-secondary));}
+.nbp-list > li:has(> .action-menu):hover > .nbp-row{background:none;}
+.nbp-list > li:has(> .action-menu){display:flex; align-items:center; border-radius:var(--radius-md);}
 .nbp-list > li:has(> .action-menu) > .nbp-row{flex:1; border-bottom:0;}
 .nbp-list > li > .action-menu .action-menu-trigger{opacity:0;}
 .nbp-list > li:hover > .action-menu .action-menu-trigger, .nbp-list > li > .action-menu .action-menu-trigger:focus-visible, .nbp-list > li > .action-menu .action-menu-trigger[aria-expanded="true"]{opacity:1;}
@@ -58,6 +60,7 @@
   .nbp-heading{display:none;}
   .nbp-sub{padding-left:var(--space-2);}
   .nbp-row-tags, .nbp-search{display:none;}
+  .nbp-row-when{width:auto;} /* a phone's title takes the width there is (DL-3) */
   .nbp-row-tags.nbp-entry-tags{display:flex; min-width:0; overflow:hidden;}  /* an entry keeps its subject and space; its date goes instead */
   .nbp-entry-when{display:none;}
   .nbp-body{padding:var(--space-3);}

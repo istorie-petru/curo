@@ -3515,7 +3515,7 @@ button.btn.btn-sm, a.btn.btn-sm{padding:4px 10px; font-size:var(--text-sm);}
 .habits-body{width:100%; padding-inline:var(--page-inset);}
 .habits-section{margin-top:var(--space-4);}
 .habit-list{list-style:none; margin:0; padding:0; container-type:inline-size; container-name:habitlist;}
-.habit-card{--habit-accent:var(--accent); margin:0; display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; grid-template-areas:"check main week expand" "panel panel panel panel"; align-items:center; column-gap:var(--space-3); padding:var(--space-2) 0; border-bottom:1px solid var(--separator);}
+.habit-card{--habit-accent:var(--accent); margin:0; display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; grid-template-areas:"check main week expand" "panel panel panel panel"; align-items:center; column-gap:var(--space-3); padding:var(--space-2) 0;} /* no lines between rows (DL-2, K14) */
 .habit-card.is-compact{grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"check main week"; column-gap:var(--space-2); padding:var(--space-1) 0;}
 .habit-card-check{grid-area:check;}
 .habit-card-main{grid-area:main; min-width:0; display:flex; flex-direction:column; overflow:hidden;}
@@ -4181,6 +4181,11 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 .journal-jump .is-disabled{opacity:.35; pointer-events:none;}
 .journal-jump-label{white-space:nowrap;}
 .task-list .contact-row-wrap{min-height:40px; gap:var(--space-3); padding-block:var(--space-1); border-bottom:none;}
+/* One list look (DL-2, K14): Notebook's rows as the Tasks list's, no lines between them, a rounded tint on hover and when picked. */
+#notebook-rows .contact-row-wrap, .notebook-folder-row{border-bottom:none; border-radius:var(--radius-md);}
+#notebook-rows .contact-row-wrap:hover, .notebook-folder-row:hover, #notebook-rows .contact-row-wrap.is-selected{box-shadow:none;}
+/* A row of Home or Habits whose window is open in the panel is the row's rounded tint, not a band over its title (DL-2). */
+.sec-row.is-panel-open, .habit-card.is-panel-open{border-radius:var(--radius-md); box-shadow:0 0 0 6px var(--selected-bg);}
 .task-row{flex-wrap:nowrap;}
 .task-row-title{flex:0 1 auto; max-width:55%; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--text-base);}
 .task-row-completed .task-row-title{text-decoration:line-through; color:var(--fg-tertiary);}
@@ -4209,10 +4214,9 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 .task-list .task-row{align-items:center; border-radius:var(--radius-md);}
 .task-list .task-row:hover{box-shadow:none;}
 .task-row-main{flex:1 1 auto; min-width:0; display:flex; flex-direction:column;}
-.task-list .task-row-main .task-row-title{flex:none; max-width:100%; padding-inline:0;}
+.task-list .task-row-main .task-row-title{flex:none; display:block; max-width:100%; padding-inline:0;} /* a block, so a long title ends in dots (DL-3) */
 .task-row-tag{font-size:var(--text-sm); color:var(--fg-secondary); text-decoration:none; align-self:flex-start; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .task-row-tag:hover{color:var(--fg-primary);}
-.task-row-date.is-late{color:var(--danger);}
 .task-check{flex:none; width:22px; height:22px; padding:0; border-radius:50%; border:1.6px solid var(--border-strong); background:transparent; display:grid; place-items:center; cursor:pointer; color:transparent; position:relative; transition:background var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);}
 .task-check::before{content:""; position:absolute; inset:-11px;} /* a 44px hit area around the 22px circle */
 .task-check .icon{width:14px; height:14px; stroke-width:3;}

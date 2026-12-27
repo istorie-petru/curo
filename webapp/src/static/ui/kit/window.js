@@ -397,7 +397,7 @@
     if (!server.docked || !panelRow) return;
     document.querySelectorAll("main [data-modal]").forEach((a) => {
       if ((a.getAttribute("data-modal") || a.getAttribute("href")) !== panelRow) return;
-      (a.closest(".contact-row-wrap, .kanban-card, tr") || a).classList.add("is-panel-open");
+      (a.closest(".contact-row-wrap, .kanban-card, tr, .sec-row, .habit-card") || a).classList.add("is-panel-open");  // the row, never a band over its title
     });
   }
   const dispatchChange = (change) => !!(change && window.ccApi && window.ccApi.dispatchChange && window.ccApi.dispatchChange(change));

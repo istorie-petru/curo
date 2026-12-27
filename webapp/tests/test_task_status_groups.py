@@ -10,7 +10,7 @@ def _task(uid, status, due=None):
 def test_in_progress_and_waiting_lead_in_their_own_groups():
     tasks = [_task("a", "active", "2026-12-07"), _task("b", "waiting"), _task("c", "in_progress", "2026-12-01")]
     groups = _build_task_groups(None, tasks, [_task("d", "done")], "", "2026-12-06")
-    assert [g["name"] for g in groups] == ["In Progress", "Waiting", "This week", "Completed"]
+    assert [g["name"] for g in groups] == ["In progress", "Waiting", "This week", "Completed"]
     assert [t["uid"] for t in groups[0]["tasks"]] == ["c"]
     assert [t["uid"] for t in groups[1]["tasks"]] == ["b"]
 

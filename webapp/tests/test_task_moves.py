@@ -61,9 +61,9 @@ def test_a_start_date_after_the_new_day_is_refused(conn):
 
 def test_status_sections_set_the_status_and_leaving_them_makes_it_open_again(conn):
     _task(conn, "a", due_at="2026-12-13")
-    row = _move(conn, "a", mode="", to_kind="in_progress", to_name="In Progress", from_kind="date", from_name="Today")
+    row = _move(conn, "a", mode="", to_kind="in_progress", to_name="In progress", from_kind="date", from_name="Today")
     assert row["status"] == "in_progress" and row["due_at"] == "2026-12-13"
-    row = _move(conn, "a", mode="", to_kind="completed", to_name="Completed", from_kind="in_progress", from_name="In Progress")
+    row = _move(conn, "a", mode="", to_kind="completed", to_name="Completed", from_kind="in_progress", from_name="In progress")
     assert row["status"] == "done" and row["completed_at"]
     row = _move(conn, "a", mode="", to_kind="date", to_name="Later", from_kind="completed", from_name="Completed")
     assert row["status"] == "active" and row["due_at"] == "2026-12-20"

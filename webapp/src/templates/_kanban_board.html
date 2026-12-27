@@ -1,6 +1,7 @@
 {# The status board shared by label pages and Tasks > Board; drag and drop in static/tasks_board.js. #}
 {% from "_empty_state.html" import empty_state %}
-{% from "_widget_items.html" import icon_pill %}
+{% from "_widget_items.html" import icon_pill, widget_pill %}
+{% from "_sec_rows.html" import when %}
 {% from "_label_pill.html" import label_pill with context %}
 {% from "_action_menu.html" import action_menu with context %}
 <div class="kanban-board-wrap">
@@ -30,7 +31,7 @@
                     <a class="kanban-card-title" href="/tasks/{{ t.uid }}" data-modal draggable="false">{{ t.title }}</a>
                     {% if t.due_at or t.tag_items %}
                     <div class="kanban-card-meta">
-                        {% if t.due_at %}<span class="cell-tag tag-gray">{{ t.due_at | relative_date }}</span>{% endif %}
+                        {% if t.due_at %}{{ widget_pill(when(t.due_at), 'red' if t is late else 'gray') }}{% endif %}
                         {% for tag in t.tag_items %}{{ icon_pill(tag.color, tag.icon or 'tag', tag.name) }}{% endfor %}
                     </div>
                     {% endif %}

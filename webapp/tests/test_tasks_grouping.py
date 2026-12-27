@@ -164,16 +164,17 @@ class TestCompletedGroup:
 
 
 class TestLateDates:
-    def test_only_a_late_open_task_shows_its_date_in_red(self, conn):
+    def test_only_a_late_open_task_shows_its_date_as_a_red_pill(self, conn):
+        # DL-1 (audit 2): the date is a pill as on Home; late is a red pill, never red text.
         from src import clock
         today = clock.today()
         for uid, days in (("late", -3), ("tomorrow", 1)):
             _task(conn, uid, due_at=(today + timedelta(days=days)).isoformat())
         _task(conn, "done", due_at=(today - timedelta(days=3)).isoformat(), status="done")
         html = tasks_router.list_tasks(_request(), conn=conn).body.decode()
-        date = lambda uid: re.search(rf'data-uid="{uid}".*?<span class="(task-row-date[^"]*)"', html, re.S).group(1)
-        assert date("late") == "task-row-date is-late"
-        assert date("tomorrow") == "task-row-date" and date("done") == "task-row-date"
+        pill = lambda uid: re.search(rf'data-uid="{uid}".*?<span class="task-row-date">\s*<span class="(pill-static [^"]*)">([^<]*)<', html, re.S).groups()
+        assert pill("late")[0] == "pill-static pill-red"
+        assert pill("tomorrow") == ("pill-static pill-gray", "Tomorrow") and pill("done")[0] == "pill-static pill-gray"
         assert "task-row-flag" not in html
 
 

@@ -1161,7 +1161,7 @@ templates.env.filters["fmt_birthday"] = _fmt_birthday
 
 
 def _relative_date(value: str | None) -> str:
-    """Today/Tmw/Yest for the immediate cases (the
+    """Today/Tomorrow/Yesterday for the immediate cases (the
         ones worth naming instead of counting), otherwise "5 Sep" -- same
         day-drop-year-unless-different convention static/datetime_picker.js's
         own `.dtp--compact` fmtDate already established for the Tasks table's
@@ -1179,10 +1179,10 @@ def _relative_date(value: str | None) -> str:
     delta = (d - today).days
     if delta == 0:
         return i18n.gettext("Today")
-    if delta == 1:
-        return i18n.gettext("Tmw")
+    if delta == 1:  # whole words everywhere, as Home's pills write them: no "Tmw" or "Yest" (DL-1)
+        return i18n.gettext("Tomorrow")
     if delta == -1:
-        return i18n.gettext("Yest")
+        return i18n.gettext("Yesterday")
     day_month = f"{d.day} {i18n.month(d.month, True)}"
     return day_month if d.year == today.year else f"{day_month} {d.year}"
 
@@ -1190,13 +1190,20 @@ def _relative_date(value: str | None) -> str:
 templates.env.filters["relative_date"] = _relative_date
 
 
+def _late(task) -> bool:
+    """`{% if t is late %}`: an open task whose day is past. A list shows it as a red pill (DL-1)."""
+    from . import clock
+
+    due = (task or {}).get("due_at") or ""
+    return bool(due) and (task or {}).get("status") not in ("done", "archived") and due[:10] < clock.today().isoformat()
+
+
+templates.env.tests["late"] = _late
+
+
 def _day(value: str | None) -> str:
-    """`relative_date` with whole words, for a window's rows: "Tomorrow" and "Yesterday", where a table's narrow column has "Tmw" and "Yest"."""
-    try:
-        away = (date.fromisoformat(value[:10]) - date.today()).days if value else 0
-    except ValueError:
-        away = 0
-    return {1: i18n.gettext("Tomorrow"), -1: i18n.gettext("Yesterday")}.get(away) or _relative_date(value)
+    """A window's rows write a day as the lists do (`relative_date`)."""
+    return _relative_date(value)
 
 
 templates.env.filters["day"] = _day

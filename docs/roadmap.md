@@ -19,16 +19,6 @@ https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher
 - SW-6 Switch week: both run side by side, then Curodav read-only, then removed one release later after a full backup.
 - SW-7 Find and write down gaps 1, 6, 7 and 8 of the "8 things before Curo 6" (2 to 5 are done: D26 to D29).
 
-## Dates and lists (DL)
-
-
-- DL-1 One way to write a date on every list: Home's pills ("Today 17:00", "Tomorrow"); no "Tmw"; overdue as a red pill, never red
-  text (F4, F5). One spelling, "In progress", in the list, the board and Home. Needs István's yes.
-- DL-2 One list look (K14): no lines between rows in Notebook and Habits; on hover a task's select box takes the status circle's place
-  instead of sitting beside it; the picked row on Home is the rounded row tint, not a band over the title.
-- DL-3 Phone lists use the width they have: titles end in dots only where the row is full (Tasks, Notebook); a task's tag pills wrap
-  without running under the chevron.
-
 ## Calendar (CA)
 
 
