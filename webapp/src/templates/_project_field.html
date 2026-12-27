@@ -1,0 +1,22 @@
+{% if project_items is defined %}
+{% set _current = (pf_tags or []) | select('in', project_names) | list | first %}
+{% set _items = project_items %}
+{% if _current and not (project_items | selectattr('uid', 'equalto', _current) | list) %}
+{# An archived project is not offered for new picks, but an item that
+   already has one keeps it as an option so saving doesn't drop it. #}
+{% set _items = project_items + [{'uid': _current, 'name': _current ~ ' (archived)'}] %}
+{% endif %}
+<input type="hidden" name="project_field" value="1" form="{{ pf_form_id }}">
+{% set ms_name = 'project' %}
+{% set ms_label = _('Project') %}
+{% set ms_items = _items %}
+{% set ms_selected = _current or '' %}
+{% set ms_mode = 'single' %}
+{% set ms_wide = false %}
+{% set ms_allow_new = false %}
+{% set ms_pill = false %}
+{% set ms_form_id = pf_form_id %}
+{% set ms_extra_class = 'project-field' %}
+{% set ms_hidden = false %}
+{% include "_widget_list_multiselect.html" %}
+{% endif %}

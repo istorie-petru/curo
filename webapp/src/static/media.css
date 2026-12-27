@@ -1,0 +1,380 @@
+/* Media in the library: covers, progress bars, the now page cards and the Find details results. */
+
+.media-row-cover{width:28px; height:40px; flex:none; border-radius:var(--radius-sm); overflow:hidden;
+   background:var(--bg-secondary); display:flex; align-items:center; justify-content:center; color:var(--fg-tertiary);}
+.media-row-cover img{width:100%; height:100%; object-fit:cover; display:block;}
+
+.media-cover-button{display:block; width:96px; height:144px; border-radius:var(--radius-md); overflow:hidden;
+   background:var(--bg-secondary); box-shadow:var(--elevation-1); color:var(--fg-tertiary);}
+.media-cover-button:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+.media-cover-img{width:100%; height:100%; object-fit:cover; display:block;}
+.media-cover-empty{width:100%; height:100%; display:flex; align-items:center; justify-content:center;}
+.media-cover-empty .icon{width:28px; height:28px;}
+.media-summary{white-space:pre-line;}
+
+.media-progress{display:block; flex:1; height:4px; min-width:48px; border-radius:2px; background:var(--accent-neutral-subtle); overflow:hidden;}
+.media-progress-bar{display:block; height:100%; background:var(--accent); transition:width var(--dur-normal) var(--ease-standard);}
+.media-progress-line{display:flex; align-items:center; gap:var(--space-2);}
+
+.media-section{margin-bottom:var(--space-5);}
+.media-section-title{display:flex; align-items:baseline; gap:var(--space-2); margin:0 0 var(--space-3);}
+.media-section-count{color:var(--fg-tertiary); font-weight:normal;}
+.media-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:var(--space-3);}
+.media-stats{margin-bottom:var(--space-5);}
+.media-card{display:flex; flex-direction:column; min-width:0; border-radius:var(--radius-card); background:var(--bg-secondary); overflow:hidden;
+   transition:transform var(--dur-normal) var(--ease-standard), box-shadow var(--dur-normal) var(--ease-standard), background-color var(--dur-normal) var(--ease-standard);}
+.media-card:hover{background:var(--bg-tertiary); transform:translateY(-2px); box-shadow:var(--elevation-1);}
+.media-card-cover{position:relative; display:block; aspect-ratio:2 / 3; background:var(--bg-tertiary); color:var(--fg-tertiary);}
+.media-card-bar{position:absolute; left:0; right:0; bottom:0; height:4px; min-width:0; border-radius:0; background:rgba(0,0,0,.35);}
+.media-card-cover img{width:100%; height:100%; object-fit:cover; display:block;}
+.media-card-body{display:flex; flex-direction:column; gap:2px; padding:var(--space-2) var(--space-2) var(--space-2); font-size:var(--text-sm);}
+.media-card-title{color:var(--fg-primary); font-weight:var(--font-weight-regular); text-decoration:none; overflow:hidden; text-overflow:ellipsis;
+   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;}
+.media-card-sub{color:var(--fg-secondary); font-size:var(--text-sm); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.media-card-progress{display:flex; align-items:center; gap:var(--space-2);}
+.media-card-count{color:var(--fg-secondary); font-size:var(--text-sm); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.media-card-actions{display:flex; align-items:center; gap:var(--space-1);}
+.media-card-stars{margin-left:auto; color:var(--fg-secondary); font-size:var(--text-sm);}
+
+@media (max-width:720px){
+   .media-grid{grid-template-columns:repeat(auto-fill, minmax(104px, 1fr));}
+}
+
+
+/* The Library page: kind chips, the table and its sortable headers. */
+.library-kind{display:inline-flex; align-items:center; gap:var(--space-1); padding:var(--space-1) var(--space-3); border-radius:999px;
+   background:var(--accent-neutral-subtle); color:var(--fg-primary); font-size:var(--text-sm);}
+.library-status{white-space:nowrap; cursor:default;}
+
+
+/* The "Add to the library" window: Search, Kind and Space, Files, then one row per answer, own entries first. */
+
+/* A library entry's page: the header with cover and main action, the edition's rows below, its notes and highlights beside. */
+.entry-page{display:grid; grid-template-columns:minmax(0, 1fr) minmax(260px, 340px); gap:var(--space-5); align-items:start;}
+.entry-head{display:flex; gap:var(--space-4); align-items:flex-start; margin-bottom:var(--space-5);}
+.entry-cover{flex:none; width:120px; height:180px;}
+.entry-head-text{display:flex; flex-direction:column; gap:var(--space-2); min-width:0; flex:1;}
+/* The title and the byline read as a heading, without labels; the facts under them are a soft card of rows (style.css, View windows). */
+[data-modal-kind="view"] .entry-head-text > .vi-rows{gap:var(--space-1); background:none; border-radius:0; padding:0; margin:0;}
+.entry-head :is(.entry-title-row, .entry-byline .vi-row){display:flex; min-height:0; border-bottom:0;}
+.entry-head :is(.entry-title-row, .entry-byline .vi-row) .vi-k{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);}
+.entry-head :is(.entry-title-row, .entry-byline .vi-row) .vf-inline{flex:1;}
+.entry-title{font-size:var(--text-xl, 1.4rem); font-weight:var(--font-weight-regular); color:var(--fg-primary); line-height:1.25;}
+.entry-byline{display:flex; flex-wrap:wrap; align-items:center; column-gap:var(--space-3); row-gap:var(--space-1);}
+.entry-byline .vi-text{color:var(--fg-primary);}
+.entry-facts{margin-top:var(--space-2); padding:0 var(--space-3); border-radius:var(--radius-lg); background:var(--bg-secondary);}
+.entry-progress{display:flex; align-items:center; min-height:44px; padding-left:calc(120px + var(--space-2)); color:var(--fg-secondary); font-variant-numeric:tabular-nums;}
+.entry-actions{display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-2);}
+.entry-section-head{display:flex; align-items:baseline; gap:var(--space-2); margin-bottom:var(--space-1);}
+.entry-section-title{margin:0; padding:0 var(--space-1); text-transform:uppercase; letter-spacing:.05em; font-size:var(--text-xs, 12px) !important; font-weight:var(--font-weight-regular); color:var(--fg-tertiary);}
+.entry-section .vf-unfilled{display:none;}
+/* With no filled row the title would stand over nothing; "Add a detail" brings one back. */
+.entry-section:not(:has(.vi-row:not(.vf-unfilled):not([hidden]))){display:none;}
+#modal-target:has(> .modal-body > .entry-page) > .modal-header > h1{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);}
+#modal-target:has(> .modal-body > .entry-page) > .modal-header:not(:has(a, button)){padding:0; min-height:0; border:0;}
+.entry-add-none{margin:var(--space-2) var(--space-3);}
+.entry-add-field{margin-top:var(--space-1);}
+.entry-add-field .action-menu-panel{left:0; right:auto;}
+.entry-side{display:flex; flex-direction:column; gap:var(--space-3); min-width:0; position:sticky; top:0;}
+.entry-tabs{align-self:flex-start;}
+.entry-count{color:var(--fg-tertiary); font-variant-numeric:tabular-nums;}
+.entry-panel{display:flex; flex-direction:column; gap:var(--space-1);}
+.entry-panel[hidden]{display:none;}
+.entry-link{display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2); border-radius:var(--radius-sm); color:var(--fg-primary); text-decoration:none;}
+.entry-link:hover{background:var(--row-hover);}
+.entry-link-title{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.entry-link-when{flex:none; color:var(--fg-tertiary); font-size:var(--text-sm);}
+.entry-highlight{cursor:default;}
+@media (max-width:900px){.entry-page{grid-template-columns:1fr;} .entry-side{position:static;}}
+@media (max-width:720px){.entry-head{flex-direction:column;} .entry-head-text{align-self:stretch;} .entry-cover{width:84px; height:126px;}}
+
+/* The Calibre audit: text only. */
+.calibre-counts{display:flex; flex-wrap:wrap; gap:var(--space-3); margin:0 0 var(--space-3); padding:0 var(--space-4);}
+.calibre-count{color:var(--fg-secondary); font-size:var(--text-sm); text-decoration:none;}
+.calibre-count.is-active{color:var(--fg-primary); font-weight:var(--font-weight-regular);}
+.calibre-diff{white-space:pre-line; font-size:var(--text-sm); color:var(--fg-secondary);}
+
+/* The reader: the text, with its annotations, citation and references beside it. */
+.reader{display:grid; grid-template-columns:minmax(0, 1fr) 300px; gap:var(--space-4); align-items:start; position:relative;}
+.reader-nav{display:flex; align-items:center; gap:var(--space-2); margin-bottom:var(--space-3);}
+.reader-jump{flex:1; min-width:0;}
+.reader-jump select{width:100%;}
+.reader-nav .is-disabled{pointer-events:none; opacity:.4;}
+.reader-title{margin:0 0 var(--space-3);}
+.reader-body{max-width:68ch; font-size:1.05rem; line-height:1.7;}
+.reader-body p{margin:0 0 var(--space-3);}
+.reader-mark{background:color-mix(in srgb, var(--accent) 30%, transparent); color:inherit; border-radius:2px; padding:0 1px;}
+.reader-mark.has-note{border-bottom:2px solid var(--accent);}
+.reader-side{display:flex; flex-direction:column; gap:var(--space-3); min-width:0;}
+.reader-annotations{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-3);}
+.reader-annotations li{display:flex; flex-direction:column; gap:2px;}
+.reader-quote{color:var(--fg-primary); text-decoration:none;}
+.reader-note{color:var(--fg-secondary); font-size:var(--text-sm);}
+.reader-cite{margin:0 0 var(--space-2); font-size:var(--text-sm);}
+.reader-ref{display:block; padding:2px 0;}
+@media (max-width:900px){.reader{grid-template-columns:1fr;}}
+
+
+/* The search and filter window: the matches on the left. */
+.library-preview-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column;}
+.library-preview-list li{display:flex; flex-direction:column; padding:var(--space-2) 0; border-bottom:1px solid var(--separator);}
+.library-preview-title{color:var(--fg-primary);}
+.library-preview-sub{color:var(--fg-secondary); font-size:var(--text-sm);}
+.library-preview-more{margin:var(--space-2) 0 0;}
+#library-preview{max-height:46vh; overflow:auto;}
+
+/* The entry window's main pane keeps two fields to a row, so it stays short. */
+
+/* The side pane's tabs (Status and Find details): the head's own titles, one active at a time, vertical when the pane is collapsed. */
+.modal-split-tabs{display:flex; flex:1; min-width:0; gap:var(--space-3);}
+.modal-split-tab{border:0; background:none; padding:0; font:inherit; font-size:var(--text-sm); font-weight:var(--font-weight-regular); letter-spacing:.06em; text-transform:uppercase;
+   color:var(--fg-tertiary); cursor:pointer; white-space:nowrap;}
+.modal-split-tab:hover{color:var(--fg-secondary);}
+.modal-split-tab.is-active{color:var(--fg-primary);}
+.modal-split-tab:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+.modal-split.is-collapsed .modal-split-tabs{writing-mode:vertical-rl; flex:none;}
+@media (max-width:720px){.modal-split.is-collapsed .modal-split-tabs{writing-mode:horizontal-tb; flex:1;}}
+
+/* Cards: the title on one line with dots, then the status pill or rating and the actions menu. */
+.media-card-title-line{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-line-clamp:unset; -webkit-box-orient:unset;}
+.media-card-foot{display:flex; align-items:center; gap:var(--space-2); min-height:28px;}
+.media-card-foot .spacer{flex:1;}
+.media-card-stars-left{color:var(--fg-secondary); font-size:var(--text-sm);}
+
+/* The search and filter window's filters keep two to a row. */
+
+/* The page reader: the book in a frame that fills the page, a thin bar above it. */
+.reader-book{position:relative; display:flex; flex-direction:column; gap:var(--space-2); padding:var(--space-3);}
+.reader-bar{display:flex; align-items:center; gap:var(--space-2); min-height:32px;}
+.reader-where{color:var(--fg-secondary); font-size:var(--text-sm); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;}
+.reader-percent{color:var(--fg-tertiary); font-size:var(--text-sm); font-variant-numeric:tabular-nums;}
+.reader-stage{height:calc(100dvh - 230px); min-height:420px; border-radius:var(--radius-md); overflow:hidden;}
+.reader-stage foliate-view{display:block; width:100%; height:100%;}
+.reader-toc-list{list-style:none; margin:0; padding-left:var(--space-3);}
+.reader-toc > .reader-toc-list{padding-left:0;}
+.reader-toc a{display:block; padding:3px 0; color:var(--fg-primary); text-decoration:none;}
+.reader-toc a:hover{color:var(--accent);}
+.reader-annotations li{position:relative; padding-right:28px;}
+.reader-annotations .icon-btn{position:absolute; right:0; top:0;}
+
+/* The page reader in the manner of Foliate: the text fills the page, a progress bar with the chapter marks sits underneath. */
+.reader-book{padding:0; gap:var(--space-2); background:none; border:0; box-shadow:none;}
+.reader-stage{height:calc(100dvh - 205px); min-height:420px; border-radius:var(--radius-md); border:1px solid var(--separator);}
+.reader-foot{display:flex; align-items:center; gap:var(--space-2); min-height:40px;}
+.reader-square{box-sizing:border-box; width:34px; height:34px; display:inline-grid; place-items:center; padding:0; border-radius:var(--radius-md); background:var(--bg-secondary);}
+.reader-square:disabled{opacity:.4;}
+.reader-percent{min-width:3.2em; text-align:right; color:var(--fg-secondary); font-size:var(--text-sm); font-variant-numeric:tabular-nums;}
+.reader-progress{position:relative; flex:1; height:24px; display:flex; align-items:center; cursor:pointer; touch-action:none;}
+.reader-progress-track{position:relative; width:100%; height:4px; border-radius:2px; background:var(--accent-neutral-subtle);}
+.reader-progress-fill{position:absolute; left:0; top:0; bottom:0; border-radius:2px; background:var(--accent);}
+.reader-progress-ticks span{position:absolute; top:-5px; width:1px; height:14px; background:var(--separator);}
+.reader-progress-thumb{position:absolute; top:50%; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; background:var(--accent); box-shadow:var(--elevation-1);}
+.reader-progress:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+.reader-progress-tip{position:absolute; bottom:26px; transform:translateX(-50%); padding:2px 6px; border-radius:var(--radius-sm); background:var(--bg-elevated); box-shadow:var(--elevation-1); font-size:var(--text-sm);}
+.reader-appearance{position:absolute; z-index:30; top:8px; right:8px; width:300px; display:flex; flex-direction:column; gap:var(--space-3); padding:var(--space-4); border-radius:var(--radius-card); background:var(--bg-elevated); box-shadow:var(--elevation-2, 0 8px 24px rgba(0,0,0,.3)); border:1px solid var(--separator);}
+.reader-appearance[hidden]{display:none;}
+.reader-row{display:flex; align-items:center; justify-content:space-between; gap:var(--space-3);}
+.reader-row-label{color:var(--fg-secondary);}
+.reader-stepper{display:inline-flex; align-items:center; gap:var(--space-1);}
+.reader-step-value{min-width:3.4em; text-align:center; font-variant-numeric:tabular-nums;}
+.notebook-page-main:has(.reader-book), .reader-book, .reader-stage{min-width:0; max-width:100%;}
+.reader-stage foliate-view{min-width:0;}
+.reader-page{color:var(--fg-secondary); font-size:var(--text-sm); font-variant-numeric:tabular-nums; white-space:nowrap; margin-left:var(--space-2);}
+
+/* The selection menu: colours to highlight in, then what to do with the words. */
+.reader-pop{position:absolute; z-index:40; display:flex; flex-direction:column; gap:var(--space-1); padding:var(--space-2); min-width:210px; border-radius:var(--radius-md); background:var(--bg-elevated); border:1px solid var(--separator); box-shadow:var(--elevation-2, 0 4px 16px rgba(0,0,0,.3));}
+.reader-pop[hidden]{display:none;}
+.reader-pop-colors{display:flex; gap:var(--space-2); padding:var(--space-1);}
+.reader-pop-actions{display:flex; flex-direction:column;}
+.reader-pop-actions button, .reader-pop-sources button{display:flex; align-items:center; gap:var(--space-2); width:100%; border:0; background:none; color:var(--fg-primary); font:inherit; text-align:left; padding:var(--space-1) var(--space-2); border-radius:var(--radius-sm); cursor:pointer; white-space:nowrap;}
+.reader-pop-actions button:hover, .reader-pop-sources button:hover{background:var(--row-hover);}
+.reader-pop-actions button[hidden]{display:none;}
+.reader-pop-sources{display:flex; flex-direction:column; border-top:1px solid var(--separator); padding-top:var(--space-1);}
+.reader-pop-sources[hidden]{display:none;}
+.reader-swatch{width:22px; height:22px; padding:0; border-radius:50%; border:2px solid transparent; cursor:pointer; flex:none;}
+.reader-swatch.is-on{border-color:var(--fg-primary);}
+.reader-swatch-yellow{background:#e0b100;} .reader-swatch-orange{background:#e8803a;} .reader-swatch-green{background:#4caf50;}
+.reader-swatch-blue{background:#3b82f6;} .reader-swatch-pink{background:#e05297;}
+.reader-annotations li{border-left:3px solid var(--mark, #e0b100); padding-left:var(--space-2); padding-right:0; gap:var(--space-1);}
+.reader-annotations .icon-btn{position:static;}
+.reader-note{color:var(--fg-secondary); font-size:var(--text-sm); white-space:pre-wrap; cursor:text; border-radius:var(--radius-sm);}
+.reader-note.is-empty{color:var(--fg-tertiary);}
+.reader-note:hover{background:var(--row-hover);}
+.reader-note-edit{width:100%; box-sizing:border-box; font:inherit; font-size:var(--text-sm);}
+.reader-annotation-tools{display:flex; align-items:center; gap:var(--space-1);}
+.reader-annotation-tools .reader-swatch{width:16px; height:16px;}
+.reader-annotation-tools .icon-btn{margin-left:auto;}
+/* Search in the book */
+.reader-search{margin-bottom:var(--space-2);}
+.reader-search-status{margin:0 0 var(--space-2); font-size:var(--text-sm);}
+.reader-results, .reader-results ul{list-style:none; margin:0; padding:0;}
+.reader-result-group{margin-bottom:var(--space-3);}
+.reader-result-label{display:block; font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-tertiary); margin-bottom:2px;}
+.reader-result{display:block; padding:var(--space-1) 0; color:var(--fg-secondary); font-size:var(--text-sm); text-decoration:none; border-bottom:1px solid var(--separator);}
+.reader-result:hover{color:var(--fg-primary);}
+.reader-result mark{background:color-mix(in srgb, var(--accent) 30%, transparent); color:var(--fg-primary); border-radius:2px;}
+.reader-side-toggle[hidden]{display:none;}
+/* Full screen: the book fills the whole window, the sidebar opens over its right edge on request. */
+.reader-book.is-fullscreen{position:fixed; inset:0; z-index:9000; padding:var(--space-3); background:var(--bg-primary); border-radius:0;}
+.reader-book.is-fullscreen .reader-stage{height:calc(100dvh - 80px);}
+html[data-reader-fullscreen] .notebook-sidebar{z-index:9500;}
+html[data-reader-fullscreen]:not([data-notebook-sidebar-collapsed]) .reader-book.is-fullscreen{right:240px;}
+@media (max-width:860px){.reader-book:not(.is-fullscreen) .reader-stage{height:calc(100dvh - 260px);}}
+
+/* Reader full screen hides the app's own navigation, the phone bar and its drawer included. */
+html[data-reader-fullscreen] .mobile-tabbar, html[data-reader-fullscreen] .mobile-nav-scrim, html[data-reader-fullscreen] #mobile-nav-drawer,
+html[data-reader-fullscreen] .tabbar, html[data-reader-fullscreen] .page-header-region{display:none !important;}
+html[data-reader-fullscreen] main{margin-left:0 !important; padding-bottom:0 !important;}
+
+/* Settings modals: a row's action sits at its right edge. */
+.vi-v.vi-v-end{margin-left:auto; flex:none; justify-content:flex-end; gap:var(--space-2);}
+[data-advanced-only][hidden]{display:none;}
+
+/* Reader: bookmarks, the Define card, read-aloud and the OCR offer */
+.reader-bookmarks{list-style:none; margin:0; padding:0;}
+.reader-bookmarks li{display:flex; align-items:center; gap:var(--space-2); padding:var(--space-1) 0; border-bottom:1px solid var(--separator);}
+.reader-bookmarks .reader-quote{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.reader-pop-define{max-width:300px; max-height:240px; overflow:auto; border-top:1px solid var(--separator); padding:var(--space-2); font-size:var(--text-sm); white-space:normal;}
+.reader-pop-define[hidden]{display:none;}
+.reader-pop-define p{margin:var(--space-1) 0;}
+[data-reader-speak].is-on{background:var(--accent); color:var(--accent-contrast, #fff);}
+.reader-ocr{display:flex; align-items:center; gap:var(--space-3); padding:var(--space-2) var(--space-3); border-radius:var(--radius-md); background:var(--accent-neutral-subtle);}
+.reader-ocr[hidden]{display:none;}
+
+/* The Notebook's book highlights window */
+.highlight-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-2); max-height:55vh; overflow:auto;}
+.highlight-item{display:flex; gap:var(--space-3); width:100%; text-align:left; border:0; border-radius:var(--radius-md); padding:var(--space-2) var(--space-3); background:var(--bg-secondary); color:var(--fg-primary); font:inherit; cursor:pointer;}
+.highlight-item:hover{background:var(--row-hover);}
+.highlight-bar{flex:none; width:4px; border-radius:2px; background:#e0b100;}
+.highlight-bar-orange{background:#e8803a;} .highlight-bar-green{background:#4caf50;} .highlight-bar-blue{background:#3b82f6;} .highlight-bar-pink{background:#e05297;}
+/* A source's highlights in its window (2026-12-26): the colour bar beside two lines of the quote. */
+.source-hl{align-items:stretch;} .source-hl .highlight-bar{min-height:20px;}
+.source-hl .entry-link-title{white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;}
+.source-hl .entry-link-when{align-self:center;}
+.highlight-body{display:flex; flex-direction:column; gap:2px; min-width:0;}
+.highlight-quote{white-space:pre-line;}
+.highlight-note{color:var(--fg-secondary); font-size:var(--text-sm); font-style:italic;}
+.highlight-cite{color:var(--fg-tertiary); font-size:var(--text-sm);}
+.highlight-more{margin:var(--space-2) 0 0;}
+.nb-quote-menu{display:flex; flex-direction:column; gap:var(--space-2);}
+.nb-quote-pick{display:flex; align-items:center; gap:var(--space-2); width:auto; padding:0 var(--space-2);}
+
+/* The Library pager: under the list or the cards, never in the header. */
+.reader-highlight-note{display:flex; flex-direction:column; gap:var(--space-2); padding:var(--space-2) 0;}
+.reader-highlight-note-link{display:inline-flex; align-items:center; gap:var(--space-2);}
+/* On a phone the kind pills and the entry's side tabs stay one scrolling row, not the stacked list other segmented controls become. */
+@media (max-width:560px){
+  .entry-tabs{flex-direction:row; flex-wrap:nowrap; overflow-x:auto; width:auto; max-width:100%; background:var(--bg-secondary); padding:3px; gap:1px; border-radius:20px;}
+  .entry-tabs .seg-btn{display:inline-flex; flex:none; border:none; background:transparent; border-radius:18px; padding:6px 12px; white-space:nowrap;}
+  .entry-tabs .seg-btn.active{background:var(--bg-elevated); box-shadow:var(--elevation-1);}
+}
+
+/* A library entry in the right panel (page frame, rule F14; static/ui/kit/window.js docks it at >=1100px). István 2026-12-12: it looked
+   horrible. It now reads like a contact or a task there: a small cover or icon beside a plain two-line title and the byline,
+   then the same soft cards as every View window, notes and editions below a thin edge. */
+@media (min-width:1100px){
+  #modal-overlay.is-docked .entry-page{display:flex; flex-direction:column; align-items:stretch; gap:0;}
+  /* The entry names itself beside its cover: the panel's own heading goes, leaving only the close button in its corner. */
+  #modal-overlay.is-docked #modal-dialog:has(.entry-page) .modal-header{min-height:0; height:0; padding:0; border:0;}
+  #modal-overlay.is-docked #modal-dialog:has(.entry-page) .modal-header h1{display:none;}
+  #modal-overlay.is-docked #modal-dialog:has(.entry-page) .modal-body{padding-top:20px;}
+  #modal-overlay.is-docked .entry-head{display:grid; grid-template-columns:auto minmax(0, 1fr); column-gap:var(--space-3); row-gap:2px;
+    align-items:start; margin:0 0 var(--space-3);}
+  #modal-overlay.is-docked .entry-head-text, #modal-overlay.is-docked .entry-head-text > .vi-rows{display:contents;}
+  #modal-overlay.is-docked .entry-cover{grid-column:1; grid-row:1 / span 2; width:44px; height:66px; border-radius:var(--radius-sm); box-shadow:none;}
+  #modal-overlay.is-docked .entry-cover:has(.media-cover-empty){width:36px; height:36px; border:0; background:var(--accent-neutral-subtle);}
+  #modal-overlay.is-docked .entry-cover .media-cover-empty{color:var(--fg-secondary);}
+  #modal-overlay.is-docked .entry-cover .media-cover-empty .icon{width:18px; height:18px;}
+  #modal-overlay.is-docked .entry-title-row{grid-column:2; grid-row:1; align-self:end; min-height:20px; margin-right:68px;}
+  #modal-overlay.is-docked .entry-title{font-weight:var(--font-weight-regular); line-height:1.3;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  #modal-overlay.is-docked .entry-byline{grid-column:2; grid-row:2; column-gap:var(--space-2);}
+  #modal-overlay.is-docked .entry-byline .vi-text, #modal-overlay.is-docked .entry-byline .vi-empty{color:var(--fg-secondary);}
+  #modal-overlay.is-docked .entry-byline .vi-row + .vi-row:not([hidden])::before{content:"·"; color:var(--fg-tertiary); margin-right:var(--space-2);}
+  /* Kind, Status, Space and Handle as the panel's calm rows, their labels shown. */
+  #modal-overlay.is-docked .entry-facts{grid-column:1 / -1; grid-row:3; margin-top:var(--space-4);}
+  #modal-overlay.is-docked .entry-section{margin-top:var(--space-4);}
+  #modal-overlay.is-docked .entry-side{position:static; gap:var(--space-2); margin-top:var(--space-5); padding-top:var(--space-4); border-top:1px solid var(--separator);}
+  #modal-overlay.is-docked .entry-tabs{align-self:stretch;}
+  #modal-overlay.is-docked .entry-tabs .seg-btn{flex:1 1 auto; justify-content:center; padding:5px 10px; white-space:nowrap;}
+  #modal-overlay.is-docked .entry-panel > .vi-empty{margin:var(--space-2) 0 0;}
+  .media-card:has(.is-panel-open){outline:2px solid var(--accent); outline-offset:2px;}
+  .media-card .is-panel-open{background:none;}
+}
+
+/* The book's right panel (István 2026-12-13): the docked panel's look on a reader. Page white, a thin left separator, a small
+   cover beside a two-line title, three tabs, then plain rows. Wider than the notebook's 240px rail so quotes read well. */
+:root{--reader-side-w:var(--side-w, 420px);}
+main.notebook-main:has(.reader-side-panel){margin-right:var(--reader-side-w);}
+html[data-notebook-sidebar-collapsed] main.notebook-main:has(.reader-side-panel){margin-right:0;}
+.notebook-sidebar.reader-side-panel{width:var(--reader-side-w); padding:0; gap:0; overflow:hidden; background:var(--bg-elevated);}
+html[data-reader-fullscreen]:not([data-notebook-sidebar-collapsed]) .reader-book.is-fullscreen:has(~ .reader-side-panel),
+html[data-reader-fullscreen]:not([data-notebook-sidebar-collapsed]):has(.reader-side-panel) .reader-book.is-fullscreen{right:var(--reader-side-w);}
+.reader-side-head{flex:none; display:flex; align-items:flex-start; gap:var(--space-3); padding:20px 12px 14px 20px;}
+.reader-side-cover{flex:none; width:36px; height:36px; border-radius:var(--radius-md); background:var(--bg-secondary); color:var(--fg-secondary);
+  display:grid; place-items:center; overflow:hidden; text-decoration:none;}
+.reader-side-cover img{width:100%; height:100%; object-fit:cover;}
+a.reader-side-cover:has(img){height:48px;}
+.reader-side-titles{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+.reader-side-title{font-weight:var(--font-weight-regular); color:var(--fg-primary); text-decoration:none; line-height:1.3;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+a.reader-side-title:hover{text-decoration:underline;}
+.reader-side-sub{font-size:var(--text-sm); color:var(--fg-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.reader-side-sub [data-reader-side-percent]{font-variant-numeric:tabular-nums;}
+.reader-side-close{flex:none; margin-top:-4px;}
+.reader-side-tabs{flex:none; display:flex; margin:0 20px var(--space-2);}
+.reader-side-tabs[hidden]{display:none;}
+.reader-side-tabs .seg-btn{flex:1;}
+.reader-side-body{flex:1; min-height:0; overflow-y:auto; padding:0 20px var(--space-4);}
+.reader-side-view{display:none;}
+.reader-side-view.is-active{display:block;}
+.reader-side-group{list-style:none; margin:var(--space-4) 0 2px; font-size:var(--text-sm); color:var(--fg-tertiary);}
+.reader-side-row{display:flex; align-items:center; gap:var(--space-2); min-height:40px; border-bottom:1px solid var(--separator); color:var(--fg-primary); text-decoration:none;}
+.reader-side-row:hover{color:var(--accent);}
+.reader-side-row > span:first-of-type{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.reader-side-meta{color:var(--fg-tertiary); font-size:var(--text-sm);}
+/* Contents: one row per chapter, the one being read in bold with a small accent dot. */
+.reader-side-panel .reader-toc > .reader-toc-list > li{border-bottom:1px solid var(--separator);}
+.reader-side-panel .reader-toc a{position:relative; display:flex; align-items:center; min-height:40px; padding:4px 0; line-height:1.3;}
+.reader-side-panel .reader-toc .reader-toc-list .reader-toc-list a{min-height:32px; color:var(--fg-secondary);}
+.reader-side-panel .reader-toc a.is-current{font-weight:var(--font-weight-regular); color:var(--fg-primary);}
+.reader-side-panel .reader-toc a.is-current::before{content:""; position:absolute; left:-12px; top:50%; width:6px; height:6px; margin-top:-3px; border-radius:50%; background:var(--accent);}
+/* Highlights and bookmarks: the quote, its note, then a dot and where it is; the ⋯ shows on hover or focus. */
+.reader-marks{list-style:none; margin:0; padding:0;}
+.reader-marks > .reader-side-group:first-child{margin-top:var(--space-2);}
+.reader-mark-row{position:relative; display:flex; align-items:flex-start; gap:var(--space-2); padding:10px 0; border-bottom:1px solid var(--separator);}
+.reader-mark-go{flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; color:var(--fg-primary); text-decoration:none;}
+.reader-mark-go .reader-quote{line-height:1.45;}
+.reader-mark-go:hover .reader-quote{color:var(--accent);}
+.reader-mark-row .reader-note{color:var(--fg-secondary); cursor:pointer;}
+.reader-mark-row .reader-note:hover{background:none;}
+.reader-mark-meta{display:flex; align-items:center; gap:var(--space-2); color:var(--fg-tertiary); font-size:var(--text-sm);}
+.reader-mark-row.is-bookmark .reader-mark-meta{color:var(--fg-secondary); font-size:inherit;}
+.reader-mark-lead{flex:none; width:16px; display:flex; justify-content:center; padding-top:3px; color:var(--fg-tertiary);}
+.reader-mark-dot::before{content:""; width:8px; height:8px; margin-top:4px; border-radius:50%; background:var(--mark, #e0b100);}
+.reader-mark-menu{flex:none; opacity:0; transition:opacity var(--dur-fast, 120ms);}
+.reader-mark-row:hover .reader-mark-menu, .reader-mark-menu:focus-within, .reader-mark-menu .action-menu-trigger[aria-expanded="true"]{opacity:1;}
+.reader-mark-colors{display:flex; gap:var(--space-2); padding:var(--space-1) var(--space-2) var(--space-2);}
+.reader-mark-colors .reader-swatch{width:18px; height:18px;}
+.reader-mark-row .reader-note-edit{margin-top:2px;}
+@media (hover:none){.reader-mark-menu{opacity:1;}}
+/* About: one row per field, the label on the left like the docked panel's rows. */
+.reader-about-row{display:flex; align-items:flex-start; gap:var(--space-3); min-height:44px; padding:10px 0; box-sizing:border-box; border-bottom:1px solid var(--separator);}
+.reader-about-row[hidden]{display:none;}
+.reader-about-label{flex:none; width:104px; color:var(--fg-secondary);}
+.reader-about-value{flex:1; min-width:0; line-height:1.45;}
+.reader-about-switch{display:flex; align-items:center; justify-content:flex-end; gap:var(--space-3);}
+.reader-side-panel [data-reader-view="about"] .reader-side-group{margin-top:var(--space-5, 24px);}
+/* Search results in the panel: grouped under their chapter or page like the highlights. */
+.reader-side-panel [data-reader-search-status]:empty{display:none;}
+.reader-side-panel .reader-result-group{margin:0;}
+.reader-side-panel .reader-result-label{margin:var(--space-4) 0 2px; font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-tertiary);}
+.reader-side-panel .reader-result{padding:10px 0; color:var(--fg-primary); font-size:inherit; line-height:1.45;}
+.reader-side-panel .reader-result:hover{color:var(--accent);}
+.reader-side-panel .reader-search{margin:var(--space-2) 0;}
+.header-filters-btn[hidden]{display:none;}
+.reader-mark-menu .action-menu-trigger{width:28px; height:28px; margin:-4px 0;}
+@media (max-width:860px){
+  html[data-reader-searching] .notebook-sidebar.reader-side-panel{display:flex; position:fixed; top:var(--hdr-h, 56px); left:0; right:0; bottom:0; width:auto;
+    z-index:calc(var(--z-rail) + 2); border-left:0; border-top:1px solid var(--separator);}
+}

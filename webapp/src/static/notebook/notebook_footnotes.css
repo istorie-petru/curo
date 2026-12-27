@@ -1,0 +1,171 @@
+
+.cdx-footnote-ref {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: var(--font-weight-text);
+  padding: 0 2px;
+}
+
+/* Inline toolbar's note-text box -- similar sizing to `.ce-inline-tool-
+   input` (the built-in link tool's URL box), just taller since a
+   footnote is usually more than one line. Editor.js's own Popover
+   component mounts/unmounts this element based on the tool's
+   checkState() return value (a `children.isOpen` flag read straight
+   from editorjs.umd.js's inline-toolbar rendering, not a CSS class this
+   tool toggles itself) -- no show/hide class of our own needed. */
+.cdx-footnote-input {
+  display: block;
+  width: 260px;
+  min-height: 60px;
+  margin: 4px 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.cdx-footnote-input:placeholder-shown {
+  min-height: 32px;
+  max-height: 32px;
+}
+
+/* Auto-generated list at the document's end -- not an Editor.js block,
+   see notebook_footnotes.js's header comment for why. */
+.cdx-footnote-footer {
+  margin-top: 1.5em;
+  padding-top: 1em;
+  border-top: 1px solid var(--border);
+}
+.cdx-footnote-footer__heading {
+  font-size: 0.8em;
+  font-weight: var(--font-weight-text);
+  color: var(--fg-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.5em;
+}
+.cdx-footnote-list {
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: 0.9em;
+  line-height: 1.4;
+  color: var(--fg-secondary);
+}
+.cdx-footnote-list li {
+  min-height: 1.4em;
+  margin-bottom: 0.3em;
+}
+.cdx-footnote-list li:hover,
+.cdx-footnote-list li:focus-within {
+  color: var(--fg-primary);
+}
+
+/* An entry is a row: the body (editable rich text, or generated text) and its action menu button.
+   The flex lives on an inner row so the <li> keeps its number. */
+.cdx-footnote-structured-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.cdx-footnote-text {
+  flex: 1;
+  min-height: 1.4em;
+  outline: none;
+  cursor: text;
+}
+.cdx-footnote-list-item-structured .cdx-footnote-text {
+  cursor: default;
+}
+.cdx-footnote-text a {
+  color: var(--cal-text-blue);
+}
+.cdx-footnote-menu-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  border: none;
+  background: none;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  color: var(--fg-tertiary);
+  cursor: pointer;
+  opacity: 0;
+}
+.cdx-footnote-list li:hover .cdx-footnote-menu-btn,
+.cdx-footnote-menu-btn:focus {
+  opacity: 1;
+}
+.cdx-footnote-menu-btn:hover {
+  background: var(--accent-neutral-hover);
+}
+.cdx-footnote-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+.cdx-footnote-kind-btn {
+  border: 1px solid var(--border);
+  background: none;
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  color: var(--fg-primary);
+  cursor: pointer;
+}
+.cdx-footnote-kind-btn.is-active {
+  background: var(--accent-neutral-subtle-strong);
+  border-color: var(--border-strong);
+}
+.cdx-footnote-kind-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.cdx-footnote-picker {
+  display: block;
+  width: 320px;
+}
+.cdx-footnote-modal-picker {
+  width: auto;
+}
+.cdx-footnote-picker-results {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.cdx-footnote-picker-result {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  cursor: pointer;
+}
+.cdx-footnote-picker-result:hover {
+  background: var(--bg-secondary);
+}
+.cdx-footnote-picker-page-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 6px;
+}
+.cdx-footnote-picker-page-label {
+  flex: 1;
+  font-size: 14px;
+  color: var(--fg-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cdx-footnote-picker-page-input {
+  flex: none;
+  width: 90px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  font-family: inherit;
+  font-size: 14px;
+}

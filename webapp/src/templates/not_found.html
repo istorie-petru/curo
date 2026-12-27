@@ -1,0 +1,12 @@
+{% from "_empty_state.html" import empty_state %}
+{% extends "base.html" %}
+{% block title %}{{ _("Not found") }}{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{{ page_header_narrow(self.title(), "home", quick_add=false) }}
+{% if off %}{# a page of a plugin that is off says so, and where to turn it on (PL-2) #}
+{% call empty_state(_('%(name)s is off', name=_(off)), icon_name='blocks', text=_('Turn it on in Settings, Plugins to open this page.')) %}<a href="/settings/plugins" class="btn primary">{{ icon('blocks') }} {{ _("Plugins") }}</a>{% endcall %}
+{% else %}
+{% call empty_state('Not found', icon_name='search', text='This page or item does not exist, or it was deleted.') %}<a href="/" class="btn primary">{{ icon('home') }} {{ _("Home") }}</a>{% endcall %}
+{% endif %}
+{% endblock %}

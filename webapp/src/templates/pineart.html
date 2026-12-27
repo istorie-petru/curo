@@ -1,0 +1,53 @@
+{% from "_app_header.html" import app_header with context %}
+{% from "_header_bar.html" import header_bar with context %}
+<!DOCTYPE html>
+<html lang="{{ language() }}" data-palette="{{ color_theme(request) }}" data-mode="{{ color_mode(request) }}" data-week-start="{{ week_start(request) }}" data-time-format="{{ time_format(request) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fafaf8">
+    <title>{{ _("Pineart") }}</title>
+    <link rel="icon" type="image/png" href="{{ static_url('pineart/icon-64.png') }}" sizes="64x64">
+    <link rel="manifest" href="{{ static_url('pineart/manifest.webmanifest') }}">
+    {# The main app's stylesheets sit in a lower layer, so Pineart's own rules win wherever they speak and the shared
+       toast, menu and window styles fill the rest. #}
+    <style nonce="{{ csp_nonce() }}">@import url("{{ static_url('tokens.css') }}") layer(main); @import url("{{ static_url('style.css') }}") layer(main); @import url("{{ static_url('ui/kit.css') }}") layer(main); @import url("{{ static_url('themes.css') }}") layer(main);</style>
+    <link rel="stylesheet" href="{{ static_url('pineart/pineart.css') }}">
+    <style nonce="{{ csp_nonce() }}">:root{--accent:{{ accent_color_hex(request) }};--fg-on-accent:{{ accent_text_color(request) }};}</style>
+    <script src="{{ static_url('ui/theme.js') }}"></script>
+</head>
+<body>
+{% include "_icons_sprite.html" %}
+<aside class="sidebar" aria-label="{{ _("Pineart") }}">
+  <nav class="views" id="topNav" aria-label="{{ _("Views") }}">
+    <button type="button" data-view="boards" data-sub="unorganized" data-label="{{ _("Feed") }}"></button>
+    <button type="button" data-view="boards" data-sub="organized" data-label="{{ _("Boards") }}" class="active"></button>
+  </nav>
+  {# Collections (art_collections.py): the feed and the boards filtered to one tag; filled by pineart.js. #}
+  <div class="pa-collections-head" id="collectionsHead">{{ _("Collections") }}</div>
+  <nav class="views pa-collections" id="collectionsNav" aria-label="{{ _("Collections") }}"></nav>
+  <div class="sidebar-spacer"></div>
+  <nav class="views" aria-label="{{ _("Settings") }}">
+    <button type="button" data-view="settings" data-label="{{ _("Settings") }}"></button>
+  </nav>
+</aside>
+<div class="pa-scrim" data-pa-scrim hidden></div>
+{% call app_header('pineart', side='[data-pa-side]', cls='pa-hdr') %}
+  <button type="button" data-pa-side hidden aria-hidden="true" tabindex="-1"></button>
+  {{ header_bar(scope='Pineart', label='Search your collection', live=true, mirror='section.view.active .search-row input[type=search]', filters_attr='data-header-mirror-filters', station=true) }}
+  <div class="pa-hdr-sort" data-pa-sort></div>
+  <button type="button" class="header-add pa-add" data-pineart-import title="{{ _("Add") }}" aria-label="{{ _("Add") }}">{{ icon('plus', 'icon-sm') }}</button>
+{% endcall %}
+<main id="app"></main>
+<nav class="bottom-tabbar" id="bottomTabbar"></nav>
+<script src="{{ static_url('icon_library.js') }}" data-src="{{ static_url('icons/lucide-library.svg') }}"></script>
+{% include "_i18n_script.html" %}
+<script src="{{ static_url('i18n.js') }}"></script>
+<script src="{{ static_url('phrases.js') }}"></script>
+<script src="{{ static_url('ui/kit.js') }}" data-categories-src="{{ static_url('icons/lucide-categories.json') }}"></script>
+<script src="{{ static_url('ui/related.js') }}"></script>
+<script src="{{ static_url('ui/motion.js') }}"></script>
+<script src="{{ static_url('api/connect.js') }}" data-client="{{ static_url('api/curodav-api.js') }}"></script>
+<script src="{{ static_url('pineart/pineart.js') }}"></script>
+</body>
+</html>

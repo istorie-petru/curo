@@ -1,0 +1,43 @@
+{# The needs-attention card at the top of the Data & Maintenance page: sync conflicts and integrity problems.
+   Expects the context settings_data_maintenance() builds. #}
+{% set needs_attention = conflicts or not integrity.ok or (latest_verified_backup and not latest_verified_backup.verification.ok) %}
+{% if needs_attention %}
+<div class="settings-group">
+    <div class="card card-danger">
+        {% if conflicts %}
+        <p class="settings-hint"><span class="pill-static pill-red align-middle">{{ _("%(a)s unresolved sync conflict%(b)s", a=(conflicts|length), b=('s' if conflicts|length != 1 else '')) }}</span></p>
+        <table class="cd-table task-table">
+            <thead>
+                <tr>
+                    <th>{{ _("Type") }}</th>
+                    <th>{{ _("Field") }}</th>
+                    <th>{{ _("Losing value") }}</th>
+                    <th>{{ _("Detected") }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in conflicts %}
+                <tr>
+                    <td>{{ c.entity_type }} &middot; {{ c.entity_uid }}</td>
+                    <td>{{ ('Project shelf' if c.field_name == 'project_label' else c.field_name)|tr }}</td>
+                    <td>{{ c.losing_value if c.losing_value is not none else '(empty)' }}</td>
+                    <td>{{ c.created_at | fmt_dt }}</td>
+                    <td class="text-right-nowrap">
+                        <form class="form-inline" method="post" action="/settings/sync-conflicts/{{ c.id }}/restore">
+                            <button type="submit" class="btn ghost btn-sm">{{ icon('repeat', 'icon-sm') }} {{ _("Restore") }}</button>
+                        </form>
+                        <form class="form-inline" method="post" action="/settings/sync-conflicts/{{ c.id }}/dismiss">
+                            <button type="submit" class="btn danger subtle btn-sm">{{ icon('x', 'icon-sm') }} {{ _("Dismiss") }}</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="settings-hint">{{ _("The database integrity check found problems -- see \"System Status\" below for the detail. Restore a verified backup if your data looks wrong.") }}</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}

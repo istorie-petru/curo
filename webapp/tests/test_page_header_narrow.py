@@ -1,0 +1,353 @@
+"""Sidebar redesign item 13e (2026-08-29, plans/sidebar-redesign.md §
+"The Standard Header") -- the "Standard Page Header (Narrow Variant)": a
+thin gradient strip with the page's icon + title, rendered by
+_page_header_narrow.html's page_header_narrow() macro at the top of every
+real top-level destination page.
+
+2026-08-29 follow-up (direct request): Tasks/Contacts/Calendar's own
+`.toolbar.top-app-bar.toolbar-2row` row is gone outright now (their
+"+ New"/inline-search controls were redundant with the sidebar's own
+global quick-add/Search) -- whatever real controls they had (filters,
+prev/next nav, the Month|Day subnav) fold into the header's own
+`{% call %}` actions slot instead. The header also grew an optional
+single background banner image, set once in Settings > Appearance and
+reused everywhere (deps.py's PAGE_HEADER_BANNER_SCOPE) -- a different
+mechanism from Home/label pages' own per-page banners.
+TestPageHeaderNarrowRollout covers the plain icon+title rollout;
+TestNarrowHeaderActionsSlot covers the folded-in toolbar controls;
+TestPageHeaderBanner covers the banner.
+
+Out of scope, not covered here (see STATE.md's own note on this slice):
+dashboard.html (keeps its full hero banner), label_detail.html/space
+pages (already have the full banner system), and entity detail pages
+(task/event/contact/habit detail -- record views, not nav destinations)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from starlette.requests import Request
+
+from settings_app import fake_app
+from src import db
+from src.routers import calendar as calendar_router
+from src.routers import label_pages
+from src.routers import contacts as contacts_router
+from src.routers import labels as labels_router
+from src.routers import notebook as notebook_router
+from src.routers import search as search_router
+from src.routers import settings as settings_router
+from src.routers import taxonomy as taxonomy_router
+from src.routers import tasks as tasks_router
+
+STATIC = Path(__file__).resolve().parent.parent / "src" / "static"
+
+
+@pytest.fixture()
+def conn(tmp_path):
+    db_path = tmp_path / "cache.sqlite"
+    with db.connect(db_path) as c:
+        yield c
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _bare_request(path="/"):
+    return Request(
+        {
+            "type": "http", "method": "GET", "path": path, "query_string": b"",
+            "scheme": "http", "server": ("testserver", 80), "root_path": "", "headers": [],
+        }
+    )
+
+
+def _request_with_app(path, db_path, backup_dir=None):
+    """Same helper as test_display_prefs_settings.py's own -- needed for
+    routes (settings_data_maintenance) that
+    read request.app.state directly rather than going through the `conn`
+    dependency alone."""
+    fake_app = SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(
+        db_path=db_path, backup_dir=backup_dir, radicale_base_url="http://localhost:5232",
+        radicale_public_base_url=None,
+    )))
+    return Request(
+        {
+            "type": "http", "method": "GET", "path": path, "query_string": b"",
+            "scheme": "http", "server": ("testserver", 80), "root_path": "",
+            "headers": [], "app": fake_app,
+        }
+    )
+
+
+def _header(body: str) -> str:
+    """The page's <cd-header-bar> as the server writes it (2026-12-21:
+    the bar is the kit element; its inner markup is built in the browser
+    by static/ui/kit/header.js, so the server only writes the tag, its
+    attributes and slotted children)."""
+    start = body.index("<cd-header-bar")
+    return body[start:body.index("</cd-header-bar>", start)]
+
+
+def _assert_narrow_header(body: str, title: str, icon_name: str) -> None:
+    head = _header(body)
+    assert 'class="page-header-region' in head
+    assert "page-header-narrow-title" not in body  # 2026-11-28: the header shows no title
+
+
+class TestPageHeaderNarrowRollout:
+    def test_tasks(self, conn):
+        resp = tasks_router.list_tasks(_bare_request("/tasks"), conn=conn)
+        _assert_narrow_header(resp.body.decode(), "Tasks", "check-square")
+
+    def test_calendar_fourweek(self, conn):
+        resp = calendar_router.four_week_view(_bare_request("/calendar/fourweek"), conn=conn)
+        _assert_narrow_header(resp.body.decode(), "Calendar", "calendar")
+
+    def test_calendar_week_is_planner(self, conn):
+        # Week's own tabbar identity is "Planner" (icon('clock')), not
+        # "Calendar" -- see calendar_week.html's own comment.
+        resp = calendar_router.week_view(_bare_request("/calendar/week"), conn=conn)
+        _assert_narrow_header(resp.body.decode(), "Calendar", "calendar")
+
+    def test_contacts(self, conn):
+        resp = contacts_router.list_contacts(_bare_request("/contacts"), conn=conn)
+        _assert_narrow_header(resp.body.decode(), "Contacts", "address-book")
+
+    def test_search(self, conn):
+        resp = search_router.search_page(_bare_request("/search"), conn=conn)
+        _assert_narrow_header(resp.body.decode(), "Search", "command")
+
+    def test_notebook(self, conn):
+        resp = notebook_router.list_documents(_bare_request("/notebook"), conn=conn)
+        _assert_narrow_header(resp.body.decode(), "Notebook", "notebook")
+
+    def test_settings_index(self, conn):
+        st = fake_app().state.settings
+        resp = settings_router.settings_index(_request_with_app("/settings", st.db_path, backup_dir=st.backup_dir), conn=conn)
+        _assert_narrow_header(resp.body.decode(), "Settings", "settings")
+
+    def test_settings_general(self, conn):
+        body = settings_router.settings_general(_bare_request("/settings/general"), conn=conn).body.decode()
+        _assert_narrow_header(body, "Preferences", "user")
+
+    def test_settings_appearance(self, conn):
+        body = settings_router.settings_appearance(_bare_request("/settings/appearance"), conn=conn).body.decode()
+        _assert_narrow_header(body, "Preferences", "sun")
+
+    def test_labels_manage(self, conn):
+        resp = labels_router.manage_labels(_bare_request("/settings/labels"), conn=conn)
+        _assert_narrow_header(resp.body.decode(), "Organise", "tag")
+
+    def test_settings_holidays(self, conn):
+        resp = taxonomy_router.manage_calendar(_bare_request("/settings/calendar"), view="holidays", conn=conn)
+        _assert_narrow_header(resp.body.decode(), "Core", "calendar")
+
+    def test_settings_time_blocks(self, conn):
+        resp = taxonomy_router.manage_calendar(_bare_request("/settings/calendar"), view="time-blocks", conn=conn)
+        _assert_narrow_header(resp.body.decode(), "Core", "calendar")
+
+    def test_settings_data_maintenance(self, conn, tmp_path):
+        req = _request_with_app("/settings/data-maintenance", tmp_path / "cache.sqlite", backup_dir=tmp_path / "backups")
+        body = settings_router.settings_data_maintenance(req, conn=conn).body.decode()
+        _assert_narrow_header(body, "System", "database")
+
+    def test_dashboard_now_uses_the_narrow_header(self, conn):
+        # 2026-09-25 (ui-cleanup item 2): "all banners should be narrow --
+        # even on dashboard pages". Home's greeting is the title, next to
+        # the house icon.
+        from src.routers import dashboard as dashboard_router
+
+        body = dashboard_router.dashboard_view(_bare_request("/"), conn=conn).body.decode()
+        assert "<cd-header-bar" in body
+        assert "page-banner-avatar" not in body
+
+
+class TestNarrowHeaderActionsSlot:
+    """2026-08-29 follow-up (direct request): Tasks/Contacts/Calendar's
+    old `.toolbar.top-app-bar.toolbar-2row` row is gone -- real controls
+    (filters, nav, the Month|Day subnav) now render inside the narrow
+    header's own actions slot, and the redundant "+ New"/inline-search
+    controls are dropped outright, not relocated."""
+
+    def test_tasks_toolbar_row_is_gone(self, conn):
+        resp = tasks_router.list_tasks(_bare_request("/tasks"), conn=conn)
+        body = resp.body.decode()
+        assert 'class="toolbar top-app-bar toolbar-2row"' not in body
+        # '/tasks/new' still appears once, legitimately -- the empty-state
+        # "New task" button in _tasks_body.html, unrelated to the removed
+        # toolbar button -- so this checks the visible search box's own
+        # markup specifically rather than a broader, collision-prone
+        # substring.
+        assert 'type="search" name="q"' not in body
+        # When and Group by live in the header's filter panel only (calm by default: no second dropdown row).
+        assert "filter-dropdown-trigger" not in body
+        head = _header(body)
+        assert '"name": "date_filter"' in head and '"name": "group"' in head
+
+    def test_contacts_toolbar_row_is_gone(self, conn):
+        resp = contacts_router.list_contacts(_bare_request("/contacts"), conn=conn)
+        body = resp.body.decode()
+        assert 'class="toolbar top-app-bar toolbar-2row"' not in body
+        assert 'type="search"' not in body
+
+    def test_calendar_month_toolbar_row_is_gone_subnav_survives(self, conn):
+        resp = calendar_router.month_view(_bare_request("/calendar"), year=2026, month=8, conn=conn)
+        body = resp.body.decode()
+        assert 'class="toolbar top-app-bar toolbar-2row"' not in body
+        assert 'href="/events/new"' not in body
+        assert 'class="segmented calendar-subnav"' in body  # Month|Day switcher survives, relocated
+
+
+    def test_every_folded_page_still_has_exactly_one_h1(self, conn):
+        # Each toolbar carried the page's only real (sr-only) <h1> -- must
+        # not have been silently dropped when the toolbar was.
+        import re
+
+        pages = [
+            tasks_router.list_tasks(_bare_request("/tasks"), conn=conn),
+            contacts_router.list_contacts(_bare_request("/contacts"), conn=conn),
+            calendar_router.month_view(_bare_request("/calendar"), conn=conn),
+            calendar_router.week_view(_bare_request("/calendar/week"), conn=conn),
+            calendar_router.four_week_view(_bare_request("/calendar/fourweek"), conn=conn),
+        ]
+        for resp in pages:
+            body = resp.body.decode()
+            assert len(re.findall(r"<h1[ >]", body)) == 1, body
+
+
+class TestBulkActionsBarRelocatedIntoHeader:
+    """audit-fixes-2.1.md (2026-09-13): "the bulk-actions-bar should only
+    contain two buttons - Delete and Clear - and the bulk-actions-bar
+    buttons should not be placed in the bulk-actions-bar, but in the
+    page-header-narrow." Every table with bulk actions -- Holidays, Time
+    Blocks, Labels (all three via the shared _bulk_actions_bar.html macro)
+    and Tasks (its own hand-rolled bar, now also trimmed to two buttons) --
+    now renders its bulk bar inside `.page-header-narrow-actions`, not as
+    a standalone row below the header."""
+
+    def _assert_bulk_bar_in_actions_slot(self, body: str, id_prefix: str) -> None:
+        # 2026-12-21: the bulk bar is the kit's <cd-bulk-bar> (it draws its
+        # own Clear/Delete) and an unslotted child of <cd-header-bar>, which
+        # puts it in the tools; the count sits in the title slot, so it
+        # stays on the first row (2026-09-12 feedback).
+        head = _header(body)
+        assert f'<cd-bulk-bar prefix="{id_prefix}"' in head
+        title = head.index('slot="title"')
+        assert title < head.index(f'id="{id_prefix}-bulk-count"')
+
+    def test_holidays_bulk_bar_is_inside_the_actions_slot(self, conn):
+        resp = taxonomy_router.manage_calendar(_bare_request("/settings/calendar"), view="holidays", conn=conn)
+        self._assert_bulk_bar_in_actions_slot(resp.body.decode(), "holidays")
+
+    def test_time_blocks_bulk_bar_is_inside_the_actions_slot(self, conn):
+        resp = taxonomy_router.manage_calendar(_bare_request("/settings/calendar"), view="time-blocks", conn=conn)
+        self._assert_bulk_bar_in_actions_slot(resp.body.decode(), "time-blocks")
+
+    def test_labels_bulk_bar_is_inside_the_actions_slot(self, conn):
+        resp = labels_router.manage_labels(_bare_request("/settings/labels"), conn=conn)
+        self._assert_bulk_bar_in_actions_slot(resp.body.decode(), "labels")
+
+    def test_tasks_bulk_bar_is_inside_the_actions_slot(self, conn):
+        resp = tasks_router.list_tasks(_bare_request("/tasks"), conn=conn)
+        body = resp.body.decode()
+        # Tasks' selection bar replaces the header row while rows are
+        # selected; it lives just after the header, not inside it.
+        head_end = body.index("</cd-header-bar>")
+        assert body.index('id="bulk-actions-bar"') > head_end
+
+    def test_tasks_bulk_bar_only_has_delete_and_clear(self, conn):
+        # The bulk status-set <select> and the Add/Remove-label chip
+        # multiselect are gone entirely (direct decision), not just
+        # relocated -- see tasks_list.html's own comment.
+        resp = tasks_router.list_tasks(_bare_request("/tasks"), conn=conn)
+        body = resp.body.decode()
+        assert 'id="bulk-status-select"' not in body
+        assert 'id="bulk-tag-picker"' not in body
+        assert 'id="bulk-tag-add"' not in body
+        assert 'id="bulk-tag-remove"' not in body
+        assert 'id="bulk-delete"' in body
+        assert 'id="bulk-clear"' in body
+
+    def test_no_page_has_a_standalone_bulk_actions_bar_outside_the_header(self, conn):
+        # Regression guard for the relocation itself: none of the four
+        # tables should have a second `.bulk-actions-bar` sitting outside
+        # `.page-header-narrow-actions` (e.g. a leftover copy from before
+        # the move).
+        pages = {
+            "holidays": taxonomy_router.manage_calendar(_bare_request("/settings/calendar"), view="holidays", conn=conn),
+            "time-blocks": taxonomy_router.manage_calendar(_bare_request("/settings/calendar"), view="time-blocks", conn=conn),
+            "labels": labels_router.manage_labels(_bare_request("/settings/labels"), conn=conn),
+        }
+        for prefix, resp in pages.items():
+            body = resp.body.decode()
+            assert body.count(f'<cd-bulk-bar prefix="{prefix}"') == 1
+
+
+class TestNarrowHeaderBackPosition:
+    """2026-09-11 (direct request): "the page-header-narrow-back, it
+    should be on the left most, not right most." The crumbs-driven back
+    arrow now renders as the header's first child (before the icon+
+    title), not inside the right-aligned `.page-header-narrow-actions`
+    slot -- see the macro's own comment."""
+
+    def test_settings_pages_have_the_usual_header_with_up_and_no_menu(self, conn):
+        # 2026-11-28 (István): the menu button and the visible title left the header. FR-1 (audit 2, 2026-12-27): Settings has the
+        # usual header, Back, Forward and the search, with Up to its parent page, instead of a lone back chevron.
+        resp = taxonomy_router.manage_calendar(_bare_request("/settings/calendar"), view="holidays", conn=conn)
+        body = resp.body.decode()
+        head = _header(body)
+        assert 'up-href="/settings/calendar"' in head and " plain" not in head and "page-header-menu" not in body
+        assert 'slot="search-spec"' in head  # the bar with Back, Forward and the search, drawn by <cd-header-bar>
+
+
+class TestPageHeaderBanner:
+    """2026-08-29 follow-up (direct request): one banner image, set once
+    in Settings > Appearance, reused as the background on every standard
+    page's narrow header (deps.py's page_header_banner()/
+    PAGE_HEADER_BANNER_SCOPE) -- a different mechanism from Home/label
+    pages' own per-page banners (db.get_page_banner's `page_key` is a
+    free-form string; this is one more fixed sentinel value)."""
+
+    def _set_banner(self, conn):
+        db.set_page_banner(conn, "__profile__", {
+            "kind": "upload", "image_b64": "Zm9v", "image_type": "jpeg", "version": "abc123",
+        })
+
+    def test_no_banner_by_default(self, conn, tmp_path):
+        resp = tasks_router.list_tasks(_request_with_app("/tasks", tmp_path / "cache.sqlite"), conn=conn)
+        head = _header(resp.body.decode())
+        assert "banner=" not in head
+
+    def test_banner_renders_on_a_standard_page(self, conn, tmp_path):
+        db_path = tmp_path / "cache.sqlite"
+        self._set_banner(conn)
+        resp = tasks_router.list_tasks(_request_with_app("/tasks", db_path), conn=conn)
+        head = _header(resp.body.decode())
+        assert 'banner="/banners/image?scope=__profile__&amp;v=abc123"' in head
+
+    def test_banner_is_shared_across_different_pages(self, conn, tmp_path):
+        db_path = tmp_path / "cache.sqlite"
+        self._set_banner(conn)
+        tasks_body = tasks_router.list_tasks(_request_with_app("/tasks", db_path), conn=conn).body.decode()
+        contacts_body = contacts_router.list_contacts(_request_with_app("/contacts", db_path), conn=conn).body.decode()
+        assert 'banner="/banners/image?scope=__profile__' in _header(tasks_body)
+        assert 'banner="/banners/image?scope=__profile__' in _header(contacts_body)
+
+    def test_settings_appearance_leaves_the_banner_to_the_profile(self, conn):
+        # Settings audit 3 (2026-12-27): the banner is set in one place, Settings > Profile; Appearance's Header bar points there.
+        body = settings_router.settings_appearance(_bare_request("/settings/appearance"), conn=conn).body.decode()
+        assert "scope=__profile__" not in body and "the banner of your profile" in body
+
+    def test_banner_editor_accepts_the_page_header_scope(self, conn):
+        from src.routers import banners as banners_router
+
+        self._set_banner(conn)
+        resp = banners_router.banner_editor(_bare_request("/banners/editor"), scope="__profile__", page_url="/settings/appearance", conn=conn)
+        body = resp.body.decode()
+        assert "Clear" in body
+        assert 'name="scope" value="__profile__"' in body

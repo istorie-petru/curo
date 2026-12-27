@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_header_bar.html" import header_bar %}
+{% from "_empty_state.html" import empty_state %}
+{% from "_widget_cards.html" import wcard_row %}
+{% block title %}{{ name }}{% endblock %}
+{% block main_class %}main-calendar uni-fit{% endblock %}
+{% block content %}
+{% call page_header_narrow(name, label.icon or 'graduation-cap', icon_color=label.color, views=views) %}
+{{ header_bar() }}
+{% if semester %}<button type="button" class="icon-btn header-rsb-btn" data-rsb-toggle="academic" data-rsb-overlay title="{{ _("Hide the sidebar") }}" aria-label="{{ _("Hide the sidebar") }}" aria-pressed="true">{{ icon('panel-right', 'icon-sm') }}</button>{% endif %}
+{% endcall %}
+{% include "_flash.html" %}
+{% if not semester %}
+<div class="card">{% call empty_state('No period set up', 'graduation-cap') %}<a class="btn primary" href="/settings/academic/semester?new=1" data-modal>{{ icon('plus', 'icon-sm') }} {{ _("New period") }}</a>{% endcall %}</div>
+
+{% else %}
+{# Layout C (István 2026-12-25): the week fills the page. Since 2026-12-26 ("doesn't look good when the page is small") the courses you
+   study, the courses you teach and what is soon sit in a right side panel (K10b) that folds away when the page has no room for both;
+   the header button opens it over the week then (right_sidebar.js, data-rsb-overlay). #}
+<div class="uni-home">
+{% if schedule.empty %}
+<div class="card uni-timetable-empty">{{ empty_state('No timetable yet', 'clock') }}</div>
+{% else %}
+{% include "_university_timetable.html" %}
+{% endif %}
+<aside class="uni-rail cd-side" aria-label="{{ _("Courses and what is soon") }}">
+    <div class="rsb-handle" data-rsb-handle="academic" role="separator" aria-orientation="vertical" tabindex="0" title="{{ _("Drag to resize") }}" aria-label="{{ _("Drag to resize") }}"></div>
+    {% for group, rows in [(_("I study"), rail.study), (_("I teach"), rail.teach)] if rows %}
+    <section class="uni-rail-group">
+        <div class="wcard-label">{{ group }}</div>
+        {% for c in rows %}<a class="uni-rail-row" href="{{ c.url }}" title="{{ c.name }} · {{ c.period }}">
+            <span class="uni-rail-dot cal-{{ c.color }}" aria-hidden="true"></span>
+            <span class="uni-rail-main"><b>{{ c.name }}</b>{% if c.note %}{# a warning is a pill, never coloured words (AC-1, F4) #}{% if c.tone == 'warn' %}<small><span class="pill-static pill-orange">{{ c.note }}</span></small>{% else %}<small class="{% if c.tone %}is-{{ c.tone }}{% endif %}">{{ c.note }}</small>{% endif %}{% endif %}</span>
+            {% if c.when %}<span class="uni-rail-when">{{ c.when }}</span>{% endif %}
+        </a>{% endfor %}
+        {% if programmes and rows is sameas rail.teach %}<div class="uni-rail-links">{% for p in programmes %}<a href="{{ p.url }}">{{ icon('layers', 'icon-sm') }} {{ p.title }}{% if p.grade %} {{ p.grade }}{% endif %}</a>{% endfor %}</div>{% endif %}
+    </section>
+    {% endfor %}
+    <section class="uni-rail-group">
+        <div class="wcard-label">{{ _("Soon") }}</div>
+        <div class="wcard-rows">
+            {% for it in timeline.soon %}{{ wcard_row({'color': it.color}, it.title, it.sub.split(' · ')[0], it.when, it.url, icon_name=(it.icon if it.kind in ('Lesson', 'Attendance') else ('file-check' if it.kind == 'Examination' else 'check-square')), past=it.past) }}
+            {% else %}<div class="wcard-small">{{ _("Nothing soon") }}</div>{% endfor %}
+        </div>
+    </section>
+</aside>
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_scripts %}<script defer src="{{ static_url('right_sidebar.js') }}"></script>{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Board - Tasks") }}{% endblock %}
+{% block main_class %}main-shell{% endblock %}
+{# A list page: an item opens in the right panel (static/ui/kit/window.js docks its view window there on a computer). #}
+{% block main_attrs %} data-panel-page data-swap-group="tasks"{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_header_bar.html" import header_bar %}
+<h1 class="sr-only">{{ _("Tasks") }}</h1>
+{% call page_header_narrow("Tasks", "check-square", views=header_views("tasks", "board")) %}
+{{ header_bar('/tasks/board', 'Search tasks', q, filters=[{'name': 'date_filter', 'label': 'When', 'value': active_date_filter, 'default': 'all',
+    'options': [('all', 'Any time'), ('today', 'Today'), ('tomorrow', 'Tomorrow'), ('this_week', 'This week'), ('this_month', 'This month')]}], station=true) }}{% endcall %}
+<div class="main-shell-body">
+{% set label = none %}
+{% include "_kanban_board.html" %}
+</div>
+{% endblock %}
+{% block extra_scripts %}<script defer src="{{ static_url('tasks_board.js') }}"></script>{% endblock %}

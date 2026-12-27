@@ -1,0 +1,34 @@
+{% from "_empty_state.html" import empty_state %}
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{% block title %}{{ _("Bibliography --") }} {{ document.title }}{% endblock %}
+{% block content %}
+{% call modal(kind="find", title='Bibliography', size="small", form='bibliography-form', save_icon='check-square') %}
+<form method="post" id="bibliography-form" action="/notebook/{{ document.uid }}/bibliography">
+    <div class="field-grid">
+        <div class="field field-wide">
+            {% set ms_mode = 'select' %}
+            {% set ms_form_id = 'bibliography-form' %}
+            {% set ms_name = 'citation_uids' %}
+            {% set ms_label = _('Citations') %}
+            {% set ms_items = citation_items %}
+            {% set ms_selected = attached_uids %}{% set ms_remote = '/notebook/sources/options' %}
+            {# item I: library is expected to grow large (same reasoning as
+               the Filters modal's Author/Year dropdowns), and this picker
+               had no search at all until now -- verified against ms_search's
+               own docstring rather than assumed present. #}
+            {% include "_widget_list_multiselect.html" %}
+            {# item I: return_to points back at this same bibliography-modal
+               URL so the "new citation" modal's Cancel returns here instead
+               of closing the whole overlay (citation_edit_modal.html's own
+               comment has the full reasoning). #}
+            {% if not citation_items %}
+            {% call empty_state('No sources yet', size='compact') %}<a href="/notebook/sources/new?return_to=/notebook/{{ document.uid }}/bibliography" data-modal>{{ _("Add a source") }}</a>{% endcall %}
+            {% else %}
+            <span><a href="/notebook/sources/new?return_to=/notebook/{{ document.uid }}/bibliography" data-modal>{{ _("+ New source") }}</a></span>
+            {% endif %}
+        </div>
+    </div>
+</form>
+{% endcall %}
+{% endblock %}

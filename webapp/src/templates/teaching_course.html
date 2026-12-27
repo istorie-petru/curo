@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_header_bar.html" import header_bar %}
+{% from "_teaching_rows.html" import host, uline, uadd %}
+{% from "_empty_state.html" import empty_state %}
+{% from "_action_menu.html" import action_menu %}
+{% from "_inputs.html" import text_input %}
+{% block title %}{{ tc.title }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ static_url('teaching/teaching.css') }}">{% endblock %}
+{% block content %}
+{% set api = '/teaching/api/' %}
+{% set edit_url = '/teaching/courses/' ~ tc.uid ~ '/edit' %}
+{% call page_header_narrow(tc.title, 'graduation-cap', views=views) %}
+{{ header_bar() }}
+    <a href="{{ edit_url }}" data-modal class="icon-btn" title="{{ _("The class: name, class, track, tag") }}" aria-label="{{ _("The class: name, class, track, tag") }}">{{ icon('sliders-horizontal', 'icon-sm') }}</a>
+    {{ action_menu([{'href': '/teaching/courses/' ~ tc.uid ~ '/pack.pdf', 'icon': 'download', 'label': _('Course pack as PDF')}, {'href': '/teaching/courses/' ~ tc.uid ~ '/plan.pdf', 'icon': 'download', 'label': _('Year plan as PDF')}, {'form_action': '/teaching/records/' ~ tc.uid ~ '/delete', 'icon': 'trash', 'label': _('Remove class'), 'danger': true, 'confirm': 'Remove ' ~ tc.title ~ ' with its syllabus and timetable?'}], 'Class actions') }}
+{% endcall %}
+{% include "_flash.html" %}
+<div class="teach-page" id="teach-region" data-smart-region>
+{% if view == 'course' %}
+<div class="uni-course">
+<section class="uni-sec">
+    {% call uline('Name', edit_url) %}<b>{{ tc.title }}</b>{% endcall %}
+    {% call uline('Class', edit_url) %}{% if tc.class_name %}{{ tc.class_name }}{% else %}<span class="text-muted">{{ _("Add the class, as 9th A") }}</span>{% endif %}{% if tc.track %}<small class="uni-line-sub">{{ tc.track }}</small>{% endif %}{% endcall %}
+    {% call uline('School year', '') %}{{ tv.year.title }}{% endcall %}
+    {% call uline('Programme', edit_url) %}{% if tc.programme %}{% set _p = tv.programme %}{% if _p %}<a href="/teaching/programmes/{{ _p.uid }}">{{ _p.title }}</a>{% else %}<span class="text-muted">{{ _("Removed") }}</span>{% endif %}{% else %}<span class="text-muted">{{ _("No programme") }}</span>{% endif %}{% endcall %}
+    {% call uline('Tag', edit_url) %}{% if tc.tag %}<span class="cell-tag cal-green">{{ tc.tag }}</span>{% else %}<span class="text-muted">{{ _("Add the tag its notes and lesson plans carry") }}</span>{% endif %}{% endcall %}
+</section>
+
+<section class="uni-sec">
+    <h2 class="uni-sec-title">{{ _("Timetable") }}</h2>
+    {% for s in tv.slots %}
+    {% call uline(s.weekday, '/teaching/parts/' ~ s.uid, items=[{'href': '/teaching/parts/' ~ s.uid, 'icon': 'edit', 'label': _('Edit'), 'modal': true}, {'form_action': '/teaching/records/' ~ s.uid ~ '/delete', 'icon': 'trash', 'label': _('Remove'), 'danger': true, 'confirm': 'Remove the ' ~ s.weekday ~ ' lesson from the timetable?', 'form_attrs': {'data-teach-local': ''}}]) %}
+        {% if s.start %}{{ s.start }} {{ _("to") }} {{ s.end }}{% else %}<span class="text-muted">{{ _("Add the hours") }}</span>{% endif %}{% if s.weeks and s.weeks != 'every week' %}, {{ s.weeks }}{% endif %}{% if s.room %}{{ _(", room") }} {{ s.room }}{% endif %}
+    {% endcall %}
+    {% endfor %}
+    {{ uadd('/teaching/courses/' ~ tc.uid ~ '/parts/slot/new', 'Add a lesson to the timetable') }}
+</section>
+
+<section class="uni-sec">
+    <h2 class="uni-sec-title">{{ _("Syllabus") }}</h2>
+    {% for u in tv.units %}
+    {% call uline('Unit ' ~ loop.index, '/teaching/parts/' ~ u.uid, items=[{'href': '/teaching/parts/' ~ u.uid, 'icon': 'edit', 'label': _('Edit'), 'modal': true}, {'form_action': '/teaching/records/' ~ u.uid ~ '/delete', 'icon': 'trash', 'label': _('Remove'), 'danger': true, 'confirm': _('Remove %(what)s?', what=u.title), 'form_attrs': {'data-teach-local': ''}}]) %}
+        {{ u.title }}{% if u.hours %} <span class="cell-tag cal-gray">{{ _("%(h)s h", h=('%g'|format(u.hours))) }}</span>{% endif %}{% if u.competences %}<small class="uni-line-sub">{% for c in u.competences %}<span class="cell-tag cal-blue">{{ c }}</span> {% endfor %}</small>{% endif %}{% if u.terms.get('keywords') %}<small class="uni-line-sub">{{ u.terms.get('keywords')|join(', ') }}</small>{% endif %}
+    {% endcall %}
+    {% endfor %}
+    {{ uadd('/teaching/courses/' ~ tc.uid ~ '/parts/unit/new', 'Add a unit') }}
+</section>
+
+<section class="uni-sec">
+    <h2 class="uni-sec-title">{{ _("Examination") }}</h2>
+    {% for e in tv.evaluations %}
+    {% set ws = tv.worksheets|selectattr('uid', 'equalto', e.exam)|first if e.exam else none %}
+    {% set eplans = tv.plans|selectattr('uid', 'in', e.plans or [])|list %}
+    {% call uline(e.title, '/teaching/parts/' ~ e.uid, items=[{'href': '/teaching/parts/' ~ e.uid, 'icon': 'edit', 'label': _('Edit'), 'modal': true}] + ([{'href': ws.href, 'icon': 'file-check', 'label': _('Open the worksheet')}] if ws else []) + [{'form_action': '/teaching/records/' ~ e.uid ~ '/delete', 'icon': 'trash', 'label': _('Remove'), 'danger': true, 'confirm': _('Remove %(what)s?', what=e.title), 'form_attrs': {'data-teach-local': ''}}]) %}
+        <span class="uni-line-row">{% if e.elimination %}{{ _("Eliminatory") }}{% elif e.weight is not none %}{{ '%g'|format(e.weight) }}{{ _("% of the grade") }}{% else %}{{ _("No weight") }}{% endif %}{% if e.form %}, {{ e.form|lower }}{% endif %}</span>
+        <small class="uni-line-sub">{% if e.date %}{{ e.date|short_day }}{% if e.start %}, {{ e.start }}{% endif %}{% else %}{{ _("No date yet") }}{% endif %}</small>
+        {% if ws %}<small class="uni-line-sub">{{ icon('file-check', 'icon-sm') }} <a href="{{ ws.href }}">{{ ws.title }}</a> · {{ ws.label }}</small>{% endif %}
+        {% for p in eplans %}<small class="uni-line-sub">{{ icon('file-text', 'icon-sm') }} <a href="/notebook/{{ p.uid }}" data-modal="/notebook/{{ p.uid }}/window">{{ p.title }}</a></small>{% endfor %}
+    {% endcall %}
+    {% endfor %}
+    {{ uadd('/teaching/courses/' ~ tc.uid ~ '/parts/evaluation/new', 'Add an examination') }}
+</section>
+
+<section class="uni-sec">
+    <h2 class="uni-sec-title">{{ _("Bibliography") }}</h2>
+    {% for r in tv.readings %}
+    {% call uline(r.category, '/teaching/parts/' ~ r.uid, items=[{'href': '/teaching/parts/' ~ r.uid, 'icon': 'edit', 'label': _('Edit'), 'modal': true}, {'form_action': '/teaching/records/' ~ r.uid ~ '/delete', 'icon': 'trash', 'label': _('Remove from the class'), 'danger': true, 'confirm': _('Remove %(what)s?', what=r.title), 'form_attrs': {'data-teach-local': ''}}]) %}
+        {{ r.title }}{% if r.author or r.locator %}<small class="uni-line-sub">{{ [r.author, r.locator]|select|join(', ') }}</small>{% endif %}
+    {% endcall %}
+    {% endfor %}
+    {{ uadd('/teaching/courses/' ~ tc.uid ~ '/parts/reading/new', 'Add a book') }}
+</section>
+
+{% if tc.summary %}
+<section class="uni-sec">
+    <h2 class="uni-sec-title">{{ _("Other notes") }}</h2>
+    {% call uline('Summary', edit_url) %}<span class="uni-line-text">{{ tc.summary }}</span>{% endcall %}
+</section>
+{% endif %}
+</div>
+{% elif view == 'plan' %}
+{% set pl = tv.plan %}
+<div class="teach-plan">
+    {% if pl.unplaced or not tv.year.holidays %}<p class="teach-plan-note">{% if pl.unplaced %}{{ _("%(n)s lessons past the planned units", n=pl.unplaced) }}{% endif %}{% if pl.unplaced and not tv.year.holidays %} · {% endif %}{% if not tv.year.holidays %}<a href="/settings/teaching">{{ _("No holiday calendar") }}</a>{% endif %}</p>{% endif %}
+    {% for m in pl.months %}
+    <section class="teach-plan-month">
+        <h2 class="teach-plan-mh"><span>{{ m.label }}</span>{% if m.hours %}<span>{{ _("%(h)s h", h=m.hours) }}</span>{% endif %}</h2>
+        {% for row in m.rows %}
+        {% if row.kind == 'holiday' %}
+        <div class="teach-plan-row is-holiday"><span class="teach-plan-title">{{ row.label }}</span><span class="teach-plan-dates">{{ row.dates }}</span><span class="teach-plan-h"></span></div>
+        {% else %}
+        <a class="teach-plan-row is-{{ row.status }}{{ ' is-continued' if row.continued else '' }}" href="/teaching/parts/{{ row.unit.uid }}" data-modal><span class="teach-plan-title"><span class="teach-plan-n">{{ row.n }}</span>{{ row.unit.title }}</span><span class="teach-plan-dates">{{ row.dates }}</span><span class="teach-plan-h">{{ row.hours }}</span></a>
+        {% endif %}
+        {% endfor %}
+    </section>
+    {% else %}
+    {% call empty_state('No units yet', 'list', none, 'compact') %}<a class="btn" href="/teaching/courses/{{ tc.uid }}/parts/unit/new" data-modal>{{ icon('plus', 'icon-sm') }} {{ _("Add a unit with its hours") }}</a>{% endcall %}
+    {% endfor %}
+</div>
+{% elif view == 'calendar' %}
+<div class="uni-sec">
+    <h2 class="uni-sec-title teach-cal-title"><span>{{ tv.month_label }}</span>
+        <span class="teach-cal-nav"><a class="icon-btn" href="?view=calendar&month={{ tv.prev_month }}" aria-label="{{ _("Previous month") }}" data-smart-link>{{ icon('chevron-left', 'icon-sm') }}</a><a class="icon-btn" href="?view=calendar&month={{ tv.next_month }}" aria-label="{{ _("Next month") }}" data-smart-link>{{ icon('chevron-right', 'icon-sm') }}</a></span></h2>
+    {% if tv.rows %}
+    <table class="cd-table teach-table">
+        <thead><tr><th>{{ _("Date") }}</th><th>{{ _("Plan") }}</th><th>{{ _("Note") }}</th></tr></thead>
+        <tbody>
+        {% for r in tv.rows %}
+        {% set rurl = api ~ 'rows/' ~ tc.uid ~ '/' ~ r.uid %}
+        {% set sel = r.session.exam if r.session else '' %}
+        <tr>
+            <td>{{ r.date|short_day }} <small>{{ r.start }}</small><br>{% if r.kind == 'exam' %}<span class="cell-tag cal-red">{{ r.label|tr }}</span>{% else %}<span class="text-muted">{{ r.label|tr }}{% if r.room %} {{ _("· room") }} {{ r.room }}{% endif %}</span>{% endif %}
+                {% set _u = tv.unit_of.get(r.uid) %}{% if r.kind != 'exam' and tv.units %}<br>{% for u in tv.units if u.uid == _u %}<span class="cell-tag {{ 'cal-orange' if r.uid in tv.moved else 'cal-gray' }}" title="{{ _('Moved by hand') if r.uid in tv.moved else _('Placed by the hours') }}">{{ u.title|truncate(34) }}</span>{% else %}<span class="text-muted">{{ _("Past the planned units") }}</span>{% endfor %}{% endif %}</td>
+            <td>
+                {% for p in r.plan_items %}<form method="post" action="/teaching/courses/{{ tc.uid }}/rows/{{ r.uid }}/plans/{{ p.uid }}/remove" class="form-inline" data-teach-local><input type="hidden" name="month" value="{{ tv.month }}"><a class="cell-tag cal-green" href="/notebook/{{ p.uid }}" data-modal="/notebook/{{ p.uid }}/window">{{ p.title }}</a><button type="submit" class="icon-btn teach-unlink" aria-label="{{ _("Unlink %(a)s", a=(p.title)) }}" title="{{ _("Unlink") }}">{{ icon('x', 'icon-sm') }}</button></form>{% endfor %}
+                {% for w in tv.worksheets if w.uid == sel %}<form method="post" action="/teaching/courses/{{ tc.uid }}/rows/{{ r.uid }}/worksheet" class="form-inline" data-teach-local><input type="hidden" name="month" value="{{ tv.month }}"><input type="hidden" name="worksheet" value=""><a class="cell-tag cal-blue" href="{{ w.href }}">{{ w.title }}</a><button type="submit" class="icon-btn teach-unlink" aria-label="{{ _("Remove %(a)s", a=(w.title)) }}" title="{{ _("Remove") }}">{{ icon('x', 'icon-sm') }}</button></form>{% endfor %}
+                {% set items = [{'form_action': '/teaching/courses/' ~ tc.uid ~ '/rows/' ~ r.uid ~ '/plans/new', 'icon': 'file-plus', 'label': _('Write a new lesson plan'), 'fields': {'label': r.label}}] if module_on('notebook') else [] %}
+                {% for p in tv.plans if p.uid not in (r.session.plans if r.session else []) %}{% set _void = items.append({'form_action': '/teaching/courses/' ~ tc.uid ~ '/rows/' ~ r.uid ~ '/plans', 'icon': 'file-text', 'label': _('Plan: ') ~ p.title, 'fields': {'plan': p.uid, 'month': tv.month}, 'form_attrs': {'data-teach-local': ''}}) %}{% endfor %}
+                {% if not sel %}{% set _void = items.append({'form_action': '/teaching/courses/' ~ tc.uid ~ '/rows/' ~ r.uid ~ '/worksheet/new', 'icon': 'file-plus', 'label': _('New worksheet'), 'fields': {'month': tv.month}}) %}{% for w in tv.worksheets %}{% set _void = items.append({'form_action': '/teaching/courses/' ~ tc.uid ~ '/rows/' ~ r.uid ~ '/worksheet', 'icon': 'file-check', 'label': _('Worksheet: ') ~ w.title, 'fields': {'worksheet': w.uid, 'month': tv.month}, 'form_attrs': {'data-teach-local': ''}}) %}{% endfor %}{% endif %}
+                {% if r.kind != 'exam' %}{% for u in tv.units if u.uid != _u %}{% set _void = items.append({'form_action': '/teaching/courses/' ~ tc.uid ~ '/rows/' ~ r.uid ~ '/unit', 'icon': 'corner-down-right', 'label': _('Move to unit: ') ~ u.title, 'fields': {'unit': u.uid, 'month': tv.month}, 'form_attrs': {'data-teach-local': ''}}) %}{% endfor %}
+                {% if r.uid in tv.moved %}{% set _void = items.append({'form_action': '/teaching/courses/' ~ tc.uid ~ '/rows/' ~ r.uid ~ '/unit', 'icon': 'rotate-ccw', 'label': _('Back to the unit its hours give'), 'fields': {'unit': '', 'month': tv.month}, 'form_attrs': {'data-teach-local': ''}}) %}{% endif %}{% endif %}
+                {{ action_menu(items, 'Add a plan or worksheet') }}
+            </td>
+            <td>{{ host('note', rurl, r.session.note if r.session else '', 'Add', 'note') }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% elif tv.slots %}{{ empty_state('No lessons this month', 'calendar', none, 'compact') }}
+    {% else %}{% call empty_state('No lessons yet', 'calendar', none, 'compact') %}<a class="btn" href="/teaching/courses/{{ tc.uid }}/parts/slot/new" data-modal>{{ icon('plus', 'icon-sm') }} {{ _("Add a lesson to the timetable") }}</a>{% endcall %}
+    {% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}
+{% block extra_scripts %}<script defer src="{{ static_url('teaching/teaching.js') }}"></script>{% endblock %}

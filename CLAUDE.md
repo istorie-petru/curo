@@ -1,0 +1,23 @@
+# Working on Curo
+
+Curo is the rebuild of Curodav (old code: istorie-petru/curodav, server tree `webapp/`). Read README.md, docs/plan.md and docs/laws.md first. docs/laws.md holds the laws every change keeps and the recurring bugs (R1-R14) they answer.
+
+## The plugin contract (curo/contract.py, enforced by tests/test_plugin_contract.py)
+
+- Curo is a shell; everything else is a plugin under `server/curo/plugins/<key>/` with `manifest.py` holding `PLUGIN`.
+- A plugin owns one database (`plugins/<key>/<key>.sqlite`) with its own migration series from 1, and one files folder.
+- A plugin never imports another plugin, except `curo.plugins.<need>.interface` of a plugin in its `needs`.
+- The shell never imports a plugin and never names one in its code.
+- Every plugin can be off; off means its pages answer 404 and leave the sidebar and the search, while its data, its API and its MCP tools stay (D2, laws L1.1).
+
+## How code is brought over
+
+- Copy from old Curodav, then cut: no compatibility code for old formats (only the importer reads them).
+- A part counts as done only with its tests moved and passing.
+- Files stay under about 2,000 lines; routers run no SQL; logging through `src/log.py` (`curo.log` in `rewrite/`).
+- Every importer is safe to run twice (match on the old uid) and never writes to the old database.
+
+## Git
+
+- Work on `dev`; releases go to `main` as MAJOR.YY.MMDD versions (Curo 6 on 28 Dec 2026 = 6.26.1228; same day again adds .1). Curo counts its own versions from 6 (6.0.0-dev now; the first stable is Curo 6). No AI trailers in commit messages.
+- `./check.sh` before every commit.

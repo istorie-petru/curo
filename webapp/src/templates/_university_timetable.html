@@ -1,0 +1,28 @@
+{# The weekly timetable of the semester, drawn with the calendar's own grid and event blocks. `schedule` comes from study_page.schedule; with
+   editing, each empty hour is a link that adds a class at that hour. #}
+<div class="card calendar-viewport uni-timetable">
+<div class="time-grid-wrap">
+    <div class="time-grid-head week" data-style="grid-template-columns:repeat({{ schedule.days|length }},1fr)">
+        {% for d in schedule.days %}<div class="thd"><span class="thd-dow">{{ d.label|tr }}</span></div>{% endfor %}
+    </div>
+    <div class="time-grid-body" data-style="--rows:{{ schedule.hours|length }}">
+        <div class="time-gutter">{% for h in schedule.hours %}<div class="hr-label" data-style="top:{{ (h.top / schedule.height * 100)|round(3) }}%">{{ h.hour | fmt_hour }}</div>{% endfor %}</div>
+        <div class="time-cols week" data-style="grid-template-columns:repeat({{ schedule.days|length }},1fr)">
+            <div class="uni-rules" aria-hidden="true">{% for h in schedule.hours %}<i data-style="top:{{ (loop.index0 * 100 / schedule.hours|length)|round(3) }}%"></i>{% endfor %}</div>
+            {% for d in schedule.days %}
+            <div class="time-col">
+                {% for c in d.cells %}<a class="uni-hour" href="{{ c.url }}" data-modal aria-label="{{ c.label|tr }}" title="{{ c.label|tr }}" data-style="top:{{ (c.top / schedule.height * 100)|round(3) }}%; height:{{ (schedule.cell_height / schedule.height * 100)|round(3) }}%"></a>{% endfor %}
+                {% for b in d.blocks %}
+                <a class="week-event uni-class cal-{{ b.color }}{% if b.diagonal %} uni-diag uni-diag-{{ b.diagonal }}{% endif %}" href="{{ b.url }}"{% if b.modal %} data-modal{% endif %}
+                   title="{{ b.discipline }}{% if b.teach %} ({{ _("you teach it") }}){% endif %}, {{ b.kind_label|lower }} {{ b.start }} to {{ b.end }}{% if b.room %}, {{ b.room }}{% endif %}{% if b.weeks != 'all' %}, {{ b.weeks }} weeks{% endif %}"
+                   data-style="top:{{ (b.top / schedule.height * 100)|round(3) }}%; height:{{ (b.height / schedule.height * 100)|round(3) }}%; left:{{ b.left }}%; width:{{ b.width }}%;">
+                    <span class="we-name">{{ b.short }}</span><span class="we-room">{{ b.start }}{% if b.room %} {{ b.room }}{% endif %}</span>
+                </a>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{# No explanation under the grid (AC-1, F7): each half of a split cell says its weeks in its own title. #}
+</div>

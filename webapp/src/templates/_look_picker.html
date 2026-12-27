@@ -1,0 +1,12 @@
+{# The one control for a colour and an icon: <cd-look> (static/ui/kit/pickers.js draws it) with its label. A `{% call %}` adds a
+   button beside it. #}
+{% macro look_picker(id, form_id, color, icon_name, colors, icon_groups, color_field='color', icon_field='icon', allow_no_color=false, no_color_label='Default colour', no_icon_label='No icon', default_icon='tag', label='Look', wide=true, extra_class='', show_icon=true, dot_var_prefix='cal-accent-', autosubmit=false) %}{% set no_color_label = no_color_label|tr %}{% set no_icon_label = no_icon_label|tr %}{% set label = label|tr %}
+{% set _icons = [] %}{% if show_icon %}{% for names in icon_groups.values() %}{% for ic in names if ic not in _icons %}{% set _void = _icons.append(ic) %}{% endfor %}{% endfor %}{% endif %}
+<div class="field{% if wide %} field-wide{% endif %}{% if extra_class %} {{ extra_class }}{% endif %}">
+    <label for="{{ id }}">{{ label }}</label>
+    <div class="look-row">
+    <cd-look id="{{ id }}" form="{{ form_id }}" label="{{ label }}" color="{{ color or '' }}" icon="{{ icon_name or '' }}" colors="{{ colors|join(',') }}" icons="{{ _icons|join(',') }}" name-color="{{ color_field }}" name-icon="{{ icon_field }}" none-icon="{{ no_icon_label }}" none-color="{{ no_color_label }}"{% if allow_no_color %} allow-none{% endif %} default-icon="{{ default_icon }}" dot-prefix="{{ dot_var_prefix }}"{% if not show_icon %} no-icons{% endif %}{% if autosubmit %} autosubmit{% endif %}></cd-look>
+    {% if caller is defined %}{{ caller() }}{% endif %}
+    </div>
+</div>
+{% endmacro %}

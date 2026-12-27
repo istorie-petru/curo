@@ -1,0 +1,26 @@
+{# Canonical form rows. Pages and modals compose these instead of writing
+   their own markup (frontend-conventions.md, Canonical rows). #}
+
+{# Title: one required text input on a full row. #}
+{% macro title_row(value='', label='Title', autofocus=false, name='title', required=true, wide=true, locked=false) %}{% set label = label|tr %}
+<div class="field{% if wide %} field-wide{% endif %}">
+    <label>{{ label|tr }}</label>
+    <input type="text" name="{{ name }}"{% if required %} required{% endif %}{% if autofocus %} autofocus{% endif %}{% if locked %} readonly class="is-fixed"{% endif %} value="{{ value }}">
+</div>
+{% endmacro %}
+
+{# Recurrence. `value` is the stored rule or ''. #}
+{% macro recurrence_row(value='', wide=false) %}
+<div class="field{% if wide %} field-wide{% endif %}">
+    <label>{{ _("Recurrence") }}</label>
+    <cd-recurrence name="recurrence" value="{{ value }}" text="{{ value | recurrence_text(false) }}"></cd-recurrence>
+</div>
+{% endmacro %}
+
+{# Reminders. `value` is the comma-separated minutes or ''. #}
+{% macro reminder_row(value='', wide=false) %}
+<div class="field{% if wide %} field-wide{% endif %}">
+    <label>{{ _("Reminders") }}</label>
+    <cd-reminders name="reminders" value="{{ value }}"></cd-reminders>
+</div>
+{% endmacro %}

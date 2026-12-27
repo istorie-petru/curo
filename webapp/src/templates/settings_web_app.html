@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{# Settings > Web apps > Sound, Curocast, Curoread, Curofinn and Pineart (2026-12-13, players added 2026-12-27). Curotrack's view is settings_library.html, Captures' settings_captures.html. #}
+{% block title %}{{ _("%(a)s - Settings", a=(app.title|tr)) }}{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_section_row.html" import section_row %}
+{% from "_settings_rows.html" import link_row, menu_row, select_row, switch_row, text_row %}
+{% from "_web_app_card.html" import web_app_card %}
+{{ page_header_narrow(app.title, app.icon) }}
+<div class="settings-stack">
+{% include "_flash.html" %}
+{{ web_app_card(app, phone) }}
+{% set sync_hint = ('Sync engine on · ' ~ (sync.devices | length) ~ ' computer' ~ ('s' if (sync.devices | length) != 1 else '') ~ ', ' ~ (sync.folders | length) ~ ' folder' ~ ('s' if (sync.folders | length) != 1 else '')) if sync.running else ('Off' if sync.installed else 'The sync engine is not installed') %}
+{% if app.key == 'sound' %}
+{% call section_row('', id='music') %}{{ _("Music") }}{% endcall %}
+<div class="card">
+    {{ menu_row('Music folder', ((v.music_counts.tracks ~ ' songs, ' ~ v.music_counts.albums ~ ' albums') if v.music_folder else 'Not ready') ~ ('' if v.music_reader else ' · tags need mutagen on the server'),
+                ([{'label': _('Scan the music folder'), 'icon': 'refresh-cw', 'form_action': '/settings/music/scan'}] if v.music_folder else [])
+                + [{'label': _('Open in the explorer'), 'icon': 'folder', 'href': '/explorer?folder=music'}], 'Music actions', icon_name='folder') }}
+    {{ switch_row('/settings/web-apps/sound/lyrics-online', 'lyrics-online-form', 'on', 'Look for lyrics online', 'The server asks LRCLIB, sending a song\'s artist, title, album and length', v.lyrics_online, icon_name='mic') }}
+    {{ switch_row('/settings/library/sources/acoustid', 'acoustid-form', 'on', 'Recognise songs by sound', ('' if v.fpcalc else 'fpcalc is not installed on the server'), not v.acoustid_off, icon_name='audio-lines', extra={'back': '/settings/web-apps/sound'}) }}
+    {% if not v.acoustid_off %}
+    {{ text_row('/settings/library/sources/acoustid', 'acoustid-key-form', 'api_key', 'AcoustID key', 'Saved' if v.acoustid_key else 'A free application key from acoustid.org (New application)', '', 'key-round', 'password', {'on': '1', 'back': '/settings/web-apps/sound'}) }}
+    {% endif %}
+    {{ link_row('/settings/connections#connections-sync', 'Sync from your computer', sync_hint, icon_name='folder-sync') }}
+</div>
+{% elif app.key == 'curocast' %}
+{% call section_row('', id='feeds') %}{{ _("Feeds") }}{% endcall %}
+<div class="card">
+    {{ menu_row('Feeds followed', f.sources ~ (' feed' if f.sources == 1 else ' feeds'),
+                [{'label': _('Open Curocast'), 'icon': 'rss', 'href': '/curocast'}, {'label': _('Import OPML'), 'icon': 'upload', 'href': '/settings/feeds/import', 'modal': true},
+                 {'label': _('Export OPML'), 'icon': 'download', 'href': '/settings/feeds/export.opml'}], 'Feeds actions', icon_name='rss') }}
+    {{ select_row('/settings/feeds/new', 'feeds-keep-form', 'keep_limit', 'Articles kept', 'Older ones go, saved ones stay; each feed can change it', f.keep_items, f.keep, icon_name='archive') }}
+    {{ select_row('/settings/feeds/new', 'feeds-importance-form', 'importance', 'Importance', '', f.importance_items, f.importance, icon_name='flag') }}
+</div>
+{% elif app.key == 'curoread' %}
+{% call section_row('', id='reading') %}{{ _("Reading") }}{% endcall %}
+<div class="card">
+    {{ link_row('/settings/web-apps/plack?view=reader', 'Reader', 'Font, spacing, theme and page turns', icon_name='book-open') }}
+    {{ link_row('/settings/web-apps/plack?view=lookups', 'Word lookups', 'Where a selected word is looked up', icon_name='search') }}
+    {{ menu_row('Books folder', 'Collections/Books', [{'label': _('Open in the explorer'), 'icon': 'folder', 'href': '/explorer?folder=files:Collections/Books'}], 'Books folder actions', icon_name='folder') }}
+</div>
+{% elif app.key == 'curofinn' %}
+{% call section_row('', id='watching') %}{{ _("Watching") }}{% endcall %}
+<div class="card">
+    {{ menu_row('Videos folder', 'Films and series stream from it', [{'label': _('Open in the explorer'), 'icon': 'folder', 'href': '/explorer?folder=files:Collections/Videos'}], 'Videos folder actions', icon_name='folder') }}
+    {{ link_row('/settings/connections#connections-sync', 'Sync from your computer', sync_hint, icon_name='folder-sync') }}
+</div>
+{% elif app.key == 'pineart' %}
+{% call section_row('', id='pictures') %}{{ _("Pictures") }}{% endcall %}
+<div class="card">
+    {{ menu_row('Pictures', 'Collections/Pictures', [{'label': _('Open in the explorer'), 'icon': 'folder', 'href': '/explorer?folder=files:Collections/Pictures'}], 'Pictures actions', icon_name='image') }}
+    {{ menu_row('Photos', 'Collections/Photos', [{'label': _('Open in the explorer'), 'icon': 'folder', 'href': '/explorer?folder=files:Collections/Photos'}], 'Photos actions', icon_name='camera') }}
+    {{ link_row('/settings/connections#connections-sync', 'Sync from your computer', sync_hint, icon_name='folder-sync') }}
+</div>
+{% endif %}
+{% if sources %}
+{# The online sources this app finds details with (media_metadata.SOURCE_APPS); the same switches as Curotrack's Online sources. #}
+{% call section_row('', id='sources') %}{{ _("Online sources") }}{% endcall %}
+<div class="card">
+    {% for s in sources %}
+    {{ switch_row('/settings/library/sources/' ~ s.key, 'source-' ~ s.key ~ '-form', 'on', s.name, s.used_for ~ ((' · ' ~ s.status) if s.status not in ('On', 'Off') else ''), s.status != 'Off', icon_name='globe', extra={'back': '/settings/web-apps/' ~ app.key}) }}
+    {% if s.keyed %}
+    {{ text_row('/settings/library/sources/' ~ s.key, 'source-' ~ s.key ~ '-key-form', 'api_key', s.name ~ ' key', 'Saved' if s.has_key else s.key_help, '', 'key-round', 'password', ({'on': '1', 'back': '/settings/web-apps/' ~ app.key} if s.status != 'Off' else {'back': '/settings/web-apps/' ~ app.key})) }}
+    {% endif %}
+    {% endfor %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

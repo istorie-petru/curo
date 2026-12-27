@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{# Its scripts draw again on a page swapped in place (page_swap.js), so it swaps with the other Settings pages. #}
+{% block main_attrs %} data-swap-group="settings"{% endblock %}
+{% block title %}{{ _("Data - Settings") }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ static_url('storage.css') }}">{% endblock %}
+{% from "_inputs.html" import upload_input %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_section_row.html" import section_row %}
+{% from "_settings_rows.html" import select_row, menu_row, link_row, row_badge %}
+{% from "_action_menu.html" import action_menu %}
+{{ page_header_narrow("Data", "database") }}
+<div id="modal-target">
+
+{% if request.query_params.get('note') %}
+<div class="settings-hint settings-hint-accent" data-dm-flash="note">{{ request.query_params.get('note') }}</div>
+{% endif %}
+{% if request.query_params.get('error') %}
+<div class="settings-hint settings-hint-error" data-dm-flash="error">{{ request.query_params.get('error') }}</div>
+{% endif %}
+
+{% include "_settings_status_cards.html" %}
+
+
+{# No heading: the figures and the chart sit at the top of the page (István 2026-12-27). #}
+{# What the database holds, at a glance (István 2026-12-27, "Data I want graphics"): three figures, then one bar of the records by
+   kind with its key; the checks and repairs stay in each row's ⋯. #}
+{% set _kinds = [('Events', entities.event_count, 'blue'), ('Tasks', entities.task_count, 'green'), ('Notes', entities.note_count, 'amber'),
+                 ('Contacts', entities.contact_count, 'coral'), ('Transactions', entities.transaction_count, 'indigo'),
+                 ('Citations', entities.citation_count, 'cyan'), ('Glossary', entities.glossary_count, 'magenta')] | selectattr(1) | list %}
+{% set _total = _kinds | sum(attribute=1) %}
+<div class="card">
+    <div class="data-overview">
+        <div class="storage-stats">
+            <div class="storage-stat"><span class="storage-stat-label">{{ _("Records") }}</span><strong>{{ _total }}</strong><span class="storage-stat-sub">{{ _("in %(a)s kinds", a=_kinds|length) }}</span></div>
+            <div class="storage-stat"><span class="storage-stat-label">{{ _("Database") }}</span><strong>{{ storage.db_size_bytes | filesizeformat }}</strong><span class="storage-stat-sub">{{ _("checked %(a)s", a=(integrity.checked_at | fmt_dt)) if integrity.checked_at else _("not checked yet") }}</span></div>
+            <div class="storage-stat"><span class="storage-stat-label"><span class="color-dot data-health-dot{% if not integrity.ok %} is-bad{% endif %}" aria-hidden="true"></span>{{ _("Health") }}</span><strong>{{ _("Healthy") if integrity.ok else _("Problem found") }}</strong><span class="storage-stat-sub">{{ _("The last check found nothing wrong") if integrity.ok else _("Database ⋯ has the repairs") }}</span></div>
+        </div>
+        {% if _total %}
+        <div class="data-bar" role="img" aria-label="{{ _('Records by kind') }}">
+            {% for name, n, colour in _kinds %}<span class="data-bar-part" data-style="flex-grow:{{ n }}; background:var(--tag-{{ colour }}-fg)" title="{{ name|tr }}: {{ n }}"></span>{% endfor %}
+        </div>
+        <ul class="data-keys">
+            {% for name, n, colour in _kinds %}<li><span class="color-dot" data-style="background:var(--tag-{{ colour }}-fg)" aria-hidden="true"></span><span class="data-key-name">{{ name|tr }}</span><span class="data-key-n">{{ n }}</span></li>{% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+    {{ menu_row('Database', 'Check it, or compact and reindex it',
+                [{'label': _('Check integrity'), 'icon': 'eye', 'form_action': '/settings/data-health/integrity-check'},
+                 {'label': _('Compact and reindex'), 'icon': 'wrench', 'form_action': '/settings/data-health/repair', 'confirm': 'Compact and reindex the database? This rebuilds every index and reclaims disk space -- safe, but takes a moment on a large database.'}]) }}
+    {{ menu_row('File tree', (file_tree.root ~ ' · ' if file_tree.root else '') ~ file_tree.total ~ ' files and links · ' ~ ('your files are linked where they are' if file_tree.linking else 'your files are imported into it'),
+                [{'label': _('Rebuild now'), 'icon': 'refresh-cw', 'form_action': '/settings/data-health/file-tree'}]) }}
+    {{ menu_row('Sync', sync.detail, [{'label': _('Clean up leftovers'), 'icon': 'trash', 'form_action': '/settings/data-health/sync-gc'}]) }}
+</div>
+
+
+{% call section_row('', id='export') %}{{ _("Export") }}{% endcall %}
+{# Tidy rows (István 2026-12-27): Everything with its other shapes in ⋯, one kind at a time in ⋯, the library lists in ⋯;
+   each menu names only what it gives (spreadsheets of one kind come in Everything's spreadsheet .zip). #}
+{% set _all_menu = [{'label': _('As spreadsheets'), 'icon': 'table', 'href': '/export/download?data_type=all&format=csv'},
+                    {'label': _('Full backup'), 'icon': 'archive', 'href': '/export/data.json'}] %}
+{% if module_on('notebook') %}{% set _void = _all_menu.append({'label': _('Notes as one document'), 'icon': 'file-text', 'form_action': '/notebook/export', 'fields': {'all': '1'}}) %}{% endif %}
+{% set _kinds_menu = [] %}
+{% for key, name in [('events', 'Calendar'), ('tasks', 'Tasks'), ('contacts', 'Contacts'), ('notes', 'Notes'), ('finance', 'Purse'), ('citations', 'Citations'), ('glossary', 'Glossary'), ('labels', 'Tags')] %}{% set _void = _kinds_menu.append({'label': name|tr, 'icon': 'download', 'href': '/export/download?data_type=' ~ key ~ ('&format=standard' if key in ('events', 'tasks', 'contacts') else '')}) %}{% endfor %}
+{% for u in university_items | default([]) %}{% set _void = _kinds_menu.append({'label': u.name|tr, 'icon': 'download', 'href': '/export/download?' ~ ({'data_type': u.uid} | urlencode)}) %}{% endfor %}
+<div class="card">
+    <div class="settings-field-row">
+        {{ row_badge('download') }}
+        <span class="settings-field-label">{{ _("Everything") }}<span class="settings-field-hint">{{ _("Calendars and address books in one .zip") }}</span></span>
+        <span class="spacer"></span>
+        {{ action_menu(_all_menu, _('Other ways to export everything')) }}
+        <a class="btn btn-sm" href="/export/download?data_type=all&amp;format=standard">{{ icon('download', 'icon-sm') }} {{ _("Download") }}</a>
+    </div>
+    {{ menu_row('One kind', 'Calendar, tasks, contacts, notes and the rest', _kinds_menu, icon_name='download') }}
+    {{ menu_row('Library lists', 'For MyAnimeList, AniList and Letterboxd',
+                [{'label': _('Anime'), 'icon': 'download', 'href': '/settings/library/export/anime'}, {'label': _('Manga'), 'icon': 'download', 'href': '/settings/library/export/manga'},
+                 {'label': _('Films'), 'icon': 'download', 'href': '/settings/library/export/films'}, {'label': _('Cited sources'), 'icon': 'download', 'href': '/settings/library/export/bib'},
+                 {'label': _('All, as JSON'), 'icon': 'download', 'href': '/settings/library/export/all'}], icon_name='library') }}
+</div>
+
+{% call section_row('', collapsed=true) %}{{ _("Import") }}{% endcall %}
+<div class="card">
+    <div class="settings-field-row">
+        {{ row_badge('upload') }}
+        <span class="settings-field-label">{{ _("Files or a spreadsheet") }}<span class="settings-field-hint">{{ _("Calendars, address books and tables") }}</span></span>
+        <span class="spacer"></span>
+        <a class="btn btn-sm" href="/export/import-modal" data-modal>{{ icon('upload', 'icon-sm') }} {{ _("Import") }}</a>
+    </div>
+    <form class="settings-field-row" method="post" action="/settings/library/import" enctype="multipart/form-data" id="library-import-form">
+        {{ row_badge('library') }}
+        <span class="settings-field-label">{{ _("A library list") }}<span class="settings-field-hint">{{ _("Same titles are updated") }}</span></span>
+        <span class="spacer"></span>
+        {{ upload_input('file', accept='.xml,.csv,.json', form='library-import-form', label='Choose a file') }}
+        <button type="submit" class="icon-btn" title="{{ _("Import") }}" aria-label="{{ _("Import the list") }}">{{ icon('upload', 'icon-sm') }}</button>
+    </form>
+</div>
+
+{% call section_row('', collapsed=true) %}{{ _("Cleanup") }}{% endcall %}
+<div class="card">
+    {{ select_row('/settings/data-health/sync-retention', 'sync-retention-form', 'days', 'Keep deleted items', 'Then the sync cleanup removes them', retention_items, sync_gc.retention_days | string, badge='trash-2') }}
+    {{ menu_row('Completed tasks', completed_task_count ~ ' done or archived',
+                [{'label': _('Delete them'), 'icon': 'trash', 'danger': true, 'form_action': '/settings/purge-completed',
+                  'confirm': 'Delete every completed task (' ~ completed_task_count ~ ' task' ~ ('s' if completed_task_count != 1 else '') ~ ')? This cannot be undone.'}], icon_name='check-circle') }}
+</div>
+
+{% call section_row('', collapsed=true) %}{{ _("Danger zone") }}{% endcall %}
+<div class="card danger-zone">
+    <div class="settings-field-row">
+        <span class="settings-field-label">{{ _("Reset database") }}
+            <span class="settings-field-hint">{{ _("Removes all your data") }}</span>
+        </span>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost danger" data-action="purge-all">{{ icon('shield', 'icon-sm') }} {{ _("Reset") }}</button>
+    </div>
+</div>
+
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script defer src="{{ static_url('data_maintenance.js') }}"></script>
+{% endblock %}

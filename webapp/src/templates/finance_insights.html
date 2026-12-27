@@ -1,0 +1,69 @@
+{% from "_empty_state.html" import empty_state %}
+{% extends "base.html" %}
+{% block title %}{{ _("Insights") }}{% endblock %}
+{% block main_class %}main-shell{% endblock %}
+{% block main_attrs %} data-swap-group="finance"{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ static_url('list_rows.css') }}"><link rel="stylesheet" href="{{ static_url('finance.css') }}">{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_header_bar.html" import header_bar %}
+{# Insights (canon 13; reworked 2026-12-18 as István found the tables hard to follow): a year in one currency, read top down.
+   Cards: income, spent, left, into savings. Months: newest first, one plain line each (István 2026-12-18: no icon, no in/out line; that is the title's tooltip), a bar for how much of
+   the income was spent and what was left as the pill; a month opens its ledger. Where the money went: one row per tag with its
+   icon, its share of the spending, its monthly average against its limit, and the year's total. Transfers never count. #}
+{% set _cur = ('&currency=' ~ currency) if currency else '' %}
+{% call page_header_narrow("Purse", "wallet", views=views) %}
+    {{ header_bar('/finance/insights', 'Search transactions', '', keep={'year': year}, filters=[{'name': 'currency', 'label': 'Currency', 'value': currency, 'default': currency, 'options': currency_options}], nav=[{'href': '?year=' ~ (year - 1) ~ _cur, 'label': _('Previous year')}, {'href': '?year=' ~ (year + 1) ~ _cur, 'label': _('Next year')}], station=true) }}
+    <span class="cal-nav-label" aria-live="polite">{{ year }}</span>
+{% endcall %}
+<div class="settings-group main-shell-body" id="finance-ledger">
+{% if not has_accounts %}
+{% call empty_state('No accounts yet', icon_name='wallet') %}<a class="btn primary" href="/finance/accounts/new" data-modal>{{ icon('plus', 'icon-sm') }} {{ _("Add an account") }}</a>{% endcall %}
+{% else %}
+<div class="card contact-list task-list fin-list">
+<div class="fin-cards is-fill">
+    {%- for c in cards %}
+    {%- set args = dict(c.args, a=money(c.args.a)) if c.args.money else c.args %}
+    <div class="fin-card"><span class="fin-card-label">{{ _(c.label) }}</span><b class="fin-card-value">{% if c.text %}{{ c.text }}{% else %}{{ money(c.value, currency, c.signed) }}{% endif %}</b><span class="fin-change">{{ _(c.sub, **args) if c.args else _(c.sub) }}</span></div>
+    {%- endfor %}
+</div>
+<div class="task-group">
+<div class="section-row fin-head"><span class="section-row-title">{{ _("Months") }}</span><span class="fin-head-sum">{{ _("of the income spent") if earning else _("against an average month") }}</span></div>
+{% for m in months|reverse if m.income or m.spent or m.so_far %}
+<div class="contact-row-wrap task-row fin-row fin-month-row">
+    <span class="task-row-main">
+        <a class="contact-row task-row-title" href="/finance/transactions?month={{ m.month }}" title="{{ _('in %(a)s, out %(b)s', a=money(m.income), b=money(m.spent)) }}">{{ m.title }}{% if m.so_far %} · {{ _("so far") }}{% endif %}</a>
+    </span>
+    {%- if not earning %}
+    <span class="fin-meter" title="{{ _('Spent %(a)s', a=money(m.spent)) }}"><span class="fin-bar"><span class="fin-bar-fill {{ 'is-over' if (m.vs or 0) > 0 else 'is-out' }}" data-style="width:{{ m.bar }}%"></span></span><span class="fin-meter-pct">{% if m.vs is none %}{% elif m.vs > 0 %}+{{ m.vs if m.vs <= 999 else '999' }}%{% elif m.vs < 0 %}−{{ -m.vs }}%{% else %}±0%{% endif %}</span></span>
+    {%- elif m.used is none %}
+    <span class="fin-meter" title="{{ _('Spent with no income this month') }}"><span class="fin-meter-none">{{ _("No income") }}</span></span>
+    {%- else %}
+    <span class="fin-meter" title="{{ _('%(p)s%% of the income spent', p=m.used) }}"><span class="fin-bar"><span class="fin-bar-fill {{ 'is-over' if m.used > 100 else 'is-out' }}" data-style="width:{{ [m.used, 100]|min }}%"></span></span><span class="fin-meter-pct">{{ m.used_label }}</span></span>
+    {%- endif %}
+    <span class="pill-static pill-{{ 'green' if m.net > 0 else 'gray' }} fin-amt">{{ money(m.net, '', true) }}</span>
+</div>
+{% endfor %}
+</div>
+<div class="task-group">
+<div class="section-row fin-head"><span class="section-row-title">{{ _("Where the money went") }}</span><span class="fin-head-sum">{{ _("of the spending") }}</span></div>
+{% for t in tags %}
+{% set st = tag_styles.get(t.tag, {}) if t.tag else {} %}
+<div class="contact-row-wrap task-row fin-row">
+    <span class="cell-tag cal-{{ st.get('color', 'gray') }} icon-pill fin-icon" aria-hidden="true">{{ icon(st.get('icon') or ('tag' if t.tag else 'circle-dashed'), 'icon-sm') }}</span>
+    <span class="task-row-main">
+        {% if t.tag %}<a class="contact-row task-row-title" href="/finance/transactions?q={{ t.tag | urlencode }}">{{ t.tag }}</a>{% else %}<span class="contact-row task-row-title">{{ _("No tag") }}</span>{% endif %}
+        <span class="task-row-tag">{{ _("about %(a)s a month", a=money(t.average)) }}
+            {%- if t.limit %} · {% if t.average > t.limit %}<span class="fin-over-dot" aria-hidden="true"></span> {{ _("above its limit of %(a)s", a=money(t.limit)) }}{% else %}{{ _("limit %(a)s", a=money(t.limit)) }}{% endif %}{% endif %}</span>
+    </span>
+    <span class="fin-meter"><span class="fin-bar"><span class="fin-bar-fill is-out" data-style="width:{{ t.pct }}%"></span></span><span class="fin-meter-pct">{{ t.pct }}%</span></span>
+    <span class="pill-static pill-gray fin-amt">{{ money(t.amount) }}</span>
+</div>
+{% else %}
+<p class="fin-ledger-none">{{ _("Nothing spent in %(c)s this year.", c=currency) }}</p>
+{% endfor %}
+</div>
+</div>
+{% endif %}
+</div>
+{% endblock %}

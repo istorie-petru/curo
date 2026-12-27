@@ -1,0 +1,27 @@
+name: Rollback curodav
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    env:
+      HOST: ${{ secrets.LXC_IP }}
+    steps:
+      - name: Skip without a server
+        if: env.HOST == ''
+        run: echo "::notice::No LXC_IP secret set; nothing to roll back."
+
+      # Back to the release before, code only (the data stays): the same as 'sudo curodav-ctl revert --yes --keep-data'
+      # on the server. Only curodav-ctl update and this command are needed, so the deploy key's user can be limited to
+      # those two in sudoers (wiki: Deploying with curodav-ctl, Updating).
+      - name: Roll back to previous release
+        if: env.HOST != ''
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
+        with:
+          host: ${{ secrets.LXC_IP }}
+          username: ${{ secrets.LXC_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            sudo /usr/local/bin/curodav-ctl revert --yes --keep-data

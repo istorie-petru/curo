@@ -1,0 +1,9 @@
+data/org.curo.Secretary.desktop usr/share/applications/
+data/org.curo.Music.desktop usr/share/applications/
+data/org.curo.Secretary.search-provider.ini usr/share/gnome-shell/search-providers/
+packaging/nautilus/curo-files.py usr/share/nautilus-python/extensions/
+packaging/icons/hicolor/scalable/emblems/*.svg usr/share/icons/hicolor/scalable/emblems/
+packaging/icons/hicolor/scalable/apps/org.curo.Secretary.svg usr/share/icons/hicolor/scalable/apps/
+packaging/icons/hicolor/scalable/apps/org.curo.Music.svg usr/share/icons/hicolor/scalable/apps/
+packaging/icons/hicolor/symbolic/apps/org.curo.Secretary-symbolic.svg usr/share/icons/hicolor/symbolic/apps/
+packaging/icons/hicolor/symbolic/apps/org.curo.Music-symbolic.svg usr/share/icons/hicolor/symbolic/apps/

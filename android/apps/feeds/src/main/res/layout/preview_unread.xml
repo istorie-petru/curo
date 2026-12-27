@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The unread widget as the launcher's picker shows it, with made-up content. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/preview_panel" android:padding="12dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Feeds, 12 unread" android:textSize="14sp" android:textColor="@color/preview_primary" android:maxLines="1" android:textStyle="bold"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="6dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="A new map of the night sky" android:textSize="13sp" android:textColor="@color/preview_text" android:maxLines="1"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Astronomy · 2 h" android:textSize="11sp" android:textColor="@color/preview_quiet" android:maxLines="1"/>
+        </LinearLayout>
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/widget_done" android:importantForAccessibility="no" android:tint="@color/preview_on_box" android:background="@drawable/preview_round_quiet" android:padding="6dp" android:layout_marginStart="6dp"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="6dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Slow bread, step by step" android:textSize="13sp" android:textColor="@color/preview_text" android:maxLines="1"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kitchen · 5 h" android:textSize="11sp" android:textColor="@color/preview_quiet" android:maxLines="1"/>
+        </LinearLayout>
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/widget_done" android:importantForAccessibility="no" android:tint="@color/preview_on_box" android:background="@drawable/preview_round_quiet" android:padding="6dp" android:layout_marginStart="6dp"/>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,14 @@
+Categories:
+  - Money
+License: AGPL-3.0-only
+AuthorName: István
+WebSite: https://istorie-petru.github.io/curo
+SourceCode: https://github.com/istorie-petru/curo
+IssueTracker: https://github.com/istorie-petru/curo/issues
+Changelog: https://github.com/istorie-petru/curo/blob/main/android/CHANGELOG.md
+Name: Money
+Summary: "Money: add an expense in seconds, even offline"
+Description: |
+  Add an expense or income in seconds, even offline, and see your accounts, transactions and spending limits from Purse on your Curo.
+
+  Needs your own Curo server (https://github.com/istorie-petru/curo), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.

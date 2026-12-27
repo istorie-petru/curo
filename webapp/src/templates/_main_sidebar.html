@@ -1,0 +1,39 @@
+{# The main sidebar and the phone's bottom bar, shared by base.html and the apps with a page of their own (Pineart, Captures;
+   page frame 2026-12-12). Needs `active_tab`, `_add` and add_control (from _quick_add_target.html).
+   The Explorer's folder tree is never here: it sits in the explorer's right column (István 2026-12-12). #}
+    {% if not hide_tabbar %}
+    <nav class="tabbar" id="mobile-nav-drawer" role="navigation" aria-label="{{ _("Main") }}">
+        <div class="mobile-nav-handle" id="mobile-nav-handle" aria-hidden="true"></div>
+        {# 2026-12-10 (István): the button that opens the full sidebar is in the page's header bar now. #}
+        {# The app links, in the order and with the ones shown that Settings, Appearance, Sidebar chose (sidebar_apps.py). Each app has its own
+           page; the explorer's folder tree sits under the Explorer link. #}
+        {% set _sb_apps = sidebar_apps(request) %}
+        {# Every app that is on, each on its own colour (István 2026-12-24); Settings, Appearance can hide one. No All apps. #}
+        {% for app in _sb_apps if app.shown %}
+        <a href="{{ app.href }}" data-tab="{{ app.key }}" class="tab-btn tab-btn-app {% if active_tab in app.tabs %}active{% endif %}" title="{{ app.name|tr }}" aria-label="{{ app.name|tr }}"><i class="app-square cd-app-color" data-app="{{ app.key }}" aria-hidden="true">{{ icon(app.icon) }}</i><span>{{ app.name|tr }}</span></a>
+        {% endfor %}
+        {# No spaces here: they are views of Home, in its header switch (István 2026-12-26). #}
+        <div class="spacer"></div>
+        <!-- Universal command surface (1.2 side work) -- Ctrl-K/Cmd-K opens
+             the same overlay from anywhere; this tab is the discoverable,
+             clickable entry point plus a real /search fallback for no-JS
+             (command_palette.js preventDefaults the click and opens the
+             overlay instead of navigating when JS is available). -->
+    </nav>
+    {# Phone bar: menu, home, add (the find-or-add window, same target as the header + on desktop) and settings. #}
+    <nav class="mobile-tabbar" role="navigation" aria-label="{{ _("Main (mobile)") }}">
+        <button type="button" id="mobile-nav-toggle" class="mobile-tabbar-btn" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="{{ _("Open navigation menu") }}">{{ icon('sidebar') }}<span>{{ _("Menu") }}</span></button>
+        <a href="/" data-tab="dashboard" class="mobile-tabbar-btn {% if active_tab in ('dashboard', 'group') %}active{% endif %}">{{ icon('home') }}<span>{{ _("Home") }}</span></a>
+        {{ add_control(_add, 'mobile-tabbar-btn') }}
+        {# Settings is never lit (István 2026-12-26, one lit place): inside Settings the page's own tab is the place you are. #}
+        <a href="/settings" data-tab="settings" class="mobile-tabbar-btn">{{ icon('settings') }}<span>{{ _("Settings") }}</span></a>
+    </nav>
+    <!-- Scrim behind the open drawer -- tap to close (static/
+         mobile_nav_drawer.js), sibling of the thing it darkens rather
+         than a wrapper around it, same portal reasoning as
+         #modal-overlay/#color-popover further down. Stops short of
+         .mobile-tabbar itself (style.css: bottom:64px, not 0) so Home/
+         Search/the toggle stay reachable while the drawer is open instead
+         of being covered by their own scrim. -->
+    <div class="mobile-nav-scrim" id="mobile-nav-scrim" aria-hidden="true"></div>
+{% endif %}

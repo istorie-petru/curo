@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+GenericName=Curo Notes
+Comment=Notes, the journal, sources, citations and highlights
+Exec=curo notes %F
+Icon=org.curo.Notes
+Terminal=false
+Categories=Office;TextEditor;Education;
+Keywords=curo;notes;notebook;markdown;journal;citations;highlights;latex;bibtex;
+MimeType=text/markdown;text/x-markdown;text/plain;text/x-tex;text/x-bibtex;
+StartupNotify=true
+DBusActivatable=false
+Actions=quick-note;
+
+[Desktop Action quick-note]
+Name=Quick Note
+Exec=curo notes quick

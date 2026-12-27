@@ -1,0 +1,29 @@
+# curo-mirror-sshd: Curo's own SSH door for the one-way mirrors (D33), apart from the machine's sshd. Written by curo-ctl.
+# One user, keys only, every key bound to its computer and to mirror-serve (mirror-keys writes each line itself), home network
+# and Tailscale only (in each key and in ufw). The user's login shell is mirror-serve: nothing else can run.
+Port @PORT@
+HostKey @CONF_DIR@/ssh_host_ed25519_key
+PidFile /run/curo-mirror-sshd.pid
+AllowUsers curo-mirror
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AuthenticationMethods publickey
+PubkeyAcceptedAlgorithms ssh-ed25519
+UsePAM no
+AuthorizedKeysFile none
+AuthorizedKeysCommand @LIB_DIR@/mirror-keys %u
+AuthorizedKeysCommandUser curo
+DisableForwarding yes
+PermitTTY no
+PermitTunnel no
+PermitUserRC no
+PermitUserEnvironment no
+X11Forwarding no
+MaxAuthTries 3
+MaxSessions 2
+LoginGraceTime 20
+Ciphers aes256-gcm@openssh.com,aes128-gcm@openssh.com,chacha20-poly1305@openssh.com
+KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org
+LogLevel VERBOSE

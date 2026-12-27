@@ -1,0 +1,14 @@
+Categories:
+  - Multimedia
+License: AGPL-3.0-only
+AuthorName: István
+WebSite: https://istorie-petru.github.io/curo
+SourceCode: https://github.com/istorie-petru/curo
+IssueTracker: https://github.com/istorie-petru/curo/issues
+Changelog: https://github.com/istorie-petru/curo/blob/main/android/CHANGELOG.md
+Name: Movie
+Summary: "Anime, films and series from your Curo, with the player"
+Description: |
+  Play the anime, films and series in your Curo library, pick up where you stopped, and keep Curotrack up to date with what you watch.
+
+  Needs your own Curo server (https://github.com/istorie-petru/curo), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.

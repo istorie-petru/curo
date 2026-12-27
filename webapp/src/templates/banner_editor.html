@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Page banner") }}{% endblock %}
+{% block content %}
+{# A page's own header banner, opened from its edit mode or from Settings: the Upload window for one picture. Variables: scope
+   (page key, "" = Home), page_url (where to return), banner (the current one or None), from_modal. #}
+{% from "_modal.html" import modal %}
+{% set _cover %}{% if banner %}
+<div class="detail-cover-wrap"><div class="detail-cover">
+    {# The served address, never the picture's bytes in the page; a banner from the old web search has only its own address. #}
+    <img class="detail-cover-img" src="{% if banner.version %}/banners/image?scope={{ scope|urlencode }}&amp;v={{ banner.version }}{% else %}{{ banner.image_url }}{% endif %}" alt="{{ banner.alt or '' }}" referrerpolicy="no-referrer">
+</div></div>
+{% endif %}{% endset %}
+{% call modal(kind="upload", title="Page banner", back=(page_url if from_modal else none), cancel_url=(none if from_modal else page_url), cover_html=(_cover if banner else none),
+              form="banner-upload-form", save_label="Upload", save_icon="upload",
+              done_menu=([{'label': 'Clear', 'icon': 'trash', 'danger': true, 'form_action': '/banners/remove', 'change': 'banner', 'form_attrs': {'data-cc-action': 'remove'}, 'fields': {'scope': scope, 'page_url': page_url}}] if banner else none)) %}
+<form id="banner-upload-form" method="post" action="/banners/upload" enctype="multipart/form-data" data-cc-change="banner" data-cc-action="upload">
+    <input type="hidden" name="scope" value="{{ scope }}"><input type="hidden" name="page_url" value="{{ page_url }}">
+    <cd-uploads field="banner_file" crop="banner" ratio="12" once label="{{ _("Choose or drop a banner image") }}" accept="image/jpeg,image/png,image/gif,image/webp"
+        {%- if from_modal %} back-url="{{ page_url }}"{% endif %} done-url="{{ page_url }}"></cd-uploads>
+</form>
+{% endcall %}
+{% endblock %}

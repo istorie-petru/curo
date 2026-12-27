@@ -1,0 +1,29 @@
+{% from "_empty_state.html" import empty_state %}
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{% from "_detail_section.html" import detail_section %}
+{% from "_view_rows.html" import vi_rows, vi_row, vi_person, vf_row, vf_add_detail %}
+{% from "_inputs.html" import textarea_input, text_input %}
+{% from "_form_rows.html" import recurrence_row %}
+{% from "_date_time_fields.html" import date_field with context %}
+{% from "_linked_items.html" import linked_events_view %}
+{% from "_label_pill.html" import label_pill, tag_pill with context %}
+{% from "_detail_cover.html" import detail_cover with context %}
+{% block title %}{{ task.title if task else ("New task" if creating else _("Task")) }}{% endblock %}
+{% block content %}
+{% if task or creating %}
+{# The task's view is also where it is changed: every row opens the inputs the edit window had (rules/modals-and-inputs.md). #}
+{% set _status = task.status if task else 'active' %}
+{% set _cover %}{{ detail_cover('var(--cal-accent-' ~ status_colors[_status] ~ ')', banner, icon('check-square')) }}{% endset %}
+{% set _retire = [{'action': 'delete', 'url': '/tasks/' ~ task.uid ~ '/delete', 'mode': 'undo', 'label': task.title, 'redirect': '/tasks', 'change': 'task'}] if task else none %}
+{% set _done_menu = (([{'label': _('Mark done'), 'icon': 'check', 'form_action': '/tasks/' ~ task.uid ~ '/complete', 'change': 'task'}] if task.status not in ('done', 'archived') else []) + [{'label': _('Duplicate'), 'icon': 'copy', 'form_action': '/tasks/' ~ task.uid ~ '/duplicate', 'modal_follow': true}] + university_menu(request, 'task', task.uid) + ([{'label': _('Attach to a way of evaluating'), 'icon': 'file-check', 'href': '/settings/academic/attach?kind=task&uid=' ~ task.uid, 'modal': true}] if university_attach else [])) if task else [] %}
+{% call modal(kind=('view' if task else 'new'), form=(none if task else 'task-form'), title=(task.title if task else 'New task'), size="medium", retire=_retire, done_menu=_done_menu, edit_url=(university.edit_url if (university and university.edit_url) else none), cover_html=(_cover if task else none)) %}
+{% include "_task_view_form.html" %}
+{% endcall %}
+{% else %}
+{% call modal(kind="view", title="Task not found", size="small") %}
+{{ empty_state('Task not found', size='compact') }}
+<p><a href="/tasks" data-modal-cancel>{{ icon('chevron-left', 'icon-sm') }} {{ _("Back to tasks") }}</a></p>
+{% endcall %}
+{% endif %}
+{% endblock %}

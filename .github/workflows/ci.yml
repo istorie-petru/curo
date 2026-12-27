@@ -1,0 +1,64 @@
+name: CI
+
+# Runs the test suite on every push to main and every pull request, so a
+# merge can't land without a green run. Tests were previously enforced only
+# locally, with deploy.yml firing regardless of whether anyone had run them
+# first. This only gates what merges -- deploy.yml is intentionally not made
+# to depend on this job; branch protection is the place to wire that up if
+# desired.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # 3.13 is the Python of Debian 13, the oldest server release supported
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
+        with:
+          python-version: ${{ matrix.python }}
+      # What curo-ctl installs on every server and the Docker image carries: pdftotext lets book search read PDFs.
+      - name: Install system tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends poppler-utils
+      - name: Install dependencies
+        working-directory: webapp
+        run: uv sync
+      - name: Run tests
+        working-directory: webapp
+        run: PYTHONPATH=src uv run python -m pytest -q
+
+  # Known vulnerabilities in the pinned packages. Its own job, so a new advisory does not hide a test result.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
+        with:
+          python-version: "3.12"
+      - name: Audit dependencies
+        working-directory: webapp
+        run: |
+          uv export --frozen --no-dev --no-hashes --no-emit-workspace > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit==2.9.0 -r "$RUNNER_TEMP/requirements.txt"
+
+  # Every locked package installs on a server from a wheel or from a source package already looked at (scripts/check_wheels.py):
+  # a new one that would need a compiler is caught here, not on the server during an update.
+  wheels:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
+        with:
+          python-version: "3.12"
+      - name: Check wheels
+        working-directory: webapp
+        run: python scripts/check_wheels.py --python ${{ matrix.python }}

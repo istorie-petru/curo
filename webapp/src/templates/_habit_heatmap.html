@@ -1,0 +1,36 @@
+<!-- Shared GitHub-style heatmap grid for a habit (a habit-labeled task's
+     task_completions history). Server-rendered HTML, not canvas/JS -- every
+     non-future day cell is its own tiny clickable <form>/<button> posting
+     routers/tasks.py's /tasks/{uid}/completion/{date}/toggle ("no entry ->
+     create; existing -> clear"), so clicking a day is a single no-JS
+     request. `action_prefix` overrides that endpoint prefix. -->
+{% macro heatmap(uid, weeks, action_prefix=none, extra_class='', extra_attrs='', interactive=true, form_attrs='', amount=none, form_class='') %}
+{% set _prefix = action_prefix or ('/tasks/' ~ uid ~ '/completion') %}
+<div class="heatmap {{ extra_class }}" {{ extra_attrs|safe }}>
+    <div class="heatmap-months">
+        {% for week in weeks %}<span class="heatmap-month-label">{{ week[0].month_label or '' }}</span>{% endfor %}
+    </div>
+    <div class="heatmap-grid">
+        {% for week in weeks %}
+        <div class="heatmap-week">
+            {% for day in week %}
+            {% if day.is_future %}
+            <span class="heatmap-cell level-future"></span>
+            {% elif interactive and amount %}
+            <button type="button" class="heatmap-cell level-{{ day.level }} habit-amount-trigger"
+                    data-url="{{ amount.url }}" data-date="{{ day.date }}" data-value="{{ day.value|int if day.value else '' }}"
+                    data-target="{{ amount.target|int }}" data-unit="{{ amount.unit or '' }}"
+                    title="{{ day.date }}{% if day.value %} &mdash; {{ day.value|int }}{% endif %}"></button>
+            {% elif interactive %}
+            <form method="post" action="{{ _prefix }}/{{ day.date }}/toggle" class="heatmap-cell-form{% if form_class %} {{ form_class }}{% endif %}" {{ form_attrs|safe }}>
+                <button type="submit" class="heatmap-cell level-{{ day.level }}" title="{{ day.date }}{% if day.value %} &mdash; {{ day.value }}{% endif %}"></button>
+            </form>
+            {% else %}
+            <span class="heatmap-cell level-{{ day.level }}" title="{{ day.date }}{% if day.value %} &mdash; {{ day.value }}{% endif %}"></span>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endmacro %}

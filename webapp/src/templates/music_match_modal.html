@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{% from "_inputs.html" import radio_input %}
+{% from "_empty_state.html" import empty_state %}
+{% block title %}{{ _("Find on MusicBrainz") }}{% endblock %}
+{% block content %}
+{% call modal(kind="find", title=_("Find %(a)s on MusicBrainz", a=album), size="large", form=('music-match-form' if found else none), save_label='Use this release', save_icon='check') %}
+<p class="modal-sentence">{{ artist }} · {{ ngettext("%(num)s track", "%(num)s tracks", count) }}. {{ _("The release you use writes its titles, numbers, date and cover over the details in these files, in their current order. Only a release with the same number of tracks can be used.") }}</p>
+{% if error %}{{ empty_state(error, 'cloud-off', size='compact') }}
+{% elif not found %}{{ empty_state('No release found', 'search', size='compact') }}
+{% else %}
+<form method="post" action="/music/album/apply" id="music-match-form">
+    <input type="hidden" name="folder" value="{{ folder }}">
+    <div class="find-list" role="radiogroup" aria-label="{{ _("Release") }}">
+    {% for r in found %}{% set _other = r.tracks != count %}
+    <label class="find-hit{% if _other %} is-off{% endif %}"{% if _other %} title="{{ _("This release has %(a)s tracks and the album here %(b)s, so they cannot be matched in order", a=(r.tracks), b=(count)) }}"{% endif %}>
+        {{ radio_input({'name': 'release', 'value': r.id, 'required': true, 'disabled': _other or none}) }}
+        <span class="find-hit-text"><span class="find-hit-title">{{ r.title }}</span>
+        <span class="find-hit-sub">{{ [r.artist, r.date, r.country] | select | join(' · ') }} · {{ ngettext("%(num)s track", "%(num)s tracks", r.tracks) }}</span></span>{{ icon('check', 'icon-sm') }}
+    </label>
+    {% endfor %}
+    </div>
+</form>
+{% endif %}
+{% endcall %}
+{% endblock %}

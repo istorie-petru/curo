@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{% from "_settings_rows.html" import item_row %}
+{% block title %}{{ _("Connect a computer") }}{% endblock %}
+{% block content %}
+{# Settings > Connections > Computers, Connect (sync_computers.py, FS-16): the one-time code, and the address to type beside it. #}
+{% call modal(kind="view", title="Connect a computer", size="small", done_url='/settings/connections') %}
+{% if code %}
+<p class="modal-sentence">{{ _("Enter it with your password in Curo on the computer, at home, within %(a)s minutes. It works once.", a=code.minutes) }}</p>
+<div class="pair-code" aria-label="{{ _("Code") }}">{{ code.code }}</div>
+<div class="pair-actions"><button type="button" class="btn ghost btn-sm" data-copy="{{ code.code }}">{{ icon('clipboard', 'icon-sm') }} {{ _("Copy code") }}</button></div>
+{% if home_address %}<p class="modal-sentence">{{ _("Type this as the server address on the computer.") }}</p>
+<div class="pair-secret"><code class="api-secret">{{ home_address }}</code>
+    <button type="button" class="icon-btn" data-copy="{{ home_address }}" title="{{ _("Copy") }}" aria-label="{{ _("Copy the address") }}">{{ icon('clipboard', 'icon-sm') }}</button></div>{% endif %}
+{% else %}
+<p class="modal-sentence">{{ _("The code has run out; connect again for a new one.") }}</p>
+{% endif %}
+{% endcall %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{# Pauses and Archived are in the Add menu, so the Habits tab has no header tools the List tab lacks (HB-2). #}
+{% set page_add = {'href': '/habits/new', 'label': _('New habit'), 'items': [
+    {'href': '/habits/new', 'icon': 'plus', 'label': _('New habit')},
+    {'href': '/habits/pauses', 'icon': 'pause', 'label': _('Pause habits for a vacation')},
+    {'href': '/habits/archived', 'icon': 'archive', 'label': _('Archived habits')}]} %}
+{% extends "base.html" %}
+{% block title %}{{ _("Habits") }}{% endblock %}
+{% block main_class %}main-shell{% endblock %}
+{# A list page: an item opens in the right panel (static/ui/kit/window.js docks its view window there on a computer). #}
+{% block main_attrs %} data-panel-page data-swap-group="tasks"{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_header_bar.html" import header_bar %}
+<h1 class="sr-only">{{ _("Habits") }}</h1>
+{% call page_header_narrow("Tasks", "check-square", views=header_views("tasks", "habits")) %}
+{% if page_visible('/tasks') %}{{ header_bar('/tasks', 'Search habits and tasks', station=true, narrow={'items': '.habit-card', 'groups': '.habits-section', 'text': '.habit-card-title'}) }}{% else %}{{ header_bar() }}{% endif %}
+{% endcall %}
+{% include "_habits_body.html" %}
+{% endblock %}
+{% block extra_scripts %}<script defer src="{{ static_url('habit_actions.js') }}"></script>{% endblock %}

@@ -1,0 +1,43 @@
+name: Site
+on:
+  push:
+    branches: [dev, main]
+    paths: ["site/**", ".github/workflows/site.yml"]
+  schedule:
+    - cron: "17 5 * * *"   # daily: picks up new releases without any edit
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    # Pages is switched on when the repository goes public; until then the job is skipped, not failed.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 build.py dist
+      # The package repositories (fdroid/ for the phone apps, arch/ and debian/ for the desktop) live on the packages branch,
+      # one commit replaced at every release; they are served from the same Pages site.
+      - name: Package repositories
+        run: |
+          if git ls-remote --exit-code origin refs/heads/packages >/dev/null; then
+            git fetch -q --depth 1 origin packages
+            git archive FETCH_HEAD | tar -x -C site/dist
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

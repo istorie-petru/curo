@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}{{ c.title }} {{ _("- Reader") }}{% endblock %}
+{% block main_class %}notebook-main{% if pane %} reader-pane-main{% endif %}{% if plack %} plack-reader-main{% endif %}{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_empty_state.html" import empty_state %}
+{% from "_inputs.html" import switch_input, search_input %}
+{% if plack %}{% include "_plack_reader_bar.html" %}{% elif not pane %}{% from "_header_bar.html" import header_bar %}{% call page_header_narrow(c.title, "book-open", sidebar_toggle=true) %}
+    {% if not (explorer_frame is defined and explorer_frame) %}{{ header_bar(action=request.url.path, scope='This book', label='Search in this book', live=true, field={'data-reader-search-input': true}, filters_attr='hidden') }}{% endif %}
+    <button type="button" class="icon-btn" data-reader-appearance title="{{ _("Appearance") }}" aria-label="{{ _("Appearance") }}" aria-haspopup="true" aria-expanded="false">{{ icon('type', 'icon-sm') }}</button>
+{% endcall %}{% endif %}
+<div id="modal-target">
+<div class="notebook-page-layout main-shell-body">
+    <div class="notebook-page-main">
+        {% set _curodemic = module_on('citations') and not file_only %}{# Curodemic owns citing and the highlights note; a reader without it still highlights #}
+        <div class="reader-book" data-book-reader data-uid="{{ c.uid }}"{% if _curodemic %} data-curodemic{% endif %}{% if file_only %} data-file-only data-path="{{ file_path }}"{% endif %}{% if pane %} data-pane data-citation='{{ citation | tojson }}'{% endif %} data-file="{{ file_url }}" data-file-name="{{ file_name }}" data-kind="{{ kind }}" data-manga="{{ 'true' if manga else '' }}" data-ocr="{{ 'true' if ocr_available else '' }}"
+             data-reader='{{ reader | tojson }}' data-choices='{{ reader_choices | tojson }}' data-position='{{ position | tojson }}' data-annotations='{{ annotations | tojson }}' data-bookmarks='{{ bookmarks | tojson }}' data-lookups='{{ lookups | tojson }}' data-cite="{{ footnote | striptags }}" data-edition="{{ edition_uid }}" data-page="{{ start_page or '' }}" data-format="{{ file_format }}" data-language="{{ book_language }}">
+            <div class="reader-stage"><foliate-view id="book-view"></foliate-view></div>
+            <p class="reader-error muted" data-reader-error hidden></p>
+            <div class="reader-ocr" data-reader-ocr hidden><span>{{ _("This PDF has no text, so it can't be searched or highlighted.") }}</span>
+                <button type="button" class="btn ghost" data-reader-ocr-start>{{ icon('scan-text', 'icon-sm') }} {{ _("Make it searchable") }}</button></div>
+            <div class="reader-foot">
+                <button type="button" class="icon-btn reader-square" data-reader-prev title="{{ _("Previous") }}" aria-label="{{ _("Previous") }}">{{ icon('chevron-left', 'icon-sm') }}</button>
+                <button type="button" class="icon-btn reader-square" data-reader-back title="{{ _("Back to where you were") }}" aria-label="{{ _("Back to where you were") }}" disabled>{{ icon('undo-2', 'icon-sm') }}</button>
+                {% if is_pdf or is_comic %}<span class="reader-page" data-reader-page></span>{% endif %}
+                <span class="reader-percent" data-reader-percent>0%</span>
+                <div class="reader-progress" data-reader-progress role="slider" tabindex="0" aria-label="{{ _("Progress in the book") }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="reader-progress-track"><div class="reader-progress-fill" data-reader-fill></div><div class="reader-progress-ticks" data-reader-ticks></div></div>
+                    <div class="reader-progress-thumb" data-reader-thumb></div>
+                    <div class="reader-progress-tip" data-reader-tip hidden></div>
+                </div>
+                <button type="button" class="icon-btn reader-square" data-reader-next title="{{ _("Next") }}" aria-label="{{ _("Next") }}" >{{ icon('chevron-right', 'icon-sm') }}</button>
+                {% if not file_only %}<button type="button" class="icon-btn reader-square" data-reader-bookmark title="{{ _("Bookmark this place") }}" aria-label="{{ _("Bookmark this place") }}">{{ icon('bookmark', 'icon-sm') }}</button>{% endif %}
+                {% if not is_comic %}<button type="button" class="icon-btn reader-square" data-reader-speak title="{{ _("Read aloud") }}" aria-label="{{ _("Read aloud") }}" aria-pressed="false">{{ icon('volume-2', 'icon-sm') }}</button>{% endif %}
+                {% if pane %}<button type="button" class="icon-btn reader-square" data-reader-appearance title="{{ _("Appearance") }}" aria-label="{{ _("Appearance") }}" aria-haspopup="true" aria-expanded="false">{{ icon('type', 'icon-sm') }}</button>{% endif %}
+                <button type="button" class="icon-btn reader-square" data-reader-fullscreen title="{{ _("Full screen") }}" aria-label="{{ _("Full screen") }}" aria-pressed="false">{{ icon('maximize-2', 'icon-sm') }}</button>
+                <button type="button" class="icon-btn reader-square reader-side-toggle" data-reader-side title="{{ _("Sidebar") }}" aria-label="{{ _("Sidebar") }}" hidden>{{ icon('panel-right', 'icon-sm') }}</button>
+            </div>
+            <div class="reader-appearance" data-reader-panel hidden>
+                {% if kind == 'book' %}
+                {% for key in ['font_size', 'line_height', 'margin', 'font'] %}
+                <div class="reader-row"><span class="reader-row-label">{{ reader_labels[key] }}</span>
+                    <span class="reader-stepper"><button type="button" class="icon-btn" data-step="{{ key }}" data-dir="-1" aria-label="{{ _("Less %(a)s", a=(reader_labels[key]|lower)) }}">{{ icon('minus', 'icon-sm') }}</button>
+                    <span class="reader-step-value" data-value-of="{{ key }}"></span>
+                    <button type="button" class="icon-btn" data-step="{{ key }}" data-dir="1" aria-label="{{ _("More %(a)s", a=(reader_labels[key]|lower)) }}">{{ icon('plus', 'icon-sm') }}</button></span></div>
+                {% endfor %}
+                {% for key in ['theme', 'layout'] %}
+                <div class="reader-row"><span class="reader-row-label">{{ reader_labels[key] }}</span>
+                    <span class="segmented">{% for v, n in reader_choices[key] %}<button type="button" class="seg-btn" data-set="{{ key }}" data-val="{{ v }}">{{ n }}</button>{% endfor %}</span></div>
+                {% endfor %}
+                {% for key in ['justify', 'hyphenate'] %}
+                <div class="reader-row"><label class="reader-row-label" for="reader-{{ key }}">{{ reader_labels[key] }}</label>
+                    {{ switch_input({'id': 'reader-' ~ key, 'data-toggle': key, 'checked': (reader[key] == 'on')}) }}</div>
+                {% endfor %}
+                {% else %}
+                <div class="reader-row"><span class="reader-row-label">{{ reader_labels['layout'] }}</span>
+                    <span class="segmented">{% for v, n in reader_choices['layout'] if v != 'scrolled' %}<button type="button" class="seg-btn" data-set="layout" data-val="{{ v }}">{{ ('Two pages' if v == 'auto' else 'One page')|tr }}</button>{% endfor %}</span></div>
+                {% if is_comic %}
+                <div class="reader-row"><span class="reader-row-label">{{ reader_labels['direction'] }}</span>
+                    <span class="segmented">{% for v, n in reader_choices['direction'] %}<button type="button" class="seg-btn" data-set="direction" data-val="{{ v }}">{{ n }}</button>{% endfor %}</span></div>
+                {% endif %}
+                <div class="reader-row"><span class="reader-row-label">{{ reader_labels['pdf_zoom'] }}</span>
+                    <span class="segmented">{% for v, n in reader_choices['pdf_zoom'] %}<button type="button" class="seg-btn" data-set="pdf_zoom" data-val="{{ v }}">{{ n }}</button>{% endfor %}</span></div>
+                {% endif %}
+                <div class="reader-row"><span class="reader-row-label">{{ reader_labels['brightness'] }}</span>
+                    <span class="reader-stepper"><button type="button" class="icon-btn" data-step="brightness" data-dir="-1" aria-label="{{ _("Dimmer") }}">{{ icon('minus', 'icon-sm') }}</button>
+                    <span class="reader-step-value" data-value-of="brightness"></span>
+                    <button type="button" class="icon-btn" data-step="brightness" data-dir="1" aria-label="{{ _("Brighter") }}">{{ icon('plus', 'icon-sm') }}</button></span></div>
+            </div>
+            <div class="reader-pop" id="reader-pop" hidden>
+                {% if not file_only %}<div class="reader-pop-colors" role="group" aria-label="{{ _("Highlight colour") }}">{% for col in colors %}<button type="button" class="reader-swatch reader-swatch-{{ col }}" data-color="{{ col }}" title="{{ _("Highlight in %(a)s", a=(col)) }}" aria-label="{{ _("Highlight in %(a)s", a=(col)) }}"></button>{% endfor %}</div>{% endif %}
+                <div class="reader-pop-actions">
+                    {% if pane %}<button type="button" data-act="send-note">{{ icon('send', 'icon-sm') }} {{ _("Send to note") }}</button>
+                    <button type="button" data-act="cite-note">{{ icon('quote', 'icon-sm') }} {{ _("Cite") }}</button>{% endif %}
+                    {% if _curodemic %}<button type="button" data-act="cite">{{ icon('quote', 'icon-sm') }} {{ _("Copy with citation") }}</button>
+                    {% else %}<button type="button" data-act="copy">{{ icon('copy', 'icon-sm') }} {{ _("Copy") }}</button>{% endif %}
+                    <button type="button" data-act="speak">{{ icon('volume-2', 'icon-sm') }} {{ _("Read aloud") }}</button>
+                    <button type="button" data-act="define">{{ icon('book-a', 'icon-sm') }} {{ _("Define") }}</button>
+                    <button type="button" data-act="find">{{ icon('search', 'icon-sm') }} {{ _("Find in book") }}</button>
+                    <button type="button" data-act="online" aria-haspopup="true">{{ icon('globe', 'icon-sm') }} {{ _("Search online") }}</button>
+                    <button type="button" data-act="note" hidden>{{ icon('pencil', 'icon-sm') }} {{ _("Edit note") }}</button>
+                    {% if _curodemic %}<button type="button" data-act="to-note" hidden>{{ icon('send', 'icon-sm') }} {{ _("Send to its note") }}</button>{% endif %}
+                    <button type="button" data-act="delete" hidden>{{ icon('trash', 'icon-sm') }} {{ _("Remove highlight") }}</button>
+                    <button type="button" data-act="delete-both" hidden>{{ icon('trash', 'icon-sm') }} {{ _("Remove highlight and its quote in the note") }}</button>
+                </div>
+                <div class="reader-pop-define" data-reader-define hidden></div>
+                <div class="reader-pop-sources" data-reader-sources hidden>
+                    {% for l in lookups %}<button type="button" data-source="{{ l.key }}" data-url="{{ l.url }}">{{ l.name }}</button>{% else %}<span class="muted">{{ _("No sources on, turn some on in the Curotrack settings") }}</span>{% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {# The book's right panel (István 2026-12-13): the docked panel's look (small cover beside a two-line title, one row per
+       item) with three tabs. The book is searched from the header field; its results take the panel's place while it holds text.
+       A file with no library entry (explorer) has no highlights or About, and keeps a Search tab when its frame has no header field. #}
+    {% set _header_search = not pane and not (explorer_frame is defined and explorer_frame) %}
+    <aside class="notebook-sidebar reader-side-panel cd-side" aria-label="{{ _("About this book") }}" data-reader-side-panel>
+        <header class="reader-side-head">
+            {% if c.uid %}<a class="reader-side-cover" href="/library/{{ c.uid }}" data-modal title="{{ _("About this book") }}" aria-label="{{ _("About this book") }}">{% else %}<span class="reader-side-cover">{% endif %}
+                {% if cover %}<img src="{{ cover }}" alt="">{% else %}{{ icon('book-open', 'icon-sm') }}{% endif %}
+            {% if c.uid %}</a>{% else %}</span>{% endif %}
+            <div class="reader-side-titles">
+                {% if c.uid %}<a class="reader-side-title" href="/library/{{ c.uid }}" data-modal>{{ c.title }}</a>{% else %}<span class="reader-side-title">{{ c.title }}</span>{% endif %}
+                <span class="reader-side-sub">{% for part in [authors, c.year] if part %}{{ part }} · {% endfor %}<span data-reader-side-percent>0%</span> {{ _("read") }}</span>
+            </div>
+            <button type="button" class="icon-btn reader-side-close" data-reader-side-close title="{{ _("Hide the panel") }}" aria-label="{{ _("Hide the panel") }}">{{ icon('x', 'icon-sm') }}</button>
+        </header>
+        {% set _tabs = [('contents', _('Contents'))] + ([] if file_only else [('highlights', _('Highlights'))]) + ([('about', _('About'))] if _curodemic else []) + ([] if _header_search else [('search', _('Search'))]) %}
+        {% if _tabs|length > 1 %}
+        <div class="segmented reader-side-tabs" role="tablist" aria-label="{{ _("Contents, highlights and about") }}" data-reader-side-tabs>
+            {% for key, label in _tabs %}<button type="button" class="seg-btn{% if loop.first %} active{% endif %}" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" data-reader-tab="{{ key }}">{{ label }}</button>{% endfor %}
+        </div>
+        {% endif %}
+        <div class="reader-side-body">
+            <div class="reader-side-view is-active" data-reader-view="contents" role="tabpanel">
+                <nav class="reader-toc" data-reader-toc aria-label="{{ _("Contents") }}"></nav>
+            </div>
+            {% if not file_only %}
+            <div class="reader-side-view" data-reader-view="highlights" role="tabpanel">
+                <ul class="reader-marks" data-reader-annotations></ul>
+                <ul hidden data-reader-bookmarks></ul>
+                <p class="vi-empty" data-reader-annotations-empty>{{ _("Select text to highlight it, or use the bookmark button to keep a place") }}</p>
+                <p hidden data-reader-bookmarks-empty></p>
+            </div>
+            {% endif %}
+            {% if _curodemic %}{# how to cite it, its highlights note and where it is cited: Curodemic's #}
+            <div class="reader-side-view" data-reader-view="about" role="tabpanel">
+                <div class="reader-about-row"><span class="reader-about-label">{{ _("Cite as") }}</span><span class="reader-about-value">{{ footnote | safe }}</span></div>
+                <div class="reader-about-row"><span class="reader-about-label">{{ _("Reference") }}</span><span class="reader-about-value">{{ reference | safe }}</span></div>
+                <div class="reader-about-row" data-reader-highlight-note hidden>
+                    <label class="reader-about-label" for="reader-highlight-note">{{ _("Highlights note") }}</label>
+                    <span class="reader-about-value reader-about-switch">
+                        <a class="reader-highlight-note-link" data-reader-highlight-note-link href="#" hidden>{{ _("Open") }}</a>
+                        {{ switch_input({'id': 'reader-highlight-note', 'data-reader-highlight-note-toggle': true, 'aria-label': _('Add highlights to a note')}) }}
+                    </span>
+                </div>
+                {% if notes_citing or cited_by %}
+                <div class="reader-side-group">{{ _("Cited in") }}</div>
+                {% for n in notes_citing %}<a class="reader-side-row" href="/notebook/{{ n.uid }}" data-modal="/notebook/{{ n.uid }}/window">{{ icon('file-text', 'icon-sm') }}<span>{{ n.title or _('Untitled') }}</span></a>{% endfor %}
+                {% for e in cited_by %}<a class="reader-side-row" href="/notebook/glossary/{{ e.uid }}?return_to=/library/{{ c.uid }}/read">{{ icon('book-a', 'icon-sm') }}<span>{{ e.term }}</span>{% if e.pages %}<span class="reader-side-meta">{{ e.pages }}</span>{% endif %}</a>{% endfor %}
+                {% endif %}
+            </div>
+            {% endif %}
+            <div class="reader-side-view" data-reader-view="search" role="tabpanel">
+                {% if not _header_search %}<form class="reader-search" data-reader-search-form>{{ search_input({'name': 'q', 'aria-label': _('Search in this book'), 'autocomplete': 'off', 'data-reader-search-input': true}) }}</form>{% endif %}
+                <p class="reader-side-group" data-reader-search-status></p>
+                <ul class="reader-results" data-reader-results></ul>
+            </div>
+        </div>
+    </aside>
+</div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script type="module" src="{{ static_url('library_book_reader.js') }}"></script>
+{% if plack %}<link rel="stylesheet" href="{{ static_url('plack/reader.css') }}"><script defer src="{{ static_url('plack/reader.js') }}"></script>{% endif %}
+{% endblock %}

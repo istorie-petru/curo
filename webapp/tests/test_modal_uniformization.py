@@ -1,0 +1,113 @@
+"""Tests for the 2026-08-15 Modal window uniformization slices (A-H,
+plans/open.md's own numbering):
+
+- Slice A/B: habit_form.html, habit_task_form.html, label_edit_modal.html,
+  label_merge_modal.html, note_form.html (removed 2026-10-01 along with
+  the rest of the quick-capture notes feature -- its own test coverage
+  went with it), and quick_add.html all used to hand-roll their own
+  `.modal-footer` markup instead of including the shared
+  `_modal_footer.html` partial the core three entities (task/event/
+  contact) already used -- see plans/open.md's Modal window uniformization
+  section for the full audit. They're migrated onto the shared partial
+  here, which also folds in slice A: note_form.html's Delete had neither
+  `data-confirm-sheet` nor `data-delete-undo` at all before this slice --
+  the only unconfirmed destructive action anywhere in the app -- and now
+  goes through `_modal_footer.html`'s `confirm` mode like every other
+  migrated modal's Delete.
+- Slice C: the "New widget" triggers (dashboard.html, label_detail.html)
+  open the same two-pane `.widget-builder` grid `_widget_edit_modal.html`'s
+  own trigger already opens `data-modal-size="wide"` for -- they now carry
+  the same attribute so the dialog doesn't squeeze the grid into the
+  default width.
+- Slice D: `_modal_widget_customize.html` (the widget builder's "Add
+  widget" primary-only footer, no back link at all -- extended
+  `_modal_footer.html` to support omitting `footer_back_url` entirely).
+- Slice E: `_widget_edit_modal.html` gets a Back/Done-only footer (no
+  primary -- extended the partial to support omitting
+  `footer_primary_label`); the real Save stays in the body as
+  `_widget_edit_form.html`'s own progressive-enhancement fallback button
+  for the no-JS/autosave-failed path.
+- Slice F: `banner_editor.html` gets a Back/Done-only footer using the
+  real `page_url` (this template also renders as a standalone no-JS page).
+- Slice G: the icon prefix is dropped from `banner_editor.html`'s and
+  `_widget_edit_modal.html`'s `<h1>` to match every other utility modal's
+  plain-title convention."""
+
+from __future__ import annotations
+
+import pytest
+from cd_tags import slot, tag
+from starlette.requests import Request
+
+from src import db, deps
+from src.routers import banners as banners_router
+from src.routers import dashboard as dashboard_router
+from src.routers import labels as labels_router
+from src.routers import tasks as tasks_router
+
+
+@pytest.fixture()
+def conn(tmp_path):
+    db_path = tmp_path / "cache.sqlite"
+    with db.connect(db_path) as c:
+        yield c
+
+
+def _request(path="/"):
+    return Request(
+        {
+            "type": "http",
+            "method": "GET",
+            "path": path,
+            "query_string": b"",
+            "scheme": "http",
+            "server": ("testserver", 80),
+            "root_path": "",
+            "headers": [],
+        }
+    )
+
+
+
+class TestHabitTaskFormFooter:
+    def test_new_habit_task_uses_shared_footer(self, conn):
+        body = tasks_router.new_task_form(_request(), habit=True, conn=conn).body.decode()
+        assert tag(body, "cd-window")["form"] == "habit-task-form"  # its button is Create
+
+
+class TestLabelEditModalFooter:
+    def test_edit_label_uses_shared_footer_with_confirm_delete(self, conn):
+        body = labels_router.edit_label_modal("work", _request(), conn=conn).body.decode()
+        window = tag(body, "cd-window").inner
+        assert "/labels/work/delete" in slot(window, "menu") and not slot(window, "retire")
+        assert 'class="btn danger"' not in body
+        assert "data-confirm-sheet=" in body
+        assert "/labels/work/delete" in body
+        assert 'form="label-form"' in body
+
+
+class TestLabelMergeModalFooter:
+    def test_merge_modal_uses_shared_footer_no_delete(self, conn):
+        db.upsert_label_config(conn, {"name": "other"})
+        body = labels_router.merge_modal("work", _request(), conn=conn).body.decode()
+        assert "detail-delete-link" not in body
+        assert 'form="label-merge-form"' in body
+        assert "Merge" in body
+
+
+class TestQuickAddFooter:
+    def test_quick_add_uses_shared_footer_and_keeps_save_id(self, conn):
+        body = dashboard_router.quick_add_form(_request(), conn=conn).body.decode()
+        # static/quick_add.js retargets the Save button's `form` attribute
+        # on tab switch via getElementById("quick-add-save") -- the shared
+        # partial must still expose that id.
+        assert 'id="quick-add-save"' in body
+        assert 'form="task-form"' in body
+        assert "detail-delete-link" not in body
+
+
+class TestBannerEditorFooter:
+    def test_banner_editor_sends_with_upload_and_goes_back_to_the_real_page_url(self, conn):
+        body = banners_router.banner_editor(_request(), scope="", page_url="/dashboard", conn=conn).body.decode()
+        window = tag(body, "cd-window")
+        assert window["title"] == "Page banner" and window["cancel-url"] == "/dashboard" and window["save"] == "Upload"

@@ -1,0 +1,3 @@
+# Start-up profile, written by hand: the shared screens, theme and components every app draws first.
+HSPLorg/curodav/design/**->**(**)**
+Lorg/curodav/design/**;

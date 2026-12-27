@@ -1,0 +1,297 @@
+
+/* ----------------------- 1. Dark theme ----------------------- */
+
+/* The block-type/"+" popover AND the inline (bold/italic/link) toolbar
+   are the same underlying component (`.ce-popover`/`.ce-popover--inline`
+   -- see .ce-inline-toolbar's own rule below, which is the inline
+   variant of this same element) -- fixing these custom properties once
+   covers both surfaces the user actually sees. */
+[data-theme="dark"] .ce-popover {
+  --color-border: var(--border-strong);
+  --color-shadow: rgba(0, 0, 0, .45);
+  --color-background: var(--bg-elevated);
+  --color-text-primary: var(--fg-primary);
+  --color-text-secondary: var(--fg-secondary);
+  --color-border-icon: var(--border-strong);
+  --color-border-icon-disabled: var(--border);
+  --color-background-item-focus: var(--accent-neutral-subtle);
+  --color-background-item-hover: var(--row-hover);
+}
+/* Defensive explicit override -- harmless whether `.ce-inline-toolbar`
+   turns out to be the same element as `.ce-popover` above (specificity
+   already wins either way) or a separate node with its own copy of
+   these properties. */
+[data-theme="dark"] .ce-inline-toolbar {
+  --color-text-primary: var(--fg-primary);
+  --color-background-icon-active: var(--accent-neutral-subtle);
+}
+/* Not using var(--color-text-secondary) despite matching its default
+   value -- a coincidental same color, hardcoded separately upstream. */
+[data-theme="dark"] .ce-popover__nothing-found-message {
+  color: var(--fg-secondary);
+}
+
+/* Block-picker search field (also see the focus-outline section below --
+   same element, different concern). */
+[data-theme="dark"] .cdx-search-field {
+  background: var(--control-bg);
+  border-color: var(--border-strong);
+}
+[data-theme="dark"] .cdx-search-field__icon svg {
+  color: var(--fg-secondary);
+}
+[data-theme="dark"] .cdx-search-field__input {
+  color: var(--fg-primary);
+}
+
+/* The "+" and block-settings buttons in the block toolbar -- hardcoded
+   colors, no local custom property to redefine. */
+[data-theme="dark"] .ce-toolbar__plus,
+[data-theme="dark"] .ce-toolbar__settings-btn {
+  color: var(--fg-primary);
+}
+@media (hover: hover) {
+  [data-theme="dark"] .ce-toolbar__plus:hover,
+  [data-theme="dark"] .ce-toolbar__settings-btn:hover,
+  [data-theme="dark"] .ce-inline-tool:hover,
+  [data-theme="dark"] .cdx-settings-button:hover {
+    background-color: var(--row-hover);
+  }
+}
+[data-theme="dark"] .ce-toolbar__plus--active,
+[data-theme="dark"] .ce-toolbar__settings-btn--active {
+  background-color: var(--row-hover);
+}
+
+@media (max-width: 650px) {
+  [data-theme="dark"] .ce-toolbar__plus,
+  [data-theme="dark"] .ce-toolbar__settings-btn {
+    background-color: var(--bg-elevated);
+    border-color: var(--border-strong);
+    box-shadow: var(--elevation-2);
+  }
+}
+
+/* A selected block's highlight -- the light-blue wash reads wrong on a
+   dark background; same hue, toned for dark instead of a straight swap
+   to a neutral gray (still reads as "selected," not just "hovered"). */
+[data-theme="dark"] .ce-block--selected .ce-block__content {
+  background: rgba(56, 138, 229, .18);
+}
+
+/* Checklist/ordered/unordered list items (list.css) -- also local
+   custom properties on .cdx-list, same technique as .ce-popover above. */
+[data-theme="dark"] .cdx-list {
+  --checkbox-background: var(--control-bg);
+  --color-border: var(--border-strong);
+}
+
+/* Table block (table.css) -- local custom properties on `.tc-wrap` and
+   `.tc-popover` (its column/row context menu), same technique as
+   `.ce-popover` above. The toolbox's add-row/add-column "..." trigger has
+   its own separate hardcoded pair, no shared property with the above. */
+[data-theme="dark"] .tc-wrap {
+  --color-background: var(--bg-elevated);
+  --color-text-secondary: var(--fg-secondary);
+  --color-border: var(--border);
+}
+[data-theme="dark"] .tc-popover {
+  --color-border: var(--border-strong);
+  --color-background: var(--bg-elevated);
+  --color-background-hover: var(--row-hover);
+}
+[data-theme="dark"] .tc-toolbox {
+  --toggler-dots-color: var(--fg-secondary);
+  --toggler-dots-color-hovered: var(--fg-primary);
+}
+/* table.css's default --popover-margin (30px) assumes a wide page with
+   room in the gutter outside the content column for the row-toggler to
+   float into -- this app's #notebook-editor card has no such gutter (it
+   spans the card's own padding, ~13px), so the toggler was rendering
+   mostly outside the card's visible/clickable bounds (confirmed live:
+   its default position sits at x=-5 while the card's own content starts
+   at x=25 -- all but a sliver of it unclickable/invisible over the page
+   background). Shrunk so it sits inside that padding instead; also
+   tightens the popover's own offset from the toggler since both read
+   this same custom property. */
+.tc-toolbox {
+  --popover-margin: 8px;
+}
+
+/* Toast notifications (e.g. paste-confirmation prompts) -- low-traffic
+   surface but cheap to cover while here. */
+[data-theme="dark"] .cdx-notify {
+  background: var(--bg-elevated);
+  color: var(--fg-primary);
+}
+[data-theme="dark"] .cdx-notify__input {
+  background: var(--control-bg);
+  color: var(--fg-primary);
+}
+
+/* Inline settings/link-input fields (e.g. the link tool's URL box). */
+[data-theme="dark"] .cdx-input {
+  border-color: var(--border-strong);
+}
+
+/* Inline toolbar's link-URL edit box (`.ce-inline-tool-input`) -- a
+   different element from `.cdx-input` above despite the similar role, no
+   local custom property, fully hardcoded background upstream. */
+[data-theme="dark"] .ce-inline-tool-input {
+  background: var(--control-bg);
+  color: var(--fg-primary);
+}
+[data-theme="dark"] .ce-inline-tool-input::placeholder {
+  color: var(--fg-secondary);
+}
+
+/* Unsupported/failed-block placeholder -- hardcoded, no local custom
+   property upstream. */
+[data-theme="dark"] .ce-stub {
+  background: var(--bg-elevated);
+  border-color: var(--border);
+  color: var(--fg-secondary);
+}
+
+/* Generic action button (e.g. a block's "select file"/"convert to"
+   prompt) -- hardcoded, no local custom property upstream. */
+[data-theme="dark"] .cdx-button {
+  background: var(--control-bg);
+  border-color: var(--border-strong);
+  color: var(--fg-primary);
+}
+@media (hover: hover) {
+  [data-theme="dark"] .cdx-button:hover {
+    background: var(--row-hover);
+  }
+}
+
+/* Inline code (inlinecode.css) -- hardcoded light-pink/dark-red pair,
+   no local custom property upstream. Same hue mapping as Callout's
+   "Danger" tone (--tag-red-*) rather than inventing a new color, since
+   both are "a small reddish highlight on text." */
+[data-theme="dark"] .inline-code {
+  background: var(--tag-red-bg);
+  color: var(--tag-red-fg);
+}
+
+/* ----------------- 2. Focus-outline scoping ----------------- */
+
+/* Editor.js has its own hover/focus visual language (background-color
+   swaps via its own --active/--focused modifier classes, or no visible
+   state at all for its own plain-div "buttons" -- see this file's header
+   comment for why `button, [tabindex]` wasn't actually broad enough) --
+   the app's generic focus-visible outline (style.css, untouched) looks
+   out of place layered on top of it. `*` scoped to #notebook-editor only;
+   the rest of the app keeps the global rule exactly as it was. */
+#notebook-editor *:focus-visible {
+  outline: none;
+}
+
+/* ...except the block-picker popover's search field, which gets the
+   identical ring the rest of the app's form fields already show on
+   focus (style.css's shared input/select/textarea base) -- just moved
+   from the bare .cdx-search-field__input to the whole .cdx-search-field
+   wrapper via :focus-within (an already-established pattern elsewhere in
+   style.css), so it wraps the icon too instead of stopping at the input's
+   own edge. Same property values as style.css's rule, on purpose -- this
+   is "the app's own focus ring, correctly scoped," not a new one. */
+#notebook-editor .cdx-search-field__input:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+#notebook-editor .cdx-search-field:focus-within {
+  border-color: var(--accent-neutral);
+  box-shadow: 0 0 0 3px var(--accent-neutral-subtle);
+}
+
+/* ------------------- 3. Border-radius tokens ------------------- */
+
+.ce-popover {
+  --border-radius: var(--radius-md);
+}
+.ce-popover-item {
+  --border-radius: var(--radius-sm);
+}
+.ce-toolbar__plus,
+.ce-toolbar__settings-btn,
+.cdx-settings-button {
+  border-radius: var(--radius-control);
+}
+.cdx-search-field,
+.cdx-input {
+  border-radius: var(--radius-control);
+}
+.cdx-notify {
+  border-radius: var(--radius-md);
+}
+/* A bordered action button (e.g. the "convert to" prompt) and the
+   error/placeholder stub a failed/unrecognized block renders as -- same
+   icon-btn/card-like mapping reasoning as above. */
+.cdx-button {
+  border-radius: var(--radius-control);
+}
+.ce-stub {
+  border-radius: var(--radius-md);
+}
+/* The checklist/ordered-list checkbox square -- same technique, its own
+   local custom property (list.css: `.cdx-list{--radius-border: 5px}`). */
+.cdx-list {
+  --radius-border: var(--radius-sm);
+}
+/* Table block's column/row context menu (table.css) -- hardcoded pixel
+   radii, no local custom property upstream, same panel/row-item mapping
+   as `.ce-popover`/`.ce-popover-item` above. */
+.tc-popover {
+  border-radius: var(--radius-md);
+}
+.tc-popover__item,
+.tc-popover__item-icon {
+  border-radius: var(--radius-sm);
+}
+
+/* ------------------- 4. Word wrap ------------------- */
+
+.ce-paragraph,
+.ce-header,
+.cdx-nb-quote__text,
+.cdx-nb-quote__caption,
+.cdx-nb-callout__title,
+.cdx-nb-callout__message,
+.cdx-list__item-content,
+.tc-cell {
+  overflow-wrap: anywhere;
+}
+
+/* ------------------- 5. Slash-menu item sizing ------------------- */
+
+.ce-popover {
+  --icon-size: 16px;
+  --item-padding: 5px;
+  --width: 208px;
+}
+/* One font size and one icon size for every popover row (block picker, inline toolbar, settings). */
+.ce-popover-item__title,
+.ce-popover-item__secondary-title,
+.cdx-search-field__input {
+  font-size: var(--text-sm);
+}
+.ce-popover-item__icon,
+.ce-popover-item__icon svg,
+.ce-popover-item__icon .icon {
+  width: 16px;
+  height: 16px;
+}
+.ce-popover-item__icon {
+  margin-right: 8px;
+}
+.ce-popover-item[data-item-name="mention"] {
+  display: none;
+}
+
+/* ----------------------- 3. Text selection ----------------------- */
+
+.codex-editor ::selection {
+  background-color: var(--accent);
+  color: var(--fg-on-accent);
+}

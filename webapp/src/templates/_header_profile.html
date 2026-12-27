@@ -1,0 +1,31 @@
+{# The profile picture at the far right of every page's header bar (style.css, .header-profile), with a border. A click opens a menu:
+   the same everywhere: Settings, Logs, Backups, Welcome, then Curo and every web app, and Sign out when someone is signed in. A <cd-menu> (ui/kit/menu.js) whose trigger is the picture. Needs `_hp` from deps.profile_info.
+   `profile_app` names the web app the menu is in (sound, plack); without it the menu is Curo's. #}
+{% include "_header_bell.html" %}
+<cd-menu class="header-profile" label="{{ _("Your menu") }}" panel-class="profile-menu">
+    <button slot="trigger" type="button" class="header-profile-trigger" aria-label="{{ _hp.name or 'Your menu' }}" title="{{ _hp.name or 'Your menu' }}">
+        {{ avatar({'photo_url': '/settings/profile-photo/image?v=' ~ _hp.photo.version if _hp.photo else None, 'photo_b64': _hp.photo.photo_b64 if _hp.photo else None, 'photo_type': _hp.photo.photo_type if _hp.photo else None, 'full_name': (_hp.name or 'U')}, 'avatar-circle') }}
+    </button>
+        <div class="profile-card" role="presentation" data-menu-raw>
+            {{ avatar({'photo_url': '/settings/profile-photo/image?v=' ~ _hp.photo.version if _hp.photo else None, 'photo_b64': _hp.photo.photo_b64 if _hp.photo else None, 'photo_type': _hp.photo.photo_type if _hp.photo else None, 'full_name': (_hp.name or 'U')}, 'avatar-circle') }}
+            <span class="profile-card-text"><strong>{{ _hp.name or 'Curo' }}</strong><span>{{ ('Signed in' if _hp.signed_in else 'This computer')|tr }}</span></span>
+        </div>
+        {# István 2026-12-26: the same menu on every page, Home's: Settings, Logs, Backups, then Curo and every web app that is on, the
+           only difference being which app is marked (the one whose address this is; Curoread borrows Curotrack's page frame).
+           An app's own settings sit at the foot of its own sidebar. #}
+        {% set _app = (web_app_here(request) if request is defined else '') or profile_app|default('') %}
+        {% set _own = [('/settings', 'settings', 'Settings'), ('/settings/logs', 'file-text', 'Logs'), ('/settings/backups', 'database', 'Backups'), ('/welcome', 'sparkles', 'Welcome')] %}
+        <div class="action-menu-section">
+            {% for href, ic, label in _own %}<a class="action-menu-item" role="menuitem" href="{{ href }}">{{ icon(ic, 'icon-sm') }} {{ label|tr }}</a>{% endfor %}
+        </div>
+        {% set _apps = (web_app_links(request) if request is defined else []) %}
+        <div class="action-menu-section">
+            <a class="action-menu-item" role="menuitem" href="/"{% if not _app %} aria-current="page"{% endif %}>{{ icon('home', 'icon-sm') }} Curo</a>
+            {% for a in _apps %}<a class="action-menu-item" role="menuitem" href="{{ a.url }}"{% if a.key == _app %} aria-current="page"{% endif %}>{{ icon(a.icon, 'icon-sm') }} {{ a.title|tr }}</a>{% endfor %}
+        </div>
+        {% if _hp.signed_in %}
+        <div class="action-menu-section">
+            <form class="form-inline" method="post" action="/logout"><button type="submit" class="action-menu-item" role="menuitem">{{ icon('log-out', 'icon-sm') }} {{ _("Sign out") }}</button></form>
+        </div>
+        {% endif %}
+</cd-menu>

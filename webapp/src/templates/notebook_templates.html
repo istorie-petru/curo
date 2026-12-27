@@ -1,0 +1,48 @@
+{% set page_add = {'post': '/notebook/templates', 'fields': {}, 'label': _('New template')} %}
+{% from "_empty_state_row.html" import empty_state_row %}
+{% from "_widget_items.html" import widget_pill %}
+{% extends "base.html" %}
+{% block title %}{{ _("Templates") }}{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_header_bar.html" import header_bar %}
+{# Same table look as the Browse page (_notebook_browse_list.html); features/notebook-templates.md. #}
+{% call page_header_narrow("Templates", "copy") %}
+{{ header_bar('/notebook', 'Search notes') }}
+{% endcall %}
+<div class="notebook-browse-main">
+    <div class="card table-scroll table-responsive">
+    <table class="cd-table entity-table notebook-browse-table" id="templates-table">
+        <thead>
+            <tr>
+                <th class="col-name">{{ _("Title") }}</th>
+                <th class="col-meta col-opt-2">{{ _("Type") }}</th>
+                <th class="col-meta col-opt-1">{{ _("Edited") }}</th>
+                <th class="col-actions"><span class="sr-only">{{ _("Actions") }}</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in documents %}
+            <tr class="entity-row notebook-browse-row" data-row-href="/notebook/{{ d.uid }}">
+                <td class="col-name">
+                    <div class="label-cell">
+                        <span class="label-cell-icon">{{ icon(d.type_icon, 'icon-sm cal-' ~ d.type_color) }}</span>
+                        <a class="label-name" href="/notebook/{{ d.uid }}">{{ d.title }}</a>
+                    </div>
+                </td>
+                <td class="col-meta col-opt-2">{% if d.note_type %}<span class="cell-tag cal-{{ d.type_color }}">{{ icon(d.type_icon, 'icon-sm') }} {{ d.note_type }}</span>{% else %}—{% endif %}</td>
+                <td class="col-meta col-opt-1">{{ widget_pill(d.updated_at | relative_date, 'gray') }}</td>
+                <td class="col-actions">
+                </td>
+            </tr>
+            {% else %}
+            {{ empty_state_row(4, "No templates yet") }}
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script defer src="{{ static_url('notebook_browse_rows.js') }}"></script>
+{% endblock %}

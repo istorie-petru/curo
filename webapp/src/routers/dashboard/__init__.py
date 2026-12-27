@@ -1,0 +1,37 @@
+"""The dashboard routes. Every name is re-exported here so callers keep using `routers.dashboard`."""
+
+from .widgets import (
+    _agenda_habits,
+    _agenda_with_grace,
+    _combine_tags,
+    _effective_tags_filter,
+    _filtered_events,
+    _filtered_events_expanded,
+    _filtered_tasks,
+    _greeting_for_hour,
+    _hours_between,
+    _now,
+    _passes_filters,
+    _passes_scope,
+    _render_at_a_glance,
+    _render_contact_list,
+    _render_group_members,
+    _render_habit_checkin,
+    _render_mini_month_calendar,
+    _render_notebook_list,
+    _scope_child_names,
+    _tags_list,
+    _with_project,
+)
+from .views import (
+    DISPLAY_NAME_KEY,
+    NO_LABEL_SENTINEL,
+    TASK_GRACE_MINUTES,
+    WIDGET_WIDTHS,
+    _page_banner_context,
+    dashboard_view,
+    quick_add_form,
+    quick_next_rows,
+    router,
+    today_redirect,
+)

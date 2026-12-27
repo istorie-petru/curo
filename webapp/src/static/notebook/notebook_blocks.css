@@ -1,0 +1,257 @@
+.cdx-nb-quote[data-color="blue"],
+.cdx-nb-callout[data-color="blue"],
+.nb-color-swatch[data-color="blue"],
+.nb-type-swatch[data-color="blue"] {
+  --nb-color-fg: var(--tag-blue-fg);
+  --nb-color-bg: var(--tag-blue-bg);
+}
+.cdx-nb-quote[data-color="green"],
+.cdx-nb-callout[data-color="green"],
+.nb-color-swatch[data-color="green"],
+.nb-type-swatch[data-color="green"] {
+  --nb-color-fg: var(--tag-green-fg);
+  --nb-color-bg: var(--tag-green-bg);
+}
+.cdx-nb-quote[data-color="yellow"],
+.cdx-nb-callout[data-color="yellow"],
+.nb-color-swatch[data-color="yellow"],
+.nb-type-swatch[data-color="yellow"] {
+  --nb-color-fg: var(--tag-yellow-fg);
+  --nb-color-bg: var(--tag-yellow-bg);
+}
+.cdx-nb-quote[data-color="purple"],
+.cdx-nb-callout[data-color="purple"],
+.nb-color-swatch[data-color="purple"],
+.nb-type-swatch[data-color="purple"] {
+  --nb-color-fg: var(--tag-purple-fg);
+  --nb-color-bg: var(--tag-purple-bg);
+}
+.cdx-nb-quote[data-color="red"],
+.cdx-nb-callout[data-color="red"],
+.nb-color-swatch[data-color="red"],
+.nb-type-swatch[data-color="red"] {
+  --nb-color-fg: var(--tag-red-fg);
+  --nb-color-bg: var(--tag-red-bg);
+}
+
+.cdx-nb-quote[data-color="orange"],
+.cdx-nb-callout[data-color="orange"],
+.nb-color-swatch[data-color="orange"],
+.nb-type-swatch[data-color="orange"] {
+  --nb-color-fg: var(--tag-orange-fg);
+  --nb-color-bg: var(--tag-orange-bg);
+}
+.cdx-nb-quote[data-color="teal"],
+.cdx-nb-callout[data-color="teal"],
+.nb-color-swatch[data-color="teal"],
+.nb-type-swatch[data-color="teal"] {
+  --nb-color-fg: var(--tag-teal-fg);
+  --nb-color-bg: var(--tag-teal-bg);
+}
+.cdx-nb-quote[data-color="pink"],
+.cdx-nb-callout[data-color="pink"],
+.nb-color-swatch[data-color="pink"],
+.nb-type-swatch[data-color="pink"] {
+  --nb-color-fg: var(--tag-pink-fg);
+  --nb-color-bg: var(--tag-pink-bg);
+}
+.cdx-nb-quote[data-color="gray"],
+.cdx-nb-callout[data-color="gray"],
+.nb-color-swatch[data-color="gray"],
+.nb-type-swatch[data-color="gray"] {
+  --nb-color-fg: var(--tag-gray-fg);
+  --nb-color-bg: var(--tag-gray-bg);
+}
+
+/* ----------------------- Quote ----------------------- */
+
+.cdx-nb-quote {
+  margin: 0.4em 0;
+  padding: 0.2em 0 0.2em 1em;
+  border-left: 3px solid var(--nb-color-fg);
+}
+.cdx-nb-quote__text {
+  line-height: 1.6em;
+  outline: none;
+}
+.cdx-nb-quote__caption {
+  margin-top: 4px;
+  font-size: 0.85em;
+  color: var(--fg-secondary);
+  outline: none;
+}
+
+/* ----------------------- Callout ----------------------- */
+
+.cdx-nb-callout {
+  display: flex;
+  gap: 0.6em;
+  margin: 0.4em 0;
+  padding: 0.75em 1em;
+  border-radius: var(--radius-md);
+  background: var(--nb-color-bg);
+}
+.cdx-nb-callout__icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 2px;
+  color: var(--nb-color-fg);
+}
+.cdx-nb-callout__icon svg {
+  width: 20px;
+  height: 20px;
+}
+.cdx-nb-callout__body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.cdx-nb-callout__title {
+  font-weight: var(--font-weight-text);
+  margin-bottom: 2px;
+  outline: none;
+}
+.cdx-nb-callout__message {
+  line-height: 1.5em;
+  outline: none;
+}
+
+/* ------------- Shared color/type-picker swatches ------------- */
+
+.cdx-nb-color-picker,
+.cdx-nb-type-picker {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 4px;
+}
+.nb-color-swatch,
+.nb-type-swatch {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--nb-color-bg);
+  color: var(--nb-color-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.nb-type-swatch svg {
+  width: 14px;
+  height: 14px;
+}
+.nb-color-swatch--active,
+.nb-type-swatch--active {
+  border-color: var(--nb-color-fg);
+}
+@media (hover: hover) {
+  .nb-color-swatch:hover,
+  .nb-type-swatch:hover {
+    opacity: 0.85;
+  }
+}
+
+/* Callout's type-picker row + "hide title" toggle, grouped under one
+   settings popover (renderSettings() returns one element, not several
+   independent ones -- see notebook_blocks.js). */
+.cdx-nb-callout-settings {
+  display: flex;
+  align-items: center;
+}
+.cdx-nb-settings-separator {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 2px;
+  background: var(--border);
+}
+.nb-title-toggle {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  margin: 2px;
+}
+.nb-title-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+.nb-title-toggle--active {
+  color: var(--fg-secondary);
+  opacity: 0.5;
+}
+
+/* ----------------------- Delimiter ----------------------- */
+
+.cdx-nb-delimiter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  min-height: 2.4em; /* the height of an empty paragraph block */
+  color: var(--fg-secondary);
+}
+/* Space before and after sits on the block, so its handle stays level with the divider. */
+.ce-block:has(.cdx-nb-delimiter) { margin-block: var(--space-3); }
+.ce-block:first-child:has(.cdx-nb-delimiter) { margin-top: 0; }
+.cdx-nb-delimiter[data-style="stars"]::before {
+  content: "* * *";
+  font-size: 1.2em;
+  letter-spacing: 0.3em;
+}
+.cdx-nb-delimiter[data-style="dots"]::before {
+  content: "\2022 \2022 \2022";
+  font-size: 1.1em;
+  letter-spacing: 0.4em;
+}
+.cdx-nb-delimiter[data-style="line"]::before {
+  content: "";
+  display: block;
+  width: 100%;
+  border-top: 1px solid var(--border-strong);
+}
+
+/* Dragging a group of selected blocks (notebook_block_drag.js). */
+.nb-drop-line {
+  position: fixed;
+  z-index: 10050;
+  height: 3px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.nb-dragging-blocks {
+  cursor: grabbing;
+  user-select: none;
+}
+.nb-multi-grip {
+  position: fixed;
+  z-index: 10040;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-control);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--fg-secondary);
+  cursor: grab;
+}
+.nb-multi-grip:hover { color: var(--fg-primary); background: var(--accent-neutral-hover); }
+
+
+/* Air around the larger blocks, so they do not sit tight against the text above and below. */
+.ce-block .cdx-nb-quote, .ce-block .cdx-nb-callout, .ce-block .cdx-nb-code, .ce-block .nbtl{margin-block:var(--space-4);}
+.nbtl[data-color="blue"], .nbtl-swatch[data-color="blue"]{--nbtl-fg:var(--tag-blue-fg);}
+.nbtl[data-color="green"], .nbtl-swatch[data-color="green"]{--nbtl-fg:var(--tag-green-fg);}
+.nbtl[data-color="yellow"], .nbtl-swatch[data-color="yellow"]{--nbtl-fg:var(--tag-yellow-fg);}
+.nbtl[data-color="purple"], .nbtl-swatch[data-color="purple"]{--nbtl-fg:var(--tag-purple-fg);}
+.nbtl[data-color="red"], .nbtl-swatch[data-color="red"]{--nbtl-fg:var(--tag-red-fg);}
+.nbtl[data-color="orange"], .nbtl-swatch[data-color="orange"]{--nbtl-fg:var(--tag-orange-fg);}
+.nbtl[data-color="teal"], .nbtl-swatch[data-color="teal"]{--nbtl-fg:var(--tag-teal-fg);}
+.nbtl[data-color="pink"], .nbtl-swatch[data-color="pink"]{--nbtl-fg:var(--tag-pink-fg);}
+.nbtl[data-color="gray"], .nbtl-swatch[data-color="gray"]{--nbtl-fg:var(--tag-gray-fg);}

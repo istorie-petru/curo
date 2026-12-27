@@ -1,0 +1,126 @@
+{% from "_inputs.html" import password_input, text_input, textarea_input %}
+{% extends "base.html" %}
+{% block title %}{{ _("Your Profile - Settings") }}{% endblock %}
+{% block content %}
+{% from "_page_header_narrow.html" import page_header_narrow with context %}
+{% from "_section_row.html" import section_row %}
+{% from "_action_menu.html" import action_menu %}
+{{ page_header_narrow("Your Profile", "user-check") }}
+<div id="modal-target">
+
+{% if request.query_params.get('note') %}
+<div class="settings-hint settings-hint-accent" data-dm-flash="note">{{ request.query_params.get('note') }}</div>
+{% endif %}
+{% if request.query_params.get('error') %}
+<div class="settings-hint settings-hint-error" data-dm-flash="error">{{ request.query_params.get('error') }}</div>
+{% endif %}
+{% call section_row('') %}{{ _("Profile") }}{% endcall %}
+
+<div class="card">
+    <!-- The row is a plain .settings-field-row div, not a form: two
+         sibling forms live inside it (upload + remove) and HTML forbids
+         nesting a form inside a form, which would silently break the
+         remove button. -->
+    <div class="settings-field-row">
+        <span class="settings-field-label">{{ _("Profile picture") }}
+            <span class="settings-field-hint">{{ _("Supports JPEG, PNG, GIF or WEBP, max 5MB") }}</span>
+        </span>
+        <span class="spacer"></span>
+        <div class="profile-photo-controls">
+            <a href="/settings/profile-photo/upload" data-modal class="avatar-upload" title="{{ _("Change photo") }}">
+                {{ avatar({'photo_url': '/settings/profile-photo/image?v=' ~ profile_photo.version if profile_photo else None, 'photo_b64': profile_photo.photo_b64 if profile_photo else None, 'photo_type': profile_photo.photo_type if profile_photo else None, 'full_name': (display_name or 'U')}, 'avatar-large') }}
+                <span class="avatar-upload-overlay" aria-hidden="true">{{ icon('camera', 'icon-sm') }}</span>
+            </a>
+        </div>
+    </div>
+    <form class="settings-field-row" method="post" action="/settings/display-name">
+        <span class="settings-field-label">{{ _("Name") }}
+            <span class="settings-field-hint">{{ _("Shown with your picture here, in the web apps and in the phone apps") }}</span>
+        </span>
+        <span class="spacer"></span>
+        {{ text_input({'name': 'display_name', 'value': (display_name), 'placeholder': '(not set)', 'data-change-submit': true}) }}
+    </form>
+    <div class="settings-field-row">
+        <span class="settings-field-label">{{ _("Banner") }}
+            <span class="settings-field-hint">{{ _("Behind the header bar of every page and web app") }}</span>
+        </span>
+        <span class="spacer"></span>
+        <a class="btn tonal" href="/banners/editor?scope={{ banner_scope }}&amp;page_url=/settings/your-profile" data-modal>{{ icon('image', 'icon-sm') }} {{ ('Change' if profile.banner else 'Add')|tr }}</a>
+    </div>
+    {% if profile.banner %}
+    <img class="profile-banner-preview" src="/banners/image?scope={{ banner_scope }}&amp;v={{ profile.banner }}" alt="{{ _("Your banner") }}">
+    {% endif %}
+    {# A bio runs over several lines, so its editor takes the row's full width under the label. #}
+    <form class="settings-field-row settings-field-block" method="post" action="/settings/profile-bio">
+        <span class="settings-field-label">{{ _("Bio") }}
+            <span class="settings-field-hint">{{ _("In the phone and desktop apps") }}</span>
+        </span>
+        {{ textarea_input({'data-md': '', 'name': 'bio', 'rows': 3, 'maxlength': max_bio, 'class': 'profile-bio', 'aria-label': _('Bio'), 'data-change-submit': true}, profile.bio) }}
+    </form>
+</div>
+
+{% call section_row('', collapsed=true) %}{{ _("Sign-in") }}{% endcall %}
+{% set env_managed = auth_is_env %}
+{# Every row sits straight in the card, as on the other pages; the fields belong to the form by their form attribute. #}
+<div class="card">
+    {% if env_managed and not env_file_available %}
+    <p class="settings-hint">{{ _("The login is set via environment variables (") }}<code>CC_AUTH_USERNAME</code>{{ _(") -- edit") }} <code>curodav.env</code> {{ _("and restart to change them.") }}</p>
+    {% else %}
+    <form method="post" action="/settings/account" id="account-form" hidden></form>
+    <div class="settings-field-row">
+        <label class="settings-field-label" for="account-username">{{ _("Username") }}{% if not has_account %}
+            <span class="settings-field-hint">{{ _("No account set up yet. Choose a username and password.") }}</span>{% elif env_managed %}
+            <span class="settings-field-hint">{{ _("Saved to") }} curodav.env</span>{% endif %}</label>
+        <span class="spacer"></span>
+        {{ text_input({'name': 'username', 'id': 'account-username', 'value': (account_username), 'autocomplete': 'off', 'form': 'account-form'}) }}
+    </div>
+    {% if has_account %}
+    <div class="settings-field-row">
+        <label class="settings-field-label" for="account-current">{{ _("Current password") }}
+            <span class="settings-field-hint">{{ _("Needed for any change here") }}</span></label>
+        <span class="spacer"></span>
+        {{ password_input({'name': 'current_password', 'id': 'account-current', 'autocomplete': 'off', 'form': 'account-form'}) }}
+    </div>
+    {% endif %}
+    <div class="settings-field-row">
+        <label class="settings-field-label" for="account-new">{{ _("New password") }}
+            <span class="settings-field-hint">{% if has_account %}{{ _("Leave blank to keep your current password") }}{% else %}{{ _("At least 8 characters") }}{% endif %}</span></label>
+        <span class="spacer"></span>
+        {{ password_input({'name': 'new_password', 'id': 'account-new', 'autocomplete': 'off', 'form': 'account-form'}) }}
+    </div>
+    <div class="settings-field-row">
+        <label class="settings-field-label" for="account-repeat">{{ _("Repeat new password") }}</label>
+        <span class="spacer"></span>
+        {{ password_input({'name': 'new_password_confirm', 'id': 'account-repeat', 'autocomplete': 'off', 'form': 'account-form'}) }}
+    </div>
+    <div class="settings-field-row settings-actions-row">
+        <span class="spacer"></span>
+        <button type="submit" form="account-form" class="btn tonal">{{ icon('check-circle', 'icon-sm') }} {{ ('Save' if has_account else 'Create account')|tr }}</button>
+    </div>
+    {% endif %}
+    {% if has_account %}
+    <div class="settings-field-row">
+        <span class="settings-field-label">{{ _("Two-step sign-in") }}
+            <span class="settings-field-hint">{% if two_step_on %}{{ _("On · %(n)s backup codes left", n=backup_codes_left) }}{% else %}{{ _("Off · a code from your phone after the password") }}{% endif %}</span>
+        </span>
+        <span class="spacer"></span>
+        {% if two_step_on %}
+        {{ action_menu([
+            {'label': _('New backup codes'), 'icon': 'key-round', 'form_action': '/settings/two-step/backup-codes', 'modal_follow': true, 'confirm': _('Make new backup codes? The old ones stop working.')},
+            {'label': _('Turn off'), 'icon': 'shield-off', 'href': '/settings/two-step/off', 'modal': true, 'danger': true},
+        ], _('Two-step sign-in actions')) }}
+        {% else %}
+        <a class="btn tonal" href="/settings/two-step/on" data-modal>{{ icon('shield', 'icon-sm') }} {{ _("Turn on") }}</a>
+        {% endif %}
+    </div>
+    <form class="settings-field-row" method="post" action="/logout-everywhere">
+        <span class="settings-field-label">{{ _("Sign out everywhere") }}
+            <span class="settings-field-hint">{{ _("Ends this login and every other one, on every device.") }}</span>
+        </span>
+        <span class="spacer"></span>
+        <button type="submit" class="btn tonal">{{ icon('log-out', 'icon-sm') }} {{ _("Sign out") }}</button>
+    </form>
+    {% endif %}
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,235 @@
+% texign-core.sty — the Texign identity shared by every document type:
+% options, fonts, colours, languages and localised strings.
+% Agreed values are recorded in DECISIONS.md; change them there first.
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesExplPackage{texign-core}{2026/11/05}{0.1.0}{Texign identity core}
+
+\sys_if_engine_luatex:F
+  {
+    \msg_new:nnn { texign } { engine }
+      { Texign~needs~LuaLaTeX.~Compile~with~lualatex~(or~the~texign~command). }
+    \msg_critical:nn { texign } { engine }
+  }
+
+\RequirePackage{texign-options}
+
+% ---- colours (DECISIONS.md, palette B2) ------------------------------------
+\RequirePackage{xcolor}
+% one dark grey for text, one dark accent (István 2026-12-12: "more uniform"): exercises, answers and sources
+% take the accent, remarks the grey; only warnings keep a colour of their own
+\definecolor{ink}    {HTML}{1F2328}
+\definecolor{muted}  {HTML}{5C6670}
+\definecolor{rule}   {HTML}{D0D4D9}
+\definecolor{paper}  {HTML}{FFFFFF}
+\definecolor{accent} {HTML}{963A45}
+\definecolor{example}{HTML}{963A45}
+\definecolor{remark} {HTML}{5C6670}
+\definecolor{warning}{HTML}{B0781F}
+\definecolor{source} {HTML}{963A45}
+% lines to write on (answer lines, blanks, slots): darker than the table rules, so they survive a photocopy
+\definecolor{write}  {HTML}{8C939A}
+
+% ---- fonts: IBM Plex from TeX Live, loaded by file name ----------------------
+\RequirePackage{fontspec}
+\RequirePackage[warnings-off={mathtools-colon,mathtools-overbracket}]{unicode-math}
+\cs_new:Npn \__texign_plex:nn #1#2
+  % #1 family file prefix, #2 extra features
+  {
+    { #1 } [ Extension = .otf , UprightFont = *-Regular , ItalicFont = *-Italic ,
+      BoldFont = *-SemiBold , BoldItalicFont = *-SemiBoldItalic ,
+      Scale = 0.94 , #2 ]
+  }
+\exp_last_unbraced:Ne \setmainfont { \__texign_plex:nn { IBMPlexSerif } { } }
+\exp_last_unbraced:Ne \setsansfont { \__texign_plex:nn { IBMPlexSans } { } }
+\setmonofont { IBMPlexMono }
+  [ Extension = .otf , UprightFont = *-Regular , ItalicFont = *-Italic ,
+    BoldFont = *-SemiBold , BoldItalicFont = *-SemiBoldItalic , Scale = 0.94 ]
+\setmathfont { IBMPlexMath-Regular.otf } [ Scale = 0.94 ]
+\newfontfamily \condensedfont { IBMPlexSansCondensed }
+  [ Extension = .otf , UprightFont = *-Regular , ItalicFont = *-Italic ,
+    BoldFont = *-SemiBold , BoldItalicFont = *-SemiBoldItalic , Scale = 0.94 ]
+\NewDocumentCommand \condensed { } { \condensedfont }
+% Plex has no small caps: acronyms are capitals with light tracking.
+\NewDocumentCommand \acronym { m }
+  { { \addfontfeatures { LetterSpace = 5 } \text_uppercase:n {#1} } }
+
+% ---- languages ---------------------------------------------------------------
+% lang=ro|en|fr selects the main language; all three are always loaded, so
+% \inlang{fr}{...} and the inlanguage environment work in any document.
+% babel's ini locales (independent of the optional .ldf files). Every name
+% LaTeX generates comes from the tables below, set through babel, so it
+% survives language switches.
+\RequirePackage{babel}
+\prop_const_from_keyval:Nn \c__texign_babel_prop { ro = romanian , en = english , fr = french }
+\cs_new:Npn \texign_babel_name:n #1 { \prop_item:Nn \c__texign_babel_prop {#1} }
+\cs_generate_variant:Nn \texign_babel_name:n { V , e }
+\clist_map_inline:nn { ro , en , fr }
+  {
+    \str_if_eq:VnF \g_texign_lang_tl {#1}
+      { \use:e { \exp_not:N \babelprovide [ import ] { \texign_babel_name:n {#1} } } }
+  }
+\use:e { \exp_not:N \babelprovide [ import , main ] { \texign_babel_name:V \g_texign_lang_tl } }
+\RequirePackage{csquotes}
+\iow_log:e { Texign~language:~\g_texign_lang_tl }
+
+% a passage in another language: \inlang{fr}{...} or
+% \begin{inlanguage}{en} ... \end{inlanguage} (hyphenation, quotes)
+\NewDocumentCommand \inlang { m +m }
+  { \foreignlanguage { \texign_babel_name:e { \texign_lang:n {#1} } } {#2} }
+\NewDocumentEnvironment { inlanguage } { m }
+  { \use:e { \exp_not:N \begin { otherlanguage* } { \texign_babel_name:e { \texign_lang:n {#1} } } } }
+  { \end { otherlanguage* } }
+
+% French spacing: the usual space typed before ; : ! ? and inside « » becomes
+% unbreakable (thin before ; ! ?), so punctuation never starts a line
+\lua_now:e
+  {
+    texign_french_language = \int_use:c { l@french } ;
+    dofile ( kpse.find_file ( "texign-french.lua" ) )
+  }
+
+% localised strings: \texignstring{key}. These are the terms Romanian,
+% English and French academic texts actually use.
+\prop_new:N \g__texign_strings_ro_prop
+\prop_new:N \g__texign_strings_en_prop
+\prop_new:N \g__texign_strings_fr_prop
+\prop_gset_from_keyval:Nn \g__texign_strings_ro_prop
+  {
+    author = Autor , role = Rol , contact = Contact , version = Versiune , docid = Cod~intern ,
+    institution = Instituție , rights = Toate~drepturile~rezervate ,
+    definition = Definiție , concept = Concept , example = Exemplu ,
+    remark = Notă , warning = Atenție , summary = Rezumat ,
+    instructions = Instrucțiuni , source = Sursă , notes = Note ,
+    figure = Figura , table = Tabelul , chapter = Capitolul ,
+    bibliography = Bibliografie , references = Referințe , primary = Surse~primare ,
+    secondary = Literatură~secundară ,
+    glossary = Glosar , abbreviations = Abrevieri , chronology = Cronologie ,
+    contents = Cuprins , listfigures = Lista~figurilor , listtables = Lista~tabelelor ,
+    appendix = Anexa , part = Partea , index = Index , abstract = Rezumat ,
+    page = Pagina , see = vezi , seealso = vezi~și ,
+    exercise = Exercițiul , question = Întrebarea , answer = Răspuns ,
+    answers = Răspunsuri , activity = Activitate , name = Nume , class = Clasa ,
+    date = Data , score = Punctaj , point = punct , points = puncte ,
+  }
+\prop_gset_from_keyval:Nn \g__texign_strings_en_prop
+  {
+    author = Author , role = Role , contact = Contact , version = Version , docid = Document~ID ,
+    institution = Institution , rights = All~rights~reserved ,
+    definition = Definition , concept = Concept , example = Example ,
+    remark = Note , warning = Warning , summary = Summary ,
+    instructions = Instructions , source = Source , notes = Notes ,
+    figure = Figure , table = Table , chapter = Chapter ,
+    bibliography = Bibliography , references = References , primary = Primary~sources ,
+    secondary = Secondary~literature ,
+    glossary = Glossary , abbreviations = Abbreviations , chronology = Chronology ,
+    contents = Contents , listfigures = List~of~Figures , listtables = List~of~Tables ,
+    appendix = Appendix , part = Part , index = Index , abstract = Abstract ,
+    page = Page , see = see , seealso = see~also ,
+    exercise = Exercise , question = Question , answer = Answer ,
+    answers = Answers , activity = Activity , name = Name , class = Class ,
+    date = Date , score = Score , point = point , points = points ,
+  }
+\prop_gset_from_keyval:Nn \g__texign_strings_fr_prop
+  {
+    author = Auteur , role = Fonction , contact = Contact , version = Version , docid = Référence ,
+    institution = Établissement , rights = Tous~droits~réservés ,
+    definition = Définition , concept = Concept , example = Exemple ,
+    remark = Remarque , warning = Attention , summary = Résumé ,
+    instructions = Consignes , source = Source , notes = Notes ,
+    figure = Figure , table = Tableau , chapter = Chapitre ,
+    bibliography = Bibliographie , references = Références , primary = Sources~primaires ,
+    secondary = Littérature~secondaire ,
+    glossary = Glossaire , abbreviations = Abréviations , chronology = Chronologie ,
+    contents = Table~des~matières , listfigures = Table~des~figures ,
+    listtables = Liste~des~tableaux ,
+    appendix = Annexe , part = Partie , index = Index , abstract = Résumé ,
+    page = Page , see = voir , seealso = voir~aussi ,
+    exercise = Exercice , question = Question , answer = Réponse ,
+    answers = Réponses , activity = Activité , name = Nom , class = Classe ,
+    date = Date , score = Note , point = point , points = points ,
+  }
+% hand babel the names LaTeX prints by itself (\figurename, \contentsname...)
+\cs_new_protected:Npn \__texign_caption:nnn #1#2#3
+  % #1 language code, #2 babel's name for the caption, #3 our string key
+  {
+    \use:e
+      {
+        \exp_not:N \setlocalecaption { \texign_babel_name:n {#1} } {#2}
+          { \prop_item:cn { g__texign_strings_#1_prop } {#3} }
+      }
+  }
+\clist_map_inline:nn { ro , en , fr }
+  {
+    \__texign_caption:nnn {#1} { figure } { figure }
+    \__texign_caption:nnn {#1} { table } { table }
+    \__texign_caption:nnn {#1} { contents } { contents }
+    \__texign_caption:nnn {#1} { listfigure } { listfigures }
+    \__texign_caption:nnn {#1} { listtable } { listtables }
+    \__texign_caption:nnn {#1} { bib } { bibliography }
+    \__texign_caption:nnn {#1} { ref } { references }
+    \__texign_caption:nnn {#1} { index } { index }
+    \__texign_caption:nnn {#1} { chapter } { chapter }
+    \__texign_caption:nnn {#1} { part } { part }
+    \__texign_caption:nnn {#1} { appendix } { appendix }
+    \__texign_caption:nnn {#1} { abstract } { abstract }
+    \__texign_caption:nnn {#1} { page } { page }
+    \__texign_caption:nnn {#1} { see } { see }
+    \__texign_caption:nnn {#1} { also } { seealso }
+    \__texign_caption:nnn {#1} { glossary } { glossary }
+  }
+\cs_new:Npn \texign_string:n #1
+  { \prop_item:cn { g__texign_strings_ \g_texign_lang_tl _prop } {#1} }
+\NewExpandableDocumentCommand \texignstring { m } { \texign_string:n {#1} }
+
+\RequirePackage{microtype}
+% ---- spacing and emphasis (István 2026-12-12) ------------------------------------
+% one gap between paragraphs, headings, exercises, questions and boxes; the other spacing is the line's own
+\skip_new:N \texigngap
+\AtBeginDocument { \skip_gset:Nn \texigngap { 0.6 \baselineskip plus 0.1 \baselineskip minus 0.05 \baselineskip } }
+% \texignairy: papers and books breathe, only worksheets stay compact (István 2026-12-12): one line's gap between paragraphs and parts
+% (István 2026-12-20) its optional argument is the gap in lines: Normal 0.95, Loose 1.5
+\NewDocumentCommand \texignairy { O{0.95} }
+  { \AtBeginDocument { \skip_gset:Nn \texigngap { #1 \baselineskip plus 0.15 \baselineskip minus 0.05 \baselineskip } \setlength \parskip { \texigngap } } }
+% \texigngapsize{0.45}: the gap between blocks in lines, paragraphs left as they are (Compact)
+\NewDocumentCommand \texigngapsize { m }
+  { \AtBeginDocument { \skip_gset:Nn \texigngap { #1 \baselineskip plus 0.1 \baselineskip minus 0.05 \baselineskip } } }
+% what stands out: bold and the accent colour (Texign's own), or only letter case (\texignemphasis{case}:
+% no bold, no colour; headings in capitals, strong text in capitals)
+\cs_new_protected:Npn \texignstrongfont { \bfseries }
+\cs_new_protected:Npn \texign_strong:n #1 { \textbf {#1} }
+\NewDocumentCommand \texignstrong { m } { \texign_strong:n {#1} }
+% capitals only for a single word (István 2026-12-12: "drop all caps for stuff that is more than one word")
+\seq_new:N \l__texign_caps_seq
+\tl_new:N \l__texign_caps_tl
+\cs_new_protected:Npn \texign_caps:n #1
+  {
+    \tl_set:Ne \l__texign_caps_tl { \text_expand:n {#1} }
+    \seq_set_split:NnV \l__texign_caps_seq { ~ } \l__texign_caps_tl
+    \int_compare:nNnTF { \seq_count:N \l__texign_caps_seq } > { 1 }
+      {#1}
+      { { \addfontfeatures { LetterSpace = 6 } \text_uppercase:n {#1} } }
+  }
+\NewDocumentCommand \texigncaps { m } { \texign_caps:n {#1} }
+\bool_new:N \g_texign_case_bool
+\NewDocumentCommand \texignemphasis { m }
+  {
+    \str_if_eq:nnT {#1} { case }
+      {
+        \bool_gset_true:N \g_texign_case_bool
+        \cs_gset_protected:Npn \texignstrongfont { \mdseries }
+        \cs_gset_protected:Npn \texign_strong:n ##1 { \texign_caps:n {##1} }
+        \colorlet { accent } { ink }
+        \colorlet { example } { ink }
+        \colorlet { source } { ink }
+        \cs_if_exist:NT \setkomafont
+          {
+            \setkomafont { disposition } { \sffamily \mdseries \color{ink} }
+            \setkomafont { descriptionlabel } { \sffamily \mdseries }
+            \renewcommand* \sectionformat { \thesection \hspace{0.6em} }
+            \renewcommand* \subsectionformat { \thesubsection \hspace{0.7em} }
+            \renewcommand* \subsubsectionformat { \thesubsubsection \hspace{0.6em} }
+          }
+      }
+  }
+% the word "Exercise" in the document's language (an answer key made in Curodav's Documents)
+\NewExpandableDocumentCommand \texignexercisename { } { \texign_string:n { exercise } }

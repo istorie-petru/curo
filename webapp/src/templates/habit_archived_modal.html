@@ -1,0 +1,22 @@
+{% from "_empty_state.html" import empty_state %}
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{% from "_settings_rows.html" import item_row %}
+{% block title %}{{ _("Archived habits") }}{% endblock %}
+{% block content %}
+{% call modal(kind="view", title='Archived habits', size="small") %}
+{% if archived %}
+<div class="settings-window-card">
+    {% for h in archived %}
+    {% call item_row(h.title, '', 'repeat') %}
+        <form method="post" action="/tasks/{{ h.uid }}/unarchive" class="form-inline" data-cc-change="task">
+            <button type="submit" class="icon-btn" title="{{ _("Restore") }}" aria-label="{{ _("Restore habit: %(a)s", a=(h.title)) }}">{{ icon('rotate-ccw', 'icon-sm') }}</button>
+        </form>
+    {% endcall %}
+    {% endfor %}
+</div>
+{% else %}
+{{ empty_state('No archived habits', size='compact') }}
+{% endif %}
+{% endcall %}
+{% endblock %}

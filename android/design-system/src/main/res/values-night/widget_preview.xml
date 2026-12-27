@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dark ones. -->
+<resources>
+    <color name="preview_surface">#0F150F</color>
+    <color name="preview_primary">#64DE88</color>
+    <color name="preview_on_primary">#003918</color>
+    <color name="preview_text">#DEE4DA</color>
+    <color name="preview_quiet">#BDCABB</color>
+    <color name="preview_box">#275232</color>
+    <color name="preview_on_box">#95C49B</color>
+    <color name="preview_strong">#22A657</color>
+    <color name="preview_on_strong">#002A10</color>
+    <color name="preview_track">#3E4A3E</color>
+    <color name="preview_mark">#B0CCC8</color>
+</resources>

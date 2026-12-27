@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notes widget as the launcher's picker shows it, with made-up content. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/preview_panel" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/preview_pinned_notes" android:textSize="14sp" android:textColor="@color/preview_primary" android:maxLines="1" android:layout_weight="1" android:textStyle="bold"/>
+        <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/widget_week" android:importantForAccessibility="no" android:tint="@color/preview_on_box" android:background="@drawable/preview_round_quiet" android:padding="7dp" android:layout_marginEnd="6dp"/>
+        <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/widget_add" android:importantForAccessibility="no" android:tint="@color/preview_on_strong" android:background="@drawable/preview_round_strong" android:padding="7dp"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="6dp">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/preview_reading_list" android:textSize="13sp" android:textColor="@color/preview_text" android:maxLines="1" android:layout_weight="1"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_20_dec" android:textSize="12sp" android:textColor="@color/preview_quiet" android:maxLines="1"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="6dp">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/preview_thesis_outline" android:textSize="13sp" android:textColor="@color/preview_text" android:maxLines="1" android:layout_weight="1"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_18_dec" android:textSize="12sp" android:textColor="@color/preview_quiet" android:maxLines="1"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="6dp">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/preview_recipes" android:textSize="13sp" android:textColor="@color/preview_text" android:maxLines="1" android:layout_weight="1"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/preview_9_dec" android:textSize="12sp" android:textColor="@color/preview_quiet" android:maxLines="1"/>
+    </LinearLayout>
+</LinearLayout>

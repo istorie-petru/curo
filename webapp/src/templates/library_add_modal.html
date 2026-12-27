@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{# The one way into the library: the shared Add window (static/ui/kit/add.js), told what to do by static/library_add.js. Files
+   first, or none; then the details on the left and the search on the right, one entry a file. #}
+{% block title %}{{ _("Add to the library") }}{% endblock %}
+{% block content %}
+{% call modal(kind="upload", title="Add to the library", form="library-add-form", save_label="Upload", save_icon="upload", back=(return_to or none), back_name='Back') %}
+<form id="library-add-form" method="post" action="/library/new/file" data-library-add="{{ {'kinds': kinds, 'kind': kind, 'spaces': space_items, 'space': space, 'q': q, 'back': return_to}|tojson|forceescape }}">
+    <cd-uploads label="{{ _("Choose or drop books and documents") }}" formats="EPUB, PDF, MOBI, CBZ, CBR" accept="{{ accept }}" multiple folders once></cd-uploads>
+</form>
+{% endcall %}
+{% endblock %}

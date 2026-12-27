@@ -1,0 +1,49 @@
+#!/usr/bin/python3 -I
+"""curo-mirror-sshd's AuthorizedKeysCommand (D33), installed by curo-ctl, owned by root. The app keeps only {computer: public key}
+in keys.json; every authorized_keys line is written here, so nothing the app writes can add options: an ed25519 key, bound to the
+home network and Tailscale, with no forwarding, no terminal, and mirror-serve as its only command."""
+
+import base64
+import json
+import re
+import sys
+
+KEYS = "@DATA_DIR@/mirror/keys.json"
+LIB = "@LIB_DIR@"
+RANGES = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,fc00::/7"
+ED25519 = b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20"
+
+
+def lines(keys: dict) -> list[str]:
+    out = []
+    for computer, key in sorted(keys.items()):
+        if not (isinstance(computer, str) and re.fullmatch(r"pc-[0-9a-f]{12}", computer) and isinstance(key, str)):
+            continue
+        parts = key.split()
+        if len(parts) < 2 or parts[0] != "ssh-ed25519" or not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", parts[1]):
+            continue
+        try:
+            blob = base64.b64decode(parts[1], validate=True)
+        except ValueError:
+            continue
+        if len(blob) != 51 or not blob.startswith(ED25519):
+            continue
+        out.append(f'from="{RANGES}",restrict,command="{LIB}/mirror-serve {computer}" ssh-ed25519 {parts[1]} curo:{computer}')
+    return out
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2 or argv[1] != "curo-mirror":
+        return 0
+    try:
+        with open(KEYS, encoding="utf-8") as f:
+            keys = json.load(f)
+    except (OSError, ValueError):
+        return 0
+    if isinstance(keys, dict):
+        print("\n".join(lines(keys)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

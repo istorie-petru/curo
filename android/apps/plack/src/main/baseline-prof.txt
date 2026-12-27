@@ -1,0 +1,4 @@
+# Start-up profile, written by hand (no Macrobenchmark run): the app's own code is compiled ahead of time on install,
+# so the first screens do not wait for the JIT. Compose, the SDK and the design system bring their own profiles.
+HSPLorg/curodav/plack/**->**(**)**
+Lorg/curodav/plack/**;

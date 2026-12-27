@@ -1,0 +1,47 @@
+# Installed to /etc/nginx/sites-available/curo by install-nginx.sh ('curo-ctl update' puts a newer one in place).
+# Loopback-only path router: cloudflared's single ingress rule points at
+# 127.0.0.1:8380, and this splits traffic by path:
+#   /sync/pipe       -> curo.service as a WebSocket (the desktop's folder sync away from home)
+#   everything else  -> curo.service (127.0.0.1:8300)
+
+# A WebSocket asks to upgrade; the name is Curo's own so it never meets a map of Curodav's in a shared nginx.
+map $http_upgrade $curo_connection {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 127.0.0.1:8380;
+    server_name _;
+
+    # The app limits each file itself (src/uploads.py); the browser sends big files in parts of 32 MB.
+    client_max_body_size 4100M;
+
+    # The pipe carries Syncthing's own connection: upgraded, unbuffered, and open as long as the sync runs.
+    location = /sync/pipe {
+        proxy_pass http://127.0.0.1:8300;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $curo_connection;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8300;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_http_version 1.1;
+        # Songs, films and books stream as they are (D33): Range passes to the app, which answers 206 with the exact part; nginx
+        # never spools a film to its own temp files first and never compresses media (the app gzips only text).
+        proxy_max_temp_file_size 0;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+        gzip off;
+    }
+}

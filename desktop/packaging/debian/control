@@ -1,0 +1,40 @@
+Source: curo-desktop
+Section: utils
+Priority: optional
+Maintainer: Curo <noreply@curodav.invalid>
+Build-Depends: debhelper-compat (= 13), dh-python, python3-all, pybuild-plugin-pyproject, python3-hatchling
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: curo-desktop
+Architecture: all
+Depends: ${misc:Depends}, ${python3:Depends}, python3-textual, python3-mutagen, python3-cryptography, syncthing, libnotify-bin, python3-gi,
+ gir1.2-ecal-2.0, gir1.2-ebook-1.2, gir1.2-edataserver-1.2, evolution-data-server, gir1.2-gstreamer-1.0,
+ gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libsecret-tools, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7)
+Suggests: mpv, python3-nautilus
+Description: Curo for GNOME: Secretary and Music
+ Secretary: calendar, tasks and contacts from your Curo inside GNOME's own apps, volumes and folder sync with the
+ server through Curo's own Syncthing, reminders in the notification center. Music: a local-first player over your
+ synced music. Command line and text interface included.
+
+Package: curo-notes
+Architecture: all
+Depends: ${misc:Depends}, curo-desktop (= ${binary:Version}), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7), gir1.2-gtksource-5
+Provides: curo-curodemic, curo-curonote
+Replaces: curo-curodemic, curo-curonote
+Breaks: curo-curodemic, curo-curonote
+Description: Notes for Curo
+ Notes, the journal, sources, citations and highlights over your synced Curo Notes folder: every note a plain
+ Markdown file, quick notes from anywhere, a book beside a note to quote it, PDFs built by your Curo, and a text
+ window for other Markdown, LaTeX and BibTeX files. Replaces Curodemic and Curonote.
+
+Package: curo-library
+Architecture: all
+Depends: ${misc:Depends}, curo-desktop (= ${binary:Version}), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7)
+Provides: curo-curoread
+Replaces: curo-curoread
+Breaks: curo-curoread
+Description: Library for Curo
+ Your Curo's books, articles, comics and manga: Browse what has a file, Reading that fills itself, your
+ collections, series opened like albums, books and articles read a chapter at a time and comics page by page,
+ kept on this computer for offline. Replaces Curoread.

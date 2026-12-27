@@ -1,0 +1,3 @@
+data/org.curo.Library.desktop usr/share/applications/
+packaging/icons/hicolor/scalable/apps/org.curo.Library.svg usr/share/icons/hicolor/scalable/apps/
+packaging/icons/hicolor/symbolic/apps/org.curo.Library-symbolic.svg usr/share/icons/hicolor/symbolic/apps/

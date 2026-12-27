@@ -1,0 +1,75 @@
+{# One row of a Home section (secretariat.build). `key` is the
+   section's key; `x` its row: a task, an event occurrence, a habit, a note, a contact, a transaction, or a Coming up item ({kind, item, title, day,
+   rel, url, icon, color}). Anything already past turns gray (static/calendar_past.js reads data-start / data-end). #}
+{% from "_widget_items.html" import widget_pill, task_pill, icon_pill %}
+{% from "_habit_page_row.html" import habit_check_control %}
+
+{% macro when(value, all_day=false) -%}
+{{ (value[:10] | relative_date) }}{% if value and value|length > 10 and not all_day %} {{ value | fmt_time }}{% endif %}
+{%- endmacro %}
+
+{% macro event_url(e) -%}
+/events/{{ e.uid }}{% if e.recurrence and e.occurrence_date %}?occurrence_date={{ e.occurrence_date | urlencode }}{% endif %}
+{%- endmacro %}
+
+{% macro task_row(request, t, pill_text, pill_color='gray', timed=true, day='') %}
+<div class="sec-row{% if t.status == 'done' %} is-done{% endif %}"{% if timed and t.due_at %} data-start="{{ t.due_at }}"{% if t.due_at|length <= 10 %} data-all-day="1"{% endif %}{% endif %}>
+    <span class="sec-lead">{{ task_pill(request, t.tag_items, t) }}</span>
+    <a class="sec-title" href="/tasks/{{ t.uid }}" data-modal>{{ t.title }}</a>
+    <span class="sec-pills">{% if day %}<span class="sec-day">{{ day | relative_date }}</span>{% endif %}{{ widget_pill(pill_text, pill_color) }}</span>
+</div>
+{% endmacro %}
+
+{% macro event_row(e, pill_text, pill_color='blue') %}
+<div class="sec-row{% if e.now %} is-now{% endif %}" data-start="{{ e.start_at }}" data-end="{{ e.end_at or '' }}"{% if e.all_day %} data-all-day="1"{% endif %}>
+    <span class="sec-lead">{{ icon_pill(e.calendar_color, ((e.tag_items | first).icon if e.tag_items else '') | default('calendar', true)) }}</span>
+    <a class="sec-title" href="{{ event_url(e) }}" data-modal>{{ e.title }}</a>
+    <span class="sec-pills">{{ widget_pill(pill_text, pill_color) }}</span>
+</div>
+{% endmacro %}
+
+{% macro row(request, key, x) %}
+{% if key == 'overdue' %}{{ task_row(request, x, (_('Overdue') ~ ' · ' ~ when(x.due_at)), 'red', timed=false) }}
+{% elif key in ('tasks_today', 'tasks_week') %}{{ task_row(request, x, when(x.due_at)) }}
+{% elif key == 'in_progress' %}{{ task_row(request, x, 'In progress', 'blue', timed=false) }}
+{% elif key == 'someday' %}{{ task_row(request, x, 'No date', 'gray', timed=false) }}
+{% elif key == 'events_today' %}
+{% if x.now %}{{ event_row(x, (_('Now') ~ ((' · ' ~ _('until %(t)s')|format(t=x.until)) if x.until else '')), 'green') }}
+{% else %}{{ event_row(x, (_('All day') if x.all_day or x.start_at|length <= 10 else (x.start_at | fmt_time))) }}{% endif %}
+{% elif key == 'next_days' %}{{ event_row(x, when(x.start_at, x.all_day)) }}
+{% elif key == 'habits' %}
+<div class="sec-row">
+    <span class="sec-lead">{{ habit_check_control(x, ' habit-check-widget') }}</span>
+    <a class="sec-title" href="{{ x.detail_url }}" data-modal>{{ x.title }}</a>
+    {# A counted habit says its count, as its page does (HB-1): "3/8 glasses", not how often it repeats. #}
+    <span class="sec-pills">{% if x.is_quantity %}{{ widget_pill(x.today_value|int ~ '/' ~ x.target|int ~ ((' ' ~ x.unit) if x.unit else ''), 'gray') }}{% else %}{{ widget_pill(x.recurrence_label, 'gray') }}{% endif %}</span>
+</div>
+{% elif key == 'coming' %}
+{% if x.kind == 'task' %}{{ task_row(request, x.item, x.rel, 'gray', timed=false, day=x.day if x.far else '') }}
+{% else %}
+<div class="sec-row sec-coming-{{ x.what or x.kind }}">
+    <span class="sec-lead">{{ icon_pill(x.color, x.icon) }}</span>
+    <a class="sec-title" href="{{ x.url }}"{% if x.kind == 'event' %} data-modal{% endif %}>{% if x.kind == 'deadline' %}{{ _('%(a)s deadline')|format(a=x.title) }}{% else %}{{ x.title }}{% endif %}</a>
+    <span class="sec-pills">{% if x.far %}<span class="sec-day">{{ x.day | relative_date }}</span>{% endif %}{{ widget_pill(x.rel, 'red' if x.kind == 'deadline' or x.what == 'exam' else 'gray') }}</span>
+</div>
+{% endif %}
+{% elif key == 'people' %}
+<div class="sec-row">
+    <span class="sec-lead sec-lead-avatar">{{ avatar(x, lazy=True) }}</span>
+    <a class="sec-title" href="/contacts/{{ x.uid }}" data-modal>{{ x.full_name or x.org or _('(no name)') }}</a>
+    {% if x.org and x.full_name %}<span class="sec-pills">{{ widget_pill(x.org, 'gray') }}</span>{% endif %}
+</div>
+{% elif key == 'money' %}
+<div class="sec-row">
+    <span class="sec-lead">{{ icon_pill(x.icon_color, x.icon) }}</span>
+    <a class="sec-title" href="/finance/transactions/{{ x.uid }}/edit" data-modal>{% if x.correction %}{{ _('Balance correction') }}{% else %}{{ x.title or _('No description') }}{% endif %}</a>
+    <span class="sec-pills"><span class="sec-day">{{ x.day | relative_date }}</span>{{ widget_pill(x.amount_text, x.color) }}</span>
+</div>
+{% elif key == 'notes' %}
+<div class="sec-row">
+    <span class="sec-lead">{{ icon_pill(x.type_color, x.type_icon) }}</span>
+    <a class="sec-title" href="/notebook/{{ x.uid }}/window" data-modal>{{ x.title }}</a>
+    <span class="sec-pills">{% if x.pinned %}{{ widget_pill('Pinned', 'gray', 'pin') }}{% else %}{{ widget_pill(x.updated_at | relative_date, 'gray') }}{% endif %}</span>
+</div>
+{% endif %}
+{% endmacro %}

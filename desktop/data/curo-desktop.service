@@ -1,0 +1,16 @@
+[Unit]
+Description=Curo for GNOME (sync, calendar and contacts, folders, reminders)
+After=graphical-session.target network-online.target
+PartOf=graphical-session.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/curo service run
+Restart=on-failure
+# back off: 5 s, then longer each time up to 10 minutes, and never give up (systemd 254+; older ones keep 5 s)
+RestartSec=5
+RestartSteps=6
+RestartMaxDelaySec=600
+
+[Install]
+WantedBy=graphical-session.target

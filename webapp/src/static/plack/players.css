@@ -1,0 +1,115 @@
+/* The players' own pages (players.js; István 2026-12-26): Collections as tiles, and a series or a show laid out like an album in
+   Curosound (sound.css .snd-head, .snd-big-play, .snd-line): a big cover with its title, one round button, then numbered rows. */
+.plr-side-count{margin-left:auto; color:var(--fg-tertiary); font-size:var(--text-xs);}
+.plr-more{display:flex; margin:var(--space-4) auto 0;}
+
+/* a series as one cover: a small count on its corner, the covers stacked behind */
+.plr-series-card{text-decoration:none;}
+.plr-count{left:auto; right:6px; display:inline-flex; align-items:center; gap:3px;}
+.plr-count .icon{width:12px; height:12px;}
+
+/* Collections: square tiles, Reading first */
+.plr-colls{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:var(--space-4) var(--space-3);}
+.plr-coll{display:flex; flex-direction:column; gap:6px; min-width:0; padding:0; border:0; background:none; color:var(--fg-primary); font:inherit; text-align:left; text-decoration:none; cursor:pointer;}
+.plr-coll > .plk-coll-art{width:100%; height:auto; aspect-ratio:1; transition:transform .15s var(--ease-standard);}
+.plr-coll:hover > .plk-coll-art{transform:translateY(-2px);}
+.plr-coll:focus-visible{outline:none;}
+.plr-coll:focus-visible > .plk-coll-art{outline:2px solid var(--accent); outline-offset:2px;}
+.plr-coll-text{display:flex; flex-direction:column; gap:2px; min-width:0;}
+.plr-coll-new > .plk-coll-art{background:none; color:var(--fg-tertiary); box-shadow:inset 0 0 0 1px var(--separator);}
+.plr-coll-new:hover > .plk-coll-art{color:var(--accent);}
+
+/* Home: three equal cards in a grid, each on its own background (István 2026-12-26) */
+.plr-conts{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:var(--space-3);}
+.plr-conts .plk-cont{padding:var(--space-3) var(--space-4); border-radius:var(--radius-lg);}
+.plr-conts .plk-cont > .plk-cover{width:64px;}
+
+/* the album: as Curosound's, in a compact head (no empty space) */
+.plr-album-head{display:flex; align-items:center; gap:var(--space-5); margin:var(--space-2) 0 var(--space-5);}
+.plr-album-art{width:120px; flex:none;}
+.plr-album-art .plk-cover{border-radius:var(--radius-sm); box-shadow:0 4px 16px rgb(0 0 0 / .22);}
+.plr-album-text{flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;}
+.plr-album-text h1{margin:0; font-size:var(--text-2xl, 26px); line-height:1.15; overflow-wrap:anywhere;}
+.plr-album-facts{color:var(--fg-secondary); font-size:var(--text-sm);}
+.plr-actions{display:flex; align-items:center; gap:12px; padding-top:var(--space-2);}
+.plr-big-play{display:inline-flex; flex:none; align-items:center; justify-content:center; width:44px; height:44px; border:0; border-radius:50%; background:var(--accent); color:var(--fg-on-accent); cursor:pointer; transition:transform var(--dur-fast) var(--ease-standard);}
+.plr-big-play:hover{transform:scale(1.07);}
+.plr-big-play:active{transform:scale(.95);}
+.plr-big-play .icon{width:20px; height:20px;}
+.plr-next-note{color:var(--fg-secondary); font-size:var(--text-sm); margin-right:auto;}
+
+/* volumes and episodes: one table */
+.plr-rows{display:flex; flex-direction:column;}
+.plr-row{display:grid; grid-template-columns:44px minmax(0,1fr) 90px 180px 36px; align-items:center; gap:12px; min-height:44px; padding:2px 8px; border-radius:var(--radius-control);}
+.plr-row:not(.plr-head):hover{background:var(--row-hover);}
+.plr-head{min-height:32px; margin-bottom:4px; border-bottom:1px solid var(--separator); border-radius:0; color:var(--fg-tertiary); font-size:var(--text-xs);}
+.plr-head .plr-row-state{text-align:right;}
+.plr-row.is-next{background:var(--bg-secondary);}
+.plr-row.is-done .plr-row-name strong{color:var(--fg-tertiary);}
+.plr-row.is-missing{opacity:.55;}
+.plr-num{display:flex; justify-content:center; align-items:center; height:32px; padding:0; border:0; background:none; color:var(--fg-tertiary); font:inherit; font-variant-numeric:tabular-nums; cursor:pointer;}
+.plr-num .icon{display:none; color:var(--fg-primary);}
+.plr-row:not(.plr-head):hover .plr-num .icon, .plr-num:focus-visible .icon{display:block;}
+.plr-row:not(.plr-head):hover .plr-num span, .plr-num:focus-visible span{display:none;}
+.plr-row-title{display:flex; align-items:center; gap:12px; min-width:0; padding:0; border:0; background:none; color:var(--fg-primary); font:inherit; text-align:left; cursor:pointer;}
+.plr-row-art .plk-cover{width:28px;}
+.plr-row-name{display:flex; flex-direction:column; min-width:0;}
+.plr-row-name strong{font-weight:var(--font-weight-regular); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.plr-row-what{color:var(--fg-tertiary); font-size:var(--text-sm); font-variant-numeric:tabular-nums;}
+.plr-row-state{display:flex; flex-direction:column; gap:4px; min-width:0; color:var(--fg-tertiary); font-size:var(--text-xs); text-align:right;}
+.plr-row.is-done .plr-row-state{color:var(--accent);}
+.plr-row-more{visibility:hidden;}
+.plr-row:hover .plr-row-more, .plr-row-more:focus-visible, .plr-row-more[aria-expanded="true"]{visibility:visible;}
+.plr-season{margin:var(--space-4) 0 4px; padding:0 8px; color:var(--fg-secondary); font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.06em;}
+.plr-about{margin-top:var(--space-5);}
+/* Home after István's example (2026-12-26 12:12, 12:20): figures as cards on top, then a wide and a narrow column with no
+   card backgrounds. */
+.plr-dash{display:grid; grid-template-columns:minmax(0,2fr) minmax(280px,1fr); gap:var(--space-6); align-items:start; margin-top:var(--space-5);}
+.plr-dash-wide, .plr-dash-narrow{display:flex; flex-direction:column; gap:var(--space-6); min-width:0;}
+.plr-panel{min-width:0;}
+.plr-panel-head{display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-bottom:var(--space-3);}
+.plr-panel-head h2{margin:0; font-size:var(--text-lg, 1.125rem); font-weight:var(--font-weight-regular);}
+.plr-see{font-size:var(--text-sm); color:var(--accent); text-decoration:none;}
+.plr-figs{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:var(--space-3);}
+.plr-fig{display:flex; align-items:center; gap:var(--space-3); min-width:0; padding:var(--space-3) var(--space-4); border-radius:var(--radius-lg); background:var(--bg-secondary);}
+.plr-fig-icon{display:grid; place-items:center; width:40px; height:40px; flex:none; border-radius:50%; color:color-mix(in srgb, var(--tone) 70%, var(--fg-primary)); background:color-mix(in srgb, var(--tone) 28%, transparent);}
+.plr-fig-icon .icon{width:18px; height:18px;}
+.plr-fig-text{display:flex; flex-direction:column; min-width:0;}
+.plr-fig-text strong{font-size:var(--text-xl, 1.375rem); font-weight:var(--font-weight-regular); line-height:1.15;}
+.plr-fig-text small{color:var(--fg-secondary); font-size:var(--text-xs); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.plr-figs .is-blue{--tone:var(--cal-accent-blue);} .plr-figs .is-green{--tone:var(--cal-accent-green);}
+.plr-figs .is-orange{--tone:var(--cal-accent-orange);} .plr-figs .is-purple{--tone:var(--cal-accent-purple);}
+.plr-shelf-rows{display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:var(--space-4) var(--space-3);}
+.plr-keep{display:flex; flex-direction:column; gap:var(--space-3);}
+.plr-keep-row{display:flex; gap:var(--space-3); align-items:stretch; padding:4px; margin:-4px; border-radius:var(--radius-md, 8px); cursor:pointer;}
+.plr-keep-row:hover, .plr-keep-row:focus-visible{background:var(--row-hover, color-mix(in srgb, var(--fg-primary) 5%, transparent)); outline:none;}
+.plr-keep-row > .plk-cover{width:64px; flex:none;}
+.plr-keep-row > .plk-cover .plk-cover-title{display:none;}
+.plr-keep-text{display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; padding:4px 0;}
+.plr-keep-text strong{font-weight:var(--font-weight-regular); overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;}
+.plr-keep-prog{display:flex; flex-direction:column; align-items:flex-end; gap:4px; margin-top:auto; color:var(--fg-secondary);}
+.plr-keep-prog .plk-bar{width:100%;}
+.plr-authors{display:flex; flex-direction:column;}
+.plr-author{display:grid; grid-template-columns:30px minmax(0,1.4fr) minmax(0,1fr) 36px; align-items:center; gap:var(--space-3); padding:6px 4px; margin:0 -4px; border-radius:var(--radius-sm); color:inherit; text-decoration:none;}
+a.plr-author:hover, a.plr-author:focus-visible{background:var(--row-hover, color-mix(in srgb, var(--fg-primary) 5%, transparent)); outline:none;}
+.plr-author-head{padding-block:0 4px; color:var(--fg-secondary); font-size:var(--text-xs);}
+.plr-author-head > :last-child, .plr-author-count{text-align:right;}
+.plr-author-name, .plr-author-what{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--text-sm);}
+.plr-author-what{color:var(--fg-secondary);}
+.plr-author-count{font-size:var(--text-sm); font-variant-numeric:tabular-nums;}
+.plr-see-count{color:var(--fg-secondary); font-size:var(--text-xs);}
+@media (max-width:1200px){ .plr-shelf-rows{grid-template-columns:repeat(4, minmax(0,1fr));} .plr-shelf-rows > :nth-child(n+13){display:none;} }
+/* One column: Continue reading right after the figures. */
+@media (max-width:1000px){ .plr-dash{display:flex; flex-direction:column; align-items:stretch;} .plr-dash-wide, .plr-dash-narrow{display:contents;}
+  .plr-keep-panel{order:0;} .plr-shelf-rows{order:1;} .plr-authors-panel{order:2;} }
+@media (max-width:700px){ .plr-figs{grid-template-columns:repeat(2, minmax(0,1fr));} .plr-fig-text small{white-space:normal;} .plr-shelf-rows{grid-template-columns:repeat(3, minmax(0,1fr));} .plr-shelf-rows > :nth-child(n+10){display:none;} }
+@media (max-width:1100px){ .plr-conts{grid-template-columns:repeat(2, minmax(0,1fr));} }
+@media (max-width:720px){
+  .plr-conts{grid-template-columns:minmax(0,1fr);}
+  .plr-album-art{width:88px;}
+  .plr-album-text h1{font-size:1.4rem;}
+  .plr-row{grid-template-columns:28px minmax(0,1fr) 90px; gap:8px;}
+  .plr-row-what, .plr-row > :last-child{display:none;}
+  .plr-colls{grid-template-columns:repeat(auto-fill, minmax(110px, 1fr));}
+}
+@media (hover:none){ .plr-row-more{visibility:visible;} }

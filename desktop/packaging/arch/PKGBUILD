@@ -1,0 +1,64 @@
+# Curo for GNOME, for Curo's own signed pacman repository (not the AUR).
+# Build: packaging/repo/build.sh (signed repo for pacman and apt); publishing needs István's go, see packaging/repo/README.md
+pkgbase=curo-desktop
+pkgname=(curo-desktop curo-notes curo-library)
+pkgver=6.26.1228
+pkgrel=1
+pkgdesc="Curo for GNOME: Secretary (today, calendar, tasks, volumes and syncing) and Music, with the background service"
+arch=('any')
+url="https://github.com/istorie-petru/curo"
+license=('AGPL-3.0-or-later')
+depends=('python' 'python-textual' 'python-mutagen' 'python-cryptography' 'syncthing' 'libnotify'
+         'python-gobject' 'evolution-data-server' 'gst-plugins-base' 'gst-plugins-good' 'libsecret' 'gtk4' 'libadwaita>=1:1.7')
+optdepends=('mpv: music playback without GStreamer'
+            'nautilus-python: sync marks and right-click actions in GNOME Files'
+            'gst-plugins-ugly: more audio formats')
+makedepends=('python-build' 'python-installer' 'python-hatchling')
+source=()  # built from the gnome/ folder this file sits in
+
+build() {
+  cd "$startdir/../.."
+  python -m build --wheel --no-isolation
+}
+
+package_curo-desktop() {
+  cd "$startdir/../.."
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 data/curo-desktop.service "$pkgdir/usr/lib/systemd/user/curo-desktop.service"
+  install -Dm644 -t "$pkgdir/usr/share/applications" data/org.curo.Secretary.desktop data/org.curo.Music.desktop
+  install -Dm644 data/org.curo.Secretary.search-provider.ini "$pkgdir/usr/share/gnome-shell/search-providers/org.curo.Secretary.search-provider.ini"
+  install -Dm644 packaging/nautilus/curo-files.py "$pkgdir/usr/share/nautilus-python/extensions/curo-files.py"
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/emblems" packaging/icons/hicolor/scalable/emblems/*.svg
+  for app in Secretary Music; do
+    install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/apps" "packaging/icons/hicolor/scalable/apps/org.curo.$app.svg"
+    install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/symbolic/apps" "packaging/icons/hicolor/symbolic/apps/org.curo.$app-symbolic.svg"
+  done
+}
+
+# Notes: notes, the journal, sources, citations and highlights, and the text window (Curonote and Curodemic before Curo 6).
+# Its code ships in curo-desktop; this adds the launcher, the icon and GtkSourceView.
+package_curo-notes() {
+  pkgdesc="Notes for Curo: notes, the journal, sources, citations and highlights over your synced Curo Notes, PDFs from the server"
+  depends=("curo-desktop=$pkgver-$pkgrel" 'gtksourceview5' 'python-gobject' 'libadwaita>=1:1.7')
+  optdepends=('libspelling: spell checking in the text window')
+  provides=('curo-curodemic' 'curo-curonote')
+  replaces=('curo-curodemic' 'curo-curonote')
+  conflicts=('curo-curodemic' 'curo-curonote')
+  cd "$startdir/../.."
+  install -Dm644 data/org.curo.Notes.desktop "$pkgdir/usr/share/applications/org.curo.Notes.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/apps" packaging/icons/hicolor/scalable/apps/org.curo.Notes.svg
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/symbolic/apps" packaging/icons/hicolor/symbolic/apps/org.curo.Notes-symbolic.svg
+}
+
+# Library: books, articles, comics and manga from Curo (Curoread before Curo 6). Its code ships in curo-desktop.
+package_curo-library() {
+  pkgdesc="Library for Curo: books, articles, comics and manga from your Curo, read here and kept for offline"
+  depends=("curo-desktop=$pkgver-$pkgrel" 'python-gobject' 'libadwaita>=1:1.7')
+  provides=('curo-curoread')
+  replaces=('curo-curoread')
+  conflicts=('curo-curoread')
+  cd "$startdir/../.."
+  install -Dm644 data/org.curo.Library.desktop "$pkgdir/usr/share/applications/org.curo.Library.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/apps" packaging/icons/hicolor/scalable/apps/org.curo.Library.svg
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/symbolic/apps" packaging/icons/hicolor/symbolic/apps/org.curo.Library-symbolic.svg
+}

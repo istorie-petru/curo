@@ -1,0 +1,35 @@
+{# The signed-out pages (login, its code step and first-run setup), István 2026-12-27: no app chrome and no data before sign-in.
+   The kit's own action window (<cd-window>, _modal.html) sits over an empty outline of Home (header bar, sidebar, cards), drawn
+   here, so a signed-out person sees the app's window over the place they are about to arrive at. A page sets the title block
+   and fills the window block with a modal() call. setup.css draws the outline and places the window. #}
+<!DOCTYPE html>
+<html lang="{{ language() }}" data-palette="{{ color_theme(request) if request is defined else 'fidelity' }}" data-mode="{{ color_mode(request) if request is defined else 'system' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Curo{% endblock %}</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon-32.png') }}">
+    <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
+    <link rel="stylesheet" href="{{ static_url('style.css') }}">
+    <link rel="stylesheet" href="{{ static_url('ui/kit.css') }}">
+    <link rel="stylesheet" href="{{ static_url('setup.css') }}">
+    <style nonce="{{ csp_nonce() }}">:root{--accent:{{ accent_color_hex(request) }};--fg-on-accent:{{ accent_text_color(request) }};}</style>
+    <script src="{{ static_url('ui/theme.js') }}"></script>
+</head>
+<body class="setup-page">
+    {% include "_icons_sprite.html" %}
+    <div class="setup-home" aria-hidden="true">
+        <div class="setup-bar"><span></span><span></span><span></span><span class="setup-bar-search"></span><span></span><span></span><span class="setup-bar-me"></span></div>
+        <div class="setup-rail">{% for n in range(6) %}<span></span>{% endfor %}</div>
+        <div class="setup-cards">
+            <div class="setup-card setup-card-banner"></div>
+            <div class="setup-card"><i></i><i></i><i></i><i></i></div>
+            <div class="setup-card"><i></i><i></i><i></i></div>
+        </div>
+    </div>
+    <div class="setup-scrim">
+    {% block window %}{% endblock %}
+    </div>
+    <script defer src="{{ static_url('ui/kit.js') }}"></script>
+</body>
+</html>

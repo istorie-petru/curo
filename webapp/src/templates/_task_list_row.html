@@ -1,0 +1,29 @@
+{% from "_inputs.html" import checkbox_input %}
+{% from "_action_menu.html" import action_menu with context %}
+{% from "_widget_items.html" import widget_pill %}
+{% from "_sec_rows.html" import when %}
+{# One task as a list row, calm by default (mockups/calm-2026-12-11): the round check marks it done, the title opens the
+   task's window, one quiet tag sits under the title, and the date shows at the right as a pill, red once it is late. The select
+   box and the menu show on hover. Every other field is changed in the window.
+   `skip_tag` is the heading's tag or space name: a tag that only repeats its heading is left out. `group` is kept for callers. #}
+{% macro task_list_row(t, skip_tag="", group="") %}
+{% set _done = t.status in ('done', 'archived') %}
+{% set _tag = (t.tag_items | rejectattr('name', 'equalto', skip_tag) | list | first) if t.tag_items else none %}
+<div class="contact-row-wrap task-row{% if _done %} task-row-completed{% endif %}" data-uid="{{ t.uid }}">
+    {{ checkbox_input({'class': 'row-select', 'data-uid': (t.uid), 'aria-label': _('Select ') ~ (t.title), 'autocomplete': 'off'}) }}
+    <button type="button" class="task-check is-{{ t.status }}" data-task-check data-uid="{{ t.uid }}" data-status="{{ t.status }}" aria-pressed="{{ 'true' if _done else 'false' }}" aria-label="{{ (_('Mark as not done: ') if _done else _('Mark as done: ')) ~ t.title }}" title="{{ status_labels[t.status] }}">{{ icon('check', 'icon-sm') }}</button>
+    <span class="task-row-main">
+        <a class="contact-row task-row-title" href="/tasks/{{ t.uid }}" data-modal>{{ t.title }}</a>
+        {# A tag opens its space's page filtered to it (as the sidebar's tag links do); a space opens its page; a tag in no space has no page. #}
+        {% if _tag and _tag.space %}<a class="task-row-tag" href="/groups/{{ _tag.space | urlencode }}{% if not _tag.is_space %}?tag={{ _tag.name | urlencode }}{% endif %}">{{ _tag.name }}</a>
+        {% elif _tag %}<span class="task-row-tag">{{ _tag.name }}</span>{% endif %}
+    </span>
+    {# The date as Home writes it, a pill: "Today 17:00", "Tomorrow"; late is a red pill, never red text (DL-1, F4, F5). #}
+    <span class="task-row-date">{% if t.due_at %}{{ widget_pill(when(t.due_at), 'red' if t is late else 'gray') }}{% endif %}</span>
+    {{ action_menu([
+        {'label': _('Duplicate'), 'icon': 'copy', 'form_action': '/tasks/' ~ t.uid ~ '/duplicate', 'modal_follow': true},
+    ] + university_menu(request, 'task', t.uid) + [
+        {'label': _('Delete task'), 'icon': 'trash', 'danger': true, 'form_action': '/tasks/' ~ t.uid ~ '/delete', 'undo': t.title, 'change': 'task'},
+    ], aria_label='More actions for ' ~ t.title) }}
+</div>
+{% endmacro %}

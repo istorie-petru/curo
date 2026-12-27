@@ -1,0 +1,31 @@
+{% from "_empty_state.html" import empty_state %}
+{# Habits page body (habits H2) -- also the async-CRUD region fragment
+   (GET /habits/regions), re-rendered by static/habit_actions.js after every
+   check-in or habit edit so streaks and the To do / On track split stay
+   exact. Expects: todo, on_track, has_habits (routers/habits.py). #}
+{% from "_habit_page_row.html" import habit_page_row with context %}
+{% from "_section_row.html" import section_row %}
+<div id="habits-body" class="main-shell-body habits-body">
+{% if has_habits %}
+    {% if todo %}
+    <section class="habits-section" aria-labelledby="habits-todo-h">
+        {% call section_row(todo|length, id='habits-todo-h') %}{{ _("To do") }}{% endcall %}
+        <ul class="habit-list">{% for h in todo %}{{ habit_page_row(h) }}{% endfor %}</ul>
+    </section>
+    {% endif %}
+    {% if on_track %}
+    <section class="habits-section" aria-labelledby="habits-done-h">
+        {% call section_row(on_track|length, id='habits-done-h') %}{% if todo %}{{ _("On track") }}{% else %}{{ _("All done for now") }}{% endif %}{% endcall %}
+        <ul class="habit-list">{% for h in on_track %}{{ habit_page_row(h) }}{% endfor %}</ul>
+    </section>
+    {% endif %}
+    {% if paused %}
+    <section class="habits-section" aria-labelledby="habits-paused-h">
+        {% call section_row(paused|length, id='habits-paused-h') %}{{ _("Paused") }}{% endcall %}
+        <ul class="habit-list">{% for h in paused %}{{ habit_page_row(h) }}{% endfor %}</ul>
+    </section>
+    {% endif %}
+{% else %}
+{{ empty_state('No habits yet', 'repeat') }}
+{% endif %}
+</div>

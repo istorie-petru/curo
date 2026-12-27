@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{% from "_inputs.html" import text_input %}
+{% from "_empty_state.html" import empty_state %}
+{% from "_view_rows.html" import vi_rows, open_row %}
+{% import "_view_field_rows.html" as fr with context %}
+{# The New school year window (István 2026-12-17): a block as a semester is in Academic. Its classes are made from the programmes, how many
+   of each. Breaks come only from a holiday calendar (Settings > Calendar). #}
+{% block title %}{{ _("New school year") }}{% endblock %}
+{% block content %}
+{% call modal(kind="new", title="New school year", size="medium", form='teaching-year-form') %}
+<form method="post" action="/teaching/years" id="teaching-year-form" class="vf-form" autocomplete="off" data-follow-redirect>
+    {% call vi_rows('School year') %}
+    {{ fr.text_row('type', 'Name', 'title', title, '', open=true, attrs={'required': true, 'autofocus': true}) }}
+    {{ fr.date_row('calendar', 'Starts', 'start', start, '', open=true, required=true) }}
+    {{ fr.date_row('calendar', 'Ends', 'end', end, '', open=true, required=true) }}
+    {% set _cal = [{'uid': '', 'name': _('No holidays')}] %}{% for c in calendars %}{% set _void = _cal.append({'uid': c, 'name': c}) %}{% endfor %}
+    {{ fr.pick_row('sun', 'Holidays', 'holidays', _cal, holidays, 'teaching-year-form', open=true) }}
+    {% endcall %}
+    {% if programmes %}
+    {% call vi_rows('How many classes from each programme') %}
+    {% for p in programmes %}{% set _t %}{{ p.title }}{% if p.level == 'grade' and p.grade %} · {{ _("grade %(g)s", g=p.grade) }}{% elif p.level == 'any' %} · {{ _("any grade") }}{% endif %}{% endset %}
+    {% call open_row('book-open', _t, cls='teach-count') %}<div class="field"><label class="sr-only" for="count-{{ p.uid }}">{{ _("How many classes") }}</label>{{ text_input({'id': 'count-' ~ p.uid, 'name': 'count:' ~ p.uid, 'value': '', 'inputmode': 'numeric', 'pattern': '[0-9]*', 'aria-label': _('How many classes of %(p)s', p=p.title)}) }}</div>{% endcall %}
+    {% endfor %}
+    {% endcall %}
+    {% else %}
+    {{ empty_state('No programme yet', 'layers', 'Make one under Programmes to fill new years with classes.', 'compact') }}
+    {% endif %}
+</form>
+{% endcall %}
+{% endblock %}

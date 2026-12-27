@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The colours of the widget previews in the launcher's picker; each app sets its own, the same as its light and dark scheme (AppSchemes.kt). -->
+<resources>
+    <color name="preview_surface">#F5FBF1</color>
+    <color name="preview_primary">#006B33</color>
+    <color name="preview_on_primary">#FFFFFF</color>
+    <color name="preview_text">#171D17</color>
+    <color name="preview_quiet">#3E4A3E</color>
+    <color name="preview_box">#BBECC1</color>
+    <color name="preview_on_box">#416C4A</color>
+    <color name="preview_strong">#008742</color>
+    <color name="preview_on_strong">#F7FFF3</color>
+    <color name="preview_track">#D9E6D7</color>
+    <color name="preview_mark">#4A6360</color>
+</resources>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{% from "_settings_rows.html" import item_row %}
+{% block title %}{{ _("Connected computers") }}{% endblock %}
+{% block content %}
+{# Settings > Connections > Connect a computer ⋯ > Connected computers (István 2026-12-27): each one with its last sync and Remove. #}
+{% call modal(kind="view", title="Connected computers", done_url='/settings/connections') %}
+<div class="card settings-card settings-window-card">
+    {% for c in sync_computers %}
+    {% call item_row(c.name, (_("Last synced %(a)s", a=(c.last_day|short_day)) if c.last_seen else _("Connected")) ~ ' · ' ~ c.last_ip, 'monitor') %}
+    <form method="post" action="/settings/libraries/computer-remove" data-confirm-sheet="{{ _("Disconnect %(a)s? It is cut off at once; its files stay where they are.", a=c.name) }}" data-confirm-label="{{ _("Remove") }}">
+        <input type="hidden" name="computer" value="{{ c.id }}">
+        <button type="submit" class="icon-btn" title="{{ _("Remove %(a)s", a=c.name) }}" aria-label="{{ _("Remove %(a)s", a=c.name) }}">{{ icon('x', 'icon-sm') }}</button></form>
+    {% endcall %}
+    {% else %}
+    {% call item_row(_("No computer yet"), _("Connect one with a code from the page"), 'monitor') %}{% endcall %}
+    {% endfor %}
+</div>
+{% endcall %}
+{% endblock %}

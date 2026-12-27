@@ -1,0 +1,24 @@
+{# The planned pauses of habits, a View window: a list, and "Add a pause" that opens its own window (habit_pause_new.html). #}
+{% extends "base.html" %}
+{% from "_modal.html" import modal %}
+{% from "_empty_state.html" import empty_state %}
+{% from "_settings_rows.html" import item_row %}
+{% block title %}{{ _("Pauses") }}{% endblock %}
+{% block content %}
+{% call modal(kind="view", title='Pauses', size="small") %}
+{% if pauses %}
+<div class="settings-window-card">
+    {% for p in pauses %}
+    {% call item_row(p.habit_title, (p.start_date|day) ~ ' – ' ~ (p.end_date|day), 'pause') %}
+        <form method="post" action="/habits/pauses/{{ p.uid }}/delete" class="form-inline" data-modal-keep-open data-cc-change="task" data-cc-action="edit">
+            <button type="submit" class="icon-btn" title="{{ _("Remove") }}" aria-label="{{ _("Remove pause: %(a)s", a=(p.habit_title)) }}">{{ icon('x', 'icon-sm') }}</button>
+        </form>
+    {% endcall %}
+    {% endfor %}
+</div>
+{% else %}
+{{ empty_state('No pauses planned', size='compact') }}
+{% endif %}
+<a href="/habits/pauses/new" class="vf-add" data-modal>{{ icon('plus', 'icon-sm') }} {{ _("Add a pause") }}</a>
+{% endcall %}
+{% endblock %}

@@ -1,0 +1,101 @@
+"""Settings > Web apps: Curotrack and its players in one place. The first view lists them; each then has a view of its own that starts
+with the same card (where it opens, profile menu, phone app) and goes on with its settings: Curotrack's is the old Settings > Library,
+Curosound's the music, Curocast's the feeds. The values come from
+web_apps.py and settings_apps.py, so this router runs no SQL.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
+from fastapi.responses import RedirectResponse
+
+from .. import music_lyrics, settings_apps, web_apps
+from ..deps import get_db, respond, templates
+from ..header_views import WEB_APPS
+
+router = APIRouter(tags=["settings"])
+_CRUMBS = [{"url": "/settings", "name": "Settings"}]
+
+
+def _db_path(request: Request):
+    return request.app.state.settings.db_path
+
+
+def _app(request: Request, key: str) -> dict:
+    """The app as Settings shows it; 404 for an unknown one or one whose module is off."""
+    app = next((a for a in web_apps.listed(_db_path(request)) if a["key"] == key), None)
+    if app is None:
+        raise HTTPException(404, "No such web app")
+    return app
+
+
+def _page(key: str) -> str:
+    return f"{WEB_APPS}/{key}"
+
+
+@router.get(WEB_APPS)
+def apps_page(request: Request):
+    return templates.TemplateResponse("settings_web_apps.html", {
+        "request": request, "active_tab": "settings_web_apps", "crumbs": _CRUMBS, "title": "Web apps",
+        "web_apps": web_apps.listed(_db_path(request))})
+
+
+@router.get(WEB_APPS + "/{key}")
+def app_page(key: str, request: Request, view: str = "", conn=Depends(get_db)):
+    app = _app(request, key)
+    card = {"app": app, "phone": settings_apps.phone_app(conn, key)}
+    if key == "plack":
+        from .media import library_settings_page
+
+        return library_settings_page(request, view, conn, **card)
+    common = {"request": request, "active_tab": "settings_web_apps", "crumbs": _CRUMBS, "title": app["title"], **card}
+    from .settings_libraries import library_context
+
+    values = settings_apps.sound(conn) if key == "sound" else {}
+    feeds = settings_apps.feeds(conn) if key == "curocast" else {}
+    from .media import app_sources
+
+    return templates.TemplateResponse("settings_web_app.html", {**common, "v": values, "f": feeds, "sync": library_context(request, conn)["sync"],
+                                                                "sources": app_sources(conn, key)})
+
+
+@router.post(WEB_APPS + "/{key}/menu")
+def save_menu(key: str, request: Request, on: str = Form(""), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
+    _app(request, key)
+    web_apps.set_menu(conn, _db_path(request), key, bool(on))
+    return respond(x_requested_with, _page(key))
+
+
+@router.post(WEB_APPS + "/{key}/active")
+def save_active(key: str, request: Request, on: str = Form(""), back: str = Form(""), x_requested_with: str | None = Header(default=None),
+                conn=Depends(get_db)):
+    _app(request, key)
+    web_apps.set_on(conn, _db_path(request), key, on == "1")
+    return respond(x_requested_with, WEB_APPS if back == "list" else _page(key))  # the list's ⋯ menu shows the list again
+
+
+@router.post(WEB_APPS + "/sound/lyrics-online")
+def save_lyrics_online(request: Request, on: str = Form(""), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
+    _app(request, "sound")
+    music_lyrics.set_online(conn, bool(on))
+    return respond(x_requested_with, _page("sound"))
+
+
+@router.get(WEB_APPS + "/plack/needs/{gap}")
+def plack_needs(gap: str, request: Request, conn=Depends(get_db)):
+    """One gap of "Needs a look": every book that has it, each opening its page to fix it."""
+    from .. import book_details
+
+    _app(request, "plack")
+    if gap not in book_details.NEEDS:
+        raise HTTPException(404, "Not found")
+    rows = book_details.needs_a_look(conn)[gap]
+    return templates.TemplateResponse("settings_plack_needs_modal.html", {"request": request, "title": book_details.NEEDS[gap], "rows": rows})
+
+
+
+
+@router.get("/settings/library")
+def old_library(request: Request):
+    query = request.url.query
+    return RedirectResponse(_page("plack") + (f"?{query}" if query else ""), status_code=303)

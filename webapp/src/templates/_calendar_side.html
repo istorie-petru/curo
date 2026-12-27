@@ -1,0 +1,34 @@
+{# 4 weeks' right panel (István 2026-12-27): Academic's panel (.cal-rail, the same as Week and 3 days). Under the month and today,
+   Soon: what the days on screen hold after today, day by day, events across days first. #}
+{% from "_empty_state.html" import empty_state %}
+<aside class="cal-rail cd-side" id="calendar-side" aria-label="{{ _("Soon") }}">
+    <div class="rsb-handle" data-rsb-handle="calendar" role="separator" aria-orientation="vertical" tabindex="0" title="{{ _("Drag to resize") }}" aria-label="{{ _("Drag to resize") }}"></div>
+    {% include "_calendar_side_top.html" %}
+    <section class="cal-rail-group">
+        <div class="wcard-label">{{ _("Soon") }}</div>
+        {% set ns = namespace(shown=0) %}
+        {% for week in weeks %}{% for day in week.days if day.iso > today_iso and ns.shown < 6 %}
+        {% set _col = loop.index %}
+        {% set bars = [] %}
+        {% for bar in week.bars %}{% if bar.col_start <= _col < bar.col_start + bar.col_span and (bar.is_start or day.is_today) %}{% set _void = bars.append(bar) %}{% endif %}{% endfor %}
+        {% set items = day.rows + day.overflow %}
+        {% if bars or items %}
+        {% set ns.shown = ns.shown + 1 %}
+        <div class="sidebar-allday-day">
+            <a class="sidebar-allday-head" href="/calendar/plan?date_={{ day.iso }}">{% if day.is_today %}{{ _("Today") }}, {% endif %}{{ day.date|ldate('%a') }} {{ day.date.day }}</a>
+            {% for bar in bars %}
+            <a class="sidebar-allday-row" href="/events/{{ bar.event.uid }}{% if bar.event.recurrence %}?occurrence_date={{ bar.event.occurrence_date | urlencode }}{% endif %}" data-modal title="{{ bar.event.title }}"><span class="color-dot cal-{{ bar.event.calendar_color }}"></span><span class="sidebar-allday-title">{{ bar.event.title }}</span></a>
+            {% endfor %}
+            {% for item in items %}
+            {% if item.kind == "event" %}
+            <a class="sidebar-allday-row{% if item.event.skipped %} is-skipped{% endif %}" href="/events/{{ item.event.uid }}{% if item.event.recurrence %}?occurrence_date={{ item.event.occurrence_date | urlencode }}{% endif %}" data-modal title="{{ item.event.title }}"><span class="color-dot cal-{{ item.event.calendar_color }}"></span><span class="sidebar-allday-title">{{ item.event.title }}</span>{% if item.event.start_at %}<span class="sidebar-allday-time">{{ item.event.start_at | fmt_time }}</span>{% endif %}</a>
+            {% else %}
+            <a class="sidebar-allday-row" href="/tasks/{{ item.task.uid }}" data-modal title="{{ item.task.title }}">{{ icon(((item.task.tag_items | first).icon if item.task.tag_items else '') | default('check-square', true), 'icon-sm') }}<span class="sidebar-allday-title">{{ item.task.title }}</span></a>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endfor %}{% endfor %}
+        {% if not ns.shown %}{{ empty_state('Nothing soon', size='compact') }}{% endif %}
+    </section>
+</aside>

@@ -1,0 +1,8 @@
+{# The library entry page's one-choice dropdowns (citation_view_modal.html), bound to its form. Kind-specific rows carry
+   data-cite-types and are shown by static/citation_fields.js. #}
+{% macro single(name, label, items, selected, wide=false, pill_colors=none, allow_new=false) %}{% set label = label|tr %}
+{% set ms_pill_colors = pill_colors %}{% set ms_allow_new = allow_new %}
+{% set ms_mode = 'single' %}{% set ms_form_id = 'citation-form' %}{% set ms_name = name %}{% set ms_label = label %}{% set ms_remote = '' %}
+{% set ms_items = items %}{% set ms_selected = selected %}{% set ms_wide = wide %}
+{% include "_widget_list_multiselect.html" %}
+{% endmacro %}
