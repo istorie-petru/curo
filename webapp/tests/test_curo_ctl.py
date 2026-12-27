@@ -40,7 +40,7 @@ def test_every_part_file_parses():
 def test_help_names_each_part():
     done = _ctl("help")
     assert done.returncode == 0
-    for words in ("network setup", "apps add", "voice install", "install all", "restart all", "login token"):
+    for words in ("network setup", "apps [list]", "voice install", "install all", "restart all", "login token"):
         assert words in done.stdout
     assert "radicale" not in done.stdout.lower()
 
@@ -49,7 +49,7 @@ def test_status_reports_every_part_without_root():
     done = _ctl("status")
     assert done.returncode == 0, done.stderr
     names = [line.split()[0] for line in done.stdout.splitlines() if line.strip()]
-    for part in ("core", "firewall", "library", "ocr", "voice", "texign", "plack", "sound", "curocast"):
+    for part in ("core", "firewall", "library", "ocr", "voice", "texign", "curotrack", "sound", "pineart"):
         assert part in names
     assert "radicale" not in names
 
@@ -106,21 +106,13 @@ def test_the_one_line_installer_stops_before_touching_an_unsupported_machine(tmp
 
 
 def test_deploy_set_keeps_the_other_lines(tmp_path):
-    (tmp_path / "deploy.env").write_text('DOMAIN_APP=app.example.org\nTUNNEL_NAME=curodav\n# a note\nEXTRA_DOMAINS="sound.example.org"\n')
-    out = _helpers(tmp_path, 'deploy_set TUNNEL_NAME home; deploy_set APP_SOUND sound.example.org; '
-                             'echo "$(deploy_var DOMAIN_APP)|$(deploy_var TUNNEL_NAME)|$(deploy_var EXTRA_DOMAINS)|$(deploy_var APP_SOUND)"')
-    assert out.strip() == "app.example.org|home|sound.example.org|sound.example.org"
+    (tmp_path / "deploy.env").write_text('DOMAIN_APP=app.example.org\nTUNNEL_NAME=curodav\n# a note\nPROXY_MODE="cloudflare"\n')
+    out = _helpers(tmp_path, 'deploy_set TUNNEL_NAME home; deploy_set NEW_ONE yes; '
+                             'echo "$(deploy_var DOMAIN_APP)|$(deploy_var TUNNEL_NAME)|$(deploy_var PROXY_MODE)|$(deploy_var NEW_ONE)"')
+    assert out.strip() == "app.example.org|home|cloudflare|yes"
     text = (tmp_path / "deploy.env").read_text()
     assert "# a note" in text and text.count("TUNNEL_NAME=") == 1
     assert oct((tmp_path / "deploy.env").stat().st_mode & 0o777) == "0o600"
-
-
-def test_extra_domains_keep_hosts_added_by_hand(tmp_path):
-    (tmp_path / "deploy.env").write_text('EXTRA_DOMAINS="files.example.org sound.example.org"\n')
-    out = _helpers(tmp_path, 'echo "$(extra_domains_with add pineart.example.org)"; echo "$(extra_domains_with add sound.example.org)"; '
-                             'echo "$(extra_domains_with remove sound.example.org)"')
-    assert out.splitlines() == ["files.example.org sound.example.org pineart.example.org",
-                                "files.example.org sound.example.org", "files.example.org"]
 
 
 def test_env_vars_are_set_and_taken_out(tmp_path):
@@ -130,50 +122,25 @@ def test_env_vars_are_set_and_taken_out(tmp_path):
     assert out.strip() == "http://127.0.0.1:5150||/x.sqlite"
 
 
-def test_apps_add_and_remove_follow_deploy_env(tmp_path):
-    (tmp_path / "deploy.env").write_text('DOMAIN_APP=app.example.org\nEXTRA_DOMAINS="files.example.org"\n')
-    (tmp_path / ".env").write_text("CC_DB_PATH=/x.sqlite\n")
-    (tmp_path / "site").write_text("")
-    stubs = (f'require_root() {{ :; }}; restart_app() {{ :; }}; NGINX_SITE={tmp_path / "site"}; '
-             'network_route() { echo "route $(deploy_var EXTRA_DOMAINS)"; }; web_app_address() { echo "address $*"; }; ')
-    out = _helpers(tmp_path, stubs + "apps_add sound sound.example.org; apps_add sound music.example.org; apps_add curocast CUROCAST.example.org; "
-                                     "apps_remove sound; echo \"$(deploy_var APP_SOUND)|$(deploy_var APP_CUROCAST)\"")
-    lines = [line for line in out.splitlines() if line.startswith(("route", "address")) or "|" in line]
-    assert lines == ["route files.example.org sound.example.org", "address sound https://sound.example.org",
-                     "route files.example.org music.example.org", "address sound https://music.example.org",
-                     "route files.example.org music.example.org curocast.example.org", "address curocast https://curocast.example.org",
-                     "route files.example.org curocast.example.org", "address sound ", "|curocast.example.org"]
-
-
-def test_apps_add_refuses_the_main_address(tmp_path):
+def test_web_apps_are_only_paths_under_the_main_address(tmp_path):
+    """D31: 'apps' lists where each web app opens; there is no 'apps add' or 'apps remove' any more."""
     (tmp_path / "deploy.env").write_text("DOMAIN_APP=app.example.org\n")
-    (tmp_path / ".env").write_text("")
-    out = _helpers(tmp_path, 'require_root() { :; }; (apps_add sound app.example.org) 2>&1 || echo "refused $?"')
-    assert "refused 2" in out
-
-
-def test_web_app_address_sets_reads_and_clears(tmp_path, monkeypatch, capsys):
-    import importlib.util
-
+    out = _helpers(tmp_path, 'row() { echo "$*"; }; apps_list')
+    assert "main on https://app.example.org/" in out
+    assert "sound path https://app.example.org/sound" in out and "pineart path https://app.example.org/pineart" in out
     from src import web_apps
 
-    monkeypatch.setenv("CC_DB_PATH", str(tmp_path / "t.sqlite"))
-    spec = importlib.util.spec_from_file_location("web_app_address", Path(__file__).resolve().parents[1] / "scripts" / "web_app_address.py")
-    script = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(script)
-    assert script.main(["sound", "https://sound.example.org"]) == 0
-    assert script.main(["sound"]) == 0
-    assert capsys.readouterr().out.strip() == "https://sound.example.org"
-    assert web_apps.is_on(tmp_path / "t.sqlite", "sound")
-    assert script.main(["sound", ""]) == 0 and script.main(["sound"]) == 0
-    assert capsys.readouterr().out.strip() == ""
-    assert script.main(["music", "x"]) == 2
-    assert script.main(["sound", "ftp://x"]) == 2
+    assert [line.split()[0] for line in out.splitlines()[1:]] == [web_apps.path(k).strip("/") for k, *_ in web_apps.APPS]
+    done = subprocess.run(["bash", str(CTL), "apps", "add", "sound", "sound.example.org"], capture_output=True, text=True, timeout=30)
+    assert done.returncode != 0
+    assert not (SCRIPTS.parent / "webapp" / "scripts" / "web_app_address.py").exists()
+    for path in [CTL, *sorted((SCRIPTS / "ctl").glob("*.sh")), SCRIPTS.parent / "deploy" / "cloudflared" / "install-cloudflared.sh"]:
+        assert "EXTRA_DOMAINS" not in path.read_text() and "apps_add" not in path.read_text(), path.name
 
 
 def test_adopt_writes_down_a_host_set_up_by_hand(tmp_path):
     """A 5.4.0 host: deploy.env without PROXY_MODE, a tunnel renamed, a route added by hand and one to another service."""
-    (tmp_path / "deploy.env").write_text('DOMAIN_APP=cd.example.org\nTUNNEL_NAME=curodav\nEXTRA_DOMAINS=""\n')
+    (tmp_path / "deploy.env").write_text('DOMAIN_APP=cd.example.org\nTUNNEL_NAME=curodav\n')
     (tmp_path / ".env").write_text("CC_RADICALE_USER=curodav\n")
     (tmp_path / "config.yml").write_text(
         "tunnel: abc-123\ningress:\n  - hostname: cd.example.org\n    service: http://127.0.0.1:8380\n"
@@ -181,13 +148,12 @@ def test_adopt_writes_down_a_host_set_up_by_hand(tmp_path):
         "  - hostname: music.example.org   # by hand\n    service: http://127.0.0.1:8380\n"
         "  - hostname: ssh.example.org\n    service: ssh://localhost:22\n  - service: http_status:404\n")
     stubs = (f'require_root() {{ :; }}; CLOUDFLARED_CONFIG={tmp_path / "config.yml"}; ADOPT_MARKER={tmp_path / "adopted"}; '
-             'tunnel_name_of() { echo home; }; '
-             'app_address_host() { [ "$1" = curocast ] && echo art.example.org || true; }; ')
-    out = _helpers(tmp_path, stubs + 'adopt_host 2>&1; for k in PROXY_MODE TUNNEL_NAME EXTRA_DOMAINS APP_SOUND APP_CUROCAST RADICALE_USER; '
+             'tunnel_name_of() { echo home; }; ')
+    out = _helpers(tmp_path, stubs + 'adopt_host 2>&1; for k in PROXY_MODE TUNNEL_NAME EXTRA_DOMAINS APP_SOUND RADICALE_USER; '
                                      'do echo "$k=$(deploy_var $k)"; done')
     assert "PROXY_MODE=cloudflare" in out and "TUNNEL_NAME=home" in out
-    assert "EXTRA_DOMAINS=sound.example.org music.example.org" in out
-    assert "APP_SOUND=sound.example.org" in out and "APP_CUROCAST=art.example.org" in out
+    assert "EXTRA_DOMAINS=\n" in out and "APP_SOUND=\n" in out  # web apps have no host of their own (D31)
+    assert "sound.example.org, music.example.org also lead here" in out
     assert "RADICALE_USER=\n" in out  # Radicale is retired: its user is no longer written down
     assert "ssh.example.org -> ssh://localhost:22" in out
     assert (tmp_path / "adopted").exists()
@@ -338,7 +304,7 @@ def test_beside_curodav_curo_adds_its_host_and_keeps_every_curodav_route(tmp_pat
 
 
 def test_beside_curodav_remove_gives_curodav_its_config_back(tmp_path):
-    _beside(tmp_path, "deploy_set DOMAIN_APP curo.example.org; deploy_set EXTRA_DOMAINS 'curosound.example.org';"
+    _beside(tmp_path, "deploy_set DOMAIN_APP curo.example.org;"
                       "beside_routes add; beside_routes remove")
     assert (tmp_path / "config.yml").read_text() == CURODAV_TUNNEL
 

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Installs cloudflared, creates (or reuses) a named Tunnel, routes
-# DOMAIN_APP's DNS at it, and runs it as a systemd service.
-# EXTRA_DOMAINS (optional, space-separated) names more hosts for the same
-# server, such as sound.<zone> and pineart.<zone> ('curo-ctl apps add').
+# DOMAIN_APP's DNS at it, and runs it as a systemd service. DOMAIN_APP is
+# Curo's one address: its web apps are paths under it (/sound, /pineart).
 # Idempotent except the interactive login (skipped if already authorized).
 set -euo pipefail
 
@@ -27,13 +26,6 @@ source "$ENV_FILE"
 for var in DOMAIN_APP TUNNEL_NAME; do
   if [ -z "${!var:-}" ] || [[ "${!var}" == *example.com* ]]; then
     echo "==> ${var} is unset or still a placeholder in deploy.env -- edit it first." >&2
-    exit 1
-  fi
-done
-
-for host in ${EXTRA_DOMAINS:-}; do
-  if ! [[ "$host" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]]; then
-    echo "==> EXTRA_DOMAINS holds '${host}', which is not a hostname -- fix it in ${ENV_FILE}." >&2
     exit 1
   fi
 done
@@ -111,10 +103,6 @@ fi
 
 echo "==> Routing DNS for ${DOMAIN_APP} at this tunnel..."
 cloudflared tunnel route dns "$TUNNEL_NAME" "$DOMAIN_APP" || echo "    (already routed, or needs manual attention -- see output above)"
-for host in ${EXTRA_DOMAINS:-}; do
-  echo "==> Routing DNS for ${host} at this tunnel..."
-  cloudflared tunnel route dns "$TUNNEL_NAME" "$host" || echo "    (already routed, or needs manual attention -- see output above)"
-done
 
 echo "==> Creating 'cloudflared' system user..."
 if ! id cloudflared >/dev/null 2>&1; then
@@ -125,16 +113,13 @@ echo "==> Installing config + credentials to ${CF_DIR}..."
 mkdir -p "$CF_DIR"
 cp "$CRED_FILE" "${CF_DIR}/${TUNNEL_ID}.json"
 extra="$(mktemp)"
-for host in ${EXTRA_DOMAINS:-}; do
-  printf '  - hostname: %s\n    service: http://127.0.0.1:8380\n' "$host" >> "$extra"
-done
 # A config edited by hand is backed up first, and its routes to other services (not nginx) are carried over, so a
-# re-run never drops them. Options written under such a route are not carried over; the backup still has them.
+# re-run never drops them. Other names that led to Curo's nginx (a web app's host of its own, before 2026-12-27) go. Options written under such a route are not carried over; the backup still has them.
 if [ -f "${CF_DIR}/config.yml" ]; then
   backup="${CF_DIR}/config.yml.bak-$(date +%Y%m%d-%H%M%S)"
   cp -p "${CF_DIR}/config.yml" "$backup"
   echo "==> The old config is kept as ${backup}."
-  python3 -I - "${CF_DIR}/config.yml" "$DOMAIN_APP" ${EXTRA_DOMAINS:-} <<'PY' >> "$extra"
+  python3 -I - "${CF_DIR}/config.yml" "$DOMAIN_APP" <<'PY' >> "$extra"
 import re, sys
 ours = set(sys.argv[2:])
 host = None
@@ -182,6 +167,3 @@ fi
 
 echo "==> Done. Once DNS has propagated:"
 echo "      https://${DOMAIN_APP}/          -> localhost:8380 (nginx) -> localhost:8300 (curo)"
-for host in ${EXTRA_DOMAINS:-}; do
-  echo "      https://${host}/ -> localhost:8380 (nginx) -> localhost:8300 (curo)"
-done

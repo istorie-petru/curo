@@ -55,8 +55,8 @@ authorization is kept, so later runs skip it.
   (`/etc/cloudflared/config.yml.bak-*`, `/etc/nginx/curo-site.bak-*`), and
   tunnel routes to other services are carried over.
 - `curo-ctl adopt` writes a host set up by hand into `deploy.env`.
-- `sudo curo-ctl apps add sound sound.example.com` (also `pineart`,
-  `captures`) gives a web app its own host name.
+- The web apps open under the one address, at `/sound`, `/pineart`,
+  `/curotrack` and the like; `curo-ctl apps` lists them.
 - `curo-ctl status` shows each piece; `curo-ctl network status` only this one.
 
 ## Setup by hand

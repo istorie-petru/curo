@@ -111,10 +111,8 @@ Network: reaching it from outside
   network status | network remove
   firewall setup | firewall status        ufw, ssh only
 
-Web apps on host names of their own
+Web apps: under Curo's address only (/sound, /pineart); Settings, Web apps switches them
   apps [list]
-  apps add plack|sound|curocast HOST      Curotrack, Curosound or Curocast, for example: apps add sound sound.example.com
-  apps remove APP
 
 Extras: each has install, status and remove
   library install [--path=DIR]            the Calibre book library folder (default ${LIBRARY_DEFAULT})
@@ -227,16 +225,15 @@ part_install() {
     core) cmd_install "$@" ;;
     network) network_setup "$@" ;;
     firewall) firewall_setup "$@" ;;
-    apps) err "Give each web app its host: curo-ctl apps add sound sound.example.com"; exit 2 ;;
+    apps) err "Web apps come with Curo, under its address (/sound, /pineart): nothing to install."; exit 2 ;;
     *) "${part}_install" "$@" ;;
   esac
 }
 
 part_remove() {
-  local a
   case "$1" in
     core) cmd_remove_core ;;
-    apps) for a in "${WEB_APPS[@]}"; do apps_remove "$a"; done ;;
+    apps) ;;  # nothing of their own outside Curo: they go with it
     firewall) err "The firewall stays; 'sudo ufw disable' turns it off by hand."; exit 2 ;;
     *) "${1}_remove" ;;
   esac
@@ -260,7 +257,7 @@ cmd_remove_parts() {
   if [ "$1" = all ]; then
     [ $# -eq 1 ] || { err "Usage: curo-ctl remove all"; exit 2; }
     # Curo itself last, after everything that hangs on it
-    set -- "${EXTRA_PARTS[@]}" apps network core
+    set -- "${EXTRA_PARTS[@]}" network core
   fi
   for p in "$@"; do is_part "$p" || no_part "$p"; done
   for p in "$@"; do part_remove "$p"; done
@@ -306,8 +303,6 @@ cmd_part() {
     network:setup) network_setup "$@" ;;
     firewall:setup) [ $# -eq 0 ] || { err "Usage: curo-ctl firewall setup"; exit 2; }; firewall_setup ;;
     apps: | apps:list) [ $# -eq 0 ] || apps_usage; apps_list ;;
-    apps:add) apps_add "$@" ;;
-    apps:remove) apps_remove "$@" ;;
     library:install | ocr:install | voice:install | texign:install) "${part}_install" "$@" ;;
     system:autoupdate) system_autoupdate "$@" ;;
     system:watchdog) [ $# -eq 0 ] || { system_usage; exit 2; }; system_watchdog ;;

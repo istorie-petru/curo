@@ -418,6 +418,19 @@ def describe(p: Plan) -> list[str]:
     return lines
 
 
+def _drop_app_addresses(conn) -> None:
+    """Curodav let a web app have a host name of its own; in Curo each is only a path under the one address (D31)."""
+    row = conn.execute("SELECT value FROM app_meta WHERE key = 'web_apps'").fetchone()
+    try:
+        kept = json.loads(row[0]) if row and row[0] else None
+    except ValueError:
+        kept = None
+    if not isinstance(kept, dict) or not isinstance(kept.get("apps"), dict):
+        return
+    apps = {k: {f: v for f, v in a.items() if f != "address"} for k, a in kept["apps"].items() if isinstance(a, dict)}
+    conn.execute("UPDATE app_meta SET value = ? WHERE key = 'web_apps'", (json.dumps({**kept, "apps": apps}),))
+
+
 def _has_table(conn: sqlite3.Connection, name: str) -> bool:
     return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)).fetchone() is not None
 
@@ -605,6 +618,7 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=None, yes_big
         if _has_table(conn, "app_meta"):
             conn.execute("UPDATE app_meta SET value = '0' WHERE key = 'syncthing_on'")
             conn.execute("DELETE FROM app_meta WHERE key = 'curo_plugins'")  # worked out afresh from Curodav's module switches
+            _drop_app_addresses(conn)
             if p.forced_modules:
                 row = conn.execute("SELECT value FROM app_meta WHERE key = 'modules_enabled'").fetchone()
                 switched = {k for k in ((row[0] if row else "") or "").split(",") if k}

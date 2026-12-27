@@ -45,7 +45,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
 
 from .log import get_logger
-from . import db, secret_store, web_apps
+from . import db, secret_store
 
 logger = get_logger(__name__)
 
@@ -487,10 +487,10 @@ _LOCAL_SUFFIXES = (".localhost", ".local", ".lan", ".home.arpa", ".internal", ".
 
 def local_name(settings, scope: dict) -> bool:
     """Whether the Host a request names is one a public web page cannot point at this server (DNS rebinding): an IP
-    address, a name without a dot, a local network name or a web app's configured address."""
+    address, a name without a dot or a local network name."""
     header = dict(scope.get("headers") or []).get(b"host", b"").decode("latin-1")
     try:
-        name = web_apps.hostname(header).rstrip(".")
+        name = _host_of(header).rstrip(".")
     except ValueError:
         return False
     if not name or "." not in name or name.endswith(_LOCAL_SUFFIXES):
@@ -499,9 +499,15 @@ def local_name(settings, scope: dict) -> bool:
         ipaddress.ip_address(name)
         return True
     except ValueError:
-        pass
-    apps = web_apps.config(settings.db_path)["apps"].values() if settings.db_path else ()
-    return any(name == web_apps.hostname(a.get("address", "")) for a in apps)
+        return False
+
+
+def _host_of(header: str) -> str:
+    """The host name in a Host header, without its port."""
+    header = header.strip().lower()
+    if header.count(":") > 1 and "[" not in header:
+        return header  # a bare IPv6 address
+    return urlsplit("//" + header).hostname or ""
 
 
 def _settings_from_scope(scope: dict):

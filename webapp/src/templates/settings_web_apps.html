@@ -4,7 +4,7 @@
 {% from "_page_header_narrow.html" import page_header_narrow with context %}
 {% from "_section_row.html" import section_row %}
 {% from "_action_menu.html" import action_menu %}
-{% from "_settings_rows.html" import row_badge, item_row %}
+{% from "_settings_rows.html" import row_badge %}
 {{ page_header_narrow("Web apps", "app-window") }}
 <div class="settings-stack">
 {% include "_flash.html" %}
@@ -14,7 +14,7 @@
     <div class="settings-field-row">
         {{ row_badge(a.icon) }}
         <span class="settings-field-label">{{ a.title|tr }}
-            <span class="settings-field-hint">{{ a.description|tr }} · {{ (a.address or ('/' ~ a.key)) if a.on else _('Off') }}</span>
+            <span class="settings-field-hint">{{ a.description|tr }} · {{ a.url if a.on else _('Off') }}</span>
         </span>
         <span class="spacer"></span>
         {% set _menu = [{'label': _('Open'), 'icon': 'external-link', 'href': a.url, 'new_tab': true}] if a.on else [] %}
@@ -23,10 +23,6 @@
         {{ action_menu(_menu, _('Actions for %(what)s', what=a.title)) }}
     </div>
     {% endfor %}
-</div>
-{% call section_row('') %}{{ _("Addresses of their own") }}{% endcall %}
-<div class="card">
-    {% call item_row('Set on the server', 'sudo curo-ctl apps add plack plack.example.com routes a name through the tunnel and fills the address here', 'terminal') %}{% endcall %}
 </div>
 </div>
 {% endblock %}

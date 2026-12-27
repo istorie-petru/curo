@@ -36,10 +36,9 @@ network_collect() {
   deploy_set DOMAIN_APP "$domain"
   deploy_set PROXY_MODE "$proxy"
   deploy_set TUNNEL_NAME "${tunnel:-$APP_NAME}"
-  grep -q '^EXTRA_DOMAINS=' "$DEPLOY_ENV_FILE" || deploy_set EXTRA_DOMAINS ""
 }
 
-# The tunnel's routes follow deploy.env: DOMAIN_APP and every host of EXTRA_DOMAINS. Re-run after 'apps add' or 'apps remove'.
+# The tunnel's route follows deploy.env: DOMAIN_APP, Curo's one address (the web apps are paths under it).
 network_route() {
   local deploy
   deploy="$(deploy_dir)"
@@ -48,7 +47,7 @@ network_route() {
     return
   fi
   if [ "$(deploy_var PROXY_MODE)" = manual ]; then
-    log "Your own proxy: point $(echo "$(deploy_var DOMAIN_APP) $(deploy_var EXTRA_DOMAINS)") at http://127.0.0.1:${NGINX_PORT}, with TLS on your side."
+    log "Your own proxy: point $(deploy_var DOMAIN_APP) at http://127.0.0.1:${NGINX_PORT}, with TLS on your side."
     return 0
   fi
   log "Setting up the Cloudflare Tunnel (the first time it waits for a browser login)..."
@@ -81,7 +80,7 @@ network_setup() {
   log "Installing nginx on 127.0.0.1:${NGINX_PORT}, in front of Curo..."
   bash "${deploy}/nginx/install-nginx.sh"
   network_route
-  log "Curo is at https://$(deploy_var DOMAIN_APP)/ once DNS has caught up. 'curo-ctl apps add sound sound.<your domain>' adds a web app."
+  log "Curo is at https://$(deploy_var DOMAIN_APP)/ once DNS has caught up; its web apps are at /sound, /pineart and the like."
   network_status
 }
 
@@ -208,7 +207,6 @@ network_beside() {
   looks_like_hostname "$domain" || { err "'${domain}' is not a hostname."; exit 2; }
   deploy_set DOMAIN_APP "$domain"
   deploy_set PROXY_MODE beside
-  grep -q '^EXTRA_DOMAINS=' "$DEPLOY_ENV_FILE" || deploy_set EXTRA_DOMAINS ""
   log "Adding Curo's nginx site on 127.0.0.1:${NGINX_PORT} (Curodav's site stays as it is)..."
   NGINX_BESIDE=1 bash "${deploy}/nginx/install-nginx.sh"
   beside_routes add
@@ -216,11 +214,11 @@ network_beside() {
   network_status
 }
 
-# add | remove: Curo's hosts (DOMAIN_APP + EXTRA_DOMAINS) in Curodav's tunnel config. The old config is kept beside it; one
+# add | remove: Curo's address (DOMAIN_APP) in Curodav's tunnel config. The old config is kept beside it; one
 # that cloudflared refuses, or a tunnel that does not come back, puts the old one back.
 beside_routes() {
   local action="$1" hosts tunnel backup tmp h
-  hosts="$(deploy_var DOMAIN_APP) $(deploy_var EXTRA_DOMAINS)"
+  hosts="$(deploy_var DOMAIN_APP)"
   [ -f "$CLOUDFLARED_CONFIG" ] || { err "No ${CLOUDFLARED_CONFIG}: Curodav's tunnel is not set up here."; exit 1; }
   command -v cloudflared >/dev/null 2>&1 || { err "cloudflared is not installed."; exit 1; }
   tunnel="$(sed -nE 's/^tunnel:\s*["'"'"']?([^"'"'"' ]+).*/\1/p' "$CLOUDFLARED_CONFIG" | head -n1)"

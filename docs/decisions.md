@@ -461,3 +461,15 @@ goes public when Curo 6 ships, so everything below points at the public address 
   comes with the other plugins' (plugin_db, D26). `curo-ctl import` brings `libraries/Art` over again.
 - Not brought back yet: the phone app (not in Curo's Android apps, so not offered for pairing), search and MCP hits for pictures,
   the picture picker of other pages.
+
+## D31. Web apps live only under Curo's address (István 2026-12-27)
+
+- Before: each web app (Curotrack, Curosound, Curocast, Pineart) could have a host name of its own, given in Settings, Web
+  apps or by `curo-ctl apps add sound sound.<domain>`; `deploy.env` kept it as `APP_<KEY>` and `EXTRA_DOMAINS`, the tunnel
+  routed it, the app opened that host at the app's page and counted it as a local name for sign-in.
+- Now (14:39, "remove the posibility to have pineart for example a different domain, all sit under /pineart"): one address,
+  each app a path under it (`/curotrack`, `/sound`, `/curocast`, `/pineart`, `/curoread`, `/curofinn`, `/curogame`). Gone:
+  the Address row in Settings, Web apps (it shows where the app opens), `curo-ctl apps add` and `apps remove` (`apps` lists the
+  paths), `APP_<KEY>`, `EXTRA_DOMAINS`, the host-to-app redirect, and `scripts/web_app_address.py`. `curo-ctl import` drops
+  the addresses kept by Curodav; `curo-ctl adopt` and `network setup` take routes of such hosts to Curo out of the tunnel.
+- Curodav's own hosts on a shared tunnel (pineart.critoracy.ro) are Curodav's and stay.

@@ -1,5 +1,5 @@
 # curo-ctl, adopt part: a host set up by an older curo-ctl, or partly by hand, is read once and written down in
-# deploy.env, so the parts that rewrite configuration (network setup, apps add) keep what is there. It only reads the
+# deploy.env, so the part that rewrites configuration (network setup) keeps what is there. It only reads the
 # services and changes nothing but deploy.env. 'update' runs it by itself the first time; 'curo-ctl adopt' runs it again.
 # Sourced by scripts/curo-ctl, never run on its own.
 
@@ -40,12 +40,6 @@ for t in tunnels:
 ' "$1" 2>/dev/null || true
 }
 
-# A web app's address as Curo keeps it (Settings, Web apps), as a bare host name; empty without one.
-app_address_host() {
-  [ -f "${CURRENT_LINK}/webapp/scripts/web_app_address.py" ] && [ -f "$ENV_FILE" ] || return 0
-  web_app_address "$1" 2>/dev/null | sed -E 's#^[a-z]+://##; s#[:/].*$##' || true
-}
-
 cmd_adopt() {
   [ $# -eq 0 ] || { err "Usage: curo-ctl adopt"; exit 2; }
   require_root
@@ -54,7 +48,7 @@ cmd_adopt() {
 
 # Reads the host and records it. Prints what it found, part by part.
 adopt_host() {
-  local domain proxy tunnel id extra host service key found=() foreign=() changed=0 first
+  local domain proxy tunnel id host service old=() foreign=() changed=0
   if [ -e "$DEPLOY_ENV_FILE" ] && ! trusted_file "$DEPLOY_ENV_FILE"; then
     warn "${DEPLOY_ENV_FILE} does not belong to root; adopt left it alone."
     return 0
@@ -63,7 +57,6 @@ adopt_host() {
   domain="$(deploy_var DOMAIN_APP)"
   proxy="$(deploy_var PROXY_MODE)"
   tunnel="$(deploy_var TUNNEL_NAME)"
-  extra="$(deploy_var EXTRA_DOMAINS)"
 
   # the network side: a tunnel config says Cloudflare, an nginx site alone says your own proxy
   if [ -f "$CLOUDFLARED_CONFIG" ]; then
@@ -83,38 +76,22 @@ adopt_host() {
         continue
       fi
       if [ -z "$domain" ]; then domain="$host"; deploy_set DOMAIN_APP "$host"; changed=1; continue; fi
-      [ "$host" = "$domain" ] && continue
-      case " $extra " in *" $host "*) ;; *) extra="$(echo $extra $host)"; changed=1 ;; esac
+      [ "$host" = "$domain" ] || old+=("$host")  # a web app's host of its own, from before they all moved under the main address
     done < <(cloudflared_rules "$CLOUDFLARED_CONFIG")
-    deploy_set EXTRA_DOMAINS "$extra"
   elif [ -f "$NGINX_SITE" ] && [ -z "$proxy" ]; then
     proxy=manual; deploy_set PROXY_MODE manual; changed=1
   fi
-
-  # the web apps: a host of their own from the app's own setting, else from a name that starts with the app's
-  for key in "${WEB_APPS[@]}"; do
-    host="$(deploy_var "APP_${key^^}")"
-    if [ -z "$host" ]; then
-      host="$(app_address_host "$key")"
-      if [ -z "$host" ]; then
-        for first in $extra; do [ "${first%%.*}" = "$key" ] && host="$first"; done
-      fi
-      # recorded as it is; only a name the tunnel already routes is routed, so an address on the home network stays off it
-      if [ -n "$host" ] && [ "$host" != "$domain" ] && looks_like_hostname "$host"; then
-        deploy_set "APP_${key^^}" "$host"; changed=1
-      fi
-    fi
-    [ -n "$host" ] && found+=("${key} at ${host}")
-  done
 
   chmod 0600 "$DEPLOY_ENV_FILE" 2>/dev/null || true
   date -Is > "$ADOPT_MARKER"
 
   if [ -n "$domain" ]; then log "  Main address: https://${domain}/ (${proxy:-cloudflare}${tunnel:+, tunnel ${tunnel}})"
   else log "  Main address: this network only (no domain set up)"; fi
-  [ ${#found[@]} -gt 0 ] && log "  Web apps: $(IFS=,; echo "${found[*]}" | sed 's/,/, /g')"
+  if [ ${#old[@]} -gt 0 ]; then
+    warn "  $(IFS=,; echo "${old[*]}" | sed 's/,/, /g') also lead here: web apps now open only under the main address (/sound, /pineart), and 'network setup' takes these routes out."
+  fi
   if [ ${#foreign[@]} -gt 0 ]; then
-    warn "  The tunnel also routes elsewhere: $(IFS=,; echo "${foreign[*]}" | sed 's/,/, /g'). 'network setup' and 'apps add' keep these routes."
+    warn "  The tunnel also routes elsewhere: $(IFS=,; echo "${foreign[*]}" | sed 's/,/, /g'). 'network setup' keeps these routes."
   fi
   if [ "$changed" -eq 1 ]; then log "  Written down in ${DEPLOY_ENV_FILE}; no service was touched."
   elif [ -f "$DEPLOY_ENV_FILE" ]; then log "  ${DEPLOY_ENV_FILE} already said all of this; nothing changed."
@@ -131,7 +108,7 @@ adopt_news() {
     install --library/--ocr/--voice/--texign  ->  library install, ocr install, voice install, texign install
     password-reset, token          ->  login reset, login token
     remove                         ->  remove core, or remove all
-    new: apps add sound sound.<domain>, restart all, logs core -f, install all
+    new: restart all, logs core -f, install all; web apps open under the main address (/sound, /pineart)
 EOF
 }
 

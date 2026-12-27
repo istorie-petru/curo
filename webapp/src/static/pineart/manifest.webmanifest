@@ -1,8 +1,9 @@
 {
-  "name": "Curodav Pineart",
+  "name": "Pineart",
   "short_name": "Pineart",
   "start_url": "/pineart",
-  "scope": "/",
+  "id": "/pineart",
+  "scope": "/pineart",
   "display": "standalone",
   "background_color": "#fafaf8",
   "theme_color": "#fafaf8",

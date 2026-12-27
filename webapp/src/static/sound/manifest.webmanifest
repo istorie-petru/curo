@@ -1,8 +1,9 @@
 {
-  "name": "Curodav Sound",
+  "name": "Curosound",
   "short_name": "Sound",
   "start_url": "/sound",
-  "scope": "/",
+  "id": "/sound",
+  "scope": "/sound",
   "display": "standalone",
   "background_color": "#1b1c1f",
   "theme_color": "#6E44C9",

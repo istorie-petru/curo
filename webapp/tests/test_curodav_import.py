@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import json
 import sqlite3
 from pathlib import Path
 
@@ -50,6 +51,7 @@ CC_ATLAS_PYTHON=/srv/atlas/venv/bin/python
         db.set_app_meta(conn, "modules_enabled", "notebook,library,finance,feeds")
         db.set_app_meta(conn, "syncthing_on", "1")
         db.set_app_meta(conn, "music_folder", f"{data}/libraries/Music")
+        db.set_app_meta(conn, "web_apps", '{"apps": {"sound": {"address": "https://sound.example.org", "menu": false}, "pineart": {"off": true}}}')
         conn.execute("INSERT INTO tasks (uid, title) VALUES ('t1', 'Read Kant')")
         conn.execute("INSERT INTO push_subscriptions (endpoint, p256dh, auth, created_at) VALUES ('https://push.example/1', 'k', 'a', '2026-12-01')")
         conn.commit()
@@ -99,6 +101,7 @@ def test_the_import_brings_the_data_and_leaves_curodav_as_it_was(curodav, tmp_pa
         assert conn.execute("SELECT title FROM tasks").fetchall() == [("Read Kant",)]
         assert conn.execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] == 0
     assert meta["restic_waits"].startswith("import "), "the differences-only backups wait to be started"
+    assert json.loads(meta["web_apps"]) == {"apps": {"sound": {"menu": False}, "pineart": {"off": True}}}, "no host name per app (D31)"
     assert meta["syncthing_on"] == "0" and meta["music_folder"] == f"{new.resolve()}/libraries/Music"
     assert set(plugins.on_keys()) >= {"curodav", "curonotes", "curodemic", "purse", "curotrack", "curocast"}
 

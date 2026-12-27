@@ -1,4 +1,4 @@
-"""Curodav Sound in the browser: the page, its data and the sound.<domain> root."""
+"""Curosound in the browser: the page and its data, at /sound."""
 
 import pytest
 
@@ -40,10 +40,9 @@ def test_plays_favourites_and_playlists_are_kept(client):
     assert client.patch("/api/v1/media/music/playlists/nope", json={"name": "x"}, headers=ORIGIN).status_code == 404
 
 
-def test_a_sound_host_opens_sound_at_its_root(client):
-    got = client.get("/", headers={"Host": "sound.example.test"}, follow_redirects=False)
-    assert got.status_code == 303 and got.headers["location"] == "/sound"
-    assert client.get("/", headers={"Host": "example.test"}, follow_redirects=False).status_code != 303
+def test_a_sound_host_no_longer_opens_sound(client):
+    """D31: Sound lives at /sound under Curo's one address; a sound.<domain> name opens Curo like any other."""
+    assert client.get("/", headers={"Host": "sound.example.test"}, follow_redirects=False).status_code != 303
 
 
 def test_sound_is_gone_with_the_library_off(client, monkeypatch):

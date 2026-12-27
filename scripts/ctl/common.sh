@@ -62,7 +62,7 @@ PLEX_MATH_URL="https://github.com/IBM/plex/releases/download/%40ibm%2Fplex-math%
 PLEX_MATH_SHA256="d85ed404394ced3a79a519af24611acdee9cc0483363c07cd5ac0656c06db42a"
 PLEX_MATH_DIR="/usr/local/share/texmf/fonts/opentype/ibm/plex"
 
-# The public side ('network setup', 'apps add'): DOMAIN_APP, TUNNEL_NAME, PROXY_MODE, EXTRA_DOMAINS.
+# The public side ('network setup'): DOMAIN_APP, TUNNEL_NAME, PROXY_MODE.
 DEPLOY_ENV_FILE="${SHARED_DIR}/deploy.env"
 NGINX_PORT=8380  # Curodav's nginx keeps 8080 while both run
 NGINX_SITE="/etc/nginx/sites-available/${APP_NAME}"

@@ -9,7 +9,7 @@ ingress:
   # (see ../nginx/curo.nginx.conf.template).
   - hostname: {{DOMAIN_APP}}
     service: http://127.0.0.1:8380
-  # Further hosts from EXTRA_DOMAINS in deploy.env.
+  # Routes to other services, carried over from the config this one replaced.
 {{EXTRA_INGRESS}}
 
   # Required catch-all -- cloudflared refuses to start without one.

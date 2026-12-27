@@ -7,7 +7,7 @@ canon: 8. Sound
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
-from fastapi.responses import PlainTextResponse, RedirectResponse
+from fastapi.responses import PlainTextResponse
 
 from .. import web_apps, web_themes
 from ..deps import templates
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/sound", tags=["sound"])
 
 
 async def host_home(request: Request, call_next):
-    """Opens an app at the root of its own host name, and answers nothing under a deactivated app's path."""
+    """Answers nothing under a deactivated app's path."""
     settings = getattr(request.app.state, "settings", None)
     if settings is None:  # an app built without settings serves every app
         return await call_next(request)
@@ -24,10 +24,6 @@ async def host_home(request: Request, call_next):
     key = web_apps.key_of(request.url.path.split("/")[1])
     if key and not web_apps.is_on(db_path, key):
         return PlainTextResponse("This web app is deactivated. Activate it under Settings > Web apps.", status_code=404)
-    if request.method == "GET" and request.url.path == "/":
-        app = web_apps.at_root(db_path, request.url.hostname or "")
-        if app:
-            return RedirectResponse(web_apps.path(app), status_code=303)
     return await call_next(request)
 
 

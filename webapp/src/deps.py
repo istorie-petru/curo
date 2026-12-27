@@ -634,7 +634,7 @@ def _web_app_links(request: Request) -> list[dict]:
     settings = getattr(getattr(getattr(request, "app", None), "state", None), "settings", None)
     if settings is None:  # a page rendered outside the app
         return []
-    return [a for a in web_apps.listed(settings.db_path, request.url.scheme) if a["menu"]]
+    return [a for a in web_apps.listed(settings.db_path) if a["menu"]]
 
 
 templates.env.globals["web_app_links"] = _web_app_links

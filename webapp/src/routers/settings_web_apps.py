@@ -1,5 +1,5 @@
 """Settings > Web apps: Curotrack and its players in one place. The first view lists them; each then has a view of its own that starts
-with the same card (address, profile menu, phone app) and goes on with its settings: Curotrack's is the old Settings > Library,
+with the same card (where it opens, profile menu, phone app) and goes on with its settings: Curotrack's is the old Settings > Library,
 Curosound's the music, Curocast's the feeds. The values come from
 web_apps.py and settings_apps.py, so this router runs no SQL.
 """
@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from .. import music_lyrics, settings_apps, web_apps
-from ..deps import get_db, respond, templates, validation_response
+from ..deps import get_db, respond, templates
 from ..header_views import WEB_APPS
 
 router = APIRouter(tags=["settings"])
@@ -23,7 +23,7 @@ def _db_path(request: Request):
 
 def _app(request: Request, key: str) -> dict:
     """The app as Settings shows it; 404 for an unknown one or one whose module is off."""
-    app = next((a for a in web_apps.listed(_db_path(request), request.url.scheme) if a["key"] == key), None)
+    app = next((a for a in web_apps.listed(_db_path(request)) if a["key"] == key), None)
     if app is None:
         raise HTTPException(404, "No such web app")
     return app
@@ -37,7 +37,7 @@ def _page(key: str) -> str:
 def apps_page(request: Request):
     return templates.TemplateResponse("settings_web_apps.html", {
         "request": request, "active_tab": "settings_web_apps", "crumbs": _CRUMBS, "title": "Web apps",
-        "web_apps": web_apps.listed(_db_path(request), request.url.scheme)})
+        "web_apps": web_apps.listed(_db_path(request))})
 
 
 @router.get(WEB_APPS + "/{key}")
@@ -54,16 +54,6 @@ def app_page(key: str, request: Request, view: str = "", conn=Depends(get_db)):
     values = settings_apps.sound(conn) if key == "sound" else {}
     feeds = settings_apps.feeds(conn) if key == "curocast" else {}
     return templates.TemplateResponse("settings_web_app.html", {**common, "v": values, "f": feeds, "sync": library_context(request, conn)["sync"]})
-
-
-@router.post(WEB_APPS + "/{key}/address")
-def save_address(key: str, request: Request, address: str = Form(""), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
-    _app(request, key)
-    try:
-        web_apps.set_address(conn, _db_path(request), key, address)
-    except ValueError as exc:
-        return validation_response({"field": "address", "message": str(exc)}, x_requested_with, _page(key))
-    return respond(x_requested_with, _page(key))
 
 
 @router.post(WEB_APPS + "/{key}/menu")

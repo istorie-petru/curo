@@ -114,7 +114,7 @@ Views are header tabs. Every narrowing choice sits in the header's Filters panel
 
 ### 2.8 Web apps on their own address
 
-Sound, Plack, Pineart and Captures are web apps of their own (`/sound`, or a `sound.` host, given by `sudo curodav-ctl apps add sound sound.<domain>`). Each keeps its own layout and own sidebar under the Curodav header strip; only tokens, fonts, buttons, inputs, windows, toasts, menus, icons and themes are shared. Each host signs in on its own with the same credentials; there is no sign-in hand-off between apps.
+Curotrack, Curosound, Curocast, Pineart and the players are web apps of their own, each only at a path under Curo's one address (`/curotrack`, `/sound`, `/pineart`; no host name per app, D31). Each keeps its own layout and own sidebar under the Curodav header strip; only tokens, fonts, buttons, inputs, windows, toasts, menus, icons and themes are shared. They share Curo's sign-in.
 - The apps draw their pages in the browser from the same component kit as the hub and never from copies (István 2026-12-17 and 2026-12-21, rules F16 and K1). Plack's item, Sound's song details (right panel, replacing the edit window), Captures' photo information and Pineart's picture details all edit in place.
 
 ### 2.9 Languages

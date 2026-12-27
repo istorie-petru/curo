@@ -65,6 +65,7 @@ def test_keywords_categories_and_the_bin(client):
     assert client.patch("/api/v1/media/art/boards/nope", json={"name": "x"}, headers=ORIGIN).status_code == 404
 
 
-def test_a_pineart_host_opens_pineart_at_its_root(client):
-    got = client.get("/", headers={"Host": "pineart.example.test"}, follow_redirects=False)
-    assert got.status_code == 303 and got.headers["location"] == "/pineart"
+def test_pineart_lives_only_under_curos_address(client):
+    """D31: no pineart.<domain> host; the page is /pineart."""
+    assert client.get("/", headers={"Host": "pineart.example.test"}, follow_redirects=False).status_code != 303
+    assert client.get("/pineart").status_code == 200

@@ -106,9 +106,10 @@ def test_a_found_work_is_added_without_counts(client, monkeypatch):
     assert entry["title"] == "Orb" and entry["status"] == "planned" and not entry.get("progress")
 
 
-def test_a_plack_host_opens_plack_at_its_root(client):
-    got = client.get("/", headers={"Host": "plack.example.test"}, follow_redirects=False)
-    assert got.status_code == 303 and got.headers["location"] == "/curotrack"
+def test_plack_lives_only_under_curos_address(client):
+    """D31: no plack.<domain> host; the page is /curotrack."""
+    assert client.get("/", headers={"Host": "plack.example.test"}, follow_redirects=False).status_code != 303
+    assert client.get("/curotrack").status_code == 200
 
 
 def test_plack_is_a_web_app_and_an_app_in_the_sidebar(client, monkeypatch):

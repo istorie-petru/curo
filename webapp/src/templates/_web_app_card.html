@@ -1,12 +1,12 @@
-{# The first card of every app in Settings > Web apps (2026-12-13): where it opens, whether the profile menu links it, whether it is on,
+{# The first card of every app in Settings > Web apps (2026-12-13): where it opens (its path under Curo's address, D31), whether the profile menu links it, whether it is on,
    and its phone app. app comes from web_apps.listed, phone from settings_apps.phone_app. #}
 {% from "_section_row.html" import section_row %}
-{% from "_settings_rows.html" import item_row, link_row, switch_row, text_row %}
+{% from "_settings_rows.html" import item_row, link_row, switch_row %}
 {% macro web_app_card(app, phone) %}
 {% set base = '/settings/web-apps/' ~ app.key %}
 {% call section_row('', id='app') %}{{ _("App") }}{% endcall %}
 <div class="card">
-    {{ text_row(base ~ '/address', 'web-app-address-form', 'address', 'Address', (_('Opens at %(a)s', a=app.url) if app.on else _('Off')), app.address, 'link') }}
+    {% if app.on %}{{ link_row(app.url, 'Address', _('Opens at %(a)s', a=app.url), icon_name='link') }}{% else %}{{ item_row('Address', 'Off', 'link') }}{% endif %}
     {{ switch_row(base ~ '/menu', 'web-app-menu-form', 'on', 'In the profile menu', '', app.linked, icon_name='user') }}
     {{ switch_row(base ~ '/active', 'web-app-active-form', 'on', 'On', 'Off: its pages stop answering; the address is kept', app.on, icon_name='power') }}
     {% if phone %}
