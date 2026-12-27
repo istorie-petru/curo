@@ -7,8 +7,9 @@
 {% from "_linked_items.html" import linked_events_view %}
 {% set _status = task.status if task else 'active' %}
 {% set _people = object_contacts(request, 'task', task.uid) if task else [] %}
-{# Calm window: a row shows only once it holds a value; the empty ones wait in "Add a detail" (mockups/calm-2026-12-11). #}
-{% set _unset = {'start': not (task and task.start_at), 'due': not (task and task.due_at), 'status': _status == 'active', 'tags': not ((task and task.tag_items) or prefill_tags),
+{# Calm window: a row shows only once it holds a value; the empty ones wait in "Add a detail" (mockups/calm-2026-12-11). Status always
+   holds one, so it always shows (WI-3). #}
+{% set _unset = {'start': not (task and task.start_at), 'due': not (task and task.due_at), 'status': false, 'tags': not ((task and task.tag_items) or prefill_tags),
     'people': not _people, 'repeats': not (task and task.recurrence not in (None, 'None', 'Nothing', '')), 'links': not linked_events,
     'notes': not (task and task.description)} %}
 {% set _details = [] %}

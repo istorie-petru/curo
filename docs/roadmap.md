@@ -35,14 +35,6 @@ https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher
   `plugins.rows()` gives every option `forced: False` (src/plugins.py:301), so its switch looks like it works and does nothing
   (audit 2; seen on a preview, where Academic stayed visible after its switch was turned off).
 
-## Windows and views (WI)
-
-
-- WI-2 One object opens one way (audit 2, M1, K2, L4.4). `/tasks/<id>` and `/events/<id>` open their list or Home with the window on
-  top (`?open=`), as Welcome does; the bare page with a cover band and no header goes. On a phone the sheet keeps the desktop panel's
-  head (no coloured cover). This also ends the event page writing All day as "No" instead of its switch.
-- WI-3 In the panel, rows that always have a value (Status) stay in sight instead of waiting under "Add a detail" (audit 2, M13).
-
 ## Home, Welcome and spaces (HO)
 
 

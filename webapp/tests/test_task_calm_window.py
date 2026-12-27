@@ -25,9 +25,14 @@ class TestOnlyFilledRows:
     def test_a_bare_task_hides_every_empty_row_and_offers_them(self, conn):
         _seed_task(conn, "t1")
         html = _window(conn, "t1")
-        for key in ("start", "due", "status", "tags", "people", "repeats", "links", "notes"):
+        for key in ("start", "due", "tags", "people", "repeats", "links", "notes"):
             assert _hidden(html, key)
-        assert _offered(html) == ["start", "due", "status", "tags", "people", "repeats", "links", "notes"]
+        assert _offered(html) == ["start", "due", "tags", "people", "repeats", "links", "notes"]
+
+    def test_status_always_shows_because_it_always_holds_a_value(self, conn):
+        # WI-3: an active task's Status no longer waits under "Add a detail".
+        _seed_task(conn, "t1")
+        assert not _hidden(_window(conn, "t1"), "status")
 
     def test_filled_rows_show_and_leave_the_list(self, conn):
         _seed_task(conn, "t1", due_at="2026-09-01", status="waiting", description="Bring the notebook", tags=["Home"])
