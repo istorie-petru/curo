@@ -268,6 +268,27 @@ class Service:
             self.check_folders()
         except Exception as exc:  # noqa: BLE001
             _write_status(folders_error=str(exc))
+        self.mirror_round()
+
+    def mirror_round(self) -> None:
+        """Music, Books and Films by rsync at home, in a thread of its own: a first copy takes a while, and reminders and the
+        other rounds go on meanwhile. One run at a time."""
+        import threading
+
+        from .files import mirrors_run
+
+        if getattr(self, "_mirroring", None) and self._mirroring.is_alive():
+            return
+
+        def work() -> None:
+            try:
+                if mirrors_run.register(self.cfg):
+                    mirrors_run.run(self.cfg)
+            except Exception as exc:  # noqa: BLE001  said, and tried again next round
+                activity.log(f"rsync: {exc}", "warning")
+
+        self._mirroring = threading.Thread(target=work, name="curo-mirror", daemon=True)
+        self._mirroring.start()
 
     def route_folders(self) -> None:
         """Home or away: starts the local end of the pipe once, then points Syncthing at the LAN or at the pipe."""

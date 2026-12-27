@@ -570,9 +570,21 @@ def apply(api: Api | None, st: Syncthing, cfg: config.Config) -> list[str]:
     server = None
     shared: dict[str, str] = s.setdefault("folders", {})  # kind -> folder id
     said = []
+    from .mirror import KINDS as MIRRORED
+
     for kind, mode in cfg.folders.items():
         if kind.startswith(VOLUME_PREFIX):
             continue  # volumes made here: new_volume and stop_volume
+        if s.get("rsync") and kind in MIRRORED:  # Music, Books, Films come by rsync once the server offers it (files/mirrors_run.py)
+            if kind in shared:  # was Syncthing's: it stops, the files stay where they are and rsync goes on from them
+                try:
+                    st.remove_folder(shared[kind])
+                except SyncthingError:
+                    pass
+                Fuse().forget(shared[kind])
+                del shared[kind]
+                said.append(f"{LABELS.get(kind, kind)} now comes by rsync at home, into {pretty(local_path(kind))}")
+            continue
         if mode == "keep" and kind not in shared:
             server = server or sealed(cfg)
             answer = server.share(kind, s["my_device"])
@@ -605,6 +617,11 @@ def status(st: Syncthing) -> list[dict[str, Any]]:
     rows = []
     running = st.running()
     connected = running and s.get("server_device") and st.connected(s["server_device"])
+    for kind, m in (s.get("mirrors") or {}).items():  # by rsync (files/mirrors_run.py): what its last run said
+        if kind not in (s.get("folders") or {}):
+            total = m.get("total_bytes") or 0
+            rows.append({"kind": kind, "label": label(kind), "path": str(local_path(kind)), "state": m.get("state") or "Starting",
+                         "files": 0, "done": round(100 * (m.get("done_bytes") or 0) / total) if total else 100, "by": "rsync"})
     for kind, folder_id in (s.get("folders") or {}).items():
         row = {"kind": kind, "label": label(kind), "path": str(local_path(kind)), "state": "Off", "files": 0, "done": 0}
         if running:

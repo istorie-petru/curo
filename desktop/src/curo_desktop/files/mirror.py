@@ -27,7 +27,7 @@ from typing import Any
 
 from .. import paths
 
-KINDS = ("music", "books", "films")
+KINDS = {"music": "music", "calibre": "books", "videos": "films"}  # this computer's kind -> the server's module
 UNAVAILABLE = 77
 Progress = Callable[[int, int, str], None]
 
@@ -165,7 +165,8 @@ class Look:
 
 
 def _base(rs: dict[str, Any], kind: str, local: Path, key: Path) -> list[str]:
-    module = (rs.get("modules") or {}).get(kind) or kind
+    name = KINDS.get(kind, kind)
+    module = (rs.get("modules") or {}).get(name) or name
     return ["rsync", "-a", "--delete", "--partial-dir=.curo-partial", "--exclude=.curo-partial", "-e", ssh_command(key, rs.get("port", 2222)),
             f"{rs.get('user', 'curo-mirror')}@{rs['host']}:{module.strip('/')}/", str(local).rstrip("/") + "/"]
 
