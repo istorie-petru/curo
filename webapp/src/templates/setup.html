@@ -1,43 +1,56 @@
 {% from "_inputs.html" import password_input, text_input %}
+{% from "_modal.html" import modal %}
 <!DOCTYPE html>
 <html lang="{{ language() }}" data-palette="{{ color_theme(request) if request is defined else 'fidelity' }}" data-mode="{{ color_mode(request) if request is defined else 'system' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ _("First-run setup — Curo") }}</title>
-    <!-- Same standalone-page convention as login.html: no app chrome for a
-         signed-out (and, here, not-yet-configured) browser. -->
+    <!-- Same standalone-page convention as login.html: no app chrome and no data for a not-yet-configured browser. The kit's own
+         action window (<cd-window>, _modal.html) sits over an empty outline of Home (header bar, sidebar, cards), drawn here, so
+         the first thing a new person sees is the app's window over the place they are about to arrive at (István 2026-12-27).
+         After the account is made, Home opens with the welcome guide's window over it. -->
     <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon-32.png') }}">
     <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
     <link rel="stylesheet" href="{{ static_url('style.css') }}">
+    <link rel="stylesheet" href="{{ static_url('ui/kit.css') }}">
+    <link rel="stylesheet" href="{{ static_url('setup.css') }}">
     <style nonce="{{ csp_nonce() }}">:root{--accent:{{ accent_color_hex(request) }};--fg-on-accent:{{ accent_text_color(request) }};}</style>
     <script src="{{ static_url('ui/theme.js') }}"></script>
 </head>
-<body>
-    <div class="auth-wrap">
-        <div class="auth-card">
-            <h1 class="auth-brand"><img class="auth-logo" src="{{ static_url('apple-touch-icon.png') }}" alt="" width="28" height="28"> {{ _("Welcome to Curo") }}</h1>
-            <p class="auth-subtitle text-muted">{{ _("Make the account you sign in with. Curo is for one person, so this is its only account; the password can be changed later in Settings, General.") }}</p>
-            {% if error %}
-            <p class="auth-error" role="alert">{{ error }}</p>
-            {% endif %}
-            <form method="post" action="/setup">
-                <div class="field">
-                    <label for="username">{{ _("Username") }}</label>
-                    {{ text_input({'id': 'username', 'name': 'username', 'autocomplete': 'username', 'required': true, 'autofocus': true}) }}
-                </div>
-                <div class="field">
-                    <label for="password">{{ _("Password") }}</label>
-                    {{ password_input({'id': 'password', 'name': 'password', 'autocomplete': 'new-password', 'minlength': '8', 'required': true}) }}
-                </div>
-                <div class="field">
-                    <label for="password_confirm">{{ _("Confirm password") }}</label>
-                    {{ password_input({'id': 'password_confirm', 'name': 'password_confirm', 'autocomplete': 'new-password', 'minlength': '8', 'required': true}) }}
-                </div>
-
-                <button type="submit" class="btn primary auth-submit">{{ _("Create the account") }}</button>
-            </form>
+<body class="setup-page">
+    {% include "_icons_sprite.html" %}
+    <div class="setup-home" aria-hidden="true">
+        <div class="setup-bar"><span></span><span></span><span></span><span class="setup-bar-search"></span><span></span><span></span><span class="setup-bar-me"></span></div>
+        <div class="setup-rail">{% for n in range(6) %}<span></span>{% endfor %}</div>
+        <div class="setup-cards">
+            <div class="setup-card setup-card-banner"></div>
+            <div class="setup-card"><i></i><i></i><i></i><i></i></div>
+            <div class="setup-card"><i></i><i></i><i></i></div>
         </div>
     </div>
+    <div class="setup-scrim">
+    {% call modal(kind="action", title="Welcome to Curo", form="setup-form", save_label="Create the account", save_icon="user-plus") %}
+    <p class="modal-sentence setup-sentence">{{ _("Make the account you sign in with. Curo is for one person, so this is its only account; the password can be changed later in Settings, General.") }}</p>
+    {% if error %}
+    <p class="auth-error" role="alert">{{ error }}</p>
+    {% endif %}
+    <form method="post" action="/setup" id="setup-form">
+        <div class="field">
+            <label for="username">{{ _("Username") }}</label>
+            {{ text_input({'id': 'username', 'name': 'username', 'autocomplete': 'username', 'required': true, 'autofocus': true}) }}
+        </div>
+        <div class="field">
+            <label for="password">{{ _("Password") }}</label>
+            {{ password_input({'id': 'password', 'name': 'password', 'autocomplete': 'new-password', 'minlength': '8', 'required': true}) }}
+        </div>
+        <div class="field">
+            <label for="password_confirm">{{ _("Confirm password") }}</label>
+            {{ password_input({'id': 'password_confirm', 'name': 'password_confirm', 'autocomplete': 'new-password', 'minlength': '8', 'required': true}) }}
+        </div>
+    </form>
+    {% endcall %}
+    </div>
+    <script defer src="{{ static_url('ui/kit.js') }}"></script>
 </body>
 </html>

@@ -88,7 +88,7 @@ def dashboard_view(request: Request, conn=Depends(get_db)):
     from .. import label_pages, secretariat_page, welcome
 
     if "text/html" in request.headers.get("accept", "") and welcome.first_visit(conn):
-        return RedirectResponse("/welcome", status_code=303)
+        return RedirectResponse(welcome.OVER_HOME, status_code=303)
     mine = db.header_banner(conn)  # Home shows the profile's banner, as every page does, over an older own one
     banner_ctx = {**_page_banner_context(conn, ""), **({"banner": mine, "banner_image_scope": mine["scope"]} if mine else {})}
     view = label_pages.requested_view(request)

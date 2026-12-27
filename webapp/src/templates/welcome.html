@@ -1,39 +1,62 @@
 {% extends "base.html" %}
-{% from "_page_header_narrow.html" import page_header_narrow with context %}
-{% from "_header_bar.html" import header_bar %}
-{% block title %}{{ _("Welcome") }}{% endblock %}
+{% from "_modal.html" import modal %}
+{% from "_settings_rows.html" import row_badge %}
+{% from "_inputs.html" import switch_input %}
+{% block title %}{{ _("Welcome to Curo") }}{% endblock %}
 {% block content %}
-{% call page_header_narrow("Welcome", "home") %}
-{{ header_bar() }}{% endcall %}
-{% include "_flash.html" %}
-<div class="uni-course">
-<section class="uni-sec">
-    <h2 class="uni-sec-title">{{ _("Start here") }}</h2>
-    {# Only what is on shows here: a brand new Curo starts with the secretary and notes, and Settings, Plugins brings the rest. #}
-    {% if page_visible('/tasks') %}
-    <div class="uni-line uni-line-opens"><a class="uni-line-open" href="/tasks" aria-label="{{ _("Open Tasks") }}"></a><span class="uni-line-label">{{ _("Plan your day") }}</span><div class="uni-line-value">{{ _("Tasks, the calendar and reminders. The + at the top adds a task or an event from any page.") }}</div><div class="uni-line-actions"><span class="uni-line-chevron" aria-hidden="true">{{ icon('chevron-right', 'icon-sm') }}</span></div></div>
-    {% endif %}
-    {% if page_visible('/notebook') %}
-    <div class="uni-line uni-line-opens"><a class="uni-line-open" href="/notebook" aria-label="{{ _("Open the notes") }}"></a><span class="uni-line-label">{{ _("Write a note") }}</span><div class="uni-line-value">{{ _("Quick notes and the journal, written in Markdown.") }}</div><div class="uni-line-actions"><span class="uni-line-chevron" aria-hidden="true">{{ icon('chevron-right', 'icon-sm') }}</span></div></div>
-    {% endif %}
-    {% if page_visible('/curoread') %}
-    <div class="uni-line uni-line-opens"><a class="uni-line-open" href="/curoread" aria-label="{{ _("Open the books") }}"></a><span class="uni-line-label">{{ _("Add a book") }}</span><div class="uni-line-value">{{ _("Upload an EPUB or PDF, then read it in the browser or on your phone.") }}</div><div class="uni-line-actions"><span class="uni-line-chevron" aria-hidden="true">{{ icon('chevron-right', 'icon-sm') }}</span></div></div>
-    {% endif %}
-    {% if page_visible('/university') %}
-    <div class="uni-line uni-line-opens"><a class="uni-line-open" href="/university" aria-label="{{ _("Open Academic") }}"></a><span class="uni-line-label">{{ _("Set up a period") }}</span><div class="uni-line-value">{{ _("Courses, timetable, readings and grades, if you study.") }}</div><div class="uni-line-actions"><span class="uni-line-chevron" aria-hidden="true">{{ icon('chevron-right', 'icon-sm') }}</span></div></div>
-    {% endif %}
-    <div class="uni-line uni-line-opens"><a class="uni-line-open" href="/settings/plugins" aria-label="{{ _("Open Settings, Plugins") }}"></a><span class="uni-line-label">{{ _("Choose what Curo shows") }}</span><div class="uni-line-value">{{ _("Curo starts with the secretary and notes. Settings, Plugins turns on more: study and teaching, documents, money, and the lists and players for books, films, music and podcasts. Turning one off hides it and keeps its data.") }}</div><div class="uni-line-actions"><span class="uni-line-chevron" aria-hidden="true">{{ icon('chevron-right', 'icon-sm') }}</span></div></div>
-    <div class="uni-line uni-line-opens"><a class="uni-line-open" href="/settings/connections" aria-label="{{ _("Open Settings, Connections") }}"></a><span class="uni-line-label">{{ _("Connect your phone") }}</span><div class="uni-line-value">{{ _("Settings, Connections shows one code that pairs every Curo app.") }}</div><div class="uni-line-actions"><span class="uni-line-chevron" aria-hidden="true">{{ icon('chevron-right', 'icon-sm') }}</span></div></div>
-</section>
-<section class="uni-sec">
-    <h2 class="uni-sec-title">{{ _("Demo data") }}</h2>
-    <div class="uni-line"><span class="uni-line-label">{{ _("A small example") }}</span>
-        <div class="uni-line-value">{% if demo %}{{ _("A demo book, three notes and three tasks tagged Demo are in. Removing them touches nothing else.") }}{% else %}{{ _("Load a made-up book, three notes that cite it and three tasks, to see how the pieces fit. Remove them in one click.") }}{% endif %}</div>
-        <div class="uni-line-actions"><form method="post" action="/welcome/demo{{ '/remove' if demo else '' }}"><button type="submit" class="btn btn-secondary">{{ ('Remove the demo' if demo else 'Load the demo')|tr }}</button></form></div>
-    </div>
-</section>
-<section class="uni-sec">
-    <div class="uni-line"><span class="uni-line-label"></span><div class="uni-line-value"></div><div class="uni-line-actions"><a class="btn btn-primary" href="/">{{ _("Go to Home") }}</a></div></div>
-</section>
+{# The first-run guide, a window over Home (István 2026-12-27): it opens once on a new Curo and again from /welcome. What Curo is,
+   where to start, the plugins with their own switches (the same ones as Settings, Plugins), and the demo set. A switch or the demo
+   button keeps the window open and draws it again; closing it reloads Home, so the sidebar shows what came on. #}
+{% call modal(kind="view", title="Welcome to Curo", size="medium") %}
+<div class="welcome-window">
+<p class="welcome-lead">{{ _("Curo keeps your day, your notes and what you collect in one place, on your own server.") }}</p>
+<p class="welcome-text text-muted">{{ _("Curo itself is the frame: sign-in, spaces and tags, search, notifications and backups. Everything you use is a plugin. Switch on what you need below, or later in Settings, Plugins. Switching one off hides it and keeps its data.") }}</p>
+
+{% set starts = [] %}
+{% if page_visible('/tasks') %}{% set _s = starts.append(('check-square', 'Plan your day', 'Tasks, the calendar and reminders', '/tasks')) %}{% endif %}
+{% if page_visible('/notebook') %}{% set _s = starts.append(('notebook-pen', 'Write a note', 'Quick notes and the journal, in Markdown', '/notebook')) %}{% endif %}
+{% set _s = starts.append(('smartphone', 'Connect your phone', 'One code pairs every Curo app', '/settings/connections')) %}
+<div class="vi-group"><div class="settings-window-title" role="heading" aria-level="2">{{ _("Start here") }}</div>
+<div class="settings-window-card welcome-starts">
+    {% for ic, label, hint, href in starts %}
+    <a class="settings-field-row welcome-start" href="{{ href }}">
+        {{ row_badge(ic) }}
+        <span class="settings-field-label">{{ label|tr }}<span class="settings-field-hint">{{ hint|tr }}</span></span>
+        <span class="spacer"></span>{{ icon('chevron-right', 'icon-sm') }}
+    </a>
+    {% endfor %}
 </div>
+<p class="welcome-hint text-muted">{{ _("The + at the top adds a task, an event or a note from any page.") }}</p>
+</div>
+
+{% for g in plugin_groups %}
+<div class="vi-group"><div class="settings-window-title" role="heading" aria-level="2">{{ g.label|tr }}</div>
+<div class="settings-window-card">
+    {% for p in g['items'] %}
+    <form class="settings-field-row" method="post" action="/settings/plugins/{{ p.key }}" id="welcome-plugin-{{ p.key }}" data-modal-keep-open>
+        {{ row_badge(p.icon) }}
+        <label class="settings-field-label" for="welcome-plugin-{{ p.key }}-switch">{{ p.name|tr }}
+            <span class="settings-field-hint">{{ p.description|tr }}{% if p.needs %} · {{ _("Needs %(a)s", a=(p.needs | join(", "))) }}{% endif %}</span>
+        </label>
+        <span class="spacer"></span>
+        {% if p.forced %}<span class="pill-static" title="{{ _("Kept on by the server's settings") }}">{{ _("Always on") }}</span>{% else %}
+        {{ switch_input({'name': 'enabled', 'value': '1', 'id': 'welcome-plugin-' ~ p.key ~ '-switch', 'checked': p.on, 'data-change-submit': true}) }}
+        {% endif %}
+    </form>
+    {% endfor %}
+</div></div>
+{% endfor %}
+
+<div class="vi-group"><div class="settings-window-title" role="heading" aria-level="2">{{ _("Demo data") }}</div>
+<div class="settings-window-card">
+    <form class="settings-field-row" method="post" action="/welcome/demo{{ '/remove' if demo else '' }}" data-modal-keep-open>
+        {{ row_badge('sparkles') }}
+        <span class="settings-field-label">{{ _("A small example") }}<span class="settings-field-hint">{% if demo %}{{ _("A demo book, three notes and three tasks tagged Demo are in. Removing them touches nothing else.") }}{% else %}{{ _("A made-up book, three notes that cite it and three tasks, to see how the pieces fit.") }}{% endif %}</span></span>
+        <span class="spacer"></span>
+        <button type="submit" class="btn btn-secondary">{{ ('Remove the demo' if demo else 'Load the demo')|tr }}</button>
+    </form>
+</div></div>
+<p class="welcome-hint text-muted">{{ _("This guide opens again from your menu at the top right, under Welcome.") }}</p>
+</div>
+{% endcall %}
 {% endblock %}

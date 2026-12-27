@@ -6323,6 +6323,14 @@ html.is-rsb-resizing .nbp, html.is-rsb-resizing .explorer{transition:none;}
 [data-modal-kind="action"] .modal-body > form + .modal-sentence, [data-modal-kind="action"] form > .modal-sentence:last-child{margin-top:var(--space-3); color:var(--fg-secondary);}
 [data-modal-kind="action"] .modal-body > .modal-sentence:has(+ :not(.modal-sentence)){margin-bottom:var(--space-3);}
 .field-more{display:block; width:fit-content; margin-top:var(--space-1); color:var(--accent); font-size:var(--text-sm);}
+/* The welcome window (welcome.html): a lead line, a muted paragraph, then Settings cards; a start row is a link. */
+.welcome-lead{margin:0 0 var(--space-1); font-size:var(--text-lg);}
+.welcome-text{margin:0 0 var(--space-4);}
+.welcome-hint{margin:calc(-1 * var(--space-2)) var(--space-1) var(--space-3); font-size:var(--text-sm);}
+.welcome-window > .welcome-hint:last-child{margin:0 var(--space-1);}
+a.welcome-start{color:var(--fg-primary); text-decoration:none;}
+a.welcome-start > .icon:last-child{color:var(--fg-tertiary);}
+a.welcome-start:hover .settings-field-label{color:var(--accent);}
 /* Question windows: one sentence; its answers are the footer's buttons, the red one last. */
 [data-modal-kind="question"] .modal-sentence{margin:0;}
 [data-modal-kind="question"] .modal-footer{flex-wrap:wrap;}

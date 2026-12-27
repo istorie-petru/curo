@@ -1,4 +1,4 @@
-"""The first-run guide: a short page shown once after the first sign-in, and reachable later at /welcome.
+"""The first-run guide: a window over Home, opened once after the first sign-in on an empty install and later from /welcome.
 
 Feature document: curodav-notes/documentation/features/first-run.md
 """
@@ -8,11 +8,12 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 
-from .. import db, demo_data
+from .. import db, demo_data, plugins
 from ..deps import get_db, templates
 
 router = APIRouter(prefix="/welcome", tags=["welcome"])
 SEEN = "welcome_seen"
+OVER_HOME = "/?open=/welcome"  # Home with the guide's window open over it (the kit opens ?open= on load)
 
 
 def first_visit(conn) -> bool:
@@ -22,8 +23,11 @@ def first_visit(conn) -> bool:
 
 @router.get("")
 def guide(request: Request, conn=Depends(get_db)):
+    if request.headers.get("sec-fetch-mode") == "navigate":  # typed or followed: Home, with the guide open over it
+        return RedirectResponse(OVER_HOME, status_code=303)
     db.set_app_meta(conn, SEEN, "1")
-    return templates.TemplateResponse("welcome.html", {"request": request, "demo": demo_data.loaded(conn)})
+    return templates.TemplateResponse("welcome.html", {
+        "request": request, "demo": demo_data.loaded(conn), "plugin_groups": plugins.rows()})
 
 
 @router.post("/demo")

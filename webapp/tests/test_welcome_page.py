@@ -1,4 +1,5 @@
-"""The first-run guide: Home sends a browser there once on an empty install, and the demo set can be loaded and removed."""
+"""The first-run guide: a window over Home, opened once on an empty install; /welcome typed or followed opens it there too, and the
+demo set can be loaded and removed from it."""
 
 from fastapi.testclient import TestClient
 
@@ -13,8 +14,12 @@ def test_guide_page_and_demo_buttons(tmp_path):
         try:
             client = TestClient(app)
             first = client.get("/", headers={"accept": "text/html"}, follow_redirects=False)
-            assert first.status_code == 303 and first.headers["location"] == "/welcome"
-            assert "Start here" in client.get("/welcome").text
+            assert first.status_code == 303 and first.headers["location"] == "/?open=/welcome"
+            window = client.get("/welcome").text
+            assert "Start here" in window and 'id="modal-target"' in window and "/settings/plugins/curodemic" not in window
+            assert 'action="/settings/plugins/academic"' in window  # the plugins' own switches, as in Settings, Plugins
+            typed = client.get("/welcome", headers={"sec-fetch-mode": "navigate"}, follow_redirects=False)
+            assert typed.status_code == 303 and typed.headers["location"] == "/?open=/welcome"
             assert client.get("/", headers={"accept": "text/html"}, follow_redirects=False).status_code == 200
             client.post("/welcome/demo", follow_redirects=False)
             assert "Remove the demo" in client.get("/welcome").text
