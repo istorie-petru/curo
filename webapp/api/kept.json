@@ -31,6 +31,12 @@
   "DELETE /api/v1/links/{uid}": [
    "deleted"
   ],
+  "DELETE /api/v1/media/art/items/{uid}": [
+   "uid"
+  ],
+  "DELETE /api/v1/media/art/items/{uid}/versions/{version}": [
+   "uid"
+  ],
   "DELETE /api/v1/media/collections/{uid}": [
    "uid"
   ],
@@ -594,6 +600,7 @@
    "next",
    "published",
    "read",
+   "seen",
    "source",
    "source_title",
    "starred",
@@ -785,6 +792,67 @@
    "uid",
    "updated_at",
    "url"
+  ],
+  "GET /api/v1/media/art": [
+   "added_at",
+   "automatic",
+   "avatar",
+   "banner",
+   "boards",
+   "by_hand",
+   "camera",
+   "categories",
+   "category",
+   "collections",
+   "color",
+   "cover",
+   "cursor",
+   "deleted_at",
+   "description",
+   "display_name",
+   "filesize",
+   "from_category",
+   "group_name",
+   "height",
+   "icon",
+   "items",
+   "keywords",
+   "label",
+   "link_url",
+   "links",
+   "links_enabled",
+   "match_mode",
+   "name",
+   "nsfw",
+   "partial",
+   "place",
+   "profile",
+   "query",
+   "removed",
+   "rules",
+   "sensitive",
+   "shown",
+   "source_url",
+   "sub_tags",
+   "synced",
+   "tag",
+   "tags",
+   "taken_at",
+   "title",
+   "to_category",
+   "trash",
+   "uid",
+   "url",
+   "version",
+   "versions",
+   "via_category",
+   "width"
+  ],
+  "GET /api/v1/media/art/items/{uid}/related": [
+   "items"
+  ],
+  "GET /api/v1/media/art/near-duplicates": [
+   "pairs"
   ],
   "GET /api/v1/media/author": [
    "authors",
@@ -1122,18 +1190,24 @@
    "format",
    "genre",
    "genres",
+   "hidden",
    "icon",
    "id",
    "items",
    "key",
    "kind_name",
+   "kinds",
    "label",
    "limit",
    "listen",
+   "lists",
    "name",
    "next",
+   "one_entry_pages",
    "order",
+   "part",
    "picture",
+   "pinned",
    "play",
    "played_at",
    "position",
@@ -1144,12 +1218,14 @@
    "rules",
    "scale",
    "score",
+   "score_from",
    "screen",
    "season",
    "series",
    "started_on",
    "status",
    "step",
+   "tag",
    "tags",
    "title",
    "top",
@@ -1159,6 +1235,7 @@
    "updated_at",
    "verb",
    "view",
+   "views",
    "volume",
    "watch",
    "watched",
@@ -1438,6 +1515,7 @@
    "matched",
    "min_plays",
    "name",
+   "one_song_pages",
    "order",
    "original",
    "path",
@@ -1648,15 +1726,21 @@
   "GET /api/v1/media/settings": [
    "built_in",
    "genres",
+   "hidden",
    "key",
    "label",
+   "lists",
    "name",
    "needs_key",
    "on",
+   "one_entry_pages",
+   "order",
+   "pinned",
    "scale",
    "scales",
    "sources",
-   "used_for"
+   "used_for",
+   "views"
   ],
   "GET /api/v1/media/starter": [
    "authors",
@@ -1971,6 +2055,7 @@
    "features",
    "modules",
    "name",
+   "plugins",
    "title",
    "version"
   ],
@@ -2509,6 +2594,7 @@
    "link",
    "published",
    "read",
+   "seen",
    "source",
    "source_title",
    "starred",
@@ -2579,6 +2665,15 @@
    "uid",
    "updated_at",
    "url"
+  ],
+  "PATCH /api/v1/media/art/boards/{uid}": [
+   "uid"
+  ],
+  "PATCH /api/v1/media/art/collections/{uid}": [
+   "uid"
+  ],
+  "PATCH /api/v1/media/art/items/{uid}": [
+   "uid"
   ],
   "PATCH /api/v1/media/collections/{uid}": [
    "uid"
@@ -3070,6 +3165,32 @@
    "placed",
    "uid",
    "volumes"
+  ],
+  "POST /api/v1/media/art/boards": [
+   "uid"
+  ],
+  "POST /api/v1/media/art/collections": [
+   "uid"
+  ],
+  "POST /api/v1/media/art/items": [
+   "new",
+   "similar",
+   "uid"
+  ],
+  "POST /api/v1/media/art/items/{uid}/crop": [
+   "uid"
+  ],
+  "POST /api/v1/media/art/items/{uid}/restore": [
+   "uid"
+  ],
+  "POST /api/v1/media/art/items/{uid}/versions": [
+   "uid"
+  ],
+  "POST /api/v1/media/art/keywords/{name}/merge": [
+   "name"
+  ],
+  "POST /api/v1/media/art/rules": [
+   "uid"
   ],
   "POST /api/v1/media/care/apply": [
    "applied",
@@ -3568,6 +3689,15 @@
    "value",
    "week"
   ],
+  "PUT /api/v1/media/art/categories/{name}": [
+   "name"
+  ],
+  "PUT /api/v1/media/art/items/{uid}/shown": [
+   "uid"
+  ],
+  "PUT /api/v1/media/art/keywords/{name}": [
+   "name"
+  ],
   "PUT /api/v1/media/collections/{uid}/picture": [
    "uid"
   ],
@@ -3663,21 +3793,30 @@
   "PUT /api/v1/media/music/lyrics-online": [
    "online"
   ],
+  "PUT /api/v1/media/music/one-song-pages": [
+   "on"
+  ],
   "PUT /api/v1/media/music/playlists/{uid}/picture": [
    "uid"
   ],
   "PUT /api/v1/media/settings": [
    "built_in",
    "genres",
+   "hidden",
    "key",
    "label",
+   "lists",
    "name",
    "needs_key",
    "on",
+   "one_entry_pages",
+   "order",
+   "pinned",
    "scale",
    "scales",
    "sources",
-   "used_for"
+   "used_for",
+   "views"
   ],
   "PUT /api/v1/media/videos/{video_id}/place": [
    "added_at",
@@ -3751,11 +3890,37 @@
    "kind",
    "title"
   ],
+  "ArtBoardBody": [],
+  "ArtBoardItemsBody": [],
+  "ArtBulkBody": [],
+  "ArtCategoryBody": [],
+  "ArtCollectionBody": [],
+  "ArtCropBody": [
+   "box"
+  ],
+  "ArtItemBody": [],
+  "ArtKeywordBody": [],
+  "ArtMergeBody": [
+   "into"
+  ],
+  "ArtProfileBody": [],
+  "ArtRuleBody": [
+   "from_category",
+   "to_category",
+   "via_category"
+  ],
+  "ArtShownBody": [],
   "ArtistCountryBody": [
    "country",
    "name"
   ],
   "AuthorBody": [],
+  "Body_artAddVersion": [
+   "file"
+  ],
+  "Body_artSave": [
+   "file"
+  ],
   "Body_mediaCollectionPicture": [],
   "Body_mediaIncoming": [
    "file"
@@ -3838,6 +4003,7 @@
   "MediaCollectionBody": [],
   "MediaDetailsBody": [],
   "MediaFoundBody": [],
+  "MediaListPrefsBody": [],
   "MediaMarkBody": [],
   "MediaNewBody": [],
   "MediaPositionBody": [],
@@ -4021,6 +4187,13 @@
   "DELETE /api/v1/finance/limits/{tag}",
   "DELETE /api/v1/finance/transactions/{uid}",
   "DELETE /api/v1/links/{uid}",
+  "DELETE /api/v1/media/art/boards/{uid}",
+  "DELETE /api/v1/media/art/categories/{name}",
+  "DELETE /api/v1/media/art/collections/{uid}",
+  "DELETE /api/v1/media/art/items/{uid}",
+  "DELETE /api/v1/media/art/items/{uid}/versions/{version}",
+  "DELETE /api/v1/media/art/keywords/{name}",
+  "DELETE /api/v1/media/art/rules/{uid}",
   "DELETE /api/v1/media/collections/{uid}",
   "DELETE /api/v1/media/incoming/{waiting}",
   "DELETE /api/v1/media/items/{uid}",
@@ -4070,6 +4243,10 @@
   "GET /api/v1/habits/{uid}",
   "GET /api/v1/library/stats",
   "GET /api/v1/links",
+  "GET /api/v1/media/art",
+  "GET /api/v1/media/art/items/{uid}/image",
+  "GET /api/v1/media/art/items/{uid}/related",
+  "GET /api/v1/media/art/near-duplicates",
   "GET /api/v1/media/author",
   "GET /api/v1/media/browse",
   "GET /api/v1/media/browse/cover",
@@ -4186,6 +4363,9 @@
   "PATCH /api/v1/feeds/{uid}",
   "PATCH /api/v1/habits/{uid}",
   "PATCH /api/v1/links/{uid}",
+  "PATCH /api/v1/media/art/boards/{uid}",
+  "PATCH /api/v1/media/art/collections/{uid}",
+  "PATCH /api/v1/media/art/items/{uid}",
   "PATCH /api/v1/media/collections/{uid}",
   "PATCH /api/v1/media/items/{uid}",
   "PATCH /api/v1/media/items/{uid}/highlights/{highlight}",
@@ -4218,6 +4398,15 @@
   "POST /api/v1/habits/{uid}/resume",
   "POST /api/v1/links",
   "POST /api/v1/media/add",
+  "POST /api/v1/media/art/boards",
+  "POST /api/v1/media/art/bulk",
+  "POST /api/v1/media/art/collections",
+  "POST /api/v1/media/art/items",
+  "POST /api/v1/media/art/items/{uid}/crop",
+  "POST /api/v1/media/art/items/{uid}/restore",
+  "POST /api/v1/media/art/items/{uid}/versions",
+  "POST /api/v1/media/art/keywords/{name}/merge",
+  "POST /api/v1/media/art/rules",
   "POST /api/v1/media/care/apply",
   "POST /api/v1/media/care/dismiss",
   "POST /api/v1/media/care/doubles-rule",
@@ -4301,6 +4490,11 @@
   "PUT /api/v1/finance/limits",
   "PUT /api/v1/finance/transactions/{uid}",
   "PUT /api/v1/habits/{uid}/days/{day}",
+  "PUT /api/v1/media/art/boards/{uid}/items",
+  "PUT /api/v1/media/art/categories/{name}",
+  "PUT /api/v1/media/art/items/{uid}/shown",
+  "PUT /api/v1/media/art/keywords/{name}",
+  "PUT /api/v1/media/art/profile",
   "PUT /api/v1/media/collections/{uid}/picture",
   "PUT /api/v1/media/items/{uid}/cover",
   "PUT /api/v1/media/items/{uid}/mark",
@@ -4310,6 +4504,7 @@
   "PUT /api/v1/media/music/genres",
   "PUT /api/v1/media/music/letters",
   "PUT /api/v1/media/music/lyrics-online",
+  "PUT /api/v1/media/music/one-song-pages",
   "PUT /api/v1/media/music/playlists/{uid}/picture",
   "PUT /api/v1/media/settings",
   "PUT /api/v1/media/videos/{video_id}/place",

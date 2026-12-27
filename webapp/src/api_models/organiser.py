@@ -10,7 +10,8 @@ from .common import Model, Number
 # ---- the server, the token, the account
 
 class ServerInfo(Model):
-    """`features` are what this server's API can do beyond version 1; `modules` the parts switched on."""
+    """`features` are what this server's API can do beyond version 1; `modules` the older module switches; `plugins` the plugins on
+    and the parts of them shown (habits, contacts...), by key: what a phone asks before it shows a part."""
 
     name: str
     version: str
@@ -18,6 +19,7 @@ class ServerInfo(Model):
     api: int
     modules: list[str]
     features: list[str]
+    plugins: list[str] = []
 
 
 class TokenInfo(Model):

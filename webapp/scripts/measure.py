@@ -603,6 +603,9 @@ def over_budget(results: dict[str, Any], budget: dict[str, Any]) -> list[str]:
         best = now.get("best_ms", now["p50_ms"])
         if best > held["best_ms"] * LOOSER and best - held["best_ms"] > CHECK_SLACK_MS:
             out.append(f"slower: {key}: {held['best_ms']} -> {best} ms")
+    for key in budget_of(results):  # a new route or page is held from its first commit, not from whenever someone writes the budget (laws L3.9)
+        if key not in budget:
+            out.append(f"no budget yet: {key} (write it with --write-budget and say why in the commit)")
     return out
 
 

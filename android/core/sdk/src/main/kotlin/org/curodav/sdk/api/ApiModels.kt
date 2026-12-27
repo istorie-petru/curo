@@ -3873,7 +3873,7 @@ data class SearchResults(
     val results: List<SearchHit> = emptyList(),
 )
 
-/** `features` are what this server's API can do beyond version 1; `modules` the parts switched on. */
+/** `features` are what this server's API can do beyond version 1; `modules` the older module switches; `plugins` the plugins on and the parts of them shown (habits, contacts...), by key: what a phone asks before it shows a part. */
 @Serializable
 data class ServerInfo(
     val name: String = "",
@@ -3882,6 +3882,7 @@ data class ServerInfo(
     val api: Long = 0,
     val modules: List<String> = emptyList(),
     val features: List<String> = emptyList(),
+    val plugins: List<String> = emptyList(),
 )
 
 @Serializable

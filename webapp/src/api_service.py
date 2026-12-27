@@ -457,13 +457,14 @@ def get_discipline(conn: sqlite3.Connection, name: str, *, semester_uid: str = "
 
 
 # What this server's API can do beyond the first phone apps, so an app can tell "update your server" from "broken".
-FEATURES = ("files.follow_moves", "music.follow_moves", "music.moves_list", "videos.follow_moves", "books.follow_moves", "feeds.write", "finance", "finance.limits", "finance.accounts", "finance.to_amount", "university.next", "changes.if_match", "profile.language", "changes.since", "calendar.repeats")
+FEATURES = ("files.follow_moves", "music.follow_moves", "music.moves_list", "videos.follow_moves", "books.follow_moves", "feeds.write", "finance", "finance.limits", "finance.accounts", "finance.to_amount", "university.next", "changes.if_match", "profile.language", "changes.since", "calendar.repeats", "plugins")
 
 
 def server() -> dict[str, Any]:
-    """The running version, the modules switched on and the API features, for the phone apps."""
-    from . import modules, release
+    """The running version, the modules and plugins switched on and the API features, for the phone apps (laws L3.4)."""
+    from . import modules, plugins, release
 
+    shown = sorted(k for k in plugins.module_keys() if k in plugins.BY_KEY or k in plugins.OPTIONS)
     return {"name": "Curo", "version": release.VERSION, "title": release.TITLE, "api": 1,
-            "modules": sorted(modules.enabled_keys()), "features": list(FEATURES)}
+            "modules": sorted(modules.enabled_keys()), "features": list(FEATURES), "plugins": shown}
 

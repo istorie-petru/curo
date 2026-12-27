@@ -18709,7 +18709,7 @@
     "type": "object"
    },
    "ServerInfo": {
-    "description": "`features` are what this server's API can do beyond version 1; `modules` the parts switched on.",
+    "description": "`features` are what this server's API can do beyond version 1; `modules` the older module switches; `plugins` the plugins on\nand the parts of them shown (habits, contacts...), by key: what a phone asks before it shows a part.",
     "properties": {
      "api": {
       "title": "Api",
@@ -18732,6 +18732,14 @@
      "name": {
       "title": "Name",
       "type": "string"
+     },
+     "plugins": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Plugins",
+      "type": "array"
      },
      "title": {
       "title": "Title",

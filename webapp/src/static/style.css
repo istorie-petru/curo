@@ -5514,9 +5514,9 @@ button.settings-link-row{width:100%; background:none; border:0; border-radius:0;
 @media (max-width:640px){
   .settings-field-row:has(> .settings-row-badge) > .settings-field-label{flex:1 1 calc(100% - 32px - var(--space-3));}
   .settings-field-row:has(> .settings-row-badge) > :not(.settings-row-badge, .settings-field-label, .spacer){margin-left:calc(32px + var(--space-3)); max-width:calc(100% - 32px - var(--space-3)); box-sizing:border-box;}
-  .settings-link-row, .settings-field-row:has(> .settings-row-badge):has(> :is(.switch, .btn, .icon-btn, .form-inline):last-child){flex-wrap:nowrap;}
-  .settings-link-row > .settings-field-label, .settings-field-row:has(> :is(.switch, .btn, .icon-btn, .form-inline):last-child) > .settings-field-label{flex:1 1 0;}
-  .settings-field-row:has(> .settings-row-badge) > :is(.switch, .btn, .icon-btn, .form-inline):last-child{margin-left:0;}
+  .settings-link-row, .settings-field-row:has(> .settings-row-badge):has(> :is(.switch, .btn, .icon-btn, .form-inline, .pill-static):last-child){flex-wrap:nowrap;}
+  .settings-link-row > .settings-field-label, .settings-field-row:has(> :is(.switch, .btn, .icon-btn, .form-inline, .pill-static):last-child) > .settings-field-label{flex:1 1 0;}
+  .settings-field-row:has(> .settings-row-badge) > :is(.switch, .btn, .icon-btn, .form-inline, .pill-static):last-child, .settings-field-row:has(> .settings-row-badge):has(> .pill-static:last-child) > cd-menu{margin-left:0;}
   .settings-link-row > .icon:last-child{margin-left:0;}
 }
 .settings-field-row .settings-field-hint{overflow-wrap:anywhere;}

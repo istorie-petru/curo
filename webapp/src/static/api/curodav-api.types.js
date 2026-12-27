@@ -3343,7 +3343,7 @@
  * @typedef {object} SearchResults
  * @property {Array<SearchHit>} results
  */
-/** `features` are what this server's API can do beyond version 1; `modules` the parts switched on.
+/** `features` are what this server's API can do beyond version 1; `modules` the older module switches; `plugins` the plugins on and the parts of them shown (habits, contacts...), by key: what a phone asks before it shows a part.
  * @typedef {object} ServerInfo
  * @property {string} name
  * @property {string} version
@@ -3351,6 +3351,7 @@
  * @property {number} api
  * @property {Array<string>} modules
  * @property {Array<string>} features
+ * @property {Array<string>} [plugins]
  */
 /**
  * @typedef {object} SongAddBody

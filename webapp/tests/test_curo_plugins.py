@@ -173,3 +173,14 @@ def test_curodemic_parts_switch_on_their_own(monkeypatch, tmp_path):
         plugins.switch(conn, "citations", False)
         plugins.switch(conn, "academic", False)
         assert not plugins.is_on("curodemic")
+
+
+def test_the_server_tells_the_phones_which_plugins_and_parts_show(client, monkeypatch):
+    """A phone hides what the server hides: Curoread and Curofinn share one older module, so only plugin keys tell them apart."""
+    from src import api_service
+    with db.connect(client.app.state.settings.db_path) as conn:
+        plugins.load(conn)
+        plugins.switch(conn, "habits", False)
+    shown = api_service.server()["plugins"]
+    assert "curodav" in shown and "contacts" in shown and "habits" not in shown and "curofinn" not in shown
+    assert "plugins" in api_service.FEATURES

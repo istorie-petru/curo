@@ -1,151 +1,159 @@
 {
  "GET /api/v1/apps": {
   "queries": 14,
-  "best_ms": 3.6
+  "best_ms": 4.9
  },
  "GET /api/v1/changes": {
   "queries": 16,
-  "best_ms": 5.7
+  "best_ms": 5.0
  },
  "GET /api/v1/citations": {
   "queries": 20,
-  "best_ms": 3.4
+  "best_ms": 5.7
  },
  "GET /api/v1/contacts": {
   "queries": 24,
-  "best_ms": 7.5
+  "best_ms": 9.9
  },
  "GET /api/v1/contacts/{uid}": {
   "queries": 24,
-  "best_ms": 3.3
+  "best_ms": 4.4
  },
  "GET /api/v1/entries": {
   "queries": 16,
-  "best_ms": 3.2
+  "best_ms": 4.2
  },
  "GET /api/v1/entry-kinds": {
   "queries": 18,
-  "best_ms": 3.1
+  "best_ms": 4.5
  },
  "GET /api/v1/entry-subjects": {
   "queries": 16,
-  "best_ms": 3.8
+  "best_ms": 4.7
  },
  "GET /api/v1/events": {
   "queries": 22,
-  "best_ms": 5.4
+  "best_ms": 8.8
  },
  "GET /api/v1/events/{uid}": {
   "queries": 23,
-  "best_ms": 3.4
+  "best_ms": 3.5
  },
  "GET /api/v1/feeds": {
   "queries": 17,
-  "best_ms": 3.0
+  "best_ms": 3.9
  },
  "GET /api/v1/feeds/items": {
   "queries": 16,
-  "best_ms": 3.4
+  "best_ms": 4.6
  },
  "GET /api/v1/feeds/opml": {
   "queries": 17,
-  "best_ms": 3.9
+  "best_ms": 4.8
  },
  "GET /api/v1/files": {
   "queries": 15,
-  "best_ms": 3.3
+  "best_ms": 5.4
  },
  "GET /api/v1/files/recent": {
   "queries": 66,
-  "best_ms": 11.0
+  "best_ms": 13.7
  },
  "GET /api/v1/files/search": {
   "queries": 15,
-  "best_ms": 4.2
+  "best_ms": 5.1
  },
  "GET /api/v1/files/trash": {
   "queries": 15,
-  "best_ms": 3.4
+  "best_ms": 4.7
  },
  "GET /api/v1/finance": {
   "queries": 22,
-  "best_ms": 3.7
+  "best_ms": 4.7
  },
  "GET /api/v1/finance/transactions": {
   "queries": 16,
-  "best_ms": 3.6
+  "best_ms": 5.2
  },
  "GET /api/v1/habits": {
   "queries": 18,
-  "best_ms": 3.5
+  "best_ms": 4.5
  },
  "GET /api/v1/library/stats": {
   "queries": 22,
-  "best_ms": 4.4
+  "best_ms": 5.3
  },
  "GET /api/v1/links": {
   "queries": 17,
-  "best_ms": 3.7
+  "best_ms": 4.6
+ },
+ "GET /api/v1/media/art": {
+  "queries": 31,
+  "best_ms": 4.5
+ },
+ "GET /api/v1/media/art/near-duplicates": {
+  "queries": 18,
+  "best_ms": 3.5
  },
  "GET /api/v1/media/author": {
   "queries": 22,
-  "best_ms": 4.3
+  "best_ms": 5.7
  },
  "GET /api/v1/media/care/authors": {
   "queries": 13,
-  "best_ms": 3.3
+  "best_ms": 4.5
  },
  "GET /api/v1/media/care/duplicates": {
   "queries": 15,
-  "best_ms": 3.5
+  "best_ms": 3.9
  },
  "GET /api/v1/media/care/files": {
   "queries": 15,
-  "best_ms": 3.5
+  "best_ms": 5.0
  },
  "GET /api/v1/media/care/history": {
   "queries": 13,
-  "best_ms": 4.2
+  "best_ms": 5.1
  },
  "GET /api/v1/media/care/job": {
   "queries": 13,
-  "best_ms": 3.3
+  "best_ms": 5.1
  },
  "GET /api/v1/media/care/missing": {
   "queries": 14,
-  "best_ms": 3.1
+  "best_ms": 4.5
  },
  "GET /api/v1/media/care/overview": {
   "queries": 24,
-  "best_ms": 3.2
+  "best_ms": 3.5
  },
  "GET /api/v1/media/care/review": {
   "queries": 13,
-  "best_ms": 3.4
+  "best_ms": 3.6
  },
  "GET /api/v1/media/define": {
   "queries": 12,
-  "best_ms": 3.5
+  "best_ms": 3.4
  },
  "GET /api/v1/media/items": {
   "queries": 23,
-  "best_ms": 3.2
+  "best_ms": 3.6
  },
  "GET /api/v1/media/library": {
-  "queries": 29,
-  "best_ms": 17.9
+  "queries": 30,
+  "best_ms": 18.8
  },
  "GET /api/v1/media/music/care/albums": {
   "queries": 15,
-  "best_ms": 3.2
+  "best_ms": 4.3
  },
  "GET /api/v1/media/music/care/artists": {
   "queries": 23,
-  "best_ms": 4.3
+  "best_ms": 4.6
  },
  "GET /api/v1/media/music/care/changes": {
   "queries": 13,
-  "best_ms": 3.3
+  "best_ms": 4.4
  },
  "GET /api/v1/media/music/care/duplicates": {
   "queries": 21,
@@ -153,163 +161,163 @@
  },
  "GET /api/v1/media/music/care/genres": {
   "queries": 22,
-  "best_ms": 3.7
+  "best_ms": 3.9
  },
  "GET /api/v1/media/music/care/job": {
   "queries": 12,
-  "best_ms": 3.4
+  "best_ms": 3.5
  },
  "GET /api/v1/media/music/care/loose": {
   "queries": 16,
-  "best_ms": 3.5
+  "best_ms": 4.0
  },
  "GET /api/v1/media/music/care/lyrics": {
   "queries": 24,
-  "best_ms": 4.3
+  "best_ms": 4.2
  },
  "GET /api/v1/media/music/care/names": {
   "queries": 16,
-  "best_ms": 5.0
+  "best_ms": 3.5
  },
  "GET /api/v1/media/music/care/origins": {
   "queries": 15,
-  "best_ms": 3.6
+  "best_ms": 4.4
  },
  "GET /api/v1/media/music/care/wrong-matches": {
   "queries": 16,
-  "best_ms": 3.8
+  "best_ms": 4.6
  },
  "GET /api/v1/media/music/genres": {
   "queries": 13,
-  "best_ms": 3.2
+  "best_ms": 3.7
  },
  "GET /api/v1/media/music/library": {
-  "queries": 41,
-  "best_ms": 4.3
+  "queries": 42,
+  "best_ms": 3.7
  },
  "GET /api/v1/media/music/lyrics-online": {
   "queries": 13,
-  "best_ms": 3.2
+  "best_ms": 4.0
  },
  "GET /api/v1/media/music/playlists": {
   "queries": 21,
-  "best_ms": 3.4
+  "best_ms": 4.0
  },
  "GET /api/v1/media/music/stats": {
   "queries": 16,
-  "best_ms": 3.5
+  "best_ms": 4.0
  },
  "GET /api/v1/media/music/tracks": {
   "queries": 33,
-  "best_ms": 3.9
+  "best_ms": 3.7
  },
  "GET /api/v1/media/now": {
   "queries": 31,
-  "best_ms": 4.1
+  "best_ms": 3.6
  },
  "GET /api/v1/media/settings": {
-  "queries": 26,
-  "best_ms": 3.5
+  "queries": 27,
+  "best_ms": 5.1
  },
  "GET /api/v1/media/starter": {
   "queries": 34,
-  "best_ms": 4.9
+  "best_ms": 5.8
  },
  "GET /api/v1/media/stats": {
   "queries": 19,
-  "best_ms": 3.5
+  "best_ms": 3.8
  },
  "GET /api/v1/media/videos": {
   "queries": 17,
-  "best_ms": 8.4
+  "best_ms": 11.0
  },
  "GET /api/v1/media/year": {
   "queries": 19,
-  "best_ms": 3.3
+  "best_ms": 4.1
  },
  "GET /api/v1/notebook/index": {
   "queries": 32,
-  "best_ms": 5.9
+  "best_ms": 7.7
  },
  "GET /api/v1/notebook/library": {
   "queries": 22,
-  "best_ms": 3.0
+  "best_ms": 4.3
  },
  "GET /api/v1/notebook/names": {
   "queries": 19,
-  "best_ms": 6.1
+  "best_ms": 7.2
  },
  "GET /api/v1/notes": {
   "queries": 19,
-  "best_ms": 3.6
+  "best_ms": 4.1
  },
  "GET /api/v1/notes/{uid}": {
   "queries": 49,
-  "best_ms": 5.3
+  "best_ms": 6.1
  },
  "GET /api/v1/notes/{uid}/versions": {
   "queries": 17,
-  "best_ms": 3.1
+  "best_ms": 4.0
  },
  "GET /api/v1/notifications": {
   "queries": 18,
-  "best_ms": 3.1
+  "best_ms": 3.9
  },
  "GET /api/v1/organisation": {
   "queries": 19,
-  "best_ms": 2.9
+  "best_ms": 3.6
  },
  "GET /api/v1/profile": {
   "queries": 21,
-  "best_ms": 2.8
+  "best_ms": 3.2
  },
  "GET /api/v1/reminders": {
   "queries": 17,
-  "best_ms": 2.7
+  "best_ms": 3.2
  },
  "GET /api/v1/search": {
   "queries": 28,
-  "best_ms": 4.4
+  "best_ms": 5.3
  },
  "GET /api/v1/server": {
   "queries": 12,
-  "best_ms": 3.0
+  "best_ms": 3.5
  },
  "GET /api/v1/sources": {
   "queries": 16,
-  "best_ms": 3.0
+  "best_ms": 2.9
  },
  "GET /api/v1/spaces": {
   "queries": 16,
-  "best_ms": 3.1
+  "best_ms": 4.6
  },
  "GET /api/v1/tags": {
   "queries": 17,
-  "best_ms": 3.2
+  "best_ms": 3.8
  },
  "GET /api/v1/tasks": {
   "queries": 19,
-  "best_ms": 4.9
+  "best_ms": 5.9
  },
  "GET /api/v1/tasks/{uid}": {
   "queries": 20,
-  "best_ms": 3.1
+  "best_ms": 3.9
  },
  "GET /api/v1/teaching": {
   "queries": 24,
-  "best_ms": 4.2
+  "best_ms": 4.9
  },
  "GET /api/v1/teaching/plans": {
   "queries": 21,
-  "best_ms": 4.4
+  "best_ms": 4.1
  },
  "GET /api/v1/teaching/worksheets": {
   "queries": 16,
-  "best_ms": 3.7
+  "best_ms": 3.6
  },
  "GET /api/v1/time-allocations": {
   "queries": 17,
-  "best_ms": 3.2
+  "best_ms": 3.5
  },
  "GET /api/v1/time-blocks": {
   "queries": 13,
@@ -321,31 +329,31 @@
  },
  "GET /api/v1/university": {
   "queries": 17,
-  "best_ms": 3.1
+  "best_ms": 3.5
  },
  "GET /api/v1/university/exams": {
   "queries": 17,
-  "best_ms": 3.0
+  "best_ms": 4.1
  },
  "GET /api/v1/university/next": {
   "queries": 17,
-  "best_ms": 3.0
+  "best_ms": 4.1
  },
  "page /": {
-  "queries": 54,
-  "best_ms": 11.9
+  "queries": 59,
+  "best_ms": 14.9
  },
  "page /calendar": {
   "queries": 12,
-  "best_ms": 3.5
+  "best_ms": 4.5
  },
  "page /contacts": {
   "queries": 32,
-  "best_ms": 20.3
+  "best_ms": 20.5
  },
  "page /explorer": {
-  "queries": 54,
-  "best_ms": 16.6
+  "queries": 60,
+  "best_ms": 15.6
  },
  "page /finance": {
   "queries": 0,
@@ -353,70 +361,74 @@
  },
  "page /habits": {
   "queries": 23,
-  "best_ms": 10.5
+  "best_ms": 10.3
  },
  "page /library": {
   "queries": 0,
-  "best_ms": 1.3
+  "best_ms": 2.0
  },
  "page /notebook": {
   "queries": 42,
-  "best_ms": 16.8
+  "best_ms": 17.8
+ },
+ "page /pineart": {
+  "queries": 39,
+  "best_ms": 11.7
  },
  "page /plack": {
   "queries": 0,
-  "best_ms": 1.4
+  "best_ms": 1.3
  },
  "page /search?q=the": {
   "queries": 42,
-  "best_ms": 12.2
+  "best_ms": 11.1
  },
  "page /settings": {
   "queries": 20,
-  "best_ms": 8.9
+  "best_ms": 9.7
  },
  "page /settings/backups": {
   "queries": 19,
-  "best_ms": 8.4
+  "best_ms": 10.5
  },
  "page /settings/general": {
   "queries": 30,
-  "best_ms": 14.7
+  "best_ms": 14.3
  },
  "page /sound": {
   "queries": 39,
-  "best_ms": 11.8
+  "best_ms": 11.7
  },
  "page /tasks": {
   "queries": 27,
-  "best_ms": 16.9
+  "best_ms": 18.7
  },
  "page /teaching": {
   "queries": 13,
-  "best_ms": 4.7
+  "best_ms": 5.1
  },
  "page /university": {
   "queries": 24,
-  "best_ms": 9.0
+  "best_ms": 9.4
  },
  "page search 'the'": {
   "queries": 42,
-  "best_ms": 8.7
+  "best_ms": 11.6
  },
  "search '2026'": {
   "queries": 28,
-  "best_ms": 4.4
+  "best_ms": 6.0
  },
  "search 'a'": {
   "queries": 28,
-  "best_ms": 4.1
+  "best_ms": 4.9
  },
  "search 'kant'": {
   "queries": 28,
-  "best_ms": 4.5
+  "best_ms": 5.8
  },
  "search 'the'": {
   "queries": 28,
-  "best_ms": 4.6
+  "best_ms": 5.2
  }
 }
