@@ -574,6 +574,17 @@ def status(st: Syncthing) -> list[dict[str, Any]]:
     return rows
 
 
+def server_link(st: Syncthing) -> dict[str, Any]:
+    """Secretary's Syncing group: whether this computer's Syncthing has the server now, and when it last had it."""
+    device = state().get("server_device")
+    if not device or not st.running():
+        return {"connected": False, "last_seen": ""}
+    try:
+        return {"connected": st.connected(device), "last_seen": st.last_seen(device)}
+    except SyncthingError:
+        return {"connected": False, "last_seen": ""}
+
+
 def _by_sync(st: Syncthing, folder_id: str, root: Path):
     """A change Syncthing made itself (the server's copy arriving) matches Syncthing's own record of the file; a change
     made here does not, because nothing has scanned it yet."""

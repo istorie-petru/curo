@@ -307,7 +307,7 @@ class Service:
             notify.send(f"Curo paused {name}", f"{verdict.reason[:1].upper()}{verdict.reason[1:]}. Remove them on the server too, or bring them back?",
                         actions={"restore": "Restore", "yes": "Yes, remove"}, on_action=answer, urgency="critical", icon="dialog-warning")
         self.server_trips()
-        _write_status(folders=folders.status(self.syncthing))
+        _write_status(folders=folders.status(self.syncthing), server_link=folders.server_link(self.syncthing))
 
     def server_trips(self) -> None:
         """Folders the server's own fuse paused (a device deleted too much there): told once, with Restore / Yes."""

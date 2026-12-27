@@ -432,3 +432,88 @@ def test_an_empty_window_has_no_waiting_input_only_a_status_page(tmp_path, monke
     assert [w.get_title() for w in _widgets(page) if isinstance(w, Adw.StatusPage)] == ["Nothing Today"]
     assert [w.get_title() for w in _widgets(win.pages["upcoming"]) if isinstance(w, Adw.StatusPage)] == ["Two Free Weeks"]
     assert not [w for w in _widgets(page) if isinstance(w, (Adw.EntryRow, Gtk.Entry, Gtk.Text))]
+
+
+def test_the_syncing_group_shows_the_server_link_and_the_records(tmp_path, monkeypatch):
+    """Secretary's syncing manager (Curo 6): the server's link, the records' last sync, Pause All, Activity and Sync Now, all
+    from the service's status file; a change in that file fills the page again."""
+    import json
+
+    monkeypatch.setenv("CURO_HOME", str(tmp_path))
+    monkeypatch.setenv("CURO_NO_KEYRING", "1")
+    from curo_desktop import config, paths
+    from curo_desktop.files import folders
+    from curo_desktop.gui import window as W
+    from curo_desktop.service import status_file
+
+    cfg = config.load()
+    cfg.server = "https://curo.example"
+    config.save(cfg)
+    folders._save_state({"computer_id": "c1", "server_device": "SERVER", "where": "home", "folders": {}})
+    paths.state_dir().mkdir(parents=True, exist_ok=True)
+    status_file().write_text(json.dumps({"message": "Everything is up to date", "waiting": 2, "last_sync": "2026-12-27T09:30:00",
+                                         "server_link": {"connected": False, "last_seen": "2026-12-27T09:31:00Z"}, "folders": []}))
+    Adw.init()
+    app = Adw.Application(application_id="org.curo.TestSyncing")
+    app.register(None)
+    win = W.Window(app)
+    win.show("manage")
+    win.folder_sig = None
+    win.fill_manage()
+
+    def rows():
+        out, stack = [], [win.pages["manage"]]
+        while stack:
+            w = stack.pop()
+            if isinstance(w, Adw.PreferencesRow):
+                out.append((w.get_title(), w.get_subtitle() if isinstance(w, Adw.ActionRow) else ""))
+            child = w.get_first_child()
+            while child is not None:
+                stack.append(child)
+                child = child.get_next_sibling()
+        return dict(out)
+
+    got = rows()
+    assert got["Server"].startswith("Last seen ")
+    assert got["Tasks, events and contacts"].startswith("Everything is up to date · 2 waiting · synced ")
+    assert {"Pause All Folders", "Activity", "Sync Now"} <= set(got)
+    status_file().write_text(json.dumps({"message": "Everything is up to date", "server_link": {"connected": True, "last_seen": ""}}))
+    win.fill_manage()
+    assert rows()["Server"] == "Connected at home"
+    win.close()
+
+
+def test_seen_words():
+    from curo_desktop.gui import window as W
+
+    assert W.seen_words("") == "Not reached yet" and W.seen_words("", "synced") == ""
+    assert W.seen_words(W.datetime.now().replace(hour=9, minute=5).isoformat()) == "Last seen 09:05"
+
+
+def test_the_server_link_comes_from_syncthing_and_never_raises(tmp_path, monkeypatch):
+    monkeypatch.setenv("CURO_HOME", str(tmp_path))
+    from curo_desktop.files import folders
+    from curo_desktop.files.syncthing import SyncthingError
+
+    class St:
+        up, fail = True, False
+
+        def running(self):
+            return self.up
+
+        def connected(self, device):
+            if self.fail:
+                raise SyncthingError("no")
+            return device == "SERVER"
+
+        def last_seen(self, device):
+            return "2026-12-27T09:31:00Z"
+
+    st = St()
+    assert folders.server_link(st) == {"connected": False, "last_seen": ""}, "not set up yet"
+    folders._save_state({"server_device": "SERVER"})
+    assert folders.server_link(st) == {"connected": True, "last_seen": "2026-12-27T09:31:00Z"}
+    st.fail = True
+    assert folders.server_link(st) == {"connected": False, "last_seen": ""}
+    st.up = False
+    assert folders.server_link(st) == {"connected": False, "last_seen": ""}

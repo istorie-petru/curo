@@ -26,6 +26,21 @@ from .bell import BellButton, board_of, toast_failures  # noqa: E402
 from .widgets import Group, background, button_row, confirm, empty_state, esc, flat_button, new_enough, open_path, row, status_page, switch  # noqa: E402
 
 APP_ID = "org.curo.Secretary"
+
+
+def seen_words(iso: str, what: str = "last seen") -> str:
+    """"Last seen 14:05", "synced 3 Dec, 09:30"; "Not reached yet" for never."""
+    from datetime import datetime
+
+    from .bell import when_text
+
+    try:
+        at = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    except ValueError:
+        return "Not reached yet" if what == "last seen" else ""
+    at = at.astimezone().replace(tzinfo=None) if at.tzinfo else at
+    text = f"{what} {when_text(at)}"
+    return text[:1].upper() + text[1:] if what == "last seen" else text
 PAGES = (("overview", "Overview", "go-home-symbolic"), ("upcoming", "Upcoming", "x-office-calendar-symbolic"),
          ("manage", "Manage", "folder-remote-symbolic"))
 LEVELS = (("active", "To Do", "radio-symbolic"), ("in_progress", "In Progress", "radio-mixed-symbolic"),
@@ -746,11 +761,14 @@ class Window(Adw.ApplicationWindow):
         from ..service import read_status
 
         s = folders.state()
-        states = {r["kind"]: r for r in read_status().get("folders") or []}
+        status = read_status()
+        states = {r["kind"]: r for r in status.get("folders") or []}
         trips = s.get("trips") or {}
         info = self.storage_info or {}
         sig = (tuple(sorted(self.cfg.folders.items())), tuple(sorted((k, v.get("state"), v.get("files")) for k, v in states.items())),
-               tuple(trips), s.get("where"), s.get("computer_id"), s.get("paused_by_hand"), self.cfg.paired, id(self.storage_info))
+               tuple(trips), s.get("where"), s.get("computer_id"), s.get("paused_by_hand"), self.cfg.paired, id(self.storage_info),
+               tuple(sorted((status.get("server_link") or {}).items())), status.get("message"), status.get("waiting"),
+               (status.get("last_sync") or "")[:16])
         from .. import urgency
 
         stop = urgency.active()
@@ -995,8 +1013,31 @@ class Window(Adw.ApplicationWindow):
         ConnectDialog(self).present(self)
 
     def fill_folder_sync(self, g: Group, s: dict[str, Any]) -> None:
-        g.add(row("Folder sync", "Away, through the tunnel" if s.get("where") == "away" else "At home", "emblem-ok-symbolic"))
-        g.add(switch("Pause all folders", bool(s.get("paused_by_hand")), self.pause_all))
+        """The Syncing group under the volumes (Curo 6, "manager for syncing"): the link to the server, the records, Sync Now,
+        Pause All and the activity. Every line comes from the service's status file, so the window never waits on Syncthing."""
+        from ..service import read_status
+
+        g.group.set_title("Syncing")
+        status = read_status()
+        link = status.get("server_link") or {}
+        where = "away, through the tunnel" if s.get("where") == "away" else "at home"
+        if link.get("connected"):
+            g.add(row("Server", f"Connected {where}", "network-server-symbolic"))
+        else:
+            g.add(row("Server", seen_words(link.get("last_seen") or ""), "network-offline-symbolic"))
+        records = status.get("message") or ""
+        if status.get("waiting"):
+            records += f" · {status['waiting']} waiting"
+        if status.get("last_sync"):
+            records += f" · {seen_words(status['last_sync'], 'synced')}"
+        if records:
+            g.add(row("Tasks, events and contacts", records.strip(" ·"), "x-office-calendar-symbolic"))
+        g.add(switch("Pause All Folders", bool(s.get("paused_by_hand")), self.pause_all))
+        activity_row = row("Activity", "", "document-open-recent-symbolic", activatable=True)
+        activity_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        activity_row.connect("activated", lambda _r: self.show_activity())
+        g.add(activity_row)
+        g.add(button_row("Sync Now", self.sync, icon="view-refresh-symbolic"))
 
     def keep(self, kind: str, on: bool) -> None:
         from ..files import folders

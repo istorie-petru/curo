@@ -228,6 +228,11 @@ class Syncthing:
     def folder_status(self, folder_id: str) -> dict[str, Any]:
         return self.rest("GET", "/rest/db/status?folder=" + urllib.request.quote(folder_id)) or {}
 
+    def last_seen(self, device_id: str) -> str:
+        """When Syncthing last had the device, as it says it (ISO time); empty when never."""
+        seen = str(((self.rest("GET", "/rest/stats/device") or {}).get(device_id) or {}).get("lastSeen") or "")
+        return "" if seen.startswith("1970") else seen
+
     def connected(self, device_id: str) -> bool:
         conns = (self.rest("GET", "/rest/system/connections") or {}).get("connections", {})
         return bool(conns.get(device_id, {}).get("connected"))
