@@ -82,6 +82,11 @@ internal fun isNote(item: FileItem) = !item.isFolder && item.path.startsWith(Pat
 class Everything(val find: (String) -> List<org.curodav.mini.Hit>, val open: (org.curodav.mini.Hit) -> Unit)
 val LocalEverything = staticCompositionLocalOf { Everything({ emptyList() }, {}) }
 
+/** Notebook as a place of Explorer (Curo 6): its notes, this week's journal page, and a note written in one tap. Null while the
+ *  Notebook plugin is off. */
+class Notebook(val open: () -> Unit, val journal: () -> Unit, val write: () -> Unit)
+val LocalNotebook = staticCompositionLocalOf<Notebook?> { null }
+
 val LocalNoteOpener = staticCompositionLocalOf<(FileItem) -> Boolean> { { false } }
 
 /** How a row names itself: a note by its title, anything else by its file name. */

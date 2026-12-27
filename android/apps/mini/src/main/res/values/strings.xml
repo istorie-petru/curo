@@ -11,7 +11,7 @@
     <string name="changes_waiting">%1$s changes waiting</string>
     <string name="home">Home</string>
     <string name="the_server_did_not_accept_the_token">The server did not accept the token</string>
-    <string name="this_token_is_not_for_curodav_mini_make_a">This token is not for Curodav Mini: make a new code in Settings, Connections</string>
+    <string name="this_token_is_not_for_curodav_mini_make_a">This token is not for Mini: make a new code in Settings, Connections</string>
     <string name="nothing_of_curodav_was_found_at_this">Nothing of Curo was found at this address, or the server is older than the app</string>
     <string name="your_mini_rundown">Your Mini Rundown %1$s</string>
     <string name="changes_waiting_2">Changes waiting</string>
@@ -119,7 +119,7 @@
     <string name="contacts_in_android">Contacts in Android</string>
     <string name="names_on_calls_and_on_the_watch_in_a">Names on calls and on the watch, in a Curo account of their own. Edit them here, not in Android</string>
     <string name="only_with_a_number_or_email">Only with a number or email</string>
-    <string name="contacts_with_neither_stay_in_curodav_mini">Contacts with neither stay in Curodav Mini and out of Android</string>
+    <string name="contacts_with_neither_stay_in_curodav_mini">Contacts with neither stay in Mini and out of Android</string>
     <string name="calendar_in_android">Calendar in Android</string>
     <string name="your_events_in_the_watch_and_the_calendar">Your events in the watch and the Calendar app, synced both ways in the background. Classes and exam dates stay as the server keeps them</string>
     <string name="a_contact_needs_a_name">A contact needs a name</string>
@@ -128,9 +128,9 @@
     <string name="the_server_did_not_send_the_contacts">The server did not send the contacts (%1$s).</string>
     <string name="no_longer_on_the_server">No longer on the server</string>
     <string name="the_server_did_not_take_it">The server did not take it</string>
-    <string name="android_did_not_allow_curodav_mini_to_write">Android did not allow Curodav Mini to write contacts</string>
+    <string name="android_did_not_allow_curodav_mini_to_write">Android did not allow Mini to write contacts</string>
     <string name="offline_the_contacts_go_into_android_when">Offline; the contacts go into Android when the server answers</string>
-    <string name="android_did_not_allow_curodav_mini_to_write_2">Android did not allow Curodav Mini to write the calendar</string>
+    <string name="android_did_not_allow_curodav_mini_to_write_2">Android did not allow Mini to write the calendar</string>
     <string name="it_refused">it refused</string>
     <string name="androids_calendar_was_not_written">Android\'s calendar was not written: %1$s</string>
     <string name="could_not_write_the_phones_contacts">Could not write the phone\'s contacts: %1$s</string>
@@ -305,9 +305,9 @@
     <string name="link_to_a_note">Link to a note</string>
     <string name="insert">Insert</string>
     <string name="added">Added</string>
-    <string name="the_token_may_not_do_this_pair_the_phone">The token may not do this: pair the phone again with a Curodav Mini code</string>
+    <string name="the_token_may_not_do_this_pair_the_phone">The token may not do this: pair the phone again with a Mini code</string>
     <string name="the_server_has_the_notebook_switched_off_or">The server has the Notebook switched off, or is older than the app</string>
-    <string name="open_curodav_mini_to_connect">Open Curodav Mini to connect</string>
+    <string name="open_curodav_mini_to_connect">Open Mini to connect</string>
     <string name="pinned_notes">Pinned notes</string>
     <string name="recent_notes">Recent notes</string>
     <string name="no_notes_yet_pin_one_from_its_top_bar_to">No notes yet. Pin one from its top bar to keep it here.</string>
@@ -465,11 +465,11 @@
     <string name="tag_in">Tag in %1$s</string>
     <string name="the_server_did_not_accept_this_change">The server did not accept this change</string>
     <string name="the_server_did_not_accept_this_note">The server did not accept this note</string>
-    <string name="android_did_not_make_the_curodav_account_is">Android did not make the Curo account; is another Curodav Mini installed?</string>
+    <string name="android_did_not_make_the_curodav_account_is">Android did not make the Curo account; is another Mini installed?</string>
     <string name="the_server_keeps_as_it_was_so_android_shows">The server keeps %1$s as it was, so Android shows it again</string>
     <string name="repeating_events_made_in_android_stay_on">Repeating events made in Android stay on this phone; make repeats in Mini</string>
     <string name="an_event">an event</string>
-    <string name="the_curodav_account_is_set_up_in_curodav">The Curo account is set up in Curodav Mini</string>
+    <string name="the_curodav_account_is_set_up_in_curodav">The Curo account is set up in Mini</string>
     <string name="all_day">All day</string>
     <string name="to_2">%1$s to %2$s</string>
     <string name="overdue">%1$s, overdue</string>
@@ -797,4 +797,15 @@
     <string name="this_and_later">This and later</string>
     <string name="all_dates">All</string>
     <string name="changing_more_dates_needs_the_server">Changing more than one date needs the server. Try again when it answers.</string>
+    <string name="explorer">Explorer</string>
+    <string name="notebook">Notebook</string>
+    <string name="places">Places</string>
+    <string name="notebook_line">Notes, journal, citations and entries</string>
+    <string name="journal_line">This week\'s page</string>
+    <string name="four_weeks">4 weeks</string>
+    <string name="today_comma">Today, %1$s</string>
+    <plurals name="n_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
 </resources>

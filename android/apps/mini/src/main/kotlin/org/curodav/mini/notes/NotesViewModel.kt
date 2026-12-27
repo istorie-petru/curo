@@ -207,6 +207,9 @@ class NotesViewModel(app: Application) : AndroidViewModel(app) {
         return note.uid
     }
 
+    /** A note in one tap (AP-4): an untitled note with the usual tag, open for writing. */
+    fun quickNote() { show(Screen.Editor(createNote("", "", settings.flow.value.defaultTag, ""), editing = true)) }
+
     /** Opens a week's journal note, starting it from the journal template when there is none. */
     fun openWeek(week: String = Weeks.key(LocalDate.now())) {
         val snapshot = store.snapshot.value

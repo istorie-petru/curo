@@ -1,5 +1,6 @@
 package org.curodav.mini.tasks
 
+import org.curodav.sdk.api.api
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -185,7 +186,8 @@ class TasksViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) { Pending.send(getApplication(), c) }
                 keep { cache.load() }
                 val before = changes
-                val read = withContext(Dispatchers.IO) { Data(c.tasks(), c.events(from.toString(), to.toString()), c.habits(), from.toString(), to.toString(), System.currentTimeMillis(), c.spaces(), blocks(c), academic(c)) }
+                val read = withContext(Dispatchers.IO) { Data(c.tasks(), c.events(from.toString(), to.toString()), c.habits(), from.toString(), to.toString(), System.currentTimeMillis(), c.spaces(), blocks(c), academic(c),
+                    runCatching { c.api.listTags().items.filter { it.color.isNotEmpty() }.associate { it.name to it.color } }.getOrDefault(emptyMap())) }
                 if (before == changes) keep { read }
                 _state.update { it.copy(syncing = false, offline = false, problem = null) }
                 if (!_state.value.repeats) runCatching { org.curodav.sdk.ITEM_REPEATS in c.serverFeatures() }.onSuccess { on ->

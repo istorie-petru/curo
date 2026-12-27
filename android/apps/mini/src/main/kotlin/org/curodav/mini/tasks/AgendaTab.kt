@@ -197,6 +197,7 @@ fun AgendaTab(given: UiState, model: TasksViewModel) {
     val weekStart = day.minusDays(((day.dayOfWeek.value - first + 7) % 7).toLong())
     val title = when (view) {
         AgendaView.Schedule -> if (day == today) tr(R.string.today) else Dates.day(day)
+        AgendaView.FourWeeks -> tr(R.string.four_weeks)
         else -> CurodavWords.date(day, "MMMM yyyy")
     }
     LaunchedEffect(day, view) { model.look(day) }
@@ -245,6 +246,7 @@ fun AgendaTab(given: UiState, model: TasksViewModel) {
                         item { androidx.compose.foundation.layout.Spacer(Modifier.size(CurodavSpacing.Xl * 4)) }
                     }
                 }
+                AgendaView.FourWeeks -> FourWeeksView(day, today, first, events, tasks, state.data.spaces, state.data.tagColors, model, ::go) { d -> view = AgendaView.Schedule; go(d) }
                 AgendaView.Month -> {
                     Arrows(Dates.day(day), { go(day.minusMonths(1)) }, { go(day.plusMonths(1)) })
                     CurodavMonthGrid(day, first, day, today, { d -> DayMark(dots = Agenda.eventsOn(events, d).size + Agenda.tasksOn(tasks, d).count { !it.finished }) }, { go(it) })

@@ -68,7 +68,7 @@ import org.curodav.mini.notes.Tab as NoteTab
 import org.curodav.mini.tasks.Tab as TaskTab
 
 @Composable
-fun miniApp() = CurodavAppIdentity("Curodav Mini", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground),
+fun miniApp() = CurodavAppIdentity("Mini", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground),
     "Kotlin, Jetpack Compose, Material 3 and Ktor (Apache 2.0), Tiptap, ProseMirror and Prism (MIT)")
 
 @Composable
@@ -89,7 +89,10 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     val fileSettings by files.settings.collectAsState()
     val snapshot by notes.store.snapshot.collectAsState()
     // Back from another part's first screen leads to Today; each part handles its own screens before this.
-    BackHandler(enabled = state.place != Place.Today && state.place != Place.More) { mini.go(Place.Today); tasks.tab(TaskTab.Agenda) }
+    // Notebook is a place of Explorer, so back from its first screen goes to Explorer (Curo 6).
+    BackHandler(enabled = state.place != Place.Today && state.place != Place.More) {
+        if (state.place == Place.Notes) { mini.go(Place.Files); files.selectTab(FileTab.Explore) } else { mini.go(Place.Today); tasks.tab(TaskTab.Agenda) }
+    }
 
     fun go(place: Place) {
         when (place) {
@@ -110,9 +113,10 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     // Wide screens: a rail on the left instead of the bottom bar (design-system Adaptive.kt).
     val wide = org.curodav.design.curodavWide()
     val plugins by MiniPlugins.on.collectAsState()
+    // Curo 6: Today, Tasks and Explorer; Notebook and its notes are places inside Explorer.
     val places = listOf(Place.Today to (Icons.Filled.Today to Icons.Outlined.Today), Place.Tasks to (Icons.Filled.CheckCircle to Icons.Outlined.CheckCircle),
-        Place.Notes to (Icons.Filled.Description to Icons.Outlined.Description), Place.Files to (Icons.Filled.Folder to Icons.Outlined.Folder))
-        .filter { (place, _) -> place != Place.Notes || plugins?.contains("notebook") != false }  // Notes leave with Curonotes and Curodemic
+        Place.Files to (Icons.Filled.Folder to Icons.Outlined.Folder))
+    val notebookOn = plugins?.contains("notebook") != false  // Notebook leaves Explorer with the Notebook plugin
     val bar: @Composable (Boolean, Boolean, Boolean) -> Unit = { root, partOffline, syncing ->
         val away = partOffline || waiting > 0
         Column(if (root || !away) Modifier else Modifier.navigationBarsPadding()) {
@@ -122,7 +126,8 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
             if (!wide) CurodavBottomBarSlot(root) {
                 NavigationBar {
                     places.forEach { (place, icons) ->
-                        NavigationBarItem(state.place == place, { go(place) }, { Icon(if (state.place == place) icons.first else icons.second, null) }, label = { Text(place.label) })
+                        val here = state.place.onBar == place
+                        NavigationBarItem(here, { go(place) }, { Icon(if (here) icons.first else icons.second, null) }, label = { Text(place.label) })
                     }
                 }
             }
@@ -143,7 +148,7 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     var review by rememberSaveable { mutableStateOf(false) }
     val saved = rememberSaveableStateHolder()
     org.curodav.design.CurodavRailFrame(wide, {
-        org.curodav.design.CurodavRail(places.map { (place, icons) -> org.curodav.design.CurodavNavItem(place.label, icons.second, icons.first) }, places.indexOfFirst { it.first == (if (state.place == Place.More) state.from else state.place) }) { go(places[it].first) }
+        org.curodav.design.CurodavRail(places.map { (place, icons) -> org.curodav.design.CurodavNavItem(place.label, icons.second, icons.first) }, places.indexOfFirst { it.first == (if (state.place == Place.More) state.from else state.place).onBar }) { go(places[it].first) }
     }) {
     Box(Modifier.fillMaxSize()) {
     saved.SaveableStateProvider(state.place.name) {
@@ -151,7 +156,11 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
             Place.Today, Place.Tasks -> TasksApp(taskState, tasks, bar)
             // Notes are files in Collections/Notes: each part leads to the other at the same place.
             Place.Notes -> NotesApp(noteState, notes, bar) { path -> mini.go(Place.Files); files.openFolder(path) }
-            Place.Files -> androidx.compose.runtime.CompositionLocalProvider(org.curodav.mini.files.LocalEverything provides everything) { FilesApp(fileState, fileSettings, files, bar) { item ->
+            Place.Files -> androidx.compose.runtime.CompositionLocalProvider(org.curodav.mini.files.LocalEverything provides everything,
+                org.curodav.mini.files.LocalNotebook provides if (!notebookOn) null else org.curodav.mini.files.Notebook(
+                    open = { mini.go(Place.Notes); notes.tab(NoteTab.Explore) },
+                    journal = { mini.go(Place.Notes); notes.tab(NoteTab.Explore); notes.openWeek() },
+                    write = { mini.go(Place.Notes); notes.tab(NoteTab.Explore); notes.quickNote() })) { FilesApp(fileState, fileSettings, files, bar) { item ->
                 val note = org.curodav.mini.notes.data.Paths.noteAt(item.path, snapshot.notes.values.map { it.meta })
                 if (note != null) { mini.go(Place.Notes); notes.tab(NoteTab.Explore); notes.show(NoteScreen.Editor(note.uid)) }
                 note != null

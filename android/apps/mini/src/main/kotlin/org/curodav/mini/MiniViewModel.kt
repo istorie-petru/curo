@@ -34,8 +34,11 @@ object MiniPlugins {
 enum class Place {
     Today, Tasks, Notes, Files, More;
 
-    /** The name shown; the enum's own is what the phone keeps. */
-    val label get() = tr(when (this) { Today -> R.string.today; Tasks -> R.string.tasks; Notes -> R.string.notes; Files -> R.string.files; More -> R.string.more })
+    /** The name shown; the enum's own is what the phone keeps. Files is Explorer (Curo 6): Notes live inside it, not on the bar. */
+    val label get() = tr(when (this) { Today -> R.string.today; Tasks -> R.string.tasks; Notes -> R.string.notebook; Files -> R.string.explorer; More -> R.string.more })
+
+    /** The bar's place this one sits under: Notes are a place of Explorer. */
+    val onBar get() = if (this == Notes) Files else this
 }
 
 /** Screens above More. */

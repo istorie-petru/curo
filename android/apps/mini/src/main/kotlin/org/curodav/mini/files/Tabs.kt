@@ -39,6 +39,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.EditCalendar
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Person
@@ -138,8 +141,11 @@ internal fun ExploreScreen(state: FilesState, settings: AppSettings, model: File
     val everything = LocalEverything.current
     // Tasks, events and contacts come from the phone's copy at once; files come from the server's search.
     val here = remember(state.query) { everything.find(state.query) }
+    val notebook = LocalNotebook.current
     Scaffold(topBar = {
         org.curodav.design.CurodavHeader(state.query, model::search, tr(R.string.search_everything), onSubmit = { model.searchServer(state.query) }, actions = {
+            // Two actions: a note in one tap, and files from the phone.
+            if (notebook != null) IconButton(notebook.write) { Icon(Icons.Filled.EditNote, tr(R.string.new_note_2)) }
             IconButton({ picker.launch("*/*") }) { Icon(Icons.Filled.Add, tr(R.string.add_files)) }
         }, chips = chips)
     }, contentWindowInsets = WindowInsets(0)) { pad ->
@@ -160,6 +166,14 @@ internal fun ExploreScreen(state: FilesState, settings: AppSettings, model: File
                     if (found.isNullOrEmpty()) { if (here.isEmpty() || found == null) item { CurodavEmpty(if (found == null) tr(R.string.searching) else tr(R.string.nothing_matches), Modifier.fillMaxWidth()) } }
                     else items(found, key = { "f" + it.path }) { f -> FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it, note) } }
                     return@LazyColumn
+                }
+                if (notebook != null) item(key = "places") {
+                    org.curodav.design.CurodavGroup(tr(R.string.places)) {
+                        val (nc, nt) = kindColors(org.curodav.design.Kind.Document)
+                        org.curodav.design.CurodavRow(null, tr(R.string.notebook), tr(R.string.notebook_line), leading = { ItemTile(Icons.Filled.Description, nc, nt, size = 36.dp) }, onClick = notebook.open)
+                        val (jc, jt) = kindColors(org.curodav.design.Kind.Picture)
+                        org.curodav.design.CurodavRow(null, tr(R.string.journal), tr(R.string.journal_line), leading = { ItemTile(Icons.Filled.EditCalendar, jc, jt, size = 36.dp) }, onClick = notebook.journal)
+                    }
                 }
                 if (state.collections.isNotEmpty()) item(key = "collections") {
                     org.curodav.design.CurodavGroup("Collections") { state.collections.forEach { f -> AreaRow(f, model) } }

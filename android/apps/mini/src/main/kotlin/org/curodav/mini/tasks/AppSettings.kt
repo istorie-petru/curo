@@ -7,9 +7,9 @@ import org.curodav.design.tr
 import org.curodav.mini.R
 
 enum class AgendaView(val days: Int) {
-    Schedule(60), ThreeDays(3), Week(7), Month(31);
+    Schedule(60), ThreeDays(3), Week(7), Month(31), FourWeeks(28);
 
-    val label get() = tr(when (this) { Schedule -> R.string.list; ThreeDays -> R.string.three_days; Week -> R.string.view_week; Month -> R.string.month })
+    val label get() = tr(when (this) { Schedule -> R.string.list; ThreeDays -> R.string.three_days; Week -> R.string.view_week; Month -> R.string.month; FourWeeks -> R.string.four_weeks })
 }
 
 data class AppSettings(val sundayFirst: Boolean = false, val defaultView: AgendaView = AgendaView.Schedule)

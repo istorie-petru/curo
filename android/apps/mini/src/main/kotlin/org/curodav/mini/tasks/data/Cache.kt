@@ -13,7 +13,9 @@ import org.curodav.sdk.TaskItem
 @Serializable
 data class Data(val tasks: List<TaskItem> = emptyList(), val events: List<EventItem> = emptyList(), val habits: List<Habit> = emptyList(),
                 val from: String = "", val to: String = "", val read: Long = 0, val spaces: List<SpaceInfo> = emptyList(),
-                val blocks: List<org.curodav.sdk.TimeBlock> = emptyList(), val university: org.curodav.sdk.UniversityNext? = null) {
+                val blocks: List<org.curodav.sdk.TimeBlock> = emptyList(), val university: org.curodav.sdk.UniversityNext? = null,
+                /** Each tag's colour name, for the 4 weeks view's dots and lines (the web colours the calendar by tag). */
+                val tagColors: Map<String, String> = emptyMap()) {
     fun covers(day: LocalDate) = from.isNotEmpty() && day.toString() >= from && day.toString() <= to
 
     /** A habit as the server just answered it; its days stay with the habit's own page. */
