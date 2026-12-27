@@ -178,8 +178,8 @@ APPS = {
     "sound": {"name": "Curosound", "icon": "headphones", "scopes": "read:media write:media"},
     # Pineart left Curo (it has its own server now) and Captures was dropped (István 2026-12-25): their tokens stay listed until
     # revoked, but neither is offered any more.
-    # Pineart is a Curo plugin again (D25), but its phone app is not in Curo's Android apps yet: not offered for pairing until it is.
-    "pineart": {"name": "Pineart", "icon": "image", "scopes": "read:media write:media", "retired": True},
+    # Pineart is a Curo plugin again (D25) and its phone app, Art, is one of Curo 6's Android apps: offered again.
+    "pineart": {"name": "Pineart", "icon": "image", "scopes": "read:media write:media"},
     "feeds": {"name": "Curocast", "icon": "rss", "scopes": "read:feeds write:feeds"},
     "purse": {"name": "Purse", "icon": "wallet", "scopes": "read:finance write:finance"},
     "captures": {"name": "Curodav Captures", "icon": "camera", "scopes": "read:images write:images", "retired": True},
