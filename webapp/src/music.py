@@ -408,8 +408,6 @@ def _scan(conn, root: Path, read: Reader, progress) -> dict:
     for n, path in enumerate(found, 1):
         if progress:
             progress(n, len(found))
-        if n % 100 == 0:
-            conn.commit()  # a long first scan must not hold the database's write lock to the end
         key = str(path)
         seen.add(key)
         try:
@@ -436,6 +434,7 @@ def _scan(conn, root: Path, read: Reader, progress) -> dict:
         if key in known:
             conn.execute(f"UPDATE music_tracks SET size=?, mtime=?, {', '.join(f + '=?' for f in FIELDS)} WHERE path=?",
                          (*stamp, *(values[f] for f in FIELDS), key))
+            conn.commit()  # the write lock is never held while the next song's tags are read (laws L2.4)
             changed += 1
         else:
             fresh.append((key, stamp, values))

@@ -603,6 +603,7 @@ def _sync(conn: sqlite3.Connection) -> dict:
             _place(path, entry.target, here)
         conn.execute("INSERT INTO file_tree (path, source, uid, digest) VALUES (?, ?, ?, ?) ON CONFLICT(path) DO UPDATE SET source = excluded.source,"
                      " uid = excluded.uid, digest = excluded.digest", (entry.path, entry.source, entry.uid, digest))
+        conn.commit()  # the write lock is never held while the next file is written or copied (laws L2.4)
         written += 1
     gone = [p for p in known if p not in wanted]
     for rel in gone:
@@ -611,6 +612,7 @@ def _sync(conn: sqlite3.Connection) -> dict:
             _remove(path)
             _prune(root, rel)
         conn.execute("DELETE FROM file_tree WHERE path = ?", (rel,))
+        conn.commit()
     spaces = root / "Spaces"  # spaces are not folders: their empty folders go
     if spaces.is_dir() and not spaces.is_symlink():
         for sub in spaces.iterdir():

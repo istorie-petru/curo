@@ -93,7 +93,7 @@ def scan(conn: sqlite3.Connection) -> None:
         return
     with _scanning:
         known = {r["path"]: (r["size"], r["mtime"]) for r in conn.execute("SELECT path, size, mtime FROM video_files")}
-        seen, fresh = set(), []
+        seen, fresh, changed = set(), [], []  # written after the walk: the write lock is never held while the folder is read (laws L2.4)
         for base, dirs, files in os.walk(root):
             dirs[:] = sorted(d for d in dirs if not d.startswith("."))
             for name in sorted(files):
@@ -110,12 +110,14 @@ def scan(conn: sqlite3.Connection) -> None:
                 if known.get(rel) == stamp:
                     continue
                 if rel in known:
-                    d = describe(rel)
-                    conn.execute("UPDATE video_files SET size=?, mtime=?, kind=?, title=?, show=?, season=?, episode=?, year=?, probe='' WHERE path=?",
-                                 (*stamp, d["kind"], d["title"], d["show"], d["season"], d["episode"], d["year"], rel))
+                    changed.append((rel, stamp))
                 else:
                     fresh.append((rel, stamp))
         gone = {p: known[p][0] for p in known if p not in seen}
+        for rel, stamp in changed:
+            d = describe(rel)
+            conn.execute("UPDATE video_files SET size=?, mtime=?, kind=?, title=?, show=?, season=?, episode=?, year=?, probe='' WHERE path=?",
+                         (*stamp, d["kind"], d["title"], d["show"], d["season"], d["episode"], d["year"], rel))
         for rel, stamp in fresh:
             d = describe(rel)
             values = (*stamp, d["kind"], d["title"], d["show"], d["season"], d["episode"], d["year"])
