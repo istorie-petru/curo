@@ -125,7 +125,7 @@ document.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest("a[href]");
     if (!link || link.target || link.hasAttribute("data-modal") || link.hasAttribute("download")) return;
-    if (!link.closest("#explorer, .explorer-bar, .explorer-view-panel, .sidebar-explorer-tree")) return;
+    if (!link.closest("#explorer, .explorer-bar, .explorer-view-panel, .sidebar-explorer-tree, [data-explorer-filters]")) return;
     const href = new URL(link.href, window.location.href);
     if (href.origin !== window.location.origin || href.pathname !== "/explorer") return;
     event.preventDefault();
@@ -248,11 +248,34 @@ function explorerBoot() {
     const address = document.querySelector("[data-explorer-address]");
     if (address) {
         const field = address.querySelector("[data-explorer-search]");
+        // In a folder of files the search is a filter station (István 2026-12-27): turning the box into the search opens its
+        // filters under it; a filter is a link, and the page that comes back opens them again for the next pick.
+        const filters = address.hasAttribute("data-explorer-station") ? document.querySelector("[data-explorer-filters]") : null;
+        let filters_ = null;
+        const openFilters = () => {
+            if (!filters || filters_) return;
+            filters.hidden = false;
+            filters.style.width = Math.min(460, window.innerWidth - 16) + "px";
+            filters_ = cd.popover({ panel: filters, anchor: address, gap: 6, host: filters.parentNode, stay: true,
+                onClose: () => { filters.hidden = true; filters_ = null; } });
+        };
+        const closeFilters = () => { if (filters_) filters_.close(); };
+        if (filters) {
+            filters.addEventListener("click", (e) => {
+                if (e.target.closest("[data-explorer-filters-done]")) { closeFilters(); return; }
+                if (e.target.closest("a[href]")) try { sessionStorage.setItem("explorer-filters-open", "1"); } catch (err) { /* stays closed */ }
+            });
+            let again = false;
+            try { again = sessionStorage.getItem("explorer-filters-open") === "1"; sessionStorage.removeItem("explorer-filters-open"); } catch (err) { /* no reopening */ }
+            if (again) { address.classList.add("is-searching"); openFilters(); }
+        }
         const startSearch = () => {
             address.classList.add("is-searching");
             if (field) { field.focus(); field.select(); }
+            openFilters();
         };
-        const stopSearch = () => { if (field && !field.value.trim()) address.classList.remove("is-searching"); };
+        // A box with a filter picked stays the search, words or not.
+        const stopSearch = () => { if (field && !field.value.trim() && !address.querySelector(".header-filter-chip") && !filters_) address.classList.remove("is-searching"); };
         address.addEventListener("dblclick", (e) => { if (!e.target.closest("a")) { e.preventDefault(); startSearch(); } });
         address.addEventListener("click", (e) => {
             if (e.target.closest("[data-explorer-search-open]") || (window.matchMedia("(max-width: 760px)").matches && !e.target.closest("a, input"))) startSearch();
@@ -271,6 +294,7 @@ function explorerBoot() {
                 }
             });
             field.addEventListener("blur", () => setTimeout(stopSearch, 150));
+            field.addEventListener("focus", () => { if (address.classList.contains("is-searching")) openFilters(); });
         }
         on(document, "keydown", (e) => {
             if (e.key === "/" && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); startSearch(); }

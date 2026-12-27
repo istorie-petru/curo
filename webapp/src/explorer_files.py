@@ -220,13 +220,14 @@ def _ensure_templates(conn) -> None:
 SEARCH_MOST = 300
 
 
-def search(conn: sqlite3.Connection, folder: str, query: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def search(conn: sqlite3.Connection, folder: str, query: str, everything: bool = False) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The files and folders anywhere below a folder whose names hold every word searched for, nearest first, each file
-    showing the folder it is in. Hidden files and the Bin are left out; at most SEARCH_MOST of each are found."""
+    showing the folder it is in. Hidden files and the Bin are left out; at most SEARCH_MOST of each are found. With
+    `everything` and no words, everything below is found (the search's filters then pick from it: narrow)."""
     rel = _rel(folder)
     root = resolve(conn, rel) if rel != BIN_FOLDER else None
     words = query.lower().split()
-    if root is None or not root.is_dir() or not words:
+    if root is None or not root.is_dir() or not (words or everything):
         return [], []
     hit_files: dict[str, set[str]] = {}
     hit_folders: dict[str, set[str]] = {}
@@ -291,6 +292,40 @@ def volume_list(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     for v, rel in zip(listed[1:], rels):
         v["rel"] = rel
     return listed
+
+
+# The search's Kind filter (István 2026-12-27: the address bar's search is a filter station), by the file's extension.
+SEARCH_KINDS = (("folders", i18n.N_("Folders"), ()), ("notes", i18n.N_("Notes"), ("md",)), ("pdfs", i18n.N_("PDFs"), ("pdf",)),
+         ("documents", i18n.N_("Documents"), ("txt", "doc", "docx", "odt", "ods", "rtf", "tex", "bib", "csv", "tsv", "xlsx", "pptx", "odp")),
+         ("pictures", i18n.N_("Pictures"), ("jpg", "jpeg", "png", "svg", "webp", "gif", "heic", "bmp", "tif", "tiff")),
+         ("music", i18n.N_("Music"), ("mp3", "flac", "wav", "ogg", "opus", "m4a", "aac")), ("video", i18n.N_("Video"), ("mp4", "mkv", "webm", "mov", "avi")),
+         ("books", i18n.N_("Books"), ("epub", "mobi", "azw3", "fb2", "cbz", "cbr", "djvu")))
+SEARCH_EDITED = (("week", i18n.N_("This week"), 7), ("month", i18n.N_("This month"), 31), ("year", i18n.N_("This year"), 366))
+
+
+def narrow(conn: sqlite3.Connection, hits: tuple[list[dict[str, Any]], list[dict[str, Any]]], kind: str = "", tag: str = "",
+           edited: str = "") -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
+    """The search's finds cut to a kind, a tag (notes carry tags; the files and folders that cannot are left out) and an edit
+    time, with the tags the found notes carry, for the filter to offer."""
+    from . import db
+
+    found_files, found_folders = hits
+    notes = [i for i in found_files if i.get("source") == "note" and i.get("ref")]
+    tagged = db._attach_tags_bulk(conn, "notebook", [{"uid": i["ref"][1]} for i in notes]) if notes else []
+    tags_of = {d["uid"]: {t.lower() for t in d.get("tags") or []} for d in tagged}
+    names = sorted({t for d in tagged for t in d.get("tags") or []}, key=str.lower)
+    exts = dict((k, e) for k, _, e in SEARCH_KINDS).get(kind)
+    files = [i for i in found_files if kind != "folders"]
+    if exts:
+        files = [i for i in files if Path(i["uid"]).suffix.lower().lstrip(".") in exts]
+    if tag:
+        files = [i for i in files if i.get("source") == "note" and tag.lower() in tags_of.get(i["ref"][1], set())]
+    days = dict((k, d) for k, _, d in SEARCH_EDITED).get(edited)
+    if days:
+        since = datetime.fromtimestamp(datetime.now(timezone.utc).timestamp() - days * 86400, timezone.utc).isoformat()[:16]
+        files = [i for i in files if (i.get("updated") or "") >= since]
+    folders = found_folders if kind in ("", "folders") and not tag and not days else []
+    return files, folders, names
 
 
 def home_folder(conn) -> str:

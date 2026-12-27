@@ -12,7 +12,7 @@
 {% from "_page_header_narrow.html" import page_header_narrow with context %}
 {% block title %}{{ folder_title }} {{ _("- Explorer") }}{% endblock %}
 {% block main_class %}main-full-width explorer-page{% endblock %}
-{% macro qs(over) %}/explorer?{{ ({'group': group if group else '', 'month': app.month or '', 'folder': folder, 'space': space, 'tag': tag, 'kind': kind, 'view': view, 'sort': sort, 'q': q_text, 'sub': '' if sub else '0', 'sensitive': '1' if sensitive else ''} | combine(over)) | items_query }}{% if 'missing' not in over %}{% for m in missing %}&amp;missing={{ m }}{% endfor %}{% endif %}{% for t in types %}&amp;type={{ t | urlencode }}{% endfor %}{% if 'status' not in over %}{% for s in statuses %}&amp;status={{ s | urlencode }}{% endfor %}{% endif %}{% for a in authors %}&amp;author={{ a | urlencode }}{% endfor %}{% for s in sources %}&amp;source={{ s | urlencode }}{% endfor %}{% for c in ctags %}&amp;ctag={{ c | urlencode }}{% endfor %}{% endmacro %}
+{% macro qs(over) %}/explorer?{{ ({'group': group if group else '', 'month': app.month or '', 'folder': folder, 'space': space, 'tag': tag, 'kind': kind, 'view': view, 'sort': sort, 'q': q_text, 'sub': '' if sub else '0', 'sensitive': '1' if sensitive else '', 'fkind': fkind, 'ftag': ftag, 'edited': edited, 'look': look} | combine(over)) | items_query }}{% if 'missing' not in over %}{% for m in missing %}&amp;missing={{ m }}{% endfor %}{% endif %}{% for t in types %}&amp;type={{ t | urlencode }}{% endfor %}{% if 'status' not in over %}{% for s in statuses %}&amp;status={{ s | urlencode }}{% endfor %}{% endif %}{% for a in authors %}&amp;author={{ a | urlencode }}{% endfor %}{% for s in sources %}&amp;source={{ s | urlencode }}{% endfor %}{% for c in ctags %}&amp;ctag={{ c | urlencode }}{% endfor %}{% endmacro %}
 {% set q_text = q %}
 {# The folder tree sits in the right column above the details (István 2026-12-12), not in the main sidebar. #}
 {% block content %}
@@ -21,7 +21,14 @@
         <button type="button" class="icon-btn" data-explorer-back title="{{ _("Back") }}" aria-label="{{ _("Back") }}">{{ icon('chevron-left', 'icon-sm') }}</button>
         <button type="button" class="icon-btn" data-explorer-forward title="{{ _("Forward") }}" aria-label="{{ _("Forward") }}">{{ icon('chevron-right', 'icon-sm') }}</button>
         {% if parent_href %}<a class="icon-btn" href="{{ parent_href }}" title="{{ _("Up one folder") }}" aria-label="{{ _("Up one folder") }}">{{ icon('arrow-up', 'icon-sm') }}</a>{% else %}<span class="icon-btn is-disabled" aria-hidden="true">{{ icon('arrow-up', 'icon-sm') }}</span>{% endif %}
-        <div class="explorer-address{% if q %} is-searching{% endif %}" data-explorer-address title="{{ _("Double click to search in %(a)s", a=(folder_title)) }}">
+        {% set _station = folder == 'files' or folder.startswith('files:') %}
+        {% set _picked = [] %}{% if _station %}
+        {%- if look %}{% set _x = _picked.append(('look', _('All files'))) %}{% endif -%}
+        {%- for k, n, _e in file_kinds if k == fkind %}{% set _x = _picked.append(('fkind', n|tr)) %}{% endfor -%}
+        {%- if ftag %}{% set _x = _picked.append(('ftag', ftag)) %}{% endif -%}
+        {%- for k, n, _d in file_edited if k == edited %}{% set _x = _picked.append(('edited', n|tr)) %}{% endfor -%}
+        {% endif %}
+        <div class="explorer-address{% if q or _picked %} is-searching{% endif %}" data-explorer-address{% if _station %} data-explorer-station{% endif %} title="{{ _("Double click to search in %(a)s", a=(folder_title)) }}">
             <nav class="explorer-crumbs" aria-label="{{ _("Path") }}">
                 {{ icon('folder', 'icon-sm') }}
                 {% for p in path %}{% if not loop.first %}<span class="explorer-sep" aria-hidden="true">{{ icon('chevron-right', 'icon-sm') }}</span>{% endif %}{% if p.href %}<a href="{{ p.href }}">{{ p.name }}</a>{% else %}<span aria-current="page">{{ p.name }}</span>{% endif %}{% endfor %}
@@ -33,12 +40,33 @@
                 {% if not sub %}<input type="hidden" name="sub" value="0">{% endif %}
                 {% if book_table %}{% for m in missing %}<input type="hidden" name="missing" value="{{ m }}">{% endfor %}{% for st in statuses %}<input type="hidden" name="status" value="{{ st }}">{% endfor %}{% for t in book_type_filter %}<input type="hidden" name="type" value="{{ t }}">{% endfor %}{% endif %}
                 {% if sensitive %}<input type="hidden" name="sensitive" value="1">{% endif %}
+                {% for k, v in {'fkind': fkind, 'ftag': ftag, 'edited': edited, 'look': look}.items() if v and _station %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+                {# A picked filter is a chip beside the words; its × takes it away (István 2026-12-27). #}
+                {% for k, label in _picked %}<a class="header-filter-chip" href="{{ qs({k: ''}) }}" title="{{ _("Remove this filter") }}">{{ label }}{{ icon('x', 'icon-sm') }}</a>{% endfor %}
                 {{ search_input({'name': 'q', 'value': q, 'aria-label': _("Search in %(a)s", a=(folder_title)), 'autocomplete': 'off', 'data-explorer-search': true}) }}
             </form>
         </div>
+        {% if _station %}
+        {# The search's filters (István 2026-12-27, the mock-up he picked): they open as the address bar turns into the search. #}
+        <div class="header-filters-panel" role="dialog" aria-label="{{ _("Filters") }}" data-explorer-filters hidden>
+            {% macro _opt(key, value, label, on) %}<a class="header-filter-opt" href="{{ qs({key: value}) }}" aria-pressed="{{ 'true' if on else 'false' }}">{{ label }}</a>{% endmacro %}
+            <div class="header-filters-group"><div class="header-filters-label">{{ _("Look in") }}</div><div class="header-filters-options">
+                {{ _opt('look', '', folder_title, not look) }}{{ _opt('look', 'all', _('All files'), look) }}</div></div>
+            <div class="header-filters-group"><div class="header-filters-label">{{ _("Kind") }}</div><div class="header-filters-options">
+                {% for k, n, _e in file_kinds %}{{ _opt('fkind', '' if fkind == k else k, n|tr, fkind == k) }}{% endfor %}</div></div>
+            {% if file_tags %}<div class="header-filters-group"><div class="header-filters-label">{{ _("Tags") }}</div><div class="header-filters-options">
+                {% for t in file_tags %}{{ _opt('ftag', '' if ftag == t else t, t, ftag == t) }}{% endfor %}</div></div>{% endif %}
+            <div class="header-filters-group"><div class="header-filters-label">{{ _("Edited") }}</div><div class="header-filters-options">
+                {{ _opt('edited', '', _('Any time'), not edited) }}{% for k, n, _d in file_edited %}{{ _opt('edited', k, n|tr, edited == k) }}{% endfor %}</div></div>
+            <div class="header-filters-foot">
+                {% if _picked %}<a class="btn btn-ghost btn-sm btn-keep-label" href="{{ qs({'fkind': '', 'ftag': '', 'edited': '', 'look': ''}) }}">{{ _("Clear all") }}</a>{% endif %}
+                <span class="spacer"></span><button type="button" class="btn btn-sm primary btn-keep-label" data-explorer-filters-done>{{ _("Done") }}</button>
+            </div>
+        </div>
+        {% endif %}
         {% set _active_filters = (types|length) + (statuses|length) + (authors|length) + (sources|length) + (ctags|length) + (missing|length) %}
         <div class="explorer-view-menu">
-            <button type="button" class="icon-btn explorer-view-trigger" data-explorer-view aria-haspopup="true" aria-expanded="false" title="{{ _("View, sort and filters") }}" aria-label="{{ _("View, sort and filters") }}">{{ icon('sliders-horizontal', 'icon-sm') }}{% if _active_filters %}<span class="explorer-view-badge">{{ _active_filters }}</span>{% endif %}</button>
+            <button type="button" class="icon-btn explorer-view-trigger" data-explorer-view aria-haspopup="true" aria-expanded="false" title="{{ _("View and sort") if _station else _("View, sort and filters") }}" aria-label="{{ _("View and sort") if _station else _("View, sort and filters") }}">{{ icon('sliders-horizontal', 'icon-sm') }}{% if _active_filters %}<span class="explorer-view-badge">{{ _active_filters }}</span>{% endif %}</button>
             <div class="explorer-view-panel" id="explorer-view-panel" hidden>
                 <div class="explorer-view-row"><span class="explorer-view-label">{{ _("%(a)s item%(b)s", a=(count_all), b=('s' if count_all != 1 else '')) }}</span><span class="spacer"></span>
                     {% if not pictures %}<div class="segmented" role="group" aria-label="{{ _("View") }}">

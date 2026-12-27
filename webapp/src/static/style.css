@@ -5358,6 +5358,8 @@ main.explorer-page > .explorer{flex:1 1 auto; min-height:0; grid-template-rows:m
 .explorer-address .explorer-search{display:none; flex:1; min-width:0; width:auto; margin:0;}
 .explorer-address.is-searching .explorer-crumbs{display:none;}
 .explorer-address.is-searching .explorer-search{display:flex;}
+.explorer-address .explorer-search{align-items:center; gap:4px;}
+.explorer-address .explorer-search a.header-filter-chip{text-decoration:none;}  /* a picked filter of the search (István 2026-12-27) */
 .explorer-address .explorer-search .search-field{flex:1; width:100%; background:none; border:0; box-shadow:none;}
 .explorer-address .explorer-search input{background:none !important; border:0; box-shadow:none; height:30px; color:inherit;}
 .page-header-region .page-header-narrow .explorer-address{padding:0 var(--space-1) 0 var(--space-3);}

@@ -96,7 +96,8 @@ def _special_path(folder: str, title: str, names: dict | None = None) -> list[di
 def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = "", folder: str = "", sub: str = "1", view: str = "", sort: str = "",
                   q: str = "", limit: int = explorer.PAGE, type: list[str] = Query([]), status: list[str] = Query([]), author: list[str] = Query([]),
                   source: list[str] = Query([]), month: str = "", group: str = "", ctag: list[str] = Query([]), missing: list[str] = Query([]),
-                  sensitive: str = "", opened: str = "", offset: int = 0, conn=Depends(get_db)):
+                  sensitive: str = "", opened: str = "", offset: int = 0, fkind: str = "", ftag: str = "", edited: str = "", look: str = "",
+                  conn=Depends(get_db)):
     if not request.url.query and not opened:
         folder = explorer_files.home_folder(conn)  # the explorer opens in α's root; / in the address bar goes up to the volumes
     folder = "files" if folder == "root" else folder
@@ -107,7 +108,17 @@ def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = 
     if folder == "files" or folder.startswith("files:"):
         files_tree.kick(conn)  # a change in the data reaches the folders in the background; this page does not wait for it
     include_sub = sub != "0"
-    file_hits = explorer_files.search(conn, folder, q.strip()) if (folder == "files" or folder.startswith("files:")) and q.strip() else None
+    # The address bar's search is a filter station (István 2026-12-27): Look in (this folder or all of α), Kind, Tags, Edited.
+    fkind = fkind if fkind in {k for k, _, _ in explorer_files.SEARCH_KINDS} else ""
+    edited = edited if edited in {k for k, _, _ in explorer_files.SEARCH_EDITED} else ""
+    look = "all" if look == "all" else ""
+    in_files = folder == "files" or folder.startswith("files:")
+    picking = in_files and bool(fkind or ftag or edited)
+    file_hits = explorer_files.search(conn, explorer_files.home_folder(conn) if look else folder, q.strip(), everything=picking) if in_files and (q.strip() or picking) else None
+    file_tags: list[str] = []
+    if file_hits is not None:
+        files_found, folders_found, file_tags = explorer_files.narrow(conn, file_hits, fkind, ftag, edited)
+        file_hits = (files_found, folders_found)
     table_type = explorer_books.table_type(folder, kind) if modules.is_enabled("library") and not tag else ""
     book_table = bool(table_type)
     sort = sort if sort in dict(explorer.SORTS) else ""  # empty: the folder's own order (Modified for notes and entries)
@@ -199,6 +210,8 @@ def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = 
         "book_table": book_table, "book_columns": books.get("columns", {}), "book_types": ([(k, n) for k, n in db.type_options(conn, db.CITATION_TYPES)] if table_type == explorer_books.ALL else []), "book_type_filter": [t for t in type if t], "sensitive": sensitive == "1", "missing": [m for m in missing if m],
         "book_missing": [(key, label, books["counts"][key]) for key, label in library_edit.MISSING] if book_table else [],
         "book_statuses": [("none", "No status")] + [(k, media.status_label(k, "read")) for k in media.STATUS_KEYS], "book_sorts": explorer_books.SORTS,
+        "fkind": fkind, "ftag": ftag, "edited": edited, "look": look, "file_kinds": explorer_files.SEARCH_KINDS, "file_edited": explorer_files.SEARCH_EDITED,
+        "file_tags": sorted(set(file_tags) | ({ftag} if ftag else set()), key=str.lower),
         "sub": include_sub, "view": view, "sort": sort, "q": q, "folder_title": title, "has_more": shown < total, "offset": offset,
         "more_href": _more_href(request, folder, shown + page),
         "subfolders": shown_folders, "count_all": count_all,

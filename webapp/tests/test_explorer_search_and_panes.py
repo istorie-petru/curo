@@ -79,3 +79,31 @@ def test_a_note_file_is_listed_as_the_note(monkeypatch, tmp_path):
         titles = _titles(listed)
         assert "Roman roads" in titles and "Roman roads.md" not in titles  # the note's title, not its file name
         assert "loose.md" in titles  # a Markdown file that is no note stays a file
+
+
+def test_the_search_filters_pick_a_kind_a_tag_and_where_to_look(monkeypatch, tmp_path):
+    """István 2026-12-27 (the mock-up he picked): the address bar's search is a filter station. Kind, Tags, Edited and Look in
+    pick from everything below the folder, words or none; a picked one is a chip whose × takes it away."""
+    with _client(monkeypatch, tmp_path) as client:
+        with db.connect(tmp_path / "c.sqlite") as conn:
+            db.upsert_notebook_document(conn, {"uid": "n1", "title": "Roman roads", "blocks": [], "document_type": "note", "note_type": "note",
+                                             "created_at": "2026-11-28T00:00:00", "updated_at": "2026-11-28T00:00:00"})
+            db.set_object_labels(conn, "notebook", "n1", ["Rome"])
+            files_tree.sync(conn)
+        docs = tmp_path / "files" / "Collections" / "Notes" / "Documents"
+        (docs / "Rome").mkdir(parents=True)
+        (docs / "Rome" / "roman map.pdf").write_bytes(b"%PDF-1.4")
+        (docs / "Rome" / "roman list.txt").write_text("x")
+        notes = {"folder": "files:Collections/Notes"}
+        assert _titles(client.get("/explorer", params={**notes, "fkind": "pdfs"}).text) == ["roman map.pdf"]
+        only_folders = _titles(client.get("/explorer", params={**notes, "fkind": "folders"}).text)
+        assert "Rome" in only_folders and "roman map.pdf" not in only_folders
+        assert _titles(client.get("/explorer", params={**notes, "fkind": "documents", "q": "roman"}).text) == ["roman list.txt"]
+        tagged = client.get("/explorer", params={**notes, "ftag": "Rome"}).text
+        assert _titles(tagged) == ["Roman roads"]  # a note carries tags; the files beside it cannot
+        assert 'class="header-filter-chip"' in tagged and "data-explorer-filters" in tagged
+        assert _titles(client.get("/explorer", params={"folder": "files:Collections/Notes/Unfiled", "fkind": "pdfs", "look": "all"}).text) == ["roman map.pdf"]
+        assert _titles(client.get("/explorer", params={**notes, "fkind": "pdfs", "edited": "week"}).text) == ["roman map.pdf"]
+        (docs / "Rome" / "old map.pdf").write_bytes(b"%PDF-1.4")
+        __import__("os").utime(docs / "Rome" / "old map.pdf", (1_700_000_000, 1_700_000_000))  # edited in 2023, by its file's time
+        assert _titles(client.get("/explorer", params={**notes, "q": "map", "edited": "year"}).text) == ["roman map.pdf"]
