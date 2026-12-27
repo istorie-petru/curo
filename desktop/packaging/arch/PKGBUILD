@@ -1,5 +1,5 @@
 # Curo for GNOME, for Curo's own signed pacman repository (not the AUR).
-# Build: makepkg -s   Publish: packaging/repo/publish.sh (needs István's go; see packaging/repo/README.md)
+# Build: packaging/repo/build.sh (signed repo for pacman and apt); publishing needs István's go, see packaging/repo/README.md
 pkgbase=curo-desktop
 pkgname=(curo-desktop curo-notes curo-library)
 pkgver=0.1.0

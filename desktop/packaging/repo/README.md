@@ -1,28 +1,47 @@
-# Curo's own package repository (plan, not published)
+# Curo's own package repositories for the desktop (built, not published)
 
 István's pick (2026-12-23): no Flatpak sandbox, not on the AUR. Curo for GNOME installs from Curo's own signed
-repository on GitHub Pages, the same idea as the F-Droid repo for the phone apps.
+repositories on GitHub Pages, the same idea as the F-Droid repo for the phone apps. Three packages: `curo-desktop`
+(Secretary, Music and the background service), `curo-notes` and `curo-library`. They replace curo-curodemic,
+curo-curonote and curo-curoread.
 
-## What it looks like for the user (Arch)
+Signing key: "Curo packages", RSA 4096, fingerprint `96890AF1846DBC4577904A0CD136362C43302596`. Its keyring is
+`~/.curo-signing/gnupg`, with copies in `~/Documents/Curo signing keys/`. It is never kept in git.
+
+## Build
 
 ```
-# once
-sudo pacman-key --recv-keys <CURODAV KEY ID> && sudo pacman-key --lsign-key <CURODAV KEY ID>
-printf '[curodav]\nServer = https://istorie-petru.github.io/curodav/desktop/arch/$arch\n' | sudo tee -a /etc/pacman.conf
-# then, like any package
-sudo pacman -Syu curo-desktop
+desktop/packaging/repo/build.sh            # into ~/.cache/curo-packages/site
+```
+
+The script needs makepkg and repo-add (Arch). The Debian side is written by `deb.py`, so it needs no dpkg or reprepro.
+It produces:
+
+- `arch/x86_64/`: `curo.db` (signed) and the three `.pkg.tar.zst` files, each with its `.sig`.
+- `debian/`: `pool/main/*.deb` and `dists/stable/` (`InRelease`, `Release.gpg`).
+- `curo-packages.asc`: the public key.
+
+## Publish (needs István's go, and Pages, which needs the repository public or GitHub Pro)
+
+The `packages` branch holds every package repository side by side: `fdroid/`, `arch/`, `debian/` and
+`curo-packages.asc`. site.yml lays that branch over the website, so the repositories appear under
+`https://istorie-petru.github.io/curo/`.
+
+## What it looks like for the user
+
+Arch:
+```
+curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo pacman-key --add -
+sudo pacman-key --lsign-key 96890AF1846DBC4577904A0CD136362C43302596
+printf '\n[curo]\nServer = https://istorie-petru.github.io/curo/arch/$arch\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu curo-desktop curo-notes curo-library
 systemctl --user enable --now curo-desktop.service
 ```
 
-Debian/Ubuntu gets the same from `https://istorie-petru.github.io/curodav/desktop/debian` (a signed `apt` repo, `.deb`
-built from packaging/debian).
-
-## How a release would publish (needs István's go)
-
-1. `makepkg` in packaging/arch on a clean chroot (CI), sign with the repo key (`gpg --detach-sign`).
-2. `repo-add -s curodav.db.tar.gz curo-desktop-*.pkg.tar.zst` into the `arch/x86_64` folder of the gh-pages branch.
-3. Debian: `dpkg-buildpackage`, then `reprepro includedeb stable` into `debian/`.
-4. Push gh-pages (one commit per release, like the F-Droid repo).
-
-Open before the first publish: its place on the `curo` repository's Pages, a repo
-signing key (kept like ~/.curodav-signing/fdroid-repo.*, never in git), and István's go for both.
+Debian / Ubuntu:
+```
+curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo gpg --dearmor -o /usr/share/keyrings/curo.gpg
+echo 'deb [signed-by=/usr/share/keyrings/curo.gpg] https://istorie-petru.github.io/curo/debian stable main' | sudo tee /etc/apt/sources.list.d/curo.list
+sudo apt update && sudo apt install curo-desktop curo-notes curo-library
+systemctl --user enable --now curo-desktop.service
+```
