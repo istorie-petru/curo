@@ -67,5 +67,6 @@ While Curodav still answers on the public address, `curo-ctl network setup` refu
 - `docs/INSTALL.md`: installing Curo anywhere (one line, Docker, first visit, phones, away from home, upkeep).
 - `docs/DEPLOY.md`: putting Curo on the Curodav server.
 - `docs/decisions.md`: every change from Curodav, how it was, why it changed.
+- `docs/laws.md`: the laws every change keeps (plugins, databases, the typed API, the component kit, names, speed, tests) and the bugs that kept coming back.
 - `docs/plan.md` and https://claude.ai/artifact/4DQPetbBwXK2nadTbc33h1: the phases of the rebuild.
 - `rewrite/`: the first skeleton of the plugin contract (phase 0), kept for the later phases.

@@ -1,6 +1,6 @@
 # Working on Curo
 
-Curo is the rebuild of Curodav (old code: istorie-petru/curodav, server tree `webapp/`). Read README.md and docs/plan.md first.
+Curo is the rebuild of Curodav (old code: istorie-petru/curodav, server tree `webapp/`). Read README.md, docs/plan.md and docs/laws.md first. docs/laws.md holds the laws every change keeps and the recurring bugs (R1-R14) they answer.
 
 ## The plugin contract (curo/contract.py, enforced by tests/test_plugin_contract.py)
 
