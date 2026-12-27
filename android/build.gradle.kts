@@ -56,7 +56,7 @@ subprojects {
                 doLast {
                     built.get().asFile.listFiles { file -> file.extension == "apk" }.orEmpty().forEach { apk ->
                         val suffix = (if (type == "release") "" else "-$type") + (if ("unsigned" in apk.name) "-unsigned" else "")
-                        val name = "curodav-$app-${version.get()}$suffix.apk"
+                        val name = "curo-$app-${version.get()}$suffix.apk"
                         val last = folder.listFiles { file -> file.isDirectory }.orEmpty()
                             .map { it.resolve(name) }.filter { it.isFile }.maxByOrNull { it.lastModified() }
                         if (last != null && last.readBytes().contentEquals(apk.readBytes())) {

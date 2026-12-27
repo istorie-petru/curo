@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# The Curodav F-Droid repo, so Droid-ify (or F-Droid, Neo Store) installs and updates every Curodav app.
-# It is served by GitHub Pages from the gh-pages branch of curodav-sdk: https://istorie-petru.github.io/curodav-sdk/repo
+# The Curo F-Droid repo, so Droid-ify (or F-Droid, Neo Store) installs and updates every Curo app.
+# It lives in fdroid/ of the `packages` branch of istorie-petru/curo, which the site workflow adds to Curo's GitHub Pages:
+# https://istorie-petru.github.io/curo/fdroid/repo
 #   tools/fdroid.sh key       makes the repo key once (István runs it) and prints the address and fingerprint
-#   tools/fdroid.sh build     builds the repo in build/fdroid/pages from the APKs of the newest published releases
-#   tools/fdroid.sh publish   build, then replace the gh-pages branch with it (pushes: needs István's go)
+#   tools/fdroid.sh build     builds the repo in build/fdroid/pages/fdroid from the APKs of the newest releases
+#   tools/fdroid.sh publish   build, then replace fdroid/ in the packages branch with it (pushes: needs István's go)
 #   tools/fdroid.sh info      the address, the fingerprint and the link that adds the repo to Droid-ify
 # The repo key signs only the index; the APKs keep their own key. Both stay in ~/.curodav-signing, never in git.
 # tools/release.sh publish runs `tools/fdroid.sh publish` after the GitHub release.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OWNER=istorie-petru; REPO=curodav-sdk; BRANCH=gh-pages
-REPO_URL="https://$OWNER.github.io/$REPO/repo"
-KEEP=2   # published releases offered per app: the newest, and the one before for a downgrade
+OWNER=istorie-petru; REPO=curo; BRANCH=packages; DIR=fdroid
+REPO_URL="https://$OWNER.github.io/$REPO/$DIR/repo"
+KEEP=2   # releases offered per app: the newest, and the one before for a downgrade
 KEYDIR=${CURODAV_SIGNING:-$HOME/.curodav-signing}
 KEYSTORE=$KEYDIR/fdroid-repo.jks; KEYPROPS=$KEYDIR/fdroid-repo.properties; ALIAS=curodav-repo
 WORK=build/fdroid
@@ -46,17 +47,20 @@ info() {
   local fp; fp=$(fingerprint)
   echo "Repo address: $REPO_URL"
   echo "Fingerprint:  $fp"
-  echo "Add in Droid-ify: https://$OWNER.github.io/$REPO/repo?fingerprint=$fp"
-  echo "  (or open fdroidrepos://$OWNER.github.io/$REPO/repo?fingerprint=$fp on the phone)"
+  echo "Add in Droid-ify: $REPO_URL?fingerprint=$fp"
+  echo "  (or open fdroidrepos://$OWNER.github.io/$REPO/$DIR/repo?fingerprint=$fp on the phone)"
 }
 
-# The APKs of the KEEP newest published releases (tags vX), newest build folder of each.
+# The APKs of the KEEP newest releases: the published ones (tags android-vX; plain vX tags are the server's) and the one in
+# release.properties, built but maybe not tagged yet. Newest build folder of each.
 pick_apks() {
-  local tags; tags=$(git tag -l 'v[0-9]*' | sort -V | tail -"$KEEP")
-  for t in $tags; do
-    local v=${t#v} d
+  local current versions
+  current="$(grep -E '^release=' release.properties | cut -d= -f2-).$(grep -E '^web=' release.properties | cut -d= -f2-)"
+  versions=$({ git tag -l 'android-v[0-9]*' | sed 's/^android-v//'; echo "$current"; } | sort -uV | tail -"$KEEP")
+  for v in $versions; do
+    local d
     d=$(ls -1d apk/"$v"-*/ 2>/dev/null | sort | tail -1 || true)
-    [ -n "$d" ] && ls -1 "$d"curodav-*-"$v".apk 2>/dev/null || echo "No APKs under apk/$v-*/ for $t (skipped)" >&2
+    [ -n "$d" ] && ls -1 "$d"curo-*-"$v".apk 2>/dev/null || echo "No APKs under apk/$v-*/ (skipped)" >&2
   done
 }
 
@@ -72,10 +76,10 @@ build() {
   umask 077
   cat > "$WORK/config.yml" <<EOF
 repo_url: $REPO_URL
-repo_name: Curodav
+repo_name: Curo
 repo_icon: icon.png
 repo_description: >-
-  Every Curodav Android app, from their GitHub releases. They need your own Curodav server.
+  Every Curo Android app: Curodav Mini, Curoread, Curofinn, Curosound, Curocast and Purse. They need your own Curo server, version 6 or newer.
 archive_older: 0
 apksigner: $signer
 repo_keyalias: $ALIAS
@@ -86,29 +90,34 @@ keydname: CN=Curodav F-Droid repo
 EOF
   umask 022
   (cd "$WORK" && fdroid update --pretty)
-  mv "$WORK/repo" "$pages/repo"
+  mkdir -p "$pages/$DIR"; mv "$WORK/repo" "$pages/$DIR/repo"
   local fp; fp=$(fingerprint)
-  sed -e "s|@REPO_URL@|$REPO_URL|g" -e "s|@FINGERPRINT@|$fp|g" -e "s|@HOST_PATH@|$OWNER.github.io/$REPO/repo|g" \
-    fdroid/index.html > "$pages/index.html"
-  touch "$pages/.nojekyll"
+  sed -e "s|@REPO_URL@|$REPO_URL|g" -e "s|@FINGERPRINT@|$fp|g" -e "s|@HOST_PATH@|$OWNER.github.io/$REPO/$DIR/repo|g" \
+    fdroid/index.html > "$pages/$DIR/index.html"
   echo "Built $n APKs into $pages"
 }
 
 publish() {
   build
-  local version; version=$(git tag -l 'v[0-9]*' | sort -V | tail -1)
-  local pages="$WORK/pages"
-  # gh-pages holds only the newest repo: one commit, replaced every release, so APKs never pile up in history.
-  git -C "$pages" init -q -b "$BRANCH"
-  git -C "$pages" add -A
-  git -C "$pages" -c user.name="$(git config user.name)" -c user.email="$(git config user.email)" \
-    commit -q -m "Curodav F-Droid repo for $version"
-  git -C "$pages" push -f "$(git remote get-url origin)" "$BRANCH"
-  # Turn GitHub Pages on for gh-pages the first time (fails quietly when it already is).
-  if command -v gh >/dev/null; then
-    gh api -X POST "repos/$OWNER/$REPO/pages" -f 'source[branch]=gh-pages' -f 'source[path]=/' >/dev/null 2>&1 \
-      && echo "GitHub Pages turned on for $BRANCH" || true
+  local version origin pages="$WORK/pages" branch="$WORK/branch"
+  version="$(grep -E '^release=' release.properties | cut -d= -f2-).$(grep -E '^web=' release.properties | cut -d= -f2-)"
+  origin="$(git remote get-url origin)"
+  # The packages branch holds only the newest repos (fdroid/, and the desktop's arch/ and debian/): one commit, replaced
+  # every release, so packages never pile up in history. The other folders are kept as they are.
+  rm -rf "$branch"; mkdir -p "$branch"
+  if git ls-remote --exit-code "$origin" "refs/heads/$BRANCH" >/dev/null 2>&1; then
+    git -C "$branch" init -q && git -C "$branch" fetch -q --depth 1 "$origin" "$BRANCH" && git -C "$branch" checkout -q FETCH_HEAD
+    rm -rf "$branch/.git"
   fi
+  rm -rf "${branch:?}/$DIR"; cp -r "$pages/$DIR" "$branch/$DIR"
+  git -C "$branch" init -q -b "$BRANCH"
+  git -C "$branch" add -A
+  git -C "$branch" -c user.name="$(git config user.name)" -c user.email="$(git config user.email)" \
+    commit -q -m "Curo package repositories (F-Droid $version)"
+  git -C "$branch" push -f "$origin" "$BRANCH"
+  gh workflow run site.yml --repo "$OWNER/$REPO" --ref dev >/dev/null 2>&1 \
+    && echo "The site is being rebuilt with the new repo (Actions > Site)." \
+    || echo "Run the Site workflow on GitHub (Actions > Site > Run workflow) to serve the new repo; the daily run does it too."
   info
 }
 

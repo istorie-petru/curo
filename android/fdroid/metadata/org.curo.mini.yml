@@ -1,0 +1,15 @@
+Categories:
+  - Office
+  - Time
+License: AGPL-3.0-only
+AuthorName: István
+WebSite: https://istorie-petru.github.io/curo
+SourceCode: https://github.com/istorie-petru/curo
+IssueTracker: https://github.com/istorie-petru/curo/issues
+Changelog: https://github.com/istorie-petru/curo/blob/main/android/CHANGELOG.md
+Name: Curodav Mini
+Summary: "Tasks, calendar, notes, habits and files from your Curo server"
+Description: |
+  The secretary of your Curo on the phone: today's tasks and events, the calendar, quick notes and the journal, habits, and your files.
+
+  Needs your own Curo server (https://github.com/istorie-petru/curo), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.

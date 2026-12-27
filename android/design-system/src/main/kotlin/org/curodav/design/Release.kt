@@ -30,9 +30,10 @@ data class CurodavVersion(val release: Int, val web: List<Int>) : Comparable<Cur
     }
 
     companion object {
-        /** Reads "v6.5.5.0" or "6.5.5.0 Focșani"; null for anything else, including the old 1.x.y tags (three parts). */
+        /** Reads "android-v1.6.0.0", "v6.5.5.0" or "6.5.5.0 Focșani"; null for anything else, such as the server's own tags in the
+         *  same repository ("v6.26.1227", three parts). */
         fun parse(text: String): CurodavVersion? {
-            val parts = text.trim().removePrefix("v").substringBefore(' ').split('.')
+            val parts = text.trim().removePrefix("android-").removePrefix("v").substringBefore(' ').split('.')
             if (parts.size != 4) return null
             val numbers = parts.map { it.toIntOrNull() ?: return null }
             return CurodavVersion(numbers[0], numbers.drop(1))
@@ -88,7 +89,7 @@ object CurodavUpdates {
             val version = CurodavVersion.parse(r.optString("tag_name")) ?: return@mapNotNull null
             val assets = r.optJSONArray("assets") ?: JSONArray()
             val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-                .firstOrNull { it.optString("name").startsWith("curodav-$app-") && it.optString("name").endsWith(".apk") }
+                .firstOrNull { it.optString("name").startsWith("curo-$app-") && it.optString("name").endsWith(".apk") }
             CurodavUpdate(version, r.optString("name").ifBlank { version.text }, apk?.optString("browser_download_url") ?: r.optString("html_url"))
         }.maxByOrNull { it.version }
     }

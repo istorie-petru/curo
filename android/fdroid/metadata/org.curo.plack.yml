@@ -1,0 +1,14 @@
+Categories:
+  - Reading
+License: AGPL-3.0-only
+AuthorName: István
+WebSite: https://istorie-petru.github.io/curo
+SourceCode: https://github.com/istorie-petru/curo
+IssueTracker: https://github.com/istorie-petru/curo/issues
+Changelog: https://github.com/istorie-petru/curo/blob/main/android/CHANGELOG.md
+Name: Curoread
+Summary: "Books, comics and manga from your Curo, with the reader"
+Description: |
+  Read the books in your Curo library (EPUB, MOBI, AZW3, FB2, PDF and comics), keep your place and highlights, and see what you are reading in Curotrack.
+
+  Needs your own Curo server (https://github.com/istorie-petru/curo), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.

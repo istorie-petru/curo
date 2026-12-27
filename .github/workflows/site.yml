@@ -28,6 +28,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 build.py dist
+      # The package repositories (fdroid/ for the phone apps, arch/ and debian/ for the desktop) live on the packages branch,
+      # one commit replaced at every release; they are served from the same Pages site.
+      - name: Package repositories
+        run: |
+          if git ls-remote --exit-code origin refs/heads/packages >/dev/null; then
+            git fetch -q --depth 1 origin packages
+            git archive FETCH_HEAD | tar -x -C site/dist
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
