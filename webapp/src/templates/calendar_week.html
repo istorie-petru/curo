@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if span == 3 %}{{ label_text }}{% else %}{{ _("Week of") }} {{ monday.isoformat() }}{% endif %} {{ _("- Calendar") }}{% endblock %}
 {% block main_class %}main-full-width main-calendar notebook-main{% endblock %}
-{% block main_attrs %} data-panel-page{% endblock %}
+{% block main_attrs %} data-panel-page data-swap-group="calendar"{% endblock %}
 {% block content %}
 {# Planner (Week view) -- own title/icon matching its own tabbar identity
    (base.html: icon('clock'), label "Planner"), not "Calendar"/'calendar' --

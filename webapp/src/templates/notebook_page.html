@@ -14,6 +14,7 @@
 {% block title %}{{ _("Notebook") }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ static_url('app_pages.css') }}">{% endblock %}
 {% block main_class %}main-full-width nbp-main{% endblock %}
+{% block main_attrs %} data-swap-group="notebook" data-swap-steps{% endblock %}
 {% block content %}
 <h1 class="sr-only">{{ _("Notebook") }}</h1>
 {# One frame (2026-12-12, option A): the views are the header's tabs (Documents after the notes' own, notebook_page.tabs), spaces and tags are in its Filters panel; no second column. #}

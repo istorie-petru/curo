@@ -85,4 +85,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     if (document.querySelector("form[data-job-form], [data-job-watch]")) poll();
   });
+  document.addEventListener("cd-page-swapped", function () {  // a Settings page swapped in place (page_swap.js)
+    if (document.querySelector("form[data-job-form], [data-job-watch]")) poll();
+  });
 })();

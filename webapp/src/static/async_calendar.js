@@ -88,7 +88,8 @@
           if (push) {
             var gridEl = document.getElementById(gridId);
             var lq = gridEl && gridEl.dataset.label ? "&label=" + encodeURIComponent(gridEl.dataset.label) : "";
-            window.history.pushState({ calNavDate: dateVal }, "", pageBase + "?date_=" + dateVal + lq);
+            window.history.pushState({ calNavDate: dateVal, cdSwap: true }, "", pageBase + "?date_=" + dateVal + lq);
+            if (window.ccPageSwap) window.ccPageSwap.at(window.location.href);
           }
         })
         .catch(function () {
@@ -117,105 +118,124 @@
         goToday();
       });
     }
-    // T goes to today, as the button does, when no box has the focus and no window is open.
-    document.addEventListener("keydown", function (e) {
-      if (e.key !== "t" && e.key !== "T") return;
-      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-      var t = e.target;
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      if (window.cd && cd.window && cd.window.isOpen()) return;
-      if (!todayLink) return;
-      e.preventDefault();
-      goToday();
-    });
+    todayNow = todayLink ? goToday : null;
     markToday();
-    window.addEventListener("popstate", function () {
-      var params = new URLSearchParams(window.location.search);
-      go(params.get("date_") || "", false);
-    });
   }
 
-  var regionEl = document.getElementById("month-grid");
-  if (regionEl) {
-    var regionUrl =
-      "/calendar/regions?region=month&year=" +
-      encodeURIComponent(regionEl.dataset.year || "") +
-      "&month=" +
-      encodeURIComponent(regionEl.dataset.month || "");
-    var label = regionEl.dataset.label || "";
-    if (label) regionUrl += "&label=" + encodeURIComponent(label);
+  // T goes to today, as the button does, when no box has the focus and no window is open. One listener for the visit: the page's
+  // header (and with it the Today button) is new after each swap (page_swap.js), so it calls the goToday of the page on screen.
+  var todayNow = null;
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "t" && e.key !== "T") return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    var t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (window.cd && cd.window && cd.window.isOpen()) return;
+    if (!todayNow || !document.querySelector("[data-header-today]")) return;
+    e.preventDefault();
+    todayNow();
+  });
 
-    function refreshMonth() {
-      return window.ccApi.refreshRegion(regionUrl, "month-grid").then(function () {
-        regionEl = document.getElementById("month-grid");
-        // Re-bind the freshly-rendered grid's interactions -- the month
-        // drag/create scripts bind per-element at load, so a swapped-in
-        // region needs their init re-run. Both are idempotent over fresh
-        // DOM (they re-query their own collections each call).
-        if (window.CCMonthGridCreate) window.CCMonthGridCreate.init();
-        if (window.CCMonthGridDrag) window.CCMonthGridDrag.init();
-      });
+  // The grids of the page on screen and the refresh each one uses. boot() finds them on load and again after the page swaps in
+  // another view in place (page_swap.js: 4 weeks, Plan and Week are one group).
+  var regionEl = null, fourweekEl = null, weekEl = null;
+  var refreshMonth = null, refreshFourweek = null, refreshWeek = null;
+  function boot() {
+    regionEl = fourweekEl = weekEl = null;
+    refreshMonth = refreshFourweek = refreshWeek = null;
+    todayNow = null;
+    regionEl = document.getElementById("month-grid");
+    if (regionEl) {
+      var regionUrl =
+        "/calendar/regions?region=month&year=" +
+        encodeURIComponent(regionEl.dataset.year || "") +
+        "&month=" +
+        encodeURIComponent(regionEl.dataset.month || "");
+      var label = regionEl.dataset.label || "";
+      if (label) regionUrl += "&label=" + encodeURIComponent(label);
+
+      refreshMonth = function () {
+        return window.ccApi.refreshRegion(regionUrl, "month-grid").then(function () {
+          regionEl = document.getElementById("month-grid");
+          // Re-bind the freshly-rendered grid's interactions -- the month
+          // drag/create scripts bind per-element at load, so a swapped-in
+          // region needs their init re-run. Both are idempotent over fresh
+          // DOM (they re-query their own collections each call).
+          if (window.CCMonthGridCreate) window.CCMonthGridCreate.init();
+          if (window.CCMonthGridDrag) window.CCMonthGridDrag.init();
+        });
+      }
+    }
+
+    fourweekEl = document.getElementById("fourweek-grid");
+    if (fourweekEl) {
+      // `dateVal`: optional override for a prev/next nav fetch (bindCalNav
+      // below) -- defaults to the region's own current data-date, same as
+      // before this param existed, for the mutation-refresh call site
+      // (cc-entity-changed listener at the bottom of this file).
+      refreshFourweek = function (dateVal) {
+        var d = dateVal != null ? dateVal : fourweekEl.dataset.date || "";
+        var url = "/calendar/regions?region=fourweek&date_=" + encodeURIComponent(d);
+        if (fourweekEl.dataset.label) url += "&label=" + encodeURIComponent(fourweekEl.dataset.label);
+        return window.ccApi.refreshRegion(url, "fourweek-grid").then(function () {
+          fourweekEl = document.getElementById("fourweek-grid");
+          if (window.CCFourWeekPhone) window.CCFourWeekPhone.init();
+          // Same create/drag scripts as Month re-bind here -- they query by
+          // class name only (.month-day-cell, .month-event-item[data-uid]),
+          // never by a container id, so they work unmodified on this grid.
+          if (window.CCMonthGridCreate) window.CCMonthGridCreate.init();
+          if (window.CCMonthGridDrag) window.CCMonthGridDrag.init();
+        });
+      }
+      bindCalNav("fourweek-grid", "/calendar/fourweek", refreshFourweek);
+    }
+
+    weekEl = document.getElementById("week-grid");
+    if (weekEl) {
+      // `dateVal`: optional override for a prev/next nav fetch (bindCalNav
+      // below) -- defaults to the region's own current data-date, same as
+      // before this param existed, for the mutation-refresh call site
+      // (cc-entity-changed listener at the bottom of this file). Kept the
+      // scroll-preserve behavior for a nav call too, not just a mutation
+      // refresh -- carrying the same time-of-day scroll position over when
+      // paging to a different week is a reasonable "stay where I was
+      // looking" default, not just an artifact of this being one function.
+      refreshWeek = function (dateVal) {
+        var d = dateVal != null ? dateVal : weekEl.dataset.date || "";
+        var url = "/calendar/regions?region=" + (weekEl.dataset.step === "1" ? "plan" : "week") + "&date_=" + encodeURIComponent(d);
+        if (weekEl.dataset.label) url += "&label=" + encodeURIComponent(weekEl.dataset.label);
+        // `refreshRegion` does `current.replaceWith(fragment)` -- a wholesale
+        // node swap of #week-grid. `.time-grid-wrap` (the actual
+        // `overflow-y:auto` scroll container, style.css) is a child of that
+        // swapped element, so the fresh node starts at `scrollTop: 0`,
+        // discarding whatever position the user had scrolled to. Capture it
+        // before the swap and restore it on the new node after.
+        var oldScroller = weekEl.querySelector(".time-grid-wrap");
+        var scrollTop = oldScroller ? oldScroller.scrollTop : null;
+        return window.ccApi.refreshRegion(url, "week-grid").then(function () {
+          weekEl = document.getElementById("week-grid");
+          if (scrollTop !== null && weekEl) {
+            var newScroller = weekEl.querySelector(".time-grid-wrap");
+            if (newScroller) newScroller.scrollTop = scrollTop;
+          }
+          // Re-bind the swapped-in grid: events, time allocations and drag-to-create (calendar.js). Each re-queries its own elements.
+          if (window.CCWeekGrid) window.CCWeekGrid.init();
+          if (window.CCWeekAllDayDrag) window.CCWeekAllDayDrag.init();
+        });
+      }
+      bindCalNav("week-grid", weekEl.dataset.base || "/calendar/week", refreshWeek);
     }
   }
+  boot();
 
-  var fourweekEl = document.getElementById("fourweek-grid");
-  if (fourweekEl) {
-    // `dateVal`: optional override for a prev/next nav fetch (bindCalNav
-    // below) -- defaults to the region's own current data-date, same as
-    // before this param existed, for the mutation-refresh call site
-    // (cc-entity-changed listener at the bottom of this file).
-    function refreshFourweek(dateVal) {
-      var d = dateVal != null ? dateVal : fourweekEl.dataset.date || "";
-      var url = "/calendar/regions?region=fourweek&date_=" + encodeURIComponent(d);
-      if (fourweekEl.dataset.label) url += "&label=" + encodeURIComponent(fourweekEl.dataset.label);
-      return window.ccApi.refreshRegion(url, "fourweek-grid").then(function () {
-        fourweekEl = document.getElementById("fourweek-grid");
-        if (window.CCFourWeekPhone) window.CCFourWeekPhone.init();
-        // Same create/drag scripts as Month re-bind here -- they query by
-        // class name only (.month-day-cell, .month-event-item[data-uid]),
-        // never by a container id, so they work unmodified on this grid.
-        if (window.CCMonthGridCreate) window.CCMonthGridCreate.init();
-        if (window.CCMonthGridDrag) window.CCMonthGridDrag.init();
-      });
-    }
-    bindCalNav("fourweek-grid", "/calendar/fourweek", refreshFourweek);
-  }
-
-  var weekEl = document.getElementById("week-grid");
-  if (weekEl) {
-    // `dateVal`: optional override for a prev/next nav fetch (bindCalNav
-    // below) -- defaults to the region's own current data-date, same as
-    // before this param existed, for the mutation-refresh call site
-    // (cc-entity-changed listener at the bottom of this file). Kept the
-    // scroll-preserve behavior for a nav call too, not just a mutation
-    // refresh -- carrying the same time-of-day scroll position over when
-    // paging to a different week is a reasonable "stay where I was
-    // looking" default, not just an artifact of this being one function.
-    function refreshWeek(dateVal) {
-      var d = dateVal != null ? dateVal : weekEl.dataset.date || "";
-      var url = "/calendar/regions?region=" + (weekEl.dataset.step === "1" ? "plan" : "week") + "&date_=" + encodeURIComponent(d);
-      if (weekEl.dataset.label) url += "&label=" + encodeURIComponent(weekEl.dataset.label);
-      // `refreshRegion` does `current.replaceWith(fragment)` -- a wholesale
-      // node swap of #week-grid. `.time-grid-wrap` (the actual
-      // `overflow-y:auto` scroll container, style.css) is a child of that
-      // swapped element, so the fresh node starts at `scrollTop: 0`,
-      // discarding whatever position the user had scrolled to. Capture it
-      // before the swap and restore it on the new node after.
-      var oldScroller = weekEl.querySelector(".time-grid-wrap");
-      var scrollTop = oldScroller ? oldScroller.scrollTop : null;
-      return window.ccApi.refreshRegion(url, "week-grid").then(function () {
-        weekEl = document.getElementById("week-grid");
-        if (scrollTop !== null && weekEl) {
-          var newScroller = weekEl.querySelector(".time-grid-wrap");
-          if (newScroller) newScroller.scrollTop = scrollTop;
-        }
-        // Re-bind the swapped-in grid: events, time allocations and drag-to-create (calendar.js). Each re-queries its own elements.
-        if (window.CCWeekGrid) window.CCWeekGrid.init();
-        if (window.CCWeekAllDayDrag) window.CCWeekAllDayDrag.init();
-      });
-    }
-    bindCalNav("week-grid", weekEl.dataset.base || "/calendar/week", refreshWeek);
-  }
+  // Another view swapped in: draw its grid as its own scripts would on load. A script loaded for the first time by the swap has
+  // already drawn itself; each init only binds what it has not bound yet.
+  document.addEventListener("cd-page-swapped", function () {
+    boot();
+    [window.CCFourWeekPhone, window.CCMonthGridCreate, window.CCMonthGridDrag, window.CCWeekGrid, window.CCWeekAllDayDrag,
+     window.CCRightSidebar].forEach(function (part) { if (part && part.init) part.init(); });
+    if (window.CCCalendarNow && window.CCCalendarNow.setup) window.CCCalendarNow.setup();
+  });
 
   // A month/4-week/week/day page re-renders on task changes too (a due-date
   // drag is a task's scheduling, and a task ticked inside a time allocation dispatches type "task").

@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{# Its scripts draw again on a page swapped in place (page_swap.js), so it swaps with the other Settings pages. #}
+{% block main_attrs %} data-swap-group="settings"{% endblock %}
 {% from "_section_row.html" import section_row %}
 {% block title %}{{ _("Maintenance - Curotrack settings") }}{% endblock %}
 {% block smart_main %}on{% endblock %}

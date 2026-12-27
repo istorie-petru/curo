@@ -119,6 +119,7 @@
   setup();
   // The header's Today (async_calendar.js): back to the hour of now, whatever was scrolled before.
   window.CCCalendarNow = {
+    setup,  // Week or Plan swapped in from another view (page_swap.js, async_calendar.js)
     scrollToNow() {
       const root = region();
       const scroller = root && root.querySelector(".time-grid-wrap");

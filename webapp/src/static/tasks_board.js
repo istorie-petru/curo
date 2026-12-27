@@ -1,7 +1,10 @@
 
 (function () {
+// A board swapped in from the list (page_swap.js) starts again on its new element.
+function start() {
   const board = document.getElementById("kanban-board");
-  if (!board) return;
+  if (!board || board.dataset.started) return;
+  board.dataset.started = "1";
 
   const DRAG_THRESHOLD = 6; // px of movement before a press becomes a drag, not a tap
 
@@ -175,4 +178,8 @@
     board.querySelectorAll(".kanban-card").forEach(bindCard);
     document.dispatchEvent(new CustomEvent("cc-region-refreshed"));
   };
+}
+start();
+document.addEventListener("cd-page-swapped", start);
 })();
+

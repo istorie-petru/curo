@@ -74,4 +74,5 @@
   });
   document.addEventListener("cc-explorer-swapped", () => document.querySelectorAll("[data-rsb-toggle]").forEach(paint));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+  window.CCRightSidebar = { init };  // a page swapped in place (page_swap.js) paints its new button
 })();

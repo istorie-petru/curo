@@ -423,4 +423,10 @@
   document.addEventListener("cc-region-swapped", (e) => {
     if (e.detail && e.detail.id === "tasks-body") { reconcileAfterSwap(); armDrag(); playFlip(); }
   });
+  // The list swapped in again from the board (page_swap.js): its rows are new, and the page's refresh is the list's again.
+  document.addEventListener("cd-page-swapped", () => {
+    if (!document.getElementById("tasks-body")) return;
+    window.ccPageRefresh = () => window.ccApi.refreshRegion(regionUrl(), "tasks-body");
+    reconcileAfterSwap(); armDrag();
+  });
 })();

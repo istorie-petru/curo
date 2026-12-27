@@ -73,7 +73,7 @@
   document.addEventListener("click", function (e) {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = e.target.closest && e.target.closest("#nbp-tree a[href], .page-header-region .header-views a[href]");
-    if (!link) return;
+    if (!link || !document.getElementById("nbp-body")) return;  // on Sources the page swaps whole (page_swap.js)
     const url = new URL(link.href, window.location.href);
     if (!onNotebook(url)) return;
     e.preventDefault();
@@ -85,7 +85,7 @@
     const form = e.target;
     if (e.defaultPrevented || !(form instanceof HTMLFormElement) || !form.matches("[data-header-form]")) return;
     const url = new URL(form.getAttribute("action") || window.location.pathname, window.location.href);
-    if (!onNotebook(url)) return;  // "search everything" leaves for /search as before
+    if (!onNotebook(url) || !document.getElementById("nbp-body")) return;  // "search everything" leaves for /search as before
     e.preventDefault();
     const params = new URLSearchParams();
     new FormData(form).forEach((value, key) => { if (String(value).trim()) params.append(key, value); });
@@ -94,7 +94,7 @@
   });
 
   window.addEventListener("popstate", function () {
-    if (onNotebook(new URL(window.location.href))) show(window.location.href, "none");
+    if (onNotebook(new URL(window.location.href)) && document.getElementById("nbp-body")) show(window.location.href, "none");
   });
 
   // A long list comes a part at a time: its last row is an empty marker that fetches the next part when it nears the screen.
@@ -124,6 +124,12 @@
   }
   watchMore();
   document.addEventListener("cc-region-refreshed", watchMore);
+  // Back on the notes from Sources (page_swap.js): the list's next part and the page's refresh are the list's again.
+  document.addEventListener("cd-page-swapped", function () {
+    if (!document.getElementById("nbp-body")) return;
+    watchMore();
+    window.ccPageRefresh = function () { return show(window.location.href, "replace"); };
+  });
 
   // A new note made here opens in the note window over this page (István 2026-12-22), not on its own page: the New note form
   // asks for the window (open_in) and follows the answer into it (ui/kit/window.js data-modal-follow); the list behind it then

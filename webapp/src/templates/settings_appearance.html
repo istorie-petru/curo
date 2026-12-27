@@ -1,5 +1,7 @@
 {% from "_inputs.html" import text_input, switch_input %}
 {% extends "base.html" %}
+{# Its scripts draw again on a page swapped in place (page_swap.js), so it swaps with the other Settings pages. #}
+{% block main_attrs %} data-swap-group="settings"{% endblock %}
 {% block title %}{{ _("Appearance - Settings") }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ static_url('app_pages.css') }}">{% endblock %}
 {% block smart_main %}on{% endblock %}

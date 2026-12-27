@@ -9,6 +9,7 @@
    of the book's highlights note. #}
 {% block title %}{{ _("Sources - Notebook") }}{% endblock %}
 {% block main_class %}main-full-width nbp-main{% endblock %}
+{% block main_attrs %} data-swap-group="notebook"{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ static_url('app_pages.css') }}">{% endblock %}
 {% block content %}
 {% call page_header_narrow("Notebook", "notebook", views=nb_tabs) %}

@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{# Its scripts draw again on a page swapped in place (page_swap.js), so it swaps with the other Settings pages. #}
+{% block main_attrs %} data-swap-group="settings"{% endblock %}
 {% block title %}{{ _("Data - Settings") }}{% endblock %}
 {% from "_inputs.html" import upload_input %}
 {% block content %}

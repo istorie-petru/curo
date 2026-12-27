@@ -106,7 +106,7 @@
     {#- A page refreshes in place after a save (static/smart_region.js) unless it says `{% block smart_main %}off{% endblock %}`; a page with
         its own scripts says `on` once they survive the swap. #}
     {%- set _smart = self.smart_main()|trim %}
-    <main id="main-content" class="{% block main_class %}{% endblock %}{% if request and (request.url.path.startswith('/settings') or settings_group(request)) %} settings-page{% endif %}"{% block main_attrs %}{% endblock %}{% if _smart == "on" or (not _smart and not self.extra_scripts()|trim) %} data-smart-main data-smart-post{% endif %}>
+    <main id="main-content" class="{% block main_class %}{% endblock %}{% if request and (request.url.path.startswith('/settings') or settings_group(request)) %} settings-page{% endif %}"{% block main_attrs %}{% endblock %}{% if request and request.url.path.startswith('/settings') and not self.extra_scripts()|trim %} data-swap-group="settings"{% endif %}{% if _smart == "on" or (not _smart and not self.extra_scripts()|trim) %} data-smart-main data-smart-post{% endif %}>
         {% block content %}{% endblock %}
     </main>
 </div>

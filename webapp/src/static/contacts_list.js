@@ -35,6 +35,7 @@
   }
   watchMore();
   document.addEventListener("cc-region-swapped", watchMore);
+  document.addEventListener("cd-page-swapped", watchMore);
   function listUrl() {
     // An open window's ?open= is the page's, not the list's.
     var q = new URLSearchParams(window.location.search);

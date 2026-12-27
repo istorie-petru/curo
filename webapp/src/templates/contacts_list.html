@@ -3,7 +3,7 @@
 {% block title %}{{ _("Contacts") }}{% endblock %}
 {% block main_class %}main-shell{% endblock %}
 {# A list page: an item opens in the right panel (static/ui/kit/window.js docks its view window there on a computer). #}
-{% block main_attrs %} data-panel-page{% endblock %}
+{% block main_attrs %} data-panel-page data-swap-group="contacts"{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ static_url('list_rows.css') }}">{% endblock %}
 {% block content %}
 {% from "_page_header_narrow.html" import page_header_narrow with context %}
@@ -95,6 +95,8 @@ document.addEventListener("DOMContentLoaded", function () {
     document.addEventListener("cc-region-swapped", function (e) {
         if (e.detail && e.detail.id === "contacts-body") wireContactsBulkSelect();
     });
+    // People and Organizations swap in place (page_swap.js): the new list is wired the same way.
+    document.addEventListener("cd-page-swapped", function () { if (document.getElementById("contacts-list")) wireContactsBulkSelect(); });
 });
 </script>
 {% endblock %}

@@ -1,6 +1,8 @@
 {% from "_inputs.html" import text_input %}
 {% from "_settings_rows.html" import default_rows %}
 {% extends "base.html" %}
+{# Its scripts draw again on a page swapped in place (page_swap.js), so it swaps with the other Settings pages. #}
+{% block main_attrs %} data-swap-group="settings"{% endblock %}
 {% block title %}{{ _("Notifications - Settings") }}{% endblock %}
 {% block smart_main %}on{% endblock %}
 {% block content %}
