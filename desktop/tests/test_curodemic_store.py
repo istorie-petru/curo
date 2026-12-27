@@ -164,5 +164,7 @@ def test_the_citation_picker_finds_sources_then_library_entries(tmp_path):
     assert [(k, v if k == "source" else v["uid"]) for k, v, _ in got] == [("source", "eliade1957"), ("item", "p2")], "p1 is cited already"
     assert sources.find(known, items, "sacre 1957")[0][2] == "Le sacré et le profane · Eliade · 1957 · @eliade1957"
     assert [v["uid"] for k, v, _ in sources.find(known, items, "cartarescu")] == ["p3"], "accents do not matter"
+    by_hand = {"h": {"handle": "h", "title": "Mythe et réalité", "year": "1963", "authors": []}}
+    assert [k for k, _v, _ in sources.find(by_hand, items, "mythe")] == ["source"], "written by hand without its id: still the same book"
     handle, _ = sources.for_item(tmp_path, items[2])
     assert sources.citation(handle, "12") == f"[@{handle}, 12]" and handle in sources.load(tmp_path)

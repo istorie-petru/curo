@@ -130,13 +130,15 @@ def find(known: dict[str, dict[str, Any]], items: list[dict[str, Any]], query: s
 
     out: list[tuple[str, Any, str]] = []
     cited = {str(s.get("plack_uid") or "") for s in known.values()} - {""}
+    # the same book written in sources.bib by hand, without its Library id: matched by title and year, as for_item does
+    titled = {((s.get("title") or "").strip().casefold(), str(s.get("year") or "")[:4]) for s in known.values()}
     for handle, s in sorted(known.items(), key=lambda kv: kv[0].casefold()):
         if hit(handle, label(s)):
             out.append(("source", handle, f"{label(s)} · @{handle}"))
     seen: set[str] = set()
     for i in items:
         uid = str(i.get("uid") or "")
-        if not uid or uid in cited or uid in seen:
+        if not uid or uid in cited or uid in seen or ((i.get("title") or "").strip().casefold(), str(i.get("year") or "")[:4]) in titled:
             continue
         seen.add(uid)
         if hit(label(i)):
