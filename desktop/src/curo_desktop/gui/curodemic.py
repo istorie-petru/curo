@@ -504,10 +504,39 @@ class NoteView(View):
         self.split = Adw.OverlaySplitView(content=overlay, sidebar=Gtk.ScrolledWindow(child=self.panel, hscrollbar_policy=Gtk.PolicyType.NEVER),
                                           sidebar_position=Gtk.PackType.END, show_sidebar=False, min_sidebar_width=220, max_sidebar_width=280)
         self.append(self.split)
-        shortcut(self, [("<Control>e", self.toggle_read), ("<Control>s", self.save_now), ("<Control><Shift>c", self.cite)])
+        shortcut(self, [("<Control>e", self.toggle_read), ("<Control>s", self.save_now), ("<Control><Shift>c", self.cite),
+                        ("<Control>b", lambda: self.wrap("**")), ("<Control>i", lambda: self.wrap("*")),
+                        ("<Control>k", lambda: self.wrap("[", "](https://)"))])
         self.editor.set_text(note.body)
         self.fill_meta()
         self.count("Saved")
+
+    def wrap(self, left: str, right: str | None = None) -> None:
+        """Markdown around the selection (Ctrl+B bold, Ctrl+I italic, Ctrl+K a link), or an empty pair with the cursor inside;
+        pressing it again on a wrapped selection unwraps it."""
+        if self.reading_mode:
+            return
+        right = left if right is None else right
+        buf = self.editor.view.get_buffer()
+        got = buf.get_selection_bounds()
+        buf.begin_user_action()
+        if got:
+            a, b = got
+            text = buf.get_text(a, b, True)
+            if text.startswith(left) and text.endswith(right) and len(text) >= len(left) + len(right):
+                new = text[len(left):len(text) - len(right)]
+            else:
+                new = left + text + right
+            off = a.get_offset()
+            buf.delete(a, b)
+            buf.insert(buf.get_iter_at_offset(off), new)
+            buf.select_range(buf.get_iter_at_offset(off), buf.get_iter_at_offset(off + len(new)))
+        else:
+            buf.insert_at_cursor(left + right)
+            at = buf.get_iter_at_mark(buf.get_insert())
+            at.backward_chars(len(right))
+            buf.place_cursor(at)
+        buf.end_user_action()
 
     @property
     def key(self) -> str:
@@ -1424,7 +1453,7 @@ class Win(Adw.ApplicationWindow):
         self.side_button = Gtk.ToggleButton(icon_name="sidebar-show-symbolic", tooltip_text="Sidebar", active=True)
         head.pack_start(self.side_button)
         self.head_title = Adw.WindowTitle(title="Notes")
-        self.title_stack = Gtk.Stack(hexpand=True)
+        self.title_stack = Gtk.Stack(hexpand=True, hhomogeneous=False, interpolate_size=True)  # the hidden tab bar sets no width
         self.title_stack.add_named(self.head_title, "title")
         self.title_stack.add_named(self.tabbar, "tabs")
         self.narrow = False
@@ -1447,7 +1476,8 @@ class Win(Adw.ApplicationWindow):
         self.board = board_of(app)
         head.pack_end(BellButton(self.board))  # loading, offline and waiting highlights live here (István 2026-12-26)
         toast_failures(self.board, self.toasts)
-        head.pack_end(Adw.TabButton(view=self.tabs, action_name="win.overview"))
+        self.tab_button = Adw.TabButton(view=self.tabs, action_name="win.overview")
+        head.pack_end(self.tab_button)
         self.split_button = Gtk.ToggleButton(icon_name="view-dual-symbolic", tooltip_text="Split", visible=on("split"))
         self.split_handler = self.split_button.connect("toggled", lambda b: self.toggle_split(b.get_active()))
         head.pack_end(self.split_button)
@@ -1498,6 +1528,10 @@ class Win(Adw.ApplicationWindow):
                         ("<Control>comma", self.prefs), ("<Control>w", self.close_tab), ("<Control>t", self.new_tab),
                         ("<Control>backslash", lambda: self.split_button.set_active(not self.split_button.get_active())),
                         ("F9", lambda: self.side_button.set_active(not self.side_button.get_active())),
+                        ("<Control>plus", lambda: self.resize_text(1)), ("<Control>equal", lambda: self.resize_text(1)),
+                        ("<Control>minus", lambda: self.resize_text(-1)),
+                        ("<Control>0", lambda: self.resize_text(13 - int(config.load().curodemic_size or 13))),
+                        ("F11", lambda: self.unfullscreen() if self.is_fullscreen() else self.fullscreen()),
                         ("<Control><Shift>o", lambda: self.overview.set_open(True))], Gtk.ShortcutScope.GLOBAL)
         drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
         drop.connect("drop", self.dropped)
@@ -1605,6 +1639,9 @@ class Win(Adw.ApplicationWindow):
 
     def orient(self, orientation: Gtk.Orientation) -> None:
         self.orientation = orientation
+        narrow = orientation == Gtk.Orientation.VERTICAL  # a phone-wide window: no side-by-side, tabs from the overview
+        self.split_button.set_visible(on("split") and not narrow)
+        self.tab_button.set_visible(not narrow)
         for ws in self.workspaces():
             ws.paned.set_orientation(orientation)
             if ws.split:
@@ -2060,6 +2097,8 @@ class Win(Adw.ApplicationWindow):
 
         shortcuts_dialog([("Notes", [("New note", "<Control>n"), ("Search", "<Control>f"), ("Read without marks", "<Control>e"),
                                      ("Save now", "<Control>s"), ("Insert citation", "<Control><Shift>c")]),
+                          ("Writing", [("Bold", "<Control>b"), ("Italic", "<Control>i"), ("Link", "<Control>k"),
+                                       ("Text bigger, smaller, as it was", "<Control>plus <Control>minus <Control>0"), ("Full screen", "F11")]),
                           ("Tabs", [("New tab", "<Control>t"), ("Split", "<Control>backslash"), ("All tabs", "<Control><Shift>o"),
                                     ("Close tab", "<Control>w"), ("Sidebar", "F9")]),
                           ("General", [("Preferences", "<Control>comma"), ("Quit", "<Control>q")])]).present(self)

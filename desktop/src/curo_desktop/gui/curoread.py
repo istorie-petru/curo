@@ -225,13 +225,14 @@ class Home(Page):
         going = s.continuing(3)
         if going:
             self.box.append(Gtk.Label(label="Continue Reading", xalign=0, css_classes=["cr-section"]))
-            cards = Gtk.Box(spacing=12, homogeneous=True)
+            cards = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=1, max_children_per_line=3, homogeneous=True,
+                                column_spacing=12, row_spacing=12)  # three side by side, one under another in a narrow window
             for i in going:
                 cards.append(self.continue_card(i))
             self.box.append(cards)
         cols = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=1, max_children_per_line=2, homogeneous=False,
                            column_spacing=24, row_spacing=18, valign=Gtk.Align.START)
-        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, hexpand=True, width_request=360)
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, hexpand=True, width_request=300)
         shown = {i["uid"] for i in going}
         rest = shelf.units([i for i in s.reading() if i["uid"] not in shown], on("series"))
         fresh = shelf.units(s.recently_added(), on("series"))
@@ -239,7 +240,7 @@ class Home(Page):
             left.append(self.block("Reading", rest[:6], "reading" if len(rest) > 6 else ""))
         if fresh:
             left.append(self.block("Recently Added", fresh[:8], "browse" if len(fresh) > 8 else ""))
-        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, width_request=280)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, width_request=300)
         if on("figures"):
             right.append(self.figures())
         if on("collections") and s.collections:
@@ -375,6 +376,43 @@ class Series(Page):
 
 # Readers ---------------------------------------------------------------------------------------------------------------
 
+def common_key(page: Adw.NavigationPage, keyval: int, state: Gdk.ModifierType) -> bool:
+    """Keys both readers share (István, 2026-12-27: read from the keyboard): F11 or f for full screen, Escape to leave it or
+    go back to the shelf, Ctrl+plus/minus/0 for size."""
+    win = page.get_root()
+    ctrl = bool(state & Gdk.ModifierType.CONTROL_MASK)
+    if ctrl and keyval in (Gdk.KEY_plus, Gdk.KEY_equal, Gdk.KEY_KP_Add):
+        page.bigger(1)
+    elif ctrl and keyval in (Gdk.KEY_minus, Gdk.KEY_KP_Subtract):
+        page.bigger(-1)
+    elif ctrl and keyval in (Gdk.KEY_0, Gdk.KEY_KP_0):
+        page.bigger(0)
+    elif ctrl:
+        return False
+    elif keyval in (Gdk.KEY_F11, Gdk.KEY_f) and isinstance(win, Gtk.Window):
+        win.unfullscreen() if win.is_fullscreen() else win.fullscreen()
+    elif keyval == Gdk.KEY_Escape and isinstance(win, Gtk.Window):
+        if win.is_fullscreen():
+            win.unfullscreen()
+        else:
+            nav = page.get_parent()
+            while nav is not None and not isinstance(nav, Adw.NavigationView):
+                nav = nav.get_parent()
+            if nav is not None:
+                nav.pop()
+    else:
+        return False
+    return True
+
+
+def keys_first(page: Adw.NavigationPage) -> None:
+    """The reader hears its keys before the text or picture inside it does, so arrows turn pages wherever focus is."""
+    keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+    keys.connect("key-pressed", page.key)
+    page.add_controller(keys)
+    page.connect("hidden", lambda *_a: (w := page.get_root()) and isinstance(w, Gtk.Window) and w.is_fullscreen() and w.unfullscreen())
+
+
 class BookReader(Adw.NavigationPage):
     """A book a chapter at a time, as Curodemic reads it, with the Aa menu (size, light, sepia, dark, font) and highlights."""
 
@@ -418,28 +456,78 @@ class BookReader(Adw.NavigationPage):
         self.main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.main.append(self.stack)
         self.main.append(bar)
+        self.bar = bar
         tv = Adw.ToolbarView(content=self.main)
         tv.add_top_bar(head)
         self.set_child(tv)
         self.popup = self.make_popup()
         self.theme(config.load().curoread_theme)
-        keys = Gtk.EventControllerKey()
-        keys.connect("key-pressed", self.key)
-        self.add_controller(keys)
+        keys_first(self)
         self.connect("hidden", lambda *_a: self.leaving())
         self.stack.set_visible_child_name("wait")
         background(lambda: (win.library.contents(self.uid), win.library.reading(self.uid)), self.loaded)
 
     def key(self, _c, keyval: int, _code: int, state: Gdk.ModifierType) -> bool:
-        if state & Gdk.ModifierType.CONTROL_MASK:
+        """Space, Page Down and Right go a screen on, into the next chapter at its end; Shift+Space, Page Up, Backspace and
+        Left go back, into the end of the chapter before; Up and Down a few lines; [ and ] or Ctrl+Page Up/Down a chapter;
+        Home and End the chapter's start and end; F9 or c the contents."""
+        if self.stack.get_visible_child_name() != "text" and keyval not in (Gdk.KEY_Escape, Gdk.KEY_F11):
             return False
-        if keyval in (Gdk.KEY_Right, Gdk.KEY_bracketright):
+        ctrl = bool(state & Gdk.ModifierType.CONTROL_MASK)
+        shift = bool(state & Gdk.ModifierType.SHIFT_MASK)
+        if ctrl and keyval in (Gdk.KEY_Page_Down, Gdk.KEY_Next) or not ctrl and keyval == Gdk.KEY_bracketright:
             self.show(self.n + 1)
-            return True
-        if keyval in (Gdk.KEY_Left, Gdk.KEY_bracketleft):
+        elif ctrl and keyval in (Gdk.KEY_Page_Up, Gdk.KEY_Prior) or not ctrl and keyval == Gdk.KEY_bracketleft:
             self.show(self.n - 1)
-            return True
-        return False
+        elif ctrl and keyval == Gdk.KEY_Home:
+            self.show(0)
+        elif ctrl and keyval == Gdk.KEY_End:
+            self.show(len(self.sections) - 1)
+        elif common_key(self, keyval, state):
+            pass
+        elif ctrl:
+            return False
+        elif keyval == Gdk.KEY_space:
+            self.screen(-1 if shift else 1)
+        elif keyval in (Gdk.KEY_Page_Down, Gdk.KEY_Right, Gdk.KEY_KP_Page_Down):
+            self.screen(1)
+        elif keyval in (Gdk.KEY_Page_Up, Gdk.KEY_Left, Gdk.KEY_BackSpace, Gdk.KEY_KP_Page_Up):
+            self.screen(-1)
+        elif keyval in (Gdk.KEY_Down, Gdk.KEY_Up):
+            adj = self.scroll.get_vadjustment()
+            adj.set_value(adj.get_value() + (60 if keyval == Gdk.KEY_Down else -60))
+        elif keyval == Gdk.KEY_Home:
+            self.scroll.get_vadjustment().set_value(0)
+        elif keyval == Gdk.KEY_End:
+            adj = self.scroll.get_vadjustment()
+            adj.set_value(adj.get_upper() - adj.get_page_size())
+        elif keyval in (Gdk.KEY_F9, Gdk.KEY_c):
+            self.contents.popup()
+        else:
+            return False
+        return True
+
+    def screen(self, step: int) -> None:
+        """A screen on or back, keeping two lines of the last one in sight; past either end, the next or previous chapter."""
+        adj = self.scroll.get_vadjustment()
+        end = max(0.0, adj.get_upper() - adj.get_page_size())
+        at = adj.get_value()
+        if step > 0 and at >= end - 2:
+            if self.n < len(self.sections) - 1:
+                self.show(self.n + 1)
+            return
+        if step < 0 and at <= 2:
+            if self.n > 0:
+                self.show(self.n - 1)
+                self.resume = 1.0  # lands at the end of the chapter before, as turning back a page does
+            return
+        adj.set_value(max(0.0, min(end, at + step * max(40.0, adj.get_page_size() - 60))))
+
+    def bigger(self, step: int) -> None:
+        if step == 0:
+            cfg = config.load()
+            step = 14 - int(cfg.curoread_size or 14)
+        self.win.resize_text(step)
 
     def look_menu(self) -> Gtk.Popover:
         pop = Gtk.Popover()
@@ -490,22 +578,32 @@ class BookReader(Adw.NavigationPage):
             self.main.add_css_class(f"cr-theme-{key}")
             self.view.add_css_class(f"cr-theme-{key}")
 
-    def say(self, icon: str, title: str) -> None:
+    def say(self, icon: str, title: str, text: str = "") -> None:
+        """A page in place of the text: what went wrong, what to do, and Try Again (never a dead end)."""
         clear(self.status_box)
-        page = status_page(icon, title, "")
+        page = status_page(icon, title, text, "Try Again", self.again)
         page.set_hexpand(True)
         self.status_box.append(page)
         self.stack.set_visible_child_name("status")
+        self.bar.set_visible(False)
+
+    def again(self) -> None:
+        self.stack.set_visible_child_name("wait")
+        if self.sections:
+            self.show(self.n)
+        else:
+            background(lambda: (self.win.library.contents(self.uid), self.win.library.reading(self.uid)), self.loaded)
 
     def failed(self, err: Exception) -> None:
         if isinstance(err, library.NotConnected):
-            self.say("network-offline-symbolic", "Not Connected")
+            self.say("network-offline-symbolic", "Not Connected", "Pair this computer with Curo in Secretary to read from the server.")
         elif isinstance(err, library.Offline):
-            self.say("network-offline-symbolic", "Server Not Reached")
+            self.say("network-offline-symbolic", "Server Not Reached",
+                     "Books kept offline open without it: use Keep Offline from a book's menu while connected.")
         elif isinstance(err, library.ConnectAgain):
-            self.say("dialog-password-symbolic", "Connect This Computer Again")
+            self.say("dialog-password-symbolic", "Connect This Computer Again", "Open Secretary and pair again.")
         else:
-            self.say("dialog-warning-symbolic", str(err)[:80] or "Can't Read This")
+            self.say("dialog-warning-symbolic", "Can't Read This", str(err)[:160])
 
     def loaded(self, got, err) -> None:
         if err is not None:
@@ -601,6 +699,7 @@ class BookReader(Adw.NavigationPage):
         self.buffer.set_text(text or "")
         self.paint()
         self.stack.set_visible_child_name("text")
+        self.bar.set_visible(True)
         adj = self.scroll.get_vadjustment()
         adj.set_value(0)
         if self.resume:
@@ -724,9 +823,7 @@ class ComicReader(Adw.NavigationPage):
         self.set_child(tv)
         self.rtl = self.right_to_left()
         self.scale.set_inverted(self.rtl)
-        keys = Gtk.EventControllerKey()
-        keys.connect("key-pressed", self.key)
-        self.add_controller(keys)
+        keys_first(self)
         self.connect("hidden", lambda *_a: self.leaving())
         self.set_fit(config.load().curoread_fit)
         self.stack.set_visible_child_name("wait")
@@ -827,23 +924,44 @@ class ComicReader(Adw.NavigationPage):
             self.turn(1, screen=True)
 
     def key(self, _c, keyval: int, _code: int, state: Gdk.ModifierType) -> bool:
-        if state & Gdk.ModifierType.CONTROL_MASK:
+        """Right and Left turn as the screen reads (a manga swaps them); Space and Page Down on, Shift+Space, Page Up and
+        Backspace back; in Fit Width, Space and the Up and Down arrows scroll the page first; w and p fit width or page."""
+        if common_key(self, keyval, state):
+            return True
+        if state & Gdk.ModifierType.CONTROL_MASK or not self.names:
             return False
-        if keyval in (Gdk.KEY_Right,):
+        shift = bool(state & Gdk.ModifierType.SHIFT_MASK)
+        adj = self.scroll.get_vadjustment()
+        tall = getattr(self, "fit", "page") == "width" and adj.get_upper() > adj.get_page_size() + 2
+        end = max(0.0, adj.get_upper() - adj.get_page_size())
+        if keyval == Gdk.KEY_Right:
             self.turn(1, screen=True)
-        elif keyval in (Gdk.KEY_Left,):
+        elif keyval == Gdk.KEY_Left:
             self.turn(-1, screen=True)
-        elif keyval in (Gdk.KEY_space, Gdk.KEY_Page_Down):
-            self.turn(1)
-        elif keyval in (Gdk.KEY_BackSpace, Gdk.KEY_Page_Up):
-            self.turn(-1)
+        elif keyval in (Gdk.KEY_space, Gdk.KEY_Page_Down, Gdk.KEY_KP_Page_Down) and not (keyval == Gdk.KEY_space and shift):
+            if tall and adj.get_value() < end - 2:
+                adj.set_value(min(end, adj.get_value() + adj.get_page_size() - 60))
+            else:
+                self.turn(1)
+        elif keyval in (Gdk.KEY_space, Gdk.KEY_BackSpace, Gdk.KEY_Page_Up, Gdk.KEY_KP_Page_Up):
+            if tall and adj.get_value() > 2:
+                adj.set_value(max(0.0, adj.get_value() - adj.get_page_size() + 60))
+            else:
+                self.turn(-1)
+        elif keyval in (Gdk.KEY_Down, Gdk.KEY_Up) and tall:
+            adj.set_value(adj.get_value() + (80 if keyval == Gdk.KEY_Down else -80))
         elif keyval == Gdk.KEY_Home:
             self.show(0)
         elif keyval == Gdk.KEY_End:
             self.show(len(self.names) - 1)
+        elif keyval in (Gdk.KEY_w, Gdk.KEY_p):
+            self.set_fit("width" if keyval == Gdk.KEY_w else "page")
         else:
             return False
         return True
+
+    def bigger(self, step: int) -> None:
+        self.set_fit("width" if step > 0 else "page")
 
     def set_fit(self, how: str) -> None:
         cfg = config.load()
@@ -905,7 +1023,7 @@ class Win(Adw.ApplicationWindow):
         self.back_button = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text="Back", visible=False)
         self.back_button.connect("clicked", lambda _b: self.back())
         head.pack_start(self.back_button)
-        self.search = Gtk.SearchEntry(placeholder_text="Search Library", width_chars=12, max_width_chars=36)
+        self.search = Gtk.SearchEntry(placeholder_text="Search Library", width_chars=6, max_width_chars=36)
         self.search.connect("search-changed", lambda *_a: self.searched())
         head.set_title_widget(self.search)
         menu = Gio.Menu()
@@ -1381,8 +1499,13 @@ class Win(Adw.ApplicationWindow):
 
     def keys(self) -> None:
         shortcuts_dialog([("Library", [("Search", "<Control>f"), ("Refresh", "<Control>r"), ("Back", "<Alt>Left")]),
-                          ("Reading", [("Next page or chapter", "Right"), ("Previous page or chapter", "Left"), ("Next page", "space"),
-                                       ("First page", "Home"), ("Last page", "End")]),
+                          ("Reading", [("A screen on, into the next chapter", "space Page_Down Right"),
+                                       ("A screen back", "<Shift>space Page_Up Left"), ("A few lines", "Up Down"),
+                                       ("Next or previous chapter", "bracketright bracketleft"), ("Start or end of the chapter", "Home End"),
+                                       ("Contents", "F9"), ("Full screen", "F11"), ("Leave full screen, or back to the shelf", "Escape"),
+                                       ("Text bigger, smaller, as it was", "<Control>plus <Control>minus <Control>0")]),
+                          ("Comics", [("Turn as the page reads", "Right Left"), ("Next page, scrolling first in Fit Width", "space"),
+                                      ("Fit width or page", "w p"), ("First or last page", "Home End")]),
                           ("General", [("Preferences", "<Control>comma"), ("Quit", "<Control>q")])]).present(self)
 
     def about(self) -> None:

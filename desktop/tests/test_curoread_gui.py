@@ -141,3 +141,65 @@ def test_a_manga_reads_right_to_left_from_its_archive(api):
     page.send_place()
     assert wait_for(lambda: ("m2", round(2 / 3, 5)) in api.places)
     w.destroy()
+
+
+def test_a_comic_reads_from_the_keyboard(api):
+    """István, 2026-12-27: turn pages from the keyboard; Escape goes back to the shelf."""
+    from gi.repository import Gdk
+
+    from curo_desktop.curoread import files
+
+    p = files.folder() / "saga2.cbz"
+    with zipfile.ZipFile(p, "w") as z:
+        for n in (1, 2, 3):
+            z.writestr(f"{n}.png", PNG)
+    files._save_index({"m2": {"name": p.name, "format": "cbz", "title": "Saga 2", "size": p.stat().st_size}})
+    w = make_win()
+    w.open_item(w.shelf.get("m2"))
+    page = w.nav.get_visible_page()
+    assert wait_for(lambda: len(page.names) == 3)
+    none = Gdk.ModifierType(0)
+    assert page.key(None, Gdk.KEY_Home, 0, none) and page.n == 0  # it may open where the last reading stopped
+    assert page.key(None, Gdk.KEY_space, 0, none) and page.n == 1
+    assert page.key(None, Gdk.KEY_space, 0, Gdk.ModifierType.SHIFT_MASK) and page.n == 0
+    assert page.key(None, Gdk.KEY_End, 0, none) and page.n == 2
+    assert page.key(None, Gdk.KEY_Page_Up, 0, none) and page.n == 1
+    assert page.key(None, Gdk.KEY_w, 0, none) and page.fit == "width"
+    assert page.key(None, Gdk.KEY_p, 0, none) and page.fit == "page"
+    assert not page.key(None, Gdk.KEY_q, 0, none)
+    assert page.key(None, Gdk.KEY_Escape, 0, none)
+    settle()
+    assert w.nav.get_visible_page() is not page
+    w.destroy()
+
+
+def test_a_book_pages_a_screen_at_a_time_and_rolls_into_the_next_chapter(api, monkeypatch):
+    from gi.repository import Gdk
+
+    from curo_desktop.curodemic import library
+
+    text = "\n\n".join(f"Paragraph {i} " + "words " * 40 for i in range(200))
+    monkeypatch.setattr(library.Library, "contents", lambda self, uid: {"items": [{"section": "s1", "title": "One", "words": 1},
+                                                                                {"section": "s2", "title": "Two", "words": 1}]})
+    monkeypatch.setattr(library.Library, "reading", lambda self, uid: {"highlights": []})
+    monkeypatch.setattr(library.Library, "section", lambda self, uid, sec: text)
+    w = make_win()
+    w.set_default_size(900, 700)
+    w.present()
+    w.open_item(w.shelf.get("b1"))
+    page = w.nav.get_visible_page()
+    assert wait_for(lambda: page.stack.get_visible_child_name() == "text")
+    page.key(None, Gdk.KEY_Home, 0, Gdk.ModifierType.CONTROL_MASK)  # the first chapter
+    assert wait_for(lambda: page.n == 0 and page.stack.get_visible_child_name() == "text")
+    settle()
+    adj = page.scroll.get_vadjustment()
+    assert wait_for(lambda: adj.get_upper() > adj.get_page_size() * 2)
+    page.key(None, Gdk.KEY_space, 0, Gdk.ModifierType(0))
+    assert page.n == 0 and adj.get_value() > 0
+    page.key(None, Gdk.KEY_End, 0, Gdk.ModifierType(0))
+    page.key(None, Gdk.KEY_space, 0, Gdk.ModifierType(0))
+    assert page.n == 1
+    assert wait_for(lambda: page.stack.get_visible_child_name() == "text")
+    page.key(None, Gdk.KEY_BackSpace, 0, Gdk.ModifierType(0))  # at the top: back into the end of chapter one
+    assert page.n == 0 and page.resume == 1.0
+    w.destroy()

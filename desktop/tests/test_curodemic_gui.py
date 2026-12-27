@@ -552,3 +552,19 @@ def test_insert_citation_puts_a_source_or_a_library_entry_at_the_cursor(win):
     picker.pick(picker.list.get_row_at_index(0))
     handle = next(h for h, s in sources.load(win.store.root).items() if s.get("plack_uid") == "p7")
     assert view.editor.text().endswith(f"[@{handle}]"), "the Library entry joined sources.bib"
+
+
+def test_ctrl_b_i_k_wrap_the_selection_and_unwrap_it_again(win):
+    """István, 2026-12-27: a more polished Notes; the usual writing keys."""
+    page = win.open_note(win.store.by_title("Alpha"))
+    buf = page.editor.buffer
+    buf.set_text("say word here")
+    buf.select_range(buf.get_iter_at_offset(4), buf.get_iter_at_offset(8))
+    page.wrap("**")
+    assert buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True) == "say **word** here"
+    page.wrap("**")  # the wrapped selection again: unwrapped
+    assert buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True) == "say word here"
+    buf.place_cursor(buf.get_end_iter())
+    page.wrap("[", "](https://)")
+    assert buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True) == "say word here[](https://)"
+    assert buf.get_iter_at_mark(buf.get_insert()).get_offset() == len("say word here[")
