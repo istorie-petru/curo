@@ -5,6 +5,28 @@ public address, so Curodav keeps running and nobody is signed out of it. Curodav
 
 Every command below goes into the server's console (Proxmox) as the usual user. Paste one block at a time.
 
+## 0. Take a snapshot of the container first
+
+A snapshot is the whole container as it is now, Curodav and its data included, so anything below can be undone at once.
+In Proxmox's web page: pick the container, then Snapshots, Take Snapshot, name it `before-curo`. Or in the shell of the
+Proxmox host itself (not inside the container), with the container's number, for example 101:
+
+```bash
+pct snapshot 101 before-curo --description "Before installing Curo beside Curodav"
+pct listsnapshot 101
+```
+
+To go back to it (the container stops and returns exactly as it was; anything written since is gone):
+
+```bash
+pct rollback 101 before-curo && pct start 101
+```
+
+If Proxmox says the storage cannot take snapshots (a plain directory storage), make a backup instead:
+`vzdump 101 --mode snapshot --compress zstd`, restored from the web page under Backups. For a virtual machine, not a
+container, the commands are `qm snapshot` and `qm rollback`. Delete the snapshot after the trial week
+(`pct delsnapshot 101 before-curo`): it grows as the container changes.
+
 ## 1. Let the server read the private repository (once)
 
 The repository is private, so the server gets its own read-only key:
