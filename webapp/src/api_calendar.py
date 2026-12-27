@@ -80,8 +80,10 @@ def save_task(conn: sqlite3.Connection, *, uid: str = "", fields: dict[str, Any]
     if uid and (existing is None or existing.get("is_habit")):
         raise EditError("not_found", f"No task with uid {uid}")
     managed = bool(existing) and _university(conn, "task", uid)
-    if managed and "due_at" in fields and fields["due_at"] and fields["due_at"] != (existing.get("due_at") or ""):
-        raise EditError("conflict", "Change the deadline of an exam on the course sheet")
+    if managed and "due_at" in fields and fields["due_at"]:
+        if not university_plan.same_deadline(fields["due_at"], existing.get("due_at")):
+            raise EditError("conflict", "Change the deadline of an exam on the course sheet")
+        fields = {k: v for k, v in fields.items() if k != "due_at"}  # the same deadline written another way: the sheet's stays
     rule, minutes = _rule(fields), _reminders(fields)
     if managed and rule is not None and rule != (existing.get("recurrence") or ""):
         raise EditError("conflict", "Academic tasks do not repeat")

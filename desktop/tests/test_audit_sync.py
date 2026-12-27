@@ -101,3 +101,26 @@ def test_a_task_deleted_on_the_web_and_changed_here_is_dropped_calmly():
     srv.change_task = gone
     out = sync.sync(srv, c)
     assert out["pushed"]["dropped"] == 1 and not c.outbox() and c.get("tasks", "t") is None
+
+
+def test_a_change_the_server_refuses_again_and_again_is_told_once(monkeypatch):
+    """2026-12-27: seven exam tasks were refused every round, each with a notice; the same refusal is told once now."""
+    from curo_desktop import activity
+    from curo_desktop.api import ApiError
+
+    told = []
+    monkeypatch.setattr(activity, "log", lambda text, level="info": told.append(text))
+    srv, c = Server(), Cache()
+    sync.sync(srv, c)
+
+    def refuse(uid, body):
+        raise ApiError(409, "conflict", "Change the deadline of an exam on the course sheet")
+
+    srv.change_task = refuse
+    for _ in range(3):
+        c.change("tasks", "t", {"due_at": "2027-01-22"})
+        assert sync.sync(srv, c)["pushed"]["dropped"] == 1 and not c.outbox()
+    assert sum("refused" in t for t in told) == 1
+    c.change("tasks", "t", {"due_at": "2027-01-23"})  # another change refused: told again
+    sync.sync(srv, c)
+    assert sum("refused" in t for t in told) == 2

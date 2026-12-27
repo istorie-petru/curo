@@ -8,6 +8,7 @@ later; a refused edit (422, 409, 404) is dropped and said in plain words in the 
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -180,7 +181,11 @@ def push(api: Api, cache: Cache) -> dict[str, int]:
             cache.done(entry["id"])
             dropped += 1
             title = body.get("title") or body.get("full_name") or uid
-            activity.log(f"The server refused a {NAMES[kind]} edit ({title}): {exc}", "warning")
+            # the same change refused again (something here keeps making it) is told once, not every round
+            said = json.dumps([op, {k: v for k, v in body.items() if not k.startswith("_")}, str(exc)], sort_keys=True, ensure_ascii=False, default=str)
+            if cache.meta(f"refused:{kind}:{uid}") != said:
+                cache.set_meta(f"refused:{kind}:{uid}", said)
+                activity.log(f"The server refused a {NAMES[kind]} edit ({title}): {exc}", "warning")
             if op == "create":
                 cache.drop(kind, uid)
     return {"sent": sent, "dropped": dropped}

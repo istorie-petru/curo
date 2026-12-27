@@ -902,8 +902,10 @@ def update_task(
     exclude_saturday, exclude_sunday = recurrence_expand.weekend_flags(weekends, exclude_saturday, exclude_sunday)
     existing = db.get_task(conn, uid) or {}
     managed = bool(existing) and university_plan.is_locked(conn, "task", uid)  # an exam: a new title is applied everywhere
-    if managed and isinstance(due_at, str) and due_at and due_at != (existing.get("due_at") or ""):
+    if managed and isinstance(due_at, str) and due_at and not university_plan.same_deadline(due_at, existing.get("due_at")):
         return validation_response({"field": "due_at", "message": "Change the deadline of an exam on the course sheet"}, x_requested_with, f"/tasks/{uid}/edit")
+    if managed and isinstance(due_at, str) and due_at:
+        due_at = existing.get("due_at") or due_at  # the same deadline written another way: the course sheet's stays
     # `isinstance`, not `is None` -- a direct (non-HTTP) router call in a
     # test that omits `status` entirely gets FastAPI's raw `Form(None)`
     # marker object here, not a literal `None` (same guard shape

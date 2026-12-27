@@ -29,7 +29,10 @@ def _norm(key: str, value: Any) -> Any:
     if key in ("phones", "emails"):
         return sorted((str(v.get("value", "")).strip() for v in value or [] if isinstance(v, dict)))
     if key in ("start_at", "end_at", "due_at"):
-        return (value or "")[:16]
+        moment = (value or "")[:16]
+        # a task due on a day goes to GNOME as that day at midnight (to_vtodo) and comes back so: no change, no edit sent
+        # (an exam's deadline was refused every round, 2026-12-27)
+        return moment[:10] if key == "due_at" and moment.endswith("T00:00") else moment
     if key == "all_day":
         return bool(value)
     if key == "status" and value in TASK_STATUS:

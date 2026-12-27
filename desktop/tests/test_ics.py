@@ -37,3 +37,14 @@ def test_utc_times_from_gnome_become_local_floating_times():
     text = "BEGIN:VEVENT\r\nUID:x\r\nDTSTART:20261223T100000Z\r\nDTEND:20261223T110000Z\r\nSUMMARY:x\r\nEND:VEVENT"
     back = ics.from_vevent(text)
     assert len(back["start_at"]) == 19 and "Z" not in back["start_at"]
+
+
+def test_a_task_due_on_a_day_comes_back_from_gnome_unchanged():
+    """GNOME gets a day's deadline as that day at midnight and hands it back so; seen as a change, an exam's deadline was sent
+    and refused every round (2026-12-27)."""
+    t = {"uid": "t", "title": "Exam", "status": "active", "due_at": "2026-11-03"}
+    text = ics.to_vtodo(t)
+    assert "DUE:20261103T000000" in text
+    back = ics.from_vtodo(text)
+    assert ics.digest("tasks", back) == ics.digest("tasks", t) and ics._norm("due_at", back["due_at"]) == ics._norm("due_at", t["due_at"])
+    assert ics._norm("due_at", "2026-11-03T09:00:00") != ics._norm("due_at", "2026-11-03")  # a real time still counts

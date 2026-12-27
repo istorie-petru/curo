@@ -1176,6 +1176,15 @@ def is_class(conn: sqlite3.Connection, event: dict[str, Any] | None) -> bool:
     return bool(event and event.get("series_uid") and conn.execute("SELECT 1 FROM university_slots WHERE series_uid = ?", (event["series_uid"],)).fetchone())
 
 
+def same_deadline(a: str | None, b: str | None) -> bool:
+    """Two writings of one deadline: a date alone is that day at midnight, and seconds do not count. A desktop's calendar
+    hands an exam's "2026-11-03" back as "2026-11-03T00:00:00", which is no change to refuse (István 2026-12-27)."""
+    def norm(value: str | None) -> str:
+        v = (value or "").strip().replace(" ", "T")[:16]
+        return v[:10] if v.endswith("T00:00") else v
+    return norm(a) == norm(b)
+
+
 def is_locked(conn: sqlite3.Connection, kind: str, uid: str) -> bool:
     """A class or an exam (its event or its task) keeps its title and description: only the module edits them."""
     if not uid or not conn.execute("SELECT 1 FROM pragma_table_list('university_slots')").fetchone():

@@ -88,6 +88,9 @@ def test_university_classes_and_exams_follow_the_web_rules(app_client, monkeypat
     assert app_client.patch(f"/api/v1/events/{event}", json=late, headers=h).status_code == 409
     assert app_client.patch(f"/api/v1/events/{event}", json={"location": "Aula", "title": "Last exam"}, headers=h).status_code == 200
     assert app_client.patch(f"/api/v1/tasks/{task}", json={"due_at": "2027-01-22"}, headers=h).status_code == 409
+    # the same deadline as a desktop's calendar writes it back, with another change: taken, the sheet's deadline kept (2026-12-27)
+    same = app_client.patch(f"/api/v1/tasks/{task}", json={"due_at": "2027-01-19T00:00:00", "status": "done"}, headers=h)
+    assert same.status_code == 200 and same.json()["due_at"] == "2027-01-19" and same.json()["status"] == "done"
     with _conn(app_client) as conn:
         row = conn.execute("SELECT title, location FROM university_milestones WHERE task_uid = ?", (exam,)).fetchone()
     assert (row["title"], row["location"]) == ("Last exam", "Aula")
