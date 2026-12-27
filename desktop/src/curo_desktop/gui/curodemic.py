@@ -587,6 +587,91 @@ class View(Gtk.Box):
         pass
 
 
+class TagPicker:
+    """Tags as Secretary picks them: a button showing the chosen ones with their icons, a drop-down with a search box, each
+    tag with its mark, its space and a tick; a click adds or removes it and the list stays open; Enter picks the first match
+    or makes the typed tag (István, 2026-12-27)."""
+
+    def __init__(self, win: "Win", chosen: list[str], on_change: Callable[[list[str]], None]):
+        self.win, self.chosen, self.on_change = win, list(chosen), on_change
+        self.button = Gtk.MenuButton(css_classes=["flat"], always_show_arrow=True)
+        self.pop = Gtk.Popover()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
+        self.search = Gtk.SearchEntry(placeholder_text="Search or add a tag")
+        self.search.connect("search-changed", lambda *_: self.fill())
+        self.search.connect("activate", lambda *_: self.pick_first())
+        box.append(self.search)
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["navigation-sidebar"])
+        self.list.connect("row-activated", lambda _l, r: self.toggle(r.tag))
+        box.append(Gtk.ScrolledWindow(child=self.list, hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
+                                      max_content_height=340, width_request=280))
+        self.pop.set_child(box)
+        self.pop.connect("show", lambda *_: (self.search.set_text(""), self.fill(), self.search.grab_focus()))
+        self.pop.connect("closed", lambda *_: self.on_change(self.chosen) if self.dirty else None)
+        self.button.set_popover(self.pop)
+        self.dirty = False
+        self.show()
+
+    def show(self) -> None:
+        """The chosen tags on the button, each with its mark; "None" when there are none."""
+        line = Gtk.Box(spacing=6)
+        looks = self.win.tag_looks()
+        for name in self.chosen[:4]:
+            line.append(self.win.mark(looks.get(name.lower(), {"name": name}), "", False))
+            line.append(Gtk.Label(label=name, ellipsize=Pango.EllipsizeMode.END, max_width_chars=12))
+        if len(self.chosen) > 4:
+            line.append(Gtk.Label(label=f"+{len(self.chosen) - 4}", css_classes=["cd-dim"]))
+        if not self.chosen:
+            line.append(Gtk.Label(label="None", css_classes=["cd-dim"]))
+        self.button.set_child(line)
+
+    def matches(self) -> list[dict[str, Any]]:
+        q = self.search.get_text().strip().lstrip("#").lower()
+        return [x for x in self.win.known_tags() if not q or q in str(x["name"]).lower() or q in str(x.get("space") or "").lower()]
+
+    def fill(self) -> None:
+        while (r := self.list.get_first_child()) is not None:
+            self.list.remove(r)
+        typed = self.search.get_text().strip().lstrip("#")
+        found = self.matches()
+        if typed and not any(str(x["name"]).lower() == typed.lower() for x in found):
+            r = Gtk.ListBoxRow()
+            line = Gtk.Box(spacing=8, margin_start=6, margin_end=6, margin_top=4, margin_bottom=4)
+            line.append(Gtk.Image(icon_name="list-add-symbolic"))
+            line.append(Gtk.Label(label=f"Add “{typed}”", xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END))
+            r.set_child(line)
+            r.tag = typed
+            self.list.append(r)
+        for x in found:
+            name = str(x["name"])
+            r = Gtk.ListBoxRow()
+            line = Gtk.Box(spacing=8, margin_start=6, margin_end=6, margin_top=4, margin_bottom=4)
+            holder = Gtk.CenterBox(width_request=16)
+            holder.set_center_widget(self.win.mark(x, "", False))
+            line.append(holder)
+            line.append(Gtk.Label(label=name, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END))
+            if x.get("space"):
+                line.append(Gtk.Label(label=str(x["space"]), css_classes=["cd-dim"]))
+            chosen = any(c.lower() == name.lower() for c in self.chosen)
+            line.append(Gtk.Image(icon_name="object-select-symbolic", opacity=1 if chosen else 0))
+            r.set_child(line)
+            r.tag = name
+            self.list.append(r)
+
+    def pick_first(self) -> None:
+        r = self.list.get_row_at_index(0)
+        if r is not None:
+            self.toggle(r.tag)
+            self.search.set_text("")
+
+    def toggle(self, name: str) -> None:
+        had = [c for c in self.chosen if c.lower() == name.lower()]
+        self.chosen = [c for c in self.chosen if c.lower() != name.lower()] if had else self.chosen + [name]
+        self.dirty = True
+        self.show()
+        self.fill()
+
+
 class NoteView(View):
     kind = "note"
 
@@ -745,7 +830,7 @@ class NoteView(View):
 
     def fill_meta(self) -> None:
         n = self.note
-        parts = [n.kind or "Note"] + [f"#{t}" for t in n.tags] + ([n.folder] if n.folder else []) + [when(n.mtime)]
+        parts = [n.kind or "Note"] + [f"#{t}" for t in n.tags] + [when(n.mtime)]
         self.meta.set_label("  ·  ".join(parts))
 
     def details(self) -> Gtk.Popover:
@@ -765,21 +850,7 @@ class NoteView(View):
         kinds = [(k, later(lambda k=k: self.set_meta("type", k))) for k in KINDS] + \
             [("Other…", later(self.kind_other)), ("None", later(lambda: self.set_meta("type", "")))]
         row("Type", Gtk.MenuButton(label=n.kind or "Note", popover=popover_list(kinds), css_classes=["flat"]))
-        tags = Adw.WrapBox(child_spacing=4, line_spacing=4, halign=Gtk.Align.END)
-        for t in n.tags:
-            b = Gtk.Button(label=f"#{t}  ×", css_classes=["cd-chip"], tooltip_text="Remove Tag")
-            b.connect("clicked", lambda _b, t=t: (pop.popdown(), self.set_meta("tags", [x for x in n.tags if x != t])))
-            tags.append(b)
-        add = Gtk.Button(label="+", css_classes=["cd-chip"], tooltip_text="Add Tag")
-        add.connect("clicked", lambda _b: (pop.popdown(), ask_text(self.win, "Add Tag", "Add",
-                                                                    lambda t: self.set_meta("tags", n.tags + [t.lstrip("#")]))))
-        tags.append(add)
-        row("Tags", tags)
-        places = [("Top Level", "")] + [(f, f) for f in self.win.store.folders()] + [(UNFILED, UNFILED)]
-        moves = [(label, later(lambda f=f: self.move_to(f))) for label, f in places]
-        moves.append(("New Folder…", later(lambda: ask_text(self.win, "New Folder", "Move",
-                                                             lambda name: (self.win.store.make_folder(name), self.move_to(name))))))
-        row("Folder", Gtk.MenuButton(label=n.folder or "Top Level", css_classes=["flat"], popover=popover_list(moves)))
+        row("Tags", TagPicker(self.win, n.tags, lambda tags: self.set_meta("tags", tags)).button)
         made = str(n.meta.get("created") or "")[:10]
         if made:
             row("Made", Gtk.Label(label=made, css_classes=["cd-dim"]))
@@ -1561,7 +1632,6 @@ class Win(Adw.ApplicationWindow):
         add = Gio.Menu()
         add.append("New Note", "win.new-note")
         add.append("Quick Note", "app.quick")
-        add.append("New Folder…", "win.new-folder")
         if on("bookmaker"):
             add.append("New Book…", "win.new-book")
         add.append("Import Files…", "win.import-files")
@@ -1650,7 +1720,7 @@ class Win(Adw.ApplicationWindow):
         self.tabs.set_page_pinned(self.library_page, True)
         self.library_page.set_icon(Gio.ThemedIcon.new("folder-documents-symbolic"))
 
-        for name, fn in (("new-note", self.new_note), ("new-folder", self.new_folder), ("new-book", self.new_book),
+        for name, fn in (("new-note", self.new_note), ("new-book", self.new_book),
                          ("import-files", lambda: self.import_dialog(False)), ("import-folder", lambda: self.import_dialog(True)),
                          ("prefs", self.prefs), ("keys", self.keys), ("about", self.about), ("overview", lambda: self.overview.set_open(True)),
                          ("read", lambda: isinstance(self.active_view(), NoteView) and self.active_view().toggle_read()),
@@ -2007,6 +2077,16 @@ class Win(Adw.ApplicationWindow):
 
     # places
 
+    def tag_looks(self) -> dict[str, dict[str, Any]]:
+        return {str(x.get("name") or "").lower(): x for x in self.org.get("tags") or []}
+
+    def known_tags(self) -> list[dict[str, Any]]:
+        """Curo's tags (icon, colour, space) and every tag a note carries, by space then name, as Secretary lists them."""
+        out = {str(x.get("name") or "").lower(): x for x in self.org.get("tags") or [] if x.get("name") and not x.get("archived")}
+        for name in (self.store.tags() if self.store else {}):
+            out.setdefault(name.lower(), {"name": name, "space": "", "color": ""})
+        return sorted(out.values(), key=lambda x: (str(x.get("space") or "").lower(), str(x["name"]).lower()))
+
     def tag_space(self) -> dict[str, str]:
         return {str(t.get("name") or "").lower(): str(t.get("space") or "") for t in self.org.get("tags") or []}
 
@@ -2061,12 +2141,10 @@ class Win(Adw.ApplicationWindow):
             if ("other-tags" in self.open_spaces):
                 for t, c in loose:
                     row(("tag", t), t, count=c, level=1, section="Spaces" if spaces else "Tags", look=looks.get(t.lower(), {"name": t}))
-        folders = [f for f in s.folders() if f not in (QUICK, JOURNAL, UNFILED)]
-        if folders:
-            row(("folders", ""), "Folders", PLACE_ICONS["folder"], section="Library", parent=True)
-            if "folders" in self.open_spaces:
-                for f in folders:
-                    row(("folder", f), f, PLACE_ICONS["folder"], len(s.in_folder(f)), level=1, section="Library")
+        # no folders (István, 2026-12-27: notes are found by space and tag); the books you write are listed by title
+        if on("bookmaker"):
+            for book in sorted((n for n in s.notes.values() if bookmaker.is_book(n)), key=lambda n: n.title.lower()):
+                row(("folder", book.folder), book.title, PLACE_ICONS["books"], section="Writing")
         if on("books"):
             row(("books", ""), "Books", PLACE_ICONS["books"], section="Library")
         if on("articles"):
@@ -2150,7 +2228,7 @@ class Win(Adw.ApplicationWindow):
         self.fill_places()
 
     def picked(self, _lb, r) -> None:
-        if r.key[0] in ("folders", "other-tags"):
+        if r.key[0] == "other-tags":
             self.expand(r.key[0])
             return
         if r.key[0] == "space":
@@ -2209,21 +2287,14 @@ class Win(Adw.ApplicationWindow):
         self.changed()
         self.open_note(note, focus="title")
 
-    def new_folder(self) -> None:
-        if self.store is None:
-            self.choose_folder()
-            return
-        ask_text(self, "New Folder", "Create", lambda name: (self.store.make_folder(name), self.changed()))
-
     def new_book(self) -> None:
         if self.store is None:
             self.choose_folder()
             return
 
         def made(title: str) -> None:
-            book = bookmaker.make(self.store, title, self.place[1] if self.place[0] == "folder" else "")
-            top, _, rest = book.folder.partition("/")
-            self.place, self.sub = ("folder", top), rest
+            book = bookmaker.make(self.store, title, "")
+            self.place, self.sub = ("folder", book.folder), ""
             self.changed()
             self.show_library()
 
@@ -2423,10 +2494,6 @@ class LibraryView(View):
             self.heading.set_label("")
             self.body.append(status_page("folder-documents-symbolic", "Notes Folder Missing", "", "Choose Folder…", win.choose_folder))
             return
-        if self.query and kind == "folder" and value:  # searching inside a folder: its results, with its folders as filters
-            self.heading.set_label(value)
-            self.show_found_in(value, [n for n in s.search(self.query) if n.rel.startswith(value + "/")])
-            return
         if self.query:
             self.heading.set_label("Search")
             self.show_notes(s.search(self.query), ("search", "No Results"))
@@ -2458,9 +2525,6 @@ class LibraryView(View):
             self.show_book(book)
             return
         new = (lambda: win.open_note(s.journal())) if kind == "journal" else (lambda: win.new_note(folder))
-        if kind == "folder" and value:
-            self.show_explorer(value, folder, new)
-            return
         self.show_notes(s.in_folder(folder), (kind, "No Notes"), new=new)
 
     def scrolled(self, child: Gtk.Widget, width: int = 820) -> Gtk.Widget:
@@ -2468,97 +2532,23 @@ class LibraryView(View):
         box.append(child)
         return Gtk.ScrolledWindow(child=Adw.Clamp(maximum_size=width, child=box), vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
 
-    def show_explorer(self, top: str, folder: str, new: Callable[[], None]) -> None:
-        """A folder as a small file browser (István, 2026-12-27): where you are as a path you can click back along, its
-        folders first (each with how many notes it holds), then the notes right in it."""
-        s = self.win.store
-        if self.win.sub:
-            crumbs = Gtk.Box(spacing=2, margin_top=6, halign=Gtk.Align.CENTER, css_classes=["cd-crumbs"])
-            parts = self.win.sub.split("/")
-            for i, name in enumerate([top] + parts):
-                if i:
-                    crumbs.append(Gtk.Label(label="›", css_classes=["cd-dim"]))
-                if i == len(parts):  # where you are: plain, not a button
-                    crumbs.append(Gtk.Label(label=name, css_classes=["cd-crumb", "cd-crumb-here"]))
-                    continue
-                b = Gtk.Button(label=name, css_classes=["flat", "cd-crumb", "dim-label"])
-                b.connect("clicked", lambda _b, sub="/".join(parts[:i]): self.pick_sub(sub))
-                crumbs.append(b)
-            self.body.append(Gtk.ScrolledWindow(child=crumbs, vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True))
-        subs = s.folders(folder)
-        notes = s.in_folder(folder, deep=False)
-        if not subs and not notes:
-            self.body.append(status_page("folder-symbolic", "Empty Folder", "", "New Note", new))
-            return
-        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], valign=Gtk.Align.START)
-        for name in subs:
-            n = len(s.in_folder(f"{folder}/{name}"))
-            r = Adw.ActionRow(title=esc(name), subtitle=f"{n} note" + ("s" if n != 1 else ""), activatable=True)
-            r.add_prefix(Gtk.Image(icon_name="folder-symbolic"))
-            r.add_suffix(Gtk.Image(icon_name="go-next-symbolic", css_classes=["cd-dim"]))
-            r.connect("activated", lambda _r, sub=(self.win.sub + "/" if self.win.sub else "") + name: self.pick_sub(sub))
-            lb.append(r)
-        for note in Store.sort(notes, config.load().curodemic_sort)[:2000]:
-            lb.append(self.note_row(note))
-        self.body.append(self.scrolled(lb))
-
-    def show_found_in(self, top: str, found: list[Note]) -> None:
-        """Search results inside a folder; its folders show as filters only now, to narrow them."""
-        where = sorted({n.rel[len(top) + 1:].split("/")[0] for n in found if "/" in n.rel[len(top) + 1:]}, key=str.lower)
-        pick = self.__dict__.get("filter_in", "")
-        if pick not in where:
-            pick = ""
-        if where:
-            bar = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, margin_top=6)
-            first = None
-            for name in [""] + where:
-                b = Gtk.ToggleButton(label=name or "Everywhere", css_classes=["flat", "cd-sub"], active=(name == pick))
-                if first is None:
-                    first = b
-                else:
-                    b.set_group(first)
-                b.connect("toggled", lambda btn, nm=name: btn.get_active() and self.filter_to(nm))
-                bar.append(b)
-            self.body.append(Gtk.ScrolledWindow(child=bar, vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True))
-        if pick:
-            found = [n for n in found if n.rel.startswith(f"{top}/{pick}/")]
-        self.show_notes(found, ("search", "No Results"))
-
-    def filter_to(self, name: str) -> None:
-        if name != self.__dict__.get("filter_in", ""):
-            self.filter_in = name
-            GLib.idle_add(lambda: (self.refresh(), False)[1])
-
     def note_row(self, n: Note) -> Gtk.Widget:
         r = Adw.ActionRow(title=esc(n.title), subtitle=esc(md.excerpt(n.body)), activatable=True, subtitle_lines=1)
+        if n.tags:  # its tags as Secretary shows them: each icon in its colour, a dot when it has none
+            marks = Gtk.Box(spacing=4, valign=Gtk.Align.CENTER)
+            looks = self.win.tag_looks()
+            for tag in n.tags[:3]:
+                m = self.win.mark(looks.get(tag.lower(), {"name": tag}), "", False)
+                m.set_tooltip_text(tag)
+                marks.append(m)
+            r.add_suffix(marks)
         if n.kind:
             r.add_suffix(Gtk.Label(label=n.kind, css_classes=["cd-dim"], valign=Gtk.Align.CENTER))
         r.add_suffix(Gtk.Label(label=when(n.mtime), css_classes=["cd-date"], valign=Gtk.Align.CENTER))
         r.connect("activated", lambda _r, n=n: self.win.open_note(n))
         return r
 
-    def subfolder_bar(self, subs: list[str]) -> Gtk.Widget:
-        bar = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, margin_top=6)
-        first = None
-        for name in [""] + subs:
-            b = Gtk.ToggleButton(label=name or "All", css_classes=["flat", "cd-sub"], active=(name == self.win.sub))
-            if first is None:
-                first = b
-            else:
-                b.set_group(first)
-            b.connect("toggled", lambda btn, n=name: btn.get_active() and self.pick_sub(n))
-            bar.append(b)
-        return Gtk.ScrolledWindow(child=bar, vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True)
-
-    def pick_sub(self, name: str) -> None:
-        if name != self.win.sub:
-            self.win.sub = name
-            GLib.idle_add(lambda: (self.refresh(), False)[1])
-
-    def show_notes(self, notes: list[Note], empty: tuple[str, str], subs: list[str] | None = None,
-                   new: Callable[[], None] | None = None) -> None:
-        if subs:
-            self.body.append(self.subfolder_bar(subs))
+    def show_notes(self, notes: list[Note], empty: tuple[str, str], new: Callable[[], None] | None = None) -> None:
         if not notes:
             self.body.append(status_page(PLACE_ICONS.get(empty[0], "folder-symbolic"), empty[1], "", "New Note" if new else "", new))
             return

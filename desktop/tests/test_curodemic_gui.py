@@ -64,7 +64,7 @@ def test_parts_switch_off(win):
     config.save(cfg)
     win.reload()
     keys = [r.key[0] for r in widgets(win.places) if isinstance(r, Gtk.ListBoxRow)]
-    assert "books" not in keys and "tag" not in keys and "quick" not in keys and "folders" in keys
+    assert "books" not in keys and "tag" not in keys and "quick" not in keys and "folders" not in keys
 
 
 def test_a_highlight_made_offline_waits_and_is_sent_later(tmp_path, monkeypatch):
@@ -200,7 +200,8 @@ def test_a_book_the_library_reads_opens_beside_a_note(win):
 
 def test_places_and_the_list(win):
     keys = [r.key for r in widgets(win.places) if isinstance(r, Gtk.ListBoxRow)]
-    assert ("folders", "") in keys and ("quick", "Quick Notes") in keys and ("books", "") not in keys, "the Library's shelves, off by default"
+    assert ("quick", "Quick Notes") in keys and ("books", "") not in keys, "the Library's shelves, off by default"
+    assert not any(k[0] in ("folders", "folder") for k in keys), "no folders: notes are found by space and tag (István, 2026-12-27)"
     from curo_desktop import config
 
     cfg = config.load()
@@ -208,21 +209,8 @@ def test_places_and_the_list(win):
     config.save(cfg)
     win.reload()
     assert ("books", "") in [r.key for r in widgets(win.places) if isinstance(r, Gtk.ListBoxRow)]
-    win.expand("folders")
-    assert ("folder", "Thesis") in [r.key for r in widgets(win.places) if isinstance(r, Gtk.ListBoxRow)]
-    win.place = ("folder", "Thesis")
+    win.place = ("tag", "method")
     win.library_view.refresh()
-    assert titles_in(win) == ["Chapter 1", "Alpha"]  # a small explorer: its folders first, then the notes right in it
-    win.library_view.pick_sub("Chapter 1")
-    win.library_view.refresh()
-    assert titles_in(win) == ["Beta"]
-    crumbs = [b.get_label() for b in win.library_view.rows() if isinstance(b, (Gtk.Button, Gtk.Label)) and "cd-crumb" in b.get_css_classes()]
-    assert crumbs == ["Thesis", "Chapter 1"]
-    win.library_view.pick_sub("")
-    win.library_view.search.set_text("a")  # searching inside: the folders show as filters now
-    win.library_view.searched("Beta")
-    filters = [b.get_label() for b in win.library_view.rows() if isinstance(b, Gtk.ToggleButton)]
-    assert filters == ["Everywhere", "Chapter 1"] and "Beta" in titles_in(win)
 
 
 def test_a_note_opens_in_its_own_tab_once_and_is_written_to_its_file(win):
@@ -238,7 +226,7 @@ def test_a_note_opens_in_its_own_tab_once_and_is_written_to_its_file(win):
     assert page.stats.get_label().endswith("Saved")
     page.set_meta("tags", ["method"])
     assert "tags: [method]" in (win.store.root / "Thesis" / "Alpha.md").read_text()
-    assert page.meta.get_label().startswith("Note  ·  #method  ·  Thesis")
+    assert page.meta.get_label().startswith("Note  ·  #method  ·  ")
 
 
 def test_a_link_opens_its_note_and_reading_shows_endnotes(win):
@@ -609,3 +597,22 @@ def test_book_covers_stay_a_grid_with_a_title_that_has_no_spaces(win):
     flow = win.library_view.covers(items)
     widest = max(c.measure(Gtk.Orientation.HORIZONTAL, -1)[1] for c in [flow.get_child_at_index(k) for k in range(8)])
     assert widest < 200
+
+
+def test_the_tag_picker_adds_removes_and_makes_tags_like_secretary(win):
+    from curo_desktop.gui import curodemic as C
+
+    win.org = {"tags": [{"name": "method", "space": "Thesis", "color": "blue", "icon": "atom"}, {"name": "draft", "space": "", "color": "red"}]}
+    got = []
+    picker = C.TagPicker(win, ["method"], got.append)
+    picker.fill()
+    names = [r.tag for r in widgets(picker.list) if isinstance(r, Gtk.ListBoxRow)]
+    assert "method" in names and "draft" in names
+    picker.toggle("draft")
+    picker.toggle("method")
+    picker.search.set_text("brand new")
+    picker.fill()
+    assert picker.list.get_row_at_index(0).tag == "brand new", "what was typed can be added"
+    picker.pick_first()
+    picker.pop.emit("closed")
+    assert got[-1] == ["draft", "brand new"]
