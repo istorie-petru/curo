@@ -285,3 +285,27 @@ def test_the_sidebar_lists_annotations_bookmarks_and_finds_as_foliate(api, monke
     assert wait_for(lambda: page.found_stack.get_visible_child_name() == "some")
     page.mark_button.set_active(True)
     assert wait_for(lambda: made and page.marks_list.get_row_at_index(1) is not None)
+
+
+def test_the_books_own_contents_show_nested_and_open_inside_a_section(api, monkeypatch):
+    from curo_desktop.curodemic import library
+
+    items = [{"section": 0, "title": "Part One", "passages": 50, "level": 0}, {"section": 1, "title": "Part Two", "passages": 50, "level": 0}]
+    toc = [{"title": "Part One", "level": 0, "section": 0, "fraction_in_section": 0},
+           {"title": "1. The Lake", "level": 1, "section": 0, "fraction_in_section": 0.5},
+           {"title": "Part Two", "level": 0, "section": 1, "fraction_in_section": 0}]
+    monkeypatch.setattr(library.Library, "contents", lambda self, uid: {"items": items, "toc": toc})
+    monkeypatch.setattr(library.Library, "reading", lambda self, uid: {"highlights": []})
+    monkeypatch.setattr(library.Library, "section", lambda self, uid, sec: "\n\n".join("Words go on. " * 30 for _ in range(60)))
+    w = make_win()
+    w.set_default_size(1100, 700)
+    w.present()
+    w.open_item(w.shelf.get("b1"))
+    page = w.nav.get_visible_page()
+    assert wait_for(lambda: page.stack.get_visible_child_name() == "text")
+    rows = [page.toc.get_row_at_index(i) for i in range(3)]
+    assert [r.get_tooltip_text() for r in rows] == ["Part One", "1. The Lake", "Part Two"]
+    assert rows[1].get_child().get_margin_start() == 14
+    page.toc_picked(rows[1].n, rows[1].fraction)
+    adj = page.scroll.get_vadjustment()
+    assert wait_for(lambda: adj.get_value() > 0.3 * (adj.get_upper() - adj.get_page_size()))

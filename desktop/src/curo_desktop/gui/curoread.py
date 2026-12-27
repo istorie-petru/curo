@@ -658,6 +658,7 @@ class BookReader(Adw.NavigationPage):
             self.failed(err)
             return
         contents, self.reading = got
+        self.toc_list = [e for e in contents.get("toc") or [] if isinstance(e, dict) and e.get("title")]
         if contents.get("kind") == "pages":
             self.sections = [{"section": i, "title": f"p. {i + 1}"} for i in range(int(contents.get("sections") or 0))]
         else:
@@ -704,7 +705,7 @@ class BookReader(Adw.NavigationPage):
                                css_classes=["dim-label"]))
         info.append(words)
         self.toc = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, css_classes=["navigation-sidebar"])
-        self.toc.connect("row-activated", lambda _l, r: self.toc_picked(r.n))
+        self.toc.connect("row-activated", lambda _l, r: self.toc_picked(r.n, getattr(r, "fraction", 0.0)))
         contents = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         contents.append(info)
         contents.append(Gtk.ScrolledWindow(child=self.toc, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
@@ -913,6 +914,22 @@ class BookReader(Adw.NavigationPage):
         while (r := self.toc.get_first_child()) is not None:
             self.toc.remove(r)
         self.toc_rows: dict[int, Gtk.ListBoxRow] = {}
+        self.toc_points: list[tuple[int, float, Gtk.ListBoxRow]] = []
+        where = {s.get("section"): k for k, s in enumerate(self.sections)}
+        if getattr(self, "toc_list", None):  # the book's own table of contents (nav.xhtml, toc.ncx, a PDF's outline)
+            for e in self.toc_list:
+                k = where.get(e.get("section"))
+                if k is None:
+                    continue
+                title = str(e["title"]).strip()
+                r = Gtk.ListBoxRow(child=Gtk.Label(label=title, xalign=0, ellipsize=Pango.EllipsizeMode.END, margin_top=2,
+                                                   margin_bottom=2, margin_start=14 * int(e.get("level") or 0)), tooltip_text=title)
+                r.n, r.fraction = k, float(e.get("fraction_in_section") or 0)
+                self.toc.append(r)
+                self.toc_points.append((k, r.fraction, r))
+                self.toc_rows.setdefault(k, r)
+            if self.toc_points:
+                return
         count = 0
         for k, s in enumerate(self.sections[:2000]):
             title = str(s.get("title") or "").strip()
@@ -929,13 +946,23 @@ class BookReader(Adw.NavigationPage):
             self.toc.append(r)
             self.toc_rows[k] = r
 
-    def toc_picked(self, n: int) -> None:
-        self.show(n)
+    def toc_picked(self, n: int, fraction: float = 0.0) -> None:
+        if fraction > 0:
+            self.go_to({"section": self.sections[n].get("section"), "fraction": fraction})
+        else:
+            self.show(n)
         if self.side.get_collapsed():
             self.contents.set_active(False)
         self.view.grab_focus()
 
     def mark_toc(self) -> None:
+        points = getattr(self, "toc_points", [])
+        if points:
+            here = (self.n, self.here_fraction() if self.stack.get_visible_child_name() == "text" else 0.0)
+            best = [r for k, f, r in points if (k, f) <= here]
+            if best:
+                self.toc.select_row(best[-1])
+            return
         rows = getattr(self, "toc_rows", {})
         here = max((k for k in rows if k <= self.n), default=None)
         if here is not None:
@@ -963,6 +990,8 @@ class BookReader(Adw.NavigationPage):
     def moved(self) -> None:
         if self.stack.get_visible_child_name() != "text":
             return
+        if getattr(self, "toc_points", None):
+            self.mark_toc()
         if self.place_tick:
             GLib.source_remove(self.place_tick)
         self.place_tick = GLib.timeout_add_seconds(PLACE_AFTER_S, self.send_place)
