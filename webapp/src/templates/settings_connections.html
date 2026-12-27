@@ -45,15 +45,16 @@
 {% set sync_in_page = true %}{% include "_sync_steps.html" %}
 </div>
 
-{% call section_row('', collapsed=true) %}{{ _("Calendar and contacts") }}{% endcall %}
-<div class="card settings-card" id="connections-phone-calendar">
-    {% call item_row('On Android', 'Curodav Mini keeps your calendar and contacts in the phone\'s own Calendar and Contacts apps. Turn it on in Mini under Contacts.', 'smartphone') %}{% endcall %}
+{% if restart_available or env_drift %}
+{% call section_row('', collapsed=true) %}{{ _("This server") }}{% endcall %}
+<div class="card settings-card" id="connections-server">
     {% if restart_available %}
     {{ menu_row('This server', 'Restart to apply a changed curodav.env',
-                [{'label': _('Restart app'), 'icon': 'rotate-ccw', 'form_action': '/settings/restart', 'confirm': 'Restart the app now? It will be unreachable for a few seconds while it comes back up.'}]) }}
+                [{'label': _('Restart app'), 'icon': 'rotate-ccw', 'form_action': '/settings/restart', 'confirm': 'Restart the app now? It will be unreachable for a few seconds while it comes back up.'}], icon_name='server') }}
     {% endif %}
     {% if env_drift %}<p class="settings-hint settings-hint-error">{{ env_drift }}</p>{% endif %}
 </div>
+{% endif %}
 
 {% call section_row('', collapsed=true) %}{{ _("AI and other tools") }}{% endcall %}
 <div class="card settings-card" id="connections-tools">
