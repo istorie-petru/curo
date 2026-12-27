@@ -47,3 +47,16 @@ def test_a_throwaway_home_never_writes_into_the_real_gnome_calendar(monkeypatch)
     monkeypatch.delenv("CURO_TEST_EDS", raising=False)
     with pytest.raises(eds.Unavailable):
         eds._gi()
+
+
+def test_curo_restart_names_the_service_unit(monkeypatch, capsys):
+    """`curo restart` restarted nothing: its unit name was shadowed by the unit file's text."""
+    import subprocess
+
+    from curo_desktop import cli
+
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda args, **k: (calls.append(args), subprocess.CompletedProcess(args, 0, "active\n", ""))[1])
+    cli.cmd_restart(None)
+    assert ["systemctl", "--user", "restart", "curo-desktop"] in calls
+    assert "restarted (active)" in capsys.readouterr().out

@@ -129,14 +129,14 @@ def cmd_doctor(a) -> None:
     raise SystemExit({"ok": 0, "warn": 0, "fail": 1}[doctor.worst(results)])
 
 
-UNIT = "curo-desktop"  # the background service's user unit; `curo restart` and `curo status` so no one needs its name
+SERVICE = "curo-desktop"  # the background service's user unit; `curo restart` and `curo status` so no one needs its name
 
 
 def _unit_state() -> str:
     import subprocess
 
     try:
-        return subprocess.run(["systemctl", "--user", "is-active", UNIT], capture_output=True, text=True, timeout=10).stdout.strip() or "unknown"
+        return subprocess.run(["systemctl", "--user", "is-active", SERVICE], capture_output=True, text=True, timeout=10).stdout.strip() or "unknown"
     except (OSError, subprocess.TimeoutExpired):
         return "unknown"
 
@@ -145,9 +145,9 @@ def cmd_restart(a) -> None:
     """Restarts Curo's background service (sync, reminders, folders): `systemctl --user restart curo-desktop`, never sudo."""
     import subprocess
 
-    done = subprocess.run(["systemctl", "--user", "restart", UNIT], capture_output=True, text=True, timeout=60)
+    done = subprocess.run(["systemctl", "--user", "restart", SERVICE], capture_output=True, text=True, timeout=60)
     if done.returncode != 0:
-        print(done.stderr.strip() or f"Could not restart {UNIT}")
+        print(done.stderr.strip() or f"Could not restart {SERVICE}")
         raise SystemExit(1)
     print(f"Curo's service restarted ({_unit_state()})")
 
