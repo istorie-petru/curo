@@ -95,7 +95,7 @@ def test_a_calibre_folder_becomes_the_library_when_none_is_set(client, tmp_path)
 def test_the_page_says_when_syncthing_is_missing(client, monkeypatch):
     monkeypatch.setattr(st, "binary", lambda: None)
     monkeypatch.setattr(st, "running", lambda conn=None: False)
-    assert "Syncthing is not installed on the server" in client.get("/settings/libraries/sync").text
+    assert "The sync engine is not installed on the server" in client.get("/settings/libraries/sync").text
     assert "error" in client.post("/settings/libraries/syncthing", data={"on": "1"}, follow_redirects=False).headers["location"]
 
 
@@ -237,3 +237,20 @@ def test_alpha_and_volumes_pass_no_songs_or_films_also_those_shared_before(clien
         before = len(ignores["old-vol"])
         st._plain_folders(conn)
         assert len(ignores["old-vol"]) == before  # once is enough
+
+
+def test_the_sync_engine_settings_save_and_reach_the_engine(client, tmp_path):
+    """Settings > Connections > Sync engine settings (István 2026-12-27): each choice is kept and laid on the engine at once."""
+    page = client.get("/settings/connections").text
+    assert "Sync engine settings" in page and "Who can reach the server" in page and "Syncthing" not in page.split("<main", 1)[1]
+    client.post("/settings/libraries/sync-engine", data={"key": "reach", "value": "home"}, headers={"Origin": "http://testserver"})
+    client.post("/settings/libraries/sync-engine", data={"key": "upload", "value": "5120"}, headers={"Origin": "http://testserver"})
+    options = [b for m, p, b in client.fake.calls if p == "/rest/config/options"][-1]
+    assert options["globalAnnounceEnabled"] is False and options["relaysEnabled"] is False and options["maxSendKbps"] == 5120
+    assert not any("relays" in a for a in options["listenAddresses"])
+    from src import sync_engine
+    with db.connect(tmp_path / "c.sqlite") as conn:
+        assert sync_engine.prefs(conn) == {**sync_engine.DEFAULTS, "reach": "home", "upload": "5120"}
+    assert "error=" in client.post("/settings/libraries/sync-engine", data={"key": "reach", "value": "moon"}, headers={"Origin": "http://testserver"}, follow_redirects=False).headers["location"]
+    client.post("/settings/libraries/sync-engine/do", data={"action": "scan"}, headers={"Origin": "http://testserver"})
+    assert ("POST", "/rest/db/scan", None) in client.fake.calls

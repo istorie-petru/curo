@@ -28,12 +28,18 @@ def _day(epoch) -> str:
     return datetime.fromtimestamp(epoch).date().isoformat() if epoch else ""
 
 
+def _sync_prefs(conn) -> dict:
+    from .. import sync_engine
+
+    return sync_engine.prefs(conn)
+
+
 def library_context(request: Request, conn) -> dict:
     """What Settings, Library shows about the music folder and the sync (templates/_library_sync.html)."""
     folder = music.folder()
     place = music.place()
     return {"music_folder": folder, "music_link": place.resolve() if place.is_symlink() else None, "music_counts": music.counts(conn),
-            "music_reader": music.reader() is not None, "sync": st.status(conn, _db_path(request)), "local": files_tree.linking(),
+            "music_reader": music.reader() is not None, "sync": st.status(conn, _db_path(request)), "sync_prefs": _sync_prefs(conn), "local": files_tree.linking(),
             "kinds": [{"uid": k, "name": st.TARGETS[k][0]} for k in st.OFFERED],
             "sync_computers": [{"id": k, **v, "last_day": _day(v.get("last_seen"))} for k, v in sync_computers.computers(conn).items()],
             "sync_trips": [{"id": k, **v} for k, v in sync_fuse.trips(conn).items()],
@@ -61,7 +67,40 @@ def syncthing_switch(request: Request, on: str = Form(""), conn=Depends(get_db))
             st.stop(conn)
     except st.SyncthingError as exc:
         return _back(error=str(exc))
-    return _back(note="Syncthing is running" if on == "1" else "Syncthing is stopped")
+    return _back(note="The sync engine is running" if on == "1" else "The sync engine is stopped")
+
+
+@router.post("/sync-engine")
+def sync_engine_pref(key: str = Form(""), value: str = Form(""), conn=Depends(get_db)):
+    """One Sync engine setting (sync_engine.py): saved, then laid on the engine at once when it runs."""
+    from .. import sync_engine
+
+    try:
+        sync_engine.save(conn, key, value or "0")
+        if st.running(conn):
+            sync_engine.apply(conn)
+    except ValueError as exc:
+        return _back(error=str(exc))
+    except st.SyncthingError as exc:
+        return _back(error=str(exc))
+    return _back(note="Saved")
+
+
+@router.post("/sync-engine/do")
+def sync_engine_do(action: str = Form(""), conn=Depends(get_db)):
+    """Check every folder now, or pause and resume every computer at once."""
+    from .. import sync_engine
+
+    try:
+        if action == "scan":
+            sync_engine.scan_all(conn)
+        elif action in ("pause", "resume"):
+            sync_engine.pause_all(conn, action == "pause")
+        else:
+            return _back(error="Unknown action")
+    except st.SyncthingError as exc:
+        return _back(error=str(exc))
+    return _back(note={"scan": "Checking every folder", "pause": "Sync paused", "resume": "Sync resumed"}[action])
 
 
 @router.post("/device")

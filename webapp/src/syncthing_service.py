@@ -157,7 +157,7 @@ def start(conn, db_path: str | Path) -> None:
 
     exe = binary()
     if not exe:
-        raise SyncthingError("Syncthing is not installed on the server")
+        raise SyncthingError("The sync engine is not installed on the server")
     with _lock:
         if running(conn):
             db.set_app_meta(conn, ON_META, "1")
@@ -243,9 +243,9 @@ def _call(conn, method: str, path: str, body=None):
         with urllib.request.urlopen(request, timeout=10) as resp:  # noqa: S310 (Curo's own Syncthing on the loopback address)
             raw = resp.read()
     except urllib.error.HTTPError as exc:
-        raise SyncthingError(f"Syncthing refused that ({exc.code})") from exc
+        raise SyncthingError(f"The sync engine refused that ({exc.code})") from exc
     except (urllib.error.URLError, OSError) as exc:
-        raise SyncthingError("Syncthing is not running") from exc
+        raise SyncthingError("The sync engine is not running") from exc
     return json.loads(raw) if raw.strip() else None
 
 
@@ -264,6 +264,9 @@ def _settle(conn) -> None:
             _call(conn, "PATCH", "/rest/config/folders/" + urllib.request.quote(f["id"], safe=""), {"versioning": versioning})
     _books_folder(conn)
     _plain_folders(conn)
+    from . import sync_engine
+
+    sync_engine.apply(conn)  # the Sync engine settings (reach, speed, watching, compression, priority) win over the defaults above
 
 
 def _plain_folders(conn) -> None:

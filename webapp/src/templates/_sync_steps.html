@@ -1,17 +1,39 @@
-{# Syncthing between the server and the user's computers: the switch, then pair, accept, share. Expects `sync` and `kinds` (settings_libraries.library_context). #}
-{% from "_settings_rows.html" import switch_row, link_row %}
+{# The Sync engine (Syncthing underneath) between the server and the user's computers: the switch, then pair, accept, share. Expects `sync` and `kinds` (settings_libraries.library_context). #}
+{% from "_settings_rows.html" import switch_row, link_row, select_row, menu_row %}
 {% from "_empty_state.html" import empty_state %}
+{% from "_section_row.html" import section_row %}
 {% from "_action_menu.html" import action_menu %}
 {% if not sync.installed %}
-{{ empty_state('Syncthing is not installed on the server', 'refresh-cw') }}
+{{ empty_state('The sync engine is not installed on the server', 'refresh-cw') }}
 {% else %}
-<div class="{{ 'card' if sync_in_page is defined and sync_in_page else 'settings-window-card' }}">{{ switch_row('/settings/libraries/syncthing', 'syncthing-form', 'on', 'Syncthing', 'Brings music, videos, notes, books, photos and your volumes from your devices', sync.running, icon_name='folder-sync') }}</div>
-{% if sync.error %}<p class="settings-hint settings-hint-error">{{ sync.error }}</p>{% endif %}
-{% if sync_in_page is defined and sync_in_page %}
-{# On Connections the steps (pair, accept, share, volumes) open in their own window; the page keeps the switch and one row. #}
-{% if sync.running and sync.device_id %}
-<div class="card">{{ link_row('/settings/libraries/sync', 'Devices and folders', (sync.devices|length) ~ ' ' ~ ('device' if sync.devices|length == 1 else 'devices') ~ ' · ' ~ (sync.folders|length + sync.volumes|length) ~ ' shared' ~ ((' · ' ~ (sync.pending_devices|length + sync.pending_folders|length) ~ ' waiting') if (sync.pending_devices or sync.pending_folders) else ''), modal=true, icon_name='folder-sync') }}</div>
+{% set _in_page = sync_in_page is defined and sync_in_page %}
+<div class="{{ 'card' if _in_page else 'settings-window-card' }}">{{ switch_row('/settings/libraries/syncthing', 'syncthing-form', 'on', 'Sync engine', 'Keeps music, videos, notes, books, photos and your volumes the same on the server and your computers', sync.running, icon_name='folder-sync') }}
+{% if _in_page and sync.running and sync.device_id %}
+{# On Connections the steps (pair, accept, share, volumes) open in their own window; the page keeps the switch, one row and the engine's settings. #}
+{{ link_row('/settings/libraries/sync', 'Devices and folders', (sync.devices|length) ~ ' ' ~ ('device' if sync.devices|length == 1 else 'devices') ~ ' · ' ~ (sync.folders|length + sync.volumes|length) ~ ' shared' ~ ((' · ' ~ (sync.pending_devices|length + sync.pending_folders|length) ~ ' waiting') if (sync.pending_devices or sync.pending_folders) else ''), modal=true, icon_name='folder-sync') }}
+{{ menu_row('Right now', 'Check every folder, or hold all syncing for a while',
+            [{'label': _('Check every folder now'), 'icon': 'refresh-cw', 'form_action': '/settings/libraries/sync-engine/do', 'fields': {'action': 'scan'}},
+             {'label': _('Pause all syncing'), 'icon': 'pause', 'form_action': '/settings/libraries/sync-engine/do', 'fields': {'action': 'pause'}},
+             {'label': _('Resume all syncing'), 'icon': 'play', 'form_action': '/settings/libraries/sync-engine/do', 'fields': {'action': 'resume'}}], 'Sync engine actions', icon_name='activity') }}
 {% endif %}
+</div>
+{% if sync.error %}<p class="settings-hint settings-hint-error">{{ sync.error }}</p>{% endif %}
+{% if _in_page %}
+{% set P = sync_prefs %}
+{% set _speeds = [{'uid': '0', 'name': _('No limit')}, {'uid': '1024', 'name': '1 MB/s'}, {'uid': '5120', 'name': '5 MB/s'}, {'uid': '20480', 'name': '20 MB/s'}] %}
+{% call section_row('', id='sync-engine-settings', collapsed=true) %}{{ _("Sync engine settings") }}{% endcall %}
+<div class="card" id="sync-engine-prefs">
+    {{ select_row('/settings/libraries/sync-engine', 'sync-reach-form', 'value', 'Who can reach the server', 'Home only keeps the engine off the internet',
+                  [{'uid': 'anywhere', 'name': _('Anywhere, with relays')}, {'uid': 'direct', 'name': _('Anywhere, direct only')}, {'uid': 'home', 'name': _('Home network only')}], P.reach, extra={'key': 'reach'}, badge='globe') }}
+    {{ select_row('/settings/libraries/sync-engine', 'sync-watch-form', 'value', 'Notice changes', 'Every hour wakes the server less',
+                  [{'uid': 'now', 'name': _('At once')}, {'uid': 'hourly', 'name': _('Every hour')}], P.watch, extra={'key': 'watch'}, badge='eye') }}
+    {{ select_row('/settings/libraries/sync-engine', 'sync-upload-form', 'value', 'Upload speed', 'From the server to your computers', _speeds, P.upload, extra={'key': 'upload'}, badge='upload') }}
+    {{ select_row('/settings/libraries/sync-engine', 'sync-download-form', 'value', 'Download speed', 'From your computers to the server', _speeds, P.download, extra={'key': 'download'}, badge='download') }}
+    {{ select_row('/settings/libraries/sync-engine', 'sync-compress-form', 'value', 'Compression', 'Always saves data on slow links, at some CPU',
+                  [{'uid': 'metadata', 'name': _('File lists only')}, {'uid': 'always', 'name': _('Everything')}, {'uid': 'never', 'name': _('Never')}], P.compress, extra={'key': 'compress'}, badge='archive') }}
+    {{ select_row('/settings/libraries/sync-engine', 'sync-gentle-form', 'value', 'Gentle on the server', 'Runs at low priority, so Curo stays quick while files are checked',
+                  [{'uid': '1', 'name': _('Yes')}, {'uid': '0', 'name': _('No')}], P.gentle, extra={'key': 'gentle'}, badge='feather') }}
+</div>
 {% elif sync.running and sync.device_id %}
 {% set _paired = sync.devices | length > 0 %}
 <ol class="sync-steps">

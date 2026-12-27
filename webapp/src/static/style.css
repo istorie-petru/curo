@@ -5653,7 +5653,7 @@ main.settings-page .card > :is(p, .settings-hint, .muted, .form-hint, details){p
    ⋯ menus stand in one column; a row of only a button keeps the rows' height. */
 .settings-field-row input[type="password"]{width:var(--settings-control-w); max-width:100%; box-sizing:border-box; flex:0 0 var(--settings-control-w); min-width:0;}
 .plugin-state{flex:none; min-width:4.75rem; display:inline-flex; justify-content:flex-end; align-items:center;}
-main.settings-page #connections-sync > .card > .settings-field-row{padding-left:calc(var(--space-2) + 32px + var(--space-3));}
+main.settings-page #connections-sync > .card > .settings-field-row:not(:has(> .settings-row-badge)){padding-left:calc(var(--space-2) + 32px + var(--space-3));}
 main.settings-page #sidebar.sidebar-apps > form.settings-field-row{padding-left:calc(var(--space-2) + 32px + var(--space-3) + 36px);}
 @media (max-width:640px){.settings-field-row input[type="password"]{flex-basis:100%;}
   main.settings-page .settings-field-row:has(> .plugin-state){flex-wrap:nowrap;}
