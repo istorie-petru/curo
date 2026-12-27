@@ -797,6 +797,14 @@ class TestLoginSubmit:
         assert "Incorrect username or password" in resp.body.decode()
         assert "set-cookie" not in resp.headers
 
+    def test_a_wrong_password_keeps_the_username_and_focuses_the_password(self, conn):
+        # AU-1 (audit 2): only the password is typed again.
+        from tests.cd_tags import tag
+
+        body = auth_router.login_submit(_request(_settings()), username="alice", password="nope", next="", conn=conn).body.decode()
+        user, password = tag(body, "input", id="username"), tag(body, "input", id="password")
+        assert user["value"] == "alice" and "autofocus" not in user and "autofocus" in password
+
     def test_disabled_install_redirects_home(self, conn):
         resp = auth_router.login_submit(
             _request(_settings(enabled=False)), username="alice", password="s3cret", next="", conn=conn
@@ -873,6 +881,7 @@ class TestSetupPage:
         assert "name=\"password\"" in body
         assert "name=\"password_confirm\"" in body
         assert "action=\"/setup\"" in body
+        assert "modal-sentence" not in body and "<p" not in body[body.index("<form"):]  # AU-2: no paragraph, only the fields
 
     def test_redirects_home_when_local_deploy_mode(self, conn):
         resp = auth_router.setup_page(_request(_settings(enabled=False)), conn=conn)

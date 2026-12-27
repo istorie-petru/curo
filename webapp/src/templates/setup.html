@@ -1,11 +1,11 @@
 {% extends "_auth_window.html" %}
 {% from "_inputs.html" import password_input, text_input %}
 {% from "_modal.html" import modal %}
-{# First-run setup: the one account. After it is made, Home opens with the welcome guide's window over it. #}
+{# First-run setup: the one account. After it is made, Home opens with the welcome guide's window over it. No paragraph (AU-2, M4):
+   the title and the three fields say it. #}
 {% block title %}{{ _("First-run setup — Curo") }}{% endblock %}
 {% block window %}
 {% call modal(kind="action", title="Welcome to Curo", form="setup-form", save_label="Create the account", save_icon="user-plus") %}
-<p class="modal-sentence setup-sentence">{{ _("Make the account you sign in with. Curo is for one person, so this is its only account; the password can be changed later in Settings, General.") }}</p>
 {% if error %}<p class="auth-error" role="alert">{{ error }}</p>{% endif %}
 <form method="post" action="/setup" id="setup-form">
     <div class="field">

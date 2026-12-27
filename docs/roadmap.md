@@ -19,18 +19,6 @@ https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher
 - SW-6 Switch week: both run side by side, then Curodav read-only, then removed one release later after a full backup.
 - SW-7 Find and write down gaps 1, 6, 7 and 8 of the "8 things before Curo 6" (2 to 5 are done: D26 to D29).
 
-## Header and frame (FR)
-
-
-- FR-1 Settings and its pages get the usual header (Back, Forward, search) and their page title; Plugins is more than a back chevron.
-- FR-2 Explorer keeps two tools besides Add in its header (K10); its inspector's explanation of clicks goes (F7).
-
-## Sign-in (AU)
-
-
-- AU-1 Log in keeps the username after a wrong password and puts the focus on the password.
-- AU-2 Set up's window has no paragraph (M4); what it says goes into the shelves or nowhere.
-
 ## Habits (HB)
 
 
@@ -50,7 +38,6 @@ https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher
 - SM-1 The new-task window: Due is the date a new task starts with (Start stays empty), the Tags value lines up with the other rows,
   and the "Time" tab says what it makes (a time allocation).
 - SM-2 Flipping a switch on Settings, Plugins logs a Content Security Policy error (an inline style without the nonce).
-- SM-3 (check) A fresh install shows a notification badge of 1 before anything has happened: find what it is and whether it should.
 
 ## Code and speed (CQ)
 

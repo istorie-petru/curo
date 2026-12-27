@@ -295,12 +295,14 @@ class TestNarrowHeaderBackPosition:
     title), not inside the right-aligned `.page-header-narrow-actions`
     slot -- see the macro's own comment."""
 
-    def test_settings_pages_keep_the_back_chevron_and_lose_the_menu(self, conn):
-        # 2026-11-28 (István): the menu button and the visible title left the header; pages with a parent keep the chevron.
+    def test_settings_pages_have_the_usual_header_with_up_and_no_menu(self, conn):
+        # 2026-11-28 (István): the menu button and the visible title left the header. FR-1 (audit 2, 2026-12-27): Settings has the
+        # usual header, Back, Forward and the search, with Up to its parent page, instead of a lone back chevron.
         resp = taxonomy_router.manage_calendar(_bare_request("/settings/calendar"), view="holidays", conn=conn)
         body = resp.body.decode()
         head = _header(body)
-        assert 'back-href="/settings/calendar"' in head and "page-header-menu" not in body
+        assert 'up-href="/settings/calendar"' in head and " plain" not in head and "page-header-menu" not in body
+        assert 'slot="search-spec"' in head  # the bar with Back, Forward and the search, drawn by <cd-header-bar>
 
 
 class TestPageHeaderBanner:

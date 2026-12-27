@@ -21,7 +21,6 @@
 .setup-scrim .modal-header h1{display:flex; align-items:center; gap:var(--space-2);}
 .setup-scrim .modal-header h1::before{content:""; flex:none; width:28px; height:28px; border-radius:7px; background:url("apple-touch-icon.png") center / cover;}
 .setup-scrim [data-modal-cancel]{display:none;} /* nothing to go back to before there is an account */
-.setup-sentence{margin:0 0 var(--space-3); color:var(--fg-secondary);}
 @media (max-width:720px){
   .setup-cards{grid-template-columns:1fr;}
   .setup-scrim{align-items:flex-end; padding:0;}

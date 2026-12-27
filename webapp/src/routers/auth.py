@@ -103,7 +103,8 @@ def login_submit(
     auth.record_failed_login(client_key)
     return templates.TemplateResponse(
         "login.html",
-        {"request": request, "next_url": _safe_next(next) or "", "error": "Incorrect username or password."},
+        # The username stays and the password takes the focus (AU-1): a wrong password is retyped, not the whole form.
+        {"request": request, "next_url": _safe_next(next) or "", "error": "Incorrect username or password.", "username": username},
         status_code=401,
     )
 

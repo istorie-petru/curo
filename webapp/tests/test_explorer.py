@@ -304,3 +304,17 @@ def test_the_library_is_the_standard_table_and_an_entry_without_a_file_opens_its
     assert client.get("/explorer/book/c2", follow_redirects=False).headers["location"] == "/library/c2"  # nothing to read: its own page
     pane = client.get("/explorer/info", params={"type": "entry", "uid": "c2"}).text
     assert "Original year" in pane and "Subtitle" not in pane and "Modified" not in pane  # the rows of the entry's own page
+
+
+def test_the_explorer_header_has_two_tools_and_no_click_hints(tmp_path, monkeypatch):
+    # FR-2 (audit 2): View and the sidebar besides Add (K10); no explanation of clicks under the details (F7).
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("CC_DB_PATH", str(tmp_path / "c.sqlite"))
+    monkeypatch.setenv("CC_SKIP_AUTH", "1")
+    from src.main import create_app
+
+    with TestClient(create_app()) as client:
+        page = client.get("/explorer", headers={"accept": "text/html"}).text
+    assert "data-explorer-view" in page and 'data-rsb-toggle="explorer"' in page
+    assert 'href="/notebook/find"' not in page and "A click selects an item" not in page

@@ -104,7 +104,7 @@
             </div>
         </div>
         {# The Bin is in the folder tree; no second Bin button here (layout audit 2026-12-11). #}
-        <a class="icon-btn" href="/notebook/find" data-modal title="{{ _("Find and replace in notes") }}" aria-label="{{ _("Find and replace in notes") }}">{{ icon('replace', 'icon-sm') }}</a>
+        {# Two tools besides Add (FR-2, K10): View and the sidebar. Find and replace in notes is the Notebook's own. #}
         <button type="button" class="icon-btn header-rsb-btn" data-rsb-toggle="explorer" title="{{ _("Hide the sidebar") }}" aria-label="{{ _("Hide the sidebar") }}" aria-pressed="true">{{ icon('panel-right', 'icon-sm') }}</button>
     </div>
 {% endcall %}
@@ -223,8 +223,7 @@
             {% call vi_row('clock', 'Hours read') %}{{ summary.stats.hours }}{% endcall %}
             {% endif %}
             {% endcall %}
-            <p class="explorer-info-hint explorer-hint-wide">{{ _("A click selects an item, a second click opens it; Ctrl or Shift selects more. Right click for New folder, New file and Upload.") }}</p>
-            <p class="explorer-info-hint explorer-hint-phone">{{ _("Tap an item to select it, tap it again to open it, or hold it for more actions.") }}</p>
+            {# No explanation of clicks under the details (FR-2, F7). #}
         </div>
     </aside>
     </div>

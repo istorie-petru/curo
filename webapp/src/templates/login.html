@@ -11,11 +11,11 @@
     <input type="hidden" name="next" value="{{ next_url }}">
     <div class="field">
         <label for="username">{{ _("Username") }}</label>
-        {{ text_input({'id': 'username', 'name': 'username', 'autocomplete': 'username', 'required': true, 'autofocus': true}) }}
+        {{ text_input({'id': 'username', 'name': 'username', 'autocomplete': 'username', 'required': true, 'value': username or '', 'autofocus': false if username else true}) }}
     </div>
     <div class="field">
         <label for="password">{{ _("Password") }}</label>
-        {{ password_input({'id': 'password', 'name': 'password', 'autocomplete': 'current-password', 'required': true}) }}
+        {{ password_input({'id': 'password', 'name': 'password', 'autocomplete': 'current-password', 'required': true, 'autofocus': true if username else false}) }}
     </div>
 </form>
 {% endcall %}

@@ -2,7 +2,8 @@
    It writes one <cd-header-bar> (static/ui/kit/header.js draws it): the sidebar button, the search part header_bar() describes
    (a page that brings none gets the one that searches everything), Up where the page has a parent (`crumbs`, or Settings
    above a Settings page), the page's buttons, its view tabs (`views`, else the Settings group's), Add, the bell and the avatar.
-   `bar=false` (a note's page) and every Settings page keep the plain 5.5 header: a Back chevron, no search. The explorer's own
+   `bar=false` (a note's page) keeps the plain 5.5 header: a Back chevron, no search. Settings has the usual header, with Up above
+   its pages (FR-1, audit 2). The explorer's own
    address bar (a child with class explorer-bar, or the frame bar of a file opened in it) takes the search's place.
    `title_extra` is a short count beside the bar; `sidebar_toggle` adds the right sidebar's button after Add.
    The title is the page's <title>; the header shows none (István 2026-11-28). Import it `with context`. #}
@@ -14,7 +15,7 @@
 {%- set _banner = banner if banner is not none else page_header_banner(request) -%}
 {%- set _scope = banner_image_scope if banner is not none else (_banner.scope if _banner else '') -%}
 {%- set _frame = explorer_frame is defined and explorer_frame -%}
-{%- set _plain = ((not bar) or request.scope.get('path', '').startswith('/settings')) and not _frame -%}
+{%- set _plain = (not bar) and not _frame -%}
 {%- set _body = caller() if caller else '' -%}
 {%- if _frame %}{% set _fbar %}{% include "_explorer_frame_bar.html" %}{% endset %}{% set _body = _fbar ~ _body %}{% endif -%}
 {%- if not _plain and not _frame and 'explorer-bar' not in _body and 'search-spec' not in _body %}{% set _body = header_bar() ~ _body %}{% endif -%}
