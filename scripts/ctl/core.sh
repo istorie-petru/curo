@@ -394,16 +394,49 @@ cmd_install() {
 }
 
 # Curo is reached at home on its own port while Curodav still owns the tunnel. A host Curodav's 'network setup' locked
-# down to ssh (ufw, deny incoming) would refuse it, so home and Tailscale addresses are let in to that port; nothing else.
+# down to ssh (ufw, deny incoming) would refuse it, so home and Tailscale addresses are let in to that port, and to the
+# port of Curo's folder sync (tcp and quic): a desktop syncs straight with the server at home, Music, Books and Films only
+# there. Nothing else, and nothing from outside. Run at install and at every update (a rule already there is kept).
 home_access() {
   command -v ufw >/dev/null 2>&1 || return 0
   ufw status 2>/dev/null | grep -q "^Status: active" || return 0
-  local net
+  local net sync proto added=0
+  sync="$(sync_port)"
   for net in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12 100.64.0.0/10; do
-    ufw status 2>/dev/null | grep -q "${TARGET_PORT}/tcp.*ALLOW.*${net}" && continue
-    ufw insert 1 allow proto tcp from "$net" to any port "$TARGET_PORT" comment 'curo at home' >/dev/null
+    if ! ufw status 2>/dev/null | grep -q "^${TARGET_PORT}/tcp .*ALLOW.*${net}"; then
+      ufw insert 1 allow proto tcp from "$net" to any port "$TARGET_PORT" comment 'curo at home' >/dev/null; added=1
+    fi
+    for proto in tcp udp; do
+      ufw status 2>/dev/null | grep -q "^${sync}/${proto} .*ALLOW.*${net}" && continue
+      ufw insert 1 allow proto "$proto" from "$net" to any port "$sync" comment 'curo folder sync at home' >/dev/null; added=1
+    done
   done
-  log "The firewall lets home and Tailscale addresses reach Curo on port ${TARGET_PORT}."
+  [ "$added" -eq 0 ] || log "The firewall lets home and Tailscale addresses reach Curo on port ${TARGET_PORT} and its folder sync on ${sync}."
+}
+
+# The port Curo's own Syncthing listens on: CURO_SYNCTHING_PORT in Curo's settings (22100 beside Curodav, set by the import),
+# else Syncthing's 22000 (src/syncthing_service.py sync_port).
+sync_port() {
+  local port
+  port="$(env_var CURO_SYNCTHING_PORT)"
+  case "$port" in '' | *[!0-9]*) port="$(env_var CC_SYNCTHING_PORT)" ;; esac
+  case "$port" in '' | *[!0-9]*) port=22000 ;; esac
+  echo "$port"
+}
+
+# An update brings Curo's nginx site up to date where 'network setup' put one: a newer site (the pipe's WebSocket, 2026-12-27)
+# reaches the server without running 'network setup' again. Beside Curodav only Curo's site changes, with a reload.
+refresh_nginx_site() {
+  local site="${NGINX_SITE:-/etc/nginx/sites-available/curo}" template
+  template="$(deploy_dir)/nginx/curo.nginx.conf.template"
+  [ -f "$site" ] && [ -f "$template" ] && command -v nginx >/dev/null 2>&1 || return 0
+  cmp -s "$template" "$site" && return 0
+  log "Bringing Curo's nginx site up to date..."
+  if [ "$(deploy_var PROXY_MODE)" = beside ]; then
+    NGINX_BESIDE=1 bash "$(dirname "$template")/install-nginx.sh" || warn "nginx kept Curo's old site; 'curo-ctl network setup' tries again."
+  else
+    bash "$(dirname "$template")/install-nginx.sh" || warn "nginx kept Curo's old site; 'curo-ctl network setup' tries again."
+  fi
 }
 
 # The three questions of 'install --guided'; the answers land in the GUIDED_* variables.
@@ -603,6 +636,8 @@ cmd_update() {
       && curl -fsS -o /dev/null --max-time 10 "http://127.0.0.1:${TARGET_PORT}${HEALTH_PATH}"; then
     log "Already on the latest release ($(release_version "$CURRENT_LINK"), ${hash}) and healthy; nothing redeployed (--force to do it anyway)."
     refresh_texign
+    refresh_nginx_site
+    home_access
     adopt_once
     install_watchdog
     return 0
@@ -661,6 +696,8 @@ cmd_update() {
     prune_releases
     log "Deploy complete: $(release_version "$release_dir") (${release_name})"
     refresh_texign
+    refresh_nginx_site
+    home_access
     adopt_once
     install_watchdog
   else

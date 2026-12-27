@@ -374,3 +374,46 @@ def test_a_question_answers_only_what_comes_after_it(tmp_path):
     done = subprocess.run(["bash", "-c", f"source '{SCRIPTS / 'ctl' / 'common.sh'}'; prompt_default Host curo.example.test"],
                           input="curo.mine.test\n", capture_output=True, text=True, timeout=30)
     assert done.stdout.strip() == "curo.mine.test"
+
+
+def test_the_firewall_lets_the_home_network_reach_curo_and_its_folder_sync(tmp_path):
+    """István 2026-12-27: Curodav's firewall (ufw, deny incoming) let Curo's page in at home but dropped its folder sync on
+    22100, so the desktop never found the server at home and Music waited for ever. Every update opens both, home only."""
+    (tmp_path / ".env").write_text("CURO_SYNCTHING_PORT=22100\n")
+    script = f"""RULES='{tmp_path / "rules"}'; touch "$RULES"; TARGET_PORT=8300
+ufw() {{ if [ "$1" = status ]; then echo "Status: active"; cat "$RULES"; else shift 2; echo "$*" >> '{tmp_path / "added"}';
+  echo "$9/$3 ALLOW $5" >> "$RULES"; fi; }}
+home_access; home_access"""
+    out = _helpers(tmp_path, script)
+    added = (tmp_path / "added").read_text().splitlines()
+    assert len(added) == 12, "three ports for each of four home ranges, and nothing again the second time"
+    for proto, port in (("tcp", "8300"), ("tcp", "22100"), ("udp", "22100")):
+        assert f"allow proto {proto} from 192.168.0.0/16 to any port {port}" in " ".join(added).replace(" comment", "\n")
+    assert not any("0.0.0.0/0" in a or "Anywhere" in a for a in added)
+    assert out.count("folder sync on 22100") == 1
+    (tmp_path / ".env").write_text("")
+    assert _helpers(tmp_path, "sync_port").strip() == "22000"
+
+
+def test_the_pipe_reaches_curo_through_nginx_as_a_websocket(tmp_path):
+    """The desktop's away-from-home pipe (/sync/pipe) is a WebSocket; nginx sent it on as a plain request, so Curo answered
+    with the sign-in page. Its own location upgrades it, keeps it open, and every update puts a newer site in place."""
+    site = (SCRIPTS.parent / "deploy" / "nginx" / "curo.nginx.conf.template").read_text()
+    pipe = site[site.index("location = /sync/pipe"):site.index("location / {")]
+    assert "proxy_set_header Upgrade $http_upgrade;" in pipe and "proxy_set_header Connection $curo_connection;" in pipe
+    assert "proxy_read_timeout 1h;" in pipe and "map $http_upgrade $curo_connection" in site
+    deploy = tmp_path / "deploy" / "nginx"
+    deploy.mkdir(parents=True)
+    (deploy / "curo.nginx.conf.template").write_text("new site\n")
+    (deploy / "install-nginx.sh").write_text('echo "install-nginx beside=${NGINX_BESIDE:-0}"\n')
+    (tmp_path / "deploy.env").write_text("PROXY_MODE=beside\n")
+    sites = tmp_path / "sites"
+    sites.mkdir()
+    (sites / "curo").write_text("old site\n")
+    script = f"""deploy_dir() {{ echo '{tmp_path / "deploy"}'; }}; nginx() {{ :; }}
+NGINX_SITE='{sites / "curo"}' refresh_nginx_site"""
+    assert "install-nginx beside=1" in _helpers(tmp_path, script)
+    (sites / "curo").write_text("new site\n")
+    assert "install-nginx" not in _helpers(tmp_path, script), "a site already up to date is left alone"
+    core = (SCRIPTS / "ctl" / "core.sh").read_text()
+    assert core.count("refresh_nginx_site\n    home_access") == 2  # on every update, a redeploy or not
