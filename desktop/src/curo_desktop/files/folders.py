@@ -553,6 +553,7 @@ def status(st: Syncthing) -> list[dict[str, Any]]:
                 cfgs = {f["id"]: f for f in st.folders()}
                 total, need = info.get("globalBytes", 0), info.get("needBytes", 0)
                 row["files"] = info.get("localFiles", 0)
+                row["bytes"] = info.get("localBytes", 0)  # what is on this computer now, also while it syncs
                 row["done"] = 100 if not total else round(100 * (total - need) / total)
                 if kind in (s.get("away_paused") or []):
                     row["state"] = "Waits for home"
@@ -771,6 +772,11 @@ def storage(st: Syncthing | None = None) -> dict[str, Any]:
         if st is not None:
             try:
                 only = [x.lstrip("/") for x in st.ignores(folder_id) if x.startswith("/") and x != MARKER_LINE]
+                # The fuse's index is drawn at Curo's own scan rounds; Syncthing knows what has arrived since (a first copy
+                # showed "17 B" while hundreds of songs came in).
+                info = st.folder_status(folder_id)
+                if info.get("localBytes", 0) > total:
+                    files, total = info.get("localFiles", files), info["localBytes"]
             except SyncthingError:
                 pass
         rows.append({"kind": kind, "label": label(kind), "files": files, "bytes": total, "mirror": kind in MIRRORS,
