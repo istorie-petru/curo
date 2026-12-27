@@ -53,10 +53,22 @@ def shelf_with(answer):
     return s.load(), api
 
 
-def test_only_books_comics_and_manga():
+def test_books_articles_comics_and_manga():
     s, _ = shelf_with(LIB)
-    assert {i["uid"] for i in s.items} == {"b1", "b2", "b3", "b4", "b5", "b6", "m1", "m2", "m10", "c1"}, "films are Curofinn's, articles Curocast's"
+    assert {i["uid"] for i in s.items} == {"b1", "b2", "b3", "b4", "b5", "b6", "m1", "m2", "m10", "c1", "a1"}, "films are Curofinn's"
     assert [c["uid"] for c in s.collections] == ["k1"], "only Curoread's own collections"
+
+
+def test_each_kind_has_its_place_and_an_article_never_folds_into_a_series():
+    from curo_desktop.curoread import shelf
+
+    s, _ = shelf_with({"items": [*ITEMS, item("a2", "Same journal", type="article-journal", series="Nature"),
+                                 item("a3", "Same journal too", type="article", series="Nature")], "collections": []})
+    assert [i["uid"] for i in s.of_kind("article")] == ["a1", "a2", "a3"]
+    assert [i["uid"] for i in s.of_kind("book")] == ["b1", "b3", "b4", "b5", "b6"], "what has a file"
+    assert {i["uid"] for i in s.of_kind("manga")} == {"m1", "m2"} and [i["uid"] for i in s.of_kind("comic")] == ["m10", "c1"]
+    assert all("item" in u for u in shelf.units(s.of_kind("article")))
+    assert shelf.kind_name(s.get("a1")) == "Article" and shelf.best_format(s.get("a1")) == "epub"
 
 
 def test_browse_holds_what_has_a_file():
@@ -92,7 +104,7 @@ def test_collections_follow_their_entries():
 def test_figures_show_what_holds_something():
     s, _ = shelf_with(LIB)
     figs = dict((label, n) for n, label in s.figures())
-    assert figs["On the server"] == 9 and figs["Reading"] == 3 and figs["Finished"] == 2
+    assert figs["On the server"] == 10 and figs["Reading"] == 3 and figs["Finished"] == 2
 
 
 def test_order_and_search():
@@ -117,7 +129,7 @@ def test_offline_reads_the_kept_list():
 
     shelf_with(LIB)
     s, _ = shelf_with(Unreachable("no"))
-    assert not s.fresh and len(s.items) == 10
+    assert not s.fresh and len(s.items) == 11
 
 
 def test_offline_with_nothing_kept_says_so():

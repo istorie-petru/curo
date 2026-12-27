@@ -1051,6 +1051,11 @@ class Win(Adw.ApplicationWindow):
         if on("home"):
             rows.append(("home", "Home", "go-home-symbolic", -1, ""))
         rows.append(("browse", "Browse", "view-grid-symbolic", -1, ""))
+        icons = {"book": "accessories-dictionary-symbolic", "article": "x-office-document-symbolic", "comic": "image-x-generic-symbolic",
+                 "manga": "image-x-generic-symbolic"}
+        for kind, label in shelf.PLACES:  # a kind with nothing on the server has no place
+            if self.shelf.of_kind(kind):
+                rows.append(("kind:" + kind, label, icons[kind], -1, ""))
         if on("reading"):
             rows.append(("reading", "Reading", "accessories-dictionary-symbolic", len(self.shelf.reading()), "Collections"))
         if on("collections"):
@@ -1134,6 +1139,10 @@ class Win(Adw.ApplicationWindow):
             return Grid(self, key, c.get("name") or "Collection", lambda: s.in_collection(uid))
         if key.startswith("series:"):
             return Series(self, key, key.split(":", 1)[1])
+        if key.startswith("kind:"):
+            kind = key.split(":", 1)[1]
+            label = dict(shelf.PLACES).get(kind, "Browse")
+            return Grid(self, key, label, lambda: s.of_kind(kind), sortable=True, empty=f"No {label}")
         return Grid(self, "browse", "Browse", s.here, sortable=True, empty="Nothing to Read Here Yet")
 
     def query(self) -> str:

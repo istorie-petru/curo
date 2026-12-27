@@ -33,7 +33,7 @@ except (ValueError, ImportError):  # the editor still works as a plain text view
     GtkSource = None
 
 from .. import config  # noqa: E402
-from ..curodemic import bookmaker, library, reading, sources  # noqa: E402
+from ..curodemic import bookmaker, library, pdf, reading, sources  # noqa: E402
 from ..curodemic import markdown as md  # noqa: E402
 from ..curodemic.store import JOURNAL, KINDS, QUICK, UNFILED, Note, Store, TooMany  # noqa: E402
 from .bell import BellButton, board_of, toast_failures  # noqa: E402
@@ -98,8 +98,13 @@ PLACE_ICONS = {"quick": "document-edit-symbolic", "journal": "x-office-calendar-
                "tag": "bookmark-new-symbolic", "search": "system-search-symbolic"}
 
 
+# Off unless switched on: since Curo 6 the shelves of books and articles are the Library app's; Notes opens a book beside a note
+# from the Open… chooser (Win.choices), from the lists either app keeps.
+OFF_BY_DEFAULT = {"books", "articles"}
+
+
 def on(part: str) -> bool:
-    return config.load().curodemic.get(part, True)
+    return config.load().curodemic.get(part, part not in OFF_BY_DEFAULT)
 
 
 def register_fonts() -> None:
@@ -1358,6 +1363,7 @@ class Win(Adw.ApplicationWindow):
         main_menu = Gio.Menu()
         note_section = Gio.Menu()
         note_section.append("Read Without Marks", "win.read")
+        note_section.append("Export PDF", "win.export-pdf")
         note_section.append("Show in Files", "win.files")
         note_section.append("Move to Bin", "win.remove")
         main_menu.append_section(None, note_section)
@@ -1409,7 +1415,7 @@ class Win(Adw.ApplicationWindow):
                          ("import-files", lambda: self.import_dialog(False)), ("import-folder", lambda: self.import_dialog(True)),
                          ("prefs", self.prefs), ("keys", self.keys), ("about", self.about), ("overview", lambda: self.overview.set_open(True)),
                          ("read", lambda: isinstance(self.active_view(), NoteView) and self.active_view().toggle_read()),
-                         ("files", self.show_in_files), ("remove", lambda: isinstance(self.active_view(), NoteView) and self.active_view().remove()),
+                         ("files", self.show_in_files), ("export-pdf", self.export_pdf), ("remove", lambda: isinstance(self.active_view(), NoteView) and self.active_view().remove()),
                          ("close-tab", self.close_tab)):
             a = Gio.SimpleAction.new(name, None)
             a.connect("activate", lambda _a, _p, f=fn: f())
@@ -1568,8 +1574,27 @@ class Win(Adw.ApplicationWindow):
             recent = [(n.title, "text-x-generic-symbolic", lambda n=n: NoteView(self, self.store.get(n.rel) or n))
                       for n in Store.sort(list(self.store.notes.values()), "changed")[:6] if "note:" + n.rel not in seen]
         books = [(i.get("title") or "Untitled", PLACE_ICONS["books"], lambda i=i: ReaderView(self, i))
-                 for i in (library._read("items.json") or []) if library.readable(i) and "book:" + i["uid"] not in seen][:8]
+                 for i in self.readable_items() if "book:" + i["uid"] not in seen][:8]
         return [("Open", open_now), ("Recent Notes", recent), ("Books and Articles", books)]
+
+    def readable_items(self) -> list[dict[str, Any]]:
+        """Books and articles to open beside a note: what the Library app reads now first, then Notes' own kept list, then the
+        rest the Library keeps; nothing kept yet asks the server once in the background for the next time."""
+        from ..curoread import shelf
+
+        kept = library._read(shelf.KEPT) or {}
+        theirs = [i for i in kept.get("items") or [] if shelf.type_of(i.get("type")) in ("book", "article") and shelf.has_file(i)]
+        reading = [i for i in shelf.order([i for i in theirs if shelf.in_hand(i)], "recent")]
+        mine = [i for i in (library._read("items.json") or []) if library.readable(i)]
+        out, seen = [], set()
+        for i in reading + mine + shelf.order(theirs, "added"):
+            if i.get("uid") and i["uid"] not in seen and library.readable(i):
+                seen.add(i["uid"])
+                out.append(i)
+        if not out and not getattr(self, "asked_items", False):
+            self.asked_items = True
+            background(lambda: self.library.items("book"), lambda *_a: None)
+        return out
 
     def reading_note(self, item: dict[str, Any]) -> Note:
         """The note a book's passages go to when no note is open beside it: the one made for that book, else a new one."""
@@ -1868,6 +1893,31 @@ class Win(Adw.ApplicationWindow):
         v = self.active_view()
         if isinstance(v, NoteView):
             Gtk.FileLauncher(file=Gio.File.new_for_path(str(v.note.path))).open_containing_folder(self, None, None, None)
+
+    def export_pdf(self) -> None:
+        """The open note as a PDF from Documents on the server, saved beside the note and opened (curodemic/pdf.py)."""
+        v = self.active_view()
+        if not isinstance(v, NoteView):
+            return
+        v.save_now()  # what is typed reaches the file, so it syncs before the server builds it
+        note = v.note
+        self.toast("Building the PDF")
+
+        def done(path, err) -> None:
+            from ..api import ApiError, Unreachable
+
+            if err is None:
+                Gtk.FileLauncher(file=Gio.File.new_for_path(str(path))).launch(self, None, None, None)
+            elif isinstance(err, library.NotConnected):
+                self.toast("Not connected")
+            elif isinstance(err, ApiError) and err.status == 403:
+                self.toast("Connect this computer again to build documents")
+            elif isinstance(err, Unreachable):
+                self.toast("Server not reached")
+            else:
+                self.toast(str(err))
+
+        background(lambda: pdf.build(self.library.api(), note), done)
 
     # import
 

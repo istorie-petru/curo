@@ -88,7 +88,7 @@ def place_keys(w):
 
 def test_places_and_pages(api):
     w = make_win()
-    assert place_keys(w) == ["home", "browse", "reading", "collection:k1"]
+    assert place_keys(w) == ["home", "browse", "kind:book", "kind:manga", "reading", "collection:k1"], "a kind with nothing has no place"
     w.go("browse")
     flow = w.pages.get_visible_child().box.get_last_child()
     assert isinstance(flow, Gtk.FlowBox)
@@ -98,6 +98,9 @@ def test_places_and_pages(api):
     assert w.pages.get_visible_child().key == "series:Saga" and w.back_button.get_visible()
     w.back()
     assert w.where == "browse"
+    w.go("kind:manga")
+    page = w.pages.get_visible_child()
+    assert page.key == "kind:manga" and [u["series"] for u in (c.unit for c in page.box.get_last_child())] == ["Saga"]
     w.destroy()
 
 
@@ -108,7 +111,7 @@ def test_parts_switch_off(api):
     cfg.curoread.update(home=False, reading=False, collections=False)
     config.save(cfg)
     w = make_win()
-    assert place_keys(w) == ["browse"] and w.where == "browse"
+    assert place_keys(w) == ["browse", "kind:book", "kind:manga"] and w.where == "browse"
     w.destroy()
 
 

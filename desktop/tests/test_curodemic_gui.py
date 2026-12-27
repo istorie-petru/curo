@@ -185,9 +185,29 @@ def titles_in(win):
     return [r.get_title() for r in win.library_view.rows() if isinstance(r, Adw.ActionRow)]
 
 
+def test_a_book_the_library_reads_opens_beside_a_note(win):
+    from curo_desktop.curodemic import library
+    from curo_desktop.curoread import shelf
+
+    library._keep(shelf.KEPT, {"items": [
+        {"uid": "b9", "title": "Reading now", "type": "book", "files": [{"format": "epub"}], "read_fraction": 0.3, "read_at": "2026-12-26"},
+        {"uid": "a9", "title": "An article", "type": "article-journal", "files": [{"format": "pdf"}], "added_at": "2026-12-20"},
+        {"uid": "c9", "title": "A comic", "type": "comic", "files": [{"format": "cbz"}]},
+        {"uid": "n9", "title": "No file", "type": "book", "files": []}], "collections": []})
+    books = dict(win.choices())["Books and Articles"]
+    assert [b[0] for b in books] == ["Reading now", "An article"]
+
+
 def test_places_and_the_list(win):
     keys = [r.key for r in widgets(win.places) if isinstance(r, Gtk.ListBoxRow)]
-    assert ("folders", "") in keys and ("quick", "Quick Notes") in keys and ("books", "") in keys
+    assert ("folders", "") in keys and ("quick", "Quick Notes") in keys and ("books", "") not in keys, "the Library's shelves, off by default"
+    from curo_desktop import config
+
+    cfg = config.load()
+    cfg.curodemic.update(books=True)
+    config.save(cfg)
+    win.reload()
+    assert ("books", "") in [r.key for r in widgets(win.places) if isinstance(r, Gtk.ListBoxRow)]
     win.expand("folders")
     assert ("folder", "Thesis") in [r.key for r in widgets(win.places) if isinstance(r, Gtk.ListBoxRow)]
     win.place = ("folder", "Thesis")

@@ -1,6 +1,7 @@
 """What Curoread holds, as the web's Curoread pages hold it (webapp static/plack/players.js; decisions D20, D21, 2026-12-26).
 
-- Browse holds only what has a file on the server: books, comics and manga (articles live in Curocast).
+- Browse holds only what has a file on the server: books, articles, comics and manga (articles joined in Curo 6, István
+  2026-12-27: "Library (Books, Article, Comics, Manga, reading them, organizing)"). Each kind has its place too.
 - Reading fills itself: what was set In progress, or opened and not finished. A downloaded book gets no status, so nothing is
   "planned" by being on the server.
 - A series (two or more of one kind sharing the series name; manga and comics count as one kind) is one cover, opened like an
@@ -24,7 +25,8 @@ from ..curodemic import library as lib
 
 PARTS = {"home": "Home", "reading": "Reading", "collections": "Collections", "figures": "Figures", "offline": "Keep Offline",
          "highlights": "Highlights", "series": "Series as One Cover"}
-KINDS = ("book", "comic", "manga")
+KINDS = ("book", "article", "comic", "manga")
+PLACES = (("book", "Books"), ("article", "Articles"), ("comic", "Comics"), ("manga", "Manga"))
 ARTICLES = {"article-journal", "conference-paper", "report", "thesis", "webpage", "article"}
 KNOWN = {"book", "manga", "comic", "article", "tv", "anime", "film", "game"}
 COMIC_FORMATS = ("cbz", "zip", "cbr", "pdf")
@@ -95,6 +97,8 @@ def by_volume(item: dict[str, Any]) -> tuple:
 
 def series_key(item: dict[str, Any]) -> str:
     name = str(item.get("series") or "").strip()
+    if family(item) == "article":  # an article's series is its journal: never folded into one cover
+        return ""
     return f"{family(item)}|{fold(name)}" if name else ""
 
 
@@ -172,7 +176,7 @@ def matches(item: dict[str, Any], query: str) -> bool:
 
 
 def kind_name(item: dict[str, Any]) -> str:
-    return {"book": "Book", "manga": "Manga", "comic": "Comic"}.get(type_of(item.get("type")), "Book")
+    return {"book": "Book", "article": "Article", "manga": "Manga", "comic": "Comic"}.get(type_of(item.get("type")), "Book")
 
 
 def facts(item: dict[str, Any]) -> str:
@@ -252,6 +256,10 @@ class Shelf:
     def here(self) -> list[dict[str, Any]]:
         """Browse: what has a file on the server."""
         return [i for i in self.items if has_file(i)]
+
+    def of_kind(self, kind: str) -> list[dict[str, Any]]:
+        """Books, Articles, Comics or Manga: what has a file, of that kind."""
+        return [i for i in self.here() if type_of(i.get("type")) == kind]
 
     def reading(self) -> list[dict[str, Any]]:
         return order([i for i in self.items if in_hand(i)], "recent")
