@@ -29,7 +29,7 @@
     {{ link_row('/settings/academic/semester?new=1', 'New period', 'Starts a new period with its own disciplines', modal=true) }}
 </div>
 {% if semester %}
-{% call section_row('') %}{{ _("Defaults") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Defaults") }}{% endcall %}
 <div class="card">
     <form method="post" action="/settings/academic/defaults" id="university-defaults-form" hidden></form>
         {% for key, label, items in [('class_reminder', 'Class reminder', reminder_items), ('exam_reminder', 'Exam reminder', reminder_items),

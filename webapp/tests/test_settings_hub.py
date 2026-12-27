@@ -306,8 +306,9 @@ class TestDataAndBackupCategoryRemoved:
     def test_export_sits_on_the_page_and_import_opens_its_window(self, conn, tmp_path):
         resp = settings_router.settings_data_maintenance(_request_with_settings("/settings/data-maintenance", db_path=tmp_path / "cache.sqlite", backup_dir=tmp_path / "backups"), conn=conn)
         body = resp.body.decode()
-        assert 'action="/export/download"' in body and "data-dm-preview=" in body and "Includes:" in body
-        assert all(f'value="{kind}"' in body for kind in ("events", "tasks", "contacts", "notes", "finance", "citations", "glossary"))
+        # Settings audit 3 (2026-12-27): Download takes everything, each kind in either format sits in the row's ⋯.
+        assert 'href="/export/download?data_type=all&amp;format=standard"' in body
+        assert all(f"/export/download?data_type={kind}" in body for kind in ("events", "tasks", "contacts", "notes", "finance", "citations", "glossary"))
         assert 'href="/export/import-modal" data-modal' in body
         assert export_router.export_modal(_request_with_settings("/export/modal"), conn=conn).headers["location"] == "/settings/data-maintenance#export"
 

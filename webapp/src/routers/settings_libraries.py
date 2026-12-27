@@ -150,8 +150,17 @@ def volume(request: Request, folder: str = Form(""), device: str = Form(""), nam
 @router.post("/pair-code")
 def pair_code(conn=Depends(get_db)):
     """A one-time code for connecting a computer in person (sync_computers.py): typed into Curo on it, on the home network."""
-    sync_computers.new_code(conn)  # shown on the page from memory (sync_computers.shown_code), never in the address
-    return RedirectResponse("/settings/connections#connections-computers", status_code=303)
+    sync_computers.new_code(conn)  # shown from memory (sync_computers.shown_code), never in the address
+    return RedirectResponse("/settings/libraries/pair-code", status_code=303)
+
+
+@router.get("/pair-code")
+def pair_code_modal(request: Request):
+    """The code and the address to type on the computer, in a window of their own (Settings audit 3: connecting opens a window)."""
+    from ..deps import templates
+
+    return templates.TemplateResponse("settings_computer_code_modal.html", {
+        "request": request, "code": sync_computers.shown_code(), "home_address": sync_computers.home_address(request)})
 
 
 @router.post("/computer-remove")

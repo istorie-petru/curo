@@ -41,11 +41,13 @@ def test_connecting_an_app_makes_its_token_and_shows_the_qr_code(client):
     assert 'class="api-qr pair-qr"' in window and "curo://pair?url=" in window and "In Read, choose Scan QR code" in window
     page = client.get("/settings/connections").text
     # The apps go by their Curo 6 names; the token keeps the name the server matches it by.
-    assert all(f'settings-field-label">{name}\n' in page for name in ("Mini", "Read", "Movie", "Sound", "Art", "Money", "Curocast"))
-    assert 'settings-field-label">Curoread' not in page and 'settings-field-label">Purse' not in page
+    # Connected apps have a row each; the others are in Connect a phone's ⋯ (Settings audit 3, connecting opens a window).
+    assert 'settings-field-label">Read\n' in page
+    assert all(f"Only {name}" in page for name in ("Mini", "Movie", "Sound", "Art", "Money", "Curocast"))
+    assert "Only Curoread" not in page and "Only Purse" not in page
     from markupsafe import Markup
     assert isinstance(access_tokens.label("plack"), Markup)  # an app's name is never translated (Read is not "Citește")
-    assert page.count("Not connected") == 6 and "Connect another phone" in page and "Curo Media" not in page
+    assert sum(f"Only {n}" in page for n in ("Mini", "Movie", "Sound", "Art", "Money", "Curocast")) == 6 and "Connect another phone" in page and "Curo Media" not in page
     assert "Not used yet · Reads media; edits media" in page  # a paired app says what it may do (ST-3)
     with _conn(client) as conn:
         (token,) = [t for t in access_tokens.list_tokens(conn) if access_tokens.app_of(t) == "plack"]

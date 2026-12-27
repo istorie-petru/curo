@@ -50,7 +50,7 @@
     {% endif %}
 </div>
 
-{% call section_row('') %}{{ _("Differences-only backups") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Differences-only backups") }}{% endcall %}
 <div class="card">
     {% set d = watch['restic'] %}
     <div class="settings-field-row" id="restic-row">
@@ -72,7 +72,7 @@
     {% endif %}
 </div>
 
-{% call section_row('') %}{{ _("Checks and copies") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Checks and copies") }}{% endcall %}
 <div class="card">
     {% set r = watch['rehearsal'] %}{% set c = watch['copy'] %}
     {% set rehearsal_hint = ('Rehearsing now' if watch.running else (('Last rehearsal ' ~ (r.at | fmt_dt) ~ ((': ' ~ r.detail) if r.ok else '')) if r.at else 'Not rehearsed yet: the newest backup is restored into a throw-away copy once a week')) %}

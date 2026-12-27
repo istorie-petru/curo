@@ -59,7 +59,7 @@
     </form>
 </div>
 
-{% call section_row('') %}{{ _("Sign-in") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Sign-in") }}{% endcall %}
 {% set env_managed = auth_is_env %}
 {# Every row sits straight in the card, as on the other pages; the fields belong to the form by their form attribute. #}
 <div class="card">

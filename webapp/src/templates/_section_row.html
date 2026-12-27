@@ -1,8 +1,9 @@
 {# The one section heading row for grouped lists (Habits To do / On track,
    Contacts by label). `caller()` is the title (plain text or a label pill);
-   `count_text` is the muted count beside it. #}
-{% macro section_row(count_text='', id='', muted=false) %}{% set count_text = count_text|tr %}
-<div class="section-row{% if muted %} is-muted{% endif %}" role="heading" aria-level="2"{% if id %} id="{{ id }}"{% endif %}>
+   `count_text` is the muted count beside it. On a Settings page every heading folds its section (static/settings_sections.js);
+   `collapsed` marks a minor section that starts closed. #}
+{% macro section_row(count_text='', id='', muted=false, collapsed=false) %}{% set count_text = count_text|tr %}
+<div class="section-row{% if muted %} is-muted{% endif %}{% if collapsed %} is-closed{% endif %}" role="heading" aria-level="2"{% if id %} id="{{ id }}"{% endif %}{% if collapsed %} data-collapsed{% endif %}>
     <span class="section-row-title">{{ caller() }}</span>
     {% if count_text %}<span class="section-row-count">{{ count_text }}</span>{% endif %}
 </div>

@@ -43,7 +43,7 @@
 {% set R = {} %}{% for r in reader_rows %}{% set _void = R.update({r.key: r}) %}{% endfor %}
 {% set RI = {'font_size': 'type', 'font': 'case-sensitive', 'line_height': 'list', 'margin': 'columns-2', 'theme': 'palette', 'brightness': 'sun',
     'layout': 'book-open', 'pdf_zoom': 'zoom-in', 'direction': 'arrow-left-right', 'voice': 'volume-2'} %}
-{% call section_row('', id='reader') %}{{ _("Reader") }}{% endcall %}
+{% call section_row('', id='reader', collapsed=true) %}{{ _("Reader") }}{% endcall %}
 <div class="card">
     {% for k in ['font_size', 'font', 'line_height', 'margin'] %}{{ select_row('/settings/library/reader', 'reader-' ~ k|replace('_', '-') ~ '-form', 'reader_' ~ k, R[k].label, '', R[k].choices, R[k].value, icon_name=RI[k]) }}{% endfor %}
     {{ switch_row('/settings/library/reader-switch', 'reader-justify-form', 'on', 'Full justification', '', reader_set.justify == 'on', icon_name='text-align-justify', extra={'key': 'justify'}) }}
@@ -53,7 +53,7 @@
 
 {% endif %}
 {% if view == "lookups" %}
-{% call section_row('', id='lookups') %}{{ _("Word lookups") }}{% endcall %}
+{% call section_row('', id='lookups', collapsed=true) %}{{ _("Word lookups") }}{% endcall %}
 <div class="card">
     {% for l in lookups %}
     <form class="settings-field-row" method="post" action="/settings/library/lookups/toggle" id="lookup-{{ l.key }}-form">
@@ -82,7 +82,7 @@
     {{ link_row(base ~ '?view=reader', 'Reader', 'Text, spacing, theme and voice for reading books', icon_name='book-open') }}
     {{ link_row(base ~ '?view=lookups', 'Word lookups', (lookups|selectattr('on')|list|length) ~ ' of ' ~ (lookups|length) ~ ' dictionaries on', icon_name='book-a') }}
 </div>
-{% call section_row('', id='ratings') %}{{ _("Ratings") }}{% endcall %}
+{% call section_row('', id='ratings', collapsed=true) %}{{ _("Ratings") }}{% endcall %}
 <div class="card">
     {{ select_row('/settings/library/scale', 'rating-scale-form', 'scale', 'Rating scale', '', scales, scale, icon_name='star') }}
     {{ switch_row('/settings/library/rating', 'rating-advanced-form', 'advanced', 'Advanced rating', 'Several criteria, each with its weight', advanced_rating, icon_name='sliders-horizontal') }}
@@ -98,7 +98,7 @@
 
 {% endif %}
 {% if view == "find" %}
-{% call section_row('', id='find-details') %}{{ _("Online sources") }}{% endcall %}
+{% call section_row('', id='find-details', collapsed=true) %}{{ _("Online sources") }}{% endcall %}
 <div class="card">
     {{ switch_row('/settings/library/find', 'find-covers-form', 'auto_covers', 'Covers from Find details', 'Fetches a cover when details are found', auto_covers, icon_name='image') }}
     {% for s in sources %}

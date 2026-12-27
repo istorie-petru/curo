@@ -47,13 +47,13 @@
     {{ switch_row('/settings/notebook/line-numbers', 'line-numbers-form', 'line_numbers', 'Line numbers', 'In the Markdown view (Ctrl+E)', line_numbers, icon_name='hash') }}
 </div>
 </div>
-{% call section_row('') %}{{ _("Lists") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Lists") }}{% endcall %}
 <div class="card">
     {{ link_row('/settings/notebook?view=entry-types', 'Entry types', entry_kinds | length ~ (' type' if entry_kinds | length == 1 else ' types') ~ ' of entry, each with its own fields') }}
     {{ link_row('/settings/notebook?view=subjects', 'Subjects', 'What an entry is about') }}
     {{ link_row('/settings/notebook?view=fields', 'Frontmatter fields', 'The properties a note can carry') }}
 </div>
-{% call section_row('', id='export') %}{{ _("Exporting notes") }}{% endcall %}
+{% call section_row('', id='export', collapsed=true) %}{{ _("Exporting notes") }}{% endcall %}
 <div class="card">
     {% set _tex = export.format in ('texign', 'tex') and not export.documents_on %}
     {% for r in export.rows if not r.only or (_tex and (r.only == 'texign' or export.doc_class == 'book')) %}

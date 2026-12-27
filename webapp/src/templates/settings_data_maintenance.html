@@ -2,6 +2,7 @@
 {# Its scripts draw again on a page swapped in place (page_swap.js), so it swaps with the other Settings pages. #}
 {% block main_attrs %} data-swap-group="settings"{% endblock %}
 {% block title %}{{ _("Data - Settings") }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ static_url('storage.css') }}">{% endblock %}
 {% from "_inputs.html" import upload_input %}
 {% block content %}
 {% from "_page_header_narrow.html" import page_header_narrow with context %}
@@ -22,8 +23,29 @@
 
 
 {% call section_row('') %}{{ _("Status") }}{% endcall %}
+{# What the database holds, at a glance (István 2026-12-27, "Data I want graphics"): three figures, then one bar of the records by
+   kind with its key; the checks and repairs stay in each row's ⋯. #}
+{% set _kinds = [('Events', entities.event_count, 'blue'), ('Tasks', entities.task_count, 'green'), ('Notes', entities.note_count, 'amber'),
+                 ('Contacts', entities.contact_count, 'coral'), ('Transactions', entities.transaction_count, 'indigo'),
+                 ('Citations', entities.citation_count, 'cyan'), ('Glossary', entities.glossary_count, 'magenta')] | selectattr(1) | list %}
+{% set _total = _kinds | sum(attribute=1) %}
 <div class="card">
-    {{ menu_row('Database', ('Healthy' if integrity.ok else 'Problem found') ~ ' · ' ~ (entities.task_count + entities.event_count + entities.contact_count) ~ ' records · ' ~ (storage.db_size_bytes | filesizeformat) ~ ((' · checked ' ~ (integrity.checked_at | fmt_dt)) if integrity.checked_at else ''),
+    <div class="data-overview">
+        <div class="storage-stats">
+            <div class="storage-stat"><span class="storage-stat-label">{{ _("Records") }}</span><strong>{{ _total }}</strong><span class="storage-stat-sub">{{ _("in %(a)s kinds", a=_kinds|length) }}</span></div>
+            <div class="storage-stat"><span class="storage-stat-label">{{ _("Database") }}</span><strong>{{ storage.db_size_bytes | filesizeformat }}</strong><span class="storage-stat-sub">{{ _("checked %(a)s", a=(integrity.checked_at | fmt_dt)) if integrity.checked_at else _("not checked yet") }}</span></div>
+            <div class="storage-stat"><span class="storage-stat-label"><span class="color-dot data-health-dot{% if not integrity.ok %} is-bad{% endif %}" aria-hidden="true"></span>{{ _("Health") }}</span><strong>{{ _("Healthy") if integrity.ok else _("Problem found") }}</strong><span class="storage-stat-sub">{{ _("The last check found nothing wrong") if integrity.ok else _("Database ⋯ has the repairs") }}</span></div>
+        </div>
+        {% if _total %}
+        <div class="data-bar" role="img" aria-label="{{ _('Records by kind') }}">
+            {% for name, n, colour in _kinds %}<span class="data-bar-part" data-style="flex-grow:{{ n }}; background:var(--tag-{{ colour }}-fg)" title="{{ name|tr }}: {{ n }}"></span>{% endfor %}
+        </div>
+        <ul class="data-keys">
+            {% for name, n, colour in _kinds %}<li><span class="color-dot" data-style="background:var(--tag-{{ colour }}-fg)" aria-hidden="true"></span><span class="data-key-name">{{ name|tr }}</span><span class="data-key-n">{{ n }}</span></li>{% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+    {{ menu_row('Database', 'Check it, or compact and reindex it',
                 [{'label': _('Check integrity'), 'icon': 'eye', 'form_action': '/settings/data-health/integrity-check'},
                  {'label': _('Compact and reindex'), 'icon': 'wrench', 'form_action': '/settings/data-health/repair', 'confirm': 'Compact and reindex the database? This rebuilds every index and reclaims disk space -- safe, but takes a moment on a large database.'}]) }}
     {{ menu_row('File tree', (file_tree.root ~ ' · ' if file_tree.root else '') ~ file_tree.total ~ ' files and links · ' ~ ('your files are linked where they are' if file_tree.linking else 'your files are imported into it'),
@@ -33,7 +55,21 @@
 
 
 {% call section_row('', id='export') %}{{ _("Export") }}{% endcall %}
-<div class="card" data-dm-export-root>{% include "_export_rows.html" %}
+{# One row: Download all, and each kind in either format in its ⋯ (the old Data, Format and Download rows, Settings audit 3). #}
+{% set _std = [('events', 'Calendar', '.ics'), ('tasks', 'Tasks', '.ics'), ('contacts', 'Address book', '.vcf')] %}
+{% set _fixed = [('notes', 'Notes', '.zip'), ('finance', 'Purse', '.zip'), ('citations', 'Citations', '.csv'), ('glossary', 'Glossary', '.csv'), ('labels', 'Tags', '.json')] %}
+{% set _menu = [{'label': _('All data as spreadsheets (.zip)'), 'icon': 'table', 'href': '/export/download?data_type=all&format=csv'}] %}
+{% for key, name, ext in _std %}{% set _void = _menu.extend([{'label': name|tr ~ ' (' ~ ext ~ ')', 'icon': 'download', 'href': '/export/download?data_type=' ~ key ~ '&format=standard'}, {'label': name|tr ~ ' (.csv)', 'icon': 'table', 'href': '/export/download?data_type=' ~ key ~ '&format=csv'}]) %}{% endfor %}
+{% for key, name, ext in _fixed %}{% set _void = _menu.append({'label': name|tr ~ ' (' ~ ext ~ ')', 'icon': 'download', 'href': '/export/download?data_type=' ~ key}) %}{% endfor %}
+{% for u in university_items | default([]) %}{% set _void = _menu.append({'label': u.name|tr, 'icon': 'graduation-cap', 'href': '/export/download?' ~ ({'data_type': u.uid} | urlencode)}) %}{% endfor %}
+<div class="card">
+    <div class="settings-field-row">
+        {{ row_badge('download') }}
+        <span class="settings-field-label">{{ _("Everything") }}<span class="settings-field-hint">{{ _("One .zip of calendars and address books; one kind or spreadsheets in ⋯") }}</span></span>
+        <span class="spacer"></span>
+        {{ action_menu(_menu, _('Export one kind')) }}
+        <a class="btn btn-sm" href="/export/download?data_type=all&amp;format=standard">{{ icon('download', 'icon-sm') }} {{ _("Download") }}</a>
+    </div>
     {% if module_on('notebook') %}
     <form class="settings-field-row" method="post" action="/notebook/export" id="notebook-export-form">
         <input type="hidden" name="all" value="1">
@@ -50,7 +86,7 @@
                  {'label': _('Films'), 'icon': 'download', 'href': '/settings/library/export/films'}, {'label': _('Everything (JSON)'), 'icon': 'download', 'href': '/settings/library/export/all'},
                  {'label': _('Cited sources (BibLaTeX)'), 'icon': 'download', 'href': '/settings/library/export/bib'}]) }}
 </div>
-{% call section_row('') %}{{ _("Import") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Import") }}{% endcall %}
 <div class="card">
     {{ link_row('/export/import-modal', 'Import', 'From files or a spreadsheet', modal=true) }}
     <form class="settings-field-row" method="post" action="/settings/library/import" enctype="multipart/form-data" id="library-import-form">
@@ -63,7 +99,7 @@
     </form>
 </div>
 
-{% call section_row('') %}{{ _("Cleanup") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Cleanup") }}{% endcall %}
 <div class="card">
     {{ select_row('/settings/data-health/sync-retention', 'sync-retention-form', 'days', 'Sync cleanup retention', 'Deleted items are kept this long before a cleanup removes them', retention_items, sync_gc.retention_days | string) }}
     {{ menu_row('Completed tasks', completed_task_count ~ ' done or archived',
@@ -71,7 +107,7 @@
                   'confirm': 'Delete every completed task (' ~ completed_task_count ~ ' task' ~ ('s' if completed_task_count != 1 else '') ~ ')? This cannot be undone.'}]) }}
 </div>
 
-{% call section_row('') %}{{ _("Danger zone") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Danger zone") }}{% endcall %}
 <div class="card danger-zone">
     <div class="settings-field-row">
         <span class="settings-field-label">{{ _("Reset database") }}

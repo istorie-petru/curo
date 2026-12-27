@@ -16,12 +16,8 @@
         <button type="submit" class="icon-btn" title="{{ _("Remove %(a)s", a=c.name) }}" aria-label="{{ _("Remove %(a)s", a=c.name) }}">{{ icon('x', 'icon-sm') }}</button></form>
     {% endcall %}
     {% endfor %}
-    {% if sync_pair_code %}
-    {% call item_row(_("Code %(a)s", a=sync_pair_code.code), _("Enter it with your password in Curo on the computer, at home, within %(a)s minutes. It works once.", a=sync_pair_code.minutes), 'key-round') %}{% endcall %}
-    {% if sync_home_address %}{% call item_row(_("Address %(a)s", a=sync_home_address), _("Type this as the server address on the computer."), 'network') %}{% endcall %}{% endif %}
-    {% else %}
+    {# The code opens in a window (settings_computer_code_modal.html), so the page itself never shows a code. #}
     {% call item_row(_("Connect a computer"), _("One code connects tasks, calendar, contacts, music and folders. Only on your home network."), 'key-round') %}
-    <form method="post" action="/settings/libraries/pair-code"><button type="submit" class="btn btn-sm">{{ _("Show a code") }}</button></form>
+    <form method="post" action="/settings/libraries/pair-code" data-modal-follow><button type="submit" class="btn btn-sm">{{ icon('key-round', 'icon-sm') }} {{ _("Connect") }}</button></form>
     {% endcall %}
-    {% endif %}
 </div>

@@ -81,7 +81,7 @@
     </form>
     {% endfor %}
 </div>
-{% call section_row('') %}{{ _("Wording") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Wording") }}{% endcall %}
 <div class="card">
     <form class="settings-field-row" method="post" action="/settings/terminology" id="terminology-form">
         <span class="settings-field-label">{{ _("Terminology") }}

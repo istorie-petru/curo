@@ -186,9 +186,9 @@ def test_settings_shows_a_code_lists_computers_and_answers_a_trip(app_client, fa
     origin = {"Origin": "http://testserver"}
     note = app_client.post("/settings/libraries/pair-code", headers=origin)
     assert note.status_code == 303 and "note=" not in note.headers["location"], "the code never travels in an address"
-    shown = app_client.get("/settings/connections").text
+    shown = app_client.get(note.headers["location"]).text  # the code opens in its own window (Settings audit 3)
     code = sync_computers.shown_code()["code"]
-    assert "Code " in shown and code in shown and "curodav folders pair" not in shown
+    assert code in shown and "curodav folders pair" not in shown and code not in app_client.get("/settings/connections").text
     _, public = _key()
     answer = _pair(app_client, public)
     assert answer.status_code == 200
@@ -197,7 +197,7 @@ def test_settings_shows_a_code_lists_computers_and_answers_a_trip(app_client, fa
                                                       "deleted": [], "deleted_count": 30, "rewritten": 0, "at": 1}})
     page = app_client.get("/settings/connections")
     assert page.status_code == 200
-    assert "Laptop" in page.text and "Notes is paused" in page.text and "Show a code" in page.text
+    assert "Laptop" in page.text and "Notes is paused" in page.text and "Connect a computer" in page.text
     assert app_client.post("/settings/libraries/fuse", data={"folder": "curodav-notes", "answer": "yes"}, headers=origin).status_code == 303
     gone = app_client.post("/settings/libraries/computer-remove", data={"computer": answer.json()["computer_id"]}, headers=origin)
     assert gone.status_code == 303

@@ -58,7 +58,7 @@
     {# The header bar's look (István 2026-12-21): the banner, or the accent when there is none, or calm in the theme's colours. #}
     {{ select_row('/settings/appearance/header', 'header-look-form', 'look', 'Header bar', 'Calm in your theme’s colours, or the banner of your profile', header_look_items, current_header_look) }}
 </div>
-{% call section_row('') %}{{ _("Home tabs") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Home tabs") }}{% endcall %}
 {# Home switches between itself and up to three spaces (István 2026-12-26), picked here. #}
 <div class="card" id="home">
     {% for n in range(1, 4) %}
@@ -70,7 +70,7 @@
     {{ switch_row('/settings/label-icons', 'label-icons-form', 'show', 'Icons next to tags', 'Wherever tags appear', current_show_label_icons) }}
     {{ select_row('/settings/appearance/volumes', 'volume-names-form', 'names', 'Explorer volume names', 'Your own volume shows only its letter', volume_items, current_volume_names) }}
 </div>
-{% call section_row('') %}{{ _("Sidebar") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Sidebar") }}{% endcall %}
 {# The app links of the sidebar: drag a row by its handle to move it, the switch shows or hides it (static/sidebar_settings.js saves at once).
    Every app shows unless hidden here (István 2026-12-24); there is no All apps. #}
 <div class="card sidebar-apps" id="sidebar" data-sidebar-apps data-save-url="/settings/appearance/sidebar">

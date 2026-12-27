@@ -1,5 +1,5 @@
 {# Syncthing between the server and the user's computers: the switch, then pair, accept, share. Expects `sync` and `kinds` (settings_libraries.library_context). #}
-{% from "_settings_rows.html" import switch_row %}
+{% from "_settings_rows.html" import switch_row, link_row %}
 {% from "_empty_state.html" import empty_state %}
 {% from "_action_menu.html" import action_menu %}
 {% if not sync.installed %}
@@ -7,7 +7,12 @@
 {% else %}
 <div class="{{ 'card' if sync_in_page is defined and sync_in_page else 'settings-window-card' }}">{{ switch_row('/settings/libraries/syncthing', 'syncthing-form', 'on', 'Syncthing', 'Brings music, videos, notes, books, photos and your volumes from your devices', sync.running, icon_name='folder-sync') }}</div>
 {% if sync.error %}<p class="settings-hint settings-hint-error">{{ sync.error }}</p>{% endif %}
+{% if sync_in_page is defined and sync_in_page %}
+{# On Connections the steps (pair, accept, share, volumes) open in their own window; the page keeps the switch and one row. #}
 {% if sync.running and sync.device_id %}
+<div class="card">{{ link_row('/settings/libraries/sync', 'Devices and folders', (sync.devices|length) ~ ' ' ~ ('device' if sync.devices|length == 1 else 'devices') ~ ' · ' ~ (sync.folders|length + sync.volumes|length) ~ ' shared' ~ ((' · ' ~ (sync.pending_devices|length + sync.pending_folders|length) ~ ' waiting') if (sync.pending_devices or sync.pending_folders) else ''), modal=true, icon_name='folder-sync') }}</div>
+{% endif %}
+{% elif sync.running and sync.device_id %}
 {% set _paired = sync.devices | length > 0 %}
 <ol class="sync-steps">
     <li class="sync-step{% if _paired %} is-done{% endif %}">

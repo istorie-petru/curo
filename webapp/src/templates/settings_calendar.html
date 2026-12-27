@@ -14,7 +14,7 @@
 </div>
 {% call section_row('') %}{{ _("New events") }}{% endcall %}
 <div class="card">{{ default_rows(default_rows_list[1:]) }}</div>
-{% call section_row('') %}{{ _("Lists") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Lists") }}{% endcall %}
 <div class="card">
     {{ link_row('/settings/calendar?view=holidays', 'Holidays', 'Dates the calendar and recurrences skip') }}
     {{ link_row('/settings/calendar?view=time-blocks', 'Time allocations', 'Sleep, leisure and work, every week') }}

@@ -344,8 +344,8 @@ class TestSettingsDataMaintenancePage:
     def test_health_status_uses_status_pills_not_plain_text(self, conn, tmp_path):
         req = _request(path="/settings/data-maintenance", db_path=tmp_path / "cache.sqlite", backup_dir=tmp_path / "backups")
         body = settings_router.settings_data_maintenance(req, conn=conn).body.decode()
-        # 2026-11-22: the status is three rows of the Status section, each with its actions in a menu.
-        assert "Healthy · " in body and "Actions for Sync" in body
+        # 2026-12-27 (Settings audit 3): figures and a bar of the records by kind, then the rows with their actions in a menu.
+        assert "storage-stats" in body and "Records" in body and "Actions for Sync" in body
 
     def test_backup_route_creates_a_backup_and_redirects(self, conn, tmp_path):
         backups_dir = tmp_path / "backups"
@@ -525,7 +525,7 @@ class TestDataMaintenanceRedesign2026_08_26:
         # autosubmitting dropdown General/Appearance use, not <select>.
         body = self._page(conn, tmp_path)
         assert not re.search(r"<select\s", body)
-        assert len(tags(body, "cd-choice", mode="single")) == 3  # sync retention, and Export's data and format (files in backups: Backups)
+        assert len(tags(body, "cd-choice", mode="single")) == 1  # sync retention; Export is one row with its kinds in ⋯ (Settings audit 3)
         assert 'id="sync-retention-form"' in body and 'form="sync-retention-form"' in body
 
 

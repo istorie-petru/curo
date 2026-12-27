@@ -338,25 +338,10 @@ class TestPageHeaderBanner:
         assert 'banner="/banners/image?scope=__profile__' in _header(tasks_body)
         assert 'banner="/banners/image?scope=__profile__' in _header(contacts_body)
 
-    def test_settings_appearance_shows_add_banner_by_default(self, conn):
-        resp = settings_router.settings_appearance(_bare_request("/settings/appearance"), conn=conn)
-        body = resp.body.decode()
-        # Checked against the link's own exact text, not a bare substring
-        # -- this page's Edit mode row legitimately mentions "Add/Change
-        # banner" in prose (a different, pre-existing feature: the
-        # dashboard/label edit-mode toolbar's own per-page banner button).
-        assert 'scope=__profile__' in body
-        link_start = body.index('scope=__profile__')
-        link_end = body.index("</a>", link_start)
-        link = body[link_start:link_end]
-        assert "Add banner" in link
-        assert "Change banner" not in link
-
-    def test_settings_appearance_shows_change_banner_once_set(self, conn):
-        self._set_banner(conn)
-        resp = settings_router.settings_appearance(_bare_request("/settings/appearance"), conn=conn)
-        body = resp.body.decode()
-        assert "Change banner" in body
+    def test_settings_appearance_leaves_the_banner_to_the_profile(self, conn):
+        # Settings audit 3 (2026-12-27): the banner is set in one place, Settings > Profile; Appearance's Header bar points there.
+        body = settings_router.settings_appearance(_bare_request("/settings/appearance"), conn=conn).body.decode()
+        assert "scope=__profile__" not in body and "the banner of your profile" in body
 
     def test_banner_editor_accepts_the_page_header_scope(self, conn):
         from src.routers import banners as banners_router

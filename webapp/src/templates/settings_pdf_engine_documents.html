@@ -14,7 +14,7 @@
     {% endfor %}
 </div>
 {# Each kind's defaults (István 2026-12-12): its theme and style here; the rest is saved from a document's panel (⋯, Use as the defaults). #}
-{% call section_row('', id='kinds') %}{{ _("Each kind starts as") }}{% endcall %}
+{% call section_row('', id='kinds', collapsed=true) %}{{ _("Each kind starts as") }}{% endcall %}
 <div class="card">
     {% for k in d.kinds %}
     {{ select_row('/settings/pdf-engine/kind', 'documents-kind-' ~ k.key ~ '-theme', 'style', _('%(a)s, theme', a=_(k.name)), '', k.themes, k.theme, extra={'kind': k.key}, icon_name='palette') }}
@@ -26,7 +26,7 @@
     {% endif %}
     {% endfor %}
 </div>
-{% call section_row('') %}{{ _("Details") }}{% endcall %}
+{% call section_row('', collapsed=true) %}{{ _("Details") }}{% endcall %}
 <div class="card">
     {{ link_row('/settings/pdf-engine/documents/me', 'My details', d.me_filled ~ ' of ' ~ d.me_total ~ ' filled in', icon_name='user') }}
     {{ link_row('/settings/pdf-engine/documents/cover', 'Cover details', d.front_filled ~ ' of ' ~ d.front_total ~ ' filled in', icon_name='book-image') }}

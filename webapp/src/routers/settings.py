@@ -287,9 +287,18 @@ def settings_logs(request: Request, conn=Depends(get_db)):
             "crumbs": _ROOT_CRUMB,
             "title": "Logs",
             "levels": list(app_log.LEVELS),
-            "timings": perf.summary(conn)[:15],
+            "timings": (timings := perf.summary(conn)[:15]),
+            "log_summary": _log_summary(),
+            "slowest": max(timings, key=lambda t: t["max_ms"]) if timings else None,
         },
     )
+
+
+def _log_summary() -> dict:
+    """How many lines the log keeps and how many are warnings or errors, for the line above Copy (Settings audit 3)."""
+    lines = app_log.entries("all", limit=app_log.RING_SIZE)
+    return {"lines": len(lines), "warnings": sum(e["level"] == "warning" for e in lines),
+            "errors": sum(e["level"] in ("error", "critical") for e in lines)}
 
 
 @router.get("/settings/logs/entries")
