@@ -5,6 +5,21 @@
 {{ page_header_narrow("Settings", "settings") }}
 {% if request.query_params.get('note') %}<div class="settings-hint settings-hint-accent" data-dm-flash="note">{{ request.query_params.get('note') }}</div>{% endif %}
 {% if request.query_params.get('error') %}<div class="settings-hint settings-hint-error" data-dm-flash="error">{{ request.query_params.get('error') }}</div>{% endif %}
+<div class="card settings-banner">
+    <img class="settings-banner-logo" src="{{ static_url('icons/icon-512.png') }}" alt="" width="128" height="128">
+    <div class="settings-banner-main">
+        <div class="settings-banner-head">
+            <span class="settings-banner-title">{{ _("Curo") }}</span>
+        </div>
+        <p class="settings-banner-desc">{{ _("Your own server for the things you keep: the secretary, notes, study, money and what you read, watch and listen to. Each part is a plugin you switch on or off; spaces and tags tie them together. Your data stays on a machine you control, with no cloud account and no telemetry.") }}</p>
+        <dl class="settings-banner-facts">
+            <dt>{{ _("Version") }}</dt><dd>v{{ release_version }}</dd>
+            <dt>{{ _("Release") }}</dt><dd>{{ release_title }}</dd>
+            <dt>{{ _("Edition") }}</dt><dd>{{ _("Self-hosted, single user") }}</dd>
+        </dl>
+    </div>
+</div>
+
 <div class="card settings-hub">
 {% for c in groups %}
     <a class="calendar-row settings-row settings-hub-row" href="{{ c.url }}">
@@ -21,6 +36,4 @@
 </a>
 {% endfor %}
 </div>
-{# What runs, in one quiet line under the menu (audit 3, 2026-12-27: the logo and the paragraph above the menu were crowding it). #}
-<p class="settings-about">{{ _("Curo") }} v{{ release_version }} · {{ release_title }} · {{ _("Self-hosted, single user") }}</p>
 {% endblock %}

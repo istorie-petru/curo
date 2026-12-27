@@ -5650,13 +5650,11 @@ main.settings-page .settings-hub-row .settings-row-name{font-size:var(--text-bas
 main.settings-page .card > :is(p, .settings-hint, .muted, .form-hint, details){padding-inline:var(--space-2);}
 .settings-field-row[hidden]{display:none;}
 /* Settings audit 3 (2026-12-27). A password field is as wide as every other control; the plugins' end slot is one width, so their
-   ⋯ menus stand in one column; the home's version line sits quietly under the menu; a row of only a button keeps the rows' height. */
+   ⋯ menus stand in one column; a row of only a button keeps the rows' height. */
 .settings-field-row input[type="password"]{width:var(--settings-control-w); max-width:100%; box-sizing:border-box; flex:0 0 var(--settings-control-w); min-width:0;}
 .plugin-state{flex:none; min-width:4.75rem; display:inline-flex; justify-content:flex-end; align-items:center;}
 main.settings-page #connections-sync > .card > .settings-field-row{padding-left:calc(var(--space-2) + 32px + var(--space-3));}
-main.settings-page .settings-hub{margin-top:var(--space-4);}
 main.settings-page #sidebar.sidebar-apps > form.settings-field-row{padding-left:calc(var(--space-2) + 32px + var(--space-3) + 36px);}
-main.settings-page .settings-about{margin:var(--space-4) auto 0; padding:0 var(--space-2); font-size:var(--text-sm); color:var(--fg-tertiary);}
 @media (max-width:640px){.settings-field-row input[type="password"]{flex-basis:100%;}
   main.settings-page .settings-field-row:has(> .plugin-state){flex-wrap:nowrap;}
   main.settings-page .settings-field-row:has(> .plugin-state) > .settings-field-label{flex:1 1 0;}
