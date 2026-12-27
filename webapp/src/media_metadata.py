@@ -254,13 +254,15 @@ _DOI = re.compile(r"^10\.\d{4,9}/\S+$")
 
 
 _STEAM = "https://store.steampowered.com/api/"
+_STEAM_EXTRA = re.compile(r"\b(soundtrack|OST|demo|artbook|art book)\b", re.I)  # the store lists these as apps too; they are not games
 
 
 def _steam(q: str) -> list[dict[str, Any]]:
     """Games from the Steam store: its search, then the details (year, studio, summary) of the first few."""
     data = _json(_STEAM + "storesearch/?" + urllib.parse.urlencode({"term": q, "l": "english", "cc": "US"}))
     out = []
-    for i, g in enumerate([g for g in (data.get("items") or []) if g.get("type") == "app"][:8] if isinstance(data, dict) else []):
+    games = [g for g in (data.get("items") or []) if g.get("type") == "app" and not _STEAM_EXTRA.search(g.get("name") or "")] if isinstance(data, dict) else []
+    for i, g in enumerate(games[:8]):
         app_id = str(g.get("id", ""))
         found = {"year": "", "publisher": "", "summary": ""}
         if i < 4:

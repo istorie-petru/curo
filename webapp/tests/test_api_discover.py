@@ -43,7 +43,7 @@ def test_a_wrong_kind_is_refused(tmp_path):
     from src.api_write import EditError
 
     with db.connect(tmp_path / "d.db") as conn:
-        for call in (lambda: api_discover.browse(conn, "game"), lambda: api_discover.add(conn, {"type": "game", "title": "x"}),
+        for call in (lambda: api_discover.browse(conn, "podcast"), lambda: api_discover.add(conn, {"type": "podcast", "title": "x"}),
                      lambda: api_discover.browse(conn, "anime", genre='"}')):
             with pytest.raises(EditError):
                 call()
@@ -139,3 +139,25 @@ def test_migration_177_fills_genres_from_keywords_by_whole_words(tmp_path):
         migrations_library.plack_genres(conn)  # safe twice
         got = {uid: json.loads(g) for uid, g in conn.execute("SELECT uid, genres_json FROM citations")}
     assert got[love] == ["Romance"] and got[space] == []
+
+
+def test_games_are_browsed_and_searched_from_steam(tmp_path, monkeypatch):
+    """István 2026-12-27: Curotrack's Browse looks for games too, on the Steam store's shelves, without demos or hardware."""
+    api_discover._kept.clear()
+    shelf = {"items": [{"id": 1, "type": 0, "name": "Hades"}, {"id": 2, "type": 0, "name": "Steam Deck"},
+                       {"id": 3, "type": 0, "name": "Hades Demo"}, {"id": 4, "type": 1, "name": "A bundle"}, {"id": 1, "type": 0, "name": "Hades"}]}
+
+    def answer(url, data=None, headers=None):
+        if "featuredcategories" in url:
+            return {"top_sellers": shelf, "specials": {"items": []}}
+        if "storesearch" in url:
+            return {"items": [{"id": 7, "type": "app", "name": "Celeste"}, {"id": 8, "type": "app", "name": "Celeste Original Soundtrack"}]}
+        return {}
+
+    monkeypatch.setattr(media_metadata, "_json", answer)
+    with db.connect(tmp_path / "d.db") as conn:
+        [top] = api_discover.browse(conn, "game")["sections"]
+        assert top["key"] == "top" and [(i["title"], i["type"], i["provider"]) for i in top["items"]] == [("Hades", "game", "steam")]
+        found = api_discover.search_many(conn, ["game"], "celeste")
+        assert [(s["title"], [i["title"] for i in s["items"]]) for s in found["sections"]] == [("Games", ["Celeste"])]
+        assert "game" in api_discover.KINDS

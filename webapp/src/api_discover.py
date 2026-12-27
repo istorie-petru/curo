@@ -23,7 +23,7 @@ from . import api_library, db, log, media, media_metadata, plack_genres
 from .db import media as media_db
 from .api_write import EditError
 
-KINDS = ("anime", "manga", "book", "tv", "film")
+KINDS = ("anime", "manga", "book", "tv", "film", "game")  # games from the Steam store (István 2026-12-27: Curotrack tracks them, D35)
 KEPT_FOR = 3600
 SHOWN = 18
 GENRES = ("Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Thriller")
@@ -118,6 +118,26 @@ def _films(key: str) -> list[tuple[str, str, list[dict[str, Any]]]]:
     return out
 
 
+def _games() -> list[tuple[str, str, list[dict[str, Any]]]]:
+    """The Steam store's own shelves: its top sellers and what is on sale now. Demos and Steam's own hardware are left out."""
+    data = media_metadata._json(media_metadata._STEAM + "featuredcategories?" + urllib.parse.urlencode({"l": "english", "cc": "US"}))
+    data = data if isinstance(data, dict) else {}
+
+    def items(key: str) -> list[dict[str, Any]]:
+        seen, out = set(), []
+        for g in (data.get(key) or {}).get("items") or []:
+            name, app_id = str(g.get("name") or ""), str(g.get("id") or "")
+            if g.get("type") != 0 or not app_id or app_id in seen or media_metadata._STEAM_EXTRA.search(name) or name.startswith("Steam "):
+                continue
+            seen.add(app_id)
+            out.append(media_metadata._candidate(
+                provider="steam", id=app_id, type="game", title=name, url=f"https://store.steampowered.com/app/{app_id}",
+                cover_url=f"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{app_id}/library_600x900.jpg"))
+        return out[:SHOWN]
+
+    return [("top", "Top sellers", items("top_sellers")), ("sale", "On sale", items("specials"))]
+
+
 def _check(kind: str) -> None:
     if kind not in KINDS:
         raise EditError("invalid", f"kind must be one of {', '.join(KINDS)}")
@@ -142,6 +162,8 @@ def _lists(kind: str, key: str, genre: str = "", year: int = 0) -> list[tuple[st
         return _held((kind,), _shows)
     if kind == "film":
         return _held((kind, key), lambda: _films(key))
+    if kind == "game":
+        return _held((kind,), _games)
     return _held((kind,), _book_lists)
 
 
@@ -187,7 +209,7 @@ def search(conn: sqlite3.Connection, kind: str, q: str) -> dict[str, Any]:
     return {"items": _marked(conn, [{**r, "type": r["type"] or kind} for r in results]), "note": ""}
 
 
-NAMES = {"book": "Books", "manga": "Manga", "anime": "Anime", "tv": "Series", "film": "Films"}
+NAMES = {"book": "Books", "manga": "Manga", "anime": "Anime", "tv": "Series", "film": "Films", "game": "Games"}
 
 
 def search_many(conn: sqlite3.Connection, kinds: list[str], q: str) -> dict[str, Any]:
@@ -303,7 +325,7 @@ def _starter_make(conn: sqlite3.Connection, path: Path) -> dict[str, Any]:
 
 
 def starter(conn: sqlite3.Connection, path: Path) -> dict[str, Any]:
-    """The shelves Search shows before anything is typed: a few trending books, manga, anime, series and films. Answers what
+    """The shelves Search shows before anything is typed: a few trending books, manga, anime, series, films and games. Answers what
     the file keeps at once; `stale` says it should be fetched again behind the page. With no file yet it is made now."""
     kept = _starter_read(path)
     if kept is None:
