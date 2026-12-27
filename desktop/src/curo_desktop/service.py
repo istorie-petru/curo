@@ -39,12 +39,16 @@ def read_status() -> dict[str, Any]:
         return {}
 
 
+_STATUS_LOCK = __import__("threading").Lock()
+
+
 def _write_status(**fields: Any) -> None:
-    current = read_status()
-    current.update(fields, updated=datetime.now().isoformat(timespec="seconds"), pid=os.getpid())
-    tmp = status_file().with_suffix(".tmp")
-    tmp.write_text(json.dumps(current, indent=2, ensure_ascii=False))
-    os.replace(tmp, status_file())
+    with _STATUS_LOCK:  # the loop and the status thread both write: one read-change-write at a time
+        current = read_status()
+        current.update(fields, updated=datetime.now().isoformat(timespec="seconds"), pid=os.getpid())
+        tmp = status_file().with_suffix(f".{__import__('threading').get_native_id()}.tmp")
+        tmp.write_text(json.dumps(current, indent=2, ensure_ascii=False))
+        os.replace(tmp, status_file())
 
 
 def wake_file():
@@ -106,6 +110,7 @@ class Service:
         self.next_sync = 0.0
         self.next_tell = 0.0
         self.next_folders_look = 0.0
+        self.status_thread = None
 
     def files_bridge(self, cfg):
         """Tasks and events as .ics files, for the kinds switched on in Settings, Files (all off by default)."""
@@ -383,19 +388,9 @@ class Service:
                 self.check_folders()
             except Exception as exc:  # noqa: BLE001
                 _write_status(folders_error=str(exc))
-        if self.syncthing and self.clock() >= self.next_folders_look:
-            # Secretary's rows follow Syncthing between rounds (István, 2026-12-27: Music showed "Up to date, 0 files" and the
-            # server unreached for two minutes after the port opened, while the songs were already coming). Local calls only.
+        if self.syncthing and self.clock() >= self.next_folders_look and not self.status_thread:
             self.next_folders_look = self.clock() + 15
-            try:
-                from .files import folders
-
-                if self.syncthing.running():
-                    host = folders.state().get("server_host") or ""
-                    _write_status(folders=folders.status(self.syncthing), server_link=folders.server_link(self.syncthing),
-                                  link_mbit=folders.link_mbit(host) if host else 0)
-            except Exception:  # noqa: BLE001  the next round writes them again
-                pass
+            self.look_at_folders()
         if self.cfg.features.get("notifications"):
             reminders.fire(self.cache, wake=self.kick.set, cfg=self.cfg)
         try:
@@ -411,6 +406,26 @@ class Service:
                 folders.sidebar(self.cfg)
             except Exception:  # noqa: BLE001  the sidebar is a nicety
                 pass
+
+    def look_at_folders(self) -> bool:
+        """Secretary's rows follow Syncthing between rounds, and while a round is busy (István, 2026-12-27: the volume
+        screen stood still while a big Music folder came in, the loop held by its scan). Local calls only. Answers whether
+        a folder is syncing, so the thread looks again sooner."""
+        from .files import folders
+
+        try:
+            if not (self.syncthing and self.syncthing.running()):
+                return False
+            rows = folders.status(self.syncthing)
+            host = folders.state().get("server_host") or ""
+            _write_status(folders=rows, server_link=folders.server_link(self.syncthing), link_mbit=folders.link_mbit(host) if host else 0)
+            return any(str(r.get("state") or "").startswith("Syncing") for r in rows)
+        except Exception:  # noqa: BLE001  the next look writes them again
+            return False
+
+    def watch_folders(self) -> None:
+        while not self.stop.is_set():
+            self.stop.wait(3 if self.look_at_folders() else 15)
 
     def run(self) -> None:
         lock = open(paths.runtime_dir() / "service.lock", "w")
@@ -440,6 +455,10 @@ class Service:
 
         self.events = Events(self.waker)
         self.events.start()
+        import threading
+
+        self.status_thread = threading.Thread(target=self.watch_folders, name="curo-status", daemon=True)
+        self.status_thread.start()
         self.bus = bus
         while not self.stop.is_set():
             self.step()

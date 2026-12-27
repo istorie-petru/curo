@@ -301,7 +301,7 @@ class Window(Adw.ApplicationWindow):
 
         self.apply_look()
         self.refresh()
-        GLib.timeout_add_seconds(5, self.tick)
+        GLib.timeout_add_seconds(2, self.tick)  # volume progress moves live (the service looks every 3 s while one syncs)
 
     # ---------------------------------------------------------------- frame
     def show(self, key: str) -> None:
@@ -754,6 +754,51 @@ class Window(Adw.ApplicationWindow):
         page.append(scroller(box, 760))
 
     # ---------------------------------------------------------------- Manage
+    def volume_line(self, kind: str, state: str, st: dict[str, Any], f: dict[str, Any] | None, status: dict[str, Any]) -> str:
+        """A volume's line: its state, files, how fast it comes and how long is left while it syncs, the link when that is
+        slow, and its size."""
+        import time
+
+        from ..files.fuse import size_words
+
+        sub = state + (f" · {st['files']} files" if st.get("files") else "")
+        size = st.get("bytes") or (f or {}).get("bytes")  # Syncthing's count while it syncs, else the last storage look
+        seen = self.__dict__.setdefault("volume_seen", {}).setdefault(kind, [])
+        if state.startswith("Syncing") and size:
+            now = time.monotonic()
+            if not seen or seen[-1][1] != size:
+                seen.append((now, size))
+            while len(seen) > 2 and now - seen[0][0] > 30:  # the rate over about the last half minute
+                seen.pop(0)
+            if len(seen) >= 2 and seen[-1][0] > seen[0][0] and seen[-1][1] > seen[0][1]:
+                rate = (seen[-1][1] - seen[0][1]) / (seen[-1][0] - seen[0][0])
+                sub += f" · {size_words(int(rate))}/s"
+                need = int(st.get("need") or 0)
+                if need and rate > 0:
+                    left = need / rate
+                    sub += f" · {round(left / 60)} min left" if left >= 90 else " · under 2 min left"
+            link = int(status.get("link_mbit") or 0)
+            if 0 < link < 1000:  # a slow copy explained (István, 2026-12-27: a cable that ran at 100 Mbit)
+                sub += f" · this PC's link runs at {link} Mbit"
+        else:
+            seen.clear()
+        if size:
+            sub += f" · {size_words(size)}"
+        return sub
+
+    def update_volumes(self, states: dict[str, Any], s: dict[str, Any], info: dict[str, Any], status: dict[str, Any]) -> None:
+        parts = {f["kind"]: f for f in (info.get("folders") or [])} if isinstance(info, dict) else {}
+        for kind, (exp, bar) in list(self.__dict__.get("volume_rows", {}).items()):
+            st = states.get(kind)
+            if st is None:
+                continue
+            state = st.get("state") or "Starting"
+            if kind in (s.get("paused") or []):
+                state = "Paused"
+            exp.set_subtitle(esc(self.volume_line(kind, state, st, parts.get(kind), status)))
+            bar.set_visible(state.startswith("Syncing"))
+            bar.set_value((st.get("done") or 0) / 100)
+
     def fill_manage(self) -> None:
         from ..cli import FOLDER_KINDS
         from ..files import folders
@@ -765,7 +810,8 @@ class Window(Adw.ApplicationWindow):
         states = {r["kind"]: r for r in status.get("folders") or []}
         trips = s.get("trips") or {}
         info = self.storage_info or {}
-        sig = (tuple(sorted(self.cfg.folders.items())), tuple(sorted((k, v.get("state"), v.get("files")) for k, v in states.items())),
+        self.update_volumes(states, s, info, status)  # progress, rate and size in place, every look (no rebuild)
+        sig = (tuple(sorted(self.cfg.folders.items())), tuple(sorted((k, str(v.get("state") or "").split(" ")[0]) for k, v in states.items())),
                tuple(trips), s.get("where"), s.get("computer_id"), s.get("paused_by_hand"), self.cfg.paired, id(self.storage_info),
                tuple(sorted((status.get("server_link") or {}).items())), status.get("message"), status.get("waiting"),
                (status.get("last_sync") or "")[:16])
@@ -782,6 +828,7 @@ class Window(Adw.ApplicationWindow):
         if sig == self.folder_sig:
             return
         self.folder_sig = sig
+        self.volume_rows = {}
         page = self.pages["manage"]
         empty(page)
         box = column()
@@ -804,7 +851,7 @@ class Window(Adw.ApplicationWindow):
             box.append(status_page("folder-remote-symbolic", "Folder Sync Is Off", "", "Connect…",
                                    lambda: self.connect_dialog()))
         else:
-            self.fill_folder_list(box, s, states, {f["kind"]: f for f in info.get("folders") or []})
+            self.fill_folder_list(box, s, states, {f["kind"]: f for f in info.get("folders") or []}, status)
             sync_group = Group(Adw.PreferencesGroup())
             self.fill_folder_sync(sync_group, s)
             box.append(sync_group.group)
@@ -840,7 +887,8 @@ class Window(Adw.ApplicationWindow):
                     "videos": "folder-videos-symbolic", "photos": "folder-pictures-symbolic",
                     "pineart": "applications-graphics-symbolic", "notes": "folder-documents-symbolic", "home": "user-home-symbolic"}
 
-    def fill_folder_list(self, box: Gtk.Box, s: dict[str, Any], states: dict[str, Any], parts: dict[str, Any]) -> None:
+    def fill_folder_list(self, box: Gtk.Box, s: dict[str, Any], states: dict[str, Any], parts: dict[str, Any],
+                         status: dict[str, Any] | None = None) -> None:
         """The volumes that sync here: the server's (Music, Books...) and the ones made here. + makes or adds one."""
         from ..cli import FOLDER_KINDS
         from ..files import folders
@@ -861,19 +909,13 @@ class Window(Adw.ApplicationWindow):
             state = "Paused" if kind in (s.get("paused") or []) else state
             if kind in (s.get("away_paused") or []) and kind not in (s.get("paused") or []):
                 state = "Waits for the server at home"  # Music, Books and Films sync only straight with the server, not through the tunnel
-            sub = state + (f" · {st['files']} files" if st.get("files") else "")
-            from .. import service
-
-            link = int((service.read_status() or {}).get("link_mbit") or 0) if state.startswith("Syncing") else 0
-            if 0 < link < 1000:  # a slow copy explained (István, 2026-12-27: a cable that ran at 100 Mbit)
-                sub += f" · this PC's link runs at {link} Mbit"
-            size = st.get("bytes") or (f or {}).get("bytes")  # Syncthing's count while it syncs, else the last storage look
-            if size:
-                sub += f" · {size_words(size)}"
-            exp = Adw.ExpanderRow(title=esc(folders.label(kind)), subtitle=esc(sub))
+            exp = Adw.ExpanderRow(title=esc(folders.label(kind)), subtitle=esc(self.volume_line(kind, state, st, f, status or {})))
             exp.add_prefix(Gtk.Image(icon_name=self.FOLDER_ICONS.get(kind, "folder-symbolic")))
+            bar = Gtk.LevelBar(value=(st.get("done") or 0) / 100, valign=Gtk.Align.CENTER, width_request=70, visible=state.startswith("Syncing"))
+            exp.add_suffix(bar)
+            self.__dict__.setdefault("volume_rows", {})[kind] = (exp, bar)
             if state.startswith("Syncing"):
-                exp.add_suffix(Gtk.LevelBar(value=(st.get("done") or 0) / 100, valign=Gtk.Align.CENTER, width_request=70))
+                pass
             elif kind in (s.get("paused") or []) or (state.startswith("Paused") and s.get("paused_by_hand")):
                 exp.add_suffix(Gtk.Image(icon_name="media-playback-pause-symbolic", css_classes=["dim-label"],
                                          tooltip_text="Paused by you"))

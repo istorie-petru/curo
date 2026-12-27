@@ -143,7 +143,7 @@ def collection_art(tracks: list[dict[str, Any]], size: int, name: str, icon: str
     firsts, seen = [], set()
     for t in tracks:
         k = art.album_key(t)
-        if t.get("path") and k not in seen:
+        if (t.get("path") or t.get("server_id")) and k not in seen:  # a song that streams has its cover on the server
             seen.add(k)
             firsts.append(t)
         if len(firsts) == 4:
@@ -156,6 +156,24 @@ def collection_art(tracks: list[dict[str, Any]], size: int, name: str, icon: str
         c.set_css_classes([])
         grid.attach(c, i % 2, i // 2, 1, 1)
     return grid
+
+
+def own_picture(under: Gtk.Widget, uid: str, stamp: str, size: int) -> Gtk.Widget:
+    over = Gtk.Overlay(child=under, halign=Gtk.Align.START, valign=Gtk.Align.CENTER)
+    shown = Gtk.Picture(width_request=size, height_request=size, can_shrink=True, content_fit=Gtk.ContentFit.COVER,
+                        css_classes=["cover"], visible=False)
+    over.add_overlay(shown)
+
+    def got(path) -> bool:
+        if path:
+            shown.set_filename(str(path))
+            shown.set_visible(True)
+        return False
+
+    import threading
+
+    threading.Thread(target=lambda: GLib.idle_add(got, art.playlist_picture(uid, stamp)), name="sound-playlist-picture", daemon=True).start()
+    return over
 
 
 class Blurred(Gtk.Widget):
@@ -596,7 +614,7 @@ class SoundWindow(Adw.ApplicationWindow):
             songs = self.kept(self.lib.by_rel(p.get("tracks") or [], missing=config.load().sound_show_missing))
             return self.page(p.get("name") or "Playlist", self.song_list(songs, heading=p.get("name"), playlist=uid, kind="Playlist",
                                                                          description=p.get("description") or "",
-                                                                         icon="view-list-bullet-symbolic"))
+                                                                         icon="view-list-bullet-symbolic", picture=p.get("picture") or ""))
         return self.page("Home", self.home())
 
     def search(self, text: str) -> None:
@@ -740,7 +758,8 @@ class SoundWindow(Adw.ApplicationWindow):
     # lists -----------------------------------------------------------------------------------------------------------
 
     def song_list(self, tracks: list[dict[str, Any]], heading: str | None = None, album: dict | None = None,
-                  playlist: str | None = None, kind: str = "", icon: str = "", made: bool = False, description: str = "") -> Gtk.Widget:
+                  playlist: str | None = None, kind: str = "", icon: str = "", made: bool = False, description: str = "",
+                  picture: str = "") -> Gtk.Widget:
         self.listed = tracks
         col = vbox(18, margin_top=18, margin_bottom=32, margin_start=18, margin_end=18)
         if album or heading:
@@ -754,6 +773,8 @@ class SoundWindow(Adw.ApplicationWindow):
                 title = album.get("album") or ""
             else:
                 pic = collection_art(tracks, 200, heading or "", icon, made)
+                if playlist and picture:  # the playlist's own picture, set on the web: over the made art once it's here
+                    pic = own_picture(pic, playlist, picture, 200)
                 sub = []
                 title = heading or ""
             here = [t for t in tracks if not t.get("missing")]
@@ -1318,7 +1339,7 @@ class SoundWindow(Adw.ApplicationWindow):
 
     def artist_grid(self, artists: list[dict[str, Any]]) -> Gtk.Widget:
         many = lambda n, w: f"{n} {w}" + ("" if n == 1 else "s")  # noqa: E731
-        return self.tiles(artists, lambda a: art.artist_card(a["artist"], a.get("path"), album_firsts(a)), lambda a: a["artist"],
+        return self.tiles(artists, lambda a: art.artist_card(a["artist"], a.get("path"), album_firsts(a), a.get("server_id")), lambda a: a["artist"],
                           lambda a: many(a["albums"], "album") if a.get("albums") else many(a["tracks"], "song"),
                           lambda a: self.open_artist(a["artist"]), round_=True, empty=("system-users-symbolic", "No Artists"),
                           menu_of=lambda a: self.many_menu(lambda: self.artist_songs(a["artist"])))
@@ -1457,7 +1478,7 @@ class SoundWindow(Adw.ApplicationWindow):
         pic = Cover(None, 200)
         pic.add_css_class("round")
         pic.remove_css_class("card")
-        pic.set_track(art.artist_card(name, row.get("path"), album_firsts(row)))
+        pic.set_track(art.artist_card(name, row.get("path"), album_firsts(row), row.get("server_id")))
         groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
         for t in tracks:
             if t.get("album"):
@@ -2096,7 +2117,7 @@ class SoundApp(Adw.Application):
             except (AttributeError, OSError):
                 pass
             made = art.warm(albums, stop=lambda: self.lib.gen != gen)
-            return made + art.warm([art.artist_card(a["artist"], a.get("path"), album_firsts(a)) for a in artists], stop=lambda: self.lib.gen != gen)
+            return made + art.warm([art.artist_card(a["artist"], a.get("path"), album_firsts(a), a.get("server_id")) for a in artists], stop=lambda: self.lib.gen != gen)
 
         background(work)
 

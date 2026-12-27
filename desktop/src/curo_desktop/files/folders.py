@@ -632,6 +632,7 @@ def status(st: Syncthing) -> list[dict[str, Any]]:
                 row["files"] = info.get("localFiles", 0)
                 row["bytes"] = info.get("localBytes", 0)  # what is on this computer now, also while it syncs
                 row["done"] = 100 if not total else round(100 * (total - need) / total)
+                row["need"] = need  # what is still to come: Secretary works out the rate and the time left from it
                 if kind in (s.get("away_paused") or []):
                     row["state"] = "Waits for home"
                 elif kind in (s.get("trips") or {}):
@@ -715,6 +716,12 @@ def check(st: Syncthing, fuse: Fuse | None = None, busy: set[str] | None = None)
             continue  # waiting for the user's answer
         if busy and folder_id in busy:
             continue  # someone is still editing there: looked at once the grace window has passed
+        if kind in MIRRORS and folder_id in (s.get("looked") or {}):
+            try:  # a copy still coming in: every file that lands would mean a walk of the whole folder, holding the loop
+                if st.folder_status(folder_id).get("needBytes"):
+                    continue
+            except SyncthingError:
+                pass
         root = local_path(kind)
         name = label(kind)
         try:
@@ -728,6 +735,7 @@ def check(st: Syncthing, fuse: Fuse | None = None, busy: set[str] | None = None)
                     activity.log(f"{name}: {len(settled)} file(s) changed on two computers; the later change kept, "
                                  f"the other in the Bin" if any(b for _k, b in settled) else
                                  f"{name}: {len(settled)} file(s) brought back under their name")
+            s.setdefault("looked", {})[folder_id] = True
             v = fuse.check(folder_id, root, ignored, _by_sync(st, folder_id, root))
             if v.first_look:
                 fuse.mark(folder_id, root)

@@ -469,3 +469,35 @@ def test_a_song_only_on_the_server_shows_and_streams_the_original(tmp_path, monk
     assert _uri(rows["Away"], "https://curo.example") == ("https://curo.example/api/v1/media/music/tracks/8/stream", True)
     here = next(r for r in lib.tracks() if r["path"])
     assert _uri(here, "https://curo.example")[1] is False  # on this computer: played from here, not streamed
+
+
+def test_a_song_that_only_streams_takes_its_cover_from_curo(tmp_path, monkeypatch):
+    """István, 2026-12-27: genres and playlists showed made art only; their songs aren't on this computer."""
+    monkeypatch.setenv("CURO_HOME", str(tmp_path))
+    from curo_desktop import config
+    from curo_desktop.api.transport import ApiError, Unreachable
+    from curo_desktop.music import art
+
+    asked = []
+
+    class T:
+        def request(self, method, path, query=None):
+            asked.append(path)
+            if self.down:
+                raise Unreachable("down")
+            if path.endswith("/7/cover"):
+                return b"\x89PNG-not-really"
+            raise ApiError(404, "not_found", "none")
+
+    t = T()
+    t.down = True
+    monkeypatch.setattr("curo_desktop.api.connect", lambda timeout=20: type("A", (), {"t": t})())
+    monkeypatch.setattr(config.Config, "paired", property(lambda self: True))
+    song = {"title": "S", "artist": "A", "album": "B", "server_id": 7, "path": ""}
+    assert art.cover(song, 128) is None  # away: not noted as missing
+    t.down = False
+    assert art.cover(song, 512).read_bytes().startswith(b"\x89PNG")
+    assert art.cover({**song, "album": "C", "server_id": 8}, 512) is None
+    assert art.cover({**song, "album": "C", "server_id": 8}, 512) is None
+    assert asked.count("/api/v1/media/music/tracks/8/cover") == 1  # a song with none isn't asked again
+    assert art.cover({**song, "album": "D"}, 512, online=False) is None and "/api/v1/media/music/tracks/7/cover" in asked

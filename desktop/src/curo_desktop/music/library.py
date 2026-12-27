@@ -235,7 +235,7 @@ class Library:
     def _albums(self) -> list[dict[str, Any]]:
         with self._lock:
             return [dict(r) for r in self.conn.execute(
-                "SELECT COALESCE(NULLIF(albumartist, ''), artist) AS artist, album, COUNT(*) AS tracks, SUM(path != '') AS here, MIN(path) AS path "
+                "SELECT COALESCE(NULLIF(albumartist, ''), artist) AS artist, album, COUNT(*) AS tracks, SUM(path != '') AS here, MAX(path) AS path, MAX(server_id) AS server_id "
                 "FROM tracks WHERE album != '' GROUP BY 1, 2 ORDER BY 1 COLLATE NOCASE, 2 COLLATE NOCASE")]
 
     def where(self, sql: str, args: tuple = (), order: str = "") -> list[dict[str, Any]]:
@@ -254,7 +254,7 @@ class Library:
     def _artists(self) -> list[dict[str, Any]]:
         with self._lock:
             return [dict(r) for r in self.conn.execute(
-                "SELECT COALESCE(NULLIF(albumartist, ''), artist) AS artist, COUNT(*) AS tracks, COUNT(DISTINCT album) AS albums, MIN(path) AS path, "
+                "SELECT COALESCE(NULLIF(albumartist, ''), artist) AS artist, COUNT(*) AS tracks, COUNT(DISTINCT album) AS albums, MAX(path) AS path, MAX(server_id) AS server_id, "
                 "GROUP_CONCAT(path, char(10)) AS paths "
                 "FROM tracks WHERE COALESCE(NULLIF(albumartist, ''), artist) != '' GROUP BY 1 ORDER BY 1 COLLATE NOCASE")]
 
@@ -266,7 +266,7 @@ class Library:
         counts: dict[str, int] = {}
         first: dict[str, dict[str, Any]] = {}
         with self._lock:
-            for row in self.conn.execute("SELECT genre, path, album, artist, albumartist FROM tracks WHERE genre != '' ORDER BY album != '' DESC, path"):
+            for row in self.conn.execute("SELECT genre, path, server_id, album, artist, albumartist FROM tracks WHERE genre != '' ORDER BY album != '' DESC, path = '', path"):
                 for one in {x.strip() for x in row["genre"].replace(",", ";").split(";") if x.strip()}:
                     counts[one] = counts.get(one, 0) + 1
                     first.setdefault(one, dict(row))
