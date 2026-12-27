@@ -37,16 +37,18 @@
       h("div", { class: "snd-grid snd-playlists" },
         S.words() ? null : tile("#/liked", S.heartArt(), "Liked songs", liked ? many(liked, "song") : ""),
         lib.playlists.filter(named).map((p) => tile(link("playlist", p.uid), picture(p, tracksOf(p.tracks)), p.name, many(p.tracks.length, "song") + (p.rules ? " · fills itself" : "")))),
-      live.some((c) => c.key !== "favourites") ? h("h2", {}, "From your listening") : null,
+      live.some((c) => c.key !== "favourites" && named(c)) ? h("h2", {}, "From your listening") : null,
       h("div", { class: "snd-grid" }, live.filter((c) => c.key !== "favourites" && named(c))
         .map((c) => tile(link("collection", c.key), S.mixArt(tracksOf(c.tracks), 300, c.name, c.key), c.name, many(c.tracks.length, "song")))),
       // A month's or a year's Top, kept when it ended (István 2026-12-27), waits behind one row; a search finds them here too.
       ...(S.words() ? [past.some(named) ? h("h2", {}, "Past tops") : null, h("div", { class: "snd-grid" }, past.filter(named).map(pastTile))]
-        : past.length ? [S.look.group("", S.look.linkRow("history", "Past tops", many(past.length, "playlist") + ", kept as each month and year ended", "#/past"))] : [])];
+        : past.length ? [...S.look.group("", S.look.linkRow("trophy", "Past tops", many(past.length, "playlist") + ", kept as each month and year ended", "#/past"))] : [])];
   };
   // The kept Tops ("past-…" from the server): out of the playlists, under Past tops, newest first.
   const isPast = (c) => c.key.startsWith("past-");
-  const pastTile = (c) => tile(link("collection", c.key), S.mixArt(tracksOf(c.tracks), 300, c.name, c.key), c.name, many(c.tracks.length, "song"));
+  // "November 2026" under the tile ("Top of November 2026" did not fit and two months read alike); the name stays whole for search.
+  const pastTile = (c) => tile(link("collection", c.key), S.mixArt(tracksOf(c.tracks), 300, c.name, c.key), c.name.replace(/^Top of /, ""),
+    (c.name.startsWith("Top of ") ? "Top · " : "") + many(c.tracks.length, "song"));
   views.past = () => {
     const lib = S.library(), past = lib.collections.filter(isPast);
     if (!past.length) return [empty("Nothing kept yet: a Top is kept here when its month or year ends")];
