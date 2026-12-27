@@ -52,7 +52,9 @@
   let open = null; // {uid} of the entry whose page shows
   let cameFrom = "";  // Curotrack: the collection an entry was opened from, which stays lit on its page
   let asked = "";  // an entry asked for by the address (?open=<uid>), opened once the library is read
-  let query = "", searchTimer = 0, turn = 0;
+  let query = "", searchTimer = 0, turn = 0, carry = false;
+  // The pages whose list the search field narrows; their words live in the address (cd.searchKeep), so Back brings them back.
+  const SEARCHED = ["search", "library", "tracking", "list", "series", "collection", "authors", "genres", "care", "browse"];
   const browseKept = new Map();
   let f = {};
   try { f = JSON.parse(sessionStorage.getItem(FKEY) || "{}") || {}; } catch (e) { f = {}; }
@@ -124,6 +126,7 @@
     allByUid = new Map(lib.items.map((i) => [i.uid, i]));
     lib.items = lib.items.filter(inPart);
     byUid = new Map(lib.items.map((i) => [i.uid, i]));
+    const first = !loaded;
     loaded = true;
     paintKinds();
     paintCollections();
@@ -135,6 +138,7 @@
       history.replaceState(null, "", location.pathname + "#/item/" + encodeURIComponent(uid));
     }
     render();
+    if (first && cd.searchKeep.traverse()) cd.searchKeep.restore();  // Back from another page: where the list was left
   }
 
   // ---- covers and cards ----
@@ -461,6 +465,16 @@
     paint();
     return h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("span", { class: "plk-sec-title" }, h("h2", {}, t("Trending")), seg)), row);
   }
+  // The sources' answers are kept for this visit, so Back to a search draws its results at once and finds its place again.
+  const answers = new Map();
+  function answered(operation, params) {
+    const key = operation + JSON.stringify(params);
+    if (!answers.has(key)) {
+      if (answers.size > 30) answers.delete(answers.keys().next().value);
+      answers.set(key, call(operation, params).catch((e) => { answers.delete(key); throw e; }));
+    }
+    return answers.get(key);
+  }
   function search(r) {
     const kinds = findKinds(), kind = kinds.length === 1 ? kinds[0] : "";
     const q = query.trim();
@@ -500,13 +514,13 @@
     const mark = ++turn;
     const unreachable = () => { if (mark === turn) out.replaceChildren(h("p", { class: "plk-note" }, t("The sources could not be reached. Try again in a moment."))); };
     if (q && kind) {
-      call("mediaSearch", { kind, q }).then((found) => {
+      answered("mediaSearch", { kind, q }).then((found) => {
         if (mark !== turn) return;
         const items = fresh(found.items);
         out.replaceChildren(found.note ? h("p", { class: "plk-note" }, found.note) : "", items.length ? grid(items, (x) => foundCard(x, kind)) : h("p", { class: "plk-note" }, t("Nothing new found.")));
       }).catch(unreachable);
     } else if (q) {
-      call("mediaSearchKinds", { kinds: kinds.join(","), q }).then((found) => {
+      answered("mediaSearchKinds", { kinds: kinds.join(","), q }).then((found) => {
         if (mark !== turn) return;
         const shelves = found.sections.map((s) => [s, fresh(s.items)]).filter(([, items]) => items.length)
           .map(([s, items]) => foundShelf(kindLabel(s.key), String(items.length), items, s.key, () => change({ find: s.key, genre: "", year: "" })));
@@ -2284,7 +2298,8 @@
     field.addEventListener("input", () => {
       query = field.value;
       const r = route();
-      if (["home", "item", "found"].includes(r.name) && query.trim()) { location.hash = SEARCH_HREF; return; }
+      if (["home", "item", "found"].includes(r.name) && query.trim()) { carry = true; location.hash = SEARCH_HREF; return; }
+      if (SEARCHED.includes(r.name)) cd.searchKeep.write(query);
       clearTimeout(searchTimer);
       searchTimer = setTimeout(render, r.name === "search" ? 350 : 80);
     });
@@ -2316,7 +2331,23 @@
     if (filtersPanel && !filtersPanel.hidden) { closeFilters(); filtersButton.focus(); return; }  // floating panels close on Esc (rules)
     if (document.body.classList.contains("plk-drawer-open")) drawer(false);
   });
-  window.addEventListener("hashchange", () => { closeFilters(); drawer(false); if (route().name !== "item") open = null; if (!["search", "library", "tracking", "list", "series", "collection", "authors", "genres", "care", "browse"].includes(route().name)) { query = ""; if (field) field.value = ""; } render(); view.scrollTop = 0; window.scrollTo(0, 0); });
+  // A searched page reached by Back or Forward takes its words from its address; one reached by a link keeps what is typed
+  // (moving from Search to a list narrows that list too, as before) and writes it into its own address.
+  function takeQuery() {
+    const r = route();
+    if (!SEARCHED.includes(r.name)) { query = ""; if (field) field.value = ""; return; }
+    if (cd.searchKeep.traverse() || "q" in r.params || !carry && !query) query = cd.searchKeep.read();
+    carry = false;
+    if (field) field.value = query;
+    cd.searchKeep.write(query);
+  }
+  window.addEventListener("hashchange", () => {
+    closeFilters(); drawer(false); if (route().name !== "item") open = null;
+    takeQuery();
+    render();
+    view.scrollTop = 0;
+    if (cd.searchKeep.traverse()) cd.searchKeep.restore(); else window.scrollTo(0, 0);
+  });
   // Back from the reader: the place read may have moved on.
   window.addEventListener("pageshow", (e) => { if (e.persisted) load(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && loaded && !player) load(); });
@@ -2335,6 +2366,7 @@
   // An entry asked for by its address (/plack?open=<uid>, where the old Library's links now land) opens on its own page, in its own part.
   asked = new URLSearchParams(location.search).get("open") || "";
   if (asked) history.replaceState(null, "", location.pathname + location.hash);
+  if (SEARCHED.includes(route().name)) { query = cd.searchKeep.read(); if (field) field.value = query; }  // a reload keeps the search
   load();
   careFollow().catch(() => {});  // a run started before this page was opened is followed too
 })();

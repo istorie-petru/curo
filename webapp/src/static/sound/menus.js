@@ -42,7 +42,7 @@
   const deletePlaylist = (p) => cd.confirm("Delete the playlist " + p.name + "?").then(async (yes) => { if (!yes) return false; await attempt(async () => {
     await api.musicDeletePlaylist({ uid: p.uid });
     await S.load();
-    if (location.hash === link("playlist", p.uid)) location.hash = "#/"; else S.render();
+    if (location.hash.split("?")[0] === link("playlist", p.uid)) location.hash = "#/"; else S.render();
     toast("Playlist deleted", { actionLabel: "Undo", onAction: () => attempt(async () => { await api.musicRestorePlaylist({ uid: p.uid }); await S.load(); S.render(); }, "It could not be restored") });
   }, "The playlist could not be deleted"); return true; });
   S.deletePlaylist = deletePlaylist;

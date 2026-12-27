@@ -114,7 +114,7 @@
         const file = field("picture").files[0];
         if (file || field("remove_picture").value) await sendPicture(uid, file);
         await S.load();
-        if (added) { added(body.name); S.render(); } else if (p || location.hash === link("playlist", uid)) S.render(); else location.hash = link("playlist", uid);
+        if (added) { added(body.name); S.render(); } else if (p || location.hash.split("?")[0] === link("playlist", uid)) S.render(); else location.hash = link("playlist", uid);
       } } });
     box.querySelectorAll('input[type="text"], input[type="number"]').forEach((input) => input.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) { e.preventDefault(); w.go.click(); }

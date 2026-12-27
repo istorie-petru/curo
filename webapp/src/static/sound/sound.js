@@ -384,6 +384,7 @@
   // (filters.js), and on a page with a list, those its search words match. Home and Search look in all the music.
   const LOCAL = new Set(["songs", "albums", "artists", "genres", "recent", "liked", "playlists", "album", "artist", "genre", "playlist", "mix", "collection"]);
   let pageWords = "", pageQuery = null;
+  let started = false;  // the first drawing has happened
   const keeps = (t) => (!window.ccSound.keep || window.ccSound.keep(t)) && (!pageQuery || pageQuery.test({ ...t, title: title(t) }));
   const pick = (list) => list.filter(keeps);
   const mine = () => pick(lib.tracks);
@@ -646,21 +647,31 @@
     for (const t of mine()) for (const g of (genreList(t).length ? genreList(t) : ["No genre"])) { if (!found.has(g)) found.set(g, []); found.get(g).push(t); }
     return [...found].sort((a, b) => a[0].localeCompare(b[0]));
   };
+  // The page's address without the search words, which ride along as ?q= (cd.searchKeep) so Back brings them back.
+  const page = () => location.hash.split("?")[0];
   function route() {
-    const [name, ...rest] = location.hash.replace(/^#\/?/, "").split("/").map((s) => { try { return decodeURIComponent(s); } catch (e) { return s; } });
+    const [name, ...rest] = page().replace(/^#\/?/, "").split("/").map((s) => { try { return decodeURIComponent(s); } catch (e) { return s; } });
     return { name: views[name] ? name : "home", args: rest };
   }
   function render() {
     const { name, args } = route();
     closeMenu();
-    const same = view.dataset.route === location.hash;
+    const same = view.dataset.route === page();
     const top = same ? view.scrollTop : 0;
     keptRows = same ? view.querySelectorAll(".snd-line[data-i]").length : 0;
-    view.dataset.route = location.hash;
+    view.dataset.route = page();
     if (!same) chosen.clear();
     table = null;
-    // A new page starts with an empty search; on a page with a list the field searches that list.
-    if (!same && name !== "search") { search.value = ""; pageWords = ""; pageQuery = null; }
+    // A new page starts with an empty search, unless Back or Forward brought it back with its words; on a page with a list the
+    // field searches that list.
+    if (!same && name !== "search") {
+      const words = LOCAL.has(name) && (cd.searchKeep.traverse() || !started) ? cd.searchKeep.read() : "";
+      search.value = words;
+      pageWords = words;
+      const q = words ? window.ccSoundQuery.compile(words) : null;
+      pageQuery = q && !q.empty ? q : null;
+      if (!words) cd.searchKeep.write("");
+    }
     search.setAttribute("aria-label", window.t(LOCAL.has(name) ? "Search this page" : "Search music"));
     if (!["care", "stats", "playlists"].includes(name) || (name === "playlists" && !lib.tracks.length)) header("");
     view.replaceChildren();
@@ -676,7 +687,7 @@
     view.scrollTop = top;
     fades();
     // A new page fades in; drawing the same one again does not move.
-    if (drawn !== location.hash) { drawn = location.hash; view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter"); }
+    if (drawn !== page()) { drawn = page(); view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter"); }
     document.dispatchEvent(new CustomEvent("snd:chosen"));
     paintPressed();
     if (name === "lyrics") paintLyrics();
@@ -1160,6 +1171,7 @@
       pageWords = words;
       const q = words ? window.ccSoundQuery.compile(words) : null;
       pageQuery = q && !q.empty ? q : null;
+      cd.searchKeep.write(words);
       render();
       return;
     }
@@ -1168,6 +1180,7 @@
   // Searching from a page without a list of its own shows Songs, narrowed by the words (István 2026-12-24).
   function songsSearch(words) {
     history.replaceState(null, "", "#/songs");
+    cd.searchKeep.write(words);
     view.dataset.route = "#/songs";  // drawn as the same page, so the words stay
     pageWords = words;
     const q = words ? window.ccSoundQuery.compile(words) : null;

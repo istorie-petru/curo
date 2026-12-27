@@ -58,7 +58,7 @@
 
   // ---- the place, from the hash (the old #links, #starred, #feeds still open their place) ----
   function readPlace() {
-    const raw = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    const raw = decodeURIComponent(location.hash.split("?")[0].replace(/^#\/?/, ""));  // ?q= is the search (cd.searchKeep)
     const [first, ...rest] = raw.split("/");
     const old = { starred: "saved" };
     const name = old[first] || first || "unread";
@@ -905,8 +905,8 @@
   // The header's search looks in what the page shows: articles, links, feeds or episodes.
   if (field) {
     let timer = 0;
-    field.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { query = field.value.trim(); if (place.name === "settings") location.hash = "#/all"; else render(); }, 250); });
-    field.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); query = field.value.trim(); render(); } });
+    field.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { query = field.value.trim(); if (place.name === "settings") location.hash = "#/all"; else { cd.searchKeep.write(query); render(); } }, 250); });
+    field.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); query = field.value.trim(); cd.searchKeep.write(query); render(); } });
   }
   // Among the podcasts the header's + follows a podcast (István 2026-12-26: on a phone it is the only way, no buttons under the header).
   const amongPodcasts = () => ["podcasts", "podcast", "track"].includes(place.name);
@@ -965,8 +965,10 @@
     place = readPlace();
     drawer(false);
     if (was.name !== place.name || was.keyword !== place.keyword || was.uid !== place.uid) { openUid = ""; items = []; next = ""; episodesHere = []; episodesNext = ""; showHere = null; }
+    // Back and Forward bring each place's own words back; a click keeps what is typed and writes it into the new address.
+    if (cd.searchKeep.traverse()) { query = cd.searchKeep.read(); if (field) field.value = query; } else cd.searchKeep.write(query);
     render();
-    window.scrollTo(0, 0);
+    if (cd.searchKeep.traverse()) cd.searchKeep.restore(); else window.scrollTo(0, 0);
   });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadSide().then(() => { if (isList() && !openUid) loadItems(); }); });
 
@@ -991,8 +993,10 @@
   if (sideShows) cd.contextMenu(sideShows, (el) => { const a = el.closest("[data-show]"); const s = a && showOf(a.dataset.show); return s ? showItems(s) : null; });
 
   place = readPlace();
+  query = cd.searchKeep.read();  // a reload or Back from another page keeps the search
+  if (field) field.value = query;
   if (location.hash && !location.hash.startsWith("#/")) history.replaceState(null, "", "#/" + (place.name === "unread" ? "" : place.name));
   view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…")));
-  loadSide().then(render);
+  loadSide().then(() => { render(); if (cd.searchKeep.traverse()) cd.searchKeep.restore(); });
   restorePlayer();
 })();
