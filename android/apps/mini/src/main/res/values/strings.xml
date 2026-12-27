@@ -169,8 +169,6 @@
     <string name="transfers">Transfers</string>
     <string name="when_uploads_finish_or_stop">When uploads finish or stop</string>
     <string name="undo">Undo</string>
-    <string name="browse">Browse</string>
-    <string name="all_files">All files</string>
     <string name="folder">Folder</string>
     <string name="remove_from_this_device">Remove from this device</string>
     <string name="save_on_this_device">Save on this device</string>
@@ -215,10 +213,6 @@
     <string name="nothing_has_changed_lately">Nothing has changed lately</string>
     <string name="see_all">See all</string>
     <string name="spaces_and_tags">Spaces and tags</string>
-    <string name="collection">Collection</string>
-    <string name="from_a_device">From a device</string>
-    <string name="starters">Starters</string>
-    <string name="your_own_files">Your own files</string>
     <string name="selected">%1$s selected</string>
     <string name="clear_selection">Clear selection</string>
     <string name="select_all">Select all</string>
@@ -799,9 +793,6 @@
     <string name="changing_more_dates_needs_the_server">Changing more than one date needs the server. Try again when it answers.</string>
     <string name="explorer">Explorer</string>
     <string name="notebook">Notebook</string>
-    <string name="places">Places</string>
-    <string name="notebook_line">Notes, journal, citations and entries</string>
-    <string name="journal_line">This week\'s page</string>
     <string name="four_weeks">4 weeks</string>
     <string name="today_comma">Today, %1$s</string>
     <plurals name="n_items">

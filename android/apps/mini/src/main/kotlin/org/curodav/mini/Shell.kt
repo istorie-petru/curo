@@ -91,7 +91,7 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     // Back from another part's first screen leads to Today; each part handles its own screens before this.
     // Notebook is a place of Explorer, so back from its first screen goes to Explorer (Curo 6).
     BackHandler(enabled = state.place != Place.Today && state.place != Place.More) {
-        if (state.place == Place.Notes) { mini.go(Place.Files); files.selectTab(FileTab.Explore) } else { mini.go(Place.Today); tasks.tab(TaskTab.Agenda) }
+        if (state.place == Place.Notes) { mini.go(Place.Files); files.selectTab(FileTab.Files) } else { mini.go(Place.Today); tasks.tab(TaskTab.Agenda) }
     }
 
     fun go(place: Place) {
@@ -99,7 +99,7 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
             Place.Today -> tasks.tab(TaskTab.Agenda)
             Place.Tasks -> tasks.tab(TaskTab.Tasks)
             Place.Notes -> notes.tab(NoteTab.Explore)
-            Place.Files -> files.selectTab(FileTab.Explore)
+            Place.Files -> if (state.place == Place.Files) files.home() else files.selectTab(FileTab.Files)  // again on Explorer: back to α
             Place.More -> Unit
         }
         mini.go(place)

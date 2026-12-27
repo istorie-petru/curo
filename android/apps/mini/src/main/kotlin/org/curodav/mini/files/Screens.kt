@@ -125,7 +125,7 @@ private fun FilesBody(state: FilesState, settings: AppSettings, model: FilesView
         alerts.show(if (state.undoIds.isEmpty()) CurodavAlert(text) else CurodavAlert(text, AlertKind.Undo, tr(R.string.undo), model::undoDelete, model::clearUndo))
         model.clearMessage()
     }
-    BackHandler(enabled = state.selected.isNotEmpty() || state.doc != null || state.screen != null || state.searching || state.tab != Tab.Explore) { model.back() }
+    BackHandler(enabled = state.selected.isNotEmpty() || state.doc != null || state.screen != null || state.query.isNotBlank() || state.tab != Tab.Files || state.path != model.volumeOf(state.path).path) { model.back() }
 
     val onTabs = state.doc == null && state.screen == null
     Scaffold(
@@ -141,13 +141,14 @@ private fun FilesBody(state: FilesState, settings: AppSettings, model: FilesView
     }
     else Box {
         val chips: @Composable () -> Unit = {
-            org.curodav.design.CurodavChip(tr(R.string.browse), tab != Tab.Saved) { model.selectTab(Tab.Explore) }
+            // One chip a volume, found on the server; a tap hops to that volume's top.
+            val at = model.volumeOf(state.path)
+            state.volumes.forEach { v -> org.curodav.design.CurodavChip(v.label, tab == Tab.Files && v == at) { model.openFolder(v.path) } }
             org.curodav.design.CurodavChip(tr(R.string.on_this_phone), tab == Tab.Saved) { model.selectTab(Tab.Saved) }
-            org.curodav.design.CurodavChip(tr(R.string.all_files), false) { model.openRoot() }
         }
         when (tab) {
-            Tab.Explore -> ExploreScreen(state, settings, model, chips) { menu = it }
-            Tab.Files -> FilesTab(state, settings, model, chips, onMenu = { menu = it }, onNewFolder = { dialog = Dialog.NewFolder }, onMoveSelected = { dialog = Dialog.Move(state.items.filter { it.path in state.selected }) })
+            Tab.Files -> FilesTab(state, settings, model, chips, onMenu = { menu = it }, onNewFolder = { dialog = Dialog.NewFolder }, onMoveSelected = { dialog = Dialog.Move(state.items.filter { it.path in state.selected }) },
+                onRename = { model.clearSelection(); dialog = Dialog.Rename(it) })
             Tab.Saved -> SavedScreen(state, settings, model, chips) { menu = it }
         }
     }

@@ -57,6 +57,8 @@ internal fun placeName(folder: String): String {
     val inside = when {
         folder == alpha || folder.startsWith("$alpha/") -> folder.removePrefix(alpha)
         folder == "Home" || folder.startsWith("Home/") -> folder.removePrefix("Home")
+        // A device's volume reads as its name, the way the chips name it.
+        folder.startsWith("Volumes/") -> return folder.removePrefix("Volumes/").replace("/", " / ")
         else -> return folder.ifEmpty { "/" }
     }.trim('/')
     return if (inside.isEmpty()) "α" else "α / " + inside.replace("/", " / ")

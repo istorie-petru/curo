@@ -37,10 +37,22 @@ sealed interface Doc {
 }
 
 /** The dashboard and the folder browser (together "Browse"), and what is saved on the phone. */
-enum class Tab { Explore, Files, Saved }
+enum class Tab { Files, Saved }
 
-/** The server's top folders: back from one of them goes to Explore. */
-private val TOPS = setOf("Home", "Volumes", "Collections", "Templates", Paths.ROOT)
+/** A volume of the Explorer (the web's canon): α, Curo's own (Collections/Notes on the server: the notes and one's own files),
+ *  then each folder a device syncs (Volumes/<name>), lettered β, γ... as the web letters them by default. */
+data class Volume(val label: String, val path: String) {
+    fun holds(p: String) = p == path || p.startsWith("$path/") || (path == Paths.ROOT && (p == TEMPLATES || p.startsWith("$TEMPLATES/")))
+}
+
+/** Templates is kept at the top of the server's tree and shows inside α, as on the web. */
+const val TEMPLATES = "Templates"
+private val GREEK = "αβγδεζηθικλμνξοπρστυφχψω".map { it.toString() }
+
+/** The volumes found on the server: α always, then the device folders in the order listed. */
+fun volumesOf(shared: List<FileItem>): List<Volume> =
+    listOf(Volume("α", Paths.ROOT)) + shared.filter { it.isFolder }.mapIndexed { i, f -> Volume("${GREEK.getOrElse(i + 1) { "·" }} ${f.name}", f.path) }
+
 
 /** Full screens pushed over the tabs. */
 enum class Screen { Recent }
@@ -53,9 +65,9 @@ data class ConflictState(val folder: String, val queue: List<Pending>, val taken
 
 data class FilesState(
     val connection: Connection? = null,
-    val tab: Tab = Tab.Explore,
+    val tab: Tab = Tab.Files,
     val screen: Screen? = null,
-    val path: String = "",
+    val path: String = Paths.ROOT,
     val items: List<FileItem> = emptyList(),
     val canAdd: Boolean = false,
     val canFolder: Boolean = false,
@@ -74,6 +86,8 @@ data class FilesState(
     val results: List<FileItem>? = null,
     val selected: Set<String> = emptySet(),
     val spaces: List<FileItem> = emptyList(),
+    /** The volumes to hop between; α is the default. */
+    val volumes: List<Volume> = listOf(Volume("α", Paths.ROOT)),
     /** The managed folders on the server (Collections: Notes, Books, Music, ...), empty on a server older than files as the truth. */
     val collections: List<FileItem> = emptyList(),
     val recent: List<FileItem> = emptyList(),
@@ -173,7 +187,8 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         val all = (kept ?: offline.loadListing("Collections"))?.items.orEmpty().filter { it.isFolder }
         val collections = all.filter { it.path != Paths.ROOT }.sortedBy { order.indexOf(it.name).let { i -> if (i < 0) order.size else i } }
         val own = if (all.isEmpty()) emptyList() else listOf(FileItem("α", Paths.ROOT, "folder"), FileItem("Templates", "Templates", "folder"))
-        _state.update { it.copy(spaces = (own + volumes).filter { f -> f.isFolder }, collections = collections, read = it.read || kept != null) }
+        _state.update { it.copy(spaces = (own + volumes).filter { f -> f.isFolder }, collections = collections, read = it.read || kept != null,
+            volumes = volumesOf(volumes)) }
     }
 
     private fun loadRecent() = launch { c ->
@@ -222,10 +237,11 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         open(path)
     }
 
-    /** Where All files opens: Collections on a server that keeps files as the truth, Home on an older one. */
-    fun root(): String = if (_state.value.collections.isNotEmpty()) "Collections" else ""
+    /** The volume a path is in; α for anything else. */
+    fun volumeOf(path: String): Volume = _state.value.volumes.firstOrNull { it.path != Paths.ROOT && it.holds(path) } ?: _state.value.volumes.first()
 
-    fun openRoot() = openFolder(root())
+    /** The Explorer's start: α's own folder. */
+    fun home() = openFolder(Paths.ROOT)
 
     fun startSearch() = _state.update { it.copy(tab = Tab.Files, screen = null, searching = true) }
     fun stopSearch() = _state.update { it.copy(searching = false, query = "", results = null) }
@@ -241,9 +257,10 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
             s.selected.isNotEmpty() -> _state.update { it.copy(selected = emptySet()) }
             s.doc != null -> _state.update { it.copy(doc = null) }
             s.screen != null -> _state.update { it.copy(screen = null) }
-            s.searching -> stopSearch()
-            s.tab == Tab.Files && s.path.isNotEmpty() && s.path !in TOPS -> open(s.path.substringBeforeLast('/', "").let { if (it in TOPS && root().isEmpty()) "" else it })
-            s.tab != Tab.Explore -> selectTab(Tab.Explore)
+            s.searching || s.query.isNotBlank() -> stopSearch()
+            s.tab == Tab.Saved -> selectTab(Tab.Files)
+            // Up one folder; a volume's top is the Explorer's top, where Back leaves for Today.
+            s.path != volumeOf(s.path).path -> volumeOf(s.path).let { v -> s.path.substringBeforeLast('/', "").let { up -> open(if (v.holds(up)) up else v.path) } }
             else -> return false
         }
         return true

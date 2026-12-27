@@ -166,8 +166,6 @@
     <string name="transfers">Transferuri</string>
     <string name="when_uploads_finish_or_stop">Când încărcările se termină sau se opresc</string>
     <string name="undo">Anulează acțiunea</string>
-    <string name="browse">Răsfoiește</string>
-    <string name="all_files">Toate fișierele</string>
     <string name="folder">Dosar</string>
     <string name="remove_from_this_device">Elimină de pe acest dispozitiv</string>
     <string name="save_on_this_device">Salvează pe acest dispozitiv</string>
@@ -212,10 +210,6 @@
     <string name="nothing_has_changed_lately">Nimic nu s-a schimbat în ultimul timp</string>
     <string name="see_all">Vezi tot</string>
     <string name="spaces_and_tags">Spații și etichete</string>
-    <string name="collection">Colecție</string>
-    <string name="from_a_device">De pe un dispozitiv</string>
-    <string name="starters">Modele de început</string>
-    <string name="your_own_files">Fișierele tale</string>
     <string name="selected">%1$s selectate</string>
     <string name="clear_selection">Golește selecția</string>
     <string name="select_all">Selectează tot</string>
@@ -821,9 +815,6 @@
     <string name="changing_more_dates_needs_the_server">Schimbarea mai multor date are nevoie de server. Încearcă din nou când răspunde.</string>
     <string name="explorer">Explorator</string>
     <string name="notebook">Notițe</string>
-    <string name="places">Locuri</string>
-    <string name="notebook_line">Notițe, jurnal, citate și intrări</string>
-    <string name="journal_line">Pagina săptămânii</string>
     <string name="four_weeks">4 săptămâni</string>
     <string name="today_comma">Azi, %1$s</string>
     <plurals name="n_items">
