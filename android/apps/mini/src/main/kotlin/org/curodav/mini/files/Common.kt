@@ -2,6 +2,17 @@ package org.curodav.mini.files
 
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -166,10 +177,53 @@ internal fun FileRow(
             if (marks.waiting) add(tr(R.string.waiting_to_be_sent))
         }.joinToString(" · ")
     }
-    Box {
-        CurodavListRow(shownName(item), iconFor(item), subtitle = detail, leading = { FileThumb(item, model, selected = selected) },
-            onClick = { if (selecting) model.toggleSelect(item.path) else onOpen(item) },
-            onLongClick = { model.toggleSelect(item.path) })
-        if (!selecting) IconButton(onClick = { onMenu(item) }, Modifier.align(Alignment.CenterEnd)) { Icon(Icons.Filled.MoreVert, tr(R.string.actions_for, item.name)) }
+    // A table row, as an explorer's: small icon, the name on one line, then size and date in their columns (István 2026-12-27).
+    val scheme = MaterialTheme.colorScheme
+    val extra = remember(item, marks, showFolder) {
+        buildList {
+            val folder = item.path.substringBeforeLast('/', "")
+            if (showFolder) add(placeName(folder))
+            if (saved) add(tr(R.string.saved_on_this_device))
+            if (marks.waiting) add(tr(R.string.waiting_to_be_sent))
+        }.joinToString(" · ")
     }
+    Row(Modifier.fillMaxWidth().background(if (selected) scheme.secondaryContainer else Color.Transparent)
+        .combinedClickable(onClick = { if (selecting) model.toggleSelect(item.path) else onOpen(item) }, onLongClick = { model.toggleSelect(item.path) })
+        .heightIn(min = 44.dp).padding(start = 16.dp, end = if (selecting) 16.dp else 0.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        FileThumb(item, model, size = 28.dp, corner = 6.dp, selected = selected)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Text(shownName(item), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (extra.isNotEmpty()) Text(extra, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (settings.showDetails) {
+            Text(if (item.isFolder) "" else sizeText(item.size), Modifier.width(SIZE_COLUMN), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.End, maxLines = 1)
+            Text(shortDate(item.modified), Modifier.width(DATE_COLUMN), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.End, maxLines = 1)
+        }
+        if (!selecting) IconButton(onClick = { onMenu(item) }, Modifier.size(40.dp)) { Icon(Icons.Filled.MoreVert, tr(R.string.actions_for, item.name), Modifier.size(20.dp), tint = scheme.onSurfaceVariant) }
+    }
+}
+
+internal val SIZE_COLUMN = 64.dp
+internal val DATE_COLUMN = 64.dp
+
+/** A file's date in its column: day and month this year, the year alone before. */
+internal fun shortDate(modified: String, today: java.time.LocalDate = java.time.LocalDate.now()): String {
+    val d = runCatching { java.time.LocalDate.parse(modified.take(10)) }.getOrNull() ?: return ""
+    return if (d.year == today.year) org.curodav.design.CurodavWords.date(d, "d MMM") else "${d.year}"
+}
+
+/** The table's head over a folder's rows. */
+@Composable
+internal fun FileTableHead(settings: AppSettings) {
+    val style = MaterialTheme.typography.labelSmall
+    val c = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth().padding(start = 56.dp, end = 40.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(tr(R.string.name), Modifier.weight(1f), style = style, color = c)
+        if (settings.showDetails) {
+            Text(tr(R.string.size), Modifier.width(SIZE_COLUMN), style = style, color = c, textAlign = TextAlign.End)
+            Text(tr(R.string.date), Modifier.width(DATE_COLUMN), style = style, color = c, textAlign = TextAlign.End)
+        }
+    }
+    androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

@@ -223,7 +223,7 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
                         }
                     }
                 }
-                else -> LazyColumn { items(shown, key = { it.path }) { item -> Box(Modifier.animateItem()) { FileRow(item, state.marks(item), model, settings, onMenu, showFolder = state.results != null) { openItem(model, it, note) } } } }
+                else -> LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp)) { item(key = "head") { FileTableHead(settings) }; items(shown, key = { it.path }) { item -> Box(Modifier.animateItem()) { FileRow(item, state.marks(item), model, settings, onMenu, showFolder = state.results != null) { openItem(model, it, note) } } } }
             }
         }
     }
