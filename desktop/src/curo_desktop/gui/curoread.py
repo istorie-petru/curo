@@ -251,7 +251,7 @@ class Home(Page):
             self.box.append(cards)
         cols = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=1, max_children_per_line=2, homogeneous=False,
                            column_spacing=24, row_spacing=18, valign=Gtk.Align.START)
-        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, hexpand=True, width_request=300)
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, hexpand=True, width_request=280)
         shown = {i["uid"] for i in going}
         rest = shelf.units([i for i in s.reading() if i["uid"] not in shown], on("series"))
         fresh = shelf.units(s.recently_added(), on("series"))
@@ -259,7 +259,7 @@ class Home(Page):
             left.append(self.block("Reading", rest[:6], "reading" if len(rest) > 6 else ""))
         if fresh:
             left.append(self.block("Recently Added", fresh[:8], "browse" if len(fresh) > 8 else ""))
-        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, width_request=300)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, width_request=280)
         if on("figures"):
             right.append(self.figures())
         if on("collections") and s.collections:
@@ -1089,6 +1089,11 @@ class Win(Adw.ApplicationWindow):
         bp.add_setter(self.split, "collapsed", True)
         bp.add_setter(self.side_button, "active", False)
         self.add_breakpoint(bp)
+        small = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 480sp"))  # a phone-wide window: the search slims
+        for target, prop, value in ((self.split, "collapsed", True), (self.side_button, "active", False),
+                                    (self.search, "width-chars", 1), (self.search, "placeholder-text", "Search")):
+            small.add_setter(target, prop, value)
+        self.add_breakpoint(small)
         self.body = Gtk.Stack()
         self.body.add_named(Adw.Spinner(), "wait")
         self.body.add_named(self.split, "main")
@@ -1370,11 +1375,11 @@ class Win(Adw.ApplicationWindow):
                             (1.0 if shelf.done(i) else shelf.fraction(i), shelf.progress_text(i)))
             prog = Gtk.Box(spacing=8, valign=Gtk.Align.CENTER)
             row.append(prog)
-            bar = progress_bar(value, 110)
+            bar = progress_bar(value, 80)  # narrow enough that a row fits a phone-wide window
             bar.set_opacity(1 if value > 0 else 0)
             prog.append(bar)
             prog.append(Gtk.Label(label=(label if "series" not in u else f"{round(value * 100)}%") if value > 0 else "", css_classes=["cr-dim"],
-                                  width_chars=7, xalign=0))
+                                  width_chars=5, xalign=0))
             r = Gtk.ListBoxRow(child=row)
             r.unit = u
             self.right_click(r, lambda u=u: self.unit_menu(u))

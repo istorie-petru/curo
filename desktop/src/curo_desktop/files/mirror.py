@@ -200,7 +200,8 @@ def _refused(done: subprocess.CompletedProcess) -> None:
         raise Held("The server's folder is missing or empty, so nothing was changed here", [])
     if done.returncode not in (0, 24):  # 24: some files vanished on the server while it ran, which is fine
         tail = done.stderr.decode(errors="replace").strip().splitlines()[-1:] or [f"exit {done.returncode}"]
-        raise MirrorError("rsync: " + tail[0])
+        said = re.sub(r"\[\w+\]\s*", "", re.sub(r"^rsync( error)?:\s*", "", tail[0]))  # rsync names itself and its part
+        raise MirrorError("rsync: " + said)
 
 
 def fuse(local: Path, seen: Look) -> str | None:
