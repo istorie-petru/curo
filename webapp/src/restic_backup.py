@@ -93,7 +93,8 @@ def _run(args: list[str], repo: Path, secret: str, *, cwd: Path | None = None, i
     if not exe:
         raise ResticError("restic is not installed")
     env = {k: v for k, v in os.environ.items() if not k.startswith("RESTIC_")}
-    nice = ["nice", "-n", "10"] if shutil.which("nice") else []
+    # gently: a first snapshot reads every file, and must not take the disk from everything else on the server
+    nice = (["nice", "-n", "15"] if shutil.which("nice") else []) + (["ionice", "-c", "3"] if shutil.which("ionice") else [])
     fd, key_file = tempfile.mkstemp(prefix="curodav-restic-")  # mkstemp makes it 0600
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -370,9 +371,39 @@ def _verify(backup_dir: Path, where: str, repo: Path, secret: str, now: str) -> 
     return _note(backup_dir, where, verified=now, damaged="")
 
 
+# Set by curo-ctl import (curodav_import.py): Curo then holds Curodav's media as hard links, and a first snapshot would write
+# tens of gigabytes beside Curodav's own backups of the same files, on a disk that may hold less than it shows. The snapshots
+# wait until someone starts them (Settings, Backups, Differences-only backups, Start).
+WAITING_KEY = "restic_waits"
+
+
+def waiting(db_path: Path) -> str:
+    """Why the snapshots wait, or ""."""
+    from . import db
+
+    try:
+        with db.connect(db_path, reuse_schema=True) as conn:
+            return db.get_app_meta(conn, WAITING_KEY) or ""
+    except sqlite3.Error:
+        return ""
+
+
+def waiting_in(conn: sqlite3.Connection) -> str:
+    row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (WAITING_KEY,)).fetchone()
+    return row[0] if row else ""
+
+
+def start_waiting(conn: sqlite3.Connection) -> None:
+    conn.execute("DELETE FROM app_meta WHERE key = ?", (WAITING_KEY,))
+    conn.commit()
+
+
 def after_backup(db_path: Path, backup_dir: Path) -> threading.Thread | None:
-    """Starts the snapshots in the background; None without restic (one that went away after use is noted there)."""
+    """Starts the snapshots in the background; None without restic (one that went away after use is noted there), or while
+    they wait to be started (WAITING_KEY)."""
     if not binary() and not password(db_path):
+        return None
+    if waiting(db_path):
         return None
 
     def work() -> None:

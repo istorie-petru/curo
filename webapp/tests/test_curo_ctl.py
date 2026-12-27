@@ -352,3 +352,14 @@ def test_beside_curodav_never_takes_a_curodav_host(tmp_path):
 def test_beside_curodav_suggests_curo_next_to_curodavs_address(tmp_path):
     out = _beside(tmp_path, f"CURODAV_DEPLOY_ENV='{tmp_path / 'none'}'; beside_suggest")
     assert out.strip() == "curo.example.org"
+
+
+def test_every_update_fences_curo_in_so_it_never_freezes_the_server(tmp_path):
+    """A heavy first pass after the import on István's server took the whole container: Curo now gets a fixed share."""
+    out = _helpers(tmp_path, f"""UNIT_FILE='{tmp_path / "curo.service"}'; LIMITS_DROPIN="$UNIT_FILE.d/10-limits.conf"
+systemctl() {{ echo "systemctl $*"; }}
+write_limits; write_limits; cat "$LIMITS_DROPIN" """)
+    assert out.count("systemctl daemon-reload") == 1, "unchanged limits need no reload"
+    for line in ("MemoryMax=50%", "MemoryHigh=40%", "CPUQuota=150%", "IOWeight=30", "Nice=10", "IOSchedulingClass=best-effort"):
+        assert line in out
+    assert "write_limits" in (SCRIPTS / "ctl" / "core.sh").read_text().split('log "Restarting ${APP_NAME}.service..."')[0][-200:]

@@ -416,7 +416,7 @@
   "best_ms": 8.9
  },
  "page /settings/backups": {
-  "queries": 19,
+  "queries": 20,
   "best_ms": 9.4
  },
  "page /settings/general": {

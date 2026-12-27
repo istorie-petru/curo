@@ -170,6 +170,35 @@ EOF
   systemctl daemon-reload
 }
 
+# Curo's share of the machine, kept in a drop-in that every install and update writes again: with its helper processes it
+# never takes more than half the memory or 1.5 cores, and yields disk and CPU to everything else, so a heavy first pass
+# (or a bug) slows Curo down instead of freezing the host or a Curodav beside it. Over the limit only Curo is restarted.
+# A drop-in with a higher number (20-*.conf) beside it changes these values.
+LIMITS_DROPIN="${UNIT_FILE}.d/10-limits.conf"
+write_limits() {
+  local tmp
+  install -d -m 0755 "${UNIT_FILE}.d"
+  tmp="$(mktemp "${LIMITS_DROPIN}.XXXXXX")"
+  cat > "$tmp" <<'LIMITS'
+# curo -- managed by curo-ctl, written again on every install and update. Override in 20-*.conf beside it.
+[Service]
+MemoryHigh=40%
+MemoryMax=50%
+MemorySwapMax=256M
+CPUWeight=50
+CPUQuota=150%
+IOWeight=30
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TasksMax=512
+LIMITS
+  chmod 0644 "$tmp"
+  if cmp -s "$tmp" "$LIMITS_DROPIN" 2>/dev/null; then rm -f "$tmp"; return 0; fi
+  mv "$tmp" "$LIMITS_DROPIN"
+  systemctl daemon-reload
+}
+
 health_check() {
   local url="http://127.0.0.1:${TARGET_PORT}${HEALTH_PATH}"
   # 90s budget (45 attempts x 2s): main.py's lifespan runs a synchronous
@@ -573,6 +602,7 @@ cmd_update() {
     if [ -n "$snapshot" ]; then record_snapshot "$snapshot" "$release_dir"; fi
   fi
 
+  write_limits
   log "Restarting ${APP_NAME}.service..."
   SERVICE_STOPPED=0
   systemctl restart "${APP_NAME}.service" || warn "systemd could not restart ${APP_NAME}.service."

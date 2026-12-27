@@ -388,6 +388,7 @@ def describe(p: Plan) -> list[str]:
         lines.append("Paths pointed at Curo's folders: " + ", ".join(f"{t} ({n})" for t, n in sorted(mentions.items())))
     if meta.get("syncthing_on") == "1":
         lines.append("Syncthing stays with Curodav; turn it on in Curo (Settings, Connections) after Curodav stops.")
+    lines.append("Differences-only backups wait until you start them in Curo (Settings, Backups): Curodav's keep the files the two share.")
     if pushes:
         lines.append(f"{pushes} phone push subscription(s) stay with Curodav; allow notifications on Curo's address to get Curo's.")
     need = db_size + p.bytes
@@ -609,6 +610,9 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=None, yes_big
                 switched = {k for k in ((row[0] if row else "") or "").split(",") if k}
                 conn.execute("INSERT INTO app_meta (key, value) VALUES ('modules_enabled', ?) "
                              "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (",".join(sorted(switched | p.forced_modules)),))
+        if _has_table(conn, "app_meta"):  # the differences-only backups wait to be started (restic_backup.WAITING_KEY)
+            conn.execute("INSERT INTO app_meta (key, value) VALUES ('restic_waits', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                         (f"import {time.strftime('%Y-%m-%d')}",))
         if _has_table(conn, "push_subscriptions"):
             conn.execute("DELETE FROM push_subscriptions")
         conn.commit()

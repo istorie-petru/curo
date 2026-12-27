@@ -638,3 +638,34 @@ def test_settings_put_a_snapshot_back_in_the_background_and_say_so(pages, place,
     with db.connect(db_path, reuse_schema=True) as conn:
         assert "is back" in conn.execute("SELECT group_concat(message) FROM processes WHERE ref = 'backup:snapshot-put-back'").fetchone()[0]
     assert sid
+
+
+def test_after_an_import_the_snapshots_wait_until_someone_starts_them(fake, place):
+    """István's server (2026-12-27): the first snapshot after the import read the hard-linked media and wrote about 30 GB
+    while Curodav backed the same files up, until the container stopped answering."""
+    db_path, backups, _ = place
+    _set_up(place, second=False)
+    with db.connect(db_path) as conn:
+        db.set_app_meta(conn, restic_backup.WAITING_KEY, "import 2026-12-27")
+    assert restic_backup.waiting(db_path) and restic_backup.after_backup(db_path, backups) is None
+    assert restic_backup.snapshots(db_path, backups, "local") == []
+    with db.connect(db_path) as conn:
+        restic_backup.start_waiting(conn)
+    restic_backup.after_backup(db_path, backups).join(60)
+    assert len(restic_backup.snapshots(db_path, backups, "local")) == 1
+
+
+def test_settings_shows_waiting_snapshots_and_starts_them(fake, place, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    db_path, backups, _ = place
+    monkeypatch.setenv("CC_DB_PATH", str(db_path))
+    monkeypatch.setenv("CC_BACKUP_DIR", str(backups))
+    monkeypatch.setenv("CC_DEPLOY_MODE", "local")
+    with db.connect(db_path) as conn:
+        db.set_app_meta(conn, restic_backup.WAITING_KEY, "import 2026-12-27")
+    with TestClient(main.create_app()) as client:
+        page = client.get("/settings/backups").text
+        assert "left off by the import from Curodav" in page and "/settings/backups/restic/start" in page
+        assert client.post("/settings/backups/restic/start", follow_redirects=False).status_code in (302, 303)
+    assert restic_backup.waiting(db_path) == ""

@@ -53,8 +53,10 @@ def storage_page(request: Request):
 @router.get(PATH)
 def backups_page(request: Request, conn=Depends(get_db)):
     settings = request.app.state.settings
+    watch = backup_watch.status(settings.backup_dir)
+    watch["restic"]["waiting"] = restic_backup.waiting_in(conn)
     ctx = {"active_tab": "settings_backups", "crumbs": _CRUMBS, "title": "Backups",
-           "kept_backups": auto_backups.list_backups(settings.backup_dir), "watch": backup_watch.status(settings.backup_dir),
+           "kept_backups": auto_backups.list_backups(settings.backup_dir), "watch": watch,
            "daily": auto_backups.DAILY, "picture_backup_items": [{"uid": key, "name": name} for key, name in picture_backups.LEVELS],
            "picture_backup_level": picture_backups.level(settings.db_path)}
     older = data_health.list_backups(settings.backup_dir)
@@ -69,6 +71,13 @@ def back_up_now(request: Request):
     auto_backups.make(settings.db_path, settings.backup_dir, "manual")
     restic_backup.after_backup(settings.db_path, settings.backup_dir)
     return _back("Backed up")
+
+
+@router.post(PATH + "/restic/start")
+def start_snapshots(request: Request, conn=Depends(get_db)):
+    """The differences-only backups the import left waiting start with the next backup."""
+    restic_backup.start_waiting(conn)
+    return _back("Differences-only backups start with the next backup")
 
 
 @router.post("/settings/storage/count")

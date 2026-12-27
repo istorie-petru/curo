@@ -98,6 +98,7 @@ def test_the_import_brings_the_data_and_leaves_curodav_as_it_was(curodav, tmp_pa
         meta = dict(conn.execute("SELECT key, value FROM app_meta").fetchall())
         assert conn.execute("SELECT title FROM tasks").fetchall() == [("Read Kant",)]
         assert conn.execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] == 0
+    assert meta["restic_waits"].startswith("import "), "the differences-only backups wait to be started"
     assert meta["syncthing_on"] == "0" and meta["music_folder"] == f"{new.resolve()}/libraries/Music"
     assert set(plugins.on_keys()) >= {"curodav", "curonotes", "curodemic", "purse", "curotrack", "curocast"}
 
