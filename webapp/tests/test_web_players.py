@@ -29,6 +29,20 @@ def test_the_profile_menu_marks_the_player_you_are_in(client):  # noqa: F811
     assert _marked(client.get("/").text) == ["Curo"]
 
 
+def test_add_fits_its_part_in_name_and_files(client):  # noqa: F811
+    """István 2026-12-27: the + says what the part holds and takes only its files; Curotrack takes every kind."""
+    def add(path):
+        m = re.search(r'data-plk-add data-accept="([^"]*)" title="([^"]*)"', client.get(path).text)
+        return set(m.group(1).split(",")), m.group(2)
+    read, read_name = add("/curoread")
+    finn, finn_name = add("/curofinn")
+    track, track_name = add("/curotrack")
+    assert read_name == "Add a book" and finn_name == "Add a film or series" and track_name == "Add to Curotrack"
+    assert {".epub", ".pdf", ".cbz"} <= read and not read & {".mp4", ".mkv"}
+    assert {".mp4", ".mkv", ".webm"} <= finn and not finn & {".epub", ".pdf"}
+    assert read | finn <= track
+
+
 def test_the_profile_menu_is_homes_in_every_app(client):  # noqa: F811
     """István 2026-12-26: the same menu on every page (only the marked app differs); an app's settings sit in its own sidebar."""
     for path in ("/", "/curoread", "/curofinn", "/curotrack", "/sound"):

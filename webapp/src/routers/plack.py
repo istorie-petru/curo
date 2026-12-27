@@ -31,7 +31,7 @@ def _part(request: Request, part: str):
     from .. import plugins
 
     on = [k for k, (_, _, plugin) in PARTS.items() if plugins.is_on(plugin)]
-    return templates.TemplateResponse("plack.html", {"request": request, "add_accept": plack_web.ADD_ACCEPT, "part": part,
+    return templates.TemplateResponse("plack.html", {"request": request, "add_accept": plack_web.add_accept(part), "part": part,
                                                      "part_name": PARTS[part][1], "parts_on": ",".join(on)})
 
 

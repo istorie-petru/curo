@@ -274,7 +274,14 @@ def part_of(kind: str | None) -> str:
     return PART_OF.get(kind or "", "books")
 
 
-ADD_ACCEPT = ",".join(dict.fromkeys(db.citation_library.UPLOAD_ACCEPT.split(",") + media_books.ACCEPT.split(",") + list(video.EXTENSIONS)))
+BOOK_ACCEPT = list(dict.fromkeys(db.citation_library.UPLOAD_ACCEPT.split(",") + media_books.ACCEPT.split(",")))
+ADD_ACCEPT = ",".join(dict.fromkeys(BOOK_ACCEPT + list(video.EXTENSIONS)))
+# Each part's Add takes only its own files (István 2026-12-27): Curoread books and comics, Curofinn films and episodes.
+PART_ACCEPT = {"read": ",".join(BOOK_ACCEPT), "finn": ",".join(video.EXTENSIONS)}
+
+
+def add_accept(part: str) -> str:
+    return PART_ACCEPT.get(part, ADD_ACCEPT)
 
 
 def add(conn: sqlite3.Connection, chosen: dict[str, Any], kind: str, status: str = "", token: str = "",

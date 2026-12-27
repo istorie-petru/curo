@@ -21,8 +21,10 @@
   // `kinds` are what a part holds, `find` what Search asks the sources for. The body's data-parts names the parts that are switched on.
   const PARTS = {
     track: { kinds: ["book", "comic", "manga", "article", "anime", "film", "tv", "game", "podcast"], find: ["book", "manga", "anime", "tv", "film"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") },
-    read: { kinds: ["book", "comic", "manga"], find: ["book", "manga"], headings: { current: t("Reading"), planned: t("To read") }, plan: t("Plan to read"), going: t("Reading now"), none: t("No books yet"), drop: t("Books, comics and manga") },
-    finn: { kinds: ["anime", "film", "tv"], find: ["anime", "film", "tv"], headings: { current: t("Watching"), planned: t("To watch") }, plan: t("Plan to watch"), going: t("Watching now"), none: t("No anime, films or series yet"), drop: t("Films and episodes") },
+    read: { kinds: ["book", "comic", "manga"], find: ["book", "manga"], headings: { current: t("Reading"), planned: t("To read") }, plan: t("Plan to read"), going: t("Reading now"), none: t("No books yet"), drop: t("Books, comics and manga"),
+      add: { title: t("Add a book"), label: t("Drop books, comics or manga here, or choose them"), done: t("Added to Curoread") } },
+    finn: { kinds: ["anime", "film", "tv"], find: ["anime", "film", "tv"], headings: { current: t("Watching"), planned: t("To watch") }, plan: t("Plan to watch"), going: t("Watching now"), none: t("No anime, films or series yet"), drop: t("Films and episodes"),
+      add: { title: t("Add a film or series"), label: t("Drop films or episodes here, or choose them"), done: t("Added to Curofinn") } },
     game: { kinds: ["game"], find: [], headings: { current: t("Playing"), planned: t("To play") }, plan: t("Plan to play"), going: t("Playing now"), none: t("No games yet"), drop: t("Books, comics, films and episodes") },
   };
   const PART_KEY = PARTS[document.body.dataset.part] ? document.body.dataset.part : "track", PART = PARTS[PART_KEY];
@@ -586,7 +588,9 @@
   // their entry, and a manga's chapters become one file. Books and comics keep their file; films and episodes go into Videos.
   // "Add without a file" tracks a work that has none. ----
   // This part's kinds first (an entry of another kind is added there and its page opens).
-  const ADD_KINDS = [["book", "Book"], ["manga", "Comic"], ["film", "Film"], ["tv", "Series"], ["anime", "Anime"]].sort((a, b) => Number(!PART.kinds.includes(a[0])) - Number(!PART.kinds.includes(b[0])));
+  // The kinds Add makes: a player's own only (Curoread books and comics, Curofinn films, series and anime); Curotrack all of them.
+  const ADD_ALL = [["book", "Book"], ["manga", "Comic"], ["film", "Film"], ["tv", "Series"], ["anime", "Anime"]];
+  const ADD_KINDS = PART.add && ADD_ALL.some(([k]) => PART.kinds.includes(k)) ? ADD_ALL.filter(([k]) => PART.kinds.includes(k)) : ADD_ALL.sort((a, b) => Number(!PART.kinds.includes(a[0])) - Number(!PART.kinds.includes(b[0])));
   const BOOK_KINDS = new Set(["book", "manga"]);
   const personName = (a) => (typeof a === "string" ? a : [a.given, a.family].filter(Boolean).join(" "));
   const SOURCE_KEEP = ["provider", "id", "cover_url", "summary", "publisher", "isbn", "total", "url", "subtitle"];
@@ -682,7 +686,10 @@
       reads.forEach((r) => { if (!used.has(r.token)) dropToken(r.token); }); // a cover or details.json of no manga
       return pages;
     };
-    adding = cd.window.add({ title: t("Add to Curotrack"), label: t("Drop books, comics, films or episodes here, or choose them"), formats: "EPUB, PDF, MOBI, CBZ, CBR, MP4, MKV, WEBM", accept: known,
+    // The window says what this part takes, and lists its own formats (the page's accept list, from the server).
+    const add = PART.add || { title: t("Add to Curotrack"), label: t("Drop books, comics, films or episodes here, or choose them"), done: t("Added to Curotrack") };
+    const formats = exts.map((x) => x.replace(/^\./, "").toUpperCase()).join(", ");
+    adding = cd.window.add({ title: add.title, label: add.label, formats, accept: known,
       folders: true, files, skipped, bare: t("Add without a file"),
       wanted: (f) => exts.some((x) => f.name.toLowerCase().endsWith(x)) || /^(details\.json|cover\.(png|jpe?g|webp))$/i.test(f.name),
       before: (all) => { parts = new Set(mangaFolders(all).mangas.flatMap((r) => [...r.chapters.map((c) => c.file), r.details, r.cover])); },
@@ -695,7 +702,7 @@
         starterKept = null;
         await load();
         if (uids.length > 1) cd.toast(t("Added %(n)s entries", { n: uids.length }));
-        else { cd.toast(t("Added to Curotrack")); openItem(uids[0]); }  // one of another part opens there (openItem)
+        else { cd.toast(add.done); openItem(uids[0]); }  // one of another part opens there (openItem)
       } });
   }
   // One entry's page: its details on the left, the sources for its kind on the right.

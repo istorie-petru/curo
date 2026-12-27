@@ -27,8 +27,9 @@
     {{ header_bar(scope=part_name, label='Search your library', live=true, field={'data-search': true, 'spellcheck': 'false'}, filters_attr='data-plk-filters', station=true) }}
     {# Library care's picker and action while it shows (as Sound's). #}
     <div class="plk-context" data-plk-context></div>
-    {# The header's one + (canon 2.2: no text in a header bar): every kind Curotrack holds. #}
-    <button type="button" class="header-add plk-add-btn" data-plk-add data-accept="{{ add_accept }}" title="{{ _("Add") }}" aria-label="{{ _("Add to %(a)s", a=(part_name|tr)) }}">{{ icon('plus', 'icon-sm') }}</button>
+    {# The header's one + (canon 2.2: no text in a header bar): what this part holds, and only its files (István 2026-12-27). #}
+    {% set _add = {'read': _("Add a book"), 'finn': _("Add a film or series")}.get(part) or _("Add to %(a)s", a=(part_name|tr)) %}
+    <button type="button" class="header-add plk-add-btn" data-plk-add data-accept="{{ add_accept }}" title="{{ _add }}" aria-label="{{ _add }}">{{ icon('plus', 'icon-sm') }}</button>
 {% endcall %}
 <aside class="plk-side" id="plkSide" aria-label="{{ part_name|tr }}">
     {# Curotrack tracks, its players read and play (István 2026-12-26). Curotrack is Home, Browse (the sources), then collections, as AniList: one
