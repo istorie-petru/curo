@@ -17,11 +17,13 @@ and the API and MCP keep answering.
 | Curofinn | Anime, films and series, with the player | Curotrack |
 | Curosound | Music, with the player | Curotrack |
 | Curogame | The games you play | Curotrack |
-| Curocast | Feeds, articles, saved links and (later) podcasts | Curotrack |
+| Curocast | Feeds, articles, saved links and podcasts | Curotrack |
+| Pineart | Pictures you collect and photos you keep: a feed, boards and collections | |
 
 Turning a player on turns Curotrack on with it; turning Curotrack off takes its players along (Settings, Plugins says so).
 
-Versions: Curo counts its own, from 6. This is 6.0.0-dev; the first stable release is Curo 6.
+Versions: Curo counts its own, from 6, as MAJOR.YY.MMDD: Curo 6, released on 27 December 2026, is 6.26.1227 (a second release
+the same day adds .1). Releases are on `main`; `dev` is where work happens. What changed in each: CHANGELOG.md.
 
 ## Install
 
@@ -47,15 +49,15 @@ nginx on 8380, its own sign-in cookie (signing in to Curo never signs you out of
 
 Step by step, with the read-only deploy key the private repository needs: docs/DEPLOY.md. In short:
 
-    sudo git clone -b dev git@github-curo:istorie-petru/curo.git /tmp/curo-boot && sudo /tmp/curo-boot/scripts/curo-ctl install
+    sudo git clone -b main git@github-curo:istorie-petru/curo.git /tmp/curo-boot && sudo /tmp/curo-boot/scripts/curo-ctl install
     sudo curo-ctl import --from /srv/curodav --dry-run     # reads only: what would come over, how big, whether it fits
     sudo curo-ctl import --from /srv/curodav               # copies; Curodav is only read and keeps running
 
-Then open `http://<server>:8300/` at home and sign in with your Curodav account. Until Curo 6, updates come from the `dev`
-branch (`CURO_BRANCH` changes it).
+Then open `http://<server>:8300/` at home and sign in with your Curodav account. Updates come from `main`, the
+releases (`CURO_BRANCH=dev` follows development instead).
 
-While Curodav still answers on the public address, `curo-ctl network setup` refuses, so the two never fight over the tunnel;
-`--take-over` hands the address to Curo when you decide to switch.
+Beside Curodav, `curo-ctl network setup` gives Curo its own address on Curodav's tunnel (for example `curo.` in front of your
+domain) and changes nothing of Curodav's; `--take-over` hands the main address to Curo when you decide to switch.
 
 ## Where things are
 
