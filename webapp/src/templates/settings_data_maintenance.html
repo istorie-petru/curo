@@ -22,7 +22,7 @@
 {% include "_settings_status_cards.html" %}
 
 
-{% call section_row('') %}{{ _("Status") }}{% endcall %}
+{# No heading: the figures and the chart sit at the top of the page (István 2026-12-27). #}
 {# What the database holds, at a glance (István 2026-12-27, "Data I want graphics"): three figures, then one bar of the records by
    kind with its key; the checks and repairs stay in each row's ⋯. #}
 {% set _kinds = [('Events', entities.event_count, 'blue'), ('Tasks', entities.task_count, 'green'), ('Notes', entities.note_count, 'amber'),
