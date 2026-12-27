@@ -5574,14 +5574,14 @@ html[data-explorer-size="l"] .explorer-tile-art{height:168px;}
 
 /* Settings pages (base.html adds .settings-page under /settings): one centred column of rounded cards, a quiet
    section title above each card and an icon badge before a row's label (_settings_rows.html, icon_name). */
-:is(main.settings-page, .settings-window) > :not(.page-header-region){max-width:760px; margin-inline:auto;}
-:is(main.settings-page, .settings-window) .card{background:var(--bg-elevated); border:1px solid var(--separator); border-radius:var(--radius-card); padding:var(--space-1) var(--space-4); margin-bottom:var(--space-3);}
-:is(main.settings-page, .settings-window) .card.settings-banner{border:0; background:none; padding:var(--space-5, 24px);}
-:is(main.settings-page, .settings-window) .card:has(> .entity-table), :is(main.settings-page, .settings-window) .card.log-view{padding:var(--space-2) var(--space-3);}
-:is(main.settings-page, .settings-window) .section-row{padding:var(--space-4) var(--space-1) var(--space-2); text-transform:uppercase; letter-spacing:.05em; font-size:var(--text-xs, 12px); color:var(--fg-tertiary);}
-:is(main.settings-page, .settings-window) .settings-stack{gap:0;}
-:is(main.settings-page, .settings-window) .settings-hub{padding:var(--space-1) var(--space-2);}
-:is(main.settings-page, .settings-window) .settings-hub-row + .settings-hub-row{border-top:1px solid var(--separator);}
+main.settings-page > :not(.page-header-region){max-width:760px; margin-inline:auto;}
+main.settings-page .card{background:var(--bg-elevated); border:1px solid var(--separator); border-radius:var(--radius-card); padding:var(--space-1) var(--space-4); margin-bottom:var(--space-3);}
+main.settings-page .card.settings-banner{border:0; background:none; padding:var(--space-5, 24px);}
+main.settings-page .card:has(> .entity-table), main.settings-page .card.log-view{padding:var(--space-2) var(--space-3);}
+main.settings-page .section-row{padding:var(--space-4) var(--space-1) var(--space-2); text-transform:uppercase; letter-spacing:.05em; font-size:var(--text-xs, 12px); color:var(--fg-tertiary);}
+main.settings-page .settings-stack{gap:0;}
+main.settings-page .settings-hub{padding:var(--space-1) var(--space-2);}
+main.settings-page .settings-hub-row + .settings-hub-row{border-top:1px solid var(--separator);}
 .settings-row-badge{flex:none; width:32px; height:32px; border-radius:var(--radius-sm); display:inline-flex; align-items:center; justify-content:center; background:var(--accent-subtle, var(--bg-secondary)); color:var(--accent);}
 .settings-field-row:has(> .settings-row-badge){padding:10px 0;}
 a.settings-link-row{color:inherit; text-decoration:none;}
@@ -5608,7 +5608,7 @@ button.settings-link-row{width:100%; background:none; border:0; border-radius:0;
 .pair-secret + .field-grid{margin-top:var(--space-3);}
 .two-step-codes{display:grid; grid-template-columns:repeat(2, 1fr); gap:var(--space-2); margin:var(--space-3) 0; padding:0; list-style:none; font-family:var(--font-mono, monospace); text-align:center;}
 /* A row without a badge in a card whose other rows have one keeps its label in line with theirs. */
-:is(main.settings-page, .settings-window) .card:has(> .settings-field-row > .settings-row-badge) > .settings-field-row:not(:has(> .settings-row-badge)){padding-left:calc(32px + var(--space-3));}
+main.settings-page .card:has(> .settings-field-row > .settings-row-badge) > .settings-field-row:not(:has(> .settings-row-badge)){padding-left:calc(32px + var(--space-3));}
 /* Windows opened from Settings (_settings_rows.html window_group, form_*_row): the pages' rows in soft rounded cards. */
 .settings-window-title{padding:var(--space-3) var(--space-1) var(--space-2); text-transform:uppercase; letter-spacing:.05em; font-size:var(--text-xs, 12px); font-weight:var(--font-weight-regular); color:var(--fg-tertiary);}
 .settings-window-title:first-child{padding-top:0;}
@@ -5622,45 +5622,45 @@ button.settings-link-row{width:100%; background:none; border:0; border-radius:0;
    small grey heading in normal case, never bold, with one thin line under it, then its rows sit on the page as the Tasks list's do:
    at least 44px, no lines between them and a small gap, a grey tint with round corners on hover. The Settings home's menu is the
    same rows. Windows opened from Settings keep their soft cards (View windows, look A). */
-:is(main.settings-page, .settings-window) .card{background:none; border:0; border-radius:0; padding:0; margin-bottom:var(--space-5, 24px);}
-:is(main.settings-page, .settings-window) .card.settings-banner{padding:var(--space-5, 24px) var(--space-2);}
-:is(main.settings-page, .settings-window) .card:has(> .entity-table), :is(main.settings-page, .settings-window) .card.log-view{padding:0;}
-:is(main.settings-page, .settings-window) :is(.section-row, .settings-section-title){margin-top:0; margin-bottom:var(--space-2); padding:var(--space-2) var(--space-2) 6px; border-bottom:1px solid var(--separator);
+main.settings-page .card{background:none; border:0; border-radius:0; padding:0; margin-bottom:var(--space-5, 24px);}
+main.settings-page .card.settings-banner{padding:var(--space-5, 24px) var(--space-2);}
+main.settings-page .card:has(> .entity-table), main.settings-page .card.log-view{padding:0;}
+main.settings-page :is(.section-row, .settings-section-title){margin-top:0; margin-bottom:var(--space-2); padding:var(--space-2) var(--space-2) 6px; border-bottom:1px solid var(--separator);
   text-transform:none; letter-spacing:0; font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-tertiary);}
-:is(main.settings-page, .settings-window) .settings-section-title.is-danger{color:var(--danger);}
-:is(main.settings-page, .settings-window) .card > .settings-field-row, :is(main.settings-page, .settings-window) .settings-hub > .settings-hub-row{min-height:44px; box-sizing:border-box; padding:6px var(--space-2);
+main.settings-page .settings-section-title.is-danger{color:var(--danger);}
+main.settings-page .card > .settings-field-row, main.settings-page .settings-hub > .settings-hub-row{min-height:44px; box-sizing:border-box; padding:6px var(--space-2);
   border-radius:var(--radius-md); transition:background-color var(--dur-fast, 120ms) var(--ease-standard, ease);}
-:is(main.settings-page, .settings-window) .card > .settings-field-row + .settings-field-row, :is(main.settings-page, .settings-window) .settings-hub > .settings-hub-row + .settings-hub-row{border-top:0; margin-top:var(--space-2);}
-:is(main.settings-page, .settings-window) .card > .settings-field-row:hover, :is(main.settings-page, .settings-window) .settings-hub > .settings-hub-row:hover{background:var(--row-hover);}
-:is(main.settings-page, .settings-window) .card > .settings-field-row:focus-visible, :is(main.settings-page, .settings-window) .settings-hub > .settings-hub-row:focus-visible{outline:2px solid var(--accent); outline-offset:-2px;}
-:is(main.settings-page, .settings-window) .card:has(> .settings-field-row > .settings-row-badge) > .settings-field-row:not(:has(> .settings-row-badge)){padding-left:calc(var(--space-2) + 32px + var(--space-3));}
-:is(main.settings-page, .settings-window) .settings-hub{padding:0;}
-:is(main.settings-page, .settings-window) .card > .calendar-row{min-height:44px; box-sizing:border-box; padding:6px var(--space-2); border-bottom:0; border-radius:var(--radius-md);}
-:is(main.settings-page, .settings-window) .card > .calendar-row + .calendar-row{margin-top:var(--space-2);}
-:is(main.settings-page, .settings-window) .section-label{text-transform:none; letter-spacing:0; font-size:var(--text-sm);}
-:is(main.settings-page, .settings-window) .settings-window-title{text-transform:none; letter-spacing:0; font-size:var(--text-sm);}
+main.settings-page .card > .settings-field-row + .settings-field-row, main.settings-page .settings-hub > .settings-hub-row + .settings-hub-row{border-top:0; margin-top:var(--space-2);}
+main.settings-page .card > .settings-field-row:hover, main.settings-page .settings-hub > .settings-hub-row:hover{background:var(--row-hover);}
+main.settings-page .card > .settings-field-row:focus-visible, main.settings-page .settings-hub > .settings-hub-row:focus-visible{outline:2px solid var(--accent); outline-offset:-2px;}
+main.settings-page .card:has(> .settings-field-row > .settings-row-badge) > .settings-field-row:not(:has(> .settings-row-badge)){padding-left:calc(var(--space-2) + 32px + var(--space-3));}
+main.settings-page .settings-hub{padding:0;}
+main.settings-page .card > .calendar-row{min-height:44px; box-sizing:border-box; padding:6px var(--space-2); border-bottom:0; border-radius:var(--radius-md);}
+main.settings-page .card > .calendar-row + .calendar-row{margin-top:var(--space-2);}
+main.settings-page .section-label{text-transform:none; letter-spacing:0; font-size:var(--text-sm);}
+main.settings-page .settings-window-title{text-transform:none; letter-spacing:0; font-size:var(--text-sm);}
 /* Phones: a row's ⋯ stays beside its text, as a switch does, instead of falling to a line of its own. */
 @media (max-width:640px){
-  :is(main.settings-page, .settings-window) .settings-field-row:has(> cd-menu:last-child){flex-wrap:nowrap;}
-  :is(main.settings-page, .settings-window) .settings-field-row:has(> cd-menu:last-child) > .settings-field-label{flex:1 1 0;}
-  :is(main.settings-page, .settings-window) .settings-field-row:has(> .settings-row-badge) > cd-menu:last-child{margin-left:0;}
+  main.settings-page .settings-field-row:has(> cd-menu:last-child){flex-wrap:nowrap;}
+  main.settings-page .settings-field-row:has(> cd-menu:last-child) > .settings-field-label{flex:1 1 0;}
+  main.settings-page .settings-field-row:has(> .settings-row-badge) > cd-menu:last-child{margin-left:0;}
 }
-:is(main.settings-page, .settings-window) .settings-hub-row .settings-row-name{font-size:var(--text-base);}
+main.settings-page .settings-hub-row .settings-row-name{font-size:var(--text-base);}
 /* Text and other parts of a section that are not rows keep the rows' inset. */
-:is(main.settings-page, .settings-window) .card > :is(p, .settings-hint, .muted, .form-hint, details){padding-inline:var(--space-2);}
+main.settings-page .card > :is(p, .settings-hint, .muted, .form-hint, details){padding-inline:var(--space-2);}
 .settings-field-row[hidden]{display:none;}
 /* Settings audit 3 (2026-12-27). A password field is as wide as every other control; the plugins' end slot is one width, so their
    ⋯ menus stand in one column; a row of only a button keeps the rows' height. */
 .settings-field-row input[type="password"]{width:var(--settings-control-w); max-width:100%; box-sizing:border-box; flex:0 0 var(--settings-control-w); min-width:0;}
 .plugin-state{flex:none; min-width:4.75rem; display:inline-flex; justify-content:flex-end; align-items:center;}
-:is(main.settings-page, .settings-window) #connections-sync > .card > .settings-field-row{padding-left:calc(var(--space-2) + 32px + var(--space-3));}
-:is(main.settings-page, .settings-window) #sidebar.sidebar-apps > form.settings-field-row{padding-left:calc(var(--space-2) + 32px + var(--space-3) + 36px);}
+main.settings-page #connections-sync > .card > .settings-field-row{padding-left:calc(var(--space-2) + 32px + var(--space-3));}
+main.settings-page #sidebar.sidebar-apps > form.settings-field-row{padding-left:calc(var(--space-2) + 32px + var(--space-3) + 36px);}
 @media (max-width:640px){.settings-field-row input[type="password"]{flex-basis:100%;}
-  :is(main.settings-page, .settings-window) .settings-field-row:has(> .plugin-state){flex-wrap:nowrap;}
-  :is(main.settings-page, .settings-window) .settings-field-row:has(> .plugin-state) > .settings-field-label{flex:1 1 0;}
-  :is(main.settings-page, .settings-window) .settings-field-row:has(> .plugin-state) > :is(.plugin-state, cd-menu){margin-left:0;}}
+  main.settings-page .settings-field-row:has(> .plugin-state){flex-wrap:nowrap;}
+  main.settings-page .settings-field-row:has(> .plugin-state) > .settings-field-label{flex:1 1 0;}
+  main.settings-page .settings-field-row:has(> .plugin-state) > :is(.plugin-state, cd-menu){margin-left:0;}}
 /* A Settings section folds under its heading (static/settings_sections.js): the whole heading is the button, a chevron at its end. */
-:is(main.settings-page, .settings-window) .section-row .section-row-title{flex:1 1 auto; min-width:0;}
+main.settings-page .section-row .section-row-title{flex:1 1 auto; min-width:0;}
 main.settings-page .section-row-toggle{all:unset; box-sizing:border-box; width:100%; display:flex; align-items:center; gap:var(--space-2); cursor:pointer; border-radius:var(--radius-sm);}
 main.settings-page .section-row-toggle::after{content:""; margin-left:auto; width:6px; height:6px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg); transition:transform var(--dur-fast, 120ms) var(--ease-standard, ease); margin-right:4px;}
 main.settings-page .section-row.is-closed .section-row-toggle::after{transform:rotate(-45deg);}
@@ -5681,7 +5681,7 @@ main.settings-page .section-row.is-closed{margin-bottom:var(--space-3);}
 .settings-count-error{color:var(--danger);}
 .settings-count-warning{color:var(--tag-amber-fg, #b8781f);}
 /* The code that connects a computer (settings_computer_code_modal.html), large enough to read across the room. */
-:is(main.settings-page, .settings-window) #connections-sync > .card{margin-bottom:var(--space-5, 24px);}
+main.settings-page #connections-sync > .card{margin-bottom:var(--space-5, 24px);}
 .modal-body .pair-code, .pair-code{margin:var(--space-3) 0; text-align:center; font-family:var(--font-mono, monospace); font-size:2rem; letter-spacing:.12em; font-variant-numeric:tabular-nums;}
 
 .settings-compare{display:inline-flex; align-items:center; gap:var(--space-2); color:var(--fg-secondary); font-variant-numeric:tabular-nums;}
@@ -6773,6 +6773,3 @@ a.sidebar-allday-head:hover{color:var(--fg-primary);}
 .cal-side-counts a{color:inherit; text-decoration:none;}
 .cal-side-counts a:hover{color:var(--fg-primary);}
 @media (max-width:720px){ .cal-side-top{display:none;} }
-/* A Settings page opened as a window from Plugins (base.html ?window=): its own header and tabs stay on the page. */
-.settings-window .page-header-narrow, .settings-window .page-header{display:none;}
-.settings-window .card{margin:0 0 var(--space-3);}

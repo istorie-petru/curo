@@ -22,7 +22,7 @@
             <span class="settings-field-hint">{{ p.description|tr }}{% if p.needs %} · {{ _("Needs %(a)s", a=(p.needs | join(", "))) }}{% endif %}</span>
         </label>
         <span class="spacer"></span>
-        {% if p.settings %}{% set items = [] %}{% for name, url in p.settings %}{% set _ = items.append({'label': _('%(a)s settings', a=_(name)), 'icon': 'settings', 'href': url ~ '?' ~ ({'window': _(name)} | urlencode), 'modal': true} if url not in ('/settings/academic', '/settings/teaching') else {'label': _('%(a)s settings', a=_(name)), 'icon': 'settings', 'href': url}) %}{% endfor %}{{ action_menu(items, _('Settings of %(what)s', what=p.name)) }}{% endif %}
+        {% if p.settings %}{% set items = [] %}{% for name, url in p.settings %}{% set _ = items.append({'label': _('%(a)s settings', a=_(name)), 'icon': 'settings', 'href': url}) %}{% endfor %}{{ action_menu(items, _('Settings of %(what)s', what=p.name)) }}{% endif %}
         {# One fixed slot at the end for the switch or Always on, so every ⋯ above and below stands in one column. #}
         <span class="plugin-state">{% if p.forced %}<span class="pill-static" title="{{ _("Kept on by the server's settings") }}">{{ _("Always on") }}</span>{% else %}
         {{ switch_input({'name': 'enabled', 'value': '1', 'id': 'plugin-' ~ p.key ~ '-switch', 'checked': p.on, 'data-change-submit': true}) }}
