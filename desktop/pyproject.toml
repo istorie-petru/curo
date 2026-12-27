@@ -1,6 +1,6 @@
 [project]
 name = "curo-desktop"
-version = "6.26.1228"
+version = "6.26.1228.1"
 description = "Curo for GNOME: sync, calendar and contacts in GNOME, folders, and a local-first music player"
 requires-python = ">=3.11"
 license = { text = "AGPL-3.0-or-later" }

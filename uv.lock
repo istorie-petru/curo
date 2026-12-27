@@ -445,7 +445,7 @@ wheels = [
 
 [[package]]
 name = "curo"
-version = "6.26.1228"
+version = "6.26.1228.1"
 source = { virtual = "." }
 
 [[package]]

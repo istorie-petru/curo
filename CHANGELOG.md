@@ -8,6 +8,14 @@ Curo counts its own versions from 6, as MAJOR.YY.MMDD (Curo 6, 28 December 2026,
 day adds .1). Every change from Curodav to Curo, with how it was and why it changed, is in
 [docs/decisions.md](docs/decisions.md). The entries below, up to 5.9.1, are Curodav's, kept for the record.
 
+## [6.26.1228.1] Curo 6, Docker image
+
+The same Curo 6, with the Docker image published. Its arm64 build needed a compiler for one dependency (mojimoji), so the
+image for 6.26.1228 was never made. Nothing else changed; servers installed with `curo-ctl` gain nothing from updating.
+
+- `docker compose up -d` with deploy/docker/docker-compose.yml now pulls `ghcr.io/istorie-petru/curo:latest`
+  (or `:6.26.1228.1`), for amd64 and arm64.
+
 ## [6.26.1228] Curo 6
 
 The first release of Curo, the rebuild of Curodav. Curo is a self-hosted secretary for one person: Curo itself is a shell (sign-in,

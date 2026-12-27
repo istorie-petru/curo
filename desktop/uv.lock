@@ -188,7 +188,7 @@ wheels = [
 
 [[package]]
 name = "curo-desktop"
-version = "6.26.1228"
+version = "6.26.1228.1"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },

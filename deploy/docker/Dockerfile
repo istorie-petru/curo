@@ -18,7 +18,10 @@ WORKDIR /app
 # app source yet, so editing src/ doesn't bust this layer's cache.
 COPY pyproject.toml uv.lock /app/
 COPY webapp/pyproject.toml /app/webapp/pyproject.toml
-RUN cd webapp && uv sync --frozen --no-dev --no-install-project
+# g++ only while the dependencies install: a few (mojimoji) have no wheel for arm64 and build from source.
+RUN apt-get update && apt-get install -y --no-install-recommends g++ \
+    && cd webapp && uv sync --frozen --no-dev --no-install-project \
+    && apt-get purge -y --auto-remove g++ && rm -rf /var/lib/apt/lists/*
 
 COPY webapp/src /app/webapp/src
 RUN cd webapp && uv sync --frozen --no-dev
