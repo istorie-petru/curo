@@ -118,6 +118,7 @@
     }
   });
 
-  window.ccPrefetch = { warm: warm, text: text };
+  // forget: a change saved without a form or an entity event (the note window saving as you type) drops the kept pages.
+  window.ccPrefetch = { warm: warm, text: text, forget: () => cache.clear() };
   window.ccBusy = { begin: begin };
 })();

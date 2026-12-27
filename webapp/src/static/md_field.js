@@ -291,6 +291,8 @@
   }
 
   const pending = new Set(); // saves of note windows still to send, flushed before leaving
+  // A saved note must not open again from a page kept by the hover prefetch (fast_feel.js) with its old title or text.
+  const forgetKept = () => { if (window.ccPrefetch && window.ccPrefetch.forget) window.ccPrefetch.forget(); };
   function buildNote(host, data) {
     if (!host.isConnected) return;
     const url = host.dataset.contentUrl;
@@ -314,12 +316,15 @@
     let timer = null;
     let inFlight = null;
     let again = false;
+    let retry = null;
     let raw = null;
     let rawOn = false;
     let rawTimer = null;
 
+    // Typing saves by itself once it pauses; the mark only ever says Saving… or Saved. A save that fails keeps the text, says so,
+    // stays owed (closing the window or leaving the page sends it again) and is tried again by itself a few seconds later.
     function changed() {
-      setMark("Not saved yet");
+      setMark("Saving…");
       clearTimeout(timer);
       timer = setTimeout(save, 600);
       pending.add(save);
@@ -327,14 +332,19 @@
 
     function save() {
       clearTimeout(timer);
+      clearTimeout(retry);
       timer = null;
       if (inFlight) { again = true; return inFlight; }
       pending.delete(save);
       setMark("Saving…");
       const body = JSON.stringify({ time: Date.now(), blocks: handle.blocks(), version: "tiptap" });
       inFlight = fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body, keepalive: body.length < 60000 })
-        .then((r) => { if (!r.ok) throw new Error("save"); setMark("Saved"); if (cd.window && cd.window.markChanged && host.isConnected) cd.window.markChanged(); })
-        .catch(() => setMark("Not saved: the server did not answer", true))
+        .then((r) => { if (!r.ok) throw new Error("save"); setMark("Saved"); forgetKept(); if (cd.window && cd.window.markChanged && host.isConnected) cd.window.markChanged(); })
+        .catch(() => {
+          setMark("Not saved yet, trying again…", true);
+          pending.add(save);
+          retry = setTimeout(save, 5000);
+        })
         .finally(() => { inFlight = null; if (again) { again = false; save(); } });
       return inFlight;
     }
@@ -377,16 +387,17 @@
       e.stopPropagation();
       toggle();
     }, true);
-    wireHead(host, editor, save);
+    wireHead(host, editor, save, setMark);
     const title = host.querySelector(".nw-title");
     if (handle.readOnly) { if (title) title.readOnly = true; }
     else if (host.hasAttribute("data-md-new") && title) title.focus();
     else editor.commands.focus("start", { scrollIntoView: false });
   }
 
-  // The window's head (notebook_window.html): the title saves on Enter or when it is left (Enter goes on into the text), the
-  // space and tags line draws itself again after a change, and a note just made that is closed with nothing written goes away.
-  function wireHead(host, editor, save) {
+  // The window's head (notebook_window.html): the title saves by itself once typing pauses, and on Enter or when it is left
+  // (Enter goes on into the text); the space and tags line draws itself again after a change; a note just made that is closed
+  // with nothing written goes away.
+  function wireHead(host, editor, save, setMark) {
     const title = host.querySelector(".nw-title");
     const changedHere = () => { if (cd.window && cd.window.markChanged) cd.window.markChanged(); };
     if (title) {
@@ -394,14 +405,31 @@
       let saved = title.value;
       const post = (field, value) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ field, value }) })
         .then((r) => { if (!r.ok) throw new Error("title"); });
+      let titleTimer = null;
+      let titleRetry = null;
+      // A failed title save keeps what was typed and is tried again, like the text's.
       const keep = () => {
+        clearTimeout(titleTimer);
+        clearTimeout(titleRetry);
+        pending.delete(keep);
         const text = title.value.trim();
-        if (text === saved) return;
-        if (!text) { title.value = saved; return; }
-        post("title", text).then(() => { saved = text; changedHere(); })
-          .catch(() => { title.value = saved; cd.toast({ message: "Could not save the title", variant: "error" }); });
+        if (text === saved || !text) return Promise.resolve();
+        setMark("Saving…");
+        return post("title", text).then(() => { saved = text; setMark("Saved"); forgetKept(); changedHere(); })
+          .catch(() => {
+            setMark("Not saved yet, trying again…", true);
+            pending.add(keep);
+            titleRetry = setTimeout(keep, 5000);
+          });
       };
-      title.addEventListener("change", keep);
+      title.addEventListener("input", () => {
+        clearTimeout(titleTimer);
+        if (!title.value.trim() || title.value.trim() === saved) { pending.delete(keep); return; }
+        setMark("Saving…");
+        pending.add(keep);
+        titleTimer = setTimeout(keep, 800);
+      });
+      title.addEventListener("change", () => { if (!title.value.trim()) title.value = saved; keep(); });
       title.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" || e.isComposing) return;
         e.preventDefault();
@@ -437,6 +465,12 @@
           .catch(() => {});
       });
     }
+    // Closing the window (×, Esc, a click outside, another item opened in the panel) sends what is still owed at once.
+    document.addEventListener("cc-modal-closed", function closed() {
+      if (host.isConnected) return;
+      document.removeEventListener("cc-modal-closed", closed);
+      flush();
+    });
     if (!host.hasAttribute("data-md-new")) return;
     const uid = host.dataset.mdNote;
     document.addEventListener("cc-modal-closed", function gone() {
@@ -461,10 +495,10 @@
     return Promise.all(Array.from(pending).map((save) => save()));
   }
   window.addEventListener("pagehide", flush);
-  // Open page waits for the last change to be saved, so the page shows it.
+  // A link that leaves the page (Open page in the window's ⋯) waits for the last change to be saved, so the page shows it.
   document.addEventListener("click", (e) => {
-    const link = e.target.closest && e.target.closest('#modal-footer a[href^="/notebook/"]');
-    if (!link || !pending.size || e.button !== 0) return;
+    const link = e.target.closest && e.target.closest('a[href^="/notebook/"], a[href^="/explorer/"]');
+    if (!link || link.hasAttribute("data-modal") || link.closest(".md-view") || !pending.size || e.button !== 0 || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     flush().then(() => { window.location.href = link.href; });
   }, true);
