@@ -20,14 +20,14 @@ def test_tokens_live_in_one_file_and_every_app_page_loads_it():
     tokens = _read(STATIC_DIR / "tokens.css")
     assert "--accent" in tokens and "--bg-elevated" in tokens
     assert "--bg-elevated:" not in _read(STATIC_DIR / "style.css"), "style.css must not define tokens; they live in tokens.css"
-    for page in ("base.html", "sound.html", "login.html", "setup.html"):
+    for page in ("base.html", "sound.html", "_auth_window.html"):  # login, its code step and setup extend _auth_window.html
         assert "tokens.css" in _read(TEMPLATES / page), f"{page} must load tokens.css before style.css"
     assert "tokens.css" in _read(STATIC_DIR / "sw.js"), "the service worker must precache tokens.css"
 
 
 def test_one_theme_loader_reads_the_accounts_mode_and_no_page_keeps_its_own():
     assert (UI_DIR / "theme.js").exists()
-    for page in ("base.html", "sound.html", "login.html", "setup.html", "oauth_consent.html"):
+    for page in ("base.html", "sound.html", "_auth_window.html", "oauth_consent.html"):
         text = _read(TEMPLATES / page)
         assert "ui/theme.js" in text, f"{page} must load the one theme loader"
         assert "data-mode=" in text, f"{page} must carry the account's mode on <html>"
