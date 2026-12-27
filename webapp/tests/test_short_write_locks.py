@@ -61,3 +61,33 @@ def test_the_file_tree_writes_no_file_while_a_write_is_open(client, monkeypatch)
         monkeypatch.setattr(files_tree, "_write", watched)
         assert files_tree.sync(conn)["written"] == 3
     assert open_while_writing == [False, False, False]
+
+
+def test_a_write_to_a_second_database_waits_instead_of_failing(tmp_path):
+    """A request writes a plugin's database, reads Curo's own and then writes it, while another connection writes Curo's own in
+    between. With a deferred transaction the other one commits first and the request is refused at once ("database is locked",
+    no busy wait); with an immediate one the other waits for the request to finish."""
+    import sqlite3
+    import threading
+
+    sqlite3.connect(tmp_path / "plugin.db").close()
+    with db.connect(tmp_path / "t.db") as a, db.connect(tmp_path / "t.db") as b:
+        for c in (a, b):
+            c.execute(f"ATTACH '{tmp_path / 'plugin.db'}' AS plugin")
+        a.execute("CREATE TABLE IF NOT EXISTS plugin.own (x)")
+        a.execute("CREATE TABLE IF NOT EXISTS shell (x)")
+        a.commit()
+        a.execute("INSERT INTO plugin.own VALUES (1)")
+        a.execute("SELECT COUNT(*) FROM shell").fetchone()
+
+        def other():
+            b.execute("INSERT INTO shell VALUES (3)")
+            b.commit()
+
+        writer = threading.Thread(target=other)
+        writer.start()
+        writer.join(0.3)
+        a.execute("INSERT INTO shell VALUES (2)")
+        a.commit()
+        writer.join()
+        assert sorted(r[0] for r in a.execute("SELECT x FROM shell")) == [2, 3]

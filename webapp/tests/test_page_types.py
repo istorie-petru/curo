@@ -155,6 +155,7 @@ class TestSmarterHome:
     def test_free_time_offers_a_book_a_film_and_writing(self, conn, monkeypatch):
         monkeypatch.setattr("src.plugins.is_on", lambda key: True)
         monkeypatch.setattr("src.modules.is_enabled", lambda key: True)
+        clock.set_override(datetime(2026, 10, 7, 12, 0).astimezone())  # noon on this machine's clock, whatever its time zone
         db.create_allocation(conn, "leisure", "2026-10-07", "11:00", "14:00")
         _task(conn, "a", ["Gym"])
         body = self._home(conn)

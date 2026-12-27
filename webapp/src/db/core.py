@@ -423,7 +423,10 @@ def connect(db_path: Path, reuse_schema: bool = False) -> Iterator[sqlite3.Conne
     # just potentially closed by a different thread than opened it.
     from .. import perf
 
-    conn = sqlite3.connect(db_path, check_same_thread=False, factory=perf.TimedConnection)
+    # IMMEDIATE: a write takes the write lock of this database and of every plugin database attached to it at once, waiting for
+    # it under busy_timeout. A deferred one locks only the first database it writes, so writing a second one after another
+    # connection committed there fails at once with "database is locked", with no wait (laws L2.4, R1).
+    conn = sqlite3.connect(db_path, check_same_thread=False, factory=perf.TimedConnection, isolation_level="IMMEDIATE")
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     # WAL lets reads run beside a write; NORMAL sync is safe under WAL and skips an fsync per commit.

@@ -54,7 +54,7 @@ BASE_DIR='{base}'; RELEASES_DIR="$BASE_DIR/releases"; SHARED_DIR="$BASE_DIR/shar
 CURRENT_LINK="$BASE_DIR/current"; PREVIOUS_LINK="$BASE_DIR/previous"; DB_FILE="$DATA_DIR/cache.sqlite"
 BACKUP_DIR="$DATA_DIR/backups"; SNAPSHOT_FILE="$SHARED_DIR/last_update_snapshot"; ENV_FILE="$SHARED_DIR/.env"
 PREVIEW_FILE="$SHARED_DIR/preview"; LOCK_FILE='{tmp_path / "lock"}'
-export CURODAV_REPO_URL='{tmp_path / "repo"}'
+export CURO_REPO_URL='{tmp_path / "repo"}'
 trusted_file() {{ [ -f "$1" ] && [ ! -L "$1" ]; }}
 require_root() {{ :; }}; ensure_base_tools() {{ :; }}; secure_layout() {{ :; }}; ensure_uv() {{ :; }}; ensure_book_tools() {{ :; }}
 check_free_space() {{ :; }}; chown() {{ :; }}; su() {{ :; }}; check_migrations() {{ :; }}

@@ -2,7 +2,7 @@
 
 Calibre's `ebook-convert` does the work (DOCX, ODT, RTF, TXT, Markdown); an old .doc goes through LibreOffice first. The result is kept
 in `book_conversions` beside the database, named after the source file's path, size and time, so a changed file converts again.
-Feature document: curodav-notes/documentation/features/media.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 """
 
 from __future__ import annotations
@@ -18,11 +18,12 @@ from pathlib import Path
 from typing import BinaryIO
 
 from . import config, uploads
-from .book_text import BookError
+from .book_text import BookError, tool_env
+from .log import get_logger
 
 CONVERTIBLE = ("docx", "doc", "odt", "rtf", "txt", "md", "cbr", "cb7")
 COMIC_SOURCES = ("cbr", "cb7")  # become CBZ, which the reader opens; the others become EPUB
-_ENV = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}  # Calibre has no screen on a server
+logger = get_logger(__name__)
 CONVERT_SECONDS = 300
 _lock = threading.Lock()
 
@@ -79,7 +80,7 @@ def to_epub(conn: sqlite3.Connection, source: Path) -> Path:
             if not office:
                 raise BookError("Opening an old .doc file needs LibreOffice on the server")
             try:
-                subprocess.run([office, "--headless", "--convert-to", "docx", "--outdir", tmp, str(source)], capture_output=True, timeout=CONVERT_SECONDS, check=False, env=_ENV)
+                subprocess.run([office, "--headless", "--convert-to", "docx", "--outdir", tmp, str(source)], capture_output=True, timeout=CONVERT_SECONDS, check=False, env=tool_env())
             except subprocess.TimeoutExpired:
                 raise BookError("Converting that file took too long") from None
             made = Path(tmp) / (source.stem + ".docx")
@@ -89,10 +90,11 @@ def to_epub(conn: sqlite3.Connection, source: Path) -> Path:
         made_book = Path(tmp) / f"book.{kind}"
         args = [tool, str(work), str(made_book)] + (["--no-default-epub-cover"] if kind == "epub" else [])
         try:
-            run = subprocess.run(args, capture_output=True, timeout=CONVERT_SECONDS, check=False, env=_ENV)
+            run = subprocess.run(args, capture_output=True, timeout=CONVERT_SECONDS, check=False, env=tool_env())
         except subprocess.TimeoutExpired:
             raise BookError("Converting that file took too long") from None
         if run.returncode != 0 or not made_book.is_file():
+            logger.warning("ebook-convert %s answered %s: %s", source.name, run.returncode, (run.stderr or run.stdout or b"")[-600:].decode(errors="replace"))
             raise BookError(f"That file could not be converted to a {kind.upper()}")
         shutil.move(str(made_book), str(out))
     return out
@@ -133,7 +135,7 @@ def ocr_pdf(conn: sqlite3.Connection, source: Path, ref: str = "") -> Path:
 
     try:  # `ref` names the run in the bell, whose Stop kills ocrmypdf
         run = notifications.run(ref, [tool, "--skip-text", "--rotate-pages", "-l", langs, "--output-type", "pdf", str(source), str(work)],
-                                timeout=OCR_SECONDS, env=_ENV)
+                                timeout=OCR_SECONDS, env=tool_env())
     except subprocess.TimeoutExpired:
         work.unlink(missing_ok=True)
         raise BookError("Reading that PDF took too long") from None
@@ -160,7 +162,7 @@ def read_metadata(data: bytes | BinaryIO, filename: str) -> dict[str, str]:
         path = Path(tmp) / ("book" + Path(filename).suffix.lower())
         uploads.save(data, path)
         try:
-            run = subprocess.run([tool, str(path)], capture_output=True, timeout=60, check=False, env=_ENV, text=True)
+            run = subprocess.run([tool, str(path)], capture_output=True, timeout=60, check=False, env=tool_env(), text=True)
         except subprocess.TimeoutExpired:
             return {}
     out: dict[str, str] = {}

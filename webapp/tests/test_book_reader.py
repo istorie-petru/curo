@@ -207,7 +207,9 @@ def test_metadata_inside_a_book_names_an_upload(tmp_path):
     if not (shutil.which("ebook-meta") and shutil.which("ebook-convert")):
         pytest.skip("needs Calibre")
     (tmp_path / "a.txt").write_text("Words.\n")
-    subprocess.run(["ebook-convert", str(tmp_path / "a.txt"), str(tmp_path / "a.epub"), "--title", "Real Title", "--authors", "Jane Doe"], capture_output=True, check=True)
+    made = subprocess.run(["ebook-convert", str(tmp_path / "a.txt"), str(tmp_path / "a.epub"), "--title", "Real Title", "--authors", "Jane Doe"],
+                          capture_output=True, text=True, env=book_convert.tool_env())
+    assert made.returncode == 0, made.stderr[-600:] or made.stdout[-600:]
     got = book_convert.read_metadata((tmp_path / "a.epub").read_bytes(), "whatever.epub")
     assert got["title"] == "Real Title" and got["authors"] == "Jane Doe"
     assert book_convert.read_metadata(b"plain", "x.txt") == {}
@@ -294,3 +296,19 @@ def test_the_server_voice_prefers_piper_in_the_book_language(monkeypatch):
     assert book_speech.voice_for("ro") == "ro_RO-mihai-medium" and book_speech.voice_for("ro-RO") == "ro_RO-mihai-medium"
     assert book_speech.voice_for("de") == "en_US-lessac-medium"
     assert book_speech.speak("Bună ziua.", "ro") == b"RIFF...." and asked == ["ro_RO-mihai-medium"]
+
+
+def test_calibre_starts_under_the_systems_python_not_the_apps(monkeypatch):
+    """Calibre's scripts start with `#!/usr/bin/env python3`: with the app's virtual environment first on PATH (uv run, run.sh) they
+    ran under the app's Python and stopped at once with a SyntaxError, so no book could be converted."""
+    import os
+    import sys
+
+    from src.book_text import tool_env
+
+    own = os.path.join(sys.prefix, "bin")
+    monkeypatch.setattr(sys, "base_prefix", "/usr")
+    monkeypatch.setenv("PATH", os.pathsep.join([own, "/usr/bin"]))
+    monkeypatch.setenv("VIRTUAL_ENV", sys.prefix)
+    env = tool_env()
+    assert env["PATH"].split(os.pathsep) == ["/usr/bin"] and "VIRTUAL_ENV" not in env and env["QT_QPA_PLATFORM"] == "offscreen"

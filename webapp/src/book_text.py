@@ -1,6 +1,6 @@
 """Pulling the text out of a book file: sections (a chapter or a PDF page) of plain text, then passages of about a thousand characters.
 
-Feature document: curodav-notes/documentation/features/book-search.md
+Feature document: docs/canon.md (7. Library, reader and Plack)
 
 EPUB, FB2 and plain text are read in Python. PDF needs poppler's `pdftotext`; other formats are converted to EPUB with Calibre's
 `ebook-convert`. A missing tool or an unreadable file raises BookError with a message the assistant can pass on.
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import os
+import sys
 import shutil
 import subprocess
 import tempfile
@@ -23,7 +24,19 @@ from xml.etree import ElementTree
 
 PASSAGE_CHARS = 1000
 PASSAGE_MAX = 1500
-_ENV = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}  # Calibre has no screen on a server
+
+
+def tool_env() -> dict[str, str]:
+    """The environment for Calibre and LibreOffice: no screen (a server has none), and none of this app's Python. Their scripts
+    start with `#!/usr/bin/env python3`, so with the app's virtual environment first on PATH (uv run, run.sh) they would start
+    under the app's Python instead of the system's and stop at once with a SyntaxError."""
+    env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME")}
+    if sys.prefix != sys.base_prefix:
+        own = os.path.join(sys.prefix, "bin")
+        env["PATH"] = os.pathsep.join(p for p in env.get("PATH", "").split(os.pathsep) if p and os.path.realpath(p) != os.path.realpath(own))
+    return {**env, "QT_QPA_PLATFORM": "offscreen"}
+
+
 CONVERT_SECONDS = 120
 TOOL_SECONDS = 90
 NATIVE = {"epub", "txt", "md", "fb2", "pdf"}
@@ -158,7 +171,7 @@ def _converted(path: Path) -> list[dict[str, Any]]:
     with tempfile.TemporaryDirectory(prefix="curodav-book-") as tmp:
         out = Path(tmp) / "book.epub"
         try:
-            run = subprocess.run([tool, str(path), str(out)], capture_output=True, timeout=CONVERT_SECONDS, check=False, env=_ENV)
+            run = subprocess.run([tool, str(path), str(out)], capture_output=True, timeout=CONVERT_SECONDS, check=False, env=tool_env())
         except subprocess.TimeoutExpired:
             raise BookError("Converting that book took too long") from None
         if run.returncode != 0 or not out.is_file():
