@@ -4,6 +4,7 @@ must not share with a Curodav that keeps running stays behind."""
 from __future__ import annotations
 
 import hashlib
+import os
 import sqlite3
 from pathlib import Path
 
@@ -42,6 +43,8 @@ CC_OCR_LANGS="eng+ron"
 CURODAV_PIPER_URL=http://127.0.0.1:5150
 CC_MODULES=notebook
 CC_SYNCTHING_GUI_PORT=8385
+CC_ATLAS_DATA=/srv/atlas
+CC_ATLAS_PYTHON=/srv/atlas/venv/bin/python
 """)
     with db.connect(data / "cache.sqlite") as conn:
         db.set_app_meta(conn, "modules_enabled", "notebook,library,finance,feeds")
@@ -53,7 +56,8 @@ CC_SYNCTHING_GUI_PORT=8385
     for rel, body in {"files/Collections/Notes/Idea.md": b"# Idea\n", "banners/b.jpg": b"jpg", "secrets.json": b"{}",
                       "libraries/Music/song.mp3": b"ID3", "libraries/Art/pic.png": b"png", "libraries/Photos/2026/p.jpg": b"jpg",
                       "backups/cache-1.sqlite.gz": b"gz", "syncthing/config.xml": b"<x/>", "apps/captures/captures.sqlite": b"c",
-                      "accounts.kdbx": b"vault", "photo_cache/x.jpg": b"c"}.items():
+                      "accounts.kdbx": b"vault", "photo_cache/x.jpg": b"c",
+                      "upload_tmp/part-1": b"half"}.items():
         (data / rel).parent.mkdir(parents=True, exist_ok=True)
         (data / rel).write_bytes(body)
     return base, data, library
@@ -85,7 +89,7 @@ def test_the_import_brings_the_data_and_leaves_curodav_as_it_was(curodav, tmp_pa
     assert (new / "files/Collections/Notes/Idea.md").read_bytes() == b"# Idea\n"
     assert (new / "libraries/Music/song.mp3").exists() and (new / "libraries/Photos/2026/p.jpg").exists() and (new / "secrets.json").exists()
     assert (new / "libraries/Art/pic.png").read_bytes() == b"png"  # Pineart's pictures come over: it is a Curo plugin (D25)
-    for gone in ("backups", "syncthing", "apps", "accounts.kdbx", "photo_cache", "cache.sqlite"):
+    for gone in ("backups", "syncthing", "apps", "accounts.kdbx", "photo_cache", "upload_tmp", "cache.sqlite"):
         assert not (new / gone).exists(), gone
     copied_library = library.with_name("curo-library")
     assert (copied_library / "Author/Book/book.epub").read_bytes() == b"epub"
@@ -101,6 +105,7 @@ def test_the_import_brings_the_data_and_leaves_curodav_as_it_was(curodav, tmp_pa
     assert "CURO_AUTH_SECRET=new-secret" in text and "old-secret" not in text, "Curo keeps its own sign-in secret"
     assert "CURO_OCR_LANGS=eng+ron" in text and "CURO_PIPER_URL=http://127.0.0.1:5150" in text
     assert f"CURO_LIBRARY_PATH={copied_library}" in text and "CURO_SYNCTHING_GUI_PORT=8395" in text
+    assert "ATLAS" not in text, "Atlas left Curo"
     assert "CURO_MODULES" not in text and "CC_" not in text and "CURODAV_" not in text
 
 
@@ -281,3 +286,61 @@ def test_a_big_real_copy_waits_for_yes_big_since_a_thin_disk_can_hold_less_than_
     assert imp.big_copy(imp.plan(base, new, media="copy"))
     monkeypatch.setattr(imp, "_free", lambda path: 100 * len(BIG))
     assert imp.main(["--from", str(base), "--data", str(new), "--media", "link"]) == 0, "links leave only small real copies"
+
+
+def test_curodavs_links_point_into_curo_and_a_rerun_after_a_half_done_import_finishes_it(curodav, tmp_path):
+    """István's import (2026-12-27): Curo's fresh install had made files/System/Backups and files/Collections/Music, and
+    Curodav's own links to the same places named /srv/curodav/...: copied as they were, they failed, and would have led
+    Curo into Curodav's folders."""
+    base, data, library = curodav
+    _with_media(data, library)
+    (data / "files/System").mkdir(parents=True)
+    (data / "files/System/Backups").symlink_to(data / "backups")
+    (data / "files/Collections/Music").symlink_to(data / "libraries/Music")
+    (data / "files/Collections/Shared").symlink_to("/mnt/elsewhere/shared")  # outside Curodav: stays as it is
+    (data / "files/Collections/Notes/same").symlink_to("Idea.md")  # relative: stays as it is
+    before, stats = _tree_hash(base) + _tree_hash(library), _stats(base) | _stats(library)
+
+    new = tmp_path / "srv" / "curo" / "data"
+    (new / "files/System").mkdir(parents=True)  # what Curo's fresh install made
+    (new / "files/System/Backups").symlink_to(new / "backups")
+    (new / "files/Collections").mkdir(parents=True)
+    (new / "files/Collections/Music").symlink_to(new / "libraries/Music")
+    (new / "files/Collections/Empty").mkdir()
+    # what the half-done first run had put in place: a link, a copy, and a copy cut short
+    (new / "files/Videos").mkdir(parents=True)
+    (new / "files/Videos/film.mkv").hardlink_to(data / "files/Videos/film.mkv")
+    (new / "files/Collections/Notes").mkdir(parents=True)
+    import shutil
+    shutil.copy2(data / "files/Collections/Notes/Idea.md", new / "files/Collections/Notes/Idea.md")
+    (new / "libraries/Music/album").mkdir(parents=True)
+    (new / "libraries/Music/album/big.flac").write_bytes(b"cut")
+
+    for again in ([], ["--replace"]):  # the first finishes the half-done run; once done, a new run needs --replace
+        assert imp.main(["--from", str(base), "--data", str(new), "--media", "link", *again]) == 0
+    assert _tree_hash(base) + _tree_hash(library) == before and _stats(base) | _stats(library) != stats  # links counted
+
+    real = new.resolve()
+    assert Path(os.readlink(new / "files/System/Backups")) == real / "backups"
+    assert Path(os.readlink(new / "files/Collections/Music")) == real / "libraries/Music"
+    assert os.readlink(new / "files/Collections/Shared") == "/mnt/elsewhere/shared"
+    assert os.readlink(new / "files/Collections/Notes/same") == "Idea.md"
+    for link in new.rglob("*"):
+        if link.is_symlink():
+            assert not os.readlink(link).startswith(str(base)), f"{link} leads into Curodav"
+    assert (new / "libraries/Music/album/big.flac").samefile(data / "libraries/Music/album/big.flac"), "a cut copy is made again"
+    assert (new / "files/Videos/film.mkv").samefile(data / "files/Videos/film.mkv")
+    assert (new / "curo.sqlite").exists() and not (new / "curo.sqlite.importing").exists()
+
+
+def test_a_folder_of_curos_with_files_where_curodav_has_a_link_stops_the_import(curodav, tmp_path, capsys):
+    base, data, library = curodav
+    (data / "files/System").mkdir(parents=True)
+    (data / "files/System/Backups").symlink_to(data / "backups")
+    new = tmp_path / "curo" / "data"
+    (new / "files/System/Backups").mkdir(parents=True)
+    (new / "files/System/Backups/mine.gz").write_bytes(b"keep")
+    assert imp.main(["--from", str(base), "--data", str(new)]) == 1
+    assert "holds files" in capsys.readouterr().err
+    assert (new / "files/System/Backups/mine.gz").read_bytes() == b"keep"
+    assert not (new / "curo.sqlite").exists(), "the database is put in place only after every file came over"

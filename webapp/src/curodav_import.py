@@ -39,6 +39,7 @@ LEFT_BEHIND = {
     "restic": "Curodav's differences-only backups",
     "photo_cache": "a cache that rebuilds itself",
     "previews": "Curodav's preview runs",
+    "upload_tmp": "unfinished uploads, which Curo makes again when a file is sent",
 }
 # Pineart's pictures (libraries/Art) come over again: Pineart is a Curo plugin (D25).
 LEFT_BEHIND_INSIDE: dict[Path, str] = {}
@@ -55,7 +56,7 @@ NEVER_LINKED = (".sqlite", ".sqlite3", ".db", ".json", ".env", ".toml", ".ini", 
 # Settings that are about where Curodav lives, its own ports or its own choices: Curo has its own.
 NOT_CARRIED = {"DB_PATH", "BACKUP_DIR", "FILES_DIR", "PHOTO_CACHE_DIR", "ENV_FILE", "PORT", "HOST", "AUTH_SECRET", "DEPLOY_MODE",
                "MODULES", "PLUGINS", "SERVICES_FILE", "MACHINE_SYNCTHING", "SYNCTHING_GUI_PORT", "SYNCTHING_PORT", "TEXIGN_DIR",
-               "REPO_URL", "SKIP_AUTH"}
+               "REPO_URL", "SKIP_AUTH", "ATLAS_DATA", "ATLAS_PYTHON"}  # Atlas left Curo
 # Curo's own Syncthing must not take Curodav's ports while both run.
 CURO_DEFAULTS = {"CURO_SYNCTHING_GUI_PORT": "8395", "CURO_SYNCTHING_PORT": "22100"}
 
@@ -443,27 +444,88 @@ class _read_only:
                     side.unlink(missing_ok=True)
 
 
-def _link_or_copy(source: str, target: str, *, follow_symlinks: bool = True) -> str:
-    """A hard link for a big media file, a real copy for the rest. Run again, a link already in place is kept."""
+def _relink(dest: str, prefixes: list[tuple[str, str]]) -> str:
+    """A link into Curodav's own folders points at the same place in Curo's; any other link stays as it is."""
+    if os.path.isabs(dest):
+        for old, new in prefixes:
+            if dest == old or dest.startswith(old.rstrip("/") + "/"):
+                return new + dest[len(old):]
+    return dest
+
+
+def _clear(target: str, what: str) -> None:
+    """Makes room at `target`: a link or a file goes (Curo's own fresh-install links, or a half-done import's copy); an
+    empty folder goes; a folder that holds something is never removed."""
+    if os.path.islink(target) or os.path.isfile(target):
+        os.unlink(target)
+    elif os.path.isdir(target):
+        try:
+            os.rmdir(target)
+        except OSError:
+            raise ImportError_(f"{target} is a folder that holds files, where Curodav has {what}; move it aside and run "
+                               "the import again") from None
+
+
+def _put_link(source: str, target: str, prefixes: list[tuple[str, str]]) -> None:
+    dest = _relink(os.readlink(source), prefixes)
+    if os.path.islink(target) and os.readlink(target) == dest:
+        return
+    if os.path.lexists(target):
+        _clear(target, "a link")
+    os.symlink(dest, target)
+
+
+def _put_file(source: str, target: str, link: bool) -> None:
+    """A hard link for a big media file (with link), a real copy for the rest. Run again, what is in place already stays:
+    the same file linked, or a copy of the same size and time."""
     st = os.lstat(source)
-    if _linkable(os.path.basename(source), st):
-        if os.path.lexists(target):
-            if os.path.samefile(source, target):
-                return target
-            os.unlink(target)
+    if os.path.lexists(target):
+        if os.path.isfile(target) and not os.path.islink(target):
+            have = os.lstat(target)
+            if (have.st_dev, have.st_ino) == (st.st_dev, st.st_ino):
+                return
+            if have.st_size == st.st_size and int(have.st_mtime) == int(st.st_mtime) and \
+                    not (link and _linkable(os.path.basename(source), st)):
+                return
+        _clear(target, "a file")
+    if link and _linkable(os.path.basename(source), st):
         os.link(source, target, follow_symlinks=False)
-        return target
-    return shutil.copy2(source, target, follow_symlinks=follow_symlinks)
-
-
-def _copy(source: Path, target: Path, link: bool = False) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    put = _link_or_copy if link else shutil.copy2
-    if source.is_dir() and not source.is_symlink():
-        shutil.copytree(source, target, symlinks=True, dirs_exist_ok=True, copy_function=put,
-                        ignore=lambda folder, names: [n for n in names if _ignored(n)])
     else:
-        put(str(source), str(target), follow_symlinks=False)
+        shutil.copy2(source, target, follow_symlinks=False)
+
+
+def _copy(source: Path, target: Path, link: bool = False, prefixes: list[tuple[str, str]] | None = None) -> None:
+    """Copies (or links) `source` to `target`, leaving behind what _ignored names. Curodav's links into its own folders
+    are made again pointing into Curo's, so Curo never writes into Curodav through them. Safe to run again."""
+    prefixes = prefixes or []
+    target.parent.mkdir(parents=True, exist_ok=True)
+
+    def walk(src: str, dst: str) -> None:
+        if os.path.islink(src):
+            _put_link(src, dst, prefixes)
+        elif os.path.isdir(src):
+            if os.path.lexists(dst) and (os.path.islink(dst) or not os.path.isdir(dst)):
+                _clear(dst, "a folder")
+            os.makedirs(dst, exist_ok=True)
+            with os.scandir(src) as entries:
+                names = sorted(e.name for e in entries)
+            for name in names:
+                if not _ignored(name):
+                    walk(os.path.join(src, name), os.path.join(dst, name))
+            shutil.copystat(src, dst, follow_symlinks=False)
+        else:
+            _put_file(src, dst, link)
+
+    walk(str(source), str(target))
+
+
+def _prefixes(p: Plan) -> list[tuple[str, str]]:
+    """Curodav's folders and where they are in Curo, each as written and as resolved, the longest first."""
+    pairs = dict(p.paths)
+    for old in (p.old_data, p.old_files, p.old_library if p.library_mode == "copy" else None):
+        if old is not None and str(old.resolve()) in p.paths:
+            pairs[str(old)] = p.paths[str(old.resolve())]
+    return sorted(pairs.items(), key=lambda kv: -len(kv[0]))
 
 
 def merge_env(path: Path, values: dict[str, str]) -> None:
@@ -534,7 +596,7 @@ def run(p: Plan, env_file: Path | None, replace: bool = False, log=None, yes_big
 
     for source, dest_path, size in p.copies:
         log(f"{'Linking and copying' if p.media == 'link' else 'Copying'} {source} ({_human(size)})...")
-        _copy(source, dest_path, link=p.media == "link")
+        _copy(source, dest_path, link=p.media == "link", prefixes=_prefixes(p))
 
     conn = sqlite3.connect(staging)
     try:
