@@ -633,5 +633,16 @@
  "Then": "Apoi",
  "Work time until %(t)s.": "Timp de lucru până la %(t)s.",
  "Work time.": "Timp de lucru.",
- "The days on screen": "Zilele de pe ecran"
+ "The days on screen": "Zilele de pe ecran",
+ "Nothing more today": "Nimic altceva azi",
+ "%(num)s event": [
+  "%(num)s eveniment",
+  "%(num)s evenimente",
+  "%(num)s de evenimente"
+ ],
+ "%(num)s task due": [
+  "%(num)s sarcină de azi",
+  "%(num)s sarcini de azi",
+  "%(num)s de sarcini de azi"
+ ]
 }

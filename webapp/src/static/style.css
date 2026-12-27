@@ -6725,3 +6725,21 @@ body.is-marquee, body.is-marquee *{user-select:none; cursor:default;}
 .sidebar-allday-time{flex:none; color:var(--fg-tertiary); font-size:var(--text-xs); font-variant-numeric:tabular-nums;}
 a.sidebar-allday-head{text-decoration:none;}
 a.sidebar-allday-head:hover{color:var(--fg-primary);}
+/* The Calendar panel's month and today (_calendar_side_top.html, István 2026-12-27). */
+.cal-side-top{display:flex; flex-direction:column; gap:var(--space-4);}
+.cal-side-month-head{display:flex; align-items:center; gap:var(--space-1); margin-bottom:var(--space-1);}
+.cal-side-month-title{flex:1; min-width:0; color:var(--fg-primary); text-decoration:none;}
+.cal-side-month-title:hover{text-decoration:none; color:var(--accent);}
+.cal-side-step{width:28px; height:28px;}
+.cal-side-days{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; text-align:center;}
+.cal-side-wd{font-size:var(--text-2xs); color:var(--fg-tertiary); text-transform:uppercase; padding-bottom:2px;}
+.cal-side-day{display:grid; place-items:center; height:28px; border-radius:var(--radius-sm, 6px); color:var(--fg-primary); font-size:var(--text-sm);
+  font-variant-numeric:tabular-nums; text-decoration:none;}
+.cal-side-day:hover{text-decoration:none; background:var(--bg-hover);}
+.cal-side-day.is-out{color:var(--fg-tertiary);}
+.cal-side-day.is-anchor{background:var(--accent-neutral-subtle);}
+.cal-side-day.is-today{background:var(--accent); color:var(--fg-on-accent, #fff);}
+.cal-side-counts{display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-3); margin-top:var(--space-1); color:var(--fg-secondary); font-size:var(--text-sm);}
+.cal-side-counts a{color:inherit; text-decoration:none;}
+.cal-side-counts a:hover{color:var(--fg-primary);}
+@media (max-width:720px){ .cal-side-top{display:none;} }

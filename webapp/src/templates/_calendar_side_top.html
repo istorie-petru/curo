@@ -1,0 +1,23 @@
+{# The top of the Calendar's right panel on every view (István 2026-12-27): a month to jump from (each day opens this view there)
+   and today at a glance. side_month and side_today come from calendar_side.py. #}
+<section class="cal-rail-group cal-side-month" aria-label="{{ side_month.first|ldate('%B %Y') }}">
+    <div class="cal-side-month-head">
+        <a class="cal-side-month-title" href="{{ side_month.this }}" title="{{ _("Today") }}">{{ side_month.first|ldate('%B %Y') }}</a>
+        <a class="icon-btn cal-side-step" href="{{ side_month.prev }}" aria-label="{{ _("Previous month") }}" title="{{ _("Previous month") }}">{{ icon('chevron-left', 'icon-sm') }}</a>
+        <a class="icon-btn cal-side-step" href="{{ side_month.next }}" aria-label="{{ _("Next month") }}" title="{{ _("Next month") }}">{{ icon('chevron-right', 'icon-sm') }}</a>
+    </div>
+    <div class="cal-side-days" role="grid">
+        {% for wd in side_month.weekdays %}<span class="cal-side-wd" aria-hidden="true">{{ wd }}</span>{% endfor %}
+        {% for week in side_month.weeks %}{% for d in week %}<a class="cal-side-day{% if not d.in_month %} is-out{% endif %}{% if d.is_today %} is-today{% endif %}{% if d.is_anchor %} is-anchor{% endif %}" href="{{ d.url }}"{% if d.is_today %} aria-current="date"{% endif %}>{{ d.day }}</a>{% endfor %}{% endfor %}
+    </div>
+</section>
+<section class="cal-rail-group cal-side-today">
+    <div class="wcard-label">{{ _("Today") }}</div>
+    {% if side_today.next %}<a class="sidebar-allday-row" href="/events/{{ side_today.next.uid }}{% if side_today.next.recurrence %}?occurrence_date={{ side_today.next.occurrence_date | urlencode }}{% endif %}" data-modal><span class="color-dot cal-{{ side_today.next.calendar_color or 'blue' }}"></span><span class="sidebar-allday-title">{{ side_today.next.title }}</span><span class="sidebar-allday-time">{{ side_today.next.start_at | fmt_time }}</span></a>
+    {% else %}<div class="wcard-small">{{ _("Nothing more today") }}</div>{% endif %}
+    <div class="cal-side-counts">
+        <span>{{ ngettext("%(num)s event", "%(num)s events", side_today.events) }}</span>
+        <a href="/tasks/open">{{ ngettext("%(num)s task due", "%(num)s tasks due", side_today.due) }}</a>
+        {% if side_today.overdue %}<a href="/tasks/open"><span class="pill-static pill-orange">{{ ngettext("%(num)s overdue", "%(num)s overdue", side_today.overdue) }}</span></a>{% endif %}
+    </div>
+</section>

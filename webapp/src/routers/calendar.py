@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import app_defaults, clock, db, duplicate, event_series, grid_layout, habit_view, recurrence_expand, university_plan
+from .. import app_defaults, calendar_side, clock, db, duplicate, event_series, grid_layout, habit_view, recurrence_expand, university_plan
 from .. import tags as tag_store
 from .. import validation
 from ..api_write import EditError
@@ -749,7 +749,17 @@ def _four_week_view_context(conn, request, date_, label):
         "event_label_names": db.list_event_label_names(conn),
         "event_label_items": tag_store.filter_items(conn, "event", db.label_filter_items(conn, db.list_event_label_names(conn))),
         "active_label": label or "",
+        **_side(conn, anchor, week_start, "/calendar/fourweek", label, events, tasks, (view_start, view_end)),
     }
+
+
+def _side(conn, anchor, week_start, base, label, events, tasks, window) -> dict:
+    """The right panel's month to jump from and today at a glance (calendar_side.py), for each of the three views."""
+    label_q = f"&label={quote(label)}" if label else ""
+    side_month = calendar_side.month(anchor, clock.today(), week_start, base, label_q)
+    side_month["weekdays"] = [name[:2] for name in _weekday_names(week_start)]
+    return {"side_month": side_month,
+            "side_today": calendar_side.today_glance(conn, events, tasks, window)}
 
 
 @router.get("/week")
@@ -887,6 +897,8 @@ def _week_view_context_at(conn, request, date_, label, span: int):
         "calendar_view": "week" if span == 7 else "plan",
         "today_iso": clock.today().isoformat(),
         "days": days,
+        **_side(conn, anchor, _week_start(request), "/calendar/week" if span == 7 else "/calendar/plan", label, events, tasks,
+                (week_start_date, week_end_date)),
         "hours": grid_layout.visible_hours(collapse),
         "px_per_hour": grid_layout.px_per_hour(),
         # Total height of the hour column, in px -- the shared `.time-grid-

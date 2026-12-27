@@ -473,3 +473,13 @@ goes public when Curo 6 ships, so everything below points at the public address 
   paths), `APP_<KEY>`, `EXTRA_DOMAINS`, the host-to-app redirect, and `scripts/web_app_address.py`. `curo-ctl import` drops
   the addresses kept by Curodav; `curo-ctl adopt` and `network setup` take routes of such hosts to Curo out of the tunnel.
 - Curodav's own hosts on a shared tunnel (pineart.critoracy.ro) are Curodav's and stay.
+
+## D32. The Calendar's views carry Academic's right panel (István 2026-12-27)
+
+- 14:45, "steal the accademic's page sidebar and port it acordingly to the calendar pages, for all the three views there": 4 weeks,
+  Plan and Week have Academic's panel (the kit's side panel, K10b: `--side-w` wide, drag edge, header button; below 1180px it folds away and the
+  button opens it over the grid). Plan and Week keep their sheet from the bottom bar on a phone.
+- In it, on every view: the month to jump from (each day opens the same view there, a picked tag filter stays) and Today (the
+  next event still to come, events, tasks due, overdue). Plan and Week keep All day, Time and Habits under them; 4 weeks lists
+  what is soon after today. Built from what the view read (calendar_side.py): no query more while today is on screen.
+- Filters stay out of the panel: the search bar is becoming the place for them.

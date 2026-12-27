@@ -44,6 +44,7 @@
     <button type="button" class="planner-sheet-handle" id="planner-sheet-handle" aria-controls="unscheduled-panel" aria-expanded="false">{{ icon('panel-right', 'icon-sm') }}<span>{{ _("Panel") }}</span>{{ icon('chevron-up', 'icon-sm') }}</button>
     <aside class="notebook-sidebar project-calendar-unscheduled cal-panel cal-rail cd-side" id="unscheduled-panel" aria-label="{{ _("The days on screen") }}">
         <div class="rsb-handle" data-rsb-handle="calendar" role="separator" aria-orientation="vertical" tabindex="0" title="{{ _("Drag to resize") }}" aria-label="{{ _("Drag to resize") }}"></div>
+        <div class="cal-side-top">{% include "_calendar_side_top.html" %}</div>
         <div class="notebook-sidebar-head cal-panel-head">
             <div class="segmented cal-panel-tabs" role="tablist" aria-label="{{ _("Panel views") }}">
                 {% for key, ic, label in _tabs %}<button type="button" class="seg-btn cal-panel-tab{% if loop.first %} active{% endif %}" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" data-cal-panel-tab="{{ key }}"><span>{{ _(label) }}</span></button>{% endfor %}

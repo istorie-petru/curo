@@ -1,12 +1,13 @@
-{# 4 weeks' right panel (István 2026-12-27): Academic's panel (.cal-rail, the same as Week and 3 days). Soon: what the days on
-   screen hold from today on, day by day, events across days first. #}
+{# 4 weeks' right panel (István 2026-12-27): Academic's panel (.cal-rail, the same as Week and 3 days). Under the month and today,
+   Soon: what the days on screen hold after today, day by day, events across days first. #}
 {% from "_empty_state.html" import empty_state %}
 <aside class="cal-rail cd-side" id="calendar-side" aria-label="{{ _("Soon") }}">
     <div class="rsb-handle" data-rsb-handle="calendar" role="separator" aria-orientation="vertical" tabindex="0" title="{{ _("Drag to resize") }}" aria-label="{{ _("Drag to resize") }}"></div>
+    {% include "_calendar_side_top.html" %}
     <section class="cal-rail-group">
         <div class="wcard-label">{{ _("Soon") }}</div>
         {% set ns = namespace(shown=0) %}
-        {% for week in weeks %}{% for day in week.days if day.iso >= today_iso and ns.shown < 7 %}
+        {% for week in weeks %}{% for day in week.days if day.iso > today_iso and ns.shown < 6 %}
         {% set _col = loop.index %}
         {% set bars = [] %}
         {% for bar in week.bars %}{% if bar.col_start <= _col < bar.col_start + bar.col_span and (bar.is_start or day.is_today) %}{% set _void = bars.append(bar) %}{% endif %}{% endfor %}
