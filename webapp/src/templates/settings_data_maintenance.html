@@ -33,12 +33,12 @@
 
 
 {% call section_row('', id='export') %}{{ _("Export") }}{% endcall %}
-<div class="card">{% include "_export_rows.html" %}
+<div class="card" data-dm-export-root>{% include "_export_rows.html" %}
     {% if module_on('notebook') %}
     <form class="settings-field-row" method="post" action="/notebook/export" id="notebook-export-form">
         <input type="hidden" name="all" value="1">
         {{ row_badge('download') }}
-        <span class="settings-field-label">{{ _("All notes as one document") }}<span class="settings-field-hint">Format and options are set in Notebook settings; to export some notes, select them in the explorer</span></span>
+        <span class="settings-field-label">{{ _("All notes as one document") }}<span class="settings-field-hint">{{ _("Format and options are set in Notebook settings; to export some notes, select them in the explorer") }}</span></span>
         <span class="spacer"></span>
         <button type="submit" class="btn btn-sm">{{ icon('download', 'icon-sm') }} {{ _("Export") }}</button>
     </form>

@@ -1,10 +1,12 @@
 {# Rows of a settings card. Every control is the same width (style.css, .settings-field-row), whatever the page.
    select_row posts the chosen value as soon as it is picked; link_row opens a page or a list.
-   `icon_name` puts an icon badge before the label; item_row is a plain row whose controls are the body of the call. #}
+   `icon_name` puts an icon badge before the label of a row that stands for a thing (item_row, link_row, menu_row: an app, a device,
+   a list to open). Rows that only hold a value (select, switch, text) take no badge, so a page of choices stays calm; their
+   icon_name is accepted and left out (audit 3, Settings, 2026-12-27). item_row is a plain row whose controls are the body of the call. #}
 {# The badge a link or menu row gets by its label when the page names none. #}
 {% set ROW_ICONS = {'Export': 'download', 'Import': 'upload', 'Export notes': 'file-down', 'Library lists': 'list', 'New period': 'plus',
     'Rule for new passwords': 'key-round', 'Master password': 'lock', 'New type': 'plus', 'New token': 'plus', 'New source': 'plus',
-    'Header banner': 'image', 'Holidays': 'calendar-x', 'Sleep and leisure hours': 'moon', 'Time allocations': 'clock', 'Sync from your computer': 'folder-sync',
+    'Holidays': 'calendar-x', 'Sleep and leisure hours': 'moon', 'Time allocations': 'clock', 'Sync from your computer': 'folder-sync',
     'Purge completed tasks': 'trash', 'Flairs': 'sparkles', 'Find details': 'search', 'Word lookups': 'book-a', 'Ratings': 'star',
     'Reader': 'book-open', 'Entry types': 'shapes', 'Frontmatter fields': 'list-tree', 'Subjects': 'tags', 'Books': 'book-open',
     'Music': 'music', 'Database': 'database', 'File tree': 'folder-tree', 'Backup files': 'archive', 'Sync': 'refresh-cw',
@@ -24,7 +26,6 @@
 {% macro select_row(action, form_id, name, label, hint, items, selected, extra=none, icon_name=none) %}{% set label = label|tr %}{% set hint = hint|tr %}
 <form class="settings-field-row" method="post" action="{{ action }}" id="{{ form_id }}">
     {% if extra %}{% for k, v in extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}
-    {{ row_badge(icon_name) }}
     <span class="settings-field-label">{{ label|tr }}{% if hint %}
         <span class="settings-field-hint">{{ hint }}</span>{% endif %}
     </span>
@@ -61,7 +62,6 @@
 {% macro switch_row(action, form_id, name, label, hint, checked, icon_name=none, extra=none) %}{% set label = label|tr %}{% set hint = hint|tr %}
 <form class="settings-field-row" method="post" action="{{ action }}" id="{{ form_id }}">
     {% if extra %}{% for k, v in extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}
-    {{ row_badge(icon_name) }}
     <label class="settings-field-label" for="{{ form_id }}-switch">{{ label|tr }}{% if hint %}
         <span class="settings-field-hint">{{ hint }}</span>{% endif %}
     </label>
@@ -93,7 +93,6 @@
 
 {% macro form_select_row(form_id, name, label, hint, items, selected, icon_name=none, row_cls='', root_class='') %}{% set label = label|tr %}{% set hint = hint|tr %}
 <div class="settings-field-row{% if row_cls %} {{ row_cls }}{% endif %}">
-    {{ row_badge(icon_name) }}
     <span class="settings-field-label">{{ label|tr }}{% if hint %}
         <span class="settings-field-hint">{{ hint }}</span>{% endif %}
     </span>
@@ -108,7 +107,6 @@
 {% from "_inputs.html" import switch_input %}
 {% set _id = id or ('sw-' ~ name|replace('_', '-')) %}
 <div class="settings-field-row">
-    {{ row_badge(icon_name) }}
     <label class="settings-field-label" for="{{ _id }}">{{ label|tr }}{% if hint %}
         <span class="settings-field-hint">{{ hint }}</span>{% endif %}
     </label>
@@ -123,7 +121,6 @@
 {% from "_inputs.html" import text_input, password_input %}
 <form class="settings-field-row" method="post" action="{{ action }}" id="{{ form_id }}">
     {% for k, v in extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-    {{ row_badge(icon_name) }}
     <label class="settings-field-label" for="{{ form_id }}-input">{{ label|tr }}{% if hint %}<span class="settings-field-hint">{{ hint }}</span>{% endif %}</label>
     <span class="spacer"></span>
     {% if kind == 'password' %}{{ password_input({'name': name, 'id': form_id ~ '-input', 'autocomplete': 'off'}) }}{% else %}{{ text_input({'name': name, 'id': form_id ~ '-input', 'value': value, 'autocomplete': 'off'}) }}{% endif %}

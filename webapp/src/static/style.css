@@ -3763,8 +3763,8 @@ button.allday-habit{
 .push-prefs-form{margin:0; border-top:1px solid var(--separator);}
 #push-contact-email{width:min(260px, 100%);}
 .push-prefs-actions{padding-top:var(--space-2);}
-#push-settings.is-push-inactive .push-prefs-form .settings-field-row:not(.push-prefs-actions){opacity:.55;}
-#push-settings.is-push-inactive .push-prefs-form .settings-field-row:focus-within{opacity:1;}
+#push-settings.is-push-inactive .push-pref-row{opacity:.55;}
+#push-settings.is-push-inactive .push-pref-row:focus-within{opacity:1;}
 .push-inactive-hint[hidden]{display:none;}
 .habit-amount-pop{position:fixed; width:min(260px, calc(100vw - 32px)); padding:var(--space-3); display:flex; flex-direction:column; gap:var(--space-2);}
 .habit-amount-line{display:flex; gap:var(--space-2);}
@@ -5625,7 +5625,7 @@ main.settings-page .card:has(> .settings-field-row > .settings-row-badge) > .set
 main.settings-page .card{background:none; border:0; border-radius:0; padding:0; margin-bottom:var(--space-5, 24px);}
 main.settings-page .card.settings-banner{padding:var(--space-5, 24px) var(--space-2);}
 main.settings-page .card:has(> .entity-table), main.settings-page .card.log-view{padding:0;}
-main.settings-page :is(.section-row, .settings-section-title){margin:0 0 var(--space-2); padding:var(--space-2) var(--space-2) 6px; border-bottom:1px solid var(--separator);
+main.settings-page :is(.section-row, .settings-section-title){margin-top:0; margin-bottom:var(--space-2); padding:var(--space-2) var(--space-2) 6px; border-bottom:1px solid var(--separator);
   text-transform:none; letter-spacing:0; font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-tertiary);}
 main.settings-page .settings-section-title.is-danger{color:var(--danger);}
 main.settings-page .card > .settings-field-row, main.settings-page .settings-hub > .settings-hub-row{min-height:44px; box-sizing:border-box; padding:6px var(--space-2);
@@ -5649,6 +5649,18 @@ main.settings-page .settings-hub-row .settings-row-name{font-size:var(--text-bas
 /* Text and other parts of a section that are not rows keep the rows' inset. */
 main.settings-page .card > :is(p, .settings-hint, .muted, .form-hint, details){padding-inline:var(--space-2);}
 .settings-field-row[hidden]{display:none;}
+/* Settings audit 3 (2026-12-27). A password field is as wide as every other control; the plugins' end slot is one width, so their
+   ⋯ menus stand in one column; the home's version line sits quietly under the menu; a row of only a button keeps the rows' height. */
+.settings-field-row input[type="password"]{width:var(--settings-control-w); max-width:100%; box-sizing:border-box; flex:0 0 var(--settings-control-w); min-width:0;}
+.plugin-state{flex:none; min-width:4.75rem; display:inline-flex; justify-content:flex-end; align-items:center;}
+main.settings-page #connections-sync > .card > .settings-field-row{padding-left:calc(var(--space-2) + 32px + var(--space-3));}
+main.settings-page .settings-hub{margin-top:var(--space-4);}
+main.settings-page #sidebar.sidebar-apps > form.settings-field-row{padding-left:calc(var(--space-2) + 32px + var(--space-3) + 36px);}
+main.settings-page .settings-about{margin:var(--space-4) auto 0; padding:0 var(--space-2); font-size:var(--text-sm); color:var(--fg-tertiary);}
+@media (max-width:640px){.settings-field-row input[type="password"]{flex-basis:100%;}
+  main.settings-page .settings-field-row:has(> .plugin-state){flex-wrap:nowrap;}
+  main.settings-page .settings-field-row:has(> .plugin-state) > .settings-field-label{flex:1 1 0;}
+  main.settings-page .settings-field-row:has(> .plugin-state) > :is(.plugin-state, cd-menu){margin-left:0;}}
 .settings-compare{display:inline-flex; align-items:center; gap:var(--space-2); color:var(--fg-secondary); font-variant-numeric:tabular-nums;}
 .settings-compare-then{color:var(--fg-tertiary);}
 .settings-field-row.settings-add-row :is(input[type="text"], input[type="url"]){flex:1 1 0; width:auto; min-width:0;}

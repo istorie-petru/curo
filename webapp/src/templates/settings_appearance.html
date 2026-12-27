@@ -56,38 +56,19 @@
     </form>
     {% endif %}
     {# The header bar's look (István 2026-12-21): the banner, or the accent when there is none, or calm in the theme's colours. #}
-    {{ select_row('/settings/appearance/header', 'header-look-form', 'look', 'Header bar', 'Calm in your theme’s colours, or your banner', header_look_items, current_header_look) }}
-    {# The header banner is the profile's banner (Settings > Your profile edits the same picture). #}
-    {{ link_row('/banners/editor?scope=__profile__&page_url=' ~ ('/settings/appearance'|urlencode), 'Header banner', ('Change banner' if current_page_header_banner else 'Add banner'), modal=true) }}
+    {{ select_row('/settings/appearance/header', 'header-look-form', 'look', 'Header bar', 'Calm in your theme’s colours, or the banner of your profile', header_look_items, current_header_look) }}
 </div>
-{% call section_row('') %}{{ _("Display") }}{% endcall %}
-<div class="card">
-    <form class="settings-field-row" method="post" action="/settings/label-icons" id="label-icons-form">
-        <span class="settings-field-label">{{ _("Show icons next to tags") }}
-            <span class="settings-field-hint">{{ _("Each tag's icon before its name, wherever tags appear") }}</span>
-        </span>
-        <span class="spacer"></span>
-        {% set ms_name = 'show' %}
-        {% set ms_mode = 'single' %}
-        {% set ms_label = _('Show icons next to tags') %}
-        {% set ms_items = [{'uid': '', 'name': _('Off')}, {'uid': '1', 'name': _('On')}] %}
-        {% set ms_selected = '1' if current_show_label_icons else '' %}
-        {% set ms_autosubmit = true %}
-        {% set ms_bare = true %}
-        {% set ms_form_id = 'label-icons-form' %}
-        {% include "_widget_list_multiselect.html" %}
-    </form>
-</div>
-{% call section_row('') %}{{ _("Home") }}{% endcall %}
+{% call section_row('') %}{{ _("Home tabs") }}{% endcall %}
 {# Home switches between itself and up to three spaces (István 2026-12-26), picked here. #}
 <div class="card" id="home">
     {% for n in range(1, 4) %}
-    {{ select_row('/settings/appearance/home-view', 'home-view-' ~ n, 'space', 'View %(n)s'|tr|format(n=n + 1), ('Home itself is the first' if n == 1 else ''), home_view_items, (home_view_picked[n - 1] if home_view_picked|length >= n else ''), extra={'slot': n}, icon_name='layout-panel-top') }}
+    {{ select_row('/settings/appearance/home-view', 'home-view-' ~ n, 'space', ['Second tab', 'Third tab', 'Fourth tab'][n - 1], ('Home itself is the first; a space for each tab after it' if n == 1 else ''), home_view_items, (home_view_picked[n - 1] if home_view_picked|length >= n else ''), extra={'slot': n}) }}
     {% endfor %}
 </div>
-{% call section_row('') %}{{ _("Explorer") }}{% endcall %}
+{% call section_row('') %}{{ _("Display") }}{% endcall %}
 <div class="card">
-    {{ select_row('/settings/appearance/volumes', 'volume-names-form', 'names', 'Volume names', 'Your own volume shows only its letter', volume_items, current_volume_names) }}
+    {{ switch_row('/settings/label-icons', 'label-icons-form', 'show', 'Icons next to tags', 'Wherever tags appear', current_show_label_icons) }}
+    {{ select_row('/settings/appearance/volumes', 'volume-names-form', 'names', 'Explorer volume names', 'Your own volume shows only its letter', volume_items, current_volume_names) }}
 </div>
 {% call section_row('') %}{{ _("Sidebar") }}{% endcall %}
 {# The app links of the sidebar: drag a row by its handle to move it, the switch shows or hides it (static/sidebar_settings.js saves at once).

@@ -61,80 +61,66 @@
 
 {% call section_row('') %}{{ _("Sign-in") }}{% endcall %}
 {% set env_managed = auth_is_env %}
-<div class="settings-group">
-    <div class="card">
-        {% if env_managed and not env_file_available %}
-        <p class="settings-hint">{{ _("The login is set via environment variables (") }}<code>CC_AUTH_USERNAME</code>{{ _(") -- edit") }} <code>curodav.env</code> {{ _("and restart to change them.") }}</p>
+{# Every row sits straight in the card, as on the other pages; the fields belong to the form by their form attribute. #}
+<div class="card">
+    {% if env_managed and not env_file_available %}
+    <p class="settings-hint">{{ _("The login is set via environment variables (") }}<code>CC_AUTH_USERNAME</code>{{ _(") -- edit") }} <code>curodav.env</code> {{ _("and restart to change them.") }}</p>
+    {% else %}
+    <form method="post" action="/settings/account" id="account-form" hidden></form>
+    <div class="settings-field-row">
+        <label class="settings-field-label" for="account-username">{{ _("Username") }}{% if not has_account %}
+            <span class="settings-field-hint">{{ _("No account set up yet. Choose a username and password.") }}</span>{% elif env_managed %}
+            <span class="settings-field-hint">{{ _("Saved to") }} curodav.env</span>{% endif %}</label>
+        <span class="spacer"></span>
+        {{ text_input({'name': 'username', 'id': 'account-username', 'value': (account_username), 'autocomplete': 'off', 'form': 'account-form'}) }}
+    </div>
+    {% if has_account %}
+    <div class="settings-field-row">
+        <label class="settings-field-label" for="account-current">{{ _("Current password") }}
+            <span class="settings-field-hint">{{ _("Needed for any change here") }}</span></label>
+        <span class="spacer"></span>
+        {{ password_input({'name': 'current_password', 'id': 'account-current', 'autocomplete': 'off', 'form': 'account-form'}) }}
+    </div>
+    {% endif %}
+    <div class="settings-field-row">
+        <label class="settings-field-label" for="account-new">{{ _("New password") }}
+            <span class="settings-field-hint">{% if has_account %}{{ _("Leave blank to keep your current password") }}{% else %}{{ _("At least 8 characters") }}{% endif %}</span></label>
+        <span class="spacer"></span>
+        {{ password_input({'name': 'new_password', 'id': 'account-new', 'autocomplete': 'off', 'form': 'account-form'}) }}
+    </div>
+    <div class="settings-field-row">
+        <label class="settings-field-label" for="account-repeat">{{ _("Repeat new password") }}</label>
+        <span class="spacer"></span>
+        {{ password_input({'name': 'new_password_confirm', 'id': 'account-repeat', 'autocomplete': 'off', 'form': 'account-form'}) }}
+    </div>
+    <div class="settings-field-row settings-actions-row">
+        <span class="spacer"></span>
+        <button type="submit" form="account-form" class="btn tonal">{{ icon('check-circle', 'icon-sm') }} {{ ('Save' if has_account else 'Create account')|tr }}</button>
+    </div>
+    {% endif %}
+    {% if has_account %}
+    <div class="settings-field-row">
+        <span class="settings-field-label">{{ _("Two-step sign-in") }}
+            <span class="settings-field-hint">{% if two_step_on %}{{ _("On · %(n)s backup codes left", n=backup_codes_left) }}{% else %}{{ _("Off · a code from your phone after the password") }}{% endif %}</span>
+        </span>
+        <span class="spacer"></span>
+        {% if two_step_on %}
+        {{ action_menu([
+            {'label': _('New backup codes'), 'icon': 'key-round', 'form_action': '/settings/two-step/backup-codes', 'modal_follow': true, 'confirm': _('Make new backup codes? The old ones stop working.')},
+            {'label': _('Turn off'), 'icon': 'shield-off', 'href': '/settings/two-step/off', 'modal': true, 'danger': true},
+        ], _('Two-step sign-in actions')) }}
         {% else %}
-        <p class="settings-hint">
-            {% if has_account %}{{ _("Signed in as") }} <strong>{{ account_username }}</strong>{{ _(". Enter your current password to make changes.") }}
-            {% else %}{{ _("No account set up yet. Choose a username and password.") }}{% endif %}
-            {% if env_managed %}{{ _("Saved to") }} <code>curodav.env</code> {{ _("-- saving here takes you to Connections to restart and apply it.") }}{% endif %}
-        </p>
-        <form method="post" action="/settings/account">
-            <div class="settings-field-row">
-                <span class="settings-field-label">{{ _("Username") }}</span>
-                <span class="spacer"></span>
-                {{ text_input({'name': 'username', 'value': (account_username), 'autocomplete': 'off', 'class': 'field-narrow'}) }}
-            </div>
-            {% if has_account %}
-            <div class="settings-field-row">
-                <span class="settings-field-label">{{ _("Current password") }}</span>
-                <span class="spacer"></span>
-                {{ password_input({'name': 'current_password', 'autocomplete': 'off', 'class': 'field-narrow'}) }}
-            </div>
-            {% endif %}
-            <div class="settings-field-row">
-                <span class="settings-field-label">{{ _("New password") }}
-                    <span class="settings-field-hint">{% if has_account %}{{ _("Leave blank to keep your current password") }}{% else %}{{ _("At least 8 characters") }}{% endif %}</span>
-                </span>
-                <span class="spacer"></span>
-                {{ password_input({'name': 'new_password', 'autocomplete': 'off', 'class': 'field-narrow'}) }}
-            </div>
-            <div class="settings-field-row">
-                <span class="settings-field-label">{{ _("Repeat new password") }}</span>
-                <span class="spacer"></span>
-                {{ password_input({'name': 'new_password_confirm', 'autocomplete': 'off', 'class': 'field-narrow'}) }}
-            </div>
-            <div class="settings-field-row">
-                <span class="spacer"></span>
-                <button type="submit" class="btn tonal">{{ icon('check-circle', 'icon-sm') }} {{ ('Save' if has_account else 'Create account')|tr }}</button>
-            </div>
-        </form>
-        {% endif %}
-        {% if has_account %}
-        <div class="settings-field-row">
-            <span class="settings-field-label">{{ _("Two-step sign-in") }}
-                <span class="settings-field-hint">{% if two_step_on %}{{ _("On · %(n)s backup codes left", n=backup_codes_left) }}{% else %}{{ _("Off · a code from your phone after the password") }}{% endif %}</span>
-            </span>
-            <span class="spacer"></span>
-            {% if two_step_on %}
-            {{ action_menu([
-                {'label': _('New backup codes'), 'icon': 'key-round', 'form_action': '/settings/two-step/backup-codes', 'modal_follow': true, 'confirm': _('Make new backup codes? The old ones stop working.')},
-                {'label': _('Turn off'), 'icon': 'shield-off', 'href': '/settings/two-step/off', 'modal': true, 'danger': true},
-            ], _('Two-step sign-in actions')) }}
-            {% else %}
-            <a class="btn tonal" href="/settings/two-step/on" data-modal>{{ icon('shield', 'icon-sm') }} {{ _("Turn on") }}</a>
-            {% endif %}
-        </div>
+        <a class="btn tonal" href="/settings/two-step/on" data-modal>{{ icon('shield', 'icon-sm') }} {{ _("Turn on") }}</a>
         {% endif %}
     </div>
+    <form class="settings-field-row" method="post" action="/logout-everywhere">
+        <span class="settings-field-label">{{ _("Sign out everywhere") }}
+            <span class="settings-field-hint">{{ _("Ends this login and every other one, on every device.") }}</span>
+        </span>
+        <span class="spacer"></span>
+        <button type="submit" class="btn tonal">{{ icon('log-out', 'icon-sm') }} {{ _("Sign out") }}</button>
+    </form>
+    {% endif %}
 </div>
-{% call section_row('') %}{{ _("Sign out") }}{% endcall %}
-{% if has_account %}
-<div class="settings-group">
-    <div class="card">
-        <form method="post" action="/logout-everywhere">
-            <div class="settings-field-row">
-                <span class="settings-field-label">{{ _("Sign out everywhere") }}
-                    <span class="settings-field-hint">{{ _("Ends this login and every other one, on every device.") }}</span>
-                </span>
-                <span class="spacer"></span>
-                <button type="submit" class="btn tonal">{{ icon('log-out', 'icon-sm') }} {{ _("Sign out everywhere") }}</button>
-            </div>
-        </form>
-    </div>
-</div>
-{% endif %}
 </div>
 {% endblock %}

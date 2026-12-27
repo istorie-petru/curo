@@ -20,8 +20,8 @@
 {% from "_section_row.html" import section_row %}
 {% call section_row('') %}{{ _("Reminders") }}{% endcall %}
 <div class="card push-settings" id="push-settings">
-    <form class="push-prefs-form" id="push-prefs-form" method="post" action="/settings/notifications">
-        <div class="settings-field-row">
+    <form class="push-prefs-form" id="push-prefs-form" method="post" action="/settings/notifications" hidden></form>
+        <div class="settings-field-row push-pref-row">
             <span class="settings-field-label">{{ _("Remind me about") }}</span>
             <span class="spacer"></span>
             {% set ms_name = 'types' %}
@@ -35,7 +35,7 @@
             {% set ms_form_id = 'push-prefs-form' %}
             {% include "_widget_list_multiselect.html" %}
         </div>
-        <div class="settings-field-row">
+        <div class="settings-field-row push-pref-row">
             <span class="settings-field-label">{{ _("Morning reminder at") }}<span class="settings-field-hint">{{ _("When tasks and habits due today are announced") }}</span></span>
             <span class="spacer"></span>
             {% set _slots = [] %}
@@ -52,7 +52,6 @@
             {% set ms_form_id = 'push-prefs-form' %}
             {% include "_widget_list_multiselect.html" %}
         </div>
-    </form>
     {{ default_rows(quiet_rows) }}
 </div>
 {% call section_row('') %}{{ _("Where they arrive") }}{% endcall %}

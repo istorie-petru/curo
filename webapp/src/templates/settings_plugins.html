@@ -23,9 +23,10 @@
         </label>
         <span class="spacer"></span>
         {% if p.settings %}{% set items = [] %}{% for name, url in p.settings %}{% set _ = items.append({'label': _('%(a)s settings', a=_(name)), 'icon': 'settings', 'href': url}) %}{% endfor %}{{ action_menu(items, _('Settings of %(what)s', what=p.name)) }}{% endif %}
-        {% if p.forced %}<span class="pill-static" title="{{ _("Kept on by the server's settings") }}">{{ _("Always on") }}</span>{% else %}
+        {# One fixed slot at the end for the switch or Always on, so every ⋯ above and below stands in one column. #}
+        <span class="plugin-state">{% if p.forced %}<span class="pill-static" title="{{ _("Kept on by the server's settings") }}">{{ _("Always on") }}</span>{% else %}
         {{ switch_input({'name': 'enabled', 'value': '1', 'id': 'plugin-' ~ p.key ~ '-switch', 'checked': p.on, 'data-change-submit': true}) }}
-        {% endif %}
+        {% endif %}</span>
     </form>
     {% endfor %}
 </div>

@@ -552,5 +552,15 @@
  "Home itself is the first": "Acasă însăși e prima",
  "Start them": "Pornește-le",
  "Waiting: they were left off by the import from Curodav, whose own backups keep the files the two share. A first snapshot reads and writes every file": "În așteptare: importul din Curodav le-a lăsat oprite, iar copiile Curodav păstrează fișierele pe care le au în comun. Prima captură citește și scrie fiecare fișier",
- "Off until you start them: a first snapshot reads and writes every file, so choose a quiet moment": "Oprite până le pornești: prima copie citește și scrie fiecare fișier, așa că alege un moment liniștit"
+ "Off until you start them: a first snapshot reads and writes every file, so choose a quiet moment": "Oprite până le pornești: prima copie citește și scrie fiecare fișier, așa că alege un moment liniștit",
+ "Home tabs": "Filele paginii Acasă",
+ "Second tab": "A doua filă",
+ "Third tab": "A treia filă",
+ "Fourth tab": "A patra filă",
+ "Home itself is the first; a space for each tab after it": "Prima filă este chiar Acasă; după ea, câte un spațiu pe filă",
+ "Icons next to tags": "Pictograme lângă etichete",
+ "Wherever tags appear": "Oriunde apar etichetele",
+ "Explorer volume names": "Numele volumelor în Explorator",
+ "Calm in your theme’s colours, or the banner of your profile": "Calmă, în culorile temei, sau bannerul profilului tău",
+ "Needed for any change here": "Necesară pentru orice schimbare aici"
 }

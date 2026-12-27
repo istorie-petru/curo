@@ -31,7 +31,7 @@
 {% if semester %}
 {% call section_row('') %}{{ _("Defaults") }}{% endcall %}
 <div class="card">
-    <form method="post" action="/settings/academic/defaults" id="university-defaults-form">
+    <form method="post" action="/settings/academic/defaults" id="university-defaults-form" hidden></form>
         {% for key, label, items in [('class_reminder', 'Class reminder', reminder_items), ('exam_reminder', 'Exam reminder', reminder_items),
                                      ('class_length', 'Class length', length_items), ('passing_grade', 'Passing grade', grade_items)] %}
         <div class="settings-field-row">
@@ -41,7 +41,6 @@
             {% include "_widget_list_multiselect.html" %}
         </div>
         {% endfor %}
-    </form>
     <form method="post" action="/settings/academic/app-name" class="settings-field-row" id="university-name-form">
         <label class="settings-field-label" for="university-app-name">{{ _("Name in the sidebar") }}</label><span class="spacer"></span>
         {{ text_input({'id': 'university-app-name', 'name': 'app_name', 'value': app_name, 'maxlength': '30', 'data-change-submit': true}) }}
