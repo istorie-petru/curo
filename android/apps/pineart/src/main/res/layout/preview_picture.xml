@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The picture widget as the launcher's picker shows it, with made-up content. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/preview_panel" android:padding="6dp">
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_picture" android:tint="@color/preview_on_box" android:background="@drawable/preview_tile" android:scaleType="center" android:importantForAccessibility="no"/>
+</FrameLayout>

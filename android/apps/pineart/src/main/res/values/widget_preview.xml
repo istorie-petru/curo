@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From AppSchemes.kt. -->
+<resources>
+    <color name="preview_surface">#FFF6F7</color>
+    <color name="preview_primary">#91382E</color>
+    <color name="preview_on_primary">#FFFFFF</color>
+    <color name="preview_text">#221918</color>
+    <color name="preview_quiet">#534140</color>
+    <color name="preview_box">#FED1CC</color>
+    <color name="preview_on_box">#85504A</color>
+    <color name="preview_strong">#B5483B</color>
+    <color name="preview_on_strong">#FFFBFB</color>
+    <color name="preview_track">#F2DCDB</color>
+    <color name="preview_mark">#4A6360</color>
+</resources>

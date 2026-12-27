@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "curo-android"
-include(":core:sdk", ":design-system", ":apps:mini", ":apps:plack", ":apps:sound", ":apps:purse", ":apps:feeds")
+include(":core:sdk", ":design-system", ":apps:mini", ":apps:plack", ":apps:sound", ":apps:purse", ":apps:feeds", ":apps:pineart")
