@@ -58,6 +58,11 @@ CSS = """
 %(covers)s
 .cr-tile-title { font-weight: 600; font-size: 0.92em; }
 .cr-dim { color: alpha(currentColor, 0.6); font-size: 0.9em; }
+.cr-sel > contents { padding: 6px; border-radius: 14px; }
+.cr-dot { min-width: 24px; min-height: 24px; box-shadow: inset 0 0 0 1px alpha(black, 0.12); transition: transform 120ms; }
+.cr-dot:hover { transform: scale(1.15); }
+.cr-act { padding: 6px 4px; min-width: 64px; border-radius: 10px; }
+.cr-act label { font-size: 0.82em; }
 .cr-hl-dot { min-width: 10px; min-height: 10px; border-radius: 999px; }
 .cr-hl-yellow { background-color: #f6d32d; } .cr-hl-blue { background-color: #3584e4; }
 .cr-hl-orange { background-color: #e66100; } .cr-hl-purple { background-color: #9141ac; }
@@ -1145,24 +1150,26 @@ class BookReader(Adw.NavigationPage):
         """What a selection offers, as Foliate's: the four highlight colours, then Copy, Define (Wiktionary), Wikipedia,
         Find in Book and Bookmark; a look-up opens in the same popup, with a way back."""
         pop = Gtk.Popover(has_arrow=True, autohide=False, position=Gtk.PositionType.TOP)  # never takes the mouse from a selection
-        menu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_start=4, margin_end=4, margin_top=4, margin_bottom=4)
-        colours = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+        pop.add_css_class("cr-sel")
+        menu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=2, margin_end=2, margin_top=4, margin_bottom=2)
+        colours = Gtk.Box(spacing=14, halign=Gtk.Align.CENTER, margin_top=2, margin_bottom=2)
         self.dots = []
         for colour in HL:
-            b = Gtk.Button(css_classes=["cd-dot", colour, "circular"], tooltip_text=f"Highlight ({colour.title()})", valign=Gtk.Align.CENTER)
+            b = Gtk.Button(css_classes=["cd-dot", "cr-dot", colour], tooltip_text=f"Highlight ({colour.title()})", valign=Gtk.Align.CENTER)
             b.connect("clicked", lambda _b, c=colour: self.mark(c))
             colours.append(b)
             self.dots.append(b)
         menu.append(colours)
-        acts = Gtk.Box(spacing=2, css_classes=["linked"])
+        menu.append(Gtk.Separator())
+        acts = Gtk.Box(spacing=0, homogeneous=True)
         self.pop_actions: dict[str, Gtk.Button] = {}
         for key, icon, label, fn in (("copy", "edit-copy-symbolic", "Copy", self.copy_selection),
                                      ("define", "accessories-dictionary-symbolic", "Define", self.define),
                                      ("wiki", "help-browser-symbolic", "Wikipedia", self.wiki),
-                                     ("find", "edit-find-symbolic", "Find in Book", self.find_selection),
+                                     ("find", "edit-find-symbolic", "Find", self.find_selection),
                                      ("bookmark", "user-bookmarks-symbolic", "Bookmark", self.bookmark_selection)):
-            b = Gtk.Button(css_classes=["flat"], tooltip_text=label)
-            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            b = Gtk.Button(css_classes=["flat", "cr-act"], tooltip_text="Find in Book" if key == "find" else label)
+            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
             inner.append(Gtk.Image(icon_name=icon))
             inner.append(Gtk.Label(label=label, css_classes=["caption"]))
             b.set_child(inner)
