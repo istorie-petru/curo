@@ -353,3 +353,20 @@ def test_the_aa_menu_sets_line_height_spacing_width_and_justify(api, monkeypatch
     assert page.view.get_justification() == Gtk.Justification.FILL
     page.reset_layout()
     assert page.clamp.get_maximum_size() == 720 and config.load().curoread_line == 1.5 and not config.load().curoread_justify
+
+
+def test_ctrl_f_in_a_book_finds_in_the_book(api, monkeypatch):
+    from curo_desktop.curodemic import library
+
+    monkeypatch.setattr(library.Library, "contents", lambda self, uid: {"items": [{"section": 0, "title": "One", "passages": 5}]})
+    monkeypatch.setattr(library.Library, "reading", lambda self, uid: {"highlights": []})
+    monkeypatch.setattr(library.Library, "section", lambda self, uid, sec: "Words go on. " * 300)
+    w = make_win()
+    w.set_default_size(1100, 700)
+    w.present()
+    w.open_item(w.shelf.get("b1"))
+    page = w.nav.get_visible_page()
+    assert wait_for(lambda: page.stack.get_visible_child_name() == "text")
+    w.activate_action("win.find", None)
+    assert page.side.get_show_sidebar() and page.find_button.get_active()
+    assert page.side_stack.get_visible_child_name() == "found"

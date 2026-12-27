@@ -566,9 +566,7 @@ class BookReader(Adw.NavigationPage):
             adj = self.scroll.get_vadjustment()
             adj.set_value(adj.get_upper() - adj.get_page_size())
         elif keyval in (Gdk.KEY_f, Gdk.KEY_F) and state & Gdk.ModifierType.CONTROL_MASK:
-            self.contents.set_active(True)
-            self.find_button.set_active(True)
-            self.find_entry.grab_focus()
+            self.find_in_book()
         elif keyval == Gdk.KEY_d and state & Gdk.ModifierType.CONTROL_MASK:
             here = self.bookmark_here()
             self.drop_bookmark(here) if here else self.add_bookmark()
@@ -933,6 +931,13 @@ class BookReader(Adw.NavigationPage):
             self.fill_marks()
 
         background(lambda: self.win.library.unbookmark(self.uid, str(b.get("uid") or "")), done)
+
+    def find_in_book(self) -> None:
+        """Ctrl+F in a book: the sidebar opens on Find in Book, the box ready to type in."""
+        self.contents.set_active(True)
+        self.find_button.set_active(True)
+        self.find_entry.grab_focus()
+        self.find_entry.select_region(0, -1)
 
     def find(self) -> None:
         q = self.find_entry.get_text().strip()
@@ -1581,7 +1586,7 @@ class Win(Adw.ApplicationWindow):
         head.pack_end(BellButton(self.board))  # refreshing, offline and downloads live here (István 2026-12-26)
         toast_failures(self.board, self.toasts)
         for name, fn in (("refresh", self.refresh), ("prefs", self.prefs), ("keys", self.keys), ("about", self.about),
-                         ("find", lambda: self.search.grab_focus()), ("back", self.back)):
+                         ("find", self.find_key), ("back", self.back)):
             a = Gio.SimpleAction.new(name, None)
             a.connect("activate", lambda *_a, f=fn: f())
             self.add_action(a)
@@ -2048,6 +2053,14 @@ class Win(Adw.ApplicationWindow):
         entry.grab_focus()
 
     # Text size, dialogs ------------------------------------------------------------------------------------------------
+
+    def find_key(self) -> None:
+        """Ctrl+F: inside a book it finds in the book (István, 2026-12-27), on the shelves it searches the library."""
+        page = self.nav.get_visible_page()
+        if hasattr(page, "find_in_book"):
+            page.find_in_book()
+        else:
+            self.search.grab_focus()
 
     def resize_text(self, step: int) -> None:
         cfg = config.load()
