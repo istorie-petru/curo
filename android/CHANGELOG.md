@@ -4,10 +4,11 @@ All notable changes to this project are documented here, one entry per tagged re
 
 Every app shares one version, RELEASE.WEB plus a city: 6.5.5.0 Focșani is the sixth release and goes with Curodav web 5.5.0. The city's first letter follows the release number (1 = A), from `release-names.txt`. The releases before 6 were renamed in this scheme; their old numbers are in brackets.
 
-## [Unreleased] Curo release 1
+## [1.6.0.0] Apulum
 
-The first release of the phone apps for Curo (they install beside Curodav's apps and need a Curo 6 server): Curodav Mini, Curoread,
-Curosound, Curocast and Purse.
+The first release of the phone apps for Curo 6, 28 December 2026. They install beside Curodav's apps and need a Curo 6 server:
+Mini (the secretary), Read, Movie, Sound, Curocast, Money and Art. Install them from Curo's F-Droid repository,
+https://istorie-petru.github.io/curo/fdroid/repo (fingerprint C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316).
 
 Every app:
 

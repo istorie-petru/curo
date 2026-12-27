@@ -6,7 +6,7 @@ WebSite: https://istorie-petru.github.io/curo
 SourceCode: https://github.com/istorie-petru/curo
 IssueTracker: https://github.com/istorie-petru/curo/issues
 Changelog: https://github.com/istorie-petru/curo/blob/main/android/CHANGELOG.md
-Name: Purse
+Name: Money
 Summary: "Money: add an expense in seconds, even offline"
 Description: |
   Add an expense or income in seconds, even offline, and see your accounts, transactions and spending limits from Purse on your Curo.

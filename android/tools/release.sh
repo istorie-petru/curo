@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # One release of every Curo Android app: RELEASE.WEB plus a city, e.g. "1.6.0.0 Apulum".
 #   tools/release.sh plan      what the next release is called and what it builds (changes nothing)
-#   tools/release.sh build     sets today's date in release.properties, builds the six release APKs one app at a time
+#   tools/release.sh build     sets today's date in release.properties, builds the seven release APKs one app at a time
 #   tools/release.sh publish --yes   tags android-vX, pushes the tag, makes the GitHub release with the APKs,
 #                                    then refreshes the F-Droid repo for Droid-ify (tools/fdroid.sh publish)
 #   tools/release.sh next      after publishing: release number + 1, released= emptied (a local edit, commit it)
 # Publishing needs István's go. Build BEFORE publishing: every release carries its APKs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APPS=(mini plack finn sound feeds purse)  # finn (Curofinn) is plack's second flavour
+APPS=(mini plack finn sound feeds purse pineart)  # finn (Movie) is plack's second flavour
 REPO=istorie-petru/curo
 
 prop() { grep -E "^$1=" release.properties | head -1 | cut -d= -f2- | tr -d '[:space:]'; }

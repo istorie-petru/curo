@@ -6,7 +6,7 @@ WebSite: https://istorie-petru.github.io/curo
 SourceCode: https://github.com/istorie-petru/curo
 IssueTracker: https://github.com/istorie-petru/curo/issues
 Changelog: https://github.com/istorie-petru/curo/blob/main/android/CHANGELOG.md
-Name: Curoread
+Name: Read
 Summary: "Books, comics and manga from your Curo, with the reader"
 Description: |
   Read the books in your Curo library (EPUB, MOBI, AZW3, FB2, PDF and comics), keep your place and highlights, and see what you are reading in Curotrack.

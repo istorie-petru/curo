@@ -79,7 +79,7 @@ repo_url: $REPO_URL
 repo_name: Curo
 repo_icon: icon.png
 repo_description: >-
-  Every Curo Android app: Curodav Mini, Curoread, Curofinn, Curosound, Curocast and Purse. They need your own Curo server, version 6 or newer.
+  Every Curo Android app: Mini, Read, Movie, Sound, Curocast, Money and Art. They need your own Curo server, version 6 or newer.
 archive_older: 0
 apksigner: $signer
 repo_keyalias: $ALIAS

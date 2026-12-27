@@ -6,7 +6,7 @@ WebSite: https://istorie-petru.github.io/curo
 SourceCode: https://github.com/istorie-petru/curo
 IssueTracker: https://github.com/istorie-petru/curo/issues
 Changelog: https://github.com/istorie-petru/curo/blob/main/android/CHANGELOG.md
-Name: Curosound
+Name: Sound
 Summary: "Your music from your Curo, with the player"
 Description: |
   Play the music on your Curo: albums, artists, playlists and mixes, downloads for offline listening, and play counts that go back to the server.
