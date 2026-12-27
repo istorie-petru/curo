@@ -68,12 +68,14 @@ done
 # the last fallback (no CURO_BRANCH, no branch recorded at install) becomes main
 show scripts/ctl/common.sh | sed -E 's/^GIT_BRANCH="\$\{GIT_BRANCH:-dev\}"$/GIT_BRANCH="${GIT_BRANCH:-main}"/; s/^(# The branch updates come from: .*), else dev,$/\1, else main,/; s/^# which Curo is released from until Curo 6; main from then on\.$/# where Curo is released from (CURO_BRANCH=dev follows development)./' | put scripts/ctl/common.sh
 show docs/DEPLOY.md | sed -E 's/clone -q -b dev /clone -q -b main /; s/brings new versions from the `dev` branch until Curo 6/brings new releases from `main`/' | put docs/DEPLOY.md
+# the entries of earlier releases live on main only (dev's CHANGELOG never gets them), so build on main's when there is one
+changelog() { if [ -n "$parent" ]; then git show "${parent}:CHANGELOG.md"; else show CHANGELOG.md; fi; }
 {
   show CHANGELOG.md | sed -n '1,/^## \[/p' | sed '$d'
   printf '## [%s] %s\n\n' "$version" "$title"
   show "$notes" | sed '1{/^# /d}' | sed '/./,$!d'
   printf '\n'
-  show CHANGELOG.md | sed -n '/^## \[/,$p'
+  changelog | sed -n '/^## \[/,$p'
 } | put CHANGELOG.md
 
 tree="$(git write-tree)"
