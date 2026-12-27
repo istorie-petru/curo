@@ -138,4 +138,54 @@ Cloudflare until you delete it there.
 
 ## When Curo replaces Curodav
 
-`sudo curo-ctl network setup --take-over` hands Curodav's public address to Curo. See decisions.md, D12.
+Take a snapshot of the container first (step 0) and keep it: it is the way back to the server as it was. Then:
+
+```bash
+sudo curo-ctl takeover --check
+```
+
+This only reads and lists what will change: Curodav's services (`curodav.service`, `curodav-watchdog.timer` and
+`curodav-watchdog.service`, `curodav-piper.service`, `radicale.service` on an old Curodav; its Syncthing and its backups run inside
+`curodav.service`), the hosts on its tunnel and where each will lead, its nginx site, the ports that come free, and how many files
+Curo still shares with Curodav (the import's hard links, which still belong to Curodav's user).
+
+```bash
+sudo curo-ctl takeover
+```
+
+It asks for `yes`, then:
+
+1. Writes Curo's redirects (`/etc/nginx/sites-available/curo-takeover`): each old app host (`pineart.<zone>`, `sound.<zone>`,
+   `plack.<zone>`, `captures.<zone>`) answers with a redirect to its path under the main address (`/pineart`, `/sound`,
+   `/curofinn`, `/pineart`).
+2. Points every host of Curodav's tunnel that led to Curodav (127.0.0.1:8080 or :8000) at Curo's nginx (127.0.0.1:8380). It is the
+   same tunnel: no new tunnel, no Cloudflare login, no DNS change. Routes to other services stay, and so does `curo.<zone>`.
+   cloudflared checks the new config first; a tunnel that does not come back gets the old config and nothing else changes.
+3. Switches off Curodav's nginx site (the link in sites-enabled; the file stays).
+4. Stops and disables Curodav's services.
+5. Gives Curo the files it shares with Curodav: their owner changes, nothing is copied, so tag edits and renames work. A book
+   library that is still inside `/srv/curodav` (`import --library=share`) stays Curodav's.
+6. Makes Curodav's main address Curo's (`DOMAIN_APP` in deploy.env, `PROXY_MODE=takeover`).
+
+`/srv/curodav` is never changed or deleted, and Curo is never restarted, so nobody is signed out of it. Everything it changes is
+written down first in `/srv/curo/shared/takeover/`. Running it a second time changes nothing. `curo-ctl status` then shows
+`takeover  done  took over from Curodav on <date>`.
+
+```bash
+sudo curo-ctl takeover --undo
+```
+
+This puts it back from that record: the files' old owners, the tunnel's config as it was, Curodav's nginx site (Curo's redirects
+go), and Curodav's services as enabled or running as they were. Curo keeps running at `curo.<zone>`. The record is kept as
+`takeover.undone-<time>`. If the undo is not enough, roll the container back to the snapshot.
+
+What changes for the people using it:
+
+- Curo's address is the old Curodav one; `curo.<zone>` keeps working too. Curodav's sign-ins end with Curodav: sign in to Curo
+  there with your Curo (formerly Curodav) account.
+- The phone apps are Curo's own (`org.curo.sound`, `org.curo.pineart`, `org.curo.plack`, `org.curo.finn`, `org.curo.feeds`,
+  `org.curo.purse`, `org.curo.mini`), installed beside Curodav's (`org.curodav.*`), not over them. One already signed in at
+  `curo.<zone>` keeps working. To use the main address, change the server address in the app and sign in once. Curodav's apps are
+  not looked after against Curo: uninstall them once Curo's work.
+- Desktop folder sync keeps its pairing: the pipe answers on every Curo address, and the home address does not change.
+- Phone push notifications belong to an address: allow them again in Curo's apps.

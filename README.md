@@ -56,7 +56,8 @@ Then open `http://<server>:8300/` at home and sign in with your Curodav account.
 releases (`CURO_BRANCH=dev` follows development instead).
 
 Beside Curodav, `curo-ctl network setup` gives Curo its own address on Curodav's tunnel (for example `curo.` in front of your
-domain) and changes nothing of Curodav's; `--take-over` hands the main address to Curo when you decide to switch.
+domain) and changes nothing of Curodav's; `sudo curo-ctl takeover` hands the main address to Curo when you decide to switch
+(`--check` first shows what changes, `--undo` gives it back; docs/DEPLOY.md).
 
 ## Where things are
 

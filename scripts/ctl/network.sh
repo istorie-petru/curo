@@ -3,7 +3,7 @@
 # Sourced by scripts/curo-ctl, never run on its own.
 
 network_usage() {
-  err "Usage: curo-ctl network setup [--domain=HOST] [--proxy=cloudflare|manual] [--reconfigure] [--take-over] | status | remove"
+  err "Usage: curo-ctl network setup [--domain=HOST] [--proxy=cloudflare|manual] [--reconfigure] | status | remove (Curo replaces Curodav: curo-ctl takeover)"
   exit 2
 }
 
@@ -55,20 +55,26 @@ network_route() {
 }
 
 network_setup() {
-  local domain="" proxy="" reconfigure=0 take_over=0 arg deploy
+  local domain="" proxy="" reconfigure=0 arg deploy
   for arg in "$@"; do
     case "$arg" in
       --domain=?*) domain="${arg#--domain=}" ;;
       --proxy=cloudflare | --proxy=manual) proxy="${arg#--proxy=}" ;;
       --reconfigure) reconfigure=1 ;;
-      --take-over) take_over=1 ;;
+      --take-over) err "Curo replaces Curodav with 'sudo curo-ctl takeover' ('takeover --check' first shows what changes)."; exit 2 ;;
       *) network_usage ;;
     esac
   done
   require_root
   # Curodav on this host owns the tunnel: Curo gets a host of its own on that same tunnel and Curodav keeps its address.
-  if [ "$take_over" -ne 1 ] && curodav_owns_tunnel; then
-    [ "$proxy" != manual ] || { err "Beside Curodav, Curo rides Curodav's Cloudflare Tunnel; --proxy=manual needs --take-over."; exit 2; }
+  if [ "$(deploy_var PROXY_MODE)" = takeover ]; then
+    log "Curo took Curodav's place on its tunnel; the routes stay as 'takeover' left them. Bringing nginx up to date..."
+    bash "$(deploy_dir)/nginx/install-nginx.sh"
+    network_status
+    return
+  fi
+  if curodav_owns_tunnel; then
+    [ "$proxy" != manual ] || { err "Beside Curodav, Curo rides Curodav's Cloudflare Tunnel; --proxy=manual needs 'curo-ctl takeover' first."; exit 2; }
     network_beside "$domain" "$reconfigure"
     return
   fi
@@ -118,9 +124,9 @@ network_status() {
   code="$(http_code "http://127.0.0.1:${NGINX_PORT}${HEALTH_PATH}")"
   if [ "$state" = running ] && [ "$code" = 200 ]; then row nginx running "127.0.0.1:${NGINX_PORT} answers"
   else row nginx problem "${state}, 127.0.0.1:${NGINX_PORT} gives HTTP ${code}; 'curo-ctl logs network'"; fi
-  if [ "$proxy" = beside ]; then
+  if [ "$proxy" = beside ] || [ "$proxy" = takeover ]; then
     state="$(unit_state cloudflared | sed 's/^none$/not installed/')"
-    if [ "$state" = running ]; then row tunnel running "Curodav's tunnel, shared"; else row tunnel problem "cloudflared is ${state}"; fi
+    if [ "$state" = running ]; then row tunnel running "$([ "$proxy" = beside ] && echo "Curodav's tunnel, shared" || echo "Curodav's tunnel, now Curo's")"; else row tunnel problem "cloudflared is ${state}"; fi
   elif [ "${proxy:-cloudflare}" = cloudflare ]; then
     state="$(unit_state cloudflared | sed 's/^none$/not installed/')"
     if [ "$state" = running ]; then row tunnel running "$(deploy_var TUNNEL_NAME)"; else row tunnel problem "cloudflared is ${state}"; fi
@@ -159,6 +165,10 @@ tls_check() {
 network_remove() {
   require_root
   if [ ! -f "$NGINX_SITE" ] && ! has_unit cloudflared; then log "The network side is not set up; nothing to do."; return 0; fi
+  if [ "$(deploy_var PROXY_MODE)" = takeover ]; then
+    err "Curo took Curodav's place; 'sudo curo-ctl takeover --undo' gives Curodav its addresses back first."
+    exit 1
+  fi
   if [ "$(deploy_var PROXY_MODE)" = beside ]; then
     warn "Curo's own address goes; Curodav and its tunnel stay as they are."
     read -r -p "Type 'yes' to confirm: " confirm

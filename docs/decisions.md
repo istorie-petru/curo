@@ -540,3 +540,17 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - **Steam is a Curotrack source**: Settings, Plugins, Curotrack, Online sources lists it with the others (title, year, studio and
   cover from the Steam store, no key). SteamDB has no public interface; IGDB would need a Twitch developer key.
 - **The phone players never show games** (Curoread used to show them while Curogame was on).
+
+## D36. Curo replaces Curodav with one step that can be undone (István 2026-12-27)
+
+`curo-ctl network setup --take-over` only skipped beside mode and ran the stand-alone path (a new tunnel and a Cloudflare login).
+`curo-ctl takeover` replaces it:
+
+- **The same tunnel.** Curodav's hosts lead to Curo's nginx on 8380. Its old app hosts redirect to their path under the main
+  address. No tunnel, login or DNS record is made.
+- **Nothing of Curodav's is deleted.** Its services are disabled, its nginx site is unlinked, and `/srv/curodav` stays as it is.
+  The files the import hard-linked change owner only.
+- **Everything is written down first** (`shared/takeover/`), so `--undo` puts back every piece. The container snapshot remains
+  the last way back.
+- **Curo is not restarted.** Nobody is signed out of it, and the address only pauses while cloudflared restarts.
+

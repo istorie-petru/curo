@@ -21,7 +21,7 @@ def _helpers(tmp_path, script):
     prelude = f"""
 set -euo pipefail
 CTL_PARTS='{SCRIPTS / "ctl"}'
-for part in common core network apps extras adopt import mirror; do source "$CTL_PARTS/$part.sh"; done
+for part in common core network apps extras adopt import mirror takeover; do source "$CTL_PARTS/$part.sh"; done
 DEPLOY_ENV_FILE='{tmp_path / "deploy.env"}'
 ENV_FILE='{tmp_path / ".env"}'
 ADOPT_MARKER='{tmp_path / "ctl_adopted"}'

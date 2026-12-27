@@ -16,7 +16,7 @@
 set -euo pipefail
 
 INSTALLED_PARTS="/usr/local/lib/curo/ctl"
-PARTS=(common core network apps extras adopt preview system import mirror doctor)
+PARTS=(common core network apps extras adopt preview system import mirror doctor takeover)
 
 CTL_SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 CTL_PARTS=""
@@ -89,6 +89,7 @@ Core: the app itself
   login reset | login token [--new]       reset the sign-in with the recovery token; print or replace the token
   adopt                                   read how this server is set up (also by hand) into deploy.env; update does it once
   doctor [--fix]                          look for stale service settings, leftovers, closed ports and DNS trouble; --fix repairs
+  takeover --check | [--yes] | --undo     Curo replaces the Curodav on this host (its addresses, same tunnel); --check only reads
 
 Backups: made by the app at 10:00, 18:00 and every start
   backup status                           the newest backup, the last restore rehearsal, the second disk, warnings
@@ -196,6 +197,7 @@ core_status() {
   fi
   preview_status
   mirror_status
+  takeover_status
   missing="$(missing_base_tools; missing_book_tools)"
   command -v uv >/dev/null 2>&1 || missing="${missing} uv"
   if [ -n "$(echo $missing)" ]; then
@@ -357,6 +359,7 @@ case "${1:-}" in
     shift; academic_merge "$@" ;;
   import) shift; cmd_import "$@" ;;
   doctor) shift; cmd_doctor "$@" ;;
+  takeover) shift; cmd_takeover "$@" ;;
   network | firewall | apps | library | ocr | voice | texign | system) cmd_part "$@" ;;
   *)
     err "No command '${1}'."
