@@ -456,7 +456,8 @@ class BookReader(Adw.NavigationPage):
                                  css_classes=["cr-reader"], top_margin=28, bottom_margin=48, left_margin=16, right_margin=16,
                                  pixels_below_lines=9, pixels_inside_wrap=2)
         self.buffer.connect("notify::has-selection", self.selection)
-        self.scroll = Gtk.ScrolledWindow(child=Adw.Clamp(maximum_size=720, child=self.view), hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        # ClampScrollable keeps the text view scrollable itself: inside a plain Clamp it laid out a whole chapter at once
+        self.scroll = Gtk.ScrolledWindow(child=Adw.ClampScrollable(maximum_size=720, child=self.view), hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
         self.stack = Gtk.Stack(vexpand=True)
         self.stack.add_named(self.scroll, "text")
         self.stack.add_named(Adw.Spinner(), "wait")
