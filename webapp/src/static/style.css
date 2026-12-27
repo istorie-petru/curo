@@ -6669,3 +6669,6 @@ body.panel-docked .sec-col:nth-child(2){grid-column:1;}
 .sec-action{display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 14px; border:0; border-radius:16px; background:var(--bg-hover, rgba(0,0,0,.05)); color:var(--fg-secondary); font:inherit; font-size:var(--text-sm); text-decoration:none; white-space:nowrap; cursor:pointer; transition:background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);}
 .sec-action svg{width:15px; height:15px;}
 .sec-action:hover{color:var(--fg-primary); background:var(--accent-neutral-subtle-strong, rgba(0,0,0,.09));}
+/* The Explorer's drag-box (static/explorer.js): a box dragged from empty space picks the items it touches. */
+.explorer-marquee{position:fixed; z-index:50; pointer-events:none; border:1px solid var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); border-radius:3px;}
+body.is-marquee, body.is-marquee *{user-select:none; cursor:default;}

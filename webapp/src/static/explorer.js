@@ -539,6 +539,70 @@ function explorerBoot() {
         else if (current === item) open(item);
         else view(item);
     });
+    // A box dragged from empty space picks every item it touches (István 2026-12-27); with Ctrl or Shift it adds to what is
+    // picked. The box follows the list as it scrolls, and dragging near its top or bottom edge scrolls it.
+    if (host) {
+        let box = null;
+        let swallowClick = false;
+        host.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0 || event.pointerType === "touch" || event.altKey) return;
+            if (event.target.closest(".explorer-item, a[href], button, input, textarea, select, [contenteditable], .explorer-thead, cd-uploads")) return;
+            const start = { x: event.clientX, y: event.clientY + host.scrollTop };
+            const base = event.ctrlKey || event.metaKey || event.shiftKey ? new Set(picked) : new Set();
+            let last = { x: event.clientX, y: event.clientY };
+            let el = null;
+            let rolling = 0;
+            const paint = () => {
+                const top = Math.min(start.y - host.scrollTop, last.y), bottom = Math.max(start.y - host.scrollTop, last.y);
+                const left = Math.min(start.x, last.x), right = Math.max(start.x, last.x);
+                Object.assign(el.style, { left: left + "px", top: top + "px", width: right - left + "px", height: bottom - top + "px" });
+                picked.clear();
+                base.forEach((item) => picked.add(item));
+                items().forEach((item) => {
+                    const r = item.getBoundingClientRect();
+                    if (r.right > left && r.left < right && r.bottom > top && r.top < bottom) picked.add(item);
+                });
+                paintSelection();
+            };
+            const roll = () => {
+                const r = host.getBoundingClientRect();
+                const step = last.y < r.top + 30 ? -12 : last.y > r.bottom - 30 ? 12 : 0;
+                if (step) { host.scrollTop += step; paint(); }
+                rolling = requestAnimationFrame(roll);
+            };
+            const move = (e) => {
+                last = { x: e.clientX, y: e.clientY };
+                if (!el) {
+                    if (Math.abs(last.x - start.x) + Math.abs(last.y + host.scrollTop - start.y) < 5) return;
+                    el = document.body.appendChild(document.createElement("div"));
+                    el.className = "explorer-marquee";
+                    box = el;
+                    document.body.classList.add("is-marquee");
+                    rolling = requestAnimationFrame(roll);
+                }
+                e.preventDefault();
+                paint();
+            };
+            const up = () => {
+                document.removeEventListener("pointermove", move);
+                document.removeEventListener("pointerup", up);
+                document.removeEventListener("pointercancel", up);
+                cancelAnimationFrame(rolling);
+                if (!el) return;
+                el.remove();
+                box = null;
+                document.body.classList.remove("is-marquee");
+                swallowClick = true;
+                setTimeout(() => { swallowClick = false; }, 0);
+                const first = items().find((item) => picked.has(item));
+                if (first) { anchor = first; view(first); }
+            };
+            document.addEventListener("pointermove", move);
+            document.addEventListener("pointerup", up);
+            document.addEventListener("pointercancel", up);
+        });
+        host.addEventListener("click", (event) => { if (swallowClick || box) { event.stopPropagation(); event.preventDefault(); } }, true);
+    }
     // What was open, picked and scrolled here is kept when the page is left, so the way back (a note's Back) finds it as it was.
     const keyOf = (el) => el.dataset.path || el.dataset.uid || el.dataset.open || "";
     window.ccExplorerKept = () => ({ url: window.location.href, picked: Array.from(picked).map(keyOf), current: current ? keyOf(current) : "",
