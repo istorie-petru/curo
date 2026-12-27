@@ -103,7 +103,8 @@ def test_every_setting_is_used_and_survives_a_restart(tmp_path, monkeypatch):
     for f in dataclasses.fields(config.Config):
         v = getattr(config.Config(), f.name)
         changed[f.name] = (not v if isinstance(v, bool) else v + 1 if isinstance(v, (int, float)) else
-                           {**v, "x": "keep" if f.name == "folders" else False} if isinstance(v, dict) else v + "-changed")
+                           {**v, "x": "keep" if f.name == "folders" else False} if isinstance(v, dict) else
+                           [*v, "changed"] if isinstance(v, list) else v + "-changed")
     config.save(config.Config(**changed))
     again = config.load()
     assert {k: getattr(again, k) for k in changed} == changed

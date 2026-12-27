@@ -142,9 +142,20 @@ def css() -> str:
                   "size": max(9, min(24, int(cfg.curodemic_size or 13))), "covers": covers}
 
 
+def from_curo(cfg: config.Config | None = None) -> bool:
+    """Notes come from Curo's volumes (kept on this computer, synced both ways) rather than a folder here."""
+    cfg = cfg or config.load()
+    return cfg.curodemic_source == "curo" and cfg.paired
+
+
 def notes_root() -> Path | None:
-    """The folder Notes works in: the one picked in Preferences, else the synced Notes folder when it syncs here, else Curonote's."""
+    """The folder Notes works in: Curo's volumes kept here (the default once paired), else the one picked in Preferences,
+    else the synced Notes folder when it syncs here, else Curonote's."""
     cfg = config.load()
+    if from_curo(cfg):
+        from ..curodemic import remote
+
+        return remote.root()
     if cfg.curodemic_folder:
         return Path(cfg.curodemic_folder)
     try:
@@ -590,6 +601,7 @@ class NoteView(View):
             self.saved_digest = self.note.digest
             self.dirty = False
             self.count("Saved")
+            self.win.saved_note()
             if self.split.get_show_sidebar():
                 self.fill_panel()
         except OSError as exc:
@@ -1541,9 +1553,52 @@ class Win(Adw.ApplicationWindow):
 
         self.reload()
         self.load_org()
+        self.syncing = False
+        self.sync_soon = 0
+        if from_curo():
+            GLib.idle_add(lambda: (self.sync_notes(), False)[1])
+            GLib.timeout_add_seconds(60, lambda: (self.sync_notes(), True)[1])
         GLib.idle_add(lambda: (self.set_focus(None), False)[1])  # nothing typed into the search by surprise
         self.watch = GLib.timeout_add_seconds(CHECK_DISK_S, self.check_disk)
         self.connect("close-request", self.closing)
+
+    # notes from Curo's volumes
+
+    def sync_notes(self) -> None:
+        """A round with Curo in the background; the disk check (check_disk) shows what came in. Offline is no problem:
+        the notes are here, and edits go up at the next round that reaches the server."""
+        if self.syncing or not from_curo():
+            return
+        self.syncing = True
+        from ..api import connect
+        from ..curodemic import remote
+
+        def done(did, err) -> None:
+            self.syncing = False
+            if err is not None:
+                from ..api.transport import ApiError, Unreachable
+
+                if isinstance(err, ApiError) and not isinstance(err, Unreachable) and getattr(err, "status", 0) == 404:
+                    self.board.note("Notes from Curo need a newer server", "Your notes here are kept and sent once it is updated.",
+                                    key="notes-sync")
+                elif not isinstance(err, Unreachable):
+                    self.board.note("Notes didn't sync", str(err)[:160], problem=True, key="notes-sync")
+                return
+            self.board.drop("notes-sync")
+            if did and did.get("kept_both"):
+                self.toast(f"{did['kept_both']} note(s) changed here and elsewhere: both kept")
+            if did and did.get("changed"):
+                self.check_disk()
+
+        background(lambda: remote.sync(remote.Remote(connect(timeout=30).t), config.load().curodemic_volumes), done)
+
+    def saved_note(self) -> None:
+        """A save goes up a few seconds later (several saves in a row make one round)."""
+        if not from_curo():
+            return
+        if self.sync_soon:
+            GLib.source_remove(self.sync_soon)
+        self.sync_soon = GLib.timeout_add_seconds(4, lambda: (setattr(self, "sync_soon", 0), self.sync_notes(), False)[2])
 
     # tabs and views
 
@@ -1579,8 +1634,14 @@ class Win(Adw.ApplicationWindow):
         ws = self.current()
         v = ws.active if ws else None
         plain = v is None or isinstance(v, (LibraryView, ChooserView))
-        self.head_title.set_title("Notes" if plain else v.title)
-        self.head_title.set_subtitle("" if plain else v.subtitle)
+        place = self.library_view.heading.get_label() if plain and self.__dict__.get("library_view") is not None else ""
+        self.head_title.set_title((place or "Notes") if plain else v.title)
+        self.head_title.set_subtitle(("Notes" if place else "") if plain else v.subtitle)
+        if self.__dict__.get("tab_button") is None:
+            return
+        narrow = self.orientation == Gtk.Orientation.VERTICAL
+        self.split_button.set_visible(on("split") and not plain and not narrow)  # side by side only means something beside a note
+        self.tab_button.set_visible(not narrow and (not plain or self.tabs.get_n_pages() > 1))
         self.split_button.handler_block(self.split_handler)
         self.split_button.set_active(bool(ws and ws.split))
         self.split_button.handler_unblock(self.split_handler)
@@ -1641,9 +1702,7 @@ class Win(Adw.ApplicationWindow):
 
     def orient(self, orientation: Gtk.Orientation) -> None:
         self.orientation = orientation
-        narrow = orientation == Gtk.Orientation.VERTICAL  # a phone-wide window: no side-by-side, tabs from the overview
-        self.split_button.set_visible(on("split") and not narrow)
-        self.tab_button.set_visible(not narrow)
+        self.sync_header()  # a phone-wide window: no side-by-side, tabs from the overview
         for ws in self.workspaces():
             ws.paned.set_orientation(orientation)
             if ws.split:
@@ -2120,12 +2179,15 @@ class LibraryView(View):
     def __init__(self, win: Win):
         super().__init__(win)
         self.query = ""
-        top = Gtk.Box(spacing=6, margin_top=14, margin_start=24, margin_end=18, margin_bottom=4)
-        self.heading = Gtk.Label(xalign=0, hexpand=True, css_classes=["title-2"], ellipsize=Pango.EllipsizeMode.END)
+        # a calm top (István, 2026-12-27): the place is the window's title, the search a wide field in the middle
+        top = Gtk.Box(spacing=6, margin_top=10, margin_start=18, margin_end=18, margin_bottom=4)
+        self.heading = Gtk.Label(xalign=0, visible=False)
+        self.heading.connect("notify::label", lambda *_a: self.headed())
         top.append(self.heading)
-        self.search = Gtk.SearchEntry(placeholder_text="Search Notes", width_chars=16)
+        top.append(Gtk.Box(width_request=34))  # balances the sort button, so the search sits in the middle
+        self.search = Gtk.SearchEntry(placeholder_text="Search Notes", width_chars=8)
         self.search.connect("search-changed", lambda e: self.searched(e.get_text()))
-        top.append(self.search)
+        top.append(Adw.Clamp(maximum_size=460, hexpand=True, child=self.search))
         sort = Gio.Menu()
         for key, label in (("changed", "Last Changed"), ("name", "Name"), ("created", "Date Made")):
             sort.append(label, f"win.sort::{key}")
@@ -2138,6 +2200,12 @@ class LibraryView(View):
         self.append(top)
         self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
         self.append(self.body)
+
+    def headed(self) -> None:
+        name = self.heading.get_label()
+        self.search.set_placeholder_text(f"Search in {name}" if name and name != "Search" else "Search Notes")
+        if self.win.__dict__.get("head_title") is not None:
+            self.win.sync_header()
 
     @property
     def key(self) -> str:
@@ -2470,11 +2538,20 @@ class Prefs(Adw.PreferencesDialog):
         self.win = win
         page = Adw.PreferencesPage()
         notes = Adw.PreferencesGroup(title="Notes")
-        folder_row = Adw.ActionRow(title="Folder", subtitle=esc(str(win.root or "")), activatable=True)
-        folder_row.add_suffix(Gtk.Image(icon_name="document-open-symbolic"))
-        folder_row.connect("activated", lambda _r: (self.close(), win.choose_folder()))
-        notes.add(folder_row)
         cfg = config.load()
+        if cfg.paired:  # where the notes come from: Curo's volumes (kept here, both ways) or a folder on this computer
+            sources_ = [("curo", "Curo's Volumes"), ("folder", "A Folder Here")]
+            src = Adw.ComboRow(title="Notes Come From", model=Gtk.StringList.new([s[1] for s in sources_]),
+                               selected=0 if cfg.curodemic_source == "curo" else 1)
+            src.connect("notify::selected", lambda r, _p: self.source(sources_[r.get_selected()][0]))
+            notes.add(src)
+        if from_curo(cfg):
+            page.add(self.volumes_group(cfg))
+        else:
+            folder_row = Adw.ActionRow(title="Folder", subtitle=esc(str(win.root or "")), activatable=True)
+            folder_row.add_suffix(Gtk.Image(icon_name="document-open-symbolic"))
+            folder_row.connect("activated", lambda _r: (self.close(), win.choose_folder()))
+            notes.add(folder_row)
         styles = [("", "As on the Server"), ("chicago", "Chicago"), ("romanian", "Academia Română")]
         style = Adw.ComboRow(title="Citation Style", model=Gtk.StringList.new([s[1] for s in styles]),
                              selected=next((i for i, s in enumerate(styles) if s[0] == cfg.curodemic_style), 0))
@@ -2503,6 +2580,65 @@ class Prefs(Adw.PreferencesDialog):
         cfg = config.load()
         setattr(cfg, key, value)
         config.save(cfg)
+
+    def volumes_group(self, cfg: config.Config) -> Adw.PreferencesGroup:
+        """Which volumes Notes shows (every Markdown note in them, kept here), and where new notes go."""
+        from ..curodemic import remote
+
+        offered = remote.volumes()
+        g = Adw.PreferencesGroup(title="Volumes", description="Every note in the volumes on, kept on this computer to read and "
+                                 "write offline. Changes go both ways.")
+        if not offered:
+            g.add(Adw.ActionRow(title="Looking at Curo…", subtitle="The volumes show here after the first sync."))
+            return g
+        picked = [v for v in cfg.curodemic_volumes if any(o["id"] == v for o in offered)] or [o["id"] for o in offered]
+        for v in offered:
+            r = Adw.SwitchRow(title=esc(v.get("name") or v["id"]), active=v["id"] in picked)
+            r.connect("notify::active", lambda row, _p, vid=v["id"]: self.pick_volume(vid, row.get_active()))
+            g.add(r)
+        names = [o for o in offered if o["id"] in picked]
+        first = Adw.ComboRow(title="New Notes Go To", model=Gtk.StringList.new([o.get("name") or o["id"] for o in names]), selected=0)
+        first.connect("notify::selected", lambda r, _p: self.default_volume(names[r.get_selected()]["id"]) if names else None)
+        g.add(first)
+        return g
+
+    def pick_volume(self, vid: str, on_: bool) -> None:
+        from ..curodemic import remote
+
+        cfg = config.load()
+        picked = [v for v in cfg.curodemic_volumes] or [o["id"] for o in remote.volumes()]
+        if on_ and vid not in picked:
+            picked.append(vid)
+        elif not on_:
+            picked = [v for v in picked if v != vid]
+        if not picked:
+            self.win.toast("Notes need at least one volume")
+            return
+        cfg.curodemic_volumes = picked
+        config.save(cfg)
+        self.win.sync_notes()
+
+    def default_volume(self, vid: str) -> None:
+        from ..curodemic import remote
+
+        cfg = config.load()
+        picked = [v for v in cfg.curodemic_volumes] or [o["id"] for o in remote.volumes()]
+        cfg.curodemic_volumes = [vid] + [v for v in picked if v != vid]  # the first lies at the top and takes new notes
+        config.save(cfg)
+        self.win.sync_notes()
+
+    def source(self, key: str) -> None:
+        cfg = config.load()
+        if cfg.curodemic_source == key:
+            return
+        cfg.curodemic_source = key
+        config.save(cfg)
+        self.win.root = notes_root()
+        self.win.store = Store(self.win.root) if self.win.root else None
+        self.win.reload()
+        if key == "curo":
+            self.win.sync_notes()
+        self.close()
 
     def part(self, key: str, value: bool) -> None:
         cfg = config.load()

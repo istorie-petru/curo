@@ -50,6 +50,8 @@ class Config:
     sound_keep_playing: bool = True  # closing the window while music plays keeps it playing
     sound_folder: str = ""  # Sound's music: the synced Music folder unless another is picked (Sound → Preferences)
     curodemic_folder: str = ""  # Curodemic's notes: the synced Notes folder unless another is picked
+    curodemic_source: str = "curo"  # curo: every note of Curo's volumes, kept here (curodemic/remote.py); folder: a folder here
+    curodemic_volumes: list[str] = field(default_factory=list)  # the volumes Notes shows, the first where new notes go; empty = all
     curodemic: dict[str, bool] = field(default_factory=dict)  # Curodemic's parts, each switchable (missing = on): see CURODEMIC_PARTS
     curodemic_sort: str = "changed"  # changed, name, created
     curodemic_style: str = ""  # citation style for endnotes: chicago or romanian; empty = the server's
