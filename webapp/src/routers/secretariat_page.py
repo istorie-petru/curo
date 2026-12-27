@@ -1,6 +1,6 @@
 """Renders the Secretariat page type for Home, a group or a label.
 
-Feature notes: curodav-notes/documentation/features/home-and-secretariat.md.
+Feature notes: docs/canon.md (4. Home and search).
 """
 
 from __future__ import annotations
