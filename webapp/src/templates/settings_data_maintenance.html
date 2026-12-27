@@ -23,26 +23,39 @@
 
 
 {% call section_row('') %}{{ _("Status") }}{% endcall %}
-{# What the database holds, at a glance (István 2026-12-27, "Data I want graphics"): three figures, then one bar of the records by
-   kind with its key; the checks and repairs stay in each row's ⋯. #}
+{# What the database holds, at a glance (István 2026-12-27, "Data I want graphics"): three figures, then the records by
+   kind as a donut with its key; the checks and repairs stay in each row's ⋯. #}
 {% set _kinds = [('Events', entities.event_count, 'blue'), ('Tasks', entities.task_count, 'green'), ('Notes', entities.note_count, 'amber'),
                  ('Contacts', entities.contact_count, 'coral'), ('Transactions', entities.transaction_count, 'indigo'),
                  ('Citations', entities.citation_count, 'cyan'), ('Glossary', entities.glossary_count, 'magenta')] | selectattr(1) | list %}
 {% set _total = _kinds | sum(attribute=1) %}
 <div class="card">
-    <div class="data-overview">
+    <div class="data-overview storage-chart">
         <div class="storage-stats">
             <div class="storage-stat"><span class="storage-stat-label">{{ _("Records") }}</span><strong>{{ _total }}</strong><span class="storage-stat-sub">{{ _("in %(a)s kinds", a=_kinds|length) }}</span></div>
             <div class="storage-stat"><span class="storage-stat-label">{{ _("Database") }}</span><strong>{{ storage.db_size_bytes | filesizeformat }}</strong><span class="storage-stat-sub">{{ _("checked %(a)s", a=(integrity.checked_at | fmt_dt)) if integrity.checked_at else _("not checked yet") }}</span></div>
             <div class="storage-stat"><span class="storage-stat-label"><span class="color-dot data-health-dot{% if not integrity.ok %} is-bad{% endif %}" aria-hidden="true"></span>{{ _("Health") }}</span><strong>{{ _("Healthy") if integrity.ok else _("Problem found") }}</strong><span class="storage-stat-sub">{{ _("The last check found nothing wrong") if integrity.ok else _("Database ⋯ has the repairs") }}</span></div>
         </div>
         {% if _total %}
-        <div class="data-bar" role="img" aria-label="{{ _('Records by kind') }}">
-            {% for name, n, colour in _kinds %}<span class="data-bar-part" data-style="flex-grow:{{ n }}; background:var(--tag-{{ colour }}-fg)" title="{{ name|tr }}: {{ n }}"></span>{% endfor %}
+        {# A donut like Storage's: one ring, a slice per kind (pathLength 100, so no trigonometry); pointing at a slice or its key
+           shows the kind's count and share in the middle (plain CSS :has, as on Storage). #}
+        <div class="storage-body">
+            <div class="storage-donut data-donut">
+                <svg viewBox="0 0 200 200" role="img" aria-label="{{ _('Records by kind') }}">
+                    {% set ns = namespace(at=0) %}
+                    {% for name, n, colour in _kinds %}{% set part = n * 100 / _total %}<circle class="data-slice data-c-{{ colour }}" data-k="{{ name|lower }}" cx="100" cy="100" r="78" pathLength="100" stroke-dasharray="{{ '%.3f' % part }} {{ '%.3f' % (100 - part) }}" stroke-dashoffset="{{ '%.3f' % (25 - ns.at) }}" tabindex="0" aria-label="{{ name|tr }}: {{ n }}"></circle>{% set ns.at = ns.at + part %}{% endfor %}
+                </svg>
+                <div class="storage-centre" aria-hidden="true">
+                    <div class="storage-tip storage-tip-default"><strong>{{ _total }}</strong><span>{{ _("Records") }}</span></div>
+                    {% for name, n, colour in _kinds %}<div class="storage-tip" data-k="{{ name|lower }}"><span class="storage-tip-name">{{ name|tr }}</span><strong>{{ n }}</strong><span>{{ '%.0f' % (n * 100 / _total) if n * 100 / _total >= 1 else '<1' }}%</span></div>{% endfor %}
+                </div>
+            </div>
+            <div class="storage-side">
+                <ul class="storage-keys" aria-label="{{ _('Records by kind') }}">
+                    {% for name, n, colour in _kinds %}<li class="storage-key" data-k="{{ name|lower }}" tabindex="0"><span class="color-dot data-dot-{{ colour }}" aria-hidden="true"></span><span class="storage-key-name">{{ name|tr }}</span><span class="storage-key-size">{{ n }}</span></li>{% endfor %}
+                </ul>
+            </div>
         </div>
-        <ul class="data-keys">
-            {% for name, n, colour in _kinds %}<li><span class="color-dot" data-style="background:var(--tag-{{ colour }}-fg)" aria-hidden="true"></span><span class="data-key-name">{{ name|tr }}</span><span class="data-key-n">{{ n }}</span></li>{% endfor %}
-        </ul>
         {% endif %}
     </div>
     {{ menu_row('Database', 'Check it, or compact and reindex it',
