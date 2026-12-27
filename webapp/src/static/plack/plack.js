@@ -1799,7 +1799,6 @@
     const coverBtn = h("button", { type: "button", class: "plk-cover-btn", title: t("Change the cover"), "aria-label": t("Change the cover"), onclick: (e) => coverMenu(e.currentTarget, item) }, cover(item, 360));
     const menuBtn = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), "aria-haspopup": "menu", onclick: (e) => moreMenu(e.currentTarget, item) }, icon("more"));
     const editBtn = h("button", { type: "button", class: "icon-btn", title: t("Edit details"), "aria-label": t("Edit details"), onclick: () => detailsWindow(uid) }, icon("pencil"));
-    const back = h("button", { type: "button", class: "plk-entry-back", onclick: () => { if (history.length > 1) history.back(); else location.hash = "#/"; } }, icon("arrow-left"), t("Back"));
     // The way in: Read or Play under the cover, with how far it got; a book without a file says so.
     const way = h("div", { class: "plk-entry-way" },
       a ? h("button", { type: "button", class: "btn primary plk-entry-go", onclick: a.run }, icon(a.icon), a.label) : h("p", { class: "plk-note" }, !TRACKS && item.readable === false && !SCREEN.has(item.type) ? t("No file to read yet.") : ""),
@@ -1815,12 +1814,15 @@
     const formatLine = h("p", { class: "plk-entry-format" });
     const like = h("div", { class: "plk-like" });
     const more = h("div", { class: "plk-more" });
-    box.replaceChildren(back,
+    // The lead (title, tracking, the way in) is one block: on a narrow page the cover stands beside it, as tall as it, and
+    // the description and the rest run under both (István 2026-12-27).
+    box.replaceChildren(
       h("div", { class: "plk-entry-grid" },
         h("div", { class: "plk-entry-left" }, coverBtn),
         h("div", { class: "plk-entry-right" },
-          h("div", { class: "plk-entry-titlebar" }, h("div", { class: "plk-entry-heading" }, panelHeading, subtitle, h("span", { class: "plk-entry-byline" }, byline)), editBtn, menuBtn),
-          h("div", { class: "plk-entry-track" }, statusBtn, starsBox), way,
+          h("div", { class: "plk-entry-lead" },
+            h("div", { class: "plk-entry-titlebar" }, h("div", { class: "plk-entry-heading" }, panelHeading, subtitle, h("span", { class: "plk-entry-byline" }, byline)), editBtn, menuBtn),
+            h("div", { class: "plk-entry-track" }, statusBtn, starsBox), way),
           text, genresLine, formatLine, facts, more)),
       like);
     if (fresh) window.scrollTo(0, 0);
@@ -1904,21 +1906,32 @@
     like.replaceChildren(...moreLikeThis(item, detail));
   }
   // The cover is as tall as what stands beside it (István 2026-12-23): the right column sets the height, the cover keeps 2:3.
+  // On a narrow page only the lead stands beside it (István 2026-12-27), so the lead sets the height there.
   let coverFit = null;
   function fitCover(box) {
     if (coverFit) coverFit.disconnect();
-    const left = box.querySelector(".plk-entry-left"), right = box.querySelector(".plk-entry-right");
+    const left = box.querySelector(".plk-entry-left"), right = box.querySelector(".plk-entry-right"), lead = box.querySelector(".plk-entry-lead");
     if (!left || !right || !window.ResizeObserver) return;
     coverFit = new ResizeObserver(() => {
       if (!left.isConnected) { coverFit.disconnect(); return; }
       const art = left.querySelector(".plk-cover");
-      if (window.matchMedia("(max-width:900px)").matches) { left.style.width = ""; if (art) art.style.height = ""; return; }
+      if (window.matchMedia("(max-width:900px)").matches) {
+        if (!lead) { left.style.width = ""; if (art) art.style.height = ""; return; }
+        // As tall as the lead and 2:3 wide, at most two fifths of the page so the title keeps its room (past that the
+        // picture is trimmed). A width change under 2px is left, so the lead, narrower as the cover grows, does not swing.
+        const tall = lead.offsetHeight, grid = left.parentElement;
+        const want = Math.round(Math.min(grid.clientWidth * 0.4, Math.max(72, tall * 2 / 3)));
+        if (Math.abs((parseFloat(left.style.width) || 0) - want) >= 2) left.style.width = want + "px";
+        if (art) art.style.height = Math.max(108, tall) + "px";
+        return;
+      }
       // The cover's foot meets the column's foot exactly; past 420px wide the picture is trimmed at its sides, not shrunk.
       const tall = right.offsetHeight;
       left.style.width = Math.round(Math.min(420, Math.max(160, tall * 2 / 3))) + "px";
       if (art) art.style.height = Math.max(240, tall) + "px";
     });
     coverFit.observe(right);
+    if (lead) coverFit.observe(lead);
   }
   // Related (István 2026-12-23): the same series first, then the same authors, then shared keywords, from this part of the
   // library; when it holds too few, the sources are asked for the series and the first author.
@@ -1985,7 +1998,6 @@
     const verb = SCREEN.has(kind) ? "watch" : "read";
     const words = lib.words[verb] || {};
     const byline = [kindLabel(kind), found.year, (found.authors || []).slice(0, 2).map((a) => (typeof a === "string" ? a : a.name || "")).filter(Boolean).join(", ") || found.publisher].filter(Boolean).join(" · ");
-    const back = h("button", { type: "button", class: "plk-entry-back", onclick: () => { if (history.length > 1) history.back(); else location.hash = SEARCH_HREF; } }, icon("arrow-left"), t("Back"));
     const statusBtn = h("button", { type: "button", class: "btn", "aria-haspopup": "menu" }, h("span", {}, words[status] || t(NEUTRAL[status])), icon("chevron-down"));
     statusBtn.addEventListener("click", () => cd.menu(statusBtn, STATUSES.map((x) => ({ label: words[x] || t(NEUTRAL[x]), checked: x === status,
       onSelect: () => { status = x; statusBtn.firstChild.textContent = words[x] || t(NEUTRAL[x]); } })), { label: t("Status") }));
@@ -1997,7 +2009,7 @@
     if (found.total) rows.add({ key: "total", label: kind === "manga" ? t("Chapters") : t("Episodes"), value: String(found.total) });
     if (found.publisher) rows.add({ key: "publisher", label: t("Publisher"), value: found.publisher });
     const box = h("div", { class: "plk-entry" },
-      h("div", { class: "plk-entry-head" }, back,
+      h("div", { class: "plk-entry-head" },
         h("div", { class: "plk-entry-top" }, h("span", { class: "plk-cover-btn plk-found-cover" }, foundCover(found)),
           h("div", { class: "plk-entry-heading" }, h("h1", {}, found.title), h("span", { class: "plk-entry-byline" }, byline),
             h("div", { class: "plk-entry-actions" }, add, statusBtn, source)))),

@@ -320,13 +320,10 @@ body.plk-playing .toast-stack{z-index:100;}
 /* An entry's page, Pineart's logic (István 2026-12-23): the cover large on the left with Read or Play under it; the title,
    one line of tracking (status, stars), the description, calm details and More like this on the right. No inputs on the page. */
 .plk-entry{max-width:1180px;}
-.plk-entry-back{display:inline-flex; align-items:center; gap:6px; margin-bottom:var(--space-4); padding:4px 10px 4px 6px; border:0; border-radius:var(--radius-sm); background:none; color:var(--fg-secondary); font:inherit; font-size:var(--text-sm); cursor:pointer;}
-.plk-entry-back:hover{background:var(--bg-hover, var(--surface-1)); color:var(--fg-primary);}
 /* The cover is as tall as the column beside it: a script sets its width from that height (2:3), between 160 and 360px. */
 .plk-entry-grid{display:flex; gap:var(--space-7, 40px); align-items:flex-start;}
 .plk-entry-left{flex:none; width:240px;}
 .plk-entry-left .plk-cover{aspect-ratio:auto;}
-@media (max-width:900px){ .plk-entry-left .plk-cover{aspect-ratio:2 / 3;} }
 .plk-entry-left > .plk-cover-btn{display:block; width:100%; padding:0; border:0; background:none; border-radius:var(--radius-md, 10px); cursor:pointer;}
 .plk-entry-way{display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-3);}
 .plk-entry-way:empty{display:none;}
@@ -334,6 +331,7 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-entry-way > .plk-note:empty{display:none;}
 .plk-entry-progress{display:flex; flex-direction:column; gap:4px; min-width:160px;}
 .plk-entry-right{flex:1; min-width:0; max-width:760px; display:flex; flex-direction:column; gap:var(--space-4);}
+.plk-entry-lead{display:flex; flex-direction:column; gap:var(--space-4);}
 .plk-entry-titlebar{display:flex; align-items:flex-start; gap:var(--space-1);}
 .plk-entry-heading{flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;}
 .plk-entry-heading h1{margin:0; font-size:clamp(24px, 3vw, 32px); line-height:1.15;}
@@ -361,9 +359,15 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-facts dt:nth-last-of-type(1), .plk-facts dd:last-child{border-bottom:0;}
 .plk-facts .plk-row-chips{padding:0;}
 .plk-like-shelf{margin-top:var(--space-6);}
+/* A narrow page (István 2026-12-27): the cover beside the lead (title, tracking, the way in), as tall as it (fitCover sets
+   its width); the description and all below run the full width under both. */
 @media (max-width:900px){
-  .plk-entry-grid{flex-direction:column; gap:var(--space-4);}
-  .plk-entry-left{width:140px;}
+  .plk-entry-grid{display:grid; grid-template-columns:auto minmax(0, 1fr); gap:var(--space-4);}
+  .plk-entry-right{display:contents;}
+  .plk-entry-left{grid-column:1; grid-row:1; width:96px; align-self:start;}
+  .plk-entry-lead{grid-column:2; grid-row:1; align-self:center; gap:var(--space-3);}
+  .plk-entry-right > :not(.plk-entry-lead){grid-column:1 / -1;}
+  .plk-entry-heading h1{font-size:clamp(20px, 5vw, 26px);}
 }
 .plk-entry-text{margin:0; font-size:var(--text-base); line-height:1.6; white-space:pre-line; color:var(--fg-primary);}
 .plk-found-cover{cursor:default;}
