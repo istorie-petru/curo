@@ -402,7 +402,7 @@
  * @property {(number)} fraction a number, whole or not
  * @property {string} created_at
  */
-/** A book in chapters lists them in `items`; one in pages has `note` instead.
+/** A book in chapters lists them in `items`; one in pages has `note` instead. `toc` is the book's own contents, nested by `level`.
  * @typedef {object} BookContents
  * @property {string} format
  * @property {("chapters"|"pages")} kind
@@ -411,6 +411,7 @@
  * @property {string} [note]
  * @property {Array<BookSection>} [items]
  * @property {boolean} [truncated]
+ * @property {Array<BookTocEntry>} [toc]
  */
 /**
  * @typedef {object} BookHighlight
@@ -457,11 +458,19 @@
  * @property {Array<BookHighlight>} highlights
  * @property {Array<BookBookmark>} bookmarks
  */
-/**
+/** `title` is the book's own name for the section where its contents give one (else the heading or file name); `level` its depth.
  * @typedef {object} BookSection
  * @property {number} section
  * @property {string} title
  * @property {number} passages
+ * @property {number} [level]
+ */
+/** An entry of the book's own contents (EPUB nav or toc.ncx, PDF outline): read_book with `section`, starting `fraction_in_section` of the way in (0 at its top).
+ * @typedef {object} BookTocEntry
+ * @property {string} title
+ * @property {number} level
+ * @property {number} section
+ * @property {number} fraction_in_section
  */
 /**
  * @typedef {object} BookmarkBody

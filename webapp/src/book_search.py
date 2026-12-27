@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from . import book_text, config, db, media_books
+from . import book_text, book_toc, config, db, media_books
 from .book_text import BookError
 from .db.citation_library import files_dir, fts_query
 
@@ -214,10 +214,18 @@ def contents(conn: sqlite3.Connection, citation_uid: str, *, edition: str = "", 
         book = _ensure(conn, idx, key, path, fmt)
         rows = idx.execute("SELECT idx, title, page, passages FROM sections WHERE book = ? ORDER BY idx", (key,)).fetchall()
         out: dict[str, Any] = {"format": fmt.upper(), "kind": book["kind"], "sections": len(rows), "passages": book["passages"]}
+        toc = book_toc.toc(path, fmt)
+        out["toc"] = toc
         if book["kind"] == "pages":
-            out["note"] = "Each page is a section: read_book with section = page number - 1."
+            out["note"] = "Each page is a section: read_book with section = page number - 1." + (" `toc` is the PDF's own outline." if toc else "")
         else:
-            out["items"] = [{"section": r["idx"], "title": r["title"], "passages": r["passages"]} for r in rows[:400]]
+            # a section is named by the book's own contents where an entry starts it (the first one, at its top), else as before
+            named: dict[int, dict[str, Any]] = {}
+            for entry in toc:
+                if entry["fraction_in_section"] == 0 and entry["section"] not in named:
+                    named[entry["section"]] = entry
+            out["items"] = [{"section": r["idx"], "title": named.get(r["idx"], {}).get("title") or r["title"], "passages": r["passages"],
+                             "level": named.get(r["idx"], {}).get("level") or 1} for r in rows[:400]]
             out["truncated"] = len(rows) > 400
         return out
     finally:

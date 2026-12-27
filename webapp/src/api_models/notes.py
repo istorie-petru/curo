@@ -299,13 +299,26 @@ class BookHits(Model):
 
 
 class BookSection(Model):
+    """`title` is the book's own name for the section where its contents give one (else the heading or file name); `level` its depth."""
+
     section: int
     title: str
     passages: int
+    level: int = 1
+
+
+class BookTocEntry(Model):
+    """An entry of the book's own contents (EPUB nav or toc.ncx, PDF outline): read_book with `section`, starting
+    `fraction_in_section` of the way in (0 at its top)."""
+
+    title: str
+    level: int
+    section: int
+    fraction_in_section: float
 
 
 class BookContents(Model):
-    """A book in chapters lists them in `items`; one in pages has `note` instead."""
+    """A book in chapters lists them in `items`; one in pages has `note` instead. `toc` is the book's own contents, nested by `level`."""
 
     format: str
     kind: Literal["chapters", "pages"]
@@ -314,6 +327,7 @@ class BookContents(Model):
     note: str = ""
     items: list[BookSection] = []
     truncated: bool = False
+    toc: list[BookTocEntry] = []
 
 
 class BookPassage(Model):

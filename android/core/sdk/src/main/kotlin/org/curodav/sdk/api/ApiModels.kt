@@ -432,7 +432,7 @@ data class BookBookmark(
     val created_at: String = "",
 )
 
-/** A book in chapters lists them in `items`; one in pages has `note` instead. `kind`: chapters, pages. */
+/** A book in chapters lists them in `items`; one in pages has `note` instead. `toc` is the book's own contents, nested by `level`. `kind`: chapters, pages. */
 @Serializable
 data class BookContents(
     val format: String = "",
@@ -442,6 +442,7 @@ data class BookContents(
     val note: String = "",
     val items: List<BookSection> = emptyList(),
     val truncated: Boolean = false,
+    val toc: List<BookTocEntry> = emptyList(),
 )
 
 @Serializable
@@ -498,11 +499,22 @@ data class BookReading(
     val bookmarks: List<BookBookmark> = emptyList(),
 )
 
+/** `title` is the book's own name for the section where its contents give one (else the heading or file name); `level` its depth. */
 @Serializable
 data class BookSection(
     val section: Long = 0,
     val title: String = "",
     val passages: Long = 0,
+    val level: Long = 0,
+)
+
+/** An entry of the book's own contents (EPUB nav or toc.ncx, PDF outline): read_book with `section`, starting `fraction_in_section` of the way in (0 at its top). */
+@Serializable
+data class BookTocEntry(
+    val title: String = "",
+    val level: Long = 0,
+    val section: Long = 0,
+    val fraction_in_section: Double = 0.0,
 )
 
 @Serializable

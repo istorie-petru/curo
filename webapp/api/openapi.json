@@ -2137,7 +2137,7 @@
     "type": "object"
    },
    "BookContents": {
-    "description": "A book in chapters lists them in `items`; one in pages has `note` instead.",
+    "description": "A book in chapters lists them in `items`; one in pages has `note` instead. `toc` is the book's own contents, nested by `level`.",
     "properties": {
      "format": {
       "title": "Format",
@@ -2171,6 +2171,14 @@
      "sections": {
       "title": "Sections",
       "type": "integer"
+     },
+     "toc": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/BookTocEntry"
+      },
+      "title": "Toc",
+      "type": "array"
      },
      "truncated": {
       "default": false,
@@ -2406,7 +2414,13 @@
     "type": "object"
    },
    "BookSection": {
+    "description": "`title` is the book's own name for the section where its contents give one (else the heading or file name); `level` its depth.",
     "properties": {
+     "level": {
+      "default": 1,
+      "title": "Level",
+      "type": "integer"
+     },
      "passages": {
       "title": "Passages",
       "type": "integer"
@@ -2426,6 +2440,35 @@
      "passages"
     ],
     "title": "BookSection",
+    "type": "object"
+   },
+   "BookTocEntry": {
+    "description": "An entry of the book's own contents (EPUB nav or toc.ncx, PDF outline): read_book with `section`, starting\n`fraction_in_section` of the way in (0 at its top).",
+    "properties": {
+     "fraction_in_section": {
+      "title": "Fraction In Section",
+      "type": "number"
+     },
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "section": {
+      "title": "Section",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "level",
+     "section",
+     "fraction_in_section"
+    ],
+    "title": "BookTocEntry",
     "type": "object"
    },
    "BookmarkBody": {
