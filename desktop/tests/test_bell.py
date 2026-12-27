@@ -78,6 +78,18 @@ def test_listeners_hear_once_on_the_main_loop_and_threads_may_feed_it():
 
 
 def test_when_text():
+    import locale
+    from datetime import datetime
+
+    was = locale.setlocale(locale.LC_TIME)
+    locale.setlocale(locale.LC_TIME, "C")  # the month is the desktop's own language: GTK sets it from LC_TIME, Romanian says "dec"
+    try:
+        _when_text_in_english()
+    finally:
+        locale.setlocale(locale.LC_TIME, was)
+
+
+def _when_text_in_english():
     from datetime import datetime
 
     now = datetime(2026, 12, 26, 15, 0)
