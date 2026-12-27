@@ -105,6 +105,7 @@ class Service:
         self.sleep_clock = SleepClock()
         self.next_sync = 0.0
         self.next_tell = 0.0
+        self.next_folders_look = 0.0
 
     def files_bridge(self, cfg):
         """Tasks and events as .ics files, for the kinds switched on in Settings, Files (all off by default)."""
@@ -361,6 +362,17 @@ class Service:
                 self.check_folders()
             except Exception as exc:  # noqa: BLE001
                 _write_status(folders_error=str(exc))
+        if self.syncthing and self.clock() >= self.next_folders_look:
+            # Secretary's rows follow Syncthing between rounds (István, 2026-12-27: Music showed "Up to date, 0 files" and the
+            # server unreached for two minutes after the port opened, while the songs were already coming). Local calls only.
+            self.next_folders_look = self.clock() + 15
+            try:
+                from .files import folders
+
+                if self.syncthing.running():
+                    _write_status(folders=folders.status(self.syncthing), server_link=folders.server_link(self.syncthing))
+            except Exception:  # noqa: BLE001  the next round writes them again
+                pass
         if self.cfg.features.get("notifications"):
             reminders.fire(self.cache, wake=self.kick.set, cfg=self.cfg)
         try:
