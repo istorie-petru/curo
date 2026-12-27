@@ -12,30 +12,29 @@ Depends: ${misc:Depends}, ${python3:Depends}, python3-textual, python3-mutagen, 
  gir1.2-ecal-2.0, gir1.2-ebook-1.2, gir1.2-edataserver-1.2, evolution-data-server, gir1.2-gstreamer-1.0,
  gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libsecret-tools, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7)
 Suggests: mpv, python3-nautilus
-Description: Curo for GNOME
- Calendar, tasks and contacts from your Curo inside GNOME's own apps, folder sync with the server through
- Curo's own Syncthing, reminders in the notification center, and a local-first music player. Command line and
- text interface included.
+Description: Curo for GNOME: Secretary and Music
+ Secretary: calendar, tasks and contacts from your Curo inside GNOME's own apps, volumes and folder sync with the
+ server through Curo's own Syncthing, reminders in the notification center. Music: a local-first player over your
+ synced music. Command line and text interface included.
 
-Package: curo-curodemic
+Package: curo-notes
 Architecture: all
 Depends: ${misc:Depends}, curo-desktop (= ${binary:Version}), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7), gir1.2-gtksource-5
-Description: Curodemic, notes and books for Curo
- Notes, notebooks, books and highlights over your synced Curo Notes folder: every note a plain Markdown file,
- quick notes from anywhere, books and articles from your Library with highlights, and books you write.
+Provides: curo-curodemic, curo-curonote
+Replaces: curo-curodemic, curo-curonote
+Breaks: curo-curodemic, curo-curonote
+Description: Notes for Curo
+ Notes, the journal, sources, citations and highlights over your synced Curo Notes folder: every note a plain
+ Markdown file, quick notes from anywhere, a book beside a note to quote it, PDFs built by your Curo, and a text
+ window for other Markdown, LaTeX and BibTeX files. Replaces Curodemic and Curonote.
 
-Package: curo-curonote
+Package: curo-library
 Architecture: all
 Depends: ${misc:Depends}, curo-desktop (= ${binary:Version}), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7)
-Recommends: gir1.2-gtksource-5
-Description: Curonote, quick notes and the journal for Curo
- Quick, simple notes and a weekly journal with a heading for each day, every note a plain Markdown file in a
- folder you pick, the same files Curodemic and the web write. A small window, and a quick note from anywhere.
-
-Package: curo-curoread
-Architecture: all
-Depends: ${misc:Depends}, curo-desktop (= ${binary:Version}), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7)
-Description: Curoread, books, comics and manga from Curo
- Your Curo's books, comics and manga: Browse what has a file, Reading that fills itself, your collections, series
- opened like albums, books read a chapter at a time and comics page by page, kept on this computer for offline.
-
+Provides: curo-curoread
+Replaces: curo-curoread
+Breaks: curo-curoread
+Description: Library for Curo
+ Your Curo's books, articles, comics and manga: Browse what has a file, Reading that fills itself, your
+ collections, series opened like albums, books and articles read a chapter at a time and comics page by page,
+ kept on this computer for offline. Replaces Curoread.

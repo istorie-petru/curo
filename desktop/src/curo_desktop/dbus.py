@@ -1,6 +1,6 @@
 """Curo's service on the session bus, for GNOME Files (the Nautilus extension in packaging/nautilus/) and the top-bar
 extension: org.curo.Service at /org/curo/Service. Every answer is JSON in a string, so a client in any language
-needs no types of ours. The window keeps its own name (org.curo.Desktop, the GApplication).
+needs no types of ours. The window keeps its own name (org.curo.Secretary, the GApplication).
 
 Today() -> {"day": "2026-12-24", "tasks": [{uid, title, level, due, late}], "events": [{uid, title, start, end, all_day}],
             "habits": [{uid, title, done, amount, target, unit, counted, paused}]}
@@ -29,9 +29,9 @@ from . import search
 
 NAME = "org.curo.Service"
 PATH = "/org/curo/Service"
-APP_ID = "org.curo.Desktop"  # the window (gui/window.py)
-SOUND_ID = "org.curo.Sound"
-SEARCH_PATH = "/org/curo/SearchProvider"  # GNOME's overview (data/org.curo.Desktop.search-provider.ini)
+APP_ID = "org.curo.Secretary"  # the window (gui/window.py)
+SOUND_ID = "org.curo.Music"
+SEARCH_PATH = "/org/curo/SearchProvider"  # GNOME's overview (data/org.curo.Secretary.search-provider.ini)
 SEARCH_XML = """<node><interface name="org.gnome.Shell.SearchProvider2">
   <method name="GetInitialResultSet"><arg type="as" name="terms" direction="in"/><arg type="as" direction="out"/></method>
   <method name="GetSubsearchResultSet"><arg type="as" name="previous" direction="in"/><arg type="as" name="terms" direction="in"/><arg type="as" direction="out"/></method>

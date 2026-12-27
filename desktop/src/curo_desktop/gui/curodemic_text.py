@@ -1,5 +1,5 @@
-"""Curodemic Text: a plain editor for .md, .txt, .tex and .bib files outside the notes folder (István 2026-12-25, its own
-launcher). None of Curodemic's notes features: the file is a file. Tabs, GtkSourceView's highlighting for the file's language,
+"""Notes' text window: a plain editor for .md, .txt, .tex and .bib files outside the notes folder (István 2026-12-25; part of
+the Notes app since Curo 6, no launcher of its own). None of the notes features: the file is a file. Tabs, GtkSourceView's highlighting for the file's language,
 line numbers, find and replace, an outline (headings of Markdown and LaTeX, entries of BibTeX), spell checking when libspelling
 is installed, words or entries and line/column below, recent files. Ctrl+S writes the file. What is typed is also kept as a draft
 every few seconds, so a crash loses nothing: the draft is offered again the next time the file (or an unnamed tab) opens.
@@ -32,7 +32,6 @@ except (ValueError, ImportError):
 from .. import config, paths  # noqa: E402
 from .widgets import esc, new_enough  # noqa: E402
 
-APP_ID = "org.curo.CurodemicText"
 TEXT_SUFFIXES = (".md", ".markdown", ".txt", ".tex", ".bib")
 LANGS = {".md": "markdown", ".markdown": "markdown", ".tex": "latex", ".bib": "bibtex"}
 LANG_NAMES = {"markdown": "Markdown", "latex": "LaTeX", "bibtex": "BibTeX", "": "Plain Text"}
@@ -281,14 +280,14 @@ class Doc(Gtk.Box):
 
 class TextWindow(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application):
-        super().__init__(application=app, title="Curodemic Text", default_width=980, default_height=700, width_request=360, height_request=360)
+        super().__init__(application=app, title="Text Window", default_width=980, default_height=700, width_request=360, height_request=360)
         self.toasts = Adw.ToastOverlay()
         self.tabs = Adw.TabView(vexpand=True)
         self.tabs.connect("notify::selected-page", lambda *_: self.sync())
         self.tabs.connect("close-page", self.closing_page)
         bar = Adw.TabBar(view=self.tabs, autohide=True)
         head = Adw.HeaderBar()
-        self.title_w = Adw.WindowTitle(title="Curodemic Text")
+        self.title_w = Adw.WindowTitle(title="Text Window")
         head.set_title_widget(self.title_w)
         opener = Adw.SplitButton(label="Open", tooltip_text="Open a File", dropdown_tooltip="Recent Files")
         opener.connect("clicked", lambda _b: self.open_dialog())
@@ -309,7 +308,7 @@ class TextWindow(Adw.ApplicationWindow):
         menu.append_section(None, view)
         last = Gio.Menu()
         last.append("Keyboard Shortcuts", "win.keys")
-        last.append("About Curodemic Text", "win.about")
+        last.append("About Notes", "win.about")
         menu.append_section(None, last)
         head.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu"))
         save = Gtk.Button(label="Save", tooltip_text="Save (Ctrl+S)")
@@ -517,7 +516,7 @@ class TextWindow(Adw.ApplicationWindow):
 
     def sync(self) -> None:
         d = self.doc()
-        self.title_w.set_title(("• " if d and d.dirty else "") + (d.title if d else "Curodemic Text"))
+        self.title_w.set_title(("• " if d and d.dirty else "") + (d.title if d else "Text Window"))
         self.title_w.set_subtitle(str(d.path.parent).replace(str(Path.home()), "~", 1) if d and d.path else "")
         self.save_button.set_sensitive(bool(d and (d.dirty or d.path is None)))
         if d is not None and self.find_bar.get_search_mode():
@@ -709,54 +708,4 @@ class TextWindow(Adw.ApplicationWindow):
     def about(self) -> None:
         from .. import __version__
 
-        Adw.AboutDialog(application_name="Curodemic Text", application_icon="org.curo.Curodemic", version=__version__).present(self)
-
-
-class TextApp(Adw.Application):
-    def __init__(self):
-        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
-        q = Gio.SimpleAction.new("quit", None)
-        q.connect("activate", lambda *_: [w.close() for w in self.get_windows()])
-        self.add_action(q)
-        self.set_accels_for_action("app.quit", ["<Control>q"])
-
-    def do_startup(self) -> None:
-        Adw.Application.do_startup(self)
-        from .curodemic import register_fonts
-        from .widgets import app_icon
-
-        register_fonts()
-        GtkSource.init()
-        css = Gtk.CssProvider()
-        css.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        app_icon("org.curo.Curodemic")
-
-    def window(self) -> TextWindow:
-        return next((w for w in self.get_windows() if isinstance(w, TextWindow)), None) or TextWindow(self)
-
-    def do_activate(self) -> None:
-        w = self.window()
-        if not w.docs():
-            w.new_doc()
-        w.present()
-
-    def do_open(self, files, _n, _hint) -> None:
-        w = self.window()
-        for f in files:
-            if f.get_path():
-                w.open_path(Path(f.get_path()))
-        if not w.docs():
-            w.new_doc()
-        w.present()
-
-
-def main(argv: list[str] | None = None) -> int:
-    argv = list(sys.argv[1:] if argv is None else argv)
-    if not new_enough():
-        raise SystemExit(f"Curodemic Text needs libadwaita 1.7 or newer (this system has {Adw.MAJOR_VERSION}.{Adw.MINOR_VERSION}).")
-    return TextApp().run([sys.argv[0], *[a for a in argv if not a.startswith("-")]])
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+        Adw.AboutDialog(application_name="Notes", application_icon="org.curo.Notes", version=__version__).present(self)

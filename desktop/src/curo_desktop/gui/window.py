@@ -25,7 +25,7 @@ from ..cache import Cache  # noqa: E402
 from .bell import BellButton, board_of, toast_failures  # noqa: E402
 from .widgets import Group, background, button_row, confirm, empty_state, esc, flat_button, new_enough, open_path, row, status_page, switch  # noqa: E402
 
-APP_ID = "org.curo.Desktop"
+APP_ID = "org.curo.Secretary"
 PAGES = (("overview", "Overview", "go-home-symbolic"), ("upcoming", "Upcoming", "x-office-calendar-symbolic"),
          ("manage", "Manage", "folder-remote-symbolic"))
 LEVELS = (("active", "To Do", "radio-symbolic"), ("in_progress", "In Progress", "radio-mixed-symbolic"),
@@ -224,7 +224,7 @@ def _num(v: Any) -> str:
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application):
-        super().__init__(application=app, title="Curo", default_width=1080, default_height=760, width_request=360, height_request=420)
+        super().__init__(application=app, title="Secretary", default_width=1080, default_height=760, width_request=360, height_request=420)
         self.cfg = config.load()
         self.cache = Cache()
         self.syncing = False
@@ -278,7 +278,7 @@ class Window(Adw.ApplicationWindow):
         toast_failures(self.board, self.toasts)
 
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 640sp"))
-        narrow.add_setter(self.head, "title-widget", Adw.WindowTitle(title="Curo"))
+        narrow.add_setter(self.head, "title-widget", Adw.WindowTitle(title="Secretary"))
         narrow.add_setter(bar, "reveal", True)
         narrow.connect("apply", lambda *_: self.set_columns(False))
         narrow.connect("unapply", lambda *_: self.set_columns(True))
@@ -2296,7 +2296,7 @@ class App(Adw.Application):
         shortcuts_dialog([("General", general), ("Tabs", tabs)]).present(self.win())
 
     def about(self) -> None:
-        Adw.AboutDialog(application_name="Curodav for Desktop", application_icon=APP_ID, version=__version__, developer_name="István",
+        Adw.AboutDialog(application_name="Secretary", application_icon=APP_ID, version=__version__, developer_name="István",
                         comments="Your Curo on this computer: today, folders and reminders, inside GNOME.",
                         license_type=Gtk.License.CUSTOM, license="Private").present(self.win())
 

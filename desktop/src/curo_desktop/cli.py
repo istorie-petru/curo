@@ -6,8 +6,8 @@ plain command, for scripts and SSH.
     curo today | tasks [add TITLE [--due WHEN] | done N] | events [--days N] | contacts [SEARCH]
     curo folders [keep KIND | off KIND | yes KIND | restore KIND | server-only KIND SUB | keep-here KIND SUB]
     curo storage
-    curo music [scan | list [SEARCH] | play SEARCH]
-    curo sound | curodemic | curonote [quick] | curoread    the windows
+    curo music [scan | list [SEARCH] | play SEARCH]   (no word: the Music app)
+    curo secretary | notes [quick | text | FILES] | library | music    the four apps
     curo service run | install
 """
 
@@ -333,6 +333,8 @@ def music_refresh(cfg, lib, progress=None) -> str:
 
 
 def cmd_music(a) -> None:
+    if a.action is None:  # plain `curo music` opens the app
+        cmd_music_app(a)
     cfg = config.load()
     lib = _library()
     if a.action == "scan":
@@ -439,44 +441,31 @@ def _ours(unit: Path) -> bool:
     return UNIT_MARK in text or ("Description=Curo for GNOME" in text and "service run" in text)
 
 
-def cmd_sound(a) -> None:
+def _gui(name: str, module: str, args: list[str] | None = None) -> None:
+    """Opens one of the four apps; GTK is imported only here, so the rest of `curo` runs without it."""
+    import importlib
+
     try:
-        from .gui.sound import main as sound_main
+        app_main = importlib.import_module(f".gui.{module}", __package__).main
     except (ImportError, ValueError) as exc:
-        raise SystemExit(f"Sound needs GTK 4 and libadwaita (python-gobject, gtk4, libadwaita): {exc}") from None
-    raise SystemExit(sound_main())
+        raise SystemExit(f"{name} needs GTK 4 and libadwaita (python-gobject, gtk4, libadwaita): {exc}") from None
+    raise SystemExit(app_main() if args is None else app_main(args))
 
 
-def cmd_curodemic(a) -> None:
-    try:
-        from .gui.curodemic import main as curodemic_main
-    except (ImportError, ValueError) as exc:
-        raise SystemExit(f"Curodemic needs GTK 4 and libadwaita (python-gobject, gtk4, libadwaita): {exc}") from None
-    raise SystemExit(curodemic_main(list(a.files)))
+def cmd_secretary(a) -> None:
+    _gui("Secretary", "window")
 
 
-def cmd_curonote(a) -> None:
-    try:
-        from .gui.curonote import main as curonote_main
-    except (ImportError, ValueError) as exc:
-        raise SystemExit(f"Curonote needs GTK 4 and libadwaita (python-gobject, gtk4, libadwaita): {exc}") from None
-    raise SystemExit(curonote_main(["quick"] if a.quick == "quick" else []))
+def cmd_music_app(a) -> None:
+    _gui("Music", "sound")
 
 
-def cmd_curoread(a) -> None:
-    try:
-        from .gui.curoread import main as curoread_main
-    except (ImportError, ValueError) as exc:
-        raise SystemExit(f"Curoread needs GTK 4 and libadwaita (python-gobject, gtk4, libadwaita): {exc}") from None
-    raise SystemExit(curoread_main(list(a.open)))
+def cmd_notes(a) -> None:
+    _gui("Notes", "curodemic", list(a.files))
 
 
-def cmd_window(a) -> None:
-    try:
-        from .gui.window import main as window_main
-    except (ImportError, ValueError) as exc:
-        raise SystemExit(f"The window needs GTK 4 and libadwaita (python-gobject, gtk4, libadwaita): {exc}") from None
-    raise SystemExit(window_main())
+def cmd_library(a) -> None:
+    _gui("Library", "curoread", list(a.open))
 
 
 def cmd_tui(a) -> None:
@@ -524,8 +513,8 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--path", default="", help="where a folder goes when it is first kept")
     s.set_defaults(fn=cmd_folders)
     sub.add_parser("storage", help="sizes, free disk, server-only parts").set_defaults(fn=cmd_storage)
-    s = sub.add_parser("music")
-    s.add_argument("action", nargs="?", choices=("list", "scan", "play"), default="list")
+    s = sub.add_parser("music", help="Music, the app; or list, scan or play from the terminal")
+    s.add_argument("action", nargs="?", choices=("list", "scan", "play"), default=None)
     s.add_argument("words", nargs="*")
     s.set_defaults(fn=cmd_music)
     s = sub.add_parser("activity")
@@ -535,17 +524,23 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("action", choices=("run", "install"))
     s.set_defaults(fn=cmd_service)
     sub.add_parser("tui", help="the text interface").set_defaults(fn=cmd_tui)
-    sub.add_parser("window", help="the GNOME window").set_defaults(fn=cmd_window)
-    sub.add_parser("sound", help="Curosound: the music player window").set_defaults(fn=cmd_sound)
-    s = sub.add_parser("curodemic", help="Curodemic: notes, books and highlights (quick: a quick note; or .md files to open)")
+    sub.add_parser("secretary", help="Secretary: today, upcoming, volumes and syncing").set_defaults(fn=cmd_secretary)
+    s = sub.add_parser("notes", help="Notes: notes, the journal, sources and citations (quick: a quick note; text: the text window; or files)")
     s.add_argument("files", nargs="*")
-    s.set_defaults(fn=cmd_curodemic)
-    s = sub.add_parser("curonote", help="Curonote: quick notes and the journal (quick: only the quick note window)")
-    s.add_argument("quick", nargs="?", choices=["quick"])
-    s.set_defaults(fn=cmd_curonote)
-    s = sub.add_parser("curoread", help="Curoread: books, comics and manga from your Curo")
+    s.set_defaults(fn=cmd_notes)
+    s = sub.add_parser("library", help="Library: books, articles, comics and manga")
     s.add_argument("open", nargs="*", help="an entry's uid to open")
-    s.set_defaults(fn=cmd_curoread)
+    s.set_defaults(fn=cmd_library)
+    # The names before Curo 6, kept for one release so launchers, shortcuts and scripts keep working (help hidden)
+    for old, fn in (("window", cmd_secretary), ("sound", cmd_music_app)):
+        sub.add_parser(old).set_defaults(fn=fn)
+    for old in ("curodemic", "curonote"):
+        s = sub.add_parser(old)
+        s.add_argument("files", nargs="*")
+        s.set_defaults(fn=cmd_notes)
+    s = sub.add_parser("curoread")
+    s.add_argument("open", nargs="*")
+    s.set_defaults(fn=cmd_library)
     a = p.parse_args(argv)
     try:
         (getattr(a, "fn", None) or cmd_tui)(a)

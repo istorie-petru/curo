@@ -2,6 +2,12 @@
 
 Settled with István on 2026-12-24 while trying the app. Every later part follows these rules; change one only when he asks.
 
+## The four apps (Curo 6, István 2026-12-27)
+
+0. Curo for GNOME is four apps: Secretary (`org.curo.Secretary`: Overview, Upcoming, Manage with volumes and syncing),
+   Notes (`org.curo.Notes`: Curodemic and Curonote in one, with the text window), Library (`org.curo.Library`: Curoread,
+   with articles) and Music (`org.curo.Music`: Curosound). Below, Sound means Music, Curodemic means Notes and Curoread means Library.
+
 ## Windows
 
 1. One window per item. Opening a task, event or habit shows it ready to change: there is no separate view window and edit window.

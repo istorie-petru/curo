@@ -90,7 +90,7 @@ class Mpris:
         p = self.player
         if iface == ROOT:
             return {"CanQuit": GLib.Variant("b", True), "CanRaise": GLib.Variant("b", True), "HasTrackList": GLib.Variant("b", False),
-                    "Identity": GLib.Variant("s", "Curosound"), "DesktopEntry": GLib.Variant("s", "org.curo.Sound"),
+                    "Identity": GLib.Variant("s", "Music"), "DesktopEntry": GLib.Variant("s", "org.curo.Music"),
                     "SupportedUriSchemes": GLib.Variant("as", ["file"]), "SupportedMimeTypes": GLib.Variant("as", ["audio/flac", "audio/mpeg", "audio/ogg"])}
         return {"PlaybackStatus": GLib.Variant("s", self.status()), "LoopStatus": GLib.Variant("s", LOOPS[p.repeat]),
                 "Rate": GLib.Variant("d", 1.0), "Shuffle": GLib.Variant("b", p.shuffled),

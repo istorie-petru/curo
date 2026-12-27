@@ -269,7 +269,7 @@ class BellButton(Gtk.MenuButton):
     """The bell: the count of unread notifications on it, a dot while a process runs, the two tabs in its popover."""
 
     def __init__(self, board: Board, only_when_needed: bool = False):
-        """only_when_needed: a small window (Curonote) shows the bell only while it holds something, as the web's narrow header."""
+        """only_when_needed: a small window shows the bell only while it holds something, as the web's narrow header."""
         super().__init__(tooltip_text="Notifications", valign=Gtk.Align.CENTER, has_frame=False)
         self.board = board
         self.only_when_needed = only_when_needed

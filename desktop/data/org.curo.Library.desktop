@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Library
+GenericName=Curo Library
+Comment=Books, articles, comics and manga from your Curo
+Exec=curo library
+Icon=org.curo.Library
+Terminal=false
+Categories=Office;Viewer;Literature;
+Keywords=curo;books;articles;reader;ebook;epub;pdf;comics;manga;cbz;
+StartupNotify=true
+DBusActivatable=false

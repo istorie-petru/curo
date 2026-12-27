@@ -57,10 +57,7 @@ class Config:
     curodemic_size: int = 13  # writing and reading size, in points
     curodemic_reader_font: str = "system"  # the reader's font: system (the desktop's document font) or literata
     curodemic_grid: bool = True  # books and articles as covers (else a list)
-    curonote_folder: str = ""  # Curonote's notes: only a folder the person picks (no automatic place, István 2026-12-25)
-    curonote: dict[str, bool] = field(default_factory=dict)  # Curonote's parts, each switchable (missing = on): curonote/notes.py PARTS
-    curonote_sort: str = "changed"  # changed, name, created
-    curonote_size: int = 12  # writing size, in points
+    curonote_folder: str = ""  # the folder picked in Curonote, which became part of Notes in Curo 6: Notes' last fallback (notes_root)
     curoread_folder: str = ""  # Curoread's copies kept for offline; empty = Curo's own cache (out of the home folder)
     curoread: dict[str, bool] = field(default_factory=dict)  # Curoread's parts, each switchable (missing = on): curoread/shelf.py PARTS
     curoread_theme: str = "system"  # reading background: system, light, sepia, dark

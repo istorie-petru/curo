@@ -39,7 +39,7 @@ from ..curodemic.store import JOURNAL, KINDS, QUICK, UNFILED, Note, Store, TooMa
 from .bell import BellButton, board_of, toast_failures  # noqa: E402
 from .widgets import background, esc, new_enough, status_page  # noqa: E402
 
-APP_ID = "org.curo.Curodemic"
+APP_ID = "org.curo.Notes"
 SAVE_AFTER_MS = 700
 CHECK_DISK_S = 3
 OFFLINE_NOTICE_S = 600
@@ -137,7 +137,7 @@ def css() -> str:
 
 
 def notes_root() -> Path | None:
-    """The folder Curodemic works in: the one picked in Preferences, else the synced Notes folder when it syncs here."""
+    """The folder Notes works in: the one picked in Preferences, else the synced Notes folder when it syncs here, else Curonote's."""
     cfg = config.load()
     if cfg.curodemic_folder:
         return Path(cfg.curodemic_folder)
@@ -148,6 +148,8 @@ def notes_root() -> Path | None:
             return folders.local_path("notes")
     except Exception:  # noqa: BLE001
         pass
+    if cfg.curonote_folder:  # the folder picked in Curonote, before it became part of Notes (Curo 6)
+        return Path(cfg.curonote_folder).expanduser()
     return None
 
 
@@ -1303,7 +1305,7 @@ class HeadRow(Gtk.WindowHandle):
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application):
-        super().__init__(application=app, title="Curodemic", default_width=1100, default_height=740, width_request=360,
+        super().__init__(application=app, title="Notes", default_width=1100, default_height=740, width_request=360,
                          height_request=400)
         self.library = library.Library()
         self.root = notes_root()
@@ -1319,7 +1321,7 @@ class Win(Adw.ApplicationWindow):
 
         # the sidebar
         side_head = Adw.HeaderBar()
-        side_head.set_title_widget(Adw.WindowTitle(title="Curodemic"))
+        side_head.set_title_widget(Adw.WindowTitle(title="Notes"))
         add = Gio.Menu()
         add.append("New Note", "win.new-note")
         add.append("Quick Note", "app.quick")
@@ -1347,7 +1349,7 @@ class Win(Adw.ApplicationWindow):
         head = HeadRow()
         self.side_button = Gtk.ToggleButton(icon_name="sidebar-show-symbolic", tooltip_text="Sidebar", active=True)
         head.pack_start(self.side_button)
-        self.head_title = Adw.WindowTitle(title="Curodemic")
+        self.head_title = Adw.WindowTitle(title="Notes")
         self.title_stack = Gtk.Stack(hexpand=True)
         self.title_stack.add_named(self.head_title, "title")
         self.title_stack.add_named(self.tabbar, "tabs")
@@ -1360,10 +1362,10 @@ class Win(Adw.ApplicationWindow):
         note_section.append("Move to Bin", "win.remove")
         main_menu.append_section(None, note_section)
         general = Gio.Menu()
-        general.append("Curodemic Text", "app.text")
+        general.append("Text Window", "app.text")
         general.append("Preferences", "win.prefs")
         general.append("Keyboard Shortcuts", "win.keys")
-        general.append("About Curodemic", "win.about")
+        general.append("About Notes", "win.about")
         main_menu.append_section(None, general)
         head.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=main_menu, tooltip_text="Menu"))
         self.board = board_of(app)
@@ -1464,7 +1466,7 @@ class Win(Adw.ApplicationWindow):
         ws = self.current()
         v = ws.active if ws else None
         plain = v is None or isinstance(v, (LibraryView, ChooserView))
-        self.head_title.set_title("Curodemic" if plain else v.title)
+        self.head_title.set_title("Notes" if plain else v.title)
         self.head_title.set_subtitle("" if plain else v.subtitle)
         self.split_button.handler_block(self.split_handler)
         self.split_button.set_active(bool(ws and ws.split))
@@ -1609,10 +1611,11 @@ class Win(Adw.ApplicationWindow):
         """Quick notes written before there was a notes folder waited in Curo's data folder: they come in now."""
         from .. import paths
 
-        waiting = paths.data_dir() / "quick-notes"
-        if self.store is None or not waiting.is_dir():
+        if self.store is None:
             return
-        for f in sorted(waiting.glob("*.md")):
+        # quick-notes: this app's own; curonote-waiting: written in Curonote before it became part of Notes (Curo 6)
+        waiting = [d for d in (paths.data_dir() / "quick-notes", paths.data_dir() / "curonote-waiting") if d.is_dir()]
+        for f in sorted(f for d in waiting for f in d.glob("*.md")):
             try:
                 text = f.read_text(encoding="utf-8", errors="replace")
                 if not text.strip() or self.store.quick(text) is not None:
@@ -1943,7 +1946,7 @@ class Win(Adw.ApplicationWindow):
     def about(self) -> None:
         from .. import __version__
 
-        Adw.AboutDialog(application_name="Curodemic", application_icon=APP_ID, version=__version__).present(self)
+        Adw.AboutDialog(application_name="Notes", application_icon=APP_ID, version=__version__).present(self)
 
 
 class LibraryView(View):
@@ -2217,7 +2220,7 @@ class LibraryView(View):
         import subprocess
 
         try:
-            subprocess.Popen(["curo", "window"], start_new_session=True)  # noqa: S603,S607
+            subprocess.Popen(["curo", "secretary"], start_new_session=True)  # noqa: S603,S607
         except OSError:
             self.win.toast("Open Curo, then Settings, to connect again")
 
@@ -2372,8 +2375,8 @@ def set_quick_shortcut(active: bool) -> bool:
     paths = [p for p in s.get_strv("custom-keybindings") if p != KEY_PATH]
     if active:
         one = Gio.Settings.new_with_path(KEYS_SCHEMA + ".custom-keybinding", KEY_PATH)
-        one.set_string("name", "Curodemic Quick Note")
-        one.set_string("command", "curo curodemic quick")
+        one.set_string("name", "Curo Quick Note")
+        one.set_string("command", "curo notes quick")
         one.set_string("binding", "<Control><Alt>n")
         paths.append(KEY_PATH)
     s.set_strv("custom-keybindings", paths)
@@ -2440,6 +2443,7 @@ class App(Adw.Application):
     def __init__(self, app_id: str = APP_ID):
         super().__init__(application_id=app_id, flags=Gio.ApplicationFlags.HANDLES_OPEN)
         self.quick_only = False
+        self.text_only = False
         self.offline_since = 0.0
         self.told = False
         self.provider: Gtk.CssProvider | None = None
@@ -2489,6 +2493,10 @@ class App(Adw.Application):
         if self.quick_only:
             self.quick_only = False
             self.quick()
+            return
+        if self.text_only:
+            self.text_only = False
+            self.text_window()
             return
         self.win().present()
 
@@ -2552,12 +2560,17 @@ class App(Adw.Application):
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not new_enough():
-        raise SystemExit(f"Curodemic needs libadwaita 1.7 or newer (this system has {Adw.MAJOR_VERSION}.{Adw.MINOR_VERSION}).")
-    if argv[:1] in (["text"], ["--text"]):
-        from .curodemic_text import main as text_main
-
-        return text_main(argv[1:])
+        raise SystemExit(f"Notes needs libadwaita 1.7 or newer (this system has {Adw.MAJOR_VERSION}.{Adw.MINOR_VERSION}).")
     app = App()
+    if argv[:1] in (["text"], ["--text"]) and not argv[1:]:  # the text window alone, in the one Notes app
+        app.register(None)
+        if app.get_is_remote():
+            app.activate_action("text", None)
+            return 0
+        app.text_only = True
+        return app.run([sys.argv[0]])
+    if argv[:1] in (["text"], ["--text"]):
+        argv = argv[1:]
     if argv[:1] == ["quick"]:
         app.register(None)
         if app.get_is_remote():

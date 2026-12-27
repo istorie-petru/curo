@@ -1,4 +1,4 @@
-"""Curosound on the desktop: its own window and app (org.curo.Sound), playing the synced Music folder from the disk,
+"""Curosound on the desktop: its own window and app (org.curo.Music), playing the synced Music folder from the disk,
 offline too, and the server's other songs as streams. Laid out as the web's Sound: a sidebar (Home, Songs, Albums,
 Artists, Genres, Liked Songs, playlists), the page, the queue as a right panel and a flat player bar. GNOME's media
 controls drive it through MPRIS. Closing the window while music plays keeps it playing; Raise brings the window back.
@@ -36,7 +36,7 @@ from .sound_filters import FilterButton, filterable  # noqa: E402
 from .widgets import background, esc, flat_button  # noqa: E402
 from .window import scroller, section, vbox  # noqa: E402
 
-APP_ID = "org.curo.Sound"
+APP_ID = "org.curo.Music"
 PLACES = (("home", "Home", "go-home-symbolic"), ("songs", "Songs", "folder-music-symbolic"),
           ("albums", "Albums", "media-optical-symbolic"), ("artists", "Artists", "system-users-symbolic"),
           ("genres", "Genres", "view-grid-symbolic"), ("liked", "Liked Songs", "emote-love-symbolic"))
@@ -368,7 +368,7 @@ LONG = 120  # rows past which a list is made as it scrolls
 
 class SoundWindow(Adw.ApplicationWindow):
     def __init__(self, app: "SoundApp"):
-        super().__init__(application=app, title="Curosound", default_width=1180, default_height=780,
+        super().__init__(application=app, title="Music", default_width=1180, default_height=780,
                          width_request=360, height_request=480)
         self.app = app
         self.lib: Library = app.lib

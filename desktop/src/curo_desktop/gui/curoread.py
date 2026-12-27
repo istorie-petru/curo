@@ -40,7 +40,7 @@ from .curodemic import COVER_COLOURS, HL, SERIF, register_fonts, system_font  # 
 from .bell import BellButton, board_of, toast_failures  # noqa: E402
 from .widgets import app_icon, background, confirm, empty_state, esc, new_enough, shortcuts_dialog, status_page, switch  # noqa: E402
 
-APP_ID = "org.curo.Curoread"
+APP_ID = "org.curo.Library"
 REFRESH_S = 300
 PLACE_AFTER_S = 3
 BOTH = GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE
@@ -882,7 +882,7 @@ class ComicReader(Adw.NavigationPage):
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application):
-        super().__init__(application=app, title="Curoread", default_width=1100, default_height=760)
+        super().__init__(application=app, title="Library", default_width=1100, default_height=760)
         self.set_size_request(360, 480)
         self.library = library.Library()
         self.shelf = Shelf(self.library)
@@ -905,7 +905,7 @@ class Win(Adw.ApplicationWindow):
         self.back_button = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text="Back", visible=False)
         self.back_button.connect("clicked", lambda _b: self.back())
         head.pack_start(self.back_button)
-        self.search = Gtk.SearchEntry(placeholder_text="Search Curoread", width_chars=12, max_width_chars=36)
+        self.search = Gtk.SearchEntry(placeholder_text="Search Library", width_chars=12, max_width_chars=36)
         self.search.connect("search-changed", lambda *_a: self.searched())
         head.set_title_widget(self.search)
         menu = Gio.Menu()
@@ -917,7 +917,7 @@ class Win(Adw.ApplicationWindow):
         more.append("Refresh", "win.refresh")
         more.append("Preferences", "win.prefs")
         more.append("Keyboard Shortcuts", "win.keys")
-        more.append("About Curoread", "win.about")
+        more.append("About Library", "win.about")
         menu.append_section(None, more)
         head.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Main Menu", primary=True))
         self.board = board_of(app)
@@ -958,7 +958,7 @@ class Win(Adw.ApplicationWindow):
         tv = Adw.ToolbarView(content=self.body)
         tv.add_top_bar(head)
         tv.add_top_bar(self.banner)
-        self.nav.add(Adw.NavigationPage(title="Curoread", tag="main", child=tv))
+        self.nav.add(Adw.NavigationPage(title="Library", tag="main", child=tv))
         self.body.set_visible_child_name("wait")
         self.refresh()
         GLib.timeout_add_seconds(REFRESH_S, lambda: (self.refresh(quiet=True), True)[1])
@@ -980,7 +980,7 @@ class Win(Adw.ApplicationWindow):
     def loaded_shelf(self, err: Exception | None, quiet: bool = False) -> None:
         if err is not None:
             if self.loaded:  # what is shown stays
-                self.board.note("Offline", "Curoread shows the list it kept and refreshes once Curo answers.", key="offline")
+                self.board.note("Offline", "Library shows the list it kept and refreshes once Curo answers.", key="offline")
                 return
             if isinstance(err, library.NotConnected):
                 self.say("network-offline-symbolic", "Not Connected", "Open Curo", self.open_curo)
@@ -991,7 +991,7 @@ class Win(Adw.ApplicationWindow):
             return
         self.loaded = True
         if not self.shelf.fresh:  # one card in the bell, not a toast each time (DESIGN.md 30)
-            self.board.note("Offline", "Curoread shows the list it kept and refreshes once Curo answers.", key="offline")
+            self.board.note("Offline", "Library shows the list it kept and refreshes once Curo answers.", key="offline")
         else:
             self.board.drop("offline")
         self.banner.set_title(f"{self.shelf.held} entries are gone from the server" if self.shelf.held else "")
@@ -1009,7 +1009,7 @@ class Win(Adw.ApplicationWindow):
 
     def open_curo(self) -> None:
         try:
-            subprocess.Popen(["curo", "window"], start_new_session=True)
+            subprocess.Popen(["curo", "secretary"], start_new_session=True)
         except OSError:
             pass
 
@@ -1379,7 +1379,7 @@ class Win(Adw.ApplicationWindow):
     def about(self) -> None:
         from .. import __version__
 
-        Adw.AboutDialog(application_name="Curoread", application_icon=APP_ID, version=__version__).present(self)
+        Adw.AboutDialog(application_name="Library", application_icon=APP_ID, version=__version__).present(self)
 
 
 class Prefs(Adw.PreferencesDialog):
@@ -1514,7 +1514,7 @@ class App(Adw.Application):
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not new_enough():
-        raise SystemExit(f"Curoread needs libadwaita 1.7 or newer (this system has {Adw.MAJOR_VERSION}.{Adw.MINOR_VERSION}).")
+        raise SystemExit(f"Library needs libadwaita 1.7 or newer (this system has {Adw.MAJOR_VERSION}.{Adw.MINOR_VERSION}).")
     return App().run([sys.argv[0], *argv])
 
 
