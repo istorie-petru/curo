@@ -104,6 +104,7 @@ cd-segmented .seg-btn{display:inline-flex; align-items:center; justify-content:c
 .cd-app-color[data-app="music"]{--app-c:#7A4BC2;} .cd-app-color[data-app="pictures"]{--app-c:#C8323C;} .cd-app-color[data-app="photos"]{--app-c:#1E9BB0;}
 .cd-app-color[data-app="contacts"]{--app-c:#E0862A;} .cd-app-color[data-app="finance"]{--app-c:#2E8B57;} .cd-app-color[data-app="accounts"]{--app-c:#5A5F8C;}
 .cd-app-color[data-app="university"]{--app-c:#3D6FB0;} .cd-app-color[data-app="teaching"]{--app-c:#8A5A2B;}
+[data-narrowed-out]{display:none !important;}
 /* <cd-header-bar> (header.js, canon 2.2): one bar on every page and in every web app. Its parts keep the classes the older
    header had (page-header-narrow, header-bar, header-views...), so style.css still lays it out; these rules make every bar the
    same size and the search field the same everywhere, and give the calm look (Settings > Appearance > Header bar: the macros write look="calm"). */

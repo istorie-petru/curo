@@ -25,7 +25,7 @@
 <cd-header-bar class="page-header-region" side="main"{% if header_look(request) == "calm" %} look="calm"{% endif %}{% if _src %} banner="{{ _src }}"{% endif %}{% if _plain %} plain{% if _up %} back-href="{{ _up[0] }}" back-label="{{ _("Back to %(a)s", a=(_up[1]|tr)) }}"{% if _hist %} back-history{% endif %}{% endif %}{% elif _up %} up-href="{{ _up[0] }}" up-label="{{ _("Up to %(a)s", a=(_up[1]|tr)) }}"{% if _hist %} up-history{% endif %}{% endif %}>
 {{ _body }}
 {%- if title_extra %}<span slot="title" class="header-title-extra">{{ title_extra }}</span>{% endif -%}
-{%- for v in (_views or []) %}<a slot="views" class="header-view{% if v.active %} active{% endif %}" href="{{ v.url }}"{% if v.active %} aria-current="page"{% endif %}>{% if v.color %}<i class="header-view-dot" data-style="--dot: var(--cal-text-{{ v.color }})" aria-hidden="true"></i>{% endif %}{{ v.label|tr }}</a>{% endfor -%}
+{%- for v in (_views or []) %}<a slot="views" class="header-view{% if v.active %} active{% endif %}" href="{{ v.url }}"{% if v.active %} aria-current="page"{% endif %}>{{ v.label|tr }}</a>{% endfor -%}
 {%- if quick_add and not edit_mode and not (page_add_hidden is defined and page_add_hidden) and not request.scope.get('path', '').startswith('/settings') -%}
 {%- set _hadd = page_add if (page_add is defined and page_add) else {'href': quick_add_href(), 'label': quick_add_title()} -%}
 {%- if _hadd.href and not page_visible(_hadd.href) %}

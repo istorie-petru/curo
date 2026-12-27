@@ -152,18 +152,30 @@ def test_home_views_can_be_hidden_and_reordered(conn):
     assert deps.home_views(_request("/", conn)) is None  # no space is a view: Home keeps a bare header
 
 
+def _search_spec(body):
+    """What the header search was handed (header_bar's <template slot="search-spec" data-hb=...>)."""
+    import html
+    import json
+    import re
+    return json.loads(html.unescape(re.search(r'slot="search-spec" data-hb=\'([^\']*)\'', body).group(1)))
+
+
 def test_a_space_view_is_home_cut_to_the_space(conn):
-    """István 2026-12-26 ("a bit of an update"): a space's view has Home's layout, its tags as chips that narrow it, and no Journal."""
+    """István 2026-12-26 ("a bit of an update"): a space's view has Home's layout and no Journal; its tags narrow it from the header
+    search's Filters (István 2026-12-27: no chips row in the page, no colour dots on the views)."""
     _tag(conn, "CS101", "Uni", color="red")
     _tag(conn, "Art", "Uni")
     conn.commit()
     body = _page(conn, "/groups/Uni")
-    assert 'class="sec-chips"' in body and 'class="sec-chip active" href="/groups/Uni">All</a>' in body
+    spec = _search_spec(body)
+    tags = next(f for f in spec["filters"] if f["name"] == "scope")
+    assert [o[0] for o in tags["options"]] == ["Art", "CS101"] and spec["station"] and spec["filter-action"] == "/groups/Uni"
+    assert 'class="sec-chips"' not in body
     assert "/notebook/journal/week" not in body and "ov-heading" not in body
-    assert 'class="header-view-dot"' not in body  # a space without a colour of its own has no dot
+    assert "header-view-dot" not in body  # the views are words only, a red tag's space too
     db.set_group_sidebar(conn, "Uni", False, 0)
     conn.commit()
-    assert 'class="sec-chips"' not in _page(conn, "/groups/Uni")  # not a view: the space keeps its own page
+    assert '"station": true' not in _page(conn, "/groups/Uni")  # not a view: the space keeps its own page and plain search
 
 
 def test_home_has_at_most_three_space_views_picked_in_settings(conn):

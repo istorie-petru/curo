@@ -17,6 +17,10 @@
 // button instead of Filters), everything (offers "Search everything instead"), field (JSON of extra attributes for the input),
 // filters (JSON: [{name, label, value, default, options: [[value, label]]}]), keep (JSON pairs kept by a search), more (JSON
 // {href, label, count}: a link at the foot of the Filters panel).
+// The search as a filter station (István 2026-12-27, Home first): station (the Filters panel opens as soon as the field is
+// focused), filter-action (a picked filter goes to this page with it, ?name=value, while Enter still searches at action), an
+// option's third item (an address: picking it goes there, a space of Home), narrow (JSON {items, groups, text}: typing hides the
+// page's items whose words do not match, and a group left with none, in place; the words stay in the address, cd.searchKeep).
 // Children by slot: tools, views, add, end, bar (a page's own navigation bar instead of Back/Forward/search: the explorer's
 // address), search (a page's own field inside the search box), title (beside the bar, the bulk count).
 (function () {
@@ -114,12 +118,18 @@
       if (a("app") || a("action") !== "/search") form.setAttribute("data-header-scoped", "");
       if (flag("live")) form.setAttribute("data-header-live", "");
       if (a("mirror")) form.setAttribute("data-header-mirror", a("mirror"));
+      if (flag("station")) form.setAttribute("data-header-station", "");
+      if (a("narrow")) form.setAttribute("data-header-narrow", a("narrow"));
+      const going = a("filter-action");
+      if (going) form.dataset.filterAction = going;
+      form.dataset.filterValues = JSON.stringify(Object.fromEntries(active.map((f) => [f.name, f.value])));
       json(a("keep"), []).forEach(([k, v]) => { if (v && !names.has(k)) form.append(h("input", { type: "hidden", name: k, value: v, "data-header-keep": "" })); });
       form.append(h("span", { class: "hb-lead", "aria-hidden": "true" }, icon("search")));
       active.forEach((f) => {
         const opt = (f.options || []).find((o) => String(o[0]) === String(f.value));
-        form.append(h("input", { type: "hidden", name: f.name, value: f.value, "data-header-filter-input": "" }),
-          h("button", { type: "button", class: "header-filter-chip", "data-filter-clear": f.name, title: cd.tr("Remove this filter") }, opt ? opt[1] : f.value, icon("x")));
+        // With filter-action the filter belongs to the page's address, not to the search Enter sends.
+        if (!going) form.append(h("input", { type: "hidden", name: f.name, value: f.value, "data-header-filter-input": "" }));
+        form.append(h("button", { type: "button", class: "header-filter-chip", "data-filter-clear": f.name, title: cd.tr("Remove this filter") }, opt ? opt[1] : f.value, icon("x")));
       });
       if (ownField.length) form.append(...ownField);
       else {
@@ -152,7 +162,9 @@
       filters.forEach((f) => {
         const on = String(f.value || f.default || "");
         panel.append(h("div", { class: "header-filters-group" }, h("div", { class: "header-filters-label" }, f.label),
-          h("div", { class: "header-filters-options" }, (f.options || []).map(([v, l]) => h("button", { type: "button", class: "header-filter-opt", "data-filter-name": f.name, "data-filter-value": v, "aria-pressed": String(on === String(v)) }, l)))));
+          h("div", { class: "header-filters-options" }, (f.options || []).map(([v, l, href]) => href
+            ? h("a", { class: "header-filter-opt", href, "aria-current": on === String(v) ? "page" : null, "aria-pressed": String(on === String(v)) }, l)
+            : h("button", { type: "button", class: "header-filter-opt", "data-filter-name": f.name, "data-filter-value": v, "aria-pressed": String(on === String(v)) }, l)))));
       });
       (extra || []).forEach((c) => panel.append(h("div", { class: "header-filters-group" }, h("div", { class: "header-filters-label" }, c.getAttribute("label") || ""), pillsFor(c) || c)));
       if (more) panel.append(h("div", { class: "header-filters-group" }, h("a", { class: "btn ghost btn-sm btn-keep-label", href: more.href, "data-modal": "" }, icon("sliders-horizontal"), " " + more.label + (more.count ? ` (${more.count})` : ""))));
@@ -194,6 +206,14 @@
     const field = form.querySelector("[data-header-search]");
     if (field) { field.placeholder = cd.tr("Search everything"); field.setAttribute("aria-label", cd.tr("Search everything")); }
     if (field && field.value.trim()) submit(form); else if (field) field.focus();
+  }
+  // A filter that belongs to the page's address (filter-action): the page again with it set or taken away, the others kept.
+  function goFilter(form, name, value) {
+    const to = new URL(form.dataset.filterAction, location.href);
+    const values = json(form.dataset.filterValues, {});
+    if (value) values[name] = value; else delete values[name];
+    Object.entries(values).forEach(([k, v]) => to.searchParams.set(k, v));
+    location.href = to.pathname + to.search;
   }
   function setFilter(form, name, value) {
     form.querySelectorAll(`[data-header-filter-input][name="${CSS.escape(name)}"], [data-header-keep][name="${CSS.escape(name)}"]`).forEach((el) => el.remove());
@@ -248,6 +268,42 @@
     const form = e.target.closest && e.target.closest("[data-header-live]");
     if (form && form.hasAttribute("data-header-scoped")) e.preventDefault();
   }, true);
+  // ---- the filter station: Filters open on focus, typing narrows the page in place ----
+  document.addEventListener("focusin", (e) => {
+    const field = e.target.matches && e.target.matches("[data-header-search]") ? e.target : null;
+    const form = field && field.closest("[data-header-station]");
+    const btn = form && form.querySelector("[data-header-filters]");
+    if (btn && !(open && open.btn === btn)) openFilters(btn);
+  });
+  function narrow(form, words) {
+    const spec = json(form.dataset.headerNarrow, null);
+    if (!spec || !spec.items) return;
+    const fold = (text) => (text || "").normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
+    const parts = fold(words).split(/\s+/).filter(Boolean);
+    // The words a row shows (spec.text, its title), not what it hides (a menu, a screen reader's label).
+    const words_ = (el) => fold((spec.text && el.querySelector(spec.text) || el).innerText || "");
+    // A class that lays a row out (display:flex) wins over [hidden], so the narrowing hides with its own attribute.
+    const out = (el, gone) => el.toggleAttribute("data-narrowed-out", gone);
+    document.querySelectorAll(spec.items).forEach((el) => out(el, parts.length > 0 && !parts.every((p) => words_(el).includes(p))));
+    if (spec.groups) document.querySelectorAll(spec.groups).forEach((g) => {
+      const items = g.querySelectorAll(spec.items);
+      out(g, parts.length > 0 && items.length > 0 && [...items].every((el) => el.hasAttribute("data-narrowed-out")));
+    });
+  }
+  function narrowAll() {
+    document.querySelectorAll("[data-header-narrow]").forEach((form) => {
+      const field = form.querySelector("[data-header-search]");
+      const q = cd.searchKeep ? cd.searchKeep.read() : "";
+      if (field && q && !field.value) { field.value = q; const clear = form.querySelector("[data-header-clear]"); if (clear) clear.hidden = false; }
+      if (field) narrow(form, field.value);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", narrowAll, { once: true }); else setTimeout(narrowAll, 0);
+  window.addEventListener("pageshow", narrowAll);
+  document.addEventListener("input", (e) => {
+    const nf = e.target.matches && e.target.matches("[data-header-search]") && e.target.closest("[data-header-narrow]");
+    if (nf) { narrow(nf, e.target.value); if (cd.searchKeep) cd.searchKeep.write(e.target.value); }
+  });
   document.addEventListener("input", (e) => {
     if (!e.target.matches || !e.target.matches("[data-header-search]")) return;
     const form = e.target.closest("[data-header-form]");
@@ -283,13 +339,19 @@
     const fbtn = t.closest("[data-header-filters]");
     if (fbtn) { if (open && open.btn === fbtn) open.close(); else openFilters(fbtn); return; }
     const chip = t.closest("[data-filter-clear]");
-    if (chip) { const form = chip.closest("[data-header-form]"); setFilter(form, chip.dataset.filterClear, ""); submit(form); return; }
+    if (chip) {
+      const form = chip.closest("[data-header-form]");
+      if (form.dataset.filterAction) { goFilter(form, chip.dataset.filterClear, ""); return; }
+      setFilter(form, chip.dataset.filterClear, ""); submit(form); return;
+    }
     if (!open || !open.panel.contains(t)) return;
     const { form } = open;
     if (t.closest("[data-look-in]")) { open.close(); everything(form); return; }
     if (t.closest("[data-filters-done]")) { open.close(true); return; }
     const opt = t.closest("[data-filter-name]");
+    if (opt && form.dataset.filterAction) { open.close(); goFilter(form, opt.dataset.filterName, opt.dataset.filterValue); return; }
     if (opt) { setFilter(form, opt.dataset.filterName, opt.dataset.filterValue); keepOpen(); open.close(); submit(form); return; }
+    if (t.closest("[data-filter-clear-all]") && form.dataset.filterAction) { open.close(); location.href = new URL(form.dataset.filterAction, location.href).pathname; return; }
     if (t.closest("[data-filter-clear-all]")) { form.querySelectorAll("[data-header-filter-input]").forEach((el) => el.remove()); keepOpen(); open.close(); submit(form); }
   });
 

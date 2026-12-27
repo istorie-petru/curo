@@ -106,7 +106,7 @@ class TestSecretariatLayout:
     def test_empty_sections_are_left_out_and_a_blank_page_says_so(self, conn, monkeypatch):
         monkeypatch.setattr("src.modules.is_enabled", lambda key: False)
         body = self._render(conn)
-        assert "Events today" not in body and "sec-section" not in body
+        assert "Events today" not in body and 'class="sec-section' not in body
         assert "A clean start." in body and 'action="/notebook"' not in body
 
     def test_a_blank_home_is_one_quiet_line(self, conn, monkeypatch):
