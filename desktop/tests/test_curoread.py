@@ -268,3 +268,18 @@ def test_a_book_in_the_books_volume_is_read_from_here(tmp_path, monkeypatch):
     cfg.folders = {}
     config.save(cfg)
     assert files.on_disk(item) is None
+
+
+def test_the_offline_folder_goes_back_to_curos_own_with_its_copies(tmp_path, monkeypatch):
+    """István, 2026-12-27: a custom folder set once never reset."""
+    monkeypatch.setenv("CURO_HOME", str(tmp_path / "home"))
+    from curo_desktop import config
+    from curo_desktop.curoread import files
+
+    mine = tmp_path / "Mine"
+    files.move_to(str(mine))
+    (files.folder() / "Book (u1).epub").write_bytes(b"e")
+    files._save_index({"u1": {"name": "Book (u1).epub", "format": "epub", "title": "Book", "size": 1}})
+    assert files.kept("u1") == mine / "Book (u1).epub"
+    assert files.move_to("") == 1
+    assert config.load().curoread_folder == "" and files.kept("u1") is not None and files.kept("u1").parent != mine

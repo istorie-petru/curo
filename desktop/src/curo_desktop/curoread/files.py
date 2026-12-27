@@ -36,6 +36,30 @@ def folder() -> Path:
     return root
 
 
+def move_to(new: str) -> int:
+    """Another folder for the kept copies ("" = Curo's own): the copies move with it, so none is fetched again. Answers how
+    many moved."""
+    old = folder()
+    index = _index()  # it lives in the folder: read before the folder changes, written in the new one
+    cfg = config.load()
+    cfg.curoread_folder = new
+    config.save(cfg)
+    target = folder()
+    moved = 0
+    if target.resolve() == old.resolve():
+        return 0
+    for got in index.values():
+        src = old / got["name"]
+        if src.is_file() and not (target / got["name"]).exists():
+            shutil.move(str(src), str(target / got["name"]))
+            moved += 1
+    if index:
+        merged = {**_index(), **index}
+        _save_index(merged)
+        (old / "kept.json").unlink(missing_ok=True)
+    return moved
+
+
 def _index() -> dict[str, Any]:
     try:
         return json.loads((folder() / "kept.json").read_text())

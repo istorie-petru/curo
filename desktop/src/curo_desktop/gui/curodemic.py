@@ -2612,6 +2612,11 @@ class Prefs(Adw.PreferencesDialog):
             page.add(self.volumes_group(cfg))
         else:
             folder_row = Adw.ActionRow(title="Folder", subtitle=esc(str(win.root or "")), activatable=True)
+            if cfg.curodemic_folder:  # one click back to Curo's Notes folder
+                reset = Gtk.Button(icon_name="edit-undo-symbolic", tooltip_text="Use Curo's Notes Folder", valign=Gtk.Align.CENTER,
+                                   css_classes=["flat"])
+                reset.connect("clicked", lambda _b: self.forget_folder())
+                folder_row.add_suffix(reset)
             folder_row.add_suffix(Gtk.Image(icon_name="document-open-symbolic"))
             folder_row.connect("activated", lambda _r: (self.close(), win.choose_folder()))
             notes.add(folder_row)
@@ -2690,11 +2695,20 @@ class Prefs(Adw.PreferencesDialog):
         config.save(cfg)
         self.win.sync_notes()
 
+    def forget_folder(self) -> None:
+        cfg = config.load()
+        cfg.curodemic_folder = ""
+        config.save(cfg)
+        self.win.refresh()
+        self.close()
+
     def source(self, key: str) -> None:
         cfg = config.load()
         if cfg.curodemic_source == key:
             return
         cfg.curodemic_source = key
+        if key == "curo":
+            cfg.curodemic_folder = ""  # back to Curo: a folder picked here before doesn't linger (István, 2026-12-27)
         config.save(cfg)
         self.win.root = notes_root()
         self.win.store = Store(self.win.root) if self.win.root else None

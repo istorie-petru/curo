@@ -1536,6 +1536,11 @@ class Prefs(Adw.PreferencesDialog):
         page.add(reading)
         offline = Adw.PreferencesGroup(title="Offline")
         self.folder_row = Adw.ActionRow(title="Folder", subtitle=esc(str(files.folder())), activatable=True)
+        # back to Curo's own folder in one click, as Sound and Notes (István, 2026-12-27: a custom folder never reset)
+        self.folder_reset = Gtk.Button(icon_name="edit-undo-symbolic", tooltip_text="Use Curo's Own Folder", valign=Gtk.Align.CENTER,
+                                       css_classes=["flat"], visible=bool(config.load().curoread_folder))
+        self.folder_reset.connect("clicked", lambda _b: self.use_folder(""))
+        self.folder_row.add_suffix(self.folder_reset)
         self.folder_row.add_suffix(Gtk.Image(icon_name="folder-open-symbolic"))
         self.folder_row.connect("activated", lambda *_a: self.pick_folder())
         offline.add(self.folder_row)
@@ -1581,13 +1586,15 @@ class Prefs(Adw.PreferencesDialog):
                 f = dialog.select_folder_finish(res)
             except GLib.Error:
                 return
-            cfg = config.load()
-            cfg.curoread_folder = f.get_path()
-            config.save(cfg)
-            self.folder_row.set_subtitle(esc(f.get_path()))
-            self.win.downloads_changed()
+            self.use_folder(f.get_path())
 
         Gtk.FileDialog(title="Offline Folder", initial_folder=Gio.File.new_for_path(str(files.folder()))).select_folder(self.win, None, done)
+
+    def use_folder(self, path: str) -> None:
+        files.move_to(path)
+        self.folder_row.set_subtitle(esc(str(files.folder())))
+        self.folder_reset.set_visible(bool(path))
+        self.win.downloads_changed()
 
     def remove_all(self) -> None:
         for uid in list(files.kept_all()):
