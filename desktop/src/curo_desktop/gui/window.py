@@ -562,9 +562,19 @@ class Window(Adw.ApplicationWindow):
         box = column()
 
         hero = Gtk.Box(spacing=18)
+        from .. import profile
+
+        mine = profile.kept()  # your Curo name and picture; the computer's account name only until Curo has answered once
         real = GLib.get_real_name()
-        name = real if real and real != "Unknown" else GLib.get_user_name()
-        hero.append(Adw.Avatar(size=64, text=name, show_initials=True))
+        name = mine.get("name") or (real if real and real != "Unknown" else GLib.get_user_name())
+        face = Adw.Avatar(size=64, text=name, show_initials=True)
+        if mine.get("avatar"):
+            try:
+                face.set_custom_image(Gdk.Texture.new_from_filename(str(profile.avatar_path(mine["avatar"]))))
+            except GLib.Error:
+                pass
+        hero.append(face)
+        self.refresh_profile()
         words = vbox(0, valign=Gtk.Align.CENTER)
         words.append(Gtk.Label(label=greeting(), xalign=0, css_classes=["dim-label"]))
         words.append(Gtk.Label(label=name, xalign=0, css_classes=["hero-name"]))
@@ -872,6 +882,24 @@ class Window(Adw.ApplicationWindow):
             disk.add(b)
             box.append(disk)
         page.append(scroller(box, 760))
+
+    def refresh_profile(self) -> None:
+        """Once a run, asks Curo for the profile; a new name or picture fills the Overview again."""
+        if getattr(self, "profile_asked", False):
+            return
+        self.profile_asked = True
+
+        def work() -> dict:
+            from .. import profile
+            from ..api import connect
+
+            return profile.refresh(connect(self.cfg.server, tokens.load(), timeout=10))
+
+        def done(changed, _err) -> None:
+            if changed:
+                self.fill_overview()
+
+        background(work, done)
 
     def load_storage(self) -> None:
         from .settings import Settings
