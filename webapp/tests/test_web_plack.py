@@ -468,6 +468,24 @@ def test_an_entry_takes_its_own_cover_and_gives_it_back(client):
     assert not _item(client, uid)["cover"]
 
 
+def test_a_grid_cover_is_made_once_and_kept_by_the_browser_while_its_version_holds(client):
+    import io
+
+    from PIL import Image
+
+    uid = _add(client, type="book", title="Orb")
+    png = io.BytesIO()
+    Image.new("RGB", (600, 900), "teal").save(png, "PNG")
+    assert client.put(f"/api/v1/media/items/{uid}/cover", files={"file": ("c.png", png.getvalue(), "image/png")}, headers=ORIGIN).status_code == 200
+    v = _item(client, uid)["cover"]
+    first = client.get(f"/api/v1/media/items/{uid}/cover", params={"size": 240, "v": v})
+    assert first.status_code == 200 and "immutable" in first.headers["cache-control"] and first.headers.get("etag")
+    assert max(Image.open(io.BytesIO(first.content)).size) == 240  # a small copy, not the whole cover
+    again = client.get(f"/api/v1/media/items/{uid}/cover", params={"size": 240, "v": v}, headers={"If-None-Match": first.headers["etag"]})
+    assert again.status_code == 304  # the kept copy answers, and the browser's own copy is still good
+    assert "immutable" not in client.get(f"/api/v1/media/items/{uid}/cover", params={"size": 240}).headers["cache-control"]
+
+
 # ---- plan step 9: Library care, Files ----
 def _own_books(client):
     with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:

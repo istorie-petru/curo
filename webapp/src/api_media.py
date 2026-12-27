@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import html
 import io
+import os
 import re
 import sqlite3
 from datetime import date, datetime, timezone
@@ -115,12 +116,22 @@ def cover_file(conn: sqlite3.Connection, uid: str) -> Path:
     return path
 
 
-def cover_image(conn: sqlite3.Connection, uid: str, size: int = 0) -> bytes | Path:
-    """The cover as stored, or with `size` a JPEG no larger than that on its longer side."""
+def cover_image(conn: sqlite3.Connection, uid: str, size: int = 0, cache: Path | None = None) -> bytes | Path:
+    """The cover as stored, or with `size` a JPEG no larger than that on its longer side. With `cache` (a folder that
+    rebuilds itself) the smaller copy is made once and kept there, named after the cover's file, size and change time, so a
+    grid of covers is read from disk instead of being re-encoded on every request."""
     path = cover_file(conn, uid)
     if not size:
         return path
     size = max(64, min(size, 1024))
+    target = None
+    if cache is not None:
+        try:
+            target = Path(cache) / f"{path.stem}_{size}_{path.stat().st_mtime_ns}.jpg"
+            if target.is_file():
+                return target
+        except OSError:
+            target = None
     try:
         with Image.open(path) as img:
             img.draft("RGB", (size, size))
@@ -128,9 +139,19 @@ def cover_image(conn: sqlite3.Connection, uid: str, size: int = 0) -> bytes | Pa
             img.thumbnail((size, size))
             out = io.BytesIO()
             img.convert("RGB").save(out, format="JPEG", quality=82)
-            return out.getvalue()
+            data = out.getvalue()
     except Exception:
         return path
+    if target is not None:
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            part = target.with_name(target.name + f".{os.getpid()}.part")
+            part.write_bytes(data)
+            part.replace(target)
+            return target
+        except OSError:
+            pass
+    return data
 
 
 def _plain(text: str) -> str:

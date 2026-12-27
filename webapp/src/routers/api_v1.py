@@ -622,11 +622,18 @@ def media_add(request: Request, body: takes(bodies_media.MediaNewBody), conn=Dep
 
 
 @router.get("/media/items/{uid}/cover", operation_id="mediaCover", **api_contract.binary("image/jpeg", page=True))
-def media_cover(uid: str, size: int = 0, conn=Depends(get_db), token=Depends(require("read:media"))):
+def media_cover(request: Request, uid: str, size: int = 0, conn=Depends(get_db), token=Depends(require("read:media"))):
     """The cover; `size` asks for a smaller JPEG for grids."""
-    found = _edit(api_media.cover_image, conn, uid, size)
-    headers = {"Cache-Control": "private, max-age=86400"}
-    return Response(found, media_type="image/jpeg", headers=headers) if isinstance(found, bytes) else FileResponse(found, headers=headers)
+    # The smaller copy is made once and kept in the photo cache; a `v` (the entry's cover name, which changes with the cover)
+    # lets the browser keep it for a year without asking again. Read from the query so the API's contract stays as it is.
+    found = _edit(api_media.cover_image, conn, uid, size, request.app.state.settings.photo_cache_dir / "media_covers")
+    headers = {"Cache-Control": "private, max-age=31536000, immutable" if request.query_params.get("v") else "private, max-age=86400"}
+    if isinstance(found, bytes):
+        return Response(found, media_type="image/jpeg", headers=headers)
+    answer = FileResponse(found, headers=headers, stat_result=found.stat())  # the stat now, so the ETag is known here
+    if answer.headers.get("etag") and answer.headers["etag"] in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers={"ETag": answer.headers["etag"], **headers})
+    return answer
 
 
 @router.get("/media/items/{uid}/citation", response_model=notes.CitationForms, operation_id="mediaCitation")
