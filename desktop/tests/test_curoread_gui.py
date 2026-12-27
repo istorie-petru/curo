@@ -228,3 +228,32 @@ def test_a_book_pages_a_screen_at_a_time_and_rolls_into_the_next_chapter(api, mo
     page.key(None, Gdk.KEY_BackSpace, 0, Gdk.ModifierType(0))  # at the top: back into the end of chapter one
     assert page.n == 0 and page.resume == 1.0
     w.destroy()
+
+
+def test_the_contents_are_a_sidebar_with_chapter_names_for_file_names(api, monkeypatch):
+    """István, 2026-12-27: the contents were "very wrong" (a drop-down of index_split_008...); a sidebar as in Foliate."""
+    from curo_desktop.curodemic import library
+
+    items = [{"section": 0, "title": "index_split_002", "passages": 1}, {"section": 1, "title": "index_split_008", "passages": 90},
+             {"section": 2, "title": "Introduction", "passages": 4}, {"section": 3, "title": "index_split_009", "passages": 50}]
+    monkeypatch.setattr(library.Library, "contents", lambda self, uid: {"items": items})
+    monkeypatch.setattr(library.Library, "reading", lambda self, uid: {"highlights": []})
+    monkeypatch.setattr(library.Library, "section", lambda self, uid, sec: "Words. " * 50)
+    w = make_win()
+    w.set_default_size(1100, 700)
+    w.present()
+    w.open_item(w.shelf.get("b1"))
+    page = w.nav.get_visible_page()
+    assert wait_for(lambda: page.stack.get_visible_child_name() == "text")
+    labels = []
+    r = page.toc.get_first_child()
+    while r is not None:
+        labels.append(r.get_child().get_label())
+        r = r.get_next_sibling()
+    assert labels == ["Chapter 1", "Introduction", "Chapter 2"]
+    from gi.repository import Gdk
+
+    page.key(None, Gdk.KEY_F9, 0, Gdk.ModifierType(0))
+    assert page.side.get_show_sidebar()
+    page.toc_picked(2)
+    assert page.n == 2 and page.toc.get_selected_row().n == 2

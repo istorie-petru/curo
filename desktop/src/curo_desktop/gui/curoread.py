@@ -20,6 +20,7 @@ switched off in Preferences (curoread/shelf.py PARTS, 32). Tracking, statuses an
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import threading
@@ -449,7 +450,7 @@ class BookReader(Adw.NavigationPage):
         self.reading: dict[str, Any] = {"highlights": []}
         self.n, self.place_tick, self.resume = 0, 0, None
         head = Adw.HeaderBar()
-        self.contents = Gtk.MenuButton(icon_name="view-list-symbolic", tooltip_text="Contents")
+        self.contents = Gtk.ToggleButton(icon_name="view-list-symbolic", tooltip_text="Contents (F9)")
         head.pack_start(self.contents)
         aa = Gtk.MenuButton(label="Aa", tooltip_text="Text and Background")
         aa.set_popover(self.look_menu())
@@ -486,7 +487,22 @@ class BookReader(Adw.NavigationPage):
         self.bar = bar
         tv = Adw.ToolbarView(content=self.main)
         tv.add_top_bar(head)
-        self.set_child(tv)
+        # the contents as a sidebar, as Foliate has it: beside the text when the window is wide, over it when narrow, the
+        # chapter being read marked (István, 2026-12-27: the drop-down was "very wrong")
+        self.toc = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, css_classes=["navigation-sidebar"])
+        self.toc.connect("row-activated", lambda _l, r: self.toc_picked(r.n))
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        side_head = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False, show_back_button=False)
+        side_head.set_title_widget(Adw.WindowTitle(title="Contents", subtitle=", ".join(map(str, item.get("authors") or []))[:60]))
+        side.append(side_head)
+        side.append(Gtk.ScrolledWindow(child=self.toc, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        self.side = Adw.OverlaySplitView(sidebar=side, content=tv, show_sidebar=False, min_sidebar_width=240, max_sidebar_width=320)
+        self.contents.bind_property("active", self.side, "show-sidebar", GObject.BindingFlags.BIDIRECTIONAL)
+        bin_ = Adw.BreakpointBin(child=self.side, width_request=360, height_request=300)
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 820sp"))
+        narrow.add_setter(self.side, "collapsed", True)
+        bin_.add_breakpoint(narrow)
+        self.set_child(bin_)
         self.popup = self.make_popup()
         self.theme(config.load().curoread_theme)
         keys_first(self)
@@ -529,7 +545,7 @@ class BookReader(Adw.NavigationPage):
             adj = self.scroll.get_vadjustment()
             adj.set_value(adj.get_upper() - adj.get_page_size())
         elif keyval in (Gdk.KEY_F9, Gdk.KEY_c):
-            self.contents.popup()
+            self.contents.set_active(not self.contents.get_active())
         else:
             return False
         return True
@@ -644,20 +660,45 @@ class BookReader(Adw.NavigationPage):
         if not self.sections:
             self.say("accessories-dictionary-symbolic", "Nothing to Read")
             return
-        pop = Gtk.Popover(has_arrow=False)
-        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["navigation-sidebar"])
-        for k, s in enumerate(self.sections[:500]):
-            r = Gtk.ListBoxRow(child=Gtk.Label(label=s.get("title") or f"Section {k + 1}", xalign=0, ellipsize=Pango.EllipsizeMode.END,
-                                               max_width_chars=40, margin_start=6, margin_end=6, margin_top=3, margin_bottom=3))
-            r.n = k
-            lb.append(r)
-        lb.connect("row-activated", lambda _l, r: (pop.popdown(), self.show(r.n)))
-        pop.set_child(Gtk.ScrolledWindow(child=lb, propagate_natural_height=True, max_content_height=480, hscrollbar_policy=Gtk.PolicyType.NEVER))
-        self.contents.set_popover(pop)
+        self.fill_toc()
         self.scale.get_adjustment().set_upper(max(1, len(self.sections) - 1))
         place = float((self.reading.get("position") or {}).get("fraction") or shelf.fraction(self.item))
         self.show(self.section_at(place), at=place)
         self.scroll.get_vadjustment().connect("value-changed", lambda *_: self.moved())
+
+    def fill_toc(self) -> None:
+        """One row a chapter; a part named only by its file (index_split_008) reads "Chapter n", and a file-named page of
+        one passage (a cover, a title page) stays out; a level the server gives indents."""
+        while (r := self.toc.get_first_child()) is not None:
+            self.toc.remove(r)
+        self.toc_rows: dict[int, Gtk.ListBoxRow] = {}
+        count = 0
+        for k, s in enumerate(self.sections[:2000]):
+            title = str(s.get("title") or "").strip()
+            filename = not title or (" " not in title and bool(re.search(r"\d", title)) and bool(re.search(r"[_.]|split|part|chap|sec|text|page", title, re.I)))
+            if filename and int(s.get("passages") or 0) <= 1 and len(self.sections) > 1:
+                continue
+            if filename:
+                count += 1
+                title = f"Chapter {count}"
+            label = Gtk.Label(label=title, xalign=0, ellipsize=Pango.EllipsizeMode.END, margin_top=2, margin_bottom=2,
+                              margin_start=14 * int(s.get("level") or 0))
+            r = Gtk.ListBoxRow(child=label, tooltip_text=title)
+            r.n = k
+            self.toc.append(r)
+            self.toc_rows[k] = r
+
+    def toc_picked(self, n: int) -> None:
+        self.show(n)
+        if self.side.get_collapsed():
+            self.contents.set_active(False)
+        self.view.grab_focus()
+
+    def mark_toc(self) -> None:
+        rows = getattr(self, "toc_rows", {})
+        here = max((k for k in rows if k <= self.n), default=None)
+        if here is not None:
+            self.toc.select_row(rows[here])
 
     def weights(self) -> list[float]:
         return [float(s.get("passages") or 1) for s in self.sections]
@@ -710,12 +751,15 @@ class BookReader(Adw.NavigationPage):
         if self.place_tick and at is None:
             self.send_place()
         self.n = j
+        self.mark_toc()
         self.prev.set_sensitive(self.n > 0)
         self.next.set_sensitive(self.n < len(self.sections) - 1)
         self.scale.set_value(self.n)
         self.percent.set_label(f"{round(100 * (self.n + 1) / len(self.sections))}%")
         s = self.sections[self.n]
-        self.title_box.set_subtitle(s.get("title") or "")
+        rows = getattr(self, "toc_rows", {})
+        here = max((k for k in rows if k <= self.n), default=None)
+        self.title_box.set_subtitle(rows[here].get_tooltip_text() if here is not None else (s.get("title") or ""))
         self.stack.set_visible_child_name("wait")
         background(lambda: self.win.library.section(self.uid, s["section"]), self.got_text)
 
