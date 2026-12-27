@@ -356,7 +356,7 @@ def test_beside_curodav_suggests_curo_next_to_curodavs_address(tmp_path):
 
 def test_every_update_fences_curo_in_so_it_never_freezes_the_server(tmp_path):
     """A heavy first pass after the import on István's server (a 2 GB container beside Curodav) took the whole container:
-    Curo now gets a fixed share, smaller on a small machine."""
+    Curo now gets a fixed share, smaller on a small machine. No MemoryHigh: it throttled Curo for the files it had read."""
     def limits(mb):
         (tmp_path / "meminfo").write_text(f"MemTotal: {mb * 1024} kB\n")
         return _helpers(tmp_path, f"""UNIT_FILE='{tmp_path / "curo.service"}'; LIMITS_DROPIN="$UNIT_FILE.d/10-limits.conf"
@@ -364,15 +364,47 @@ MEMINFO='{tmp_path / "meminfo"}'; systemctl() {{ echo "systemctl $*"; }}
 write_limits; write_limits; cat "$LIMITS_DROPIN"; warn_memory 2>&1""")
     out = limits(8192)
     assert out.count("systemctl daemon-reload") == 1, "unchanged limits need no reload"
-    for line in ("MemoryHigh=1536M", "MemoryMax=2048M", "MemorySwapMax=128M", "CPUQuota=150%", "IOWeight=30", "Nice=10",
+    assert "MemoryHigh" not in out
+    for line in ("MemoryMax=2048M", "MemorySwapMax=512M", "CPUQuota=150%", "IOWeight=30", "Nice=10",
                  "IOSchedulingClass=best-effort"):
         assert line in out
     assert "wants about" not in out
     small = limits(2048)
-    assert "MemoryHigh=921M" in small and "MemoryMax=1228M" in small and "2048 MB of memory" in small and "pct set" in small
+    assert "MemoryMax=1228M" in small and "2048 MB of memory" in small and "pct set" in small
     assert "write_limits" in (SCRIPTS / "ctl" / "core.sh").read_text().split('log "Restarting ${APP_NAME}.service..."')[0][-200:]
 
 
 def test_the_unit_names_the_repository_as_a_web_address(tmp_path):
     out = _helpers(tmp_path, "web_url git@github-curo:istorie-petru/curo.git; web_url https://github.com/istorie-petru/curo.git; web_url ''")
     assert out.split() == ["https://github.com/istorie-petru/curo"] * 3
+
+
+def test_every_update_writes_the_unit_again_with_temporary_files_on_the_disk(tmp_path):
+    """The unit was written on install only, so a fix to it (the Documentation= address) never reached a server; and a
+    container's /tmp in memory kept the backup's copy of the databases charged to Curo."""
+    out = _helpers(tmp_path, f"""UNIT_FILE='{tmp_path / "curo.service"}'; TMP_DIR='{tmp_path / "tmp"}'; APP_USER="$(id -un)"
+CURO_REPO_URL=git@github-curo:istorie-petru/curo.git; systemctl() {{ echo "systemctl $*"; }}; install() {{ mkdir -p "${{@: -1}}"; }}
+write_unit; write_unit; cat "$UNIT_FILE" """)
+    assert out.count("systemctl daemon-reload") == 1, "an unchanged unit needs no reload"
+    assert "Documentation=https://github.com/istorie-petru/curo" in out
+    assert f"Environment=TMPDIR={tmp_path / 'tmp'}" in out and f"ExecStartPre=-/usr/bin/find {tmp_path / 'tmp'} -mindepth 1 -delete" in out
+    assert (tmp_path / "tmp").is_dir()
+    before_restart = (SCRIPTS / "ctl" / "core.sh").read_text().split('log "Restarting ${APP_NAME}.service..."')[0][-200:]
+    assert "write_unit" in before_restart and "write_limits" in before_restart
+
+
+def test_status_says_a_new_public_name_is_not_in_dns_yet(tmp_path):
+    (tmp_path / "deploy.env").write_text("DOMAIN_APP=curo.example.test\nPROXY_MODE=beside\n")
+    out = _helpers(tmp_path, """unit_state() { echo running; }; http_code() { case "$1" in https://*) echo 000 ;; *) echo 200 ;; esac; }
+tls_check() { :; }; row() { echo "$*"; }; resolves() { return 1; }; network_status""")
+    assert "public waiting curo.example.test is not in DNS yet" in out
+    out = _helpers(tmp_path, """unit_state() { echo running; }; http_code() { case "$1" in https://*) echo 502 ;; *) echo 200 ;; esac; }
+tls_check() { :; }; row() { echo "$*"; }; resolves() { return 0; }; network_status""")
+    assert "gives HTTP 502" in out
+
+
+def test_a_question_answers_only_what_comes_after_it(tmp_path):
+    """Away from a terminal nothing is dropped: the next line is the answer (or the default at the end of input)."""
+    done = subprocess.run(["bash", "-c", f"source '{SCRIPTS / 'ctl' / 'common.sh'}'; prompt_default Host curo.example.test"],
+                          input="curo.mine.test\n", capture_output=True, text=True, timeout=30)
+    assert done.stdout.strip() == "curo.mine.test"

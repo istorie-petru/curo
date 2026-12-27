@@ -111,7 +111,9 @@ network_status() {
     row proxy manual "your own proxy, pointed at 127.0.0.1:${NGINX_PORT}"
   fi
   code="$(http_code "https://${domain}${HEALTH_PATH}" 10)"
-  if [ "$code" = 200 ]; then row public running "https://${domain}/"; else row public problem "https://${domain}/ gives HTTP ${code}"; fi
+  if [ "$code" = 200 ]; then row public running "https://${domain}/"
+  elif [ "$code" = 000 ] && ! resolves "$domain"; then row public waiting "${domain} is not in DNS yet (a new record takes a few minutes)"
+  else row public problem "https://${domain}/ gives HTTP ${code}"; fi
   tls_check "$domain"
 }
 
@@ -184,6 +186,8 @@ beside_suggest() {
   [ -n "$main" ] || return 0
   if [ "$(echo "$main" | tr -cd . | wc -c)" -ge 2 ]; then echo "curo.${main#*.}"; else echo "curo.${main}"; fi
 }
+
+resolves() { getent ahosts "$1" >/dev/null 2>&1; }
 
 network_beside() {
   local domain="$1" reconfigure="$2" deploy

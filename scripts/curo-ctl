@@ -186,7 +186,7 @@ core_status() {
   if [ -n "$total" ] && [ "$total" -lt "$MEMORY_FOR_CURO_MB" ]; then
     row memory low "${total} MB on this machine; Curo beside Curodav wants about ${MEMORY_FOR_CURO_MB} MB (on Proxmox: pct set <id> -memory 4096)"
   elif [ -n "$total" ]; then
-    row memory ok "${total} MB; Curo may use up to $(memory_limits "$total" | awk '{print $2}') MB"
+    row memory ok "${total} MB; Curo may use up to $(memory_limits "$total") MB"
   fi
   state="$(unit_state "$APP_NAME")"
   code="$(http_code "http://127.0.0.1:${TARGET_PORT}${HEALTH_PATH}")"

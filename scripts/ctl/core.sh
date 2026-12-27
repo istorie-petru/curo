@@ -144,12 +144,18 @@ web_url() {
   esac
 }
 
+# Written on every install and update, so a fix here reaches servers set up before it; reloaded only when it changed.
+# Temporary files go to ${TMP_DIR} on the disk: a container's /tmp is often memory (tmpfs, Debian 13), where a copy of the
+# databases for a backup or its rehearsal stays in memory charged to Curo and cannot be given back (on István's server the
+# first backup after the import stalled Curo that way). What a killed Curo left there is cleared before each start.
+TMP_DIR="${SHARED_DIR}/tmp"
 write_unit() {
-  local repo_url
+  local repo_url tmp
   repo_url="$(load_repo_url)"
-  log "Writing systemd unit to ${UNIT_FILE}..."
-  cat > "$UNIT_FILE" <<EOF
-# curo -- managed by curo-ctl. Re-generated on every 'install';
+  install -d -m 0700 -o "$APP_USER" -g "$APP_USER" "$TMP_DIR"
+  tmp="$(mktemp "${UNIT_FILE}.XXXXXX")"
+  cat > "$tmp" <<EOF
+# curo -- managed by curo-ctl. Re-generated on every install and update;
 # use a drop-in at ${UNIT_FILE}.d/ for local overrides.
 [Unit]
 Description=Curo -- personal organiser PWA
@@ -164,6 +170,8 @@ Group=${APP_USER}
 WorkingDirectory=${CURRENT_LINK}
 EnvironmentFile=${ENV_FILE}
 Environment=CC_ENV_FILE=${ENV_FILE}
+Environment=TMPDIR=${TMP_DIR}
+ExecStartPre=-/usr/bin/find ${TMP_DIR} -mindepth 1 -delete
 ExecStart=${CURRENT_LINK}/.venv/bin/python -m uvicorn src.main:app --host 0.0.0.0 --port ${TARGET_PORT} --proxy-headers --app-dir ${CURRENT_LINK}/webapp
 Restart=always
 RestartSec=3
@@ -177,45 +185,50 @@ ReadWritePaths=${SHARED_DIR}
 [Install]
 WantedBy=multi-user.target
 EOF
+  chmod 0644 "$tmp"
+  if cmp -s "$tmp" "$UNIT_FILE" 2>/dev/null; then rm -f "$tmp"; return 0; fi
+  log "Writing systemd unit to ${UNIT_FILE}..."
+  mv "$tmp" "$UNIT_FILE"
   systemctl daemon-reload
 }
 
 # Curo's share of the machine, kept in a drop-in that every install and update writes again: with its helper processes it
-# takes at most 2 GB (60% of a small machine), slows down from 1.5 GB (45%), never more than 1.5 cores, and yields disk and
-# CPU to everything else, so a heavy pass (or a bug) slows Curo down instead of freezing the host or a Curodav beside it.
-# Over the limit only Curo is restarted. A drop-in with a higher number (20-*.conf) beside it changes these values.
+# takes at most 2 GB (60% of a small machine), never more than 1.5 cores, and yields disk and CPU to everything else, so a
+# heavy pass (or a bug) slows Curo down instead of freezing the host or a Curodav beside it. Over the limit the kernel first
+# drops the files Curo read from its memory, and only then restarts Curo. No MemoryHigh: it throttles Curo for the page
+# cache too, and on István's server a backup reading the databases stalled every page (2026-12-27). A drop-in with a higher
+# number (20-*.conf) beside it changes these values; 'systemctl set-property' writes one in /etc/systemd/system.control,
+# which wins over this file until removed.
 LIMITS_DROPIN="${UNIT_FILE}.d/10-limits.conf"
 MEMORY_FOR_CURO_MB=3072  # what curo-ctl warns under: Curo beside Curodav wants about this much of the machine's memory
 
 memory_mb() { awk '/^MemTotal:/ {printf "%d", $2 / 1024}' "${MEMINFO:-/proc/meminfo}"; }
 
-# The memory limits for a machine of $1 MB: "high max".
+# The memory limit in MB for a machine of $1 MB.
 memory_limits() {
-  local total="$1" high=1536 max=2048
-  [ $((total * 45 / 100)) -lt "$high" ] && high=$((total * 45 / 100))
+  local total="$1" max=2048
   [ $((total * 60 / 100)) -lt "$max" ] && max=$((total * 60 / 100))
-  echo "$high $max"
+  echo "$max"
 }
 
 warn_memory() {
   local total
   total="$(memory_mb)"
   if [ -n "$total" ] && [ "$total" -lt "$MEMORY_FOR_CURO_MB" ]; then
-    warn "This machine has ${total} MB of memory; Curo beside Curodav wants about ${MEMORY_FOR_CURO_MB} MB. Curo is held to $(memory_limits "$total" | awk '{print $2}') MB and may be slow; on Proxmox: pct set <id> -memory 4096"
+    warn "This machine has ${total} MB of memory; Curo beside Curodav wants about ${MEMORY_FOR_CURO_MB} MB. Curo is held to $(memory_limits "$total") MB and may be slow; on Proxmox: pct set <id> -memory 4096"
   fi
 }
 
 write_limits() {
-  local tmp high max
-  read -r high max <<<"$(memory_limits "$(memory_mb)")"
+  local tmp max
+  max="$(memory_limits "$(memory_mb)")"
   install -d -m 0755 "${UNIT_FILE}.d"
   tmp="$(mktemp "${LIMITS_DROPIN}.XXXXXX")"
   cat > "$tmp" <<LIMITS
 # curo -- managed by curo-ctl, written again on every install and update. Override in 20-*.conf beside it.
 [Service]
-MemoryHigh=${high}M
 MemoryMax=${max}M
-MemorySwapMax=128M
+MemorySwapMax=512M
 CPUWeight=50
 CPUQuota=150%
 IOWeight=30
@@ -633,6 +646,7 @@ cmd_update() {
     if [ -n "$snapshot" ]; then record_snapshot "$snapshot" "$release_dir"; fi
   fi
 
+  write_unit
   write_limits
   warn_memory
   log "Restarting ${APP_NAME}.service..."

@@ -108,8 +108,18 @@ require_root() {
   fi
 }
 
+# Lines already waiting at a terminal were typed (or pasted) before the question: a pasted "sudo curo-ctl status" below the
+# command was taken as Curo's hostname. They are dropped, so the answer is only what comes after the question.
+drop_typed_ahead() {
+  [ -t 0 ] || return 0
+  local _line
+  while read -r -t 0.05 _line; do :; done
+  return 0
+}
+
 prompt_default() {
   local prompt="$1" default="$2" reply
+  drop_typed_ahead
   # with nobody at the keyboard (stdin at its end) the default is the answer
   if [ -n "$default" ]; then
     read -r -p "    ${prompt} [${default}]: " reply || reply=""

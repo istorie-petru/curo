@@ -331,11 +331,20 @@ def _problem(db_path: Path, title: str, body: str, kind: str) -> None:
         pass
 
 
+START_DELAY = 60  # seconds after a start before the server-start backup
+
+
 def start_scheduler(db_path: Path, backup_dir: Path) -> threading.Event:
     """Makes the server-start backup, then checks once a minute for a daily one that is due."""
     stop = threading.Event()
 
     def loop() -> None:
+        try:  # this thread only, as the covers made ahead do: pages go first, the copy of every database after them
+            os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 19)
+        except (OSError, AttributeError):
+            pass
+        if stop.wait(START_DELAY):  # the first pages after a start (or a restart) are not kept waiting by the copy
+            return
         try:
             try:
                 make(db_path, backup_dir, "start", skip_unchanged=True)
