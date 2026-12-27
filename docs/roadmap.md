@@ -21,19 +21,12 @@ https://claude.ai/artifact/SL5KydwFBBhFCwEgQjrdqe). IDs are never reused; higher
 
 ## Plugins and switches (PL)
 
-- PL-0 Decide "Always on" against "every plugin can be off": Notes and Documents show Always on in Settings, Plugins but are tickable
-  in Welcome (audit 1 and 2, D4). On the preview this comes from CC_MODULES forcing nine modules, which also means switching cannot
-  be checked there; decide whether the preview keeps forcing them.
-
 - PL-1 Switching Tasks off takes tasks away everywhere (audit 2, L1.1). Home's Overdue, Tasks due today and Coming up
   (`routers/dashboard/widgets.py`) ask `plugins.is_on("tasks")`; `header_views("tasks", …)` drops List and Board while Tasks is off
   (Habits keeps its own page and search label); Habits gets its own rail entry while Tasks is off, so it stays reachable. Test with
   Tasks off: Home has no task section, /habits links to no 404.
 - PL-2 The 404 of a switched-off plugin's page says that the plugin is off and links to Settings, Plugins, instead of "does not exist,
   or it was deleted" (audit 2, L1.1, F7).
-- PL-3 An option held on by the server's settings (`CC_MODULES`, `CURO_PLUGINS`) shows "Always on" like a plugin does:
-  `plugins.rows()` gives every option `forced: False` (src/plugins.py:301), so its switch looks like it works and does nothing
-  (audit 2; seen on a preview, where Academic stayed visible after its switch was turned off).
 
 ## Home, Welcome and spaces (HO)
 

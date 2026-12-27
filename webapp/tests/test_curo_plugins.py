@@ -184,3 +184,16 @@ def test_the_server_tells_the_phones_which_plugins_and_parts_show(client, monkey
     shown = api_service.server()["plugins"]
     assert "curodav" in shown and "contacts" in shown and "habits" not in shown and "curofinn" not in shown
     assert "plugins" in api_service.FEATURES
+
+
+def test_an_option_the_server_forces_says_so_and_refuses_to_go_off(monkeypatch, tmp_path):
+    # PL-3 (audit 2): Academic held on by CC_MODULES showed a switch that did nothing; now it says Always on and refuses.
+    monkeypatch.setenv("CC_MODULES", "academic")
+    with _db(tmp_path) as conn:
+        plugins.load(conn)
+        rows = {i["key"]: i for g in plugins.rows() for i in g["items"]}
+        assert rows["academic"]["forced"] and not rows["tasks"]["forced"]
+        with pytest.raises(plugins.Refused):
+            plugins.switch(conn, "academic", False)
+        plugins.switch(conn, "tasks", False)  # an option nothing forces still goes
+        plugins.switch(conn, "tasks", True)

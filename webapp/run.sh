@@ -40,7 +40,8 @@ if [[ "$PREVIEW" == 1 ]]; then
         CURODAV_DB_PATH CURODAV_BACKUP_DIR CURODAV_PHOTO_CACHE_DIR
   export CC_DB_PATH="$DATA/curo.sqlite" CC_SKIP_AUTH=1 CC_DEPLOY_MODE=local
   export CURO_PORT="$PORT"
-  export CC_MODULES="${CC_MODULES:-notebook,library,pineart,finance,academic,teaching,captures,accounts,texign}"
+  # The modules a preview forces on (Settings, Plugins says Always on); CC_MODULES= ./run.sh preview forces none, to try the switches.
+  export CC_MODULES="${CC_MODULES-notebook,library,pineart,finance,academic,teaching,captures,accounts,texign}"
   uv sync --quiet --extra ai  # Captures' AI packages too, so a preview can try the models (plain uv sync would remove them)
   repair_urllib3
   uv run --quiet python scripts/build_static_bundle.py

@@ -208,6 +208,14 @@ def missing(key: str) -> list[str]:
     return [n for n in BY_KEY[key].needs if n not in on]
 
 
+def option_forced(key: str) -> bool:
+    """An option whose older module the server's settings force on (CC_MODULES) is held on: its page shows whatever the switch says,
+    so Settings, Plugins says Always on and the switch refuses (PL-3)."""
+    from . import modules
+
+    return bool(set(OPTION[key].modules) & modules.forced_keys())
+
+
 def switch(conn: sqlite3.Connection, key: str, on: bool) -> str:
     """Turns a plugin or an option on or off for good, and answers what else changed with it ("" when nothing did).
 
@@ -223,6 +231,8 @@ def switch(conn: sqlite3.Connection, key: str, on: bool) -> str:
                 _state["off"].update(parts - {key})
             _state["off"].discard(key)
         else:
+            if option_forced(key):
+                raise Refused(f"{OPTION[key].name} is kept on by this server's settings (CC_MODULES).")
             _state["off"].add(key)
             if parts <= _state["off"] and owner.key not in forced():  # its last part went: the plugin is off
                 _state["on"].discard(owner.key)
@@ -298,7 +308,7 @@ def rows() -> list[dict]:
             if key in OPTIONS:
                 o = OPTION[key]
                 items.append({"key": key, "name": o.name, "description": o.description, "icon": o.icon, "on": is_on(key),
-                              "forced": False, "settings": SETTINGS.get(key, ()) if is_on(key) else (), "needs": []})
+                              "forced": option_forced(key), "settings": SETTINGS.get(key, ()) if is_on(key) else (), "needs": []})
             else:
                 p = BY_KEY[key]
                 items.append({"key": key, "name": ROW_NAMES.get(key, p.name), "description": p.description, "icon": p.icon, "on": key in on,
