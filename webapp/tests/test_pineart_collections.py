@@ -83,3 +83,24 @@ def test_a_downloaded_picture_is_not_tagged_a_photo(client, token):
 def test_collections_need_a_sign_in(client):
     assert client.get(ART).status_code == 401
     assert client.post(f"{ART}/collections", json={"name": "X"}).status_code == 401
+
+
+def test_a_category_sorts_into_one_collection(client, token):
+    """Art, Pictures or Inspiration per tag category (István 2026-12-27): none until picked, a collection that is gone refused, and
+    a deleted collection's categories sort into none again; the web page shows a picture with such a tag in that collection."""
+    def category(name):
+        return next(c for c in library(client, token)["categories"] if c["name"] == name)
+
+    assert client.put(f"{ART}/categories/Character", headers=auth(token), json={"color": "#112233"}).status_code == 200
+    assert category("Character")["collection"] == ""  # kept data and new categories sort nowhere until one is picked
+    assert client.put(f"{ART}/categories/Character", headers=auth(token), json={"collection": "inspiration"}).status_code == 200
+    assert category("Character")["collection"] == "inspiration"
+    assert client.put(f"{ART}/categories/Character", headers=auth(token), json={"color": "#445566"}).status_code == 200
+    assert category("Character")["collection"] == "inspiration"  # a change that does not name it keeps it
+    refused = client.put(f"{ART}/categories/Character", headers=auth(token), json={"collection": "nope"})
+    assert refused.status_code in (400, 422), refused.text
+    assert client.delete(f"{ART}/collections/inspiration", headers=auth(token)).status_code == 200
+    assert category("Character")["collection"] == ""
+    assert client.put(f"{ART}/categories/Character", headers=auth(token), json={"collection": "art"}).status_code == 200
+    assert client.put(f"{ART}/categories/Character", headers=auth(token), json={"collection": ""}).status_code == 200
+    assert category("Character")["collection"] == ""

@@ -2,6 +2,9 @@
 and Inspiration, each on the tag of the same name. A collection is only a named view of a tag: the pictures and the tag stay
 when one is renamed or deleted, and "Everything" (no collection) always shows the whole collection.
 
+A tag category can sort into one collection (art_categories.collection): a picture with any tag of that category shows in it too,
+as if it had the collection's tag; the web page reads it from the categories it is sent (pineart.js, inCollection).
+
 The Pictures collection's tag is also the one a new photo with camera details gets (art.add), so a photo you took lands in it.
 """
 
@@ -81,7 +84,8 @@ def save(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> str:
 
 
 def delete(conn: sqlite3.Connection, uid: str) -> None:
-    """Forgets a collection; its pictures and its tag stay."""
+    """Forgets a collection; its pictures and its tag stay, and the categories that sorted into it sort into none."""
     if conn.execute("DELETE FROM art_collections WHERE uid = ?", (uid,)).rowcount == 0:
         raise KeyError(uid)
+    conn.execute("UPDATE art_categories SET collection = '' WHERE collection = ?", (uid,))
     conn.commit()

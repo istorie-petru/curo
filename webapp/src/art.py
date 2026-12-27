@@ -99,6 +99,16 @@ def _schema_photos(conn) -> None:
 
 
 modules.migration("art", "004_photos", _schema_photos)
+
+
+def _schema_category_collection(conn) -> None:
+    """A tag category sorts its pictures into a collection (István 2026-12-27): the uid of one in art_collections, '' for none, so
+    every category kept before sorts nothing until one is picked."""
+    if "collection" not in {r[1] for r in conn.execute("PRAGMA table_info(art_categories)")}:
+        conn.execute("ALTER TABLE art_categories ADD COLUMN collection TEXT NOT NULL DEFAULT ''")
+
+
+modules.migration("art", "006_category_collection", _schema_category_collection)
 NEAR = 6  # bits of 64 that may differ for two pictures to count as near-copies (Captures used the same)
 
 
@@ -390,7 +400,7 @@ def library(conn: sqlite3.Connection, sensitive: bool = True) -> dict[str, Any]:
     return {
         "synced": last["data"] if last else "",
         "keywords": [r | {"sensitive": bool(r["sensitive"])} for r in rows("SELECT name, color, category, sensitive, link_url, icon FROM art_tags ORDER BY name COLLATE NOCASE")],
-        "categories": [r | {"links_enabled": bool(r["links_enabled"])} for r in rows("SELECT name, color, icon, links_enabled FROM art_categories ORDER BY position, name COLLATE NOCASE")],
+        "categories": [r | {"links_enabled": bool(r["links_enabled"])} for r in rows("SELECT name, color, icon, links_enabled, collection FROM art_categories ORDER BY position, name COLLATE NOCASE")],
         "rules": rows("SELECT uid, name, from_category, to_category, via_category FROM art_rules ORDER BY name, uid"),
         "links": [],  # Pineart's links are Curocast's (D8)
         "collections": art_collections.listed(conn),

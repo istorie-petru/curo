@@ -120,6 +120,8 @@
   var catId = (name) => id(`cat:${name.toLowerCase()}`);
   var cache = null;
   var nsfwTags = /* @__PURE__ */ new Set();
+  // Each tag's category's collection (art_categories.collection, István 2026-12-27): a picture with such a tag sorts into it.
+  var sortsInto = /* @__PURE__ */ new Map();
   // Collections (art_collections.py, István 2026-12-26): the feed and the boards filtered to one tag. The one picked is kept on this
   // browser; none, or one deleted since, means Feed or Boards (István 10:52: "Everything already exists, it's named Feed"), and the
   // sidebar highlights one place only.
@@ -161,6 +163,8 @@
         }
         kept = raw;
         nsfwTags = new Set(raw.keywords.filter((k) => k.sensitive).map((k) => k.name.toLowerCase()));
+        const kinds = new Map(raw.categories.filter((c) => c.collection).map((c) => [c.name.toLowerCase(), c.collection]));
+        sortsInto = new Map(raw.keywords.filter((k) => kinds.has((k.category || "").toLowerCase())).map((k) => [k.name.toLowerCase(), kinds.get(k.category.toLowerCase())]));
         collectionsList = raw.collections || [];
         onCollections?.();
         raw.items.forEach((i) => {
@@ -228,7 +232,7 @@
     const i = raw.categories.findIndex((c2) => c2.name.toLowerCase() === name.toLowerCase());
     if (i < 0) return null;
     const c = raw.categories[i];
-    return { id: catId(c.name), name: c.name, slug: c.name, color: c.color || "#8d8d8d", position: i, links_enabled: c.links_enabled, icon: c.icon || null };
+    return { id: catId(c.name), name: c.name, slug: c.name, color: c.color || "#8d8d8d", position: i, links_enabled: c.links_enabled, icon: c.icon || null, collection: c.collection || "" };
   }
   function tag(raw, name) {
     const k = raw.keywords.find((x) => x.name.toLowerCase() === name.toLowerCase());
@@ -310,9 +314,13 @@
   function shownTag(name) {
     return Boolean(local()["collection.nsfw_mode"]) || !nsfwTags.has(String(name).toLowerCase());
   }
-  function allowed(r) {
-    const inside = currentCollection();
-    if (inside && !r.tags.some((t) => t.toLowerCase() === inside.tag.toLowerCase())) return false;
+  // In a collection: the picture has its tag, or a tag of a category that sorts into it.
+  function inCollection(r, c) {
+    return r.tags.some((t) => t.toLowerCase() === c.tag.toLowerCase() || sortsInto.get(t.toLowerCase()) === c.uid);
+  }
+  // `inside` null: whatever collection is open (the tag graph counts every picture, or its lines go with the open collection).
+  function allowed(r, inside = currentCollection()) {
+    if (inside && !inCollection(r, inside)) return false;
     const sensitive = r.tags.map((t) => t.toLowerCase()).filter((t) => nsfwTags.has(t));
     return local()["collection.nsfw_mode"] ? sensitive.length > 0 : sensitive.length === 0;
   }
@@ -669,7 +677,7 @@
       const count = usage(raw);
       const nodes = raw.keywords.filter((k) => all || shownTag(k.name)).map((k) => ({ ...tag(raw, k.name), usage_count: count.get(k.name.toLowerCase()) ?? 0 }));
       const weights = /* @__PURE__ */ new Map();
-      for (const i of raw.items.filter((x) => allowed(x))) {
+      for (const i of raw.items.filter((x) => allowed(x, null))) {
         const ids = i.tags.map(tagId).sort((a, b) => a - b);
         if (!all && i.tags.some((t) => !shownTag(t))) continue;
         for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) weights.set(`${ids[a]} ${ids[b]}`, (weights.get(`${ids[a]} ${ids[b]}`) ?? 0) + 1);
@@ -713,8 +721,8 @@
       const raw = await data();
       return raw.categories.map((c) => category(raw, c.name));
     },
-    async createTagCategory(name, color, linksEnabled = false, icon2) {
-      await send("artSaveCategory", { name }, given({ color, links_enabled: linksEnabled, icon: icon2 ?? "" }));
+    async createTagCategory(name, color, linksEnabled = false, icon2, collection = "") {
+      await send("artSaveCategory", { name }, given({ color, links_enabled: linksEnabled, icon: icon2 ?? "", collection }));
       return category(await data(), name);
     },
     async patchTagCategory(n, body) {
@@ -4241,6 +4249,9 @@
       ariaLabel: "Icon"
     });
     const links = toggleSwitch(category2?.links_enabled ?? false, void 0, "Tags can link out");
+    // Art, Pictures or Inspiration (or a collection of one's own): its pictures show in that collection too. None by default.
+    const sortsSelect = createSelect([{ value: "", label: window.t("None") }, ...collectionsList.map((c) => ({ value: c.uid, label: c.name }))],
+      collectionsList.some((c) => c.uid === category2?.collection) ? category2.collection : "", void 0, { ariaLabel: window.t("Sorts into") });
     const save = category2 ? el("button", { class: "btn primary" }, window.t("Done")) : createButton("Create");
     const remove = guard(async () => {
           if (!await confirmDialog(
@@ -4253,7 +4264,8 @@
           modal.close();
           onSaved();
         });
-    modal.body.append(cd.rows(window.t("Category"), cd.openRow("type", window.t("Name"), nameInput), cd.openRow("palette", window.t("Color"), colorPicker.element), cd.openRow("sparkles", window.t("Icon"), iconPicker.element), cd.openRow("link", window.t("Tags link out"), links.element)));
+    modal.body.append(cd.rows(window.t("Category"), cd.openRow("type", window.t("Name"), nameInput), cd.openRow("palette", window.t("Color"), colorPicker.element), cd.openRow("sparkles", window.t("Icon"), iconPicker.element), cd.openRow("link", window.t("Tags link out"), links.element), cd.openRow("folder", window.t("Sorts into"), sortsSelect.element)),
+      Object.assign(el("p", { class: "hint" }), { textContent: window.t("Pictures with a tag of this category show in that collection.") }));
     if (category2) appendDone(modal, save); else appendModalActions(modal, save);
     save.addEventListener(
       "click",
@@ -4271,10 +4283,11 @@
               name,
               color: colorPicker.getValue(),
               links_enabled: links.input.checked,
-              icon: chosenIcon
+              icon: chosenIcon,
+              collection: sortsSelect.getValue()
             });
           } else {
-            await api.createTagCategory(name, colorPicker.getValue(), links.input.checked, chosenIcon);
+            await api.createTagCategory(name, colorPicker.getValue(), links.input.checked, chosenIcon, sortsSelect.getValue());
           }
           modal.close();
           onSaved();
@@ -5655,7 +5668,7 @@
     nameInput.value = existing?.name ?? "";
     tagInput.value = existing && existing.tag !== existing.name ? existing.tag : "";
     modal.body.append(cd.rows(window.t("Collection"), cd.openRow("type", window.t("Name"), nameInput), cd.openRow("tag", window.t("Shows the tag"), tagInput)),
-      Object.assign(el("p", { class: "hint" }), { textContent: window.t("The feed and the boards show only pictures with this tag. Deleting the collection keeps its pictures.") }));
+      Object.assign(el("p", { class: "hint" }), { textContent: window.t("The feed and the boards show only pictures with this tag, or with a tag of a category that sorts into it. Deleting the collection keeps its pictures.") }));
     const save = guard(async () => {
       const name = nameInput.value.trim();
       if (!name) { nameInput.setAttribute("aria-invalid", "true"); nameInput.setAttribute("aria-label", window.t("A collection needs a name")); nameInput.focus(); return; }

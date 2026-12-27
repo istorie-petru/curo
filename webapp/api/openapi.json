@@ -937,6 +937,11 @@
    },
    "ArtCategory": {
     "properties": {
+     "collection": {
+      "default": "",
+      "title": "Collection",
+      "type": "string"
+     },
      "color": {
       "title": "Color",
       "type": "string"
@@ -965,6 +970,17 @@
    },
    "ArtCategoryBody": {
     "properties": {
+     "collection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Collection"
+     },
      "color": {
       "anyOf": [
        {

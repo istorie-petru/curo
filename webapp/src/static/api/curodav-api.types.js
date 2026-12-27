@@ -172,6 +172,7 @@
  * @property {string} color
  * @property {string} icon
  * @property {boolean} links_enabled
+ * @property {string} [collection]
  */
 /**
  * @typedef {object} ArtCategoryBody
@@ -179,6 +180,7 @@
  * @property {(string|null)} [color]
  * @property {(string|null)} [icon]
  * @property {(boolean|number|null)} [links_enabled]
+ * @property {(string|null)} [collection]
  */
 /** `synced` is when Pineart was last imported, empty when never. Asked with `since=<cursor>` (feature changes.since), `items` holds only the pictures new or changed since, `removed` the uids of those gone, and `partial` is true; the rest is always whole, and a cursor that cannot be served gets every picture with `partial` false.
  * @typedef {object} ArtCollection

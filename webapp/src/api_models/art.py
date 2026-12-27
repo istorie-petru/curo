@@ -68,6 +68,7 @@ class ArtCategory(Model):
     color: str
     icon: str
     links_enabled: bool
+    collection: str = ""  # the uid of the collection its pictures sort into, '' for none
 
 
 class ArtRule(Model):

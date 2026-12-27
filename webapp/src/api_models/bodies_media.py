@@ -460,6 +460,7 @@ class ArtCategoryBody(Body):
     color: Text = None
     icon: Text = None
     links_enabled: bool | int | None = None
+    collection: Text = None  # a collection's uid, '' for none
 
 
 class ArtRuleBody(Body):

@@ -278,6 +278,11 @@ def save_category(conn: sqlite3.Connection, name: str, fields: dict[str, Any]) -
             conn.execute(f"UPDATE art_categories SET {column} = ? WHERE name = ?", (_text(fields[column], most), name))  # noqa: S608
     if "links_enabled" in fields:
         conn.execute("UPDATE art_categories SET links_enabled = ? WHERE name = ?", (1 if fields["links_enabled"] else 0, name))
+    if fields.get("collection") is not None:  # the collection its pictures sort into (art_collections.py); '' for none
+        key = str(fields["collection"]).strip()
+        if key and not conn.execute("SELECT 1 FROM art_collections WHERE uid = ?", (key,)).fetchone():
+            raise ValueError("That collection is no longer here")
+        conn.execute("UPDATE art_categories SET collection = ? WHERE name = ?", (key, name))
     new = _name(fields["name"]) if "name" in fields else name
     if new != name:
         if new.casefold() != name.casefold() and conn.execute("SELECT 1 FROM art_categories WHERE name = ?", (new,)).fetchone():

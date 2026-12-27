@@ -214,6 +214,7 @@ data class ArtCategory(
     val color: String = "",
     val icon: String = "",
     val links_enabled: Boolean = false,
+    val collection: String = "",
 )
 
 @Serializable
@@ -222,6 +223,7 @@ data class ArtCategoryBody(
     val color: String? = null,
     val icon: String? = null,
     val links_enabled: Boolean? = null,
+    val collection: String? = null,
 )
 
 /** `synced` is when Pineart was last imported, empty when never. Asked with `since=<cursor>` (feature changes.since), `items` holds only the pictures new or changed since, `removed` the uids of those gone, and `partial` is true; the rest is always whole, and a cursor that cannot be served gets every picture with `partial` false. */
