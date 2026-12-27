@@ -6323,14 +6323,32 @@ html.is-rsb-resizing .nbp, html.is-rsb-resizing .explorer{transition:none;}
 [data-modal-kind="action"] .modal-body > form + .modal-sentence, [data-modal-kind="action"] form > .modal-sentence:last-child{margin-top:var(--space-3); color:var(--fg-secondary);}
 [data-modal-kind="action"] .modal-body > .modal-sentence:has(+ :not(.modal-sentence)){margin-bottom:var(--space-3);}
 .field-more{display:block; width:fit-content; margin-top:var(--space-1); color:var(--accent); font-size:var(--text-sm);}
-/* The welcome window (welcome.html): a lead line, a muted paragraph, then Settings cards; a start row is a link. */
-.welcome-lead{margin:0 0 var(--space-1); font-size:var(--text-lg);}
-.welcome-text{margin:0 0 var(--space-4);}
-.welcome-hint{margin:calc(-1 * var(--space-2)) var(--space-1) var(--space-3); font-size:var(--text-sm);}
-.welcome-window > .welcome-hint:last-child{margin:0 var(--space-1);}
-a.welcome-start{color:var(--fg-primary); text-decoration:none;}
-a.welcome-start > .icon:last-child{color:var(--fg-tertiary);}
-a.welcome-start:hover .settings-field-label{color:var(--accent);}
+/* The welcome window (welcome.html): a centred hero, three start chips, then every plugin as a tile that switches it. */
+.welcome-hero{display:flex; flex-direction:column; align-items:center; text-align:center; gap:var(--space-1); padding:var(--space-2) 0 var(--space-4);}
+.welcome-logo{width:56px; height:56px; border-radius:14px; box-shadow:var(--elevation-2); margin-bottom:var(--space-2);}
+.welcome-title{margin:0;} /* windows keep one text size (M6): the logo carries the hero */
+.welcome-lead{margin:0; color:var(--fg-secondary);}
+.welcome-starts{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--space-2); margin-bottom:var(--space-5);}
+.welcome-start{display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-2); padding:var(--space-3); border-radius:var(--radius-lg); background:var(--bg-secondary); color:var(--fg-primary); text-decoration:none; transition:background var(--dur-fast, .12s);}
+.welcome-start .icon{color:var(--accent); width:22px; height:22px;}
+.welcome-start:hover{background:color-mix(in srgb, var(--accent) 12%, var(--bg-secondary));}
+.welcome-pick{margin-bottom:var(--space-2);}
+.welcome-pick-title{margin:0;}
+.welcome-pick-hint{margin:2px 0 0; font-size:var(--text-sm);}
+.welcome-group{margin-bottom:var(--space-3);}
+.welcome-group-label{padding:var(--space-2) var(--space-1); text-transform:uppercase; letter-spacing:.05em; font-size:var(--text-xs, 12px); color:var(--fg-tertiary);}
+.welcome-tiles{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:var(--space-2);}
+.welcome-tiles form{display:contents;}
+.welcome-tile{position:relative; display:flex; align-items:center; gap:var(--space-2); width:100%; min-height:48px; padding:var(--space-2) var(--space-3); border:1px solid var(--separator); border-radius:var(--radius-lg); background:transparent; color:var(--fg-secondary); font:inherit; text-align:left; cursor:pointer; transition:background var(--dur-fast, .12s), border-color var(--dur-fast, .12s);}
+.welcome-tile:hover:not(:disabled){background:var(--bg-secondary);}
+.welcome-tile-icon{display:flex; flex:none; color:var(--fg-tertiary);}
+.welcome-tile-name{flex:1; min-width:0; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.25;}
+.welcome-tile-mark{display:flex; flex:none; width:18px; height:18px; align-items:center; justify-content:center; border-radius:50%; background:var(--accent); color:var(--fg-on-accent); opacity:0; transform:scale(.6); transition:opacity var(--dur-fast, .12s), transform var(--dur-fast, .12s);}
+.welcome-tile-mark .icon{width:12px; height:12px;}
+.welcome-tile.is-on{border-color:color-mix(in srgb, var(--accent) 55%, transparent); background:color-mix(in srgb, var(--accent) 10%, transparent); color:var(--fg-primary);}
+.welcome-tile.is-on .welcome-tile-icon{color:var(--accent);}
+.welcome-tile.is-on .welcome-tile-mark{opacity:1; transform:none;}
+.welcome-tile:disabled{cursor:default;}
 /* Question windows: one sentence; its answers are the footer's buttons, the red one last. */
 [data-modal-kind="question"] .modal-sentence{margin:0;}
 [data-modal-kind="question"] .modal-footer{flex-wrap:wrap;}

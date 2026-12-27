@@ -937,12 +937,9 @@
  "Off: people with only one entry get no page of their own": "Oprit: persoanele cu o singură intrare nu primesc o pagină proprie",
  "Only people with more than one entry get a page. Curotrack's Settings can give everyone one.": "Doar persoanele cu mai mult de o intrare primesc o pagină. Setările Curotrack pot da o pagină tuturor.",
  "(no name)": "(fără nume)",
- "A made-up book, three notes that cite it and three tasks, to see how the pieces fit.": "O carte inventată, trei notițe care o citează și trei sarcini, ca să vezi cum se leagă lucrurile.",
- "Curo itself is the frame: sign-in, spaces and tags, search, notifications and backups. Everything you use is a plugin. Switch on what you need below, or later in Settings, Plugins. Switching one off hides it and keeps its data.": "Curo însuși este cadrul: autentificarea, spațiile și etichetele, căutarea, notificările și copiile de siguranță. Tot ce folosești este un plugin. Pornește mai jos ce îți trebuie, sau mai târziu din Setări, Pluginuri. Oprirea unuia îl ascunde și îi păstrează datele.",
- "Curo keeps your day, your notes and what you collect in one place, on your own server.": "Curo îți ține ziua, notițele și ce aduni într-un singur loc, pe serverul tău.",
- "The + at the top adds a task, an event or a note from any page.": "Butonul + de sus adaugă o sarcină, un eveniment sau o notiță de pe orice pagină.",
- "This guide opens again from your menu at the top right, under Welcome.": "Ghidul se deschide din nou din meniul tău din dreapta sus, la Bun venit.",
- "Tasks, the calendar and reminders": "Sarcini, calendarul și mementourile",
- "Quick notes and the journal, in Markdown": "Notițe rapide și jurnalul, în Markdown",
- "One code pairs every Curo app": "Un singur cod asociază toate aplicațiile Curo"
+ "Removes only what the demo added": "Șterge doar ce a adăugat demonstrația",
+ "Switch off anything, anytime; its data stays.": "Oprește orice, oricând; datele rămân.",
+ "Three tasks, three notes and a book, tagged Demo": "Trei sarcini, trei notițe și o carte, cu eticheta Demo",
+ "Your day, your notes and what you collect, on your own server.": "Ziua ta, notițele tale și ce aduni, pe serverul tău.",
+ "Getting started": "Primii pași"
 }

@@ -16,7 +16,7 @@ def test_guide_page_and_demo_buttons(tmp_path):
             first = client.get("/", headers={"accept": "text/html"}, follow_redirects=False)
             assert first.status_code == 303 and first.headers["location"] == "/?open=/welcome"
             window = client.get("/welcome").text
-            assert "Start here" in window and 'id="modal-target"' in window and "/settings/plugins/curodemic" not in window
+            assert "Choose what Curo shows" in window and 'id="modal-target"' in window and "/settings/plugins/curodemic" not in window
             assert 'action="/settings/plugins/academic"' in window  # the plugins' own switches, as in Settings, Plugins
             typed = client.get("/welcome", headers={"sec-fetch-mode": "navigate"}, follow_redirects=False)
             assert typed.status_code == 303 and typed.headers["location"] == "/?open=/welcome"
