@@ -179,6 +179,8 @@ const OPERATIONS = {
   mediaNewCollection: ["POST", "/media/collections", "json", "json"],
   mediaNewNote: ["POST", "/media/items/{uid}/note", "", "json"],
   mediaNow: ["GET", "/media/now", "", "json"],
+  mediaPeoplePictures: ["GET", "/media/people/pictures", "", "json"],
+  mediaPersonPictureFile: ["GET", "/media/people/picture", "", "file"],
   mediaPosition: ["PUT", "/media/items/{uid}/position", "json", "json"],
   mediaRating: ["GET", "/media/items/{uid}/rating", "", "json"],
   mediaReading: ["GET", "/media/items/{uid}/reading", "", "json"],
@@ -189,6 +191,7 @@ const OPERATIONS = {
   mediaSearch: ["GET", "/media/search", "", "json"],
   mediaSearchKinds: ["GET", "/media/search/kinds", "", "json"],
   mediaSetCover: ["PUT", "/media/items/{uid}/cover", "form", "json"],
+  mediaSetPersonPicture: ["PUT", "/media/people/picture", "form", "json"],
   mediaSettings: ["GET", "/media/settings", "", "json"],
   mediaStarter: ["GET", "/media/starter", "", "json"],
   mediaStats: ["GET", "/media/stats", "", "json"],
@@ -848,6 +851,10 @@ export class CurodavApi extends Client {
   mediaNewNote(params, options) { return this.call("mediaNewNote", params, undefined, options); }
   /** Media Now @param {{finished_days?: number}} [params] @returns {Promise<import('./curodav-api.types.js').CitationsNow>} */
   mediaNow(params, options) { return this.call("mediaNow", params, undefined, options); }
+  /** Who has a picture of their own and when it was set; the library's `people_pictures` says the same. @returns {Promise<import('./curodav-api.types.js').MediaPeoplePictures>} */
+  mediaPeoplePictures(options) { return this.call("mediaPeoplePictures", undefined, undefined, options); }
+  /** A person's own picture, scaled to fit `size` pixels when one is given; 404 when they have none. Kept a week by a browser when the address carries `v` (the time it was set), with an ETag either way. @param {{name?: string, size?: number}} [params] @returns {Promise<Blob>} */
+  mediaPersonPictureFile(params, options) { return this.call("mediaPersonPictureFile", params, undefined, options); }
   /** Body: {"cfi", "fraction", "at"}. Not logged: a reader sends it every few pages. @param {{uid: string}} params @param {import('./curodav-api.types.js').MediaPositionBody} body @returns {Promise<import('./curodav-api.types.js').ReadingPlaceSaved>} */
   mediaPosition(params, body, options) { return this.call("mediaPosition", params, body, options); }
   /** Media Rating @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').MediaRating>} */
@@ -868,6 +875,8 @@ export class CurodavApi extends Client {
   mediaSearchKinds(params, options) { return this.call("mediaSearchKinds", params, undefined, options); }
   /** Set Cover @param {{uid: string}} params @param {import('./curodav-api.types.js').Body_mediaSetCover|FormData} body @returns {Promise<import('./curodav-api.types.js').MediaEntry>} */
   mediaSetCover(params, body, options) { return this.call("mediaSetCover", params, body, options); }
+  /** Keeps the picture sent as the person's own, shown wherever their name stands; without a file it is removed. @param {import('./curodav-api.types.js').Body_mediaSetPersonPicture|FormData} body @returns {Promise<import('./curodav-api.types.js').MediaPersonPicture>} */
+  mediaSetPersonPicture(body, options) { return this.call("mediaSetPersonPicture", undefined, body, options); }
   /** Settings @returns {Promise<import('./curodav-api.types.js').MediaSettings>} */
   mediaSettings(options) { return this.call("mediaSettings", undefined, undefined, options); }
   /** The shelves Search shows before anything is typed, kept on disk so they show at once; old ones are fetched again after. @returns {Promise<import('./curodav-api.types.js').MediaStarter>} */

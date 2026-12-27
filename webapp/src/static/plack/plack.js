@@ -840,21 +840,23 @@
     await saveSettings({ lists: change });  // reads the library again, which paints the sidebar and the page
   }
   // The status groups: each a heading with its count that folds, then its entries in the collection's view.
-  const folded = () => new Set(f.folded || []);
+  // Not tracked always starts folded (István 2026-12-27): it opens only while asked to (f.opened), the rest fold when asked (f.folded).
+  const folded = () => new Set(f.folded || []), opened = () => new Set(f.opened || []);
   function grouped(items, key, layout, how, grouping) {
     const draw = (some) => (layout === "table" ? table(some) : layout === "grid" ? grid(some, (i) => card(i, { pill: !grouping })) : h("div", { class: "plk-list", role: "list" }, some.map(trackRow)));
     if (!grouping) return [draw(how ? order(items, how) : items), layout === "table" ? null : h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length))];
-    const shut = folded(), out = [];
+    const shut = folded(), wide = opened(), out = [];
     for (const s of STATUSES.concat(["none"])) {
       let some = items.filter((i) => (s === "none" ? !i.status : i.status === s));
       if (!some.length) continue;
       if (how) some = order(some, how);
-      const id = key + ":" + s, open = !shut.has(id);
+      const id = key + ":" + s, open = s === "none" ? wide.has(id) : !shut.has(id);
       const verbs = new Set(some.map((i) => i.verb));
       const name = s === "none" ? t("Not tracked") : verbs.size === 1 ? word(some[0], s) : t(NEUTRAL[s]);
       out.push(h("section", { class: "plk-status-group" + (open ? "" : " is-folded") },
         h("button", { type: "button", class: "plk-status-head", "aria-expanded": open ? "true" : "false", onclick: () => {
-          const now = folded(); if (now.has(id)) now.delete(id); else now.add(id); change({ folded: [...now] }); } },
+          const which = s === "none" ? "opened" : "folded", now = which === "opened" ? opened() : folded();
+          if (now.has(id)) now.delete(id); else now.add(id); change({ [which]: [...now] }); } },
           icon("chevron-right"), h("span", {}, name), h("small", {}, String(some.length))),
         open ? draw(some) : null));
     }
@@ -1242,15 +1244,67 @@
   };
   const hasPage = (name) => lib.one_entry_pages !== false || heldBy(name) > 1;
   const personLink = (name, attrs = {}) => (hasPage(name) ? h("a", { href: "#/author/" + encodeURIComponent(name), ...attrs }, name) : h("span", {}, name));
+  // A person's own picture (István 2026-12-27, as Curosound's artists): set from their page's ⋯ or a right click on them, and shown
+  // wherever their name has a face. Names match whatever their case, as the server keeps one picture per name.
+  let picturesFor = null, pictures = new Map();
+  const ownPicture = (name) => {
+    if (picturesFor !== lib) {
+      picturesFor = lib;
+      pictures = new Map(Object.entries(lib.people_pictures || {}).map(([n, at]) => [n.toLocaleLowerCase(), at]));
+    }
+    return pictures.get(String(name).toLocaleLowerCase()) || "";
+  };
+  const pictureSrc = (name, size, at) => "/api/v1/media/people/picture?" + new URLSearchParams({ name, size, v: at });
   function face(name, size) {
-    const best = faceOf(name), box = h("span", { class: "plk-face " + tintOf(name) + (size ? " is-" + size : ""), "aria-hidden": "true" });
-    if (best) {
+    const best = faceOf(name), own = ownPicture(name), box = h("span", { class: "plk-face " + tintOf(name) + (size ? " is-" + size : "") + (own ? " is-own" : ""), "aria-hidden": "true" });
+    if (own) {
+      const img = h("img", { src: pictureSrc(name, size === "big" ? 240 : size === "small" ? 64 : 200, own), alt: "", loading: "lazy", decoding: "async" });
+      img.addEventListener("error", () => img.replaceWith(h("span", {}, initials(name))));
+      box.append(img);
+    } else if (best) {
       const img = h("img", { src: `/api/v1/media/items/${encodeURIComponent(best.uid)}/cover?size=160&v=${encodeURIComponent(best.cover)}`, alt: "", loading: "lazy", decoding: "async" });
       img.addEventListener("error", () => img.replaceWith(h("span", {}, initials(name))));
       box.append(img);
     } else box.append(h("span", {}, initials(name)));
     return box;
   }
+  let personInput = null;
+  function choosePersonPicture(name, anchor) {
+    if (!personInput) {
+      personInput = h("input", { type: "file", accept: "image/*", hidden: true });
+      document.body.append(personInput);
+      personInput.addEventListener("change", async () => {
+        let file = personInput.files[0];
+        const who = personInput.dataset.name;
+        personInput.value = "";
+        if (!file || !who) return;
+        file = await cd.crop(file, "square");
+        if (!file) return;
+        const form = new FormData();
+        form.append("name", who);
+        form.append("file", file, "picture.png");
+        try {
+          await call("mediaSetPersonPicture", undefined, form);
+          cd.toast(t("Picture saved"), { level: "quiet" });
+          await load();
+        } catch (e) { failed(); }
+      });
+    }
+    personInput.dataset.name = name;
+    cd.picture(personInput, anchor);
+  }
+  async function removePersonPicture(name) {
+    const form = new FormData();
+    form.append("name", name);
+    try {
+      await call("mediaSetPersonPicture", undefined, form);
+      cd.toast(t("Picture removed"), { level: "quiet" });
+      await load();
+    } catch (e) { failed(); }
+  }
+  // The person's ⋯ (their page's title) and right click on them anywhere they stand as a circle.
+  const personEntries = (name, anchor) => [{ label: ownPicture(name) ? t("Change picture…") : t("Choose a picture…"), icon: "image", onSelect: () => setTimeout(() => choosePersonPicture(name, anchor)) },
+    ownPicture(name) ? { label: t("Remove picture"), icon: "image-off", onSelect: () => removePersonPicture(name) } : null].filter(Boolean);
   const tintOf = (name) => "plk-tint-" + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 4);
   function counted(key) {
     const count = new Map();
@@ -1268,8 +1322,9 @@
     const mine = order(lib.items.filter((i) => i.authors.includes(name) && matches(i, query)), "year");
     const done = mine.filter((i) => i.status === "finished").length;
     const genres = counted("genres").length ? [...new Set(mine.flatMap((i) => i.genres || []))].slice(0, 4) : [];
-    const head = h("div", { class: "plk-person-head" }, face(name, "big"),
-      h("div", {}, h("h1", {}, name), h("span", { class: "plk-card-sub" }, [tn("%(num)s in your library", "%(num)s in your library", mine.length), done ? t("%(n)s finished", { n: done }) : "", genres.join(", ")].filter(Boolean).join(" · "))));
+    const more = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), "aria-haspopup": "menu", onclick: (e) => cd.menu(e.currentTarget, personEntries(name, e.currentTarget), { label: t("More") }) }, icon("ellipsis"));
+    const head = h("div", { class: "plk-person-head", "data-person": name }, face(name, "big"),
+      h("div", {}, h("div", { class: "plk-coll-title" }, h("h1", {}, name), more), h("span", { class: "plk-card-sub" }, [tn("%(num)s in your library", "%(num)s in your library", mine.length), done ? t("%(n)s finished", { n: done }) : "", genres.join(", ")].filter(Boolean).join(" · "))));
     const parts = [head, h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("In your library"))), grid(mine, (i) => card(i, { pill: true })))];
     if (mine.some((i) => typeOf(i.type) === "book")) {
       const out = h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("More by %(a)s", { a: name }))), h("p", { class: "plk-note" }, t("Searching…")));
@@ -2068,6 +2123,11 @@
       const a = action(item);
       return [a && { label: a.label, icon: a.icon, onSelect: a.run }, box ? { label: t("Details"), icon: "info", onSelect: () => openItem(item.uid) } : null,
         { label: t("Status"), icon: "list-checks", items: statusEntries(item) }].filter(Boolean).concat([null], itemEntries(item));
+    }
+    const person = target.closest('.plk-person[href^="#/author/"], [data-person]');
+    if (person) {
+      const name = person.dataset.person || decodeURIComponent(person.getAttribute("href").slice("#/author/".length));
+      return personEntries(name, person.querySelector(".plk-face") || person);
     }
     const link = target.closest('[data-nav^="collection:"]'), c = link && collections().find((x) => "collection:" + x.uid === link.dataset.nav);
     if (c) return ownEntries(c);

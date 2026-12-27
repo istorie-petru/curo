@@ -140,10 +140,16 @@ def _jobs(conn: sqlite3.Connection) -> None:
     """)
 
 
+def _people(conn: sqlite3.Connection) -> None:
+    """People with a picture of their own (plack_people): an author, studio or director, one row per name whatever its case."""
+    conn.execute("CREATE TABLE IF NOT EXISTS track_people (name TEXT PRIMARY KEY COLLATE NOCASE, picture BLOB NOT NULL, picture_at TEXT NOT NULL)")
+
+
 # (number, what it does, apply). Numbers only grow; a database that knows a number this code does not is refused.
 MIGRATIONS: tuple[tuple[int, str, Callable[[sqlite3.Connection], None]], ...] = (
     (1, "Curotrack's tables, as they were when they left Curo's database", _tables),
     (2, "The worker's queue of jobs", _jobs),
+    (3, "People with a picture of their own: authors, studios, directors and every other creator", _people),
 )
 
 

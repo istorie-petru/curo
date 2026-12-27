@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import BackgroundTasks, Depends, File, HTTPException, Request, Response, UploadFile
+from fastapi import BackgroundTasks, Depends, File, Form, HTTPException, Request, Response, UploadFile
 
-from .. import api_contract, api_discover, db, modules, plack_care, plack_collections, plack_web, video
+from .. import api_contract, api_discover, db, modules, plack_care, plack_collections, plack_people, plack_web, video
 from ..api_answers import etagged
 from ..api_auth import require
 from ..api_contract import takes
@@ -150,6 +150,30 @@ def collection_picture_file(uid: str, conn=Depends(_ready), token=Read):
 async def collection_picture(uid: str, file: UploadFile | None = File(None), conn=Depends(_ready), token=Write):
     """Keeps the picture sent; without a file it is removed."""
     return _run(plack_collections.set_picture, conn, uid, await file.read(MAX_PICTURE + 1) if file is not None else b"")
+
+
+# ---- people with a picture of their own: authors, studios, directors and every other creator (István 2026-12-27)
+@router.get("/people/pictures", response_model=m.MediaPeoplePictures, operation_id="mediaPeoplePictures")
+def people_pictures(conn=Depends(_ready), token=Read):
+    """Who has a picture of their own and when it was set; the library's `people_pictures` says the same."""
+    return {"pictures": plack_people.pictures(conn)}
+
+
+@router.get("/people/picture", operation_id="mediaPersonPictureFile", **api_contract.binary("image/jpeg", page=True))
+def person_picture_file(request: Request, name: str = "", size: int = 0, conn=Depends(_ready), token=Read):
+    """A person's own picture, scaled to fit `size` pixels when one is given; 404 when they have none. Kept a week by a browser
+    when the address carries `v` (the time it was set), with an ETag either way."""
+    tag = plack_people.etag(conn, name, size)
+    headers = {"Cache-Control": "private, max-age=604800" if request.query_params.get("v") else "private, max-age=86400", **({"ETag": tag} if tag else {})}
+    if tag and request.headers.get("if-none-match") == tag:
+        return Response(status_code=304, headers=headers)
+    return Response(_run(plack_people.picture, conn, name, size), media_type="image/jpeg", headers=headers)
+
+
+@router.put("/people/picture", response_model=m.MediaPersonPicture, operation_id="mediaSetPersonPicture")
+async def person_picture(name: str = Form(""), file: UploadFile | None = File(None), conn=Depends(_ready), token=Write):
+    """Keeps the picture sent as the person's own, shown wherever their name stands; without a file it is removed."""
+    return _run(plack_people.set_picture, conn, name, await file.read(MAX_PICTURE + 1) if file is not None else b"")
 
 
 # ---- Library care: lists to look through, proposals reviewed before they are written, one Undo per run

@@ -14,7 +14,7 @@ from typing import Any
 
 import re
 
-from . import api_library, api_media, api_service, book_convert, book_reader, citation_formats, db, log, media, media_books, media_metadata, plack_care, plack_collections, plack_genres, video, video_library
+from . import api_library, api_media, api_service, book_convert, book_reader, citation_formats, db, log, media, media_books, media_metadata, plack_care, plack_people, plack_collections, plack_genres, video, video_library
 
 EDITABLE = ("status", "rating", "criteria")  # the tracking changed by track()
 # The details Curotrack edits in its inspector since it stands on its own like Sound (István 2026-12-17). Counts stay out.
@@ -61,7 +61,7 @@ def library(conn: sqlite3.Connection) -> dict[str, Any]:
     words = {verb: dict(media.status_options(verb)) for verb in media.VERBS}
     return {"items": items, "words": words, "scale": {"key": scale, "label": label, "top": top, "step": step}, "genres": plack_genres.genre_list(conn),
             "collections": plack_collections.listing(conn, items), "lists": plack_collections.list_prefs(conn),
-            "one_entry_pages": one_entry_pages(conn)}
+            "one_entry_pages": one_entry_pages(conn), "people_pictures": plack_people.pictures(conn)}
 
 
 # Pages for people with one entry (István 2026-12-26, with Curosound's one-song artists): off, an author, director or

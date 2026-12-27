@@ -1997,6 +1997,29 @@
     "title": "Body_mediaSetCover",
     "type": "object"
    },
+   "Body_mediaSetPersonPicture": {
+    "properties": {
+     "file": {
+      "anyOf": [
+       {
+        "contentMediaType": "application/octet-stream",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "title": "Body_mediaSetPersonPicture",
+    "type": "object"
+   },
    "Body_musicCareReceiveSong": {
     "properties": {
      "file": {
@@ -11154,6 +11177,14 @@
       "title": "One Entry Pages",
       "type": "boolean"
      },
+     "people_pictures": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "default": {},
+      "title": "People Pictures",
+      "type": "object"
+     },
      "scale": {
       "$ref": "#/components/schemas/MediaScale"
      },
@@ -11983,6 +12014,42 @@
      "own"
     ],
     "title": "MediaOwnDetails",
+    "type": "object"
+   },
+   "MediaPeoplePictures": {
+    "description": "Each person with a picture of their own and when it was set; the picture is GET /media/people/picture?name=…&v=….",
+    "properties": {
+     "pictures": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Pictures",
+      "type": "object"
+     }
+    },
+    "required": [
+     "pictures"
+    ],
+    "title": "MediaPeoplePictures",
+    "type": "object"
+   },
+   "MediaPersonPicture": {
+    "description": "`picture` is when the person's picture was set, or \"\" when they have none now.",
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "picture": {
+      "title": "Picture",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "picture"
+    ],
+    "title": "MediaPersonPicture",
     "type": "object"
    },
    "MediaPositionBody": {
@@ -36165,6 +36232,123 @@
      }
     },
     "summary": "Media Now",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/people/picture": {
+   "get": {
+    "description": "A person's own picture, scaled to fit `size` pixels when one is given; 404 when they have none. Kept a week by a browser\nwhen the address carries `v` (the time it was set), with an ETag either way.",
+    "operationId": "mediaPersonPictureFile",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "name",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "title": "Size",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/jpeg": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "The file"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Person Picture File",
+    "tags": [
+     "api-v1"
+    ],
+    "x-page-media": true
+   },
+   "put": {
+    "description": "Keeps the picture sent as the person's own, shown wherever their name stands; without a file it is removed.",
+    "operationId": "mediaSetPersonPicture",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_mediaSetPersonPicture"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaPersonPicture"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Person Picture",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/people/pictures": {
+   "get": {
+    "description": "Who has a picture of their own and when it was set; the library's `people_pictures` says the same.",
+    "operationId": "mediaPeoplePictures",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaPeoplePictures"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "People Pictures",
     "tags": [
      "api-v1"
     ]

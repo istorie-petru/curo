@@ -371,6 +371,11 @@
  * @property {Blob} file
  */
 /**
+ * @typedef {object} Body_mediaSetPersonPicture
+ * @property {string} [name]
+ * @property {(Blob|null)} [file]
+ */
+/**
  * @typedef {object} Body_musicCareReceiveSong
  * @property {Blob} file
  */
@@ -1947,6 +1952,7 @@
  * @property {Array<MediaCollection>} collections
  * @property {MediaListPrefs} lists
  * @property {boolean} [one_entry_pages]
+ * @property {Record<string, string>} [people_pictures]
  */
 /** `score` is 0 to 100 whatever the scale. `screen` is null without videos on the server. `read_fraction` is 0 to 1.
  * @typedef {object} MediaLibraryEntry
@@ -2053,6 +2059,15 @@
 /**
  * @typedef {object} MediaOwnDetails
  * @property {number} own
+ */
+/** Each person with a picture of their own and when it was set; the picture is GET /media/people/picture?name=…&v=….
+ * @typedef {object} MediaPeoplePictures
+ * @property {Record<string, string>} pictures
+ */
+/** `picture` is when the person's picture was set, or "" when they have none now.
+ * @typedef {object} MediaPersonPicture
+ * @property {string} name
+ * @property {string} picture
  */
 /**
  * @typedef {object} MediaPositionBody

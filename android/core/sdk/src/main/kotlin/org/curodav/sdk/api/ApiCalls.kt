@@ -585,6 +585,12 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Media Now */
     suspend fun mediaNow(finished_days: Long? = null): CitationsNow = read(send("GET", "media/now", listOf("finished_days" to finished_days)))
 
+    /** Who has a picture of their own and when it was set; the library's `people_pictures` says the same. */
+    suspend fun mediaPeoplePictures(): MediaPeoplePictures = read(send("GET", "media/people/pictures"))
+
+    /** A person's own picture, scaled to fit `size` pixels when one is given; 404 when they have none. Kept a week by a browser when the address carries `v` (the time it was set), with an ETag either way. */
+    suspend fun mediaPersonPictureFile(name: String? = null, size: Long? = null): ByteArray = send("GET", "media/people/picture", listOf("name" to name, "size" to size)).body()
+
     /** Body: {"cfi", "fraction", "at"}. Not logged: a reader sends it every few pages. */
     suspend fun mediaPosition(uid: String, body: MediaPositionBody): ReadingPlaceSaved = read(send("PUT", "media/items/${uid.encodeURLPathPart()}/position", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
@@ -614,6 +620,9 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
 
     /** Set Cover */
     suspend fun mediaSetCover(uid: String, file: ApiFile): MediaEntry = read(send("PUT", "media/items/${uid.encodeURLPathPart()}/cover", content = form("file" to file)))
+
+    /** Keeps the picture sent as the person's own, shown wherever their name stands; without a file it is removed. */
+    suspend fun mediaSetPersonPicture(name: String? = null, file: ApiFile? = null): MediaPersonPicture = read(send("PUT", "media/people/picture", content = form("name" to name, "file" to file)))
 
     /** Settings */
     suspend fun mediaSettings(): MediaSettings = read(send("GET", "media/settings"))

@@ -164,7 +164,7 @@
   "best_ms": 4.2
  },
  "GET /api/v1/media/library": {
-  "queries": 30,
+  "queries": 31,
   "best_ms": 21.1
  },
  "GET /api/v1/media/music/care/albums": {
@@ -246,6 +246,10 @@
  "GET /api/v1/media/now": {
   "queries": 31,
   "best_ms": 4.0
+ },
+ "GET /api/v1/media/people/pictures": {
+  "queries": 13,
+  "best_ms": 4.2
  },
  "GET /api/v1/media/settings": {
   "queries": 28,

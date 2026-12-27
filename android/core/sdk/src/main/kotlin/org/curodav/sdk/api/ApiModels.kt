@@ -2223,6 +2223,7 @@ data class MediaLibrary(
     val collections: List<MediaCollection> = emptyList(),
     val lists: MediaListPrefs = MediaListPrefs(),
     val one_entry_pages: Boolean = false,
+    val people_pictures: Map<String, String> = emptyMap(),
 )
 
 /** `score` is 0 to 100 whatever the scale. `screen` is null without videos on the server. `read_fraction` is 0 to 1. */
@@ -2342,6 +2343,19 @@ data class MediaNextVideo(
 @Serializable
 data class MediaOwnDetails(
     val own: Long = 0,
+)
+
+/** Each person with a picture of their own and when it was set; the picture is GET /media/people/picture?name=…&v=…. */
+@Serializable
+data class MediaPeoplePictures(
+    val pictures: Map<String, String> = emptyMap(),
+)
+
+/** `picture` is when the person's picture was set, or "" when they have none now. */
+@Serializable
+data class MediaPersonPicture(
+    val name: String = "",
+    val picture: String = "",
 )
 
 @Serializable

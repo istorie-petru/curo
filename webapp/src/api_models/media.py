@@ -180,6 +180,7 @@ class MediaLibrary(Model):
     collections: list[MediaCollection]
     lists: MediaListPrefs
     one_entry_pages: bool = True
+    people_pictures: dict[str, str] = {}  # people with a picture of their own, each with when it was set (`v` of its address)
 
 
 # ---- one entry
@@ -626,3 +627,18 @@ class MediaFirstWords(Model):
     title: str
     authors: list[str]
     read_from: str
+
+
+# ---- people with a picture of their own (authors, studios, directors and every other creator)
+
+class MediaPeoplePictures(Model):
+    """Each person with a picture of their own and when it was set; the picture is GET /media/people/picture?name=…&v=…."""
+
+    pictures: dict[str, str]
+
+
+class MediaPersonPicture(Model):
+    """`picture` is when the person's picture was set, or "" when they have none now."""
+
+    name: str
+    picture: str
