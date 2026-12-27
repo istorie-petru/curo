@@ -5,6 +5,15 @@
 (function () {
   let controller = null;
 
+  // A fetched page's <style> carries the nonce of its own response; parsed here it would break this page's CSP and log an
+  // error (SM-2). It takes this page's nonce, so the parse is quiet and chrome() still compares the styles.
+  function parsePage(html) {
+    const own = document.querySelector("style[nonce], script[nonce]");
+    const nonce = own ? own.nonce : "";
+    return new DOMParser().parseFromString(html.replace(/(<style\b[^>]*\bnonce=")[^"]*"/gi, (_, head) => head + nonce + '"'), "text/html");
+  }
+  window.ccParsePage = parsePage;
+
   async function refresh(url, fallback) {
     if (controller) controller.abort();
     controller = new AbortController();
@@ -12,7 +21,7 @@
     try {
       const resp = await fetch(url, { headers: { "X-Requested-With": "fetch" }, signal: controller.signal });
       if (!resp.ok) throw new Error("refresh failed");
-      const next = new DOMParser().parseFromString(await resp.text(), "text/html");
+      const next = parsePage(await resp.text());
       if (!(await swapRegions(next))) throw new Error("no region");
       document.querySelectorAll("[data-smart-attrs]").forEach((el) => {
         const fresh = el.id && next.getElementById(el.id);
@@ -137,7 +146,7 @@
         }
         return;
       }
-      const next = new DOMParser().parseFromString(await resp.text(), "text/html");
+      const next = parsePage(await resp.text());
       if (!resp.ok && !next.querySelector("[data-dm-flash]")) throw new Error("not saved");
       if (landed.pathname !== window.location.pathname || chrome(next) !== chrome(document)) {
         cd.toast.next({ message: window.t("Saved") });

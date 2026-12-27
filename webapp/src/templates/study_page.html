@@ -31,7 +31,7 @@
         <div class="wcard-label">{{ group }}</div>
         {% for c in rows %}<a class="uni-rail-row" href="{{ c.url }}" title="{{ c.name }} · {{ c.period }}">
             <span class="uni-rail-dot cal-{{ c.color }}" aria-hidden="true"></span>
-            <span class="uni-rail-main"><b>{{ c.name }}</b>{% if c.note %}<small class="{% if c.tone %}is-{{ c.tone }}{% endif %}">{{ c.note }}</small>{% endif %}</span>
+            <span class="uni-rail-main"><b>{{ c.name }}</b>{% if c.note %}{# a warning is a pill, never coloured words (AC-1, F4) #}{% if c.tone == 'warn' %}<small><span class="pill-static pill-orange">{{ c.note }}</span></small>{% else %}<small class="{% if c.tone %}is-{{ c.tone }}{% endif %}">{{ c.note }}</small>{% endif %}{% endif %}</span>
             {% if c.when %}<span class="uni-rail-when">{{ c.when }}</span>{% endif %}
         </a>{% endfor %}
         {% if programmes and rows is sameas rail.teach %}<div class="uni-rail-links">{% for p in programmes %}<a href="{{ p.url }}">{{ icon('layers', 'icon-sm') }} {{ p.title }}{% if p.grade %} {{ p.grade }}{% endif %}</a>{% endfor %}</div>{% endif %}

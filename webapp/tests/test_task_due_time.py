@@ -55,3 +55,12 @@ def test_the_field_keeps_a_day_alone_only_with_optional_time(tmp_path):
     script.write_text(_NODE)
     out = json.loads(subprocess.run(["node", str(script), str(KIT)], capture_output=True, text=True, check=True).stdout)
     assert out == {"day": "2026-09-01", "timed": "2026-09-01T19:00", "plain": "2026-09-01T00:00"}
+
+
+def test_a_new_task_starts_with_due_today_and_no_start(conn):
+    # SM-1 (audit 2): a new task asks when it is due; Start is left for the person to add.
+    from src import clock
+
+    html = tasks_router.new_task_form(_request("/tasks/new"), conn=conn).body.decode()
+    assert tag(html, "cd-date-time-field", name="due_at")["value"] == clock.today().isoformat()
+    assert tag(html, "cd-date-time-field", name="start_at").get("value", "") == ""

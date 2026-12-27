@@ -41,7 +41,8 @@
 <div class="sec-row">
     <span class="sec-lead">{{ habit_check_control(x, ' habit-check-widget') }}</span>
     <a class="sec-title" href="{{ x.detail_url }}" data-modal>{{ x.title }}</a>
-    <span class="sec-pills">{{ widget_pill(x.recurrence_label, 'gray') }}</span>
+    {# A counted habit says its count, as its page does (HB-1): "3/8 glasses", not how often it repeats. #}
+    <span class="sec-pills">{% if x.is_quantity %}{{ widget_pill(x.today_value|int ~ '/' ~ x.target|int ~ ((' ' ~ x.unit) if x.unit else ''), 'gray') }}{% else %}{{ widget_pill(x.recurrence_label, 'gray') }}{% endif %}</span>
 </div>
 {% elif key == 'coming' %}
 {% if x.kind == 'task' %}{{ task_row(request, x.item, x.rel, 'gray', timed=false, day=x.day if x.far else '') }}

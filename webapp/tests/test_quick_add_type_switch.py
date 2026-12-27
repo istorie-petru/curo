@@ -38,3 +38,18 @@ console.log(JSON.stringify({ active: container.dataset.active, form: save.attrs.
 def test_the_event_tab_sends_the_event_form_and_takes_the_title_along():
     out = subprocess.run(["node", "-e", HARNESS, str(SCRIPT)], capture_output=True, text=True, check=True).stdout
     assert out.strip() == '{"active":"event","form":"event-form","title":"Buy bread"}'
+
+
+def test_the_third_tab_says_what_it_makes(tmp_path, monkeypatch):
+    # SM-1 (audit 2): the tab is "Time allocation", the thing it creates, not a bare "Time".
+    from fastapi.testclient import TestClient
+
+    from cd_tags import tag
+
+    monkeypatch.setenv("CC_DB_PATH", str(tmp_path / "c.sqlite"))
+    monkeypatch.setenv("CC_SKIP_AUTH", "1")
+    from src.main import create_app
+
+    with TestClient(create_app()) as client:
+        page = client.get("/quick/add", headers={"accept": "text/html"}).text
+    assert tag(page, "button", data_qa_kind_btn="time").inner.endswith("Time allocation")

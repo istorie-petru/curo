@@ -116,6 +116,7 @@ def test_the_soon_card_shows_the_next_lesson_of_each_course_you_teach(client):
     try:
         page = client.get("/university").text
         assert "History91" in page and "No plan yet" in page  # in the Soon card, beside exams and work
+        assert 'is-warn' not in page and '<span class="pill-static pill-orange">No plan yet</span>' in page  # AC-1: a pill, not coloured words
         with _conn(client) as conn:
             sem = up.current_semester(conn)
             event = next(e for e in up.class_events(conn, sem["uid"], "History91") if e["start_at"] >= "2026-10-05")

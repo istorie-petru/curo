@@ -421,7 +421,7 @@ def test_the_schedule_is_the_timetable_with_odd_weeks_left_even_weeks_right_and_
     assert (wednesday["odd"]["left"], wednesday["odd"]["width"]) == (0.0, 100.0) and (wednesday["even"]["left"], wednesday["even"]["width"]) == (0.0, 100.0)
     assert (wednesday["odd"]["diagonal"], wednesday["even"]["diagonal"]) == ("odd", "even")
     html = _study(conn)
-    assert "week-event uni-class" in html and "is-translucent" not in html and "Odd weeks top left, even weeks bottom right" in html and 'title="Previous week"' not in html
+    assert "week-event uni-class" in html and "is-translucent" not in html and "Odd weeks top left" not in html and "odd weeks" in html and 'title="Previous week"' not in html
 
 
 def test_overlapping_classes_of_one_kind_share_their_half(conn, sem):
