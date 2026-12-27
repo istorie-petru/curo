@@ -16,9 +16,13 @@
 {{ header_bar(nav=[{'href': '/calendar/fourweek?date_=' ~ prev_start ~ _lq, 'label': _('Previous week'), 'class': 'cal-nav-prev'}, {'href': '/calendar/fourweek?date_=' ~ next_start ~ _lq, 'label': _('Next week'), 'class': 'cal-nav-next'}], today={'href': '/calendar/fourweek' ~ (('?' ~ _lq[1:]) if _lq else ''), 'current': view_start.isoformat() <= today_iso <= view_end.isoformat()}) }}
 <span class="cal-nav-label" id="cal-nav-label" aria-live="polite"><span class="cal-nav-long">{{ label_text }}</span><span class="cal-nav-short">{{ label_short }}</span></span>
 {{ cf.calendar_filters(_lbl, calendar_filter_base_url, event_label_names, event_label_items) }}
+{% include "_calendar_panel_button.html" %}
 {% endcall %}
 
+<div class="project-calendar-layout cal-home fourweek-home">
 {% include "_calendar_fourweek_grid.html" %}
+{% include "_calendar_side.html" %}
+</div>
 {% endblock %}
 {% block extra_scripts %}<script src="{{ static_url('calendar_phone_view.js') }}"></script>
 <script defer src="{{ static_url('calendar_month.js') }}"></script>
@@ -26,4 +30,5 @@
 <script defer src="{{ static_url('calendar_month_overflow.js') }}"></script>
 <script defer src="{{ static_url('calendar_fourweek_phone.js') }}"></script>
 <script defer src="{{ static_url('async_calendar.js') }}"></script>
+<script defer src="{{ static_url('right_sidebar.js') }}"></script>
 {% endblock %}

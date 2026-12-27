@@ -4660,8 +4660,36 @@ html[data-rsb-hidden] .uni-home > .uni-rail{display:none;}
   html[data-rsb-open] .uni-home > .uni-rail{transform:none; visibility:visible; transition:transform var(--dur-panel, 200ms) var(--ease-panel, ease);}
   .uni-rail > .rsb-handle{display:none;}
 }
-.uni-rail-group{display:flex; flex-direction:column; gap:2px;}
-.uni-rail-group > .wcard-label{margin-bottom:var(--space-1);}
+/* The Calendar's three views (István 2026-12-27, "steal the academic's page sidebar"): Academic's right panel (.uni-home above),
+   the same width, drag edge, header button and fold. The grid fills the page; the panel sits flush under the header and down to the
+   foot. Below 1180px it folds away and the header's panel button opens it over the grid (right_sidebar.js, data-rsb-overlay); on a
+   phone (720px and under) Week and 3 days keep their sheet from the bottom bar, and 4 weeks has the day card under its grid. */
+@media (min-width:721px){
+  main.main-calendar > .project-calendar-layout.cal-home{display:grid; grid-template-columns:minmax(0, 1fr) var(--rsb-w, var(--side-w, 420px)); gap:0;
+    margin:calc(-1 * var(--space-3, 12px)) calc(-1 * var(--page-inset, 24px)) calc(-1 * var(--page-inset, 24px)) 0;
+    transition:grid-template-columns var(--dur-panel, 200ms) var(--ease-panel, ease);}
+  .cal-home > .calendar-viewport{margin:var(--space-3) var(--space-5, 24px) var(--page-inset, 24px) 0 !important; min-width:0; min-height:0;}
+  html[data-rsb-hidden] .cal-home{grid-template-columns:minmax(0, 1fr) 0px;}
+  .cal-home > .cal-rail, html[data-notebook-sidebar-collapsed] .cal-home > .cal-rail{position:relative; inset:auto; z-index:auto; width:auto; height:auto;
+    display:flex; flex-direction:column; gap:var(--space-4); min-height:0; min-width:0; overflow-y:auto; padding:var(--space-4) var(--space-4) var(--space-5, 24px);}
+  html[data-rsb-hidden] .cal-home > .cal-rail{display:none;}
+  main.notebook-main:has(.cal-rail){margin-right:0;}
+  html:has(.cal-rail) .page-header-region > .page-header-rows{margin-right:0;}
+}
+@media (min-width:721px) and (max-width:1179px){
+  main.main-calendar > .project-calendar-layout.cal-home, html[data-rsb-hidden] .cal-home{grid-template-columns:minmax(0, 1fr);}
+  .cal-home > .cal-rail, html[data-rsb-hidden] .cal-home > .cal-rail, html[data-notebook-sidebar-collapsed] .cal-home > .cal-rail{display:flex; position:fixed;
+    top:56px; right:0; bottom:0; z-index:40; width:min(var(--side-w, 420px), 100vw); box-shadow:var(--elevation-3, 0 8px 32px rgba(0,0,0,.18));
+    transform:translateX(105%); visibility:hidden; transition:transform var(--dur-panel, 200ms) var(--ease-panel, ease), visibility 0s linear var(--dur-panel, 200ms);}
+  html[data-rsb-open] .cal-home > .cal-rail{transform:none; visibility:visible; transition:transform var(--dur-panel, 200ms) var(--ease-panel, ease);}
+  .cal-rail > .rsb-handle{display:none;}
+}
+@media (max-width:720px){
+  .cal-home > .cal-rail > .rsb-handle, .header-rsb-btn[data-rsb-toggle="calendar"]{display:none !important;}
+  .fourweek-home > .cal-rail{display:none;}
+}
+.uni-rail-group, .cal-rail-group{display:flex; flex-direction:column; gap:2px;}
+.uni-rail-group > .wcard-label, .cal-rail-group > .wcard-label{margin-bottom:var(--space-1);}
 .uni-rail-row{display:flex; align-items:center; gap:var(--space-2); min-height:36px; margin:0; padding:5px 0; border-bottom:1px solid var(--separator); color:var(--fg-primary); text-decoration:none; min-width:0;}
 a.uni-rail-row:hover{text-decoration:none; color:var(--fg-primary);}
 a.uni-rail-row:hover .uni-rail-main b{text-decoration:underline;}
@@ -6648,11 +6676,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
   .nbp-with-tree > .nbp-side.cd-side{margin-top:calc(-1 * var(--space-4)); background:var(--bg-elevated);}
   .dd:has(> .dd-inspector.cd-side){margin-top:calc(-1 * var(--space-4));}
 }
-@media (min-width:861px){
-  main.main-calendar .notebook-sidebar.cal-panel{width:var(--side-w, 420px);}
-  main.main-calendar:has(.cal-panel){margin-right:var(--side-w, 420px);}
-  html[data-notebook-sidebar-collapsed] main.main-calendar:has(.cal-panel){margin-right:0;}
-}
+/* The Calendar's panel width and fold: .cal-home (Academic's panel, 2026-12-27). */
 
 /* Home's views (István 2026-12-26): each space's tab carries its colour as a dot; a space's view opens with its tags as chips. */
 .header-view-dot{display:inline-block; flex:none; width:8px; height:8px; margin-right:7px; border-radius:50%; background:var(--dot, var(--cal-text-gray));}
@@ -6698,3 +6722,6 @@ body.panel-docked .sec-col:nth-child(2){grid-column:1;}
 /* The Explorer's drag-box (static/explorer.js): a box dragged from empty space picks the items it touches. */
 .explorer-marquee{position:fixed; z-index:50; pointer-events:none; border:1px solid var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); border-radius:3px;}
 body.is-marquee, body.is-marquee *{user-select:none; cursor:default;}
+.sidebar-allday-time{flex:none; color:var(--fg-tertiary); font-size:var(--text-xs); font-variant-numeric:tabular-nums;}
+a.sidebar-allday-head{text-decoration:none;}
+a.sidebar-allday-head:hover{color:var(--fg-primary);}
