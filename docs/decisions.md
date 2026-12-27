@@ -529,3 +529,14 @@ goes public when Curo 6 ships, so everything below points at the public address 
   remember "not found" for minutes.
 - **The away pipe asked without Upgrade gets the plain 404**, never the sign-in redirect (a5c963b fixed nginx; this keeps a
   proxy's mistake from looking like a sign-in problem).
+
+## D35. No Curogame: games are only tracked, in Curotrack (István 2026-12-27)
+
+- **Curogame was a design oversight**: games are not played in Curo, so there is nothing for a player to do. The plugin, its page,
+  its settings page, its sidebar entry and its row on the Plugins page are gone. A stored choice that names it is read without it.
+- **Every game stays**: entries, ratings, hours and covers live in Curotrack's database as before, under its Games collection.
+  Collections that belonged to Curogame are listed as Curotrack's (plack_collections.GONE_PARTS). `/curogame` and the old
+  `/plack/games` lead to Curotrack.
+- **Steam is a Curotrack source**: Settings, Plugins, Curotrack, Online sources lists it with the others (title, year, studio and
+  cover from the Steam store, no key). SteamDB has no public interface; IGDB would need a Twitch developer key.
+- **The phone players never show games** (Curoread used to show them while Curogame was on).

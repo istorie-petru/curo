@@ -226,7 +226,7 @@ def delete(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 
 
 # ---- Curotrack settings (István 2026-12-17, plan step 8): the genre list, the rating scale and the lookup sources, in the app ----
-PLACK_SOURCES = ("openlibrary", "googlebooks", "anilist", "tvmaze", "tmdb", "itunes", "mangadex")
+PLACK_SOURCES = ("openlibrary", "googlebooks", "anilist", "tvmaze", "tmdb", "itunes", "mangadex", "steam")  # Steam: games, since Curogame went (D35)
 
 
 def settings(conn: sqlite3.Connection) -> dict[str, Any]:

@@ -191,7 +191,7 @@ def plack_collection_icons(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
-_PLAYER_OF = {"manga": "read", "comic": "read", "anime": "finn", "film": "finn", "tv": "finn", "game": "game"}
+_PLAYER_OF = {"manga": "read", "comic": "read", "anime": "finn", "film": "finn", "tv": "finn"}  # games are Curotrack's (D35)
 _PLAYER_OF_VIEW = {"books": "read", "comics": "read", "shows": "finn"}
 _NOT_BOOKS = {"article-journal", "conference-paper", "report", "thesis", "webpage"}  # Curotrack's Articles
 

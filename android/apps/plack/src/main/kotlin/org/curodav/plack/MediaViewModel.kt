@@ -88,7 +88,9 @@ enum class Tab(private val words: Int) { Home(R.string.tab_home), Library(R.stri
 }
 
 /** Kinds that belong to Curo's other players: Curoread shows them only while that plugin is on, as the web does. */
-private val OTHER_PLAYERS = mapOf("anime" to "curofinn", "tv" to "curofinn", "film" to "curofinn", "game" to "curogame")
+private val OTHER_PLAYERS = mapOf("anime" to "curofinn", "tv" to "curofinn", "film" to "curofinn")
+/** Games are only tracked, in Curotrack (István 2026-12-27): no player shows them. */
+private val TRACKED_ONLY = setOf("game")
 
 data class MediaState(
     val connection: Connection? = null,
@@ -127,7 +129,7 @@ data class MediaState(
     val collections: List<Shelves.Collection> = emptyList(),
 ) {
     /** What the lists show: the entries of the kinds whose plugin is on. */
-    val shown: List<MediaItem> get() = plugins?.let { on -> items.filter { OTHER_PLAYERS[it.type]?.let(on::contains) ?: true } } ?: items
+    val shown: List<MediaItem> get() = items.filter { it.type !in TRACKED_ONLY && (plugins?.let { on -> OTHER_PLAYERS[it.type]?.let(on::contains) } ?: true) }
     val page get() = org.curodav.design.CurodavPageData(read || items.isNotEmpty(), loading, offline, problem)
     /** Curofinn switched off on the server: its lists stay empty and say why. */
     val partOff: Boolean get() = Part.watches && plugins?.contains("curofinn") == false

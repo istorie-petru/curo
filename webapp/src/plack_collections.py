@@ -19,7 +19,9 @@ VIEWS = {"books": lambda t: t not in ("manga", "comic", "film", "tv", "anime", "
          "shows": lambda t: t in ("film", "tv", "anime")}
 STATUSES = ("planned", "current", "finished", "paused", "dropped", "none")
 ORDERS = ("added", "title", "year", "rating", "recent")
-PARTS = ("", "read", "finn", "game")  # Curotrack's own (""), or one player's (István 2026-12-26)
+PARTS = ("", "read", "finn")  # Curotrack's own (""), or one player's (István 2026-12-26)
+# Curogame's collections are Curotrack's since Curogame went (István 2026-12-27, D35); the stored "game" is read as Curotrack's.
+GONE_PARTS = ("game",)
 RULES = ("view", "kinds", "genre", "tag", "status", "author", "year_from", "year_to", "score_from", "order", "limit")
 # The kinds a rule can name (István 2026-12-26: "a collection that combines Manga and Anime"), as Curotrack's page names them:
 # journal articles, web pages, theses and reports are articles; any other type it does not know is a book.
@@ -148,7 +150,7 @@ def listing(conn: sqlite3.Connection, items: list[dict[str, Any]]) -> list[dict[
     for c in db.plack_collections(conn):
         rules = json.loads(c["rules_json"]) if c["rules_json"] else None
         entries = matching(items, rules) if rules else [u for u in c["entries"] if u in known]
-        out.append({"uid": c["uid"], "name": c["name"], "description": c["description"], "icon": c.get("icon") or "", "part": c.get("part") or "", "rules": rules, "entries": entries,
+        out.append({"uid": c["uid"], "name": c["name"], "description": c["description"], "icon": c.get("icon") or "", "part": "" if c.get("part") in GONE_PARTS else c.get("part") or "", "rules": rules, "entries": entries,
                     "created_at": c.get("created_at") or "",  # the sidebar shows the five newest
                     "picture": f"/api/v1/media/collections/{c['uid']}/picture?v={c['picture_at']}" if c["has_picture"] else ""})
     return out

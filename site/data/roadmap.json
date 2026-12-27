@@ -8,8 +8,7 @@
  "next": [
   {"title": "Podcasts on the phone", "text": "Episodes in the Curocast app, with your place kept between devices."},
   {"title": "Desktop apps for GNOME", "text": "Curodav, Curonotes, Curodemic, Curoread and Curosound as native desktop apps that keep working offline."},
-  {"title": "Files between your computers", "text": "Your notes and books kept in step with your computers, guarded against big surprise deletions."},
-  {"title": "Curogame", "text": "Track and launch the games you play, next to your books and films."}
+  {"title": "Files between your computers", "text": "Your notes and books kept in step with your computers, guarded against big surprise deletions."}
  ],
  "later": [
   {"title": "Reading goals", "text": "A quiet yearly goal in Curoread, with no streak pressure."},

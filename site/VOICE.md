@@ -26,4 +26,4 @@ notes, money and media in one place they own. They are not necessarily technical
 ## Names
 
 Curo is the app. Its plugins are Curodav (the secretary), Curonotes, Curodemic, Documents, Purse, Curotrack, and
-Curotrack's players Curoread, Curofinn, Curosound, Curogame and Curocast. Write them exactly like that.
+Curotrack's players Curoread, Curofinn, Curosound and Curocast. Write them exactly like that.

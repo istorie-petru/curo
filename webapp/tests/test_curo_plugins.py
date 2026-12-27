@@ -38,7 +38,7 @@ def test_a_database_from_curodav_keeps_everything_it_showed(monkeypatch, tmp_pat
         db.set_app_meta(conn, "modules_enabled", "academic,finance,library,notebook,pineart,texign,accounts,captures")
         plugins.load(conn)
         assert plugins.on_keys() == {"curodav", "curonotes", "curodemic", "documents", "purse", "curotrack", "curoread", "curofinn",
-                                     "curosound", "curogame", "curocast", "pineart"}
+                                     "curosound", "curocast", "pineart"}
         assert db.get_app_meta(conn, plugins.KEY)  # worked out once and kept
 
 
@@ -136,7 +136,7 @@ def test_the_plugins_page_is_in_labelled_groups():
     assert list(groups) == ["Curodav", "Curodemic", "Curotrack", "More"]
     assert groups["Curodav"] == ["tasks", "calendar", "explorer", "habits", "contacts", "curonotes"]
     assert groups["Curodemic"] == ["academic", "documents", "lecture_notes", "citations"]
-    assert groups["Curotrack"] == ["curotrack", "curoread", "curofinn", "curosound", "curogame", "curocast"]
+    assert groups["Curotrack"] == ["curotrack", "curoread", "curofinn", "curosound", "curocast"]
     assert groups["More"] == ["purse", "pineart"]
     assert {k for keys in groups.values() for k in keys} >= set(plugins.BY_KEY) - {"curodav", "curodemic"}
 
@@ -230,3 +230,20 @@ def test_a_page_of_a_plugin_that_is_off_says_so(client, tmp_path):
         assert page.status_code == 404 and "Contacts is off" in page.text and 'href="/settings/plugins"' in page.text
         assert plugins.owner_name("/settings/plugins") == "" and plugins.owner_name("/finance/transactions") == "Purse"
         plugins.switch(conn, "contacts", True)
+
+
+def test_curogame_is_gone_and_its_games_stay_in_curotrack(client, monkeypatch, tmp_path):
+    """István 2026-12-27 (D35): games are only tracked. A stored choice naming Curogame loads without it, its address leads to
+    Curotrack, its collections are Curotrack's and Steam is one of Curotrack's own sources."""
+    from src import plack_collections, plack_web
+
+    with _db(tmp_path) as conn:
+        db.set_app_meta(conn, plugins.KEY, '{"on": ["curotrack", "curogame"], "off": []}')
+        plugins.load(conn)
+        assert "curotrack" in plugins.on_keys() and "curogame" not in plugins.on_keys() and "curogame" not in plugins.BY_KEY
+    got = client.get("/curogame?open=abc", headers={"accept": "text/html"}, follow_redirects=False)
+    assert got.status_code == 301 and got.headers["location"] == "/curotrack?open=abc"
+    assert "steam" in plack_web.PLACK_SOURCES
+    monkeypatch.setattr(db, "plack_collections", lambda conn: [{"uid": "c1", "name": "Played", "description": "", "part": "game",
+                                                                 "rules_json": "", "entries": [], "has_picture": False}])
+    assert plack_collections.listing(None, [])[0]["part"] == ""

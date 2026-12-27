@@ -24,7 +24,7 @@ Curodav Mini:
 
 Curoread:
 
-- Anime, films and series show only while Curofinn is on, and games only while Curogame is on.
+- Anime, films and series show only while Curofinn is on. Games no longer show: they are only tracked, in Curotrack on the web.
 - The year in review is now Curoread Marginalia. Curosound's is Curosound Replay.
 
 ## [8.5.6.5] Histria

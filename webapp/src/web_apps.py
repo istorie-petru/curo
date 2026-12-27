@@ -1,4 +1,4 @@
-"""Curotrack and its players (Curoread, Curofinn, Curosound, Curogame, Curocast) and Pineart: where each opens (a path under Curo's
+"""Curotrack and its players (Curoread, Curofinn, Curosound, Curocast) and Pineart: where each opens (a path under Curo's
 one address; no host name of its own, D31), whether the profile menu links to it and whether it is switched on. Kept in
 app_meta and cached, since every request reads it.
 """
@@ -17,10 +17,9 @@ APPS = (("plack", "Curotrack", "list-checks", "The lists of what you read, watch
         ("curoread", "Curoread", "book-open", "Books, comics and manga", "curoread"),
         ("curofinn", "Curofinn", "film", "Anime, films and series", "curofinn"),
         ("sound", "Curosound", "music", "Your music", "curosound"),
-        ("curogame", "Curogame", "gamepad-2", "The games you play", "curogame"),
         ("curocast", "Curocast", "rss", "Feeds and articles", "curocast"),
         ("pineart", "Pineart", "image", "Pictures, photos, boards and collections", "pineart"))
-SETTINGS = ("plack", "curoread", "curofinn", "sound", "curogame", "curocast", "pineart")  # the ones with a settings page of their own
+SETTINGS = ("plack", "curoread", "curofinn", "sound", "curocast", "pineart")  # the ones with a settings page of their own
 # Where each app's page is. The keys stay the ones stored in Curodav's web_apps setting ("plack", "sound"), so an imported
 # database keeps its addresses; only the pages moved.
 PATHS = {"plack": "/curotrack", "sound": "/sound"}

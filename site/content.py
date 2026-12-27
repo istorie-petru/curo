@@ -11,7 +11,6 @@ ICONS = {  # Lucide paths, MIT licence
     "curofinn": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/>',
     "curosound": '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
     "curocast": '<path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>',
-    "curogame": '<line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>',
     "phone": '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
     "monitor": '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
     "globe": '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
@@ -81,7 +80,7 @@ PLUGINS = [
       ("Collections", "Your own shelves, by space, genre or anything else."),
       ("Details found for you", "Covers and details looked up from public sources when you ask, never without it."),
       ("Stats", "What you finished each month, and how this year compares with last."),
-      ("The players", "Curoread, Curofinn, Curosound, Curogame and Curocast open what Curotrack lists.")],
+      ("The players", "Curoread, Curofinn, Curosound and Curocast open what Curotrack lists; games are tracked in Curotrack itself.")],
      [], []),
     ("curoread", "Curoread", "Books, comics and manga to read",
      "Curoread", "Curoread is the reader for the books, comics and manga on your server. It remembers your page on every device.",
@@ -116,12 +115,6 @@ PLUGINS = [
       ("Podcasts", "Follow a show, listen in the browser, and your place is kept to the second."),
       ("Quiet by design", "A new feed shows its newest few articles, not a flood.")],
      ["Curotrack"], ["Curocast for Android"]),
-    ("curogame", "Curogame", "The games you play",
-     "Curogame", "Curogame lists the games you are playing, the ones you finished and the ones you want to try, next to your books and films.",
-     None, "",
-     [("Playing, finished, next", "The same calm lists as the rest of Curotrack."),
-      ("Hours and scores", "Track hours played and rate what you finished.")],
-     ["Curotrack"], []),
 ]
 
 PRIVACY = """

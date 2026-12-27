@@ -1,4 +1,4 @@
-"""Curotrack's players (Curoread, Curofinn, Curogame; István 2026-12-26): their own pages and sidebars, their own collections,
+"""Curotrack's players (Curoread, Curofinn; István 2026-12-26): their own pages and sidebars, their own collections,
 and the profile menu marking the app you are in."""
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ def test_a_player_has_home_browse_and_its_collections_not_tracking(client):  # n
 
 def test_the_profile_menu_marks_the_player_you_are_in(client):  # noqa: F811
     """Curoread and Curofinn borrow Curotrack's page; the menu still marks themselves."""
-    for path, name in (("/curoread", "Curoread"), ("/curofinn", "Curofinn"), ("/curogame", "Curogame"), ("/curotrack", "Curotrack")):
+    for path, name in (("/curoread", "Curoread"), ("/curofinn", "Curofinn"), ("/curotrack", "Curotrack")):
         page = client.get(path).text
         assert _marked(page) == [name], path
     assert _marked(client.get("/").text) == ["Curo"]

@@ -1,4 +1,4 @@
-/* The players of Curotrack (Curoread, Curofinn, Curogame; István 2026-12-26): what reads and plays, not what tracks.
+/* The players of Curotrack (Curoread, Curofinn; István 2026-12-26; Curogame went 2026-12-27, D35): what reads and plays, not what tracks.
    Home goes on with what is in hand; Browse holds only what has a file on the server; Collections are the player's own, with
    Reading (Watching, Playing) built in: it fills itself with what was started and not finished, so nothing is "planned" just
    because it was downloaded. A series, a comic run, a film series and a TV show open like an album in Curosound: a big cover,
@@ -13,15 +13,14 @@
     const WORDS = {
       read: { reading: t("Reading"), readingIcon: "book-open", none: t("Nothing to read here yet"), noneNote: t("Add a book, a comic or a manga with its file, or find one in Curotrack."), volume: t("Volume %(n)s"), series: t("Series"), go: t("Read"), next: t("Read next"), going: t("Continue reading") },
       finn: { reading: t("Watching"), readingIcon: "tv", none: t("Nothing to watch here yet"), noneNote: t("Add a film or the episodes of a series with their files, or find one in Curotrack."), volume: t("Part %(n)s"), series: t("Film series"), go: t("Play"), next: t("Play next"), going: t("Continue watching") },
-      game: { reading: t("Playing"), readingIcon: "gamepad-2", none: t("No games here yet"), noneNote: t("Add a game you play, or find one in Curotrack."), volume: t("Part %(n)s"), series: t("Series"), go: t("Play"), next: t("Play next"), going: t("Go on with") },
     }[KEY];
     const lib = () => k.lib(), byUid = () => k.byUid();
     const fold = (s) => (s || "").normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
     const enc = encodeURIComponent;
 
     // ---- what is here ----
-    // Downloaded: a book or comic with its file, a film or show with a video on the server. Games have no file, so every game is here.
-    const hasFile = (i) => KEY === "game" || (i.files && i.files.length > 0) || !!(i.screen && i.screen.count);
+    // Downloaded: a book or comic with its file, a film or show with a video on the server.
+    const hasFile = (i) => (i.files && i.files.length > 0) || !!(i.screen && i.screen.count);
     const done = (i) => i.status === "finished" || (i.readable && i.read_fraction >= 0.995) || (i.screen && i.screen.count && !i.screen.next);
     const started = (i) => (i.readable && i.read_fraction > 0) || !!(i.screen && i.screen.played_at);
     // Reading: what was given In progress, or opened and not finished; never what was only planned or downloaded.
@@ -83,7 +82,7 @@
     function figures(here) {
       const fin = here.filter(done), authors = new Set(here.flatMap((i) => i.authors || [])).size;
       const box = h("div", { class: "plr-figs" },
-        fig("blue", KEY === "game" ? "gamepad-2" : KEY === "finn" ? "film" : "library", here.length, KEY === "game" ? t("Games") : t("On the server")),
+        fig("blue", KEY === "finn" ? "film" : "library", here.length, t("On the server")),
         fig("green", WORDS.readingIcon, reading().length, WORDS.reading),
         fig("purple", "check-check", fin.length, t("Finished")));
       if (KEY === "finn") box.append(fig("orange", "tv", here.reduce((n, i) => n + ((i.screen && i.screen.watched) || 0), 0), t("Episodes watched")));
@@ -112,9 +111,9 @@
       })));
     }
     // The people held most (István 13:21, after the "Popular author" card of his example): authors in Curoread; directors,
-    // creators and studios in Curofinn; developers in Curogame (Curo keeps them all as the entry's people, media.py
+    // creators and studios in Curofinn (Curo keeps them all as the entry's people, media.py
     // AUTHOR_LABELS). Most held first; each row says what they make (their genre held most, else the kind) and opens their page.
-    const PEOPLE = { read: t("Authors"), finn: t("Directors and creators"), game: t("Developers") }[KEY];
+    const PEOPLE = { read: t("Authors"), finn: t("Directors and creators") }[KEY];
     function authorsPanel(here) {
       const by = new Map();
       here.forEach((i) => (i.authors || []).filter((a) => a && a.trim()).forEach((a) => {
@@ -295,7 +294,7 @@
     }
 
     // ---- Settings: what this player has of its own, then where the shared things are set ----
-    const NAME = { read: "Curoread", finn: "Curofinn", game: "Curogame" }[KEY];
+    const NAME = { read: "Curoread", finn: "Curofinn" }[KEY];
     function settingsPage() {
       const own = [k.setLink(WORDS.readingIcon, WORDS.reading, t("Fills itself with what you started and did not finish"), "#/reading"),
         k.setLink("layers", t("Collections"), tn("%(num)s collection of its own", "%(num)s collections of its own", k.collections().length), "#/collections")];

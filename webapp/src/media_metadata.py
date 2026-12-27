@@ -43,8 +43,7 @@ SOURCES = {
     "steam": {"used_for": "Games: title, year, studio and cover from the Steam store", "keyed": False},
 }
 # Which app's settings page lists each source (Settings > Plugins, István 2026-12-27); Curotrack's lists them all.
-SOURCE_APPS = {"curoread": ("openlibrary", "googlebooks", "anilist", "mangadex"), "curofinn": ("anilist", "tvmaze", "tmdb", "itunes"),
-               "curogame": ("steam",)}
+SOURCE_APPS = {"curoread": ("openlibrary", "googlebooks", "anilist", "mangadex"), "curofinn": ("anilist", "tvmaze", "tmdb", "itunes")}  # Curotrack's lists them all, Steam (games) among them
 
 
 class LookupError_(Exception):

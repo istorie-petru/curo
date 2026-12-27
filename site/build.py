@@ -181,7 +181,7 @@ def features():
 <h2 style="font-size:22px;margin:16px 0 14px">The secretary</h2><div class="grid3">{card("curodav")}{card("curonotes")}</div>
 <h2 style="font-size:22px;margin:40px 0 14px">Study, writing and money</h2><div class="grid3">{card("curodemic")}{card("documents")}{card("purse")}</div>
 <h2 style="font-size:22px;margin:40px 0 4px">What you read, watch and hear</h2><p class="lead" style="margin-bottom:14px;font-size:16px">Curotrack keeps the lists. The players open what it lists, so they switch on with it.</p>
-<div class="grid3">{card("curotrack")}{card("curoread")}{card("curofinn")}{card("curosound")}{card("curocast")}{card("curogame")}</div>
+<div class="grid3">{card("curotrack")}{card("curoread")}{card("curofinn")}{card("curosound")}{card("curocast")}</div>
 </div>
 <section class="band"><div class="wrap"><h2>In every part of Curo</h2><p class="lead">What the core gives every plugin.</p><div class="grid3">
 <div class="card"><span class="ic">{icon("power")}</span><h3>Switch anything off</h3><p>Turn a plugin off and it is gone from every page. Its data stays for when you want it back.</p></div>
@@ -196,7 +196,7 @@ def features():
 def plugin_page(p):
     key, name, short, title, lead, img, caption, feats, needs, apps = p
     groups = [("The secretary", ["curodav", "curonotes"]), ("Study and money", ["curodemic", "documents", "purse"]),
-              ("Media", ["curotrack", "curoread", "curofinn", "curosound", "curocast", "curogame"])]
+              ("Media", ["curotrack", "curoread", "curofinn", "curosound", "curocast"])]
     side = "".join(f"<h4>{g}</h4>" + "".join(f'<a href="{k}.html"{" aria-current=page" if k == key else ""}>{E(BY_KEY[k][1])}</a>' for k in ks) for g, ks in groups)
     pic = f'<figure>{shot(img, caption)}<figcaption>{E(caption)}</figcaption></figure>' if img else ""
     grid = "".join(f"<div><h3>{E(t)}</h3><p>{E(x)}</p></div>" for t, x in feats)

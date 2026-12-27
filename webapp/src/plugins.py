@@ -5,7 +5,7 @@ A plugin only decides what is VISIBLE: its sidebar links, its pages, its setting
 there again when it comes back on ("plugins are all about what is visible, not what exists"). The phone and desktop API keeps answering
 for data whose plugin is off, so a phone never loses what it holds because a page was hidden in the browser.
 
-A plugin can need another (`needs`): the players of Curotrack's family (Curoread, Curofinn, Curosound, Curogame, Curocast) need
+A plugin can need another (`needs`): the players of Curotrack's family (Curoread, Curofinn, Curosound, Curocast) need
 Curotrack, which keeps the lists they report to. A plugin cannot be turned on while what it needs is off, and a plugin that others need
 cannot be turned off while they are on; the refusal names them (`Refused`).
 
@@ -68,7 +68,7 @@ PLUGINS: tuple[Plugin, ...] = (
     Plugin("curoread", "Curoread", "Books, comics and manga, with the reader", "book-open", needs=("curotrack",)),
     Plugin("curofinn", "Curofinn", "Anime, films and series, with the player", "film", needs=("curotrack",)),
     Plugin("curosound", "Curosound", "Your music, with the player", "music", needs=("curotrack",)),
-    Plugin("curogame", "Curogame", "The games you play", "gamepad-2", needs=("curotrack",)),
+    # Curogame is gone (István 2026-12-27, D35): games are not played in Curo, only tracked, so they live in Curotrack alone.
     Plugin("curocast", "Curocast", "Feeds, articles and podcasts", "rss", needs=("curotrack",), modules=("feeds",)),
     # Pineart came back as a plugin (István 2026-12-26 16:14, D25): for one person, on Curo's sign-in, with photos and collections.
     Plugin("pineart", "Pineart", "Pictures you collect and photos you keep: a feed, boards and collections", "image", modules=("pineart",)),
@@ -84,7 +84,7 @@ PAGES: tuple[tuple[str, str], ...] = (
     ("/notebook", "notebook"), ("/documents", "texign"), ("/university", "academic"), ("/academic", "academic"), ("/teaching", "teaching"),
     ("/finance", "finance"),
     ("/curotrack", "curotrack"), ("/library", "library"), ("/plack", "library"), ("/opds", "library"),
-    ("/curoread", "curoread"), ("/curofinn", "curofinn"), ("/curogame", "curogame"), ("/sound", "curosound"), ("/music", "curosound"),
+    ("/curoread", "curoread"), ("/curofinn", "curofinn"), ("/curogame", "curotrack"), ("/sound", "curosound"), ("/music", "curosound"),
     ("/curocast", "curocast"), ("/feeds", "curocast"), ("/pineart", "pineart"),
 )
 OPTIONS = {o.key: p.key for p in PLUGINS for o in p.options}  # option key -> its plugin
@@ -94,7 +94,7 @@ OPTION = {o.key: o for p in PLUGINS for o in p.options}
 GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Curodav", ("tasks", "calendar", "explorer", "habits", "contacts", "curonotes")),
     ("Curodemic", ("academic", "documents", "lecture_notes", "citations")),
-    ("Curotrack", ("curotrack", "curoread", "curofinn", "curosound", "curogame", "curocast")),
+    ("Curotrack", ("curotrack", "curoread", "curofinn", "curosound", "curocast")),
     ("More", ("purse", "pineart")),
 )
 ROW_NAMES = {"curonotes": "Notes", "curotrack": "Curotrack"}  # a plugin's name in its group's list, where the label says the rest
@@ -118,7 +118,7 @@ def plugins_for(old: set[str]) -> set[str]:
     if "finance" in old:
         on.add("purse")
     if "library" in old:  # the old Library was Curotrack and Sound together: every part of it comes over
-        on |= {"curotrack", "curoread", "curofinn", "curosound", "curogame"}
+        on |= {"curotrack", "curoread", "curofinn", "curosound"}
     if "pineart" in old or "feeds" in old:  # Feeds lived in Pineart at the end; its articles are Curocast's now
         on |= {"curotrack", "curocast"}
     if "pineart" in old:  # and Pineart itself is a plugin again (D25)
@@ -273,7 +273,7 @@ def page_owner(path: str) -> str | None:
 
 # The page a plugin opens on, for Home while the secretary is off.
 FRONT = {"curonotes": "/notebook", "curodemic": "/academic", "documents": "/documents", "purse": "/finance/transactions",
-         "curotrack": "/curotrack", "curoread": "/curoread", "curofinn": "/curofinn", "curosound": "/sound", "curogame": "/curogame",
+         "curotrack": "/curotrack", "curoread": "/curoread", "curofinn": "/curofinn", "curosound": "/sound",
          "curocast": "/curocast"}
 
 
@@ -315,7 +315,7 @@ SETTINGS = {"calendar": (("Calendar", "/settings/calendar"),), "tasks": (("Tasks
             "purse": (("Purse", "/settings/finance"),), "curotrack": (("Curotrack", "/settings/web-apps/plack"),),
             "curosound": (("Curosound", "/settings/web-apps/sound"),), "curocast": (("Curocast", "/settings/web-apps/curocast"),),
             "curoread": (("Curoread", "/settings/web-apps/curoread"),), "curofinn": (("Curofinn", "/settings/web-apps/curofinn"),),
-            "curogame": (("Curogame", "/settings/web-apps/curogame"),), "pineart": (("Pineart", "/settings/web-apps/pineart"),)}
+            "pineart": (("Pineart", "/settings/web-apps/pineart"),)}
 
 
 def rows() -> list[dict]:

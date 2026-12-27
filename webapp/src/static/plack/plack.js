@@ -17,7 +17,8 @@
   const STATUSES = ["current", "planned", "finished", "paused", "dropped"];
   const NEUTRAL = { current: "In progress", planned: "Planned", finished: "Finished", paused: "On hold", dropped: "Dropped" };
   // Curo's parts (2026-12-25): Curotrack (/curotrack) lists everything you track; its players each show their own kinds with the same
-  // look: Curoread (/curoread) books, comics and manga, Curofinn (/curofinn) anime, films and series, Curogame (/curogame) games.
+  // look: Curoread (/curoread) books, comics and manga, Curofinn (/curofinn) anime, films and series. Games are
+  // only tracked, in Curotrack (Curogame went, István 2026-12-27, D35).
   // `kinds` are what a part holds, `find` what Search asks the sources for. The body's data-parts names the parts that are switched on.
   const PARTS = {
     track: { kinds: ["book", "comic", "manga", "article", "anime", "film", "tv", "game", "podcast"], find: ["book", "manga", "anime", "tv", "film"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") },
@@ -25,7 +26,6 @@
       add: { title: t("Add a book"), label: t("Drop books, comics or manga here, or choose them"), done: t("Added to Curoread") } },
     finn: { kinds: ["anime", "film", "tv"], find: ["anime", "film", "tv"], headings: { current: t("Watching"), planned: t("To watch") }, plan: t("Plan to watch"), going: t("Watching now"), none: t("No anime, films or series yet"), drop: t("Films and episodes"),
       add: { title: t("Add a film or series"), label: t("Drop films or episodes here, or choose them"), done: t("Added to Curofinn") } },
-    game: { kinds: ["game"], find: [], headings: { current: t("Playing"), planned: t("To play") }, plan: t("Plan to play"), going: t("Playing now"), none: t("No games yet"), drop: t("Books, comics, films and episodes") },
   };
   const PART_KEY = PARTS[document.body.dataset.part] ? document.body.dataset.part : "track", PART = PARTS[PART_KEY];
   // Curotrack is for tracking, its players for reading and playing (István 2026-12-26): Curotrack's places are Tracking and its
@@ -35,8 +35,8 @@
   const LIST = TRACKS ? "tracking" : "library";
   const PARTS_ON = (document.body.dataset.parts || "track").split(",").filter((k) => PARTS[k]);
   // A podcast is listed here and heard in Curocast, which keeps its episodes (podcasts.py).
-  const PART_OF = { book: "read", comic: "read", manga: "read", anime: "finn", film: "finn", tv: "finn", game: "game", article: "track", podcast: "track" };
-  const PART_PATH = { track: "/curotrack", read: "/curoread", finn: "/curofinn", game: "/curogame" };
+  const PART_OF = { book: "read", comic: "read", manga: "read", anime: "finn", film: "finn", tv: "finn", game: "track", article: "track", podcast: "track" };
+  const PART_PATH = { track: "/curotrack", read: "/curoread", finn: "/curofinn" };
   const HEADINGS = { current: "Watching and reading", planned: "To watch or read", finished: "Finished", paused: "On hold", dropped: "Dropped", ...PART.headings };
   // The kinds the tabs offer, in this order, when the library holds any; Search asks the sources for these five.
   const KINDS = [["book", "Books"], ["manga", "Manga"], ["comic", "Comics"], ["article", "Articles"], ["tv", "Series"], ["anime", "Anime"], ["film", "Films"], ["game", "Games"], ["podcast", "Podcasts"]];
@@ -66,7 +66,7 @@
   // ---- small helpers ----
   const h = cd.h, icon = cd.icon;
   const empty = (text) => cd("empty", { title: text, size: "compact" });
-  const PART_ICON = { track: "list-checks", read: "book-open", finn: "tv", game: "gamepad-2" };
+  const PART_ICON = { track: "list-checks", read: "book-open", finn: "tv" };
   const fold = (s) => (s || "").normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
   const failed = () => cd.toast(t("That did not work. Please try again."), { variant: "error" });
   const api = window.CurodavApi.open("plack", { media: true });
@@ -220,11 +220,11 @@
   }
 
   // In Curotrack an entry is tracked, not read or played: its button opens it in the player that is on.
-  const PLAYER_WORD = { read: t("Read in Curoread"), finn: t("Watch in Curofinn"), game: t("Open in Curogame") };
+  const PLAYER_WORD = { read: t("Read in Curoread"), finn: t("Watch in Curofinn") };
   function playerLink(item) {
     const own = PART_OF[typeOf(item.type)];
-    if (!own || own === "track" || !PARTS_ON.includes(own) || !(item.readable || (item.screen && item.screen.count) || own === "game")) return null;
-    return { label: PLAYER_WORD[own], icon: own === "read" ? "book-open" : own === "finn" ? "play" : "gamepad-2",
+    if (!own || own === "track" || !PARTS_ON.includes(own) || !(item.readable || (item.screen && item.screen.count))) return null;
+    return { label: PLAYER_WORD[own], icon: own === "read" ? "book-open" : "play",
       run: () => { location.href = PART_PATH[own] + "?open=" + encodeURIComponent(item.uid); } };
   }
 
@@ -411,7 +411,7 @@
   }
 
   // The other parts of Curotrack with what they hold, so an empty part still leads somewhere.
-  const PART_NAMES = { track: "Curotrack", read: "Curoread", finn: "Curofinn", game: "Curogame" };
+  const PART_NAMES = { track: "Curotrack", read: "Curoread", finn: "Curofinn" };
   function elsewhere() {
     const all = [...allByUid.values()];
     const cards = PARTS_ON.filter((k) => k !== PART_KEY).map((k) => {

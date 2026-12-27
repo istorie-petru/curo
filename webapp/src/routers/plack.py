@@ -21,9 +21,9 @@ PARTS = {
     "track": ("/curotrack", "Curotrack", "curotrack"),
     "read": ("/curoread", "Curoread", "curoread"),
     "finn": ("/curofinn", "Curofinn", "curofinn"),
-    "game": ("/curogame", "Curogame", "curogame"),
 }
-OLD_PARTS = {"books": "read", "asiart": "read", "video": "finn", "games": "game"}  # Curotrack's parts before Curo
+# Curotrack's parts before Curo; games are only tracked, in Curotrack itself (Curogame went, István 2026-12-27, D35).
+OLD_PARTS = {"books": "read", "asiart": "read", "video": "finn", "games": "track"}
 pages = APIRouter(tags=["plack"])
 
 
@@ -52,7 +52,9 @@ def finn_page(request: Request):
 
 @pages.get("/curogame")
 def game_page(request: Request):
-    return _part(request, "game")
+    """Curogame's address, from before it went (D35): its games are in Curotrack."""
+    query = request.url.query
+    return RedirectResponse("/curotrack" + (f"?{query}" if query else ""), status_code=301)
 
 
 @router.get("")

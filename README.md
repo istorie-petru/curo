@@ -16,7 +16,6 @@ and the API and MCP keep answering.
 | Curoread | Books, comics and manga, with the reader | Curotrack |
 | Curofinn | Anime, films and series, with the player | Curotrack |
 | Curosound | Music, with the player | Curotrack |
-| Curogame | The games you play | Curotrack |
 | Curocast | Feeds, articles, saved links and podcasts | Curotrack |
 | Pineart | Pictures you collect and photos you keep: a feed, boards and collections | |
 

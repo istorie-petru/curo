@@ -2,7 +2,7 @@
 # address, each at a path of its own (/sound, /pineart); there is no host name per app (decision of 2026-12-27).
 # Sourced by scripts/curo-ctl, never run on its own.
 
-WEB_APP_PATHS=(curotrack curoread curofinn sound curogame curocast pineart)  # web_apps.py's pages, in its order
+WEB_APP_PATHS=(curotrack curoread curofinn sound curocast pineart)  # web_apps.py's pages, in its order
 
 apps_usage() {
   err "Usage: curo-ctl apps [list]. Web apps live under Curo's address: /sound, /pineart; Settings, Web apps switches them."
