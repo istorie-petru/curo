@@ -591,5 +591,20 @@
  "Check it, or compact and reindex it": "Verific-o sau compactează și reindexeaz-o",
  "All data as spreadsheets (.zip)": "Toate datele ca foi de calcul (.zip)",
  "One .zip of calendars and address books; one kind or spreadsheets in ⋯": "Un .zip cu calendare și agende; un singur tip sau foi de calcul în ⋯",
- "Export one kind": "Exportă un singur tip"
+ "Export one kind": "Exportă un singur tip",
+ "As spreadsheets": "Ca foi de calcul",
+ "Notes as one document": "Notițele ca un singur document",
+ "Other ways to export everything": "Alte feluri de a exporta tot",
+ "Calendars and address books in one .zip": "Calendare și agende într-un .zip",
+ "One kind": "Un singur tip",
+ "Calendar, tasks, contacts, notes and the rest": "Calendar, sarcini, contacte, notițe și restul",
+ "For MyAnimeList, AniList and Letterboxd": "Pentru MyAnimeList, AniList și Letterboxd",
+ "Cited sources": "Surse citate",
+ "All, as JSON": "Toate, ca JSON",
+ "Files or a spreadsheet": "Fișiere sau o foaie de calcul",
+ "Calendars, address books and tables": "Calendare, agende și tabele",
+ "A library list": "O listă din bibliotecă",
+ "Same titles are updated": "Titlurile la fel se actualizează",
+ "Keep deleted items": "Păstrează elementele șterse",
+ "Then the sync cleanup removes them": "Apoi curățenia sincronizării le șterge"
 }

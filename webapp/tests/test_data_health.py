@@ -421,7 +421,7 @@ class TestDataMaintenanceRedesign2026_08_26:
         # 2026-09-11: moved into the Database card's context menu (routine
         # housekeeping, grouped with Check integrity/Compact & reindex)...
         assert 'action="/settings/purge-completed"' in body
-        assert "Purge completed (1)" in body
+        assert "1 done or archived" in body and "Delete them" in body  # the menu item is short, the count sits in the row (2026-12-27)
         # ...and no Danger zone anywhere: the full wipe moved behind the
         # Database card's own confirm-toast trigger (2026-09-09: a plain
         # button that opens a ccConfirmSheet, not a link to a modal page --

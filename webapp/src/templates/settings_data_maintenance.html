@@ -55,44 +55,40 @@
 
 
 {% call section_row('', id='export') %}{{ _("Export") }}{% endcall %}
-{# One row: Download all, and each kind in either format in its ⋯ (the old Data, Format and Download rows, Settings audit 3). #}
-{% set _std = [('events', 'Calendar', '.ics'), ('tasks', 'Tasks', '.ics'), ('contacts', 'Address book', '.vcf')] %}
-{% set _fixed = [('notes', 'Notes', '.zip'), ('finance', 'Purse', '.zip'), ('citations', 'Citations', '.csv'), ('glossary', 'Glossary', '.csv'), ('labels', 'Tags', '.json')] %}
-{% set _menu = [{'label': _('All data as spreadsheets (.zip)'), 'icon': 'table', 'href': '/export/download?data_type=all&format=csv'}] %}
-{% for key, name, ext in _std %}{% set _void = _menu.extend([{'label': name|tr ~ ' (' ~ ext ~ ')', 'icon': 'download', 'href': '/export/download?data_type=' ~ key ~ '&format=standard'}, {'label': name|tr ~ ' (.csv)', 'icon': 'table', 'href': '/export/download?data_type=' ~ key ~ '&format=csv'}]) %}{% endfor %}
-{% for key, name, ext in _fixed %}{% set _void = _menu.append({'label': name|tr ~ ' (' ~ ext ~ ')', 'icon': 'download', 'href': '/export/download?data_type=' ~ key}) %}{% endfor %}
-{% for u in university_items | default([]) %}{% set _void = _menu.append({'label': u.name|tr, 'icon': 'graduation-cap', 'href': '/export/download?' ~ ({'data_type': u.uid} | urlencode)}) %}{% endfor %}
+{# Tidy rows (István 2026-12-27): Everything with its other shapes in ⋯, one kind at a time in ⋯, the library lists in ⋯;
+   each menu names only what it gives (spreadsheets of one kind come in Everything's spreadsheet .zip). #}
+{% set _all_menu = [{'label': _('As spreadsheets'), 'icon': 'table', 'href': '/export/download?data_type=all&format=csv'},
+                    {'label': _('Full backup'), 'icon': 'archive', 'href': '/export/data.json'}] %}
+{% if module_on('notebook') %}{% set _void = _all_menu.append({'label': _('Notes as one document'), 'icon': 'file-text', 'form_action': '/notebook/export', 'fields': {'all': '1'}}) %}{% endif %}
+{% set _kinds_menu = [] %}
+{% for key, name in [('events', 'Calendar'), ('tasks', 'Tasks'), ('contacts', 'Contacts'), ('notes', 'Notes'), ('finance', 'Purse'), ('citations', 'Citations'), ('glossary', 'Glossary'), ('labels', 'Tags')] %}{% set _void = _kinds_menu.append({'label': name|tr, 'icon': 'download', 'href': '/export/download?data_type=' ~ key ~ ('&format=standard' if key in ('events', 'tasks', 'contacts') else '')}) %}{% endfor %}
+{% for u in university_items | default([]) %}{% set _void = _kinds_menu.append({'label': u.name|tr, 'icon': 'download', 'href': '/export/download?' ~ ({'data_type': u.uid} | urlencode)}) %}{% endfor %}
 <div class="card">
     <div class="settings-field-row">
         {{ row_badge('download') }}
-        <span class="settings-field-label">{{ _("Everything") }}<span class="settings-field-hint">{{ _("One .zip of calendars and address books; one kind or spreadsheets in ⋯") }}</span></span>
+        <span class="settings-field-label">{{ _("Everything") }}<span class="settings-field-hint">{{ _("Calendars and address books in one .zip") }}</span></span>
         <span class="spacer"></span>
-        {{ action_menu(_menu, _('Export one kind')) }}
+        {{ action_menu(_all_menu, _('Other ways to export everything')) }}
         <a class="btn btn-sm" href="/export/download?data_type=all&amp;format=standard">{{ icon('download', 'icon-sm') }} {{ _("Download") }}</a>
     </div>
-    {% if module_on('notebook') %}
-    <form class="settings-field-row" method="post" action="/notebook/export" id="notebook-export-form">
-        <input type="hidden" name="all" value="1">
-        {{ row_badge('download') }}
-        <span class="settings-field-label">{{ _("All notes as one document") }}<span class="settings-field-hint">{{ _("Format and options are set in Notebook settings; to export some notes, select them in the explorer") }}</span></span>
-        <span class="spacer"></span>
-        <button type="submit" class="btn btn-sm">{{ icon('download', 'icon-sm') }} {{ _("Export") }}</button>
-    </form>
-    {% endif %}
-    {{ menu_row('Full backup', 'Everything as one JSON file, to keep or to move to another server',
-                [{'label': _('Download'), 'icon': 'download', 'href': '/export/data.json'}], icon_name='archive') }}
-    {{ menu_row('Library lists', 'Anime and manga for MyAnimeList or AniList, films for Letterboxd, cited sources, everything as JSON',
+    {{ menu_row('One kind', 'Calendar, tasks, contacts, notes and the rest', _kinds_menu, icon_name='download') }}
+    {{ menu_row('Library lists', 'For MyAnimeList, AniList and Letterboxd',
                 [{'label': _('Anime'), 'icon': 'download', 'href': '/settings/library/export/anime'}, {'label': _('Manga'), 'icon': 'download', 'href': '/settings/library/export/manga'},
-                 {'label': _('Films'), 'icon': 'download', 'href': '/settings/library/export/films'}, {'label': _('Everything (JSON)'), 'icon': 'download', 'href': '/settings/library/export/all'},
-                 {'label': _('Cited sources (BibLaTeX)'), 'icon': 'download', 'href': '/settings/library/export/bib'}]) }}
+                 {'label': _('Films'), 'icon': 'download', 'href': '/settings/library/export/films'}, {'label': _('Cited sources'), 'icon': 'download', 'href': '/settings/library/export/bib'},
+                 {'label': _('All, as JSON'), 'icon': 'download', 'href': '/settings/library/export/all'}], icon_name='library') }}
 </div>
+
 {% call section_row('', collapsed=true) %}{{ _("Import") }}{% endcall %}
 <div class="card">
-    {{ link_row('/export/import-modal', 'Import', 'From files or a spreadsheet', modal=true) }}
+    <div class="settings-field-row">
+        {{ row_badge('upload') }}
+        <span class="settings-field-label">{{ _("Files or a spreadsheet") }}<span class="settings-field-hint">{{ _("Calendars, address books and tables") }}</span></span>
+        <span class="spacer"></span>
+        <a class="btn btn-sm" href="/export/import-modal" data-modal>{{ icon('upload', 'icon-sm') }} {{ _("Import") }}</a>
+    </div>
     <form class="settings-field-row" method="post" action="/settings/library/import" enctype="multipart/form-data" id="library-import-form">
-        <span class="settings-field-label">{{ _("Import a library list") }}
-            <span class="settings-field-hint">{{ _("An entry with the same title is updated, the rest are added") }}</span>
-        </span>
+        {{ row_badge('library') }}
+        <span class="settings-field-label">{{ _("A library list") }}<span class="settings-field-hint">{{ _("Same titles are updated") }}</span></span>
         <span class="spacer"></span>
         {{ upload_input('file', accept='.xml,.csv,.json', form='library-import-form', label='Choose a file') }}
         <button type="submit" class="icon-btn" title="{{ _("Import") }}" aria-label="{{ _("Import the list") }}">{{ icon('upload', 'icon-sm') }}</button>
@@ -101,10 +97,10 @@
 
 {% call section_row('', collapsed=true) %}{{ _("Cleanup") }}{% endcall %}
 <div class="card">
-    {{ select_row('/settings/data-health/sync-retention', 'sync-retention-form', 'days', 'Sync cleanup retention', 'Deleted items are kept this long before a cleanup removes them', retention_items, sync_gc.retention_days | string) }}
+    {{ select_row('/settings/data-health/sync-retention', 'sync-retention-form', 'days', 'Keep deleted items', 'Then the sync cleanup removes them', retention_items, sync_gc.retention_days | string) }}
     {{ menu_row('Completed tasks', completed_task_count ~ ' done or archived',
-                [{'label': _('Purge completed (') ~ completed_task_count ~ ')', 'icon': 'trash', 'danger': true, 'form_action': '/settings/purge-completed',
-                  'confirm': 'Delete every completed task (' ~ completed_task_count ~ ' task' ~ ('s' if completed_task_count != 1 else '') ~ ')? This cannot be undone.'}]) }}
+                [{'label': _('Delete them'), 'icon': 'trash', 'danger': true, 'form_action': '/settings/purge-completed',
+                  'confirm': 'Delete every completed task (' ~ completed_task_count ~ ' task' ~ ('s' if completed_task_count != 1 else '') ~ ')? This cannot be undone.'}], icon_name='check-circle') }}
 </div>
 
 {% call section_row('', collapsed=true) %}{{ _("Danger zone") }}{% endcall %}
