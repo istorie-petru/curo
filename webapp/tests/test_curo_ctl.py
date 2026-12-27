@@ -417,3 +417,14 @@ NGINX_SITE='{sites / "curo"}' refresh_nginx_site"""
     assert "install-nginx" not in _helpers(tmp_path, script), "a site already up to date is left alone"
     core = (SCRIPTS / "ctl" / "core.sh").read_text()
     assert core.count("refresh_nginx_site\n    home_access") == 2  # on every update, a redeploy or not
+
+
+def test_status_says_whether_home_reaches_the_page_and_the_folder_sync(tmp_path):
+    (tmp_path / ".env").write_text("CURO_SYNCTHING_PORT=22100\n")
+    base = """TARGET_PORT=8300; id() { echo 0; }; row() { echo "$*"; }
+ufw() { printf 'Status: active\\n\\n22/tcp ALLOW Anywhere\\n8300/tcp ALLOW 192.168.0.0/16 # curo at home\\n%s' "$EXTRA"; }
+firewall_status 2>&1"""
+    closed = _helpers(tmp_path, "EXTRA=''; " + base)
+    assert "page 8300 open, folder sync 22100 closed at home" in closed and "'curo-ctl update' opens port 22100" in closed
+    opened = _helpers(tmp_path, "EXTRA='22100 ALLOW 192.168.0.0/16\\n'; " + base)  # a rule added by hand, no protocol named
+    assert "folder sync 22100 open at home" in opened and "cannot reach" not in opened

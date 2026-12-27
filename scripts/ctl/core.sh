@@ -407,7 +407,7 @@ home_access() {
       ufw insert 1 allow proto tcp from "$net" to any port "$TARGET_PORT" comment 'curo at home' >/dev/null; added=1
     fi
     for proto in tcp udp; do
-      ufw status 2>/dev/null | grep -q "^${sync}/${proto} .*ALLOW.*${net}" && continue
+      ufw status 2>/dev/null | grep -qE "^${sync}(/${proto})? .*ALLOW.*${net}" && continue  # one without a protocol covers both
       ufw insert 1 allow proto "$proto" from "$net" to any port "$sync" comment 'curo folder sync at home' >/dev/null; added=1
     done
   done

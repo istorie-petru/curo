@@ -311,8 +311,14 @@ firewall_setup() {
 firewall_status() {
   if ! command -v ufw >/dev/null 2>&1; then row firewall "not set up" "'firewall setup' allows ssh only"; return 0; fi
   if [ "$(id -u)" -ne 0 ]; then row firewall "?" "run with sudo to see"; return 0; fi
-  if ufw status 2>/dev/null | grep -q '^Status: active'; then row firewall running "ufw, $(ufw status 2>/dev/null | grep -c ALLOW) allow rules"
-  else row firewall off "ufw is installed but inactive"; fi
+  local rules sync home
+  rules="$(ufw status 2>/dev/null || true)"
+  if ! grep -q '^Status: active' <<<"$rules"; then row firewall off "ufw is installed but inactive"; return 0; fi
+  sync="$(sync_port)"
+  home="page ${TARGET_PORT} $(grep -qE "^${TARGET_PORT}(/tcp)? .*ALLOW.*192\.168\." <<<"$rules" && echo open || echo closed)"
+  home="${home}, folder sync ${sync} $(grep -qE "^${sync}(/tcp)? .*ALLOW.*192\.168\." <<<"$rules" && echo open || echo closed) at home"
+  row firewall running "ufw, $(grep -c ALLOW <<<"$rules") allow rules; ${home}"
+  grep -qE "^${sync}(/tcp)? .*ALLOW.*192\.168\." <<<"$rules" || warn "Desktops at home cannot reach Curo's folder sync: 'curo-ctl update' opens port ${sync} to the home network."
 }
 
 # A site installed before 5.1.4 stops uploads at 50 MB; only that line of the installed nginx configuration is changed.
