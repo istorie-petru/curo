@@ -155,7 +155,8 @@ _LABELS = {
 def scope_for(conn: sqlite3.Connection, tool: str, args: dict[str, Any]) -> dict[str, Any] | None:
     """What `tool` with `args` will change: kind, key (None when it does not exist yet), summary and how to name it after.
     None when the tool changes nothing or its target cannot be found (the tool then reports the problem itself)."""
-    from . import api_service, note_versions
+    from . import api_service
+    from .plugins.curonotes import versions as note_versions
 
     label = _LABELS.get(tool)
     if label is None:
@@ -227,4 +228,5 @@ def run_tracked(conn: sqlite3.Connection, tool: str, args: dict[str, Any], run: 
 
 
 
-from . import academic_history, curotrack_history, entries_history, note_history  # noqa: E402, F401  (each registers its kinds in SNAPSHOTS and RESTORES)
+from . import academic_history, curotrack_history, entries_history  # noqa: E402, F401  (each registers its kinds in SNAPSHOTS and RESTORES)
+from .plugins.curonotes import history as note_history

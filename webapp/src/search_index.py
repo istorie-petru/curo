@@ -12,7 +12,7 @@ import sqlite3
 from typing import Any
 
 from .db.citation_library import fts_query
-from .note_search import (  # noqa: F401  the notes' index is Curonotes' (MG-2)
+from .plugins.curonotes.search import (  # noqa: F401  the notes' index is Curonotes' (MG-2)
     note_plain_text,
     refresh_notes,
     search_notes,
@@ -53,7 +53,7 @@ def install(conn: sqlite3.Connection) -> None:
         conn.execute(f"DELETE FROM {schema}.{fts}")
         conn.execute(f"INSERT INTO {schema}.{fts}(rowid, title, body) SELECT rowid, {title.format(r='r')}, {body.format(r='r')} "
                      f"FROM {schema}.{table} r")
-    from . import note_search
+    from .plugins.curonotes import search as note_search
 
     note_search.install(conn)
 

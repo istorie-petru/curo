@@ -349,7 +349,7 @@ def _summary(conn, tree, space: str, kind: str, folder: str, title: str, total: 
     summary = explorer.folder_summary(conn, title, icon, total, space, kind, folder)
     summary["agenda"] = None
     if space and space != explorer.UNFILED and not folder:
-        from .notebook import _folder_agenda
+        from ..plugins.curonotes.router import _folder_agenda
 
         summary["agenda"] = _folder_agenda(conn, space)
     return summary

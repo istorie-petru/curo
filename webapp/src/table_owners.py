@@ -96,8 +96,7 @@ FILES: dict[str, tuple[str, ...]] = {
     "plack": ("curotrack_*.py", "api_media.py", "book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
               "manga_folder.py", "db/media.py", "db/citation_library.py", "db/citations.py", "routers/plack.py", "routers/api_plack.py", "routers/api_video.py",
               "routers/media.py", "routers/opds.py"),
-    "curonotes": ("db/notebook.py", "db/note_body.py", "notes_files.py", "note_*.py", "notebook_*.py", "curonotes_db.py", "notes_interface.py", "api_notebook.py",
-                  "routers/notebook.py", "routers/notebook_export.py", "routers/api_notebook.py"),
+    "curonotes": ("plugins/curonotes/*.py",),
     "pineart": ("plugins/pineart/*.py",),
 }
 # Where a table is made or reshaped: these may name every table.

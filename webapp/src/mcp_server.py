@@ -15,7 +15,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any
 
-from . import access_tokens, api_calendar, api_contacts, api_teaching, api_history, book_search, api_library, api_service, api_sources, api_university, api_write, note_edits, note_versions
+from . import access_tokens, api_calendar, api_contacts, api_teaching, api_history, book_search, api_library, api_service, api_sources, api_university, api_write
+from .plugins.curonotes import edits as note_edits, versions as note_versions
 from . import api_log, mcp_more, mcp_note_guide, modules, release
 from .log import get_logger
 from .plugins.documents.texign import jobs as texign_jobs

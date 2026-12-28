@@ -14,8 +14,9 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from . import api_endnotes, api_library, api_service, api_write, clock, db, note_templates, note_versions, notebook_markdown, notebook_markdown_names, tags
-from .api_write import EditError
+from ... import api_endnotes, api_library, api_service, api_write, clock, db, tags
+from . import templates as note_templates, versions as note_versions, markdown as notebook_markdown, markdown_names as notebook_markdown_names
+from ...api_write import EditError
 
 MAX_BODIES = 100
 MAX_BLOCKS = 20000
@@ -164,7 +165,7 @@ def set_sources(conn: sqlite3.Connection, uid: str, sources: Any) -> dict[str, A
 def _edition_details(conn: sqlite3.Connection) -> dict[str, dict[str, str]]:
     """For each entry, what its editions say, read as db.get_citation reads it (the first edition that has a value)."""
     out: dict[str, dict[str, str]] = {}
-    from . import curotrack_interface
+    from ... import curotrack_interface
 
     for row in curotrack_interface.editions(conn):
         found = out.setdefault(row["citation_uid"], {})

@@ -60,7 +60,7 @@ def test_an_unknown_citation_or_a_lonely_apud_is_refused_and_nothing_is_saved(co
 
 
 def test_a_plain_footnote_still_works_and_the_web_importer_ignores_the_cite_syntax(conn):
-    from src.notebook_markdown import markdown_to_blocks
+    from src.plugins.curonotes.markdown import markdown_to_blocks
 
     plain = markdown_to_blocks("A[^1]\n\n[^1]: Just words", cite_notes=True)
     assert "Just words" in json.dumps(plain) and "data-cite" not in json.dumps(plain)

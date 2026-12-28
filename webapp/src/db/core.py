@@ -37,7 +37,7 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str, coldef: st
 
 def init_schema(conn: sqlite3.Connection) -> None:
     from .labels import backfill_group_rows
-    from .notebook import seed_builtin_notebook_fields
+    from ..plugins.curonotes.notebook_db import seed_builtin_notebook_fields
     from .sync import backfill_server_sync_writes
     from ..migrations import CUROTRACK_MOVED, applied_numbers, is_new, start_new
 

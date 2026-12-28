@@ -4,14 +4,14 @@ note's full page. The rows come from the same lists the explorer used for the no
 """
 
 from __future__ import annotations
-from . import i18n
+from ... import i18n
 
 import sqlite3
 from typing import Any
 from urllib.parse import urlencode
 
-from . import clock, db, explorer, modules, tags
-from .db import notebook as db_notebook
+from ... import clock, db, explorer, modules, tags
+from . import notebook_db as db_notebook
 
 VIEWS = (("all", i18n.N_("All notes"), "notebook"), ("pinned", i18n.N_("Pinned"), "pin"), ("recent", i18n.N_("Recent"), "clock"), ("journal", i18n.N_("Journal"), "calendar"),
          ("templates", i18n.N_("Templates"), "copy"), ("terms", i18n.N_("Entries"), "tag"))

@@ -117,7 +117,7 @@ def _rows(conn: sqlite3.Connection, sql: str) -> list[sqlite3.Row]:
 def from_db(conn: sqlite3.Connection) -> Names:
     """Every name in the library, read once. Contacts that share a name are told apart by their organisation."""
     notes: dict[str, dict[str, Any]] = {r[0]: {"title": r[1], "note_type": r[2] or ""} for r in _rows(conn, "SELECT uid, title, note_type FROM notebook_documents")}
-    from .db import entries as db_entries
+    from ...db import entries as db_entries
 
     entries = db_entries.entry_names(conn)
     contacts_rows = _rows(conn, "SELECT uid, full_name, org FROM contacts WHERE deleted_at IS NULL")
@@ -127,7 +127,7 @@ def from_db(conn: sqlite3.Connection) -> Names:
     contacts = {r[0]: (f"{r[1]}, {r[2]}" if seen[_fold(r[1])] > 1 and r[2] else r[1]) for r in contacts_rows}
     tasks = {r[0]: r[1] for r in _rows(conn, "SELECT uid, title FROM tasks")}
     events = {r[0]: (r[1], (r[2] or "")[:10]) for r in _rows(conn, "SELECT uid, title, start_at FROM events")}
-    from . import sources
+    from ... import sources
 
     handles = sources.handles(conn)  # Curodemic's, asked of Curodemic (MG-3)
     return Names(notes=notes, entries=entries, contacts=contacts, tasks=tasks, events=events, handles=handles)
@@ -148,7 +148,7 @@ def _rows_args(conn: sqlite3.Connection, sql: str, args: list[str]) -> list[sqli
 
 def for_content(conn: sqlite3.Connection, content: dict) -> Names:
     """Only the names one note's blocks point at, for writing that note as Markdown when it is saved."""
-    from .db.entries import _extract_footnote_citation_uids
+    from ...db.entries import _extract_footnote_citation_uids
 
     text = json.dumps(content)
     targets = sorted(set(re.findall(r'data-target-uid=\\"([^"\\]+)\\"', text)))
@@ -156,14 +156,14 @@ def for_content(conn: sqlite3.Connection, content: dict) -> Names:
     for kind, uid in re.findall(r'value=\\"(contact|task|event|entry):([^"\\]+)\\"', text):
         mentions.setdefault(kind, set()).add(uid)
     notes = {r[0]: {"title": r[1], "note_type": r[2] or ""} for r in _in(conn, "SELECT uid, title, note_type FROM notebook_documents WHERE uid IN (?)", targets)}
-    from .db import entries as db_entries
+    from ...db import entries as db_entries
 
     entries = db_entries.entry_names(conn, sorted(mentions.get("entry", ())))
     contacts = {r[0]: r[1] for r in _in(conn, "SELECT uid, full_name FROM contacts WHERE uid IN (?)", sorted(mentions.get("contact", ())))}
     tasks = {r[0]: r[1] for r in _in(conn, "SELECT uid, title FROM tasks WHERE uid IN (?)", sorted(mentions.get("task", ())))}
     events = {r[0]: (r[1], (r[2] or "")[:10]) for r in _in(conn, "SELECT uid, title, start_at FROM events WHERE uid IN (?)", sorted(mentions.get("event", ())))}
     cited = _extract_footnote_citation_uids(content)
-    from . import sources
+    from ... import sources
 
     every = sources.handles(conn) if cited else {}
     handles = {ref: every[ref] for ref in cited if ref in every}

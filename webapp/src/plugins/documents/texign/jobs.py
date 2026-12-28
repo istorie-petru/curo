@@ -121,7 +121,7 @@ def run_next(conn: sqlite3.Connection) -> bool:
     job = _claim(conn)
     if job is None:
         return False
-    from .... import notebook_export
+    from ...curonotes import export as notebook_export
     from . import library, spec as specs
 
     try:

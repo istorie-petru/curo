@@ -465,7 +465,7 @@ def _sync(conn: sqlite3.Connection) -> dict:
         return {"written": 0, "removed": 0, "kept": 0}
     _schema(conn)
     root.mkdir(parents=True, exist_ok=True)
-    from . import note_templates, notes_files
+    from .plugins.curonotes import templates as note_templates, files as notes_files
 
     note_templates.sync(conn)
     notes_files.sync(conn)
@@ -581,7 +581,8 @@ def start_scheduler(db_path) -> "threading.Event":
     """Keeps the tree current in the background: a pass every two minutes, from the first one a short while after start."""
     import threading
 
-    from . import db, notes_files
+    from . import db
+    from .plugins.curonotes import files as notes_files
     from .log import get_logger
 
     logger = get_logger(__name__)

@@ -71,7 +71,7 @@ def _ensure_note(conn: sqlite3.Connection, citation_uid: str) -> str:
 
 
 def _body(conn: sqlite3.Connection, uid: str) -> str:
-    from .note_edits import _body_end
+    from .plugins.curonotes.edits import _body_end
 
     text = api_write.note_markdown(conn, db.get_notebook_document_content(conn, uid) or {})
     return text[:_body_end(text)].rstrip()

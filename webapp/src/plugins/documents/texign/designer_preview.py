@@ -9,7 +9,8 @@ import re
 import sqlite3
 from html.parser import HTMLParser
 
-from .... import i18n, map_figures, notebook_latex, notebook_markdown
+from .... import i18n, map_figures
+from ...curonotes import latex as notebook_latex, markdown as notebook_markdown
 from . import designer
 from . import parts as made
 from . import questions, themes

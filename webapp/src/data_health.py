@@ -42,7 +42,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from . import notes_interface
+from .plugins.curonotes import interface as notes_interface
 
 # The top-level keys build_backup_payload always produces -- verify_backup
 # checks every one of these is present and holds a list (or, for the two

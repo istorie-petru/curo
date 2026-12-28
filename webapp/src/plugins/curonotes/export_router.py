@@ -2,7 +2,7 @@
 simple PDF (features/notebook-export.md). Mounted before the notebook router, whose /{uid} would catch these addresses."""
 
 from __future__ import annotations
-from .. import i18n
+from ... import i18n
 
 from urllib.parse import quote, urlencode
 
@@ -10,21 +10,21 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from markupsafe import Markup
 
-from .. import db
-from .. import modules
-from .. import tags as tag_store
-from ..deps import get_db, templates
-from ..plugins.documents.texign import jobs as texign_jobs
-from ..plugins.documents.texign import settings as texign_settings
-from ..plugins.documents.texign import spec as texign_spec
-from ..plugins.documents.texign import themes
+from ... import db
+from ... import modules
+from ... import tags as tag_store
+from ...deps import get_db, templates
+from ..documents.texign import jobs as texign_jobs
+from ..documents.texign import settings as texign_settings
+from ..documents.texign import spec as texign_spec
+from ..documents.texign import themes
 
 router = APIRouter(prefix="/notebook", tags=["notebook-export"])
 
 
 def export_options(conn) -> dict:
     """The export settings shown in Settings > Notebook: each choice with its options and the stored value."""
-    from .. import notebook_export, notebook_latex
+    from . import export as notebook_export, latex as notebook_latex
 
     ready = notebook_export.texign_ready(conn)
     chosen = texign_settings.get(conn)
@@ -39,7 +39,7 @@ def export_options(conn) -> dict:
             ("endnotes", i18n.N_("Endnotes at"), list(notebook_latex.ENDNOTES.items()), "list-end", "book"),
             ("theme", "Theme", list(themes.names(conn).items()), "palette", "texign"),
             ("cover", i18n.N_("Cover"), list(texign_settings.COVERS.items()), "book-image", "texign")]
-    from .. import modules
+    from ... import modules
 
     return {"texign_ready": ready, "documents_on": modules.is_enabled("texign"), "format": chosen["format"], "doc_class": chosen["doc_class"],
             "rows": [{"key": k, "label": label, "items": [{"uid": v, "name": n} for v, n in items], "value": chosen.get(k, ""), "icon": icon, "only": only}
@@ -49,7 +49,7 @@ def export_options(conn) -> dict:
 @router.get("/export")
 def export_modal(request: Request, uids: str = "", back: str = "", conn=Depends(get_db)):
     """The Export window for a selection: its sources and this export's choices, starting from the ones last used."""
-    from ..plugins.documents.texign import sources
+    from ..documents.texign import sources
 
     selected = [u if ":" in u else f"note:{u}" for u in uids.split(",") if u]
     settings = export_options(conn)
@@ -74,12 +74,12 @@ async def save_export_defaults(request: Request, conn=Depends(get_db)):
 @router.post("/export")
 async def export_notes(request: Request, conn=Depends(get_db)):
     """Builds the export and sends the file; the simple PDF answers with the print view's address instead."""
-    from .. import notebook_export, notebook_latex
+    from . import export as notebook_export, latex as notebook_latex
 
     form = await request.form()
     uids = [u for u in form.getlist("uids") if isinstance(u, str) and u][:500]
     if form.get("all") and not uids:
-        from ..db import notebook as db_notebook
+        from . import notebook_db as db_notebook
 
         uids = [r["uid"] for r in db_notebook.notebook_rows(conn)][:500]
     stored = {**texign_settings.get(conn), "title": ""}  # a choice the request leaves out is the one kept in Settings > Notebook
@@ -108,11 +108,11 @@ async def export_notes(request: Request, conn=Depends(get_db)):
 @router.get("/{uid}/sources.bib")
 def note_sources_bib(uid: str, conn=Depends(get_db)):
     """The sources this note cites, as a BibLaTeX file keyed by their handles."""
-    from .. import biblatex
+    from ... import biblatex
 
     if db.get_notebook_document(conn, uid) is None:
         raise HTTPException(404)
-    from .. import citation_handles
+    from ... import citation_handles
 
     return Response(biblatex.bib(conn, citation_handles.note_refs(conn, uid)), media_type="application/x-bibtex",
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote('sources.bib')}"})
@@ -121,9 +121,9 @@ def note_sources_bib(uid: str, conn=Depends(get_db)):
 @router.get("/print-many")
 def print_many(request: Request, uids: str = "", conn=Depends(get_db)):
     """Several notes as one printable page, each starting on a new page."""
-    from .. import notebook_html
+    from . import html as notebook_html
 
-    from ..plugins.documents.texign import sources
+    from ..documents.texign import sources
 
     try:
         notes = sources.resolve(conn, [u for u in uids.split(",") if u])[:50]
@@ -139,7 +139,7 @@ def print_many(request: Request, uids: str = "", conn=Depends(get_db)):
 @router.get("/{uid}/print")
 def print_document(uid: str, request: Request, conn=Depends(get_db)):
     """The note as a clean page to print or save as PDF; it opens the print dialog by itself."""
-    from .. import notebook_html
+    from . import html as notebook_html
 
     doc = db.get_notebook_document(conn, uid)
     if doc is None:

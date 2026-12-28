@@ -8,7 +8,8 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from . import clock, db, library_edit, notebook_fields, notes_files, tags
+from ... import clock, db, library_edit, tags
+from . import fields as notebook_fields, files as notes_files
 
 VIEW_KEY = "notebook_view"  # "live" (the default) or "markdown": where a note opens, the last view chosen with Ctrl+E
 LINE_NUMBERS_KEY = "notebook_line_numbers"  # "1" shows line numbers in the Markdown view

@@ -7,7 +7,7 @@ from cd_tags import tag
 from starlette.requests import Request
 
 from src import db
-from src.routers import notebook as router
+from src.plugins.curonotes import router
 
 
 @pytest.fixture()

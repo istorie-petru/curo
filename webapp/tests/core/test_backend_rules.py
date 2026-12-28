@@ -114,9 +114,9 @@ F_STRING_SQL_FILES = {
     "curodav_import.py",  # table and column names read from sqlite_master, quoted; values bound
     "curotrack_db.py", "curotrack_move.py",  # reviewed 2026-12-26: the schema name and Curotrack's fixed table list, column names read by PRAGMA; values bound
     "plugin_db.py",  # reviewed 2026-12-26: schema names and table lists of the plugins' own code, column names read by PRAGMA; values bound
-    "db/citation_library.py", "db/contacts.py", "db/core.py", "db/events.py", "db/labels.py", "db/notebook.py", "db/pages.py", "db/sync.py", "db/tasks.py", "api_activity.py", "api_history.py", "auto_backups.py", "api_service.py", "plugins/purse/finance.py", "migrations.py", "db/media.py", "calibre_library.py", "offline_sync.py", "search_index.py", "secret_store.py", "citation_handles.py",
+    "db/citation_library.py", "db/contacts.py", "db/core.py", "db/events.py", "db/labels.py", "plugins/curonotes/notebook_db.py", "db/pages.py", "db/sync.py", "db/tasks.py", "api_activity.py", "api_history.py", "auto_backups.py", "api_service.py", "plugins/purse/finance.py", "migrations.py", "db/media.py", "calibre_library.py", "offline_sync.py", "search_index.py", "secret_store.py", "citation_handles.py",
     "db/allocations.py", "plugins/curosound/loudness.py",  # reviewed 2026-12-22: "?" placeholder lists, a fixed column list and literal fragments
-    "sources.py", "notebook_markdown_names.py",  # reviewed 2026-12-22: a fixed column list and "LIKE ?" fragments joined in code, every value bound; PRAGMA of fixed table names
+    "sources.py", "plugins/curonotes/markdown_names.py",  # reviewed 2026-12-22: a fixed column list and "LIKE ?" fragments joined in code, every value bound; PRAGMA of fixed table names
     "academic_history.py", "db/citations.py", "curotrack_interface.py",  # reviewed 2026-12-28 (MG-3): moved out of api_history.py and db/notebook.py as they were; fixed WHERE and ORDER BY clauses
     "db/organisations.py",  # reviewed 2026-12-18: placeholder lists and a fixed CASE fragment only
     "study_page.py", "tags.py", "university_plan.py", "book_annotations.py",
@@ -135,9 +135,9 @@ F_STRING_SQL_FILES = {
     "stable_ids.py",  # reviewed 2026-12-21: table and column names are literals of its callers in code; every value is bound
     "hub_links.py",  # reviewed 2026-12-23: WHERE fragments are literals joined in code; every value is bound
     "curodemic_db.py",  # reviewed 2026-12-28: the schema is a database alias plugin_db gives, table and expressions from search_index.SOURCES; no values
-    "curonotes_db.py",  # reviewed 2026-12-28: the schema is a database alias plugin_db gives; no values
-    "note_search.py",  # reviewed 2026-12-28: the schema comes from PRAGMA database_list, the body column from table_info; no values
-    "notes_interface.py",  # reviewed 2026-12-28: fixed WHERE parts and ORDER BY chosen in code; every value is a parameter
+    "plugins/curonotes/db.py",  # reviewed 2026-12-28: the schema is a database alias plugin_db gives; no values
+    "plugins/curonotes/search.py",  # reviewed 2026-12-28: the schema comes from PRAGMA database_list, the body column from table_info; no values
+    "plugins/curonotes/interface.py",  # reviewed 2026-12-28: fixed WHERE parts and ORDER BY chosen in code; every value is a parameter
     "plugins/curocast/podcasts.py", "plugins/curocast/db.py", "plugins/curocast/collections.py",  # reviewed 2026-12-26: WHERE and ORDER fragments are literals picked in code, table and column names from the module's own dict; every value is bound
     "apps/split_plan.py",  # reviewed 2026-12-23: table names from table_owners and sqlite_master, column counts from PRAGMA; read-only hub
     "module_kit.py",  # reviewed 2026-12-06: only "?" placeholder lists and code-side WHERE and ORDER fragments; every value is bound

@@ -126,7 +126,7 @@ def test_calibre_itself_reads_and_checks_a_library_curodav_wrote(lib, tmp_path):
 # Curodav entries kept in the library
 
 from src import db, media_books  # noqa: E402
-from src.routers import notebook as notebook_router  # noqa: E402
+from src.plugins.curonotes import router as notebook_router  # noqa: E402
 
 
 @pytest.fixture()

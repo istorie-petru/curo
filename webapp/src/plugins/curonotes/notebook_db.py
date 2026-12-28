@@ -4,7 +4,7 @@ Part of the db package; src/db/__init__.py re-exports every name.
 """
 
 from __future__ import annotations
-from .. import i18n
+from ... import i18n
 
 import base64
 import hashlib
@@ -19,8 +19,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from .core import _HTML_TAG_RE, _WIKILINK_TARGET_RE, get_app_meta, set_app_meta
-from .labels import _attach_tags, _attach_tags_bulk, set_object_labels
+from ...db.core import _HTML_TAG_RE, _WIKILINK_TARGET_RE, get_app_meta, set_app_meta
+from ...db.labels import _attach_tags, _attach_tags_bulk, set_object_labels
 from .note_body import _has_json_column, _markdown_and_refs, _save_note_refs, _store_body, markdown_blocks, note_names
 
 
@@ -118,7 +118,7 @@ def list_notebook_documents(
         "templates" or "all" (backups).
     """
     if scope == "templates":  # templates are files (note_templates.py); what is listed is what the folder holds now
-        from .. import note_templates
+        from . import templates as note_templates
 
         note_templates.sync(conn)
     clauses: list[str] = []
@@ -145,7 +145,7 @@ def list_notebook_documents(
 def _folder_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """Every note (no templates) with just what folders need, so content is never loaded for a count. A note sits in one
     folder: its journal year, else its space, else Unfiled. Read once a request: the Notebook page asks four times."""
-    from .core import memo
+    from ...db.core import memo
 
     return memo(conn, ("folder rows",), lambda: _read_folder_rows(conn))
 
@@ -194,7 +194,7 @@ def list_notebook_subfolders(conn: sqlite3.Connection, space: str) -> list[dict[
 
 def get_journal_template(conn: sqlite3.Connection) -> str:
     """The uid of the template new journal entries start from, or an empty string."""
-    from .. import note_templates
+    from . import templates as note_templates
 
     uid = get_app_meta(conn, "notebook_journal_template") or ""
     if uid:
@@ -325,7 +325,7 @@ def recent_notebook_documents(conn: sqlite3.Connection, limit: int = 5) -> list[
 
 def list_notebook_folders(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
     """The home's folders: one per space that holds notes, with Unfiled last. A note sits in exactly one folder."""
-    from .labels import get_group_style
+    from ...db.labels import get_group_style
 
     counts: dict[tuple[str, str], dict[str, Any]] = {}
     for row in _folder_rows(conn):
@@ -377,7 +377,7 @@ def list_notebook_folder_documents(
 
 def _first_line(content_md: str, limit: int = 110) -> str:
     """The first line of a note's body text, for the list's subtitle: the first paragraph, quote or list item."""
-    from .. import notebook_markdown
+    from . import markdown as notebook_markdown
 
     try:
         blocks = notebook_markdown.markdown_to_blocks(content_md or "")
@@ -420,7 +420,7 @@ def delete_notebook_document(conn: sqlite3.Connection, uid: str) -> None:
     conn.execute("DELETE FROM notebook_documents WHERE uid = ?", (uid,))
     conn.execute("DELETE FROM object_labels WHERE object_type = 'notebook' AND object_id = ?", (uid,))
     conn.execute("DELETE FROM notebook_properties WHERE notebook_uid = ?", (uid,))
-    from .entries import forget_note
+    from ...db.entries import forget_note
 
     forget_note(conn, uid)
     conn.execute("DELETE FROM note_refs WHERE note_uid = ?", (uid,))
@@ -813,7 +813,7 @@ def set_notebook_document_content(conn: sqlite3.Connection, uid: str, content: d
     externalize_content_images(conn, content)
     changed = _store_body(conn, uid, content, datetime.now(timezone.utc).isoformat())
     if changed > 0:
-        from .entries import _rebuild_notebook_bibliography_from_footnotes, _rebuild_notebook_glossary_terms
+        from ...db.entries import _rebuild_notebook_bibliography_from_footnotes, _rebuild_notebook_glossary_terms
 
         _rebuild_notebook_links(conn, uid, content)
         _rebuild_notebook_glossary_terms(conn, uid, content)
@@ -941,7 +941,7 @@ def search_link_targets(
     q = (q or "").strip().lower()
     items: list[dict[str, Any]] = []
     if kinds != "doc":
-        from .entries import entry_kind_looks, list_glossary_terms
+        from ...db.entries import entry_kind_looks, list_glossary_terms
 
         looks = entry_kind_looks(conn)
         for e in list_glossary_terms(conn):
@@ -980,7 +980,7 @@ def notebook_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 
 def set_notebook_title(conn: sqlite3.Connection, uid: str, title: str) -> None:
-    from .media import _now
+    from ...db.media import _now
 
     conn.execute("UPDATE notebook_documents SET title = ?, updated_at = ? WHERE uid = ?", (title.strip(), _now(), uid))
     conn.commit()

@@ -15,7 +15,7 @@ from contextlib import closing
 import pytest
 
 from src import db, migrations
-from src.routers import notebook as notebook_router
+from src.plugins.curonotes import router as notebook_router
 from tests import legacy_layout
 
 COUNT = 10_000

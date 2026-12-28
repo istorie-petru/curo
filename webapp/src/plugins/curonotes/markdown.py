@@ -11,8 +11,8 @@ from __future__ import annotations
 import json
 import re
 
-from . import notebook_markdown_inline as inl
-from .notebook_markdown_names import Names
+from . import markdown_inline as inl
+from .markdown_names import Names
 
 CALLOUT_TYPES = ("note", "tip", "warning", "danger", "important")
 CALLOUT_ALIASES = {"info": "note", "abstract": "note", "summary": "note", "tldr": "note", "todo": "note", "example": "note",

@@ -218,7 +218,7 @@ def plain_text(markup: str) -> str:
 
 @lru_cache(maxsize=1)
 def _icons() -> tuple[dict[str, str], dict[str, str]]:
-    from . import icon_font
+    from ... import icon_font
 
     by_name = {name: chr(code) for name, code in icon_font.codes().items()}
     return by_name, {char: name for name, char in by_name.items()}

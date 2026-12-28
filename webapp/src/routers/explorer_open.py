@@ -25,7 +25,7 @@ def open_file(path: str, request: Request, conn=Depends(get_db)):
     frame = explorer_frame.context(conn, path)
     source, uid = found.get("source") or "", (found.get("open_url") or "").split("/")
     if source == "note":
-        from . import notebook
+        from ..plugins.curonotes import router as notebook
 
         return notebook.document_response(request, conn, uid[2], frame=frame)
     if source in ("book-file", "entry-file"):

@@ -24,7 +24,8 @@ from typing import Any
 from urllib.parse import unquote_plus, urlencode
 
 from .log import get_logger
-from . import drops, files_tree, note_templates, uploads, volumes
+from . import drops, files_tree, uploads, volumes
+from .plugins.curonotes import templates as note_templates
 from .plugins.curosound import watch as music_watch
 
 logger = get_logger(__name__)
@@ -145,7 +146,7 @@ def _in_photos(*rels: str) -> bool:
 def _notify(conn: sqlite3.Connection, *rels: str) -> None:
     """A change in the notes, music or photos folder is followed by a look at it, once things are quiet."""
     if any(_parts(r)[:2] == ["Collections", "Notes"] for r in rels):
-        from . import notes_files
+        from .plugins.curonotes import files as notes_files
 
         notes_files.sync(conn)
     if _in_music(*rels):
@@ -575,7 +576,7 @@ def _file_rows(conn, rel: str, files: list[Path]) -> list[dict[str, Any]]:
     here = rel + "/" if rel else ""
     made = {r[0]: (r[1], r[2]) for r in conn.execute("SELECT path, source, uid FROM file_tree WHERE path LIKE ? AND path NOT LIKE ?", (here + "%", here + "%/%"))}
     if _collection(rel) == "Notes":
-        from . import notes_files
+        from .plugins.curonotes import files as notes_files
 
         made.update({path: ("note", uid) for path, uid in notes_files.notes_by_path(conn, rel).items()})
     if _collection(rel) == "Books":

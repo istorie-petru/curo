@@ -215,7 +215,7 @@ def test_the_semester_has_a_credits_target_and_the_page_shows_the_progress(conn,
 
 def test_a_reading_points_at_a_library_book_with_a_page_and_a_category(conn, sem):
     book = db.upsert_citation(conn, {"uid": "b1", "type": "book", "title": "Cell Biology", "authors": [{"family": "Alberts", "given": "Bruce"}], "year": "2015"}) if False else None
-    from src.routers.notebook import db as _db  # noqa: F401
+    from src.plugins.curonotes.router import db as _db  # noqa: F401
     uid = db.upsert_citation(conn, {"type": "book", "title": "Cell Biology", "authors": [{"family": "Alberts", "given": "Bruce"}], "year": "2015"})
     t = up.save_reading(conn, sem, "Biology", task_uid=None, citation_id=uid, locator="ch. 3", category="obligatory", notes="Read twice")
     r = up.list_readings(conn, sem["uid"], "Biology")[0]
@@ -227,7 +227,7 @@ def test_a_reading_points_at_a_library_book_with_a_page_and_a_category(conn, sem
 
 
 def test_the_old_library_address_still_works():
-    from src.routers import notebook
+    from src.plugins.curonotes import router as notebook
 
     resp = notebook.legacy_citations("new", _request("/notebook/citations/new", b"x=1"))
     assert resp.status_code == 307 and resp.headers["location"] == "/notebook/sources/new?x=1"

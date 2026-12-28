@@ -14,8 +14,9 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from . import module_workers, notebook_latex, notebook_markdown
-from .plugins.documents.texign import citations, settings as texign_settings, sources, themes
+from ... import module_workers
+from . import latex as notebook_latex, markdown as notebook_markdown
+from ..documents.texign import citations, settings as texign_settings, sources, themes
 
 TEXIGN_TOOLS = ("lualatex", "biber")
 FORMATS = {"texign": "PDF with Texign", "print": "Simple PDF (print view)", "tex": "LaTeX source", "markdown": "Markdown"}
@@ -26,7 +27,7 @@ class ExportError(RuntimeError):
     pass
 
 
-BUNDLED = Path(__file__).resolve().parents[2] / "texign"
+BUNDLED = Path(__file__).resolve().parents[4] / "texign"
 
 
 def texign_root(conn) -> Path | None:

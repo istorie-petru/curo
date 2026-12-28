@@ -17,7 +17,7 @@ from typing import Any
 
 from .core import _HTML_TAG_RE, _collect_block_text
 from .citations import format_citation_display, get_citation
-from .notebook import get_notebook_document, get_notebook_document_content
+from ..plugins.curonotes.notebook_db import get_notebook_document, get_notebook_document_content
 
 
 def forget_note(conn: sqlite3.Connection, uid: str) -> None:
@@ -432,7 +432,7 @@ def entry_kind_looks(conn: sqlite3.Connection) -> dict[str, dict[str, str]]:
 
 def list_entry_mentions(conn: sqlite3.Connection, term_uid: str) -> list[dict[str, Any]]:
     """The notes an entry is attached to, newest edit first."""
-    from .. import notes_interface
+    from ..plugins.curonotes import interface as notes_interface
 
     uids = [r[0] for r in conn.execute("SELECT notebook_uid FROM notebook_glossary_terms WHERE term_uid = ?", (term_uid,))]
     return [{k: n[k] for k in ("uid", "title", "note_type")} for n in notes_interface.notes(conn, uids, newest_first=True)]
@@ -452,7 +452,7 @@ def list_entries_citing(conn: sqlite3.Connection, citation_uid: str) -> list[dic
 
 def list_notes_citing(conn: sqlite3.Connection, citation_uid: str) -> list[dict[str, Any]]:
     """The notes whose bibliography holds a citation, A to Z."""
-    from .. import notes_interface
+    from ..plugins.curonotes import interface as notes_interface
 
     uids = [r[0] for r in conn.execute("SELECT notebook_uid FROM notebook_citations WHERE citation_uid = ?", (citation_uid,))]
     return [{"uid": n["uid"], "title": n["title"]} for n in notes_interface.notes(conn, uids)]

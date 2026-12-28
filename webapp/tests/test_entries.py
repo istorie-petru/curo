@@ -63,7 +63,7 @@ def _request(path="/"):
 
 
 def test_the_entries_list_is_grouped_by_kind(conn):
-    from src.routers import notebook as router
+    from src.plugins.curonotes import router
 
     db.upsert_glossary_term(conn, {"term": "Entropy", "definition": "Disorder"})
     db.upsert_glossary_term(conn, {"term": "Berlin", "definition": "City", "kind": "Place"})
@@ -72,7 +72,7 @@ def test_the_entries_list_is_grouped_by_kind(conn):
 
 
 def test_creating_an_entry_saves_kind_alternate_names_and_wiki_note(conn):
-    from src.routers import notebook as router
+    from src.plugins.curonotes import router
 
     router.create_glossary_term(term="Karl Marx", definition="Philosopher", kind="Person", aliases="Marx, K. Marx", wiki_uid="w1",
                                 reference_keys=[], section_title=[], section_body=[], x_requested_with=None, conn=conn)
@@ -81,7 +81,7 @@ def test_creating_an_entry_saves_kind_alternate_names_and_wiki_note(conn):
 
 
 def test_the_view_modal_shows_where_an_entry_is_mentioned_and_its_wiki_note(conn):
-    from src.routers import notebook as router
+    from src.plugins.curonotes import router
 
     db.upsert_notebook_document(conn, {"uid": "w1", "title": "Marx wiki", "document_type": "full", "note_type": "", "blocks": [], "created_at": "2026-10-01", "updated_at": "2026-10-01"})
     db.upsert_notebook_document(conn, {"uid": "n1", "title": "Lecture", "document_type": "full", "note_type": "", "blocks": [], "created_at": "2026-10-01", "updated_at": "2026-10-01"})
@@ -92,7 +92,7 @@ def test_the_view_modal_shows_where_an_entry_is_mentioned_and_its_wiki_note(conn
 
 
 def test_the_hover_card_shows_kind_text_and_a_read_more_link(conn):
-    from src.routers import notebook as router
+    from src.plugins.curonotes import router
 
     uid = db.upsert_glossary_term(conn, {"term": "Berlin", "definition": "A city", "kind": "Place"})
     body = router.entry_card(uid, _request(), conn=conn).body.decode()
@@ -100,7 +100,7 @@ def test_the_hover_card_shows_kind_text_and_a_read_more_link(conn):
 
 
 def test_a_kind_typed_in_the_form_creates_that_kind(conn):
-    from src.routers import notebook as router
+    from src.plugins.curonotes import router
 
     router.create_glossary_term(term="Verdun", definition="Battle", kind="", kind_new="Battle", aliases="", wiki_uid="",
                                 reference_keys=[], section_title=[], section_body=[], x_requested_with=None, conn=conn)
@@ -187,7 +187,7 @@ def test_a_type_with_entries_cannot_be_deleted_but_an_unused_one_can(conn):
 
 
 def test_an_entry_form_saves_the_fields_of_its_type_and_the_view_shows_them(conn):
-    from src.routers import notebook as router
+    from src.plugins.curonotes import router
 
     db.save_entry_kind(conn, "", "Person", "user", "blue", [], ["Born", "Died"])
     router.create_glossary_term(term="Ada", definition="", kind="Person", kind_new="", aliases="", wiki_uid="", reference_keys=[],
@@ -202,7 +202,7 @@ def test_an_entry_form_saves_the_fields_of_its_type_and_the_view_shows_them(conn
 
 
 def test_the_entry_edit_modal_offers_the_fields_of_each_type(conn):
-    from src.routers import notebook as router
+    from src.plugins.curonotes import router
 
     db.save_entry_kind(conn, "", "Person", "user", "blue", [], ["Born"])
     body = router.new_glossary_term_modal(_request(), conn=conn).body.decode()
@@ -210,7 +210,7 @@ def test_the_entry_edit_modal_offers_the_fields_of_each_type(conn):
 
 
 def test_the_sidebar_groups_a_notes_entries_by_type(conn):
-    from src.routers import notebook as router
+    from src.plugins.curonotes import router
 
     db.upsert_notebook_document(conn, {"uid": "d", "title": "D", "document_type": "full", "note_type": "", "blocks": [], "created_at": "2026-10-01", "updated_at": "2026-10-01"})
     for term, kind in (("Berlin", "Place"), ("Entropy", "Term"), ("Ada", "Person")):
@@ -221,7 +221,7 @@ def test_the_sidebar_groups_a_notes_entries_by_type(conn):
 
 
 def test_the_settings_page_lists_the_types_and_the_modal_opens(conn):
-    from src.routers import notebook as router
+    from src.plugins.curonotes import router
 
     db.save_entry_kind(conn, "", "Person", "user", "blue", [], ["Born"])
     assert "Person" in router.settings_notebook(_request("/settings/notebook"), view="entry-types", conn=conn).body.decode()

@@ -10,7 +10,8 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import book_annotations, book_highlight_notes, citation_formats, db, media, notebook_page, plugins, sources, sources_find
+from .. import book_annotations, book_highlight_notes, citation_formats, db, media, plugins, sources, sources_find
+from ..plugins.curonotes import page as notebook_page
 from ..deps import get_db, respond, templates, validation_response, wants_json
 
 router = APIRouter(prefix="/notebook/sources", tags=["notebook-sources"])

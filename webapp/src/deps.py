@@ -784,8 +784,8 @@ def _md(text) -> Markup:
     if not text:
         return Markup("")
     from .log import get_logger
-    from .notebook_html import blocks_to_html
-    from .notebook_markdown import markdown_to_blocks
+    from .plugins.curonotes.html import blocks_to_html
+    from .plugins.curonotes.markdown import markdown_to_blocks
 
     try:
         inner = blocks_to_html(markdown_to_blocks(str(text)))

@@ -6,7 +6,8 @@ import zipfile
 
 import pytest
 
-from src import db, notebook_export, notebook_latex
+from src import db
+from src.plugins.curonotes import export as notebook_export, latex as notebook_latex
 from src.plugins.documents.texign import citations, sources
 from tests.test_notebook_export import client  # noqa: F401
 

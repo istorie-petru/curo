@@ -10,7 +10,7 @@ from typing import Any
 
 def note_names(conn: sqlite3.Connection, uid: str, names=None):
     """The names a note's Markdown is read with: every name, with the note's own references first."""
-    from .. import notebook_markdown_names
+    from . import markdown_names as notebook_markdown_names
 
     base = names if names is not None else notebook_markdown_names.from_db(conn)
     try:
@@ -22,7 +22,8 @@ def note_names(conn: sqlite3.Connection, uid: str, names=None):
 
 def markdown_blocks(conn: sqlite3.Connection, markdown: str, names) -> list[dict[str, Any]]:
     """Blocks from a note's Markdown, each citation note generated from the library; if one cannot be, citations stay as written."""
-    from .. import api_endnotes, notebook_markdown
+    from ... import api_endnotes
+    from . import markdown as notebook_markdown
 
     blocks = notebook_markdown.markdown_to_blocks(markdown, names, cite_notes=True)
     try:
@@ -34,12 +35,12 @@ def markdown_blocks(conn: sqlite3.Connection, markdown: str, names) -> list[dict
 
 def _markdown_and_refs(conn: sqlite3.Connection, content: dict[str, Any]) -> tuple[str, list[tuple[str, str, str]]]:
     """The note body as Markdown, and every name it wrote with what that name stands for (kind, name, id)."""
-    from .. import notebook_markdown, notebook_markdown_names
+    from . import markdown as notebook_markdown, markdown_names as notebook_markdown_names
 
     blocks = (content or {}).get("blocks") or []
     dropped = sorted({str(b.get("type")) for b in blocks if isinstance(b, dict) and b.get("type") not in _MARKDOWN_BLOCKS})
     if dropped:  # the editor writes none of these: something sent blocks of an older or foreign shape
-        from ..log import get_logger
+        from ...log import get_logger
 
         get_logger(__name__).warning("Blocks Markdown cannot hold were left out of a note: %s", ", ".join(dropped))
     names = notebook_markdown_names.for_content(conn, content)
@@ -56,7 +57,7 @@ def restore_note_body(conn: sqlite3.Connection, uid: str, markdown: str, refs: l
     links it makes worked out again."""
     conn.execute("UPDATE notebook_documents SET content_md = ? WHERE uid = ?", (markdown, uid))
     _save_note_refs(conn, uid, refs)
-    from .notebook import _rebuild_notebook_image_refs, _rebuild_notebook_links, get_notebook_document_content
+    from .notebook_db import _rebuild_notebook_image_refs, _rebuild_notebook_links, get_notebook_document_content
 
     content = get_notebook_document_content(conn, uid)
     if content is not None:
@@ -103,8 +104,8 @@ _RENAMED_SQL = {
 def refresh_renamed_references(conn: sqlite3.Connection) -> int:
     """Writes again the Markdown of every note that names something by a name it no longer has (a note, a contact, a task, an
     event, an entry or a source renamed since), so the text and the file show the new name. The note's own time is kept."""
-    from .. import notebook_markdown_names
-    from .notebook import get_notebook_document_content
+    from . import markdown_names as notebook_markdown_names
+    from .notebook_db import get_notebook_document_content
 
     stale: set[str] = set()
     for sql in _RENAMED_SQL.values():
@@ -112,8 +113,8 @@ def refresh_renamed_references(conn: sqlite3.Connection) -> int:
             stale.update(r[0] for r in conn.execute(sql))
         except sqlite3.OperationalError:  # a module whose table is not there
             continue
-    from .. import sources
-    from .entries import renamed_entry_names
+    from ... import sources
+    from ...db.entries import renamed_entry_names
 
     refs = conn.execute("SELECT note_uid, target, name FROM note_refs WHERE kind = 'entry'").fetchall()
     renamed = renamed_entry_names(conn, [(r[1], r[2]) for r in refs])  # an entry's name is Curodemic's, asked of it

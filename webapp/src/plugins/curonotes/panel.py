@@ -12,7 +12,7 @@ import re
 import sqlite3
 from typing import Any
 
-from . import book_annotations, citation_formats, db, sources
+from ... import book_annotations, citation_formats, db, sources
 
 _FOOTNOTE_DATA_RE = re.compile(r'data-footnote-data=\\?"([^"\\]*)\\?"')
 _FIRST_NUMBER = re.compile(r"\d+")

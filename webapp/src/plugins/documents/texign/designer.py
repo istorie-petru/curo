@@ -14,8 +14,9 @@ import sqlite3
 from datetime import date
 from pathlib import PurePosixPath
 
-from .... import db, explorer_files, i18n, map_figures, notebook_latex, notebook_markdown
-from ....db import notebook as db_notebook
+from .... import db, explorer_files, i18n, map_figures
+from ...curonotes import latex as notebook_latex, markdown as notebook_markdown
+from ...curonotes import notebook_db as db_notebook
 from . import building, cover_rules, pages, questions, settings, sources, themes
 from . import notes_copy
 from . import parts as made
@@ -1823,7 +1824,8 @@ def pdf(conn: sqlite3.Connection, doc: dict, variant: str = "", exam=None, every
     import tempfile
     from pathlib import Path
 
-    from .... import module_workers, notebook_export
+    from .... import module_workers
+    from ...curonotes import export as notebook_export
 
     root = notebook_export.texign_root(conn)
     if root is None or not notebook_export.texign_ready(conn):

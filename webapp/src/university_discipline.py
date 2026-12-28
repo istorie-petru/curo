@@ -58,7 +58,7 @@ def build(conn, semester: dict, discipline: dict, today, month: str = "") -> dic
 
 def semester_book_notes(conn, name: str) -> int:
     """How many notes carry the discipline's tag: what a semester book of it is made of."""
-    from .db import notebook as db_notebook
+    from .plugins.curonotes import notebook_db as db_notebook
 
     return sum(1 for r in db_notebook.notebook_rows(conn) if name.casefold() in {t.casefold() for t in r["tags"]})
 

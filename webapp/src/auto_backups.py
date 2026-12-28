@@ -33,7 +33,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Iterator
 
-from . import backup_watch, clock, notes_interface, picture_backups
+from . import backup_watch, clock, picture_backups
+from .plugins.curonotes import interface as notes_interface
 from .log import get_logger
 
 logger = get_logger(__name__)
@@ -619,7 +620,8 @@ def restore_file(db_path: Path, backup_dir: Path, raw: Path) -> Path:
 
 
 def _put_back(db_path: Path, raw: Path) -> None:
-    from . import db, notes_files
+    from . import db
+    from .plugins.curonotes import files as notes_files
 
     with notes_files._lock, _lock:
         _keep_access(db_path, raw)

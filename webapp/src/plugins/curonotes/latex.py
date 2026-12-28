@@ -172,7 +172,7 @@ def _table(data: dict) -> str:
 
 
 def _figure(data: dict, collected: Collected, prefix: str) -> str:
-    from . import i18n, map_figures
+    from ... import i18n, map_figures
 
     images = data.get("images") or ([{"src": data["url"]}] if data.get("url") else [])
     caption = inline(" ".join(t for t in (data.get("caption") or "", data.get("credit") or "") if t))
@@ -257,7 +257,7 @@ def _front(details: dict) -> str:
 
 def _doc_date(iso: str, lang: str) -> str:
     """The date under the title, written out in the document's language ("9 decembrie 2026", "December 9, 2026")."""
-    from . import i18n
+    from ... import i18n
 
     m = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", iso)
     if not m or lang not in i18n.LANGS:

@@ -19,8 +19,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import files_tree, notebook_markdown, notebook_markdown_names
-from .log import get_logger
+from ... import files_tree
+from . import markdown as notebook_markdown, markdown_names as notebook_markdown_names
+from ...log import get_logger
 
 logger = get_logger(__name__)
 _lock = threading.RLock()
@@ -32,14 +33,14 @@ def _digest(text: str) -> str:
 
 
 def _docs(conn) -> dict[str, dict[str, Any]]:
-    from . import db
+    from ... import db
 
     return {r["uid"]: db.get_notebook_document(conn, r["uid"]) for r in conn.execute("SELECT uid FROM notebook_documents WHERE is_template = 1").fetchall()}
 
 
 def render(conn, doc: dict, names=None) -> str:
     """The template's file: the header (uid first, so a renamed file stays the same template), then the body."""
-    from . import db
+    from ... import db
 
     names = names or notebook_markdown_names.from_db(conn)
     blocks = (db.get_notebook_document_content(conn, doc["uid"], names) or {}).get("blocks", [])
@@ -61,7 +62,7 @@ def _backup(conn, name: str, text: str) -> None:
 
 def _keep_original(conn, doc: dict) -> None:
     """The template as the database had it before it first became a file, kept once."""
-    from . import db
+    from ... import db
 
     target = _data_folder(conn) / "template-backups" / f"original-{files_tree.safe_name(doc['uid'])}.json"
     if not target.exists():
@@ -70,7 +71,7 @@ def _keep_original(conn, doc: dict) -> None:
 
 
 def _import(conn, uid: str, text: str, filename: str) -> None:
-    from . import db
+    from ... import db
 
     note = notebook_markdown.parse_note(text, filename, notebook_markdown_names.from_db(conn))
     meta, _ = notebook_markdown.split_frontmatter(text)
@@ -139,7 +140,7 @@ def _sync(conn, root: Path) -> None:
     moved = {uid: rel for rel, text in files.items() if (uid := _header_uid(text))}
 
     def keep(uid: str, rel: str, text: str) -> None:
-        from . import db
+        from ... import db
 
         doc = db.get_notebook_document(conn, uid)
         conn.execute("INSERT OR REPLACE INTO note_template_files (uid, path, file_digest, doc_digest) VALUES (?, ?, ?, ?)",
@@ -162,7 +163,7 @@ def _sync(conn, root: Path) -> None:
                 write(doc, _free_name(folder, doc["title"]))
                 continue
             if doc is not None:
-                from . import db
+                from ... import db
 
                 _backup(conn, doc["title"], render(conn, doc, names))
                 db.delete_notebook_document(conn, uid)

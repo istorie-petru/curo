@@ -13,7 +13,8 @@ from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
 
-from . import clock, db, event_series, media, modules, notes_interface, search_index, search_more, tags
+from . import clock, db, event_series, media, modules, search_index, search_more, tags
+from .plugins.curonotes import interface as notes_interface
 from .db import media as media_db
 from .db.citation_library import decode_cursor, encode_cursor, list_editions, page_citations, without_file
 
@@ -110,7 +111,8 @@ def list_notes(conn: sqlite3.Connection, *, space: str = "", tag: str = "", note
 def get_note(conn: sqlite3.Connection, uid: str, *, include_blocks: bool = False) -> dict[str, Any]:
     """One note: its fields, its text as Markdown, what it links to and from, its citations and entries.
     The Markdown is what `edit_note` anchors on; `include_blocks` adds the stored blocks (REST only, for debugging)."""
-    from . import api_write, notes_files
+    from . import api_write
+    from .plugins.curonotes import files as notes_files
 
     notes_files.read_through(conn)  # the Markdown file is the note: a change made to it is read first
     doc = db.get_notebook_document(conn, uid)

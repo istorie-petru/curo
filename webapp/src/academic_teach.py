@@ -13,7 +13,8 @@ import sqlite3
 from datetime import date
 from typing import Any
 
-from . import clock, i18n, notes_interface
+from . import clock, i18n
+from .plugins.curonotes import interface as notes_interface
 from . import university_plan as up
 
 ROLES = ("study", "teach")

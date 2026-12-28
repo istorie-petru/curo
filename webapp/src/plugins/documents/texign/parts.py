@@ -10,7 +10,8 @@ import html
 import re
 from datetime import date
 
-from .... import i18n, notebook_latex, notebook_markdown
+from .... import i18n
+from ...curonotes import latex as notebook_latex, markdown as notebook_markdown
 
 # type: (label, icon, what it is)
 MODULES = {

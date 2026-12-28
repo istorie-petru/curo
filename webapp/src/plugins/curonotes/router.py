@@ -17,7 +17,7 @@ present below) for that widget to work.
 """
 
 from __future__ import annotations
-from .. import i18n
+from ... import i18n
 
 import re
 import uuid
@@ -27,13 +27,15 @@ from urllib.parse import quote, urlencode
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from .. import modules, note_templates, notebook_page, notebook_panel, notebook_props, notes_files, tags as tag_store, volumes
-from .. import app_defaults, book_speech, citation_formats, clock, db, icon_font, media, media_books, note_versions, notebook_fields, notebook_find, notebook_markdown_names, notebook_mentions
-from ..deps import get_db, respond, templates, validation_response, wants_json
-from ..log import get_logger
-from . import defaults
-from . import media as media_router
-from .labels import COLORS, icon_groups_for
+from ... import modules, tags as tag_store, volumes
+from . import templates as note_templates, page as notebook_page, panel as notebook_panel, props as notebook_props, files as notes_files
+from ... import app_defaults, book_speech, citation_formats, clock, db, icon_font, media, media_books
+from . import versions as note_versions, fields as notebook_fields, find as notebook_find, markdown_names as notebook_markdown_names, mentions as notebook_mentions
+from ...deps import get_db, respond, templates, validation_response, wants_json
+from ...log import get_logger
+from ...routers import defaults
+from ...routers import media as media_router
+from ...routers.labels import COLORS, icon_groups_for
 
 router = APIRouter(prefix="/notebook", tags=["notebook"])
 logger = get_logger(__name__)
@@ -43,7 +45,7 @@ BROWSE_PAGE_SIZE = 30
 
 def _folder_agenda(conn, name: str) -> dict:
     """The next event's date and the next three dated open tasks for a label or project folder."""
-    from . import label_pages
+    from ...routers import label_pages
 
     names = {t["name"] for t in tag_store.tags_of_space(conn, name)} or {name}
     tasks = [t for t in db.list_tasks_sharing_labels(conn, sorted(names)) if t["status"] != "archived"]
@@ -53,7 +55,7 @@ def _folder_agenda(conn, name: str) -> dict:
 
 
 def _folder_context(conn, request: Request, kind: str, name: str, note_type: str, sort: str, limit: int, offset: int, tag: str = "") -> dict:
-    from .labels import COLORS  # noqa: F401  (the palette the folder icon colors come from)
+    from ...routers.labels import COLORS  # noqa: F401  (the palette the folder icon colors come from)
 
     kind = "space" if kind in ("label", "project") else kind
     if kind not in ("space", "unfiled", "journal"):
@@ -257,7 +259,7 @@ def create_document(
     widget, tests) the note starts as bare as before. `label` pre-attaches the label page it was created from.
     With open_note the answer is a redirect into the editor; open_in=window (the Notebook page) opens it in the note window
     over the page instead, so the list stays where it was."""
-    from . import dashboard as dashboard_router
+    from ...routers import dashboard as dashboard_router
 
     now = clock.now().isoformat()
     uid = str(uuid.uuid4())
@@ -481,7 +483,7 @@ def search_documents(
 @router.get("/mentions")
 def mention_candidates(kind: str = "", q: str = "", conn=Depends(get_db)):
     """Matches for the editor's `@` (contact), `$` (task or event) and `:` (icon) pickers."""
-    from ..deps import _sprite_icon_names
+    from ...deps import _sprite_icon_names
 
     q = q.strip()
     if kind == "contact":
@@ -504,7 +506,7 @@ MAX_IMAGE_BYTES = 8 * 1024 * 1024
 @router.post("/images")
 async def upload_image(request: Request, x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
     """A figure's picture, sent as the raw request body; returns the URL a note refers to it by."""
-    from ..image_sniff import sniff_image_type
+    from ...image_sniff import sniff_image_type
 
     data = await request.body()
     kind = sniff_image_type(data[:32]) if data else None
@@ -671,7 +673,7 @@ def export_document_markdown(uid: str, conn=Depends(get_db)):
     """One note as a Markdown file, with its metadata as frontmatter."""
     from urllib.parse import quote as _quote
 
-    from .. import notebook_markdown
+    from . import markdown as notebook_markdown
 
     doc = db.get_notebook_document(conn, uid)
     if doc is None:
@@ -722,7 +724,7 @@ def delete_document(
 
 @router.get("/{uid}/bibliography")
 def document_bibliography_modal(uid: str, request: Request, conn=Depends(get_db)):
-    from .. import sources_find
+    from ... import sources_find
 
     document = db.get_notebook_document(conn, uid)
     if document is None:
@@ -933,7 +935,7 @@ def settings_notebook(request: Request, view: str = "", conn=Depends(get_db)):
 
 
 def _export_options(conn):
-    from .notebook_export import export_options
+    from .export_router import export_options
 
     return export_options(conn)
 
@@ -1269,7 +1271,7 @@ def citations_library(request: Request):
 @citations_router.get("/search")
 def search_citations(q: str = "", limit: int = 20, conn=Depends(get_db)):
     """The citation picker's old address: Notebook Sources answer it (routers/sources.py)."""
-    from .. import sources_find
+    from ... import sources_find
 
     return JSONResponse(sources_find.picker(conn, q, limit))
 
@@ -1284,7 +1286,7 @@ def citation_options(q: str = "", selected: list[str] = Query([]), conn=Depends(
 @citations_router.get("/edition-options")
 def citation_edition_options(q: str = "", selected: list[str] = Query([]), conn=Depends(get_db)):
     """The old address of a note's sources dropdown: Notebook Sources answer it."""
-    from .. import sources_find
+    from ... import sources_find
 
     return JSONResponse(sources_find.options(conn, selected, q))
 
@@ -1297,7 +1299,7 @@ def citation_author_options(q: str = "", selected: list[str] = Query([]), conn=D
 @citations_router.post("/footnote")
 async def citation_footnote(request: Request, conn=Depends(get_db)):
     """The old address of a generated endnote's text: Notebook Sources answer it (routers/sources.py)."""
-    from . import sources as sources_router
+    from ...routers import sources as sources_router
 
     return await sources_router.footnote(request, conn)
 
@@ -1313,7 +1315,7 @@ def citation_view_modal(uid: str, request: Request, return_to: str = "", edition
     rows = [(label, c.get(key)) for key, label in _CITATION_VIEW_FIELDS if c.get(key)]
     view = media_router.view_context(conn, c)
     edit = _citation_edit_context(request, c, f"/library/{uid}/update", return_to, conn=conn, selected_edition=edition)
-    from .. import book_annotations, citation_handles
+    from ... import book_annotations, citation_handles
 
     return templates.TemplateResponse(
         "citation_view_modal.html",
@@ -1330,7 +1332,7 @@ def citation_view_modal(uid: str, request: Request, return_to: str = "", edition
 
 def _handles_with_labels(conn, uid: str) -> list[dict]:
     """The work's handles, each saying which edition it cites."""
-    from .. import citation_handles
+    from ... import citation_handles
 
     editions = {e["uid"]: e["display"] for e in db.list_editions(conn, uid)}
     return [{**h, "label": editions.get(h["edition_uid"], "") if h["edition_uid"] else ""} for h in citation_handles.handles_of(conn, uid)]
@@ -1603,7 +1605,7 @@ def update_citation(
     author_family, author_given = _with_first_author(author_name, author_family, author_given)
     edition_form = _edition_form(edition_uid, ed_edition, ed_year, ed_publisher, ed_place, ed_isbn, ed_doi, ed_url, ed_source, file, delete_edition, ed_language, remove_file)
     found = _found_from_form(found_provider, found_id, found_cover_url, found_total, cover_file, cover_remove)
-    from .. import citation_handles
+    from ... import citation_handles
 
     for ref, value in zip(handle_ref if isinstance(handle_ref, list) else [], handle_value if isinstance(handle_value, list) else []):
         if ref.partition("@")[0] == uid and value.strip() and value.strip() != citation_handles.handle_for(conn, ref):

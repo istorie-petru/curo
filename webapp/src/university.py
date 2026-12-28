@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from . import app_defaults, clock, db, modules, tags
-from . import notes_interface
+from .plugins.curonotes import interface as notes_interface
 from . import university_evaluation as ue
 from . import university_attendance as ua
 from . import university_plan as up

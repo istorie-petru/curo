@@ -696,7 +696,8 @@ def main() -> int:
                 report["music scan"] = scan_music()
             if args.seed:
                 report["seeded"] = seed(Path(os.environ["CC_DB_PATH"]), args.seed)
-                from src import db, notes_files
+                from src import db
+                from src.plugins.curonotes import files as notes_files
 
                 with db.connect(Path(os.environ["CC_DB_PATH"])) as conn:  # the made-up notes written out as files once, as a server keeps them
                     report["notes written"] = notes_files.sync(conn)

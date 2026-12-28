@@ -259,7 +259,8 @@ def plack_genre_list(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, 
 
 def note_on_item(conn: sqlite3.Connection, a: dict[str, Any], token: dict[str, Any]) -> dict[str, Any]:
     """A new note about one Curotrack item, with the item in its bibliography (as Curotrack's own New note), and the AI's Markdown as its body."""
-    from . import api_write, db, notes_files, tags
+    from . import api_write, db, tags
+    from .plugins.curonotes import files as notes_files
 
     _plack_on()
     c = db_citation(conn, a["uid"])

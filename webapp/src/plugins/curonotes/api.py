@@ -9,14 +9,15 @@ from __future__ import annotations
 
 from fastapi import Body, Depends, HTTPException, Request, Response
 
-from .. import api_contract, access_tokens, api_activity, api_media, api_notebook, db, image_sniff, modules
-from ..api_auth import require
-from ..api_contract import takes
-from ..api_models import bodies as sent
-from ..api_models import notes as m
-from ..api_models.common import Uid
-from ..api_write import EditError
-from ..deps import get_db
+from ... import api_contract, access_tokens, api_activity, api_media, db, image_sniff, modules
+from . import service as api_notebook
+from ...api_auth import require
+from ...api_contract import takes
+from ...api_models import bodies as sent
+from ...api_models import notes as m
+from ...api_models.common import Uid
+from ...api_write import EditError
+from ...deps import get_db
 
 router = api_contract.router("/api/v1/notebook")
 Read = Depends(require("read:notes"))
@@ -58,7 +59,7 @@ def bodies(body: takes(sent.UidsBody), conn=Depends(_ready), token=Read):
 @router.get("/names", response_model=m.NotebookNames, operation_id="notebookNames")
 def names(conn=Depends(_ready), token=Read):
     """Note titles, glossary terms, contacts, tasks, events and citation handles, for writing and reading Markdown."""
-    from .. import notebook_markdown_names
+    from . import markdown_names as notebook_markdown_names
 
     found = notebook_markdown_names.from_db(conn)
     return {"notes": found.notes, "entries": found.entries, "contacts": found.contacts, "tasks": found.tasks,

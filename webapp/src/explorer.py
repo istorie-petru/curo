@@ -12,7 +12,7 @@ import sqlite3
 from typing import Any
 
 from . import curotrack_interface, db, library_query, media, modules, tags
-from .db import notebook as db_notebook
+from .plugins.curonotes import notebook_db as db_notebook
 
 UNFILED = "~"  # the folder token for items with no space
 PAGE = 60

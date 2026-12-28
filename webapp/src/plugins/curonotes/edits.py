@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .notebook_markdown import DEFINITION, FENCE, HEADING
+from .markdown import DEFINITION, FENCE, HEADING
 
 OPS = ("replace", "delete", "insert_before", "insert_after", "append", "replace_section", "delete_section")
 MAX_OPS = 50

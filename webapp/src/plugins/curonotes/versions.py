@@ -15,7 +15,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
-from . import clock
+from ... import clock
 
 KEEP = 20
 WEB_EVERY = timedelta(minutes=15)
@@ -57,7 +57,8 @@ def get_version(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
 
 def blocks(conn: sqlite3.Connection, version: dict[str, Any]) -> list[dict[str, Any]]:
     """A version's body as blocks, its names read as they were meant when it was kept."""
-    from . import db, notebook_markdown_names
+    from ... import db
+    from . import markdown_names as notebook_markdown_names
 
     try:
         refs = [tuple(r) for r in json.loads(version.get("refs") or "[]")]

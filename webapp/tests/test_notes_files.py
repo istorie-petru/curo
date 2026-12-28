@@ -9,7 +9,8 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db, files_tree, main, note_versions, notes_files, tags
+from src import db, files_tree, main, tags
+from src.plugins.curonotes import versions as note_versions, files as notes_files
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 

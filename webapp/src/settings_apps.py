@@ -23,7 +23,7 @@ def _items(pairs) -> list[dict[str, str]]:
 
 def documents(conn: sqlite3.Connection) -> dict[str, Any]:
     """Settings > Modules > PDF engine, its Texign half: whether TeX Live is there, every choice a new document starts from, and the Documents pages."""
-    from . import notebook_export, notebook_latex
+    from .plugins.curonotes import export as notebook_export, latex as notebook_latex
     from .plugins.documents.texign import library, settings, themes
 
     ready = notebook_export.texign_ready(conn)

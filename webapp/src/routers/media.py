@@ -61,7 +61,7 @@ def decorate(conn, items: list[dict]) -> list[dict]:
 @router.get("/new")
 def add_window(request: Request, space: str = "", type: str = "", kind: str = "", q: str = "", return_to: str = "", conn=Depends(get_db)):
     """The "Add to the library" window; `type` (or `kind`) picks its kind pill, `space` the space the new entry goes to."""
-    from .notebook import _safe_return_to
+    from ..plugins.curonotes.router import _safe_return_to
 
     wanted = type or kind
     pill = next((k for k, types in library_add.KIND_TYPES.items() if wanted == k or wanted in types), "")

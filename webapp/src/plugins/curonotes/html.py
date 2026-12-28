@@ -113,7 +113,7 @@ def _table(data: dict, notes: list[str]) -> str:
 
 
 def _figure(data: dict, notes: list[str]) -> str:
-    from . import i18n, map_figures
+    from ... import i18n, map_figures
 
     images = data.get("images") or ([{"src": data["url"], "alt": data.get("caption", "")}] if data.get("url") else [])
     if any(map_figures.is_old(str(i.get("src", ""))) for i in images):  # an Atlas map, removed with it (AT-22): one quiet line

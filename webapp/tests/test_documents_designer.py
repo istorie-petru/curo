@@ -7,7 +7,8 @@ from urllib.parse import quote
 
 import pytest
 
-from src import db, modules, notebook_export
+from src import db, modules
+from src.plugins.curonotes import export as notebook_export
 from src.plugins.documents.texign import designer
 from tests.test_notebook_export import client  # noqa: F401
 

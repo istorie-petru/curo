@@ -10,7 +10,8 @@ import sqlite3
 from typing import Any
 from urllib.parse import quote, urlencode
 
-from . import explorer_files, notes_interface
+from . import explorer_files
+from .plugins.curonotes import interface as notes_interface
 
 
 def url(rel: str) -> str:

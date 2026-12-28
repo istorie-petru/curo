@@ -10,7 +10,8 @@ import sqlite3
 from datetime import date, datetime, timezone
 from typing import Any
 
-from .. import notes_interface, tags
+from ..plugins.curonotes import interface as notes_interface
+from .. import tags
 from .core import MultipleProjectLabelsError, _mirror_legacy_module_fields, get_app_meta, set_app_meta
 
 

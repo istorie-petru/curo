@@ -11,7 +11,8 @@ import re
 import uuid
 from datetime import datetime, timezone
 
-from . import db, notebook_markdown, notebook_markdown_names, notes_interface
+from . import db
+from .plugins.curonotes import markdown as notebook_markdown, markdown_names as notebook_markdown_names, interface as notes_interface
 from .plugins.purse import finance
 from .plugins.purse import stats as finance_stats
 

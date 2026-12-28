@@ -10,7 +10,8 @@ from urllib.parse import quote
 
 import pytest
 
-from src import db, notebook_export
+from src import db
+from src.plugins.curonotes import export as notebook_export
 from src.plugins.documents.texign import designer, notes_copy, parts, settings, starts
 from tests.test_documents_designer import docs  # noqa: F401
 from tests.test_notebook_export import client  # noqa: F401
@@ -178,7 +179,7 @@ def test_every_kind_prints(docs, tmp_path, where):
 def test_note_titles_are_no_headings_and_text_headings_fit_under_their_place():
     """István 2026-12-20: a note copied in starts with its own text (its title only names the part), and normalised headings move up
     so a text with only ## and ### prints them as # and ##."""
-    from src import notebook_markdown
+    from src.plugins.curonotes import markdown as notebook_markdown
 
     blocks = notebook_markdown.markdown_to_blocks("## Cauze\n\nText.\n\n### Detalii\n\nMai mult.")
     fit = lambda **kw: designer.body_offset({"heading": "", **kw}, blocks)  # noqa: E731

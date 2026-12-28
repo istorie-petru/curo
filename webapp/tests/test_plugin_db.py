@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from src import auto_backups, db, migrations, notes_interface, plugin_db, plugin_move, plugins, search_index, sources, table_owners
+from src import auto_backups, db, migrations, plugin_db, plugin_move, plugins, search_index, sources, table_owners
+from src.plugins.curonotes import interface as notes_interface
 from tests import legacy_layout
 
 MOVED_AT_START = ("curosound", "purse", "curocast", "documents", "curodemic", "curonotes")

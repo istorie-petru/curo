@@ -37,7 +37,7 @@ from src.routers import calendar as calendar_router
 from src.routers import label_pages
 from src.routers import contacts as contacts_router
 from src.routers import labels as labels_router
-from src.routers import notebook as notebook_router
+from src.plugins.curonotes import router as notebook_router
 from src.routers import search as search_router
 from src.routers import settings as settings_router
 from src.routers import taxonomy as taxonomy_router

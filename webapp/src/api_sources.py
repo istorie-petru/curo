@@ -11,7 +11,7 @@ from typing import Any
 
 from . import db, sources
 from .api_service import NotFound
-from .note_edits import EditError
+from .plugins.curonotes.edits import EditError
 
 _TEXT = sources.TEXT_FIELDS
 MAX_LIMIT = 200

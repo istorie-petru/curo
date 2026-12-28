@@ -30,8 +30,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import files_tree, notebook_markdown, notebook_markdown_names, sources
-from .log import get_logger
+from ... import files_tree, sources
+from . import markdown as notebook_markdown, markdown_names as notebook_markdown_names
+from . import note_body, notebook_db
+from ...log import get_logger
 
 logger = get_logger(__name__)
 FOLDER = "Collections/Notes"
@@ -51,7 +53,7 @@ def _digest(text: str) -> str:
 # The file's text
 
 def _note_row(conn, uid: str) -> dict[str, Any] | None:
-    from . import db
+    from ... import db
 
     doc = db.get_notebook_document(conn, uid)
     if doc is None or doc.get("is_template"):
@@ -59,7 +61,7 @@ def _note_row(conn, uid: str) -> dict[str, Any] | None:
     row = conn.execute("SELECT space FROM object_spaces WHERE object_type = 'notebook' AND object_id = ?", (uid,)).fetchone()
     doc["space"] = row["space"] if row else ""
     doc["tags"] = [t if isinstance(t, str) else t.get("name", "") for t in doc.get("tags") or []]
-    from . import tags as tags_mod
+    from ... import tags as tags_mod
 
     given = tags_mod.spaces_of(conn, doc["tags"]) if doc["tags"] else []
     if not doc["space"] and given:  # a note whose tags give it a space is in that space
@@ -74,11 +76,11 @@ def _attachment_name(image_id: str, mime: str) -> str:
 
 def _to_files(conn, blocks: list[dict]) -> tuple[list[dict], dict[str, str]]:
     """The blocks with stored pictures pointing into .attachments, and the attachments they need (name -> image id)."""
-    from . import db
+    from ... import db
 
     blocks = json.loads(json.dumps(blocks))
     needed: dict[str, str] = {}
-    for data in db.notebook._image_blocks({"blocks": blocks}):
+    for data in notebook_db._image_blocks({"blocks": blocks}):
         for entry in data.get("images") or []:
             src = entry.get("src", "") if isinstance(entry, dict) else ""
             if src.startswith(db.IMAGE_URL_PREFIX):
@@ -93,9 +95,9 @@ def _to_files(conn, blocks: list[dict]) -> tuple[list[dict], dict[str, str]]:
 
 def _from_files(conn, blocks: list[dict], folder: Path | None) -> None:
     """Pictures the file points at beside it (or by the stored picture's short id) go back into the store, in place."""
-    from . import db
+    from ... import db
 
-    for data in db.notebook._image_blocks({"blocks": blocks}):
+    for data in notebook_db._image_blocks({"blocks": blocks}):
         for entry in data.get("images") or []:
             src = entry.get("src", "") if isinstance(entry, dict) else ""
             if not src or "://" in src or src.startswith(("/", "data:")):
@@ -128,7 +130,7 @@ def _value(value) -> Any:
 
 def render(conn, doc: dict, stem: str, names=None) -> tuple[str, dict[str, str]]:
     """The note's file text for a file named `stem`.md, and the attachments it points at."""
-    from . import db
+    from ... import db
 
     head: dict[str, Any] = {}
     if _name(doc) != stem:
@@ -180,7 +182,7 @@ def parse(text: str, stem: str, names=None) -> dict[str, Any]:
 
 def resolve(conn, note: dict, names=None) -> list[dict]:
     """The note's blocks with each citation note generated from the library; if one cannot be, citations stay as written."""
-    from . import api_endnotes
+    from ... import api_endnotes
 
     blocks = note["blocks"]
     try:
@@ -223,16 +225,18 @@ def _free(root: Path, folder: str, doc: dict, mine: str = "") -> str:
 # Database side
 
 def _keep_version(conn, uid: str, title: str, blocks: list[dict], summary: str) -> None:
-    from . import db, note_versions
+    from ... import db
+    from . import versions as note_versions
 
-    text, refs = db.note_body._markdown_and_refs(conn, {"blocks": blocks})
+    text, refs = note_body._markdown_and_refs(conn, {"blocks": blocks})
     note_versions.add(conn, uid, title, text, [list(r) for r in refs], source="file", summary=summary)
 
 
 def _apply(conn, uid: str, rel: str, note: dict, moved_from: str, mtime: float, folder: Path | None = None) -> None:
     """Writes what the file says into the note. Where the file is says nothing: a move changes no tag and no space."""
-    from . import db, note_versions
-    from . import tags as tags_mod
+    from ... import db
+    from . import versions as note_versions
+    from ... import tags as tags_mod
 
     old = _note_row(conn, uid)
     given = note.get("space") or (old or {}).get("space") or ""
@@ -284,7 +288,7 @@ def _write(path: Path, text: str) -> None:
 
 
 def _attach(conn, folder: Path, needed: dict[str, str]) -> None:
-    from . import db
+    from ... import db
 
     for name, image_id in needed.items():
         target = folder / ATTACHMENTS / name
@@ -328,7 +332,7 @@ def _read(root: Path, rel: str) -> str | None:
 
 def _to_bin(conn, root: Path, rel: str) -> None:
     """A note deleted in the app: its file goes to the Bin, where putting it back brings the note back."""
-    from . import explorer_files
+    from ... import explorer_files
 
     bin_dir = files_tree.bin_folder(root)
     place = bin_dir / (datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6])
@@ -371,7 +375,7 @@ def _render_inputs(conn, names) -> dict[str, str]:
 def warm(conn: sqlite3.Connection, root: Path | None = None) -> None:
     """Renders every note that has a file into the cache the passes use, writing nothing, so the first pass after a start (often
     the first note opened) only compares."""
-    from . import modules
+    from ... import modules
 
     root = root or files_tree.root_for(conn)
     if root is None or not modules.is_enabled("notebook"):
@@ -393,7 +397,7 @@ def warm(conn: sqlite3.Connection, root: Path | None = None) -> None:
 def sync(conn: sqlite3.Connection, root: Path | None = None, restored: bool = False) -> dict[str, int]:
     """Brings the files and the notes in line; cheap when neither changed, never raises. `restored`: the database was just
     replaced by a backup, so for this pass the notes win over their files, and a note whose file is gone is written again."""
-    from . import modules
+    from ... import modules
 
     root = root or files_tree.root_for(conn)
     if root is None or not modules.is_enabled("notebook"):
@@ -510,7 +514,8 @@ def _sync(conn, root: Path, restored: bool = False) -> dict[str, int]:
                 write(doc, _free(root, home(doc), doc))
                 continue
             if doc is not None:
-                from . import db, note_versions
+                from ... import db
+                from . import versions as note_versions
 
                 note_versions.save(conn, uid, source="file", summary="Its file was deleted")
                 db.delete_notebook_document(conn, uid)
@@ -577,7 +582,7 @@ def _sync(conn, root: Path, restored: bool = False) -> dict[str, int]:
         _keep_version(conn, uid, note["title"], resolve(conn, note, names), "A copy from a sync conflict")
         (root / rel).unlink()
         counts["conflicts"] += 1
-        from . import notifications
+        from ... import notifications
 
         notifications.problem(conn, f"“{note['title']}” changed in two places", "The other copy is kept as a version of the note",
                               "/explorer/note/" + uid, key="conflict:" + rel)
@@ -664,7 +669,7 @@ _seen: dict[str, str] = {}
 
 def sync_if_changed(conn, root: Path | None = None) -> dict[str, int] | None:
     """For the background pass: runs only when the folder or the notes changed since the last run."""
-    from . import modules
+    from ... import modules
 
     root = root or files_tree.root_for(conn)
     if root is None or not modules.is_enabled("notebook"):
@@ -705,7 +710,7 @@ def kick(conn) -> None:
         return
 
     def work(db_path: str) -> None:
-        from . import db
+        from ... import db
 
         try:
             with db.connect(Path(db_path), reuse_schema=True) as c:
@@ -733,7 +738,7 @@ def stop() -> None:
 def _tell_syncthing(conn, rels: list[str]) -> None:
     """Syncthing looks at the files Curo wrote at once, instead of waiting for its own watcher."""
     try:
-        from . import syncthing_service
+        from ... import syncthing_service
 
         syncthing_service.scan_notes(conn, rels)
     except Exception:

@@ -9,7 +9,8 @@ from . import i18n
 from . import curotrack_db, curotrack_jobs, curotrack_worker  # noqa: F401  Curotrack's own database (attached to every connection) and worker
 from .plugins.curosound import db as curosound_db
 from .plugins.documents import db as documents_db
-from . import curodemic_db, curonotes_db
+from . import curodemic_db
+from .plugins.curonotes import db as curonotes_db
 from .plugins.curocast import db as curocast_db
 from .plugins.purse import db as purse_db  # noqa: F401  the other plugins' own databases (plugin_db)
 from . import book_find, module_kit, modules, teaching, teaching_docs, video  # noqa: F401  they register their module and schemas
@@ -36,15 +37,15 @@ modules.route("library", _r(".routers.media", "router"))
 modules.route("notebook", _r(".routers.notebook_highlights", "router"))
 modules.route("library", _r(".routers.media", "settings_router"))
 modules.route("library", _r(".routers.media", "calibre_router"))
-modules.route("library", _r(".routers.notebook", "legacy_citations_router"))
-modules.route("library", _r(".routers.notebook", "citations_router"))
+modules.route("library", _r(".plugins.curonotes.router", "legacy_citations_router"))
+modules.route("library", _r(".plugins.curonotes.router", "citations_router"))
 modules.route("notebook", _r(".routers.sources", "router"))  # before the notebook router, whose /{uid} would catch /notebook/sources
-modules.route("notebook", _r(".routers.notebook", "glossary_router"))
-modules.route("notebook", _r(".routers.notebook_export", "router"))
+modules.route("notebook", _r(".plugins.curonotes.router", "glossary_router"))
+modules.route("notebook", _r(".plugins.curonotes.export_router", "router"))
 modules.route("notebook", _r(".routers.notebook_markdown", "router"))
-modules.route("notebook", _r(".routers.notebook", "router"))
-modules.route("notebook", _r(".routers.notebook", "field_settings_router"))
-modules.route("notebook", _r(".routers.notebook", "frontmatter_settings_router"))
+modules.route("notebook", _r(".plugins.curonotes.router", "router"))
+modules.route("notebook", _r(".plugins.curonotes.router", "field_settings_router"))
+modules.route("notebook", _r(".plugins.curonotes.router", "frontmatter_settings_router"))
 modules.route("texign", _r(".plugins.documents.texign.router", "router"))
 modules.route("texign", _r(".plugins.documents.texign.api", "router"))
 modules.route("texign", _r(".plugins.documents.texign.page", "router"))

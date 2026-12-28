@@ -20,7 +20,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 from . import app_defaults, clock, db, event_series, study_lists, tags
-from . import notes_interface
+from .plugins.curonotes import interface as notes_interface
 
 MODULE_KEY = "academic"
 PAGE_TYPE = "academic"

@@ -3,7 +3,7 @@
 import pytest
 
 from src import book_speech, db
-from src.routers import notebook
+from src.plugins.curonotes import router as notebook
 
 
 @pytest.fixture

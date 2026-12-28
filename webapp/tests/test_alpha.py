@@ -66,7 +66,8 @@ def test_a_note_made_in_a_folder_of_alpha_starts_there(client):
 
 
 def test_a_notes_space_follows_its_tags(client):
-    from src import notebook_props, tags
+    from src.plugins.curonotes import props as notebook_props
+    from src import tags
 
     with db.connect(client.db) as conn:
         tags.add_tag(conn, "History", space="Teaching")

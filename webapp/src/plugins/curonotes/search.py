@@ -13,7 +13,7 @@ import re
 import sqlite3
 from typing import Any
 
-from .db.citation_library import fts_query
+from ...db.citation_library import fts_query
 
 TOKENIZE = "tokenize='unicode61 remove_diacritics 2'"
 _TAG = re.compile(r"<[^>]+>")
@@ -24,7 +24,7 @@ NOTES_QUEUE = "INSERT INTO notes_fts_pending(uid) SELECT new.uid WHERE NOT EXIST
 
 
 def _schema(conn: sqlite3.Connection) -> str | None:
-    from .search_index import schema_of
+    from ...search_index import schema_of
 
     return schema_of(conn, "notebook_documents")
 
@@ -67,7 +67,7 @@ def body_column(conn: sqlite3.Connection, schema: str = "main") -> str:
 
 def note_plain_text(content_md: str) -> str:
     """The prose of a note: every string in its blocks' data, with inline markup removed."""
-    from . import notebook_markdown
+    from . import markdown as notebook_markdown
 
     try:
         blocks = notebook_markdown.markdown_to_blocks(content_md or "")

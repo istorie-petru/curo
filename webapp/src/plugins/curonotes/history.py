@@ -10,8 +10,8 @@ import json
 import sqlite3
 from typing import Any
 
-from . import db
-from .api_history import RESTORES, SNAPSHOTS, _put_rows, _rows
+from ... import db
+from ...api_history import RESTORES, SNAPSHOTS, _put_rows, _rows
 
 
 def _note(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
@@ -28,7 +28,7 @@ def _restore_note(conn: sqlite3.Connection, uid: str, snap: dict[str, Any] | Non
     if snap is None:
         db.delete_notebook_document(conn, uid)
         return
-    from . import notebook_markdown_names
+    from . import markdown_names as notebook_markdown_names
 
     doc = dict(snap["doc"])
     old_blocks = doc.pop("content_json", None)  # a change kept before notes became Markdown only (migration 182)

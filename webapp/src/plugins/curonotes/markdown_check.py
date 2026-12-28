@@ -13,9 +13,9 @@ import sqlite3
 import sys
 from typing import Any
 
-from . import notebook_markdown as md
-from . import notebook_markdown_inline as inl
-from . import notebook_markdown_names
+from . import markdown as md
+from . import markdown_inline as inl
+from . import markdown_names as notebook_markdown_names
 
 CITE_MODES = {"confer": "cf.", "idem": "idem", "passim": "passim", "apud": "apud"}
 
@@ -193,7 +193,7 @@ def differences(a: list, b: list) -> list[str]:
 
 
 def check_note(conn: sqlite3.Connection, names, blocks: list[dict], md_js: str | None = None, blocks_js: list | None = None) -> dict:
-    from . import api_endnotes
+    from ... import api_endnotes
 
     stored = _Notes()
     expected = comparable(blocks, stored)
@@ -221,7 +221,7 @@ def prepare(source: str, folder: str) -> str:
     """A copy of the database in `folder`, brought up to the current schema. The source is only read."""
     from pathlib import Path
 
-    from . import db
+    from ... import db
 
     target = Path(folder) / "curodav.sqlite"
     src = sqlite3.connect(f"file:{source}?mode=ro", uri=True)
@@ -245,7 +245,7 @@ def main(argv: list[str]) -> int:
     conn.row_factory = sqlite3.Row
     names = notebook_markdown_names.from_db(conn)
     if command == "blocks":
-        from . import db
+        from ... import db
 
         rows = conn.execute("SELECT uid, title FROM notebook_documents ORDER BY title").fetchall()
         json.dump([{"uid": r["uid"], "title": r["title"], "blocks": (db.get_notebook_document_content(conn, r["uid"], names) or {}).get("blocks", [])}

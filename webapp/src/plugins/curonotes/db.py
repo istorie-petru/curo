@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from . import plugin_db
+from ... import plugin_db
 
 # In the order rows move (a field before its options, a note before what hangs on it). The search index is filled again.
 TABLES = ("notebook_settings", "notebook_field_config", "notebook_field_options", "notebook_documents", "notebook_properties",

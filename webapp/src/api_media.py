@@ -184,7 +184,8 @@ def citation(conn: sqlite3.Connection, uid: str, edition: str = "") -> dict[str,
 def new_note(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     """A new note about the entry: titled after it, in its space when that is a tag, with the entry in its bibliography.
     Answers the note's uid and the address it opens at."""
-    from . import api_write, notes_files, tags
+    from . import api_write, tags
+    from .plugins.curonotes import files as notes_files
 
     c = db.get_citation_raw(conn, uid)
     if c is None:

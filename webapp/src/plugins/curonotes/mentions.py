@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import db, icon_font
+from ... import db, icon_font
 
 LIMIT = 8
 

@@ -17,7 +17,7 @@ import uuid
 from datetime import date, timedelta
 
 from . import clock, db, event_series, module_kit as kit, modules, tags, teaching_pdf as tpdf, teaching_worksheet as tw
-from . import notes_interface
+from .plugins.curonotes import interface as notes_interface
 from .log import get_logger
 
 logger = get_logger(__name__)

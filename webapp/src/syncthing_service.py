@@ -588,7 +588,7 @@ def after_sync(conn, db_path: str | Path) -> list[str]:
         if f["state"] != "idle" or f["done"] != 100 or seen.get(f["id"]) == sequence:
             continue
         if f["kind"] == "notes":
-            from . import notes_files
+            from .plugins.curonotes import files as notes_files
 
             notes_files.sync(conn)
         elif f["kind"] and f["kind"] != "videos":  # Sound reads the videos folder when it is opened

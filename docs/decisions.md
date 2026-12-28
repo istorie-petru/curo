@@ -659,5 +659,7 @@ goes public when Curo 6 ships, so everything below points at the public address 
   collections, podcasts, router, api), then Curosound (db, music, explorer, the music_* parts without their prefix,
   music_tags as file_tags, routers sound/music/api_music/api_music_care as router, music_router, api, api_care), and Documents (documents_db as db, the texign package as
   plugins/documents/texign; its worker still starts as `python -m` from webapp/), and Pineart (art, collections, edit, images, photos, places,
-  router, api; the places list stays in src/data). The backend rules (no SQL, no wall clock in routers) also walk each plugin's router and api. The other plugins follow one at a time, and
+  router, api; the places list stays in src/data), and Curonotes (every note file: the notebook_* and note_* parts without
+  their prefix, db/notebook.py as notebook_db, api_notebook as service, routers notebook, notebook_export and api_notebook as
+  router, export_router and api). The db facade still re-exports the notes' accessors, so `db.get_notebook_document` works. The backend rules (no SQL, no wall clock in routers) also walk each plugin's router and api. The other plugins follow one at a time, and
   rewrite/ goes once they are all moved.

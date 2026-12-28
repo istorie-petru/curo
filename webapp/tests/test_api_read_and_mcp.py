@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from src import api_service, db, mcp_server, notebook_markdown_check as check, search_index
+from src import api_service, db, mcp_server, search_index
+from src.plugins.curonotes import markdown_check as check
 
 CUSTOM_BLOCKS = [
     {"type": "header", "data": {"text": "Duty", "level": 2}},

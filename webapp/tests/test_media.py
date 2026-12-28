@@ -90,7 +90,7 @@ def test_criteria_apply_to_their_kinds_or_to_all():
 
 
 def test_the_window_saves_tracking_and_criteria_ratings(conn):
-    from src.routers import notebook as notebook_router
+    from src.plugins.curonotes import router as notebook_router
 
     story = db.save_rating_criterion(conn, "Story", "2", ["anime"])
     db.set_rating_scale(conn, "points10")
@@ -110,7 +110,7 @@ def _upload(name: str, data: bytes):
 
 
 def test_an_article_keeps_a_word_file_and_a_film_keeps_no_file(conn):
-    from src.routers import notebook as notebook_router
+    from src.plugins.curonotes import router as notebook_router
 
     resp = notebook_router.create_citation(title="Paper", type="article-journal", year="", container_title="", author_family=[], author_given=[],
                                            edition_uid="", file=_upload("paper.docx", b"PK\x03\x04word"), x_requested_with="fetch", conn=conn)
