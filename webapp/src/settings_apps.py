@@ -119,6 +119,6 @@ def sound(conn: sqlite3.Connection) -> dict[str, Any]:
 
 def pineart(conn: sqlite3.Connection) -> dict[str, Any]:
     """Settings > Web apps > Pineart: how many pictures and tags it holds, and what is in its bin."""
-    from . import art
+    from .plugins.pineart import art
 
     return art.counts(conn)

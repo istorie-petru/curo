@@ -11,13 +11,14 @@ from typing import Any
 from fastapi import Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 
-from .. import api_contract, art, art_collections, art_edit, clock, modules, user_profile
-from ..api_auth import require
-from ..api_contract import takes
-from ..api_models import bodies_media
-from ..api_models import art as m
-from ..api_models.common import Nothing, Uid
-from ..deps import get_db
+from ... import api_contract, clock, modules, user_profile
+from . import art, collections as art_collections, edit as art_edit
+from ...api_auth import require
+from ...api_contract import takes
+from ...api_models import bodies_media
+from ...api_models import art as m
+from ...api_models.common import Nothing, Uid
+from ...deps import get_db
 
 router = api_contract.router("/api/v1/media/art")
 Read = Depends(require("read:media"))
@@ -44,7 +45,7 @@ def collection(sensitive: bool = False, since: str = Query("", description="A cu
     """Every picture and board, with the keywords, categories, graph rules, links, profile and bin. Pictures with a
     keyword marked sensitive are left out unless asked for."""
     shown = art.items(conn, sensitive)
-    from .. import list_changes
+    from ... import list_changes
 
     kept = list_changes.answer(conn, "art sensitive" if sensitive else "art", shown, "uid", since)
     return {**kept, "boards": art.boards(conn, shown, clock.today()), **art.library(conn, sensitive)}

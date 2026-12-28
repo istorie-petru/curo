@@ -13,8 +13,9 @@ import sqlite3
 import uuid
 from typing import Any
 
-from . import art, user_profile
-from .plugins.curocast import feeds
+from . import art
+from ... import user_profile
+from ..curocast import feeds
 
 CROP_TARGETS = ("new", "version", "avatar", "banner", "board_cover")
 

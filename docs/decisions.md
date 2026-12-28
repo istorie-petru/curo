@@ -658,5 +658,6 @@ goes public when Curo 6 ships, so everything below points at the public address 
   pages.py, stats.py and router.py. table_owners gives Purse `plugins/purse/*.py`. Curocast followed (db, feeds, feed_parse,
   collections, podcasts, router, api), then Curosound (db, music, explorer, the music_* parts without their prefix,
   music_tags as file_tags, routers sound/music/api_music/api_music_care as router, music_router, api, api_care), and Documents (documents_db as db, the texign package as
-  plugins/documents/texign; its worker still starts as `python -m` from webapp/). The backend rules (no SQL, no wall clock in routers) also walk each plugin's router and api. The other plugins follow one at a time, and
+  plugins/documents/texign; its worker still starts as `python -m` from webapp/), and Pineart (art, collections, edit, images, photos, places,
+  router, api; the places list stays in src/data). The backend rules (no SQL, no wall clock in routers) also walk each plugin's router and api. The other plugins follow one at a time, and
   rewrite/ goes once they are all moved.

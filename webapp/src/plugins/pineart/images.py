@@ -12,8 +12,9 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from . import art, banner_files, clock, db, user_profile
-from .plugins.curosound import listening as music_listening
+from . import art
+from ... import banner_files, clock, db, user_profile
+from ..curosound import listening as music_listening
 
 LADDER = (160, 480, 960, 1600, 2400)
 MAX_PAGE = 200
@@ -186,7 +187,7 @@ def set_slot(conn: sqlite3.Connection, kind: str, target: str, uid: str, box: li
     elif kind == "banner":
         db.set_page_banner(conn, target, {"kind": "upload", **banner_files.store(conn, data, "webp")})
     elif kind == "cover":
-        from . import curotrack_interface
+        from ... import curotrack_interface
 
         if not curotrack_interface.entry_exists(conn, target):
             raise KeyError(target)

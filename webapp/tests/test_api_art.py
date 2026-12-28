@@ -10,7 +10,8 @@ from datetime import date
 import pytest
 from PIL import Image
 
-from src import art, db
+from src.plugins.pineart import art
+from src import db
 from tests.test_api_access import _bearer, _personal_token, app_client  # noqa: F401
 
 

@@ -385,7 +385,7 @@ def _link(row: sqlite3.Row) -> dict[str, Any]:
 
 def sensitive_keywords(conn: sqlite3.Connection) -> set[str]:
     """The keywords that make a link NSFW, lower case: NSFW itself and every Pineart keyword marked sensitive."""
-    from ... import art
+    from ..pineart import art
 
     return {"nsfw"} | {name.lower() for name in art.sensitive_tag_names(conn)}
 

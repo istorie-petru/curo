@@ -15,7 +15,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import art_collections, modules, photos, places, user_profile
+from . import collections as art_collections, photos, places
+from ... import modules, user_profile
 
 MODULE_KEY = "pineart"  # its own module since István 2026-12-24 (it was part of the Library)
 MAX_BYTES = 60 * 1024 * 1024
@@ -114,7 +115,7 @@ NEAR = 6  # bits of 64 that may differ for two pictures to count as near-copies 
 
 def folder() -> Path:
     """`libraries/Art` next to the database, made on first use."""
-    from .plugins.curosound import music
+    from ..curosound import music
 
     path = music.place().parent / "Art"
     path.mkdir(parents=True, exist_ok=True)
@@ -338,7 +339,7 @@ def counts(conn: sqlite3.Connection) -> dict[str, int]:
 
 def link_cover_path(conn: sqlite3.Connection, link_uid: str, size: int = 0) -> Path:
     """The file of a saved link's cover (a picture of the collection); KeyError when the link has none."""
-    from .plugins.curocast import feeds
+    from ..curocast import feeds
 
     cover = feeds.link_cover(conn, link_uid)  # Curocast's link, asked of Curocast (MG-3)
     if not cover:

@@ -8,8 +8,9 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 
-from .. import art, user_profile, web_themes
-from ..deps import get_db, templates
+from . import art
+from ... import user_profile, web_themes
+from ...deps import get_db, templates
 
 router = APIRouter(prefix="/pineart", tags=["pineart"])
 

@@ -98,7 +98,7 @@ FILES: dict[str, tuple[str, ...]] = {
               "routers/media.py", "routers/opds.py"),
     "curonotes": ("db/notebook.py", "db/note_body.py", "notes_files.py", "note_*.py", "notebook_*.py", "curonotes_db.py", "notes_interface.py", "api_notebook.py",
                   "routers/notebook.py", "routers/notebook_export.py", "routers/api_notebook.py"),
-    "pineart": ("art*.py", "photos.py", "places.py", "routers/pineart.py", "routers/api_art.py"),
+    "pineart": ("plugins/pineart/*.py",),
 }
 # Where a table is made or reshaped: these may name every table.
 SCHEMA_FILES = ("migrations*.py", "db/schema.py", "table_owners.py", "*_db.py")  # *_db.py: a plugin's own database (plugin_db)

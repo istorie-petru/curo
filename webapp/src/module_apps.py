@@ -14,7 +14,7 @@ from .plugins.curocast import db as curocast_db
 from .plugins.purse import db as purse_db  # noqa: F401  the other plugins' own databases (plugin_db)
 from . import book_find, module_kit, modules, teaching, teaching_docs, video  # noqa: F401  they register their module and schemas
 from .plugins.curosound import music, care as music_care, listening as music_listening, loudness as music_loudness
-from . import art, art_collections  # noqa: F401  Pineart's schema (D25): art_* tables in Curo's database, as Curodav kept them
+from .plugins.pineart import art, collections as art_collections  # noqa: F401  Pineart's schema (D25): art_* tables in Curo's database, as Curodav kept them
 from . import academic_merge  # noqa: F401  Teaching's classes move into Academic once, at the first start after them (5.9.1)
 from .plugins.documents.texign import jobs as texign_jobs  # noqa: F401  registers the Texign module, its table and its worker
 
@@ -59,7 +59,7 @@ modules.route("finance", _r(".plugins.purse.router", "old_settings_router"), gua
 modules.route("library", _r(".routers.explorer_books", "router"))
 modules.route("notebook", _r(".routers.explorer_files", "router"), guard=False)
 modules.route("feeds", _r(".plugins.curocast.router", "router"))
-modules.route("pineart", _r(".routers.pineart", "router"))
+modules.route("pineart", _r(".plugins.pineart.router", "router"))
 modules.route("notebook", _r(".routers.settings_sidebar", "router"), guard=False)
 modules.route("notebook", _r(".routers.explorer_open", "router"), guard=False)
 modules.route("notebook", _r(".routers.explorer", "router"), guard=False)  # lists notes and entries of whichever of Notebook and Library is on

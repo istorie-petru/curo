@@ -14,7 +14,7 @@ import sqlite3
 import uuid
 from typing import Any
 
-from . import modules
+from ... import modules
 
 DEFAULTS = (("art", "Art", "Art"), ("pictures", "Pictures", "Pictures"), ("inspiration", "Inspiration", "Inspiration"))
 PHOTOS = "pictures"  # the default collection whose tag a photo with camera details gets

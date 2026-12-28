@@ -205,7 +205,8 @@ def nothing() -> dict[str, Any]:
 def _routers() -> list[APIRouter]:
     """Every router under /api/v1, those of modules that are switched off and of the apps beside the hub too: the contract does not
     depend on what one server has on."""
-    from .routers import api_art, api_clients, api_contacts, api_crashes, api_habits, api_hub, api_notebook, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video
+    from .plugins.pineart import api as api_art
+    from .routers import api_clients, api_contacts, api_crashes, api_habits, api_hub, api_notebook, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video
     from .plugins.curosound import api as api_music, api_care as api_music_care
     from .plugins.curocast import api as api_feeds
     from .plugins.documents.texign import api as documents

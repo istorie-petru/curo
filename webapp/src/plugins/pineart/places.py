@@ -10,7 +10,7 @@ import threading
 from functools import lru_cache
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parent / "data" / "places.tsv.gz"
+DATA = Path(__file__).resolve().parents[2] / "data" / "places.tsv.gz"  # src/data
 TOWN_KM = 12  # a town this close counts as "in" it, and the biggest of them is the name
 MAX_KM = 50  # beyond this there is no name
 IDLE_SECONDS = 120  # the list is kept in memory (about 45 MB) only while photos are being named

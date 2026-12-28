@@ -9,7 +9,8 @@ import sqlite3
 
 from PIL import Image
 
-from src import api_contract, art, db
+from src import api_contract, db
+from src.plugins.pineart import art
 from tests.test_api_art import _h, _png, client  # noqa: F401
 from tests.test_api_access import app_client  # noqa: F401
 
