@@ -1,7 +1,7 @@
 # Curo's website
 
-Home, Features with a page per plugin, Apps, Install, Roadmap, Releases, Privacy and About. The documentation is in the
-repository's docs/. Built by `build.py` (Python 3 standard library only) and published with GitHub Pages by
+Home, Features with a page per plugin, Apps, Install, Roadmap, Releases, Privacy and About. The documentation is the
+repository's wiki. Built by `build.py` (Python 3 standard library only) and published with GitHub Pages by
 `.github/workflows/site.yml`, on every push to `dev` or `main` that touches `site/` and once a day for new releases.
 
 ```bash

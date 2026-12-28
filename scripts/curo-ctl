@@ -109,7 +109,7 @@ The host: for a server left alone for a year
   system watchdog                         one look; its timer (set up by every update) restarts a frozen Curo
 
 Network: reaching it from outside
-  network setup [--domain=HOST] [--proxy=cloudflare|manual] [--reconfigure] [--take-over]
+  network setup [--domain=HOST] [--proxy=cloudflare|manual] [--reconfigure]
   network status | network remove
   firewall setup | firewall status        ufw, ssh only
 
@@ -131,7 +131,7 @@ Plugins' own databases (plugins/KEY/KEY.sqlite beside curo.sqlite)
   plugins move --revert [PLUGIN]          put the tables back into curo.sqlite for an older Curo (both files copied first)
 
 Bringing Curodav's data over (Curo never reads Curodav's folder by itself)
-  import --from /srv/curodav [--dry-run] [--library=copy|share] [--yes]
+  import --from /srv/curodav [--dry-run] [--library=copy|share|skip] [--media=auto|copy|link] [--replace] [--yes]
                                           copy the database, the files and the settings of a Curodav server into this Curo;
                                           the dry run only reads and says what would come over. Curodav keeps running, untouched.
 EOF
