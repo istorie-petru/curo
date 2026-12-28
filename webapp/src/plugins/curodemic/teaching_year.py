@@ -16,7 +16,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, timedelta
 
-from . import clock, db, i18n, module_kit as kit, teaching as t
+from ... import clock, db, i18n, module_kit as kit
+from . import teaching as t
 
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 

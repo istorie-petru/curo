@@ -19,9 +19,10 @@ import json
 import sqlite3
 from datetime import datetime
 
-from . import clock, db, files_tree, i18n, module_kit as kit, modules, teaching as t, teaching_worksheet as tw
-from .log import get_logger
-from .plugins.documents.texign import designer, questions
+from ... import clock, db, files_tree, i18n, module_kit as kit, modules
+from . import teaching as t, teaching_worksheet as tw
+from ...log import get_logger
+from ..documents.texign import designer, questions
 
 logger = get_logger(__name__)
 MIGRATED_KEY = "teaching_documents_migrated"

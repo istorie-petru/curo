@@ -8,7 +8,7 @@ removed or replaced something says so in a short toast (`?note=`). The domain ru
 """
 
 from __future__ import annotations
-from . import i18n
+from ... import i18n
 
 from contextvars import ContextVar
 from urllib.parse import quote
@@ -17,13 +17,13 @@ import uuid
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from . import app_defaults, clock, db, modules, tags
-from .plugins.curonotes import interface as notes_interface
+from ... import app_defaults, clock, db, modules, tags
+from ..curonotes import interface as notes_interface
 from . import university_evaluation as ue
 from . import university_attendance as ua
 from . import university_plan as up
 from . import academic_teach as at
-from .deps import get_db, templates, wants_json
+from ...deps import get_db, templates, wants_json
 
 MODULE = modules.register(modules.Module("academic", i18n.N_("Academic"), "/settings/academic", icon="graduation-cap",
                                          description="Periods, courses you study or teach, exams and readings, with a study page"))
@@ -113,12 +113,12 @@ def _bad(exc: Exception):
 
 
 def _colors():
-    from .routers.labels import COLORS
+    from ...routers.labels import COLORS
     return COLORS
 
 
 def _icon_groups(current=None):
-    from .routers.labels import icon_groups_for
+    from ...routers.labels import icon_groups_for
     return icon_groups_for(current)
 
 

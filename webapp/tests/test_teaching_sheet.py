@@ -2,7 +2,8 @@
 
 import pytest
 
-from src import db, module_kit as kit, teaching as t, teaching_sheet as ts
+from src import db, module_kit as kit
+from src.plugins.curodemic import teaching as t, teaching_sheet as ts
 
 
 @pytest.fixture()

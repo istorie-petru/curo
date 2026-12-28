@@ -166,8 +166,8 @@ def import_glossary_csv(conn, text: str, skip_existing: bool) -> int:
 
 
 # Flat backup rows: join tables that belong to no single owner, exported under their own keys. The entries' and the notes' citations
-# are Curodemic's (db/entries.py).
-from .db.entries import (  # noqa: E402, F401
+# are Curodemic's (plugins/curodemic/entries_db.py).
+from .plugins.curodemic.entries_db import (  # noqa: E402, F401
     glossary_reference_rows, glossary_section_ref_rows, glossary_section_rows, notebook_citation_rows, notebook_glossary_excluded_rows,
     notebook_glossary_term_rows,
 )

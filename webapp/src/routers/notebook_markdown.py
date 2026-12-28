@@ -9,7 +9,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
-from .. import api_endnotes, citation_handles
+from .. import api_endnotes
+from ..plugins.curodemic import citation_handles
 from ..plugins.curonotes import markdown_names as notebook_markdown_names
 from ..deps import get_db
 

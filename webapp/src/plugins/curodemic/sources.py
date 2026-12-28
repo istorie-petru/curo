@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from . import sources_bib
-from .log import get_logger
+from ...log import get_logger
 
 logger = get_logger(__name__)
 FILE = "Collections/Notes/sources.bib"
@@ -59,7 +59,7 @@ class SourceError(ValueError):
 def schema(conn: sqlite3.Connection) -> None:
     """The table and its indexes, one statement at a time so a migration's transaction stays open. Nothing once the table is
     Curodemic's own (curodemic_db): a CREATE here would make an empty one in Curo's database in front of it."""
-    from . import plugin_db
+    from ... import plugin_db
 
     if plugin_db.owned(conn, "sources"):
         return
@@ -139,7 +139,7 @@ def handles(conn: sqlite3.Connection) -> dict[str, str]:
     try:
         if conn.execute("SELECT 1 FROM pragma_table_list('sources')").fetchone():
             return {ref_of(r[0], r[1]): r[2] for r in conn.execute("SELECT uid, edition, handle FROM sources")}
-        from . import curotrack_interface
+        from ... import curotrack_interface
 
         return {ref_of(uid, edition): handle for uid, edition, handle in curotrack_interface.old_handles(conn)}
     except sqlite3.OperationalError:
@@ -148,7 +148,7 @@ def handles(conn: sqlite3.Connection) -> dict[str, str]:
 
 def label(rec: dict[str, Any]) -> str:
     """One line naming a source: authors (year) Title."""
-    from .db.citations import format_citation_display
+    from ...db.citations import format_citation_display
 
     return format_citation_display(rec) + (f" [{rec['edition_display']}]" if rec.get("edition_display") else "")
 
@@ -287,7 +287,7 @@ def unlink_plack(conn: sqlite3.Connection, plack_uid: str) -> None:
 
 def _plack(conn: sqlite3.Connection, ref: str) -> dict[str, Any] | None:
     """A Curotrack entry as the Library would have cited it, or None."""
-    from . import db
+    from ... import db
 
     uid, edition = split_ref(ref)
     try:
@@ -341,7 +341,7 @@ def ensure(conn: sqlite3.Connection, ref: str) -> str:
 # ---- the file
 
 def path(conn: sqlite3.Connection) -> Path | None:
-    from . import files_tree
+    from ... import files_tree
 
     root = files_tree.root_for(conn)
     return root / FILE if root else None
@@ -357,7 +357,7 @@ def render(conn: sqlite3.Connection) -> str:
 
 def write_file(conn: sqlite3.Connection) -> None:
     """Writes every source to sources.bib (atomically) and remembers what was written, so an outside edit can be told apart."""
-    from .db.core import set_app_meta
+    from ...db.core import set_app_meta
 
     target = path(conn)
     if target is None:
@@ -377,7 +377,7 @@ def sync_file(conn: sqlite3.Connection) -> dict[str, int]:
     """Reads sources.bib again when it changed outside Curo: new entries become sources, changed ones are updated (found by
     curodavid, else by key), and an entry taken out is deleted unless a note still cites it. A file that cannot be read is left
     alone and logged; with no file yet, it is written. Never raises."""
-    from .db.core import get_app_meta
+    from ...db.core import get_app_meta
 
     counts = {"new": 0, "changed": 0, "removed": 0}
     target = path(conn)

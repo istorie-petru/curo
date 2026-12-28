@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from . import clock, db, modules
-from . import university_plan as up
+from .plugins.curodemic import university_plan as up
 from .api_write import EditError
 from .log import get_logger
 
@@ -44,7 +44,7 @@ def _clock_part(value: str | None) -> str:
 
 
 def _duplicate_class(conn: sqlite3.Connection, event: dict[str, Any]) -> dict[str, Any]:
-    from . import academic_interface
+    from .plugins.curodemic import academic_interface
 
     slot = academic_interface.slot_of_series(conn, event["series_uid"])
     semester = up.get_semester(conn, slot["semester_uid"])

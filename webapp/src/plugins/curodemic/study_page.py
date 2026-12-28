@@ -7,18 +7,18 @@ weeks in the left half of a day, even weeks in the right half); the course list 
 """
 
 from __future__ import annotations
-from . import i18n
+from ... import i18n
 
 from datetime import date, datetime, timedelta
 from urllib.parse import quote
 
 from fastapi import Request
 
-from . import clock, db, grid_layout, tags
+from ... import clock, db, grid_layout, tags
 from . import university_attendance as ua
 from . import university_evaluation as ue
 from . import university_plan as up
-from .deps import templates
+from ...deps import templates
 
 _OPEN = ("done", "archived")
 VIEWS = (("overview", "Overview"),)
@@ -377,7 +377,8 @@ def render(conn, request: Request, semester: dict | None = None):
 def _programmes(conn) -> list[dict]:
     """Once Teaching's classes moved into Academic (academic_merge.py), its programmes are listed on the Academic page; they open where
     they always lived."""
-    from . import academic_merge, module_kit as kit
+    from . import academic_merge
+    from ... import module_kit as kit
 
     if not academic_merge.lives_in_academic(conn):
         return []

@@ -7,7 +7,7 @@ Feature document: docs/canon.md (15. Teaching)
 """
 
 from __future__ import annotations
-from .. import i18n
+from ... import i18n
 
 import re
 from urllib.parse import quote
@@ -15,9 +15,10 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from .. import db, module_kit as kit, modules, teaching as t, teaching_docs as td, teaching_text as tt, teaching_year as ty
-from ..plugins.documents.texign import designer as documents
-from ..deps import get_db, templates, wants_json
+from ... import db, module_kit as kit, modules
+from . import teaching as t, teaching_docs as td, teaching_text as tt, teaching_year as ty
+from ..documents.texign import designer as documents
+from ...deps import get_db, templates, wants_json
 
 router = APIRouter(prefix="/teaching", tags=["teaching"])
 settings_router = APIRouter(tags=["teaching"])
@@ -60,7 +61,7 @@ HOME_VIEWS = (("courses", "Classes"), ("programmes", "Programmes"))
 def _moved(conn, course_uid: str = "") -> RedirectResponse | None:
     """After Teaching's classes moved into Academic (academic_merge.py), the home and the class pages open Academic's: a class opens its
     course, in its period. Programmes stay here."""
-    from .. import academic_merge, university_plan as up
+    from . import academic_merge, university_plan as up
 
     if not academic_merge.lives_in_academic(conn):
         return None
@@ -218,7 +219,7 @@ def old_worksheet(uid: str, conn=Depends(get_db)):
 @router.get("/courses/{uid}/plan.pdf")
 def plan_pdf(uid: str, conn=Depends(get_db)):
     course = _record(conn, uid, "course")
-    from .. import teaching_pdf as tpdf
+    from . import teaching_pdf as tpdf
 
     with i18n.using(i18n.output_language(conn, "exports")):
         data = tpdf.year_plan(course, ty.year_plan(conn, course)).save()

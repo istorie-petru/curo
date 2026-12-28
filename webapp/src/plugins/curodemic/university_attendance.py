@@ -13,7 +13,7 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from . import clock, db, i18n
+from ... import clock, db, i18n
 from . import university_plan as up
 
 STATUSES = {"attended": "Attended", "missed": "Missed", "excused": "Excused", "marked_present": "Marked present", "cancelled": "Cancelled", "made_up": "Made up"}

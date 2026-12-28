@@ -13,8 +13,8 @@ import sqlite3
 from datetime import date
 from typing import Any
 
-from . import clock, i18n
-from .plugins.curonotes import interface as notes_interface
+from ... import clock, i18n
+from ..curonotes import interface as notes_interface
 from . import university_plan as up
 
 ROLES = ("study", "teach")
@@ -65,7 +65,7 @@ def worksheets(conn: sqlite3.Connection) -> list[dict[str, str]]:
     """The documents a lesson can link: worksheets and exams made in Documents, with the address that opens each."""
     from urllib.parse import quote
 
-    from .plugins.documents.texign import designer
+    from ..documents.texign import designer
 
     return [{"uid": d["uid"], "title": d["title"], "href": "/documents/edit?path=" + quote(d["path"])}
             for d in designer.listing(conn) if d["uid"] and d["kind"]["key"] in ("worksheet", "exam")]
@@ -74,7 +74,7 @@ def worksheets(conn: sqlite3.Connection) -> list[dict[str, str]]:
 def plan_choices(conn: sqlite3.Connection, discipline: str, linked: list[str]) -> list[dict[str, str]]:
     """The notes a lesson offers to link: the notes carrying the course's tag and the ones already linked, by title. Any note can be a
     lesson plan (canon 15); the course's tag is how one is found."""
-    from . import tags
+    from ... import tags
 
     uids = {r[0] for r in conn.execute("SELECT object_id FROM object_labels WHERE object_type = ? AND label_name = ? COLLATE NOCASE",
                                        (tags._kind("notebook"), discipline))} | set(linked)

@@ -15,6 +15,7 @@ from urllib.parse import quote
 
 from . import clock, db, event_series, media, modules, search_index, search_more, tags
 from .plugins.curonotes import interface as notes_interface
+from .plugins.curodemic import entries_db
 from .db import media as media_db
 from .db.citation_library import decode_cursor, encode_cursor, list_editions, page_citations, without_file
 
@@ -167,7 +168,7 @@ def _with_tracking(conn: sqlite3.Connection, items: list[dict[str, Any]]) -> lis
 
 def list_citations(conn: sqlite3.Connection, *, q: str = "", types: list[str] | None = None, cursor: str = "",
                    limit: int | None = None) -> dict[str, Any]:
-    from . import citation_handles
+    from .plugins.curodemic import citation_handles
 
     page = page_citations(conn, q=q, types=types or None, after=cursor, limit=_limit(limit))
     items = _with_tracking(conn, page["items"])
@@ -193,7 +194,7 @@ def get_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     c = db.get_citation(conn, uid)
     if c is None:
         raise NotFound(uid)
-    from . import citation_handles
+    from .plugins.curodemic import citation_handles
 
     out = _with_tracking(conn, [c])[0]
     out["handles"] = [h["handle"] for h in citation_handles.handles_of(conn, uid)]
@@ -203,7 +204,7 @@ def get_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     out["media"]["summary"] = c.get("summary") or ""
     out["editions"] = [{k: e.get(k) for k in ("uid", "year", "publisher", "place", "edition", "isbn", "doi", "url", "file_label")}
                        for e in list_editions(conn, uid)]
-    citing = db.entries.notes_citing_source(conn, uid)
+    citing = entries_db.notes_citing_source(conn, uid)
     out["notes"] = [{"uid": r["uid"], "title": r["title"]} for r in notes_interface.notes(conn, citing)]
     return out
 
@@ -281,7 +282,7 @@ def get_task(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 def _university_events(conn: sqlite3.Connection) -> tuple[set[str], set[str]]:
     """The series of University classes and the events of its exams, read once a request: their dates follow the course sheet."""
     def read() -> tuple[set[str], set[str]]:
-        from . import academic_interface
+        from .plugins.curodemic import academic_interface
 
         if not modules.is_enabled("academic"):
             return set(), set()
@@ -333,7 +334,7 @@ _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 
 
 def _semester(conn: sqlite3.Connection, uid: str = "") -> dict[str, Any] | None:
-    from . import university_plan as up
+    from .plugins.curodemic import university_plan as up
 
     semester = up.get_semester(conn, uid) if uid else up.current_semester(conn)
     if uid and semester is None:
@@ -342,7 +343,7 @@ def _semester(conn: sqlite3.Connection, uid: str = "") -> dict[str, Any] | None:
 
 
 def _discipline_url(conn: sqlite3.Connection, semester: dict[str, Any], name: str) -> str:
-    from . import university_plan as up
+    from .plugins.curodemic import university_plan as up
 
     return up.discipline_url(name)
 
@@ -362,7 +363,7 @@ def _exam_out(m: dict[str, Any]) -> dict[str, Any]:
 
 def university_overview(conn: sqlite3.Connection, *, semester_uid: str = "") -> dict[str, Any]:
     """The semester with every discipline: its teachers, absences per class kind against the limit, and the grade so far."""
-    from . import university_attendance as ua, university_evaluation as ue, university_plan as up
+    from .plugins.curodemic import university_attendance as ua, university_evaluation as ue, university_plan as up
 
     semester = _semester(conn, semester_uid)
     if semester is None:
@@ -380,7 +381,7 @@ def university_overview(conn: sqlite3.Connection, *, semester_uid: str = "") -> 
 
 def list_exams(conn: sqlite3.Connection, *, semester_uid: str = "", discipline: str = "", upcoming: bool = False) -> dict[str, Any]:
     """Exams, tests and other graded milestones of the semester, dated ones first."""
-    from . import university_evaluation as ue
+    from .plugins.curodemic import university_evaluation as ue
 
     semester = _semester(conn, semester_uid)
     if semester is None:
@@ -393,7 +394,7 @@ def list_exams(conn: sqlite3.Connection, *, semester_uid: str = "", discipline: 
 
 def university_next(conn: sqlite3.Connection) -> dict[str, Any]:
     """The next class not cancelled, and the next exam, deadline or open homework, of the current semester; null when there is none."""
-    from . import study_page, university_evaluation as ue
+    from .plugins.curodemic import study_page, university_evaluation as ue
 
     semester = _semester(conn)
     if semester is None:
@@ -419,7 +420,7 @@ def university_next(conn: sqlite3.Connection) -> dict[str, Any]:
 
 def get_discipline(conn: sqlite3.Connection, name: str, *, semester_uid: str = "") -> dict[str, Any]:
     """One discipline: timetable, ways of evaluating with grades and conditions, exams, readings and every class's attendance."""
-    from . import university_attendance as ua, university_evaluation as ue, university_plan as up
+    from .plugins.curodemic import university_attendance as ua, university_evaluation as ue, university_plan as up
 
     semester = _semester(conn, semester_uid)
     found = next((d for d in up.disciplines(conn, semester) if d["name"].lower() == name.lower()), None) if semester else None

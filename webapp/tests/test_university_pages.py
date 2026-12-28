@@ -7,10 +7,11 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from src import db, event_series, study_format, study_page, university
-from src.university_discipline import discipline_page
-from src import university_evaluation as ue
-from src import university_plan as up
+from src import db, event_series, study_format
+from src.plugins.curodemic import study_page, university
+from src.plugins.curodemic.university_discipline import discipline_page
+from src.plugins.curodemic import university_evaluation as ue
+from src.plugins.curodemic import university_plan as up
 from src.routers.labels import COLORS
 from university_helpers import add_exam
 
@@ -409,7 +410,7 @@ def _study(conn, query=b""):
 
 
 def test_the_schedule_is_the_timetable_with_odd_weeks_left_even_weeks_right_and_no_week_navigation(conn, sem):
-    from src import study_page
+    from src.plugins.curodemic import study_page
 
     up.save_slot(conn, sem, "Biology", {"weekday": 0, "start": "10:00", "end": "12:00", "room": "A2", "kind": "lecture", "weeks": "all"})
     up.save_slot(conn, sem, "Biology", {"weekday": 2, "start": "08:00", "end": "10:00", "kind": "seminar", "weeks": "odd"})
@@ -425,7 +426,7 @@ def test_the_schedule_is_the_timetable_with_odd_weeks_left_even_weeks_right_and_
 
 
 def test_overlapping_classes_of_one_kind_share_their_half(conn, sem):
-    from src import study_page
+    from src.plugins.curodemic import study_page
 
     blocks = [{"weeks": "odd", "from": 600, "to": 720}, {"weeks": "odd", "from": 660, "to": 780}, {"weeks": "even", "from": 600, "to": 720}]
     study_page.layout_day(blocks, 480, 600)
@@ -439,7 +440,7 @@ def test_the_overview_shows_the_week_the_exams_coming_and_what_is_due(conn, sem,
     for title, due in (("Lab 3", "2026-11-09"), ("Lab 1", "2026-10-27")):
         up.save_homework(conn, sem, "Biology", task_uid=None, title=title, due=due, status="")
     up.save_homework(conn, sem, "Biology", task_uid=None, title="Done one", due="2026-10-26", status="done")
-    from src import study_page
+    from src.plugins.curodemic import study_page
 
     data = study_page.overview(conn, sem, "Autumn 2026", date(2026, 10, 26), datetime(2026, 10, 26, 8, 0))
     assert data["summary"]["week"] == 4 and data["summary"]["parity"] == "even" and data["summary"]["left"] == "16 weeks left"
@@ -450,7 +451,7 @@ def test_the_overview_shows_the_week_the_exams_coming_and_what_is_due(conn, sem,
 
 
 def test_the_overview_says_so_when_there_is_nothing_and_the_semester_can_be_over(conn, sem):
-    from src import study_page
+    from src.plugins.curodemic import study_page
 
     assert study_page.summary(conn, sem, date(2027, 3, 1))["left"] == "over"
     assert study_page.summary(conn, sem, date(2026, 9, 1))["left"].startswith("starts")
@@ -459,7 +460,7 @@ def test_the_overview_says_so_when_there_is_nothing_and_the_semester_can_be_over
 
 
 def test_the_dates_are_as_short_as_they_can_be():
-    from src import study_page
+    from src.plugins.curodemic import study_page
 
     today = date(2026, 10, 26)
     assert [study_page.when(d, today) for d in ("2026-10-25", "2026-10-26", "2026-10-27", "2026-11-09", "2026-11-10", "2027-02-01", None)] == [

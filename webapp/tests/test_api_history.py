@@ -7,7 +7,8 @@ from datetime import date
 
 import pytest
 
-from src import academic_history, api_history, api_service, db, mcp_server, university, university_plan as up
+from src.plugins.curodemic import academic_history, university, university_plan as up
+from src import api_history, api_service, db, mcp_server
 from src.api_write import EditError
 
 assert university
@@ -152,7 +153,7 @@ def test_a_discipline_snapshot_reads_its_classes_in_a_few_queries(conn):
 
 
 def test_exam_items_are_known_in_one_query_and_get_their_menu(conn):
-    from src import university_context
+    from src.plugins.curodemic import university_context
 
     _semester_with_biology(conn)
     _call(conn, "academic_save_evaluation", discipline="Biology",

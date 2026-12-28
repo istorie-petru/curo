@@ -20,7 +20,8 @@ from typing import Any
 
 from PIL import Image, ImageOps
 
-from . import api_library, citation_formats, book_highlight_notes, book_annotations, book_bookmarks, book_convert, book_reader, book_search, book_stats, clock, db, media, media_books
+from . import api_library, citation_formats, book_bookmarks, book_convert, book_reader, book_search, book_stats, clock, db, media, media_books
+from .plugins.curodemic import book_highlight_notes, book_annotations
 from .api_write import EditError
 from .log import get_logger
 

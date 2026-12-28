@@ -9,7 +9,7 @@ Feature notes: docs/canon.md (14. Academic).
 """
 
 from __future__ import annotations
-from . import i18n
+from ... import i18n
 
 import json
 import sqlite3
@@ -19,8 +19,8 @@ from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
-from . import app_defaults, clock, db, event_series, study_lists, tags
-from .plugins.curonotes import interface as notes_interface
+from ... import app_defaults, clock, db, event_series, study_lists, tags
+from ..curonotes import interface as notes_interface
 
 MODULE_KEY = "academic"
 PAGE_TYPE = "academic"
@@ -518,7 +518,7 @@ def _planned_dates(conn: sqlite3.Connection, semester: dict[str, Any], slot: dic
     step = 7 if slot["weeks"] == "all" else 14
     calendars = db.list_holidays_by_calendar(conn)
     policy = {"holiday_calendar": semester.get("holiday_calendar"), "exclude_saturday": 0, "exclude_sunday": 0}
-    from . import recurrence_expand
+    from ... import recurrence_expand
     dates, d = [], first
     while d <= until:
         if not recurrence_expand.is_excluded_by_policy(d, policy, calendars):
@@ -991,7 +991,7 @@ def save_reading(conn: sqlite3.Connection, semester: dict[str, Any], discipline:
 
 def _new_library_entry(conn: sqlite3.Connection, title: str, author: str) -> str:
     """The library entry for a reference typed by hand: the book the library already has under that title, else a new one with the author."""
-    from . import api_library
+    from ... import api_library
 
     row = {"type": "book", "title": title, "authors": api_library._authors([a.strip() for a in (author or "").split(";") if a.strip()])}
     twin = db.find_duplicate(conn, row, "")
@@ -1571,7 +1571,7 @@ def set_course_kinds(conn: sqlite3.Connection, semester_uid: str, discipline: st
 
 def export_file(conn: sqlite3.Connection, semester: dict[str, Any], what: str) -> tuple[str, str]:
     """The versioned JSON file of the whole semester (what is "semester") or of one discipline ("discipline:<name>"), as (file name, text)."""
-    from . import study_format
+    from ... import study_format
     try:
         if what.startswith("discipline:"):
             name = what.split(":", 1)[1]
@@ -1583,7 +1583,7 @@ def export_file(conn: sqlite3.Connection, semester: dict[str, Any], what: str) -
 
 def import_file(conn: sqlite3.Connection, text: str, colors) -> str:
     """Adds the disciplines of a versioned University file to the current semester; returns the note to show."""
-    from . import study_format
+    from ... import study_format
     semester = current_semester(conn)
     if not semester:
         raise PlanError("Set up a period in the Academic settings before importing an Academic file")

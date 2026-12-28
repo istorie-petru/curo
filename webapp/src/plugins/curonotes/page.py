@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 
 from ... import clock, db, explorer, modules, tags
 from . import notebook_db as db_notebook
+from ..curodemic import entries_db  # the entries are Curodemic's (a joint MG-1 leaves for now)
 
 VIEWS = (("all", i18n.N_("All notes"), "notebook"), ("pinned", i18n.N_("Pinned"), "pin"), ("recent", i18n.N_("Recent"), "clock"), ("journal", i18n.N_("Journal"), "calendar"),
          ("templates", i18n.N_("Templates"), "copy"), ("terms", i18n.N_("Entries"), "tag"))
@@ -64,7 +65,7 @@ def _entry_rows(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> list[di
     terms = {t["uid"]: t for t in db.list_glossary_terms(conn)}
     note_space = {n["uid"]: n["space"] or "" for n in db_notebook.notebook_rows(conn)}
     spaces: dict[str, dict[str, int]] = {}
-    for term_uid, notebook_uid in db.entries.mentions(conn):
+    for term_uid, notebook_uid in entries_db.mentions(conn):
         name = note_space.get(notebook_uid, "")
         if name:
             used = spaces.setdefault(term_uid, {})

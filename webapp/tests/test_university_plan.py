@@ -4,7 +4,8 @@ from datetime import date
 
 import pytest
 
-from src import db, tags, university, university_evaluation as ue, university_plan as up
+from src import db, tags
+from src.plugins.curodemic import university, university_evaluation as ue, university_plan as up
 from src.routers.labels import COLORS
 from university_helpers import add_exam
 
@@ -412,7 +413,7 @@ def test_class_content_is_a_topic_free_text_or_nothing(conn, sem):
 
 
 def test_a_class_on_a_date_of_its_own_stays_out_of_the_weekly_timetable_and_a_moved_class_is_made_up(conn, sem):
-    from src import university_attendance as ua
+    from src.plugins.curodemic import university_attendance as ua
 
     series = up.save_slot(conn, sem, "Biology", LECTURE)
     first = up.series_members(conn, series)[0]
@@ -425,7 +426,7 @@ def test_a_class_on_a_date_of_its_own_stays_out_of_the_weekly_timetable_and_a_mo
 
 
 def test_an_exam_item_opens_in_its_normal_form_and_offers_the_way_and_the_grading(conn, sem):
-    from src import university_context
+    from src.plugins.curodemic import university_context
 
     _bio(conn, sem)
     task_uid = add_exam(conn, sem, title="", day="2027-01-20", start="09:00", end="11:30", weight="60")
@@ -490,7 +491,7 @@ def _slots(conn, sem):
 
 
 def test_a_class_made_up_on_another_day_does_not_change_what_the_slot_says(conn, sem):
-    from src import university_attendance
+    from src.plugins.curodemic import university_attendance
 
     today = date(2026, 10, 14)
     slot, sid = _weekly(conn, sem, today)

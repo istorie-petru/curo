@@ -520,7 +520,7 @@ def compare(live: sqlite3.Connection, backup_dir: Path, name: str) -> dict[str, 
 
 def compare_with(live: sqlite3.Connection, old: sqlite3.Connection) -> dict[str, Any]:
     """compare, with the backup's database already open."""
-    from . import academic_history
+    from .plugins.curodemic import academic_history
 
     before, now = _counts(old), _counts(live)
     areas = [{"area": a, "then": before[a][0], "now": now[a][0], "then_latest": before[a][1], "now_latest": now[a][1]} for a in _AREAS]

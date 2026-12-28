@@ -7,7 +7,7 @@ import html
 import re
 import sqlite3
 
-from .... import citation_handles
+from ...curodemic import citation_handles
 from ...curonotes import latex as notebook_latex
 from . import citations, sources
 

@@ -30,7 +30,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ... import files_tree, sources
+from ... import files_tree
+from ..curodemic import sources
 from . import markdown as notebook_markdown, markdown_names as notebook_markdown_names
 from . import note_body, notebook_db
 from ...log import get_logger

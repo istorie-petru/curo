@@ -113,8 +113,8 @@ def refresh_renamed_references(conn: sqlite3.Connection) -> int:
             stale.update(r[0] for r in conn.execute(sql))
         except sqlite3.OperationalError:  # a module whose table is not there
             continue
-    from ... import sources
-    from ...db.entries import renamed_entry_names
+    from ..curodemic import sources
+    from ..curodemic.entries_db import renamed_entry_names
 
     refs = conn.execute("SELECT note_uid, target, name FROM note_refs WHERE kind = 'entry'").fetchall()
     renamed = renamed_entry_names(conn, [(r[1], r[2]) for r in refs])  # an entry's name is Curodemic's, asked of it

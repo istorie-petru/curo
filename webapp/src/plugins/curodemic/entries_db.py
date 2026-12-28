@@ -5,7 +5,7 @@ Part of the db package; src/db/__init__.py re-exports every name. The note itsel
 """
 
 from __future__ import annotations
-from .. import i18n
+from ... import i18n
 
 import html
 import json
@@ -15,9 +15,9 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from .core import _HTML_TAG_RE, _collect_block_text
-from .citations import format_citation_display, get_citation
-from ..plugins.curonotes.notebook_db import get_notebook_document, get_notebook_document_content
+from ...db.core import _HTML_TAG_RE, _collect_block_text
+from ...db.citations import format_citation_display, get_citation
+from ..curonotes.notebook_db import get_notebook_document, get_notebook_document_content
 
 
 def forget_note(conn: sqlite3.Connection, uid: str) -> None:
@@ -65,7 +65,7 @@ def detach_notebook_glossary_term(conn: sqlite3.Connection, notebook_uid: str, t
 def list_notebook_citations(conn: sqlite3.Connection, notebook_uid: str) -> list[dict[str, Any]]:
     """This document's sources in the document's own order (Notebook Sources, 5.9.0). `ref` is the picker value: the source's
     uid, or `uid@edition`."""
-    from .. import sources
+    from . import sources
 
     rows = conn.execute(
         "SELECT citation_uid, edition_uid FROM notebook_citations WHERE notebook_uid = ? ORDER BY position ASC, created_at ASC",
@@ -81,7 +81,7 @@ def list_notebook_citations(conn: sqlite3.Connection, notebook_uid: str) -> list
 
 def set_notebook_citations(conn: sqlite3.Connection, notebook_uid: str, citation_uids: list[str]) -> None:
     """Replaces a document's whole attached-citation list in the given order; `uid@edition` cites that edition."""
-    from .. import sources
+    from . import sources
 
     now = datetime.now(timezone.utc).isoformat()
     refs = [sources.from_plack(conn, ref) or ref for ref in dict.fromkeys(citation_uids)]  # an owned book cited here becomes a source
@@ -188,7 +188,7 @@ def _rebuild_notebook_bibliography_from_footnotes(conn: sqlite3.Connection, uid:
     but append-only (`add_notebook_citation_if_missing`), never removing a
     citation the user attached directly without a footnote ever referencing
     it, per that item's own text."""
-    from .. import citation_handles
+    from . import citation_handles
 
     for citation_uid in _extract_footnote_citation_uids(content):
         add_notebook_citation_if_missing(conn, uid, citation_uid)
@@ -432,7 +432,7 @@ def entry_kind_looks(conn: sqlite3.Connection) -> dict[str, dict[str, str]]:
 
 def list_entry_mentions(conn: sqlite3.Connection, term_uid: str) -> list[dict[str, Any]]:
     """The notes an entry is attached to, newest edit first."""
-    from ..plugins.curonotes import interface as notes_interface
+    from ..curonotes import interface as notes_interface
 
     uids = [r[0] for r in conn.execute("SELECT notebook_uid FROM notebook_glossary_terms WHERE term_uid = ?", (term_uid,))]
     return [{k: n[k] for k in ("uid", "title", "note_type")} for n in notes_interface.notes(conn, uids, newest_first=True)]
@@ -452,7 +452,7 @@ def list_entries_citing(conn: sqlite3.Connection, citation_uid: str) -> list[dic
 
 def list_notes_citing(conn: sqlite3.Connection, citation_uid: str) -> list[dict[str, Any]]:
     """The notes whose bibliography holds a citation, A to Z."""
-    from ..plugins.curonotes import interface as notes_interface
+    from ..curonotes import interface as notes_interface
 
     uids = [r[0] for r in conn.execute("SELECT notebook_uid FROM notebook_citations WHERE citation_uid = ?", (citation_uid,))]
     return [{"uid": n["uid"], "title": n["title"]} for n in notes_interface.notes(conn, uids)]

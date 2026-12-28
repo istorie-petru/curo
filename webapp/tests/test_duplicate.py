@@ -8,8 +8,8 @@ import pytest
 from fastapi import HTTPException
 
 from src import db, duplicate, tags
-from src import university_attendance as ua
-from src import university_plan as up
+from src.plugins.curodemic import university_attendance as ua
+from src.plugins.curodemic import university_plan as up
 from src.api_write import EditError
 from src.routers import calendar as calendar_router
 from src.routers import tasks as tasks_router

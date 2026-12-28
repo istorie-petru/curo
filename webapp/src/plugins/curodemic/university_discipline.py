@@ -2,19 +2,19 @@
 (the identification, a timetable slot, the absences, a way of evaluating, the grades, a reference) edit."""
 
 from __future__ import annotations
-from . import i18n
+from ... import i18n
 
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from . import clock, db, modules
+from ... import clock, db, modules
 from . import university_attendance as ua
 from . import university_evaluation as ue
 from . import university_plan as up
 from . import academic_teach as at
-from .deps import get_db, templates
+from ...deps import get_db, templates
 from .university import _enabled
 
 router = APIRouter(prefix="/academic/disciplines", tags=["university"], dependencies=[Depends(_enabled)])
@@ -58,7 +58,7 @@ def build(conn, semester: dict, discipline: dict, today, month: str = "") -> dic
 
 def semester_book_notes(conn, name: str) -> int:
     """How many notes carry the discipline's tag: what a semester book of it is made of."""
-    from .plugins.curonotes import notebook_db as db_notebook
+    from ..curonotes import notebook_db as db_notebook
 
     return sum(1 for r in db_notebook.notebook_rows(conn) if name.casefold() in {t.casefold() for t in r["tags"]})
 
@@ -87,7 +87,7 @@ def discipline_page(name: str, request: Request, month: str = "", period: str = 
     if not found:
         raise HTTPException(404, "No such discipline")
     from . import university
-    from .routers import dashboard as dashboard_router
+    from ...routers import dashboard as dashboard_router
 
     ctx = build(conn, semester, found, clock.today(), month)
     # A course you teach has three views (István 2026-12-23): the course sheet, its lessons by month, and its year plan; one you study is the sheet.
@@ -108,8 +108,8 @@ def discipline_page(name: str, request: Request, month: str = "", period: str = 
 @router.post("/{name}/book")
 def build_semester_book(name: str, conn=Depends(get_db)):
     """Binds the discipline's notes (every note with its tag, by title) into one typeset PDF through Texign, kept in Files under Documents/Exports."""
-    from .api_write import EditError
-    from .plugins.documents.texign import service as texign
+    from ...api_write import EditError
+    from ..documents.texign import service as texign
 
     semester = up.current_semester(conn)
     found = next((d for d in up.disciplines(conn, semester) if d["name"].lower() == name.lower()), None) if semester else None

@@ -12,8 +12,9 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import citation_formats, db, book_highlight_notes, book_annotations
-from ..deps import get_db, templates
+from ... import citation_formats, db
+from . import book_highlight_notes, book_annotations
+from ...deps import get_db, templates
 
 router = APIRouter(prefix="/notebook/highlights", tags=["notebook-highlights"])
 

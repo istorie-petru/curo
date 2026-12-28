@@ -13,7 +13,8 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from . import academic_interface, api_history, db, media_books, media_metadata, plack_genres
+from .plugins.curodemic import academic_interface
+from . import api_history, db, media_books, media_metadata, plack_genres
 from .log import get_logger
 
 FIND_AT_ONCE = 25  # entries looked up online in one run
@@ -859,7 +860,8 @@ def merge_doubles(conn: sqlite3.Connection, keep: str, others: list[str]) -> dic
     bookmarks, reading time, collections, the works citing them in Sources, and any detail or cover it lacks. When it has no
     file and another has, that file comes along (1 entry = 1 file). The others are then deleted as Curotrack's Delete does: their
     files go to the Explorer's Bin, where they can be put back."""
-    from . import plack_web, sources
+    from . import plack_web
+    from .plugins.curodemic import sources
     from .db.media import covers_dir
 
     others = [u for u in dict.fromkeys(str(u) for u in others) if u and u != keep]

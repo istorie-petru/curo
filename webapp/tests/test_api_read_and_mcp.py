@@ -170,7 +170,7 @@ def test_media_now_groups_entries_by_status_with_progress_and_rating(conn, froze
 def test_university_overview_and_exams_follow_the_current_semester(conn, monkeypatch, frozen_today):
     from datetime import date
 
-    from src import university, university_plan as up
+    from src.plugins.curodemic import university, university_plan as up
     from src.routers.labels import COLORS
     from university_helpers import add_exam
 

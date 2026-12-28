@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import re
 
-from . import i18n, pdf_writer as pw, teaching_text as tt
+from ... import i18n, pdf_writer as pw
+from . import teaching_text as tt
 from .teaching_worksheet import MODES, SHEET_TYPES
 
 _g = i18n.gettext  # words printed on a PDF, in the language of i18n.using() set by the caller (Settings > General > Language > Exports)

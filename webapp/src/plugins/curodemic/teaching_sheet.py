@@ -12,7 +12,8 @@ from __future__ import annotations
 import sqlite3
 import uuid
 
-from . import module_kit as kit, teaching as t
+from ... import module_kit as kit
+from . import teaching as t
 
 KINDS = ("heading", "instruction", "callout", "item", "pagebreak")
 QUESTION_KINDS = ("short", "long", "choice", "truefalse")
@@ -274,7 +275,7 @@ def _md(flow, text: str, size: float = 10.5, indent: float = 0.0) -> None:
 def pdf(conn: sqlite3.Connection, uid: str, answers: bool = False) -> tuple[bytes, str]:
     """The worksheet as it is written, in the look of the generated ones (name, class and date fields); or its answer sheet.
     Printed words follow Settings > General > Language > Exports."""
-    from . import i18n
+    from ... import i18n
 
     with i18n.using(i18n.output_language(conn, "exports")):
         return _pdf(conn, uid, answers)

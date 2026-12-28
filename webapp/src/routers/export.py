@@ -86,7 +86,8 @@ def export_context(conn) -> dict:
     routers/settings.py's settings_data_maintenance can call it directly
     instead of importing a page-rendering function. Deliberately takes
     `conn` only, not `request`, keeping this a plain data function."""
-    from .. import modules, university_plan
+    from .. import modules
+    from ..plugins.curodemic import university_plan
 
     university_items = []
     if modules.is_enabled("academic"):
@@ -300,7 +301,8 @@ def download_selective(
     if data_type == "labels":
         return export_labels_json(conn=conn)
     if data_type.startswith("university"):
-        from .. import modules, university_plan
+        from .. import modules
+        from ..plugins.curodemic import university_plan
 
         semester = university_plan.current_semester(conn) if modules.is_enabled("academic") else None
         if not semester:
@@ -660,7 +662,8 @@ def _import_one(conn, name: str, raw: bytes, skip_existing: bool) -> str:
             parts.append(f"{tasks_added} task(s)")
         return f"Imported {', '.join(parts)}." if parts else "Nothing to import -- no events or tasks found in that file."
     if head.startswith("{") and '"curodav.university"' in text[:200]:
-        from .. import modules, university_plan
+        from .. import modules
+        from ..plugins.curodemic import university_plan
         from ..routers.labels import COLORS
 
         if not modules.is_enabled("academic"):

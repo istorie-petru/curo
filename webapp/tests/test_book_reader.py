@@ -3,7 +3,8 @@
 from cd_tags import tag
 from fastapi.testclient import TestClient
 
-from src import book_annotations, db
+from src.plugins.curodemic import book_annotations
+from src import db
 from src.deps import get_db
 from src.main import app
 
@@ -117,7 +118,7 @@ def test_lookup_sources_can_be_switched_and_added(tmp_path):
 
 
 def test_a_highlight_has_a_colour_and_a_note_that_can_change(tmp_path):
-    from src import book_annotations
+    from src.plugins.curodemic import book_annotations
 
     with db.connect(tmp_path / "c.sqlite") as c:
         uid = db.upsert_citation(c, {"title": "T", "type": "book"})
@@ -238,7 +239,7 @@ def test_reading_statistics(tmp_path):
 
 
 def test_highlights_can_be_searched_across_books_and_picked_for_a_quote(tmp_path):
-    from src import book_annotations
+    from src.plugins.curodemic import book_annotations
 
     with db.connect(tmp_path / "c.sqlite") as c:
         a = db.upsert_citation(c, {"title": "Meditations", "type": "book", "authors": [{"family": "Aurelius", "given": "Marcus"}]})

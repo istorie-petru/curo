@@ -129,7 +129,7 @@ def test_a_book_and_an_article_start_from_their_kind(docs):
 
 
 def test_ai_documents_are_marked_until_istvan_saves_them_and_no_question_joins_the_retired_bank(docs):
-    from src import teaching as t
+    from src.plugins.curodemic import teaching as t
 
     made = _call(docs, "create_document", WORKSHEET)
     doc = docs.get("/documents/doc?path=" + quote(made["path"])).json()["doc"]

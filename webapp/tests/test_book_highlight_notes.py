@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from src import book_annotations, book_highlight_notes, db
+from src.plugins.curodemic import book_annotations, book_highlight_notes
+from src import db
 
 
 @pytest.fixture()

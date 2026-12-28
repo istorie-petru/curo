@@ -190,7 +190,7 @@ def delete_citation(conn: sqlite3.Connection, uid: str) -> None:
     from .citation_library import delete_citation_editions
     from .media import delete_citation_media
 
-    from .. import sources
+    from ..plugins.curodemic import sources
 
     delete_citation_editions(conn, uid)
     delete_citation_media(conn, uid)

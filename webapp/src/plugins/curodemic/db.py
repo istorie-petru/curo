@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from . import plugin_db
+from ... import plugin_db
 
 # The entries' tables, in the order rows move (a kind before its entries, an entry before what hangs on it). entries_fts is rebuilt.
 ENTRY_TABLES = ("entry_kinds", "entry_kind_fields", "entry_subjects", "glossary_terms", "glossary_term_sections", "glossary_term_references",
@@ -240,7 +240,7 @@ def _entries(conn: sqlite3.Connection) -> None:
 
 def fill_search(conn: sqlite3.Connection, schema: str) -> None:
     """The entries' search index, written again from the entries in `schema` once their rows arrived."""
-    from . import search_index
+    from ... import search_index
 
     _table, fts, title, body = search_index.SOURCES["entry"]
     conn.execute(f"DELETE FROM {schema}.{fts}")

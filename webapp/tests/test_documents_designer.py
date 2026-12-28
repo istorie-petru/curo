@@ -346,7 +346,7 @@ def _bank_doc(docs, n_choice=6, n_short=4):
 
 
 def test_questions_written_in_documents_no_longer_join_the_retired_bank(docs):
-    from src import teaching as t
+    from src.plugins.curodemic import teaching as t
 
     path, doc = _bank_doc(docs)
     with db.connect(docs.app.state.settings.db_path) as conn:
@@ -358,7 +358,7 @@ def test_questions_written_in_documents_no_longer_join_the_retired_bank(docs):
 
 
 def test_an_exam_from_the_bank_is_written_out_once_as_a_plain_worksheet(docs):
-    from src import teaching as t, teaching_docs
+    from src.plugins.curodemic import teaching as t, teaching_docs
 
     with db.connect(docs.app.state.settings.db_path) as conn:
         for k in range(4):

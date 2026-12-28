@@ -4,10 +4,11 @@ from datetime import date
 
 import pytest
 
-from src import db, university
-from src import university_attendance as ua
-from src import university_evaluation as ue
-from src import university_plan as up
+from src import db
+from src.plugins.curodemic import university
+from src.plugins.curodemic import university_attendance as ua
+from src.plugins.curodemic import university_evaluation as ue
+from src.plugins.curodemic import university_plan as up
 from src.routers.labels import COLORS
 from test_university_pages import _html, _request  # noqa: F401
 
@@ -84,7 +85,7 @@ def test_a_reference_typed_by_hand_makes_a_library_entry_once(conn, sem):
 
 
 def test_the_course_sheet_page_and_its_windows_render(conn, sem):
-    from src.university_discipline import discipline_page
+    from src.plugins.curodemic.university_discipline import discipline_page
 
     ue.save_way(conn, sem["uid"], "Istoria Antică", {"id": "", "name": "Exam", "form": "Exam", "weight": "100", "subs": []})
     page = _html(discipline_page("Istoria Antică", _request(), conn=conn))

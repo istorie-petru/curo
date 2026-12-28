@@ -4,7 +4,8 @@
 import pytest
 from starlette.requests import Request
 
-from src import db, header_views, modules, study_format, study_lists, university
+from src import db, header_views, modules, study_format, study_lists
+from src.plugins.curodemic import university
 
 
 def _request(path="/"):

@@ -16,8 +16,9 @@ import re
 import sqlite3
 from typing import Any
 
-from . import api_write, book_annotations, citation_handles, db, modules, sources
-from .log import get_logger
+from ... import api_write, db, modules
+from . import book_annotations, citation_handles, sources
+from ...log import get_logger
 
 logger = get_logger(__name__)
 
@@ -71,7 +72,7 @@ def _ensure_note(conn: sqlite3.Connection, citation_uid: str) -> str:
 
 
 def _body(conn: sqlite3.Connection, uid: str) -> str:
-    from .plugins.curonotes.edits import _body_end
+    from ..curonotes.edits import _body_end
 
     text = api_write.note_markdown(conn, db.get_notebook_document_content(conn, uid) or {})
     return text[:_body_end(text)].rstrip()

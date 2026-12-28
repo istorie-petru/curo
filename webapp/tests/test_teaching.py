@@ -5,7 +5,8 @@ import zipfile
 
 import pytest
 
-from src import db, module_kit as kit, teaching as t
+from src import db, module_kit as kit
+from src.plugins.curodemic import teaching as t
 
 
 @pytest.fixture()

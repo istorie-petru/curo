@@ -359,7 +359,7 @@ def semester_code(conn: sqlite3.Connection) -> str:
     if not modules.is_enabled("academic"):
         return ""
     try:
-        from . import university_plan
+        from .plugins.curodemic import university_plan
 
         semester = university_plan.current_semester(conn)
     except Exception:

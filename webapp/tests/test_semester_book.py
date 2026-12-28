@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 
-from src import db, tags, university_discipline
+from src import db, tags
+from src.plugins.curodemic import university_discipline
 
 
 def test_notes_with_the_course_tag_are_counted(tmp_path):

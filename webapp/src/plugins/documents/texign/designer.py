@@ -1248,7 +1248,7 @@ def choices(conn: sqlite3.Connection) -> dict:
 
 def _bank_keywords(conn: sqlite3.Connection) -> list[str]:
     """Every keyword of the question bank, for the Keywords dropdowns (István 2026-12-12)."""
-    from .... import teaching
+    from ...curodemic import teaching
 
     seen: dict[str, str] = {}
     for q in teaching._records(conn, "question"):
@@ -1309,7 +1309,7 @@ def exam_result(conn: sqlite3.Connection, doc: dict):
     """The variants of an exam (teaching_worksheet.Result), or None for a document without questions from the bank or without Teaching."""
     if not questions.bank_parts(doc["modules"]) or not bank_on():
         return None
-    from .... import teaching_docs
+    from ...curodemic import teaching_docs
 
     return teaching_docs.generate(conn, doc)
 

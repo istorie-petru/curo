@@ -112,7 +112,7 @@ def note_sources_bib(uid: str, conn=Depends(get_db)):
 
     if db.get_notebook_document(conn, uid) is None:
         raise HTTPException(404)
-    from ... import citation_handles
+    from ..curodemic import citation_handles
 
     return Response(biblatex.bib(conn, citation_handles.note_refs(conn, uid)), media_type="application/x-bibtex",
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote('sources.bib')}"})

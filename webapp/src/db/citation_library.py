@@ -181,9 +181,9 @@ def find_duplicate(conn: sqlite3.Connection, row: dict[str, Any], exclude_uid: s
 
 def citation_usage(conn: sqlite3.Connection, uid: str) -> dict[str, int]:
     """How many notes, university readings and glossary terms use this entry."""
-    from .. import academic_interface
+    from ..plugins.curodemic import academic_interface
 
-    from .entries import source_usage
+    from ..plugins.curodemic.entries_db import source_usage
 
     notes, terms = source_usage(conn, uid)
     return {"notes": notes, "readings": academic_interface.readings_of_entry(conn, uid), "terms": terms}

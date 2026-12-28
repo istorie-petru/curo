@@ -4,7 +4,8 @@
 import pytest
 from starlette.testclient import TestClient
 
-from src import db, main, module_kit as kit, teaching as t
+from src import db, main, module_kit as kit
+from src.plugins.curodemic import teaching as t
 
 
 @pytest.fixture()
@@ -75,7 +76,7 @@ def test_a_question_and_a_block_are_edited_from_text(client):
 
 
 def test_old_worksheets_move_into_documents_with_their_questions_and_links(client):
-    from src import teaching_docs, teaching_sheet as ts
+    from src.plugins.curodemic import teaching_docs, teaching_sheet as ts
     from src.plugins.documents.texign import designer
 
     with _conn(client) as conn:

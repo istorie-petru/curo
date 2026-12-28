@@ -7,7 +7,7 @@ import sqlite3
 from typing import Any
 from urllib.parse import quote
 
-from . import clock, db
+from ... import clock, db
 from . import university_attendance as ua
 from . import university_evaluation as ue
 from . import university_plan as up

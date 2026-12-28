@@ -29,7 +29,7 @@ def _code(path: Path) -> str:
 
 
 # The routers of Curo, and each plugin's own (plugins/<key>/router.py and api.py, MG-1).
-EVERY_ROUTER = sorted([*ROUTERS.glob("*.py"), *SRC.glob("plugins/*/router*.py"), *SRC.glob("plugins/*/api*.py")])
+EVERY_ROUTER = sorted([*ROUTERS.glob("*.py"), *SRC.glob("plugins/*/*router*.py"), *SRC.glob("plugins/*/api*.py")])
 
 
 @pytest.mark.parametrize("router", EVERY_ROUTER, ids=lambda p: p.relative_to(SRC).as_posix())
@@ -114,12 +114,12 @@ F_STRING_SQL_FILES = {
     "curodav_import.py",  # table and column names read from sqlite_master, quoted; values bound
     "curotrack_db.py", "curotrack_move.py",  # reviewed 2026-12-26: the schema name and Curotrack's fixed table list, column names read by PRAGMA; values bound
     "plugin_db.py",  # reviewed 2026-12-26: schema names and table lists of the plugins' own code, column names read by PRAGMA; values bound
-    "db/citation_library.py", "db/contacts.py", "db/core.py", "db/events.py", "db/labels.py", "plugins/curonotes/notebook_db.py", "db/pages.py", "db/sync.py", "db/tasks.py", "api_activity.py", "api_history.py", "auto_backups.py", "api_service.py", "plugins/purse/finance.py", "migrations.py", "db/media.py", "calibre_library.py", "offline_sync.py", "search_index.py", "secret_store.py", "citation_handles.py",
+    "db/citation_library.py", "db/contacts.py", "db/core.py", "db/events.py", "db/labels.py", "plugins/curonotes/notebook_db.py", "db/pages.py", "db/sync.py", "db/tasks.py", "api_activity.py", "api_history.py", "auto_backups.py", "api_service.py", "plugins/purse/finance.py", "migrations.py", "db/media.py", "calibre_library.py", "offline_sync.py", "search_index.py", "secret_store.py", "plugins/curodemic/citation_handles.py",
     "db/allocations.py", "plugins/curosound/loudness.py",  # reviewed 2026-12-22: "?" placeholder lists, a fixed column list and literal fragments
-    "sources.py", "plugins/curonotes/markdown_names.py",  # reviewed 2026-12-22: a fixed column list and "LIKE ?" fragments joined in code, every value bound; PRAGMA of fixed table names
-    "academic_history.py", "db/citations.py", "curotrack_interface.py",  # reviewed 2026-12-28 (MG-3): moved out of api_history.py and db/notebook.py as they were; fixed WHERE and ORDER BY clauses
+    "plugins/curodemic/sources.py", "plugins/curonotes/markdown_names.py",  # reviewed 2026-12-22: a fixed column list and "LIKE ?" fragments joined in code, every value bound; PRAGMA of fixed table names
+    "plugins/curodemic/academic_history.py", "db/citations.py", "curotrack_interface.py",  # reviewed 2026-12-28 (MG-3): moved out of api_history.py and db/notebook.py as they were; fixed WHERE and ORDER BY clauses
     "db/organisations.py",  # reviewed 2026-12-18: placeholder lists and a fixed CASE fragment only
-    "study_page.py", "tags.py", "university_plan.py", "book_annotations.py",
+    "plugins/curodemic/study_page.py", "tags.py", "plugins/curodemic/university_plan.py", "plugins/curodemic/book_annotations.py",
     "plugins/curosound/music.py", "plugins/curosound/explorer.py", "files_tree.py", "explorer_files.py",  # reviewed 2026-11-28: fixed table/column lists and code-side WHERE fragments only
     "plugins/curocast/feeds.py",  # reviewed 2026-12-06: column names come from a fixed tuple and WHERE fragments are literals joined in code, every value is bound
     "plugins/pineart/art.py", "plugins/pineart/edit.py", "plugins/pineart/images.py",  # reviewed 2026-12-01: table and column names are the modules' own tuples and dict keys, never request keys
@@ -134,7 +134,7 @@ F_STRING_SQL_FILES = {
     "apps/captures/videos.py",  # reviewed 2026-12-20: _LEFT is a fixed condition with the TRIES constant; values bound
     "stable_ids.py",  # reviewed 2026-12-21: table and column names are literals of its callers in code; every value is bound
     "hub_links.py",  # reviewed 2026-12-23: WHERE fragments are literals joined in code; every value is bound
-    "curodemic_db.py",  # reviewed 2026-12-28: the schema is a database alias plugin_db gives, table and expressions from search_index.SOURCES; no values
+    "plugins/curodemic/db.py",  # reviewed 2026-12-28: the schema is a database alias plugin_db gives, table and expressions from search_index.SOURCES; no values
     "plugins/curonotes/db.py",  # reviewed 2026-12-28: the schema is a database alias plugin_db gives; no values
     "plugins/curonotes/search.py",  # reviewed 2026-12-28: the schema comes from PRAGMA database_list, the body column from table_info; no values
     "plugins/curonotes/interface.py",  # reviewed 2026-12-28: fixed WHERE parts and ORDER BY chosen in code; every value is a parameter

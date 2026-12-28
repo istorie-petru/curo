@@ -16,6 +16,7 @@ from typing import Any
 
 from ... import api_endnotes, api_library, api_service, api_write, clock, db, tags
 from . import templates as note_templates, versions as note_versions, markdown as notebook_markdown, markdown_names as notebook_markdown_names
+from ..curodemic import entries_db  # the entries are Curodemic's (a joint MG-1 leaves for now)
 from ...api_write import EditError
 
 MAX_BODIES = 100
@@ -185,7 +186,7 @@ def library(conn: sqlite3.Connection) -> dict[str, Any]:
         sources.append({k: c.get(k) or "" for k in api_library.TEXT_FIELDS} | {
             "uid": c["uid"], "type": c["type"], "authors": c["authors"], "keywords": c["keywords"], "updated_at": c.get("updated_at") or ""})
     entries = []
-    sections = db.entries.all_sections(conn)
+    sections = entries_db.all_sections(conn)
     for t in db.list_glossary_terms(conn):
         entries.append({"uid": t["uid"], "name": t["term"], "kind": t["kind"], "subject": t["subject"] or "", "aliases": t["aliases"],
                         "definition": t["definition"], "sections": sections.get(t["uid"], []), "updated_at": t.get("updated_at") or ""})

@@ -9,14 +9,15 @@ from . import i18n
 from . import curotrack_db, curotrack_jobs, curotrack_worker  # noqa: F401  Curotrack's own database (attached to every connection) and worker
 from .plugins.curosound import db as curosound_db
 from .plugins.documents import db as documents_db
-from . import curodemic_db
+from .plugins.curodemic import db as curodemic_db
 from .plugins.curonotes import db as curonotes_db
 from .plugins.curocast import db as curocast_db
 from .plugins.purse import db as purse_db  # noqa: F401  the other plugins' own databases (plugin_db)
-from . import book_find, module_kit, modules, teaching, teaching_docs, video  # noqa: F401  they register their module and schemas
+from . import book_find, module_kit, modules, video  # noqa: F401  they register their module and schemas
+from .plugins.curodemic import teaching, teaching_docs
 from .plugins.curosound import music, care as music_care, listening as music_listening, loudness as music_loudness
 from .plugins.pineart import art, collections as art_collections  # noqa: F401  Pineart's schema (D25): art_* tables in Curo's database, as Curodav kept them
-from . import academic_merge  # noqa: F401  Teaching's classes move into Academic once, at the first start after them (5.9.1)
+from .plugins.curodemic import academic_merge  # noqa: F401  Teaching's classes move into Academic once, at the first start after them (5.9.1)
 from .plugins.documents.texign import jobs as texign_jobs  # noqa: F401  registers the Texign module, its table and its worker
 
 
@@ -34,12 +35,12 @@ modules.route("library", _r(".routers.plack", "router"))
 modules.route("library", _r(".routers.plack", "pages"))
 modules.route("library", _r(".routers.opds", "router"))
 modules.route("library", _r(".routers.media", "router"))
-modules.route("notebook", _r(".routers.notebook_highlights", "router"))
+modules.route("notebook", _r(".plugins.curodemic.highlights_router", "router"))
 modules.route("library", _r(".routers.media", "settings_router"))
 modules.route("library", _r(".routers.media", "calibre_router"))
 modules.route("library", _r(".plugins.curonotes.router", "legacy_citations_router"))
 modules.route("library", _r(".plugins.curonotes.router", "citations_router"))
-modules.route("notebook", _r(".routers.sources", "router"))  # before the notebook router, whose /{uid} would catch /notebook/sources
+modules.route("notebook", _r(".plugins.curodemic.sources_router", "router"))  # before the notebook router, whose /{uid} would catch /notebook/sources
 modules.route("notebook", _r(".plugins.curonotes.router", "glossary_router"))
 modules.route("notebook", _r(".plugins.curonotes.export_router", "router"))
 modules.route("notebook", _r(".routers.notebook_markdown", "router"))
@@ -74,11 +75,11 @@ def _explorer_redirect(path, params):
 
 modules.redirect(_explorer_redirect)
 for _name in ("app_router", "router", "legacy_router", "old_app_router", "notes_router"):
-    modules.route("academic", _r(".university", _name), guard=False)  # these routers check the module themselves
+    modules.route("academic", _r(".plugins.curodemic.university", _name), guard=False)  # these routers check the module themselves
 for _name in ("router", "legacy_router"):
-    modules.route("academic", _r(".university_discipline", _name), guard=False)
-modules.route("teaching", _r(".routers.teaching", "router"))
-modules.route("teaching", _r(".routers.teaching", "settings_router"))
+    modules.route("academic", _r(".plugins.curodemic.university_discipline", _name), guard=False)
+modules.route("teaching", _r(".plugins.curodemic.teaching_router", "router"))
+modules.route("teaching", _r(".plugins.curodemic.teaching_router", "settings_router"))
 modules.route("library", _r(".routers.settings_libraries", "router"), guard=False)
 for _name in ("router", "settings_router"):
     modules.route("library", _r(".plugins.curosound.music_router", _name))

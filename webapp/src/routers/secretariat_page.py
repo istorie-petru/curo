@@ -61,7 +61,7 @@ def _ahead(conn, scope: set[str] | None, today, events: list[dict]) -> list[dict
                         "url": f"/labels/{quote(name)}", "icon": "flag", "color": cfg.get("color") or "gray"})
     exams = set()
     if plugins.is_on("academic"):
-        from .. import university_context
+        from ..plugins.curodemic import university_context
 
         exams = university_context.exam_item_uids(conn)["event"]
     for e in events:

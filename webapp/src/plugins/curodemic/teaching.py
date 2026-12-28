@@ -8,7 +8,7 @@ Feature document: docs/canon.md (15. Teaching)
 """
 
 from __future__ import annotations
-from . import i18n
+from ... import i18n
 
 import re
 
@@ -16,9 +16,10 @@ import sqlite3
 import uuid
 from datetime import date, timedelta
 
-from . import clock, db, event_series, module_kit as kit, modules, tags, teaching_pdf as tpdf, teaching_worksheet as tw
-from .plugins.curonotes import interface as notes_interface
-from .log import get_logger
+from ... import clock, db, event_series, module_kit as kit, modules, tags
+from . import teaching_pdf as tpdf, teaching_worksheet as tw
+from ..curonotes import interface as notes_interface
+from ...log import get_logger
 
 logger = get_logger(__name__)
 
@@ -165,7 +166,7 @@ def holiday_policy(year: dict) -> dict:
 
 
 def is_holiday(conn: sqlite3.Connection, day: date, year: dict, calendars: dict | None = None) -> bool:
-    from . import recurrence_expand
+    from ... import recurrence_expand
 
     if not year.get("holidays"):
         return False
@@ -782,7 +783,7 @@ def ensure_plan_template(conn: sqlite3.Connection) -> str:
     found = notes_interface.template_named(conn, PLAN_TEMPLATE)
     if found:
         return found
-    from . import api_write
+    from ... import api_write
 
     uid, now = str(uuid.uuid4()), clock.now().isoformat()
     db.upsert_notebook_document(conn, {"uid": uid, "title": PLAN_TEMPLATE, "blocks": api_write._blocks_from(PLAN_MARKDOWN), "document_type": "full",

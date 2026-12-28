@@ -7,7 +7,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from src import book_annotations, book_highlight_notes, db, sources
+from src.plugins.curodemic import book_annotations, book_highlight_notes, sources
+from src import db
 from src.deps import get_db
 from src.main import app
 

@@ -13,7 +13,8 @@ import re
 import sqlite3
 from typing import Any
 
-from . import citation_formats, db, sources
+from . import citation_formats, db
+from .plugins.curodemic import sources
 
 SUP = re.compile(r"<sup\b([^>]*)></sup>")
 ATTR = re.compile(r'([\w-]+)="([^"]*)"')
@@ -38,7 +39,7 @@ class _Walk:
 
     def citation(self, uid: str) -> dict[str, Any]:
         """A source named by its handle (`giurescu1966`) or its uid."""
-        from . import citation_handles
+        from .plugins.curodemic import citation_handles
 
         ref = citation_handles.resolve_ref(self.conn, uid)
         edition = (ref or "").partition("@")[2]

@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from src import auto_backups, db, migrations, plugin_db, plugin_move, plugins, search_index, sources, table_owners
+from src import auto_backups, db, migrations, plugin_db, plugin_move, plugins, search_index, table_owners
+from src.plugins.curodemic import sources
 from src.plugins.curonotes import interface as notes_interface
 from tests import legacy_layout
 
@@ -297,7 +298,8 @@ def test_curo_ctl_knows_plugins_move():
 
 def test_code_that_asks_whether_a_table_exists_finds_a_plugins_table(tmp_path, monkeypatch):
     """`sqlite_master` alone is Curo's database: a check written with it would think Academic or Sources had no table any more."""
-    from src import book_store, curotrack_interface, sources, tags, university_plan
+    from src import book_store, curotrack_interface, tags
+    from src.plugins.curodemic import sources, university_plan
 
     with db.connect(tmp_path / "curo.sqlite") as conn:
         assert tags._has(conn, "university_semesters")
@@ -370,7 +372,8 @@ def test_each_plugins_first_migration_makes_what_curos_migrations_make(tmp_path,
 def test_the_entries_join_curodemics_database_once_it_already_had_its_own(tmp_path):
     """A Curo whose Curodemic moved before the entries were its own (MG-2): its file has migration 1 only, Curo's database holds the
     entries. The next start moves just those tables, with their rows and search index, and leaves Curodemic's others alone."""
-    from src import api_service, curodemic_db
+    from src import api_service
+    from src.plugins.curodemic import db as curodemic_db
 
     path = tmp_path / "curo.sqlite"
     with db.connect(path) as conn:

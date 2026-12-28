@@ -9,8 +9,8 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from . import db
-from .api_history import RESTORES, SNAPSHOTS, _put_rows, _rows
+from ... import db
+from ...api_history import RESTORES, SNAPSHOTS, _put_rows, _rows
 
 
 def _entry(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:

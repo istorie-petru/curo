@@ -724,7 +724,7 @@ def delete_document(
 
 @router.get("/{uid}/bibliography")
 def document_bibliography_modal(uid: str, request: Request, conn=Depends(get_db)):
-    from ... import sources_find
+    from ..curodemic import sources_find
 
     document = db.get_notebook_document(conn, uid)
     if document is None:
@@ -1271,7 +1271,7 @@ def citations_library(request: Request):
 @citations_router.get("/search")
 def search_citations(q: str = "", limit: int = 20, conn=Depends(get_db)):
     """The citation picker's old address: Notebook Sources answer it (routers/sources.py)."""
-    from ... import sources_find
+    from ..curodemic import sources_find
 
     return JSONResponse(sources_find.picker(conn, q, limit))
 
@@ -1286,7 +1286,7 @@ def citation_options(q: str = "", selected: list[str] = Query([]), conn=Depends(
 @citations_router.get("/edition-options")
 def citation_edition_options(q: str = "", selected: list[str] = Query([]), conn=Depends(get_db)):
     """The old address of a note's sources dropdown: Notebook Sources answer it."""
-    from ... import sources_find
+    from ..curodemic import sources_find
 
     return JSONResponse(sources_find.options(conn, selected, q))
 
@@ -1299,7 +1299,7 @@ def citation_author_options(q: str = "", selected: list[str] = Query([]), conn=D
 @citations_router.post("/footnote")
 async def citation_footnote(request: Request, conn=Depends(get_db)):
     """The old address of a generated endnote's text: Notebook Sources answer it (routers/sources.py)."""
-    from ...routers import sources as sources_router
+    from ..curodemic import sources_router
 
     return await sources_router.footnote(request, conn)
 
@@ -1315,7 +1315,7 @@ def citation_view_modal(uid: str, request: Request, return_to: str = "", edition
     rows = [(label, c.get(key)) for key, label in _CITATION_VIEW_FIELDS if c.get(key)]
     view = media_router.view_context(conn, c)
     edit = _citation_edit_context(request, c, f"/library/{uid}/update", return_to, conn=conn, selected_edition=edition)
-    from ... import book_annotations, citation_handles
+    from ..curodemic import book_annotations, citation_handles
 
     return templates.TemplateResponse(
         "citation_view_modal.html",
@@ -1332,7 +1332,7 @@ def citation_view_modal(uid: str, request: Request, return_to: str = "", edition
 
 def _handles_with_labels(conn, uid: str) -> list[dict]:
     """The work's handles, each saying which edition it cites."""
-    from ... import citation_handles
+    from ..curodemic import citation_handles
 
     editions = {e["uid"]: e["display"] for e in db.list_editions(conn, uid)}
     return [{**h, "label": editions.get(h["edition_uid"], "") if h["edition_uid"] else ""} for h in citation_handles.handles_of(conn, uid)]
@@ -1605,7 +1605,7 @@ def update_citation(
     author_family, author_given = _with_first_author(author_name, author_family, author_given)
     edition_form = _edition_form(edition_uid, ed_edition, ed_year, ed_publisher, ed_place, ed_isbn, ed_doi, ed_url, ed_source, file, delete_edition, ed_language, remove_file)
     found = _found_from_form(found_provider, found_id, found_cover_url, found_total, cover_file, cover_remove)
-    from ... import citation_handles
+    from ..curodemic import citation_handles
 
     for ref, value in zip(handle_ref if isinstance(handle_ref, list) else [], handle_value if isinstance(handle_value, list) else []):
         if ref.partition("@")[0] == uid and value.strip() and value.strip() != citation_handles.handle_for(conn, ref):

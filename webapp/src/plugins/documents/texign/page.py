@@ -10,7 +10,8 @@ from urllib.parse import quote
 from fastapi import APIRouter, Body, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from .... import i18n, teaching_docs
+from .... import i18n
+from ...curodemic import teaching_docs
 from ...curonotes import export as notebook_export, page as notebook_page
 from ....deps import get_db, respond, templates
 from . import cover_rules, designer, hyphens, jobs, library, notes_copy, settings, starts, themes

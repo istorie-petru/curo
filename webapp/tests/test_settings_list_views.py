@@ -60,7 +60,7 @@ def test_subject_and_criterion_answer_their_keys(client):
 
 
 def test_semester_asks_before_its_class_end_removes_classes(client, monkeypatch):
-    from src import university_plan as up
+    from src.plugins.curodemic import university_plan as up
 
     body = _made(client, "/settings/academic/semester", {"name": "Autumn", "uid": "", "start_date": "2026-10-01", "end_date": "2027-01-31",
                                                          "class_end_date": "2027-01-20"})

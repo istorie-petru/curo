@@ -21,7 +21,7 @@ from . import api_log, mcp_more, mcp_note_guide, modules, release
 from .log import get_logger
 from .plugins.documents.texign import jobs as texign_jobs
 from .plugins.documents.texign import mcp as texign_mcp
-from .university_plan import SHEET_FIELDS
+from .plugins.curodemic.university_plan import SHEET_FIELDS
 
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
 SERVER_INFO = {"name": "curo", "title": "Curo", "version": release.VERSION}

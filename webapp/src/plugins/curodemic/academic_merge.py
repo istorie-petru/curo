@@ -27,7 +27,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import academic_teach as at, db, module_kit as kit, modules
+from . import academic_teach as at
+from ... import db, module_kit as kit, modules
 from . import university_evaluation as ue
 from . import university_plan as up
 
@@ -107,7 +108,7 @@ def _free_name(conn: sqlite3.Connection, course: dict, year: dict, taken: set[st
 
 
 def _tag(conn: sqlite3.Connection, name: str):
-    from . import tags
+    from ... import tags
 
     return tags.get_tag(conn, name)
 
@@ -137,7 +138,7 @@ def run(conn: sqlite3.Connection, *, dry_run: bool) -> Report:
     shown = up.current_semester(conn)  # picked, or else the newest: a new period must not take its place
     current = shown["uid"] if shown else ""
     mapping: dict[str, Any] = {"courses": {}, "periods": {}}
-    from .routers.labels import COLORS
+    from ...routers.labels import COLORS
 
     try:
         for year in sorted(years, key=lambda y: y.get("start") or ""):
@@ -194,7 +195,7 @@ def _move_course(conn, rep: Report, course: dict, year: dict, sem: dict | None, 
         rep.left.append(f"the contents and competences of the units of {course['title']}")
     for s in slots.values():
         if s.get("series_uid"):
-            from . import event_series
+            from ... import event_series
 
             rep.events_removed += len(event_series.members(conn, s["series_uid"]))
     lessons_with = [s for s in sessions if s.get("plans") or s.get("exam") or s.get("note")]
@@ -264,7 +265,7 @@ def merge_at_start(conn: sqlite3.Connection) -> None:
     as it was; `curo-ctl academic merge` can try again. Academic is switched on when Teaching was, so the moved classes show."""
     from datetime import datetime, timezone
 
-    from .log import get_logger
+    from ...log import get_logger
 
     logger = get_logger(__name__)
     if merged(conn) or not _records(conn, "course"):
@@ -281,7 +282,7 @@ def merge_at_start(conn: sqlite3.Connection) -> None:
         finally:
             target.close()
         copy_path.chmod(0o600)
-    from . import plugin_db
+    from ... import plugin_db
 
     plugin_copies = plugin_db.copy_attached(conn, "academic-merge")  # Academic's tables are in Curodemic's own database once it moved
     try:
@@ -308,7 +309,7 @@ modules.migration("teaching", "merge_into_academic", merge_at_start)  # after th
 
 
 def main(argv: list[str] | None = None) -> int:
-    from .config import load_settings
+    from ...config import load_settings
 
     parser = argparse.ArgumentParser(prog="python -m src.academic_merge", description="Move Teaching's classes into Academic as courses you teach.")
     parser.add_argument("--db", type=Path, default=None, help="the Curo database; defaults to the app's own")

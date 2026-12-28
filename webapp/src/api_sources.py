@@ -9,7 +9,8 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from . import db, sources
+from . import db
+from .plugins.curodemic import sources
 from .api_service import NotFound
 from .plugins.curonotes.edits import EditError
 

@@ -3,7 +3,8 @@ line, linked to the built file in C: > Maps while it is there; nothing is rewrit
 
 from urllib.parse import quote
 
-from src import db, explorer_files, files_tree, map_figures, teaching_pdf, teaching_worksheet as tw
+from src import db, explorer_files, files_tree, map_figures
+from src.plugins.curodemic import teaching_pdf, teaching_worksheet as tw
 from src.plugins.curonotes import html as notebook_html, latex as notebook_latex
 from src.plugins.documents.texign import designer
 from tests.test_documents_designer import _new, docs  # noqa: F401

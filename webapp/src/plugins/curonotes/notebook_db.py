@@ -420,7 +420,7 @@ def delete_notebook_document(conn: sqlite3.Connection, uid: str) -> None:
     conn.execute("DELETE FROM notebook_documents WHERE uid = ?", (uid,))
     conn.execute("DELETE FROM object_labels WHERE object_type = 'notebook' AND object_id = ?", (uid,))
     conn.execute("DELETE FROM notebook_properties WHERE notebook_uid = ?", (uid,))
-    from ...db.entries import forget_note
+    from ..curodemic.entries_db import forget_note
 
     forget_note(conn, uid)
     conn.execute("DELETE FROM note_refs WHERE note_uid = ?", (uid,))
@@ -813,7 +813,7 @@ def set_notebook_document_content(conn: sqlite3.Connection, uid: str, content: d
     externalize_content_images(conn, content)
     changed = _store_body(conn, uid, content, datetime.now(timezone.utc).isoformat())
     if changed > 0:
-        from ...db.entries import _rebuild_notebook_bibliography_from_footnotes, _rebuild_notebook_glossary_terms
+        from ..curodemic.entries_db import _rebuild_notebook_bibliography_from_footnotes, _rebuild_notebook_glossary_terms
 
         _rebuild_notebook_links(conn, uid, content)
         _rebuild_notebook_glossary_terms(conn, uid, content)
@@ -941,7 +941,7 @@ def search_link_targets(
     q = (q or "").strip().lower()
     items: list[dict[str, Any]] = []
     if kinds != "doc":
-        from ...db.entries import entry_kind_looks, list_glossary_terms
+        from ..curodemic.entries_db import entry_kind_looks, list_glossary_terms
 
         looks = entry_kind_looks(conn)
         for e in list_glossary_terms(conn):

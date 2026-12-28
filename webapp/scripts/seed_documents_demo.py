@@ -175,7 +175,8 @@ def main(path: Path) -> None:
     os.environ["CC_DB_PATH"] = str(path.resolve())
     os.environ.setdefault("CC_MODULES", "notebook,library,pineart,finance,academic,teaching,captures,accounts,texign")
     sys.path.insert(0, str(HERE.parent))
-    from src import api_write, db, tags, teaching_docs  # noqa: F401  (teaching_docs keeps the question bank in step with every save)
+    from src import api_write, db, tags  # noqa: F401  (teaching_docs keeps the question bank in step with every save)
+    from src.plugins.curodemic import teaching_docs
     from src.plugins.documents.texign import designer
 
     with db.connect(path) as conn:

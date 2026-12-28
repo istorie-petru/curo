@@ -11,7 +11,7 @@ import uuid
 from datetime import date, time, timedelta
 from typing import Any
 
-from . import clock, db
+from ... import clock, db
 from .university_plan import TOPIC_KINDS, PlanError, defaults, exam_reminders, _clock, _date, _labels, _now, _put_sheet, _sheet_rows, _tag_item, _FOLD, semester_rows
 
 # ---------------------------------------------------------------- milestones

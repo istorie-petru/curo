@@ -193,7 +193,7 @@ def scope_for(conn: sqlite3.Connection, tool: str, args: dict[str, Any]) -> dict
         return {"kind": "semester", "key": None, "summary": f"{label} {args.get('name') or ''}".strip(), "key_after": lambda r: r["semester_uid"]}
     if semester is None:
         return None
-    from . import university_plan as up
+    from .plugins.curodemic import university_plan as up
 
     names = {d["name"].lower(): d["name"] for d in up.disciplines(conn, semester)}
     if tool == "academic_save_discipline":
@@ -228,5 +228,6 @@ def run_tracked(conn: sqlite3.Connection, tool: str, args: dict[str, Any], run: 
 
 
 
-from . import academic_history, curotrack_history, entries_history  # noqa: E402, F401  (each registers its kinds in SNAPSHOTS and RESTORES)
+from .plugins.curodemic import academic_history, entries_history  # noqa: E402, F401  (each registers its kinds in SNAPSHOTS and RESTORES)
+from . import curotrack_history
 from .plugins.curonotes import history as note_history

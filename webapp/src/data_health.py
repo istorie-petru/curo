@@ -441,7 +441,7 @@ def entity_counts(conn: sqlite3.Connection) -> dict[str, int]:
     }
     from . import curotrack_interface
     from .plugins.purse import finance
-    from .db import entries
+    from .plugins.curodemic import entries_db as entries
 
     counts = {key: conn.execute(sql).fetchone()[0] for key, sql in queries.items()}
     accounts, transactions = finance.counts(conn)  # Purse's and Curotrack's own counts, not their tables read from here (MG-3)

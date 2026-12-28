@@ -8,8 +8,9 @@ import json
 import pytest
 from starlette.requests import Request
 
-from src import citation_handles, db, sources, sources_bib, sources_find
-from src.routers import sources as sources_router
+from src.plugins.curodemic import citation_handles, sources, sources_bib, sources_find
+from src import db
+from src.plugins.curodemic import sources_router
 from tests import legacy_layout
 
 

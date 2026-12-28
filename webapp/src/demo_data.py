@@ -43,7 +43,7 @@ def load(conn: sqlite3.Connection) -> bool:
     if tags.get_tag(conn, TAG) is None:
         tags.add_tag(conn, TAG, "Personal", "blue")
     book = db.upsert_citation(conn, dict(_BOOK))
-    from . import citation_handles
+    from .plugins.curodemic import citation_handles
 
     handle = citation_handles.ensure(conn, book)
     made = {"citation": book, "notes": [], "tasks": []}

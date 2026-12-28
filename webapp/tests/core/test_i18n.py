@@ -114,7 +114,7 @@ def test_chicago_words_follow_the_citations_language():
 
 def test_printed_words_and_the_document_date_follow_the_output_language():
     from src.plugins.curonotes import latex as notebook_latex
-    from src import teaching_pdf
+    from src.plugins.curodemic import teaching_pdf
 
     with i18n.using("ro"):
         assert teaching_pdf._g("Working time %(n)s minutes", n=45) == "Timp de lucru 45 minute"

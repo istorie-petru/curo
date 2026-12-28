@@ -10,9 +10,9 @@ import json
 import sqlite3
 from typing import Any
 
-from . import db
-from .api_history import RESTORES, SNAPSHOTS, _in, _put_rows, _rows
-from .api_write import EditError
+from ... import db
+from ...api_history import RESTORES, SNAPSHOTS, _in, _put_rows, _rows
+from ...api_write import EditError
 
 
 def _semester(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
@@ -189,7 +189,7 @@ def _rename_state(conn: sqlite3.Connection, key: list[str]) -> dict[str, Any]:
 
 def _restore_rename(conn: sqlite3.Connection, key: list[str], snap: Any) -> None:
     from . import university_plan as up
-    from .api_university import _colors
+    from ...api_university import _colors
 
     sem_uid, old, new = key
     semester = up.get_semester(conn, sem_uid)

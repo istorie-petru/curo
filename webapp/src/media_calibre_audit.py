@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from . import book_details, db, media_books as mb
+from .plugins.curodemic import entries_db
 
 KINDS = {
     "dupe": "Entered twice",
@@ -60,7 +61,7 @@ def _touched(conn: sqlite3.Connection, c: dict[str, Any]) -> bool:
     """An entry someone has worked on: a status, rating, progress, own cover or a note that cites it."""
     if c.get("status") or c.get("score") or c.get("progress") or c.get("cover_custom") or c.get("summary_custom"):
         return True
-    return any(db.entries.source_usage(conn, c["uid"]))
+    return any(entries_db.source_usage(conn, c["uid"]))
 
 
 def duplicates(conn: sqlite3.Connection, only: str = "") -> dict[str, list[dict[str, Any]]]:

@@ -343,7 +343,7 @@ def info(conn: sqlite3.Connection, type_: str, uid: str) -> dict[str, Any] | Non
                 progress_text=f"{citation.get('progress') or 0} of {citation.get('progress_total') or '?'} {k.unit}" if k.unit != "none" and citation.get("progress") else "",
                 edited=(citation.get("updated_at") or "")[:10])
     item["status_color"] = STATUS_COLORS.get(status, "gray")
-    from . import citation_handles
+    from .plugins.curodemic import citation_handles
 
     item["row"] = library_edit.row_of(conn, uid)
     editions = db.list_editions(conn, uid)
