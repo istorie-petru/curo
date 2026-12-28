@@ -41,11 +41,13 @@ cmd_takeover() {
   done
   require_root
   case "$mode:$final" in
-    check:0) takeover_check ;;
-    check:1) TAKEOVER_FINAL=1; takeover_check; takeover_final_check ;;
+    check:0) log "takeover --check: reads only, nothing is changed."; takeover_check ;;
+    check:1) log "takeover --final --check: reads only, nothing is changed. It lists the takeover, then what --final removes."
+             TAKEOVER_FINAL=1; takeover_check; takeover_final_check ;;
     undo:*) takeover_undo "$yes" ;;
     run:0) takeover_run "$yes" ;;
-    run:1) takeover_final ;;
+    run:1) log "takeover --final: Curo takes over, then Curodav is removed for good (you are asked to type remove first)."
+           takeover_final ;;
   esac
 }
 
@@ -390,7 +392,8 @@ curodav_folders() {
       done
     fi
     srv="$(dirname "$CURODAV_BASE")"
-    for f in "$srv"/curodav-* "$srv"/radicale "$srv"/radicale[.-]*; do [ -e "$f" ] && echo "$f"; done
+    # an if, not [ ] && echo: a last name that does not exist must not fail the group (pipefail ends curo-ctl without a word)
+    for f in "$srv"/curodav-* "$srv"/radicale "$srv"/radicale[.-]*; do if [ -e "$f" ]; then echo "$f"; fi; done
   } | while read -r f; do
     [ -n "$f" ] && { [ -e "$f" ] || [ -L "$f" ]; } || continue
     r="$(readlink -f "$f")"
@@ -412,7 +415,7 @@ takeover_final_blockers() {
       echo "Curo's book library ${lib} is in ${d} (import --library=share): it must be Curo's own copy before Curodav goes."
     fi
     for f in "$ENV_FILE" "$DEPLOY_ENV_FILE" "$DATA_DIR"/syncthing/config.xml "$DATA_DIR"/syncthing/*/config.xml; do
-      [ -f "$f" ] && grep -qF "$d" "$f" && echo "$(basename "$f") (${f}) names ${d}: Curo still uses something there."
+      if [ -f "$f" ] && grep -qF "$d" "$f"; then echo "$(basename "$f") (${f}) names ${d}: Curo still uses something there."; fi
     done
     # symlinks anywhere in Curo's folders that resolve into it (hard links are fine: their data stays with Curo)
     # shellcheck disable=SC2086
@@ -433,7 +436,7 @@ takeover_final_blockers() {
 # What goes besides the folders: units, nginx site, commands, its watchdog state, cron, logrotate, sudoers.
 curodav_bits() {
   local u f
-  for u in $(curodav_units); do echo "${SYSTEMD_DIR}/${u}"; [ -d "${SYSTEMD_DIR}/${u}.d" ] && echo "${SYSTEMD_DIR}/${u}.d"; done
+  for u in $(curodav_units); do echo "${SYSTEMD_DIR}/${u}"; if [ -d "${SYSTEMD_DIR}/${u}.d" ]; then echo "${SYSTEMD_DIR}/${u}.d"; fi; done
   for f in "${NGINX_ENABLED}/curodav" "${NGINX_AVAILABLE}/curodav" "${CURODAV_BIN_DIR}/curodav-ctl" "${CURODAV_BIN_DIR}/curodav-update" \
            "${CURODAV_LIB_DIR}/curodav" "${CURODAV_VAR_LIB}/curodav-watchdog" "${CURODAV_ETC}"/cron.d/curodav* \
            "${CURODAV_ETC}"/logrotate.d/curodav* "${CURODAV_ETC}"/sudoers.d/curodav*; do
