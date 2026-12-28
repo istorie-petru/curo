@@ -10,7 +10,7 @@ import sqlite3
 from datetime import date, datetime, timezone
 from typing import Any
 
-from .. import tags
+from .. import notes_interface, tags
 from .core import MultipleProjectLabelsError, _mirror_legacy_module_fields, get_app_meta, set_app_meta
 
 
@@ -774,7 +774,7 @@ def rename_label(conn: sqlite3.Connection, old_name: str, new_name: str) -> None
         conn.execute("UPDATE object_labels SET label_name = ? WHERE label_name = ?", (new_name, old_name))
         conn.execute("UPDATE label_config SET name = ? WHERE name = ?", (new_name, old_name))
         conn.execute("UPDATE label_config SET parent_name = ? WHERE parent_name = ?", (new_name, old_name))
-        conn.execute("UPDATE notebook_folder_readmes SET label_name = ? WHERE label_name = ?", (new_name, old_name))
+        notes_interface.tag_renamed(conn, old_name, new_name)  # its folder page is Curonotes' (MG-2)
         conn.commit()
         return
     collision = new_name.lower() in {n.lower() for n in list_all_label_names(conn)} or bool(get_label_config(conn, new_name))
@@ -784,7 +784,7 @@ def rename_label(conn: sqlite3.Connection, old_name: str, new_name: str) -> None
     conn.execute("UPDATE object_labels SET label_name = ? WHERE label_name = ?", (new_name, old_name))
     conn.execute("UPDATE label_config SET name = ? WHERE name = ?", (new_name, old_name))
     conn.execute("UPDATE label_config SET parent_name = ? WHERE parent_name = ?", (new_name, old_name))
-    conn.execute("UPDATE notebook_folder_readmes SET label_name = ? WHERE label_name = ?", (new_name, old_name))
+    notes_interface.tag_renamed(conn, old_name, new_name)  # its folder page is Curonotes' (MG-2)
     conn.commit()
 
 

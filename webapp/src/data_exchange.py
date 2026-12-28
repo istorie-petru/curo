@@ -11,7 +11,7 @@ import re
 import uuid
 from datetime import datetime, timezone
 
-from . import db, finance, finance_stats, notebook_markdown, notebook_markdown_names
+from . import db, finance, finance_stats, notebook_markdown, notebook_markdown_names, notes_interface
 
 ACCOUNT_COLUMNS = ["name", "type", "currency", "opening_balance", "opening_date"]
 CITATION_COLUMNS = ["uid", "type", "title", "authors", "year", "container title", "doi", "url"]
@@ -189,19 +189,7 @@ def restore_object_spaces(conn, rows: list[dict[str, Any]]) -> None:
     conn.commit()
 
 
-def notebook_image_rows(conn) -> list[dict]:
-    """Every stored figure picture, base64 so the JSON backup carries them."""
-    import base64
-
-    return [
-        {"id": r["id"], "mime": r["mime"], "data_b64": base64.b64encode(r["data"]).decode("ascii")}
-        for r in conn.execute("SELECT id, mime, data FROM notebook_images").fetchall()
-    ]
-
-
-def note_ref_rows(conn) -> list[dict[str, Any]]:
-    """What each name in each note's Markdown points at (db/schema.py, note_refs), so a restored note's links find the same
-    targets even where two have the same name."""
-    return [dict(r) for r in conn.execute("SELECT note_uid, kind, name, target FROM note_refs ORDER BY note_uid, kind, name")]
+notebook_image_rows = notes_interface.image_rows  # Curonotes' own rows (MG-2)
+note_ref_rows = notes_interface.ref_rows
 
 

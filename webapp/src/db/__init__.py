@@ -35,7 +35,6 @@ from .core import (
     get_profile_photo,
     init_schema,
     list_field_versions_since,
-    list_templates_using_field,
     logger,
     max_field_hlc,
     purge_all_data,
@@ -279,6 +278,7 @@ from .tasks import (
 )
 from .note_body import markdown_blocks, note_names, refresh_renamed_references, restore_note_body
 from .notebook import (
+    list_templates_using_field,
     content_markdown,
     create_journal_entry,
     list_pinned_notebook_documents,

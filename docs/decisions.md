@@ -633,3 +633,19 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - The rest of AP-6 was already there: the phones keep their token encrypted with the Keystore (AN-10), every app is in
   Romanian, and failures go through one calm page and status line (AN-7, AN-11). The developer registration is dropped: the
   apps are installed with adb and from the F-Droid repo.
+
+## D43. Curonotes holds every note (MG-2 part 2, 2026-12-28)
+
+- István's pick: every note, its fields, links, pictures, versions, files index, folder pages and search index live in
+  Curonotes' own database (`plugins/curonotes/curonotes.sqlite`, src/curonotes_db.py, migration series from 1). Curo's
+  database gives the tables up once, at the end of the first start of this version, by the same copy, compare and drop as the
+  other plugins (D26). A lecture note still opens in Curodemic's full editor; Curodemic and Documents now need Curonotes, so
+  turning one of them on turns Curonotes on.
+- The shell's schema no longer makes any note table (db/schema.py, notes_files, note_versions, note_templates), since an
+  unqualified CREATE always lands in Curo's database. The builtin fields are seeded after the plugin files are attached.
+- The search index moved with the notes (src/note_search.py), its triggers in Curonotes' file; search_index re-exports it.
+- Nothing outside Curonotes reads its tables by SQL any more: the API, history (note_history.py registers itself like
+  entries_history), backups, data checks, tag renames, the Explorer and Curodemic's Academic and Teaching ask
+  src/notes_interface.py. table_reach.json stays empty.
+- Snapshots: a restic snapshot's database, when opened for a window or a restore, now has the snapshot's plugin databases
+  folded in, as the automatic backups' files already did, so a note can still be brought back from one.

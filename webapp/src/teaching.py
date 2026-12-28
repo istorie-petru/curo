@@ -17,6 +17,7 @@ import uuid
 from datetime import date, timedelta
 
 from . import clock, db, event_series, module_kit as kit, modules, tags, teaching_pdf as tpdf, teaching_worksheet as tw
+from . import notes_interface
 from .log import get_logger
 
 logger = get_logger(__name__)
@@ -380,7 +381,7 @@ def session_for(conn: sqlite3.Connection, course_uid: str, event_uid: str) -> di
 
 
 def link_plan(conn: sqlite3.Connection, course_uid: str, event_uid: str, plan_uid: str) -> dict:
-    if not conn.execute("SELECT 1 FROM notebook_documents WHERE uid = ? AND is_template = 0", (plan_uid,)).fetchone():
+    if not notes_interface.is_note(conn, plan_uid):
         raise TeachingError("plan", "No such note")
     s = session_for(conn, course_uid, event_uid)
     return kit.update(conn, s["uid"], {"plans": s["plans"] if plan_uid in s["plans"] else [*s["plans"], plan_uid]})
@@ -778,9 +779,9 @@ PLANS_MOVED_KEY = "teaching_plans_to_notes"
 
 def ensure_plan_template(conn: sqlite3.Connection) -> str:
     """The notebook template a lesson plan starts from: made once, then the user's to restyle. It is a plain note template."""
-    row = conn.execute("SELECT uid FROM notebook_documents WHERE is_template = 1 AND title = ? COLLATE NOCASE", (PLAN_TEMPLATE,)).fetchone()
-    if row:
-        return row["uid"]
+    found = notes_interface.template_named(conn, PLAN_TEMPLATE)
+    if found:
+        return found
     from . import api_write
 
     uid, now = str(uuid.uuid4()), clock.now().isoformat()
@@ -823,8 +824,8 @@ def list_plans(conn: sqlite3.Connection, *, q: str = "", tag: str = "") -> list[
     course_tags = [c["tag"] for c in _records(conn, "course") if c.get("tag")]
     for name in course_tags:
         uids |= {r[0] for r in conn.execute("SELECT object_id FROM object_labels WHERE object_type = ? AND label_name = ? COLLATE NOCASE", (tags._kind("notebook"), name))}
-    rows = conn.execute("SELECT uid, title, updated_at FROM notebook_documents WHERE is_template = 0 ORDER BY title COLLATE NOCASE").fetchall()
-    out = [{"uid": r["uid"], "title": r["title"], "updated_at": r["updated_at"], "tags": tags.tags_for_object(conn, "notebook", r["uid"])} for r in rows if r["uid"] in uids]
+    out = [{"uid": r["uid"], "title": r["title"], "updated_at": r["updated_at"], "tags": tags.tags_for_object(conn, "notebook", r["uid"])}
+           for r in notes_interface.notes(conn, sorted(uids))]
     needle, tag_n = q.casefold().strip(), tag.casefold().strip()
     return [p for p in out if (not needle or needle in p["title"].casefold()) and (not tag_n or tag_n in {t.casefold() for t in p["tags"]})]
 
@@ -832,9 +833,9 @@ def list_plans(conn: sqlite3.Connection, *, q: str = "", tag: str = "") -> list[
 def note_titles(conn: sqlite3.Connection, uids) -> dict[str, str]:
     out = {}
     for uid in dict.fromkeys(uids):
-        row = conn.execute("SELECT title FROM notebook_documents WHERE uid = ?", (uid,)).fetchone()
-        if row:
-            out[uid] = row["title"]
+        title = notes_interface.title_of(conn, uid)
+        if title is not None:
+            out[uid] = title
     return out
 
 
@@ -853,14 +854,14 @@ def plans_to_notes(conn: sqlite3.Connection) -> int:
     that linked them still do (the note keeps its id). Returns how many changed."""
     if db.get_app_meta(conn, PLANS_MOVED_KEY):
         return 0
-    rows = conn.execute("SELECT uid, is_template FROM notebook_documents WHERE note_type = ?", (PLAN_TYPE,)).fetchall()
+    rows = notes_interface.notes_of_type(conn, PLAN_TYPE)
     moved = 0
     for r in rows:
         uid = r["uid"]
-        props = conn.execute("SELECT key, value FROM notebook_properties WHERE notebook_uid = ?", (uid,)).fetchall()
+        props = notes_interface.fields_of(conn, uid)
         words = kit.clean_terms(",".join(p["value"] or "" for p in props if p["key"].lower() == PLAN_KEYWORDS).split(","))
-        conn.execute("DELETE FROM notebook_properties WHERE notebook_uid = ? AND lower(key) = ?", (uid, PLAN_KEYWORDS))
-        conn.execute("UPDATE notebook_documents SET note_type = '', updated_at = ? WHERE uid = ?", (clock.now().isoformat(), uid))
+        notes_interface.drop_field(conn, uid, PLAN_KEYWORDS)
+        notes_interface.clear_type(conn, uid, clock.now().isoformat())
         if r["is_template"]:
             continue
         have = tags.tags_for_object(conn, "notebook", uid)

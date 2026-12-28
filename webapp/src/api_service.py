@@ -8,13 +8,12 @@ A note's `revision` is its `updated_at`; a later write must name the revision it
 
 from __future__ import annotations
 
-import json
 import sqlite3
 from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
 
-from . import clock, db, event_series, media, modules, search_index, search_more, tags
+from . import clock, db, event_series, media, modules, notes_interface, search_index, search_more, tags
 from .db import media as media_db
 from .db.citation_library import decode_cursor, encode_cursor, list_editions, page_citations, without_file
 
@@ -98,18 +97,9 @@ def list_notes(conn: sqlite3.Connection, *, space: str = "", tag: str = "", note
     if note_type:
         where.append("d.note_type = ?")
         args.append(note_type)
-    if updated_since:
-        where.append("coalesce(d.updated_at, '') >= ?")
-        args.append(updated_since)
     after = decode_cursor(cursor) if cursor else None
-    if after and len(after) == 2:
-        where.append("(coalesce(d.updated_at, ''), d.uid) < (?, ?)")
-        args += after
-    rows = conn.execute(
-        f"SELECT d.* FROM notebook_documents d WHERE {' AND '.join(where)} ORDER BY coalesce(d.updated_at, '') DESC, d.uid DESC LIMIT ?",
-        [*args, limit + 1],
-    ).fetchall()
-    docs = [dict(r) for r in rows]
+    docs = notes_interface.page(conn, space=space or "", tag=tag or "", note_type=note_type or "", updated_since=updated_since or "",
+                                after=after, limit=limit + 1)
     more = len(docs) > limit
     docs = db._attach_tags_bulk(conn, "notebook", docs[:limit])
     last = docs[-1] if docs else None
@@ -131,9 +121,7 @@ def get_note(conn: sqlite3.Connection, uid: str, *, include_blocks: bool = False
     out = _note_summary(doc)
     out["properties"] = {p["key"]: p["value"] for p in doc.get("properties") or [] if p.get("key")}
     out["markdown"] = api_write.note_markdown(conn, content)
-    out["links_to"] = [{"uid": r["uid"], "title": r["title"]} for r in conn.execute(
-        "SELECT d.uid, d.title FROM notebook_links l JOIN notebook_documents d ON d.uid = l.target_uid WHERE l.source_uid = ? "
-        "ORDER BY d.title COLLATE NOCASE", (uid,))]
+    out["links_to"] = notes_interface.links_from(conn, uid)
     out["linked_from"] = [{"uid": d["uid"], "title": d["title"]} for d in db.list_notebook_backlinks(conn, uid)]
     out["citations"] = [{"uid": c["uid"], "display": db.format_citation_display(c)} for c in db.list_notebook_citations(conn, uid)]
     out["entries"] = [{"uid": e["uid"], "kind": e["kind"], "name": e["names"][0] if e["names"] else ""}
@@ -214,9 +202,7 @@ def get_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     out["editions"] = [{k: e.get(k) for k in ("uid", "year", "publisher", "place", "edition", "isbn", "doi", "url", "file_label")}
                        for e in list_editions(conn, uid)]
     citing = db.entries.notes_citing_source(conn, uid)
-    out["notes"] = [{"uid": r["uid"], "title": r["title"]} for r in conn.execute(
-        "SELECT uid, title FROM notebook_documents WHERE uid IN (SELECT value FROM json_each(?)) AND is_template = 0 "
-        "ORDER BY title COLLATE NOCASE", (json.dumps(citing),))]
+    out["notes"] = [{"uid": r["uid"], "title": r["title"]} for r in notes_interface.notes(conn, citing)]
     return out
 
 

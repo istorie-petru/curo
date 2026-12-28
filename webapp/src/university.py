@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from . import app_defaults, clock, db, modules, tags
+from . import notes_interface
 from . import university_evaluation as ue
 from . import university_attendance as ua
 from . import university_plan as up
@@ -359,7 +360,7 @@ def _way_context(request: Request, conn, semester: dict, d: dict, way: dict | No
             c["pick"] = "other" if c["kind"] == "other" else f"{c['kind']}:{c['target']}"
             if not any(o["value"] == c["pick"] for o in options):
                 options.append({"value": c["pick"], "html": "A removed part"})
-    notes = conn.execute("SELECT uid, title FROM notebook_documents WHERE is_template = 0 ORDER BY title COLLATE NOCASE").fetchall()
+    notes = notes_interface.notes(conn)
     return {"request": request, "d": d, "way": way, "forms": ue.EVALUATION_FORMS, "events": events, "tasks": tasks, "condition_options": options,
             "form_items": ue.FORM_ITEMS, "note_items": [{"uid": n["uid"], "name": n["title"] or "Untitled"} for n in notes]}
 

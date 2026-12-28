@@ -20,39 +20,6 @@ from . import clock
 KEEP = 20
 WEB_EVERY = timedelta(minutes=15)
 
-SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS note_versions (
-    uid TEXT PRIMARY KEY,
-    note_uid TEXT NOT NULL,
-    title TEXT NOT NULL DEFAULT '',
-    content_md TEXT NOT NULL DEFAULT '',
-    refs TEXT NOT NULL DEFAULT '[]',
-    revision TEXT NOT NULL DEFAULT '',
-    source TEXT NOT NULL DEFAULT '',
-    token_uid TEXT NOT NULL DEFAULT '',
-    summary TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_note_versions_note ON note_versions(note_uid, created_at);
-"""
-
-
-def ensure_schema(conn: sqlite3.Connection) -> None:
-    conn.executescript(SCHEMA_SQL)
-    _older_table(conn)
-
-
-def _older_table(conn: sqlite3.Connection) -> bool:
-    """Until migration 182 converts it, an older table lacks the Markdown columns (added here) and still has its NOT NULL block
-    column; True while it does."""
-    have = {r[1] for r in conn.execute("PRAGMA table_info(note_versions)")}
-    for column, sql in (("content_md", "ALTER TABLE note_versions ADD COLUMN content_md TEXT NOT NULL DEFAULT ''"),
-                        ("refs", "ALTER TABLE note_versions ADD COLUMN refs TEXT NOT NULL DEFAULT '[]'")):
-        if have and column not in have:
-            conn.execute(sql)
-    return "content_json" in have
-
-
 def save(conn: sqlite3.Connection, note_uid: str, *, source: str, token_uid: str = "", summary: str = "") -> str | None:
     """Keeps the note as it is now; returns the version uid, or None when the note does not exist. Does not commit."""
     row = conn.execute("SELECT title, content_md, updated_at FROM notebook_documents WHERE uid = ?", (note_uid,)).fetchone()
@@ -69,12 +36,8 @@ def add(conn: sqlite3.Connection, note_uid: str, title: str, markdown: str, refs
     uid = str(uuid.uuid4())
     row = (uid, note_uid, title, markdown, json.dumps(refs, ensure_ascii=False), revision, source, token_uid, summary[:200],
            clock.now().isoformat())
-    if _older_table(conn):  # the old column gets an empty list there: the Markdown is the version
-        conn.execute("INSERT INTO note_versions (uid, note_uid, title, content_md, refs, revision, source, token_uid, summary, "
-                     "created_at, content_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{\"blocks\": []}')", row)
-    else:
-        conn.execute("INSERT INTO note_versions (uid, note_uid, title, content_md, refs, revision, source, token_uid, summary, "
-                     "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", row)
+    conn.execute("INSERT INTO note_versions (uid, note_uid, title, content_md, refs, revision, source, token_uid, summary, "
+                 "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", row)
     conn.execute("DELETE FROM note_versions WHERE note_uid = ? AND uid NOT IN "
                  "(SELECT uid FROM note_versions WHERE note_uid = ? ORDER BY created_at DESC, rowid DESC LIMIT ?)",
                  (note_uid, note_uid, KEEP))

@@ -125,7 +125,6 @@ def sync(conn: sqlite3.Connection) -> None:
 
 
 def _sync(conn, root: Path) -> None:
-    conn.execute("CREATE TABLE IF NOT EXISTS note_template_files (uid TEXT PRIMARY KEY, path TEXT NOT NULL, file_digest TEXT NOT NULL, doc_digest TEXT NOT NULL)")
     docs = _docs(conn)
     records = {r["uid"]: dict(r) for r in conn.execute("SELECT * FROM note_template_files")}
     folder = root / "Templates" / FOLDER

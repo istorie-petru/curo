@@ -130,6 +130,9 @@ F_STRING_SQL_FILES = {
     "stable_ids.py",  # reviewed 2026-12-21: table and column names are literals of its callers in code; every value is bound
     "hub_links.py",  # reviewed 2026-12-23: WHERE fragments are literals joined in code; every value is bound
     "curodemic_db.py",  # reviewed 2026-12-28: the schema is a database alias plugin_db gives, table and expressions from search_index.SOURCES; no values
+    "curonotes_db.py",  # reviewed 2026-12-28: the schema is a database alias plugin_db gives; no values
+    "note_search.py",  # reviewed 2026-12-28: the schema comes from PRAGMA database_list, the body column from table_info; no values
+    "notes_interface.py",  # reviewed 2026-12-28: fixed WHERE parts and ORDER BY chosen in code; every value is a parameter
     "podcasts.py", "curocast_db.py", "feeds_collections.py",  # reviewed 2026-12-26: WHERE and ORDER fragments are literals picked in code, table and column names from the module's own dict; every value is bound
     "apps/split_plan.py",  # reviewed 2026-12-23: table names from table_owners and sqlite_master, column counts from PRAGMA; read-only hub
     "module_kit.py",  # reviewed 2026-12-06: only "?" placeholder lists and code-side WHERE and ORDER fragments; every value is bound

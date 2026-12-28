@@ -432,12 +432,10 @@ def entry_kind_looks(conn: sqlite3.Connection) -> dict[str, dict[str, str]]:
 
 def list_entry_mentions(conn: sqlite3.Connection, term_uid: str) -> list[dict[str, Any]]:
     """The notes an entry is attached to, newest edit first."""
-    rows = conn.execute(
-        "SELECT d.uid, d.title, d.note_type FROM notebook_glossary_terms g JOIN notebook_documents d ON d.uid = g.notebook_uid "
-        "WHERE g.term_uid = ? AND d.is_template = 0 ORDER BY d.updated_at DESC",
-        (term_uid,),
-    ).fetchall()
-    return [dict(r) for r in rows]
+    from .. import notes_interface
+
+    uids = [r[0] for r in conn.execute("SELECT notebook_uid FROM notebook_glossary_terms WHERE term_uid = ?", (term_uid,))]
+    return [{k: n[k] for k in ("uid", "title", "note_type")} for n in notes_interface.notes(conn, uids, newest_first=True)]
 
 
 def list_entries_citing(conn: sqlite3.Connection, citation_uid: str) -> list[dict[str, Any]]:
@@ -454,12 +452,10 @@ def list_entries_citing(conn: sqlite3.Connection, citation_uid: str) -> list[dic
 
 def list_notes_citing(conn: sqlite3.Connection, citation_uid: str) -> list[dict[str, Any]]:
     """The notes whose bibliography holds a citation, A to Z."""
-    rows = conn.execute(
-        "SELECT d.uid, d.title FROM notebook_citations nc JOIN notebook_documents d ON d.uid = nc.notebook_uid "
-        "WHERE nc.citation_uid = ? AND d.is_template = 0 ORDER BY d.title COLLATE NOCASE",
-        (citation_uid,),
-    ).fetchall()
-    return [dict(r) for r in rows]
+    from .. import notes_interface
+
+    uids = [r[0] for r in conn.execute("SELECT notebook_uid FROM notebook_citations WHERE citation_uid = ?", (citation_uid,))]
+    return [{"uid": n["uid"], "title": n["title"]} for n in notes_interface.notes(conn, uids)]
 
 
 def list_glossary_sections(conn: sqlite3.Connection, term_uid: str) -> list[dict[str, Any]]:

@@ -16,7 +16,7 @@ import re
 from fnmatch import fnmatch
 from pathlib import Path
 
-OWNERS = ("hub", "plack", "sound", "purse", "curocast", "documents", "curodemic", "pineart")
+OWNERS = ("hub", "plack", "sound", "purse", "curocast", "documents", "curodemic", "pineart", "curonotes")
 
 HUB = """
 app_meta app_links change_feed schema_migrations module_migrations module_activity module_records module_record_terms perf_daily processes list_snapshots
@@ -28,9 +28,6 @@ contacts contact_addresses contact_emails contact_phones contact_social_profiles
 tasks tasks_fts task_checklist_items task_completions task_habit_settings habits habit_entries habit_pauses
 events events_fts event_occurrence_overrides event_series event_task_relations schedule_holidays time_blocks time_allocations time_allocation_tasks
 file_tree file_moves
-notebook_documents notebook_field_config notebook_field_options notebook_folder_readmes
-notebook_image_refs notebook_images notebook_json_archive notebook_links notebook_properties notebook_settings
-note_files note_refs note_template_files note_versions notes_fts notes_fts_pending
 """.split()
 
 PLACK = """
@@ -61,7 +58,13 @@ PINEART = """
 art_items art_boards art_board_items art_board_tags art_categories art_item_tags art_tags art_kept art_links art_profile art_rules art_seen art_collections
 """.split()
 
-TABLES: dict[str, str] = {table: owner for owner, tables in zip(OWNERS, (HUB, PLACK, SOUND, PURSE, CUROCAST, DOCUMENTS, CURODEMIC, PINEART))
+# Every note (MG-2, István 2026-12-28: Curonotes holds every note; a lecture note opens in Curodemic's full editor).
+CURONOTES = """
+notebook_documents notebook_field_config notebook_field_options notebook_folder_readmes notebook_image_refs notebook_images notebook_json_archive notebook_links
+notebook_properties notebook_settings note_files note_refs note_template_files note_versions notes_fts notes_fts_pending curonotes_migrations
+""".split()
+
+TABLES: dict[str, str] = {table: owner for owner, tables in zip(OWNERS, (HUB, PLACK, SOUND, PURSE, CUROCAST, DOCUMENTS, CURODEMIC, PINEART, CURONOTES))
                           for table in tables}
 
 # SQLite makes these beside each full-text table; they belong to whoever owns it.
@@ -93,6 +96,8 @@ FILES: dict[str, tuple[str, ...]] = {
     "plack": ("curotrack_*.py", "api_media.py", "book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
               "manga_folder.py", "db/media.py", "db/citation_library.py", "db/citations.py", "routers/plack.py", "routers/api_plack.py", "routers/api_video.py",
               "routers/media.py", "routers/opds.py"),
+    "curonotes": ("db/notebook.py", "db/note_body.py", "notes_files.py", "note_*.py", "notebook_*.py", "curonotes_db.py", "notes_interface.py", "api_notebook.py",
+                  "routers/notebook.py", "routers/notebook_export.py", "routers/api_notebook.py"),
     "pineart": ("art*.py", "photos.py", "places.py", "routers/pineart.py", "routers/api_art.py"),
 }
 # Where a table is made or reshaped: these may name every table.

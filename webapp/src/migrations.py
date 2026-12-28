@@ -320,7 +320,7 @@ def run(conn: sqlite3.Connection) -> list[int]:
 
 
 def _has_data(conn: sqlite3.Connection) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'notebook_field_config'").fetchone() is not None
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tasks'").fetchone() is not None
 
 
 def _copy_read_only(path: Path, copy: Path) -> None:

@@ -57,13 +57,13 @@ def init_schema(conn: sqlite3.Connection) -> None:
     conn.execute("UPDATE tasks SET recurrence = NULL WHERE recurrence = 'None'")
     backfill_server_sync_writes(conn)
     backfill_group_rows(conn)
-    seed_builtin_notebook_fields(conn)
     from .. import migrations
     migrations.run(conn)  # without the plugins' databases: old migrations must find only this one's tables (194 opens Curotrack's)
     from .. import plugin_databases
 
     conn.commit()  # an ATTACH cannot run inside a transaction
     plugin_databases.attach_all(conn, _main_file(conn))
+    seed_builtin_notebook_fields(conn)  # the notes' fields are in Curonotes' database, attached above
     from .. import module_apps  # noqa: F401  (the modules declare their own schema changes)
     from .. import modules as _modules
     _modules.run_migrations(conn)
@@ -293,14 +293,6 @@ _BIRTHDAY_MONTHS = (
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
 )
-
-
-def list_templates_using_field(conn: sqlite3.Connection, key: str) -> list[dict[str, Any]]:
-    return [dict(r) for r in conn.execute(
-        "SELECT d.uid, d.title FROM notebook_documents d JOIN notebook_properties p ON p.notebook_uid = d.uid "
-        "WHERE d.is_template = 1 AND LOWER(p.key) = LOWER(?) GROUP BY d.uid ORDER BY d.title COLLATE NOCASE",
-        (key,),
-    )]
 
 
 # Matches a wikilink marker's `data-target-uid` attribute inside

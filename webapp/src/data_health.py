@@ -42,6 +42,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from . import notes_interface
+
 # The top-level keys build_backup_payload always produces -- verify_backup
 # checks every one of these is present and holds a list (or, for the two
 # scalar keys, is present at all). Kept here rather than imported from
@@ -435,7 +437,7 @@ def entity_counts(conn: sqlite3.Connection) -> dict[str, int]:
         "contact_count": "SELECT COUNT(*) FROM contacts WHERE is_draft = 0",
         "event_count": "SELECT COUNT(*) FROM events",
         "task_count": "SELECT COUNT(*) FROM tasks",
-        "note_count": "SELECT COUNT(*) FROM notebook_documents",
+        "note_count": notes_interface.COUNT_SQL,
     }
     from . import curotrack_interface, finance
     from .db import entries

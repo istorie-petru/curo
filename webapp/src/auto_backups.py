@@ -33,7 +33,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Iterator
 
-from . import backup_watch, clock, picture_backups
+from . import backup_watch, clock, notes_interface, picture_backups
 from .log import get_logger
 
 logger = get_logger(__name__)
@@ -479,7 +479,7 @@ def unpack_ahead(path: Path) -> threading.Thread:
 
 
 _AREAS = {
-    "Notes": "SELECT count(*), max(updated_at) FROM notebook_documents WHERE is_template = 0",
+    "Notes": notes_interface.SUMMARY_SQL,
     "Tasks": "SELECT count(*), max(updated_at) FROM tasks",
     "Events": "SELECT count(*), max(updated_at) FROM events",
     "Contacts": "SELECT count(*), max(updated_at) FROM contacts",
@@ -523,8 +523,7 @@ def compare_with(live: sqlite3.Connection, old: sqlite3.Connection) -> dict[str,
 
     before, now = _counts(old), _counts(live)
     areas = [{"area": a, "then": before[a][0], "now": now[a][0], "then_latest": before[a][1], "now_latest": now[a][1]} for a in _AREAS]
-    then_notes = {r["uid"]: (r["title"], r["updated_at"]) for r in old.execute("SELECT uid, title, updated_at FROM notebook_documents WHERE is_template = 0")}
-    now_notes = {r["uid"]: (r["title"], r["updated_at"]) for r in live.execute("SELECT uid, title, updated_at FROM notebook_documents WHERE is_template = 0")}
+    then_notes, now_notes = notes_interface.stamps(old), notes_interface.stamps(live)
     notes = [{"uid": uid, "title": then[0] or "Untitled", "state": "deleted since" if uid not in now_notes else "changed since"}
              for uid, then in then_notes.items() if now_notes.get(uid) != then]
     semesters = academic_history.semester_names(old)

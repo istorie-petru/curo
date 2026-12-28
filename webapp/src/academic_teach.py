@@ -13,7 +13,7 @@ import sqlite3
 from datetime import date
 from typing import Any
 
-from . import clock, i18n
+from . import clock, i18n, notes_interface
 from . import university_plan as up
 
 ROLES = ("study", "teach")
@@ -54,9 +54,9 @@ def _lesson_rows(conn: sqlite3.Connection, semester_uid: str, discipline: str) -
 def _titles(conn: sqlite3.Connection, uids: list[str]) -> list[dict[str, str]]:
     out = []
     for uid in uids:
-        row = conn.execute("SELECT uid, title FROM notebook_documents WHERE uid = ?", (uid,)).fetchone()
-        if row:
-            out.append({"uid": row["uid"], "title": row["title"] or i18n.gettext("Untitled")})
+        title = notes_interface.title_of(conn, uid)
+        if title is not None:
+            out.append({"uid": uid, "title": title or i18n.gettext("Untitled")})
     return out
 
 
@@ -77,8 +77,7 @@ def plan_choices(conn: sqlite3.Connection, discipline: str, linked: list[str]) -
 
     uids = {r[0] for r in conn.execute("SELECT object_id FROM object_labels WHERE object_type = ? AND label_name = ? COLLATE NOCASE",
                                        (tags._kind("notebook"), discipline))} | set(linked)
-    rows = conn.execute("SELECT uid, title FROM notebook_documents WHERE is_template = 0 ORDER BY title COLLATE NOCASE").fetchall()
-    return [{"uid": r["uid"], "title": r["title"] or i18n.gettext("Untitled")} for r in rows if r["uid"] in uids]
+    return [{"uid": r["uid"], "title": r["title"] or i18n.gettext("Untitled")} for r in notes_interface.notes(conn, sorted(uids))]
 
 
 def lessons(conn: sqlite3.Connection, semester: dict[str, Any], discipline: str, month: str = "") -> dict[str, Any]:

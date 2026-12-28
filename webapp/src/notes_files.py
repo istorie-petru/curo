@@ -44,16 +44,8 @@ EXTENSIONS = {"image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "i
 _lock = threading.RLock()
 written: list[str] = []  # the files the last pass wrote, inside Notes, for Syncthing to look at
 
-SCHEMA_SQL = "CREATE TABLE IF NOT EXISTS note_files (uid TEXT PRIMARY KEY, path TEXT NOT NULL, inode INTEGER NOT NULL DEFAULT 0, " \
-             "file_digest TEXT NOT NULL DEFAULT '', doc_digest TEXT NOT NULL DEFAULT '')"
-
-
 def _digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def _schema(conn) -> None:
-    conn.execute(SCHEMA_SQL)
 
 
 # The file's text
@@ -233,7 +225,6 @@ def _free(root: Path, folder: str, doc: dict, mine: str = "") -> str:
 def _keep_version(conn, uid: str, title: str, blocks: list[dict], summary: str) -> None:
     from . import db, note_versions
 
-    note_versions.ensure_schema(conn)
     text, refs = db.note_body._markdown_and_refs(conn, {"blocks": blocks})
     note_versions.add(conn, uid, title, text, [list(r) for r in refs], source="file", summary=summary)
 
@@ -386,7 +377,6 @@ def warm(conn: sqlite3.Connection, root: Path | None = None) -> None:
     if root is None or not modules.is_enabled("notebook"):
         return
     with _lock:
-        _schema(conn)
         names = notebook_markdown_names.from_db(conn)
         inputs = _render_inputs(conn, names)
         cache = _rendered.setdefault(str(root), {})
@@ -424,7 +414,6 @@ def sync(conn: sqlite3.Connection, root: Path | None = None, restored: bool = Fa
 
 
 def _sync(conn, root: Path, restored: bool = False) -> dict[str, int]:
-    _schema(conn)
     (root / FOLDER).mkdir(parents=True, exist_ok=True)
     counts = {"written": 0, "read": 0, "new": 0, "removed": 0, "binned": 0, "conflicts": 0}
     names = notebook_markdown_names.from_db(conn)
@@ -611,7 +600,6 @@ def place(conn, uid: str, folder: str) -> str:
     if doc is None:
         return ""
     with _lock:
-        _schema(conn)
         names = notebook_markdown_names.from_db(conn)
         had = conn.execute("SELECT path FROM note_files WHERE uid = ?", (uid,)).fetchone()
         if had and had["path"].rpartition("/")[0] == rel and (root / had["path"]).is_file():
@@ -639,14 +627,12 @@ def place(conn, uid: str, folder: str) -> str:
 
 
 def path_of(conn, uid: str) -> str:
-    _schema(conn)
     row = conn.execute("SELECT path FROM note_files WHERE uid = ?", (uid,)).fetchone()
     return row[0] if row else ""
 
 
 def notes_by_path(conn, prefix: str) -> dict[str, str]:
     """The notes whose files are under a folder of the tree, by path."""
-    _schema(conn)
     return {r[0]: r[1] for r in conn.execute("SELECT path, uid FROM note_files WHERE path LIKE ?", ((prefix.rstrip("/") + "/" if prefix else "") + "%",))}
 
 

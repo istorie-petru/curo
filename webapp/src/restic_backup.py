@@ -658,8 +658,30 @@ def to_folder_in_background(db_path: Path, backup_dir: Path, wanted: str) -> boo
 
 
 def dump_database(db_path: Path, backup_dir: Path, where: str, snapshot_id: str, target: Path) -> None:
-    """The app's database as it is in a snapshot, written to `target`."""
-    _run(["dump", snapshot_id, f"/{STAGING}/{Path(db_path).name}"], repo_path(backup_dir, where), password(db_path), into=target)
+    """The app's database as it is in a snapshot, written to `target`, with the snapshot's plugin databases folded in
+    (plugin_db.fold_in_copy), so that the one file holds every note and entry, as an automatic backup's file does."""
+    from . import plugin_db
+
+    repo, secret, name = repo_path(backup_dir, where), password(db_path), Path(db_path).name
+    _run(["dump", snapshot_id, f"/{STAGING}/{name}"], repo, secret, into=target)
+    with tempfile.TemporaryDirectory(dir=Path(target).parent) as tmp:
+        here = Path(tmp) / name
+        for spec in plugin_db.specs():
+            inside = plugin_db.path_for(spec, db_path).relative_to(Path(db_path).parent).as_posix()
+            out = plugin_db.path_for(spec, here)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                _run(["dump", snapshot_id, f"/{STAGING}/{inside}"], repo, secret, into=out)
+            except ResticError:  # a snapshot from before this plugin kept its own database
+                out.unlink(missing_ok=True)
+        conn = sqlite3.connect(target)
+        try:
+            plugin_db.fold_in_copy(here, conn)
+            conn.commit()
+        except sqlite3.DatabaseError:  # a damaged copy stays as it came: the caller's check names it
+            pass
+        finally:
+            conn.close()
 
 
 def find(db_path: Path, backup_dir: Path, wanted: str) -> dict[str, Any]:

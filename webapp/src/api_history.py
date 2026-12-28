@@ -57,19 +57,10 @@ def _in(values: list[str] | set[str]) -> str:
     return ",".join("?" for _ in values) or "NULL"
 
 
-def _note(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
-    doc = conn.execute("SELECT * FROM notebook_documents WHERE uid = ?", (uid,)).fetchone()
-    if doc is None:
-        return None
-    return {"doc": dict(doc), "properties": _rows(conn, "SELECT * FROM notebook_properties WHERE notebook_uid = ? ORDER BY uid", (uid,)),
-            "labels": _rows(conn, "SELECT * FROM object_labels WHERE object_type = 'notebook' AND object_id = ? ORDER BY label_name", (uid,)),
-            "space": _rows(conn, "SELECT * FROM object_spaces WHERE object_type = 'notebook' AND object_id = ?", (uid,)),
-            "refs": _rows(conn, "SELECT kind, name, target FROM note_refs WHERE note_uid = ? ORDER BY kind, name", (uid,))}
-
-
 # A plugin's own things register their snapshot and restore from its file (MG-3): Curotrack's entries (curotrack_history),
-# Academic's semesters, disciplines and renames (academic_history), Curodemic's entries (entries_history), imported at the end of this file.
-SNAPSHOTS: dict[str, Callable[[sqlite3.Connection, Any], Any]] = {"note": _note}
+# Academic's semesters, disciplines and renames (academic_history), Curodemic's entries (entries_history), Curonotes' notes
+# (note_history), imported at the end of this file.
+SNAPSHOTS: dict[str, Callable[[sqlite3.Connection, Any], Any]] = {}
 
 
 def take(conn: sqlite3.Connection, kind: str, key: Any) -> Any:
@@ -84,38 +75,7 @@ def _put_rows(conn: sqlite3.Connection, table: str, rows: list[dict[str, Any]]) 
         conn.execute(f"INSERT OR REPLACE INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})", [r[c] for c in cols])
 
 
-def _restore_note(conn: sqlite3.Connection, uid: str, snap: dict[str, Any] | None) -> None:
-    if snap is None:
-        db.delete_notebook_document(conn, uid)
-        return
-    from . import notebook_markdown_names
-
-    doc = dict(snap["doc"])
-    old_blocks = doc.pop("content_json", None)  # a change kept before notes became Markdown only (migration 182)
-    if old_blocks is not None and not doc.get("content_md"):
-        try:
-            content = {"blocks": json.loads(old_blocks or "{}").get("blocks") or []}
-        except (ValueError, AttributeError):
-            content = {"blocks": []}
-    else:
-        names = notebook_markdown_names.from_db(conn).with_pins([(r["kind"], r["name"], r["target"]) for r in snap.get("refs", [])])
-        content = {"blocks": db.markdown_blocks(conn, doc.get("content_md") or "", names)}
-    snap = {**snap, "doc": doc}
-    conn.execute("DELETE FROM notebook_properties WHERE notebook_uid = ?", (uid,))
-    conn.execute("DELETE FROM object_labels WHERE object_type = 'notebook' AND object_id = ?", (uid,))
-    conn.execute("DELETE FROM object_spaces WHERE object_type = 'notebook' AND object_id = ?", (uid,))
-    _put_rows(conn, "notebook_documents", [snap["doc"]])
-    _put_rows(conn, "notebook_properties", snap["properties"])
-    _put_rows(conn, "object_labels", snap["labels"])
-    _put_rows(conn, "object_spaces", snap.get("space", []))
-    conn.commit()
-    updated = snap["doc"]["updated_at"]
-    db.set_notebook_document_content(conn, uid, content)
-    conn.execute("UPDATE notebook_documents SET updated_at = ? WHERE uid = ?", (updated, uid))
-    conn.commit()
-
-
-RESTORES: dict[str, Callable[[sqlite3.Connection, Any, Any], None]] = {"note": _restore_note}
+RESTORES: dict[str, Callable[[sqlite3.Connection, Any, Any], None]] = {}
 
 
 # ---- Recording and undoing ----
@@ -267,4 +227,4 @@ def run_tracked(conn: sqlite3.Connection, tool: str, args: dict[str, Any], run: 
 
 
 
-from . import academic_history, curotrack_history, entries_history  # noqa: E402, F401  (each registers its kinds in SNAPSHOTS and RESTORES)
+from . import academic_history, curotrack_history, entries_history, note_history  # noqa: E402, F401  (each registers its kinds in SNAPSHOTS and RESTORES)

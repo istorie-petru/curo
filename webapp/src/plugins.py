@@ -6,7 +6,7 @@ there again when it comes back on ("plugins are all about what is visible, not w
 for data whose plugin is off, so a phone never loses what it holds because a page was hidden in the browser.
 
 A plugin can need another (`needs`): the players of Curotrack's family (Curoread, Curofinn, Curosound, Curocast) need
-Curotrack, which keeps the lists they report to. A plugin cannot be turned on while what it needs is off, and a plugin that others need
+Curotrack, which keeps the lists they report to, and Curodemic and Documents need Curonotes, which holds every note. A plugin cannot be turned on while what it needs is off, and a plugin that others need
 cannot be turned off while they are on; the refusal names them (`Refused`).
 
 Underneath, the app still has its older modules (notebook, library, finance, academic, teaching, texign) and the code asks
@@ -59,10 +59,11 @@ PLUGINS: tuple[Plugin, ...] = (
            default_on=True),
     Plugin("curonotes", "Curonotes", "Quick notes and the journal", "notebook-pen", modules=("notebook",), default_on=True),
     Plugin("curodemic", "Curodemic", "Lecture notes, articles, sources, citations and highlights; university and teaching", "graduation-cap",
+           needs=("curonotes",),  # every note is Curonotes' (MG-2): a lecture note opens in Curodemic's full editor
            options=(Option("academic", "Academic", "University and teaching: courses, timetable, school years", "graduation-cap", ("academic", "teaching")),
                     Option("lecture_notes", "Notebook", "Lecture notes and articles in the full editor", "notebook", ("notebook",)),
                     Option("citations", "Citation system", "Sources, entries, citations and highlights", "quote"))),
-    Plugin("documents", "Documents", "Documents, worksheets and their PDFs", "file-text", modules=("notebook", "texign")),
+    Plugin("documents", "Documents", "Documents, worksheets and their PDFs", "file-text", needs=("curonotes",), modules=("notebook", "texign")),
     Plugin("purse", "Purse", "Accounts, transactions and spending limits", "wallet", modules=("finance",)),
     Plugin("curotrack", "Curotrack", "The lists of what you read, watch, listen to and play", "list-checks", modules=("library",)),
     Plugin("curoread", "Curoread", "Books, comics and manga, with the reader", "book-open", needs=("curotrack",)),

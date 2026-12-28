@@ -16,6 +16,7 @@ import sqlite3
 from typing import Any
 
 from . import api_endnotes, db, note_versions, notebook_markdown, notebook_markdown_names
+from . import notes_interface
 from .note_edits import MAX_MARKDOWN, EditError
 
 _PICTURE = re.compile(r"/notebook/images/[0-9a-f]{64}")
@@ -105,7 +106,7 @@ def restore_version(conn: sqlite3.Connection, version_uid: str, *, source: str, 
         raise EditError("not_found", f"No note with uid {v['note_uid']}")
     doc = db.get_notebook_document(conn, v["note_uid"])
     if (v.get("title") or "").strip() and v["title"] != doc["title"]:
-        conn.execute("UPDATE notebook_documents SET title = ? WHERE uid = ?", (v["title"], v["note_uid"]))
+        notes_interface.set_title(conn, v["note_uid"], v["title"])
     db.set_notebook_document_content(conn, v["note_uid"], content)
     updated = db.get_notebook_document(conn, v["note_uid"])
     return {"uid": v["note_uid"], "revision": updated.get("updated_at") or "", "version": kept}

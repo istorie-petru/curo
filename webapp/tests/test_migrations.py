@@ -64,7 +64,7 @@ def test_every_migration_is_safe_to_run_again_by_itself(tmp_path):
 
 
 def _drops_a_column(conn):
-    conn.execute("ALTER TABLE notebook_field_config DROP COLUMN builtin")
+    conn.execute("ALTER TABLE dashboard_widgets DROP COLUMN title")  # a table of Curo's own (the notes are in Curonotes' database)
 
 
 def test_a_destructive_migration_copies_the_database_first(tmp_path, monkeypatch):
@@ -85,7 +85,7 @@ def test_a_destructive_migration_copies_the_database_first(tmp_path, monkeypatch
         restored.write_bytes(gzip.decompress(copy.read_bytes()))
         copy = restored
     with sqlite3.connect(copy) as old:
-        assert "builtin" in _columns(old, "notebook_field_config")
+        assert "title" in _columns(old, "dashboard_widgets")
 
 
 def test_numbers_are_unique_and_in_order():

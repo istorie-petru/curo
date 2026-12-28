@@ -984,3 +984,11 @@ def set_notebook_title(conn: sqlite3.Connection, uid: str, title: str) -> None:
 
     conn.execute("UPDATE notebook_documents SET title = ?, updated_at = ? WHERE uid = ?", (title.strip(), _now(), uid))
     conn.commit()
+
+
+def list_templates_using_field(conn: sqlite3.Connection, key: str) -> list[dict[str, Any]]:
+    return [dict(r) for r in conn.execute(
+        "SELECT d.uid, d.title FROM notebook_documents d JOIN notebook_properties p ON p.notebook_uid = d.uid "
+        "WHERE d.is_template = 1 AND LOWER(p.key) = LOWER(?) GROUP BY d.uid ORDER BY d.title COLLATE NOCASE",
+        (key,),
+    )]

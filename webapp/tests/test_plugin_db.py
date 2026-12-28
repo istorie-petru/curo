@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from src import auto_backups, db, migrations, plugin_db, plugin_move, plugins, sources, table_owners
+from src import auto_backups, db, migrations, notes_interface, plugin_db, plugin_move, plugins, search_index, sources, table_owners
 from tests import legacy_layout
 
-MOVED_AT_START = ("curosound", "purse", "curocast", "documents", "curodemic")
+MOVED_AT_START = ("curosound", "purse", "curocast", "documents", "curodemic", "curonotes")
 OWNER = {"curotrack": "plack", "curosound": "sound"}  # table_owners' older names; the others are the plugin's key
 
 
@@ -49,6 +49,9 @@ def _fill(path) -> None:
         c.execute("INSERT INTO university_grades (semester_uid, discipline_tag, item_id, grade, updated_at) VALUES ('s1', 'math', 'exam', 9.5, 'x')")
         c.execute("INSERT INTO sources (uid, handle, title) VALUES ('src1', 'herbert1965', 'Dune')")
         c.execute("INSERT INTO book_highlight_optout (citation_uid) VALUES ('c1')")
+        c.execute("INSERT INTO notebook_documents (uid, title, content_md, updated_at) VALUES ('n1', 'Kant', 'Sapere aude, ă.', '2026-01-01')")
+        c.execute("INSERT INTO notebook_properties (uid, notebook_uid, key, value) VALUES ('p1', 'n1', 'class', 'e1')")
+        c.execute("INSERT INTO notebook_links (source_uid, target_uid) VALUES ('n1', 'n1')")
         c.commit()
 
 
@@ -93,6 +96,9 @@ def test_the_first_start_moves_every_row_and_drops_the_old_tables(old):
         assert tuple(conn.execute("SELECT audio_url, position FROM feed_items").fetchone()) == ("https://example.org/ep1.mp3", 61.5)
         assert conn.execute("SELECT grade FROM university_grades").fetchone()[0] == 9.5
         assert sources.get(conn, "src1")["title"] == "Dune"
+        assert conn.execute("SELECT content_md FROM notebook_documents WHERE uid = 'n1'").fetchone()[0] == "Sapere aude, ă."
+        assert [n["uid"] for n in search_index.search_notes(conn, "sapere")] == ["n1"]  # the index is made again beside the notes
+        assert notes_interface.note_with_field(conn, "class", "e1") == "n1" and notes_interface.links_from(conn, "n1")[0]["title"] == "Kant"
         conn.execute("INSERT INTO music_tracks (path, added_at) VALUES ('d.flac', '2026-01-02')")
         assert conn.execute("SELECT id FROM music_tracks WHERE path = 'd.flac'").fetchone()[0] == 4  # a deleted number is not reused
         assert conn.execute("SELECT uid FROM music_tracks WHERE path = 'd.flac'").fetchone()[0] != ""  # the trigger came along
@@ -347,6 +353,8 @@ def test_each_plugins_first_migration_makes_what_curos_migrations_make(tmp_path,
         own = sqlite3.connect(plugin_db.path_for(spec, path))
         for table in spec.tables:
             if table == "book_annotations":  # made in Curo's database only before 194 (Curotrack's file has it then)
+                continue
+            if table == "note_template_files":  # Curo made it when first needed, never in a migration
                 continue
             cols = [sorted((r[1], r[2].upper(), r[3], r[4], r[5]) for r in c.execute(f"PRAGMA table_info({table})")) for c in (main, own)]
             idx = [sorted(r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type IN ('index', 'trigger') AND tbl_name = ? "

@@ -20,6 +20,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 from . import app_defaults, clock, db, event_series, study_lists, tags
+from . import notes_interface
 
 MODULE_KEY = "academic"
 PAGE_TYPE = "academic"
@@ -1032,14 +1033,7 @@ def delete_reading(conn: sqlite3.Connection, task_uid: str) -> None:
 
 def lecture_notes(conn: sqlite3.Connection, semester_uid: str, discipline: str) -> list[dict[str, str]]:
     """The notes filed under the discipline's tag, which hold its lecture notes."""
-    rows = conn.execute(
-        "SELECT n.uid, n.title FROM notebook_documents n JOIN object_labels o ON o.object_id = n.uid AND o.object_type = 'notebook' "
-        "WHERE o.label_name = ? COLLATE NOCASE ORDER BY n.title", (discipline,)).fetchall() if _has_notes(conn) else []
-    return [{"uid": r["uid"], "title": r["title"]} for r in rows]
-
-
-def _has_notes(conn: sqlite3.Connection) -> bool:
-    return bool(conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'notebook_documents'").fetchone())
+    return notes_interface.tagged(conn, discipline) if notes_interface.there(conn) else []
 
 
 # ---------------------------------------------------------------- JSON export and import (format: study_format.py)
@@ -1124,9 +1118,9 @@ LECTURE_FIELDS = ("discipline", "date", "topic", "lecture number")
 
 def ensure_lecture_template(conn: sqlite3.Connection) -> str:
     """The notebook template a class note starts from; made once, then left to the user to restyle."""
-    row = conn.execute("SELECT uid FROM notebook_documents WHERE is_template = 1 AND title = ? COLLATE NOCASE", (LECTURE_TEMPLATE,)).fetchone()
-    if row:
-        return row["uid"]
+    found = notes_interface.template_named(conn, LECTURE_TEMPLATE)
+    if found:
+        return found
     uid, now = str(uuid.uuid4()), _now()
     db.upsert_notebook_document(conn, {"uid": uid, "title": LECTURE_TEMPLATE, "blocks": [], "document_type": "full", "note_type": "",
                                        "is_template": 1, "created_at": now, "updated_at": now, "properties": [{"key": k, "value": ""} for k in LECTURE_FIELDS]})
@@ -1134,15 +1128,14 @@ def ensure_lecture_template(conn: sqlite3.Connection) -> str:
 
 
 def class_note(conn: sqlite3.Connection, event_uid: str) -> str | None:
-    row = conn.execute("SELECT notebook_uid FROM notebook_properties WHERE key = 'class' AND value = ? LIMIT 1", (event_uid,)).fetchone()
-    return row["notebook_uid"] if row else None
+    return notes_interface.note_with_field(conn, "class", event_uid)
 
 
 def class_notes_by_event(conn: sqlite3.Connection, event_uids: list[str]) -> dict[str, str]:
     if not event_uids:
         return {}
     every = db.core.memo(conn, ("class notes",), lambda: {  # every class note once a request, not once per discipline
-        r["value"]: r["notebook_uid"] for r in conn.execute("SELECT value, notebook_uid FROM notebook_properties WHERE key = 'class' ORDER BY rowid")})
+        r["value"]: r["notebook_uid"] for r in notes_interface.notes_with_field(conn, "class")})
     return {uid: every[uid] for uid in event_uids if uid in every}
 
 
