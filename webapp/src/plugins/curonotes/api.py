@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from fastapi import Body, Depends, HTTPException, Request, Response
 
-from ... import api_contract, access_tokens, api_activity, api_media, db, image_sniff, modules
+from ... import api_contract, access_tokens, api_activity, db, image_sniff, modules
+from ..curotrack import media_service as api_media
 from . import service as api_notebook
 from ...api_auth import require
 from ...api_contract import takes

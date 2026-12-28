@@ -1,6 +1,7 @@
 """The phone's browse, search and add: sources asked only when allowed, results marked when already held, and adding."""
 
-from src import api_discover, db, media, media_metadata
+from src import api_discover, db
+from src.plugins.curotrack import media, media_metadata
 
 
 def _page(kind="anime", **more):
@@ -114,7 +115,7 @@ def test_starter_shelves_are_kept_on_disk_and_shown_when_the_sources_fail(tmp_pa
 
 
 def test_source_tags_map_onto_the_broad_genres():
-    from src import plack_genres
+    from src.plugins.curotrack import plack_genres
 
     assert plack_genres.from_tags(["Romcom", "Love stories", "Detective and mystery stories"]) == ["Romance", "Comedy", "Mystery"]
     assert plack_genres.from_tags(["Psychological", "Supernatural", "Action", "Drama"]) == ["Thriller", "Horror", "Action"]

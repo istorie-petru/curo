@@ -19,7 +19,7 @@ from ...api_contract import takes
 from ...api_models import bodies_media
 from ...api_models import music_care as m
 from ...api_models.music import MusicKept, MusicWords
-from ...media_metadata import LookupError_
+from ..curotrack.media_metadata import LookupError_
 from .file_tags import UnsupportedFormatError
 from .api import Track, _fail, _ready
 

@@ -187,7 +187,7 @@ def set_slot(conn: sqlite3.Connection, kind: str, target: str, uid: str, box: li
     elif kind == "banner":
         db.set_page_banner(conn, target, {"kind": "upload", **banner_files.store(conn, data, "webp")})
     elif kind == "cover":
-        from ... import curotrack_interface
+        from ..curotrack import interface as curotrack_interface
 
         if not curotrack_interface.entry_exists(conn, target):
             raise KeyError(target)

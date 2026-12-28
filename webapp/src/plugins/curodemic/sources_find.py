@@ -63,7 +63,7 @@ def options(conn: sqlite3.Connection, selected: list[str], q: str = "", limit: i
 
 def readable(conn: sqlite3.Connection, entry: dict[str, Any]) -> bool:
     """Whether the owned Curotrack book has a file to read."""
-    from ...db.citation_library import without_file
+    from ..curotrack.citation_library import without_file
 
     try:
         return entry["uid"] not in without_file(conn, [entry["uid"]])
@@ -82,7 +82,7 @@ def _query(rec: dict[str, Any]) -> str:
 
 def _close(rec: dict[str, Any], hit: dict[str, Any]) -> bool:
     """A found work is this one when its title matches (and its first author's family name, when both have one)."""
-    from ...book_find import score
+    from ..curotrack.book_find import score
 
     try:
         value, sure, _ = score(rec, hit)
@@ -93,7 +93,7 @@ def _close(rec: dict[str, Any], hit: dict[str, Any]) -> bool:
 
 def fill(conn: sqlite3.Connection, ref: str) -> list[str] | None:
     """Fills the source's empty details; returns the names filled, [] when everything was already there, None when nothing found."""
-    from ... import media_metadata
+    from ..curotrack import media_metadata
 
     rec = sources.get(conn, ref)
     if rec is None:

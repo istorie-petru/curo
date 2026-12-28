@@ -94,7 +94,7 @@ def test_sending_one_ignores_the_books_opt_out_but_new_ones_respect_it(conn):
 
 def test_the_reader_shows_citing_and_the_note_only_with_curodemic(conn, monkeypatch):
     cuid = _book(conn)
-    monkeypatch.setattr("src.routers.media.paged_source", lambda conn, uid, edition: {"edition": "e", "format": "EPUB", "converted": False, "kind": "book"})
+    monkeypatch.setattr("src.plugins.curotrack.media_router.paged_source", lambda conn, uid, edition: {"edition": "e", "format": "EPUB", "converted": False, "kind": "book"})
     monkeypatch.setattr(db, "get_edition", lambda conn, uid: {"language": ""})
     try:
         client = _client(conn)

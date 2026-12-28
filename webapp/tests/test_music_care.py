@@ -7,7 +7,8 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from src import api_contract, main, media_metadata
+from src import api_contract, main
+from src.plugins.curotrack import media_metadata
 from src.plugins.curosound import music, brainz as music_brainz, care as music_care
 from tests.web_api import as_web_app
 

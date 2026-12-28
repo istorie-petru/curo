@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from src import video
+from src.plugins.curotrack import video
 from tests.test_music import client  # noqa: F401
 from tests.web_api import as_web_app
 

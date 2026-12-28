@@ -630,7 +630,7 @@ def create_group(conn: sqlite3.Connection, name: str, icon: str | None = None, c
 
 def _library_space(conn: sqlite3.Connection, old: str, new: str) -> None:
     """Library entries filed under a space follow it when it is renamed, merged or deleted."""
-    from .. import curotrack_interface
+    from ..plugins.curotrack import interface as curotrack_interface
 
     curotrack_interface.space_renamed(conn, old, new)
 

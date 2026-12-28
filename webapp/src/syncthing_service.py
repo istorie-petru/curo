@@ -573,7 +573,8 @@ def ignore_folder(conn, folder_id: str, device_id: str, label: str = "") -> None
 
 def after_sync(conn, db_path: str | Path) -> list[str]:
     """When a folder has finished a sync that changed it: starts the music scan or the book import in the background. Returns those folders."""
-    from . import db, media_calibre_audit
+    from . import db
+    from .plugins.curotrack import media_calibre_audit
 
     try:
         seen = json.loads(db.get_app_meta(conn, "syncthing_sequences") or "{}")

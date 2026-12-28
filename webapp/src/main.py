@@ -330,7 +330,8 @@ def create_app() -> FastAPI:
     app.include_router(settings_backups.router)
     app.include_router(settings_language.router)
     from .plugins.pineart import api as api_art
-    from .routers import api_clients, api_contacts, api_crashes, api_hub, api_habits, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video, mcp as mcp_router, oauth, sync_pipe, web_tokens
+    from .routers import api_clients, api_contacts, api_crashes, api_hub, api_habits, api_notifications, api_sync, api_teaching, api_v1, mcp as mcp_router, oauth, sync_pipe, web_tokens
+    from .plugins.curotrack import api as api_plack, api_video
     from .plugins.curonotes import api as api_notebook
     from .plugins.curosound import api as api_music, api_care as api_music_care
     from .plugins.curocast import api as api_feeds

@@ -15,7 +15,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from ... import curotrack_interface
+from ..curotrack import interface as curotrack_interface
 
 MAX_QUOTE = 2000
 COLORS = ("yellow", "orange", "green", "blue", "pink")

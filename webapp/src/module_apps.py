@@ -6,14 +6,15 @@ Declaration order is mount order. The citation routers come before the notebook 
 from __future__ import annotations
 from . import i18n
 
-from . import curotrack_db, curotrack_jobs, curotrack_worker  # noqa: F401  Curotrack's own database (attached to every connection) and worker
+from .plugins.curotrack import db as curotrack_db, jobs as curotrack_jobs, worker as curotrack_worker  # noqa: F401  Curotrack's own database (attached to every connection) and worker
 from .plugins.curosound import db as curosound_db
 from .plugins.documents import db as documents_db
 from .plugins.curodemic import db as curodemic_db
 from .plugins.curonotes import db as curonotes_db
 from .plugins.curocast import db as curocast_db
 from .plugins.purse import db as purse_db  # noqa: F401  the other plugins' own databases (plugin_db)
-from . import book_find, module_kit, modules, video  # noqa: F401  they register their module and schemas
+from .plugins.curotrack import book_find, video  # noqa: F401  they register their module and schemas
+from . import module_kit, modules
 from .plugins.curodemic import teaching, teaching_docs
 from .plugins.curosound import music, care as music_care, listening as music_listening, loudness as music_loudness
 from .plugins.pineart import art, collections as art_collections  # noqa: F401  Pineart's schema (D25): art_* tables in Curo's database, as Curodav kept them
@@ -31,13 +32,13 @@ def _r(path: str, name: str):
 
 
 modules.route("library", _r(".plugins.curosound.router", "router"))
-modules.route("library", _r(".routers.plack", "router"))
-modules.route("library", _r(".routers.plack", "pages"))
-modules.route("library", _r(".routers.opds", "router"))
-modules.route("library", _r(".routers.media", "router"))
+modules.route("library", _r(".plugins.curotrack.router", "router"))
+modules.route("library", _r(".plugins.curotrack.router", "pages"))
+modules.route("library", _r(".plugins.curotrack.opds_router", "router"))
+modules.route("library", _r(".plugins.curotrack.media_router", "router"))
 modules.route("notebook", _r(".plugins.curodemic.highlights_router", "router"))
-modules.route("library", _r(".routers.media", "settings_router"))
-modules.route("library", _r(".routers.media", "calibre_router"))
+modules.route("library", _r(".plugins.curotrack.media_router", "settings_router"))
+modules.route("library", _r(".plugins.curotrack.media_router", "calibre_router"))
 modules.route("library", _r(".plugins.curonotes.router", "legacy_citations_router"))
 modules.route("library", _r(".plugins.curonotes.router", "citations_router"))
 modules.route("notebook", _r(".plugins.curodemic.sources_router", "router"))  # before the notebook router, whose /{uid} would catch /notebook/sources

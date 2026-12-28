@@ -13,11 +13,12 @@ from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
 
-from . import clock, db, event_series, media, modules, search_index, search_more, tags
+from . import clock, db, event_series, modules, search_index, search_more, tags
+from .plugins.curotrack import media
 from .plugins.curonotes import interface as notes_interface
 from .plugins.curodemic import entries_db
-from .db import media as media_db
-from .db.citation_library import decode_cursor, encode_cursor, list_editions, page_citations, without_file
+from .plugins.curotrack import media_db
+from .plugins.curotrack.citation_library import decode_cursor, encode_cursor, list_editions, page_citations, without_file
 
 MAX_LIMIT = 100
 SEARCH_KINDS = ("note", "entry", "citation", "task", "event", "contact", *search_more.FINDERS)
@@ -184,7 +185,7 @@ def media_now(conn: sqlite3.Connection, *, finished_days: int = 60) -> dict[str,
 
 
 def reading_stats(conn: sqlite3.Connection, range_name: str = "year") -> dict[str, Any]:
-    from . import book_stats
+    from .plugins.curotrack import book_stats
 
     start, end = book_stats.period(range_name if range_name in ("week", "month", "year", "all") else "year", clock.today())
     return book_stats.stats(conn, start, end, clock.today())

@@ -252,7 +252,7 @@ def cover_path(conn: sqlite3.Connection, uid: str) -> Path | None:
 
 
 def _fetch_cover(conn: sqlite3.Connection, uid: str, url: str, get: feeds.Getter | None = None) -> bytes | None:
-    from ... import media_metadata
+    from ..curotrack import media_metadata
 
     try:
         status, body, _, _ = (get or feeds.http_get)(url, {"Accept": "image/*"})

@@ -664,5 +664,9 @@ goes public when Curo 6 ships, so everything below points at the public address 
   router, export_router and api). The db facade still re-exports the notes' accessors, so `db.get_notebook_document` works. Curodemic followed (its
   academic_*, university_*, teaching_*, sources* and highlight parts keep their names; curodemic_db as db, db/entries.py as
   entries_db; its routers as teaching_router, sources_router, highlights_router). Curonotes still reads two lists of Curodemic's
-  entries directly: a joint left for the contract work. The backend rules (no SQL, no wall clock in routers) also walk each plugin's router and api. The other plugins follow one at a time, and
+  entries directly: a joint left for the contract work. Curotrack came last (curotrack_* without the prefix, api_media as
+  media_service, db/media, db/citation_library and db/citations as media_db, citation_library and citations_db, its routers as
+  router, api, api_video, media_router and opds_router; calibre_schema.sql with it). `db.media`, `db.entries`, `db.notebook` and
+  the like still answer, from the db facade. table_owners' schema files are now each plugin's db.py, so the accessor files
+  (media_db, notebook_db...) are scanned like any other. The backend rules (no SQL, no wall clock in routers) also walk each plugin's router and api. The other plugins follow one at a time, and
   rewrite/ goes once they are all moved.

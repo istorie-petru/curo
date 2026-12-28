@@ -256,7 +256,7 @@ def test_the_window_renders_for_a_new_book_a_new_media_and_an_edited_book(conn):
     from tests.test_notebook_citations import _bare_request
 
     uid = json.loads(_save(conn, edition_uid="", ed_source="local", ed_year="1999", file=_Upload(b"%PDF-1.4")).body)["uid"]
-    from src.routers import media as media_router
+    from src.plugins.curotrack import media_router
 
     new = media_router.add_window(_bare_request(), kind="film", conn=conn).body.decode()
     assert "Add to the library" in new and "cd-uploads" in new and '"kind": "film"' in html.unescape(re.search(r'data-library-add="([^"]*)"', new)[1])

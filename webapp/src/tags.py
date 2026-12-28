@@ -342,7 +342,7 @@ def label_removed(conn: sqlite3.Connection, name: str, into: str | None = None) 
 
 def space_renamed(conn: sqlite3.Connection, old: str, new: str) -> None:
     """Items and library entries filed under a space follow it when it is renamed or merged into another."""
-    from . import curotrack_interface
+    from .plugins.curotrack import interface as curotrack_interface
 
     try:
         conn.execute("UPDATE object_spaces SET space = ? WHERE space = ? COLLATE NOCASE", (new, old))

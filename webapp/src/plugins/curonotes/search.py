@@ -13,7 +13,7 @@ import re
 import sqlite3
 from typing import Any
 
-from ...db.citation_library import fts_query
+from ..curotrack.citation_library import fts_query
 
 TOKENIZE = "tokenize='unicode61 remove_diacritics 2'"
 _TAG = re.compile(r"<[^>]+>")

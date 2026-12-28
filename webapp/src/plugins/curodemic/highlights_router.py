@@ -12,7 +12,8 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from ... import citation_formats, db
+from ..curotrack import citation_formats
+from ... import db
 from . import book_highlight_notes, book_annotations
 from ...deps import get_db, templates
 

@@ -13,7 +13,8 @@ import unicodedata
 from typing import Any, Callable
 from urllib.parse import quote, urlencode
 
-from ... import media_metadata, release as app_release
+from ..curotrack import media_metadata
+from ... import release as app_release
 from . import music
 
 BASE = "https://musicbrainz.org/ws/2"

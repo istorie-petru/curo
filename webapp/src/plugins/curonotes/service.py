@@ -166,7 +166,7 @@ def set_sources(conn: sqlite3.Connection, uid: str, sources: Any) -> dict[str, A
 def _edition_details(conn: sqlite3.Connection) -> dict[str, dict[str, str]]:
     """For each entry, what its editions say, read as db.get_citation reads it (the first edition that has a value)."""
     out: dict[str, dict[str, str]] = {}
-    from ... import curotrack_interface
+    from ..curotrack import interface as curotrack_interface
 
     for row in curotrack_interface.editions(conn):
         found = out.setdefault(row["citation_uid"], {})

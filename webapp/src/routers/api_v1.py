@@ -16,7 +16,8 @@ from typing import Annotated, Any, Literal
 from fastapi.responses import FileResponse
 from fastapi import Body, File, Form, UploadFile, Depends, Header, HTTPException, Query, Request, Response
 
-from .. import api_contract, access_tokens, api_activity, api_calendar, api_files, api_finance, api_habits, api_history, api_discover, api_media, api_service, api_sources, api_write, book_define, book_search, db, i18n, user_profile
+from .. import api_contract, access_tokens, api_activity, api_calendar, api_files, api_finance, api_habits, api_history, api_discover, api_service, api_sources, api_write, db, i18n, user_profile
+from ..plugins.curotrack import media_service as api_media, book_define, book_search
 from ..plugins.curonotes import versions as note_versions
 from ..api_answers import expected, still, tagged
 from ..api_contract import takes

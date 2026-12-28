@@ -580,7 +580,7 @@ def _file_rows(conn, rel: str, files: list[Path]) -> list[dict[str, Any]]:
 
         made.update({path: ("note", uid) for path, uid in notes_files.notes_by_path(conn, rel).items()})
     if _collection(rel) == "Books":
-        from . import book_store
+        from .plugins.curotrack import book_store
 
         made.update({path: ("book-file", uid) for path, uid in book_store.files_by_path(conn, rel).items()})
     out = []

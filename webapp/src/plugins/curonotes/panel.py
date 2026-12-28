@@ -13,7 +13,8 @@ import sqlite3
 from typing import Any
 
 from ..curodemic import book_annotations, sources
-from ... import citation_formats, db
+from ..curotrack import citation_formats
+from ... import db
 
 _FOOTNOTE_DATA_RE = re.compile(r'data-footnote-data=\\?"([^"\\]*)\\?"')
 _FIRST_NUMBER = re.compile(r"\d+")

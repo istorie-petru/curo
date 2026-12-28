@@ -114,7 +114,7 @@ def tracked(conn: sqlite3.Connection, rel: str) -> list[sqlite3.Row]:
 
 def follow(conn: sqlite3.Connection, old: str, new: str) -> None:
     """A kept file or a folder holding some moved or renamed by the user: their rows move with them, so sync keeps them there."""
-    from . import book_store
+    from .plugins.curotrack import book_store
 
     old, new = old.strip("/"), new.strip("/")
     for row in tracked(conn, old):
@@ -247,18 +247,18 @@ def _library(conn, names: _Names) -> Iterator[Entry]:
     from . import db
 
     try:
-        from . import book_store, media_books
+        from .plugins.curotrack import book_store, media_books
 
         calibre = media_books.library(conn)
         own = book_store.in_use(conn)
     except Exception:
         calibre, own = None, False
     editions: dict[str, list[dict]] = {}
-    from . import curotrack_interface
+    from .plugins.curotrack import interface as curotrack_interface
 
     for e in curotrack_interface.editions(conn, order="made"):
         editions.setdefault(e["citation_uid"], []).append(dict(e))
-    from .db.citation_library import files_dir
+    from .plugins.curotrack.citation_library import files_dir
 
     files = files_dir(conn)  # the files attached to entries in Curo's own store (articles, documents)
     books = {b["uuid"]: b for b in calibre.books()} if calibre is not None else {}  # read once: a book at a time cost four queries each

@@ -11,8 +11,8 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
 
 from . import explorer as explorer_music, music, brainz as music_brainz
-from ... import media_calibre_audit
-from ...media_metadata import LookupError_
+from ..curotrack import media_calibre_audit
+from ..curotrack.media_metadata import LookupError_
 from ...deps import get_db, templates
 
 router = APIRouter(prefix="/music", tags=["music"])

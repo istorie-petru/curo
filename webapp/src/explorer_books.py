@@ -6,7 +6,8 @@ from . import i18n
 import sqlite3
 from typing import Any
 
-from . import db, library_edit, media
+from . import db
+from .plugins.curotrack import library_edit, media
 from .explorer import STATUS_COLORS
 
 PAGE = 200
@@ -27,7 +28,7 @@ def table_type(folder: str, kind: str) -> str:
 def readable(conn: sqlite3.Connection) -> dict[str, str]:
     """{entry: edition} for every entry that has a file to open."""
     out: dict[str, str] = {}
-    from . import curotrack_interface
+    from .plugins.curotrack import interface as curotrack_interface
 
     for r in curotrack_interface.editions(conn, with_file=True):
         out.setdefault(r["citation_uid"], r["uid"])

@@ -5,7 +5,7 @@ import sqlite3
 
 import pytest
 
-from src import media_metadata
+from src.plugins.curotrack import media_metadata
 from src.plugins.curosound import brainz as music_brainz, care as music_care, lyrics as music_lyrics
 
 

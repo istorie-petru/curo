@@ -92,14 +92,12 @@ FILES: dict[str, tuple[str, ...]] = {
     "curocast": ("plugins/curocast/*.py",),
     "documents": ("plugins/documents/*.py", "plugins/documents/texign/*.py"),
     "curodemic": ("plugins/curodemic/*.py",),
-    "plack": ("curotrack_*.py", "api_media.py", "book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
-              "manga_folder.py", "db/media.py", "db/citation_library.py", "db/citations.py", "routers/plack.py", "routers/api_plack.py", "routers/api_video.py",
-              "routers/media.py", "routers/opds.py"),
+    "plack": ("plugins/curotrack/*.py",),
     "curonotes": ("plugins/curonotes/*.py",),
     "pineart": ("plugins/pineart/*.py",),
 }
 # Where a table is made or reshaped: these may name every table.
-SCHEMA_FILES = ("migrations*.py", "db/schema.py", "table_owners.py", "*_db.py")  # *_db.py: a plugin's own database (plugin_db)
+SCHEMA_FILES = ("migrations*.py", "db/schema.py", "table_owners.py", "plugin_db.py", "plugins/*/db.py")  # plugins/<key>/db.py: its own database (plugin_db)
 _SQL = re.compile(r"\b(?:FROM|JOIN|INTO|UPDATE|TABLE(?:\s+IF\s+(?:NOT\s+)?EXISTS)?)\s+[\"`\[]?([a-z_][a-z0-9_]*)")
 
 

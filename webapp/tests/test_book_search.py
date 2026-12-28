@@ -7,8 +7,9 @@ import zipfile
 
 import pytest
 
-from src import book_search, book_text, db, mcp_server
-from src.book_text import BookError
+from src.plugins.curotrack import book_search, book_text
+from src import db, mcp_server
+from src.plugins.curotrack.book_text import BookError
 
 CH1 = "<html><body><h1>The Harbour</h1>" + "".join(f"<p>Paragraph {i} about ships and the harbour tide. " + "Filler words go here. " * 8 + "</p>" for i in range(12)) + "<p>The lighthouse keeper wound the brass clock.</p></body></html>"
 CH2 = "<html><body><h1>The Orchard</h1><p>Apples grew in the orchard, and the café never closed.</p>" + "<p>" + "Long quiet afternoon. " * 60 + "</p></body></html>"
@@ -123,7 +124,7 @@ def test_a_changed_file_is_read_again(conn, epub_book, tmp_path):
 def test_a_pdf_is_searched_by_page_through_the_real_edition_file(conn, tmp_path):
     uid = db.upsert_citation(conn, {"type": "book", "title": "Paper Book", "authors": []})
     edition = db.save_edition(conn, uid, {"year": "1999"})
-    from src.db.citation_library import files_dir
+    from src.plugins.curotrack.citation_library import files_dir
 
     folder = files_dir(conn)
     folder.mkdir(parents=True, exist_ok=True)

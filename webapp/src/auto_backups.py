@@ -489,7 +489,7 @@ _AREAS = {
 
 
 def _counts(conn: sqlite3.Connection) -> dict[str, tuple[int, str]]:
-    from . import curotrack_history
+    from .plugins.curotrack import history as curotrack_history
 
     out = {}
     for area, sql in _AREAS.items():

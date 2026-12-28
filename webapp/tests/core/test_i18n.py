@@ -102,7 +102,7 @@ def test_new_documents_take_the_language_cards_documents_choice(client):
 
 
 def test_chicago_words_follow_the_citations_language():
-    from src import citation_formats
+    from src.plugins.curotrack import citation_formats
 
     chapter = {"type": "chapter", "title": "Ţara", "container_title": "Istorie", "editors": "Ion Pop", "authors": [{"family": "Vlad", "given": "Ana"}]}
     page = {"type": "webpage", "title": "Pagina", "container_title": "Site", "accessed": "2026-03-12"}

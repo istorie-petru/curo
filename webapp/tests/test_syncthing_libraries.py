@@ -3,7 +3,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db, main, media_books, media_calibre_audit
+from src import db, main
+from src.plugins.curotrack import media_books, media_calibre_audit
 from src.plugins.curosound import music
 from src import syncthing_service as st
 

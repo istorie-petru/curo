@@ -5,7 +5,8 @@ import zipfile
 
 import pytest
 
-from src import comic_info, db, drops, media_books
+from src.plugins.curotrack import comic_info, media_books
+from src import db, drops
 
 
 def _cbz(xml: str = "") -> io.BytesIO:

@@ -462,7 +462,7 @@ def library(conn: sqlite3.Connection, today: date | None = None) -> dict[str, An
     """What Sound's page shows: every song, the playlists and the collections. An empty index is read from the folder at
     once; rows waiting to be read again (a new column, a changed file) are read in the background, and `reading` says so,
     so opening Sound never waits for a whole scan (István, 2026-12-13: Home did not show on the first open)."""
-    from ... import media_calibre_audit
+    from ..curotrack import media_calibre_audit
 
     root, read = music.folder(), music.reader()
     found = tracks(conn)

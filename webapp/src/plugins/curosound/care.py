@@ -25,7 +25,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from ... import db, media_metadata, modules
+from ... import db, modules
+from ..curotrack import media_metadata
 from . import music, brainz as music_brainz, fill as music_fill, lyrics as music_lyrics, listening as music_listening
 from ...log import get_logger
 

@@ -229,5 +229,5 @@ def run_tracked(conn: sqlite3.Connection, tool: str, args: dict[str, Any], run: 
 
 
 from .plugins.curodemic import academic_history, entries_history  # noqa: E402, F401  (each registers its kinds in SNAPSHOTS and RESTORES)
-from . import curotrack_history
+from .plugins.curotrack import history as curotrack_history
 from .plugins.curonotes import history as note_history

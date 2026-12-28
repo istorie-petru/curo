@@ -12,7 +12,8 @@ from contextlib import closing
 
 import pytest
 
-from src import curotrack_db, curotrack_jobs, curotrack_move, curotrack_worker, db, media_calibre_audit, migrations, notifications, plugin_db
+from src.plugins.curotrack import db as curotrack_db, jobs as curotrack_jobs, move as curotrack_move, worker as curotrack_worker, media_calibre_audit
+from src import db, migrations, notifications, plugin_db
 from tests import legacy_layout
 
 
@@ -263,4 +264,4 @@ def test_with_the_worker_running_a_library_job_is_queued_for_it(track, monkeypat
 
 def test_the_worker_is_curotracks_module_and_runs_this_file():
     worker = curotrack_worker.WORKER
-    assert worker.module == curotrack_jobs.MODULE == "library" and worker.command[-1] == "src.curotrack_worker"
+    assert worker.module == curotrack_jobs.MODULE == "library" and worker.command[-1] == "src.plugins.curotrack.worker"

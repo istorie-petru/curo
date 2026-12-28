@@ -1,7 +1,8 @@
 """Background jobs never hold the database's write lock while they do slow work (files, tags, a folder walk): a request waiting
 on that lock gets "database is locked" after five seconds (laws L2.4, R1)."""
 
-from src import db, files_tree, video
+from src import db, files_tree
+from src.plugins.curotrack import video
 from src.plugins.curosound import music
 from tests.test_alpha import client  # noqa: F401
 from tests.test_music import _folder

@@ -46,6 +46,6 @@ def note_path(conn: sqlite3.Connection, uid: str) -> str:
 
 def book_path(conn: sqlite3.Connection, citation_uid: str) -> str:
     """The book file of a library entry in Collections/Books, the first one the folders list."""
-    from . import book_store
+    from .plugins.curotrack import book_store
 
     return next((path for path, uid in book_store.files_by_path(conn, "Collections/Books").items() if uid == citation_uid), "")

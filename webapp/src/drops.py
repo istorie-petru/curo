@@ -76,7 +76,7 @@ def _name_like(text: str) -> bool:
 
 
 def _guess(filename: str):
-    from . import media_metadata
+    from .plugins.curotrack import media_metadata
 
     stem = PurePath(filename).stem.replace("_", " ").strip()
     if " - " in stem:
@@ -95,7 +95,8 @@ def _guess(filename: str):
 def add_book(conn, stream, filename: str, space: str = "", own_store: bool = False) -> tuple[str, str]:
     """Adds one book or comic file to the Library. Returns (uid, "") or ("", why not). With `own_store`, a server with no book
     library keeps the file in Curo's own store, as an entry's attached file."""
-    from . import book_convert, comic_info, db, media_books, media_metadata
+    from .plugins.curotrack import book_convert, comic_info, media_books, media_metadata
+    from . import db
 
     if uploads.size_of(stream) > uploads.max_bytes():
         return "", uploads.too_large()

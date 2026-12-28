@@ -11,7 +11,8 @@ import re
 import sqlite3
 from typing import Any
 
-from . import curotrack_interface, db, library_query, media, modules, tags
+from .plugins.curotrack import interface as curotrack_interface, library_query, media
+from . import db, modules, tags
 from .plugins.curonotes import notebook_db as db_notebook
 
 UNFILED = "~"  # the folder token for items with no space
@@ -334,7 +335,7 @@ def info(conn: sqlite3.Connection, type_: str, uid: str) -> dict[str, Any] | Non
         return None
     k = db.kind_of(conn, citation["type"])
     item = _entry_item(citation, k, "")
-    from . import library_edit
+    from .plugins.curotrack import library_edit
     status = citation.get("status") or ""
     item.update(kind_name=k.name, year=citation.get("year") or "", status=status, space=citation.get("space") or "",
                 authors=", ".join(a if isinstance(a, str) else a.get("name", "") for a in (citation.get("authors") or [])),
@@ -356,8 +357,8 @@ def info(conn: sqlite3.Connection, type_: str, uid: str) -> dict[str, Any] | Non
     item["author_label"] = media.author_label(citation["type"])
     item["container_label"] = media.CONTAINER_LABELS.get(citation["type"], "Source")
 
-    from . import book_speech
-    from .routers import media as media_router
+    from .plugins.curotrack import book_speech
+    from .plugins.curotrack import media_router
 
     item["handle"] = citation_handles.handle_for(conn, uid)
     item["progress"] = media_router.progress_label(conn, citation, {"kind": k})
@@ -401,7 +402,7 @@ def update_field(conn: sqlite3.Connection, type_: str, uid: str, field: str, val
 
 def delete_items(conn: sqlite3.Connection, picked: list[dict[str, str]]) -> int:
     """Deletes the picked notes, library entries and glossary entries the way their own pages do. Returns how many were deleted."""
-    from . import media_books
+    from .plugins.curotrack import media_books
 
     done = 0
     for p in picked:
@@ -452,7 +453,8 @@ def _tag_space(t: dict[str, Any]) -> str:
 
 def folder_summary(conn: sqlite3.Connection, title: str, icon: str, listing_total: int, space: str = "", kind: str = "", folder: str = "") -> dict[str, Any]:
     """What the information pane shows while nothing is selected: the folder, its count, and for a Library folder this year's reading."""
-    from . import book_stats, clock
+    from .plugins.curotrack import book_stats
+    from . import clock
 
     out: dict[str, Any] = {"title": title, "icon": icon, "count": listing_total, "stats": None}
     if _entries_on() and (kind or folder.startswith("library:type:")):

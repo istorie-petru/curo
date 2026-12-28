@@ -4,7 +4,8 @@ import json
 
 from starlette.testclient import TestClient
 
-from src import book_reader, db, main
+from src.plugins.curotrack import book_reader
+from src import db, main
 
 
 def _client(monkeypatch, tmp_path):

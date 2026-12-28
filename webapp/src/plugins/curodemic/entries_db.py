@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from ...db.core import _HTML_TAG_RE, _collect_block_text
-from ...db.citations import format_citation_display, get_citation
+from ..curotrack.citations_db import format_citation_display, get_citation
 from ..curonotes.notebook_db import get_notebook_document, get_notebook_document_content
 
 

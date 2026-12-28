@@ -154,7 +154,7 @@ def test_mcp_unknown_method_and_tool_are_protocol_errors(conn):
 def test_media_now_groups_entries_by_status_with_progress_and_rating(conn, frozen_today):
     from datetime import date
 
-    from src.db import media as media_db
+    from src.plugins.curotrack import media_db
 
     frozen_today(date(2026, 10, 30))
     db.upsert_citation(conn, {"uid": "m1", "type": "anime", "title": "Frieren"})

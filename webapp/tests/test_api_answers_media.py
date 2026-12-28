@@ -10,8 +10,9 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from src import api_discover, db, main, media_books, media_metadata, video
-from src.routers import api_plack
+from src import api_discover, db, main
+from src.plugins.curotrack import media_books, media_metadata, video
+from src.plugins.curotrack import api as api_plack
 from tests.web_api import as_web_app
 
 API = "/api/v1/media"
@@ -199,7 +200,7 @@ def test_care_finds_applies_undoes_and_keeps_its_history(client):
 
 
 def test_care_of_the_files_on_disk(client, monkeypatch, tmp_path):
-    from src import calibre_library
+    from src.plugins.curotrack import calibre_library
 
     monkeypatch.setattr(media_books, "pull_soon", lambda conn, force=False: None)
     assert _ask(client, "POST", "care/files/add") == {"started": True}
@@ -270,7 +271,8 @@ def test_a_file_is_sent_read_and_added(client, name, kind, chosen):
 
 
 def test_the_years_reading(shelf, client):
-    from src import book_stats, clock
+    from src.plugins.curotrack import book_stats
+    from src import clock
 
     with _db(client) as conn:
         book_stats.add_time(conn, shelf["dune"], clock.today().isoformat(), 90)

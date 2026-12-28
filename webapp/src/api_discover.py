@@ -19,8 +19,9 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
-from . import api_library, db, log, media, media_metadata, plack_genres
-from .db import media as media_db
+from . import api_library, db, log
+from .plugins.curotrack import media, media_metadata, plack_genres
+from .plugins.curotrack import media_db
 from .api_write import EditError
 
 KINDS = ("anime", "manga", "book", "tv", "film", "game")  # games from the Steam store (István 2026-12-27: Curotrack tracks them, D35)

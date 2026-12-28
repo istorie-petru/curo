@@ -980,7 +980,7 @@ def notebook_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 
 def set_notebook_title(conn: sqlite3.Connection, uid: str, title: str) -> None:
-    from ...db.media import _now
+    from ..curotrack.media_db import _now
 
     conn.execute("UPDATE notebook_documents SET title = ?, updated_at = ? WHERE uid = ?", (title.strip(), _now(), uid))
     conn.commit()

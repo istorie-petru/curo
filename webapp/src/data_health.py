@@ -439,7 +439,7 @@ def entity_counts(conn: sqlite3.Connection) -> dict[str, int]:
         "task_count": "SELECT COUNT(*) FROM tasks",
         "note_count": notes_interface.COUNT_SQL,
     }
-    from . import curotrack_interface
+    from .plugins.curotrack import interface as curotrack_interface
     from .plugins.purse import finance
     from .plugins.curodemic import entries_db as entries
 

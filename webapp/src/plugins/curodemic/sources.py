@@ -139,7 +139,7 @@ def handles(conn: sqlite3.Connection) -> dict[str, str]:
     try:
         if conn.execute("SELECT 1 FROM pragma_table_list('sources')").fetchone():
             return {ref_of(r[0], r[1]): r[2] for r in conn.execute("SELECT uid, edition, handle FROM sources")}
-        from ... import curotrack_interface
+        from ..curotrack import interface as curotrack_interface
 
         return {ref_of(uid, edition): handle for uid, edition, handle in curotrack_interface.old_handles(conn)}
     except sqlite3.OperationalError:
@@ -148,7 +148,7 @@ def handles(conn: sqlite3.Connection) -> dict[str, str]:
 
 def label(rec: dict[str, Any]) -> str:
     """One line naming a source: authors (year) Title."""
-    from ...db.citations import format_citation_display
+    from ..curotrack.citations_db import format_citation_display
 
     return format_citation_display(rec) + (f" [{rec['edition_display']}]" if rec.get("edition_display") else "")
 

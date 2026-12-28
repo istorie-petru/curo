@@ -13,7 +13,8 @@ import re
 import sqlite3
 from typing import Any
 
-from . import citation_formats, db
+from .plugins.curotrack import citation_formats
+from . import db
 from .plugins.curodemic import sources
 
 SUP = re.compile(r"<sup\b([^>]*)></sup>")

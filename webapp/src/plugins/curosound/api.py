@@ -14,7 +14,8 @@ import anyio
 from fastapi import Body, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 
-from ... import api_contract, book_stats, clock, modules, stable_ids
+from ... import api_contract, clock, modules, stable_ids
+from ..curotrack import book_stats
 from . import music, fill as music_fill, latin as music_latin, listening as music_listening, loudness as music_loudness, lyrics as music_lyrics, m3u as music_m3u
 from ...api_auth import require
 from ...api_answers import etagged

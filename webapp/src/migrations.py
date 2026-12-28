@@ -142,13 +142,13 @@ CUROTRACK_MOVED = 194
 
 
 def _curotrack_moves_out(conn: sqlite3.Connection) -> None:
-    from . import curotrack_move
+    from .plugins.curotrack import move as curotrack_move
 
     curotrack_move.move(conn)
 
 
 def _open_curotrack(conn: sqlite3.Connection) -> None:
-    from . import curotrack_db
+    from .plugins.curotrack import db as curotrack_db
 
     curotrack_db.attach(conn, _database_file(conn))
 

@@ -9,7 +9,8 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from .. import files_tree, db, explorer, explorer_apps, explorer_new, explorer_books, explorer_files, library_edit, media, modules, tags
+from .. import files_tree, db, explorer, explorer_apps, explorer_new, explorer_books, explorer_files, modules, tags
+from ..plugins.curotrack import library_edit, media
 from ..plugins.curosound import explorer as explorer_music
 from ..deps import get_db, respond, templates, validation_response
 

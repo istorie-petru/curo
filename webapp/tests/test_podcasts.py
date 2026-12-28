@@ -9,7 +9,8 @@ import httpx
 import pytest
 from PIL import Image
 
-from src import db, plack_web
+from src import db
+from src.plugins.curotrack import plack_web
 from src.plugins.curocast import feed_parse, feeds, podcasts
 from tests.test_feeds import RSS, fake
 from tests.test_music import client  # noqa: F401

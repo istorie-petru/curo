@@ -29,13 +29,13 @@ def open_file(path: str, request: Request, conn=Depends(get_db)):
 
         return notebook.document_response(request, conn, uid[2], frame=frame)
     if source in ("book-file", "entry-file"):
-        from . import media
+        from ..plugins.curotrack import media_router as media
 
         if media.paged_source(conn, uid[2], "") is None:
             return RedirectResponse(f"/library/{uid[2]}", status_code=303)  # nothing to read: the entry's own page
         return media.reader_response(request, conn, uid[2], frame=frame)
     if found.get("viewer") == "book":
-        from . import media
+        from ..plugins.curotrack import media_router as media
 
         return media.file_reader_response(request, conn, path, found["title"], frame=frame)
     if found.get("viewer") in ("text", "image", "video", "audio"):
@@ -64,7 +64,7 @@ def open_note(uid: str, conn=Depends(get_db)):
 def open_book(uid: str, conn=Depends(get_db)):
     """A library entry's book: its file in the frame's reader, the Library reader for a file kept elsewhere, or the entry's
     own page when it has nothing the reader opens."""
-    from . import media
+    from ..plugins.curotrack import media_router as media
 
     if media.paged_source(conn, uid, "") is None:
         return RedirectResponse(f"/library/{uid}", status_code=303)

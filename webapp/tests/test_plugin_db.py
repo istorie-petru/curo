@@ -298,7 +298,8 @@ def test_curo_ctl_knows_plugins_move():
 
 def test_code_that_asks_whether_a_table_exists_finds_a_plugins_table(tmp_path, monkeypatch):
     """`sqlite_master` alone is Curo's database: a check written with it would think Academic or Sources had no table any more."""
-    from src import book_store, curotrack_interface, tags
+    from src.plugins.curotrack import book_store, interface as curotrack_interface
+    from src import tags
     from src.plugins.curodemic import sources, university_plan
 
     with db.connect(tmp_path / "curo.sqlite") as conn:

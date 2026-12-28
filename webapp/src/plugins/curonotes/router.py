@@ -29,12 +29,13 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 
 from ... import modules, tags as tag_store, volumes
 from . import templates as note_templates, page as notebook_page, panel as notebook_panel, props as notebook_props, files as notes_files
-from ... import app_defaults, book_speech, citation_formats, clock, db, icon_font, media, media_books
+from ... import app_defaults, clock, db, icon_font
+from ..curotrack import book_speech, citation_formats, media, media_books
 from . import versions as note_versions, fields as notebook_fields, find as notebook_find, markdown_names as notebook_markdown_names, mentions as notebook_mentions
 from ...deps import get_db, respond, templates, validation_response, wants_json
 from ...log import get_logger
 from ...routers import defaults
-from ...routers import media as media_router
+from ..curotrack import media_router
 from ...routers.labels import COLORS, icon_groups_for
 
 router = APIRouter(prefix="/notebook", tags=["notebook"])

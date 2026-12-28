@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from src import db, media_metadata
+from src import db
+from src.plugins.curotrack import media_metadata
 from src.plugins.curosound import acoustid as music_acoustid, m3u as music_m3u
 from tests.test_music import client  # noqa: F401
 from tests.web_api import as_web_app

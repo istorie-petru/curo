@@ -3,8 +3,9 @@ read it, and it follows a book moved or renamed on the disk."""
 
 import pytest
 
-from src import book_store, db, files_tree, media_books
-from src.routers import opds
+from src.plugins.curotrack import book_store, media_books
+from src import db, files_tree
+from src.plugins.curotrack import opds_router as opds
 
 PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
 
@@ -59,7 +60,7 @@ def test_a_book_moved_or_renamed_outside_curodav_is_found_again(setup):
 def test_plack_sees_the_files_on_the_disk_not_a_stale_format_list(setup):
     """The phone's Read button follows the format list: a list naming a file that is gone made Read fail, and a list missing a
     file that is there hid Read. Both now follow the disk, and the stored list is written back."""
-    from src import api_media
+    from src.plugins.curotrack import media_service as api_media
 
     conn, tmp_path, uid, edition = setup
     conn.execute("UPDATE citation_editions SET calibre_formats = 'AZW3,MOBI' WHERE uid = ?", (edition["uid"],))  # as left by Calibre
@@ -73,7 +74,7 @@ def test_plack_sees_the_files_on_the_disk_not_a_stale_format_list(setup):
 
 
 def test_a_book_moved_outside_curodav_keeps_its_read_button(setup):
-    from src import api_media
+    from src.plugins.curotrack import media_service as api_media
 
     conn, tmp_path, uid, edition = setup
     books = tmp_path / "files" / "Collections" / "Books"
@@ -84,7 +85,7 @@ def test_a_book_moved_outside_curodav_keeps_its_read_button(setup):
 
 
 def test_a_file_that_arrives_in_a_books_folder_joins_the_book(setup):
-    from src import api_media
+    from src.plugins.curotrack import media_service as api_media
 
     conn, tmp_path, uid, edition = setup
     folder = tmp_path / "files" / "Collections" / "Books" / "Ursula K. Le Guin" / "The Dispossessed"
@@ -97,7 +98,8 @@ def test_a_file_that_arrives_in_a_books_folder_joins_the_book(setup):
 
 def test_plack_delete_puts_the_book_folder_in_the_bin(setup):
     """Deleting in Plack (István 2026-12-17): the entry goes, its Author/Title folder goes to the bin, where it can be put back."""
-    from src import explorer_files, plack_web
+    from src import explorer_files
+    from src.plugins.curotrack import plack_web
 
     conn, tmp_path, uid, edition = setup
     folder = media_books.file_for(conn, edition["uid"], "PDF")[0].parent

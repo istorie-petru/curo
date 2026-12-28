@@ -10,8 +10,9 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from src import db, media, media_metadata
-from src.routers import media as media_router
+from src import db
+from src.plugins.curotrack import media, media_metadata
+from src.plugins.curotrack import media_router
 from tests import legacy_layout
 
 
@@ -294,7 +295,7 @@ def test_the_sources_table_lists_each_service_with_its_state(conn):
 
 
 def test_a_switched_off_source_answers_nothing_and_films_fall_back(conn):
-    from src import media_metadata
+    from src.plugins.curotrack import media_metadata
 
     assert media_metadata.provider_for("tv", "", frozenset({"tvmaze"})) == "tvmaze"
     assert media_metadata.search("tv", "x", "", frozenset({"tvmaze"})) == []
@@ -303,7 +304,7 @@ def test_a_switched_off_source_answers_nothing_and_films_fall_back(conn):
 
 
 def test_games_are_a_built_in_kind_looked_up_on_steam_and_the_old_kind_pages_are_gone(conn, monkeypatch):
-    from src import media_metadata
+    from src.plugins.curotrack import media_metadata
 
     kind = media.kind_for("game")
     assert (kind.name, kind.verb, kind.custom) == ("Game", "play", False)

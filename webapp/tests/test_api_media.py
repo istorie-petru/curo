@@ -11,7 +11,7 @@ def _h(client, scopes):
 
 def _book(client, tmp_path, pdf=b"%PDF-1.4 test book"):
     from src import db
-    from src.db import citation_library
+    from src.plugins.curotrack import citation_library
     with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
         uid = db.upsert_citation(conn, {"title": "A book", "type": "book", "authors": [{"given": "Ana", "family": "Pop"}]})
         edition = db.save_edition(conn, uid, {})
@@ -100,7 +100,7 @@ def test_lookups_lists_the_sources_switched_on(app_client):
 
 
 def test_define_asks_the_web_readers_dictionary(app_client, monkeypatch):
-    from src import book_define
+    from src.plugins.curotrack import book_define
 
     monkeypatch.setattr(book_define, "define", lambda q, lang="en": {"title": q, "source": "Dictionary", "url": "", "entries": [], "summary": lang})
     found = app_client.get("/api/v1/media/define?q=entropy&lang=ro", headers=_h(app_client, "read:media")).json()
@@ -109,7 +109,7 @@ def test_define_asks_the_web_readers_dictionary(app_client, monkeypatch):
 
 def test_a_file_in_the_books_mirror_says_where_it_is_inside_it(tmp_path):
     """D33: a computer that reads Books by rsync opens a book from its own copy, at `path` inside the mirror."""
-    from src import api_media
+    from src.plugins.curotrack import media_service as api_media
 
     root = tmp_path / "Books"
     (root / "Ana Pop" / "A book").mkdir(parents=True)

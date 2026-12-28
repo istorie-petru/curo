@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from ... import db, media_metadata
+from ... import db
+from ..curotrack import media_metadata
 from . import music, brainz as music_brainz
 
 LOOKUP = "https://api.acoustid.org/v2/lookup"

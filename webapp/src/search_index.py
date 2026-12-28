@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from .db.citation_library import fts_query
+from .plugins.curotrack.citation_library import fts_query
 from .plugins.curonotes.search import (  # noqa: F401  the notes' index is Curonotes' (MG-2)
     note_plain_text,
     refresh_notes,

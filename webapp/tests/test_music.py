@@ -80,7 +80,7 @@ def _scan(client):
     import time
     from pathlib import Path
 
-    from src import media_calibre_audit
+    from src.plugins.curotrack import media_calibre_audit
 
     client.post("/settings/music/scan")
     deadline = time.monotonic() + 20

@@ -279,26 +279,7 @@ from .tasks import (
 from ..plugins.curonotes.note_body import markdown_blocks, note_names, refresh_renamed_references, restore_note_body
 from ..plugins.curonotes.notebook_db import list_templates_using_field, content_markdown, create_journal_entry, list_pinned_notebook_documents, set_notebook_pinned, get_journal_template, journal_entry_for, journal_year_weeks, list_journal_years, week_key, weeks_in_year, set_journal_template, search_link_targets, get_folder_readme, notebook_folder_of, note_opened, recent_notebook_documents, recent_opened_note_uids, set_folder_readme, list_notebook_folder_documents, list_notebook_folders, list_notebook_subfolders, BUILTIN_NOTEBOOK_FIELD_UIDS, NOTEBOOK_FIELD_OPTION_TYPES, NOTEBOOK_FIELD_TYPES, NOTEBOOK_TYPE_LOOK_FALLBACK, _NOTEBOOK_BUILTIN_FIELDS_SEEDED_KEY, _attach_notebook_field_options, _attach_notebook_properties, _attach_notebook_properties_bulk, _extract_wikilink_target_uids, _next_notebook_field_position, IMAGE_URL_PREFIX, _rebuild_notebook_links, externalize_content_images, get_notebook_image, inline_content_images, migrate_document_images, store_notebook_image, delete_notebook_document, delete_notebook_field_config, ensure_notebook_note_type_option, get_notebook_document, get_notebook_document_content, get_notebook_field_config, list_notebook_backlinks, list_notebook_content_rows, list_notebook_documents, list_notebook_field_config, list_notebook_field_options, list_notebook_note_types_in_use, list_notebook_properties, list_notebook_property_keys_in_use, new_notebook_field_key, notebook_note_type_look, notebook_note_type_looks, set_notebook_title, search_notebook_documents, seed_builtin_notebook_fields, set_notebook_document_content, set_notebook_field_options, set_notebook_links, set_notebook_properties, upsert_notebook_document, upsert_notebook_field_config
 from ..plugins.curodemic.entries_db import DEFAULT_MATCH_MODE, ENTRY_KIND_DEFAULT, GLOSSARY_REFERENCE_TYPES, MATCH_MODES, _FOOTNOTE_DATA_RE, _NOTEBOOK_TEXT_SKIP_BLOCK_TYPES, _detect_glossary_term_uids, _extract_footnote_citation_uids, _extract_notebook_plain_text, _rebuild_notebook_bibliography_from_footnotes, _rebuild_notebook_glossary_terms, add_notebook_citation_if_missing, attach_glossary_term_reference, attach_notebook_citation, attach_notebook_glossary_excluded_term, attach_notebook_glossary_term, autofill_notebook_glossary_terms, delete_entry_kind, delete_entry_subject, delete_glossary_term, detach_notebook_glossary_term, ensure_entry_kind, ensure_entry_subject, entry_custom_sections, entry_field_values, entry_kind_fields, entry_kind_looks, forget_note, format_page_range, get_glossary_term, group_entries_by_kind, group_entries_by_kind_and_subject, list_document_entry_names, list_entries_citing, list_entry_kinds, list_entry_mentions, list_entry_subjects, list_glossary_section_refs, list_glossary_sections, list_glossary_term_references, list_glossary_terms, list_notebook_citations, list_notebook_glossary_terms, list_notes_citing, name_abbreviations, restore_glossary_section, save_entry_kind, save_entry_subject, set_entry_kind_look, set_glossary_section_ref, set_glossary_section_refs, set_glossary_sections, set_glossary_term_references, set_notebook_citations, set_notebook_glossary_terms, upsert_glossary_term
-from .citations import (
-    series_options,
-    CITATION_EXTRA_FIELDS,
-    get_citation_format,
-    get_citation_raw,
-    set_citation_genres,
-    set_citation_format,
-    CITATION_TYPES,
-    CITATION_STATUSES,
-    _attach_citation_authors,
-    citation_author_key,
-    citation_year_sort_key,
-    delete_citation,
-    format_citation_authors,
-    format_citation_display,
-    get_citation,
-    list_citations,
-    parse_citation_year,
-    upsert_citation,
-)
+from ..plugins.curotrack.citations_db import series_options, CITATION_EXTRA_FIELDS, get_citation_format, get_citation_raw, set_citation_genres, set_citation_format, CITATION_TYPES, CITATION_STATUSES, _attach_citation_authors, citation_author_key, citation_year_sort_key, delete_citation, format_citation_authors, format_citation_display, get_citation, list_citations, parse_citation_year, upsert_citation
 from .sync import (
     _SYNC_DATA_VERSION_KEY,
     _put_server_hlc_clock,
@@ -329,84 +310,10 @@ from .sync import (
     upsert_push_subscription,
 )
 
-from . import citation_library  # noqa: E402
-from .citation_library import (  # noqa: E402
-    author_options,
-    book_noun,
-    citation_usage,
-    clear_edition_file,
-    delete_edition,
-    edition_file_format,
-    edition_file_path,
-    find_duplicate,
-    get_edition,
-    list_editions,
-    page_citations,
-    picker_items,
-    save_edition,
-    search_citations,
-    set_edition_file,
-    sources_for,
-    with_edition,
-    set_edition_language,
-    keyword_options,
-)
+from ..plugins.curotrack import citation_library  # noqa: E402
+from ..plugins.curotrack.citation_library import author_options, book_noun, citation_usage, clear_edition_file, delete_edition, edition_file_format, edition_file_path, find_duplicate, get_edition, list_editions, page_citations, picker_items, save_edition, search_citations, set_edition_file, sources_for, with_edition, set_edition_language, keyword_options  # noqa: E402
 
-from .media import (  # noqa: E402
-    plack_collections,
-    plack_collection,
-    save_plack_collection,
-    delete_plack_collection,
-    set_plack_collection_entries,
-    set_plack_collection_picture,
-    plack_collection_picture,
-    advanced_rating,
-    set_advanced_rating,
-    auto_covers,
-    calibre_uuids,
-    citation_ratings,
-    clear_cover,
-    cover_path,
-    count_by_type,
-    cover_url,
-    delete_citation_media,
-    delete_media_kind,
-    delete_rating_criterion,
-    editions_in_calibre,
-    editions_with_local_files,
-    editions_for_uuid,
-    external_ids,
-    kind_of,
-    list_media_kinds,
-    list_rating_criteria,
-    log_progress,
-    media_kind_usage,
-    media_kinds_by_uid,
-    now_sections,
-    overall_ratings,
-    progress_log,
-    rating_scale,
-    save_media_kind,
-    save_rating_criterion,
-    set_auto_covers,
-    set_citation_ratings,
-    set_citation_year,
-    set_cover,
-    set_edition_calibre,
-    set_rating_scale,
-    set_source_off,
-    set_tmdb_key,
-    acoustid_key,
-    set_acoustid_key,
-    google_books_key,
-    set_google_books_key,
-    set_tracking,
-    set_citation_title,
-    set_citation_space,
-    sources_off,
-    tmdb_key,
-    type_options,
-)
+from ..plugins.curotrack.media_db import plack_collections, plack_collection, save_plack_collection, delete_plack_collection, set_plack_collection_entries, set_plack_collection_picture, plack_collection_picture, advanced_rating, set_advanced_rating, auto_covers, calibre_uuids, citation_ratings, clear_cover, cover_path, count_by_type, cover_url, delete_citation_media, delete_media_kind, delete_rating_criterion, editions_in_calibre, editions_with_local_files, editions_for_uuid, external_ids, kind_of, list_media_kinds, list_rating_criteria, log_progress, media_kind_usage, media_kinds_by_uid, now_sections, overall_ratings, progress_log, rating_scale, save_media_kind, save_rating_criterion, set_auto_covers, set_citation_ratings, set_citation_year, set_cover, set_edition_calibre, set_rating_scale, set_source_off, set_tmdb_key, acoustid_key, set_acoustid_key, google_books_key, set_google_books_key, set_tracking, set_citation_title, set_citation_space, sources_off, tmdb_key, type_options  # noqa: E402
 from .allocations import (  # noqa: E402
     ALLOCATION_KIND_NAMES,
     ALLOCATION_KINDS,
@@ -423,3 +330,8 @@ from .allocations import (  # noqa: E402
     set_allocation_tasks,
     update_allocation,
 )
+
+# The plugins' own accessor modules, still reachable as db.<name> as when they lived here (MG-1 moved them into their plugins).
+from ..plugins.curotrack import citation_library, citations_db as citations, media_db as media  # noqa: E402, F401
+from ..plugins.curodemic import entries_db as entries  # noqa: E402, F401
+from ..plugins.curonotes import note_body, notebook_db as notebook  # noqa: E402, F401
