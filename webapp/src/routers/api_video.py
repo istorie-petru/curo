@@ -47,7 +47,7 @@ def _ready(conn=Depends(get_db)):
 
 
 def _video(video_id: str, token=Read, conn=Depends(_ready)) -> int:
-    """A video by its uid, or by its number until 6.0. The token is checked first, so nobody without one learns which videos exist."""
+    """A video by its uid. The token is checked first, so nobody without one learns which videos exist."""
     return _run(stable_ids.number, conn, "video_files", video_id)
 
 
@@ -59,13 +59,13 @@ def videos(request: Request, tasks: BackgroundTasks, entry: str = "", conn=Depen
     """Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or ""."""
     video.scan(conn)
     tasks.add_task(video.probe_pending, request.app.state.settings.db_path)
-    return {"items": video_library.listing(conn, entry)}
+    return {"items": stable_ids.outward(video_library.listing(conn, entry))}
 
 
 @router.get("/{video_id}", response_model=m.VideoDetail, operation_id="videoItem")
 def one(video_id: Video, conn=Depends(_ready), token=Read):
     _run(video.read_now, conn, video_id)
-    return {**_run(video_library.one, conn, video_id), "state": _run(video.prepared, conn, video_id)[1]}
+    return {**stable_ids.outward(_run(video_library.one, conn, video_id)), "state": _run(video.prepared, conn, video_id)[1]}
 
 
 @router.post("/{video_id}/prepare", response_model=m.VideoState, operation_id="videoPrepare")
@@ -100,5 +100,5 @@ def poster(video_id: Video, conn=Depends(_ready), token=Read):
 def place(video_id: Video, body: takes(bodies_media.VideoPlaceBody), conn=Depends(_ready), token=Write):
     """{"position", "duration"} in seconds, or {"watched": true|false}. Playing to the end marks the Library entry on."""
     if "watched" in body:
-        return _run(video_library.set_watched, conn, video_id, bool(body["watched"]))
-    return _run(video_library.save_place, conn, video_id, body.get("position") or 0, body.get("duration") or 0)
+        return stable_ids.outward(_run(video_library.set_watched, conn, video_id, bool(body["watched"])))
+    return stable_ids.outward(_run(video_library.save_place, conn, video_id, body.get("position") or 0, body.get("duration") or 0))

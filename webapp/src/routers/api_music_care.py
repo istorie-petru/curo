@@ -46,9 +46,9 @@ def _run(call, *args, **kwargs):
 
 
 def _ids(conn, body: dict[str, Any]) -> list[int]:
-    """The songs a body names, each by its uid, or by its number until 6.0. One that is gone meanwhile is passed over."""
+    """The songs a body names, each by its uid. One that is gone meanwhile is passed over."""
     ids = body.get("ids")
-    if not isinstance(ids, list) or not ids or not all(isinstance(i, (int, str)) for i in ids):
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
         raise _fail(422, "invalid", "ids is a list of songs")
     found = []
     for ref in ids:

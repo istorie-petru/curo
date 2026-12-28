@@ -56,7 +56,7 @@ def _ready(conn=Depends(get_db)):
 
 
 def _track(track_id: str, token=Read, conn=Depends(_ready)) -> int:
-    """A song by its uid, or by its number until 6.0. The token is checked first, so nobody without one learns which songs exist."""
+    """A song by its uid. The token is checked first, so nobody without one learns which songs exist."""
     return _run(stable_ids.number, conn, "music_tracks", track_id)
 
 
@@ -91,7 +91,7 @@ def tracks(since: str = Query("", description="A cursor from an earlier answer: 
         found = shown
     from .. import list_changes
 
-    return {**list_changes.answer(conn, "music tracks", found, "path", since), "scannable": read is not None, "moved": music.moves(conn),
+    return {**stable_ids.outward(list_changes.answer(conn, "music tracks", found, "path", since)), "scannable": read is not None, "moved": music.moves(conn),
             "artist_pictures": pictures}
 
 
@@ -99,7 +99,7 @@ def tracks(since: str = Query("", description="A cursor from an earlier answer: 
 def library(request: Request, conn=Depends(_ready), token=Read):
     """The whole library as Sound in the browser shows it: songs, playlists, collections, favourites and pictures. Sent with an
     ETag: asked again with If-None-Match, an unchanged library is a short 304."""
-    return etagged(request, music_listening.library(conn, clock.today()))
+    return etagged(request, stable_ids.outward(music_listening.library(conn, clock.today())))
 
 
 def _picture_cache(request: Request) -> str:

@@ -59,7 +59,7 @@ def test_an_mkv_is_listed_repackaged_streamed_and_resumed(client, tmp_path, monk
     item = client.get("/api/v1/media/videos").json()["items"][0]
     assert (item["title"], item["year"], item["play"]) == ("Orchard", "2019", "repack")
     assert [s["id"] for s in item["subtitles"]] == ["file-0", "track-0"]
-    url = f"/api/v1/media/videos/{item['id']}"
+    url = f"/api/v1/media/videos/{item['uid']}"
     assert client.get(url + "/file").status_code == 409
     assert client.post(url + "/prepare", headers=ORIGIN).json()["state"] in ("running", "ready")
     for _ in range(200):

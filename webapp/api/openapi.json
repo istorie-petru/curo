@@ -11983,10 +11983,6 @@
       "title": "Episode",
       "type": "integer"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "position": {
       "anyOf": [
        {
@@ -12009,7 +12005,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "season",
      "episode",
@@ -13342,19 +13337,8 @@
     "type": "object"
    },
    "MusicAddedSong": {
-    "description": "`id` is null when the file was put in its place but is not in the index yet.",
+    "description": "`uid` is null when the file was put in its place but is not in the index yet.",
     "properties": {
-     "id": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Id"
-     },
      "path": {
       "title": "Path",
       "type": "string"
@@ -13372,7 +13356,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "path"
     ],
@@ -13393,13 +13376,6 @@
      "cover": {
       "title": "Cover",
       "type": "boolean"
-     },
-     "ids": {
-      "items": {
-       "type": "integer"
-      },
-      "title": "Ids",
-      "type": "array"
      },
      "matched": {
       "title": "Matched",
@@ -13426,7 +13402,6 @@
     "required": [
      "artist",
      "album",
-     "ids",
      "uids",
      "matched",
      "cover",
@@ -13445,13 +13420,6 @@
       "title": "Artist",
       "type": "string"
      },
-     "ids": {
-      "items": {
-       "type": "integer"
-      },
-      "title": "Ids",
-      "type": "array"
-     },
      "uids": {
       "items": {
        "type": "string"
@@ -13463,7 +13431,6 @@
     "required": [
      "artist",
      "album",
-     "ids",
      "uids"
     ],
     "title": "MusicAlbumOrigin",
@@ -13545,13 +13512,6 @@
       "title": "From",
       "type": "array"
      },
-     "ids": {
-      "items": {
-       "type": "integer"
-      },
-      "title": "Ids",
-      "type": "array"
-     },
      "kind": {
       "enum": [
        "spelling",
@@ -13577,7 +13537,6 @@
      "kind",
      "from",
      "to",
-     "ids",
      "uids"
     ],
     "title": "MusicArtistSuggestion",
@@ -13833,10 +13792,6 @@
       "title": "Format",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "path": {
       "title": "Path",
       "type": "string"
@@ -13859,7 +13814,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "path",
      "title",
@@ -14585,10 +14539,6 @@
       "title": "Bare",
       "type": "boolean"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "path": {
       "title": "Path",
       "type": "string"
@@ -14613,7 +14563,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "title",
      "artist",
@@ -14750,10 +14699,6 @@
       "title": "From",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "to": {
       "title": "To",
       "type": "string"
@@ -14764,7 +14709,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "from",
      "to",
@@ -15513,10 +15457,6 @@
       "title": "Artist",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -15527,7 +15467,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "title",
      "artist"
@@ -15891,10 +15830,6 @@
       "title": "Has Cover",
       "type": "boolean"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "language": {
       "title": "Language",
       "type": "string"
@@ -15939,7 +15874,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "path",
      "title",
@@ -15968,17 +15902,12 @@
    },
    "MusicTrackId": {
     "properties": {
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "uid": {
       "title": "Uid",
       "type": "string"
      }
     },
     "required": [
-     "id",
      "uid"
     ],
     "title": "MusicTrackId",
@@ -16110,10 +16039,6 @@
       "title": "Artist",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "state": {
       "enum": [
        "synced",
@@ -16133,7 +16058,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "title",
      "artist",
@@ -16158,10 +16082,6 @@
       "title": "Change",
       "type": "integer"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -16176,7 +16096,6 @@
     },
     "required": [
      "change",
-     "id",
      "uid",
      "title",
      "artist",
@@ -19592,14 +19511,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19644,14 +19556,7 @@
      },
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19668,14 +19573,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19698,14 +19596,7 @@
       "anyOf": [
        {
         "items": {
-         "anyOf": [
-          {
-           "type": "string"
-          },
-          {
-           "type": "integer"
-          }
-         ]
+         "type": "string"
         },
         "type": "array"
        },
@@ -19732,14 +19623,7 @@
      },
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19757,14 +19641,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19807,14 +19684,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19836,14 +19706,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19852,9 +19715,6 @@
       "anyOf": [
        {
         "type": "string"
-       },
-       {
-        "type": "integer"
        },
        {
         "type": "null"
@@ -24760,10 +24620,6 @@
       "title": "Hevc",
       "type": "boolean"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "kind": {
       "enum": [
        "film",
@@ -24842,7 +24698,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "kind",
      "title",
@@ -24896,10 +24751,6 @@
      "hevc": {
       "title": "Hevc",
       "type": "boolean"
-     },
-     "id": {
-      "title": "Id",
-      "type": "integer"
      },
      "kind": {
       "enum": [
@@ -24983,7 +24834,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "kind",
      "title",

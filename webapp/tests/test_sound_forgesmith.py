@@ -53,7 +53,7 @@ def test_a_playlist_goes_out_and_comes_back_as_m3u(client):
 
 def test_a_song_is_recognised_by_its_sound(client, tmp_path, monkeypatch):
     track = client.get("/api/v1/media/music/library").json()["tracks"][0]
-    need = client.get(f"/api/v1/media/music/care/identify/{track['id']}")
+    need = client.get(f"/api/v1/media/music/care/identify/{track['uid']}")
     assert need.status_code == 422 and "AcoustID key" in need.json()["detail"]["message"]
     with db.connect(tmp_path / "c.sqlite") as conn:
         db.set_acoustid_key(conn, "k3y")
@@ -70,7 +70,7 @@ def test_a_song_is_recognised_by_its_sound(client, tmp_path, monkeypatch):
     found = dict.fromkeys(("artist", "albumartist", "tracknumber", "discnumber", "date", "country", "release", "recording", "group", "albumartist_id"), "") | {
         "title": "One", "album": "Record", "artists": []}
     monkeypatch.setattr(music_acoustid.music_brainz, "recordings", lambda ids, album="": asked.append((ids, album)) or [found])
-    got = client.get(f"/api/v1/media/music/care/identify/{track['id']}").json()
+    got = client.get(f"/api/v1/media/music/care/identify/{track['uid']}").json()
     assert got["songs"] == [found] and asked == [(["rec-1"], "Record")]
     assert "client=k3y" in sent["body"] and "duration=61" in sent["body"]
 

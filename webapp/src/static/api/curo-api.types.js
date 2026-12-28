@@ -2051,7 +2051,6 @@
  */
 /**
  * @typedef {object} MediaNextVideo
- * @property {number} id
  * @property {string} uid
  * @property {number} season
  * @property {number} episode
@@ -2281,9 +2280,8 @@
  * @typedef {object} MusicAdded
  * @property {number} added
  */
-/** `id` is null when the file was put in its place but is not in the index yet.
+/** `uid` is null when the file was put in its place but is not in the index yet.
  * @typedef {object} MusicAddedSong
- * @property {(number|null)} id
  * @property {(string|null)} uid
  * @property {string} path
  */
@@ -2291,7 +2289,6 @@
  * @typedef {object} MusicAlbum
  * @property {string} artist
  * @property {string} album
- * @property {Array<number>} ids
  * @property {Array<string>} uids
  * @property {boolean} matched
  * @property {boolean} cover
@@ -2301,7 +2298,6 @@
  * @typedef {object} MusicAlbumOrigin
  * @property {string} artist
  * @property {string} album
- * @property {Array<number>} ids
  * @property {Array<string>} uids
  */
 /**
@@ -2324,7 +2320,6 @@
  * @property {("spelling"|"guests"|"alike")} kind
  * @property {Array<string>} from
  * @property {string} to
- * @property {Array<number>} ids
  * @property {Array<string>} uids
  */
 /**
@@ -2379,7 +2374,6 @@
  */
 /** One of several copies of a song. `size` is in bytes, 0 when the file is gone; `format` is the ending in capitals.
  * @typedef {object} MusicCopy
- * @property {number} id
  * @property {string} uid
  * @property {string} path
  * @property {string} title
@@ -2543,7 +2537,6 @@
  */
 /** `bare` when the artist or the album is missing; `state` as in MusicAlbum.
  * @typedef {object} MusicLooseSong
- * @property {number} id
  * @property {string} uid
  * @property {string} title
  * @property {string} artist
@@ -2581,7 +2574,6 @@
  */
 /** `clash` when another file has or takes that name, so this one is left where it is.
  * @typedef {object} MusicMove
- * @property {number} id
  * @property {string} uid
  * @property {string} from
  * @property {string} to
@@ -2728,7 +2720,6 @@
  */
 /**
  * @typedef {object} MusicSameSong
- * @property {number} id
  * @property {string} uid
  * @property {string} title
  * @property {string} artist
@@ -2800,7 +2791,6 @@
  */
 /** `path` is told from the music folder. `duration` is in seconds, `version` is the file's time (it changes with the file). `latin` (library) holds the readings in Latin letters; `original` (tracks) the names the readings took the place of.
  * @typedef {object} MusicTrack
- * @property {number} id
  * @property {string} uid
  * @property {string} path
  * @property {string} title
@@ -2829,7 +2819,6 @@
  */
 /**
  * @typedef {object} MusicTrackId
- * @property {number} id
  * @property {string} uid
  */
 /** `moved` tells old paths' present ones; `artist_pictures` the artists with a picture of their own and the picture's time. Asked with `since=<cursor>` (feature changes.since), `items` holds only the songs new or changed since, `removed` the paths of those gone, and `partial` is true; a cursor that cannot be served gets every song with `partial` false.
@@ -2860,7 +2849,6 @@
  */
 /**
  * @typedef {object} MusicWordsOf
- * @property {number} id
  * @property {string} uid
  * @property {string} title
  * @property {string} artist
@@ -2870,7 +2858,6 @@
 /** `change` names the match to put back; `was` is what the song said before it.
  * @typedef {object} MusicWrongMatch
  * @property {number} change
- * @property {number} id
  * @property {string} uid
  * @property {string} title
  * @property {string} artist
@@ -3474,33 +3461,33 @@
  */
 /**
  * @typedef {object} SongsBody
- * @property {Array<(string|number)>} ids
+ * @property {Array<string>} ids
  */
 /**
  * @typedef {object} SongsChangeBody
- * @property {Array<(string|number)>} ids
+ * @property {Array<string>} ids
  * @property {SongSharedBody} changes
  * @property {(Array<string>|null)} [artists]
  * @property {(string|null)} [cover] a picture in base64
  */
 /**
  * @typedef {object} SongsLanguageBody
- * @property {Array<(string|number)>} ids
+ * @property {Array<string>} ids
  * @property {string} language
  */
 /**
  * @typedef {object} SongsMatchBody
- * @property {(Array<(string|number)>|null)} [ids] every loose song when left out
+ * @property {(Array<string>|null)} [ids] every loose song when left out
  */
 /**
  * @typedef {object} SongsNamesBody
- * @property {Array<(string|number)>} ids
+ * @property {Array<string>} ids
  * @property {string} folder
  * @property {string} file
  */
 /**
  * @typedef {object} SongsOwnBody
- * @property {Array<(string|number)>} ids
+ * @property {Array<string>} ids
  * @property {(boolean|null)} [own]
  */
 /**
@@ -3509,13 +3496,13 @@
  */
 /**
  * @typedef {object} SongsReleaseBody
- * @property {Array<(string|number)>} ids
+ * @property {Array<string>} ids
  * @property {string} release a MusicBrainz release id
  */
 /**
  * @typedef {object} SongsTrashBody
- * @property {Array<(string|number)>} ids
- * @property {(string|number|null)} [keep] the song that takes over their plays and playlists
+ * @property {Array<string>} ids
+ * @property {(string|null)} [keep] the song that takes over their plays and playlists
  */
 /** A Notebook source (5.9.0): `ref` names it (`uid`, or `uid@edition`), `handle` is what a note cites it by ([@handle, page]). `plack_uid` is the owned Curotrack book it opens, "" when there is none.
  * @typedef {object} Source
@@ -4375,7 +4362,6 @@
  */
 /** A film or an episode in the Videos folder; `year` is a film's, `show`, `season` and `episode` an episode's ("" and 0 otherwise). `play`: direct opens as it is, repack once prepared, unsupported not at all. `reading`: its length and codecs are not known yet. `version` changes with the file. `entry` is the uid of its Library entry, or "".
  * @typedef {object} Video
- * @property {number} id
  * @property {string} uid
  * @property {("film"|"episode")} kind
  * @property {string} title
@@ -4398,7 +4384,6 @@
  */
 /** `state`: "ready", "running", or why the video cannot be prepared.
  * @typedef {object} VideoDetail
- * @property {number} id
  * @property {string} uid
  * @property {("film"|"episode")} kind
  * @property {string} title

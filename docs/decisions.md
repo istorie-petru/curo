@@ -611,3 +611,15 @@ goes public when Curo 6 ships, so everything below points at the public address 
   player or an image loader opens (songs, videos, covers), which are URLs, not calls.
 - Songs and videos are named by their uid in every call and address (`Track.ref`, `VideoFile.ref`, the uid or, in a copy kept
   before it came, the number), so the numbers can leave the API (MG-4).
+
+## D41. Songs and videos are named by uid only (MG-4, 2026-12-28)
+
+- The API no longer sends the numbers beside a song's or a video's `uid` (`id`, and `ids` beside `uids`), and no longer takes
+  them in an address or a body: a number is 404, as a uid nobody has. The numbers stay inside the server, where the tables join
+  on them. `stable_ids.outward` takes them off an answer at the routes; `stable_ids.named` puts the uid in the number's place.
+- Why now: Curo 6 sent both for one release, as planned, so the phones could move first (D40). The phone apps of this release
+  name songs and videos by uid and read no number; they are installed with the server, so no phone is left asking by number.
+- `api/kept.json` lists the 14 answer fields under "removed" with this reason. The hub's own Explorer pages
+  (`/music/track/{n}/...`) are not the API and keep the number.
+- Not done here: the second half of the issue, one name for a field that two endpoints spell differently. It needs a list of
+  such fields first; none is known to break anything.

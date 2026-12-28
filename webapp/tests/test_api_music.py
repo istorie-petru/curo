@@ -41,7 +41,7 @@ def test_tracks_stream_with_seeking_and_scopes_hold(library):
     h = _h(library, "read:media")
     items = library.get(_url("tracks"), headers=h).json()["items"]
     assert [(t["path"], t["title"], t["plays"]) for t in items] == [("A/one.flac", "One", 0), ("A/two.flac", "Two", 0)]
-    got = library.get(_url(f"tracks/{items[0]['id']}/stream"), headers={**h, "Range": "bytes=0-3"})
+    got = library.get(_url(f"tracks/{items[0]['uid']}/stream"), headers={**h, "Range": "bytes=0-3"})
     assert got.status_code == 206 and got.content == b"fLaC" and got.headers["content-type"] == "audio/flac"
     assert library.get(_url("tracks/999/stream"), headers=h).status_code == 404
     assert library.post(_url("plays"), json={"plays": []}, headers=h).status_code == 403
@@ -90,7 +90,7 @@ def test_playlists_by_hand_and_by_rules_with_picture_and_undo(library):
 
 def test_lyrics_come_from_the_file_and_the_online_source_only_when_allowed(library, monkeypatch):
     h = _h(library)
-    one, two = (t["id"] for t in library.get(_url("tracks"), headers=h).json()["items"])
+    one, two = (t["uid"] for t in library.get(_url("tracks"), headers=h).json()["items"])
     assert library.get(_url(f"tracks/{one}/lyrics"), headers=h).json()["source"] == "file"
     asked = []
     monkeypatch.setattr(music_lyrics, "_ask", lambda t: asked.append(t["title"]) or ("[00:01.00]found", ""))

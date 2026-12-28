@@ -24,19 +24,19 @@ import org.curodav.sdk.api.MusicTracks
  */
 
 /**
- * One track of the music folder. `path` names it for good; calls and addresses name it by [ref]: its `uid`, or `id` (the server's
- * present number) in a copy kept before the uid came. `id` leaves with the API's numbers (MG-4).
+ * One track of the music folder. `path` names it for good; calls and addresses name it by [ref], its `uid`. `id` is only the
+ * number a copy kept before 6.1 still holds (the server sends none since MG-4); such a copy is read again from the server.
  */
 @Serializable
 data class Track(
-    val id: Int, val path: String, val title: String = "", val artist: String = "", val albumartist: String = "", val album: String = "",
+    val id: Int = 0, val path: String, val title: String = "", val artist: String = "", val albumartist: String = "", val album: String = "",
     val track: Int = 0, val disc: Int = 0, val date: String = "", val genre: String = "", val duration: Double = 0.0, val added_at: String = "",
     val has_cover: Boolean = false, val version: Long = 0, val plays: Int = 0, val last_played: String? = null, val favourite: Boolean = false,
     /** Decibels that bring the song to an even level, measured by the server; null when it has not measured it (yet). */
     val gain: Double? = null,
     val uid: String = "",
 ) {
-    val ref: String get() = uid.ifEmpty { id.toString() }
+    val ref: String get() = uid
 }
 
 @Serializable
@@ -83,7 +83,7 @@ data class Ranked(val path: String = "", val title: String = "", val artist: Str
 data class ListeningStats(val plays: Int = 0, val seconds: Int = 0, val days: Int = 0, val songs: List<Ranked> = emptyList(), val artists: List<Ranked> = emptyList(), val albums: List<Ranked> = emptyList())
 
 
-fun MusicTrack.kept() = Track(id.toInt(), path, title, artist, albumartist, album, track.toInt(), disc.toInt(), date, genre, duration, added_at, has_cover, version,
+fun MusicTrack.kept() = Track(0, path, title, artist, albumartist, album, track.toInt(), disc.toInt(), date, genre, duration, added_at, has_cover, version,
     plays.toInt(), last_played.ifEmpty { null }, favourite, gain, uid)
 
 fun MusicTracks.kept() = TrackList(items.map { it.kept() }, scannable, moved, artist_pictures, cursor, partial, removed)

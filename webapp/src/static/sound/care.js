@@ -395,7 +395,7 @@
       deck: { rows: [{ label: window.t("Genre"), now: s.from.join(", "), found: s.to, edit: "to" }], apply: (_, typed) => setGenre(s.from, (typed && typed.to) || s.to) } }),
     artist: (s) => ({ key: "artist:" + s.kind + ":" + s.from.join("|") + ">" + s.to, icon: s.kind === "guests" ? "users" : "user",
       title: s.kind === "guests" ? "Keep " + q(s.to) + " as the artist of " + q(s.from[0]) : "Write " + s.from.map(q).join(", ") + " as " + q(s.to),
-      hint: (s.kind === "guests" ? "The guests move to the ARTISTS tag" : s.kind === "alike" ? "Probably one artist, written two ways" : "One artist, spelled differently") + " · " + many(s.ids.length, "song"),
+      hint: (s.kind === "guests" ? "The guests move to the ARTISTS tag" : s.kind === "alike" ? "Probably one artist, written two ways" : "One artist, spelled differently") + " · " + many(s.uids.length, "song"),
       label: window.t("Apply"), work: () => setArtist(s, s.to),
       deck: { why: s.kind === "alike" ? window.t("Probably one artist, written two ways") : "", rows: [{ label: window.t("Artist"), now: s.from.join(", "), found: s.to, edit: "to" }],
         apply: (_, typed) => setArtist(s, (typed && typed.to) || s.to) } }),
@@ -408,7 +408,7 @@
     duplicate: (g) => {
       let keep = g[0].uid;
       const name = "keep-" + Math.random().toString(36).slice(2);
-      return { key: "dup:" + g.map((s) => s.id).sort().join(","), icon: "copy", title: g[0].title + " · " + g[0].artist,
+      return { key: "dup:" + g.map((s) => s.uid).sort().join(","), icon: "copy", title: g[0].title + " · " + g[0].artist,
         hint: g.length + " copies: " + g.map((s) => s.format).join(", ") + " · keep one, the others go to the bin", label: window.t("Review"), work: () => duplicateWindow(g),
         deck: { applyLabel: window.t("Keep it, bin the others"), why: window.t("The copy kept takes over the playlists, plays and like of the others, which go to the bin and can be put back."),
           body: () => h("div", { class: "cr-choices" }, g.map((s, i) => h("label", { class: "cr-choice" }, h("input", { type: "radio", name, checked: i === 0, onchange: () => { keep = s.uid; } }),
@@ -501,7 +501,7 @@
         try { await change("musicCareOriginArtist", { name: a.name, country: c }); await redraw(); toast(window.t("%(who)s is from %(where)s", { who: a.name, where: name })); } catch (e) { failed(e); }
       })] });
     const records = table({ rows: found.albums, text: (a) => a.album + " " + a.artist, none: "Every album has a language", cols: [["Album"], ["Songs", "100px"], ["Language", "150px"]],
-      cells: (a) => [(a.album || window.t("No album")) + " · " + a.artist, many(a.ids.length, "song"), pickButton("language", "Language of " + (a.album || a.artist), async (c, name) => {
+      cells: (a) => [(a.album || window.t("No album")) + " · " + a.artist, many(a.uids.length, "song"), pickButton("language", "Language of " + (a.album || a.artist), async (c, name) => {
         try {
           const got = await changing("Writing the songs", () => change("musicCareOriginAlbum", { ids: a.uids, language: c }));
           await applied(window.t("%(what)s in %(language)s", { what: many(got.changed, "song"), language: name }));
@@ -635,7 +635,7 @@
     const found = await ask("musicCareArtists");
     const t = table({ rows: found.suggestions, text: (s) => s.from.join(" ") + " " + s.to, none: "Artist names look consistent",
       cols: [["Change"], ["Kind", "120px"], ["Songs", "90px"]],
-      cells: (s) => [s.from.join(", ") + " → " + s.to, pill(...(KINDS[s.kind] || KINDS.spelling)), many(s.ids.length, "song")],
+      cells: (s) => [s.from.join(", ") + " → " + s.to, pill(...(KINDS[s.kind] || KINDS.spelling)), many(s.uids.length, "song")],
       open: (s) => setArtist(s, s.to).catch(failed),
       menu: (s) => [["Apply", () => setArtist(s, s.to).catch(failed), { icon: "check" }],
         ["Apply with another name…", async () => {
@@ -747,10 +747,10 @@
       if (!words.artist && !words.album) { toast("Type an artist or an album first"); return; }
       results.replaceChildren(empty("Asking MusicBrainz…"));
       let got;
-      try { got = await ask("musicCareMatch", { ...words, tracks: a.ids.length }); } catch (e) { results.replaceChildren(empty(e.message)); return; }
+      try { got = await ask("musicCareMatch", { ...words, tracks: a.uids.length }); } catch (e) { results.replaceChildren(empty(e.message)); return; }
       t = table({ rows: got.releases, none: "MusicBrainz knows no such album",
         cols: [["Release"], ["Date", "100px"], ["Country", "70px"], ["Tracks", "70px"]],
-        cells: (r) => [r.title + " · " + r.artist, r.date, r.country, r.tracks === a.ids.length ? String(r.tracks) : pill(String(r.tracks), "yellow")],
+        cells: (r) => [r.title + " · " + r.artist, r.date, r.country, r.tracks === a.uids.length ? String(r.tracks) : pill(String(r.tracks), "yellow")],
         open: () => w.go.click() });
       results.replaceChildren(...[instead(got, got.releases.length), t.el].filter(Boolean));
     };
@@ -769,7 +769,7 @@
       primary: { label: window.t("Use this release"), work: async () => {
         const r = shown || (t && t.current());
         if (!r) { toast("Choose a release first"); return false; }
-        if (!shown && r.tracks !== a.ids.length) { pairing(r, await change("musicCareMatchPairs", { ids: a.uids, release: r.id })); return false; }
+        if (!shown && r.tracks !== a.uids.length) { pairing(r, await change("musicCareMatchPairs", { ids: a.uids, release: r.id })); return false; }
         const got = await changing("Writing the album", () => change("musicCareApplyMatch", { ids: a.uids, release: r.id }));
         await applied(many(got.changed, "song") + " written");
       } } });
@@ -789,7 +789,7 @@
     const state = (a) => (a.matched ? pill("Matched", "green") : LOOKED[a.state] ? pill(...LOOKED[a.state]) : pill("Not matched", "gray"));
     const t = table({ rows, text: (a) => a.album + " " + a.artist, none: unmatched ? "Every album is matched" : "No albums",
       cols: [["Album"], ["Artist"], ["Songs", "70px"], ["Cover", "70px"], ["MusicBrainz", "130px"]],
-      cells: (a) => [a.album, a.artist, String(a.ids.length), a.cover ? "Yes" : "No", state(a)],
+      cells: (a) => [a.album, a.artist, String(a.uids.length), a.cover ? "Yes" : "No", state(a)],
       open: releaseWindow,
       menu: (a) => [["Find on MusicBrainz…", () => releaseWindow(a), { icon: "search" }], ["Open album", () => { location.hash = S.link("album", a.artist, a.album); }],
         a.matched ? null : a.state === "own" ? ["Match on MusicBrainz again", () => keepOwn([a], false).catch(failed), { icon: "rotate-ccw" }]
@@ -864,7 +864,7 @@
       open: (x) => songWindow(x, found.listens),
       menu: (x) => [["Find on MusicBrainz…", () => songWindow(x, false), { icon: "search" }],
         found.listens ? ["Recognise by its sound", () => songWindow(x, true), { icon: "audio-lines" }] : null,
-        ["Edit details…", () => { const song = S.library().tracks.find((tr) => tr.id === x.id); if (song) S.editSong(song); }, { icon: "pencil" }],
+        ["Edit details…", () => { const song = S.library().tracks.find((tr) => tr.uid === x.uid); if (song) S.editSong(song); }, { icon: "pencil" }],
         x.state === "own" ? ["Match on MusicBrainz again", () => keepOwnSongs([x], false).catch(failed), { icon: "rotate-ccw" }]
           : ["Keep my own details", () => keepOwnSongs([x]).catch(failed), { icon: "lock" }]].filter(Boolean),
       bulk: [["Match on MusicBrainz", "search", matchMany], ["Keep own details", "lock", (list) => keepOwnSongs(list).catch(failed)]] });

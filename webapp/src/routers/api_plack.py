@@ -11,7 +11,7 @@ from typing import Any
 
 from fastapi import BackgroundTasks, Depends, File, Form, HTTPException, Request, Response, UploadFile
 
-from .. import api_contract, api_discover, db, modules, plack_care, plack_collections, plack_people, plack_web, video
+from .. import api_contract, api_discover, db, modules, plack_care, plack_collections, plack_people, plack_web, stable_ids, video
 from ..api_answers import etagged
 from ..api_auth import require
 from ..api_contract import takes
@@ -59,7 +59,7 @@ def _uids(body: dict[str, Any], key: str = "uids") -> list[str]:
 def library(request: Request, tasks: BackgroundTasks, conn=Depends(_ready), token=Read):
     """Every entry with what a cover or a row shows, the collections, the genre list, the rating scale and the status words. Sent
     with an ETag: asked again with If-None-Match, an unchanged library is a short 304."""
-    found = plack_web.library(conn)
+    found = stable_ids.outward(plack_web.library(conn))
     db_path = request.app.state.settings.db_path
     tasks.add_task(video.probe_pending, db_path)
     tasks.add_task(_warm_starter, db_path)
@@ -70,7 +70,7 @@ def library(request: Request, tasks: BackgroundTasks, conn=Depends(_ready), toke
 @router.get("/items/{uid}", response_model=m.MediaEntry, operation_id="mediaItem")
 def item(uid: str, conn=Depends(_ready), token=Read):
     """An entry's details, its rating with the criteria, its videos and its reference."""
-    return _run(plack_web.item, conn, uid)
+    return stable_ids.outward(_run(plack_web.item, conn, uid))
 
 
 @router.patch("/items/{uid}", response_model=m.MediaEntry, operation_id="mediaDetails")

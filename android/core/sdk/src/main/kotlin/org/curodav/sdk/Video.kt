@@ -22,12 +22,12 @@ data class VideoSubtitle(val id: String, val label: String = "")
  */
 @Serializable
 data class VideoFile(
-    val id: Int, val kind: String = "film", val title: String = "", val show: String = "", val season: Int = 0, val episode: Int = 0,
+    val id: Int = 0, val kind: String = "film", val title: String = "", val show: String = "", val season: Int = 0, val episode: Int = 0,
     val year: String = "", val duration: Double = 0.0, val position: Double = 0.0, val watched: Boolean = false, val play: String = "direct",
     val entry: String = "", val version: Long = 0, val subtitles: List<VideoSubtitle> = emptyList(), val state: String = "", val uid: String = "",
 ) {
-    /** What calls and addresses name it by: its uid (`id` leaves with the API's numbers, MG-4). */
-    val ref: String get() = uid.ifEmpty { id.toString() }
+    /** What calls and addresses name it by: its uid (`id` is only in a copy kept before 6.1; the server sends none since MG-4). */
+    val ref: String get() = uid
 }
 
 /** Where the file streams from (Range requests work); [original] sends it as it is, for players that open MKV. Needs [authorization]. */

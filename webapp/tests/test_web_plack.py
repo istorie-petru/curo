@@ -90,9 +90,9 @@ def test_an_entry_for_the_panel_has_its_summary_videos_and_reference(client):
 def test_playing_an_episode_to_its_end_moves_the_series_on(client):
     uid = _add(client, type="tv", title="Northern Line", status="planned")
     first = client.get(f"/api/v1/media/items/{uid}").json()["videos"][0]
-    assert client.get(f"/api/v1/media/videos/{first['id']}").json()["state"] == "ready"
-    assert client.get(f"/api/v1/media/videos/{first['id']}/file", headers={"Range": "bytes=0-1"}).status_code == 206
-    done = client.put(f"/api/v1/media/videos/{first['id']}/place", json={"position": 99, "duration": 100}, headers=ORIGIN).json()
+    assert client.get(f"/api/v1/media/videos/{first['uid']}").json()["state"] == "ready"
+    assert client.get(f"/api/v1/media/videos/{first['uid']}/file", headers={"Range": "bytes=0-1"}).status_code == 206
+    done = client.put(f"/api/v1/media/videos/{first['uid']}/place", json={"position": 99, "duration": 100}, headers=ORIGIN).json()
     assert done["watched"] and _entry(client, uid)["status"] == "current"
     assert _item(client, uid)["screen"]["watched"] == 1 and _item(client, uid)["screen"]["next"]["episode"] == 2
 

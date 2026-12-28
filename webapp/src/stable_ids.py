@@ -1,7 +1,7 @@
 """Stable ids: a `uid` for the tables whose rows were only known by an integer, so a row can be named across apps and databases.
 
-The database fills it in itself for every new row, whoever inserts it. The API answers with both names and takes either; the integer
-goes with 6.0. canon: 23. Spheres and the ecosystem
+The database fills it in itself for every new row, whoever inserts it. The API names such a row only by its uid (MG-4): the integer
+stays inside the server. canon: 23. Spheres and the ecosystem
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ def fill(conn: sqlite3.Connection, table: str, column: str) -> None:
 
 
 def named(conn: sqlite3.Connection, table: str, answer: object) -> object:
-    """An answer whose rows of `table` hold `id` or `ids`, with `uid` or `uids` beside them."""
+    """An answer whose rows of `table` hold `id` or `ids`, with `uid` or `uids` in their place."""
     known = dict(conn.execute(f"SELECT id, uid FROM {table}").fetchall())
 
     def walk(value: object) -> object:
@@ -35,23 +35,31 @@ def named(conn: sqlite3.Connection, table: str, answer: object) -> object:
             return value
         out = {key: walk(v) for key, v in value.items()}
         if "id" in out and (out["id"] is None or isinstance(out["id"], int)):
-            out["uid"] = known.get(out["id"])
+            out["uid"] = known.get(out.pop("id"))
         if isinstance(out.get("ids"), list):
-            out["uids"] = [known[i] for i in out["ids"] if i in known]
+            out["uids"] = [known[i] for i in out.pop("ids") if i in known]
         return out
 
     return walk(answer)
 
 
 def number(conn: sqlite3.Connection, table: str, ref: object, column: str = "uid") -> int:
-    """The integer id behind a uid, or the integer itself (also as text, as an address holds it). KeyError when no row has it."""
-    if isinstance(ref, bool) or not isinstance(ref, (int, str)):
-        raise KeyError(ref)
-    row = None
-    if isinstance(ref, str) and len(ref) == 16:
-        row = conn.execute(f"SELECT id FROM {table} WHERE {column} = ?", (ref,)).fetchone()
-    elif str(ref).isascii() and str(ref).isdigit() and len(str(ref)) < 16:
-        row = conn.execute(f"SELECT id FROM {table} WHERE id = ?", (int(ref),)).fetchone()
+    """The integer id behind a uid. KeyError when no row has it (a number is not taken: the API names rows by uid only)."""
+    row = conn.execute(f"SELECT id FROM {table} WHERE {column} = ?", (ref,)).fetchone() if isinstance(ref, str) and len(ref) == 16 else None
     if row is None:
         raise KeyError(ref)
     return row[0]
+
+
+def outward(answer: object) -> object:
+    """An answer as the API sends it: a row that has its `uid` loses the integer `id` (and `uids` the `ids`) kept inside."""
+    if isinstance(answer, list):
+        return [outward(v) for v in answer]
+    if not isinstance(answer, dict):
+        return answer
+    out = {key: outward(v) for key, v in answer.items()}
+    if "uid" in out and (out.get("id") is None or isinstance(out.get("id"), int)) and not isinstance(out.get("id"), bool):
+        out.pop("id", None)
+    if "uids" in out:
+        out.pop("ids", None)
+    return out

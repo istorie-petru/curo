@@ -58,7 +58,6 @@ class GeneratedCallsTest {
         val track = Track(4, "a.mp3", uid = "t-4", version = 2)
         val c = CurodavClient(Connection("https://example.org/", "cdv_x"))
         assertEquals("https://example.org/api/v1/media/music/tracks/t-4/stream?v=2", c.streamUrl(track))
-        assertEquals("4", Track(4, "a.mp3").ref) // a copy kept before the uid came
         assertEquals("https://example.org/api/v1/media/videos/v-9/file", c.videoUrl(VideoFile(9, uid = "v-9").ref, original = false))
     }
 }

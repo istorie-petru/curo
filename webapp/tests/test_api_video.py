@@ -47,19 +47,19 @@ def test_each_file_names_its_library_entry(shelf):
 def test_finishing_a_film_marks_its_entry_finished(shelf):
     client, h, film, _ = shelf
     (item,) = client.get(API, params={"entry": film}, headers=h).json()["items"]
-    assert client.put(f"{API}/{item['id']}/place", json={"position": 30, "duration": 100}, headers=h).json()["position"] == 30
+    assert client.put(f"{API}/{item['uid']}/place", json={"position": 30, "duration": 100}, headers=h).json()["position"] == 30
     assert _entry(client, film)["status"] == "planned"
-    done = client.put(f"{API}/{item['id']}/place", json={"position": 99, "duration": 100}, headers=h).json()
+    done = client.put(f"{API}/{item['uid']}/place", json={"position": 99, "duration": 100}, headers=h).json()
     assert done["watched"] and _entry(client, film)["status"] == "finished"
 
 
 def test_an_episode_moves_the_series_on_and_never_back(shelf):
     client, h, _, show = shelf
     first, second = client.get(API, params={"entry": show}, headers=h).json()["items"]
-    client.put(f"{API}/{second['id']}/place", json={"watched": True}, headers=h)
+    client.put(f"{API}/{second['uid']}/place", json={"watched": True}, headers=h)
     entry = _entry(client, show)
     assert (entry["season"], entry["progress"], entry["status"]) == (1, 2, "finished")
-    client.put(f"{API}/{first['id']}/place", json={"watched": True}, headers=h)
+    client.put(f"{API}/{first['uid']}/place", json={"watched": True}, headers=h)
     assert _entry(client, show)["progress"] == 2
 
 
@@ -73,5 +73,5 @@ def test_a_gone_video_answers_not_found(shelf):
 def test_the_original_file_is_sent_for_players_that_open_any_container(shelf):
     client, h, film, _ = shelf
     (item,) = client.get(API, params={"entry": film}, headers=h).json()["items"]
-    part = client.get(f"{API}/{item['id']}/file", params={"original": "true"}, headers={**h, "Range": "bytes=0-3"})
+    part = client.get(f"{API}/{item['uid']}/file", params={"original": "true"}, headers={**h, "Range": "bytes=0-3"})
     assert part.status_code == 206 and part.content == b"xxxx"
