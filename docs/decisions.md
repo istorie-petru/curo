@@ -649,3 +649,11 @@ goes public when Curo 6 ships, so everything below points at the public address 
   src/notes_interface.py. table_reach.json stays empty.
 - Snapshots: a restic snapshot's database, when opened for a window or a restore, now has the snapshot's plugin databases
   folded in, as the automatic backups' files already did, so a note can still be brought back from one.
+
+## D44. Plugins get folders inside webapp, Purse first (MG-1, 2026-12-28)
+
+- A plugin's code moves into `webapp/src/plugins/<key>/`, as István asked (plugin folders inside webapp/, not the rewrite/ tree).
+  The plugin switches that were src/plugins.py are now the package's `__init__.py`, so `from . import plugins` still works.
+- Purse is first: purse_db, finance, finance_pages, finance_stats and routers/finance became plugins/purse/db.py, finance.py,
+  pages.py, stats.py and router.py. table_owners gives Purse `plugins/purse/*.py`. The other plugins follow one at a time, and
+  rewrite/ goes once they are all moved.

@@ -6,8 +6,9 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from . import finance, finance_stats
-from .i18n import N_
+from . import finance
+from . import stats as finance_stats
+from ...i18n import N_
 
 TREND_MONTHS = 6
 CHART_MONTHS = 12
@@ -208,7 +209,7 @@ def latest_for_home(conn: sqlite3.Connection, scope: set[str] | None, rows: int 
     icon_color}, and whether
     they are the space's own: those carrying one of its tags when there are any, else the latest of all (István 2026-12-27: a
     space with little in it shows the latest transactions)."""
-    from . import tags
+    from ... import tags
 
     recent = finance.list_transactions(conn, limit=HOME_LOOK_BACK)
     wanted = {n.lower() for n in scope} if scope else set()

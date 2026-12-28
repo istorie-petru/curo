@@ -67,7 +67,9 @@ from .. import picture_backups
 from .. import log as app_log
 from .. import perf
 from ..log import get_logger
-from .. import clock, auth, config, data_health, db, env_file, event_series, finance, finance_stats, module_kit, module_workers, modules, offline_sync, push, release, reminders, secret_store, sidebar_apps, user_profile
+from .. import clock, auth, config, data_health, db, env_file, event_series, module_kit, module_workers, modules, offline_sync, push, release, reminders, secret_store, sidebar_apps, user_profile
+from ..plugins.purse import finance
+from ..plugins.purse import stats as finance_stats
 from ..header_views import current_settings_groups
 from ..image_sniff import sniff_image_type
 from ..deps import (

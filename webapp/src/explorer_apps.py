@@ -10,7 +10,9 @@ from . import i18n
 import sqlite3
 from typing import Any
 
-from . import clock, db, finance, finance_stats, modules, tags
+from . import clock, db, modules, tags
+from .plugins.purse import finance
+from .plugins.purse import stats as finance_stats
 
 
 

@@ -6,7 +6,8 @@ import uuid
 
 import pytest
 
-from src import api_contract, db, finance, tags
+from src import api_contract, db, tags
+from src.plugins.purse import finance
 from tests.test_api_access import _bearer, _personal_token, app_client  # noqa: F401
 
 API = "/api/v1/finance"

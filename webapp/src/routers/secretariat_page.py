@@ -116,7 +116,7 @@ def page_data(conn, request: Request, scope_key: str | None, space: str = "", vi
                              secretariat.SPACE_NOTES if space else secretariat.MAX_RECENT_NOTES,
                              now_hm=now_hm, ahead=_ahead(conn, scope, today, reach), people=people, later_events=reach)
     if space and page["thin"] and plugins.is_on("purse"):  # a space with little in it shows the latest transactions; Purse off, none
-        from .. import finance_pages
+        from ..plugins.purse import pages as finance_pages
 
         money, own = finance_pages.latest_for_home(conn, scope)
         page = secretariat.with_money(page, money if own or not page["empty"] else [])  # an empty space keeps its one quiet line

@@ -9,8 +9,11 @@ from datetime import date, datetime, timezone
 import pytest
 from starlette.requests import Request
 
-from src import clock, db, finance, finance_pages, finance_stats, migrations, tags
-from src.routers import finance as router
+from src import clock, db, migrations, tags
+from src.plugins.purse import finance
+from src.plugins.purse import pages as finance_pages
+from src.plugins.purse import stats as finance_stats
+from src.plugins.purse import router
 
 
 @pytest.fixture()

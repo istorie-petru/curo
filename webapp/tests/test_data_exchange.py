@@ -8,7 +8,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from src import data_exchange, db, finance, tags
+from src import data_exchange, db, tags
+from src.plugins.purse import finance
 from src.routers import export as export_router
 
 

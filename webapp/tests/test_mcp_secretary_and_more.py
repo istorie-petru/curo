@@ -6,7 +6,8 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 
-from src import api_media, clock, db, finance, mcp_server, plack_collections, release, tags
+from src import api_media, clock, db, mcp_server, plack_collections, release, tags
+from src.plugins.purse import finance
 from tests.test_api_access import _conn, app_client  # noqa: F401
 
 DAY = "2026-12-21"

@@ -2,7 +2,7 @@
 Insights (a year), monthly limits per tag, and the default currency in Settings."""
 
 from __future__ import annotations
-from .. import i18n
+from ... import i18n
 
 from datetime import date
 from functools import partial
@@ -11,9 +11,12 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Form, Header, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import clock, db, finance, finance_pages, finance_stats, tags
-from ..deps import get_db, respond, templates, wants_json
-from .labels import COLORS
+from ... import clock, db, tags
+from . import finance
+from . import pages as finance_pages
+from . import stats as finance_stats
+from ...deps import get_db, respond, templates, wants_json
+from ...routers.labels import COLORS
 
 router = APIRouter(prefix="/finance", tags=["finance"])
 settings_router = APIRouter(prefix="/settings/finance", tags=["finance-settings"])

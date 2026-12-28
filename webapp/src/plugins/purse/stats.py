@@ -1,7 +1,7 @@
 """Pure money maths for the finance module (features/finance.md): amounts, balances, monthly totals, chart geometry and CSV."""
 
 from __future__ import annotations
-from . import i18n
+from ... import i18n
 
 import csv
 import io

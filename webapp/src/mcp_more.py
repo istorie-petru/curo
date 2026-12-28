@@ -35,7 +35,7 @@ def _guard(run: Callable[[], Any]) -> Any:
 # ---- Finance ----
 
 def transactions(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import finance
+    from .plugins.purse import finance
 
     api_finance._on()
     filters = {k: str(a[k]) for k in ("q", "account_uid", "type", "date_from", "date_to") if a.get(k)}
@@ -413,7 +413,7 @@ def add_account(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def year_insights(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import finance_pages
+    from .plugins.purse import pages as finance_pages
 
     api_finance._on()
     year = a.get("year") or clock.today().year

@@ -58,7 +58,7 @@ def _links(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, A
 def _transactions(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, Any]]:
     if not modules.is_enabled("finance"):
         return []
-    from . import finance
+    from .plugins.purse import finance
 
     rows = finance.list_transactions(conn, {"q": query, "sort": "date", "dir": "desc"}, limit=limit)
     return [_hit("transaction", t["uid"], t.get("description") or "Transaction", f"{t.get('type', '')} {t.get('amount', 0) / 100:.2f}".strip(),

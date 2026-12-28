@@ -11,7 +11,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from . import db, finance_stats, tags
+from ... import db, tags
+from . import stats as finance_stats
 
 DEFAULT_CURRENCY_KEY = "finance_default_currency"
 DECIMALS_KEY = "finance_decimals"

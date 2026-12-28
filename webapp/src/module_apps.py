@@ -7,7 +7,8 @@ from __future__ import annotations
 from . import i18n
 
 from . import curotrack_db, curotrack_jobs, curotrack_worker  # noqa: F401  Curotrack's own database (attached to every connection) and worker
-from . import curosound_db, purse_db, curocast_db, documents_db, curodemic_db, curonotes_db  # noqa: F401  the other plugins' own databases (plugin_db)
+from . import curosound_db, curocast_db, documents_db, curodemic_db, curonotes_db
+from .plugins.purse import db as purse_db  # noqa: F401  the other plugins' own databases (plugin_db)
 from . import book_find, module_kit, modules, music, teaching, teaching_docs, music_care, music_listening, music_loudness, video  # noqa: F401  they register their module and schemas
 from . import art, art_collections  # noqa: F401  Pineart's schema (D25): art_* tables in Curo's database, as Curodav kept them
 from . import academic_merge  # noqa: F401  Teaching's classes move into Academic once, at the first start after them (5.9.1)
@@ -48,9 +49,9 @@ modules.route("texign", _r(".routers.settings_apps", "moved_router"), guard=Fals
 modules.route("texign", _r(".texign.page", "settings_router"))
 modules.route("texign", _r(".routers.settings_apps", "documents_router"))
 modules.route("notebook", _r(".routers.settings_apps", "feeds_router"), guard=False)
-modules.route("finance", _r(".routers.finance", "router"))
-modules.route("finance", _r(".routers.finance", "settings_router"))
-modules.route("finance", _r(".routers.finance", "old_settings_router"), guard=False)
+modules.route("finance", _r(".plugins.purse.router", "router"))
+modules.route("finance", _r(".plugins.purse.router", "settings_router"))
+modules.route("finance", _r(".plugins.purse.router", "old_settings_router"), guard=False)
 modules.route("library", _r(".routers.explorer_books", "router"))
 modules.route("notebook", _r(".routers.explorer_files", "router"), guard=False)
 modules.route("feeds", _r(".routers.curocast", "router"))
@@ -98,7 +99,7 @@ def _library_search(conn, q, limit):
 
 
 def _finance_search(conn, q, limit):
-    from . import finance
+    from .plugins.purse import finance
 
     rows = finance.list_transactions(conn, {"q": q, "sort": "date", "dir": "desc"}, limit=limit)
     return [{"title": t.get("description") or "Transaction", "url": f"/finance/transactions/{t['uid']}/edit", "subtitle": "Finance · " + (t.get("date") or "")} for t in rows]

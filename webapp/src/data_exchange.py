@@ -11,7 +11,9 @@ import re
 import uuid
 from datetime import datetime, timezone
 
-from . import db, finance, finance_stats, notebook_markdown, notebook_markdown_names, notes_interface
+from . import db, notebook_markdown, notebook_markdown_names, notes_interface
+from .plugins.purse import finance
+from .plugins.purse import stats as finance_stats
 
 ACCOUNT_COLUMNS = ["name", "type", "currency", "opening_balance", "opening_date"]
 CITATION_COLUMNS = ["uid", "type", "title", "authors", "year", "container title", "doi", "url"]

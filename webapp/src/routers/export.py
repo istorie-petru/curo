@@ -23,7 +23,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 
-from .. import clock, data_exchange, db, finance, ical_rows, vcard_rows
+from .. import clock, data_exchange, db, ical_rows, vcard_rows
+from ..plugins.purse import finance
 from .. import tags as tags_module
 from ..deps import get_db, templates
 

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from src import api_service, db, feeds, files_tree, finance, mcp_server, tags
+from src import api_service, db, feeds, files_tree, mcp_server, tags
+from src.plugins.purse import finance
 from tests.test_api_access import _conn, app_client  # noqa: F401
 
 

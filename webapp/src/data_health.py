@@ -439,7 +439,8 @@ def entity_counts(conn: sqlite3.Connection) -> dict[str, int]:
         "task_count": "SELECT COUNT(*) FROM tasks",
         "note_count": notes_interface.COUNT_SQL,
     }
-    from . import curotrack_interface, finance
+    from . import curotrack_interface
+    from .plugins.purse import finance
     from .db import entries
 
     counts = {key: conn.execute(sql).fetchone()[0] for key, sql in queries.items()}

@@ -212,7 +212,7 @@ def missing(key: str) -> list[str]:
 def option_forced(key: str) -> bool:
     """An option whose older module the server's settings force on (CC_MODULES) is held on: its page shows whatever the switch says,
     so Settings, Plugins says Always on and the switch refuses (PL-3)."""
-    from . import modules
+    from .. import modules
 
     return bool(set(OPTION[key].modules) & modules.forced_keys())
 
@@ -303,7 +303,7 @@ def owner_name(path: str) -> str:
 
 
 def page_visible(path: str) -> bool:
-    from . import modules
+    from .. import modules
 
     owner = page_owner(path)
     return owner is None or modules.is_enabled(owner)  # one question for every page: modules forced by CC_MODULES show theirs too
