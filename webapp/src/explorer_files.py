@@ -830,7 +830,7 @@ def rename(conn, rel: str, name: str) -> str:
 
 def bin_dir(conn) -> Path | None:
     root = files_tree.root_for(conn)
-    return files_tree.migrate_bin(root) if root is not None else None
+    return files_tree.bin_folder(root) if root is not None else None
 
 
 def move_to_bin(conn, path: Path, origin: str) -> Path | None:

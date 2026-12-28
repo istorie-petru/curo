@@ -339,7 +339,7 @@ def _to_bin(conn, root: Path, rel: str) -> None:
     """A note deleted in the app: its file goes to the Bin, where putting it back brings the note back."""
     from . import explorer_files
 
-    bin_dir = files_tree.migrate_bin(root)
+    bin_dir = files_tree.bin_folder(root)
     place = bin_dir / (datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6])
     place.mkdir(parents=True, exist_ok=True)
     os.replace(root / rel, place / Path(rel).name)

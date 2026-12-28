@@ -153,8 +153,8 @@ CREATE TABLE IF NOT EXISTS contacts (
 -- rework eventually; keeping it "live" as a synced mirror of some
 -- designated-primary child row would mean reconciling two sources of truth
 -- on every write for no real benefit (nothing left reads the flat column),
--- so it's simplest to just freeze it as a migration source (see
--- migrate_legacy_contact_phone_email below) and stop touching it. Same
+-- so it was frozen (its values moved into these rows once, by Curodav)
+-- and nothing touches it. Same
 -- natural-key-less "real owned child row" shape as task_checklist_items
 -- (plain TEXT uid PK, no FOREIGN KEY constraint -- this app doesn't use
 -- them anywhere, see _ensure_column's own docstring for the "no force-drop"
@@ -230,10 +230,8 @@ CREATE TABLE IF NOT EXISTS contact_websites (
 -- attribute names (box/extended/street/city/region/code/country) except
 -- `code` is spelled out as `postal_code` here for readability at this
 -- table's own call sites -- purely a naming choice, no behavior
--- difference. Unlike Website, there IS a legacy single-value column to
--- migrate from (`contacts.address`) -- see migrate_legacy_contact_address
--- below, same "auto-migrate the old flat value into a single 'Other'-typed
--- entry" shape migrate_legacy_contact_phone_email already established.
+-- difference. The old single-value column `contacts.address` is frozen the
+-- same way; Curodav moved its values here as one 'Other' entry each.
 CREATE TABLE IF NOT EXISTS contact_addresses (
     uid TEXT PRIMARY KEY,
     contact_uid TEXT NOT NULL,

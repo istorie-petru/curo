@@ -1,12 +1,11 @@
-"""α, the user's own volume (István 2026-12-17): Home moves into it once, any file goes anywhere in it, and a book, song or photo
+"""α, the user's own volume (István 2026-12-17): any file goes anywhere in it, and a book, song or photo
 put in it goes to its app with Add to Plack, Sound or Photos."""
 
-import json
 
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db, explorer_files, files_tree, main, syncthing_service, volumes
+from src import db, explorer_files, files_tree, main, volumes
 
 
 @pytest.fixture
@@ -19,67 +18,6 @@ def client(monkeypatch, tmp_path):
         c.alpha = c.root / "Collections" / "Notes"
         c.db = tmp_path / "c.sqlite"
         yield c
-
-
-def test_home_moves_into_alpha_keeping_its_paths_and_a_record(client):
-    home = client.root / "Home"
-    (home / "Documents" / "Thesis").mkdir(parents=True)
-    (home / "Documents" / "Thesis" / "draft.txt").write_text("draft")
-    (home / "Downloads").mkdir()
-    (home / "Downloads" / "photo.png").write_bytes(b"x")
-    client.alpha.mkdir(parents=True, exist_ok=True)
-    (client.alpha / "Documents").mkdir(exist_ok=True)
-    (client.alpha / "Documents" / "Old.document.json").write_text("{}")
-    (client.alpha / "photo.png").write_text("α's own")
-    with db.connect(client.db) as conn:
-        files_tree.sync(conn)
-    assert not home.exists()
-    assert (client.alpha / "Documents" / "Thesis" / "draft.txt").read_text() == "draft"  # same place inside the volume
-    assert (client.alpha / "Documents" / "Old.document.json").is_file() and (client.alpha / "Downloads" / "photo.png").is_file()
-    record = next((client.root / "System").glob("alpha-move-*.json"))
-    assert {"from": "Home/Downloads", "to": "Collections/Notes/Downloads"} in json.loads(record.read_text())
-
-
-def test_a_name_taken_in_alpha_gets_home_in_it(client):
-    (client.root / "Home").mkdir(parents=True)
-    (client.root / "Home" / "plan.txt").write_text("from Home")
-    client.alpha.mkdir(parents=True, exist_ok=True)
-    (client.alpha / "plan.txt").write_text("from α")
-    with db.connect(client.db) as conn:
-        files_tree.sync(conn)
-    assert (client.alpha / "plan.txt").read_text() == "from α" and (client.alpha / "plan (Home).txt").read_text() == "from Home"
-
-
-def test_home_waits_while_syncthing_should_run_but_does_not_answer(client, monkeypatch):
-    (client.root / "Home").mkdir(parents=True)
-    (client.root / "Home" / "a.txt").write_text("a")
-
-    def silent(conn):
-        raise syncthing_service.SyncthingError("Syncthing is not running")
-
-    monkeypatch.setattr(syncthing_service, "home_folder", silent)
-    with db.connect(client.db) as conn:
-        assert files_tree.migrate_home(conn, client.root) == []
-    assert (client.root / "Home" / "a.txt").is_file()
-
-
-def test_syncthing_home_folder_is_paused_then_syncs_alpha(client, monkeypatch):
-    calls = []
-    folder = {"id": syncthing_service.HOME_ID, "path": str(client.root / "Home"), "devices": [{"deviceID": "PC"}]}
-    monkeypatch.setattr(syncthing_service, "home_folder", lambda conn: folder)
-
-    def fake(conn, method, path, body=None):
-        calls.append((method, path, body))
-        return [folder] if path == "/rest/config/folders" else None
-
-    monkeypatch.setattr(syncthing_service, "_call", fake)
-    (client.root / "Home").mkdir(parents=True)
-    (client.root / "Home" / "a.txt").write_text("a")
-    with db.connect(client.db) as conn:
-        files_tree.migrate_home(conn, client.root)
-    patches = [c[2] for c in calls if c[0] == "PATCH"]
-    assert patches[0] == {"paused": True} and patches[-1]["path"].endswith("Collections/Notes") and patches[-1]["paused"] is False
-    assert (client.alpha / ".stfolder").is_dir() and (client.alpha / "a.txt").is_file()
 
 
 def test_old_home_paths_find_their_files_in_alpha(client):

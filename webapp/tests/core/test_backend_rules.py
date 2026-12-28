@@ -114,7 +114,7 @@ F_STRING_SQL_FILES = {
     "sources.py", "notebook_markdown_names.py",  # reviewed 2026-12-22: a fixed column list and "LIKE ?" fragments joined in code, every value bound; PRAGMA of fixed table names
     "academic_history.py", "db/citations.py", "curotrack_interface.py",  # reviewed 2026-12-28 (MG-3): moved out of api_history.py and db/notebook.py as they were; fixed WHERE and ORDER BY clauses
     "db/organisations.py",  # reviewed 2026-12-18: placeholder lists and a fixed CASE fragment only
-    "study_page.py", "tags.py", "tags_legacy.py", "university_plan.py", "book_annotations.py",
+    "study_page.py", "tags.py", "university_plan.py", "book_annotations.py",
     "music.py", "explorer_music.py", "files_tree.py", "explorer_files.py",  # reviewed 2026-11-28: fixed table/column lists and code-side WHERE fragments only
     "feeds.py",  # reviewed 2026-12-06: column names come from a fixed tuple and WHERE fragments are literals joined in code, every value is bound
     "art.py", "art_edit.py", "art_images.py",  # reviewed 2026-12-01: table and column names are the modules' own tuples and dict keys, never request keys

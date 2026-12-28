@@ -6,7 +6,6 @@ import struct
 import time
 import wave
 
-from cd_tags import tag
 from fastapi.testclient import TestClient
 
 from src import db, files_tree, main, music, music_watch, syncthing_service as st
@@ -114,16 +113,6 @@ def test_home_is_the_users_and_collections_is_managed(monkeypatch, tmp_path):
         assert _upload(client, "Collections/Videos", "clip.mp4", b"x").status_code == 200  # videos are the user's own files
 
 
-def test_the_videos_of_an_earlier_layout_move_into_collections(monkeypatch, tmp_path):
-    with _client(monkeypatch, tmp_path):
-        with db.connect(tmp_path / "c.sqlite") as conn:
-            root = files_tree.root_for(conn)
-            (root / "Home" / "Videos").mkdir(parents=True)
-            (root / "Home" / "Videos" / "film.mp4").write_bytes(b"v")
-            files_tree.sync(conn)
-        assert (root / "Collections" / "Videos" / "film.mp4").is_file() and not (root / "Collections" / "Notes" / "Videos").exists()
-
-
 def test_refusals_say_why(monkeypatch, tmp_path):
     with _client(monkeypatch, tmp_path) as client:
         with db.connect(tmp_path / "c.sqlite") as conn:
@@ -167,8 +156,6 @@ def test_an_existing_tree_is_rewritten_once_when_the_layout_changes(monkeypatch,
             files_tree.sync(conn)
             root = files_tree.root_for(conn)
             db.set_app_meta(conn, "file_tree_signature", files_tree._signature(conn).replace(files_tree.LAYOUT, "old-layout"))
-            (root / "Home" / "Videos").mkdir(parents=True)
-            (root / "Home" / "Videos" / "film.mp4").write_bytes(b"v")
             (root / "Spaces" / "University").mkdir(parents=True)
             assert files_tree.sync_if_changed(conn) is not None  # the data did not change, the layout did
-        assert (root / "Collections" / "Videos" / "film.mp4").is_file() and not (root / "Spaces").exists()
+        assert not (root / "Spaces").exists()

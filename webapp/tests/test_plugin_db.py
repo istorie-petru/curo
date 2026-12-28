@@ -290,10 +290,10 @@ def test_curo_ctl_knows_plugins_move():
 
 def test_code_that_asks_whether_a_table_exists_finds_a_plugins_table(tmp_path, monkeypatch):
     """`sqlite_master` alone is Curo's database: a check written with it would think Academic or Sources had no table any more."""
-    from src import book_store, curotrack_interface, sources, tags, tags_legacy, university_plan
+    from src import book_store, curotrack_interface, sources, tags, university_plan
 
     with db.connect(tmp_path / "curo.sqlite") as conn:
-        assert tags._has(conn, "university_semesters") and tags_legacy._has(conn, "university_semesters")
+        assert tags._has(conn, "university_semesters")
         monkeypatch.setattr(curotrack_interface, "old_handles", lambda conn: pytest.fail("Sources is there; the old handles are not read"))
         assert sources.handles(conn) == {}
         conn.execute("INSERT INTO university_slots (series_uid, semester_uid, discipline_tag) VALUES ('s1', 'sem', 'math')")

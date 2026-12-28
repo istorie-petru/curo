@@ -38,16 +38,6 @@ def _book(client, uid="c1", title="Dune"):
         return conn.execute("SELECT path FROM file_tree WHERE source = 'entry' AND uid = ?", (uid,)).fetchone()[0]
 
 
-def test_an_old_hidden_bin_moves_into_system_bin_once(tmp_path):
-    old = tmp_path / ".bin" / "20261201-101010-abcdef"
-    old.mkdir(parents=True)
-    (old / "a.txt").write_text("x")
-    (old / ".origin").write_text("Collections/Notes/a.txt")
-    files_tree.migrate_bin(tmp_path)
-    files_tree.migrate_bin(tmp_path)
-    assert (tmp_path / "System" / "Bin" / "20261201-101010-abcdef" / "a.txt").read_text() == "x" and not (tmp_path / ".bin").exists()
-
-
 def test_contacts_and_finance_files_sync_wrote_go_and_the_users_stay(client):
     contacts = client.root / "Collections" / "Contacts"
     contacts.mkdir(parents=True, exist_ok=True)

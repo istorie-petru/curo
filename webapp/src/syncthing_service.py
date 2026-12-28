@@ -8,7 +8,6 @@ on their computer, then accepts the computer on the page; a folder the computer 
 """
 
 from __future__ import annotations
-from . import i18n
 
 import json
 import os
@@ -459,23 +458,6 @@ def pause_folder(conn, folder_id: str, paused: bool) -> None:
         _call(conn, "PATCH", _folder_url(folder_id), {"paused": paused})
     except SyncthingError:
         logger.warning("Syncthing folder %s could not be %s", folder_id, "paused" if paused else "resumed")
-
-
-def home_to_alpha(conn, folder: dict, alpha: Path) -> None:
-    """After Home moved into α: the Home folder syncs α, with the same files at the same places inside it. When another folder
-    syncs α already (Notes), Home's devices join that one and the Home folder goes (the devices keep their copies)."""
-    try:
-        (alpha / ".stfolder").mkdir(parents=True, exist_ok=True)  # without its marker Syncthing stops the folder
-        other = _alpha_folder(conn, alpha)
-        if other is not None and other["id"] != folder["id"]:
-            for device in folder.get("devices") or []:
-                add_volume_device(conn, other["id"], device["deviceID"])
-            _call(conn, "DELETE", _folder_url(folder["id"]))
-            return
-        _call(conn, "PATCH", _folder_url(folder["id"]), {"path": str(alpha), "label": "α", "paused": False})
-    except SyncthingError:
-        logger.exception("Syncthing's Home folder could not be pointed at α")
-        pause_folder(conn, folder["id"], False)
 
 
 def share_home(conn, device_id: str) -> None:

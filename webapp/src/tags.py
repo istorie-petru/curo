@@ -7,8 +7,7 @@ has no tag. The space is set by the tags an item carries (all of them from one s
 `SpaceConflict`), by naming it directly, and it stays when the tags are removed or deleted.
 
 Everything that writes an item's tags goes through `db.set_object_labels`, which calls `check_space` first and `sync_space`
-after, so the rules live here and nowhere else. The three-level code from before is kept in `tags_legacy.py` for the old
-numbered migrations only.
+after, so the rules live here and nowhere else.
 """
 
 from __future__ import annotations

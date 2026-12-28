@@ -8,7 +8,7 @@ import urllib.error
 
 import pytest
 
-from src import files_tree, syncthing_hold as sh, syncthing_service
+from src import syncthing_hold as sh
 
 
 class Syncthing:
@@ -91,13 +91,3 @@ def test_when_one_folder_cannot_be_paused_nothing_moves_and_the_others_are_resum
     assert list(sh.held_folders(conn)) == ["notes"] and _problems(conn) == ["Syncing paused: Notes"], "the one that did not answer is the user's to check"
 
 
-def test_homes_files_move_into_the_notes_folder_while_it_is_paused(conn, shares, data, monkeypatch):
-    monkeypatch.setattr(syncthing_service, "home_folder", lambda _conn: None)
-    (data.files / "Home").mkdir()
-    (data.files / "Home" / "a.txt").write_text("a", encoding="utf-8")
-    seen = []
-    real = files_tree._merge
-    monkeypatch.setattr(files_tree, "_merge", lambda *a, **k: seen.append(shares.paused()["notes"]) or real(*a, **k))
-    files_tree.migrate_home(conn, data.files)
-    assert (data.notes / "a.txt").read_text(encoding="utf-8") == "a"
-    assert seen and all(seen) and shares.paused() == {"books": False, "notes": False}
