@@ -6,7 +6,7 @@ load, startup, the migration check and search. In this process, with a token, so
     ./measure.sh --out base.json                  writes the numbers; --compare base.json flags what got 20 % slower
     ./measure.sh --only api,pages                 api, writes, pages, apps, startup, search
 
-The copy and everything the app makes go to ~/.cache/curodav-measure/<run>/ and are removed afterwards (--keep keeps them). The
+The copy and everything the app makes go to ~/.cache/curo-measure/<run>/ and are removed afterwards (--keep keeps them). The
 source database and the music folder are only read: an audit hook refuses any write under them, under ~/.curodav and
 any connection away from this machine, so no mail, push or sync leaves it. canon: 23. Spheres and the ecosystem
 """
@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 WEBAPP = Path(__file__).resolve().parents[1]
-CACHE = Path.home() / ".cache" / "curodav-measure"
+CACHE = Path.home() / ".cache" / "curo-measure"
 REAL_HOME = Path.home()
 SLOWER = 1.2  # --compare: what counts as a regression
 FAST_ENOUGH_MS = 30  # below this a change is noise, whatever its share

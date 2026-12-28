@@ -20,7 +20,7 @@ import sys
 import threading
 from collections import deque
 
-ROOT_NAME = "curodav"
+ROOT_NAME = "curo"
 # Each view shows exactly its own category ("all" shows everything).
 LEVELS = {"all": None, "important": {"info"}, "warnings": {"warning"}, "errors": {"error", "critical"},
           "notable": {"info", "warning", "error", "critical"}}

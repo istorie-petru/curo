@@ -12,7 +12,7 @@
   const TABS = [["Review", [""]], ["Tags", ["genres", "artists", "albums", "songs", "lyrics", "origins"]], ["Files", ["duplicates", "names"]], ["History", ["changes"]]];
   const q = (s) => "“" + s + "”";
 
-  // `ask` reads with a call of the API, `change` changes something with one; operations are named in static/api/curodav-api.js.
+  // `ask` reads with a call of the API, `change` changes something with one; operations are named in static/api/curo-api.js.
   async function change(operation, body, params) {
     const got = await S.api.call(operation, params, body);
     forget();  // what was kept may be wrong now

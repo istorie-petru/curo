@@ -64,7 +64,7 @@ How it fits with the older rules:
    `takes(Model)` (bodies in `src/api_models/bodies*.py`). The models describe, the handler gets the JSON as it came. Guard:
    `tests/test_api_contract.py`.
 2. After a change to a route or a model, run `uv run python scripts/build_api_clients.py` from `webapp/` and commit
-   `api/openapi.json`, `src/static/api/curodav-api.js` (with its `.types.js`) and, when `android/` is beside it, the phone client in the
+   `api/openapi.json`, `src/static/api/curo-api.js` (with its `.types.js`) and, when `android/` is beside it, the phone client in the
    same commit. A phone client that was edited by hand or left behind is a bug (R9). Guard: `tests/test_api_contract.py` (the phone
    client only when the Android tree is present).
 3. The API only grows: no field renamed or removed, no newly required body field, without a reason listed in `api/kept.json`
@@ -109,7 +109,7 @@ Curodav's K and M rules hold; these are the parts that were broken before and mu
    cookie and its own `curo-ctl`. Data comes over only through `curo-ctl import`. Guard: `tests/test_curo_names.py`.
 2. One name everywhere: Curo and the plugin names of the README in every message, setting, phone app and document. The phone apps'
    link scheme is `curo://`, written the same in the server and in every manifest (R10).
-3. Internal names left from Curodav (`curodav-api.js`, the `cdv_` token prefix, backup file names, `CURODAV_API_STRICT`) may stay
+3. Internal names left from Curodav (the `cdv_` token prefix, backup file names, `CURODAV_API_STRICT`) may stay
    until a change touches them, but a new name is never a Curodav one, and nothing a person sees says Curodav except the secretary
    plugin's own name.
 

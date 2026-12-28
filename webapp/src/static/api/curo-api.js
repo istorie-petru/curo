@@ -1,5 +1,5 @@
 /* The browser's client of Curo's API: a method for every call of /api/v1, with a token of this page's own. Written by scripts/build_api_clients.py from api/openapi.json. Change the server's routes and models, not this file.
-   Types: curodav-api.types.js. canon: 23. Spheres and the ecosystem */
+   Types: curo-api.types.js. canon: 23. Spheres and the ecosystem */
 
 /** operation: [method, path, what it sends, what it gives] */
 const OPERATIONS = {
@@ -499,139 +499,139 @@ async function failure(resp) {
 }
 
 export class CurodavApi extends Client {
-  /** Body: {"url": a feed or a page that has one, and optionally title, keyword, importance, keep_limit}. @param {import('./curodav-api.types.js').NewFeedBody} body @returns {Promise<import('./curodav-api.types.js').FeedSource>} */
+  /** Body: {"url": a feed or a page that has one, and optionally title, keyword, importance, keep_limit}. @param {import('./curo-api.types.js').NewFeedBody} body @returns {Promise<import('./curo-api.types.js').FeedSource>} */
   addFeed(body, options) { return this.call("addFeed", undefined, body, options); }
   /** This document. @returns {Promise<Record<string, any>>} */
   apiDocument(options) { return this.call("apiDocument", undefined, undefined, options); }
-  /** The hub's "All apps" (sidebar_apps.grouped), so an app that runs on its own can show the same panel. Names and headings are the English keys of the catalogs: the app translates them into its own reader's language. @returns {Promise<import('./curodav-api.types.js').Apps>} */
+  /** The hub's "All apps" (sidebar_apps.grouped), so an app that runs on its own can show the same panel. Names and headings are the English keys of the catalogs: the app translates them into its own reader's language. @returns {Promise<import('./curo-api.types.js').Apps>} */
   apps(options) { return this.call("apps", undefined, undefined, options); }
-  /** Add Board @param {import('./curodav-api.types.js').ArtBoardBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Add Board @param {import('./curo-api.types.js').ArtBoardBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   artAddBoard(body, options) { return this.call("artAddBoard", undefined, body, options); }
-  /** Add Collection @param {import('./curodav-api.types.js').ArtCollectionBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Add Collection @param {import('./curo-api.types.js').ArtCollectionBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   artAddCollection(body, options) { return this.call("artAddCollection", undefined, body, options); }
-  /** Add Rule @param {import('./curodav-api.types.js').ArtRuleBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Add Rule @param {import('./curo-api.types.js').ArtRuleBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   artAddRule(body, options) { return this.call("artAddRule", undefined, body, options); }
-  /** Add Version @param {{uid: string}} params @param {import('./curodav-api.types.js').Body_artAddVersion|FormData} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Add Version @param {{uid: string}} params @param {import('./curo-api.types.js').Body_artAddVersion|FormData} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   artAddVersion(params, body, options) { return this.call("artAddVersion", params, body, options); }
-  /** Board Items @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtBoardItemsBody} body @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  /** Board Items @param {{uid: string}} params @param {import('./curo-api.types.js').ArtBoardItemsBody} body @returns {Promise<import('./curo-api.types.js').EmptyAnswer>} */
   artBoardItems(params, body, options) { return this.call("artBoardItems", params, body, options); }
-  /** Bulk @param {import('./curodav-api.types.js').ArtBulkBody} body @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  /** Bulk @param {import('./curo-api.types.js').ArtBulkBody} body @returns {Promise<import('./curo-api.types.js').EmptyAnswer>} */
   artBulk(body, options) { return this.call("artBulk", undefined, body, options); }
-  /** Change Board @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtBoardBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Change Board @param {{uid: string}} params @param {import('./curo-api.types.js').ArtBoardBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   artChangeBoard(params, body, options) { return this.call("artChangeBoard", params, body, options); }
-  /** Change Collection @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtCollectionBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Change Collection @param {{uid: string}} params @param {import('./curo-api.types.js').ArtCollectionBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   artChangeCollection(params, body, options) { return this.call("artChangeCollection", params, body, options); }
-  /** Change Item @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtItemBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Change Item @param {{uid: string}} params @param {import('./curo-api.types.js').ArtItemBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   artChangeItem(params, body, options) { return this.call("artChangeItem", params, body, options); }
-  /** Every picture and board, with the keywords, categories, graph rules, links, profile and bin. Pictures with a keyword marked sensitive are left out unless asked for. @param {{sensitive?: boolean, since?: string}} [params] @returns {Promise<import('./curodav-api.types.js').ArtCollection>} */
+  /** Every picture and board, with the keywords, categories, graph rules, links, profile and bin. Pictures with a keyword marked sensitive are left out unless asked for. @param {{sensitive?: boolean, since?: string}} [params] @returns {Promise<import('./curo-api.types.js').ArtCollection>} */
   artCollection(params, options) { return this.call("artCollection", params, undefined, options); }
-  /** `{box, target?, board?, width?, show?}`: `box` is left, top, right and bottom as fractions; `target` is a new picture (new) or another version of this one (version), which `show` makes the one shown; `width` makes it smaller, in pixels. @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtCropBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** `{box, target?, board?, width?, show?}`: `box` is left, top, right and bottom as fractions; `target` is a new picture (new) or another version of this one (version), which `show` makes the one shown; `width` makes it smaller, in pixels. @param {{uid: string}} params @param {import('./curo-api.types.js').ArtCropBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   artCrop(params, body, options) { return this.call("artCrop", params, body, options); }
-  /** Delete Board @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  /** Delete Board @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').EmptyAnswer>} */
   artDeleteBoard(params, options) { return this.call("artDeleteBoard", params, undefined, options); }
-  /** Delete Category @param {{name: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  /** Delete Category @param {{name: string}} params @returns {Promise<import('./curo-api.types.js').EmptyAnswer>} */
   artDeleteCategory(params, options) { return this.call("artDeleteCategory", params, undefined, options); }
-  /** Forgets the collection; its pictures and its tag stay. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  /** Forgets the collection; its pictures and its tag stay. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').EmptyAnswer>} */
   artDeleteCollection(params, options) { return this.call("artDeleteCollection", params, undefined, options); }
-  /** Delete Item @param {{uid: string, forever?: boolean}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Delete Item @param {{uid: string, forever?: boolean}} params @returns {Promise<import('./curo-api.types.js').Uid>} */
   artDeleteItem(params, options) { return this.call("artDeleteItem", params, undefined, options); }
-  /** Delete Keyword @param {{name: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  /** Delete Keyword @param {{name: string}} params @returns {Promise<import('./curo-api.types.js').EmptyAnswer>} */
   artDeleteKeyword(params, options) { return this.call("artDeleteKeyword", params, undefined, options); }
-  /** Delete Rule @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  /** Delete Rule @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').EmptyAnswer>} */
   artDeleteRule(params, options) { return this.call("artDeleteRule", params, undefined, options); }
-  /** Detach Version @param {{uid: string, version: string}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Detach Version @param {{uid: string, version: string}} params @returns {Promise<import('./curo-api.types.js').Uid>} */
   artDetachVersion(params, options) { return this.call("artDetachVersion", params, undefined, options); }
   /** The picture; `size` asks for a smaller copy for walls or for the screen, `own` for this file even when another version is chosen. @param {{uid: string, size?: number, own?: boolean}} params @returns {Promise<Blob>} */
   artImage(params, options) { return this.call("artImage", params, undefined, options); }
-  /** Merge Keyword @param {{name: string}} params @param {import('./curodav-api.types.js').ArtMergeBody} body @returns {Promise<import('./curodav-api.types.js').ArtName>} */
+  /** Merge Keyword @param {{name: string}} params @param {import('./curo-api.types.js').ArtMergeBody} body @returns {Promise<import('./curo-api.types.js').ArtName>} */
   artMergeKeyword(params, body, options) { return this.call("artMergeKeyword", params, body, options); }
-  /** Near Duplicates @returns {Promise<import('./curodav-api.types.js').ArtNearDuplicates>} */
+  /** Near Duplicates @returns {Promise<import('./curo-api.types.js').ArtNearDuplicates>} */
   artNearDuplicates(options) { return this.call("artNearDuplicates", undefined, undefined, options); }
-  /** Profile @param {import('./curodav-api.types.js').ArtProfileBody} body @returns {Promise<import('./curodav-api.types.js').EmptyAnswer>} */
+  /** Profile @param {import('./curo-api.types.js').ArtProfileBody} body @returns {Promise<import('./curo-api.types.js').EmptyAnswer>} */
   artProfile(body, options) { return this.call("artProfile", undefined, body, options); }
-  /** Related @param {{uid: string, sensitive?: boolean}} params @returns {Promise<import('./curodav-api.types.js').ArtRelated>} */
+  /** Related @param {{uid: string, sensitive?: boolean}} params @returns {Promise<import('./curo-api.types.js').ArtRelated>} */
   artRelated(params, options) { return this.call("artRelated", params, undefined, options); }
-  /** Restore Item @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Restore Item @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Uid>} */
   artRestoreItem(params, options) { return this.call("artRestoreItem", params, undefined, options); }
-  /** Keeps one picture; `tags` is comma-separated. A picture already kept gains the tags and board. `similar` names kept pictures that look like this one, so the page can offer to keep only the best. @param {import('./curodav-api.types.js').Body_artSave|FormData} body @returns {Promise<import('./curodav-api.types.js').ArtSaved>} */
+  /** Keeps one picture; `tags` is comma-separated. A picture already kept gains the tags and board. `similar` names kept pictures that look like this one, so the page can offer to keep only the best. @param {import('./curo-api.types.js').Body_artSave|FormData} body @returns {Promise<import('./curo-api.types.js').ArtSaved>} */
   artSave(body, options) { return this.call("artSave", undefined, body, options); }
-  /** Save Category @param {{name: string}} params @param {import('./curodav-api.types.js').ArtCategoryBody} body @returns {Promise<import('./curodav-api.types.js').ArtName>} */
+  /** Save Category @param {{name: string}} params @param {import('./curo-api.types.js').ArtCategoryBody} body @returns {Promise<import('./curo-api.types.js').ArtName>} */
   artSaveCategory(params, body, options) { return this.call("artSaveCategory", params, body, options); }
-  /** Save Keyword @param {{name: string}} params @param {import('./curodav-api.types.js').ArtKeywordBody} body @returns {Promise<import('./curodav-api.types.js').ArtName>} */
+  /** Save Keyword @param {{name: string}} params @param {import('./curo-api.types.js').ArtKeywordBody} body @returns {Promise<import('./curo-api.types.js').ArtName>} */
   artSaveKeyword(params, body, options) { return this.call("artSaveKeyword", params, body, options); }
-  /** Show Version @param {{uid: string}} params @param {import('./curodav-api.types.js').ArtShownBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Show Version @param {{uid: string}} params @param {import('./curo-api.types.js').ArtShownBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   artShowVersion(params, body, options) { return this.call("artShowVersion", params, body, options); }
-  /** Book Contents @param {{uid: string, edition?: string, format?: string}} params @returns {Promise<import('./curodav-api.types.js').BookContents>} */
+  /** Book Contents @param {{uid: string, edition?: string, format?: string}} params @returns {Promise<import('./curo-api.types.js').BookContents>} */
   bookContents(params, options) { return this.call("bookContents", params, undefined, options); }
-  /** Change Contact @param {{uid: string}} params @param {import('./curodav-api.types.js').ContactBody} body @returns {Promise<import('./curodav-api.types.js').Contact>} */
+  /** Change Contact @param {{uid: string}} params @param {import('./curo-api.types.js').ContactBody} body @returns {Promise<import('./curo-api.types.js').Contact>} */
   changeContact(params, body, options) { return this.call("changeContact", params, body, options); }
-  /** Change Event options.headers may name if-match. @param {{uid: string, scope?: ("this"|"following"|"all")}} params @param {import('./curodav-api.types.js').EventBody} body @returns {Promise<import('./curodav-api.types.js').Event>} */
+  /** Change Event options.headers may name if-match. @param {{uid: string, scope?: ("this"|"following"|"all")}} params @param {import('./curo-api.types.js').EventBody} body @returns {Promise<import('./curo-api.types.js').Event>} */
   changeEvent(params, body, options) { return this.call("changeEvent", params, body, options); }
-  /** Change Feed @param {{uid: string}} params @param {import('./curodav-api.types.js').FeedBody} body @returns {Promise<import('./curodav-api.types.js').FeedSource>} */
+  /** Change Feed @param {{uid: string}} params @param {import('./curo-api.types.js').FeedBody} body @returns {Promise<import('./curo-api.types.js').FeedSource>} */
   changeFeed(params, body, options) { return this.call("changeFeed", params, body, options); }
-  /** Change Link @param {{uid: string}} params @param {import('./curodav-api.types.js').LinkBody} body @returns {Promise<import('./curodav-api.types.js').FeedLink>} */
+  /** Change Link @param {{uid: string}} params @param {import('./curo-api.types.js').LinkBody} body @returns {Promise<import('./curo-api.types.js').FeedLink>} */
   changeLink(params, body, options) { return this.call("changeLink", params, body, options); }
-  /** Change Task options.headers may name if-match. @param {{uid: string}} params @param {import('./curodav-api.types.js').TaskBody} body @returns {Promise<import('./curodav-api.types.js').Task>} */
+  /** Change Task options.headers may name if-match. @param {{uid: string}} params @param {import('./curo-api.types.js').TaskBody} body @returns {Promise<import('./curo-api.types.js').Task>} */
   changeTask(params, body, options) { return this.call("changeTask", params, body, options); }
   /** Add `?v=` with the contact's `photo_version` so the phone can keep it. @param {{uid: string}} params @returns {Promise<Blob>} */
   contactPhoto(params, options) { return this.call("contactPhoto", params, undefined, options); }
-  /** Create Contact @param {import('./curodav-api.types.js').ContactBody} body @returns {Promise<import('./curodav-api.types.js').Contact>} */
+  /** Create Contact @param {import('./curo-api.types.js').ContactBody} body @returns {Promise<import('./curo-api.types.js').Contact>} */
   createContact(body, options) { return this.call("createContact", undefined, body, options); }
-  /** Create Event @param {import('./curodav-api.types.js').EventBody} body @returns {Promise<import('./curodav-api.types.js').Event>} */
+  /** Create Event @param {import('./curo-api.types.js').EventBody} body @returns {Promise<import('./curo-api.types.js').Event>} */
   createEvent(body, options) { return this.call("createEvent", undefined, body, options); }
-  /** Create Link @param {import('./curodav-api.types.js').LinkBody} body @returns {Promise<import('./curodav-api.types.js').FeedLink>} */
+  /** Create Link @param {import('./curo-api.types.js').LinkBody} body @returns {Promise<import('./curo-api.types.js').FeedLink>} */
   createLink(body, options) { return this.call("createLink", undefined, body, options); }
-  /** Create Source @param {import('./curodav-api.types.js').SourceBody} body @returns {Promise<import('./curodav-api.types.js').Source>} */
+  /** Create Source @param {import('./curo-api.types.js').SourceBody} body @returns {Promise<import('./curo-api.types.js').Source>} */
   createSource(body, options) { return this.call("createSource", undefined, body, options); }
-  /** Create Task @param {import('./curodav-api.types.js').TaskBody} body @returns {Promise<import('./curodav-api.types.js').Task>} */
+  /** Create Task @param {import('./curo-api.types.js').TaskBody} body @returns {Promise<import('./curo-api.types.js').Task>} */
   createTask(body, options) { return this.call("createTask", undefined, body, options); }
-  /** Time made by hand for one day; it takes its hours out of any rule's that day. @param {import('./curodav-api.types.js').TimeAllocationBody} body @returns {Promise<import('./curodav-api.types.js').TimeAllocation>} */
+  /** Time made by hand for one day; it takes its hours out of any rule's that day. @param {import('./curo-api.types.js').TimeAllocationBody} body @returns {Promise<import('./curo-api.types.js').TimeAllocation>} */
   createTimeAllocation(body, options) { return this.call("createTimeAllocation", undefined, body, options); }
-  /** Delete Contact @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').ContactDeleted>} */
+  /** Delete Contact @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').ContactDeleted>} */
   deleteContact(params, options) { return this.call("deleteContact", params, undefined, options); }
-  /** Delete Event options.headers may name if-match. @param {{uid: string, scope?: ("this"|"following"|"all")}} params @returns {Promise<import('./curodav-api.types.js').CalendarDeleted>} */
+  /** Delete Event options.headers may name if-match. @param {{uid: string, scope?: ("this"|"following"|"all")}} params @returns {Promise<import('./curo-api.types.js').CalendarDeleted>} */
   deleteEvent(params, options) { return this.call("deleteEvent", params, undefined, options); }
-  /** Delete Feed @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').FeedDeleted>} */
+  /** Delete Feed @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').FeedDeleted>} */
   deleteFeed(params, options) { return this.call("deleteFeed", params, undefined, options); }
-  /** Moves to the trash; the answer's trash_id restores it (POST /files/trash/restore). options.headers may name if-match. @param {{path: string}} params @returns {Promise<import('./curodav-api.types.js').FileBinned>} */
+  /** Moves to the trash; the answer's trash_id restores it (POST /files/trash/restore). options.headers may name if-match. @param {{path: string}} params @returns {Promise<import('./curo-api.types.js').FileBinned>} */
   deleteFile(params, options) { return this.call("deleteFile", params, undefined, options); }
-  /** Delete Link @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').FeedDeleted>} */
+  /** Delete Link @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').FeedDeleted>} */
   deleteLink(params, options) { return this.call("deleteLink", params, undefined, options); }
-  /** Delete Task options.headers may name if-match. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').CalendarDeleted>} */
+  /** Delete Task options.headers may name if-match. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').CalendarDeleted>} */
   deleteTask(params, options) { return this.call("deleteTask", params, undefined, options); }
-  /** Takes away time made by hand; a rule's changed day is freed instead, and the rule stays. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Ok>} */
+  /** Takes away time made by hand; a rule's changed day is freed instead, and the rule stays. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Ok>} */
   deleteTimeAllocation(params, options) { return this.call("deleteTimeAllocation", params, undefined, options); }
-  /** Body: a spec, or {"text": "--article a.md --tag x"}, or {"recipe": name, ...changes}. @param {import('./curodav-api.types.js').DocumentBody} body @returns {Promise<import('./curodav-api.types.js').DocumentJob>} */
+  /** Body: a spec, or {"text": "--article a.md --tag x"}, or {"recipe": name, ...changes}. @param {import('./curo-api.types.js').DocumentBody} body @returns {Promise<import('./curo-api.types.js').DocumentJob>} */
   documentsBuild(body, options) { return this.call("documentsBuild", undefined, body, options); }
-  /** Builds @returns {Promise<import('./curodav-api.types.js').DocumentJobs>} */
+  /** Builds @returns {Promise<import('./curo-api.types.js').DocumentJobs>} */
   documentsBuilds(options) { return this.call("documentsBuilds", undefined, undefined, options); }
-  /** Change Front @param {import('./curodav-api.types.js').DocumentFrontBody} body @returns {Promise<import('./curodav-api.types.js').DocumentFrontAnswer>} */
+  /** Change Front @param {import('./curo-api.types.js').DocumentFrontBody} body @returns {Promise<import('./curo-api.types.js').DocumentFrontAnswer>} */
   documentsChangeFront(body, options) { return this.call("documentsChangeFront", undefined, body, options); }
-  /** Change Settings @param {import('./curodav-api.types.js').DocumentChoicesBody} body @returns {Promise<import('./curodav-api.types.js').DocumentDefaultsAnswer>} */
+  /** Change Settings @param {import('./curo-api.types.js').DocumentChoicesBody} body @returns {Promise<import('./curo-api.types.js').DocumentDefaultsAnswer>} */
   documentsChangeSettings(body, options) { return this.call("documentsChangeSettings", undefined, body, options); }
-  /** What to fix before building (unknown sources, missing notes, figures without captions, skipped headings) and the length. @param {import('./curodav-api.types.js').DocumentBody} body @returns {Promise<import('./curodav-api.types.js').DocumentChecks>} */
+  /** What to fix before building (unknown sources, missing notes, figures without captions, skipped headings) and the length. @param {import('./curo-api.types.js').DocumentBody} body @returns {Promise<import('./curo-api.types.js').DocumentChecks>} */
   documentsCheck(body, options) { return this.call("documentsCheck", undefined, body, options); }
-  /** Delete Recipe @param {{name: string}} params @returns {Promise<import('./curodav-api.types.js').DocumentDeleted>} */
+  /** Delete Recipe @param {{name: string}} params @returns {Promise<import('./curo-api.types.js').DocumentDeleted>} */
   documentsDeleteRecipe(params, options) { return this.call("documentsDeleteRecipe", params, undefined, options); }
-  /** Delete Theme @param {{name: string}} params @returns {Promise<import('./curodav-api.types.js').DocumentDeleted>} */
+  /** Delete Theme @param {{name: string}} params @returns {Promise<import('./curo-api.types.js').DocumentDeleted>} */
   documentsDeleteTheme(params, options) { return this.call("documentsDeleteTheme", params, undefined, options); }
-  /** Front @returns {Promise<import('./curodav-api.types.js').DocumentFrontAnswer>} */
+  /** Front @returns {Promise<import('./curo-api.types.js').DocumentFrontAnswer>} */
   documentsFront(options) { return this.call("documentsFront", undefined, undefined, options); }
-  /** Job @param {{job_id: string}} params @returns {Promise<import('./curodav-api.types.js').DocumentJob>} */
+  /** Job @param {{job_id: string}} params @returns {Promise<import('./curo-api.types.js').DocumentJob>} */
   documentsJob(params, options) { return this.call("documentsJob", params, undefined, options); }
-  /** Options @returns {Promise<import('./curodav-api.types.js').DocumentOptions>} */
+  /** Options @returns {Promise<import('./curo-api.types.js').DocumentOptions>} */
   documentsOptions(options) { return this.call("documentsOptions", undefined, undefined, options); }
-  /** Recipes @returns {Promise<import('./curodav-api.types.js').DocumentRecipes>} */
+  /** Recipes @returns {Promise<import('./curo-api.types.js').DocumentRecipes>} */
   documentsRecipes(options) { return this.call("documentsRecipes", undefined, undefined, options); }
-  /** Save Recipe @param {{name: string}} params @param {import('./curodav-api.types.js').DocumentSpecBody} body @returns {Promise<import('./curodav-api.types.js').DocumentRecipe>} */
+  /** Save Recipe @param {{name: string}} params @param {import('./curo-api.types.js').DocumentSpecBody} body @returns {Promise<import('./curo-api.types.js').DocumentRecipe>} */
   documentsSaveRecipe(params, body, options) { return this.call("documentsSaveRecipe", params, body, options); }
-  /** Save Theme @param {{name: string}} params @param {import('./curodav-api.types.js').DocumentThemeBody} body @returns {Promise<import('./curodav-api.types.js').DocumentThemeSaved>} */
+  /** Save Theme @param {{name: string}} params @param {import('./curo-api.types.js').DocumentThemeBody} body @returns {Promise<import('./curo-api.types.js').DocumentThemeSaved>} */
   documentsSaveTheme(params, body, options) { return this.call("documentsSaveTheme", params, body, options); }
-  /** Duplicate Event @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Event>} */
+  /** Duplicate Event @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Event>} */
   duplicateEvent(params, options) { return this.call("duplicateEvent", params, undefined, options); }
-  /** Duplicate Task @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Task>} */
+  /** Duplicate Task @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Task>} */
   duplicateTask(params, options) { return this.call("duplicateTask", params, undefined, options); }
-  /** Body: {"ops": [...], "summary": "..."} with the Markdown operations of MCP's edit_note (find, heading); the revision comes from If-Match (or "revision" in the body). The path keeps its old name so clients need no new URL. options.headers may name if-match. @param {{uid: string}} params @param {import('./curodav-api.types.js').NoteEditBody} body @returns {Promise<import('./curodav-api.types.js').NoteEdited>} */
+  /** Body: {"ops": [...], "summary": "..."} with the Markdown operations of MCP's edit_note (find, heading); the revision comes from If-Match (or "revision" in the body). The path keeps its old name so clients need no new URL. options.headers may name if-match. @param {{uid: string}} params @param {import('./curo-api.types.js').NoteEditBody} body @returns {Promise<import('./curo-api.types.js').NoteEdited>} */
   editNote(params, body, options) { return this.call("editNote", params, body, options); }
   /** Export Opml @returns {Promise<Blob>} */
   exportOpml(options) { return this.call("exportOpml", undefined, undefined, options); }
@@ -639,549 +639,549 @@ export class CurodavApi extends Client {
   fileContent(params, options) { return this.call("fileContent", params, undefined, options); }
   /** File Thumbnail @param {{path: string, size?: number}} params @returns {Promise<Blob>} */
   fileThumbnail(params, options) { return this.call("fileThumbnail", params, undefined, options); }
-  /** Finance Add @param {import('./curodav-api.types.js').MoneyBody} body @returns {Promise<import('./curodav-api.types.js').Transaction>} */
+  /** Finance Add @param {import('./curo-api.types.js').MoneyBody} body @returns {Promise<import('./curo-api.types.js').Transaction>} */
   financeAdd(body, options) { return this.call("financeAdd", undefined, body, options); }
-  /** Body: {"uid", "name", "type": cash, bank, savings or credit_card, "currency", "opening_balance", "opening_date", "abbreviation"}. The phone makes the uid; sent twice it makes one account. Balance, date and currency may be left out: 0, today, the default one. @param {import('./curodav-api.types.js').MoneyAccountBody} body @returns {Promise<import('./curodav-api.types.js').Account>} */
+  /** Body: {"uid", "name", "type": cash, bank, savings or credit_card, "currency", "opening_balance", "opening_date", "abbreviation"}. The phone makes the uid; sent twice it makes one account. Balance, date and currency may be left out: 0, today, the default one. @param {import('./curo-api.types.js').MoneyAccountBody} body @returns {Promise<import('./curo-api.types.js').Account>} */
   financeAddAccount(body, options) { return this.call("financeAddAccount", undefined, body, options); }
-  /** Finance Change @param {{uid: string}} params @param {import('./curodav-api.types.js').MoneyBody} body @returns {Promise<import('./curodav-api.types.js').Transaction>} */
+  /** Finance Change @param {{uid: string}} params @param {import('./curo-api.types.js').MoneyBody} body @returns {Promise<import('./curo-api.types.js').Transaction>} */
   financeChange(params, body, options) { return this.call("financeChange", params, body, options); }
-  /** Finance Delete @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Finance Delete @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Uid>} */
   financeDelete(params, options) { return this.call("financeDelete", params, undefined, options); }
-  /** Takes a tag's limit away: in `currency`, or in every one. @param {{tag: string, currency?: string}} params @returns {Promise<import('./curodav-api.types.js').LimitGone>} */
+  /** Takes a tag's limit away: in `currency`, or in every one. @param {{tag: string, currency?: string}} params @returns {Promise<import('./curo-api.types.js').LimitGone>} */
   financeDeleteLimit(params, options) { return this.call("financeDeleteLimit", params, undefined, options); }
-  /** Finance Overview @returns {Promise<import('./curodav-api.types.js').FinanceOverview>} */
+  /** Finance Overview @returns {Promise<import('./curo-api.types.js').FinanceOverview>} */
   financeOverview(options) { return this.call("financeOverview", undefined, undefined, options); }
-  /** Body: {"tag", "amount", "currency"}: what the tag may cost in a month. Makes the limit or changes the one there is. @param {import('./curodav-api.types.js').MoneyLimitBody} body @returns {Promise<import('./curodav-api.types.js').MonthlyLimit>} */
+  /** Body: {"tag", "amount", "currency"}: what the tag may cost in a month. Makes the limit or changes the one there is. @param {import('./curo-api.types.js').MoneyLimitBody} body @returns {Promise<import('./curo-api.types.js').MonthlyLimit>} */
   financeSetLimit(body, options) { return this.call("financeSetLimit", undefined, body, options); }
-  /** Finance Transactions @param {{since?: string, offset?: number, limit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').Transactions>} */
+  /** Finance Transactions @param {{since?: string, offset?: number, limit?: number}} [params] @returns {Promise<import('./curo-api.types.js').Transactions>} */
   financeTransactions(params, options) { return this.call("financeTransactions", params, undefined, options); }
-  /** Forget Link @param {{app: string, kind: string, item: string}} params @returns {Promise<import('./curodav-api.types.js').AppLinkGone>} */
+  /** Forget Link @param {{app: string, kind: string, item: string}} params @returns {Promise<import('./curo-api.types.js').AppLinkGone>} */
   forgetAppLink(params, options) { return this.call("forgetAppLink", params, undefined, options); }
-  /** Get Link @param {{app: string, kind: string, item: string}} params @returns {Promise<import('./curodav-api.types.js').AppLink>} */
+  /** Get Link @param {{app: string, kind: string, item: string}} params @returns {Promise<import('./curo-api.types.js').AppLink>} */
   getAppLink(params, options) { return this.call("getAppLink", params, undefined, options); }
-  /** Get Citation @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').CitationDetail>} */
+  /** Get Citation @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').CitationDetail>} */
   getCitation(params, options) { return this.call("getCitation", params, undefined, options); }
-  /** Get Contact @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Contact>} */
+  /** Get Contact @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Contact>} */
   getContact(params, options) { return this.call("getContact", params, undefined, options); }
-  /** Get Discipline @param {{name: string, semester_uid?: string}} params @returns {Promise<import('./curodav-api.types.js').UniversityDisciplineDetail>} */
+  /** Get Discipline @param {{name: string, semester_uid?: string}} params @returns {Promise<import('./curo-api.types.js').UniversityDisciplineDetail>} */
   getDiscipline(params, options) { return this.call("getDiscipline", params, undefined, options); }
-  /** Get Entry @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').EntryDetail>} */
+  /** Get Entry @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').EntryDetail>} */
   getEntry(params, options) { return this.call("getEntry", params, undefined, options); }
-  /** Get Event @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Event>} */
+  /** Get Event @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Event>} */
   getEvent(params, options) { return this.call("getEvent", params, undefined, options); }
-  /** Get Habit @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').HabitDetail>} */
+  /** Get Habit @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').HabitDetail>} */
   getHabit(params, options) { return this.call("getHabit", params, undefined, options); }
-  /** Get Note @param {{uid: string, include_blocks?: boolean}} params @returns {Promise<import('./curodav-api.types.js').Note>} */
+  /** Get Note @param {{uid: string, include_blocks?: boolean}} params @returns {Promise<import('./curo-api.types.js').Note>} */
   getNote(params, options) { return this.call("getNote", params, undefined, options); }
-  /** Get Note Version @param {{version_uid: string}} params @returns {Promise<import('./curodav-api.types.js').NoteVersionText>} */
+  /** Get Note Version @param {{version_uid: string}} params @returns {Promise<import('./curo-api.types.js').NoteVersionText>} */
   getNoteVersion(params, options) { return this.call("getNoteVersion", params, undefined, options); }
-  /** One source by its ref or handle, with the notes that cite it. @param {{ref: string}} params @returns {Promise<import('./curodav-api.types.js').SourceDetail>} */
+  /** One source by its ref or handle, with the notes that cite it. @param {{ref: string}} params @returns {Promise<import('./curo-api.types.js').SourceDetail>} */
   getSource(params, options) { return this.call("getSource", params, undefined, options); }
-  /** Get Task @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Task>} */
+  /** Get Task @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Task>} */
   getTask(params, options) { return this.call("getTask", params, undefined, options); }
-  /** Any of the create fields, and "archived": true to stop tracking it (false brings it back). @param {{uid: string}} params @param {import('./curodav-api.types.js').HabitBody} body @returns {Promise<import('./curodav-api.types.js').HabitSaved>} */
+  /** Any of the create fields, and "archived": true to stop tracking it (false brings it back). @param {{uid: string}} params @param {import('./curo-api.types.js').HabitBody} body @returns {Promise<import('./curo-api.types.js').HabitSaved>} */
   habitChange(params, body, options) { return this.call("habitChange", params, body, options); }
-  /** {"title", "repeat": {"every": "day"}, "target", "unit", "avoid", "icon", "color", "reminder_time", "tags"}. @param {import('./curodav-api.types.js').HabitBody} body @returns {Promise<import('./curodav-api.types.js').HabitSaved>} */
+  /** {"title", "repeat": {"every": "day"}, "target", "unit", "avoid", "icon", "color", "reminder_time", "tags"}. @param {import('./curo-api.types.js').HabitBody} body @returns {Promise<import('./curo-api.types.js').HabitSaved>} */
   habitCreate(body, options) { return this.call("habitCreate", undefined, body, options); }
-  /** {"start": "2026-12-20", "end": "2026-12-27"}; start defaults to today. @param {{uid: string}} params @param {import('./curodav-api.types.js').HabitPauseBody} body @returns {Promise<import('./curodav-api.types.js').HabitDetail>} */
+  /** {"start": "2026-12-20", "end": "2026-12-27"}; start defaults to today. @param {{uid: string}} params @param {import('./curo-api.types.js').HabitPauseBody} body @returns {Promise<import('./curo-api.types.js').HabitDetail>} */
   habitPause(params, body, options) { return this.call("habitPause", params, body, options); }
-  /** Resume @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').HabitDetail>} */
+  /** Resume @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').HabitDetail>} */
   habitResume(params, options) { return this.call("habitResume", params, undefined, options); }
-  /** Import Opml @param {BodyInit} body @returns {Promise<import('./curodav-api.types.js').FeedImported>} */
+  /** Import Opml @param {BodyInit} body @returns {Promise<import('./curo-api.types.js').FeedImported>} */
   importOpml(body, options) { return this.call("importOpml", undefined, body, options); }
-  /** Keep Link @param {{app: string, kind: string, item: string}} params @param {import('./curodav-api.types.js').AppLinkBody} body @returns {Promise<import('./curodav-api.types.js').AppLink>} */
+  /** Keep Link @param {{app: string, kind: string, item: string}} params @param {import('./curo-api.types.js').AppLinkBody} body @returns {Promise<import('./curo-api.types.js').AppLink>} */
   keepAppLink(params, body, options) { return this.call("keepAppLink", params, body, options); }
-  /** Keep Links @param {{app: string}} params @param {import('./curodav-api.types.js').AppLinksBody} body @returns {Promise<import('./curodav-api.types.js').AppLinksKept>} */
+  /** Keep Links @param {{app: string}} params @param {import('./curo-api.types.js').AppLinksBody} body @returns {Promise<import('./curo-api.types.js').AppLinksKept>} */
   keepAppLinks(params, body, options) { return this.call("keepAppLinks", params, body, options); }
-  /** Reading statistics: time read, progress, books finished, streaks, for the week, month, year or all time. @param {{range?: string}} [params] @returns {Promise<import('./curodav-api.types.js').ReadingStats>} */
+  /** Reading statistics: time read, progress, books finished, streaks, for the week, month, year or all time. @param {{range?: string}} [params] @returns {Promise<import('./curo-api.types.js').ReadingStats>} */
   libraryStats(params, options) { return this.call("libraryStats", params, undefined, options); }
-  /** List Links @param {{app: string, kind?: string, tag?: string, space?: string, day?: string, cursor?: string, limit?: number}} params @returns {Promise<import('./curodav-api.types.js').AppLinkPage>} */
+  /** List Links @param {{app: string, kind?: string, tag?: string, space?: string, day?: string, cursor?: string, limit?: number}} params @returns {Promise<import('./curo-api.types.js').AppLinkPage>} */
   listAppLinks(params, options) { return this.call("listAppLinks", params, undefined, options); }
-  /** List Changes @param {{since?: string, areas?: string, limit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').Changes>} */
+  /** List Changes @param {{since?: string, areas?: string, limit?: number}} [params] @returns {Promise<import('./curo-api.types.js').Changes>} */
   listChanges(params, options) { return this.call("listChanges", params, undefined, options); }
-  /** List Citations @param {{q?: string, types?: (Array<string>|null), cursor?: string, limit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').CitationPage>} */
+  /** List Citations @param {{q?: string, types?: (Array<string>|null), cursor?: string, limit?: number}} [params] @returns {Promise<import('./curo-api.types.js').CitationPage>} */
   listCitations(params, options) { return this.call("listCitations", params, undefined, options); }
-  /** List Contacts @param {{q?: string, updated_since?: string, include_archived?: boolean}} [params] @returns {Promise<import('./curodav-api.types.js').Contacts>} */
+  /** List Contacts @param {{q?: string, updated_since?: string, include_archived?: boolean}} [params] @returns {Promise<import('./curo-api.types.js').Contacts>} */
   listContacts(params, options) { return this.call("listContacts", params, undefined, options); }
-  /** List Entries @param {{q?: string, kind?: string, subject?: string}} [params] @returns {Promise<import('./curodav-api.types.js').Entries>} */
+  /** List Entries @param {{q?: string, kind?: string, subject?: string}} [params] @returns {Promise<import('./curo-api.types.js').Entries>} */
   listEntries(params, options) { return this.call("listEntries", params, undefined, options); }
-  /** List Entry Kinds @returns {Promise<import('./curodav-api.types.js').EntryKinds>} */
+  /** List Entry Kinds @returns {Promise<import('./curo-api.types.js').EntryKinds>} */
   listEntryKinds(options) { return this.call("listEntryKinds", undefined, undefined, options); }
-  /** List Entry Subjects @returns {Promise<import('./curodav-api.types.js').EntrySubjects>} */
+  /** List Entry Subjects @returns {Promise<import('./curo-api.types.js').EntrySubjects>} */
   listEntrySubjects(options) { return this.call("listEntrySubjects", undefined, undefined, options); }
-  /** List Events @param {{start?: string, end?: string, tag?: string, cursor?: string, limit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').EventPage>} */
+  /** List Events @param {{start?: string, end?: string, tag?: string, cursor?: string, limit?: number}} [params] @returns {Promise<import('./curo-api.types.js').EventPage>} */
   listEvents(params, options) { return this.call("listEvents", params, undefined, options); }
-  /** List Exams @param {{semester_uid?: string, discipline?: string, upcoming?: boolean}} [params] @returns {Promise<import('./curodav-api.types.js').UniversityExams>} */
+  /** List Exams @param {{semester_uid?: string, discipline?: string, upcoming?: boolean}} [params] @returns {Promise<import('./curo-api.types.js').UniversityExams>} */
   listExams(params, options) { return this.call("listExams", params, undefined, options); }
-  /** List Items @param {{source?: string, state?: string, q?: string, before?: string, importance?: string, limit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').FeedItems>} */
+  /** List Items @param {{source?: string, state?: string, q?: string, before?: string, importance?: string, limit?: number}} [params] @returns {Promise<import('./curo-api.types.js').FeedItems>} */
   listFeedItems(params, options) { return this.call("listFeedItems", params, undefined, options); }
-  /** List Feeds @returns {Promise<import('./curodav-api.types.js').FeedSources>} */
+  /** List Feeds @returns {Promise<import('./curo-api.types.js').FeedSources>} */
   listFeeds(options) { return this.call("listFeeds", undefined, undefined, options); }
-  /** List Files @param {{path?: string}} [params] @returns {Promise<import('./curodav-api.types.js').FileFolder>} */
+  /** List Files @param {{path?: string}} [params] @returns {Promise<import('./curo-api.types.js').FileFolder>} */
   listFiles(params, options) { return this.call("listFiles", params, undefined, options); }
-  /** List Habits @returns {Promise<import('./curodav-api.types.js').HabitList>} */
+  /** List Habits @returns {Promise<import('./curo-api.types.js').HabitList>} */
   listHabits(options) { return this.call("listHabits", undefined, undefined, options); }
-  /** List Links @param {{q?: string}} [params] @returns {Promise<import('./curodav-api.types.js').FeedLinks>} */
+  /** List Links @param {{q?: string}} [params] @returns {Promise<import('./curo-api.types.js').FeedLinks>} */
   listLinks(params, options) { return this.call("listLinks", params, undefined, options); }
-  /** Every Markdown file in α and the volumes in one answer, for a computer that keeps its notes in step. @returns {Promise<import('./curodav-api.types.js').FileNotes>} */
+  /** Every Markdown file in α and the volumes in one answer, for a computer that keeps its notes in step. @returns {Promise<import('./curo-api.types.js').FileNotes>} */
   listNoteFiles(options) { return this.call("listNoteFiles", undefined, undefined, options); }
-  /** List Note Versions @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').NoteVersions>} */
+  /** List Note Versions @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').NoteVersions>} */
   listNoteVersions(params, options) { return this.call("listNoteVersions", params, undefined, options); }
-  /** List Notes @param {{space?: string, tag?: string, note_type?: string, updated_since?: string, cursor?: string, limit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').NotePage>} */
+  /** List Notes @param {{space?: string, tag?: string, note_type?: string, updated_since?: string, cursor?: string, limit?: number}} [params] @returns {Promise<import('./curo-api.types.js').NotePage>} */
   listNotes(params, options) { return this.call("listNotes", params, undefined, options); }
-  /** Notebook Sources, the works notes cite, by title. @param {{q?: string, limit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').SourcePage>} */
+  /** Notebook Sources, the works notes cite, by title. @param {{q?: string, limit?: number}} [params] @returns {Promise<import('./curo-api.types.js').SourcePage>} */
   listSources(params, options) { return this.call("listSources", params, undefined, options); }
-  /** List Spaces @returns {Promise<import('./curodav-api.types.js').Spaces>} */
+  /** List Spaces @returns {Promise<import('./curo-api.types.js').Spaces>} */
   listSpaces(options) { return this.call("listSpaces", undefined, undefined, options); }
-  /** List Tags @param {{space?: string}} [params] @returns {Promise<import('./curodav-api.types.js').Tags>} */
+  /** List Tags @param {{space?: string}} [params] @returns {Promise<import('./curo-api.types.js').Tags>} */
   listTags(params, options) { return this.call("listTags", params, undefined, options); }
-  /** List Tasks @param {{status?: string, tag?: string, due_before?: string, due_after?: string, cursor?: string, limit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').TaskPage>} */
+  /** List Tasks @param {{status?: string, tag?: string, due_before?: string, due_after?: string, cursor?: string, limit?: number}} [params] @returns {Promise<import('./curo-api.types.js').TaskPage>} */
   listTasks(params, options) { return this.call("listTasks", params, undefined, options); }
-  /** Each day's time allocations from `start` to `end` (both YYYY-MM-DD, at most 42 days), rules and hand-made ones together. @param {{start: string, end?: string}} params @returns {Promise<import('./curodav-api.types.js').TimeAllocations>} */
+  /** Each day's time allocations from `start` to `end` (both YYYY-MM-DD, at most 42 days), rules and hand-made ones together. @param {{start: string, end?: string}} params @returns {Promise<import('./curo-api.types.js').TimeAllocations>} */
   listTimeAllocations(params, options) { return this.call("listTimeAllocations", params, undefined, options); }
-  /** Mark Item @param {{uid: string}} params @param {import('./curodav-api.types.js').FeedItemBody} body @returns {Promise<import('./curodav-api.types.js').FeedItem>} */
+  /** Mark Item @param {{uid: string}} params @param {import('./curo-api.types.js').FeedItemBody} body @returns {Promise<import('./curo-api.types.js').FeedItem>} */
   markFeedItem(params, body, options) { return this.call("markFeedItem", params, body, options); }
-  /** Mark All Read @param {import('./curodav-api.types.js').FeedReadBody} body @returns {Promise<import('./curodav-api.types.js').FeedMarked>} */
+  /** Mark All Read @param {import('./curo-api.types.js').FeedReadBody} body @returns {Promise<import('./curo-api.types.js').FeedMarked>} */
   markFeedsRead(body, options) { return this.call("markFeedsRead", undefined, body, options); }
-  /** Adds a browse or search result to the library, with its status and rating. @param {import('./curodav-api.types.js').MediaNewBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Adds a browse or search result to the library, with its status and rating. @param {import('./curo-api.types.js').MediaNewBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaAdd(body, options) { return this.call("mediaAdd", undefined, body, options); }
-  /** Media Add Bookmark @param {{uid: string}} params @param {import('./curodav-api.types.js').BookmarkBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Media Add Bookmark @param {{uid: string}} params @param {import('./curo-api.types.js').BookmarkBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaAddBookmark(params, body, options) { return this.call("mediaAddBookmark", params, body, options); }
-  /** The Add window: {"chosen", "kind", "status", "token"}; the token names a file sent to /media/incoming before. A manga folder comes as "folder" (plack_web.add_manga) instead of a token. @param {import('./curodav-api.types.js').MediaAddBody} body @returns {Promise<import('./curodav-api.types.js').MediaAdded>} */
+  /** The Add window: {"chosen", "kind", "status", "token"}; the token names a file sent to /media/incoming before. A manga folder comes as "folder" (plack_web.add_manga) instead of a token. @param {import('./curo-api.types.js').MediaAddBody} body @returns {Promise<import('./curo-api.types.js').MediaAdded>} */
   mediaAddEntry(body, options) { return this.call("mediaAddEntry", undefined, body, options); }
-  /** Media Add Highlight @param {{uid: string}} params @param {import('./curodav-api.types.js').HighlightBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Media Add Highlight @param {{uid: string}} params @param {import('./curo-api.types.js').HighlightBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaAddHighlight(params, body, options) { return this.call("mediaAddHighlight", params, body, options); }
-  /** Add To Collection @param {{uid: string}} params @param {import('./curodav-api.types.js').EntriesBody} body @returns {Promise<import('./curodav-api.types.js').MediaCollectionAdded>} */
+  /** Add To Collection @param {{uid: string}} params @param {import('./curo-api.types.js').EntriesBody} body @returns {Promise<import('./curo-api.types.js').MediaCollectionAdded>} */
   mediaAddToCollection(params, body, options) { return this.call("mediaAddToCollection", params, body, options); }
-  /** Other works by an author, from the sources. @param {{name: string}} params @returns {Promise<import('./curodav-api.types.js').MediaFoundList>} */
+  /** Other works by an author, from the sources. @param {{name: string}} params @returns {Promise<import('./curo-api.types.js').MediaFoundList>} */
   mediaAuthor(params, options) { return this.call("mediaAuthor", params, undefined, options); }
-  /** Lists of things to add: trending, popular and highest rated, from the lookup sources. @param {{kind: string, genre?: string, year?: number}} params @returns {Promise<import('./curodav-api.types.js').BrowseLists>} */
+  /** Lists of things to add: trending, popular and highest rated, from the lookup sources. @param {{kind: string, genre?: string, year?: number}} params @returns {Promise<import('./curo-api.types.js').BrowseLists>} */
   mediaBrowse(params, options) { return this.call("mediaBrowse", params, undefined, options); }
   /** Media Browse Cover @param {{u: string}} params @returns {Promise<Blob>} */
   mediaBrowseCover(params, options) { return this.call("mediaBrowseCover", params, undefined, options); }
-  /** {"picks": [{"uid", "fields": [names]}]}: writes the ticked proposals as one run. @param {import('./curodav-api.types.js').ReviewPicksBody} body @returns {Promise<import('./curodav-api.types.js').MediaApplied>} */
+  /** {"picks": [{"uid", "fields": [names]}]}: writes the ticked proposals as one run. @param {import('./curo-api.types.js').ReviewPicksBody} body @returns {Promise<import('./curo-api.types.js').MediaApplied>} */
   mediaCareApply(body, options) { return this.call("mediaCareApply", undefined, body, options); }
-  /** Names that are spellings of one author. @returns {Promise<import('./curodav-api.types.js').MediaAuthorGroups>} */
+  /** Names that are spellings of one author. @returns {Promise<import('./curo-api.types.js').MediaAuthorGroups>} */
   mediaCareAuthors(options) { return this.call("mediaCareAuthors", undefined, undefined, options); }
-  /** Care Dismiss @param {import('./curodav-api.types.js').WorksBody} body @returns {Promise<import('./curodav-api.types.js').MediaDismissed>} */
+  /** Care Dismiss @param {import('./curo-api.types.js').WorksBody} body @returns {Promise<import('./curo-api.types.js').MediaDismissed>} */
   mediaCareDismiss(body, options) { return this.call("mediaCareDismiss", undefined, body, options); }
-  /** What counts as a double besides the same title; each left out stays as it was. @param {import('./curodav-api.types.js').DoublesRuleBody} body @returns {Promise<import('./curodav-api.types.js').MediaDoublesRule>} */
+  /** What counts as a double besides the same title; each left out stays as it was. @param {import('./curo-api.types.js').DoublesRuleBody} body @returns {Promise<import('./curo-api.types.js').MediaDoublesRule>} */
   mediaCareDoublesRule(body, options) { return this.call("mediaCareDoublesRule", undefined, body, options); }
-  /** Care Duplicates @returns {Promise<import('./curodav-api.types.js').MediaDuplicates>} */
+  /** Care Duplicates @returns {Promise<import('./curo-api.types.js').MediaDuplicates>} */
   mediaCareDuplicates(options) { return this.call("mediaCareDuplicates", undefined, undefined, options); }
-  /** Books without an entry (new), entries whose book is gone (gone) and folders not named after their book (moved). @returns {Promise<import('./curodav-api.types.js').MediaCareFiles>} */
+  /** Books without an entry (new), entries whose book is gone (gone) and folders not named after their book (moved). @returns {Promise<import('./curo-api.types.js').MediaCareFiles>} */
   mediaCareFiles(options) { return this.call("mediaCareFiles", undefined, undefined, options); }
-  /** Books without an entry get one, in the background. @returns {Promise<import('./curodav-api.types.js').MediaStarted>} */
+  /** Books without an entry get one, in the background. @returns {Promise<import('./curo-api.types.js').MediaStarted>} */
   mediaCareFilesAdd(options) { return this.call("mediaCareFilesAdd", undefined, undefined, options); }
-  /** {"editions": [...]}: entries whose book is gone become Cited works. @param {import('./curodav-api.types.js').EditionsBody} body @returns {Promise<import('./curodav-api.types.js').MediaForgotten>} */
+  /** {"editions": [...]}: entries whose book is gone become Cited works. @param {import('./curo-api.types.js').EditionsBody} body @returns {Promise<import('./curo-api.types.js').MediaForgotten>} */
   mediaCareFilesForget(body, options) { return this.call("mediaCareFilesForget", undefined, body, options); }
-  /** {"books": [store uuids]}: each moves to the Author/Title folder its details give; one Undo. @param {import('./curodav-api.types.js').BooksBody} body @returns {Promise<import('./curodav-api.types.js').MediaTidied>} */
+  /** {"books": [store uuids]}: each moves to the Author/Title folder its details give; one Undo. @param {import('./curo-api.types.js').BooksBody} body @returns {Promise<import('./curo-api.types.js').MediaTidied>} */
   mediaCareFilesTidy(body, options) { return this.call("mediaCareFilesTidy", undefined, body, options); }
-  /** {"uids": [...]}: looked up online (at most 25 a run); what a sure match would fill waits in Review. @param {import('./curodav-api.types.js').WorksBody} body @returns {Promise<import('./curodav-api.types.js').MediaLookedUp>} */
+  /** {"uids": [...]}: looked up online (at most 25 a run); what a sure match would fill waits in Review. @param {import('./curo-api.types.js').WorksBody} body @returns {Promise<import('./curo-api.types.js').MediaLookedUp>} */
   mediaCareFind(body, options) { return this.call("mediaCareFind", undefined, body, options); }
-  /** Care First Words @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').MediaFirstWords>} */
+  /** Care First Words @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').MediaFirstWords>} */
   mediaCareFirstWords(params, options) { return this.call("mediaCareFirstWords", params, undefined, options); }
-  /** Care History @returns {Promise<import('./curodav-api.types.js').MediaChanges>} */
+  /** Care History @returns {Promise<import('./curo-api.types.js').MediaChanges>} */
   mediaCareHistory(options) { return this.call("mediaCareHistory", undefined, undefined, options); }
-  /** Care Job @returns {Promise<import('./curodav-api.types.js').MediaCareJob>} */
+  /** Care Job @returns {Promise<import('./curo-api.types.js').MediaCareJob>} */
   mediaCareJob(options) { return this.call("mediaCareJob", undefined, undefined, options); }
-  /** {"names": [...], "into": name}. @param {import('./curodav-api.types.js').MergeAuthorsBody} body @returns {Promise<import('./curodav-api.types.js').MediaMerged>} */
+  /** {"names": [...], "into": name}. @param {import('./curo-api.types.js').MergeAuthorsBody} body @returns {Promise<import('./curo-api.types.js').MediaMerged>} */
   mediaCareMerge(body, options) { return this.call("mediaCareMerge", undefined, body, options); }
-  /** The entry kept takes over the others' tracking, ratings, highlights, collections and missing details; the others are deleted, their files to the Explorer's Bin. @param {import('./curodav-api.types.js').MergeDoublesBody} body @returns {Promise<import('./curodav-api.types.js').MediaDoublesMerged>} */
+  /** The entry kept takes over the others' tracking, ratings, highlights, collections and missing details; the others are deleted, their files to the Explorer's Bin. @param {import('./curo-api.types.js').MergeDoublesBody} body @returns {Promise<import('./curo-api.types.js').MediaDoublesMerged>} */
   mediaCareMergeDoubles(body, options) { return this.call("mediaCareMergeDoubles", undefined, body, options); }
-  /** Entries without an author, a year, a cover or genres, and what each lacks. @returns {Promise<import('./curodav-api.types.js').MediaMissing>} */
+  /** Entries without an author, a year, a cover or genres, and what each lacks. @returns {Promise<import('./curo-api.types.js').MediaMissing>} */
   mediaCareMissing(options) { return this.call("mediaCareMissing", undefined, undefined, options); }
-  /** Review in one call: figures, proposals not skipped, book files to look at, the run. @returns {Promise<import('./curodav-api.types.js').MediaCareOverview>} */
+  /** Review in one call: figures, proposals not skipped, book files to look at, the run. @returns {Promise<import('./curo-api.types.js').MediaCareOverview>} */
   mediaCareOverview(options) { return this.call("mediaCareOverview", undefined, undefined, options); }
-  /** Keep my own details: lookups (the whole-library run and picked ones) leave these entries alone; own=false lets them in again. @param {import('./curodav-api.types.js').OwnDetailsBody} body @returns {Promise<import('./curodav-api.types.js').MediaOwnDetails>} */
+  /** Keep my own details: lookups (the whole-library run and picked ones) leave these entries alone; own=false lets them in again. @param {import('./curo-api.types.js').OwnDetailsBody} body @returns {Promise<import('./curo-api.types.js').MediaOwnDetails>} */
   mediaCareOwn(body, options) { return this.call("mediaCareOwn", undefined, body, options); }
-  /** Details found online or in keywords that wait to be ticked. @returns {Promise<import('./curodav-api.types.js').MediaReview>} */
+  /** Details found online or in keywords that wait to be ticked. @returns {Promise<import('./curo-api.types.js').MediaReview>} */
   mediaCareReview(options) { return this.call("mediaCareReview", undefined, undefined, options); }
-  /** Tidies the whole library (no `uids`) or looks up the entries given, in the background: sure matches are written as one change with one Undo, the rest wait in Review. @param {import('./curodav-api.types.js').CareRunBody} body @returns {Promise<import('./curodav-api.types.js').MediaCareJob>} */
+  /** Tidies the whole library (no `uids`) or looks up the entries given, in the background: sure matches are written as one change with one Undo, the rest wait in Review. @param {import('./curo-api.types.js').CareRunBody} body @returns {Promise<import('./curo-api.types.js').MediaCareJob>} */
   mediaCareRun(body, options) { return this.call("mediaCareRun", undefined, body, options); }
-  /** {"keys": [...], "skip": true}: proposals hidden until shown again ({"keys": [], "skip": false} shows them all). @param {import('./curodav-api.types.js').CareSkipBody} body @returns {Promise<import('./curodav-api.types.js').MediaSkipped>} */
+  /** {"keys": [...], "skip": true}: proposals hidden until shown again ({"keys": [], "skip": false} shows them all). @param {import('./curo-api.types.js').CareSkipBody} body @returns {Promise<import('./curo-api.types.js').MediaSkipped>} */
   mediaCareSkip(body, options) { return this.call("mediaCareSkip", undefined, body, options); }
-  /** Care Suggest @param {import('./curodav-api.types.js').WorksBody} body @returns {Promise<import('./curodav-api.types.js').MediaLookedUp>} */
+  /** Care Suggest @param {import('./curo-api.types.js').WorksBody} body @returns {Promise<import('./curo-api.types.js').MediaLookedUp>} */
   mediaCareSuggest(body, options) { return this.call("mediaCareSuggest", undefined, body, options); }
-  /** Care Undo @param {{change: string}} params @returns {Promise<import('./curodav-api.types.js').MediaUndone>} */
+  /** Care Undo @param {{change: string}} params @returns {Promise<import('./curo-api.types.js').MediaUndone>} */
   mediaCareUndo(params, options) { return this.call("mediaCareUndo", params, undefined, options); }
-  /** Change Collection @param {{uid: string}} params @param {import('./curodav-api.types.js').MediaCollectionBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Change Collection @param {{uid: string}} params @param {import('./curo-api.types.js').MediaCollectionBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaChangeCollection(params, body, options) { return this.call("mediaChangeCollection", params, body, options); }
-  /** Media Change Highlight @param {{uid: string, highlight: string}} params @param {import('./curodav-api.types.js').HighlightChangeBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Media Change Highlight @param {{uid: string, highlight: string}} params @param {import('./curo-api.types.js').HighlightChangeBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaChangeHighlight(params, body, options) { return this.call("mediaChangeHighlight", params, body, options); }
-  /** Media Citation @param {{uid: string, edition?: string}} params @returns {Promise<import('./curodav-api.types.js').CitationForms>} */
+  /** Media Citation @param {{uid: string, edition?: string}} params @returns {Promise<import('./curo-api.types.js').CitationForms>} */
   mediaCitation(params, options) { return this.call("mediaCitation", params, undefined, options); }
-  /** Takes the entry's own cover off; one found online shows again. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').MediaEntry>} */
+  /** Takes the entry's own cover off; one found online shows again. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').MediaEntry>} */
   mediaClearCover(params, options) { return this.call("mediaClearCover", params, undefined, options); }
-  /** Keeps the picture sent; without a file it is removed. @param {{uid: string}} params @param {import('./curodav-api.types.js').Body_mediaCollectionPicture|FormData} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Keeps the picture sent; without a file it is removed. @param {{uid: string}} params @param {import('./curo-api.types.js').Body_mediaCollectionPicture|FormData} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaCollectionPicture(params, body, options) { return this.call("mediaCollectionPicture", params, body, options); }
   /** The picture of a collection; `picture` in the list is its address, new with every change. @param {{uid: string}} params @returns {Promise<Blob>} */
   mediaCollectionPictureFile(params, options) { return this.call("mediaCollectionPictureFile", params, undefined, options); }
   /** The cover; `size` asks for a smaller JPEG for grids. @param {{uid: string, size?: number}} params @returns {Promise<Blob>} */
   mediaCover(params, options) { return this.call("mediaCover", params, undefined, options); }
-  /** The dictionary the web reader shows for selected words. @param {{q?: string, lang?: string}} [params] @returns {Promise<import('./curodav-api.types.js').WordDefinition>} */
+  /** The dictionary the web reader shows for selected words. @param {{q?: string, lang?: string}} [params] @returns {Promise<import('./curo-api.types.js').WordDefinition>} */
   mediaDefine(params, options) { return this.call("mediaDefine", params, undefined, options); }
-  /** Deletes the entry; its files go to the Explorer's Bin, `binned` of them. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').MediaDeleted>} */
+  /** Deletes the entry; its files go to the Explorer's Bin, `binned` of them. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').MediaDeleted>} */
   mediaDelete(params, options) { return this.call("mediaDelete", params, undefined, options); }
-  /** The collection goes; its entries stay in the library. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** The collection goes; its entries stay in the library. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaDeleteCollection(params, options) { return this.call("mediaDeleteCollection", params, undefined, options); }
-  /** Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on. @param {{uid: string}} params @param {import('./curodav-api.types.js').MediaDetailsBody} body @returns {Promise<import('./curodav-api.types.js').MediaEntry>} */
+  /** Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on. @param {{uid: string}} params @param {import('./curo-api.types.js').MediaDetailsBody} body @returns {Promise<import('./curo-api.types.js').MediaEntry>} */
   mediaDetails(params, body, options) { return this.call("mediaDetails", params, body, options); }
   /** A book file, with Range support so a download can resume. @param {{uid: string, edition: string, format: string}} params @returns {Promise<Blob>} */
   mediaFile(params, options) { return this.call("mediaFile", params, undefined, options); }
-  /** Forgets the place read or played; status, dates and watched episodes stay. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Forgets the place read or played; status, dates and watched episodes stay. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaForgetPlace(params, options) { return this.call("mediaForgetPlace", params, undefined, options); }
-  /** A file is sent once and kept aside; the answer is what it says about itself, and its token for /media/add. `part`: one file of a manga folder, only kept until Add joins them. @param {{part?: boolean}} [params] @param {import('./curodav-api.types.js').Body_mediaIncoming|FormData} body @returns {Promise<import('./curodav-api.types.js').MediaIncoming>} */
+  /** A file is sent once and kept aside; the answer is what it says about itself, and its token for /media/add. `part`: one file of a manga folder, only kept until Add joins them. @param {{part?: boolean}} [params] @param {import('./curo-api.types.js').Body_mediaIncoming|FormData} body @returns {Promise<import('./curo-api.types.js').MediaIncoming>} */
   mediaIncoming(params, body, options) { return this.call("mediaIncoming", params, body, options); }
-  /** Incoming Drop @param {{waiting: string}} params @returns {Promise<import('./curodav-api.types.js').MediaIncomingDropped>} */
+  /** Incoming Drop @param {{waiting: string}} params @returns {Promise<import('./curo-api.types.js').MediaIncomingDropped>} */
   mediaIncomingDrop(params, options) { return this.call("mediaIncomingDrop", params, undefined, options); }
-  /** An entry's details, its rating with the criteria, its videos and its reference. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').MediaEntry>} */
+  /** An entry's details, its rating with the criteria, its videos and its reference. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').MediaEntry>} */
   mediaItem(params, options) { return this.call("mediaItem", params, undefined, options); }
-  /** Media Items @param {{since?: string}} [params] @returns {Promise<import('./curodav-api.types.js').Catalogue>} */
+  /** Media Items @param {{since?: string}} [params] @returns {Promise<import('./curo-api.types.js').Catalogue>} */
   mediaItems(params, options) { return this.call("mediaItems", params, undefined, options); }
-  /** Every entry with what a cover or a row shows, the collections, the genre list, the rating scale and the status words. Sent with an ETag: asked again with If-None-Match, an unchanged library is a short 304. @returns {Promise<import('./curodav-api.types.js').MediaLibrary>} */
+  /** Every entry with what a cover or a row shows, the collections, the genre list, the rating scale and the status words. Sent with an ETag: asked again with If-None-Match, an unchanged library is a short 304. @returns {Promise<import('./curo-api.types.js').MediaLibrary>} */
   mediaLibrary(options) { return this.call("mediaLibrary", undefined, undefined, options); }
-  /** Media Lookups @returns {Promise<import('./curodav-api.types.js').LookupSources>} */
+  /** Media Lookups @returns {Promise<import('./curo-api.types.js').LookupSources>} */
   mediaLookups(options) { return this.call("mediaLookups", undefined, undefined, options); }
-  /** {"status"}, {"rating"} or {"criteria": {name: value}}, in the library's own scale; answers the rating as it is now. @param {{uid: string}} params @param {import('./curodav-api.types.js').MediaMarkBody} body @returns {Promise<import('./curodav-api.types.js').MediaMarked>} */
+  /** {"status"}, {"rating"} or {"criteria": {name: value}}, in the library's own scale; answers the rating as it is now. @param {{uid: string}} params @param {import('./curo-api.types.js').MediaMarkBody} body @returns {Promise<import('./curo-api.types.js').MediaMarked>} */
   mediaMark(params, body, options) { return this.call("mediaMark", params, body, options); }
-  /** {"name", "description", "icon", "entries"} for a hand-picked one, or "rules" for one that fills itself. @param {import('./curodav-api.types.js').MediaCollectionBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** {"name", "description", "icon", "entries"} for a hand-picked one, or "rules" for one that fills itself. @param {import('./curo-api.types.js').MediaCollectionBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaNewCollection(body, options) { return this.call("mediaNewCollection", undefined, body, options); }
-  /** A new note about the entry, with the entry in its bibliography; `url` is where it opens on the web. @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').NoteMade>} */
+  /** A new note about the entry, with the entry in its bibliography; `url` is where it opens on the web. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').NoteMade>} */
   mediaNewNote(params, options) { return this.call("mediaNewNote", params, undefined, options); }
-  /** Media Now @param {{finished_days?: number}} [params] @returns {Promise<import('./curodav-api.types.js').CitationsNow>} */
+  /** Media Now @param {{finished_days?: number}} [params] @returns {Promise<import('./curo-api.types.js').CitationsNow>} */
   mediaNow(params, options) { return this.call("mediaNow", params, undefined, options); }
-  /** Who has a picture of their own and when it was set; the library's `people_pictures` says the same. @returns {Promise<import('./curodav-api.types.js').MediaPeoplePictures>} */
+  /** Who has a picture of their own and when it was set; the library's `people_pictures` says the same. @returns {Promise<import('./curo-api.types.js').MediaPeoplePictures>} */
   mediaPeoplePictures(options) { return this.call("mediaPeoplePictures", undefined, undefined, options); }
   /** A person's own picture, scaled to fit `size` pixels when one is given; 404 when they have none. Kept a week by a browser when the address carries `v` (the time it was set), with an ETag either way. @param {{name?: string, size?: number}} [params] @returns {Promise<Blob>} */
   mediaPersonPictureFile(params, options) { return this.call("mediaPersonPictureFile", params, undefined, options); }
-  /** Body: {"cfi", "fraction", "at"}. Not logged: a reader sends it every few pages. @param {{uid: string}} params @param {import('./curodav-api.types.js').MediaPositionBody} body @returns {Promise<import('./curodav-api.types.js').ReadingPlaceSaved>} */
+  /** Body: {"cfi", "fraction", "at"}. Not logged: a reader sends it every few pages. @param {{uid: string}} params @param {import('./curo-api.types.js').MediaPositionBody} body @returns {Promise<import('./curo-api.types.js').ReadingPlaceSaved>} */
   mediaPosition(params, body, options) { return this.call("mediaPosition", params, body, options); }
-  /** Media Rating @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').MediaRating>} */
+  /** Media Rating @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').MediaRating>} */
   mediaRating(params, options) { return this.call("mediaRating", params, undefined, options); }
-  /** Media Reading @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').BookReading>} */
+  /** Media Reading @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').BookReading>} */
   mediaReading(params, options) { return this.call("mediaReading", params, undefined, options); }
   /** Media Remove Bookmark @param {{uid: string, bookmark: string}} params @returns {Promise<null>} */
   mediaRemoveBookmark(params, options) { return this.call("mediaRemoveBookmark", params, undefined, options); }
-  /** Remove From Collection @param {{uid: string}} params @param {import('./curodav-api.types.js').EntriesBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Remove From Collection @param {{uid: string}} params @param {import('./curo-api.types.js').EntriesBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaRemoveFromCollection(params, body, options) { return this.call("mediaRemoveFromCollection", params, body, options); }
   /** Media Remove Highlight @param {{uid: string, highlight: string}} params @returns {Promise<null>} */
   mediaRemoveHighlight(params, options) { return this.call("mediaRemoveHighlight", params, undefined, options); }
-  /** {"genres": [...] or null, "scale": key, "source": {"key", "on"}}. @param {import('./curodav-api.types.js').MediaSettingsBody} body @returns {Promise<import('./curodav-api.types.js').MediaSettings>} */
+  /** {"genres": [...] or null, "scale": key, "source": {"key", "on"}}. @param {import('./curo-api.types.js').MediaSettingsBody} body @returns {Promise<import('./curo-api.types.js').MediaSettings>} */
   mediaSaveSettings(body, options) { return this.call("mediaSaveSettings", undefined, body, options); }
-  /** Media Search @param {{kind: string, q: string}} params @returns {Promise<import('./curodav-api.types.js').MediaFoundList>} */
+  /** Media Search @param {{kind: string, q: string}} params @returns {Promise<import('./curo-api.types.js').MediaFoundList>} */
   mediaSearch(params, options) { return this.call("mediaSearch", params, undefined, options); }
-  /** Looks in the sources of several kinds at once (`kinds` joined by commas), a section for each. @param {{kinds: string, q: string}} params @returns {Promise<import('./curodav-api.types.js').MediaFoundByKind>} */
+  /** Looks in the sources of several kinds at once (`kinds` joined by commas), a section for each. @param {{kinds: string, q: string}} params @returns {Promise<import('./curo-api.types.js').MediaFoundByKind>} */
   mediaSearchKinds(params, options) { return this.call("mediaSearchKinds", params, undefined, options); }
-  /** Set Cover @param {{uid: string}} params @param {import('./curodav-api.types.js').Body_mediaSetCover|FormData} body @returns {Promise<import('./curodav-api.types.js').MediaEntry>} */
+  /** Set Cover @param {{uid: string}} params @param {import('./curo-api.types.js').Body_mediaSetCover|FormData} body @returns {Promise<import('./curo-api.types.js').MediaEntry>} */
   mediaSetCover(params, body, options) { return this.call("mediaSetCover", params, body, options); }
-  /** Keeps the picture sent as the person's own, shown wherever their name stands; without a file it is removed. @param {import('./curodav-api.types.js').Body_mediaSetPersonPicture|FormData} body @returns {Promise<import('./curodav-api.types.js').MediaPersonPicture>} */
+  /** Keeps the picture sent as the person's own, shown wherever their name stands; without a file it is removed. @param {import('./curo-api.types.js').Body_mediaSetPersonPicture|FormData} body @returns {Promise<import('./curo-api.types.js').MediaPersonPicture>} */
   mediaSetPersonPicture(body, options) { return this.call("mediaSetPersonPicture", undefined, body, options); }
-  /** Settings @returns {Promise<import('./curodav-api.types.js').MediaSettings>} */
+  /** Settings @returns {Promise<import('./curo-api.types.js').MediaSettings>} */
   mediaSettings(options) { return this.call("mediaSettings", undefined, undefined, options); }
-  /** The shelves Search shows before anything is typed, kept on disk so they show at once; old ones are fetched again after. @returns {Promise<import('./curodav-api.types.js').MediaStarter>} */
+  /** The shelves Search shows before anything is typed, kept on disk so they show at once; old ones are fetched again after. @returns {Promise<import('./curo-api.types.js').MediaStarter>} */
   mediaStarter(options) { return this.call("mediaStarter", undefined, undefined, options); }
-  /** Reading statistics for the week, month, year or all time. @param {{range?: string}} [params] @returns {Promise<import('./curodav-api.types.js').ReadingStats>} */
+  /** Reading statistics for the week, month, year or all time. @param {{range?: string}} [params] @returns {Promise<import('./curo-api.types.js').ReadingStats>} */
   mediaStats(params, options) { return this.call("mediaStats", params, undefined, options); }
-  /** Body: {"seconds", "day"}. Not logged, like the position. @param {{uid: string}} params @param {import('./curodav-api.types.js').MediaTimeBody} body @returns {Promise<import('./curodav-api.types.js').ReadingTime>} */
+  /** Body: {"seconds", "day"}. Not logged, like the position. @param {{uid: string}} params @param {import('./curo-api.types.js').MediaTimeBody} body @returns {Promise<import('./curo-api.types.js').ReadingTime>} */
   mediaTime(params, body, options) { return this.call("mediaTime", params, body, options); }
-  /** Media Tracking @param {{uid: string}} params @param {import('./curodav-api.types.js').MediaTrackingBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Media Tracking @param {{uid: string}} params @param {import('./curo-api.types.js').MediaTrackingBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaTracking(params, body, options) { return this.call("mediaTracking", params, body, options); }
-  /** This year's reading: seconds read and books finished. @returns {Promise<import('./curodav-api.types.js').MediaYear>} */
+  /** This year's reading: seconds read and books finished. @returns {Promise<import('./curo-api.types.js').MediaYear>} */
   mediaYear(options) { return this.call("mediaYear", undefined, undefined, options); }
-  /** Move File options.headers may name if-match. @param {import('./curodav-api.types.js').FileMoveBody} body @returns {Promise<import('./curodav-api.types.js').FileItem>} */
+  /** Move File options.headers may name if-match. @param {import('./curo-api.types.js').FileMoveBody} body @returns {Promise<import('./curo-api.types.js').FileItem>} */
   moveFile(body, options) { return this.call("moveFile", undefined, body, options); }
   /** An artist's own picture, as the web keeps it, scaled to fit `size` pixels when one is given; 404 when they have none. @param {{name?: string, size?: number}} [params] @returns {Promise<Blob>} */
   musicArtistPicture(params, options) { return this.call("musicArtistPicture", params, undefined, options); }
-  /** Add a song, second step: the checked details go into the file, which moves into the music. @param {{waiting: string}} params @param {import('./curodav-api.types.js').SongAddBody} body @returns {Promise<import('./curodav-api.types.js').MusicAddedSong>} */
+  /** Add a song, second step: the checked details go into the file, which moves into the music. @param {{waiting: string}} params @param {import('./curo-api.types.js').SongAddBody} body @returns {Promise<import('./curo-api.types.js').MusicAddedSong>} */
   musicCareAddSong(params, body, options) { return this.call("musicCareAddSong", params, body, options); }
-  /** Albums @returns {Promise<import('./curodav-api.types.js').MusicAlbums>} */
+  /** Albums @returns {Promise<import('./curo-api.types.js').MusicAlbums>} */
   musicCareAlbums(options) { return this.call("musicCareAlbums", undefined, undefined, options); }
-  /** Apply Loose @param {{track_id: string}} params @param {import('./curodav-api.types.js').SongMatchBody} body @returns {Promise<import('./curodav-api.types.js').MusicChanged>} */
+  /** Apply Loose @param {{track_id: string}} params @param {import('./curo-api.types.js').SongMatchBody} body @returns {Promise<import('./curo-api.types.js').MusicChanged>} */
   musicCareApplyLoose(params, body, options) { return this.call("musicCareApplyLoose", params, body, options); }
-  /** Apply Match @param {import('./curodav-api.types.js').SongsReleaseBody} body @returns {Promise<import('./curodav-api.types.js').MusicChanged>} */
+  /** Apply Match @param {import('./curo-api.types.js').SongsReleaseBody} body @returns {Promise<import('./curo-api.types.js').MusicChanged>} */
   musicCareApplyMatch(body, options) { return this.call("musicCareApplyMatch", undefined, body, options); }
-  /** Apply Names @param {import('./curodav-api.types.js').SongsNamesBody} body @returns {Promise<import('./curodav-api.types.js').MusicMoved>} */
+  /** Apply Names @param {import('./curo-api.types.js').SongsNamesBody} body @returns {Promise<import('./curo-api.types.js').MusicMoved>} */
   musicCareApplyNames(body, options) { return this.call("musicCareApplyNames", undefined, body, options); }
-  /** Artists @returns {Promise<import('./curodav-api.types.js').MusicCareArtists>} */
+  /** Artists @returns {Promise<import('./curo-api.types.js').MusicCareArtists>} */
   musicCareArtists(options) { return this.call("musicCareArtists", undefined, undefined, options); }
-  /** Change Artists @param {import('./curodav-api.types.js').MusicArtistNamesBody} body @returns {Promise<import('./curodav-api.types.js').MusicChanged>} */
+  /** Change Artists @param {import('./curo-api.types.js').MusicArtistNamesBody} body @returns {Promise<import('./curo-api.types.js').MusicChanged>} */
   musicCareChangeArtists(body, options) { return this.call("musicCareChangeArtists", undefined, body, options); }
-  /** Change Genres @param {import('./curodav-api.types.js').MusicNamesBody} body @returns {Promise<import('./curodav-api.types.js').MusicChanged>} */
+  /** Change Genres @param {import('./curo-api.types.js').MusicNamesBody} body @returns {Promise<import('./curo-api.types.js').MusicChanged>} */
   musicCareChangeGenres(body, options) { return this.call("musicCareChangeGenres", undefined, body, options); }
-  /** Change Song @param {{track_id: string}} params @param {import('./curodav-api.types.js').SongBody} body @returns {Promise<import('./curodav-api.types.js').MusicChanged>} */
+  /** Change Song @param {{track_id: string}} params @param {import('./curo-api.types.js').SongBody} body @returns {Promise<import('./curo-api.types.js').MusicChanged>} */
   musicCareChangeSong(params, body, options) { return this.call("musicCareChangeSong", params, body, options); }
-  /** Change Songs @param {import('./curodav-api.types.js').SongsChangeBody} body @returns {Promise<import('./curodav-api.types.js').MusicChanged>} */
+  /** Change Songs @param {import('./curo-api.types.js').SongsChangeBody} body @returns {Promise<import('./curo-api.types.js').MusicChanged>} */
   musicCareChangeSongs(body, options) { return this.call("musicCareChangeSongs", undefined, body, options); }
-  /** Changes @returns {Promise<import('./curodav-api.types.js').MusicChanges>} */
+  /** Changes @returns {Promise<import('./curo-api.types.js').MusicChanges>} */
   musicCareChanges(options) { return this.call("musicCareChanges", undefined, undefined, options); }
   /** Drop Song @param {{waiting: string}} params @returns {Promise<null>} */
   musicCareDropSong(params, options) { return this.call("musicCareDropSong", params, undefined, options); }
-  /** Duplicates @param {{artist?: boolean, title?: boolean, duration?: boolean}} [params] @returns {Promise<import('./curodav-api.types.js').MusicDuplicates>} */
+  /** Duplicates @param {{artist?: boolean, title?: boolean, duration?: boolean}} [params] @returns {Promise<import('./curo-api.types.js').MusicDuplicates>} */
   musicCareDuplicates(params, options) { return this.call("musicCareDuplicates", params, undefined, options); }
-  /** Empty Bin @returns {Promise<import('./curodav-api.types.js').MusicFreed>} */
+  /** Empty Bin @returns {Promise<import('./curo-api.types.js').MusicFreed>} */
   musicCareEmptyBin(options) { return this.call("musicCareEmptyBin", undefined, undefined, options); }
-  /** Fetch Lyrics @param {import('./curodav-api.types.js').SongsBody} body @returns {Promise<import('./curodav-api.types.js').MusicJob>} */
+  /** Fetch Lyrics @param {import('./curo-api.types.js').SongsBody} body @returns {Promise<import('./curo-api.types.js').MusicJob>} */
   musicCareFetchLyrics(body, options) { return this.call("musicCareFetchLyrics", undefined, body, options); }
-  /** Find Loose @param {{track_id: string, sound?: boolean, title?: string, artist?: string, album?: string}} params @returns {Promise<import('./curodav-api.types.js').MusicFoundSongs>} */
+  /** Find Loose @param {{track_id: string, sound?: boolean, title?: string, artist?: string, album?: string}} params @returns {Promise<import('./curo-api.types.js').MusicFoundSongs>} */
   musicCareFindLoose(params, options) { return this.call("musicCareFindLoose", params, undefined, options); }
-  /** Genres @returns {Promise<import('./curodav-api.types.js').MusicCareGenres>} */
+  /** Genres @returns {Promise<import('./curo-api.types.js').MusicCareGenres>} */
   musicCareGenres(options) { return this.call("musicCareGenres", undefined, undefined, options); }
-  /** MusicBrainz's candidates for a song recognised by its sound (AcoustID). @param {{track_id: string}} params @returns {Promise<import('./curodav-api.types.js').MusicFoundSongs>} */
+  /** MusicBrainz's candidates for a song recognised by its sound (AcoustID). @param {{track_id: string}} params @returns {Promise<import('./curo-api.types.js').MusicFoundSongs>} */
   musicCareIdentify(params, options) { return this.call("musicCareIdentify", params, undefined, options); }
-  /** Job @returns {Promise<import('./curodav-api.types.js').MusicJob>} */
+  /** Job @returns {Promise<import('./curo-api.types.js').MusicJob>} */
   musicCareJob(options) { return this.call("musicCareJob", undefined, undefined, options); }
-  /** Albums kept with their own details, never matched by themselves again; own false makes them matchable again. @param {import('./curodav-api.types.js').AlbumsOwnBody} body @returns {Promise<import('./curodav-api.types.js').MusicChanged>} */
+  /** Albums kept with their own details, never matched by themselves again; own false makes them matchable again. @param {import('./curo-api.types.js').AlbumsOwnBody} body @returns {Promise<import('./curo-api.types.js').MusicChanged>} */
   musicCareKeepOwn(body, options) { return this.call("musicCareKeepOwn", undefined, body, options); }
-  /** Keep Own Songs @param {import('./curodav-api.types.js').SongsOwnBody} body @returns {Promise<import('./curodav-api.types.js').MusicChanged>} */
+  /** Keep Own Songs @param {import('./curo-api.types.js').SongsOwnBody} body @returns {Promise<import('./curo-api.types.js').MusicChanged>} */
   musicCareKeepOwnSongs(body, options) { return this.call("musicCareKeepOwnSongs", undefined, body, options); }
-  /** Songs not matched on MusicBrainz (Library care, Tags, Songs). @returns {Promise<import('./curodav-api.types.js').MusicLooseSongs>} */
+  /** Songs not matched on MusicBrainz (Library care, Tags, Songs). @returns {Promise<import('./curo-api.types.js').MusicLooseSongs>} */
   musicCareLoose(options) { return this.call("musicCareLoose", undefined, undefined, options); }
-  /** Lyrics @returns {Promise<import('./curodav-api.types.js').MusicCareLyrics>} */
+  /** Lyrics @returns {Promise<import('./curo-api.types.js').MusicCareLyrics>} */
   musicCareLyrics(options) { return this.call("musicCareLyrics", undefined, undefined, options); }
-  /** Lyrics Of @param {{track_id: string}} params @returns {Promise<import('./curodav-api.types.js').MusicWords>} */
+  /** Lyrics Of @param {{track_id: string}} params @returns {Promise<import('./curo-api.types.js').MusicWords>} */
   musicCareLyricsOf(params, options) { return this.call("musicCareLyricsOf", params, undefined, options); }
-  /** Lyrics Search @param {{track_id: string}} params @returns {Promise<import('./curodav-api.types.js').MusicLyricsResults>} */
+  /** Lyrics Search @param {{track_id: string}} params @returns {Promise<import('./curo-api.types.js').MusicLyricsResults>} */
   musicCareLyricsSearch(params, options) { return this.call("musicCareLyricsSearch", params, undefined, options); }
-  /** Match @param {{artist?: string, album?: string, tracks?: number}} [params] @returns {Promise<import('./curodav-api.types.js').MusicFoundReleases>} */
+  /** Match @param {{artist?: string, album?: string, tracks?: number}} [params] @returns {Promise<import('./curo-api.types.js').MusicFoundReleases>} */
   musicCareMatch(params, options) { return this.call("musicCareMatch", params, undefined, options); }
-  /** Match Albums @param {import('./curodav-api.types.js').AlbumsBody} body @returns {Promise<import('./curodav-api.types.js').MusicJob>} */
+  /** Match Albums @param {import('./curo-api.types.js').AlbumsBody} body @returns {Promise<import('./curo-api.types.js').MusicJob>} */
   musicCareMatchAlbums(body, options) { return this.call("musicCareMatchAlbums", undefined, body, options); }
-  /** Match Loose @param {import('./curodav-api.types.js').SongsMatchBody} body @returns {Promise<import('./curodav-api.types.js').MusicJob>} */
+  /** Match Loose @param {import('./curo-api.types.js').SongsMatchBody} body @returns {Promise<import('./curo-api.types.js').MusicJob>} */
   musicCareMatchLoose(body, options) { return this.call("musicCareMatchLoose", undefined, body, options); }
-  /** Match Pairs @param {import('./curodav-api.types.js').SongsReleaseBody} body @returns {Promise<import('./curodav-api.types.js').MusicPairs>} */
+  /** Match Pairs @param {import('./curo-api.types.js').SongsReleaseBody} body @returns {Promise<import('./curo-api.types.js').MusicPairs>} */
   musicCareMatchPairs(body, options) { return this.call("musicCareMatchPairs", undefined, body, options); }
-  /** Match Songs @param {{title?: string, artist?: string, album?: string}} [params] @returns {Promise<import('./curodav-api.types.js').MusicFoundSongs>} */
+  /** Match Songs @param {{title?: string, artist?: string, album?: string}} [params] @returns {Promise<import('./curo-api.types.js').MusicFoundSongs>} */
   musicCareMatchSongs(params, options) { return this.call("musicCareMatchSongs", params, undefined, options); }
-  /** Names @param {{folder?: string, file?: string}} [params] @returns {Promise<import('./curodav-api.types.js').MusicMovePlan>} */
+  /** Names @param {{folder?: string, file?: string}} [params] @returns {Promise<import('./curo-api.types.js').MusicMovePlan>} */
   musicCareNames(params, options) { return this.call("musicCareNames", params, undefined, options); }
-  /** Body: {"ids": [...], "language": "jpn"}. Written into the album's files, as a song's Language row does. @param {import('./curodav-api.types.js').SongsLanguageBody} body @returns {Promise<import('./curodav-api.types.js').MusicChanged>} */
+  /** Body: {"ids": [...], "language": "jpn"}. Written into the album's files, as a song's Language row does. @param {import('./curo-api.types.js').SongsLanguageBody} body @returns {Promise<import('./curo-api.types.js').MusicChanged>} */
   musicCareOriginAlbum(body, options) { return this.call("musicCareOriginAlbum", undefined, body, options); }
-  /** Body: {"name": "...", "country": "RO"}. The artist's country, chosen by the user. @param {import('./curodav-api.types.js').ArtistCountryBody} body @returns {Promise<import('./curodav-api.types.js').MusicKept>} */
+  /** Body: {"name": "...", "country": "RO"}. The artist's country, chosen by the user. @param {import('./curo-api.types.js').ArtistCountryBody} body @returns {Promise<import('./curo-api.types.js').MusicKept>} */
   musicCareOriginArtist(body, options) { return this.call("musicCareOriginArtist", undefined, body, options); }
-  /** What Sound could not fill in by itself: artists without a country, albums without a language (music_fill.py). @returns {Promise<import('./curodav-api.types.js').MusicOrigins>} */
+  /** What Sound could not fill in by itself: artists without a country, albums without a language (music_fill.py). @returns {Promise<import('./curo-api.types.js').MusicOrigins>} */
   musicCareOrigins(options) { return this.call("musicCareOrigins", undefined, undefined, options); }
-  /** Put Back @param {import('./curodav-api.types.js').SongsPutBackBody} body @returns {Promise<import('./curodav-api.types.js').MusicChanged>} */
+  /** Put Back @param {import('./curo-api.types.js').SongsPutBackBody} body @returns {Promise<import('./curo-api.types.js').MusicChanged>} */
   musicCarePutBack(body, options) { return this.call("musicCarePutBack", undefined, body, options); }
-  /** Add a song, first step: the file waits aside and its own details come back to be checked. @param {import('./curodav-api.types.js').Body_musicCareReceiveSong|FormData} body @returns {Promise<import('./curodav-api.types.js').MusicIncoming>} */
+  /** Add a song, first step: the file waits aside and its own details come back to be checked. @param {import('./curo-api.types.js').Body_musicCareReceiveSong|FormData} body @returns {Promise<import('./curo-api.types.js').MusicIncoming>} */
   musicCareReceiveSong(body, options) { return this.call("musicCareReceiveSong", undefined, body, options); }
-  /** One MusicBrainz release with its tracks, for Add an album. @param {{release_id: string}} params @returns {Promise<import('./curodav-api.types.js').MusicRelease>} */
+  /** One MusicBrainz release with its tracks, for Add an album. @param {{release_id: string}} params @returns {Promise<import('./curo-api.types.js').MusicRelease>} */
   musicCareRelease(params, options) { return this.call("musicCareRelease", params, undefined, options); }
   /** Release Cover @param {{release_id: string}} params @returns {Promise<Blob>} */
   musicCareReleaseCover(params, options) { return this.call("musicCareReleaseCover", params, undefined, options); }
-  /** Set Lyrics @param {{track_id: string}} params @param {import('./curodav-api.types.js').LyricsBody} body @returns {Promise<import('./curodav-api.types.js').MusicTrackId>} */
+  /** Set Lyrics @param {{track_id: string}} params @param {import('./curo-api.types.js').LyricsBody} body @returns {Promise<import('./curo-api.types.js').MusicTrackId>} */
   musicCareSetLyrics(params, body, options) { return this.call("musicCareSetLyrics", params, body, options); }
-  /** Song @param {{track_id: string}} params @returns {Promise<import('./curodav-api.types.js').MusicSong>} */
+  /** Song @param {{track_id: string}} params @returns {Promise<import('./curo-api.types.js').MusicSong>} */
   musicCareSong(params, options) { return this.call("musicCareSong", params, undefined, options); }
-  /** Summary @returns {Promise<import('./curodav-api.types.js').MusicCareSummary>} */
+  /** Summary @returns {Promise<import('./curo-api.types.js').MusicCareSummary>} */
   musicCareSummary(options) { return this.call("musicCareSummary", undefined, undefined, options); }
-  /** Trash @param {import('./curodav-api.types.js').SongsTrashBody} body @returns {Promise<import('./curodav-api.types.js').MusicRemoved>} */
+  /** Trash @param {import('./curo-api.types.js').SongsTrashBody} body @returns {Promise<import('./curo-api.types.js').MusicRemoved>} */
   musicCareTrash(body, options) { return this.call("musicCareTrash", undefined, body, options); }
-  /** Undo @param {{batch: string}} params @returns {Promise<import('./curodav-api.types.js').MusicUndone>} */
+  /** Undo @param {{batch: string}} params @returns {Promise<import('./curo-api.types.js').MusicUndone>} */
   musicCareUndo(params, options) { return this.call("musicCareUndo", params, undefined, options); }
-  /** Undo Merge @param {{batch: string}} params @returns {Promise<import('./curodav-api.types.js').MusicUndone>} */
+  /** Undo Merge @param {{batch: string}} params @returns {Promise<import('./curo-api.types.js').MusicUndone>} */
   musicCareUndoMerge(params, options) { return this.call("musicCareUndoMerge", params, undefined, options); }
-  /** Songs a match made into other songs, with the details they had (Library care, Review). @returns {Promise<import('./curodav-api.types.js').MusicWrongMatches>} */
+  /** Songs a match made into other songs, with the details they had (Library care, Review). @returns {Promise<import('./curo-api.types.js').MusicWrongMatches>} */
   musicCareWrongMatches(options) { return this.call("musicCareWrongMatches", undefined, undefined, options); }
-  /** Change Playlist @param {{uid: string}} params @param {import('./curodav-api.types.js').PlaylistBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Change Playlist @param {{uid: string}} params @param {import('./curo-api.types.js').PlaylistBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   musicChangePlaylist(params, body, options) { return this.call("musicChangePlaylist", params, body, options); }
   /** Cover @param {{track_id: string, size?: number}} params @returns {Promise<Blob>} */
   musicCover(params, options) { return this.call("musicCover", params, undefined, options); }
   /** Delete Playlist @param {{uid: string}} params @returns {Promise<null>} */
   musicDeletePlaylist(params, options) { return this.call("musicDeletePlaylist", params, undefined, options); }
-  /** Favourite @param {import('./curodav-api.types.js').MusicFavouriteBody} body @returns {Promise<import('./curodav-api.types.js').MusicPath>} */
+  /** Favourite @param {import('./curo-api.types.js').MusicFavouriteBody} body @returns {Promise<import('./curo-api.types.js').MusicPath>} */
   musicFavourite(body, options) { return this.call("musicFavourite", undefined, body, options); }
-  /** The song's own volume correction (ReplayGain, in dB), null when its file says none. @param {{track_id: string}} params @returns {Promise<import('./curodav-api.types.js').MusicGain>} */
+  /** The song's own volume correction (ReplayGain, in dB), null when its file says none. @param {{track_id: string}} params @returns {Promise<import('./curo-api.types.js').MusicGain>} */
   musicGain(params, options) { return this.call("musicGain", params, undefined, options); }
-  /** Genre List @returns {Promise<import('./curodav-api.types.js').MusicGenreList>} */
+  /** Genre List @returns {Promise<import('./curo-api.types.js').MusicGenreList>} */
   musicGenreList(options) { return this.call("musicGenreList", undefined, undefined, options); }
-  /** A new playlist from an M3U or M3U8 file of any player. @param {import('./curodav-api.types.js').Body_musicImportPlaylist|FormData} body @returns {Promise<import('./curodav-api.types.js').MusicImported>} */
+  /** A new playlist from an M3U or M3U8 file of any player. @param {import('./curo-api.types.js').Body_musicImportPlaylist|FormData} body @returns {Promise<import('./curo-api.types.js').MusicImported>} */
   musicImportPlaylist(body, options) { return this.call("musicImportPlaylist", undefined, body, options); }
-  /** Body: {"on": false}. Whether Japanese, Korean, Chinese and Cyrillic show in Latin letters (web and phone). @param {import('./curodav-api.types.js').MusicSwitchBody} body @returns {Promise<import('./curodav-api.types.js').MusicLetters>} */
+  /** Body: {"on": false}. Whether Japanese, Korean, Chinese and Cyrillic show in Latin letters (web and phone). @param {import('./curo-api.types.js').MusicSwitchBody} body @returns {Promise<import('./curo-api.types.js').MusicLetters>} */
   musicLetters(body, options) { return this.call("musicLetters", undefined, body, options); }
-  /** The whole library as Sound in the browser shows it: songs, playlists, collections, favourites and pictures. Sent with an ETag: asked again with If-None-Match, an unchanged library is a short 304. @returns {Promise<import('./curodav-api.types.js').MusicLibrary>} */
+  /** The whole library as Sound in the browser shows it: songs, playlists, collections, favourites and pictures. Sent with an ETag: asked again with If-None-Match, an unchanged library is a short 304. @returns {Promise<import('./curo-api.types.js').MusicLibrary>} */
   musicLibrary(options) { return this.call("musicLibrary", undefined, undefined, options); }
-  /** The words, in Latin letters when Settings say so, with the ones the song has under `original`. `beside` always gives the song's own words, with their Latin letters under `latin`. @param {{track_id: string, again?: boolean, beside?: boolean}} params @returns {Promise<import('./curodav-api.types.js').MusicLyrics>} */
+  /** The words, in Latin letters when Settings say so, with the ones the song has under `original`. `beside` always gives the song's own words, with their Latin letters under `latin`. @param {{track_id: string, again?: boolean, beside?: boolean}} params @returns {Promise<import('./curo-api.types.js').MusicLyrics>} */
   musicLyrics(params, options) { return this.call("musicLyrics", params, undefined, options); }
-  /** Body: {"on": true}. Whether missing lyrics may be asked of LRCLIB. @param {import('./curodav-api.types.js').MusicSwitchBody} body @returns {Promise<import('./curodav-api.types.js').MusicOnline>} */
+  /** Body: {"on": true}. Whether missing lyrics may be asked of LRCLIB. @param {import('./curo-api.types.js').MusicSwitchBody} body @returns {Promise<import('./curo-api.types.js').MusicOnline>} */
   musicLyricsOnline(body, options) { return this.call("musicLyricsOnline", undefined, body, options); }
-  /** Lyrics Online State @returns {Promise<import('./curodav-api.types.js').MusicOnline>} */
+  /** Lyrics Online State @returns {Promise<import('./curo-api.types.js').MusicOnline>} */
   musicLyricsOnlineState(options) { return this.call("musicLyricsOnlineState", undefined, undefined, options); }
-  /** New Playlist @param {import('./curodav-api.types.js').PlaylistBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** New Playlist @param {import('./curo-api.types.js').PlaylistBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   musicNewPlaylist(body, options) { return this.call("musicNewPlaylist", undefined, body, options); }
-  /** Body: {"on": false}. Whether an artist with only one song gets a page of their own (web and phone). @param {import('./curodav-api.types.js').MusicSwitchBody} body @returns {Promise<import('./curodav-api.types.js').MusicLetters>} */
+  /** Body: {"on": false}. Whether an artist with only one song gets a page of their own (web and phone). @param {import('./curo-api.types.js').MusicSwitchBody} body @returns {Promise<import('./curo-api.types.js').MusicLetters>} */
   musicOneSongPages(body, options) { return this.call("musicOneSongPages", undefined, body, options); }
   /** Picture @param {{uid: string}} params @returns {Promise<Blob>} */
   musicPicture(params, options) { return this.call("musicPicture", params, undefined, options); }
   /** The playlist as an M3U file, its paths relative to the music folder. @param {{uid: string}} params @returns {Promise<Blob>} */
   musicPlaylistM3u(params, options) { return this.call("musicPlaylistM3u", params, undefined, options); }
-  /** Playlists @returns {Promise<import('./curodav-api.types.js').MusicPlaylists>} */
+  /** Playlists @returns {Promise<import('./curo-api.types.js').MusicPlaylists>} */
   musicPlaylists(options) { return this.call("musicPlaylists", undefined, undefined, options); }
-  /** Plays @param {import('./curodav-api.types.js').MusicPlaysBody} body @returns {Promise<import('./curodav-api.types.js').MusicAdded>} */
+  /** Plays @param {import('./curo-api.types.js').MusicPlaysBody} body @returns {Promise<import('./curo-api.types.js').MusicAdded>} */
   musicPlays(body, options) { return this.call("musicPlays", undefined, body, options); }
-  /** Restore Playlist @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Restore Playlist @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Uid>} */
   musicRestorePlaylist(params, options) { return this.call("musicRestorePlaylist", params, undefined, options); }
-  /** Scan @returns {Promise<import('./curodav-api.types.js').MusicScan>} */
+  /** Scan @returns {Promise<import('./curo-api.types.js').MusicScan>} */
   musicScan(options) { return this.call("musicScan", undefined, undefined, options); }
-  /** The artist's own picture, kept as artist.jpg in their folder; without a file it is removed. @param {import('./curodav-api.types.js').Body_musicSetArtistPicture|FormData} body @returns {Promise<import('./curodav-api.types.js').MusicKept>} */
+  /** The artist's own picture, kept as artist.jpg in their folder; without a file it is removed. @param {import('./curo-api.types.js').Body_musicSetArtistPicture|FormData} body @returns {Promise<import('./curo-api.types.js').MusicKept>} */
   musicSetArtistPicture(body, options) { return this.call("musicSetArtistPicture", undefined, body, options); }
-  /** The genre list songs pick from; null goes back to the built-in one. Songs keep the genres they have. @param {import('./curodav-api.types.js').MusicGenresBody} body @returns {Promise<import('./curodav-api.types.js').MusicGenreNames>} */
+  /** The genre list songs pick from; null goes back to the built-in one. Songs keep the genres they have. @param {import('./curo-api.types.js').MusicGenresBody} body @returns {Promise<import('./curo-api.types.js').MusicGenreNames>} */
   musicSetGenreList(body, options) { return this.call("musicSetGenreList", undefined, body, options); }
-  /** Sends the picture; without a file the picture is removed. @param {{uid: string}} params @param {import('./curodav-api.types.js').Body_musicSetPicture|FormData} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Sends the picture; without a file the picture is removed. @param {{uid: string}} params @param {import('./curo-api.types.js').Body_musicSetPicture|FormData} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   musicSetPicture(params, body, options) { return this.call("musicSetPicture", params, body, options); }
-  /** Stats @param {{range?: string}} [params] @returns {Promise<import('./curodav-api.types.js').MusicStats>} */
+  /** Stats @param {{range?: string}} [params] @returns {Promise<import('./curo-api.types.js').MusicStats>} */
   musicStats(params, options) { return this.call("musicStats", params, undefined, options); }
   /** Stream @param {{track_id: string}} params @returns {Promise<Blob>} */
   musicStream(params, options) { return this.call("musicStream", params, undefined, options); }
-  /** Tracks @param {{since?: string}} [params] @returns {Promise<import('./curodav-api.types.js').MusicTracks>} */
+  /** Tracks @param {{since?: string}} [params] @returns {Promise<import('./curo-api.types.js').MusicTracks>} */
   musicTracks(params, options) { return this.call("musicTracks", params, undefined, options); }
-  /** Body: {"path": parent folder, "name": new folder name}. @param {import('./curodav-api.types.js').FileNameBody} body @returns {Promise<import('./curodav-api.types.js').FileItem>} */
+  /** Body: {"path": parent folder, "name": new folder name}. @param {import('./curo-api.types.js').FileNameBody} body @returns {Promise<import('./curo-api.types.js').FileItem>} */
   newFolder(body, options) { return this.call("newFolder", undefined, body, options); }
-  /** Body: {"uids": [...]}; the text of up to 100 notes. @param {import('./curodav-api.types.js').UidsBody} body @returns {Promise<import('./curodav-api.types.js').NotebookBodies>} */
+  /** Body: {"uids": [...]}; the text of up to 100 notes. @param {import('./curo-api.types.js').UidsBody} body @returns {Promise<import('./curo-api.types.js').NotebookBodies>} */
   notebookBodies(body, options) { return this.call("notebookBodies", undefined, body, options); }
   /** Image @param {{image_id: string}} params @returns {Promise<Blob>} */
   notebookImage(params, options) { return this.call("notebookImage", params, undefined, options); }
-  /** Index @returns {Promise<import('./curodav-api.types.js').NotebookIndex>} */
+  /** Index @returns {Promise<import('./curo-api.types.js').NotebookIndex>} */
   notebookIndex(options) { return this.call("notebookIndex", undefined, undefined, options); }
-  /** Library @returns {Promise<import('./curodav-api.types.js').NotebookLibrary>} */
+  /** Library @returns {Promise<import('./curo-api.types.js').NotebookLibrary>} */
   notebookLibrary(options) { return this.call("notebookLibrary", undefined, undefined, options); }
-  /** Note titles, glossary terms, contacts, tasks, events and citation handles, for writing and reading Markdown. @returns {Promise<import('./curodav-api.types.js').NotebookNames>} */
+  /** Note titles, glossary terms, contacts, tasks, events and citation handles, for writing and reading Markdown. @returns {Promise<import('./curo-api.types.js').NotebookNames>} */
   notebookNames(options) { return this.call("notebookNames", undefined, undefined, options); }
-  /** Save Entry @param {{uid: string}} params @param {import('./curodav-api.types.js').EntryBody} body @returns {Promise<import('./curodav-api.types.js').Uid>} */
+  /** Save Entry @param {{uid: string}} params @param {import('./curo-api.types.js').EntryBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   notebookSaveEntry(params, body, options) { return this.call("notebookSaveEntry", params, body, options); }
-  /** Not logged: the app saves as the user types. @param {{uid: string}} params @param {import('./curodav-api.types.js').NoteBody} body @returns {Promise<import('./curodav-api.types.js').NotebookSaved>} */
+  /** Not logged: the app saves as the user types. @param {{uid: string}} params @param {import('./curo-api.types.js').NoteBody} body @returns {Promise<import('./curo-api.types.js').NotebookSaved>} */
   notebookSaveNote(params, body, options) { return this.call("notebookSaveNote", params, body, options); }
-  /** Body: {"fields": {...}, "allow_duplicate": false}. 409 names the uid of the source it looks like. @param {{uid: string}} params @param {import('./curodav-api.types.js').SourceBody} body @returns {Promise<import('./curodav-api.types.js').NotebookSourceSaved>} */
+  /** Body: {"fields": {...}, "allow_duplicate": false}. 409 names the uid of the source it looks like. @param {{uid: string}} params @param {import('./curo-api.types.js').SourceBody} body @returns {Promise<import('./curo-api.types.js').NotebookSourceSaved>} */
   notebookSaveSource(params, body, options) { return this.call("notebookSaveSource", params, body, options); }
-  /** Source Citation @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').CitationForms>} */
+  /** Source Citation @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').CitationForms>} */
   notebookSourceCitation(params, options) { return this.call("notebookSourceCitation", params, undefined, options); }
-  /** Sources @param {{uid: string}} params @param {import('./curodav-api.types.js').NoteSourcesBody} body @returns {Promise<import('./curodav-api.types.js').NotebookSources>} */
+  /** Sources @param {{uid: string}} params @param {import('./curo-api.types.js').NoteSourcesBody} body @returns {Promise<import('./curo-api.types.js').NotebookSources>} */
   notebookSources(params, body, options) { return this.call("notebookSources", params, body, options); }
-  /** A figure's picture as the raw request body; the answer's url is what the note refers to it by. @param {BodyInit} body @returns {Promise<import('./curodav-api.types.js').NotebookImage>} */
+  /** A figure's picture as the raw request body; the answer's url is what the note refers to it by. @param {BodyInit} body @returns {Promise<import('./curo-api.types.js').NotebookImage>} */
   notebookUploadImage(body, options) { return this.call("notebookUploadImage", undefined, body, options); }
-  /** Clear @returns {Promise<import('./curodav-api.types.js').Ok>} */
+  /** Clear @returns {Promise<import('./curo-api.types.js').Ok>} */
   notificationsClear(options) { return this.call("notificationsClear", undefined, undefined, options); }
-  /** Clear Processes @returns {Promise<import('./curodav-api.types.js').Ok>} */
+  /** Clear Processes @returns {Promise<import('./curo-api.types.js').Ok>} */
   notificationsClearProcesses(options) { return this.call("notificationsClearProcesses", undefined, undefined, options); }
-  /** Everything @returns {Promise<import('./curodav-api.types.js').Notifications>} */
+  /** Everything @returns {Promise<import('./curo-api.types.js').Notifications>} */
   notificationsEverything(options) { return this.call("notificationsEverything", undefined, undefined, options); }
-  /** Read @param {import('./curodav-api.types.js').NotificationReadBody} body @returns {Promise<import('./curodav-api.types.js').Ok>} */
+  /** Read @param {import('./curo-api.types.js').NotificationReadBody} body @returns {Promise<import('./curo-api.types.js').Ok>} */
   notificationsRead(body, options) { return this.call("notificationsRead", undefined, body, options); }
-  /** Notify From App @param {{app: string}} params @param {import('./curodav-api.types.js').AppNotificationBody} body @returns {Promise<import('./curodav-api.types.js').AppNotified>} */
+  /** Notify From App @param {{app: string}} params @param {import('./curo-api.types.js').AppNotificationBody} body @returns {Promise<import('./curo-api.types.js').AppNotified>} */
   notifyFromApp(params, body, options) { return this.call("notifyFromApp", params, body, options); }
-  /** Organisation @returns {Promise<import('./curodav-api.types.js').Organisation>} */
+  /** Organisation @returns {Promise<import('./curo-api.types.js').Organisation>} */
   organisation(options) { return this.call("organisation", undefined, undefined, options); }
-  /** A phone app says which reminder types it now makes, so phone browsers stop getting them as Web Push. @param {import('./curodav-api.types.js').ReminderTypesBody} body @returns {Promise<import('./curodav-api.types.js').ReminderSettings>} */
+  /** A phone app says which reminder types it now makes, so phone browsers stop getting them as Web Push. @param {import('./curo-api.types.js').ReminderTypesBody} body @returns {Promise<import('./curo-api.types.js').ReminderSettings>} */
   phoneCheckin(body, options) { return this.call("phoneCheckin", undefined, body, options); }
-  /** The account's name, bio and pictures, plus its theme key, accent hex and interface language so the phone apps can match the web. @returns {Promise<import('./curodav-api.types.js').Profile>} */
+  /** The account's name, bio and pictures, plus its theme key, accent hex and interface language so the phone apps can match the web. @returns {Promise<import('./curo-api.types.js').Profile>} */
   profile(options) { return this.call("profile", undefined, undefined, options); }
   /** `avatar` or `banner`; the caller adds `?v=` with the version from /profile to cache it. @param {{kind: string}} params @returns {Promise<Blob>} */
   profilePicture(params, options) { return this.call("profilePicture", params, undefined, options); }
-  /** Read Book @param {{uid: string, hit?: (number|null), section?: (number|null), before?: number, after?: number, edition?: string, format?: string}} params @returns {Promise<import('./curodav-api.types.js').BookPassage>} */
+  /** Read Book @param {{uid: string, hit?: (number|null), section?: (number|null), before?: number, after?: number, edition?: string, format?: string}} params @returns {Promise<import('./curo-api.types.js').BookPassage>} */
   readBook(params, options) { return this.call("readBook", params, undefined, options); }
-  /** Recent Files @param {{limit?: number}} [params] @returns {Promise<import('./curodav-api.types.js').FileList>} */
+  /** Recent Files @param {{limit?: number}} [params] @returns {Promise<import('./curo-api.types.js').FileList>} */
   recentFiles(params, options) { return this.call("recentFiles", params, undefined, options); }
-  /** Refresh Feed @param {{uid: string}} params @returns {Promise<import('./curodav-api.types.js').FeedRefreshed>} */
+  /** Refresh Feed @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').FeedRefreshed>} */
   refreshFeed(params, options) { return this.call("refreshFeed", params, undefined, options); }
-  /** How the web is set to remind, for a phone app that makes its reminders itself. @returns {Promise<import('./curodav-api.types.js').ReminderSettings>} */
+  /** How the web is set to remind, for a phone app that makes its reminders itself. @returns {Promise<import('./curo-api.types.js').ReminderSettings>} */
   reminderSettings(options) { return this.call("reminderSettings", undefined, undefined, options); }
-  /** Rename File options.headers may name if-match. @param {import('./curodav-api.types.js').FileNameBody} body @returns {Promise<import('./curodav-api.types.js').FileItem>} */
+  /** Rename File options.headers may name if-match. @param {import('./curo-api.types.js').FileNameBody} body @returns {Promise<import('./curo-api.types.js').FileItem>} */
   renameFile(body, options) { return this.call("renameFile", undefined, body, options); }
-  /** Crashes @param {import('./curodav-api.types.js').CrashesBody} body @returns {Promise<import('./curodav-api.types.js').Written>} */
+  /** Crashes @param {import('./curo-api.types.js').CrashesBody} body @returns {Promise<import('./curo-api.types.js').Written>} */
   reportCrashes(body, options) { return this.call("reportCrashes", undefined, body, options); }
-  /** Body: {"problems": [{"method", "path", "kind", "reason", "times"}]}, `kind` one of network, timeout, unreadable, token, server, other. Each becomes a line in Settings, Logs. @param {import('./curodav-api.types.js').ProblemsBody} body @returns {Promise<import('./curodav-api.types.js').Written>} */
+  /** Body: {"problems": [{"method", "path", "kind", "reason", "times"}]}, `kind` one of network, timeout, unreadable, token, server, other. Each becomes a line in Settings, Logs. @param {import('./curo-api.types.js').ProblemsBody} body @returns {Promise<import('./curo-api.types.js').Written>} */
   reportProblems(body, options) { return this.call("reportProblems", undefined, body, options); }
-  /** Restore Note Version @param {{version_uid: string}} params @returns {Promise<import('./curodav-api.types.js').NoteRestored>} */
+  /** Restore Note Version @param {{version_uid: string}} params @returns {Promise<import('./curo-api.types.js').NoteRestored>} */
   restoreNoteVersion(params, options) { return this.call("restoreNoteVersion", params, undefined, options); }
-  /** Body: {"text": "..."}; saves a text file under Home that is the user's own (up to 2 MB). With If-Match (the ETag of the read, the file's `modified`), a file that changed since is refused with 409 and the file as it is now. options.headers may name if-match. @param {{path: string}} params @param {import('./curodav-api.types.js').FileTextBody} body @returns {Promise<import('./curodav-api.types.js').FileItem>} */
+  /** Body: {"text": "..."}; saves a text file under Home that is the user's own (up to 2 MB). With If-Match (the ETag of the read, the file's `modified`), a file that changed since is refused with 409 and the file as it is now. options.headers may name if-match. @param {{path: string}} params @param {import('./curo-api.types.js').FileTextBody} body @returns {Promise<import('./curo-api.types.js').FileItem>} */
   saveFile(params, body, options) { return this.call("saveFile", params, body, options); }
-  /** Search @param {{q: string, kinds?: (Array<string>|null), limit?: number}} params @returns {Promise<import('./curodav-api.types.js').SearchResults>} */
+  /** Search @param {{q: string, kinds?: (Array<string>|null), limit?: number}} params @returns {Promise<import('./curo-api.types.js').SearchResults>} */
   search(params, options) { return this.call("search", params, undefined, options); }
-  /** Search Book @param {{uid: string, q: string, mode?: string, edition?: string, format?: string, limit?: number}} params @returns {Promise<import('./curodav-api.types.js').BookHits>} */
+  /** Search Book @param {{uid: string, q: string, mode?: string, edition?: string, format?: string, limit?: number}} params @returns {Promise<import('./curo-api.types.js').BookHits>} */
   searchBook(params, options) { return this.call("searchBook", params, undefined, options); }
-  /** Search Files @param {{q: string}} params @returns {Promise<import('./curodav-api.types.js').FileSearch>} */
+  /** Search Files @param {{q: string}} params @returns {Promise<import('./curo-api.types.js').FileSearch>} */
   searchFiles(params, options) { return this.call("searchFiles", params, undefined, options); }
-  /** Version, modules on and API features: an app that needs something newer says "update your server". @returns {Promise<import('./curodav-api.types.js').ServerInfo>} */
+  /** Version, modules on and API features: an app that needs something newer says "update your server". @returns {Promise<import('./curo-api.types.js').ServerInfo>} */
   server(options) { return this.call("server", undefined, undefined, options); }
-  /** Set Habit Day @param {{uid: string, day: string}} params @param {import('./curodav-api.types.js').HabitDayBody} body @returns {Promise<import('./curodav-api.types.js').HabitDetail>} */
+  /** Set Habit Day @param {{uid: string, day: string}} params @param {import('./curo-api.types.js').HabitDayBody} body @returns {Promise<import('./curo-api.types.js').HabitDetail>} */
   setHabitDay(params, body, options) { return this.call("setHabitDay", params, body, options); }
-  /** Takes a folder a paired device offers: as a library kind (music, calibre, pineart...) or, with `volume`, as a volume. @param {import('./curodav-api.types.js').SyncFolderBody} body @returns {Promise<import('./curodav-api.types.js').SyncFolder>} */
+  /** Takes a folder a paired device offers: as a library kind (music, calibre, pineart...) or, with `volume`, as a volume. @param {import('./curo-api.types.js').SyncFolderBody} body @returns {Promise<import('./curo-api.types.js').SyncFolder>} */
   syncAcceptFolder(body, options) { return this.call("syncAcceptFolder", undefined, body, options); }
-  /** Sync Answer Trip @param {{folder_id: string, answer: string}} params @returns {Promise<import('./curodav-api.types.js').SyncAnswered>} */
+  /** Sync Answer Trip @param {{folder_id: string, answer: string}} params @returns {Promise<import('./curo-api.types.js').SyncAnswered>} */
   syncAnswerTrip(params, options) { return this.call("syncAnswerTrip", params, undefined, options); }
-  /** Sync Bin @param {{folder_id: string}} params @returns {Promise<import('./curodav-api.types.js').SyncBin>} */
+  /** Sync Bin @param {{folder_id: string}} params @returns {Promise<import('./curo-api.types.js').SyncBin>} */
   syncBin(params, options) { return this.call("syncBin", params, undefined, options); }
-  /** A fresh challenge, only for a computer on the list (X-Curo-Computer). @returns {Promise<import('./curodav-api.types.js').SyncChallenge>} */
+  /** A fresh challenge, only for a computer on the list (X-Curo-Computer). @returns {Promise<import('./curo-api.types.js').SyncChallenge>} */
   syncChallenge(options) { return this.call("syncChallenge", undefined, undefined, options); }
-  /** The computer's own fuse asked and got "Yes, remove": the server's fuse lets exactly these paths through (sync_fuse.expect). @param {import('./curodav-api.types.js').SyncExpectBody} body @returns {Promise<import('./curodav-api.types.js').SyncExpected>} */
+  /** The computer's own fuse asked and got "Yes, remove": the server's fuse lets exactly these paths through (sync_fuse.expect). @param {import('./curo-api.types.js').SyncExpectBody} body @returns {Promise<import('./curo-api.types.js').SyncExpected>} */
   syncExpect(body, options) { return this.call("syncExpect", undefined, body, options); }
-  /** Home network only: this server's proof for a nonce, so a computer knows the home address is the server it asked through the domain before it sends the password there. @param {{nonce?: string}} [params] @returns {Promise<import('./curodav-api.types.js').SyncHello>} */
+  /** Home network only: this server's proof for a nonce, so a computer knows the home address is the server it asked through the domain before it sends the password there. @param {{nonce?: string}} [params] @returns {Promise<import('./curo-api.types.js').SyncHello>} */
   syncHello(params, options) { return this.call("syncHello", params, undefined, options); }
-  /** Shares a volume made on another computer with this one (FS-15); it then adds the folder wherever it likes. @param {{folder_id: string}} params @param {import('./curodav-api.types.js').SyncJoinBody} body @returns {Promise<import('./curodav-api.types.js').SyncVolume>} */
+  /** Shares a volume made on another computer with this one (FS-15); it then adds the folder wherever it likes. @param {{folder_id: string}} params @param {import('./curo-api.types.js').SyncJoinBody} body @returns {Promise<import('./curo-api.types.js').SyncVolume>} */
   syncJoinVolume(params, body, options) { return this.call("syncJoinVolume", params, body, options); }
-  /** Disconnect on the computer: off the list, its API connection and its Syncthing device gone, as Remove in Settings does. @returns {Promise<import('./curodav-api.types.js').SyncLeft>} */
+  /** Disconnect on the computer: off the list, its API connection and its Syncthing device gone, as Remove in Settings does. @returns {Promise<import('./curo-api.types.js').SyncLeft>} */
   syncLeave(options) { return this.call("syncLeave", undefined, undefined, options); }
-  /** Home network only, with the one-time code from Settings, Connections and the account password. A refusal, for whatever reason, is the answer of any API address (`_refuse`), so it says nothing about why. Asked through the public address with the right code and password, it answers 409 not_home with where the server is at home (sync_computers.directions). @param {import('./curodav-api.types.js').SyncPairBody} body @returns {Promise<import('./curodav-api.types.js').SyncComputerPaired>} */
+  /** Home network only, with the one-time code from Settings, Connections and the account password. A refusal, for whatever reason, is the answer of any API address (`_refuse`), so it says nothing about why. Asked through the public address with the right code and password, it answers 409 not_home with where the server is at home (sync_computers.directions). @param {import('./curo-api.types.js').SyncPairBody} body @returns {Promise<import('./curo-api.types.js').SyncComputerPaired>} */
   syncPairComputer(body, options) { return this.call("syncPairComputer", undefined, body, options); }
-  /** Sync Pair Device @param {import('./curodav-api.types.js').SyncDeviceBody} body @returns {Promise<import('./curodav-api.types.js').SyncPaired>} */
+  /** Sync Pair Device @param {import('./curo-api.types.js').SyncDeviceBody} body @returns {Promise<import('./curo-api.types.js').SyncPaired>} */
   syncPairDevice(body, options) { return this.call("syncPairDevice", undefined, body, options); }
-  /** A new name made on a computer that has the volume reaches the server and the other devices (FS-14). @param {{folder_id: string}} params @param {import('./curodav-api.types.js').SyncVolumeNameBody} body @returns {Promise<import('./curodav-api.types.js').SyncVolume>} */
+  /** A new name made on a computer that has the volume reaches the server and the other devices (FS-14). @param {{folder_id: string}} params @param {import('./curo-api.types.js').SyncVolumeNameBody} body @returns {Promise<import('./curo-api.types.js').SyncVolume>} */
   syncRenameVolume(params, body, options) { return this.call("syncRenameVolume", params, body, options); }
-  /** Sync Restore Bin @param {import('./curodav-api.types.js').SyncRestoreBody} body @returns {Promise<import('./curodav-api.types.js').SyncRestored>} */
+  /** Sync Restore Bin @param {import('./curo-api.types.js').SyncRestoreBody} body @returns {Promise<import('./curo-api.types.js').SyncRestored>} */
   syncRestoreBin(body, options) { return this.call("syncRestoreBin", undefined, body, options); }
-  /** This computer's ed25519 key for reading Music, Books and Films over SSH, in place of any earlier one. From then on it leaves the Syncthing folders that brought them (its files stay); older desktops that never sent a key keep those. @param {import('./curodav-api.types.js').SyncRsyncKeyBody} body @returns {Promise<import('./curodav-api.types.js').SyncRsyncKeyed>} */
+  /** This computer's ed25519 key for reading Music, Books and Films over SSH, in place of any earlier one. From then on it leaves the Syncthing folders that brought them (its files stay); older desktops that never sent a key keep those. @param {import('./curo-api.types.js').SyncRsyncKeyBody} body @returns {Promise<import('./curo-api.types.js').SyncRsyncKeyed>} */
   syncRsyncKey(body, options) { return this.call("syncRsyncKey", undefined, body, options); }
-  /** Each mirror's files, bytes and newest change: what a run should bring, and how much it may delete before it stops to ask. @returns {Promise<import('./curodav-api.types.js').SyncMirrors>} */
+  /** Each mirror's files, bytes and newest change: what a run should bring, and how much it may delete before it stops to ask. @returns {Promise<import('./curo-api.types.js').SyncMirrors>} */
   syncRsyncStatus(options) { return this.call("syncRsyncStatus", undefined, undefined, options); }
-  /** Shares the server's Music, Books, Notes, Videos, Pineart or Photos folder, or with kind "home" α, with a paired device. @param {import('./curodav-api.types.js').SyncShareBody} body @returns {Promise<import('./curodav-api.types.js').SyncShared>} */
+  /** Shares the server's Music, Books, Notes, Videos, Pineart or Photos folder, or with kind "home" α, with a paired device. @param {import('./curo-api.types.js').SyncShareBody} body @returns {Promise<import('./curo-api.types.js').SyncShared>} */
   syncShare(body, options) { return this.call("syncShare", undefined, body, options); }
-  /** Starts the server's Syncthing; it stays on, as the switch in Settings does. @returns {Promise<import('./curodav-api.types.js').SyncRunning>} */
+  /** Starts the server's Syncthing; it stays on, as the switch in Settings does. @returns {Promise<import('./curo-api.types.js').SyncRunning>} */
   syncStart(options) { return this.call("syncStart", undefined, undefined, options); }
-  /** Sync Status @returns {Promise<import('./curodav-api.types.js').SyncStatus>} */
+  /** Sync Status @returns {Promise<import('./curo-api.types.js').SyncStatus>} */
   syncStatus(options) { return this.call("syncStatus", undefined, undefined, options); }
-  /** The paused folders shared with the calling computer (not the others'). @returns {Promise<import('./curodav-api.types.js').SyncTrips>} */
+  /** The paused folders shared with the calling computer (not the others'). @returns {Promise<import('./curo-api.types.js').SyncTrips>} */
   syncTrips(options) { return this.call("syncTrips", undefined, undefined, options); }
-  /** The volumes on the server: this computer's own, and with the volumes folder allowed (lock 5), those made elsewhere. @returns {Promise<import('./curodav-api.types.js').SyncVolumes>} */
+  /** The volumes on the server: this computer's own, and with the volumes folder allowed (lock 5), those made elsewhere. @returns {Promise<import('./curo-api.types.js').SyncVolumes>} */
   syncVolumes(options) { return this.call("syncVolumes", undefined, undefined, options); }
-  /** One class; `month` (YYYY-MM) picks the lessons listed, this month by default. @param {{uid: string, month?: string}} params @returns {Promise<import('./curodav-api.types.js').TeachingCourseDetail>} */
+  /** One class; `month` (YYYY-MM) picks the lessons listed, this month by default. @param {{uid: string, month?: string}} params @returns {Promise<import('./curo-api.types.js').TeachingCourseDetail>} */
   teachingCourse(params, options) { return this.call("teachingCourse", params, undefined, options); }
-  /** Overview @returns {Promise<import('./curodav-api.types.js').TeachingOverview>} */
+  /** Overview @returns {Promise<import('./curo-api.types.js').TeachingOverview>} */
   teachingOverview(options) { return this.call("teachingOverview", undefined, undefined, options); }
-  /** Plans @param {{q?: string, tag?: string}} [params] @returns {Promise<import('./curodav-api.types.js').TeachingPlans>} */
+  /** Plans @param {{q?: string, tag?: string}} [params] @returns {Promise<import('./curo-api.types.js').TeachingPlans>} */
   teachingPlans(params, options) { return this.call("teachingPlans", params, undefined, options); }
-  /** Worksheets @returns {Promise<import('./curodav-api.types.js').TeachingWorksheets>} */
+  /** Worksheets @returns {Promise<import('./curo-api.types.js').TeachingWorksheets>} */
   teachingWorksheets(options) { return this.call("teachingWorksheets", undefined, undefined, options); }
-  /** Sleep and leisure time as set on the web, for the phone's own reminders and its calendar. @returns {Promise<import('./curodav-api.types.js').TimeBlocks>} */
+  /** Sleep and leisure time as set on the web, for the phone's own reminders and its calendar. @returns {Promise<import('./curo-api.types.js').TimeBlocks>} */
   timeBlocks(options) { return this.call("timeBlocks", undefined, undefined, options); }
-  /** Ends the presented token: an app that signed its admin in with Curo needs it no longer (canon 23). @returns {Promise<import('./curodav-api.types.js').Ok>} */
+  /** Ends the presented token: an app that signed its admin in with Curo needs it no longer (canon 23). @returns {Promise<import('./curo-api.types.js').Ok>} */
   tokenEnd(options) { return this.call("tokenEnd", undefined, undefined, options); }
-  /** What the presented token may do: the apps beside the hub (Captures) ask this for a phone's token (canon 23). @returns {Promise<import('./curodav-api.types.js').TokenInfo>} */
+  /** What the presented token may do: the apps beside the hub (Captures) ask this for a phone's token (canon 23). @returns {Promise<import('./curo-api.types.js').TokenInfo>} */
   tokenInfo(options) { return this.call("tokenInfo", undefined, undefined, options); }
-  /** Trash @returns {Promise<import('./curodav-api.types.js').FileTrash>} */
+  /** Trash @returns {Promise<import('./curo-api.types.js').FileTrash>} */
   trash(options) { return this.call("trash", undefined, undefined, options); }
   /** Permanently removes one item from the trash. @param {{id: string}} params @returns {Promise<null>} */
   trashPurge(params, options) { return this.call("trashPurge", params, undefined, options); }
-  /** Trash Restore @param {import('./curodav-api.types.js').TrashBody} body @returns {Promise<import('./curodav-api.types.js').FileItem>} */
+  /** Trash Restore @param {import('./curo-api.types.js').TrashBody} body @returns {Promise<import('./curo-api.types.js').FileItem>} */
   trashRestore(body, options) { return this.call("trashRestore", undefined, body, options); }
-  /** The next class, and the next exam, deadline or homework, for a card on the phone. Each is null when there is none, and all three are without a current semester. @returns {Promise<import('./curodav-api.types.js').UniversityNext>} */
+  /** The next class, and the next exam, deadline or homework, for a card on the phone. Each is null when there is none, and all three are without a current semester. @returns {Promise<import('./curo-api.types.js').UniversityNext>} */
   universityNext(options) { return this.call("universityNext", undefined, undefined, options); }
-  /** University Overview @param {{semester_uid?: string}} [params] @returns {Promise<import('./curodav-api.types.js').UniversityOverview>} */
+  /** University Overview @param {{semester_uid?: string}} [params] @returns {Promise<import('./curo-api.types.js').UniversityOverview>} */
   universityOverview(params, options) { return this.call("universityOverview", params, undefined, options); }
-  /** Update Source @param {{ref: string}} params @param {import('./curodav-api.types.js').SourceBody} body @returns {Promise<import('./curodav-api.types.js').Source>} */
+  /** Update Source @param {{ref: string}} params @param {import('./curo-api.types.js').SourceBody} body @returns {Promise<import('./curo-api.types.js').Source>} */
   updateSource(params, body, options) { return this.call("updateSource", params, body, options); }
-  /** Multipart: `path` is the folder, `file` the content; `conflict` (keep_both, replace, skip) says what to do when the name is taken. @param {import('./curodav-api.types.js').Body_uploadFile|FormData} body @returns {Promise<import('./curodav-api.types.js').FileUploaded>} */
+  /** Multipart: `path` is the folder, `file` the content; `conflict` (keep_both, replace, skip) says what to do when the name is taken. @param {import('./curo-api.types.js').Body_uploadFile|FormData} body @returns {Promise<import('./curo-api.types.js').FileUploaded>} */
   uploadFile(body, options) { return this.call("uploadFile", undefined, body, options); }
   /** The playable copy; `original=true` sends the file as it is, for a player that opens MKV and other containers itself. @param {{video_id: string, original?: boolean}} params @returns {Promise<Blob>} */
   videoFile(params, options) { return this.call("videoFile", params, undefined, options); }
-  /** One @param {{video_id: string}} params @returns {Promise<import('./curodav-api.types.js').VideoDetail>} */
+  /** One @param {{video_id: string}} params @returns {Promise<import('./curo-api.types.js').VideoDetail>} */
   videoItem(params, options) { return this.call("videoItem", params, undefined, options); }
-  /** Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or "". @param {{entry?: string}} [params] @returns {Promise<import('./curodav-api.types.js').VideoList>} */
+  /** Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or "". @param {{entry?: string}} [params] @returns {Promise<import('./curo-api.types.js').VideoList>} */
   videoList(params, options) { return this.call("videoList", params, undefined, options); }
-  /** {"position", "duration"} in seconds, or {"watched": true|false}. Playing to the end marks the Library entry on. @param {{video_id: string}} params @param {import('./curodav-api.types.js').VideoPlaceBody} body @returns {Promise<import('./curodav-api.types.js').Video>} */
+  /** {"position", "duration"} in seconds, or {"watched": true|false}. Playing to the end marks the Library entry on. @param {{video_id: string}} params @param {import('./curo-api.types.js').VideoPlaceBody} body @returns {Promise<import('./curo-api.types.js').Video>} */
   videoPlace(params, body, options) { return this.call("videoPlace", params, body, options); }
   /** Poster @param {{video_id: string}} params @returns {Promise<Blob>} */
   videoPoster(params, options) { return this.call("videoPoster", params, undefined, options); }
-  /** Starts repackaging a file the phone cannot play as it is; answers its state (ready, running or why it failed). @param {{video_id: string}} params @returns {Promise<import('./curodav-api.types.js').VideoState>} */
+  /** Starts repackaging a file the phone cannot play as it is; answers its state (ready, running or why it failed). @param {{video_id: string}} params @returns {Promise<import('./curo-api.types.js').VideoState>} */
   videoPrepare(params, options) { return this.call("videoPrepare", params, undefined, options); }
   /** Subtitles @param {{which: string, video_id: string}} params @returns {Promise<Blob>} */
   videoSubtitles(params, options) { return this.call("videoSubtitles", params, undefined, options); }

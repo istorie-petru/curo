@@ -70,7 +70,7 @@
   const fold = (s) => (s || "").normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
   const failed = () => cd.toast(t("That did not work. Please try again."), { variant: "error" });
   const api = window.CurodavApi.open("plack", { media: true });
-  // One call of the API, named as in static/api/curodav-api.js; signed out meanwhile, the page reloads to sign in.
+  // One call of the API, named as in static/api/curo-api.js; signed out meanwhile, the page reloads to sign in.
   const call = (operation, params, body) => api.call(operation, params, body).catch((e) => { if (e.signedOut) window.location.reload(); throw e; });
   const route = () => {
     const [path, search = ""] = location.hash.replace(/^#\/?/, "").split("?");

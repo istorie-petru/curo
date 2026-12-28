@@ -315,12 +315,14 @@ def test_a_switched_off_source_answers_nothing_and_films_fall_back(conn):
     assert media_metadata.provider_for("film", "", frozenset({"itunes"})) == ""
 
 
-def test_games_are_a_built_in_kind_with_no_source_and_the_old_kind_pages_are_gone(conn):
+def test_games_are_a_built_in_kind_looked_up_on_steam_and_the_old_kind_pages_are_gone(conn, monkeypatch):
     from src import media_metadata
 
     kind = media.kind_for("game")
     assert (kind.name, kind.verb, kind.custom) == ("Game", "play", False)
-    assert "game" in dict(db.CITATION_TYPES) and media_metadata.search("game", "zelda") == []
+    asked = []
+    monkeypatch.setattr(media_metadata, "_steam", lambda q: asked.append(q) or [])  # Steam is the games' source (D35); no network in tests
+    assert "game" in dict(db.CITATION_TYPES) and media_metadata.search("game", "zelda") == [] and asked == ["zelda"]
     assert not any("/kinds" in getattr(r, "path", "") for r in media_router.settings_router.routes)
 
 
