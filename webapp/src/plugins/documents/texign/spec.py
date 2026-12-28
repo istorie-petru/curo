@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .. import notebook_latex
+from .... import notebook_latex
 from . import settings
 
 OPTIONS = ("doc_class", "lang", "notes", "citations", "sides", "together", "bibliography", "theme", "cover", "colophon", "endnotes", "notenumbers")

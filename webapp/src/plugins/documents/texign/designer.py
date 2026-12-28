@@ -14,8 +14,8 @@ import sqlite3
 from datetime import date
 from pathlib import PurePosixPath
 
-from .. import db, explorer_files, i18n, map_figures, notebook_latex, notebook_markdown
-from ..db import notebook as db_notebook
+from .... import db, explorer_files, i18n, map_figures, notebook_latex, notebook_markdown
+from ....db import notebook as db_notebook
 from . import building, cover_rules, pages, questions, settings, sources, themes
 from . import notes_copy
 from . import parts as made
@@ -1247,7 +1247,7 @@ def choices(conn: sqlite3.Connection) -> dict:
 
 def _bank_keywords(conn: sqlite3.Connection) -> list[str]:
     """Every keyword of the question bank, for the Keywords dropdowns (István 2026-12-12)."""
-    from .. import teaching
+    from .... import teaching
 
     seen: dict[str, str] = {}
     for q in teaching._records(conn, "question"):
@@ -1295,7 +1295,7 @@ def resolve_items(conn: sqlite3.Connection, items: list[dict]) -> list[dict]:
     """Questions as they print: one taken from the bank (written in another document) as it is written there, with this sheet's points."""
     if not any(it.get("bank") for it in items):
         return items
-    from .. import module_kit as kit
+    from .... import module_kit as kit
 
     out = []
     for it in items:
@@ -1308,7 +1308,7 @@ def exam_result(conn: sqlite3.Connection, doc: dict):
     """The variants of an exam (teaching_worksheet.Result), or None for a document without questions from the bank or without Teaching."""
     if not questions.bank_parts(doc["modules"]) or not bank_on():
         return None
-    from .. import teaching_docs
+    from .... import teaching_docs
 
     return teaching_docs.generate(conn, doc)
 
@@ -1823,7 +1823,7 @@ def pdf(conn: sqlite3.Connection, doc: dict, variant: str = "", exam=None, every
     import tempfile
     from pathlib import Path
 
-    from .. import module_workers, notebook_export
+    from .... import module_workers, notebook_export
 
     root = notebook_export.texign_root(conn)
     if root is None or not notebook_export.texign_ready(conn):

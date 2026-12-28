@@ -8,9 +8,9 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from .. import biblatex, citation_handles
-from ..notebook_latex import escape
-from ..notebook_markdown import CITE_KINDS, MODE_OF_KIND
+from .... import biblatex, citation_handles
+from ....notebook_latex import escape
+from ....notebook_markdown import CITE_KINDS, MODE_OF_KIND
 
 
 def spec_of(attrs: dict) -> dict | None:

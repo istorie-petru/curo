@@ -7,7 +7,7 @@ import zipfile
 import pytest
 
 from src import db, notebook_export, notebook_latex
-from src.texign import citations, sources
+from src.plugins.documents.texign import citations, sources
 from tests.test_notebook_export import client  # noqa: F401
 
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 
-from .. import db, i18n, user_profile
+from .... import db, i18n, user_profile
 
 COUNTER_KEY = "documents_id_counter"
 

@@ -9,7 +9,7 @@ import sqlite3
 from datetime import date
 from pathlib import Path, PurePosixPath
 
-from .. import explorer_files
+from .... import explorer_files
 from . import settings
 from .designer import (
     FOLDER,

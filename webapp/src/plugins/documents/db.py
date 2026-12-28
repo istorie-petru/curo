@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from . import plugin_db
+from ... import plugin_db
 
 TABLES = ("texign_jobs",)
 

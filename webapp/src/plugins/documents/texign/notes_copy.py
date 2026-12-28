@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 import sqlite3
 
-from .. import i18n, notebook_markdown
+from .... import i18n, notebook_markdown
 
 
 def walk(modules):
@@ -44,7 +44,7 @@ def copy_notes_in(conn: sqlite3.Connection, modules: list, lang: str | None = No
     """Notes are copied into a document, never linked (István 2026-12-17): a Notes part becomes one Text part per note, an
     appendix keeps its own text with its notes after it as Text parts, a recap's Chapters from tags become a Text part per tag
     (its notes under it, an "In this chapter" callout and the key terms), and a Glossary the Terms its notes had then."""
-    from .. import notebook_markdown_names
+    from .... import notebook_markdown_names
     from .designer import LAYOUT, _glossary
 
     if not linked_notes(modules):

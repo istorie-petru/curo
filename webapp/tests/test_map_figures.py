@@ -4,7 +4,7 @@ line, linked to the built file in C: > Maps while it is there; nothing is rewrit
 from urllib.parse import quote
 
 from src import db, explorer_files, files_tree, map_figures, notebook_html, notebook_latex, teaching_pdf, teaching_worksheet as tw
-from src.texign import designer
+from src.plugins.documents.texign import designer
 from tests.test_documents_designer import _new, docs  # noqa: F401
 from tests.test_notebook_export import client  # noqa: F401
 

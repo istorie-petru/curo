@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from .. import db, module_kit as kit, modules, teaching as t, teaching_docs as td, teaching_text as tt, teaching_year as ty
-from ..texign import designer as documents
+from ..plugins.documents.texign import designer as documents
 from ..deps import get_db, templates, wants_json
 
 router = APIRouter(prefix="/teaching", tags=["teaching"])

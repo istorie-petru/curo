@@ -8,13 +8,13 @@ from __future__ import annotations
 
 from fastapi import Body, Depends, HTTPException, Request
 
-from .. import api_contract, access_tokens, api_activity
-from ..api_auth import require
-from ..api_contract import takes
-from ..api_models import bodies
-from ..api_models import documents as m
-from ..api_write import EditError
-from ..deps import get_db
+from .... import api_contract, access_tokens, api_activity
+from ....api_auth import require
+from ....api_contract import takes
+from ....api_models import bodies
+from ....api_models import documents as m
+from ....api_write import EditError
+from ....deps import get_db
 from . import service
 
 router = api_contract.router("/api/v1/documents")

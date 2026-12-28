@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import access_tokens
-from ..api_write import EditError
+from .... import access_tokens
+from ....api_write import EditError
 from . import doc_guide, doc_tools, service
 
 

@@ -11,7 +11,7 @@ from urllib.parse import quote
 import pytest
 
 from src import db, notebook_export
-from src.texign import designer, notes_copy, parts, settings, starts
+from src.plugins.documents.texign import designer, notes_copy, parts, settings, starts
 from tests.test_documents_designer import docs  # noqa: F401
 from tests.test_notebook_export import client  # noqa: F401
 
@@ -113,7 +113,7 @@ def test_an_older_notes_part_is_copied_in_and_the_document_as_it_was_is_kept(doc
     assert "**important**" in copied["body"] and next(m for m in doc["modules"] if m["type"] == "terms")["rows"][0]["t"] == "Unire"
     with _conn(docs) as conn:
         on_disk = json.loads(designer.explorer_files.resolve(conn, path).read_text(encoding="utf-8"))
-        from src.texign import doc_tools
+        from src.plugins.documents.texign import doc_tools
 
         kept = doc_tools.versions(conn, on_disk["uid"])
     assert "notes" not in [m["type"] for m in on_disk["modules"]] and len(kept) == 1

@@ -8,7 +8,7 @@ from urllib.parse import quote
 import pytest
 
 from src import db, modules, notebook_export
-from src.texign import designer
+from src.plugins.documents.texign import designer
 from tests.test_notebook_export import client  # noqa: F401
 
 
@@ -51,7 +51,7 @@ def test_the_documents_tab_is_a_list_and_new_asks_for_a_title_first(docs):
     assert 'name="title"' in window and 'value="kind:plan"' in window and "Or start from a template or an example" in window and "doc-kind-card" in window
     made = docs.post("/documents/new", data={"title": "Cerere de concediu", "start": "kind:plan", "open": "1"}, follow_redirects=False)
     assert made.status_code == 303 and made.headers["location"] == "/documents/edit?path=" + quote("Collections/Notes/Documents/Cerere de concediu.document.json") + "&new=1"
-    from src.texign import starts
+    from src.plugins.documents.texign import starts
 
     key = starts.examples()[0]["key"]
     copied = docs.post("/documents/new", data={"title": "My example", "start": "example:" + key}, headers={"X-Requested-With": "fetch"}).json()["path"]
@@ -121,7 +121,7 @@ def test_cover_rules_are_worked_out_and_printing_counts(docs):
     from datetime import date
 
     from src import user_profile
-    from src.texign import settings
+    from src.plugins.documents.texign import settings
 
     path = _new(docs, template="book")
     doc = docs.get("/documents/doc?path=" + quote(path)).json()["doc"]
@@ -543,7 +543,7 @@ def test_between_questions_gives_more_room_only_between_two_questions(docs):
 
 
 def test_a_print_tells_each_step_of_the_build_as_it_starts(docs, tmp_path):
-    from src.texign import building
+    from src.plugins.documents.texign import building
 
     steps = [building.step(x) for x in ("\x1b[1m  1. LuaLaTeX — first pass\x1b[0m   ", "  2. Biber — bibliography   not needed",
                                                  "  2. Biber — bibliography   ", "  3. bib2gls — glossary", "  3. upmendex — index",
@@ -552,7 +552,7 @@ def test_a_print_tells_each_step_of_the_build_as_it_starts(docs, tmp_path):
     seen = []
     code, log = building.run(["bash", "-c", "printf '  1. LuaLaTeX — first pass  '; sleep 0.2; echo ok; printf '  4. LuaLaTeX — pass 2 (x)'; echo ok"], tmp_path, seen.append)
     assert code == 0 and seen == ["pass:1", "pass:2"] and "first pass" in log
-    from src.texign import jobs
+    from src.plugins.documents.texign import jobs
     with db.connect(docs.app.state.settings.db_path) as conn:
         job = jobs.add(conn, {"document": "x", "title": "x", "doc_class": "article"})
         jobs.set_stage(conn, job["id"], "pass:2")

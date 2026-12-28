@@ -208,7 +208,7 @@ def _routers() -> list[APIRouter]:
     from .routers import api_art, api_clients, api_contacts, api_crashes, api_habits, api_hub, api_notebook, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video
     from .plugins.curosound import api as api_music, api_care as api_music_care
     from .plugins.curocast import api as api_feeds
-    from .texign import api as documents
+    from .plugins.documents.texign import api as documents
 
     return [m.router for m in (api_clients, api_v1, api_crashes, api_contacts, api_feeds, api_music, api_music_care, api_video, api_plack, api_habits, api_teaching,
                                api_art, api_notebook, api_notifications, api_hub, api_sync, documents)]

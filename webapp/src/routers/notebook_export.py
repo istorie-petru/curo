@@ -14,10 +14,10 @@ from .. import db
 from .. import modules
 from .. import tags as tag_store
 from ..deps import get_db, templates
-from ..texign import jobs as texign_jobs
-from ..texign import settings as texign_settings
-from ..texign import spec as texign_spec
-from ..texign import themes
+from ..plugins.documents.texign import jobs as texign_jobs
+from ..plugins.documents.texign import settings as texign_settings
+from ..plugins.documents.texign import spec as texign_spec
+from ..plugins.documents.texign import themes
 
 router = APIRouter(prefix="/notebook", tags=["notebook-export"])
 
@@ -49,7 +49,7 @@ def export_options(conn) -> dict:
 @router.get("/export")
 def export_modal(request: Request, uids: str = "", back: str = "", conn=Depends(get_db)):
     """The Export window for a selection: its sources and this export's choices, starting from the ones last used."""
-    from ..texign import sources
+    from ..plugins.documents.texign import sources
 
     selected = [u if ":" in u else f"note:{u}" for u in uids.split(",") if u]
     settings = export_options(conn)
@@ -123,7 +123,7 @@ def print_many(request: Request, uids: str = "", conn=Depends(get_db)):
     """Several notes as one printable page, each starting on a new page."""
     from .. import notebook_html
 
-    from ..texign import sources
+    from ..plugins.documents.texign import sources
 
     try:
         notes = sources.resolve(conn, [u for u in uids.split(",") if u])[:50]

@@ -9,7 +9,7 @@ import json
 import re
 import sqlite3
 
-from .. import db, readability
+from .... import db, readability
 
 PLAIN = "texign"
 STORE = "texign_themes"

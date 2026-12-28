@@ -109,7 +109,7 @@ def discipline_page(name: str, request: Request, month: str = "", period: str = 
 def build_semester_book(name: str, conn=Depends(get_db)):
     """Binds the discipline's notes (every note with its tag, by title) into one typeset PDF through Texign, kept in Files under Documents/Exports."""
     from .api_write import EditError
-    from .texign import service as texign
+    from .plugins.documents.texign import service as texign
 
     semester = up.current_semester(conn)
     found = next((d for d in up.disciplines(conn, semester) if d["name"].lower() == name.lower()), None) if semester else None

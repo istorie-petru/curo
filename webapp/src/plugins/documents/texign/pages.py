@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import io
 
-from .. import i18n
+from .... import i18n
 
 # Two faces of every theme (István 2026-12-17 21:16: themes should differ radically from print to digital). Made for Print: white
 # paper, the theme's colours (and the user's colour theme), rules instead of fills. Made for Screen: the theme's own coloured page,

@@ -21,7 +21,7 @@ from datetime import datetime
 
 from . import clock, db, files_tree, i18n, module_kit as kit, modules, teaching as t, teaching_worksheet as tw
 from .log import get_logger
-from .texign import designer, questions
+from .plugins.documents.texign import designer, questions
 
 logger = get_logger(__name__)
 MIGRATED_KEY = "teaching_documents_migrated"

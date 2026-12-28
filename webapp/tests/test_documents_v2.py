@@ -5,7 +5,7 @@ pages are true to their paper, and Fit on one page fits each page's parts to it.
 import json
 
 from src import db
-from src.texign import designer, parts
+from src.plugins.documents.texign import designer, parts
 from tests.test_documents_designer import docs  # noqa: F401
 from tests.test_notebook_export import client  # noqa: F401
 

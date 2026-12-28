@@ -6,7 +6,7 @@ import io
 import json
 import sqlite3
 
-from .. import explorer_files, volumes
+from .... import explorer_files, volumes
 from . import jobs, spec as specs
 
 SUFFIX = ".texign.json"

@@ -13,7 +13,7 @@ import html
 import random
 import re
 
-from .. import i18n, notebook_latex
+from .... import i18n, notebook_latex
 
 QTYPES = {"short": i18n.N_("Short answer"), "long": i18n.N_("Long answer"), "choice": i18n.N_("Multiple choice"), "truefalse": i18n.N_("True or false"),
           "cloze": i18n.N_("Fill in the blanks"), "matching": i18n.N_("Matching"), "ordering": i18n.N_("Put in order"), "text": i18n.N_("Text to read")}

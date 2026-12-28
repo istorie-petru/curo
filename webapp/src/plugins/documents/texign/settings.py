@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from .. import db, i18n, notebook_latex
+from .... import db, i18n, notebook_latex
 from . import themes
 
 KEY = "notebook_export_defaults"

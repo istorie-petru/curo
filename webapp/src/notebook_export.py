@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 from . import module_workers, notebook_latex, notebook_markdown
-from .texign import citations, settings as texign_settings, sources, themes
+from .plugins.documents.texign import citations, settings as texign_settings, sources, themes
 
 TEXIGN_TOOLS = ("lualatex", "biber")
 FORMATS = {"texign": "PDF with Texign", "print": "Simple PDF (print view)", "tex": "LaTeX source", "markdown": "Markdown"}

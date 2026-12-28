@@ -12,8 +12,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .. import i18n, modules
-from ..log import get_logger
+from .... import i18n, modules
+from ....log import get_logger
 
 logger = get_logger(__name__)
 
@@ -44,7 +44,7 @@ def _stage_column(conn) -> None:
 modules.migration(MODULE, "001_jobs", _schema)
 modules.migration(MODULE, "002_checks", _checks_column)
 modules.migration(MODULE, "003_stage", _stage_column)
-modules.register_worker(modules.Worker(MODULE, (sys.executable, "-m", f"{__package__}.worker"), cwd=str(Path(__file__).resolve().parents[2])))
+modules.register_worker(modules.Worker(MODULE, (sys.executable, "-m", f"{__package__}.worker"), cwd=str(Path(__file__).resolve().parents[4])))
 
 
 def _now() -> str:
@@ -72,7 +72,7 @@ def recent(conn: sqlite3.Connection, limit: int = 20) -> list[dict]:
 
 def add(conn: sqlite3.Connection, spec: dict, source: str = "app") -> dict:
     """Queues a build of a normalized spec and makes sure the worker is there to take it."""
-    from .. import module_workers
+    from .... import module_workers
     from . import checks
 
     job_id = uuid.uuid4().hex[:12]
@@ -121,7 +121,7 @@ def run_next(conn: sqlite3.Connection) -> bool:
     job = _claim(conn)
     if job is None:
         return False
-    from .. import notebook_export
+    from .... import notebook_export
     from . import library, spec as specs
 
     try:

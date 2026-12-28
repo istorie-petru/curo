@@ -5,8 +5,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 
-from .. import explorer_files
-from ..deps import get_db
+from .... import explorer_files
+from ....deps import get_db
 from . import jobs
 
 router = APIRouter(prefix="/documents", tags=["texign"])

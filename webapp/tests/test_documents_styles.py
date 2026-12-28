@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 from src import db, notebook_export
-from src.texign import designer, notes_copy
+from src.plugins.documents.texign import designer, notes_copy
 from tests.test_documents_designer import docs  # noqa: F401
 from tests.test_notebook_export import client  # noqa: F401
 

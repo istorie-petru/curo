@@ -64,7 +64,7 @@ def worksheets(conn: sqlite3.Connection) -> list[dict[str, str]]:
     """The documents a lesson can link: worksheets and exams made in Documents, with the address that opens each."""
     from urllib.parse import quote
 
-    from .texign import designer
+    from .plugins.documents.texign import designer
 
     return [{"uid": d["uid"], "title": d["title"], "href": "/documents/edit?path=" + quote(d["path"])}
             for d in designer.listing(conn) if d["uid"] and d["kind"]["key"] in ("worksheet", "exam")]

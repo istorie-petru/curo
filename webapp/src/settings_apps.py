@@ -24,7 +24,7 @@ def _items(pairs) -> list[dict[str, str]]:
 def documents(conn: sqlite3.Connection) -> dict[str, Any]:
     """Settings > Modules > PDF engine, its Texign half: whether TeX Live is there, every choice a new document starts from, and the Documents pages."""
     from . import notebook_export, notebook_latex
-    from .texign import library, settings, themes
+    from .plugins.documents.texign import library, settings, themes
 
     ready = notebook_export.texign_ready(conn)
     chosen = settings.get(conn)
@@ -47,7 +47,7 @@ def documents(conn: sqlite3.Connection) -> dict[str, Any]:
     stored = settings.front(conn)
     filled = sum(1 for k in settings.COVER if stored[k])
     me_filled = sum(1 for k in settings.ME if stored[k])
-    from .texign import designer
+    from .plugins.documents.texign import designer
 
     kinds = []
     for key, name in ((k, designer.KINDS[k]) for k in designer.NEW_KINDS):  # what each kind New offers starts from: its theme and style (the rest is saved from a document's panel)

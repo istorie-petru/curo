@@ -10,8 +10,8 @@ from urllib.parse import quote
 from fastapi import APIRouter, Body, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from .. import i18n, notebook_export, notebook_page, teaching_docs
-from ..deps import get_db, respond, templates
+from .... import i18n, notebook_export, notebook_page, teaching_docs
+from ....deps import get_db, respond, templates
 from . import cover_rules, designer, hyphens, jobs, library, notes_copy, settings, starts, themes
 from . import spec as specs
 
@@ -228,7 +228,7 @@ def save_as_template(data: dict = Body(...), conn=Depends(get_db)):
 @router.get("/doc/note")
 def note_text(src: str, conn=Depends(get_db)):
     """A note's text to copy into a Text part (Add a part > From a note): notes are copied in, never linked (István 2026-12-17)."""
-    from .. import notebook_markdown_names
+    from .... import notebook_markdown_names
 
     got = notes_copy.note_text(conn, src, notebook_markdown_names.from_db(conn))
     if not got or not any(n["body"] for n in got):
@@ -250,7 +250,7 @@ def edit_document(request: Request, path: str = "", question: str = "", conn=Dep
 
 
 def notebook_latex_labels() -> dict:
-    from .. import notebook_latex
+    from .... import notebook_latex
 
     return {"doc_class": notebook_latex.CLASSES, "lang": notebook_latex.LANGS, "notes": notebook_latex.NOTES, "citations": notebook_latex.CITATIONS,
             "cover": settings.COVERS, "sides": {"two": "Two-sided", "one": "One-sided"}}

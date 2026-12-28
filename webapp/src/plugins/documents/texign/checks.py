@@ -7,7 +7,7 @@ import html
 import re
 import sqlite3
 
-from .. import citation_handles, notebook_latex
+from .... import citation_handles, notebook_latex
 from . import citations, sources
 
 WORDS_PER_MINUTE = 200
@@ -70,7 +70,7 @@ def _note_problems(note: dict) -> list[dict]:
 
 def _map_problems(notes: list[dict]) -> list[dict]:
     """A figure showing an Atlas map: Atlas moved to Cphy (AT-22), so the PDF prints one line in its place."""
-    from .. import map_figures
+    from .... import map_figures
 
     found = []
     for note in notes:

@@ -76,7 +76,7 @@ def test_a_question_and_a_block_are_edited_from_text(client):
 
 def test_old_worksheets_move_into_documents_with_their_questions_and_links(client):
     from src import teaching_docs, teaching_sheet as ts
-    from src.texign import designer
+    from src.plugins.documents.texign import designer
 
     with _conn(client) as conn:
         course = t.new_course(conn, "History91A")
@@ -132,7 +132,7 @@ def test_a_calendar_row_links_and_unlinks_a_plan_and_picks_a_worksheet(client):
         year = t.school_year(conn)
         kit.update(conn, year["uid"], {"start": "2026-09-01", "end": "2026-09-30"})
         plan = t.new_plan(conn, "Cold War overview")
-        from src.texign import designer
+        from src.plugins.documents.texign import designer
         exam = designer.load(conn, designer.create(conn, "Worksheet one", "worksheet"))
     row = f"{slot['uid']}:2026-09-07"
     base = f"/teaching/courses/{course['uid']}/rows/{row}"
@@ -202,7 +202,7 @@ def test_an_examination_has_type_weight_eliminatory_lesson_plans_and_one_workshe
     with _conn(client) as conn:
         course = t.new_course(conn, "History91A", "9th A")
         old = t.create(conn, "evaluation", {"title": "Old test", "form": "Quiz"}, parent=course["uid"])
-        from src.texign import designer
+        from src.plugins.documents.texign import designer
         path = designer.create(conn, "Semester paper", "exam")
         exam = designer.load(conn, path)
         exam["exam"]["variants"] = 35

@@ -44,7 +44,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 from src import academic_teach as at, api_write, clock, db, tags
 from src import university_attendance as ua, university_evaluation as ue, university_plan as up
 from src.main import create_app
-from src.texign import designer
+from src.plugins.documents.texign import designer
 
 MARK = "preview_academic_seeded"
 FETCH = {"X-Requested-With": "fetch"}

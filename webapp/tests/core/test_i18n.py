@@ -84,7 +84,7 @@ def test_playful_wording_has_its_own_romanian():
 
 
 def test_new_documents_take_the_language_cards_documents_choice(client):
-    from src.texign import settings as texign_settings
+    from src.plugins.documents.texign import settings as texign_settings
 
     path = client.app.state.settings.db_path
     with db.connect(path) as conn:

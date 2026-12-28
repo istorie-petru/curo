@@ -90,7 +90,7 @@ FILES: dict[str, tuple[str, ...]] = {
     "sound": ("plugins/curosound/*.py",),
     "purse": ("plugins/purse/*.py", "routers/api_finance*.py"),
     "curocast": ("plugins/curocast/*.py",),
-    "documents": ("texign/*.py", "documents_db.py"),
+    "documents": ("plugins/documents/*.py", "plugins/documents/texign/*.py"),
     "curodemic": ("university*.py", "academic*.py", "teaching*.py", "sources*.py", "curodemic_db.py", "db/entries.py", "entries_history.py", "book_highlight_notes.py", "book_annotations.py", "citation_handles.py", "study_page.py",
                   "routers/teaching*.py", "routers/sources.py", "routers/notebook_highlights.py", "routers/api_university*.py"),
     "plack": ("curotrack_*.py", "api_media.py", "book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
