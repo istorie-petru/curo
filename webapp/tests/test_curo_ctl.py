@@ -537,3 +537,31 @@ def test_network_setup_says_how_to_check_the_address_from_outside(tmp_path):
     assert "router" in out and "remembers" in out and out.count("Check from outside") == 1
     network = (SCRIPTS / "ctl" / "network.sh").read_text()
     assert network.count("outside_check \"") == 2  # alone and beside Curodav
+
+
+def test_update_channel_picks_where_updates_come_from_and_keeps_it(tmp_path):
+    """curo-ctl update --channel=main|dev: kept in shared/branch (common.sh reads it back), used for this update at once, and left
+    out of the arguments handed to the new release's curo-ctl (an older one does not know it). New hosts default to main."""
+    def run(*args, env=""):
+        return _helpers(tmp_path, f"""
+SHARED_DIR='{tmp_path}'
+require_root() {{ :; }}; refuse_during_preview() {{ :; }}; take_lock() {{ :; }}; cleanup_update() {{ :; }}
+ensure_base_tools() {{ :; }}; secure_layout() {{ :; }}; chown() {{ :; }}
+ensure_uv() {{ echo "branch=$GIT_BRANCH args=${{args[*]:-}}"; exit 0; }}
+{env} cmd_update {' '.join(args)}""")
+    out = run("--channel=main", "--force")
+    assert "branch=main args=--force" in out and "Updates come from main" in out
+    assert (tmp_path / "branch").read_text() == "main\n"
+    assert "branch=dev args=" in run("--channel=dev")
+    assert (tmp_path / "branch").read_text() == "dev\n"
+    done = subprocess.run(["bash", "-c", f"source '{SCRIPTS / 'ctl' / 'core.sh'}'; cmd_update --channel=beta"], capture_output=True, text=True)
+    assert done.returncode != 0
+    assert 'GIT_BRANCH="${GIT_BRANCH:-main}"' in (SCRIPTS / "ctl" / "common.sh").read_text()
+    assert 'CURO_BRANCH="${CURO_BRANCH:-main}"' in (SCRIPTS / "install.sh").read_text()
+
+
+def test_the_import_opens_the_folder_sync_port_it_gives_curo():
+    """The import sets CURO_SYNCTHING_PORT (22100 beside Curodav) after the install opened 22000: it lets home addresses reach
+    the new port before Curo starts, so a fresh server needs no 'doctor --fix' for it."""
+    body = (SCRIPTS / "ctl" / "import.sh").read_text()
+    assert body.index("home_access") < body.index('log "Starting Curo..."')

@@ -5,13 +5,13 @@ umask 022
 
 APP_NAME="curo"
 APP_USER="curo"
-# The branch updates come from: CURO_BRANCH, else the one this host was installed from (shared/branch, root's), else dev,
-# which Curo is released from until Curo 6; main from then on.
+# The branch updates come from: CURO_BRANCH, else the one this host was installed from or chose with 'update --channel'
+# (shared/branch, root's), else main, where Curo is released (dev follows development).
 GIT_BRANCH="${CURO_BRANCH:-}"
 if [ -z "$GIT_BRANCH" ] && [ -f /srv/curo/shared/branch ] && [ ! -L /srv/curo/shared/branch ] && [ "$(stat -c %u /srv/curo/shared/branch)" = 0 ]; then
   GIT_BRANCH="$(tr -cd 'A-Za-z0-9._/-' < /srv/curo/shared/branch)"
 fi
-GIT_BRANCH="${GIT_BRANCH:-dev}"
+GIT_BRANCH="${GIT_BRANCH:-main}"
 TARGET_PORT=8300  # beside Curodav (8000, previews 8100+) on the same host
 # 2026-09-17 (design-system unification pass, deploy alignment with
 # sibling app Pineart's artboard-ctl, which already checks /api/health):

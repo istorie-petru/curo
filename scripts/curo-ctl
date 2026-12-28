@@ -81,6 +81,7 @@ Everything at once
 Core: the app itself
   install [--guided] [--with=PART,PART]   first install, from a clone: sudo ./scripts/curo-ctl install
   update [--dry-run | --force]            deploy the latest release; migrations tried on a copy, a snapshot, auto rollback
+  update --channel=main | --channel=dev   from now on update from main (the releases) or dev (development), and update now
   update --preview [--dry-run | --yes]    leave the release for a while to run the 'preview' branch, data snapshotted first
   update --back [--yes] [--restore-notes] back to the release the preview left, with the data from then
   revert [--yes] [--keep-data]            back to the release before, with the data from before that update
@@ -191,7 +192,7 @@ core_status() {
   state="$(unit_state "$APP_NAME")"
   code="$(http_code "http://127.0.0.1:${TARGET_PORT}${HEALTH_PATH}")"
   if [ "$state" = running ] && [ "$code" = 200 ]; then
-    row core running "$(release_version "$current") ($(basename "$current"))"
+    row core running "$(release_version "$current") ($(basename "$current")), updates from ${GIT_BRANCH}"
   else
     row core problem "$(release_version "$current"), ${state}, health gives HTTP ${code}; 'curo-ctl logs core'"
   fi

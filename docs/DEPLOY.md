@@ -35,7 +35,7 @@ The repository is public, so a new install needs no key to read it. A server ins
 ## 2. Install Curo
 
 ```bash
-sudo git clone -q -b dev https://github.com/istorie-petru/curo.git /tmp/curo-boot
+sudo git clone -q -b main https://github.com/istorie-petru/curo.git /tmp/curo-boot
 sudo /tmp/curo-boot/scripts/curo-ctl install
 ```
 
@@ -107,7 +107,8 @@ Music, Books and Films from it with rsync. `firewall` lists 8300, the folder syn
 
 - New things go only into Curo. Curodav still has everything up to the import and keeps sending its own reminders.
 - Phone: sign in to the browser at Curo's address. The Curo phone apps pair from Curo's Settings, Connections.
-- `sudo curo-update` brings new versions from the `dev` branch until Curo 6.
+- `sudo curo-update` brings new releases from `main`. A server installed from `dev` follows `dev` (its version ends in
+  `-dev`); `sudo curo-ctl update --channel=main` moves it to the releases, and `--channel=dev` back.
 - Importing again (Curo's data so far is kept aside, renamed): `sudo curo-ctl import --from /srv/curodav --replace`.
 
 ## Taking Curo away again
