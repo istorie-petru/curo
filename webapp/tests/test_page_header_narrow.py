@@ -314,9 +314,9 @@ class TestPageHeaderBanner:
     free-form string; this is one more fixed sentinel value)."""
 
     def _set_banner(self, conn):
-        db.set_page_banner(conn, "__profile__", {
-            "kind": "upload", "image_b64": "Zm9v", "image_type": "jpeg", "version": "abc123",
-        })
+        from src import banner_files
+
+        db.set_page_banner(conn, "__profile__", {"kind": "upload", **banner_files.store(conn, b"foo", "jpeg")})
 
     def test_no_banner_by_default(self, conn, tmp_path):
         resp = tasks_router.list_tasks(_request_with_app("/tasks", tmp_path / "cache.sqlite"), conn=conn)
@@ -328,7 +328,7 @@ class TestPageHeaderBanner:
         self._set_banner(conn)
         resp = tasks_router.list_tasks(_request_with_app("/tasks", db_path), conn=conn)
         head = _header(resp.body.decode())
-        assert 'banner="/banners/image?scope=__profile__&amp;v=abc123"' in head
+        assert 'banner="/banners/image?scope=__profile__&amp;v=acbd18db4cc2"' in head
 
     def test_banner_is_shared_across_different_pages(self, conn, tmp_path):
         db_path = tmp_path / "cache.sqlite"

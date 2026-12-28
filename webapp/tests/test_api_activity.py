@@ -38,10 +38,12 @@ def test_calls_close_together_are_one_visit_and_a_pause_starts_another():
     assert [(v["who"], len(v["calls"])) for v in visits] == [("Claude", 1), ("Script", 1), ("Claude", 2)]
 
 
-def test_older_rows_without_a_where_still_read_plainly(conn):
-    from src import access_tokens
+def test_older_rows_without_a_where_are_written_plainly_once(conn):
+    """Migration 196 writes rows logged before calls had a "where" as the page shows them (CQ-4)."""
+    from src import access_tokens, migrations
 
     access_tokens.log_activity(conn, "t1", "mcp", "tool get_note")
     access_tokens.log_activity(conn, "t1", "api", "GET /api/v1/notes/n1")
+    migrations._activity_described(conn)
     calls = api_activity.recent_visits(conn)[0]["calls"]
     assert [(c["action"], c["target"]) for c in calls] == [("Read note", ""), ("Read notes", "Kant lecture")]

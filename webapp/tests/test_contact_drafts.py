@@ -24,7 +24,7 @@ def _create(conn, draft_uid="", photo=None):
         phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[],
         address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[],
         address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-        birthday="", tags="", notes="", photo=photo, draft_uid=draft_uid, conn=conn,
+        birthday="", notes="", photo=photo, draft_uid=draft_uid, conn=conn,
     ))
 
 

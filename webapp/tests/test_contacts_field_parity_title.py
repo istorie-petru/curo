@@ -119,7 +119,7 @@ class TestCreateEditFlow:
         asyncio.run(contacts_router.create_contact(
             full_name="Grace Hopper", pseudonym="", title="Rear Admiral", role="", org="Navy",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="",
+            birthday="", notes="",
             photo=None, conn=conn,
         ))
         row = db.list_contacts(conn)[0]
@@ -129,7 +129,7 @@ class TestCreateEditFlow:
         asyncio.run(contacts_router.create_contact(
             full_name="No Title", pseudonym="", title="", role="", org="",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="", photo=None, conn=conn,
+            birthday="", notes="", photo=None, conn=conn,
         ))
         row = db.list_contacts(conn)[0]
         assert row["title"] is None
@@ -139,7 +139,7 @@ class TestCreateEditFlow:
         asyncio.run(contacts_router.update_contact(
             uid=uid, full_name="Ada Lovelace", pseudonym="", title="Senior Engineer", role="",
             org="", phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="",
+            birthday="", notes="",
             photo=None, remove_photo="", conn=conn,
         ))
         row = db.get_contact(conn, uid)
@@ -150,7 +150,7 @@ class TestCreateEditFlow:
         asyncio.run(contacts_router.update_contact(
             uid=uid, full_name="Ada Lovelace", pseudonym="", title="", role="", org="",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="", photo=None,
+            birthday="", notes="", photo=None,
             remove_photo="", conn=conn,
         ))
         row = db.get_contact(conn, uid)

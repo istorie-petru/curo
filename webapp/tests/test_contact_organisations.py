@@ -34,7 +34,7 @@ def _save_person(conn, org, uid=None):
         full_name="Ana Popescu", pseudonym="", title="", role="Product lead", org=org,
         phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[],
         address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[],
-        address_country=[], social_type=[], social_value=[], birthday="", tags="", notes="", photo=None, conn=conn,
+        address_country=[], social_type=[], social_value=[], birthday="", notes="", photo=None, conn=conn,
     )
     if uid:
         asyncio.run(contacts_router.update_contact(uid=uid, remove_photo="", **fields))

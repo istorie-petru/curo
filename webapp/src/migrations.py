@@ -675,6 +675,26 @@ def _activity_target(conn: sqlite3.Connection) -> None:
     access_tokens.add_activity_target(conn)
 
 
+def _activity_described(conn: sqlite3.Connection) -> None:
+    """Rows logged before calls had a "where" kept their raw action ("tool get_note", "GET /api/v1/notes"); they are written as
+    what and where once, so the activity page no longer translates them on every read (CQ-4)."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'api_activity'").fetchone():
+        return
+    from . import api_activity
+
+    for row in conn.execute("SELECT id, action, target FROM api_activity WHERE action LIKE 'tool %' OR action LIKE '% /api/v1%'").fetchall():
+        action = row[1] or ""
+        if action.startswith("tool "):
+            what, where = api_activity.WHAT.get(action[5:], action[5:]), row[2] or ""
+        else:
+            method, _, path = action.partition(" ")
+            if not path.startswith("/api/v1"):
+                continue
+            what, where = api_activity.describe_request(conn, method, path)
+            where = row[2] or where
+        conn.execute("UPDATE api_activity SET action = ?, target = ? WHERE id = ?", (what[:200], where[:200], row[0]))
+
+
 CUROTRACK_MOVED = 194
 
 
@@ -793,6 +813,7 @@ MIGRATIONS: list[Migration] = [
     Migration(CUROTRACK_MOVED, "Curotrack's tables move into its own database, plugins/curotrack/curotrack.sqlite; the old ones leave Curo's", _curotrack_moves_out,
               destructive=True, prepare=_open_curotrack),
     Migration(195, "Curocast follows podcasts: a feed knows it is one, an episode keeps its audio and how far it was heard", migrations_feeds.podcast_columns),
+    Migration(196, "API activity logged before calls said what they did is written the way it is shown now", _activity_described),
 ]
 
 

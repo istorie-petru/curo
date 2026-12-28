@@ -90,7 +90,7 @@ _BASE_KWARGS = dict(
     phone_type=[], phone_value=[], email_type=[], email_value=[],
     website_type=[], website_url=[],
     social_type=[], social_value=[],
-    birthday="", tags="", notes="", photo=None,
+    birthday="", notes="", photo=None,
 )
 
 

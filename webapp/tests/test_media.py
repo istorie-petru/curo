@@ -41,8 +41,9 @@ def test_status_words_follow_the_kind():
     assert media.status_label("planned", "play") == "To play"
 
 
-def test_old_reading_statuses_are_understood():
-    assert [media.normal_status(s) for s in ("to_read", "reading", "read", "dropped", "bogus")] == ["planned", "current", "finished", "dropped", ""]
+def test_only_curos_own_statuses_are_kept():
+    """The old names (to_read, reading, read) were renamed in the database by migration 60; nothing reads them since (CQ-4)."""
+    assert [media.normal_status(s) for s in ("planned", "current", "dropped", "to_read", "bogus")] == ["planned", "current", "dropped", "", ""]
 
 
 def test_stepping_progress_starts_and_reaching_the_total_finishes():

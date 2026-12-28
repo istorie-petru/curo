@@ -52,7 +52,6 @@ _READ_TYPES = {"chapter": "Book chapter", "webpage": "Web page", "thesis": "Thes
 
 STATUS_KEYS = ("planned", "current", "paused", "finished", "dropped")
 NEUTRAL_STATUSES = [("planned", "Planned"), ("current", "In progress"), ("paused", "On hold"), ("finished", "Finished"), ("dropped", "Dropped"), ("none", "No status")]
-_LEGACY_STATUS = {"to_read": "planned", "reading": "current", "read": "finished"}
 CUSTOM_PREFIX = "custom:"
 
 SCALES = {
@@ -130,7 +129,7 @@ def status_options(verb: str = "read") -> list[tuple[str, str]]:
 
 
 def normal_status(value: str) -> str:
-    value = _LEGACY_STATUS.get(value or "", value or "")
+    """A status Curo knows, or none. Stored old names (to_read, reading, read) were renamed by migration media_tracking."""
     return value if value in STATUS_KEYS else ""
 
 
