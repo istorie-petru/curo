@@ -565,3 +565,17 @@ def test_the_import_opens_the_folder_sync_port_it_gives_curo():
     the new port before Curo starts, so a fresh server needs no 'doctor --fix' for it."""
     body = (SCRIPTS / "ctl" / "import.sh").read_text()
     assert body.index("home_access") < body.index('log "Starting Curo..."')
+
+
+def test_cloudflared_origin_is_read_from_the_inrelease_file_apt_keeps(tmp_path):
+    """Cloudflare's repository is signed inline: apt keeps pkg.cloudflare.com_cloudflared_dists_any_InRelease, no _Release.
+    Reading only _Release left cloudflared out of the automatic updates on a real server (2026-12-28)."""
+    lists = tmp_path / "lists"
+    lists.mkdir()
+    (lists / "pkg.cloudflare.com_cloudflared_dists_any_InRelease").write_text(
+        "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\nOrigin: cloudflared\r\nLabel: cloudflared\nSuite: any\n")
+    out = _helpers(tmp_path, f"source '{SCRIPTS / 'ctl' / 'system.sh'}'; APT_LISTS_DIR='{lists}' cloudflared_origin")
+    assert out.strip() == "cloudflared"
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert _helpers(tmp_path, f"source '{SCRIPTS / 'ctl' / 'system.sh'}'; APT_LISTS_DIR='{empty}' cloudflared_origin || echo none").strip() == "none"
