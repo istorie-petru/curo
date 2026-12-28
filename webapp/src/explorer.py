@@ -89,7 +89,7 @@ def tree(conn: sqlite3.Connection) -> dict[str, Any]:
                      "children": []})  # no subfolders: the folder lists the notes
     if _entries_on():
         # The Library application: the entries themselves in one list (the folder is that list), then Music and Pictures.
-        from . import explorer_music
+        from .plugins.curosound import explorer as explorer_music
 
         music = explorer_music.tree(conn)  # music is part of the Library: its folder sits beside the kinds
         apps.append({"key": "library", "name": "Curotrack", "icon": "book-open", "count": len(entries), "children": []})  # the entries in one list

@@ -13,7 +13,8 @@ import unicodedata
 from typing import Any, Callable
 from urllib.parse import quote, urlencode
 
-from . import media_metadata, music, release as app_release
+from ... import media_metadata, release as app_release
+from . import music
 
 BASE = "https://musicbrainz.org/ws/2"
 COVERS = "https://coverartarchive.org/release"
@@ -224,7 +225,7 @@ def cover(release_id: str) -> bytes | None:
 
 def apply(conn, track_ids: list[int], rel: dict, art: bytes | None) -> int:
     """Writes the release into the album's files: the n-th file (in disc and track order) gets the n-th track. Returns files changed."""
-    from . import music_tags
+    from . import file_tags as music_tags
 
     rows = [music.track(conn, i) for i in track_ids]
     changed = 0

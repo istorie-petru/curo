@@ -461,7 +461,8 @@ def measure_media(client, token: str) -> dict[str, Any]:
     out["cover, hub route, browser has it"] = summary([one(f"/music/track/{t['id']}/cover", params={"size": 300}, extra={"If-None-Match": e})
                                                        for t, e in zip(others[:10], tags)])
     out["stream, hub route, first 256 KB"] = summary([one(f"/music/track/{t['id']}/stream", extra={"Range": "bytes=0-262143"}) for t in songs[::max(1, len(songs) // 10)][:10]])
-    from src import db, music
+    from src import db
+    from src.plugins.curosound import music
 
     with db.connect(Path(os.environ["CC_DB_PATH"])) as conn:  # the covers made ahead of time, as after a scan
         started = time.perf_counter()
@@ -520,7 +521,8 @@ def token_for() -> str:
 
 
 def scan_music() -> dict[str, Any]:
-    from src import db, music
+    from src import db
+    from src.plugins.curosound import music
 
     root, read = music.folder(), music.reader()
     if root is None or read is None:
@@ -685,7 +687,7 @@ def main() -> int:
         from src import perf
 
         perf.start_flusher = lambda _path: __import__("threading").Event()  # nothing written to the copy's timing table while measuring
-        from src import music_fill, music_loudness
+        from src.plugins.curosound import fill as music_fill, loudness as music_loudness
 
         music_fill.AUTO = music_loudness.AUTO = False  # their background runs (ffmpeg over every song) would share the processor
         with started_app() as (app, client, numbers):

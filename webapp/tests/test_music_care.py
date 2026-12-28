@@ -7,7 +7,8 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from src import api_contract, main, media_metadata, music, music_brainz, music_care
+from src import api_contract, main, media_metadata
+from src.plugins.curosound import music, brainz as music_brainz, care as music_care
 from tests.web_api import as_web_app
 
 ORIGIN = {"Origin": "http://testserver"}
@@ -420,7 +421,7 @@ def test_an_artist_gets_a_picture_of_their_own_in_their_folder(client):
 
 
 def test_a_song_takes_up_to_three_genres_kept_as_separate_values_in_the_file(client):
-    from src import music_tags
+    from src.plugins.curosound import file_tags as music_tags
 
     song = _tracks(client)["in/b.mp3"]
     assert _post(client, f"/songs/{song['uid']}", genre="Jazz; Pop;Soul") == {"changed": 1}
@@ -444,7 +445,8 @@ def test_genre_checks_and_smart_playlists_see_each_of_a_songs_genres(client):
     import os
     from pathlib import Path
 
-    from src import db, music_listening
+    from src import db
+    from src.plugins.curosound import listening as music_listening
 
     assert music.split_genres(" Rock ;Pop; Rock;") == ["Rock", "Pop"]
     assert music.join_genres(["Rock", "Pop", "Rock"]) == "Rock; Pop"

@@ -131,7 +131,7 @@ def test_no_page_calls_the_data_routes_that_are_gone():
 @pytest.fixture
 def song(app_client, tmp_path, monkeypatch):
     """A signed-in browser and the address of one song."""
-    from src import music
+    from src.plugins.curosound import music
 
     (tmp_path / "a.mp3").write_bytes(b"0123456789")
     monkeypatch.setattr(music, "folder", lambda: tmp_path)

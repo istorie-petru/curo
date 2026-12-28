@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from . import db, media_metadata, music, music_brainz
+from ... import db, media_metadata
+from . import music, brainz as music_brainz
 
 LOOKUP = "https://api.acoustid.org/v2/lookup"
 LISTEN = 120  # seconds of the song the fingerprint is made from, as fpcalc does by default

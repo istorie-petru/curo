@@ -87,7 +87,7 @@ def tables_of(owner: str) -> list[str]:
 
 # An app's own files, as paths under src/ (fnmatch patterns). Everything else is the hub's.
 FILES: dict[str, tuple[str, ...]] = {
-    "sound": ("music*.py", "explorer_music.py", "curosound_db.py", "routers/sound.py", "routers/music.py", "routers/api_music*.py"),
+    "sound": ("plugins/curosound/*.py",),
     "purse": ("plugins/purse/*.py", "routers/api_finance*.py"),
     "curocast": ("plugins/curocast/*.py",),
     "documents": ("texign/*.py", "documents_db.py"),

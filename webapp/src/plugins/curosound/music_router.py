@@ -10,9 +10,10 @@ import anyio
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
 
-from .. import explorer_music, media_calibre_audit, music, music_brainz
-from ..media_metadata import LookupError_
-from ..deps import get_db, templates
+from . import explorer as explorer_music, music, brainz as music_brainz
+from ... import media_calibre_audit
+from ...media_metadata import LookupError_
+from ...deps import get_db, templates
 
 router = APIRouter(prefix="/music", tags=["music"])
 settings_router = APIRouter(prefix="/settings/music", tags=["music"])
@@ -73,7 +74,7 @@ def _album(conn, folder: str) -> list[dict]:
 
 @router.get("/playlist/{uid}/picture")
 def playlist_picture(uid: str, conn=Depends(get_db)):
-    from .. import music_listening
+    from . import listening as music_listening
 
     try:
         data = music_listening.picture(conn, uid)
@@ -87,7 +88,7 @@ def album_match(request: Request, folder: str = "", conn=Depends(get_db)):
     tracks = _album(conn, folder)
     who, _, what = folder[len("music:album:"):].partition("|")
     error = ""
-    from .. import db
+    from ... import db
 
     if "musicbrainz" in db.sources_off(conn):
         found, error = [], "MusicBrainz is off. Turn it on in Settings, Curotrack, Online sources."

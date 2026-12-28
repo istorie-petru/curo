@@ -24,8 +24,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from . import music, music_language, music_latin
-from .log import get_logger
+from . import music, language as music_language, latin as music_latin
+from ...log import get_logger
 
 log = get_logger("media")
 
@@ -89,7 +89,7 @@ def set_country_of(conn: sqlite3.Connection, ids: list[int], code: str) -> None:
 
 def _lyrics_text(conn: sqlite3.Connection, track: dict[str, Any]) -> str:
     """The song's words as Sound has them, without asking any service: a file beside it, its tags, or LRCLIB's kept answer."""
-    from . import music_lyrics
+    from . import lyrics as music_lyrics
 
     root = music.folder() or music.place()
     path = Path(track["path"])
@@ -112,7 +112,7 @@ def fill_song(conn: sqlite3.Connection, track: dict[str, Any]) -> dict[str, str]
 
 def fill_artist(name: str, release: str = "") -> dict[str, str] | None:
     """An artist's country from MusicBrainz (and their release's language): see music_brainz.artist_origin."""
-    from . import music_brainz
+    from . import brainz as music_brainz
 
     return music_brainz.artist_origin(name, release)
 
@@ -190,7 +190,7 @@ def _readings(conn: sqlite3.Connection) -> int:
 def _online(conn: sqlite3.Connection, stop_at: float) -> None:
     """MusicBrainz, one question a second: languages of matched releases, then artists' countries. A failure ends the pass
     (the next run goes on from there)."""
-    from . import music_brainz
+    from . import brainz as music_brainz
 
     asked = {r[0] for r in conn.execute("SELECT release FROM music_release_languages")}
     for release in [r[0] for r in conn.execute("SELECT DISTINCT mb_albumid FROM music_tracks WHERE mb_albumid != ''") if r[0] not in asked]:
@@ -239,7 +239,7 @@ def run(conn: sqlite3.Connection, online: bool = True, within: float = 3 * 3600)
 
 
 def _loop(db_path: str) -> None:
-    from . import db
+    from ... import db
 
     while True:
         try:

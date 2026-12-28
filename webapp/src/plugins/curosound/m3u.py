@@ -14,7 +14,7 @@ import unicodedata
 from typing import Any
 from urllib.parse import unquote
 
-from . import music_listening
+from . import listening as music_listening
 
 MAX_BYTES = 2 * 1024 * 1024
 

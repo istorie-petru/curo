@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from . import plugin_db
+from ... import plugin_db
 
 TABLES = ("music_tracks", "music_favourites", "music_plays", "music_playlists", "music_playlist_tracks", "music_moves", "music_changes", "music_album_lookups", "music_latin", "music_lyrics", "music_lyrics_state", "music_origins", "music_release_languages")
 

@@ -20,8 +20,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import modules
-from .log import get_logger
+from ... import modules
+from ...log import get_logger
 
 log = get_logger("media")
 
@@ -147,7 +147,7 @@ def run(conn: sqlite3.Connection) -> int:
 
 
 def _loop(db_path: str) -> None:
-    from . import db
+    from ... import db
 
     while True:
         try:

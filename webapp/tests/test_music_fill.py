@@ -7,7 +7,8 @@ import subprocess
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db, main, music_brainz, music_fill, music_language, music_latin
+from src import db, main
+from src.plugins.curosound import brainz as music_brainz, fill as music_fill, language as music_language, latin as music_latin
 from tests.web_api import as_web_app
 
 ORIGIN = {"Origin": "http://testserver"}
@@ -175,7 +176,7 @@ def test_lyrics_come_with_their_reading(client):
 
 
 def test_the_phone_gets_readings_in_place_with_the_originals_beside_them():
-    from src import music_listening
+    from src.plugins.curosound import listening as music_listening
 
     shown = music_listening.in_latin([{"id": 1, "title": "ゆめ", "artist": "x", "latin": {"title": "Yume"}}, {"id": 2, "title": "Plain"}])
     assert shown == [{"id": 1, "title": "Yume", "artist": "x", "original": {"title": "ゆめ"}}, {"id": 2, "title": "Plain"}]

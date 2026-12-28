@@ -18,8 +18,8 @@ import re
 import sqlite3
 import threading
 
-from . import db
-from .log import get_logger
+from ... import db
+from ...log import get_logger
 
 log = get_logger("media")
 

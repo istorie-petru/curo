@@ -4,7 +4,7 @@ import io
 
 from PIL import Image
 
-from src import music
+from src.plugins.curosound import music
 
 
 def _song(tmp_path, monkeypatch, with_cover=True):

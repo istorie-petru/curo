@@ -8,7 +8,8 @@ import wave
 
 from fastapi.testclient import TestClient
 
-from src import db, files_tree, main, music, music_watch, syncthing_service as st
+from src import db, files_tree, main, syncthing_service as st
+from src.plugins.curosound import music, watch as music_watch
 
 H = {"X-Requested-With": "fetch"}
 

@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from src import db, media_metadata, music_acoustid, music_m3u
+from src import db, media_metadata
+from src.plugins.curosound import acoustid as music_acoustid, m3u as music_m3u
 from tests.test_music import client  # noqa: F401
 from tests.web_api import as_web_app
 
@@ -127,7 +128,7 @@ console.log(JSON.stringify(window.ccPicks.popular(T).map((t) => t.id)));
 
 
 def test_recordings_by_id_give_one_row_per_release_best_first(monkeypatch):
-    from src import music_brainz
+    from src.plugins.curosound import brainz as music_brainz
 
     rec = {"id": "rec-1", "title": "One", "artist-credit": [{"name": "Band", "artist": {"name": "Band"}}], "releases": [
         {"title": "Hits", "status": "Official", "date": "2001", "release-group": {"primary-type": "Album", "secondary-types": ["Compilation"]},

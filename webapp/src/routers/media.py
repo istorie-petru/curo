@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Reque
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
 from ..drops import _guess  # noqa: F401  (kept importable from here)
-from .. import music_acoustid
+from ..plugins.curosound import acoustid as music_acoustid
 from .. import drops, book_annotations, library_add, book_highlight_notes, book_bookmarks, book_details, book_find, book_speech, book_stats, book_convert, book_define, book_reader, book_search, citation_formats, clock, db, media, media_books, media_calibre_audit, media_exchange, media_metadata, plack_web, uploads
 from .. import tags as tag_store
 from ..deps import get_db, respond, templates, validation_response

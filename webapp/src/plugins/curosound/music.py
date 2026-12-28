@@ -21,8 +21,8 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import images, modules, stable_ids
-from .log import get_logger
+from ... import images, modules, stable_ids
+from ...log import get_logger
 
 log = get_logger(__name__)
 
@@ -308,7 +308,7 @@ def artist_lists(rows: list, chosen: dict[str, str] | None = None) -> list[tuple
 
 def place() -> Path:
     """The one music folder: `libraries/Music` next to the database."""
-    from . import config
+    from ... import config
 
     return Path(os.environ.get("CC_DB_PATH") or config.default_db_path()).parent / "libraries" / "Music"
 
@@ -361,7 +361,7 @@ def replay_gain(path: Path) -> float | None:
 
 def mutagen_reader() -> Reader | None:
     try:
-        from . import music_tags
+        from . import file_tags as music_tags
     except ImportError:
         return None
 
@@ -401,10 +401,10 @@ def scan(conn, root: Path, read: Reader, progress: "Callable[[int, int], None] |
     with _scanning:
         result = _scan(conn, root, read, progress)
     if result["added"] or result["changed"] or result["moved"]:
-        from . import music_fill
+        from . import fill as music_fill
 
         music_fill.nudge(conn)
-    from . import music_loudness
+    from . import loudness as music_loudness
 
     music_loudness.nudge(conn)  # new and changed songs are measured in the background
     return result
@@ -582,7 +582,7 @@ def _real_folder(folder: str, _period: int) -> str:
 def cover(path: Path) -> tuple[bytes, str] | Path | None:
     """The embedded front cover as (bytes, media type), else a cover image in the album folder."""
     try:
-        from . import music_tags
+        from . import file_tags as music_tags
 
         data = music_tags.AudioFile(path).get_cover()
     except Exception:
@@ -749,7 +749,7 @@ def cover_answer(path: Path, size: int) -> tuple[bytes, str] | Path | None:
 
 def write_tags(conn, track_id: int, changes: dict[str, str]) -> dict:
     """Writes the changed tags into the file and the index. Only the editable fields; the file must sit in the music folder."""
-    from . import music_tags
+    from . import file_tags as music_tags
 
     row = track(conn, track_id)
     path = inside(folder(), row["path"]) if row else None

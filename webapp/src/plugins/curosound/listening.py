@@ -19,7 +19,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from . import db, modules, music, music_fill, music_latin, music_loudness
+from ... import db, modules
+from . import music, fill as music_fill, latin as music_latin, loudness as music_loudness
 
 MAX_TRACKS = 5000
 RULES = ("artist", "genre", "year_from", "year_to", "favourite", "min_plays", "added_days", "order", "limit")
@@ -461,7 +462,7 @@ def library(conn: sqlite3.Connection, today: date | None = None) -> dict[str, An
     """What Sound's page shows: every song, the playlists and the collections. An empty index is read from the folder at
     once; rows waiting to be read again (a new column, a changed file) are read in the background, and `reading` says so,
     so opening Sound never waits for a whole scan (István, 2026-12-13: Home did not show on the first open)."""
-    from . import media_calibre_audit
+    from ... import media_calibre_audit
 
     root, read = music.folder(), music.reader()
     found = tracks(conn)
@@ -473,7 +474,7 @@ def library(conn: sqlite3.Connection, today: date | None = None) -> dict[str, An
             media_calibre_audit.start_job(conn, "music_scan", queue=True)
     state = media_calibre_audit.job_state(conn)
     reading = state.get("job") == "music_scan" and state.get("state") == "running"
-    from . import music_care
+    from . import care as music_care
 
     names = {n for t in found for n in (*t["artists"], *t["album_artists"])}
     music_fill.nudge(conn, now=False)  # country, language and Latin letters, filled in the background

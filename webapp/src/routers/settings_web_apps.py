@@ -9,7 +9,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from .. import music_lyrics, settings_apps, web_apps
+from ..plugins.curosound import lyrics as music_lyrics
+from .. import settings_apps, web_apps
 from ..deps import get_db, respond, templates
 from ..header_views import WEB_APPS
 

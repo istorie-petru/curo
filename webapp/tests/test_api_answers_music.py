@@ -9,7 +9,8 @@ import wave
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db, main, media_metadata, music_acoustid, music_brainz, music_care, music_fill, music_latin, music_lyrics
+from src import db, main, media_metadata
+from src.plugins.curosound import acoustid as music_acoustid, brainz as music_brainz, care as music_care, fill as music_fill, latin as music_latin, lyrics as music_lyrics
 from tests.web_api import as_web_app
 
 ORIGIN = {"Origin": "http://testserver"}

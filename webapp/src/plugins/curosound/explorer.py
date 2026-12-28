@@ -11,7 +11,8 @@ import sqlite3
 from typing import Any
 from urllib.parse import urlencode
 
-from . import modules, music
+from ... import modules
+from . import music
 
 TOP = (("music:artists", "Artists", "mic"), ("music:albums", "Albums", "disc-3"), ("music:genres", "Genres", "tags"), ("music:recent", "Recently added", "clock"),
        ("music:playlists", "Playlists", "list-music"))
@@ -76,7 +77,7 @@ def subfolders(conn: sqlite3.Connection, folder: str) -> list[dict[str, Any]]:
     if folder.startswith("music:genre:"):  # a song has up to three genres, kept as "a; b; c"
         return _albums(conn, "WHERE '; ' || genre || '; ' LIKE '%; ' || ? || '; %'", (folder[len("music:genre:"):],))
     if folder == "music:playlists":
-        from . import music_listening
+        from . import listening as music_listening
 
         return [{**fold(p["name"], "music:playlist:" + p["uid"], len(p["tracks"]), "list-music"), "sub": "Smart playlist" if p["rules"] is not None else "",
                  "cover": f"/music/playlist/{p['uid']}/picture?v={p['picture']}" if p["picture"] else ""} for p in music_listening.playlists(conn)]
@@ -112,7 +113,7 @@ def items(conn: sqlite3.Connection, folder: str) -> list[dict[str, Any]]:
 
 
 def _playlist(conn, uid: str) -> dict[str, Any] | None:
-    from . import music_listening
+    from . import listening as music_listening
 
     return next((p for p in music_listening.playlists(conn) if p["uid"] == uid), None)
 

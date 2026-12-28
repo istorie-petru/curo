@@ -115,12 +115,12 @@ F_STRING_SQL_FILES = {
     "curotrack_db.py", "curotrack_move.py",  # reviewed 2026-12-26: the schema name and Curotrack's fixed table list, column names read by PRAGMA; values bound
     "plugin_db.py",  # reviewed 2026-12-26: schema names and table lists of the plugins' own code, column names read by PRAGMA; values bound
     "db/citation_library.py", "db/contacts.py", "db/core.py", "db/events.py", "db/labels.py", "db/notebook.py", "db/pages.py", "db/sync.py", "db/tasks.py", "api_activity.py", "api_history.py", "auto_backups.py", "api_service.py", "plugins/purse/finance.py", "migrations.py", "db/media.py", "calibre_library.py", "offline_sync.py", "search_index.py", "secret_store.py", "citation_handles.py",
-    "db/allocations.py", "music_loudness.py",  # reviewed 2026-12-22: "?" placeholder lists, a fixed column list and literal fragments
+    "db/allocations.py", "plugins/curosound/loudness.py",  # reviewed 2026-12-22: "?" placeholder lists, a fixed column list and literal fragments
     "sources.py", "notebook_markdown_names.py",  # reviewed 2026-12-22: a fixed column list and "LIKE ?" fragments joined in code, every value bound; PRAGMA of fixed table names
     "academic_history.py", "db/citations.py", "curotrack_interface.py",  # reviewed 2026-12-28 (MG-3): moved out of api_history.py and db/notebook.py as they were; fixed WHERE and ORDER BY clauses
     "db/organisations.py",  # reviewed 2026-12-18: placeholder lists and a fixed CASE fragment only
     "study_page.py", "tags.py", "university_plan.py", "book_annotations.py",
-    "music.py", "explorer_music.py", "files_tree.py", "explorer_files.py",  # reviewed 2026-11-28: fixed table/column lists and code-side WHERE fragments only
+    "plugins/curosound/music.py", "plugins/curosound/explorer.py", "files_tree.py", "explorer_files.py",  # reviewed 2026-11-28: fixed table/column lists and code-side WHERE fragments only
     "plugins/curocast/feeds.py",  # reviewed 2026-12-06: column names come from a fixed tuple and WHERE fragments are literals joined in code, every value is bound
     "art.py", "art_edit.py", "art_images.py",  # reviewed 2026-12-01: table and column names are the modules' own tuples and dict keys, never request keys
     "apps/captures/store.py", "apps/captures/timeline.py", "apps/captures/albums.py",  # reviewed 2026-12-07: only "?" placeholder lists and code-side WHERE fragments built from literals; every value is bound

@@ -54,7 +54,7 @@ def test_a_cover_can_be_asked_smaller(tmp_path):
     from PIL import Image
     import io
 
-    from src import music
+    from src.plugins.curosound import music
 
     out = io.BytesIO()
     Image.new("RGB", (900, 900), "red").save(out, "PNG")
@@ -114,7 +114,7 @@ def test_the_mode_is_kept_on_the_account_and_shows_on_every_page(client):
 
 
 def test_a_genre_rule_from_the_list_means_that_genre_alone():
-    from src import music_listening
+    from src.plugins.curosound import listening as music_listening
 
     songs = [{"path": g, "genre": g, "date": "2020", "added_at": "2026-01-01", "title": g, "plays": 0} for g in ("Pop", "Synth-Pop", "Indie Pop")]
     assert music_listening.matching(songs, {"genre": "Pop", "order": "title"}) == ["Pop"]

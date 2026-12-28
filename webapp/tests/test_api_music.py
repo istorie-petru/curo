@@ -6,7 +6,8 @@ from datetime import date
 
 import pytest
 
-from src import db, music, music_listening, music_lyrics
+from src import db
+from src.plugins.curosound import music, listening as music_listening, lyrics as music_lyrics
 from tests.test_api_access import _bearer, _personal_token, app_client  # noqa: F401
 
 

@@ -14,14 +14,15 @@ import anyio
 from fastapi import Body, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 
-from .. import api_contract, book_stats, clock, modules, music, music_fill, music_latin, music_listening, music_loudness, music_lyrics, music_m3u, stable_ids
-from ..api_auth import require
-from ..api_answers import etagged
-from ..api_contract import takes
-from ..api_models import bodies_media
-from ..api_models import music as m
-from ..api_models.common import Uid
-from ..deps import get_db
+from ... import api_contract, book_stats, clock, modules, stable_ids
+from . import music, fill as music_fill, latin as music_latin, listening as music_listening, loudness as music_loudness, lyrics as music_lyrics, m3u as music_m3u
+from ...api_auth import require
+from ...api_answers import etagged
+from ...api_contract import takes
+from ...api_models import bodies_media
+from ...api_models import music as m
+from ...api_models.common import Uid
+from ...deps import get_db
 
 router = api_contract.router("/api/v1/media/music")
 Read = Depends(require("read:media"))
@@ -78,7 +79,7 @@ def tracks(since: str = Query("", description="A cursor from an earlier answer: 
     if not found and root is not None and read is not None:  # a phone may ask before anything scanned the folder
         music.scan(conn, root, read)
         found = music_listening.tracks(conn)
-    from .. import music_care
+    from . import care as music_care
 
     # Artists with their own picture (artist.jpg in their folder, set on the web), each with the picture's time.
     owner = lambda t: t["albumartist"] or t["artist"] or "Unknown artist"  # noqa: E731
@@ -89,7 +90,7 @@ def tracks(since: str = Query("", description="A cursor from an earlier answer: 
             if owner(before) in pictures:
                 pictures.setdefault(owner(after), pictures[owner(before)])
         found = shown
-    from .. import list_changes
+    from ... import list_changes
 
     return {**stable_ids.outward(list_changes.answer(conn, "music tracks", found, "path", since)), "scannable": read is not None, "moved": music.moves(conn),
             "artist_pictures": pictures}
@@ -113,7 +114,7 @@ def _picture_cache(request: Request) -> str:
 @router.get("/artists/picture", operation_id="musicArtistPicture", **api_contract.binary("image/jpeg", page=True))
 def artist_picture(request: Request, name: str = "", size: int = 0, conn=Depends(_ready), token=Read):
     """An artist's own picture, as the web keeps it, scaled to fit `size` pixels when one is given; 404 when they have none."""
-    from .. import music_care
+    from . import care as music_care
 
     name = music_latin.original(conn, name)
     etag = music_care.artist_picture_etag(name, size)
@@ -126,7 +127,7 @@ def artist_picture(request: Request, name: str = "", size: int = 0, conn=Depends
 @router.put("/artists/picture", response_model=m.MusicKept, operation_id="musicSetArtistPicture")
 async def set_artist_picture(name: str = Form(""), file: UploadFile | None = File(None), conn=Depends(_ready), token=Write):
     """The artist's own picture, kept as artist.jpg in their folder; without a file it is removed."""
-    from .. import music_care
+    from . import care as music_care
 
     data = await _picture(file)
     return {"kept": _run(music_care.set_artist_picture, music_latin.original(conn, name), data)}

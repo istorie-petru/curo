@@ -12,15 +12,16 @@ from typing import Any
 from fastapi import Body, Depends, File, Request, UploadFile
 from fastapi.responses import Response
 
-from .. import api_contract, db, music_acoustid, music_add, music_care, music_fill, music_lyrics, stable_ids
-from ..api_auth import require
-from ..api_contract import takes
-from ..api_models import bodies_media
-from ..api_models import music_care as m
-from ..api_models.music import MusicKept, MusicWords
-from ..media_metadata import LookupError_
-from ..music_tags import UnsupportedFormatError
-from .api_music import Track, _fail, _ready
+from ... import api_contract, db, stable_ids
+from . import acoustid as music_acoustid, add as music_add, care as music_care, fill as music_fill, lyrics as music_lyrics
+from ...api_auth import require
+from ...api_contract import takes
+from ...api_models import bodies_media
+from ...api_models import music_care as m
+from ...api_models.music import MusicKept, MusicWords
+from ...media_metadata import LookupError_
+from .file_tags import UnsupportedFormatError
+from .api import Track, _fail, _ready
 
 router = api_contract.router("/api/v1/media/music/care")
 Read = Depends(require("read:media"))

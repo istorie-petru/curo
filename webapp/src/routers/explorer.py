@@ -9,7 +9,8 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from .. import files_tree, db, explorer, explorer_apps, explorer_new, explorer_books, explorer_files, explorer_music, library_edit, media, modules, tags
+from .. import files_tree, db, explorer, explorer_apps, explorer_new, explorer_books, explorer_files, library_edit, media, modules, tags
+from ..plugins.curosound import explorer as explorer_music
 from ..deps import get_db, respond, templates, validation_response
 
 router = APIRouter(prefix="/explorer", tags=["explorer"])
@@ -293,7 +294,7 @@ async def update_field(type_: str, uid: str, request: Request, conn=Depends(get_
                 raise KeyError(uid)
             before = library_edit.apply(conn, {uid: {payload["field"]: payload.get("value") or ""}})
         elif type_ == "track":
-            from .. import music
+            from ..plugins.curosound import music
 
             music.write_tags(conn, int(uid) if uid.isdigit() else -1, {payload.get("field") or "": payload.get("value")})
         else:

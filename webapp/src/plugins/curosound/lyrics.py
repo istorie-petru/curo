@@ -17,8 +17,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from . import db, media_metadata, music, music_brainz
-from .log import get_logger
+from ... import db, media_metadata
+from . import music, brainz as music_brainz
+from ...log import get_logger
 
 log = get_logger("media")
 
@@ -62,7 +63,7 @@ def _beside(path: Path) -> tuple[str, str] | None:
 
 def _tags(path: Path) -> tuple[str, str] | None:
     try:
-        from . import music_tags
+        from . import file_tags as music_tags
 
         synced, plain = music_tags.AudioFile(path).get_lyrics()
     except Exception:

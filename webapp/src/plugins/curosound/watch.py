@@ -6,7 +6,7 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
-from .log import get_logger
+from ...log import get_logger
 
 DELAY = 6.0
 logger = get_logger(__name__)
@@ -15,7 +15,8 @@ _timer: threading.Timer | None = None
 
 
 def _run(db_path: str) -> None:
-    from . import db, music
+    from ... import db
+    from . import music
 
     root, read = music.folder(), music.reader()
     if root is None or read is None or not root.is_dir():

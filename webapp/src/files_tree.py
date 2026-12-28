@@ -296,7 +296,7 @@ def _links(conn) -> Iterator[Entry]:
     from . import modules
 
     if modules.is_enabled("library"):
-        from . import music
+        from .plugins.curosound import music
 
         folder = music.folder()
         if folder and folder.is_dir():

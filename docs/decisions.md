@@ -656,5 +656,6 @@ goes public when Curo 6 ships, so everything below points at the public address 
   The plugin switches that were src/plugins.py are now the package's `__init__.py`, so `from . import plugins` still works.
 - Purse is first: purse_db, finance, finance_pages, finance_stats and routers/finance became plugins/purse/db.py, finance.py,
   pages.py, stats.py and router.py. table_owners gives Purse `plugins/purse/*.py`. Curocast followed (db, feeds, feed_parse,
-  collections, podcasts, router, api). The backend rules (no SQL, no wall clock in routers) also walk each plugin's router and api. The other plugins follow one at a time, and
+  collections, podcasts, router, api), then Curosound (db, music, explorer, the music_* parts without their prefix,
+  music_tags as file_tags, routers sound/music/api_music/api_music_care as router, music_router, api, api_care). The backend rules (no SQL, no wall clock in routers) also walk each plugin's router and api. The other plugins follow one at a time, and
   rewrite/ goes once they are all moved.

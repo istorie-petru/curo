@@ -329,7 +329,8 @@ def create_app() -> FastAPI:
     app.include_router(settings_two_step.router)
     app.include_router(settings_backups.router)
     app.include_router(settings_language.router)
-    from .routers import api_art, api_clients, api_contacts, api_crashes, api_hub, api_music, api_music_care, api_habits, api_notebook, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video, mcp as mcp_router, oauth, sync_pipe, web_tokens
+    from .routers import api_art, api_clients, api_contacts, api_crashes, api_hub, api_habits, api_notebook, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video, mcp as mcp_router, oauth, sync_pipe, web_tokens
+    from .plugins.curosound import api as api_music, api_care as api_music_care
     from .plugins.curocast import api as api_feeds
 
     app.include_router(oauth.router)
@@ -374,7 +375,7 @@ def create_app() -> FastAPI:
     app.include_router(quick_capture.router)
     app.include_router(taxonomy.router)
 
-    from .routers import sound
+    from .plugins.curosound import router as sound
 
     app.middleware("http")(sound.host_home)
 

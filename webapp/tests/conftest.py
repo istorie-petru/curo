@@ -181,7 +181,7 @@ def _no_timing_flusher(monkeypatch):
 @pytest.fixture(autouse=True)
 def _no_music_fill_thread(monkeypatch):
     """Sound fills in country, language and Latin letters in a background thread that asks MusicBrainz; tests run it by hand."""
-    from src import music_fill
+    from src.plugins.curosound import fill as music_fill
 
     monkeypatch.setattr(music_fill, "AUTO", False)
 

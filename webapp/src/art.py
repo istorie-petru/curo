@@ -114,7 +114,7 @@ NEAR = 6  # bits of 64 that may differ for two pictures to count as near-copies 
 
 def folder() -> Path:
     """`libraries/Art` next to the database, made on first use."""
-    from . import music
+    from .plugins.curosound import music
 
     path = music.place().parent / "Art"
     path.mkdir(parents=True, exist_ok=True)

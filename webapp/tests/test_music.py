@@ -6,7 +6,8 @@ import pytest
 from cd_tags import tag
 from fastapi.testclient import TestClient
 
-from src import db, main, music
+from src import db, main
+from src.plugins.curosound import music
 
 
 def _reader(calls):
@@ -172,7 +173,7 @@ def test_write_tags_changes_the_file_and_the_index(tmp_path, monkeypatch):
 
 
 def test_musicbrainz_candidates_and_applying_one(client, monkeypatch, tmp_path):
-    from src import music_brainz
+    from src.plugins.curosound import brainz as music_brainz
 
     _scan(client)
     monkeypatch.setattr(music_brainz, "search", lambda artist, album, n: [{"id": "r1", "title": "Record", "artist": "Band", "date": "2001", "country": "RO", "tracks": 2, "score": 100}])
@@ -189,7 +190,7 @@ def test_musicbrainz_candidates_and_applying_one(client, monkeypatch, tmp_path):
 
 
 def test_playlists_are_folders_with_their_tracks_in_order(client, tmp_path):
-    from src import music_listening
+    from src.plugins.curosound import listening as music_listening
 
     _scan(client)
     with db.connect(tmp_path / "c.sqlite") as conn:

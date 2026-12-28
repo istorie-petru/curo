@@ -14,8 +14,9 @@ import uuid
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from . import music, music_care, music_fill, music_listening, uploads
-from .log import get_logger
+from . import music, care as music_care, fill as music_fill, listening as music_listening
+from ... import uploads
+from ...log import get_logger
 
 logger = get_logger(__name__)
 _TOKEN = re.compile(r"^[0-9a-f]{32}$")
@@ -49,7 +50,7 @@ def _waiting(token: str) -> Path:
 
 def _read(path: Path) -> tuple[dict[str, str], list[str], bool, float]:
     """The file's own details; a format Curo cannot tag (WAV) reads as empty."""
-    from . import music_tags
+    from . import file_tags as music_tags
 
     try:
         audio = music_tags.AudioFile(path)
@@ -116,7 +117,7 @@ def drop(token: str) -> None:
 def add(conn, token: str, changes: dict[str, Any], artists: list[str] | None = None, cover: bytes | None = None,
         playlist: str = "") -> dict[str, Any]:
     """Writes the details into the waiting file, moves it into the music and indexes it; then puts it in a playlist."""
-    from . import music_tags
+    from . import file_tags as music_tags
 
     path = _waiting(token)
     clean = {k: str(v or "").strip()[:300] for k, v in changes.items() if k in music.EDITABLE}

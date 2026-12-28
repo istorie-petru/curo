@@ -315,7 +315,7 @@ def _run(conn: sqlite3.Connection, job: str) -> str:
             return QUIET
         return f"{got['added']} added, {got['updated']} updated, {got['unlinked']} removed"
     if job == "music_scan":
-        from . import music
+        from .plugins.curosound import music
 
         root, read = music.folder(), music.reader()
         if root is None or read is None:

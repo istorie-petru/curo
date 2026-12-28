@@ -9,8 +9,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import PlainTextResponse
 
-from .. import web_apps, web_themes
-from ..deps import templates
+from ... import web_apps, web_themes
+from ...deps import templates
 
 router = APIRouter(prefix="/sound", tags=["sound"])
 

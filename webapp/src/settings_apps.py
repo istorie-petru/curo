@@ -109,7 +109,8 @@ def phone_app(conn: sqlite3.Connection, key: str) -> dict[str, Any]:
 
 def sound(conn: sqlite3.Connection) -> dict[str, Any]:
     """Settings > Web apps > Sound: the music folder, lyrics from the internet, and songs recognised by their sound."""
-    from . import db, music, music_acoustid, music_lyrics
+    from . import db
+    from .plugins.curosound import music, acoustid as music_acoustid, lyrics as music_lyrics
 
     return {"music_folder": music.folder(), "music_counts": music.counts(conn), "music_reader": music.reader() is not None,
             "lyrics_online": music_lyrics.online(conn), "acoustid_off": "acoustid" in db.sources_off(conn), "acoustid_key": bool(db.acoustid_key(conn)),

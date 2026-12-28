@@ -104,7 +104,7 @@ def _music_on() -> None:
 
 
 def playlists(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     songs = {t["path"]: t for t in music_listening.tracks(conn)}
@@ -117,7 +117,7 @@ def playlists(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
 
 
 def listening(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     span = a.get("range") if a.get("range") in ("week", "month", "year", "all") else "year"
@@ -126,7 +126,7 @@ def listening(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def add_to_playlist(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     ids = a.get("song_ids") or []
@@ -144,7 +144,7 @@ def add_to_playlist(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, An
 
 
 def new_playlist(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     ids = a.get("song_ids") or []

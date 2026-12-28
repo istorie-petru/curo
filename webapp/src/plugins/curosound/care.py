@@ -25,8 +25,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from . import db, media_metadata, modules, music, music_brainz, music_fill, music_lyrics, music_listening
-from .log import get_logger
+from ... import db, media_metadata, modules
+from . import music, brainz as music_brainz, fill as music_fill, lyrics as music_lyrics, listening as music_listening
+from ...log import get_logger
 
 logger = get_logger(__name__)
 SIDECARS = (".lrc", ".txt", ".ttml")
@@ -82,7 +83,7 @@ def _file(conn, track_id: int) -> tuple[dict, Path, str]:
 
 
 def _audio(path: Path):
-    from . import music_tags
+    from . import file_tags as music_tags
 
     return music_tags.AudioFile(path)
 
@@ -1047,7 +1048,7 @@ def loose(conn) -> list[dict[str, Any]]:
 
 
 def _can_listen(conn) -> bool:
-    from . import music_acoustid
+    from . import acoustid as music_acoustid
 
     return music_acoustid.available() and bool(db.acoustid_key(conn)) and "acoustid" not in db.sources_off(conn)
 
@@ -1059,7 +1060,7 @@ def _known(text: str) -> str:
 def song_candidates(conn, track_id: int, by_sound: bool = True) -> tuple[list[dict], bool]:
     """MusicBrainz's rows for one song, the best first, and whether they are sure: by its sound when AcoustID can listen and
     is sure of one song; else by its title, sure only when the best row has the file's own title and artist."""
-    from . import music_acoustid
+    from . import acoustid as music_acoustid
 
     t = music.track(conn, track_id)
     if t is None:
@@ -1359,7 +1360,7 @@ def start(db_path, name: str, work: Callable[[sqlite3.Connection, Callable[[int,
             raise ValueError(f"Still busy: {_job['name']}")
         _job.update(running=True, name=name, done=0, total=0, note="", message="")
 
-    from . import notifications
+    from ... import notifications
 
     seen = {"at": 0.0}
 

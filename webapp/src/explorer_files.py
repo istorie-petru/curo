@@ -24,7 +24,8 @@ from typing import Any
 from urllib.parse import unquote_plus, urlencode
 
 from .log import get_logger
-from . import drops, files_tree, music_watch, note_templates, uploads, volumes
+from . import drops, files_tree, note_templates, uploads, volumes
+from .plugins.curosound import watch as music_watch
 
 logger = get_logger(__name__)
 BIN = BIN_FOLDER = files_tree.BIN

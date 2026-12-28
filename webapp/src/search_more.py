@@ -35,7 +35,7 @@ def _files(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, A
 def _songs(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, Any]]:
     if not modules.is_enabled("library"):
         return []
-    from . import music
+    from .plugins.curosound import music
 
     rows = music.find_songs(conn, query, limit)  # Curosound's songs, asked of Curosound (MG-3)
     return [_hit("song", r["uid"], r["title"], " · ".join(x for x in (r["artist"], r["album"]) if x), r["date"] or None, "/sound/#/search?q=" + quote(r["title"]))

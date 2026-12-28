@@ -12,7 +12,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from . import art, banner_files, clock, db, music_listening, user_profile
+from . import art, banner_files, clock, db, user_profile
+from .plugins.curosound import listening as music_listening
 
 LADDER = (160, 480, 960, 1600, 2400)
 MAX_PAGE = 200

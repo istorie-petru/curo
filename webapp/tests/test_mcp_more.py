@@ -84,7 +84,7 @@ def test_music_answers_even_when_empty(app_client):
 
 
 def test_songs_are_found_and_added_to_a_playlist_once(app_client):
-    from src import music_listening
+    from src.plugins.curosound import listening as music_listening
     with _conn(app_client) as conn:
         for i, title in enumerate(("Bella ciao", "Bandiera rossa"), 1):
             conn.execute("INSERT INTO music_tracks (id, path, title, artist, album, added_at) VALUES (?, ?, ?, 'Coro', 'Canti', '2026-01-01')",

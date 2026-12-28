@@ -7,7 +7,8 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 
-from .. import files_tree, media_books, music, sync_computers, sync_fuse
+from .. import files_tree, media_books, sync_computers, sync_fuse
+from ..plugins.curosound import music
 from .. import syncthing_service as st
 from ..deps import get_db
 

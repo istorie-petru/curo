@@ -4,7 +4,8 @@ import time
 
 import pytest
 
-from src import book_details, calibre_library as cl, db, media_books, media_calibre_audit as jobs, media_metadata, music
+from src import book_details, calibre_library as cl, db, media_books, media_calibre_audit as jobs, media_metadata
+from src.plugins.curosound import music
 from src import syncthing_service as st
 
 
