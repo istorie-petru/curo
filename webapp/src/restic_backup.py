@@ -811,16 +811,17 @@ def make_repositories(db_path: Path, backup_dir: Path) -> list[str]:
 def _keep_password(db_path: Path, value: str) -> None:
     """Adds the password to secrets.json; a file that cannot be read is left alone, or its other keys would be lost."""
     path = Path(db_path).parent / secret_store.FILE_NAME
-    if path.exists():
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            raise ResticError(f"{path} could not be read, so nothing was written to it: {exc}") from exc
-        if not isinstance(data, dict):
-            raise ResticError(f"{path} is not what it should be, so nothing was written to it")
-    else:
-        data = {}
-    secret_store._write(path, {**data, SECRET: value})
+    with secret_store._LOCK:
+        if path.exists():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise ResticError(f"{path} could not be read, so nothing was written to it: {exc}") from exc
+            if not isinstance(data, dict):
+                raise ResticError(f"{path} is not what it should be, so nothing was written to it")
+        else:
+            data = {}
+        secret_store._write(path, {**data, SECRET: value})
 
 
 # Command line, for curo-ctl backup setup | password | snapshots | restore
