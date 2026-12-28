@@ -14,7 +14,7 @@ Curo is the rebuild of Curodav (old code: istorie-petru/curodav, server tree `we
 
 - Copy from old Curodav, then cut: no compatibility code for old formats (only the importer reads them).
 - A part counts as done only with its tests moved and passing.
-- Files stay under about 2,000 lines; routers run no SQL; logging through `src/log.py` (`curo.log` in `rewrite/`).
+- Files stay under about 2,000 lines (a long style sheet or script is kept as parts in a folder, joined by `scripts/build_static_bundle.py`, JOINED: edit the parts); routers run no SQL; logging through `src/log.py` (`curo.log` in `rewrite/`).
 - Every importer is safe to run twice (match on the old uid) and never writes to the old database.
 
 ## Git

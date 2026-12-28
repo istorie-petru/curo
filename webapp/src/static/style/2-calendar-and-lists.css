@@ -1,0 +1,1693 @@
+/* Time allocations (Work, Leisure, Sleep, Transport), choice C (István 2026-12-22): no tint in the grid, only a thin solid line
+   in the kind's colour on the day's left edge (rule or by hand alike), with its name and hours at its start or its end where
+   45 minutes or more have no event. An event that overlaps one steps in by the line's grab width (te-inset), so the line stays
+   in sight and can be taken beside it; every other event keeps the whole column (--lane 0). On a phone only the line shows; a
+   tap opens it. The element is wider than the line (--ta-hit), to be easy to press and drag. */
+.time-cols{--lane:0px; --ta-hit:12px;}
+/* An event over time set aside steps in by the line's width; the others keep the whole column. */
+.time-event.te-inset{--lane:var(--ta-hit);}
+.time-cols .time-col{container-type:inline-size;}
+.time-alloc{
+  --k:var(--cal-bg-blue);
+  position:absolute; left:0; width:var(--ta-hit); box-sizing:border-box; z-index:2; overflow:visible;
+  cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none;
+}
+.time-alloc::before{content:""; position:absolute; left:0; top:1px; bottom:1px; border-left:3px solid var(--k); border-radius:2px;}
+.time-alloc.ta-work{--k:var(--cal-bg-blue);}
+.time-alloc.ta-leisure{--k:var(--cal-bg-green);}
+.time-alloc.ta-sleep{--k:var(--cal-bg-violet);}
+.time-alloc.ta-transport{--k:var(--fg-tertiary);}
+.time-alloc:hover::before, .time-alloc:focus-visible::before{border-left-width:4px;}
+.time-alloc .ta-label{
+  position:absolute; left:calc(100% + 4px); margin-top:6px; white-space:nowrap; max-width:calc(100cqw - var(--ta-hit) - 4px); overflow:hidden; font-size:var(--text-2xs); line-height:1.3;
+  color:color-mix(in srgb, var(--k) 70%, var(--fg-secondary)); pointer-events:none;
+}
+.time-col.is-past .time-alloc{opacity:.55;}
+.time-alloc .ta-label[hidden]{display:none;}
+.time-alloc .ta-label.is-start{top:0;}
+.time-alloc .ta-label.is-end{bottom:6px; margin-top:0;}
+.time-alloc .ta-resize{position:absolute; left:0; right:0; bottom:0; height:8px; cursor:ns-resize;}
+.time-alloc .ta-resize-top{top:0; bottom:auto;}
+.time-alloc.dragging .ta-label{visibility:hidden;}
+.time-alloc .ta-readout{
+  position:absolute; left:calc(100% + 4px); top:4px; padding:1px 6px; border-radius:var(--radius-pill, 999px); white-space:nowrap;
+  background:var(--bg-elevated); box-shadow:var(--elevation-2); color:var(--fg-primary); font-size:var(--text-2xs); z-index:5;
+}
+.time-alloc.dragging{opacity:.9; cursor:grabbing;}
+.time-alloc.dragging::before{border-left-width:4px;}
+@media (max-width:720px){
+  .time-cols.week:not(.cols-3){--ta-hit:8px;}
+  .time-cols.week:not(.cols-3) .time-alloc .ta-label{display:none;}
+}
+.vf-note{margin:4px 0 8px; color:var(--fg-secondary); font-size:var(--text-sm);}
+
+.time-event.context-event{
+  opacity:.35; cursor:default; pointer-events:none;
+}
+.allday-task.context-event{opacity:.5;}
+
+.project-calendar-layout{display:flex; flex-direction:column; gap:16px;}
+.project-calendar-layout > .card{margin-bottom:0;}
+/* min-height:0 (added alongside the pre-existing min-width:0) -- without
+   it, this flex:1 child of the column-direction .project-calendar-layout
+   defaults to min-height:auto, which floors it at its own content height
+   (24 hours of .time-grid-body) rather than letting it shrink to the
+   space actually left in the layout. That silently defeated the internal
+   overflow-y:auto already declared on main.main-calendar .calendar-viewport
+   and .time-grid-wrap above -- the card just grew past the viewport
+   instead of scrolling, pushing the whole page into document-level
+   scroll rather than scrolling the grid in place. */
+.project-calendar-grid{flex:1; min-width:0; min-height:0;}
+.unscheduled-panel-head{display:flex; align-items:center; gap:8px;}
+/* Planner: All day is the shared right sidebar shell (.notebook-sidebar); on a phone it is a sheet. */
+.sidebar-allday-day{display:flex; flex-direction:column; gap:2px; margin-bottom:var(--space-3);}
+.sidebar-allday-head{font-size:var(--text-2xs); letter-spacing:.04em; text-transform:uppercase; color:var(--fg-tertiary);}
+.sidebar-allday-day.is-past > :not(.is-overdue):not(.sidebar-allday-head){opacity:.5;}
+/* Events and tasks that already ended (static/calendar_past.js). */
+.is-time-past:not(.is-overdue){opacity:.5; filter:grayscale(1);}
+@media (max-width:860px){
+  main.main-calendar .notebook-sidebar.project-calendar-unscheduled{display:flex;}
+}
+main.main-calendar .project-calendar-layout > .project-calendar-grid{padding-top:0;}
+
+.cal-red{background:var(--cal-bg-red); color:var(--cal-fg-red);}
+.cal-orange{background:var(--cal-bg-orange); color:var(--cal-fg-orange);}
+.cal-yellow{background:var(--cal-bg-yellow); color:var(--cal-fg-yellow);}
+.cal-lime{background:var(--cal-bg-lime); color:var(--cal-fg-lime);}
+.cal-green{background:var(--cal-bg-green); color:var(--cal-fg-green);}
+.cal-mint{background:var(--cal-bg-mint); color:var(--cal-fg-mint);}
+.cal-teal{background:var(--cal-bg-teal); color:var(--cal-fg-teal);}
+.cal-cyan{background:var(--cal-bg-cyan); color:var(--cal-fg-cyan);}
+.cal-blue{background:var(--cal-bg-blue); color:var(--cal-fg-blue);}
+.cal-indigo{background:var(--cal-bg-indigo); color:var(--cal-fg-indigo);}
+.cal-purple{background:var(--cal-bg-purple); color:var(--cal-fg-purple);}
+.cal-magenta{background:var(--cal-bg-magenta); color:var(--cal-fg-magenta);}
+.cal-pink{background:var(--cal-bg-pink); color:var(--cal-fg-pink);}
+.cal-brown{background:var(--cal-bg-brown); color:var(--cal-fg-brown);}
+.cal-gray{background:var(--cal-bg-gray); color:var(--cal-fg-gray);}
+.cal-slate{background:var(--cal-bg-slate); color:var(--cal-fg-slate);}
+.cal-coral{background:var(--cal-bg-coral); color:var(--cal-fg-coral);}
+.cal-amber{background:var(--cal-bg-amber); color:var(--cal-fg-amber);}
+.cal-sage{background:var(--cal-bg-sage); color:var(--cal-fg-sage);}
+.cal-sky{background:var(--cal-bg-sky); color:var(--cal-fg-sky);}
+.cal-violet{background:var(--cal-bg-violet); color:var(--cal-fg-violet);}
+.cal-plum{background:var(--cal-bg-plum); color:var(--cal-fg-plum);}
+.cal-rose{background:var(--cal-bg-rose); color:var(--cal-fg-rose);}
+.cal-sand{background:var(--cal-bg-sand); color:var(--cal-fg-sand);}
+
+
+/* Filled cards widget (Material You) -- uses the same cal-* color palette
+   but with slightly desaturated/muted variants for a softer Material You
+   tonal look. Light mode uses vibrant fills; dark mode uses muted tonal. */
+[data-theme="light"] .filled-card.cal-blue{background:#007aff;}
+[data-theme="light"] .filled-card.cal-green{background:#34c759;}
+[data-theme="light"] .filled-card.cal-orange{background:#ff9500;}
+[data-theme="light"] .filled-card.cal-red{background:#ff3b30;}
+[data-theme="light"] .filled-card.cal-purple{background:#af52de;}
+[data-theme="light"] .filled-card.cal-pink{background:#ff2d55;}
+[data-theme="light"] .filled-card.cal-gray{background:#8e8e93;}
+[data-theme="light"] .filled-card.cal-yellow{background:#ffcc00; color:#1d1d1f !important;}
+[data-theme="light"] .filled-card.cal-brown{background:#a2845e;}
+[data-theme="light"] .filled-card.cal-teal{background:#30b0c7;}
+[data-theme="light"] .filled-card.cal-cyan{background:#32ade6;}
+[data-theme="light"] .filled-card.cal-mint{background:#00c7be;}
+[data-theme="light"] .filled-card.cal-indigo{background:#5856d6;}
+[data-theme="light"] .filled-card.cal-magenta{background:#d6249f;}
+[data-theme="light"] .filled-card.cal-slate{background:#64748b;}
+[data-theme="light"] .filled-card.cal-coral{background:#f27f5c;}
+[data-theme="light"] .filled-card.cal-amber{background:#d49824;}
+[data-theme="light"] .filled-card.cal-sage{background:#8fae94;}
+[data-theme="light"] .filled-card.cal-sky{background:#4cb0e5;}
+[data-theme="light"] .filled-card.cal-violet{background:#a492fb;}
+[data-theme="light"] .filled-card.cal-plum{background:#d684c5;}
+[data-theme="light"] .filled-card.cal-rose{background:#f17993;}
+[data-theme="light"] .filled-card.cal-sand{background:#b0a389;}
+[data-theme="light"] .filled-card.cal-lime{background:#a4d100; color:#1d1d1f !important;}
+[data-theme="dark"] .filled-card.cal-blue{background:#0a84ff;}
+[data-theme="dark"] .filled-card.cal-green{background:#30d158;}
+[data-theme="dark"] .filled-card.cal-orange{background:#ff9f0a;}
+[data-theme="dark"] .filled-card.cal-red{background:#ff453a;}
+[data-theme="dark"] .filled-card.cal-purple{background:#b872ff;}
+[data-theme="dark"] .filled-card.cal-pink{background:#ff3ba6;}
+[data-theme="dark"] .filled-card.cal-gray{background:#98989d;}
+[data-theme="dark"] .filled-card.cal-yellow{background:#ffd60a; color:#1d1d1f !important;}
+[data-theme="dark"] .filled-card.cal-brown{background:#ac8e68;}
+[data-theme="dark"] .filled-card.cal-teal{background:#6ac4dc;}
+[data-theme="dark"] .filled-card.cal-cyan{background:#64d2ff;}
+[data-theme="dark"] .filled-card.cal-mint{background:#66d4cf;}
+[data-theme="dark"] .filled-card.cal-indigo{background:#5e5ce6;}
+[data-theme="dark"] .filled-card.cal-magenta{background:#f74dd6;}
+[data-theme="dark"] .filled-card.cal-slate{background:#94a3b8;}
+[data-theme="dark"] .filled-card.cal-coral{background:#f9a68c;}
+[data-theme="dark"] .filled-card.cal-amber{background:#e1b673;}
+[data-theme="dark"] .filled-card.cal-sage{background:#afc4b2;}
+[data-theme="dark"] .filled-card.cal-sky{background:#87c7ec;}
+[data-theme="dark"] .filled-card.cal-violet{background:#bcb2fd;}
+[data-theme="dark"] .filled-card.cal-plum{background:#e3a8d5;}
+[data-theme="dark"] .filled-card.cal-rose{background:#f8a1b1;}
+[data-theme="dark"] .filled-card.cal-sand{background:#c6bdaa;}
+[data-theme="dark"] .filled-card.cal-lime{background:#c2f542; color:#1d1d1f !important;}
+
+/* A plain round color dot -- e.g. an event's calendar color in Month/Agenda
+   view (calendar_month.html/calendar_agenda.html), or a calendar's swatch
+   in the visibility multiselect (_calendar_nav.html). Previously the
+   Month/Agenda dots reused `.cell-tag` (padding around an nbsp) to fake a
+   dot, which rendered as a small rounded *rectangle* since `.cell-tag`'s
+   size comes from its padding/content, not a fixed circle -- this is an
+   actual fixed-size circle instead, no content needed. */
+.color-dot{width:9px; height:9px; border-radius:50%; flex:none; display:inline-block;}
+
+:root{--month-daynum-h:22px;}
+:root{--month-cell-pad-top:3px; --month-daynum-gap:4px;}
+.month-weekday-row{display:grid; grid-template-columns:repeat(7,1fr); padding:0 0 4px;}
+.month-weekday-row span{text-align:left; font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-tertiary); padding-left:4px;}
+.month-week-grid{
+  position:relative; display:grid; grid-template-columns:repeat(7,1fr);
+  /* Day number row + one auto row for the flat item list that follows. */
+  grid-template-rows:var(--month-daynum-h) minmax(24px,auto);
+  border-top:1px solid var(--separator);
+}
+.month-week-grid:last-child{border-bottom:1px solid var(--separator);}
+.month-day-cell{
+  grid-row:1 / -1; display:flex; flex-direction:column; min-height:90px;
+  padding:var(--month-cell-pad-top) 4px 4px; cursor:pointer; position:relative; z-index:1;
+  border-right:1px solid var(--separator); min-width:0;
+}
+.month-day-cell:last-child{border-right:none;}
+.month-day-cell:nth-child(1 of .month-day-cell){grid-column:1;}
+.month-day-cell:nth-child(2 of .month-day-cell){grid-column:2;}
+.month-day-cell:nth-child(3 of .month-day-cell){grid-column:3;}
+.month-day-cell:nth-child(4 of .month-day-cell){grid-column:4;}
+.month-day-cell:nth-child(5 of .month-day-cell){grid-column:5;}
+.month-day-cell:nth-child(6 of .month-day-cell){grid-column:6;}
+.month-day-cell:nth-child(7 of .month-day-cell){grid-column:7;}
+.month-day-cell.not-in-month{opacity:.4;}
+.month-day-cell.is-past > .month-day-num,
+.month-day-cell.is-past .month-day-bottom > :not(.is-overdue){opacity:.55;}
+.month-day-num{font-weight:var(--font-weight-regular); font-size:var(--text-sm); color:var(--fg-tertiary); text-decoration:none; height:var(--month-daynum-h); display:flex; align-items:center; margin-bottom:var(--month-daynum-gap);}
+.month-day-num span{display:flex; align-items:center; justify-content:center; width:var(--month-daynum-h); height:var(--month-daynum-h); border-radius:50%; line-height:1;}
+.month-day-cell.is-today .month-day-num span{background:var(--accent-neutral-subtle); color:var(--fg-primary); font-weight:var(--font-weight-regular);}
+.month-day-bottom{display:flex; flex-direction:column; gap:1px; overflow:hidden;}
+.month-task-item{
+  display:flex; align-items:center; gap:4px; font-size:var(--text-xs); white-space:nowrap;
+  overflow:hidden; padding:1px 0; color:var(--fg-primary); text-decoration:none;
+  min-width:0; max-width:100%;
+}
+.month-task-item > *{overflow:hidden; text-overflow:ellipsis;}
+.month-task-item .color-dot{margin:0;}
+.month-item-time{flex:none; color:var(--fg-tertiary); font-variant-numeric:tabular-nums; font-weight:var(--font-weight-regular);}
+@media (max-width:720px){.month-item-time{display:none;} .month-more-word{display:none;}}
+.month-item-title{flex:1 1 auto; min-width:0;}
+.month-task-item:hover{text-decoration:none;}
+.month-more-link{font-size:var(--text-2xs); font-weight:var(--font-weight-regular); color:var(--fg-secondary); text-decoration:none; padding-top:1px;}
+button.month-more-link{
+  appearance:none; background:none; border:0; padding:1px 0 0; font-family:inherit;
+  text-align:left; cursor:pointer; white-space:nowrap; align-self:flex-start;
+}
+.month-more-link:hover{text-decoration:none;}
+
+:root{--month-bar-h:19px; --month-bar-gap:2px;}
+:root{--month-bars-after-gap:3px;}
+.month-week-bars{
+  position:absolute; left:0; right:0;
+  top:calc(var(--month-cell-pad-top) + var(--month-daynum-h) + var(--month-daynum-gap));
+  pointer-events:none; z-index:2;
+}
+.month-bar{
+  position:absolute; top:0; height:var(--month-bar-h); pointer-events:auto;
+  display:block; border-radius:6px; font-size:var(--text-2xs); font-weight:var(--font-weight-regular);
+  line-height:var(--month-bar-h); padding:0 5px; overflow:hidden;
+  white-space:nowrap; text-overflow:ellipsis; text-decoration:none;
+}
+.month-bar:hover{text-decoration:none; filter:brightness(1.08);}
+.month-bar.is-past{opacity:.5;}
+.month-bar-label{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.month-bar-resize-handle{
+  position:absolute; top:0; bottom:0; width:8px; cursor:ew-resize;
+}
+.month-bar-resize-left{left:0;}
+.month-bar-resize-right{right:0;}
+.month-bar-resize-handle:hover{background:rgba(255,255,255,.3);}
+.month-bar-resize-handle::before{
+  content:""; position:absolute; top:-2px; bottom:-2px; left:-8px; right:-8px;
+}
+/* The real bar fades toward invisible while its ghost (below) is the thing
+   actually tracking the pointer -- same "source disappears, ghost is the
+   visible representation" split Week/Day's own `.time-event.dragging` does
+   NOT need (that element IS what moves, no separate ghost), but a
+   `.month-bar` can't move itself: it's absolutely positioned against
+   `.month-week-bars`' own percentage-based column math, not the pointer,
+   and staying at full opacity in its pre-drag position while a ghost also
+   renders elsewhere would read as two bars existing at once. */
+.month-bar.dragging{opacity:.25;}
+/* The floating clone itself -- position:fixed + pointer-events:none are
+   also set inline by calendar_month_drag.js (belt-and-suspenders: the
+   class rule already wins on source order over `.month-bar`'s own
+   `position:absolute`/`pointer-events:auto` at equal specificity, but the
+   inline copy means this still works even if that source-order assumption
+   ever drifts, e.g. a future CSS reshuffle). z-index:50 clears every other
+   in-page stacking context this app uses (Week's own dragged `.time-event`
+   tops out at 30) since this ghost can be dragged anywhere on screen,
+   including over other cards/modals-in-transit. */
+.month-bar-ghost{
+  position:fixed; pointer-events:none; z-index:50; opacity:.9;
+  box-shadow:0 6px 14px rgba(0,0,0,.28);
+}
+.month-bar-lane-0{top:calc(0 * (var(--month-bar-h) + var(--month-bar-gap)));}
+.month-bar-lane-1{top:calc(1 * (var(--month-bar-h) + var(--month-bar-gap)));}
+.month-bar-lane-2{top:calc(2 * (var(--month-bar-h) + var(--month-bar-gap)));}
+.month-bar-lane-3{top:calc(3 * (var(--month-bar-h) + var(--month-bar-gap)));}
+.month-bar-lane-4{top:calc(4 * (var(--month-bar-h) + var(--month-bar-gap)));}
+.month-bar-lane-5{top:calc(5 * (var(--month-bar-h) + var(--month-bar-gap)));}
+.month-bar-lane-6{top:calc(6 * (var(--month-bar-h) + var(--month-bar-gap)));}
+.month-bar-lane-7{top:calc(7 * (var(--month-bar-h) + var(--month-bar-gap)));}
+.month-bar-col-1{left:calc(0/7 * 100% + 3px);}
+.month-bar-col-2{left:calc(1/7 * 100% + 3px);}
+.month-bar-col-3{left:calc(2/7 * 100% + 3px);}
+.month-bar-col-4{left:calc(3/7 * 100% + 3px);}
+.month-bar-col-5{left:calc(4/7 * 100% + 3px);}
+.month-bar-col-6{left:calc(5/7 * 100% + 3px);}
+.month-bar-col-7{left:calc(6/7 * 100% + 3px);}
+.month-bar-span-1{width:calc(1/7 * 100% - 6px);}
+.month-bar-span-2{width:calc(2/7 * 100% - 6px);}
+.month-bar-span-3{width:calc(3/7 * 100% - 6px);}
+.month-bar-span-4{width:calc(4/7 * 100% - 6px);}
+.month-bar-span-5{width:calc(5/7 * 100% - 6px);}
+.month-bar-span-6{width:calc(6/7 * 100% - 6px);}
+.month-bar-span-7{width:calc(7/7 * 100% - 6px);}
+
+/* 4-Week view on a phone (calendar_fourweek_phone.js): seven columns leave no room for titles, so each day
+   shows its number and up to three dots, days of a longer all-day event get a thin line, and the picked
+   day's rows sit in a card under the grid. Today is a quiet ring, the picked day a filled circle. */
+.fw-dots, .fourweek-viewport .fw-day{display:none;}
+@media (max-width:600px){
+  main.main-calendar .fourweek-viewport{background:none; border:0; box-shadow:none; padding:0; overflow-y:auto;}
+  .fourweek-viewport{--month-bar-h:3px; --month-bar-gap:2px;}
+  .fourweek-viewport .month-weekday-row{display:grid; grid-template-columns:repeat(7,1fr); position:static; background:none; padding:0 0 2px;}
+  .fourweek-viewport .month-weekday-row span{text-align:center; font-size:var(--text-xs); color:var(--fg-tertiary);}
+  main.main-calendar .fourweek-viewport .month-week-grid{flex:none;}
+  .fourweek-viewport .month-week-grid{grid-template-rows:auto; border:0;}
+  .fourweek-viewport .month-day-cell{min-height:0; padding:4px 0 12px; border:0; align-items:center; cursor:pointer;}
+  .fourweek-viewport .month-day-bottom{display:none;}
+  .fourweek-viewport .month-day-num{height:32px; margin:0;}
+  .fourweek-viewport .month-day-num span{width:32px; height:32px; font-size:var(--text-base); color:var(--fg-primary);}
+  .fourweek-viewport .month-day-cell.is-past > .month-day-num{opacity:1;}
+  .fourweek-viewport .month-day-cell.is-past .month-day-num span{color:var(--fg-tertiary); opacity:.75;}
+  .fourweek-viewport .month-day-cell.is-today .month-day-num span{background:none; color:var(--accent); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent);}
+  .fourweek-viewport .month-day-cell.is-picked .month-day-num span{background:var(--accent); color:var(--fg-on-accent); box-shadow:none;}
+  .fourweek-viewport .fw-dots{display:flex; align-items:center; justify-content:center; gap:3px; height:6px; margin-top:4px;}
+  .fourweek-viewport .fw-dots .color-dot{width:6px; height:6px; margin:0;}
+  .fourweek-viewport .fw-dot-task{width:6px; height:6px; border-radius:50%; box-shadow:inset 0 0 0 1.3px var(--fg-tertiary);}
+  .fourweek-viewport .fw-dots-more{font-size:var(--text-2xs); line-height:6px; color:var(--fg-secondary);}
+  .fourweek-viewport .month-day-cell.is-past .fw-dots{opacity:.55;}
+  /* number (4 + 32) + dots (4 + 6) + 3: the lines run under the dots */
+  .fourweek-viewport .month-week-bars{top:49px;}
+  .fourweek-viewport .month-bar{font-size:0; padding:0; border-radius:2px; pointer-events:none;}
+  .fourweek-viewport .month-bar-label, .fourweek-viewport .month-bar-resize-handle{display:none;}
+  .fourweek-viewport .fw-day{display:block; margin-top:var(--space-3); background:var(--bg-elevated); border:1px solid var(--separator); border-radius:16px; padding:var(--space-1) 0;}
+  .fourweek-viewport .fw-day[hidden]{display:none;}
+  .fw-day-head{display:flex; justify-content:space-between; align-items:baseline; gap:var(--space-2); padding:var(--space-3) var(--space-4) var(--space-2);}
+  .fw-day-count{font-size:var(--text-xs); color:var(--fg-secondary); white-space:nowrap;}
+  .fw-day-rows > .fw-row:first-child{border-top:0;}
+  .fw-row{display:flex; align-items:center; gap:var(--space-3); padding:11px var(--space-4); border-top:1px solid var(--separator); color:var(--fg-primary); text-decoration:none; min-width:0;}
+  .fw-row:hover{text-decoration:none; background:var(--row-hover);}
+  .fw-row-time{flex:none; width:52px; font-size:var(--text-sm); color:var(--fg-secondary); font-variant-numeric:tabular-nums;}
+  .fw-row .color-dot{flex:none; width:8px; height:8px; margin:0;}
+  .fw-row > .icon{flex:none; color:var(--fg-secondary);}
+  .fw-row-title{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .fw-row.is-skipped{opacity:.4;}
+  .fw-row.is-overdue > .icon{color:var(--danger);}
+  .fw-day-empty{padding:var(--space-2) var(--space-4) var(--space-3); color:var(--fg-secondary); margin:0;}
+}
+.month-bars-offset-0{margin-top:0;}
+.month-bars-offset-1{margin-top:calc(1 * (var(--month-bar-h) + var(--month-bar-gap)) + var(--month-bars-after-gap));}
+.month-bars-offset-2{margin-top:calc(2 * (var(--month-bar-h) + var(--month-bar-gap)) + var(--month-bars-after-gap));}
+.month-bars-offset-3{margin-top:calc(3 * (var(--month-bar-h) + var(--month-bar-gap)) + var(--month-bars-after-gap));}
+.month-bars-offset-4{margin-top:calc(4 * (var(--month-bar-h) + var(--month-bar-gap)) + var(--month-bars-after-gap));}
+.month-bars-offset-5{margin-top:calc(5 * (var(--month-bar-h) + var(--month-bar-gap)) + var(--month-bars-after-gap));}
+.month-bars-offset-6{margin-top:calc(6 * (var(--month-bar-h) + var(--month-bar-gap)) + var(--month-bars-after-gap));}
+.month-bars-offset-7{margin-top:calc(7 * (var(--month-bar-h) + var(--month-bar-gap)) + var(--month-bars-after-gap));}
+.month-bars-offset-8{margin-top:calc(8 * (var(--month-bar-h) + var(--month-bar-gap)) + var(--month-bars-after-gap));}
+/* Month-view click-and-hold drag-to-create range (static/calendar_month.js)
+   -- highlights every day cell between the press-down day and whatever
+   day the cursor is currently over, inclusive, regardless of drag
+   direction. */
+/* A solid theme-aware highlight (not opacity on the cell itself, which
+   would also fade the day number and event chips inside it, not just
+   show a tinted background) plus an accent ring so the selected range
+   reads clearly against both light and dark themes. */
+.month-day-cell.is-selecting{background:var(--row-alt); box-shadow:inset 0 0 0 1px var(--accent-neutral);}
+
+/* Month-view drag-to-move an existing event chip onto a different day cell
+   (static/calendar_month_drag.js) -- same visual vocabulary as the
+   Week/Day grid's own .time-col.drop-hover, so "this cell is the drop
+   target" reads consistently across every calendar view. */
+.month-day-cell.drop-hover{background-color:var(--accent-neutral-subtle); box-shadow:inset 0 0 0 2px var(--accent-neutral);}
+.month-event-item.dragging, .month-due-task-item.dragging{opacity:.3;}
+/* The floating chip clone -- position:fixed + pointer-events:none also set
+   inline by calendar_month_drag.js (belt-and-suspenders, same reasoning
+   `.month-bar-ghost`'s own comment gives). No z-index override needed
+   here the way the bar ghost needs one: a chip's own `.month-task-item`
+   base rule carries no z-index of its own to clear. */
+.month-item-ghost{
+  position:fixed; pointer-events:none; z-index:50; opacity:.95;
+  background:var(--bg-elevated); border-radius:6px; padding:2px 6px;
+  box-shadow:0 6px 14px rgba(0,0,0,.28);
+}
+.timeline-canvas{position:relative; font-family:var(--font-system); font-size:var(--text-sm);}
+
+.timeline-gutter-sep{
+  position:absolute; top:0; width:2px; background:var(--separator); cursor:col-resize; z-index:4;
+  margin-left:-1px; touch-action:none;
+}
+.timeline-gutter-sep:hover, .timeline-gutter-sep.is-resizing{background:var(--accent-neutral); width:3px; margin-left:-1.5px;}
+.timeline-row-target{position:absolute; cursor:crosshair; touch-action:none;}
+
+.timeline-bar{
+  position:absolute; border-radius:var(--radius-sm); display:flex; align-items:center; overflow:hidden;
+  text-decoration:none; cursor:grab; box-shadow:0 0 0 0 transparent; user-select:none; touch-action:none;
+}
+.timeline-bar.is-dragging{cursor:grabbing; box-shadow:0 0 0 2px #fff;}
+
+.timeline-create-ghost{
+  position:absolute; background:var(--accent-neutral-subtle); border:2px solid var(--accent-neutral); box-sizing:border-box; z-index:3;
+  pointer-events:none;
+}
+
+/* .mobile-nav-handle/.mobile-tabbar/.mobile-nav-scrim markup exists on
+   every page (base.html) but must render as nothing above the mobile
+   breakpoint -- this default has to sit BEFORE the `@media (max-
+   width:720px)` block below, not after: both this rule and that block's
+   own `display:` overrides share the same specificity (one class each),
+   so whichever comes later in source order wins whenever both apply.
+   Placed after the mobile block once by mistake and caught before commit
+   -- that ordering made the unconditional `display:none` here win even
+   inside the media query (later in the file beats "inside a more specific
+   media condition," there's no implicit precedence for the latter), which
+   would have hidden the mobile bar/drawer/scrim at every width including
+   mobile ones. */
+.mobile-nav-handle, .mobile-tabbar, .mobile-nav-scrim{display:none;}
+
+@media (max-width:720px){
+  .app-window{flex-direction:column;}
+  .tabbar{
+    position:fixed; left:0; right:0; top:auto;
+    bottom:calc(64px + env(safe-area-inset-bottom, 0px));
+    width:100%; max-height:75vh;
+    display:flex; flex-direction:column; align-items:stretch;
+    gap:2px;
+    border-right:none; border-top:1px solid var(--separator);
+    border-radius:28px 28px 0 0;
+    box-shadow:var(--elevation-3);
+    padding:0 var(--space-3) var(--space-3);
+    overflow-y:auto; overflow-x:hidden;
+    z-index:var(--z-overlay-panel);
+    transform:translateY(calc(100% + 64px + env(safe-area-inset-bottom, 0px) + 20px));
+    transition:transform var(--dur-panel) var(--ease-panel);
+  }
+  html[data-mobile-nav-open] .tabbar{transform:translateY(0);}
+  .tabbar .spacer{display:none;}
+  .mobile-nav-handle{
+    display:flex; align-items:center; justify-content:center;
+    position:sticky; top:0; z-index:1;
+    width:100%; height:28px; margin:0; flex:none; touch-action:none;
+    background:var(--bg-elevated);
+  }
+  .mobile-nav-handle::before{
+    content:""; display:block; width:36px; height:4px;
+    border-radius:var(--radius-pill); background:var(--border-strong);
+  }
+  /* No separate collapse/expand state exists at this width -- the drawer
+     is always the "expanded" look, so the desktop toggle/app-name header
+     has nothing to do here (the grab handle above is this drawer's own
+     top affordance instead). */
+  .sidebar-header{display:none;}
+  /* Spaces/Projects sections and the nested Spaces tree: shown here (not
+     hidden the way the old bottom-bar block did) per the explicit "mirror
+     the desktop expanded sidebar, not a trimmed subset" decision --
+     layout mirrors `html[data-sidebar-expanded]`'s own rules further up
+     this file almost exactly, since that's the look being mirrored. */
+  .tab-separator{width:100%; height:1px; background:var(--separator); margin:var(--space-2) 0;}
+  .sidebar-section-label{display:block; width:100%; padding:10px 8px 4px; font-size:10px; font-weight:var(--font-weight-regular); letter-spacing:.06em; text-transform:uppercase; color:var(--fg-tertiary); text-align:left;}
+  .sidebar-tree-item{display:flex; width:100%; flex-direction:column; align-items:stretch;}
+  .sidebar-tree-row{display:flex; align-items:center; width:100%; justify-content:flex-start; gap:4px;}
+  .sidebar-tree-toggle{display:flex; width:44px; height:44px; margin-left:0;}
+  .sidebar-tree-row:has(.sidebar-tree-toggle[aria-expanded="true"]) + .sidebar-tree-children{display:flex;}
+  .sidebar-tree-row > .tab-btn{flex:1 1 auto; width:auto; min-width:0;}
+  .tab-btn.tab-btn-child{padding-left:34px;}
+  /* Every rail entry becomes a full-width icon+label row -- a touch list,
+     not the desktop rail's icon-only column. min-height 44px (not
+     desktop-expanded's 36px) meets the standard mobile touch-target floor
+     since every row here is a real tap target, unlike the desktop rail
+     where a mouse pointer doesn't need the same margin for error. */
+  .tab-btn{
+    flex-direction:row; width:100%; min-height:44px;
+    justify-content:flex-start; align-items:center; gap:10px;
+    padding:6px 8px;
+  }
+  .tab-btn .icon{width:20px; height:20px;}
+  .tab-btn span{display:block; margin-top:0; max-width:none; overflow:visible; text-overflow:clip; white-space:normal;}
+  .tab-btn.active::before{top:0; left:0; transform:none; width:100%; height:100%; border-radius:var(--radius-sm);}
+  /* New persistent 4-button bar (base.html's .mobile-tabbar) -- Menu /
+     Home / Add / Settings, replacing the old all-destinations row this
+     block used to render via .tabbar itself. */
+  .mobile-tabbar{
+    display:flex; position:fixed; left:0; right:0; bottom:0;
+    height:64px; z-index:var(--z-mobile-tabbar);
+    background:var(--bg-elevated); border-top:1px solid var(--separator);
+    box-shadow:0 -2px 8px rgba(0,0,0,.08);
+    padding:0 4px; padding-bottom:env(safe-area-inset-bottom, 0px);
+  }
+  body.modal-open .mobile-tabbar{display:none;}
+  /* One add button on a phone: the bottom bar's Add does what the header's + did (audit 2026-12-16, M7). */
+  body:has(.mobile-tabbar) .page-header-narrow .header-add, body:has(.mobile-tabbar) .page-header-narrow .header-add-menu{display:none;}
+  /* Dropdowns and popovers always render above the bottom bar, so none of their rows hide under it. */
+  .multiselect-panel, .action-menu-panel, .color-popover, .icon-popover{z-index:calc(var(--z-mobile-tabbar) + 5);}
+  /* Sheets keep clear of the system navigation bar (viewport-fit=cover makes the inset real). */
+  .modal-body{padding-bottom:calc(var(--space-3) + env(safe-area-inset-bottom, 0px));}
+  .mobile-tabbar-btn{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:2px; background:none; border:none; cursor:pointer;
+    color:var(--fg-secondary); text-decoration:none;
+    font-size:var(--text-xs); font-weight:var(--font-weight-regular); line-height:1.1;
+    padding:8px 4px 6px;
+  }
+  .mobile-tabbar-btn .icon{width:20px; height:20px;}
+  .mobile-tabbar-btn:hover{color:var(--fg-primary); text-decoration:none;}
+  .mobile-tabbar-btn:active{opacity:.7;}
+  .mobile-tabbar-btn.active, .mobile-tabbar-btn[aria-expanded="true"]{color:var(--fg-primary); font-weight:var(--font-weight-regular);}
+  /* Scrim behind the open drawer, stopping short of .mobile-tabbar itself
+     (bottom:64px, not 0) so Home/Search/the toggle stay reachable while
+     the drawer is open rather than being covered by their own scrim.
+     Same opacity+visibility pattern as .modal-overlay (style.css, further
+     down) for an identical open/close feel. */
+  .mobile-nav-scrim{
+    display:block; position:fixed; left:0; right:0; top:0;
+    bottom:calc(64px + env(safe-area-inset-bottom, 0px));
+    background:var(--overlay-scrim); z-index:var(--z-nav-scrim);
+    opacity:0; visibility:hidden;
+    transition:opacity var(--dur-normal) var(--ease-standard), visibility 0s linear var(--dur-normal);
+  }
+  html[data-mobile-nav-open] .mobile-nav-scrim{
+    opacity:1; visibility:visible;
+    transition:opacity var(--dur-normal) var(--ease-standard);
+  }
+  /* Content shifts: no rail, but reserve bottom bar space (unchanged --
+     .mobile-tabbar is the same 64px height the old full-width .tabbar row
+     was, so the reserved space main already had is still correct). */
+  main{margin-left:0; padding-bottom:80px;}
+
+  main.main-calendar{
+    flex:none;
+    height:calc(100vh - 64px);
+    height:calc(100dvh - 64px);
+    padding-bottom:var(--space-3);
+  }
+}
+
+main.main-shell{
+  display:flex; flex-direction:column; overflow:hidden;
+}
+main.main-shell > h1.sr-only, main.main-shell > .page-header-region, main.main-shell > .toolbar.top-app-bar{
+  flex:none;
+}
+.main-shell-body{
+  flex:1 1 auto; min-height:0; overflow-y:auto;
+}
+@media (min-width:721px){
+  /* No bottom bar to reserve on desktop, same as main.main-calendar. */
+  main.main-shell{height:100vh; height:100dvh;}
+}
+@media (max-width:720px){
+  /* Same 64px mobile-tabbar reservation and 100dvh reasoning as
+     main.main-calendar's own mobile block above. */
+  main.main-shell{
+    height:calc(100vh - 64px);
+    height:calc(100dvh - 64px);
+    padding-bottom:var(--space-3);
+  }
+}
+
+/* Phones: header strip and bottom nav stay put on every page; only the
+   content scrolls. Shell and calendar pages already manage their own
+   scrolling, so they are excluded. */
+@media (max-width:720px){
+  main:not(.main-shell):not(.main-calendar){
+    height:calc(100vh - 64px); height:calc(100dvh - 64px);
+    flex:none; overflow-y:auto; overscroll-behavior:contain; padding-top:0;
+  }
+  main:not(.main-shell):not(.main-calendar) > .page-header-region > .page-header-narrow,
+  main:not(.main-shell):not(.main-calendar) > .page-banner-wrap{
+    position:sticky; top:0; z-index:var(--z-sticky, 5); margin-top:var(--space-3);
+  }
+}
+
+.toast-stack{
+  position:fixed; left:0; right:0; bottom:var(--space-5); z-index:var(--z-toast);
+  display:flex; flex-direction:column; align-items:center; gap:var(--space-2); pointer-events:none;
+  padding:0 var(--space-4);
+}
+.toast{
+  pointer-events:auto; position:relative; overflow:hidden; display:flex; align-items:flex-start; gap:var(--space-3);
+  background:var(--bg-elevated); color:var(--fg-primary); border:1px solid var(--border);
+  padding:var(--space-3); border-radius:var(--radius-md); box-shadow:var(--elevation-3);
+  min-width:min(320px, calc(100vw - 2 * var(--space-4))); max-width:420px; opacity:0; transform:translateY(8px) scale(.98);  /* one width for short and long ones (István 2026-12-17) */
+  transition:opacity var(--dur-normal) var(--ease-standard), transform var(--dur-normal) var(--ease-standard);
+}
+.toast.is-in{opacity:1; transform:translateY(0) scale(1);}
+/* Expiry bar -- a 2px line along the bottom edge that drains 100% -> 0% in
+   lockstep with the auto-dismiss countdown (driven by ui/kit/feedback.js's rAF loop;
+   freezes with the countdown while hovered). ScaleX from the left edge so
+   it visibly "runs out" right-to-left. */
+.toast-progress{
+  position:absolute; left:0; bottom:0; width:100%; height:2px;
+  transform-origin:left; background:var(--tag-green-fg); opacity:.5;
+}
+.toast-error .toast-progress{background:var(--tag-red-fg);}
+.toast-warning .toast-progress{background:var(--tag-orange-fg);}
+.toast-icon{
+  flex:none; width:34px; height:34px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--tag-green-bg); color:var(--tag-green-fg);
+}
+.toast-error .toast-icon{background:var(--tag-red-bg); color:var(--tag-red-fg);}
+.toast-warning .toast-icon{background:var(--tag-orange-bg); color:var(--tag-orange-fg);}
+.toast-content{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; padding-top:5px;}
+.toast-title{font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-primary);}
+.toast-body{font-size:var(--text-sm); color:var(--fg-secondary); line-height:1.35;}
+.toast-action{
+  flex:none; align-self:center; background:none; border:none; color:var(--accent); font-weight:var(--font-weight-regular);
+  font-size:var(--text-sm); cursor:pointer; padding:var(--space-1) var(--space-2); border-radius:var(--radius-sm);
+}
+.toast-action:hover{background:var(--accent-subtle);}
+.toast-close{
+  flex:none; width:24px; height:24px; display:flex; align-items:center; justify-content:center;
+  background:none; border:none; color:var(--fg-tertiary); opacity:.7; cursor:pointer; border-radius:50%; padding:0;
+}
+.toast-close:hover{opacity:1; background:var(--row-alt);}
+/* Multiple-action row (cd.confirm's toast) -- Cancel + the
+   danger-styled confirm button sit in a row under the message, right-
+   aligned. The buttons override .toast-action's accent look below. */
+.toast-actions{
+  display:flex; justify-content:flex-end; gap:var(--space-2); margin-top:var(--space-2);
+}
+.toast-confirm{max-width:380px;}
+/* Asked again while open (static/ui/kit/feedback.js cd.confirm): a short shake instead of a second confirmation. */
+.toast-confirm.is-nudged{animation:cc-confirm-nudge .32s ease;}
+@keyframes cc-confirm-nudge{25%{translate:-6px 0;} 50%{translate:5px 0;} 75%{translate:-3px 0;}}
+@media (prefers-reduced-motion:reduce){.toast-confirm.is-nudged{animation:none;}}
+.toast-confirm .toast-action{
+  font-size:var(--text-sm); padding:5px 14px; border-radius:var(--radius-sm); align-self:center;
+}
+.toast-confirm .toast-action.toast-confirm-cancel{
+  background:none; border:1px solid var(--border); color:var(--fg-secondary);
+}
+.toast-confirm .toast-action.toast-confirm-cancel:hover{background:var(--row-alt);}
+.toast-confirm .toast-action.toast-confirm-ok{
+  background:var(--danger); border:1px solid var(--danger); color:#fff;
+}
+.toast-confirm .toast-action.toast-confirm-ok:hover{background:#d92c22;}
+[data-theme="dark"] .toast-confirm .toast-action.toast-confirm-ok:hover{background:#ff6259;}
+.toast-confirm .toast-action.toast-confirm-ok:disabled{opacity:.45; cursor:not-allowed; background:var(--danger); border-color:var(--danger);}
+
+.toast-confirm-typed{max-width:400px;}
+.toast-typed-confirm{display:block; margin-top:var(--space-2);}
+.toast-typed-input{
+  width:100%; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing:.08em; font-size:var(--text-sm);
+}
+/* This variant's two buttons stretch to fill the row edge-to-edge (equal
+   width each) instead of the plain confirm toast's flex-end pair -- lines
+   them up flush with the typed-phrase input's own left/right edges above,
+   rather than floating right as a short, variable-width pair. */
+.toast-confirm-typed .toast-actions{justify-content:stretch;}
+.toast-confirm-typed .toast-action{flex:1 1 0; text-align:center;}
+.toast-typed-input.is-armed{border-color:var(--success); box-shadow:0 0 0 3px color-mix(in srgb, var(--success) 18%, transparent);}
+
+.cal-popover{
+  position:fixed; z-index:var(--z-overlay-panel); width:280px; max-width:calc(100vw - 16px);
+  max-height:min(420px, calc(100vh - 16px)); display:flex; flex-direction:column;
+  background:var(--bg-elevated); color:var(--fg-primary); border:1px solid var(--border);
+  border-radius:var(--radius-md); box-shadow:var(--elevation-3); padding:8px 8px 6px;
+}
+.cal-popover-head{display:flex; align-items:center; gap:8px; padding:2px 2px 6px 8px;}
+.cal-popover-title{margin:0; flex:1 1 auto; min-width:0; font-size:var(--text-base); font-weight:var(--font-weight-regular);}
+.cal-popover-title:focus{outline:none;}
+.cal-popover-close{flex:none; width:32px; height:32px; font-size:var(--text-xl); line-height:1;}
+.cal-popover-list{overflow-y:auto; display:flex; flex-direction:column; gap:1px;}
+.cal-pop-row{
+  display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:var(--radius-sm);
+  color:var(--fg-primary); text-decoration:none; font-size:var(--text-sm); min-width:0;
+}
+.cal-pop-row:hover, .cal-pop-row:focus-visible{background:var(--row-hover); text-decoration:none;}
+.cal-pop-row .color-dot, .cal-pop-row .icon{flex:none;}
+.cal-pop-row .color-dot{margin:0 1.5px;} /* 9px dot centred in the 12px icon column */
+.cal-pop-time{flex:none; width:44px; font-size:var(--text-xs); color:var(--fg-secondary); font-variant-numeric:tabular-nums;}
+.cal-pop-title{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.cal-popover-foot{border-top:1px solid var(--separator); margin-top:6px; padding:6px 8px 0;}
+.cal-popover-day-link{font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-primary); text-decoration:underline; text-underline-offset:2px;}
+.cal-popover-backdrop{position:fixed; inset:0; z-index:var(--z-modal-stacked); background:var(--overlay-scrim);}
+.cal-popover.is-sheet{
+  z-index:var(--z-modal-stacked); left:0; right:0; bottom:0; top:auto; width:auto; max-width:none;
+  max-height:70vh; border-radius:var(--radius-lg) var(--radius-lg) 0 0; border-bottom:0;
+  padding:12px 12px calc(12px + env(safe-area-inset-bottom));
+}
+.cal-popover.is-sheet .cal-pop-row{padding:10px 8px; font-size:var(--text-base);}
+@media (min-width:721px){
+  .toast-stack{left:auto; align-items:flex-end;}
+  /* Remove max-width constraint on desktop so content uses full width */
+  main{max-width:none;}
+}
+@media (max-width:720px){
+  /* Toast above the bottom nav on mobile */
+  .toast-stack{bottom:calc(72px + env(safe-area-inset-bottom, 0px));}
+}
+
+/* Modal (static/ui/kit/window.js) -- the create-event/create-class dialog. Content
+    is injected server-rendered HTML (the same event_form.html/
+    schedule_class_form.html fragment a full-page nav would show), so this
+    is purely the dialog chrome, not a duplicate of the form styling.
+    MD3 Dialog: large rounded corners, tonal surface, scrim overlay,
+    top-app-bar + bottom-sheet footer pattern. */
+.modal-overlay{
+   position:fixed; inset:0; background:var(--overlay-scrim); display:flex;
+   align-items:center; justify-content:center; opacity:0; visibility:hidden; z-index:var(--z-modal); padding:var(--space-5);
+   transition:opacity var(--dur-normal) var(--ease-standard), visibility 0s linear var(--dur-normal);
+}
+.modal-overlay.is-open{opacity:1; visibility:visible; transition:opacity var(--dur-normal) var(--ease-standard);}
+.modal{
+   position:relative; width:700px; min-width:500px; max-width:100%; background:var(--surface-container-high); border-radius:28px;
+   box-shadow:var(--elevation-3); transform:translateY(10px) scale(.97);
+   transition:transform var(--dur-normal) var(--ease-standard), width var(--dur-normal) var(--ease-standard), min-height var(--dur-normal) var(--ease-standard);
+   border:none;
+   max-height:88vh; min-height:300px; display:flex; flex-direction:column; overflow:hidden;
+}
+.modal-overlay.is-open .modal{transform:translateY(0) scale(1);}
+.modal.is-height-lg{min-height:600px;}
+/* Size variant (static/ui/kit/window.js's data-modal-size="wide") -- most modals
+    are a field-grid form and 560px is plenty; a few (Schedule's Blocks
+    table -- day/time/course/type/owner/room/credits/week columns -- and
+    its week grid) genuinely need more room or they force a horizontal
+    scrollbar inside a dialog that's already narrower than the content
+    wants. Still capped by max-width:100% (inherited) and the mobile
+    breakpoint below, which ignores this entirely -- a bottom sheet is
+    already full-width regardless of variant. */
+.modal.is-wide{min-width:700px; width:1040px;}
+/* The in-place content swap animation for that same merge --
+    static/ui/kit/window.js toggles .is-swapped on the dialog when it navigates
+    between the two states (or refreshes content in place) and the body
+    content cross-fades/rises in instead of hard-replacing. Subtle on
+    purpose: a gentle opacity dip + a few px of lift, "to" matching the
+    resting open-state transform so there's no snap at the end. The
+    global prefers-reduced-motion rule already collapses the duration. */
+.modal.is-swapped{animation:cc-modal-swap-in var(--dur-normal) var(--ease-standard);}
+@keyframes cc-modal-swap-in{
+   from{opacity:.6; transform:translateY(5px) scale(.995);}
+   to{opacity:1; transform:translateY(0) scale(1);}
+}
+.modal-header{
+   display:flex; align-items:center; gap:var(--space-3);
+   padding:var(--space-4) var(--space-5) var(--space-3);
+   padding-right:44px;
+   border-bottom:1px solid var(--separator);
+   flex:none;
+}
+.modal-header h1{margin:0; font-size:var(--text-xl); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.detail-header-inner{
+   flex:1; min-width:0; display:flex; flex-direction:column;
+   margin:calc(-1 * var(--space-4)) -44px calc(-1 * var(--space-3)) calc(-1 * var(--space-5));
+}
+.detail-cover-wrap{position:relative; flex:none;}
+.detail-cover{
+   height:72px; overflow:hidden;
+   border-radius:20px 20px 0 0; background:var(--bg-secondary);
+}
+.detail-cover-img{width:100%; height:100%; object-fit:cover; display:block;}
+.detail-cover-fill{
+   width:100%; height:100%;
+   background:radial-gradient(120% 160% at 15% 15%, rgba(255,255,255,.22), transparent 55%), var(--cover-accent, var(--accent-neutral));
+}
+/* Floating badge overlapping the cover's bottom edge -- an icon on a small
+    white card (event/task/habit-task) or a ringed avatar (contact, see
+    .detail-cover-icon-avatar below). Positioned against .detail-cover-wrap
+    (not .detail-cover, which clips) so bottom:-18px + height:44px is free
+    to actually stick out below the cover -- roughly 26px overlapping the
+    cover and 18px below it; .detail-heading-row's own top padding (24px)
+    is sized to clear that 18px overhang plus a small gap, not tied to this
+    value by anything but eyeballing -- if this height/offset ever changes,
+    re-check that padding too. */
+.detail-cover-icon{
+   position:absolute; left:var(--space-5); bottom:-18px; width:44px; height:44px;
+   border-radius:var(--radius-md); background:var(--bg-elevated); box-shadow:var(--elevation-1);
+   border:1px solid var(--separator);
+   display:flex; align-items:center; justify-content:center;
+}
+.detail-cover-icon .icon{width:20px; height:20px;}
+/* Contact's avatar badge -- the photo/initials circle already reads as an
+    identity mark on its own; a white icon-card background under it would
+    look like an unwanted frame around a photo, so this strips that chrome
+    down to a thin ring (box-shadow, not border, so it doesn't add to the
+    circle's own box size) instead. */
+.detail-cover-icon-avatar{background:none; border:none; box-shadow:none;}
+.detail-cover-icon-avatar .avatar-circle{
+   width:100%; height:100%; font-size:16px;
+   box-shadow:0 0 0 3px var(--bg-elevated), var(--elevation-1);
+}
+/* Title row below the cover, inside .detail-header-inner -- re-adds the
+    side/bottom padding .detail-header-inner's negative margins stripped
+    (matching .modal-header's own original values exactly), plus extra
+    top padding to clear the badge's overhang (see .detail-cover-icon's
+    comment). */
+.detail-heading-row{
+   display:flex; align-items:flex-start; gap:var(--space-3);
+   padding:24px var(--space-5) var(--space-3);
+   padding-right:44px;
+}
+.detail-heading-row h1{margin:0; font-size:var(--text-xl); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.detail-header-inner{position:relative;}
+.detail-header-inner .detail-cover{height:56px; position:relative;}
+.detail-header-inner .detail-cover::after{content:""; position:absolute; inset:0; background:rgba(0,0,0,.28);}
+.detail-header-inner .detail-cover:has(.detail-cover-img)::after{background:rgba(0,0,0,.45);}
+.detail-header-inner .detail-cover-icon{
+   top:50%; bottom:auto; transform:translateY(-50%); z-index:2;
+   width:32px; height:32px; border-radius:var(--radius-sm);
+}
+.detail-header-inner .detail-cover-icon .icon{width:16px; height:16px;}
+.detail-header-inner:has(.detail-cover) .detail-heading-row{
+   position:absolute; top:0; left:0; right:0; height:56px; z-index:1;
+   align-items:center; padding:0 44px 0 calc(var(--space-5) + 32px + var(--space-3));
+}
+.detail-header-inner:not(:has(.detail-cover-icon)) .detail-heading-row{padding-left:var(--space-5);}
+.detail-header-inner .detail-cover-icon.detail-cover-icon-avatar{
+   --avatar-size:calc(var(--cover-h, 56px) * .7);
+   top:calc(var(--cover-h, 56px) * .2); transform:none; bottom:auto;
+   width:var(--avatar-size); height:var(--avatar-size);
+}
+.detail-cover-icon-avatar .avatar-upload,
+.detail-cover-icon-avatar .avatar-upload .avatar-circle{width:100%; height:100%;}
+.detail-header-inner:has(.detail-cover-icon-avatar) .detail-heading-row{
+   padding-left:calc(var(--space-5) + var(--cover-h, 56px) * .7 + var(--space-3));
+}
+.detail-header-inner .detail-heading-row h1{font-size:var(--text-lg); color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.5);}
+.detail-header-inner .detail-heading-sub{color:rgba(255,255,255,.85);}
+.modal-close{
+   position:absolute; top:12px; right:12px; width:32px; height:32px; display:flex; align-items:center;
+   justify-content:center; border-radius:var(--radius-control); background:transparent; border:1px solid transparent;
+   cursor:pointer; color:var(--fg-secondary); font-size:16px; z-index:2;
+}
+ .modal-close:hover{background:var(--bg-secondary); color:var(--fg-primary);}
+ /* Full screen, beside Close: shown for a window that holds a text editor or a note. */
+ .modal-full{position:absolute; top:12px; right:48px; width:32px; height:32px; display:none; align-items:center; justify-content:center; border-radius:var(--radius-control); background:transparent; border:1px solid transparent; cursor:pointer; color:var(--fg-secondary); z-index:2;}
+ .modal-full:hover{background:var(--bg-secondary); color:var(--fg-primary);}
+ #modal-dialog:has(.modal-body [data-modal-full]) .modal-full{display:flex;} /* only windows for reading or writing a text: a note, a text file, an article */
+ #modal-dialog:has(.modal-body [data-modal-full]) .modal-header:not(:has(.detail-cover-wrap)){padding-right:84px;}
+ #modal-dialog:has(#modal-header .detail-cover-wrap) .modal-full{background:rgba(0,0,0,.35); color:#fff; border-radius:50%;}
+ .modal-overlay:has(.modal.is-full){padding:0;}
+ .modal.modal.is-full{width:100vw; min-width:0; max-width:none; height:100vh; max-height:none; border-radius:0; transform:none;}
+ .modal.is-full .md-field{--nb-min-height:50vh;}
+ #modal-dialog:has(#modal-header .detail-cover-wrap) .modal-close{
+   background:rgba(0,0,0,.4); color:#fff; border-color:rgba(255,255,255,.35);
+   backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+ }
+ #modal-dialog:has(#modal-header .detail-cover-wrap) .modal-close:hover{background:rgba(0,0,0,.55); color:#fff;}
+ .modal-handle{display:none;}
+ /* Modal body -- scrollable content area inside the dialog. */
+ .modal-body{padding:var(--space-4) var(--space-5); overflow-y:auto; flex:1;}
+ .modal-body h1{margin-top:0;}
+ /* Inside the modal, `.card`'s own padding/margin (still real, unlike its
+    now-removed border/shadow -- see this file's § 6 comment) would double
+    up with the dialog's own -- this neutralizes just that, without
+    touching the full-page version's markup. */
+ .modal-body .card{padding:0; margin-bottom:0;}
+
+/* Modal footer -- MD3 bottom sheet action bar: a flex row of
+    buttons at the bottom of the dialog, separated from the body
+    by a subtle divider. The "Done" / "Cancel" / primary action
+    lives here instead of being buried inside the body content. */
+.modal-footer{
+   display:flex; align-items:center; gap:var(--space-2);
+   padding:var(--space-3) var(--space-5);
+   border-top:1px solid var(--separator);
+   flex:none;
+}
+.modal-footer .spacer{flex:1;}
+
+
+/* Standalone /search page (search.html) -- the same result-row language
+   as the old search overlay's, laid over the app's ordinary .checklist
+   card styling (search.html's results list is a plain .checklist) rather
+   than duplicating it. */
+.search-page-results{padding-inline:var(--page-inset);}
+/* Search results as Home's Secretariat lists (search.html, 2026-12-13): sections in two columns, a second word in grey, "N more". */
+.search-page-results .sec-col{display:flex; flex-direction:column; gap:var(--space-5);}
+.search-page-results .sec-sub{margin-left:var(--space-1); color:var(--fg-tertiary);}
+.search-page-results .sec-more{display:inline-flex; align-items:center; gap:var(--space-2); min-height:32px; padding-left:2px; color:var(--fg-secondary); text-decoration:none;}
+.search-page-results .sec-more:hover{color:var(--fg-primary);}
+.search-page-results .search-one-kind{grid-template-columns:minmax(0, 1fr); max-width:760px;}
+.search-result-subtitle{display:inline; font-size:var(--text-sm); color:var(--fg-tertiary);}
+.search-result-subtitle:not(:empty)::before{content:"\00b7"; margin-inline:var(--space-2); color:var(--fg-tertiary);}
+
+/* --------------------------------------------------------------------- */
+/* Photo crop/resize/rotate editor (static/ui/kit/crop.js,            */
+/* self-contained overlay layered above the regular .modal-overlay        */
+/* (contact_form.html is itself usually already open as a modal), same    */
+/* MD3 dialog language (surface/elevation/radius tokens) as .modal above  */
+/* rather than an unrelated visual style.                                 */
+/* --------------------------------------------------------------------- */
+.cropper-panel{
+  background:var(--surface-container-high); border-radius:var(--radius-lg); box-shadow:var(--elevation-3);
+  max-width:100%; max-height:94vh; overflow:auto;
+  display:flex; flex-direction:column;
+}
+.cropper-body{padding:var(--space-4) var(--space-5) 0; display:flex; flex-direction:column; gap:var(--space-4);}
+.cropper-stage{
+  position:relative; margin:0 auto; border-radius:var(--radius-sm); overflow:hidden; touch-action:none;
+  background:repeating-conic-gradient(var(--bg-tertiary) 0 25%, var(--bg-secondary) 0 50%) 0 0/16px 16px;
+}
+.cropper-canvas{display:block; width:100%; height:100%;}
+.cropper-box{
+  position:absolute; border:1.5px solid #fff; box-shadow:0 0 0 2000px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.35);
+  cursor:move; touch-action:none; outline:none;
+}
+.cropper-box:focus-visible{border-color:var(--accent);}
+.cropper-box.is-round{border-radius:50%;}
+/* The thirds grid shows while the frame moves or resizes. */
+.cropper-box::before, .cropper-box::after{
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity var(--dur-fast) var(--ease-standard);
+  border-radius:inherit;
+}
+.cropper-box::before{border-left:1px solid rgba(255,255,255,.5); border-right:1px solid rgba(255,255,255,.5); left:33.333%; right:33.333%;}
+.cropper-box::after{border-top:1px solid rgba(255,255,255,.5); border-bottom:1px solid rgba(255,255,255,.5); top:33.333%; bottom:33.333%;}
+.cropper-box.is-dragging::before, .cropper-box.is-dragging::after{opacity:1;}
+.cropper-box-handle{
+  position:absolute; width:14px; height:14px; background:#fff; border:1px solid rgba(0,0,0,.35);
+  border-radius:50%; transform:translate(-50%, -50%); z-index:1;
+}
+.cropper-box-handle::after{content:""; position:absolute; inset:-12px;} /* a bigger target than it looks */
+.cropper-box-handle[data-handle="n"]{top:0; left:50%; cursor:ns-resize;}
+.cropper-box-handle[data-handle="s"]{top:100%; left:50%; cursor:ns-resize;}
+.cropper-box-handle[data-handle="e"]{top:50%; left:100%; cursor:ew-resize;}
+.cropper-box-handle[data-handle="w"]{top:50%; left:0; cursor:ew-resize;}
+.cropper-box-handle[data-handle="ne"]{top:0; left:100%; cursor:nesw-resize;}
+.cropper-box-handle[data-handle="sw"]{top:100%; left:0; cursor:nesw-resize;}
+.cropper-box-handle[data-handle="nw"]{top:0; left:0; cursor:nwse-resize;}
+.cropper-box-handle[data-handle="se"]{top:100%; left:100%; cursor:nwse-resize;}
+.cropper-toolbar{display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap;}
+.cropper-ratios{display:flex; gap:var(--space-1); flex-wrap:wrap; flex:1; min-width:0;}
+.cropper-ratio{
+  height:32px; padding:0 var(--space-3); border-radius:999px; border:1px solid var(--separator);
+  background:transparent; color:var(--fg-primary); font:inherit; font-size:var(--text-sm); cursor:pointer;
+}
+.cropper-ratio[aria-pressed="true"]{background:var(--accent-neutral-subtle-strong); border-color:transparent;}
+.cropper-tools{display:flex; gap:4px;}
+.cropper-preview{display:flex; align-items:center; gap:var(--space-2); margin-left:auto;}
+.cropper-preview canvas{max-width:72px; max-height:72px; border-radius:var(--radius-sm); box-shadow:0 0 0 1px var(--separator);}
+.cropper-preview.is-round canvas{border-radius:50%;}
+.cropper-size{font-size:var(--text-sm); color:var(--fg-secondary); white-space:nowrap;}
+.cropper-extras{display:flex; flex-direction:column; gap:var(--space-2);}
+
+/* Below the mobile breakpoint, the centered/margined dialog becomes a
+    full-width sheet anchored to the bottom edge instead -- a 560px dialog
+    shrunk to fit a phone with padding on all sides reads as "desktop
+    dialog, resized," not native to the platform. Both iOS and Material
+    solve this the same way: full width, rounded top corners only, slides
+    up from off-screen, dismissible by dragging down or tapping the
+    backdrop (static/ui/kit/window.js's dragHandle logic below the CSS). */
+@media (max-width:720px){
+   .modal-overlay{align-items:flex-end; padding:0;}
+   .modal{
+     /* min-width:500px (base .modal rule, above) was never reset here --
+        width:100% only wins over it when the overlay itself is >=500px
+        wide, so any phone narrower than that (nearly all of them: 350-
+        430px is the common range) got a modal wider than the viewport,
+        overflowing the screen instead of filling it edge to edge.
+        min(500px, 100%) keeps 500px as a ceiling on larger phones/small
+        tablets in this breakpoint while never exceeding the true
+        available width -- the sheet now spans 350-500px on the phones
+        that width range describes, floor-less below that since a phone
+        narrower than 350px should still get a real edge-to-edge sheet,
+        not a forced-wide one. */
+     width:100%; max-width:100%; min-width:min(500px, 100%); border-radius:28px 28px 0 0;
+     max-height:90vh; min-height:0; transform:translateY(100%);
+     padding-bottom:env(safe-area-inset-bottom, 0px);
+   }
+   .modal-overlay.is-open .modal{transform:translateY(0);}
+   .modal-handle{
+     display:block; width:36px; height:4px; border-radius:var(--radius-pill); background:var(--border-strong);
+     margin:var(--space-2) auto 0; flex:none; touch-action:none;
+   }
+   .modal.has-cover .modal-handle{
+     position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:2;
+     margin:0; background:var(--border-strong); box-shadow:0 1px 3px rgba(0,0,0,.35);
+   }
+    .modal-header{padding:var(--space-3) var(--space-4) var(--space-2); padding-right:44px;}
+    /* Mobile's .modal-header padding differs from desktop's -- .detail-
+       header-inner's negative margins have to match it here too, or the
+       cover either leaves a thin gap (undershoot) or bleeds past the
+       dialog's own edge (overshoot). See the desktop rule's own comment
+       for why this wrapper exists at all. */
+    .detail-header-inner{margin:calc(-1 * var(--space-3)) -44px calc(-1 * var(--space-2)) calc(-1 * var(--space-4));}
+    .detail-cover{height:56px; border-radius:0;}
+    .detail-cover-icon{left:var(--space-4); bottom:-16px; width:40px; height:40px;}
+    .detail-heading-row{padding:22px var(--space-4) var(--space-2); padding-right:44px;}
+    /* Narrow cover on mobile -- see the desktop rules' own comment. */
+    .detail-header-inner .detail-cover-icon{left:var(--space-4); bottom:auto; width:32px; height:32px;}
+    .detail-header-inner .detail-heading-row{padding:0 44px 0 calc(var(--space-4) + 32px + var(--space-3));}
+    .detail-header-inner:not(:has(.detail-cover-icon)) .detail-heading-row{padding-left:var(--space-4);}
+   .modal-body{padding:var(--space-3) var(--space-4);}
+   .modal-footer{padding:var(--space-2) var(--space-4) var(--space-3); flex-wrap:wrap; row-gap:var(--space-2);}
+   .modal.is-wide{min-width:0; width:100%;}
+}
+
+/* Manage-calendars/task-lists/addressbooks modal (routers/calendars.py,
+   calendars_list.html, task_lists_manage.html, addressbooks_manage.html)
+   -- deliberately plain: a flat row list instead of a bordered table, and
+   a fixed-palette color picker collapsed to one circle (the current
+   color) that opens a small dropdown of the full palette on click, rather
+   than either a <select> or a permanently-visible row of 8 swatches. */
+.calendar-row{
+  display:flex; align-items:center; gap:var(--space-2); padding:var(--space-1) 0; border-bottom:1px solid var(--separator);
+}
+.calendar-row:last-child{border-bottom:none;}
+.calendar-row input[type="text"]{flex:1; min-width:0; padding:5px 7px;}
+
+/* tags_manage.html -- reuses .calendar-row/.calendar-list/.calendar-new-form
+   above (same manage-list pattern as calendars/task-lists/addressbooks),
+   plus a few tag-specific additions: a small section heading for the
+   Groups/Tags split, the row growing a third form (merge, between edit and
+   delete) instead of just two, and a usage-count badge. */
+.section-label{
+  font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.04em; color:var(--fg-tertiary);
+  margin:0 0 6px;
+}
+.tag-usage-count{
+  flex:none; font-size:var(--text-xs); color:var(--fg-tertiary); padding:0 4px; white-space:nowrap;
+}
+button.btn.btn-sm, a.btn.btn-sm{padding:4px 10px; font-size:var(--text-sm);}
+
+/* Row hover feedback -- .calendar-row had none before (unlike the plain
+   <table> rows elsewhere, which already highlight via `tbody tr:hover`).
+   Purely a hover cue, doesn't affect layout. */
+.calendar-row:hover{background:var(--row-hover);}
+.settings-hint{font-size:var(--text-sm); color:var(--fg-tertiary); margin:0 0 8px;}
+/* Both pill kinds are real <button>s (their own one-item <form>, since
+   each posts a different uid) so clicking one acts immediately -- no
+   separate "x"/"link" target to aim for beyond the pill itself. */
+.pill-removable, .pill-linkable{
+  border:none; cursor:pointer; display:inline-flex; align-items:center; gap:4px;
+  font-family:inherit; transition:filter var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
+}
+.pill-removable:hover{filter:brightness(.92);}
+/* Linkable pills are visually the "not yet part of this project" state --
+   outlined/muted rather than solidly colored, so a glance at the row
+   already tells linked and unclaimed apart before reading either label. */
+.pill-linkable{background:transparent; color:var(--fg-secondary); box-shadow:0 0 0 1px var(--border) inset;}
+.pill-linkable:hover{background:var(--row-alt); color:var(--fg-primary);}
+
+/* habits: _habit_heatmap.html, habits_list.html, habit_detail.html.
+   GitHub-contribution-graph layout: a row of month labels above a row of
+   week-columns, each column a flex-stack of 7 day cells. No per-habit
+   color -- every habit's heatmap uses the same accent-at-increasing-
+   opacity scale (level-1..4), keeping habits visually comparable at a
+   glance and avoiding needing 8 colors x 5 levels of CSS. */
+.heatmap{overflow-x:auto; padding-bottom:4px;}
+.heatmap-months{display:flex; gap:3px; margin-left:1px; margin-bottom:2px;}
+.heatmap-month-label{width:11px; flex:none; font-size:9px; color:var(--fg-tertiary); overflow:visible; white-space:nowrap;}
+.heatmap-grid{display:flex; gap:3px;}
+.heatmap-week{display:flex; flex-direction:column; gap:3px;}
+.heatmap-cell-form{display:block; margin:0; padding:0;}
+.heatmap-cell{
+  width:11px; height:11px; border-radius:2px; border:none; padding:0; cursor:pointer;
+  display:block; background:var(--bg-secondary);
+}
+@media (pointer:coarse){
+  .heatmap-cell{width:16px; height:16px;}
+}
+.heatmap-cell.level-0{background:var(--accent-neutral-subtle-strong);}
+.heatmap-cell.level-1{background:var(--habit-accent, var(--accent)); opacity:.3;}
+.heatmap-cell.level-2{background:var(--habit-accent, var(--accent)); opacity:.55;}
+.heatmap-cell.level-3{background:var(--habit-accent, var(--accent)); opacity:.78;}
+.heatmap-cell.level-4{background:var(--habit-accent, var(--accent)); opacity:1;}
+.heatmap-cell.level-future{background:transparent; cursor:default; visibility:hidden;}
+.heatmap-cell:hover:not(.level-future){box-shadow:0 0 0 1px var(--fg-primary) inset;}
+
+.heatmap-wide.heatmap{overflow-x:visible;}
+.heatmap-wide .heatmap-months{margin-left:0;}
+.heatmap-wide .heatmap-month-label{width:auto; flex:1; text-align:left;}
+.heatmap-wide .heatmap-grid{width:100%;}
+.heatmap-wide .heatmap-week{flex:1;}
+.heatmap-wide .heatmap-cell{width:100%; height:auto; aspect-ratio:1;}
+
+.habit-streaks{display:flex; gap:14px; font-size:var(--text-sm); color:var(--fg-tertiary); margin-top:6px;}
+.habit-streaks strong{color:var(--fg-primary);}
+#database-table tfoot td{border-top:2px solid var(--border); padding-top:8px;}
+#database-table code{font-size:var(--text-xs); background:var(--bg-secondary); padding:1px 4px; border-radius:3px;}
+
+/* dashboard.html: widget cards, per-widget filter panel, the weekly
+   overview's 7-column day grid. */
+.dashboard-grid{position:relative; min-height:200px;}
+.widget-card{margin-bottom:0; position:absolute; box-sizing:border-box;
+  transition:left var(--dur-normal) var(--ease-standard), top var(--dur-normal) var(--ease-standard), width var(--dur-normal) var(--ease-standard);}
+
+/* Widget drag-to-reorder (static/app.js), edit-mode only */
+.widget-drag-handle{cursor:grab; touch-action:none; margin-right:var(--space-1);}
+.widget-drag-handle:active{cursor:grabbing;}
+.widget-card.is-dragging{opacity:.5; box-shadow:var(--elevation-3); transition:none; z-index:20;}
+.widget-stack-drag-handle{cursor:grab; touch-action:none; margin-right:var(--space-1);}
+.widget-stack-drag-handle:active{cursor:grabbing;}
+.widget-stack-item{position:relative;}
+.widget-stack-item.is-dragging{opacity:.5;}
+.card-footer{display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-3); padding-top:var(--space-2); border-top:1px solid var(--separator);}
+.card-body{position:relative;}
+
+.widget-card.is-stack-target{box-shadow:0 0 0 2px var(--accent-neutral); background:var(--accent-neutral-subtle);}
+.widget-card.is-stack-target::before{
+  content:"Drop to stack"; position:absolute; inset:0; z-index:5; pointer-events:none;
+  display:flex; align-items:center; justify-content:center;
+  font-size:.9em; font-weight:var(--font-weight-regular); color:var(--fg-primary);
+  background:var(--accent-neutral-subtle); border-radius:var(--radius-md);
+}
+.widget-stack{display:flex; flex-direction:column;}
+
+.widget-stack-item + .widget-stack-item{margin-top:var(--space-3); padding-top:var(--space-3); border-top:1px solid var(--separator);}
+
+/* Mini Calendar widget (_widget_mini_month_calendar.html) -- a compact
+   7-col grid, day numbers only, a small dot for "something's on this
+   day" rather than actual event chips (no room for those at this size,
+   and that's what clicking through to the real Day view is for).
+
+   `.mini-cal-day` previously made the WHOLE grid cell circular
+   (aspect-ratio:1 on a ~90px-wide column, since a "half"-width dashboard
+   widget is much wider than a 7-day row needs) -- border-radius:50% on
+   something that big doesn't read as a neat "today" badge, it reads as
+   an oversized blob that visually swallows the date next to it. Fixed
+   now to a small, constant-size circle (28px, independent of the
+   column's actual width) centered inside its cell instead -- the cell
+   itself stays a plain rectangle, only the badge is round. */
+.mini-cal-label-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--space-2);}
+.mini-cal-label{font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-secondary);}
+.mini-cal-nav{width:24px; height:24px;}
+.mini-cal-weekdays, .mini-cal-grid{display:grid; grid-template-columns:repeat(7,1fr);}
+.mini-cal-weekdays span{
+  text-align:center; font-size:var(--text-2xs); font-weight:var(--font-weight-regular); color:var(--fg-tertiary);
+  text-transform:uppercase; padding-bottom:3px;
+}
+.mini-cal-day{
+  position:relative; display:flex; align-items:center; justify-content:center; padding:3px 0;
+  font-size:var(--text-sm); color:var(--fg-primary); text-decoration:none;
+}
+.mini-cal-day-num{
+  position:relative; display:flex; align-items:center; justify-content:center;
+  width:26px; height:26px; border-radius:50%; line-height:1;
+}
+.mini-cal-day:hover .mini-cal-day-num{background:var(--row-alt);}
+.mini-cal-day:hover{text-decoration:none;}
+.mini-cal-day.is-out{color:var(--fg-tertiary); opacity:.5;}
+.mini-cal-day.is-today .mini-cal-day-num{background:var(--accent-neutral-subtle); color:var(--fg-primary); font-weight:var(--font-weight-regular);}
+.mini-cal-day.has-activity .mini-cal-day-num::after{
+  content:""; position:absolute; bottom:-1px; left:50%; transform:translateX(-50%);
+  width:4px; height:4px; border-radius:50%; background:var(--fg-tertiary);
+}
+
+/* Calendar + Agenda widget (_widget_calendar_agenda.html) -- a mini month
+   calendar on top + a compact 7-day agenda below it, designed to sit at
+   third width (30%) next to Today's Agenda. The divider gives a clear
+   visual break between the two sections without taking too much vertical
+   space. The agenda days only render if they have content (the template
+   skips empty days), so the list stays compact. */
+.cal-agenda-divider{height:1px; background:var(--separator); margin:var(--space-3) 0;}
+.cal-agenda-days{display:flex; flex-direction:column; gap:var(--space-1);}
+.cal-agenda-day{display:flex; flex-direction:column; gap:2px;}
+.cal-agenda-day.is-today .cal-agenda-day-label{color:var(--fg-primary); font-weight:var(--font-weight-regular);}
+.cal-agenda-day-label{font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-tertiary); margin-bottom:1px;}
+.cal-agenda-item{
+  display:flex; align-items:center; gap:4px; font-size:var(--text-sm);
+  color:var(--fg-primary); text-decoration:none; padding:1px 0;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.cal-agenda-time{color:var(--fg-tertiary); font-variant-numeric:tabular-nums; min-width:30px;}
+/* container-type:inline-size (2026-09-21, direct request: "allow data to
+   be displayed more horizontally rather than vertically, especially when
+   the view model allows for that") -- same pattern .kanban-board-wrap
+   already established: queries the widget's own rendered width, not the
+   viewport, so a full-width instance (label_kanban_detail.html's own
+   Contacts card, or a full-span Dashboard widget) gets the roomier
+   horizontal row while a quarter/half-width Dashboard instance keeps the
+   stacked layout unchanged -- no markup/Jinja change needed, the same
+   fields just reflow via the @container rule below. */
+.contact-list-widget{display:flex; flex-direction:column; gap:2px; container-type:inline-size; container-name:contact-list;}
+.contact-list-row{
+  display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2) var(--space-1);
+  border-radius:var(--radius-sm); text-decoration:none; color:inherit;
+}
+.contact-list-row:hover{background:var(--row-hover); text-decoration:none;} /* --row-hover: UI audit F9 */
+.contact-list-main{display:flex; flex-direction:column; gap:1px; min-width:0; flex:1;}
+.contact-list-name{font-size:var(--text-base); font-weight:var(--font-weight-regular); color:var(--fg-primary);}
+.contact-list-org{font-size:var(--text-sm); color:var(--fg-secondary);}
+.contact-list-detail{font-size:var(--text-sm); color:var(--fg-tertiary);}
+/* Horizontal reflow once there's genuinely room for it -- name keeps its
+   own column (a fixed share of the row, ellipsized rather than crushed
+   by a long org/email next to it); org/email/phone become a wrapping
+   inline row with a hairline divider between entries instead of each
+   claiming its own text line. */
+@container contact-list (min-width:480px){
+  .contact-list-main{flex-direction:row; align-items:baseline; gap:0; flex-wrap:wrap;}
+  .contact-list-name{flex:0 1 auto; max-width:40%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .contact-list-org, .contact-list-detail{
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    padding-left:var(--space-2); margin-left:var(--space-2); border-left:1px solid var(--separator);
+  }
+}
+
+/* Project Preview widget (_widget_project_preview.html) -- reuses
+   .project-progress-bar/-fill (already defined for project_detail.html)
+   at a smaller scale, one row per project. */
+.project-preview-list{display:flex; flex-direction:column; gap:var(--space-2);}
+.project-preview-row{
+  display:flex; align-items:center; gap:var(--space-3); padding:var(--space-1) 0;
+  text-decoration:none; color:inherit;
+}
+.project-preview-row:hover{text-decoration:none;}
+.project-preview-row:hover .cell-tag{box-shadow:0 0 0 1px var(--border-strong) inset;}
+
+.group-member-cards .filled-cards-grid{
+  gap:var(--space-2); grid-template-columns:repeat(auto-fill, minmax(85px,1fr)); margin:0;
+}
+/* direct follow-up ("make so the cards are always square"), then
+   ("then it's a bug after window resize") -- the first attempt used
+   `aspect-ratio:1` on `.filled-card` itself. That tracks column width
+   correctly in principle, but this grid sits inside app.js's masonry
+   layout (`#dashboard-grid`, position:absolute widget cards, JS sets
+   each card's pixel width then reads `offsetHeight` to stack the next
+   row) -- CSS Grid's own auto-fill track count and `aspect-ratio`'s
+   height-from-width feedback are exactly the kind of interdependent
+   intrinsic-sizing case browsers have documented resize/reflow bugs
+   around (a track recalculation not always re-triggering the
+   aspect-ratio-derived row height on a plain window resize, unlike a
+   width change from something like a flex/grid-item's own basis
+   changing). Replaced with the older, unconditionally reflow-safe
+   percentage-padding square technique instead: zero height + `padding-
+   bottom:100%` (percentage padding is always relative to the containing
+   block's WIDTH, on every axis -- an ordinary CSS fact, not a browser-
+   specific behavior with edge cases) makes the box's own height track
+   its width with no separate sizing algorithm involved at all, so app.js's
+   `offsetHeight` read is exactly as reliable after a resize as it always
+   was for any other widget's plain content-driven height.
+   `.filled-card` itself becomes the square-shaping box (no padding of
+   its own anymore -- box-sizing:border-box + padding-bottom:100% only
+   works cleanly on an otherwise-empty box); `.filled-card-content`
+   becomes an absolutely-positioned inset layer that carries the real
+   padding and the actual icon/title/meta stack, invisible to the square
+   math entirely. */
+.group-member-cards .filled-card{
+  position:relative; height:0; min-height:0; padding:0 0 100% 0; overflow:hidden;
+  font-size:var(--text-xs); transition:none;
+}
+/* direct follow-up ("remove the hover animation") -- the base
+   `.filled-card:hover` rule (lift + deeper shadow, shared with Groups &
+   Labels' own cards) is overridden back to the resting state, scoped to
+   this widget only; `transition:none` above on the base state keeps
+   anything else that might change on hover (e.g. a focus ring) from
+   animating in either. */
+.group-member-cards .filled-card:hover{transform:none; box-shadow:var(--elevation-1);}
+.group-member-cards .filled-card-content{
+  position:absolute; inset:0; padding:var(--space-3); box-sizing:border-box; gap:2px;
+}
+.group-member-cards .filled-card-title{font-size:var(--text-sm);}
+.group-member-cards .filled-card-meta{font-size:var(--text-2xs);}
+
+.at-a-glance-row{display:flex; gap:var(--space-3); flex-wrap:wrap;}
+.at-a-glance-stat{
+  flex:1; text-align:center; text-decoration:none; color:inherit;
+  padding:var(--space-3) var(--space-2); border-radius:var(--radius-lg);
+  min-width:0; background:var(--bg-secondary);
+}
+.at-a-glance-stat:hover{background:var(--bg-tertiary); text-decoration:none;}
+.at-a-glance-number{font-size:28px; font-weight:var(--font-weight-regular); line-height:1.1;}
+.at-a-glance-number.is-overdue{color:var(--danger);}
+.widget-card[data-span="3"] .at-a-glance-number,
+.widget-card[data-span="4"] .at-a-glance-number,
+.widget-card[data-span="6"] .at-a-glance-number{font-size:20px;}
+.widget-card[data-span="3"] .at-a-glance-row,
+.widget-card[data-span="4"] .at-a-glance-row,
+.widget-card[data-span="6"] .at-a-glance-row{gap:var(--space-2);}
+.widget-card[data-span="3"] .at-a-glance-stat .widget-section-label,
+.widget-card[data-span="4"] .at-a-glance-stat .widget-section-label,
+.widget-card[data-span="6"] .at-a-glance-stat .widget-section-label{font-size:var(--text-sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+.habit-widget-summary{display:flex; align-items:center; gap:var(--space-2); margin:0 0 var(--space-1); font-size:var(--text-sm); color:var(--fg-secondary);}
+.widget-header .habit-widget-summary{margin:0;}
+.habit-widget-summary strong{color:var(--fg-primary);}
+.habit-widget-summary.is-all-done{color:var(--fg-primary); font-weight:var(--font-weight-regular);}
+.habit-widget-summary.is-all-done .icon{color:var(--accent); animation:habit-pop .5s ease-out;}
+@keyframes habit-pop{0%{transform:scale(.4) rotate(-20deg); opacity:0;} 70%{transform:scale(1.25) rotate(8deg); opacity:1;} 100%{transform:scale(1) rotate(0);}}
+@media (prefers-reduced-motion: reduce){ .habit-widget-summary.is-all-done .icon{animation:none;} }
+.habit-list--widget .habit-card:last-child{border-bottom:none;}
+.card-title,
+.widget-header{
+  display:flex; align-items:center; gap:6px; margin-bottom:var(--space-3);
+  padding-bottom:var(--space-2); border-bottom:1px solid var(--separator);
+}
+.card-title h2,
+.widget-header h2{margin:0; font-size:var(--text-base); font-weight:var(--font-weight-regular); letter-spacing:-.1px; color:var(--fg-primary);}
+.widget-section-label{
+  font-size:var(--text-xs); font-weight:var(--font-weight-regular); text-transform:uppercase; letter-spacing:.04em; color:var(--fg-tertiary);
+  margin:10px 0 4px;
+}
+.widget-section-label:first-child{margin-top:0;}
+.widget-row-icon{box-sizing:border-box; width:30px; min-width:30px; max-width:30px; text-align:center;}
+
+.widget-row-right{text-align:right; white-space:nowrap;}
+.widget-row-actions{width:1%; white-space:nowrap; text-align:right;}
+.widget-row-icon .habit-check-btn{margin-block:-3px;}
+/* A done task's checkbox is `disabled` (no undo -- see
+   widget_complete_button's own comment); the default pointer cursor
+   would otherwise still invite a click that does nothing. */
+.habit-check-btn:disabled{cursor:default;}
+.icon[class*="cal-"]{background:none;}
+.icon.cal-red{color:var(--tag-red-fg);}
+.icon.cal-orange{color:var(--tag-orange-fg);}
+.icon.cal-yellow{color:var(--tag-yellow-fg);}
+.icon.cal-lime{color:var(--tag-lime-fg);}
+.icon.cal-green{color:var(--tag-green-fg);}
+.icon.cal-mint{color:var(--tag-mint-fg);}
+.icon.cal-teal{color:var(--tag-teal-fg);}
+.icon.cal-cyan{color:var(--tag-cyan-fg);}
+.icon.cal-blue{color:var(--tag-blue-fg);}
+.icon.cal-indigo{color:var(--tag-indigo-fg);}
+.icon.cal-purple{color:var(--tag-purple-fg);}
+.icon.cal-magenta{color:var(--tag-magenta-fg);}
+.icon.cal-pink{color:var(--tag-pink-fg);}
+.icon.cal-brown{color:var(--tag-brown-fg);}
+.icon.cal-gray{color:var(--tag-gray-fg);}
+.icon.cal-slate{color:var(--tag-slate-fg);}
+.icon.cal-coral{color:var(--tag-coral-fg);}
+.icon.cal-amber{color:var(--tag-amber-fg);}
+.icon.cal-sage{color:var(--tag-sage-fg);}
+.icon.cal-sky{color:var(--tag-sky-fg);}
+.icon.cal-violet{color:var(--tag-violet-fg);}
+.icon.cal-plum{color:var(--tag-plum-fg);}
+.icon.cal-rose{color:var(--tag-rose-fg);}
+.icon.cal-sand{color:var(--tag-sand-fg);}
+
+/* caret rotation for the "Add widget" collapsible on the workspace
+   (widget-add-config, still a real <details> -- unlike widget-filter-
+   group above, that one collapses the *entire* form, a much bigger
+   chunk of UI than Project/Labels, so keeping it collapsed by default
+   still earns its keep). */
+
+/* "Add widget" details on the workspace (edit mode) -- header-like trigger */
+
+/* "Add a widget" header in the Customize modal's builder pane */
+
+.widget-list-multiselect .multiselect-trigger{
+   width:100%; justify-content:flex-start; background:var(--control-bg);
+   border:1.5px solid var(--control-border); border-radius:var(--radius-control);
+    padding:10px 14px; font-size:var(--text-base); font-weight:var(--font-weight-regular); color:var(--fg-primary);
+   font-family:inherit; cursor:pointer;
+}
+.widget-list-multiselect .multiselect-trigger:hover{
+   background:var(--bg-secondary); border-color:var(--border-strong);
+}
+.widget-list-multiselect .multiselect-trigger:focus-visible{
+   outline:none; border-color:var(--accent-neutral); box-shadow:0 0 0 3px var(--accent-neutral-subtle);
+}
+.widget-list-multiselect .ms-trigger .filter-caret{margin-left:auto;}
+/* Read-only variant (published_list_create_modal.html's Type field once a
+   List already exists -- see that template's own comment) -- same box as a
+   real dropdown trigger (full width, matching border/padding/radius) so it
+   doesn't look like an undersized, broken control next to Sharing's actual
+   dropdown, but with the interactive affordances that box otherwise implies
+   removed: no pointer cursor, no hover/focus state, background reads as
+   "disabled" not "clickable." A plain `<div>`, not a `<button>` -- there's
+   nothing to activate, so it's not part of the tab order either. */
+.widget-list-multiselect .multiselect-trigger.multiselect-trigger-static{
+   cursor:default; background:var(--bg-secondary); color:var(--fg-secondary);
+}
+.widget-list-multiselect .multiselect-trigger.multiselect-trigger-static:hover{
+   background:var(--bg-secondary); border-color:var(--control-border);
+}
+.widget-list-multiselect .ms-panel{left:0; right:auto; width:100%; max-height:min(400px, 60vh); overflow:auto;} /* about a dozen rows before it scrolls */
+
+/* Customize modal (dashboard_customize.html) -- the existing-widgets list
+    is a collapsible <details> so a full page of widgets doesn't push the
+    builder below the fold; the Widget Builder itself is a two-pane layout:
+    configuration fields left, always-live preview right.
+    MD3 surface hierarchy: the modal body uses surface-container-low
+    for the existing-widgets section, and the builder uses a card-like
+    surface with its own elevation. */
+
+.widget-preview-content{
+   border:1.5px dashed var(--border-strong); border-radius:var(--radius-md); padding:var(--space-3);
+   overflow:hidden;
+}
+/* .widget-preview-card is still a .widget-card, which is position:absolute
+    (dashboard-grid layout) -- inside the preview box that makes it escape
+    the dashed container and overflow the rest of the page. Reset it to a
+    static, full-width block so it fits the box it's meant to sit in. */
+.widget-preview-content .widget-preview-card{
+   position:static; width:auto; box-shadow:none; border:none; padding:0; margin:0;
+}
+.widget-preview-content .widget-preview-card .dashboard-grid,
+.widget-preview-content .widget-preview-card .widget-stack{position:static;}
+.widget-preview-content .widget-preview-card .dashboard-grid,
+.widget-preview-content .widget-preview-card .widget-stack{position:static;}
+/* Range is visible by default (a real, usable field with no JS at all --
+    picking one for a View that doesn't use it, e.g. Mini Calendar, is
+    harmless: the server-side resolver (_resolve_selection) just ignores
+    it for any View that doesn't have has_range). static/
+    dashboard_widget_preview.js *hides* it once JS confirms the current
+    View doesn't use a range, decluttering the form -- progressive
+    enhancement on top of an already-working base, not a requirement for
+    the field to be reachable at all. */
+
+/* Section divider inside the customize modal -- a subtle
+    horizontal rule with a label, MD3's "section divider" pattern. */
+
+/* Section label -- used as a heading for widget groups.
+    MD3 uses a smaller, muted type style for section headers. */
+
+.habit-target-field.is-hidden{display:none;}
+
+.week-overview-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:8px;}
+.week-overview-day{
+  border:1px solid var(--separator); border-radius:var(--radius-md); padding:6px; min-height:70px;
+}
+.week-overview-day.is-today{border-color:var(--accent-neutral);}
+.week-overview-day-label{font-size:var(--text-xs); font-weight:var(--font-weight-regular); color:var(--fg-tertiary); margin-bottom:4px;}
+.week-overview-day.is-today .week-overview-day-label{color:var(--fg-primary); font-weight:var(--font-weight-regular);}
+.week-overview-item{
+  display:flex; align-items:center; gap:4px; font-size:var(--text-sm); padding:2px 0;
+  text-decoration:none; color:var(--fg-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.week-overview-empty{font-size:var(--text-xs); color:var(--fg-tertiary);}
+.week-overview-grid{grid-template-columns:repeat(7,minmax(0,1fr));}
+.week-overview-day{min-width:0;}
+.week-overview-item > .icon{flex:none;}
+.wo-time{flex:none; font-size:var(--text-xs); color:var(--fg-secondary); font-variant-numeric:tabular-nums;}
+.wo-title{min-width:0; overflow:hidden; text-overflow:ellipsis;}
+.week-overview-day.is-today{border-color:var(--accent);}
+@media (max-width:720px){
+  .week-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+.weekly-schedule-grid{display:grid; gap:14px; margin-bottom:14px;}
+.weekly-schedule-grid[data-cols="1"]{grid-template-columns:repeat(1,1fr);}
+.weekly-schedule-grid[data-cols="2"]{grid-template-columns:repeat(2,1fr);}
+.weekly-schedule-grid[data-cols="3"]{grid-template-columns:repeat(3,1fr);}
+.weekly-schedule-grid[data-cols="4"]{grid-template-columns:repeat(4,1fr);}
+.weekly-schedule-grid[data-cols="5"]{grid-template-columns:repeat(5,1fr);}
+.weekly-schedule-grid[data-cols="6"]{grid-template-columns:repeat(6,1fr);}
+.weekly-schedule-grid[data-cols="7"]{grid-template-columns:repeat(7,1fr);}
+.weekly-schedule-col{display:flex; flex-direction:column; min-width:0;}
+.weekly-schedule-day-label{
+  font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-tertiary); margin-bottom:8px; text-align:center;
+}
+.weekly-schedule-col-body{
+  display:flex; flex-direction:column; gap:8px;
+}
+.weekly-schedule-block{
+  overflow:hidden; min-height:56px;
+  display:flex; flex-direction:column; justify-content:center; gap:3px;
+  background:var(--accent-neutral-subtle); border-left:3px solid var(--accent-neutral);
+  border-radius:var(--radius-sm); padding:10px 12px; text-decoration:none; color:var(--fg-primary);
+}
+.weekly-schedule-block-time{font-size:var(--text-2xs); font-weight:var(--font-weight-regular); color:var(--fg-tertiary);}
+.weekly-schedule-block-title{font-size:var(--text-sm); font-weight:var(--font-weight-regular); line-height:1.3; word-break:break-word;}
+.weekly-schedule-agenda{width:100%;}
+.export-form select{min-width:200px;}
+
+.settings-group{margin-bottom:var(--space-5);}
+.settings-divider{
+  border:0; border-top:1px solid var(--border);
+  margin:calc(-1 * var(--space-2)) 0 var(--space-2);
+}
+/* D&M wraps each group in .settings-group, whose own bottom margin would
+   otherwise stack on top of the card's. */
+.settings-group:has(+ .settings-divider){margin-bottom:0;}
+.settings-row{text-decoration:none; color:var(--fg); gap:var(--space-3);}
+.settings-row-icon{color:var(--fg-tertiary); display:inline-flex;}
+.settings-row-name{font-weight:var(--font-weight-regular); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.settings-row .tag-usage-count{flex:none;}
+
+/* Hub rows (settings_index.html) are a step chunkier than an ordinary
+   .settings-row -- each one *is* a whole category, not one setting among
+   several in a card -- plus a trailing chevron for the "this navigates
+   somewhere" affordance every other disclosure control in this app
+   already uses (multiselect triggers, the modal's own nav). */
+.settings-banner{position:relative; width:100%; box-sizing:border-box; display:flex; align-items:center; gap:var(--space-4); padding:var(--space-5, 24px); overflow:hidden;
+  border:0; background:none; box-shadow:none;}
+.settings-banner-logo{position:absolute; right:var(--space-4); top:50%; width:128px; height:128px; transform:translateY(-50%); border-radius:28px; box-shadow:var(--elevation-2);}
+.settings-banner-main{display:flex; flex-direction:column; gap:var(--space-2); min-width:0; padding-right:160px;}
+.settings-banner-head{display:flex; align-items:center; gap:var(--space-2); font-size:var(--text-xl);}
+.settings-banner-title{font-size:var(--text-xl); font-weight:var(--font-weight-regular); color:var(--fg-primary);}
+.settings-banner-desc{margin:0; color:var(--fg-secondary); max-width:60ch;}
+.settings-banner-facts{display:grid; grid-template-columns:max-content 1fr; gap:var(--space-1) var(--space-4); margin:var(--space-2) 0 0; padding-top:var(--space-3); border-top:1px solid var(--border);}
+.settings-banner-facts dt{color:var(--fg-tertiary); font-size:var(--text-sm);}
+.settings-banner-facts dd{margin:0; color:var(--fg-primary); font-size:var(--text-sm);}
+@media (max-width:720px){.settings-banner-logo{display:none;} .settings-banner-main{padding-right:0;}}
+.settings-hub-row{padding:var(--space-3) var(--space-2);}
+.settings-hub-row .settings-row-icon{width:32px; height:32px; border-radius:var(--radius-md); background:var(--bg-secondary); align-items:center; justify-content:center; flex:none;}
+.settings-hub-row .settings-row-text{display:flex; flex-direction:column; gap:2px; min-width:0;}
+.settings-hub-row .settings-row-name{font-size:var(--text-lg); font-weight:var(--font-weight-regular); color:var(--fg-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.settings-hub-row .settings-row-desc{color:var(--fg-tertiary); font-size:var(--text-sm);}
+.settings-hub-row .settings-row-chevron{color:var(--fg-tertiary); flex:none;}
+.settings-hub-row:hover .settings-row-chevron{color:var(--fg-primary);}
+
+/* Settings field row -- "Setting name [ control ]" on one line, the fast-
+   editing shape every child page (General/Appearance/Widgets/Advanced)
+   uses for its actual controls, direct descendant of .card like
+   .settings-row/.calendar-row already are. */
+.settings-field-row{display:flex; align-items:center; gap:var(--space-3); padding:var(--space-3) 0;}
+.settings-field-row + .settings-field-row{border-top:1px solid var(--separator);}
+/* max-width, not a media-query-gated one -- a half-width desktop window
+   (e.g. ~960px, half of a 1920 display) is still well above the 720px
+   "mobile" breakpoint below, so a rule that only capped the label under
+   720px never applied to it at all. The label doesn't need a breakpoint:
+   without a cap it's a plain flex item free to claim however much of the
+   row it wants, leaving the control (segmented/select) whatever sliver is
+   left over at any width where the row is tight, not just narrow ones. */
+.settings-field-row .settings-field-label{font-weight:var(--font-weight-regular); max-width:55%;}
+.settings-field-row .settings-field-hint{display:block; font-weight:var(--font-weight-regular); color:var(--fg-tertiary); font-size:var(--text-sm); margin-top:2px;}
+.settings-field-row .spacer{flex:1;}
+.settings-field-row input[type="text"]{max-width:220px;}
+.settings-field-row .settings-field-label{min-width:0; flex:0 1 auto; overflow-wrap:anywhere;}
+.settings-field-row input[type="text"]{flex:0 1 220px; min-width:120px; width:auto;}
+.settings-field-row > :is(.multiselect, .btn, form){flex-shrink:0;}
+.profile-banner-preview{display:block; width:100%; max-height:160px; object-fit:cover; border-radius:var(--radius-md); margin-bottom:var(--space-3);}
+.settings-field-row :is(.profile-bio, .md-field){flex:1 1 280px; max-width:420px; min-width:0;}
+/* A long text setting (the bio): label above, the editor across the row. */
+.settings-field-row.settings-field-block{flex-direction:column; align-items:stretch; gap:var(--space-2);}
+.settings-field-row.settings-field-block .settings-field-label{max-width:none;}
+.settings-field-row.settings-field-block :is(.profile-bio, .md-field){flex:none; max-width:none; width:100%;}
+/* Every control of a settings row is the same width, so the controls line up down the page. */
+.settings-field-row{--settings-control-w:16rem;}
+.settings-field-row > .multiselect, .settings-field-row > .multiselect .ms-trigger, .settings-field-row input[type="text"], .settings-field-row input[type="email"], .settings-field-row input[type="number"], .settings-field-row input[type="time"]{width:var(--settings-control-w); max-width:100%; box-sizing:border-box;}
+.settings-field-row > .multiselect, .settings-field-row input[type="text"], .settings-field-row input[type="email"], .settings-field-row input[type="number"], .settings-field-row input[type="time"]{flex:0 0 var(--settings-control-w); min-width:0;}
+@media (max-width:640px){.settings-field-row{flex-wrap:wrap;}.settings-field-row .settings-field-label{max-width:100%; flex:1 1 100%;}.settings-field-row{--settings-control-w:100%;}.settings-field-row .spacer{display:none;}}
+.settings-field-row .ms-trigger, .settings-field-row .btn{white-space:nowrap;}
+.label-project-fields{margin-top:var(--space-3);}
+
+/* Small on-off switch (app preferences).
+    MD3 Switch: track is a rounded rectangle, thumb is a circle
+    that slides, with a ripple on the track. Uses the same
+    accent color as the rest of the app. */
+.switch{position:relative; display:inline-block; width:38px; height:22px; flex:none; vertical-align:middle;}
+.switch input{opacity:0; width:0; height:0; position:absolute;}
+.switch .slider{
+   position:absolute; inset:0; cursor:pointer; border-radius:999px;
+   background:var(--border-strong); transition:background .15s ease;
+}
+.switch .slider::before{
+   content:""; position:absolute; width:16px; height:16px; left:3px; top:3px;
+   border-radius:50%; background:var(--fg-primary); transition:transform .15s ease, background .15s ease;
+}
+.switch input:checked + .slider{background:var(--accent-neutral-subtle-strong);}
+.switch input:checked + .slider::before{transform:translateX(16px); background:var(--accent-neutral);}
+.switch input:focus-visible + .slider{box-shadow:0 0 0 3px var(--accent-neutral-subtle);}
+
+@media (max-width:720px){
+  .field-grid{grid-template-columns:1fr;}
+  .field-grid .field-wide{grid-column:span 1;}
+  /* padding-bottom is set in the bottom-nav block above (80px) -- only override top/sides here */
+  main{padding-top:14px; padding-left:12px; padding-right:12px;}
+
+  .page-header-narrow{
+    flex-wrap:wrap; row-gap:var(--space-2);
+    justify-content:center;
+    padding-top:var(--space-3); padding-bottom:var(--space-3);
+    min-height:calc(var(--icon-btn-size) + var(--space-3) * 2);
+  }
+  .page-header-narrow .spacer{display:none;}
+  .page-header-narrow-actions{
+    flex-basis:100%; justify-content:center;
+  }
+}
+
+@media (max-width:560px){
+  .segmented{flex-direction:column; background:none; padding:0; gap:6px; border-radius:0; width:100%;}
+  .seg-btn{
+    display:block; text-align:left; border:1.5px solid var(--control-border);
+    border-radius:var(--radius-md); background:var(--surface-container-high); padding:8px 12px;
+  }
+  .seg-btn.active,
+  label.seg-btn:has(.seg-radio:checked){
+    border-color:var(--accent-neutral); background:var(--accent-neutral-subtle); color:var(--fg-primary); box-shadow:none;
+  }
+}
+
+/* --------------------------------------------------------------------- */
+.page-banner{
+  width:100%; aspect-ratio:3 / 1; overflow:hidden; position:relative;
+  border-radius:var(--radius-card);
+  background:var(--bg-elevated); border:1px solid var(--border);
+}
+@media (min-width:721px){
+  .page-banner{aspect-ratio:5 / 1;}
+}
+.page-banner-avatar-wrap{flex:none;}
+.avatar-hero{
+  width:72px; height:72px; font-size:26px;
+  border:3px solid var(--bg-elevated);
+  box-shadow:0 2px 10px rgba(0,0,0,.35);
+}
+.label-icon-tile{
+  border-radius:28%;
+  background-color:var(--tile-swatch, var(--cal-bg-blue, #3778bd));
+  background-image:linear-gradient(135deg, rgba(255,255,255,.3), rgba(255,255,255,0) 60%);
+  color:#fff;
+}
+.page-banner-actions{
+  display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap;
+}
+.page-banner .page-banner-actions{
+  position:absolute; right:var(--space-4); bottom:var(--space-3); z-index:1;
+  justify-content:flex-end; max-width:100%; margin-bottom:0;
+}
+/* Buttons pinned over a photo need to read against whatever image is
+   behind them, not a page background -- the ghost buttons become
+   translucent frosted chips; the primary Done button keeps its accent
+   fill, which is already high-contrast on any photo. Bannerless pages
+   skip this (their ghost buttons sit on the normal page background). */
+.page-banner .page-banner-actions .btn.ghost{
+  background:rgba(0,0,0,.4); color:#fff;
+  border:1px solid rgba(255,255,255,.35);
+  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+}
+.page-banner .page-banner-actions .btn.ghost:hover{background:rgba(0,0,0,.55); color:#fff;}
+/* Readability scrim -- now only needed for the action buttons floating
+   over the photo (the title moved off the image entirely, above), but a
+   bright/busy photo can still wash out the frosted chips' own contrast
+   without it. */
+.page-banner::after{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:35%;
+  background:linear-gradient(to top, rgba(0,0,0,.5), transparent);
+  pointer-events:none; z-index:0;
+}
+
+.page-header-narrow{
+  position:relative; overflow:hidden;
+  display:flex; align-items:center; gap:var(--space-2);
+  padding:var(--space-2) var(--space-3); margin-bottom:var(--space-3);
+  border-radius:var(--radius-card); border:1px solid var(--border);
+  background:linear-gradient(120deg, var(--accent-subtle), transparent 70%),
+             var(--bg-elevated);
+}
+@media (min-width:721px){
+  .page-header-narrow{height:48px;}
+}
+/* A banner header has exactly the crop editor's shape (--banner-ratio-n, kept in sync with ui/kit/crop.js):
+   full width and a height that is always width / ratio, never clamped; the picture is cover-cropped to it. */
+.page-header-narrow.has-banner{
+  box-sizing:border-box; width:100%; flex:none;
+  height:auto; aspect-ratio:var(--banner-ratio-n, 12) / 1;
+  min-height:0; max-height:none;
+}
+@media (max-width:720px){
+  /* On phones the controls need 56px; below that width the ratio gives way to them. */
+  .page-header-narrow.has-banner{
+    min-height:56px;
+    flex-wrap:wrap; justify-content:flex-start;
+    align-content:center; padding-top:var(--space-2); padding-bottom:var(--space-2);
+  }
+  .page-header-narrow.has-banner .page-header-narrow-actions{flex:1 1 0; min-width:0; flex-wrap:nowrap; justify-content:flex-end;}
+}
+/* Phones: the strip is as tall as its tallest control plus 4px above and below, never a fixed height or a ratio,
+   so a wrapping row grows instead of clipping. The back arrow is 36px here (the 44px touch size would set the height). */
+@media (max-width:720px){
+  .page-header-narrow, .page-header-narrow.has-banner{
+    aspect-ratio:auto; height:auto; min-height:46px;
+    padding-top:var(--space-1); padding-bottom:var(--space-1);
+  }
+  .page-header-narrow{flex-wrap:wrap; justify-content:flex-start; align-content:center;}
+  .page-header-narrow .page-header-narrow-actions{flex:1 1 0; min-width:0; flex-wrap:nowrap; justify-content:flex-end;}
+  .page-header-narrow .cal-nav-label{flex:0 1 auto; min-width:0; max-width:none; font-size:var(--text-sm);}
+}
+.page-header-narrow-bg{
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; z-index:0;
+}
+/* Readability scrim, same reasoning as .page-banner::after -- a hotlinked
+   or uploaded image can't be assumed high-contrast under white overlay
+   text. Unlike .page-banner (bottom-heavy scrim, title pinned at the
+   bottom of a much taller box), this strip is short enough that a flat
+   tint across the whole thing reads better than a directional gradient. */
+.page-header-narrow.has-banner::after{
+  content:""; position:absolute; inset:0; z-index:0;
+  background:rgba(0,0,0,.45);
+}
+.page-header-narrow-actions{
+  position:relative; z-index:1;
+}
+.label-status{align-items:center; gap:var(--space-2); flex-wrap:wrap;}
+.label-archived-line{display:inline-flex; align-items:center; gap:6px; color:var(--fg-secondary); font-size:var(--text-sm);}
+.label-description{color:var(--fg-secondary); margin:var(--space-2) 0 var(--space-4);}
+.label-deadline-text.is-overdue{color:var(--tag-red-fg); font-weight:var(--font-weight-regular);}
+.label-deadline-text.is-soon{color:var(--tag-orange-fg); font-weight:var(--font-weight-regular);}
+.label-empty-actions{display:flex; flex-wrap:wrap; justify-content:center; gap:var(--space-2); margin-top:var(--space-2);}
+.page-header-narrow-actions{
+  display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap;
+}
+.page-header-narrow-actions:not(:has(> :not(.bulk-actions-bar):not(.filter-bar))):not(.has-visible-bulk-bar){
+  display:none;
+}
+.page-header-narrow-actions .filter-dropdown-trigger,
+.page-header-narrow-actions .bulk-actions-bar .btn{
+  min-width:112px; height:32px; justify-content:center;
+}
+/* Bulk buttons are icon-only (Phase D): a square, not the 112px text-button width. */
+.page-header-narrow-actions .bulk-actions-bar .btn.btn-icon-only{min-width:32px; width:32px; padding:0;}
+@media (min-width:721px){
+  .page-header-narrow-actions.has-visible-bulk-bar .bulk-actions-bar ~ .filter-dropdown{
+    margin-left:var(--space-1); padding-left:var(--space-3);
+    border-left:1px solid var(--border);
+  }
+}
+/* Month's Month|Day .segmented switch (calendar_month.html's own
+   `.calendar-subnav`) is the one other actions-slot control besides
+   .filter-dropdown-trigger tall enough to matter here -- `.segmented`'s
+   3px padding + `.seg-btn`'s own 6px padding adds up to ~35px, over the
+   header's 30px content budget (48px height minus 16px padding and 2px
+   border, see .page-header-narrow's own comment), which `overflow:hidden`
+   would otherwise silently clip a few px off the bottom of. Scoped to
+   this actions slot specifically -- .segmented is reused all over
+   Settings/modals at its normal size, which is correct there and
+   shouldn't shrink just because one context needs it compact. */
+.page-header-narrow-actions .segmented{padding:2px;}
+.page-header-narrow-actions .seg-btn{padding:3px 12px;}
+.cal-nav-short{display:none;}
+@media (max-width:720px){.cal-nav-long{display:none;} .cal-nav-short{display:inline;}}
+.cal-nav-label{
+  font-weight:var(--font-weight-regular); font-size:var(--text-base); color:var(--fg-secondary);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:180px;
+}
+
+.field-hint{display:block; font-size:var(--text-sm); color:var(--fg-tertiary); margin-top:2px;}
+
+.field-readonly-swatch{display:flex; align-items:center; gap:var(--space-2); height:40px; padding:0 var(--space-1);}
+
+.profile-photo-controls{display:flex; align-items:center; gap:var(--space-2);}
+
+.field-grid{gap:var(--space-3);}
+
