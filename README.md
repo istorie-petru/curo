@@ -142,7 +142,8 @@ cd webapp
 ## Documentation
 
 - The website: [istorie-petru.github.io/curo](https://istorie-petru.github.io/curo/), with a page for every plugin.
-- The guides: [installing Curo](docs/INSTALL.md) (one line, Docker, phones, away from home, upkeep) and [moving from Curodav](docs/DEPLOY.md).
+- The [wiki](https://github.com/istorie-petru/curo/wiki): [a tour](https://github.com/istorie-petru/curo/wiki/Tour), every plugin, the [Android](https://github.com/istorie-petru/curo/wiki/Android-Apps) and [desktop](https://github.com/istorie-petru/curo/wiki/Desktop-Apps) apps, [curo-ctl](https://github.com/istorie-petru/curo/wiki/curo-ctl-Reference), [moving from Curodav](https://github.com/istorie-petru/curo/wiki/Moving-from-Curodav), the API and how the code is built.
+- The guide for a first install, written for someone who has never run a server: [docs/INSTALL.md](docs/INSTALL.md).
 - What is coming: the roadmap boards for [the web](https://github.com/users/istorie-petru/projects/5),
   [Android](https://github.com/users/istorie-petru/projects/6) and [the desktop](https://github.com/users/istorie-petru/projects/7).
 - For contributors: [docs/laws.md](docs/laws.md) holds the rules every change keeps (plugins, one database per

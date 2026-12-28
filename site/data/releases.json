@@ -1,1 +1,84 @@
-[]
+[
+ {
+  "tag_name": "v6.26.1228.1",
+  "name": "Curo 6, Docker image (6.26.1228.1)",
+  "body": "\nThe same Curo 6, with the Docker image published. Its arm64 build needed a compiler for one dependency (mojimoji), so the\nimage for 6.26.1228 was never made. Nothing else changed; servers installed with `curo-ctl` gain nothing from updating.\n\n- `docker compose up -d` with deploy/docker/docker-compose.yml now pulls `ghcr.io/istorie-petru/curo:latest`\n  (or `:6.26.1228.1`), for amd64 and arm64.\n",
+  "html_url": "https://github.com/istorie-petru/curo/releases/tag/v6.26.1228.1",
+  "published_at": "2026-12-27T23:03:16Z",
+  "assets": []
+ },
+ {
+  "tag_name": "v6.26.1228",
+  "name": "Curo 6 (6.26.1228)",
+  "body": "\nThe first release of Curo, the rebuild of Curodav. Curo is a self-hosted secretary for one person: Curo itself is a shell (sign-in,\nspaces and tags, search, notifications, the API and the AI connector, backups), and everything you use in it is a plugin you can\nswitch off in Settings, Plugins. Switching a plugin off hides its pages, sidebar entry and search results; its data stays, and the\nAPI and the AI connector keep answering. Curo counts its versions from 6 because it takes over from Curodav 5.9; releases are named\nby date from now on.\n\nComing from Curodav:\n\n- Curo is installed beside Curodav and never touches it: its own folder (`/srv/curo`), user, port 8300, nginx on 8380, its own\n  sign-in cookie (signing in to Curo never signs you out of Curodav) and its own `curo-ctl`.\n- `sudo curo-ctl import --from /srv/curodav --dry-run` shows what would come over, what stays behind, how big it is and whether it\n  fits; without `--dry-run` it copies. Curodav's database is only read, while it keeps running. The book library is copied (or\n  shared with `--library=share`, or left out with `skip`), and modules Curodav's settings kept on stay on in Curo.\n- `curo-ctl network setup` gives Curo its own address on Curodav's tunnel (for example `curo.` in front of your domain) and adds\n  nothing else; `network remove` takes only that route away. `curo-ctl takeover` hands Curodav's addresses to Curo when you switch (`--check` reads only, `--undo` gives them back).\n- Left behind on purpose: Curodav's backups (Curo makes its own), the Vault, Captures, Curodav's Syncthing identity and phone push\n  subscriptions (both belong to Curodav's address; allow notifications again on Curo's).\n- The step-by-step guide is docs/DEPLOY.md; every change from Curodav, how it was and why it changed, is in docs/decisions.md.\n\nNew installs:\n\n- One line on Debian 13 or Ubuntu 24.04 and newer:\n  `curl -fsSL https://raw.githubusercontent.com/istorie-petru/curo/HEAD/scripts/install.sh | sudo bash`. It asks three questions,\n  makes the sign-in before Curo listens, turns on the system's security updates and prints the address. On Windows, macOS or a NAS:\n  Docker, with deploy/docker/docker-compose.yml. docs/INSTALL.md is written for someone who has never run a server.\n- Calibre and LibreOffice come only with `curo-ctl library install`, so a small machine does not wait for them.\n\nThe plugins:\n\n- Curodav: the secretary. Home, calendar, tasks, time allocations and Explorer; Habits and Contacts can each be off. Spaces are\n  views of Home, chosen from its header.\n- Curonotes: quick notes and the journal.\n- Curodemic: the notebook (lecture notes, articles), sources, citations and highlights, and Academic, one page for the courses you\n  study and the ones you teach. Readers always highlight; the highlights note and citing come with Curodemic.\n- Documents: documents, worksheets and their PDFs.\n- Purse: accounts, transactions and spending limits.\n- Curotrack: the lists of what you read, watch, listen to and play, with its own database and worker. Its players need it, and\n  turning it off takes them along: Curoread (books, comics and manga, with the reader), Curofinn (anime, films and series, with the\n  player) and Curosound (your music, with the player). Games are tracked in Curotrack itself; there is no Curogame (D35).\n- Curocast: feeds, articles, saved links and podcasts. A feed with audio is a podcast, a player at the foot of the page keeps where\n  you stopped, and Curotrack lists the shows you follow.\n- Pineart: pictures you collect and photos you keep, for one person on Curo's sign-in. HEIC and camera RAW are kept as they came,\n  with when, with what camera and where a photo was taken (worked out on the server), near-copies found on upload, and collections.\n\nUnder the hood:\n\n- Each plugin keeps its tables in its own database file (`plugins/<key>/<key>.sqlite`), moved there at the first start with both\n  files copied first and every row checked; backups fold them back into one file.\n- The API contract starts again as Curo 6's, and the API and the AI connector name Curo and its plugins.\n\nApps:\n\n- Android: Mini (the secretary), Read, Movie, Sound, Curocast, Money and Art, with their own app ids (`org.curo.*`) and pairing\n  link (`curo://`), so they install beside Curodav's apps and never replace them. They need a Curo 6 server. They are released\n  as Android 1.6.0.0 Apulum and install from Curo's F-Droid repository, https://istorie-petru.github.io/curo/fdroid/repo\n  (fingerprint `C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316`).\n- GNOME desktop: Secretary, Notes, Library and Music, in three packages (`curo-desktop`, `curo-notes`, `curo-library`) from Curo's\n  signed Arch and Debian repositories on https://istorie-petru.github.io/curo/ (key `96890AF1846DBC4577904A0CD136362C43302596`).\n  They have their own folders, keyring entries and Syncthing, so they run beside Curodav's desktop app. The README shows the\n  commands.\n",
+  "html_url": "https://github.com/istorie-petru/curo/releases/tag/v6.26.1228",
+  "published_at": "2026-12-27T22:46:00Z",
+  "assets": [
+   {
+    "name": "curo-desktop-6.26.1228-1-any.pkg.tar.zst",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-desktop-6.26.1228-1-any.pkg.tar.zst"
+   },
+   {
+    "name": "curo-desktop_6.26.1228-1_all.deb",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-desktop_6.26.1228-1_all.deb"
+   },
+   {
+    "name": "curo-library-6.26.1228-1-any.pkg.tar.zst",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-library-6.26.1228-1-any.pkg.tar.zst"
+   },
+   {
+    "name": "curo-library_6.26.1228-1_all.deb",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-library_6.26.1228-1_all.deb"
+   },
+   {
+    "name": "curo-notes-6.26.1228-1-any.pkg.tar.zst",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-notes-6.26.1228-1-any.pkg.tar.zst"
+   },
+   {
+    "name": "curo-notes_6.26.1228-1_all.deb",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-notes_6.26.1228-1_all.deb"
+   },
+   {
+    "name": "curo-packages.asc",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-packages.asc"
+   }
+  ]
+ },
+ {
+  "tag_name": "android-v1.6.0.0",
+  "name": "1.6.0.0 Apulum",
+  "body": "\nThe first release of the phone apps for Curo 6, 28 December 2026. They install beside Curodav's apps and need a Curo 6 server:\nMini (the secretary), Read, Movie, Sound, Curocast, Money and Art. Install them from Curo's F-Droid repository,\nhttps://istorie-petru.github.io/curo/fdroid/repo (fingerprint C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316).\n\nEvery app:\n\n- Pairs with a curo:// code from Curo's Settings, Connections; one code connects every installed Curo app.\n- Hides what Curo's Settings, Plugins hides. The data stays and keeps syncing, and it shows again when the plugin is back on.\n- The calls for Pineart, Captures and Pictures are gone: Curo no longer has them.\n\nCurodav Mini:\n\n- Files opens \u03b1, Curo's place for your own notes and files. Curo has no Home folder. New folders, uploads and shared files go to \u03b1,\n  Templates or a device's volume.\n- Sources made on the phone are saved again (Curo refused their authors).\n- Notes, Habits, Contacts and the Academic card follow Curonotes or Curodemic, Habits, Contacts and Academic.\n\nCuroread:\n\n- Anime, films and series show only while Curofinn is on. Games no longer show: they are only tracked, in Curotrack on the web.\n- The year in review is now Curoread Marginalia. Curosound's is Curosound Replay.\n\n",
+  "html_url": "https://github.com/istorie-petru/curo/releases/tag/android-v1.6.0.0",
+  "published_at": "2026-12-27T22:46:15Z",
+  "assets": [
+   {
+    "name": "curo-feeds-1.6.0.0.apk",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-feeds-1.6.0.0.apk"
+   },
+   {
+    "name": "curo-finn-1.6.0.0.apk",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-finn-1.6.0.0.apk"
+   },
+   {
+    "name": "curo-mini-1.6.0.0.apk",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-mini-1.6.0.0.apk"
+   },
+   {
+    "name": "curo-pineart-1.6.0.0.apk",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-pineart-1.6.0.0.apk"
+   },
+   {
+    "name": "curo-plack-1.6.0.0.apk",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-plack-1.6.0.0.apk"
+   },
+   {
+    "name": "curo-purse-1.6.0.0.apk",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-purse-1.6.0.0.apk"
+   },
+   {
+    "name": "curo-sound-1.6.0.0.apk",
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-sound-1.6.0.0.apk"
+   }
+  ]
+ }
+]

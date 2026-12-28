@@ -8,9 +8,9 @@
 # installs it as a service that starts with the machine, updates itself safely and keeps its own backups. It ends by
 # printing the address to open. Running it again on a machine that has Curo changes nothing.
 #
-# Settings for unusual cases, given before 'bash':  curl ... | sudo CURO_BRANCH=main bash
+# Settings for unusual cases, given before 'bash':  curl ... | sudo CURO_BRANCH=dev bash
 #   CURO_REPO_URL     where Curo comes from (a fork or a private copy; default the public repository)
-#   CURO_BRANCH       which branch is installed and later updated from (default: the one curo-ctl updates from)
+#   CURO_BRANCH       which branch is installed and later updated from (default main, the releases; dev follows development)
 #   CURO_USERNAME, CURO_PASSWORD   the sign-in, for an install with nobody at the keyboard (no questions are asked then)
 #   CURO_AUTOUPDATE=off            leave the system's automatic security updates as they are (they are turned on otherwise)
 #   CURO_ALLOW_ANY_OS=1            try on a system other than Debian 13+/Ubuntu 24.04+ (unsupported)
@@ -84,7 +84,7 @@ curo_install() {
   fi
   local tmp
   tmp="$(mktemp -d /tmp/curo-install.XXXXXX)"
-  export CURO_BRANCH="${CURO_BRANCH:-dev}"  # the branch curo-ctl installs and updates from: dev until Curo 6, main after
+  export CURO_BRANCH="${CURO_BRANCH:-main}"  # the branch curo-ctl installs and updates from: main, the releases
   say "Fetching Curo..."
   local try
   for try in 1 2 3; do

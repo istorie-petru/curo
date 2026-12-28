@@ -82,6 +82,8 @@ cmd_import() {
   elif [ "$library" = share ] && [ -n "$lib" ]; then
     warn "The book library ${lib} stays Curodav's; Curo reads it, and writes to it only if you give its user the right to."
   fi
+  # the import gives Curo its own folder sync port beside Curodav (CURO_SYNCTHING_PORT, 22100): let home addresses reach it
+  home_access
   log "Starting Curo..."
   systemctl start "${APP_NAME}.service"
   if health_check; then

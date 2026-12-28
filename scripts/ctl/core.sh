@@ -592,15 +592,31 @@ cleanup_update() {
 cmd_update() {
   local force=0 dry=0 from_install=0 arg
   local args=("$@")
+  local channel=""
   for arg in "$@"; do
     case "$arg" in
       --force) force=1 ;;
       --dry-run) dry=1 ;;
       --from-install) from_install=1 ;;
-      *) err "Usage: curo-ctl update [--force | --dry-run]"; exit 2 ;;
+      --channel=main | --channel=dev) channel="${arg#--channel=}" ;;
+      *) err "Usage: curo-ctl update [--force | --dry-run] [--channel=main|dev]"; exit 2 ;;
     esac
   done
   require_root
+  # --channel picks where updates come from from now on: main (the releases) or dev (development). It is kept in shared/branch
+  # and left out of what is handed to the new release's curo-ctl, which reads the branch from there.
+  if [ -n "$channel" ]; then
+    if [ -n "${CURO_BRANCH:-}" ] && [ "$CURO_BRANCH" != "$channel" ]; then
+      err "CURO_BRANCH=${CURO_BRANCH} is set for this run; leave it out to use --channel=${channel}."; exit 2
+    fi
+    if [ "$dry" -eq 0 ]; then
+      printf '%s\n' "$channel" > "${SHARED_DIR}/branch"
+      chown root:root "${SHARED_DIR}/branch"; chmod 0644 "${SHARED_DIR}/branch"
+      log "Updates come from ${channel} from now on."
+    fi
+    GIT_BRANCH="$channel"
+    args=(); for arg in "$@"; do case "$arg" in --channel=*) ;; *) args+=("$arg") ;; esac; done
+  fi
   refuse_during_preview
   take_lock
   trap cleanup_update EXIT

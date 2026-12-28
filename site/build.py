@@ -11,7 +11,7 @@ OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
 SITE = os.environ.get("SITE_URL", "https://istorie-petru.github.io/curo").rstrip("/")
 E = html.escape
 GH = "https://github.com/istorie-petru/curo"
-DOCS = GH + "/blob/main/docs"
+WIKI = GH + "/wiki"
 REPO = "istorie-petru/curo"  # Curo and its phone apps are released from one repository
 YEAR = datetime.date.today().year
 
@@ -81,7 +81,7 @@ def icon(key, size=18):
             f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[key]}</svg>')
 
 NAV = [("features.html", "Features"), ("apps.html", "Apps"), ("install.html", "Install"), ("roadmap.html", "Roadmap"),
-       ("releases.html", "Releases"), (DOCS + "/INSTALL.md", "Docs")]
+       ("releases.html", "Releases"), (WIKI, "Docs")]
 PAGES = []  # (file, title) for the sitemap
 
 def frame(file, title, description, body, section=None, image="shots/home.webp"):
@@ -106,7 +106,7 @@ def frame(file, title, description, body, section=None, image="shots/home.webp")
 <footer class="foot"><div class="wrap cols">
 <div><a class="brand" href="index.html"><img src="assets/icon-192.png" alt="" width="28" height="28">Curo</a><p>Curate what's yours. A secretary on a server you run. Free software under the AGPL-3.0.</p></div>
 <div><h4>Curo</h4><a href="features.html">Features</a><a href="apps.html">Apps</a><a href="releases.html">Releases</a><a href="roadmap.html">Roadmap</a></div>
-<div><h4>Help</h4><a href="install.html">Install</a><a href="{DOCS}/INSTALL.md">Documentation</a><a href="{DOCS}/DEPLOY.md">Moving from Curodav</a><a href="{GH}/issues">Report a problem</a></div>
+<div><h4>Help</h4><a href="install.html">Install</a><a href="{WIKI}">Documentation</a><a href="{WIKI}/Moving-from-Curodav">Moving from Curodav</a><a href="{GH}/issues">Report a problem</a></div>
 <div><h4>Project</h4><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="{GH}/blob/main/LICENSE">Licence</a><a href="{GH}">GitHub</a></div>
 </div><div class="wrap" style="margin-top:28px;color:var(--fg3)">© {YEAR} Curo</div></footer>
 </body></html>'''
@@ -170,7 +170,7 @@ def home():
 <figure style="display:flex;gap:20px;justify-content:center">{shot("phone-home", "Curo's Home on a phone", "phone")}</figure></div></section>
 
 <section class="band cta"><div class="wrap"><p class="quote">Curate what's yours.</p><p class="lead" style="margin:14px auto 28px">Free software. Runs on Debian or anywhere Docker does.</p>
-<div class="btns"><a class="btn p" href="install.html">Install Curo</a><a class="btn" href="{GH}#whats-inside">Take the tour</a></div></div></section>'''
+<div class="btns"><a class="btn p" href="install.html">Install Curo</a><a class="btn" href="{WIKI}/Tour">Take the tour</a></div></div></section>'''
     return frame("index.html", "Curo", "Curo is a self-hosted secretary with plugins: tasks, calendar and habits, notes, study, money, and what you read, watch and hear, on a server you run.", body)
 
 def features():
@@ -255,14 +255,14 @@ rm -rf /tmp/curo</code></pre><p>It asks three plain questions: who you are, whet
 <li><h3>Reach it from anywhere (optional)</h3><pre><code>sudo curo-ctl network setup --domain=curo.example.com</code></pre><p>This sets up an encrypted tunnel, so you forward no ports and manage no certificates.</p></li>
 <li><h3>Update</h3><pre><code>sudo curo-ctl update</code></pre></li>
 </ol>
-<p><a href="{DOCS}/INSTALL.md#the-one-line-install">The full guide</a> covers extras such as text recognition and voices for reading aloud.</p>
+<p><a href="{WIKI}/Deploying-with-curo-ctl">The full guide</a> covers extras such as text recognition and voices for reading aloud.</p>
 
 <h2 id="docker">With Docker</h2>
 <p>Works on any machine with Docker and Compose, including Windows and macOS.</p>
 <pre><code>git clone https://github.com/istorie-petru/curo.git
 cd curo/deploy/docker
 docker compose up -d</code></pre>
-<p>Open <code>http://localhost:8300</code> and make your account. <a href="{DOCS}/INSTALL.md#with-docker">More about Docker</a>.</p>
+<p>Open <code>http://localhost:8300</code> and make your account. <a href="{WIKI}/Deploying-with-Docker">More about Docker</a>.</p>
 
 <h2 id="try">Try it first</h2>
 <p>To look around on your own computer, with sample data and no account, you need Python 3.12 and <a href="https://docs.astral.sh/uv/">uv</a>:</p>
@@ -275,7 +275,7 @@ cd curo/webapp
 <p>Install the <a href="apps.html">Android apps</a>, then open Settings, Connections in Curo and scan the code once to pair them all.</p>
 
 <h2 id="curodav">Coming from Curodav</h2>
-<p>Curo installs beside Curodav and can copy all of its data over without changing the original. <a href="{DOCS}/DEPLOY.md">Moving from Curodav</a> explains each step.</p>
+<p>Curo installs beside Curodav and can copy all of its data over without changing the original. <a href="{WIKI}/Moving-from-Curodav">Moving from Curodav</a> explains each step.</p>
 </div></div>'''
     return frame("install.html", "Install", "Install Curo on Debian with one guided command, with Docker, or try it on your own computer first.", body, "install.html")
 

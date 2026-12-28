@@ -81,6 +81,7 @@ Everything at once
 Core: the app itself
   install [--guided] [--with=PART,PART]   first install, from a clone: sudo ./scripts/curo-ctl install
   update [--dry-run | --force]            deploy the latest release; migrations tried on a copy, a snapshot, auto rollback
+  update --channel=main | --channel=dev   from now on update from main (the releases) or dev (development), and update now
   update --preview [--dry-run | --yes]    leave the release for a while to run the 'preview' branch, data snapshotted first
   update --back [--yes] [--restore-notes] back to the release the preview left, with the data from then
   revert [--yes] [--keep-data]            back to the release before, with the data from before that update
@@ -109,7 +110,7 @@ The host: for a server left alone for a year
   system watchdog                         one look; its timer (set up by every update) restarts a frozen Curo
 
 Network: reaching it from outside
-  network setup [--domain=HOST] [--proxy=cloudflare|manual] [--reconfigure] [--take-over]
+  network setup [--domain=HOST] [--proxy=cloudflare|manual] [--reconfigure]
   network status | network remove
   firewall setup | firewall status        ufw, ssh only
 
@@ -131,7 +132,7 @@ Plugins' own databases (plugins/KEY/KEY.sqlite beside curo.sqlite)
   plugins move --revert [PLUGIN]          put the tables back into curo.sqlite for an older Curo (both files copied first)
 
 Bringing Curodav's data over (Curo never reads Curodav's folder by itself)
-  import --from /srv/curodav [--dry-run] [--library=copy|share] [--yes]
+  import --from /srv/curodav [--dry-run] [--library=copy|share|skip] [--media=auto|copy|link] [--replace] [--yes]
                                           copy the database, the files and the settings of a Curodav server into this Curo;
                                           the dry run only reads and says what would come over. Curodav keeps running, untouched.
 EOF
@@ -191,7 +192,7 @@ core_status() {
   state="$(unit_state "$APP_NAME")"
   code="$(http_code "http://127.0.0.1:${TARGET_PORT}${HEALTH_PATH}")"
   if [ "$state" = running ] && [ "$code" = 200 ]; then
-    row core running "$(release_version "$current") ($(basename "$current"))"
+    row core running "$(release_version "$current") ($(basename "$current")), updates from ${GIT_BRANCH}"
   else
     row core problem "$(release_version "$current"), ${state}, health gives HTTP ${code}; 'curo-ctl logs core'"
   fi
