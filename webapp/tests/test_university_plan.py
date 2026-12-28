@@ -36,11 +36,6 @@ LECTURE = {"weekday": 0, "start": "10:00", "end": "12:00", "room": "A2", "kind":
 # ---- semester ----
 
 
-
-
-
-
-
 def test_semester_dates_are_checked(conn):
     with pytest.raises(up.PlanError, match="before the start"):
         up.save_semester(conn, uid=None, name="X", shelf_name="X", start_date="2026-10-05", end_date="2026-09-01", class_end_date="")
@@ -416,10 +411,6 @@ def test_class_content_is_a_topic_free_text_or_nothing(conn, sem):
         up.save_class_content(conn, "e1", "", "x")
 
 
-
-
-
-
 def test_a_class_on_a_date_of_its_own_stays_out_of_the_weekly_timetable_and_a_moved_class_is_made_up(conn, sem):
     from src import university_attendance as ua
 
@@ -431,25 +422,6 @@ def test_a_class_on_a_date_of_its_own_stays_out_of_the_weekly_timetable_and_a_mo
     assert extra in [r["uid"] for r in rows] and [r["kind"] for r in rows if r["uid"] == extra] == ["seminar"]
     moved = ua.move_class(conn, first["uid"], "2026-10-07T16:00", "2026-10-07T18:00")
     assert moved == first["uid"] and ua.statuses_of(conn, [moved])[moved]["status"] == "made_up" and db.get_event(conn, moved)["start_at"] == "2026-10-07T16:00"
-
-
-def test_the_teachers_of_a_discipline_are_the_ones_named_on_its_timetable_and_old_sheet_teachers_move_to_it(conn, sem):
-    from src import migrations_university
-
-    _bio(conn, sem, teachers="")
-    for uid, name in (("c1", "Dr Ionescu"), ("c2", "Dr Popa")):
-        db.upsert_contact(conn, {"uid": uid, "full_name": name, "created_at": "2026-10-01", "updated_at": "2026-10-01"})
-    lecture = up.save_slot(conn, sem, "Biology", dict(LECTURE, teachers=["c1"]))
-    seminar = up.save_slot(conn, sem, "Biology", dict(LECTURE, weekday=2, kind="seminar", teachers=["c2"]))
-    up.sync_teachers(conn, sem["uid"], "Biology")
-    sheet = up.get_sheet(conn, sem["uid"], "Biology")
-    assert [t["uid"] for t in sheet["lecture_teachers"]] == ["c1"] and [t["uid"] for t in sheet["seminar_teachers"]] == ["c2"]
-    for m in up.series_members(conn, lecture):
-        db.set_object_contacts(conn, "event", m["uid"], [])
-    up.set_teachers(conn, sem["uid"], "Biology", ["c1"], [])
-    migrations_university.sheet_teachers_to_slots(conn)
-    assert [c["uid"] for c in db.list_object_contacts(conn, "event", up.series_members(conn, lecture)[0]["uid"])] == ["c1"]
-    assert [c["uid"] for c in db.list_object_contacts(conn, "event", up.series_members(conn, seminar)[0]["uid"])] == ["c2"]
 
 
 def test_an_exam_item_opens_in_its_normal_form_and_offers_the_way_and_the_grading(conn, sem):

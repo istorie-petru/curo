@@ -574,3 +574,17 @@ goes public when Curo 6 ships, so everything below points at the public address 
   (Curosound), `study_page.py` and `citation_handles.py` (Curodemic).
 - Calls between plugins are plain Python calls into the owner's functions, not HTTP: in-process, as fast as the SQL was. In MG-1
   these files become `plugins/<key>/interface.py`.
+
+## D38. A new database starts from Curodav 5.9.0's schema in one step (CQ-4, 2026-12-28)
+
+- Before: a new database ran all of Curodav's migrations, 1 to 189 (94 of them, in 14 `migrations_*.py` files), and `init_schema`
+  ran about 70 upgrade steps for databases older than the runner (columns added, old NOT NULLs relaxed, labels turned into
+  spaces, contacts' old phone and address columns), on every start. Only a database from before Curodav 5.9.0 needed any of it.
+- Now `src/baseline.sql` is the schema those migrations leave on an empty database. A new database is made from it with 1 to 189
+  recorded as applied, then runs Curo's own migrations from 190. The upgrade code and its tests are gone.
+- Checked: a new database made the new way and one made the old way have the same tables, columns, indexes, triggers, rows and
+  folders, in Curo's file and in every plugin's. A database the old code made opens with nothing to do.
+- A database without all of 1 to 189 is older than Curodav 5.9.0 and is refused, untouched, with that said. István ran
+  `curo-ctl takeover --final`, so no such database is left to upgrade. The numbers stay known, so a database that has them is
+  not taken for one from a newer release.
+- `baseline.sql` is never edited: a change to the schema is a new migration, as before.

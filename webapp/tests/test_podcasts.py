@@ -9,7 +9,7 @@ import httpx
 import pytest
 from PIL import Image
 
-from src import db, feed_parse, feeds, migrations_feeds, plack_web, podcasts
+from src import db, feed_parse, feeds, plack_web, podcasts
 from tests.test_feeds import RSS, fake
 from tests.test_music import client  # noqa: F401
 
@@ -50,19 +50,6 @@ def test_a_feed_with_audio_is_a_podcast_with_episodes_lengths_and_a_picture():
     assert feed_parse.parse(atom).items[0].audio_url == "https://cdn.example/a.m4a"
     untyped = POD.replace(b' type="audio/mpeg"', b"")
     assert feed_parse.parse(untyped, SHOW).items[0].audio_url.endswith("e3.mp3"), "an .mp3 without a type is still audio"
-
-
-def test_the_podcast_columns_arrive_once_on_an_older_database():
-    import sqlite3
-
-    conn = sqlite3.connect(":memory:")
-    conn.execute("CREATE TABLE feed_sources (uid TEXT PRIMARY KEY, url TEXT)")
-    conn.execute("CREATE TABLE feed_items (uid TEXT PRIMARY KEY, source_uid TEXT)")
-    migrations_feeds.podcast_columns(conn)
-    migrations_feeds.podcast_columns(conn)
-    assert {"kind", "image_url", "track_uid"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_sources)")}
-    assert {"audio_url", "position", "played", "heard_at"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_items)")}
-
 
 
 def test_a_curocast_database_made_without_the_podcast_columns_gets_them(tmp_path):

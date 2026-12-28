@@ -19,74 +19,6 @@ from .events import _birthday_event_uid, delete_event, get_event, upsert_event
 from .organisations import find_organisation, organisation_name, rename_organisation_people, unlink_organisation
 
 
-def migrate_legacy_contact_phone_email(conn: sqlite3.Connection) -> None:
-    """Idempotent by construction, not by a separate "have I run" flag: a
-        contact is only migrated if it has a legacy value AND zero existing
-        child rows for that field, so running this again after the first row
-        exists is a no-op for that contact -- covers both "called twice in a
-        row" (schema setup runs on every `db.connect`) and "the contact
-        already has real typed rows a user entered" (per this slice's own test
-        list: a contact with real post-migration rows must be left alone even
-        if the legacy column somehow still has a stale value, since nothing
-        writes to the legacy column anymore -- see the contacts CREATE TABLE
-        comment for why it's frozen, not kept live). A contact with no legacy
-        value gets no rows at all -- no spurious "Other" entry from an empty
-        field.
-    """
-    now = datetime.now(timezone.utc).isoformat()
-    phone_rows = conn.execute(
-        "SELECT uid, phone FROM contacts WHERE phone IS NOT NULL AND TRIM(phone) != '' "
-        "AND uid NOT IN (SELECT DISTINCT contact_uid FROM contact_phones)"
-    ).fetchall()
-    for row in phone_rows:
-        conn.execute(
-            "INSERT INTO contact_phones (uid, contact_uid, type, value, position, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (str(uuid.uuid4()), row["uid"], "Other", row["phone"], 0, now),
-        )
-    email_rows = conn.execute(
-        "SELECT uid, email FROM contacts WHERE email IS NOT NULL AND TRIM(email) != '' "
-        "AND uid NOT IN (SELECT DISTINCT contact_uid FROM contact_emails)"
-    ).fetchall()
-    for row in email_rows:
-        conn.execute(
-            "INSERT INTO contact_emails (uid, contact_uid, type, value, position, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (str(uuid.uuid4()), row["uid"], "Other", row["email"], 0, now),
-        )
-    if phone_rows or email_rows:
-        conn.commit()
-
-
-def migrate_legacy_contact_address(conn: sqlite3.Connection) -> None:
-    """Unlike phone/email (a single flat string that maps
-        directly onto TEL/EMAIL's own single `value`), the legacy `address`
-        column was never structured -- there's no reliable way to split an
-        arbitrary free-text address into PO Box/Street/City/Region/Postal code/
-        Country, so the whole legacy string is placed into `street` (the one
-        ADR line meant for a general street-level address) and every other
-        structured field is left blank; a user can split it into the real
-        fields by hand from the edit form afterward if they want to.
-
-        Same idempotence shape as migrate_legacy_contact_phone_email: only
-        migrates a contact that has a legacy value AND zero existing
-        contact_addresses rows, so a contact with real typed address rows
-        already (or a second call after the first migrated it) is left alone.
-    """
-    now = datetime.now(timezone.utc).isoformat()
-    address_rows = conn.execute(
-        "SELECT uid, address FROM contacts WHERE address IS NOT NULL AND TRIM(address) != '' "
-        "AND uid NOT IN (SELECT DISTINCT contact_uid FROM contact_addresses)"
-    ).fetchall()
-    for row in address_rows:
-        conn.execute(
-            "INSERT INTO contact_addresses "
-            "(uid, contact_uid, type, po_box, extended, street, city, region, postal_code, country, position, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (str(uuid.uuid4()), row["uid"], "Other", "", "", row["address"], "", "", "", "", 0, now),
-        )
-    if address_rows:
-        conn.commit()
-
-
 def _search_contacts(
     conn: sqlite3.Connection,
     q: str | None,
@@ -538,39 +470,6 @@ def unarchive_contact(conn: sqlite3.Connection, uid: str) -> None:
     conn.commit()
 
 
-def migrate_archived_contact_label(conn: sqlite3.Connection) -> None:
-    """One-time migration: 'Archived' used to be a
-        top-level fake LABEL on Contacts (routers/contacts.py's since-removed
-        `ARCHIVED_LABEL`) -- every contact still carrying that tag gets the
-        tag removed and the real `contacts.archived_at` column (this item's
-        whole point) set instead. Matched case-insensitively, same convention
-        the old filter code used (a user could have typed "Archived" via the
-        label picker's free-text "new label" field, not just lowercase).
-        Idempotent via its own app_meta flag -- once run, a later admin who
-        deliberately creates a real, ordinary label that happens to be NAMED
-        "archived" is never silently re-migrated.
-    """
-    key = "contacts_archived_label_migrated_v1"
-    if get_app_meta(conn, key):
-        return
-    rows = conn.execute(
-        "SELECT DISTINCT object_id, label_name FROM object_labels "
-        "WHERE object_type = 'contact' AND LOWER(label_name) = 'archived'"
-    ).fetchall()
-    now = datetime.now(timezone.utc).isoformat()
-    for r in rows:
-        conn.execute(
-            "DELETE FROM object_labels WHERE object_type = 'contact' AND object_id = ? AND label_name = ?",
-            (r["object_id"], r["label_name"]),
-        )
-        conn.execute(
-            "UPDATE contacts SET archived_at = COALESCE(archived_at, ?) WHERE uid = ?",
-            (now, r["object_id"]),
-        )
-    set_app_meta(conn, key, "1")
-    conn.commit()
-
-
 def list_contact_phones(conn: sqlite3.Connection, contact_uid: str) -> list[dict[str, Any]]:
     rows = conn.execute(
         "SELECT * FROM contact_phones WHERE contact_uid = ? ORDER BY position ASC, created_at ASC",
@@ -925,21 +824,4 @@ def list_contact_objects(conn: sqlite3.Connection, contact_uid: str, now_iso: st
     return {"tasks": [dict(r) for r in tasks], "events": events}
 
 
-_CONTACTS_WIDGET_DEFAULT_FIXED_KEY = "label_modules_contacts_default_fixed"
-
-
-def _fix_contacts_widget_default(conn: sqlite3.Connection) -> None:
-    """One-time fix: slice a shipped contacts_widget
-        defaulting to off, on the wrong belief that the plain label page had no
-        Contacts card. It did. Nothing could set the field
-        before slice b's form, so every stored value is that wrong default and
-        is safe to turn on. On a database migrated by slice a, the column
-        DEFAULT stays 0 (SQLite can't alter a default in place), but every
-        insert goes through upsert_label_config, which writes the Python-side
-        default of 1 explicitly.
-    """
-    if get_app_meta(conn, _CONTACTS_WIDGET_DEFAULT_FIXED_KEY):
-        return
-    conn.execute("UPDATE label_config SET contacts_widget = 1")
-    set_app_meta(conn, _CONTACTS_WIDGET_DEFAULT_FIXED_KEY, "1")
 _CONTACT_SYNC_COLUMNS = sorted(ENTITY_SYNC_FIELDS["contact"])

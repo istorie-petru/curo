@@ -6,7 +6,7 @@ import sqlite3
 
 import pytest
 
-from src import migrations_media, stable_ids
+from src import stable_ids
 
 
 @pytest.fixture()
@@ -20,13 +20,6 @@ def conn():
 
 def _uids(conn):
     return dict(conn.execute("SELECT id, uid FROM music_tracks"))
-
-
-def test_the_songs_already_there_get_their_ids_once(conn):
-    migrations_media.stable_uids(conn)  # a database without video_files too
-    first = _uids(conn)
-    migrations_media.stable_uids(conn)
-    assert _uids(conn) == first and len(set(first.values())) == 2 and all(len(u) == 16 for u in first.values())
 
 
 def test_a_new_song_gets_one_whoever_adds_it_and_keeps_it(conn):

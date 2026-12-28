@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from src import auto_backups, db, plugin_db, plugin_move, plugins, sources, table_owners
+from src import auto_backups, db, migrations, plugin_db, plugin_move, plugins, sources, table_owners
 from tests import legacy_layout
 
 MOVED_AT_START = ("curosound", "purse", "curocast", "documents", "curodemic")
@@ -336,8 +336,8 @@ def test_each_plugins_first_migration_makes_what_curos_migrations_make(tmp_path,
     monkeypatch.setattr(plugin_db, "move_waiting", lambda conn: {})
     monkeypatch.setattr(plugin_db, "move_between", lambda conn: {})
     path = tmp_path / "curo.sqlite"
-    with closing(sqlite3.connect(path)) as made:  # not empty: every migration runs, not the tests' copy of a new database
-        made.execute("CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT)")
+    real_run = migrations.run
+    monkeypatch.setattr(migrations, "run", lambda conn: real_run(conn))  # the real start, not the tests' copy of a new database
     with db.connect(path):
         pass
     main = sqlite3.connect(path)

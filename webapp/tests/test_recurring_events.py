@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from starlette.requests import Request
 
-from src import db, event_series, migrations
+from src import db, event_series
 from src.routers import calendar as calendar_router
 
 
@@ -160,46 +160,6 @@ def _legacy(conn, uid="old", start="2026-10-05T09:00:00", end="2026-10-05T10:00:
                            "updated_at": _now(), **extra})
 
 
-def test_the_migration_turns_a_legacy_repeating_event_into_rows(conn):
-    from src import tags
-    tags.add_tag(conn, "Work")
-    _legacy(conn)
-    db.upsert_event_occurrence_override(conn, {"master_uid": "old", "occurrence_date": "2026-10-12T09:00:00", "cancelled": True,
-                                               "created_at": _now(), "updated_at": _now()})
-    db.upsert_event_occurrence_override(conn, {"master_uid": "old", "occurrence_date": "2026-10-19T09:00:00", "cancelled": False,
-                                               "start_at": "2026-10-20T15:00:00", "end_at": "2026-10-20T16:00:00", "title": "Moved",
-                                               "created_at": _now(), "updated_at": _now()})
-    migrations._repeating_events_become_rows(conn)
-    got = db.list_events(conn)
-    assert [(r["title"], r["start_at"][:16]) for r in got] == [
-        ("Old", "2026-10-05T09:00"), ("Moved", "2026-10-20T15:00"), ("Old", "2026-10-26T09:00"), ("Old", "2026-11-02T09:00"), ("Old", "2026-11-09T09:00")]
-    assert got[0]["uid"] == "old" and all(r["recurrence"] is None and r["tags"] == ["Work"] and r["reminders"] == [10] for r in got)
-    assert db.list_event_occurrence_overrides(conn, "old") == []
-
-
-def test_the_migration_is_safe_to_run_twice(conn):
-    _legacy(conn)
-    migrations._repeating_events_become_rows(conn)
-    count = len(db.list_events(conn))
-    migrations._repeating_events_become_rows(conn)
-    assert len(db.list_events(conn)) == count
-
-
-def test_the_migration_respects_exceptions_dates_and_leaves_unreadable_rules_alone(conn):
-    _legacy(conn, uid="a", rule="FREQ=DAILY;COUNT=4", exdates=["2026-10-06"])
-    _legacy(conn, uid="b", rule="NOT A RULE")
-    migrations._repeating_events_become_rows(conn)
-    mine = [r for r in db.list_events(conn) if r["series_uid"]]
-    assert [r["start_at"][:10] for r in mine] == ["2026-10-05", "2026-10-07", "2026-10-08"]
-    assert db.get_event(conn, "b")["recurrence"] == "NOT A RULE" and db.get_event(conn, "b")["series_uid"] is None
-
-
-def test_the_migration_is_registered_and_backs_up_first(conn):
-    numbers = {m.number: m for m in migrations.MIGRATIONS}
-    assert numbers[9].destructive and "real event" in numbers[9].name
-    assert conn.execute("SELECT 1 FROM schema_migrations WHERE number = 9").fetchone()
-
-
 def test_the_drag_toast_is_only_offered_for_rules_that_can_follow_a_day_shift(conn):
     assert event_series.shiftable("FREQ=WEEKLY;BYDAY=MO") and event_series.shiftable("FREQ=DAILY")
     assert not event_series.shiftable("FREQ=MONTHLY;BYDAY=2MO")
@@ -287,7 +247,6 @@ def test_a_day_shift_that_would_split_an_every_other_week_rule_is_refused():
     assert event_series.shift_rule("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TU", 1) == "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,WE"
     with pytest.raises(event_series.CannotShift):
         event_series.shift_rule("FREQ=WEEKLY;INTERVAL=2;BYDAY=SA,SU", 1)
-
 
 
 def _tagged_series(conn, scope_rule="FREQ=WEEKLY;BYDAY=MO;COUNT=4"):

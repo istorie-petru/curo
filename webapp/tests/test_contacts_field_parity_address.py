@@ -160,44 +160,6 @@ class TestSchema:
         assert db.list_contact_addresses(conn, uid) == []
 
 
-class TestLegacyMigration:
-    def test_legacy_address_migrates_as_other_into_street(self, conn):
-        uid = _make_contact(conn, address="123 Old Freeform Ave")
-        db.migrate_legacy_contact_address(conn)
-        addresses = db.list_contact_addresses(conn, uid)
-        assert [(a["type"], a["street"], a["city"]) for a in addresses] == [("Other", "123 Old Freeform Ave", "")]
-
-    def test_migration_is_idempotent(self, conn):
-        uid = _make_contact(conn, address="123 Old Freeform Ave")
-        db.migrate_legacy_contact_address(conn)
-        db.migrate_legacy_contact_address(conn)
-        db.migrate_legacy_contact_address(conn)
-        assert len(db.list_contact_addresses(conn, uid)) == 1
-
-    def test_no_legacy_value_means_no_spurious_row(self, conn):
-        uid = _make_contact(conn)
-        db.migrate_legacy_contact_address(conn)
-        assert db.list_contact_addresses(conn, uid) == []
-
-    def test_contact_with_real_typed_rows_is_left_alone_even_with_stale_legacy_value(self, conn):
-        uid = _make_contact(conn, address="Stale Legacy Value")
-        db.set_contact_addresses(conn, uid, [{"type": "Home", "street": "Real St"}])
-        db.migrate_legacy_contact_address(conn)
-        addresses = db.list_contact_addresses(conn, uid)
-        assert [(a["type"], a["street"]) for a in addresses] == [("Home", "Real St")]
-
-    def test_migration_runs_automatically_on_connect(self, tmp_path):
-        path = tmp_path / "cache.sqlite"
-        with db.connect(path) as c:
-            db.upsert_contact(c, {
-                "uid": "c1", "full_name": "A", "address": "123 Old Freeform Ave",
-                "created_at": _now(), "updated_at": _now(),
-            })
-        with db.connect(path) as c2:
-            addresses = db.list_contact_addresses(c2, "c1")
-        assert [(a["type"], a["street"]) for a in addresses] == [("Other", "123 Old Freeform Ave")]
-
-
 class TestVcardRoundTrip:
     def test_multiple_addresses_round_trip_with_types_and_full_structure(self):
         row = {

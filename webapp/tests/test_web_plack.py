@@ -415,20 +415,6 @@ def test_a_collection_can_mix_kinds_ask_for_a_keyword_or_a_rating_and_the_built_
     assert client.put("/api/v1/media/settings", json={"lists": {"views": {"anime": "wall"}}}, headers=ORIGIN).status_code == 422
 
 
-def test_migrations_178_and_179_make_the_collection_tables_safely_twice(tmp_path):
-    import sqlite3
-
-    from src import migrations_library
-
-    conn = sqlite3.connect(tmp_path / "m.sqlite")
-    for _ in range(2):
-        migrations_library.plack_collections(conn)
-        migrations_library.plack_collection_icons(conn)
-    columns = {r[1] for r in conn.execute("PRAGMA table_info(plack_collections)")}
-    assert {"uid", "name", "description", "rules_json", "picture", "icon"} <= columns
-    assert {r[1] for r in conn.execute("PRAGMA table_info(plack_collection_entries)")} == {"collection_uid", "citation_uid", "position"}
-
-
 # ---- plan step 8: Plack's own settings ----
 def test_plack_settings_keep_the_genre_list_the_scale_and_the_sources(client):
     got = client.get("/api/v1/media/settings").json()

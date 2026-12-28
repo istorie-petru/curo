@@ -68,15 +68,6 @@ def page_types() -> dict[str, str]:
     from .. import modules
 
     return {**PAGE_TYPE_LABELS, **modules.page_types()}
-_LABEL_PAGE_TYPE_MIGRATED_KEY = "label_page_type_migrated_v1"
-
-
-def migrate_label_page_type(conn: sqlite3.Connection) -> None:
-    """Spaces have one page type, Sections: the widget dashboard and the Secretariat are gone as choices for them, so any space
-    that stored either is set back to Sections. Safe to run on every start."""
-    conn.execute("UPDATE label_config SET page_type = 'sections' WHERE page_type IN ('dashboard', 'secretariat')")
-    conn.execute("UPDATE label_groups SET page_type = 'sections' WHERE page_type IN ('dashboard', 'secretariat')")
-    set_app_meta(conn, _LABEL_PAGE_TYPE_MIGRATED_KEY, "1")
 
 
 def get_group_page_type(conn: sqlite3.Connection, group: str) -> str:

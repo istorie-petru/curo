@@ -1,12 +1,10 @@
 """University module scaffolding: pasted-list parser, versioned JSON format, module tables and the module framework."""
 
-from contextlib import closing
 
 import pytest
 from starlette.requests import Request
 
-from src import db, header_views, migrations, modules, study_format, study_lists, university
-from tests import legacy_layout
+from src import db, header_views, modules, study_format, study_lists, university
 
 
 def _request(path="/"):
@@ -91,14 +89,6 @@ def test_an_older_version_is_upgraded(monkeypatch):
 
 # ---- module tables ----
 
-def test_the_university_tables_exist_and_the_migration_is_safe_twice(tmp_path):
-    with db.connect(tmp_path / "c.sqlite") as conn:
-        migrations._university_tables(conn)
-        migrations._university_tables(conn)
-        names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'university_%'")}
-        assert {"university_semesters", "university_topics", "university_topic_classes"} <= names
-    assert 27 in {m.number for m in migrations.MIGRATIONS}
-
 
 # ---- module framework ----
 
@@ -126,10 +116,6 @@ def test_the_settings_page_is_not_found_while_the_module_is_off(monkeypatch, tmp
     assert any(d.dependency is university._enabled for d in university.router.dependencies)
 
 
-
-
-
-
 # ---- turning a module on in Settings ----
 
 def _legacy_exams(conn):
@@ -140,41 +126,3 @@ def _legacy_exams(conn):
     conn.execute("DELETE FROM schema_migrations WHERE number IN (33, 35)")
 
 
-def test_a_database_that_ran_the_first_migration_32_gets_the_later_columns(tmp_path):
-    path = tmp_path / "old.sqlite"
-    with closing(legacy_layout.opened(path)) as conn:  # migrations 33 and 35 ran where Academic's tables were then
-        _legacy_exams(conn)
-        conn.commit()
-    with db.connect(path) as conn:
-        assert "credits_target" in {r[1] for r in conn.execute("PRAGMA table_info(university_semesters)")}
-        assert {33, 35} <= {r[0] for r in conn.execute("SELECT number FROM schema_migrations")}
-
-
-def test_existing_exams_become_milestones_of_a_way_with_their_task_event_and_a_backup(tmp_path):
-    import json
-
-    path = tmp_path / "old.sqlite"
-    with closing(legacy_layout.opened(path)) as conn:  # migrations 33 and 35 ran where Academic's tables were then
-        _legacy_exams(conn)
-        conn.execute("ALTER TABLE university_exams ADD COLUMN component TEXT")
-        conn.execute("ALTER TABLE university_exams ADD COLUMN notes TEXT")
-        conn.execute("INSERT INTO university_sheet (semester_uid, discipline_tag, key, label, value, position) VALUES ('s', 'Bio', 'eval:w1', 'Written', ?, 200)",
-                     (json.dumps({"id": "w1", "weight": "60", "subs": [{"id": "c1", "name": "Theory", "weight": "100"}]}),))
-        conn.execute("INSERT INTO university_sheet (semester_uid, discipline_tag, key, label, value, position) VALUES ('s', 'Bio', 'evaluation', 'Form', 'Exam', 1)")
-        for n, (component, weight) in enumerate((("c1", 60), (None, 25))):
-            task, event = f"t{n}", f"e{n}"
-            now = "2026-10-01T00:00:00"
-            db.upsert_task(conn, {"uid": task, "title": f"Exam {n}", "description": "", "due_at": "2027-01-20", "status": "active", "created_at": now, "updated_at": now})
-            db.upsert_event(conn, {"uid": event, "title": f"Exam {n}", "description": "", "start_at": "2027-01-20T09:00", "end_at": "2027-01-20T11:00", "all_day": 0,
-                                   "location": "Aula", "status": "active", "created_at": now, "updated_at": now})
-            conn.execute("INSERT INTO university_exams (task_uid, event_uid, semester_uid, discipline_tag, weight, component) VALUES (?, ?, 's', 'Bio', ?, ?)", (task, event, weight, component))
-        conn.commit()
-    with db.connect(path) as conn:
-        assert not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'university_exams'").fetchone()
-        rows = {r["task_uid"]: dict(r) for r in conn.execute("SELECT * FROM university_milestones")}
-        assert rows["t0"]["way_id"] == "w1" and (rows["t0"]["day"], rows["t0"]["start"], rows["t0"]["end"], rows["t0"]["due"], rows["t0"]["location"]) == ("2027-01-20", "09:00", "11:00", "2027-01-20", "Aula")
-        assert rows["t1"]["way_id"] not in ("", "w1") and rows["t1"]["event_uid"] == "e1"
-        new_way = conn.execute("SELECT label, value FROM university_sheet WHERE key = ?", (f"eval:{rows['t1']['way_id']}",)).fetchone()
-        assert new_way["label"] == "Exam 1" and json.loads(new_way["value"])["weight"] == "25"
-        assert not conn.execute("SELECT 1 FROM university_sheet WHERE key = 'evaluation'").fetchone()
-    assert any(".before-migration-0035-" in f.name for f in tmp_path.iterdir())

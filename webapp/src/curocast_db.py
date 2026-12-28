@@ -67,18 +67,36 @@ CREATE INDEX IF NOT EXISTS idx_feed_items_source ON feed_items(source_uid, is_re
 """
 
 
+_PODCAST_COLUMNS = {
+    "feed_sources": (("kind", "TEXT NOT NULL DEFAULT 'articles'"), ("image_url", "TEXT NOT NULL DEFAULT ''"), ("author", "TEXT NOT NULL DEFAULT ''"),
+                     ("about", "TEXT NOT NULL DEFAULT ''"), ("track_uid", "TEXT NOT NULL DEFAULT ''")),
+    "feed_items": (("audio_url", "TEXT NOT NULL DEFAULT ''"), ("audio_type", "TEXT NOT NULL DEFAULT ''"), ("audio_bytes", "INTEGER NOT NULL DEFAULT 0"),
+                   ("duration", "INTEGER NOT NULL DEFAULT 0"), ("position", "INTEGER NOT NULL DEFAULT 0"), ("played", "INTEGER NOT NULL DEFAULT 0"),
+                   ("heard_at", "TEXT NOT NULL DEFAULT ''"),
+                   # Opened or played: it no longer calls for attention, yet it is not read (István 2026-12-26, Curocast's one rule).
+                   ("seen", "INTEGER NOT NULL DEFAULT 0")),
+}
+
+
+def podcast_columns(conn: sqlite3.Connection) -> None:
+    """Curo's migration 195 and Curocast's migration 1: podcasts in Curocast (sources know their kind, episodes their audio and place); Curocast's migration 3 adds
+    `seen` the same way. Idempotent."""
+    for table, columns in _PODCAST_COLUMNS.items():
+        have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}  # noqa: S608 (this module's own table names)
+        for name, kind in columns:
+            if name not in have:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")  # noqa: S608
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_feed_items_heard ON feed_items(heard_at) WHERE heard_at != ''")
+
+
 def _tables(conn: sqlite3.Connection) -> None:
     """The tables, then what Curo's migration 195 gave them for podcasts (that one runs on Curo's database before the move)."""
-    from .migrations_feeds import podcast_columns
-
     conn.executescript(TABLES_SQL)
     podcast_columns(conn)
 
 
 def _podcasts(conn: sqlite3.Connection) -> None:
     """A curocast.sqlite made before migration 1 added the podcast columns (a dev build of 26 December 2026) gets them now."""
-    from .migrations_feeds import podcast_columns
-
     podcast_columns(conn)
 
 

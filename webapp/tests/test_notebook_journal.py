@@ -6,7 +6,7 @@ import pytest
 from cd_tags import tag
 from starlette.requests import Request
 
-from src import db, migrations
+from src import db
 from src.routers import notebook as router
 
 
@@ -125,14 +125,3 @@ def test_saving_a_note_does_not_erase_its_week(conn):
     assert db.get_notebook_document(conn, uid)["journal_week"] == "2026-42"
 
 
-def test_the_migration_turns_daily_entries_into_weekly_ones_keeping_the_first_of_each_week():
-    import sqlite3
-
-    old = sqlite3.connect(":memory:")
-    old.execute("CREATE TABLE notebook_documents (uid TEXT PRIMARY KEY, title TEXT, journal_date TEXT NOT NULL DEFAULT '')")
-    old.executemany("INSERT INTO notebook_documents VALUES (?, ?, ?)", [
-        ("a", "2026-10-12", "2026-10-12"), ("b", "2026-10-14", "2026-10-14"), ("c", "2026-10-19", "2026-10-19"), ("d", "Plain", "")])
-    migrations._journal_notes_become_weekly(old)
-    rows = dict(old.execute("SELECT uid, journal_week FROM notebook_documents").fetchall())
-    assert rows == {"a": "2026-42", "b": "", "c": "2026-43", "d": ""}
-    assert old.execute("SELECT title FROM notebook_documents WHERE uid = 'a'").fetchone()[0] == "2026-42"

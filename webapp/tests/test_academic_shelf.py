@@ -3,7 +3,7 @@
 import pytest
 from starlette.requests import Request
 
-from src import api_service, db, mcp_server, migrations_university, modules
+from src import api_service, db, mcp_server, modules
 from src import university_plan as up
 
 
@@ -26,8 +26,6 @@ def test_the_old_module_key_still_forces_the_module_on(monkeypatch):
     assert modules.is_enabled("academic")
 
 
-
-
 def test_old_addresses_redirect(conn):
     from src import university, university_discipline
 
@@ -41,8 +39,6 @@ def test_the_old_tool_names_still_work_and_are_not_listed():
     names = {t.name for t in mcp_server.visible_tools({"scopes": "read write"})}
     assert "academic_overview" in names and "university_overview" not in names
     assert mcp_server.LEGACY_NAMES["university_save_semester"] == "academic_save_semester"
-
-
 
 
 def test_a_library_entry_never_carries_a_file(conn):

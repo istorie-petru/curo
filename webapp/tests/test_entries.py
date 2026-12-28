@@ -2,7 +2,7 @@
 
 import pytest
 
-from src import db, migrations
+from src import db
 
 
 @pytest.fixture()
@@ -46,19 +46,6 @@ def test_an_alternate_name_in_a_note_attaches_the_entry(conn):
     uid = db.upsert_glossary_term(conn, {"term": "Karl Marx", "definition": "x", "aliases": ["Marx"]})
     content = {"blocks": [{"type": "paragraph", "data": {"text": "Marx argued otherwise"}}]}
     assert uid in db._detect_glossary_term_uids(conn, content)
-
-
-def test_migration_turns_old_terms_into_terms_of_kind_term(tmp_path):
-    import sqlite3
-
-    path = tmp_path / "old.sqlite"
-    old = sqlite3.connect(path)
-    old.execute("CREATE TABLE glossary_terms (uid TEXT PRIMARY KEY, term TEXT NOT NULL DEFAULT '', definition TEXT NOT NULL DEFAULT '', created_at TEXT, updated_at TEXT)")
-    old.execute("INSERT INTO glossary_terms (uid, term) VALUES ('t1', 'Old term')")
-    migrations._glossary_terms_become_entries(old)
-    migrations._glossary_terms_become_entries(old)
-    assert old.execute("SELECT kind, aliases_json, wiki_uid FROM glossary_terms").fetchone() == ("Term", "[]", "")
-    assert old.execute("SELECT name FROM entry_kinds").fetchall() == [("Term",)]
 
 
 def test_mentions_list_the_notes_an_entry_is_attached_to(conn):

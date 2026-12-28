@@ -194,8 +194,6 @@ class TestNoSpecialArchivedState:
         assert resp.context["view"] == "" and resp.context["contacts"] == []
 
 
-
-
 def _fake_request(query_string=b""):
     from starlette.requests import Request
 

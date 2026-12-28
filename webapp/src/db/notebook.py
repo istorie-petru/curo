@@ -614,8 +614,7 @@ _NOTEBOOK_BUILTIN_FIELDS_SEEDED_KEY = "notebook_builtin_fields_seeded_v1"
 
 def seed_builtin_notebook_fields(conn: sqlite3.Connection) -> None:
     """title/author/note_type always appear in Settings > Notebook -- see notebook_field_config's own CREATE
-        TABLE comment. Runs once (app_meta marker, same convention as
-        backfill_label_modules/_fix_contacts_widget_default): re-running on
+        TABLE comment. Runs once (app_meta marker): re-running on
         every connect would otherwise replace note_type's option list (color/
         icon) with these defaults on every restart, silently discarding
         anything the user already repainted from Settings.

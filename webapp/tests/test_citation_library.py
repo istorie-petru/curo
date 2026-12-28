@@ -104,17 +104,6 @@ def test_search_index_follows_edits_and_deletes(conn):
     assert db.page_citations(conn, q="beta")["total"] == 0
 
 
-def test_migration_indexes_entries_that_already_exist(tmp_path):
-    conn = legacy_layout.opened(tmp_path / "cache.sqlite")  # migration 34 reshaped the table where it was then
-    conn.execute("INSERT INTO citations (uid, title) VALUES ('old', 'Legacy Treatise')")
-    conn.execute("DELETE FROM citations_fts")
-    conn.commit()
-    assert db.page_citations(conn, q="legacy")["total"] == 0
-    migrations._citations_search_and_files(conn)
-    migrations._citations_search_and_files(conn)
-    assert db.page_citations(conn, q="legacy")["total"] == 1
-
-
 def test_duplicate_is_found_by_doi_isbn_or_title_year_author(conn):
     db.upsert_citation(conn, {"uid": "a", "title": "Capital", "year": "1867", "authors": [{"family": "Marx", "given": "K"}], "doi": "10.1/X", "isbn": "978-1-23"})
     assert db.find_duplicate(conn, {"title": "Other", "doi": "10.1/x"})["uid"] == "a"
@@ -197,22 +186,6 @@ def test_source_filter_separates_files_links_and_metadata_only(conn):
     assert uids(["file", "url"]) == sorted([with_file, link])
 
 
-def test_editions_migration_moves_an_existing_pdf_into_a_first_edition(tmp_path):
-    with closing(legacy_layout.opened(tmp_path / "cache.sqlite")) as c:
-        c.execute("ALTER TABLE citations ADD COLUMN file_name TEXT NOT NULL DEFAULT ''")
-        c.execute("ALTER TABLE citations ADD COLUMN file_label TEXT NOT NULL DEFAULT ''")
-        for (trigger,) in c.execute("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'citation%'").fetchall():
-            c.execute(f"DROP TRIGGER {trigger}")
-        c.execute("DROP TABLE citation_editions")
-        c.execute("INSERT INTO citations (uid, title, file_name, file_label) VALUES ('old', 'Old', 'x.pdf', 'x.pdf')")
-        c.commit()
-        from src.migrations_citations import citation_editions
-        citation_editions(c)
-        citation_editions(c)
-        assert [e["file_name"] for e in db.list_editions(c, "old")] == ["x.pdf"]
-        assert "file_name" not in {r[1] for r in c.execute("PRAGMA table_info(citations)")}
-
-
 def test_picker_options_hold_the_chosen_entry_and_only_a_few_matches(big):
     items = db.picker_items(big, ["c00042"], q="title", limit=30)
     assert items[0]["uid"] == "c00042" and len(items) <= 31
@@ -272,17 +245,6 @@ def test_saving_the_book_alone_keeps_stored_keywords_and_details(conn):
     db.upsert_citation(conn, {"uid": uid, "title": "Capital again"})
     c = db.get_citation(conn, uid)
     assert (c["keywords"], c["status"], c["score"], c["publisher"]) == (["a"], "finished", 90.0, "Old")
-
-
-def test_editions_migration_moves_the_work_level_details_into_a_first_edition(tmp_path):
-    conn = legacy_layout.opened(tmp_path / "cache.sqlite")
-    conn.execute("INSERT INTO citations (uid, title, year, publisher, isbn, url) VALUES ('old', 'Old', '1950', 'Pub', '123', 'https://x.org')")
-    conn.commit()
-    migrations.citation_editions(conn)
-    migrations.citation_editions(conn)
-    [e] = db.list_editions(conn, "old")
-    assert (e["publisher"], e["isbn"], e["source"], e["year"]) == ("Pub", "123", "link", "1950")
-    assert db.get_citation_raw(conn, "old")["publisher"] == ""
 
 
 def test_duplicate_found_through_an_edition_doi(conn):

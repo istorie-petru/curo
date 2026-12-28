@@ -126,21 +126,6 @@ def test_source_tags_map_onto_the_broad_genres():
     assert plack_genres.from_tags(["Teenagers"]) == ["Young adult"] and plack_genres.from_tags(["Humorous stories"]) == ["Comedy"]
 
 
-def test_migration_177_fills_genres_from_keywords_by_whole_words(tmp_path):
-    import json
-
-    from src import db, migrations_library
-
-    with db.connect(tmp_path / "c.sqlite") as conn:
-        love = db.upsert_citation(conn, {"title": "A", "type": "book", "keywords": ["Love stories", "Nineteenth century"]})
-        space = db.upsert_citation(conn, {"title": "B", "type": "book", "keywords": ["The universe", "Transportation"]})
-        conn.execute("UPDATE citations SET genres_json = '[]'")
-        migrations_library.plack_genres(conn)
-        migrations_library.plack_genres(conn)  # safe twice
-        got = {uid: json.loads(g) for uid, g in conn.execute("SELECT uid, genres_json FROM citations")}
-    assert got[love] == ["Romance"] and got[space] == []
-
-
 def test_games_are_browsed_and_searched_from_steam(tmp_path, monkeypatch):
     """István 2026-12-27: Curotrack's Browse looks for games too, on the Steam store's shelves, without demos or hardware."""
     api_discover._kept.clear()

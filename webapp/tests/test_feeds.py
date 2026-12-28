@@ -36,8 +36,8 @@ def fake(routes: dict[str, bytes]):
 def db():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
-    from src import migrations_feeds
-    migrations_feeds.feed_tables(conn)
+    from src import curocast_db
+    curocast_db._tables(conn)
     return conn
 
 

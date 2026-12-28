@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from src import api_contacts, db, migrations_contacts
+from src import api_contacts, db
 from src.routers import contacts as contacts_router
 
 from tests.test_contacts_field_parity_phone_email import _fake_request
@@ -51,15 +51,6 @@ def _task(conn, uid, title, status="active", due=None, completed=None):
 def _event(conn, uid, title, start):
     db.upsert_event(conn, {"uid": uid, "title": title, "description": "", "all_day": 0, "status": "active", "tags": [],
                            "start_at": start, "end_at": start, "created_at": _now(), "updated_at": _now()})
-
-
-def test_the_migration_adds_kind_and_link_and_runs_twice(tmp_path):
-    raw = sqlite3.connect(tmp_path / "old.sqlite")
-    raw.execute("CREATE TABLE contacts (uid TEXT PRIMARY KEY, full_name TEXT, org TEXT)")
-    raw.execute("INSERT INTO contacts VALUES ('c1', 'Ana', 'Acme')")
-    for _ in range(2):
-        migrations_contacts.organisations(raw)
-    assert raw.execute("SELECT kind, org_uid FROM contacts").fetchone() == ("person", None)
 
 
 def test_a_typed_organisation_is_made_once_and_linked(conn):

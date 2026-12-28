@@ -35,249 +35,19 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str, coldef: st
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {coldef}")
 
 
-def _drop_column(conn: sqlite3.Connection, table: str, column: str) -> None:
-    """Inverse of `_ensure_column`, for the rare case a column's data
-    should actually be discarded rather than left inert (see this app's
-    usual "never force-drop old data" convention -- this is a deliberate
-    exception, decided per-column, not the default). Plain `ALTER TABLE
-    ... DROP COLUMN` (SQLite 3.35+, no shadow-table rebuild needed since
-    nothing here has an index/generated-column dependency on these
-    columns). Guarded the same way `_ensure_column` is guarded, so it's
-    safe to call on every startup: a no-op once the column is already
-    gone."""
-    existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
-    if column in existing:
-        conn.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
-
-
-def _table_exists(conn: sqlite3.Connection, name: str) -> bool:
-    row = conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?", (name,)
-    ).fetchone()
-    return row is not None
-
-
-def _relax_legacy_not_null(conn: sqlite3.Connection, table: str, columns: tuple[str, ...]) -> None:
-    """Fix for a real bug.
-
-        Every Phase 1/2/5 column-removal comment in this file says some
-        version of "the old column stays physically present, deliberately,
-        nothing reads/writes it anymore" -- true, and deliberately so:
-        scripts/migrate_labels.py still needs to read `calendar_path`/
-        `list_path`/`addressbook_path` (which collection an object used to
-        live in) on a pre-migration database, so those columns and their
-        *data* must not be dropped or destroyed before that script has had a
-        chance to run. But several of them (`href`, `etag`, and the
-        `*_path` columns themselves, at minimum) were originally declared
-        NOT NULL with no default. Once upsert_event/upsert_task/
-        upsert_contact correctly stopped supplying a value for them, every
-        INSERT against an existing database that still physically has that
-        NOT NULL constraint started failing outright:
-        `sqlite3.IntegrityError: NOT NULL constraint failed: events.href` --
-        not a hypothetical, this is the exact error a real user hit trying
-        to create an event.
-
-        Fix: relax the NOT NULL constraint in place -- keep the column, keep
-        every existing row's value, just stop requiring a value on new
-        writes. SQLite has no `ALTER TABLE ... ALTER COLUMN` for constraints,
-        so this does the standard rebuild: create a shadow table with the
-        exact same columns/types/data (including every other column and
-        every existing row, untouched) except the target columns lose their
-        NOT NULL, copy the data across, drop the old table, rename the
-        shadow into place, then recreate whatever indexes existed on it.
-        Guarded to only run when at least one target column is both present
-        AND still actually NOT NULL (`PRAGMA table_info`'s notnull flag) --
-        a no-op on a brand-new database, and a no-op the second time this
-        runs against an already-fixed one, so it's safe to call on every
-        startup rather than needing its own one-time-migration bookkeeping.
-    """
-    info = conn.execute(f"PRAGMA table_info({table})").fetchall()
-    by_name = {row[1]: row for row in info}
-    needs_fix = any(
-        name in by_name and by_name[name][3] == 1 and by_name[name][4] is None
-        for name in columns
-    )
-    if not needs_fix:
-        return
-    indexes = [
-        row[0] for row in conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL", (table,)
-        ).fetchall()
-    ]
-    index_sql = [
-        row[0] for row in conn.execute(
-            "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL", (table,)
-        ).fetchall()
-    ]
-    col_defs = []
-    col_names = []
-    for cid, name, coltype, notnull, dflt, pk in info:
-        col_names.append(name)
-        parts = [name, coltype or ""]
-        if pk:
-            parts.append("PRIMARY KEY")
-        if notnull and name not in columns:
-            parts.append("NOT NULL")
-        if dflt is not None:
-            parts.append(f"DEFAULT {dflt}")
-        col_defs.append(" ".join(p for p in parts if p))
-    shadow = f"{table}__relax_not_null"
-    conn.execute(f"DROP TABLE IF EXISTS {shadow}")
-    conn.execute(f"CREATE TABLE {shadow} ({', '.join(col_defs)})")
-    cols_csv = ", ".join(col_names)
-    conn.execute(f"INSERT INTO {shadow} ({cols_csv}) SELECT {cols_csv} FROM {table}")
-    conn.execute(f"DROP TABLE {table}")
-    conn.execute(f"ALTER TABLE {shadow} RENAME TO {table}")
-    for sql in index_sql:
-        # sqlite_master's stored index SQL still names the shadow table
-        # implicitly via CREATE INDEX ... ON <table>(...) -- the ON
-        # clause already says the real table name (indexes aren't
-        # renamed when their table is), so these can be replayed as-is.
-        try:
-            conn.execute(sql)
-        except sqlite3.OperationalError as exc:
-            logger.warning("Could not recreate index on %s after NOT NULL relax (%s): %s", table, sql, exc)
-    logger.info("Relaxed legacy NOT NULL constraints on %s%s", table, f" ({', '.join(columns)})")
-
-
 def init_schema(conn: sqlite3.Connection) -> None:
-    from .labels import _LABEL_MODULE_COLUMNS, backfill_group_rows, backfill_label_modules, migrate_spaces_to_groups
-    from .sync import backfill_server_sync_writes
-    from .contacts import migrate_archived_contact_label, migrate_legacy_contact_address, migrate_legacy_contact_phone_email
-    from .pages import migrate_label_page_type
+    from .labels import backfill_group_rows
     from .notebook import seed_builtin_notebook_fields
+    from .sync import backfill_server_sync_writes
+    from ..migrations import CUROTRACK_MOVED, applied_numbers, is_new, start_new
+
+    if is_new(conn):
+        start_new(conn)  # Curodav 5.9.0's schema in one step (decisions D38)
     conn.executescript(SCHEMA_SQL)
-    from ..migrations import CUROTRACK_MOVED, applied_numbers
 
     if CUROTRACK_MOVED not in applied_numbers(conn):
         conn.executescript(LEGACY_LIBRARY_SQL)
-    _ensure_column(conn, "tasks", "deleted_at", "TEXT")
-    _ensure_column(conn, "events", "deleted_at", "TEXT")
-    _ensure_column(conn, "contacts", "deleted_at", "TEXT")
-    _ensure_column(conn, "events", "exdates_json", "TEXT NOT NULL DEFAULT '[]'")
-    # 1.6 ("Generalized recurrence and the non-working-day policy") -- see
-    # the `events` CREATE TABLE comment above for the model.
-    _ensure_column(conn, "events", "holiday_calendar", "TEXT")
-    _ensure_column(conn, "events", "exclude_saturday", "INTEGER NOT NULL DEFAULT 0")
-    _ensure_column(conn, "events", "exclude_sunday", "INTEGER NOT NULL DEFAULT 0")
-    # Same 1.6 subsection -- see schedule_holidays' own CREATE TABLE
-    # comment for why every pre-existing holiday keeps working unchanged
-    # under the 'Default' calendar name.
-    _ensure_column(conn, "schedule_holidays", "calendar_name", "TEXT NOT NULL DEFAULT 'Default'")
-    # Phase 1 (label-space rework): task_lists/calendars/addressbooks and
-    # every href/etag/*_path/raw_ics/raw_vcard column are no longer part
-    # of SCHEMA_SQL for a brand-new database. An *existing* cache.sqlite
-    # from before this migration still physically has those tables/columns
-    # on disk (CREATE TABLE IF NOT EXISTS never drops anything) -- that's
-    # deliberate, not an oversight: scripts/migrate_labels.py reads them
-    # directly via raw SQL to backfill object_labels before anyone decides
-    # to reclaim the disk space by hand. Nothing in this module's own
-    # code path (upserts/getters below) references those old
-    # tables/columns anymore.
-    #
-    # Contact photo, same "column added after the table already existed on
-    # disk" situation exdates_json was in for events. No index needed
-    # (never queried by, just read/written per-row), so no landmine here.
-    _ensure_column(conn, "contacts", "photo_b64", "TEXT")
-    _ensure_column(conn, "contacts", "photo_type", "TEXT")
-    _ensure_column(conn, "contacts", "photo_version", "TEXT")
-    _ensure_column(conn, "contacts", "title", "TEXT")
-    _ensure_column(conn, "contacts", "pseudonym", "TEXT")
-    _ensure_column(conn, "contacts", "role", "TEXT")
-    migrate_legacy_contact_phone_email(conn)
-    migrate_legacy_contact_address(conn)
-    _ensure_column(conn, "contacts", "birthday", "TEXT")
-    _ensure_column(conn, "contacts", "archived_at", "TEXT")
-    # A draft is the buffer row behind an unsaved new-contact form (so a photo
-    # can be uploaded and cropped before Save). It never syncs and never shows
-    # in lists or search; Save turns it into a real contact, anything else
-    # deletes it.
-    _ensure_column(conn, "contacts", "is_draft", "INTEGER NOT NULL DEFAULT 0")
-    # Schedule class -> contact link, same "column added after the table
-    # already existed on disk" situation as the others above. Guarded on
-    # table existence (unlike every other _ensure_column call here) because
-    # 1.6 dropped `schedule_classes` from SCHEMA_SQL entirely -- a brand-new
-    # database never has this table, and _ensure_column's own ALTER TABLE
-    # would error against a table that doesn't exist. Only a pre-1.6
-    # cache.sqlite that still physically carries the table (see that
-    # table's own removal note above) needs this.
-    if _table_exists(conn, "schedule_classes"):
-        _ensure_column(conn, "schedule_classes", "professor_contact_uid", "TEXT")
-    # Phase 2 (label-space rework): schedule_classes.project_uid is GONE --
-    # a class's optional project link is now an object_labels row
-    # (object_type='schedule_class', see scripts/migrate_schedule_classes_
-    # to_events.py). Existing databases from before this migration still
-    # physically carry the column (never force-dropped, same "don't touch
-    # old data automatically" convention as every other Phase 1/2 column
-    # removal in this file) -- nothing in this module's own code reads/
-    # writes it anymore.
-    # Timeline view (Phase 11) -- see timeline_layout.py's module
-    # docstring for the full rationale. `timeline_lane` is a task's
-    # explicit, user-dragged manual row placement (desktop:
-    # `Object.details["timeline_lane"]`; this app has no generic details
-    # blob on tasks, so it's a plain nullable column instead -- same "flat
-    # column, not a JSON blob" convention this file already uses
-    # throughout). Phase 1 drops `task_lists`, which used to own the
-    # per-list swimlane row-name map (`timeline_row_names_json`) -- there
-    # is currently only one implicit swimlane grid until Phase 3 gives
-    # Timeline a label-based grouping to replace it (see
-    # routers/timeline.py).
-    _ensure_column(conn, "tasks", "timeline_lane", "INTEGER")
-    # Side work (post-1.1) -- Importance/Urgency's explicit per-task axes
-    # are gone: both are now purely computed from label rules + temporal
-    # state (src/derived_state.py), never manually set, so a database that
-    # still physically carries the 1.1 `importance`/`urgency` columns has
-    # them dropped outright here -- a deliberate exception to this file's
-    # usual "never force-drop old data" convention (see `_drop_column`'s
-    # own docstring), decided because a stale explicit value left inert
-    # would otherwise keep influencing filters/sort through the ORDER BY
-    # clauses below if a future change ever re-read it by accident.
-    _drop_column(conn, "tasks", "importance")
-    _drop_column(conn, "tasks", "urgency")
-    _ensure_column(conn, "tasks", "completed_at", "TEXT")
-    _ensure_column(conn, "dashboard_widgets", "group_uid", "TEXT")
-    # Phase 2 (label-space rework): dashboard_widgets.space_uid/project_uid
-    # collapse to one `label_name` column (see the CREATE TABLE comment
-    # above). Existing databases keep the old space_uid/project_uid columns
-    # physically present (never force-dropped), but nothing in this module
-    # reads/writes them anymore -- only `label_name`.
-    _ensure_column(conn, "dashboard_widgets", "label_name", "TEXT")
-    _ensure_column(conn, "label_config", "generate_space", "INTEGER NOT NULL DEFAULT 0")
-    _ensure_column(conn, "label_config", "dashboard_preset_json", "TEXT")
-    _ensure_column(conn, "label_config", "abbreviation", "TEXT")
-    # 1.1 (virtual & derived states) -- label behavior rules that used to
-    # feed the Importance/Urgency derivation, a feature since removed
-    # outright (see the label_config CREATE TABLE comment above).
-    _ensure_column(conn, "label_config", "importance", "INTEGER")
-    _ensure_column(conn, "label_config", "urgency_threshold_days", "INTEGER")
-    # 1.3 (Project-enabled label stack) -- see the label_config CREATE
-    # TABLE comment above for the model.
-    _ensure_column(conn, "label_config", "is_project", "INTEGER NOT NULL DEFAULT 0")
-    _ensure_column(conn, "label_config", "start_date", "TEXT")
-    _ensure_column(conn, "label_config", "end_date", "TEXT")
-    _ensure_column(conn, "label_config", "archived_at", "TEXT")
-    for col, decl in _LABEL_MODULE_COLUMNS:
-        _ensure_column(conn, "label_config", col, decl)
-    _ensure_column(conn, "tasks", "target_per_day", "REAL NOT NULL DEFAULT 1")
-    _ensure_column(conn, "tasks", "habits_per_period", "INTEGER")
-    _ensure_column(conn, "task_completions", "note", "TEXT")
-    _ensure_column(conn, "tasks", "habit_unit", "TEXT")
-    _ensure_column(conn, "tasks", "habit_kind", "TEXT")
-    _ensure_column(conn, "tasks", "is_habit", "INTEGER NOT NULL DEFAULT 0")
-    _ensure_column(conn, "tasks", "reminder_time", "TEXT")
-    _ensure_column(conn, "tasks", "habit_icon", "TEXT")
-    _ensure_column(conn, "tasks", "habit_color", "TEXT")
-    _ensure_column(conn, "task_completions", "value", "REAL NOT NULL DEFAULT 1")
-    _ensure_column(conn, "tasks", "holiday_calendar", "TEXT")
-    _ensure_column(conn, "tasks", "exclude_saturday", "INTEGER NOT NULL DEFAULT 0")
-    _ensure_column(conn, "tasks", "exclude_sunday", "INTEGER NOT NULL DEFAULT 0")
-    # 1.4 (Work allocations) -- see the event_task_relations CREATE TABLE
-    # comment above for the model.
-    _ensure_column(conn, "event_task_relations", "is_work_allocation", "INTEGER NOT NULL DEFAULT 0")
-    _ensure_column(conn, "event_task_relations", "hours_estimate", "REAL")
-    _ensure_column(conn, "event_task_relations", "difficulty", "TEXT")
-    _ensure_column(conn, "event_task_relations", "own_title", "INTEGER NOT NULL DEFAULT 0")
-    _ensure_column(conn, "event_task_relations", "kind", "TEXT")
+    # Values an old vCard import wrote as the text None.
     conn.execute("UPDATE contacts SET org = NULL WHERE org = 'None'")
     conn.execute("UPDATE contacts SET phone = NULL WHERE phone = 'None'")
     conn.execute("UPDATE contacts SET email = NULL WHERE email = 'None'")
@@ -285,27 +55,8 @@ def init_schema(conn: sqlite3.Connection) -> None:
     conn.execute("UPDATE events SET meeting_url = NULL WHERE meeting_url = 'None'")
     conn.execute("UPDATE events SET recurrence = NULL WHERE recurrence = 'None'")
     conn.execute("UPDATE tasks SET recurrence = NULL WHERE recurrence = 'None'")
-    _ensure_column(conn, "habits", "archived_at", "TEXT")
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_habits_archived ON habits(archived_at)")
-    _ensure_column(conn, "habits", "holiday_calendar", "TEXT")
-    _ensure_column(conn, "habits", "exclude_saturday", "INTEGER NOT NULL DEFAULT 0")
-    _ensure_column(conn, "habits", "exclude_sunday", "INTEGER NOT NULL DEFAULT 0")
-    _ensure_column(conn, "task_completions", "task_uid", "TEXT")
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_task_completions_task ON task_completions(task_uid)")
-    _relax_legacy_not_null(conn, "events", ("href", "etag", "calendar_path"))
-    _relax_legacy_not_null(conn, "tasks", ("href", "etag", "calendar_path", "list_path"))
-    _relax_legacy_not_null(conn, "contacts", ("href", "etag", "addressbook_path"))
-    _ensure_column(conn, "published_lists", "visibility", "TEXT NOT NULL DEFAULT 'private'")
-    _ensure_column(conn, "published_lists", "public_token", "TEXT")
-    _ensure_column(conn, "label_groups", "page_type", "TEXT NOT NULL DEFAULT 'sections'")
-    _ensure_column(conn, "published_lists", "contact_name_field", "TEXT NOT NULL DEFAULT 'full_name'")
     backfill_server_sync_writes(conn)
-    backfill_label_modules(conn)
-    migrate_label_page_type(conn)
-    migrate_spaces_to_groups(conn)
     backfill_group_rows(conn)
-    migrate_archived_contact_label(conn)
-    _ensure_column(conn, "notebook_field_config", "builtin", "INTEGER NOT NULL DEFAULT 0")
     seed_builtin_notebook_fields(conn)
     from .. import migrations
     migrations.run(conn)  # without the plugins' databases: old migrations must find only this one's tables (194 opens Curotrack's)
