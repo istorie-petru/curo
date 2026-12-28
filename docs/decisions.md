@@ -655,5 +655,6 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - A plugin's code moves into `webapp/src/plugins/<key>/`, as István asked (plugin folders inside webapp/, not the rewrite/ tree).
   The plugin switches that were src/plugins.py are now the package's `__init__.py`, so `from . import plugins` still works.
 - Purse is first: purse_db, finance, finance_pages, finance_stats and routers/finance became plugins/purse/db.py, finance.py,
-  pages.py, stats.py and router.py. table_owners gives Purse `plugins/purse/*.py`. The other plugins follow one at a time, and
+  pages.py, stats.py and router.py. table_owners gives Purse `plugins/purse/*.py`. Curocast followed (db, feeds, feed_parse,
+  collections, podcasts, router, api). The backend rules (no SQL, no wall clock in routers) also walk each plugin's router and api. The other plugins follow one at a time, and
   rewrite/ goes once they are all moved.

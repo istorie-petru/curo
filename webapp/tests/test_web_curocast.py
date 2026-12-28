@@ -2,7 +2,7 @@
 
 import pytest
 
-from src import feeds
+from src.plugins.curocast import feeds
 from tests.test_feeds import PAGE, RSS, fake
 from tests.test_music import client  # noqa: F401
 

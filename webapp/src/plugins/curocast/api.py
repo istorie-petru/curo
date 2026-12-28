@@ -9,13 +9,14 @@ from typing import Annotated, Any
 
 from fastapi import Body, Depends, HTTPException, Query, Request, Response
 
-from .. import api_contract, access_tokens, api_activity, feeds
-from ..log import get_logger
-from ..api_auth import require
-from ..api_contract import takes
-from ..api_models import bodies
-from ..api_models import feeds as m
-from ..deps import get_db
+from ... import api_contract, access_tokens, api_activity
+from . import feeds
+from ...log import get_logger
+from ...api_auth import require
+from ...api_contract import takes
+from ...api_models import bodies
+from ...api_models import feeds as m
+from ...deps import get_db
 
 logger = get_logger(__name__)
 router = api_contract.router("/api/v1")

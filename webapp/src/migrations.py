@@ -133,7 +133,7 @@ def _plack_collection_parts(conn: sqlite3.Connection) -> None:
 
 
 def _podcast_columns(conn: sqlite3.Connection) -> None:
-    from . import curocast_db
+    from .plugins.curocast import db as curocast_db
 
     curocast_db.podcast_columns(conn)
 

@@ -13,6 +13,7 @@ from src import auth, main
 from tests.route_walk import every_route
 
 ROUTERS = Path(__file__).resolve().parents[2] / "src" / "routers"
+SRC = ROUTERS.parent
 PUBLIC_ROUTE_PREFIXES = ("/static", "/public/")
 PUBLIC_ROUTES = {"/login", "/health"}
 # OAuth discovery, registration and token exchange are public by design (RFC 8414, 9728, 7591, 6749); every other API
@@ -27,13 +28,17 @@ def _code(path: Path) -> str:
     return "\n".join(line.split("#", 1)[0] for line in text.splitlines())
 
 
-@pytest.mark.parametrize("router", sorted(ROUTERS.glob("*.py")), ids=lambda p: p.name)
+# The routers of Curo, and each plugin's own (plugins/<key>/router.py and api.py, MG-1).
+EVERY_ROUTER = sorted([*ROUTERS.glob("*.py"), *SRC.glob("plugins/*/router*.py"), *SRC.glob("plugins/*/api*.py")])
+
+
+@pytest.mark.parametrize("router", EVERY_ROUTER, ids=lambda p: p.relative_to(SRC).as_posix())
 def test_routers_run_no_sql(router):
     assert not re.search(r"\.(execute|executemany|executescript)\(", _code(router)), \
         f"{router.name} must call a db accessor instead of running SQL"
 
 
-@pytest.mark.parametrize("router", sorted(ROUTERS.glob("*.py")), ids=lambda p: p.name)
+@pytest.mark.parametrize("router", EVERY_ROUTER, ids=lambda p: p.relative_to(SRC).as_posix())
 def test_routers_do_not_read_the_wall_clock(router):
     assert not re.search(r"date\.today\(\)|datetime\.(now|utcnow)\(|time\.time\(\)", _code(router)), \
         f"{router.name} must use src.clock"
@@ -116,7 +121,7 @@ F_STRING_SQL_FILES = {
     "db/organisations.py",  # reviewed 2026-12-18: placeholder lists and a fixed CASE fragment only
     "study_page.py", "tags.py", "university_plan.py", "book_annotations.py",
     "music.py", "explorer_music.py", "files_tree.py", "explorer_files.py",  # reviewed 2026-11-28: fixed table/column lists and code-side WHERE fragments only
-    "feeds.py",  # reviewed 2026-12-06: column names come from a fixed tuple and WHERE fragments are literals joined in code, every value is bound
+    "plugins/curocast/feeds.py",  # reviewed 2026-12-06: column names come from a fixed tuple and WHERE fragments are literals joined in code, every value is bound
     "art.py", "art_edit.py", "art_images.py",  # reviewed 2026-12-01: table and column names are the modules' own tuples and dict keys, never request keys
     "apps/captures/store.py", "apps/captures/timeline.py", "apps/captures/albums.py",  # reviewed 2026-12-07: only "?" placeholder lists and code-side WHERE fragments built from literals; every value is bound
     "apps/captures/search.py", "apps/captures/folders.py",  # reviewed 2026-12-08: code-side WHERE fragments and the shown filter only; every value is bound
@@ -133,7 +138,7 @@ F_STRING_SQL_FILES = {
     "curonotes_db.py",  # reviewed 2026-12-28: the schema is a database alias plugin_db gives; no values
     "note_search.py",  # reviewed 2026-12-28: the schema comes from PRAGMA database_list, the body column from table_info; no values
     "notes_interface.py",  # reviewed 2026-12-28: fixed WHERE parts and ORDER BY chosen in code; every value is a parameter
-    "podcasts.py", "curocast_db.py", "feeds_collections.py",  # reviewed 2026-12-26: WHERE and ORDER fragments are literals picked in code, table and column names from the module's own dict; every value is bound
+    "plugins/curocast/podcasts.py", "plugins/curocast/db.py", "plugins/curocast/collections.py",  # reviewed 2026-12-26: WHERE and ORDER fragments are literals picked in code, table and column names from the module's own dict; every value is bound
     "apps/split_plan.py",  # reviewed 2026-12-23: table names from table_owners and sqlite_master, column counts from PRAGMA; read-only hub
     "module_kit.py",  # reviewed 2026-12-06: only "?" placeholder lists and code-side WHERE and ORDER fragments; every value is bound
 }

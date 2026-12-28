@@ -9,7 +9,8 @@ import httpx
 import pytest
 from PIL import Image
 
-from src import db, feed_parse, feeds, plack_web, podcasts
+from src import db, plack_web
+from src.plugins.curocast import feed_parse, feeds, podcasts
 from tests.test_feeds import RSS, fake
 from tests.test_music import client  # noqa: F401
 
@@ -55,7 +56,8 @@ def test_a_feed_with_audio_is_a_podcast_with_episodes_lengths_and_a_picture():
 def test_a_curocast_database_made_without_the_podcast_columns_gets_them(tmp_path):
     import sqlite3
 
-    from src import curocast_db, plugin_db
+    from src.plugins.curocast import db as curocast_db
+    from src import plugin_db
 
     path = tmp_path / "curocast.sqlite"
     conn = sqlite3.connect(path)

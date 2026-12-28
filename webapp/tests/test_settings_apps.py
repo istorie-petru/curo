@@ -6,7 +6,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db as store, feeds, modules
+from src import db as store, modules
+from src.plugins.curocast import feeds
 from src.texign import settings as texign_settings
 from tests.test_feeds import RSS, db as feeds_db, fake
 

@@ -24,8 +24,9 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
-from . import feeds, link_preview
-from .log import get_logger
+from . import feeds
+from ... import link_preview
+from ...log import get_logger
 
 logger = get_logger(__name__)
 FOLDER = ("plugins", "curocast", "covers")
@@ -239,7 +240,7 @@ def stream(conn: sqlite3.Connection, uid: str, range_header: str = "") -> Stream
 
 def _folder(conn: sqlite3.Connection) -> Path:
     row = conn.execute("PRAGMA database_list").fetchone()
-    from . import config
+    from ... import config
 
     base = Path(row[2]).parent if row and row[2] else config.default_db_path().parent
     return base.joinpath(*FOLDER)
@@ -251,7 +252,7 @@ def cover_path(conn: sqlite3.Connection, uid: str) -> Path | None:
 
 
 def _fetch_cover(conn: sqlite3.Connection, uid: str, url: str, get: feeds.Getter | None = None) -> bytes | None:
-    from . import media_metadata
+    from ... import media_metadata
 
     try:
         status, body, _, _ = (get or feeds.http_get)(url, {"Accept": "image/*"})
@@ -272,7 +273,7 @@ def _fetch_cover(conn: sqlite3.Connection, uid: str, url: str, get: feeds.Getter
 
 def _track_entry(conn: sqlite3.Connection, source: sqlite3.Row) -> str:
     """The Curotrack entry that lists this show: the one it had, else a Podcast entry of the same name (followed before), else a new one."""
-    from . import api_library, db
+    from ... import api_library, db
 
     if source["track_uid"] and db.get_citation_raw(conn, source["track_uid"]) is not None:
         return source["track_uid"]
@@ -291,7 +292,7 @@ def _track_entry(conn: sqlite3.Connection, source: sqlite3.Row) -> str:
 def followed(conn: sqlite3.Connection, uid: str, get: feeds.Getter | None = None) -> None:
     """After a podcast was followed or fetched: its picture kept once, its Curotrack entry there and In progress, the counts current.
     Never fails the follow: what goes wrong is logged."""
-    from . import api_library, db
+    from ... import api_library, db
 
     source = conn.execute("SELECT * FROM feed_sources WHERE uid = ? AND deleted_at = ''", (uid,)).fetchone()
     if source is None:
@@ -316,7 +317,7 @@ def followed(conn: sqlite3.Connection, uid: str, get: feeds.Getter | None = None
 
 def sync_track(conn: sqlite3.Connection, uid: str) -> None:
     """Curotrack's progress for the show: episodes heard out of those Curocast keeps."""
-    from . import db
+    from ... import db
 
     row = conn.execute("SELECT s.track_uid, COUNT(i.uid), COALESCE(SUM(i.played = 1), 0) FROM feed_sources s LEFT JOIN feed_items i ON i.source_uid = s.uid "
                        "WHERE s.uid = ? GROUP BY s.uid", (uid,)).fetchone()
@@ -327,7 +328,7 @@ def sync_track(conn: sqlite3.Connection, uid: str) -> None:
 
 def unfollowed(conn: sqlite3.Connection, source: dict[str, Any]) -> None:
     """A podcast no longer followed stays in Curotrack, marked Dropped if it was In progress (data is never taken away)."""
-    from . import api_library, db
+    from ... import api_library, db
 
     entry = db.get_citation_raw(conn, source["track_uid"]) if source.get("track_uid") else None
     if entry and entry.get("status") == "current":

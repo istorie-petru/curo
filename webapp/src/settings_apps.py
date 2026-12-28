@@ -86,7 +86,7 @@ def captures(conn: sqlite3.Connection, db_path: Path | str) -> dict[str, Any]:
 
 def feeds(conn: sqlite3.Connection) -> dict[str, Any]:
     """Settings > Core > Feeds: how many feeds are followed and what a new one starts with."""
-    from . import feeds as store
+    from .plugins.curocast import feeds as store
 
     chosen = store.new_defaults(conn)
     return {"sources": len(store.list_sources(conn)),

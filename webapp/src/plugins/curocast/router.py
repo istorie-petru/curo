@@ -14,8 +14,8 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 
-from .. import feeds, feeds_collections, podcasts
-from ..deps import get_db, templates
+from . import feeds, collections as feeds_collections, podcasts
+from ...deps import get_db, templates
 
 router = APIRouter(tags=["curocast"])
 _STATUS = {"invalid": 400, "not_found": 404, "conflict": 409, "exists": 409, "unreachable": 502, "not_a_feed": 422}

@@ -172,7 +172,7 @@ async def lifespan(app: FastAPI):
     from . import syncthing_service
 
     syncthing_stop = syncthing_service.start_scheduler(settings.db_path)
-    from . import feeds
+    from .plugins.curocast import feeds
 
     feeds_stop = feeds.start_scheduler(settings.db_path)
     from . import maintenance
@@ -329,7 +329,8 @@ def create_app() -> FastAPI:
     app.include_router(settings_two_step.router)
     app.include_router(settings_backups.router)
     app.include_router(settings_language.router)
-    from .routers import api_art, api_clients, api_contacts, api_crashes, api_feeds, api_hub, api_music, api_music_care, api_habits, api_notebook, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video, mcp as mcp_router, oauth, sync_pipe, web_tokens
+    from .routers import api_art, api_clients, api_contacts, api_crashes, api_hub, api_music, api_music_care, api_habits, api_notebook, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video, mcp as mcp_router, oauth, sync_pipe, web_tokens
+    from .plugins.curocast import api as api_feeds
 
     app.include_router(oauth.router)
     app.include_router(web_tokens.router)

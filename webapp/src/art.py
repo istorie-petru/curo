@@ -338,7 +338,7 @@ def counts(conn: sqlite3.Connection) -> dict[str, int]:
 
 def link_cover_path(conn: sqlite3.Connection, link_uid: str, size: int = 0) -> Path:
     """The file of a saved link's cover (a picture of the collection); KeyError when the link has none."""
-    from . import feeds
+    from .plugins.curocast import feeds
 
     cover = feeds.link_cover(conn, link_uid)  # Curocast's link, asked of Curocast (MG-3)
     if not cover:

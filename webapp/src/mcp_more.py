@@ -20,7 +20,7 @@ TEXT_SUFFIXES = (".md", ".markdown", ".txt", ".csv", ".json", ".yaml", ".yml", "
 
 def _guard(run: Callable[[], Any]) -> Any:
     """A feeds, music or picture error as an EditError, so the connector answers it as a tool error."""
-    from .feeds import FeedsError
+    from .plugins.curocast.feeds import FeedsError
 
     try:
         return run()
@@ -54,38 +54,38 @@ def save_transaction(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, A
 # ---- Feeds ----
 
 def articles(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.list_items(conn, source=a.get("feed", ""), state=a.get("state") or "unread", q=a.get("q", ""),
                                            before=a.get("cursor", ""), limit=max(1, min(int(a.get("limit") or 30), 100))))
 
 
 def mark_article(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.mark_item(conn, a["uid"], {k: a[k] for k in ("read", "starred") if k in a}))
 
 
 def feeds_list(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return {"items": feeds.list_sources(conn)}
 
 
 def follow_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.add_source(conn, a["url"], {k: a[k] for k in ("title", "keyword", "importance") if k in a}))
 
 
 def links(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return {"items": feeds.list_links(conn, q=a.get("q", ""), keyword=a.get("keyword", ""), sensitive=False)[:max(1, min(int(a.get("limit") or 50), 200))]}
 
 
 def save_link(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.save_link(conn, uid=a.get("uid", ""), fields={k: a[k] for k in ("url", "title", "keywords", "note") if k in a}))
 

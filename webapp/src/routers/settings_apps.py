@@ -8,7 +8,8 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 
-from .. import feeds, settings_apps
+from ..plugins.curocast import feeds
+from .. import settings_apps
 from ..deps import get_db, templates
 from ..texign import settings as texign_settings
 

@@ -20,8 +20,9 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
-from . import feed_parse, link_preview
-from .log import get_logger
+from . import feed_parse
+from ... import link_preview
+from ...log import get_logger
 
 logger = get_logger(__name__)
 IMPORTANCE = ("high", "medium", "low")
@@ -384,7 +385,7 @@ def _link(row: sqlite3.Row) -> dict[str, Any]:
 
 def sensitive_keywords(conn: sqlite3.Connection) -> set[str]:
     """The keywords that make a link NSFW, lower case: NSFW itself and every Pineart keyword marked sensitive."""
-    from . import art
+    from ... import art
 
     return {"nsfw"} | {name.lower() for name in art.sensitive_tag_names(conn)}
 
@@ -522,14 +523,14 @@ def export_opml(conn: sqlite3.Connection) -> bytes:
 
 def start_scheduler(db_path) -> "threading.Event":
     """Fetches the sources that are due, every five minutes, the first pass a minute after start."""
-    from . import db
+    from ... import db
 
     stop = threading.Event()
 
     def loop() -> None:
         if stop.wait(60):
             return
-        from . import heartbeat
+        from ... import heartbeat
 
         while True:
             heartbeat.beat("feeds", 600)  # up to 40 slow sources a pass

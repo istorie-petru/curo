@@ -89,7 +89,7 @@ def tables_of(owner: str) -> list[str]:
 FILES: dict[str, tuple[str, ...]] = {
     "sound": ("music*.py", "explorer_music.py", "curosound_db.py", "routers/sound.py", "routers/music.py", "routers/api_music*.py"),
     "purse": ("plugins/purse/*.py", "routers/api_finance*.py"),
-    "curocast": ("feeds*.py", "podcasts.py", "curocast_db.py", "routers/curocast*.py", "routers/feeds*.py", "routers/api_feeds*.py"),
+    "curocast": ("plugins/curocast/*.py",),
     "documents": ("texign/*.py", "documents_db.py"),
     "curodemic": ("university*.py", "academic*.py", "teaching*.py", "sources*.py", "curodemic_db.py", "db/entries.py", "entries_history.py", "book_highlight_notes.py", "book_annotations.py", "citation_handles.py", "study_page.py",
                   "routers/teaching*.py", "routers/sources.py", "routers/notebook_highlights.py", "routers/api_university*.py"),

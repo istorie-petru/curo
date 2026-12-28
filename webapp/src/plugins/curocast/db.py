@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from . import plugin_db
+from ... import plugin_db
 
 TABLES = ("feed_sources", "feed_items", "feed_links")
 
@@ -101,7 +101,7 @@ def _podcasts(conn: sqlite3.Connection) -> None:
 
 
 def _collections(conn: sqlite3.Connection) -> None:
-    from .feeds_collections import tables
+    from .collections import tables
 
     tables(conn)
 
