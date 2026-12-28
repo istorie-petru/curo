@@ -23,7 +23,10 @@ import org.curodav.sdk.api.MusicTracks
  * answer into them, and `body()` turns them into what the server takes.
  */
 
-/** One track of the music folder. `path` names it for good; `id` is the server's present number for streaming it. */
+/**
+ * One track of the music folder. `path` names it for good; calls and addresses name it by [ref]: its `uid`, or `id` (the server's
+ * present number) in a copy kept before the uid came. `id` leaves with the API's numbers (MG-4).
+ */
 @Serializable
 data class Track(
     val id: Int, val path: String, val title: String = "", val artist: String = "", val albumartist: String = "", val album: String = "",
@@ -31,7 +34,10 @@ data class Track(
     val has_cover: Boolean = false, val version: Long = 0, val plays: Int = 0, val last_played: String? = null, val favourite: Boolean = false,
     /** Decibels that bring the song to an even level, measured by the server; null when it has not measured it (yet). */
     val gain: Double? = null,
-)
+    val uid: String = "",
+) {
+    val ref: String get() = uid.ifEmpty { id.toString() }
+}
 
 @Serializable
 data class TrackList(
@@ -78,7 +84,7 @@ data class ListeningStats(val plays: Int = 0, val seconds: Int = 0, val days: In
 
 
 fun MusicTrack.kept() = Track(id.toInt(), path, title, artist, albumartist, album, track.toInt(), disc.toInt(), date, genre, duration, added_at, has_cover, version,
-    plays.toInt(), last_played.ifEmpty { null }, favourite, gain)
+    plays.toInt(), last_played.ifEmpty { null }, favourite, gain, uid)
 
 fun MusicTracks.kept() = TrackList(items.map { it.kept() }, scannable, moved, artist_pictures, cursor, partial, removed)
 
@@ -105,9 +111,9 @@ fun Rules.body() = MusicRulesBody(artist, genre, year_from?.toLong(), year_to?.t
 
 fun Play.body() = MusicPlayBody(uid, path, at, day, seconds.toDouble())
 
-fun CurodavClient.streamUrl(track: Track) = url("media/music/tracks/${track.id}/stream") + "?v=${track.version}"
+fun CurodavClient.streamUrl(track: Track) = url("media/music/tracks/${track.ref}/stream") + "?v=${track.version}"
 
-fun CurodavClient.trackCoverUrl(track: Track, size: Int = 400) = url("media/music/tracks/${track.id}/cover") + "?size=$size&v=${track.version}"
+fun CurodavClient.trackCoverUrl(track: Track, size: Int = 400) = url("media/music/tracks/${track.ref}/cover") + "?size=$size&v=${track.version}"
 
 /** An artist's own picture; `version` is the time from [TrackList.artist_pictures], so a changed picture is fetched again. */
 fun CurodavClient.artistPictureUrl(name: String, version: Long) =

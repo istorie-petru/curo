@@ -26339,7 +26339,7 @@
   },
   "/api/v1/contacts/{uid}/photo": {
    "get": {
-    "description": "Add `?v=` with the contact's `photo_version` so the phone can keep it.",
+    "description": "Send `v` with the contact's `photo_version` so the phone can keep it.",
     "operationId": "contactPhoto",
     "parameters": [
      {
@@ -26348,6 +26348,18 @@
       "required": true,
       "schema": {
        "title": "Uid",
+       "type": "string"
+      }
+     },
+     {
+      "description": "the contact's photo_version, so a changed photo is fetched again",
+      "in": "query",
+      "name": "v",
+      "required": false,
+      "schema": {
+       "default": "",
+       "description": "the contact's photo_version, so a changed photo is fetched again",
+       "title": "V",
        "type": "string"
       }
      }
@@ -37940,7 +37952,7 @@
   },
   "/api/v1/profile/{kind}": {
    "get": {
-    "description": "`avatar` or `banner`; the caller adds `?v=` with the version from /profile to cache it.",
+    "description": "`avatar` or `banner`; the caller sends `v` with the version from /profile to cache it.",
     "operationId": "profilePicture",
     "parameters": [
      {
@@ -37949,6 +37961,18 @@
       "required": true,
       "schema": {
        "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "description": "the picture's version from /profile, so a changed one is fetched again",
+      "in": "query",
+      "name": "v",
+      "required": false,
+      "schema": {
+       "default": "",
+       "description": "the picture's version from /profile, so a changed one is fetched again",
+       "title": "V",
        "type": "string"
       }
      }

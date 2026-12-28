@@ -573,7 +573,7 @@ export class CurodavApi extends Client {
   changeLink(params, body, options) { return this.call("changeLink", params, body, options); }
   /** Change Task options.headers may name if-match. @param {{uid: string}} params @param {import('./curo-api.types.js').TaskBody} body @returns {Promise<import('./curo-api.types.js').Task>} */
   changeTask(params, body, options) { return this.call("changeTask", params, body, options); }
-  /** Add `?v=` with the contact's `photo_version` so the phone can keep it. @param {{uid: string}} params @returns {Promise<Blob>} */
+  /** Send `v` with the contact's `photo_version` so the phone can keep it. @param {{uid: string, v?: string}} params @returns {Promise<Blob>} */
   contactPhoto(params, options) { return this.call("contactPhoto", params, undefined, options); }
   /** Create Contact @param {import('./curo-api.types.js').ContactBody} body @returns {Promise<import('./curo-api.types.js').Contact>} */
   createContact(body, options) { return this.call("createContact", undefined, body, options); }
@@ -1075,7 +1075,7 @@ export class CurodavApi extends Client {
   phoneCheckin(body, options) { return this.call("phoneCheckin", undefined, body, options); }
   /** The account's name, bio and pictures, plus its theme key, accent hex and interface language so the phone apps can match the web. @returns {Promise<import('./curo-api.types.js').Profile>} */
   profile(options) { return this.call("profile", undefined, undefined, options); }
-  /** `avatar` or `banner`; the caller adds `?v=` with the version from /profile to cache it. @param {{kind: string}} params @returns {Promise<Blob>} */
+  /** `avatar` or `banner`; the caller sends `v` with the version from /profile to cache it. @param {{kind: string, v?: string}} params @returns {Promise<Blob>} */
   profilePicture(params, options) { return this.call("profilePicture", params, undefined, options); }
   /** Read Book @param {{uid: string, hit?: (number|null), section?: (number|null), before?: number, after?: number, edition?: string, format?: string}} params @returns {Promise<import('./curo-api.types.js').BookPassage>} */
   readBook(params, options) { return this.call("readBook", params, undefined, options); }

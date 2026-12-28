@@ -79,8 +79,9 @@ def apps(conn=Depends(get_db), token=Depends(require_token)):
 
 
 @router.get("/profile/{kind}", operation_id="profilePicture", **api_contract.binary("image/jpeg"))
-def profile_picture(kind: str, conn=Depends(get_db), token=Depends(require_token)):
-    """`avatar` or `banner`; the caller adds `?v=` with the version from /profile to cache it."""
+def profile_picture(kind: str, v: str = Query("", description="the picture's version from /profile, so a changed one is fetched again"),
+                    conn=Depends(get_db), token=Depends(require_token)):
+    """`avatar` or `banner`; the caller sends `v` with the version from /profile to cache it."""
     if kind not in ("avatar", "banner"):
         raise HTTPException(404, detail={"error": "not_found", "message": "No such picture."})
     try:

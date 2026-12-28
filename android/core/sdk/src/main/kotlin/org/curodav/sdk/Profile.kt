@@ -1,9 +1,7 @@
 package org.curodav.sdk
 
-import io.ktor.client.call.body
-import io.ktor.client.request.get
-import io.ktor.client.request.parameter
 import kotlinx.serialization.Serializable
+import org.curodav.sdk.api.api
 
 /**
  * The user's one profile, owned by the server. `avatar` and `banner` are the pictures' versions, empty when there is none.
@@ -13,11 +11,10 @@ import kotlinx.serialization.Serializable
 data class Profile(val name: String = "", val bio: String = "", val avatar: String = "", val banner: String = "",
                    val theme: String = "", val accent: String = "")
 
-suspend fun CurodavClient.profile(): Profile = check(http.get(url("profile")) { authorize(this) }).body()
+suspend fun CurodavClient.profile(): Profile = reshape(api.profile(), org.curodav.sdk.api.Profile.serializer(), Profile.serializer())
 
 /** `kind` is "avatar" or "banner". */
-suspend fun CurodavClient.profilePicture(kind: String, version: String): ByteArray =
-    check(http.get(url("profile/$kind")) { authorize(this); parameter("v", version) }).body()
+suspend fun CurodavClient.profilePicture(kind: String, version: String): ByteArray = api.profilePicture(kind, version)
 
 /** Name and picture for a settings page; null when the server cannot be reached or is too old to say. */
 suspend fun Connection.person(): Pair<String, ByteArray?>? {

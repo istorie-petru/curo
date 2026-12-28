@@ -122,7 +122,7 @@ object Extras {
     /** Fills what the song lacks; returns false when the server could not be asked, so a round of [backfill] stops there. */
     suspend fun fill(context: Context, client: CurodavClient, store: MusicStore, track: Track): Boolean {
         if (!lyricsFile(store, track).exists()) {
-            try { keepLyrics(store, track, client.api.musicLyrics(track.id.toString(), again = false).kept()) }
+            try { keepLyrics(store, track, client.api.musicLyrics(track.ref, again = false).kept()) }
             catch (e: java.io.IOException) { return false }
             catch (e: ApiException) { if (e.status != 404) return false }
         }

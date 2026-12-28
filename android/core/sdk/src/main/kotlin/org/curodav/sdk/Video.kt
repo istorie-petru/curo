@@ -24,15 +24,18 @@ data class VideoSubtitle(val id: String, val label: String = "")
 data class VideoFile(
     val id: Int, val kind: String = "film", val title: String = "", val show: String = "", val season: Int = 0, val episode: Int = 0,
     val year: String = "", val duration: Double = 0.0, val position: Double = 0.0, val watched: Boolean = false, val play: String = "direct",
-    val entry: String = "", val version: Long = 0, val subtitles: List<VideoSubtitle> = emptyList(), val state: String = "",
-)
+    val entry: String = "", val version: Long = 0, val subtitles: List<VideoSubtitle> = emptyList(), val state: String = "", val uid: String = "",
+) {
+    /** What calls and addresses name it by: its uid (`id` leaves with the API's numbers, MG-4). */
+    val ref: String get() = uid.ifEmpty { id.toString() }
+}
 
 /** Where the file streams from (Range requests work); [original] sends it as it is, for players that open MKV. Needs [authorization]. */
-fun CurodavClient.videoUrl(id: Int, original: Boolean): String = url("media/videos/$id/file") + if (original) "?original=true" else ""
+fun CurodavClient.videoUrl(ref: String, original: Boolean): String = url("media/videos/$ref/file") + if (original) "?original=true" else ""
 
-fun CurodavClient.videoSubtitleUrl(id: Int, which: String): String = url("media/videos/$id/subtitles/$which")
+fun CurodavClient.videoSubtitleUrl(ref: String, which: String): String = url("media/videos/$ref/subtitles/$which")
 
-fun CurodavClient.videoPosterUrl(id: Int): String = url("media/videos/$id/poster")
+fun CurodavClient.videoPosterUrl(ref: String): String = url("media/videos/$ref/poster")
 
 /*
  * The calls are the generated client's (`client.api.videoList()`, `videoItem`, `videoPrepare`, `videoPlace`); Plack keeps

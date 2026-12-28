@@ -600,3 +600,14 @@ goes public when Curo 6 ships, so everything below points at the public address 
   table): copied, compared row for row, then dropped from Curo's file, as every move since D26.
 - The search index is made in the database its table lives in (`search_index.schema_of`), so the shell keeps one search without
   knowing where a plugin's rows are.
+
+## D40. The phone apps call the server only through the generated client (MG-5, 2026-12-28)
+
+- The SDK's last hand-written requests (browse and search for new things, adding one, the profile, the bell, a contact's photo, a
+  note's text, saving a note, the names, a note's picture, Plack's library page) are the generated client's calls now. The
+  contract already carried what had kept them apart (a block's id, a collection's `part`); the picture routes gained an optional
+  `v`, the version a cache keys on.
+- Left hand-made on purpose: streams written straight to a file (a book, a file download, an upload in parts) and the addresses a
+  player or an image loader opens (songs, videos, covers), which are URLs, not calls.
+- Songs and videos are named by their uid in every call and address (`Track.ref`, `VideoFile.ref`, the uid or, in a copy kept
+  before it came, the number), so the numbers can leave the API (MG-4).
