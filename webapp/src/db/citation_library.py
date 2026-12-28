@@ -183,12 +183,10 @@ def citation_usage(conn: sqlite3.Connection, uid: str) -> dict[str, int]:
     """How many notes, university readings and glossary terms use this entry."""
     from .. import academic_interface
 
-    one = lambda sql: conn.execute(sql, (uid,)).fetchone()[0]
-    return {
-        "notes": one("SELECT count(*) FROM notebook_citations WHERE citation_uid = ?"),
-        "readings": academic_interface.readings_of_entry(conn, uid),
-        "terms": one("SELECT count(*) FROM glossary_term_references WHERE ref_type = 'citation' AND ref_uid = ?"),
-    }
+    from .entries import source_usage
+
+    notes, terms = source_usage(conn, uid)
+    return {"notes": notes, "readings": academic_interface.readings_of_entry(conn, uid), "terms": terms}
 
 
 def files_dir(conn: sqlite3.Connection) -> Path:

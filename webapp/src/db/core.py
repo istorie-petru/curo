@@ -67,7 +67,6 @@ def init_schema(conn: sqlite3.Connection) -> None:
     from .. import module_apps  # noqa: F401  (the modules declare their own schema changes)
     from .. import modules as _modules
     _modules.run_migrations(conn)
-    _ensure_column(conn, "notebook_glossary_terms", "auto", "INTEGER NOT NULL DEFAULT 0")
     conn.commit()
     from .. import plugin_db
 

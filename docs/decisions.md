@@ -588,3 +588,15 @@ goes public when Curo 6 ships, so everything below points at the public address 
   `curo-ctl takeover --final`, so no such database is left to upgrade. The numbers stay known, so a database that has them is
   not taken for one from a newer release.
 - `baseline.sql` is never edited: a change to the schema is a new migration, as before.
+
+## D39. Entries, the glossary and a note's citations are Curodemic's (MG-2 part 1, 2026-12-28)
+
+- The citation system's entries (kinds, fields, subjects, sections, references), the entries a note mentions and the sources it
+  cites live in `plugins/curodemic/curodemic.sqlite` (Curodemic migration 2), with the entries' search index. Their code is
+  `db/entries.py` and `entries_history.py`; `db/notebook.py` keeps only what every note has.
+- Why: these rows mean something only with Curodemic's citation system; with them in the shell, Curonotes and Documents carried
+  tables they never use, and the shell named a plugin's data. The notes themselves move in part 2.
+- A Curodemic that already had its own database before this gets the new tables joined in once (`PluginDB.joined`, a marker per
+  table): copied, compared row for row, then dropped from Curo's file, as every move since D26.
+- The search index is made in the database its table lives in (`search_index.schema_of`), so the shell keeps one search without
+  knowing where a plugin's rows are.

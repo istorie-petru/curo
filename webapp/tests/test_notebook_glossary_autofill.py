@@ -69,7 +69,7 @@ def test_the_autofill_route_reports_what_it_added(conn):
 
 
 def test_embedded_images_are_not_scanned_as_text():
-    from src.db import notebook as nb
+    from src.db import entries as nb
     content = {"blocks": [{"type": "image", "data": {"images": [{"src": "data:image/png;base64,Term3alpha" * 1000, "alt": "plain alt"}], "caption": "A cap"}}]}
     text = nb._extract_notebook_plain_text(content)
     assert "term3alpha" not in text and "plain alt" in text and "a cap" in text
@@ -77,7 +77,7 @@ def test_embedded_images_are_not_scanned_as_text():
 
 def test_detection_by_word_lookup_matches_words_phrases_and_aliases(tmp_path):
     from src import db
-    from src.db import notebook as nb
+    from src.db import entries as nb
     with db.connect(tmp_path / "c.sqlite") as conn:
         for uid, term, aliases in [("a", "Feudalism", []), ("b", "Divine right", []), ("d", "Serfdom", ["villeinage"]), ("e", "Fealty", [])]:
             db.upsert_glossary_term(conn, {"uid": uid, "term": term, "definition": "", "aliases": aliases})
@@ -96,7 +96,7 @@ def test_detection_by_word_lookup_matches_words_phrases_and_aliases(tmp_path):
 
 
 def _found(conn, text):
-    from src.db import notebook as nb
+    from src.db import entries as nb
     return nb._detect_glossary_term_uids(conn, {"blocks": [{"type": "paragraph", "data": {"text": text}}]})
 
 

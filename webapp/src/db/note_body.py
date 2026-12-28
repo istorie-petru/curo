@@ -92,7 +92,6 @@ def _save_note_refs(conn: sqlite3.Connection, uid: str, refs: list[tuple[str, st
 # What each kind of reference is called now, for finding notes whose Markdown still writes an old name.
 _RENAMED_SQL = {
     "note": "SELECT r.note_uid FROM note_refs r JOIN notebook_documents t ON t.uid = r.target WHERE r.kind = 'note' AND t.title != r.name",
-    "entry": "SELECT r.note_uid FROM note_refs r JOIN glossary_terms t ON t.uid = r.target WHERE r.kind = 'entry' AND t.term != r.name",
     "contact": "SELECT r.note_uid FROM note_refs r JOIN contacts t ON t.uid = r.target WHERE r.kind = 'contact' AND t.deleted_at IS NULL "
                "AND r.name != t.full_name AND r.name != t.full_name || ', ' || coalesce(t.org, '')",
     "task": "SELECT r.note_uid FROM note_refs r JOIN tasks t ON t.uid = r.target WHERE r.kind = 'task' AND t.title != r.name",
@@ -114,7 +113,11 @@ def refresh_renamed_references(conn: sqlite3.Connection) -> int:
         except sqlite3.OperationalError:  # a module whose table is not there
             continue
     from .. import sources
+    from .entries import renamed_entry_names
 
+    refs = conn.execute("SELECT note_uid, target, name FROM note_refs WHERE kind = 'entry'").fetchall()
+    renamed = renamed_entry_names(conn, [(r[1], r[2]) for r in refs])  # an entry's name is Curodemic's, asked of it
+    stale.update(r[0] for r in refs if (r[1], r[2]) in renamed)
     handles = sources.handles(conn)  # a source's handle is Curodemic's, asked of it (MG-3)
     stale.update(r[0] for r in conn.execute("SELECT note_uid, target, name FROM note_refs WHERE kind = 'handle'")
                  if r[1] in handles and handles[r[1]] != r[2])

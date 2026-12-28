@@ -40,16 +40,21 @@ NOTES_QUEUE = "INSERT INTO notes_fts_pending(uid) SELECT new.uid WHERE NOT EXIST
 def install(conn: sqlite3.Connection) -> None:
     """Creates every index table and trigger and fills them from the current rows. Safe to run twice."""
     for kind, (table, fts, title, body) in SOURCES.items():
-        conn.execute(f"CREATE VIRTUAL TABLE IF NOT EXISTS {fts} USING fts5(title, body, {TOKENIZE})")
+        schema = schema_of(conn, table)
+        if schema is None:
+            continue
+        conn.execute(f"CREATE VIRTUAL TABLE IF NOT EXISTS {schema}.{fts} USING fts5(title, body, {TOKENIZE})")
         new_values = f"new.rowid, {title.format(r='new')}, {body.format(r='new')}"
-        conn.execute(f"CREATE TRIGGER IF NOT EXISTS {fts}_insert AFTER INSERT ON {table} BEGIN "
+        # A trigger lives in its table's database, and the names in its body are read there too.
+        conn.execute(f"CREATE TRIGGER IF NOT EXISTS {schema}.{fts}_insert AFTER INSERT ON {table} BEGIN "
                      f"INSERT INTO {fts}(rowid, title, body) VALUES ({new_values}); END")
-        conn.execute(f"CREATE TRIGGER IF NOT EXISTS {fts}_delete AFTER DELETE ON {table} BEGIN "
+        conn.execute(f"CREATE TRIGGER IF NOT EXISTS {schema}.{fts}_delete AFTER DELETE ON {table} BEGIN "
                      f"DELETE FROM {fts} WHERE rowid = old.rowid; END")
-        conn.execute(f"CREATE TRIGGER IF NOT EXISTS {fts}_update AFTER UPDATE ON {table} BEGIN "
+        conn.execute(f"CREATE TRIGGER IF NOT EXISTS {schema}.{fts}_update AFTER UPDATE ON {table} BEGIN "
                      f"DELETE FROM {fts} WHERE rowid = old.rowid; INSERT INTO {fts}(rowid, title, body) VALUES ({new_values}); END")
-        conn.execute(f"DELETE FROM {fts}")
-        conn.execute(f"INSERT INTO {fts}(rowid, title, body) SELECT rowid, {title.format(r=table)}, {body.format(r=table)} FROM {table}")
+        conn.execute(f"DELETE FROM {schema}.{fts}")
+        conn.execute(f"INSERT INTO {schema}.{fts}(rowid, title, body) SELECT rowid, {title.format(r='r')}, {body.format(r='r')} "
+                     f"FROM {schema}.{table} r")
     conn.execute(f"CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(uid UNINDEXED, title, body, {TOKENIZE})")
     conn.execute("CREATE TABLE IF NOT EXISTS notes_fts_pending (uid TEXT PRIMARY KEY)")
     # A trigger's own OR IGNORE gives way to the firing statement's conflict policy (an upsert), so the queue insert
@@ -61,6 +66,15 @@ def install(conn: sqlite3.Connection) -> None:
                  "DELETE FROM notes_fts WHERE uid = old.uid; DELETE FROM notes_fts_pending WHERE uid = old.uid; END")
     conn.execute("DELETE FROM notes_fts")
     conn.execute("INSERT OR IGNORE INTO notes_fts_pending(uid) SELECT uid FROM notebook_documents")
+
+
+def schema_of(conn: sqlite3.Connection, table: str) -> str | None:
+    """The database a table lives in: main, or the plugin file it moved to (entries live in Curodemic's)."""
+    for row in conn.execute("PRAGMA database_list"):
+        name = row[1]
+        if name != "temp" and conn.execute(f"SELECT 1 FROM {name}.sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone():
+            return name
+    return None
 
 
 def _strings(value: Any, out: list[str]) -> None:

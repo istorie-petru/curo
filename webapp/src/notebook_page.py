@@ -64,10 +64,10 @@ def _entry_rows(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> list[di
     terms = {t["uid"]: t for t in db.list_glossary_terms(conn)}
     note_space = {n["uid"]: n["space"] or "" for n in db_notebook.notebook_rows(conn)}
     spaces: dict[str, dict[str, int]] = {}
-    for r in conn.execute("SELECT term_uid, notebook_uid FROM notebook_glossary_terms"):
-        name = note_space.get(r["notebook_uid"], "")
+    for term_uid, notebook_uid in db.entries.mentions(conn):
+        name = note_space.get(notebook_uid, "")
         if name:
-            used = spaces.setdefault(r["term_uid"], {})
+            used = spaces.setdefault(term_uid, {})
             used[name] = used.get(name, 0) + 1
     out = []
     for row in rows:

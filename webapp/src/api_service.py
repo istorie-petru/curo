@@ -8,6 +8,7 @@ A note's `revision` is its `updated_at`; a later write must name the revision it
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import timedelta
 from typing import Any
@@ -212,9 +213,10 @@ def get_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     out["media"]["summary"] = c.get("summary") or ""
     out["editions"] = [{k: e.get(k) for k in ("uid", "year", "publisher", "place", "edition", "isbn", "doi", "url", "file_label")}
                        for e in list_editions(conn, uid)]
+    citing = db.entries.notes_citing_source(conn, uid)
     out["notes"] = [{"uid": r["uid"], "title": r["title"]} for r in conn.execute(
-        "SELECT d.uid, d.title FROM notebook_citations nc JOIN notebook_documents d ON d.uid = nc.notebook_uid "
-        "WHERE nc.citation_uid = ? AND d.is_template = 0 ORDER BY d.title COLLATE NOCASE", (uid,))]
+        "SELECT uid, title FROM notebook_documents WHERE uid IN (SELECT value FROM json_each(?)) AND is_template = 0 "
+        "ORDER BY title COLLATE NOCASE", (json.dumps(citing),))]
     return out
 
 

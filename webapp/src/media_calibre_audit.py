@@ -60,8 +60,7 @@ def _touched(conn: sqlite3.Connection, c: dict[str, Any]) -> bool:
     """An entry someone has worked on: a status, rating, progress, own cover or a note that cites it."""
     if c.get("status") or c.get("score") or c.get("progress") or c.get("cover_custom") or c.get("summary_custom"):
         return True
-    return bool(conn.execute("SELECT 1 FROM notebook_citations WHERE citation_uid = ? LIMIT 1", (c["uid"],)).fetchone()
-                or conn.execute("SELECT 1 FROM glossary_term_references WHERE ref_type = 'citation' AND ref_uid = ? LIMIT 1", (c["uid"],)).fetchone())
+    return any(db.entries.source_usage(conn, c["uid"]))
 
 
 def duplicates(conn: sqlite3.Connection, only: str = "") -> dict[str, list[dict[str, Any]]]:

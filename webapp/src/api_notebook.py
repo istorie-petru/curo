@@ -184,9 +184,7 @@ def library(conn: sqlite3.Connection) -> dict[str, Any]:
         sources.append({k: c.get(k) or "" for k in api_library.TEXT_FIELDS} | {
             "uid": c["uid"], "type": c["type"], "authors": c["authors"], "keywords": c["keywords"], "updated_at": c.get("updated_at") or ""})
     entries = []
-    sections: dict[str, list[dict[str, str]]] = {}
-    for r in conn.execute("SELECT term_uid, title, body FROM glossary_term_sections ORDER BY position"):
-        sections.setdefault(r["term_uid"], []).append({"title": r["title"], "text": r["body"]})
+    sections = db.entries.all_sections(conn)
     for t in db.list_glossary_terms(conn):
         entries.append({"uid": t["uid"], "name": t["term"], "kind": t["kind"], "subject": t["subject"] or "", "aliases": t["aliases"],
                         "definition": t["definition"], "sections": sections.get(t["uid"], []), "updated_at": t.get("updated_at") or ""})

@@ -356,3 +356,37 @@ def test_each_plugins_first_migration_makes_what_curos_migrations_make(tmp_path,
         own.close()
     main.close()
     assert not wrong, wrong
+
+
+def test_the_entries_join_curodemics_database_once_it_already_had_its_own(tmp_path):
+    """A Curo whose Curodemic moved before the entries were its own (MG-2): its file has migration 1 only, Curo's database holds the
+    entries. The next start moves just those tables, with their rows and search index, and leaves Curodemic's others alone."""
+    from src import api_service, curodemic_db
+
+    path = tmp_path / "curo.sqlite"
+    with db.connect(path) as conn:
+        conn.execute("INSERT INTO sources (uid, handle, title) VALUES ('src1', 'herbert1965', 'Dune')")
+        conn.commit()
+    own = plugin_db.path_for(_spec("curodemic"), path)
+    with closing(sqlite3.connect(own)) as c:  # as before migration 2
+        for table in (*curodemic_db.ENTRY_TABLES, "entries_fts"):
+            c.execute(f"DROP TABLE {table}")
+        c.execute("DELETE FROM curodemic_migrations WHERE number = 2")
+        c.commit()
+    with closing(sqlite3.connect(path)) as m:
+        m.executescript(curodemic_db.ENTRIES_SQL)
+        m.execute("INSERT INTO glossary_terms (uid, term, definition, kind, created_at, updated_at) "
+                  "VALUES ('g1', 'Arrakis', 'A desert planet', 'Term', 'x', 'x')")
+        m.execute("INSERT INTO notebook_citations (notebook_uid, citation_uid, position, created_at) VALUES ('n1', 'c1', 0, 'x')")
+        m.execute("DELETE FROM app_meta WHERE key LIKE 'plugin_db_moved:curodemic:%' AND key != 'plugin_db_moved:curodemic:book_annotations'")
+        m.commit()
+    _spec("curodemic")._ready.clear()  # as after an update: a new process migrates the file again
+    with db.connect(path) as conn:
+        assert not {"glossary_terms", "notebook_citations", "entries_fts"} & _main_tables(path)
+        assert plugin_db.holds(_spec("curodemic"), conn, "glossary_terms")
+        assert db.get_glossary_term(conn, "g1")["term"] == "Arrakis"
+        assert [r["uid"] for r in api_service.search(conn, "desert", kinds=["entry"])] == ["g1"]
+        assert conn.execute("SELECT handle FROM sources").fetchone()[0] == "herbert1965"
+        assert conn.execute("SELECT count(*) FROM notebook_citations").fetchone()[0] == 1
+    with db.connect(path) as conn:  # a second start moves nothing more
+        assert db.get_glossary_term(conn, "g1")["term"] == "Arrakis"

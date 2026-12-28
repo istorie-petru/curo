@@ -154,7 +154,7 @@ def import_citations_csv(conn, text: str, skip_existing: bool) -> int:
 def import_glossary_csv(conn, text: str, skip_existing: bool) -> int:
     added = 0
     for row in _rows(text):
-        existing = conn.execute("SELECT uid FROM glossary_terms WHERE uid = ?", (row.get("uid", ""),)).fetchone() if row.get("uid") else None
+        existing = db.get_glossary_term(conn, row["uid"]) if row.get("uid") else None
         if existing and skip_existing:
             continue
         db.upsert_glossary_term(conn, {"uid": row.get("uid") or None, "term": row["term"], "definition": row.get("definition", "")})
@@ -162,7 +162,13 @@ def import_glossary_csv(conn, text: str, skip_existing: bool) -> int:
     return added
 
 
-# Flat backup rows: join tables that belong to no single owner, exported under their own keys.
+# Flat backup rows: join tables that belong to no single owner, exported under their own keys. The entries' and the notes' citations
+# are Curodemic's (db/entries.py).
+from .db.entries import (  # noqa: E402, F401
+    glossary_reference_rows, glossary_section_ref_rows, glossary_section_rows, notebook_citation_rows, notebook_glossary_excluded_rows,
+    notebook_glossary_term_rows,
+)
+
 
 def object_label_rows(conn) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT object_type, object_id, label_name FROM object_labels").fetchall()
@@ -193,64 +199,9 @@ def notebook_image_rows(conn) -> list[dict]:
     ]
 
 
-def notebook_citation_rows(conn) -> list[dict[str, Any]]:
-    """Flat join rows (notebook_uid, citation_uid, position, created_at) --
-    same "separate flat export key, not nested under one owning parent"
-    treatment as object_labels above, since a citation can be attached to
-    many documents (not a one-document-owns-it relationship like
-    properties/tags)."""
-    rows = conn.execute(
-        "SELECT notebook_uid, citation_uid, edition_uid, position, created_at FROM notebook_citations"
-    ).fetchall()
-    return [dict(r) for r in rows]
-
-
-def notebook_glossary_term_rows(conn) -> list[dict[str, Any]]:
-    """Flat join rows, same "separate flat export key" treatment as
-        _export_notebook_citations above. `auto` (roadmap item H,
-        session 7) round-trips too, so a restored document doesn't lose the
-        manual-vs-auto-detected distinction on its attached terms.
-    """
-    rows = conn.execute(
-        "SELECT notebook_uid, term_uid, position, created_at, auto FROM notebook_glossary_terms"
-    ).fetchall()
-    return [dict(r) for r in rows]
-
-
-def notebook_glossary_excluded_rows(conn) -> list[dict[str, Any]]:
-    """Flat rows for the auto-detect override table (roadmap item H,
-    session 7) -- same "separate flat export key" treatment as the other
-    glossary join tables. Without this, a restore would lose every
-    "manually removed this false-positive match" override, and the next
-    content save's auto-detect pass would silently re-attach it."""
-    rows = conn.execute(
-        "SELECT notebook_uid, term_uid, created_at FROM notebook_glossary_excluded_terms"
-    ).fetchall()
-    return [dict(r) for r in rows]
-
-
 def note_ref_rows(conn) -> list[dict[str, Any]]:
     """What each name in each note's Markdown points at (db/schema.py, note_refs), so a restored note's links find the same
     targets even where two have the same name."""
     return [dict(r) for r in conn.execute("SELECT note_uid, kind, name, target FROM note_refs ORDER BY note_uid, kind, name")]
 
 
-def glossary_reference_rows(conn) -> list[dict[str, Any]]:
-    """Flat join rows (term_uid, ref_type, ref_uid, position, created_at) --
-        same "separate flat export key" treatment as the two functions above. Raw table rows, not
-        db.list_glossary_term_references' resolved-name shape -- a backup
-        should round-trip the actual stored reference, not a name that was
-        only ever a read-time convenience.
-    """
-    rows = conn.execute(
-        "SELECT term_uid, ref_type, ref_uid, position, created_at, page_start, page_end FROM glossary_term_references"
-    ).fetchall()
-    return [dict(r) for r in rows]
-
-
-def glossary_section_ref_rows(conn) -> list[dict[str, Any]]:
-    return [dict(r) for r in conn.execute("SELECT term_uid, section_key, citation_uid, page_start, page_end FROM glossary_section_refs")]
-
-
-def glossary_section_rows(conn) -> list[dict[str, Any]]:
-    return [dict(r) for r in conn.execute("SELECT uid, term_uid, title, body, position FROM glossary_term_sections")]

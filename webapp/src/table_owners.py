@@ -28,10 +28,9 @@ contacts contact_addresses contact_emails contact_phones contact_social_profiles
 tasks tasks_fts task_checklist_items task_completions task_habit_settings habits habit_entries habit_pauses
 events events_fts event_occurrence_overrides event_series event_task_relations schedule_holidays time_blocks time_allocations time_allocation_tasks
 file_tree file_moves
-notebook_documents notebook_citations notebook_field_config notebook_field_options notebook_folder_readmes notebook_glossary_excluded_terms
-notebook_glossary_terms notebook_image_refs notebook_images notebook_json_archive notebook_links notebook_properties notebook_settings
+notebook_documents notebook_field_config notebook_field_options notebook_folder_readmes
+notebook_image_refs notebook_images notebook_json_archive notebook_links notebook_properties notebook_settings
 note_files note_refs note_template_files note_versions notes_fts notes_fts_pending
-glossary_terms glossary_term_references glossary_term_sections glossary_section_refs entry_kinds entry_kind_fields entry_subjects entries_fts
 """.split()
 
 PLACK = """
@@ -53,6 +52,8 @@ DOCUMENTS = "texign_jobs documents_migrations".split()
 CURODEMIC = """
 university_attendance university_grades university_milestones university_readings university_semesters university_sheet university_slots
 university_topic_classes university_topics university_lessons sources book_annotations book_highlight_blocks book_highlight_notes book_highlight_optout
+glossary_terms glossary_term_references glossary_term_sections glossary_section_refs entry_kinds entry_kind_fields entry_subjects entries_fts
+notebook_citations notebook_glossary_terms notebook_glossary_excluded_terms
 curodemic_migrations
 """.split()
 
@@ -87,7 +88,7 @@ FILES: dict[str, tuple[str, ...]] = {
     "purse": ("finance*.py", "purse_db.py", "routers/finance*.py", "routers/api_finance*.py"),
     "curocast": ("feeds*.py", "podcasts.py", "curocast_db.py", "routers/curocast*.py", "routers/feeds*.py", "routers/api_feeds*.py"),
     "documents": ("texign/*.py", "documents_db.py"),
-    "curodemic": ("university*.py", "academic*.py", "teaching*.py", "sources*.py", "curodemic_db.py", "book_highlight_notes.py", "book_annotations.py", "citation_handles.py", "study_page.py",
+    "curodemic": ("university*.py", "academic*.py", "teaching*.py", "sources*.py", "curodemic_db.py", "db/entries.py", "entries_history.py", "book_highlight_notes.py", "book_annotations.py", "citation_handles.py", "study_page.py",
                   "routers/teaching*.py", "routers/sources.py", "routers/notebook_highlights.py", "routers/api_university*.py"),
     "plack": ("curotrack_*.py", "api_media.py", "book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
               "manga_folder.py", "db/media.py", "db/citation_library.py", "db/citations.py", "routers/plack.py", "routers/api_plack.py", "routers/api_video.py",

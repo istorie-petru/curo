@@ -61,6 +61,15 @@ def _template_database(tmp_path_factory):
             made.backup(conn)
         from src import plugin_databases, plugin_db
 
+        for spec in plugin_db.specs():  # the plugins' files too: rows a new database starts with (Curodemic's first entry kind) are there
+            source, target = plugin_db.path_for(spec, template), plugin_db.path_for(spec, Path(path))
+            if source.exists() and not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with sqlite3.connect(source) as kept, sqlite3.connect(target) as copy:
+                    kept.backup(copy)
+                kept.close()
+                copy.close()
+
         plugin_databases.attach_all(conn, Path(path))  # as the real start: the plugins' new files, and a table one gave up handed on
         plugin_db.move_between(conn)
         from src import files_tree

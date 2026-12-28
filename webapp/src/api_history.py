@@ -67,16 +67,9 @@ def _note(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
             "refs": _rows(conn, "SELECT kind, name, target FROM note_refs WHERE note_uid = ? ORDER BY kind, name", (uid,))}
 
 
-def _entry(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
-    row = conn.execute("SELECT * FROM glossary_terms WHERE uid = ?", (uid,)).fetchone()
-    if row is None:
-        return None
-    return {"row": dict(row), "sections": _rows(conn, "SELECT * FROM glossary_term_sections WHERE term_uid = ? ORDER BY position, rowid", (uid,))}
-
-
 # A plugin's own things register their snapshot and restore from its file (MG-3): Curotrack's entries (curotrack_history),
-# Academic's semesters, disciplines and renames (academic_history), imported at the end of this file.
-SNAPSHOTS: dict[str, Callable[[sqlite3.Connection, Any], Any]] = {"note": _note, "entry": _entry}
+# Academic's semesters, disciplines and renames (academic_history), Curodemic's entries (entries_history), imported at the end of this file.
+SNAPSHOTS: dict[str, Callable[[sqlite3.Connection, Any], Any]] = {"note": _note}
 
 
 def take(conn: sqlite3.Connection, kind: str, key: Any) -> Any:
@@ -122,17 +115,7 @@ def _restore_note(conn: sqlite3.Connection, uid: str, snap: dict[str, Any] | Non
     conn.commit()
 
 
-def _restore_entry(conn: sqlite3.Connection, uid: str, snap: dict[str, Any] | None) -> None:
-    if snap is None:
-        db.delete_glossary_term(conn, uid)
-        return
-    conn.execute("DELETE FROM glossary_term_sections WHERE term_uid = ?", (uid,))
-    _put_rows(conn, "glossary_terms", [snap["row"]])
-    _put_rows(conn, "glossary_term_sections", snap["sections"])
-    conn.commit()
-
-
-RESTORES: dict[str, Callable[[sqlite3.Connection, Any, Any], None]] = {"note": _restore_note, "entry": _restore_entry}
+RESTORES: dict[str, Callable[[sqlite3.Connection, Any, Any], None]] = {"note": _restore_note}
 
 
 # ---- Recording and undoing ----
@@ -284,4 +267,4 @@ def run_tracked(conn: sqlite3.Connection, tool: str, args: dict[str, Any], run: 
 
 
 
-from . import academic_history, curotrack_history  # noqa: E402, F401  (each registers its kinds in SNAPSHOTS and RESTORES)
+from . import academic_history, curotrack_history, entries_history  # noqa: E402, F401  (each registers its kinds in SNAPSHOTS and RESTORES)
