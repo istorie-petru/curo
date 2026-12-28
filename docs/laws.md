@@ -13,8 +13,8 @@ How it fits with the older rules:
 - Curodav's rule documents (copied to `docs/rules/`, prefixes P, F, K, M, B, T, W, G, A, N) and its canon (`docs/canon.md`) still apply to Curo's
   `webapp/`, because Curo is Curodav's code (D1). Where this file speaks, it wins. Where a rule names a Curodav place (port 8000,
   `~/.curodav`, `curodav-ctl`), read Curo's (L8).
-- `CLAUDE.md`'s plugin contract describes the target in `rewrite/`. The running code is `webapp/`, which reaches it plugin by plugin
-  (L1.6). Until then, where the two disagree, L1 says which holds today.
+- `CLAUDE.md`'s plugin contract describes the target. The running code is `webapp/`, whose plugins each have a folder
+  `webapp/src/plugins/<key>/` (MG-1, D44) and reach the rest of the contract plugin by plugin (L1.6). Until then, where the two disagree, L1 says which holds today.
 - Each law says what guards it: a core test, a script, or review only. A law guarded by review only is the first place an audit looks.
 
 ## L1 The shell and its plugins
@@ -23,10 +23,10 @@ How it fits with the older rules:
    Settings, and keeps its data, its database file attached, its API and its MCP tools. Guard: `tests/test_curo_plugins.py`.
 2. Every plugin can be off, the secretary too; with all off, Curo is an empty Home with the way to Settings, Plugins (D4).
 3. A plugin brings what it needs and takes its users along, and the refusal or the cascade names them (D5).
-4. Plugins, their pages and options are listed once, in `webapp/src/plugins.py`. No page, template or script keeps its own list of
+4. Plugins, their pages and options are listed once, in `webapp/src/plugins/__init__.py`. No page, template or script keeps its own list of
    what a plugin shows. Code asks `plugins.page_visible(path)` or `modules.is_enabled(...)`, never compares plugin names itself.
 5. A new route belongs to one plugin's `PAGES`, or to the shell. Guard: review only.
-6. The target (`rewrite/`, `CLAUDE.md`): a plugin lives in `plugins/<key>/` with a manifest, imports no other plugin except the
+6. The target (`CLAUDE.md`): a plugin lives in `webapp/src/plugins/<key>/` (true since MG-1), imports no other plugin except the
    `interface` of what it needs, and the shell never names one. New plugin code is written toward it: one plugin's code in files
    named for it, reaching other plugins through the API or the hub contract (L3.8), not through their tables.
 

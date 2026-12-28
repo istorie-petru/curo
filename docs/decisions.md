@@ -670,3 +670,5 @@ goes public when Curo 6 ships, so everything below points at the public address 
   the like still answer, from the db facade. table_owners' schema files are now each plugin's db.py, so the accessor files
   (media_db, notebook_db...) are scanned like any other. The backend rules (no SQL, no wall clock in routers) also walk each plugin's router and api. The other plugins follow one at a time, and
   rewrite/ goes once they are all moved.
+- With every plugin in its folder, rewrite/ (the first sketch of the shell and its contract) is deleted, as István said (2026-12-28).
+  What is left of the contract (no plugin imports another, the shell names none) is checked in webapp as the joints go.
