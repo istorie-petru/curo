@@ -623,3 +623,13 @@ goes public when Curo 6 ships, so everything below points at the public address 
   (`/music/track/{n}/...`) are not the API and keep the number.
 - Not done here: the second half of the issue, one name for a field that two endpoints spell differently. It needs a list of
   such fields first; none is known to break anything.
+
+## D42. A phone's token ends only after 400 days unused (AP-6, 2026-12-28)
+
+- A personal token (each phone app's, a script's) stops working once it has gone `IDLE_TTL` (400 days) without a call; each
+  call starts the wait again. A phone in use is never signed out (the rule that István is never logged out holds), and a
+  phone lost in a drawer stops opening the account by itself. 400 days matches the connector's rolling refresh, so an app
+  opened once a year keeps working.
+- The rest of AP-6 was already there: the phones keep their token encrypted with the Keystore (AN-10), every app is in
+  Romanian, and failures go through one calm page and status line (AN-7, AN-11). The developer registration is dropped: the
+  apps are installed with adb and from the F-Droid repo.
