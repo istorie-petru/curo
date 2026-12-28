@@ -13,7 +13,7 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from . import api_history, db, media_books, media_metadata, plack_genres
+from . import academic_interface, api_history, db, media_books, media_metadata, plack_genres
 from .log import get_logger
 
 FIND_AT_ONCE = 25  # entries looked up online in one run
@@ -908,19 +908,13 @@ def merge_doubles(conn: sqlite3.Connection, keep: str, others: list[str]) -> dic
                 pass
         if not conn.execute("SELECT 1 FROM book_reading_state WHERE citation_uid = ?", (keep,)).fetchone():
             conn.execute("UPDATE book_reading_state SET citation_uid = ? WHERE citation_uid = ?", (keep, uid))
-        try:
-            conn.execute("UPDATE university_readings SET citation_id = ? WHERE citation_id = ?", (keep, uid))
-        except sqlite3.OperationalError:
-            pass
+        academic_interface.entry_merged(conn, keep, uid)  # Curodemic's readings and sources follow, asked of Curodemic (MG-3)
         if not has_file:
             editions = db.list_editions(conn, uid)
             if editions:
                 conn.execute("UPDATE citation_editions SET citation_uid = ? WHERE uid = ?", (keep, editions[0]["uid"]))
                 has_file = True
-        try:
-            linked = conn.execute("UPDATE sources SET plack_uid = ?, plack_edition = '' WHERE plack_uid = ?", (keep, uid)).rowcount
-        except sqlite3.OperationalError:
-            linked = 0
+        linked = sources.plack_entry_merged(conn, keep, uid)
         conn.commit()
         if linked:
             sources.write_file(conn)

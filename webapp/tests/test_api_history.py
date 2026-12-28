@@ -7,7 +7,7 @@ from datetime import date
 
 import pytest
 
-from src import api_history, api_service, db, mcp_server, university, university_plan as up
+from src import academic_history, api_history, api_service, db, mcp_server, university, university_plan as up
 from src.api_write import EditError
 
 assert university
@@ -175,7 +175,7 @@ def test_every_discipline_read_at_once_is_the_snapshot_of_each(conn):
     conn.execute("INSERT INTO object_labels (object_type, object_id, label_name) VALUES ('task', 'loose', 'biology'), ('contact', 'c1', 'BIOLOGY')")
     conn.commit()
     keys = sorted({(r[0], r[1]) for r in conn.execute("SELECT semester_uid, discipline_tag FROM university_slots")}) + [("nowhere", "Nothing")]
-    at_once = api_history.disciplines(conn, keys)
+    at_once = academic_history.disciplines(conn, keys)
     for key in keys:
         alone = api_history.take(conn, "discipline", list(key))
         assert json.dumps(at_once[key], sort_keys=True, default=str) == json.dumps(alone, sort_keys=True, default=str)

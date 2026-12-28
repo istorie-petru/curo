@@ -436,12 +436,14 @@ def entity_counts(conn: sqlite3.Connection) -> dict[str, int]:
         "event_count": "SELECT COUNT(*) FROM events",
         "task_count": "SELECT COUNT(*) FROM tasks",
         "note_count": "SELECT COUNT(*) FROM notebook_documents",
-        "account_count": "SELECT COUNT(*) FROM finance_accounts",
-        "transaction_count": "SELECT COUNT(*) FROM finance_transactions",
-        "citation_count": "SELECT COUNT(*) FROM citations",
         "glossary_count": "SELECT COUNT(*) FROM glossary_terms",
     }
-    return {key: conn.execute(sql).fetchone()[0] for key, sql in queries.items()}
+    from . import curotrack_interface, finance
+
+    counts = {key: conn.execute(sql).fetchone()[0] for key, sql in queries.items()}
+    accounts, transactions = finance.counts(conn)  # Purse's and Curotrack's own counts, not their tables read from here (MG-3)
+    counts.update(account_count=accounts, transaction_count=transactions, citation_count=curotrack_interface.entry_count(conn))
+    return counts
 
 
 def completed_task_count(conn: sqlite3.Connection) -> int:

@@ -79,4 +79,6 @@ def first_visit(conn: sqlite3.Connection, seen_key: str) -> bool:
     if db.get_app_meta(conn, seen_key):
         return False
     db.set_app_meta(conn, seen_key, "1")
-    return not db.list_notebook_documents(conn) and not conn.execute("SELECT 1 FROM citations LIMIT 1").fetchone()
+    from . import curotrack_interface
+
+    return not db.list_notebook_documents(conn) and not curotrack_interface.has_entries(conn)

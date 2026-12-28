@@ -118,10 +118,6 @@ def sound(conn: sqlite3.Connection) -> dict[str, Any]:
 
 def pineart(conn: sqlite3.Connection) -> dict[str, Any]:
     """Settings > Web apps > Pineart: how many pictures and tags it holds, and what is in its bin."""
-    def count(sql: str) -> int:
-        return conn.execute(sql).fetchone()[0]
+    from . import art
 
-    return {"pictures": count("SELECT COUNT(*) FROM art_items WHERE deleted_at = '' AND version_of = '' AND crop_target = ''"),
-            "tags": count("SELECT COUNT(*) FROM art_tags"),
-            "unused": count("SELECT COUNT(*) FROM art_tags t WHERE NOT EXISTS (SELECT 1 FROM art_item_tags it WHERE it.tag = t.name)"),
-            "binned": count("SELECT COUNT(*) FROM art_items WHERE deleted_at != '' AND version_of = '' AND crop_target = ''")}
+    return art.counts(conn)

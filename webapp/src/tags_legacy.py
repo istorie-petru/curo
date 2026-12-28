@@ -279,8 +279,9 @@ def merge_tags(conn: sqlite3.Connection, name: str, dest: str) -> None:
 def label_renamed(conn: sqlite3.Connection, old: str, new: str) -> None:
     if _has(conn, "label_tags"):
         conn.execute("UPDATE label_tags SET label_name = ? WHERE label_name = ?", (new, old))
-    if _has(conn, "university_semesters"):
-        conn.execute("UPDATE university_semesters SET shelf_name = ? WHERE shelf_name = ? COLLATE NOCASE", (new, old))
+    from . import academic_interface
+
+    academic_interface.shelf_renamed(conn, old, new)
 
 
 def discipline_shelf(conn: sqlite3.Connection) -> str:

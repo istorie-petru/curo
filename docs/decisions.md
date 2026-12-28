@@ -556,3 +556,21 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - **`--final` goes all the way** (István 2026-12-27: "I want a full migration, that could be saved only by the snapshot"). After the
   takeover it deletes Curodav, its leftovers beside it and its user, with the snapshot as the only way back. It checks first that
   nothing of Curo leads into what goes: a shared library, a setting, a link, or a Syncthing folder. It asks for the word `remove`.
+
+## D37. A plugin's tables are read only by the plugin's own code (MG-3, 2026-12-28)
+
+- Before: 49 places in 31 files read another plugin's tables by SQL (`tests/core/table_reach.json`). They worked because every
+  plugin database is attached to one connection, but they tied the plugins together and would break once a plugin moves (MG-1).
+- Now none do, and `table_reach.json` is empty, so a new one fails `tests/core/test_table_reach.py`. The rest of Curo asks:
+  - **Curotrack**: `curotrack_interface.py` (editions, whether an entry exists, counts, titles, kinds and spaces, a space renamed,
+    the old handles for the migrations before 186), `curotrack_history.py` (an entry's undo snapshot), `db/citations.py` (the
+    entry functions that were in `db/notebook.py`).
+  - **Curodemic**: `academic_interface.py` (class series and exam events, a slot, readings, period shelves), `academic_history.py`
+    (the undo snapshots of semesters and disciplines, out of `api_history.py`), `sources.handles` and `sources.plack_entry_merged`,
+    `book_annotations.exists`.
+  - **Purse** `finance.counts` and `account_uid_named`, **Curocast** `feeds.link_cover` and `picture_gone`, **Pineart**
+    `art.sensitive_tag_names` and `art.counts`, **Curosound** `music.find_songs`.
+- Some files belonged to the plugin all along and are now counted as its own: `api_media.py` (Curotrack), `explorer_music.py`
+  (Curosound), `study_page.py` and `citation_handles.py` (Curodemic).
+- Calls between plugins are plain Python calls into the owner's functions, not HTTP: in-process, as fast as the SQL was. In MG-1
+  these files become `plugins/<key>/interface.py`.

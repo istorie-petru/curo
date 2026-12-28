@@ -134,6 +134,18 @@ def set_closed(conn: sqlite3.Connection, uid: str, day: str | None) -> None:
     conn.commit()
 
 
+def counts(conn: sqlite3.Connection) -> tuple[int, int]:
+    """How many accounts and transactions there are."""
+    return (conn.execute("SELECT COUNT(*) FROM finance_accounts").fetchone()[0],
+            conn.execute("SELECT COUNT(*) FROM finance_transactions").fetchone()[0])
+
+
+def account_uid_named(conn: sqlite3.Connection, name: str) -> str | None:
+    """The uid of the account with this name, whatever its letter case."""
+    row = conn.execute("SELECT uid FROM finance_accounts WHERE name = ? COLLATE NOCASE", (name,)).fetchone()
+    return row["uid"] if row else None
+
+
 def validate_account(conn: sqlite3.Connection, data: dict, uid: str | None = None) -> tuple[dict, dict | None]:
     name = (data.get("name") or "").strip()
     if not name:

@@ -185,7 +185,9 @@ def set_slot(conn: sqlite3.Connection, kind: str, target: str, uid: str, box: li
     elif kind == "banner":
         db.set_page_banner(conn, target, {"kind": "upload", **banner_files.store(conn, data, "webp")})
     elif kind == "cover":
-        if conn.execute("SELECT 1 FROM citations WHERE uid = ?", (target,)).fetchone() is None:
+        from . import curotrack_interface
+
+        if not curotrack_interface.entry_exists(conn, target):
             raise KeyError(target)
         db.set_cover(conn, target, data, "custom")
     else:

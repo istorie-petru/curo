@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, BinaryIO
 
 from .. import config, uploads
-from .notebook import _attach_citation_authors
+from .citations import _attach_citation_authors
 
 PAGE_SIZE = 100
 # The files an entry keeps in Curo's own store (no Calibre, or not a book): extension -> (name, media type).
@@ -181,10 +181,12 @@ def find_duplicate(conn: sqlite3.Connection, row: dict[str, Any], exclude_uid: s
 
 def citation_usage(conn: sqlite3.Connection, uid: str) -> dict[str, int]:
     """How many notes, university readings and glossary terms use this entry."""
+    from .. import academic_interface
+
     one = lambda sql: conn.execute(sql, (uid,)).fetchone()[0]
     return {
         "notes": one("SELECT count(*) FROM notebook_citations WHERE citation_uid = ?"),
-        "readings": one("SELECT count(*) FROM university_readings WHERE citation_id = ?"),
+        "readings": academic_interface.readings_of_entry(conn, uid),
         "terms": one("SELECT count(*) FROM glossary_term_references WHERE ref_type = 'citation' AND ref_uid = ?"),
     }
 
@@ -331,7 +333,7 @@ def with_edition(conn: sqlite3.Connection, c: dict[str, Any] | None, edition_uid
 def picker_items(conn: sqlite3.Connection, selected: list[str], q: str = "", limit: int = 30, editions: bool = False) -> list[dict[str, str]]:
     """Options for a server-searched dropdown: the selected entries first, then the best matches, never the whole library.
     With `editions`, a work with several editions also offers each one (`uid@edition`)."""
-    from .notebook import format_citation_display, get_citation
+    from .citations import format_citation_display, get_citation
 
     def label(c: dict[str, Any]) -> str:
         return format_citation_display(c) + (f" [{c['edition_display']}]" if c.get("edition_display") else "")

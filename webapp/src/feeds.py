@@ -384,12 +384,20 @@ def _link(row: sqlite3.Row) -> dict[str, Any]:
 
 def sensitive_keywords(conn: sqlite3.Connection) -> set[str]:
     """The keywords that make a link NSFW, lower case: NSFW itself and every Pineart keyword marked sensitive."""
-    words = {"nsfw"}
-    try:
-        words |= {r[0].lower() for r in conn.execute("SELECT name FROM art_tags WHERE sensitive = 1")}
-    except sqlite3.OperationalError:  # no picture library on this server
-        pass
-    return words
+    from . import art
+
+    return {"nsfw"} | {name.lower() for name in art.sensitive_tag_names(conn)}
+
+
+def link_cover(conn: sqlite3.Connection, link_uid: str) -> str:
+    """The Pineart picture a saved link shows as its cover; empty when it has none or the link is gone."""
+    row = conn.execute("SELECT cover FROM feed_links WHERE uid = ? AND deleted_at = ''", (link_uid,)).fetchone()
+    return row["cover"] if row and row["cover"] else ""
+
+
+def picture_gone(conn: sqlite3.Connection, picture_uid: str) -> None:
+    """A Pineart picture deleted for good stops being a link's cover."""
+    conn.execute("UPDATE feed_links SET cover = '' WHERE cover = ?", (picture_uid,))
 
 
 def list_links(conn: sqlite3.Connection, q: str = "", keyword: str = "", by_position: bool = False, sensitive: bool = True) -> list[dict[str, Any]]:

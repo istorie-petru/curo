@@ -9,10 +9,13 @@ what is visible: highlights made while it is off are all there when it comes bac
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import uuid
 from datetime import datetime, timezone
 from typing import Any
+
+from . import curotrack_interface
 
 MAX_QUOTE = 2000
 COLORS = ("yellow", "orange", "green", "blue", "pink")
@@ -61,6 +64,11 @@ def update(conn: sqlite3.Connection, citation_uid: str, uid: str, note: str | No
     conn.commit()
 
 
+def exists(conn: sqlite3.Connection, citation_uid: str, uid: str) -> bool:
+    """True when this book has this highlight."""
+    return conn.execute("SELECT 1 FROM book_annotations WHERE uid = ? AND citation_uid = ?", (uid, citation_uid)).fetchone() is not None
+
+
 def counts(conn: sqlite3.Connection) -> dict[str, int]:
     """How many highlights each book has, by the book's uid."""
     return {r[0]: r[1] for r in conn.execute("SELECT citation_uid, count(*) FROM book_annotations GROUP BY citation_uid")}
@@ -68,18 +76,20 @@ def counts(conn: sqlite3.Connection) -> dict[str, int]:
 
 def books_with_highlights(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """The books that have highlights, with how many, for the picker's book filter."""
-    rows = conn.execute("SELECT c.uid AS uid, c.title AS title, count(*) AS n FROM book_annotations a JOIN citations c ON c.uid = a.citation_uid "
-                        "GROUP BY c.uid ORDER BY c.title COLLATE NOCASE").fetchall()
-    return [dict(r) for r in rows]
+    titles = curotrack_interface.titles(conn, counts(conn))  # the titles are Curotrack's (MG-3)
+    rows = [{"uid": uid, "title": titles[uid], "n": n} for uid, n in counts(conn).items() if uid in titles]
+    return sorted(rows, key=lambda r: (_nocase(r["title"]), r["uid"]))
 
 
 def search(conn: sqlite3.Connection, q: str = "", books: list[str] | None = None, colors: list[str] | None = None, only_notes: bool = False,
            limit: int = 100) -> dict[str, Any]:
     """Highlights across the library, newest first: {"items": [...], "total": n}. `q` matches the quote, the note and the book's title."""
-    where, args = ["1 = 1"], []
+    titles = curotrack_interface.titles(conn)  # a highlight shows only while its book is in Curotrack, as the join it replaces
+    where, args = ["a.citation_uid IN (SELECT value FROM json_each(?))"], [json.dumps(sorted(titles))]
     for word in (q or "").split():
-        where.append("(a.quote LIKE ? OR a.note LIKE ? OR c.title LIKE ?)")
-        args += [f"%{word}%"] * 3
+        named = sorted(uid for uid, title in titles.items() if _nocase(word) in _nocase(title))  # LIKE folds ASCII letters only
+        where.append("(a.quote LIKE ? OR a.note LIKE ? OR a.citation_uid IN (SELECT value FROM json_each(?)))")
+        args += [f"%{word}%", f"%{word}%", json.dumps(named)]
     if books:
         where.append(f"a.citation_uid IN ({', '.join('?' for _ in books)})")
         args += list(books)
@@ -88,8 +98,16 @@ def search(conn: sqlite3.Connection, q: str = "", books: list[str] | None = None
         args += list(colors)
     if only_notes:
         where.append("a.note != ''")
-    base = f"FROM book_annotations a JOIN citations c ON c.uid = a.citation_uid WHERE {' AND '.join(where)}"
+    base = f"FROM book_annotations a WHERE {' AND '.join(where)}"
     total = conn.execute(f"SELECT count(*) {base}", args).fetchone()[0]
-    rows = conn.execute(f"SELECT a.uid, a.citation_uid, a.quote, a.note, a.color, a.section, a.cfi, a.created_at, c.title {base} ORDER BY a.created_at DESC LIMIT ?",
+    rows = conn.execute(f"SELECT a.uid, a.citation_uid, a.quote, a.note, a.color, a.section, a.cfi, a.created_at {base} ORDER BY a.created_at DESC LIMIT ?",
                         [*args, max(1, min(limit, 500))]).fetchall()
-    return {"items": [dict(r) for r in rows], "total": total}
+    return {"items": [{**dict(r), "title": titles[r["citation_uid"]]} for r in rows], "total": total}
+
+
+_ASCII_FOLD = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+
+def _nocase(text: str) -> str:
+    """What SQLite's NOCASE and LIKE fold: ASCII letters only."""
+    return (text or "").translate(_ASCII_FOLD)

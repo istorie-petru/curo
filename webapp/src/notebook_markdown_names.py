@@ -107,13 +107,6 @@ class Names:
         return self._pin("handle", handle, self.handles) or self._reverse("handles").get(_fold(handle), handle)
 
 
-def _handles(conn: sqlite3.Connection) -> str:
-    """Where handles are: Notebook Sources since migration 186; the migrations before it (98, 172, 182) find them in citation_handles."""
-    if conn.execute("SELECT 1 FROM pragma_table_list('sources')").fetchone():
-        return "SELECT uid, edition, handle FROM sources"
-    return "SELECT * FROM (SELECT citation_uid AS uid, edition_uid AS edition, handle FROM citation_handles)"
-
-
 def _rows(conn: sqlite3.Connection, sql: str) -> list[sqlite3.Row]:
     try:
         return conn.execute(sql).fetchall()
@@ -132,9 +125,9 @@ def from_db(conn: sqlite3.Connection) -> Names:
     contacts = {r[0]: (f"{r[1]}, {r[2]}" if seen[_fold(r[1])] > 1 and r[2] else r[1]) for r in contacts_rows}
     tasks = {r[0]: r[1] for r in _rows(conn, "SELECT uid, title FROM tasks")}
     events = {r[0]: (r[1], (r[2] or "")[:10]) for r in _rows(conn, "SELECT uid, title, start_at FROM events")}
-    handles = {}
-    for r in _rows(conn, _handles(conn)):
-        handles[f"{r[0]}@{r[1]}" if r[1] else r[0]] = r[2]
+    from . import sources
+
+    handles = sources.handles(conn)  # Curodemic's, asked of Curodemic (MG-3)
     return Names(notes=notes, entries=entries, contacts=contacts, tasks=tasks, events=events, handles=handles)
 
 
@@ -165,10 +158,9 @@ def for_content(conn: sqlite3.Connection, content: dict) -> Names:
     contacts = {r[0]: r[1] for r in _in(conn, "SELECT uid, full_name FROM contacts WHERE uid IN (?)", sorted(mentions.get("contact", ())))}
     tasks = {r[0]: r[1] for r in _in(conn, "SELECT uid, title FROM tasks WHERE uid IN (?)", sorted(mentions.get("task", ())))}
     events = {r[0]: (r[1], (r[2] or "")[:10]) for r in _in(conn, "SELECT uid, title, start_at FROM events WHERE uid IN (?)", sorted(mentions.get("event", ())))}
-    handles = {}
-    for ref in _extract_footnote_citation_uids(content):
-        uid, _, edition = ref.partition("@")
-        row = [(r[2],) for r in _rows_args(conn, f"SELECT * FROM ({_handles(conn)}) WHERE uid = ? AND edition = ?", [uid, edition])]
-        if row:
-            handles[ref] = row[0][0]
+    cited = _extract_footnote_citation_uids(content)
+    from . import sources
+
+    every = sources.handles(conn) if cited else {}
+    handles = {ref: every[ref] for ref in cited if ref in every}
     return Names(notes=notes, entries=entries, contacts=contacts, tasks=tasks, events=events, handles=handles)

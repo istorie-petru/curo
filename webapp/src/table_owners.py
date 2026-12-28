@@ -83,14 +83,14 @@ def tables_of(owner: str) -> list[str]:
 
 # An app's own files, as paths under src/ (fnmatch patterns). Everything else is the hub's.
 FILES: dict[str, tuple[str, ...]] = {
-    "sound": ("music*.py", "curosound_db.py", "routers/sound.py", "routers/music.py", "routers/api_music*.py"),
+    "sound": ("music*.py", "explorer_music.py", "curosound_db.py", "routers/sound.py", "routers/music.py", "routers/api_music*.py"),
     "purse": ("finance*.py", "purse_db.py", "routers/finance*.py", "routers/api_finance*.py"),
     "curocast": ("feeds*.py", "podcasts.py", "curocast_db.py", "routers/curocast*.py", "routers/feeds*.py", "routers/api_feeds*.py"),
     "documents": ("texign/*.py", "documents_db.py"),
-    "curodemic": ("university*.py", "academic*.py", "teaching*.py", "sources*.py", "curodemic_db.py", "book_highlight_notes.py", "book_annotations.py",
+    "curodemic": ("university*.py", "academic*.py", "teaching*.py", "sources*.py", "curodemic_db.py", "book_highlight_notes.py", "book_annotations.py", "citation_handles.py", "study_page.py",
                   "routers/teaching*.py", "routers/sources.py", "routers/notebook_highlights.py", "routers/api_university*.py"),
-    "plack": ("curotrack_*.py", "book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
-              "manga_folder.py", "db/media.py", "db/citation_library.py", "routers/plack.py", "routers/api_plack.py", "routers/api_video.py",
+    "plack": ("curotrack_*.py", "api_media.py", "book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
+              "manga_folder.py", "db/media.py", "db/citation_library.py", "db/citations.py", "routers/plack.py", "routers/api_plack.py", "routers/api_video.py",
               "routers/media.py", "routers/opds.py"),
     "pineart": ("art*.py", "photos.py", "places.py", "routers/pineart.py", "routers/api_art.py"),
 }

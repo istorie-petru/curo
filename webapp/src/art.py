@@ -317,12 +317,33 @@ def thumbnail(conn: sqlite3.Connection, uid: str, size: int) -> Path:
     return target
 
 
+def sensitive_tag_names(conn: sqlite3.Connection) -> list[str]:
+    """Every keyword marked sensitive; none on a server without the picture library."""
+    try:
+        return [r[0] for r in conn.execute("SELECT name FROM art_tags WHERE sensitive = 1")]
+    except sqlite3.OperationalError:
+        return []
+
+
+def counts(conn: sqlite3.Connection) -> dict[str, int]:
+    """How many pictures and tags Pineart holds, how many tags are on no picture, and what is in its bin."""
+    def count(sql: str) -> int:
+        return conn.execute(sql).fetchone()[0]
+
+    return {"pictures": count("SELECT COUNT(*) FROM art_items WHERE deleted_at = '' AND version_of = '' AND crop_target = ''"),
+            "tags": count("SELECT COUNT(*) FROM art_tags"),
+            "unused": count("SELECT COUNT(*) FROM art_tags t WHERE NOT EXISTS (SELECT 1 FROM art_item_tags it WHERE it.tag = t.name)"),
+            "binned": count("SELECT COUNT(*) FROM art_items WHERE deleted_at != '' AND version_of = '' AND crop_target = ''")}
+
+
 def link_cover_path(conn: sqlite3.Connection, link_uid: str, size: int = 0) -> Path:
     """The file of a saved link's cover (a picture of the collection); KeyError when the link has none."""
-    row = conn.execute("SELECT cover FROM feed_links WHERE uid = ? AND deleted_at = ''", (link_uid,)).fetchone()
-    if row is None or not row["cover"]:
+    from . import feeds
+
+    cover = feeds.link_cover(conn, link_uid)  # Curocast's link, asked of Curocast (MG-3)
+    if not cover:
         raise KeyError(link_uid)
-    return thumbnail(conn, row["cover"], size) if size else file_of(conn, row["cover"])[0]
+    return thumbnail(conn, cover, size) if size else file_of(conn, cover)[0]
 
 
 def items(conn: sqlite3.Connection, sensitive: bool = False) -> list[dict[str, Any]]:

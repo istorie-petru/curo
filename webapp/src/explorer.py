@@ -11,7 +11,7 @@ import re
 import sqlite3
 from typing import Any
 
-from . import db, library_query, media, modules, tags
+from . import curotrack_interface, db, library_query, media, modules, tags
 from .db import notebook as db_notebook
 
 UNFILED = "~"  # the folder token for items with no space
@@ -34,7 +34,7 @@ def tree(conn: sqlite3.Connection) -> dict[str, Any]:
     """The folder tree: a node per space (and Unfiled), with its tag folders and its entry kinds, and the totals."""
     notes = db_notebook.notebook_rows(conn) if _notes_on() else []
     # Only what the counts need: every book's authors and keywords read for a count took most of the page (a big library).
-    entries = [dict(r) for r in conn.execute("SELECT type, space FROM citations")] if _entries_on() else []
+    entries = curotrack_interface.kinds_and_spaces(conn) if _entries_on() else []
     kinds = _entry_kinds(conn, entries)
     spaces: dict[str, dict[str, Any]] = {}
     names = [r["name"] for r in conn.execute("SELECT name FROM label_groups ORDER BY name COLLATE NOCASE")]
@@ -280,7 +280,7 @@ def filter_options(conn: sqlite3.Connection) -> dict[str, list[dict[str, str]]]:
     """The choices of the Type and Status filters: notes and every entry kind in use, and the neutral statuses."""
     kinds = []
     if _entries_on():
-        used = {r[0] for r in conn.execute("SELECT DISTINCT type FROM citations")}
+        used = curotrack_interface.kinds_in_use(conn)
         kinds = sorted(({"value": t, "name": db.kind_of(conn, t).name} for t in used), key=lambda k: k["name"].lower())
     names: set[str] = set()
     if _entries_on():

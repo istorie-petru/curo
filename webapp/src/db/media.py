@@ -326,7 +326,7 @@ def external_ids(c: dict[str, Any]) -> dict[str, str]:
 
 def now_sections(conn: sqlite3.Connection, recent_since: str, limit: int = 24) -> dict[str, list[dict[str, Any]]]:
     """The entries of the now page: in progress, on hold, up next and finished since `recent_since`, newest activity first."""
-    from .notebook import _attach_citation_authors
+    from .citations import _attach_citation_authors
 
     def rows(where: str, order: str, args: tuple = ()) -> list[dict[str, Any]]:
         found = conn.execute(f"SELECT * FROM citations WHERE {where} ORDER BY {order} LIMIT ?", (*args, limit)).fetchall()

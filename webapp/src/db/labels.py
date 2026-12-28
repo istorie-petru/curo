@@ -732,10 +732,9 @@ def create_group(conn: sqlite3.Connection, name: str, icon: str | None = None, c
 
 def _library_space(conn: sqlite3.Connection, old: str, new: str) -> None:
     """Library entries filed under a space follow it when it is renamed, merged or deleted."""
-    try:
-        conn.execute("UPDATE citations SET space = ? WHERE space = ? COLLATE NOCASE", (new, old))
-    except sqlite3.OperationalError:  # a database without the library
-        pass
+    from .. import curotrack_interface
+
+    curotrack_interface.space_renamed(conn, old, new)
 
 
 def delete_group(conn: sqlite3.Connection, name: str) -> None:

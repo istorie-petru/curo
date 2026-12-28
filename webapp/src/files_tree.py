@@ -348,7 +348,9 @@ def _library(conn, names: _Names) -> Iterator[Entry]:
     except Exception:
         calibre, own = None, False
     editions: dict[str, list[dict]] = {}
-    for e in conn.execute("SELECT * FROM citation_editions ORDER BY created_at, uid"):
+    from . import curotrack_interface
+
+    for e in curotrack_interface.editions(conn, order="made"):
         editions.setdefault(e["citation_uid"], []).append(dict(e))
     from .db.citation_library import files_dir
 

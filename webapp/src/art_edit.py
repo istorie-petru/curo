@@ -13,7 +13,7 @@ import sqlite3
 import uuid
 from typing import Any
 
-from . import art, user_profile
+from . import art, feeds, user_profile
 
 CROP_TARGETS = ("new", "version", "avatar", "banner", "board_cover")
 
@@ -105,7 +105,7 @@ def purge(conn: sqlite3.Connection, uid: str) -> None:
         for table, column in (("art_item_tags", "item"), ("art_board_items", "item"), ("art_items", "uid")):
             conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (row["uid"],))  # noqa: S608
         conn.execute("UPDATE art_boards SET cover = '' WHERE cover = ?", (row["uid"],))
-        conn.execute("UPDATE feed_links SET cover = '' WHERE cover = ?", (row["uid"],))
+        feeds.picture_gone(conn, row["uid"])
     conn.commit()
     root = art.folder().resolve()
     for row in doomed:

@@ -483,29 +483,21 @@ _AREAS = {
     "Tasks": "SELECT count(*), max(updated_at) FROM tasks",
     "Events": "SELECT count(*), max(updated_at) FROM events",
     "Contacts": "SELECT count(*), max(updated_at) FROM contacts",
-    "Library": "SELECT count(*), max(updated_at) FROM citations",
+    "Library": "curotrack",  # Curotrack's own count (curotrack_history.totals), not its table read from here (MG-3)
 }
 
 
 def _counts(conn: sqlite3.Connection) -> dict[str, tuple[int, str]]:
+    from . import curotrack_history
+
     out = {}
     for area, sql in _AREAS.items():
         try:
-            n, latest = conn.execute(sql).fetchone()
+            n, latest = curotrack_history.totals(conn) if sql == "curotrack" else conn.execute(sql).fetchone()
         except sqlite3.Error:
             n, latest = 0, None
         out[area] = (n or 0, (latest or "")[:16].replace("T", " "))
     return out
-
-
-def _disciplines(conn: sqlite3.Connection) -> set[tuple[str, str]]:
-    keys: set[tuple[str, str]] = set()
-    for table in ("university_sheet", "university_slots", "university_milestones", "university_topics", "university_readings", "university_lessons"):
-        try:
-            keys |= {(r[0], r[1]) for r in conn.execute(f"SELECT DISTINCT semester_uid, discipline_tag FROM {table}")}
-        except sqlite3.Error:
-            pass
-    return keys
 
 
 @contextmanager
@@ -527,7 +519,7 @@ def compare(live: sqlite3.Connection, backup_dir: Path, name: str) -> dict[str, 
 
 def compare_with(live: sqlite3.Connection, old: sqlite3.Connection) -> dict[str, Any]:
     """compare, with the backup's database already open."""
-    from . import api_history
+    from . import academic_history
 
     before, now = _counts(old), _counts(live)
     areas = [{"area": a, "then": before[a][0], "now": now[a][0], "then_latest": before[a][1], "now_latest": now[a][1]} for a in _AREAS]
@@ -535,10 +527,10 @@ def compare_with(live: sqlite3.Connection, old: sqlite3.Connection) -> dict[str,
     now_notes = {r["uid"]: (r["title"], r["updated_at"]) for r in live.execute("SELECT uid, title, updated_at FROM notebook_documents WHERE is_template = 0")}
     notes = [{"uid": uid, "title": then[0] or "Untitled", "state": "deleted since" if uid not in now_notes else "changed since"}
              for uid, then in then_notes.items() if now_notes.get(uid) != then]
-    semesters = {r["uid"]: r["name"] for r in old.execute("SELECT uid, name FROM university_semesters")} if _has(old, "university_semesters") else {}
+    semesters = academic_history.semester_names(old)
     disciplines = []
-    keys = sorted(_disciplines(old))
-    then_d, now_d = api_history.disciplines(old, keys), api_history.disciplines(live, keys)  # each side read at once, not per discipline
+    keys = sorted(academic_history.discipline_keys(old))
+    then_d, now_d = academic_history.disciplines(old, keys), academic_history.disciplines(live, keys)  # each side read at once, not per discipline
     for sem, tag in keys:
         if not _same(then_d[(sem, tag)], now_d[(sem, tag)]):
             disciplines.append({"semester_uid": sem, "semester": semesters.get(sem, ""), "name": tag})

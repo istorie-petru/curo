@@ -108,14 +108,14 @@ def _rows(text: str) -> list[dict[str, str]]:
 def import_accounts_csv(conn, text: str, skip_existing: bool) -> tuple[int, list[str]]:
     added, problems = 0, []
     for number, row in enumerate(_rows(text), start=2):
-        existing = conn.execute("SELECT uid FROM finance_accounts WHERE name = ? COLLATE NOCASE", (row["name"],)).fetchone()
+        existing = finance.account_uid_named(conn, row["name"])
         if existing and skip_existing:
             continue
-        clean, error = finance.validate_account(conn, row, existing["uid"] if existing else None)
+        clean, error = finance.validate_account(conn, row, existing)
         if error:
             problems.append(f"Line {number}: {error['message']}")
             continue
-        finance.save_account(conn, clean, existing["uid"] if existing else None)
+        finance.save_account(conn, clean, existing)
         added += 1
     return added, problems
 

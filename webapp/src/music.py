@@ -12,6 +12,7 @@ import functools
 import json
 import os
 import re
+import sqlite3
 from stat import S_ISLNK, S_ISREG
 import threading
 import time
@@ -41,6 +42,18 @@ GENRES = (
 
 
 GENRES_KEY = "music_genres"
+
+
+def find_songs(conn: sqlite3.Connection, query: str, limit: int) -> list[sqlite3.Row]:
+    """Songs whose title, artist or album holds every word of the query: uid, title, artist, album and date, by artist and album."""
+    where, args = [], []
+    for word in query.lower().split():
+        where.append("(LOWER(title) LIKE ? OR LOWER(artist) LIKE ? OR LOWER(album) LIKE ?)")
+        args += [f"%{word}%"] * 3
+    if not where:
+        return []
+    return conn.execute("SELECT uid, title, artist, album, date FROM music_tracks WHERE " + " AND ".join(where)  # noqa: S608 (fixed clauses)
+                        + " ORDER BY artist, album, discnumber, tracknumber LIMIT ?", (*args, limit)).fetchall()
 
 
 def genres(conn) -> list[str]:

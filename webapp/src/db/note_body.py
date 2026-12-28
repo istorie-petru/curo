@@ -98,8 +98,6 @@ _RENAMED_SQL = {
     "task": "SELECT r.note_uid FROM note_refs r JOIN tasks t ON t.uid = r.target WHERE r.kind = 'task' AND t.title != r.name",
     "event": "SELECT r.note_uid FROM note_refs r JOIN events t ON t.uid = r.target WHERE r.kind = 'event' "
              "AND r.name != t.title AND r.name != t.title || ', ' || substr(coalesce(t.start_at, ''), 1, 10)",
-    "handle": "SELECT r.note_uid FROM note_refs r JOIN sources t ON r.target = t.uid || "
-              "CASE WHEN t.edition != '' THEN '@' || t.edition ELSE '' END WHERE r.kind = 'handle' AND t.handle != r.name",
 }
 
 
@@ -115,6 +113,11 @@ def refresh_renamed_references(conn: sqlite3.Connection) -> int:
             stale.update(r[0] for r in conn.execute(sql))
         except sqlite3.OperationalError:  # a module whose table is not there
             continue
+    from .. import sources
+
+    handles = sources.handles(conn)  # a source's handle is Curodemic's, asked of it (MG-3)
+    stale.update(r[0] for r in conn.execute("SELECT note_uid, target, name FROM note_refs WHERE kind = 'handle'")
+                 if r[1] in handles and handles[r[1]] != r[2])
     if not stale:
         return 0
     names = notebook_markdown_names.from_db(conn)

@@ -291,10 +291,11 @@ def get_task(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 def _university_events(conn: sqlite3.Connection) -> tuple[set[str], set[str]]:
     """The series of University classes and the events of its exams, read once a request: their dates follow the course sheet."""
     def read() -> tuple[set[str], set[str]]:
-        if not modules.is_enabled("academic") or not conn.execute("SELECT 1 FROM pragma_table_list('university_slots')").fetchone():
+        from . import academic_interface
+
+        if not modules.is_enabled("academic"):
             return set(), set()
-        return ({r[0] for r in conn.execute("SELECT series_uid FROM university_slots")},
-                {r[0] for r in conn.execute("SELECT event_uid FROM university_milestones WHERE event_uid IS NOT NULL AND event_uid != ''")})
+        return academic_interface.class_series_and_exam_events(conn)
 
     return db.core.memo(conn, ("university events",), read)
 

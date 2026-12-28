@@ -134,13 +134,21 @@ def listing(conn: sqlite3.Connection, q: str = "", limit: int = 0) -> list[dict[
 
 
 def handles(conn: sqlite3.Connection) -> dict[str, str]:
-    """ref -> handle of every source."""
-    return {ref_of(r[0], r[1]): r[2] for r in conn.execute("SELECT uid, edition, handle FROM sources")}
+    """ref -> handle of every source. The migrations before 186 (98, 172, 182) run before Sources exists and find the handles
+    where they were then, in citation_handles; a database with neither has none."""
+    try:
+        if conn.execute("SELECT 1 FROM pragma_table_list('sources')").fetchone():
+            return {ref_of(r[0], r[1]): r[2] for r in conn.execute("SELECT uid, edition, handle FROM sources")}
+        from . import curotrack_interface
+
+        return {ref_of(uid, edition): handle for uid, edition, handle in curotrack_interface.old_handles(conn)}
+    except sqlite3.OperationalError:
+        return {}
 
 
 def label(rec: dict[str, Any]) -> str:
     """One line naming a source: authors (year) Title."""
-    from .db.notebook import format_citation_display
+    from .db.citations import format_citation_display
 
     return format_citation_display(rec) + (f" [{rec['edition_display']}]" if rec.get("edition_display") else "")
 
@@ -257,6 +265,15 @@ def delete(conn: sqlite3.Connection, ref: str, write: bool = True) -> None:
     conn.commit()
     if write:
         write_file(conn)
+
+
+def plack_entry_merged(conn: sqlite3.Connection, keep: str, gone: str) -> int:
+    """Two Curotrack entries became one: the sources linked to the one that goes link to the one kept (its edition left open).
+    Not committed here; answers how many sources changed."""
+    try:
+        return conn.execute("UPDATE sources SET plack_uid = ?, plack_edition = '' WHERE plack_uid = ?", (keep, gone)).rowcount
+    except sqlite3.OperationalError:
+        return 0
 
 
 def unlink_plack(conn: sqlite3.Connection, plack_uid: str) -> None:

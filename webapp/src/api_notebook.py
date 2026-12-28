@@ -164,7 +164,9 @@ def set_sources(conn: sqlite3.Connection, uid: str, sources: Any) -> dict[str, A
 def _edition_details(conn: sqlite3.Connection) -> dict[str, dict[str, str]]:
     """For each entry, what its editions say, read as db.get_citation reads it (the first edition that has a value)."""
     out: dict[str, dict[str, str]] = {}
-    for row in conn.execute("SELECT * FROM citation_editions ORDER BY year, created_at"):
+    from . import curotrack_interface
+
+    for row in curotrack_interface.editions(conn):
         found = out.setdefault(row["citation_uid"], {})
         for name in (*api_library.EDITION_DETAILS, "year"):
             if row[name]:

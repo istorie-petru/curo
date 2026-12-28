@@ -282,7 +282,7 @@ def add_highlight(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> d
 
 
 def _highlight(conn: sqlite3.Connection, uid: str, highlight: str) -> None:
-    if conn.execute("SELECT 1 FROM book_annotations WHERE uid = ? AND citation_uid = ?", (highlight, uid)).fetchone() is None:
+    if not book_annotations.exists(conn, uid, highlight):
         raise EditError("not_found", "No such highlight")
 
 

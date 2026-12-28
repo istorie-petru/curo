@@ -1345,8 +1345,9 @@ def _discipline_href(request: Request, tag: dict) -> str:
             from urllib.parse import quote
 
             with _request_conn(request) as conn:
-                row = conn.execute("SELECT shelf_name FROM university_semesters WHERE shelf_name = ? COLLATE NOCASE", (label,)).fetchone()
-                if row:
+                from . import academic_interface
+
+                if academic_interface.is_period_shelf(conn, label):
                     cache[label] = f"/academic/disciplines/"
         except Exception:
             pass

@@ -343,12 +343,13 @@ def label_removed(conn: sqlite3.Connection, name: str, into: str | None = None) 
 
 def space_renamed(conn: sqlite3.Connection, old: str, new: str) -> None:
     """Items and library entries filed under a space follow it when it is renamed or merged into another."""
-    for statement in ("UPDATE object_spaces SET space = ? WHERE space = ? COLLATE NOCASE",
-                      "UPDATE citations SET space = ? WHERE space = ? COLLATE NOCASE"):
-        try:
-            conn.execute(statement, (new, old))
-        except sqlite3.OperationalError:
-            pass
+    from . import curotrack_interface
+
+    try:
+        conn.execute("UPDATE object_spaces SET space = ? WHERE space = ? COLLATE NOCASE", (new, old))
+    except sqlite3.OperationalError:
+        pass
+    curotrack_interface.space_renamed(conn, old, new)
 
 
 def semester_code(conn: sqlite3.Connection) -> str:
