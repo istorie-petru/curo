@@ -11,7 +11,8 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
-from . import access_tokens, api_calendar, api_files, api_finance, api_habits, api_service, book_stats, clock, modules
+from . import access_tokens, api_calendar, api_files, api_finance, api_habits, api_service, clock, modules
+from .plugins.curotrack import book_stats
 from .api_write import EditError
 
 MAX_TEXT_FILE = 200_000
@@ -20,7 +21,7 @@ TEXT_SUFFIXES = (".md", ".markdown", ".txt", ".csv", ".json", ".yaml", ".yml", "
 
 def _guard(run: Callable[[], Any]) -> Any:
     """A feeds, music or picture error as an EditError, so the connector answers it as a tool error."""
-    from .feeds import FeedsError
+    from .plugins.curocast.feeds import FeedsError
 
     try:
         return run()
@@ -35,7 +36,7 @@ def _guard(run: Callable[[], Any]) -> Any:
 # ---- Finance ----
 
 def transactions(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import finance
+    from .plugins.purse import finance
 
     api_finance._on()
     filters = {k: str(a[k]) for k in ("q", "account_uid", "type", "date_from", "date_to") if a.get(k)}
@@ -54,38 +55,38 @@ def save_transaction(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, A
 # ---- Feeds ----
 
 def articles(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.list_items(conn, source=a.get("feed", ""), state=a.get("state") or "unread", q=a.get("q", ""),
                                            before=a.get("cursor", ""), limit=max(1, min(int(a.get("limit") or 30), 100))))
 
 
 def mark_article(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.mark_item(conn, a["uid"], {k: a[k] for k in ("read", "starred") if k in a}))
 
 
 def feeds_list(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return {"items": feeds.list_sources(conn)}
 
 
 def follow_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.add_source(conn, a["url"], {k: a[k] for k in ("title", "keyword", "importance") if k in a}))
 
 
 def links(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return {"items": feeds.list_links(conn, q=a.get("q", ""), keyword=a.get("keyword", ""), sensitive=False)[:max(1, min(int(a.get("limit") or 50), 200))]}
 
 
 def save_link(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.save_link(conn, uid=a.get("uid", ""), fields={k: a[k] for k in ("url", "title", "keywords", "note") if k in a}))
 
@@ -104,7 +105,7 @@ def _music_on() -> None:
 
 
 def playlists(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     songs = {t["path"]: t for t in music_listening.tracks(conn)}
@@ -117,7 +118,7 @@ def playlists(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
 
 
 def listening(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     span = a.get("range") if a.get("range") in ("week", "month", "year", "all") else "year"
@@ -126,7 +127,7 @@ def listening(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def add_to_playlist(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     ids = a.get("song_ids") or []
@@ -144,7 +145,7 @@ def add_to_playlist(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, An
 
 
 def new_playlist(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     ids = a.get("song_ids") or []
@@ -212,14 +213,14 @@ def _plack_on() -> None:
 
 
 def book_marks(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import api_media
+    from .plugins.curotrack import media_service as api_media
 
     _plack_on()
     return _guard(lambda: api_media.reading(conn, a["uid"]))
 
 
 def collections(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import api_media, plack_collections
+    from .plugins.curotrack import media_service as api_media, plack_collections
 
     _plack_on()
     items = api_media.catalogue(conn)["items"]
@@ -230,28 +231,28 @@ def collections(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
 
 
 def add_to_collection(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_collections
+    from .plugins.curotrack import plack_collections
 
     _plack_on()
     return _guard(lambda: plack_collections.add(conn, a["collection_uid"], [str(u) for u in a["item_uids"]]))
 
 
 def plack_details(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_web
+    from .plugins.curotrack import plack_web
 
     _plack_on()
     return _guard(lambda: plack_web.edit(conn, a["uid"], {k: v for k, v in a.items() if k != "uid"}))
 
 
 def plack_many_genres(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return _guard(lambda: plack_care.set_genres(conn, a.get("items") or []))
 
 
 def plack_genre_list(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_genres
+    from .plugins.curotrack import plack_genres
 
     _plack_on()
     return {"genres": plack_genres.genre_list(conn)}
@@ -259,7 +260,8 @@ def plack_genre_list(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, 
 
 def note_on_item(conn: sqlite3.Connection, a: dict[str, Any], token: dict[str, Any]) -> dict[str, Any]:
     """A new note about one Curotrack item, with the item in its bibliography (as Curotrack's own New note), and the AI's Markdown as its body."""
-    from . import api_write, db, notes_files, tags
+    from . import api_write, db, tags
+    from .plugins.curonotes import files as notes_files
 
     _plack_on()
     c = db_citation(conn, a["uid"])
@@ -285,7 +287,8 @@ def db_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 
 def plack_listing(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     """list_plack: api_service's page with what organising needs beside each item."""
-    from . import db, plack_care
+    from . import db
+    from .plugins.curotrack import plack_care
 
     page = api_service.list_citations(conn, **a)
     lacking = {m["uid"]: m["lacks"] for m in plack_care.missing(conn)}
@@ -301,7 +304,7 @@ def plack_listing(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]
 
 
 def save_collection(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_collections
+    from .plugins.curotrack import plack_collections
 
     _plack_on()
     body = {k: a[k] for k in ("name", "description", "icon", "rules", "entries") if k in a}
@@ -311,7 +314,7 @@ def save_collection(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, An
 def care(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
     """What Curotrack's Library care sees: counts, what each item lacks, authors spelled more than one way, items that look doubled,
     found details waiting in Review, and the last changes with their Undo."""
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     view = plack_care.overview(conn)
@@ -326,28 +329,28 @@ def care(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
 
 
 def care_files(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return {"items": plack_care.files(conn)}
 
 
 def care_add_books(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return plack_care.add_unlisted(conn)
 
 
 def care_tidy(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return _guard(lambda: plack_care.tidy_folders(conn, [str(u) for u in a["books"]]))
 
 
 def care_run(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     uids = [str(u) for u in a["item_uids"]] if a.get("item_uids") else None
@@ -355,14 +358,14 @@ def care_run(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def care_skip(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return plack_care.skip(conn, [str(k) for k in a.get("keys") or []], a.get("skip") is not False)
 
 
 def look_up(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     uids = [str(u) for u in a["item_uids"]]
@@ -373,14 +376,14 @@ def look_up(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def review_list(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return {"items": [p for p in plack_care.overview(conn)["proposals"] if p["kind"] == "details"]}
 
 
 def accept(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     picks = a.get("picks") or []
@@ -393,14 +396,14 @@ def accept(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def merge_authors(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return _guard(lambda: plack_care.merge_authors(conn, a["names"], a["into"]))
 
 
 def care_undo(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return {"undone": _guard(lambda: plack_care.undo(conn, a["change_uid"]))}
@@ -413,7 +416,7 @@ def add_account(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def year_insights(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import finance_pages
+    from .plugins.purse import pages as finance_pages
 
     api_finance._on()
     year = a.get("year") or clock.today().year

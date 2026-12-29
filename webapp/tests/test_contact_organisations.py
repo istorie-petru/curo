@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from src import api_contacts, db, migrations_contacts
+from src import api_contacts, db
 from src.routers import contacts as contacts_router
 
 from tests.test_contacts_field_parity_phone_email import _fake_request
@@ -34,7 +34,7 @@ def _save_person(conn, org, uid=None):
         full_name="Ana Popescu", pseudonym="", title="", role="Product lead", org=org,
         phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[],
         address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[],
-        address_country=[], social_type=[], social_value=[], birthday="", tags="", notes="", photo=None, conn=conn,
+        address_country=[], social_type=[], social_value=[], birthday="", notes="", photo=None, conn=conn,
     )
     if uid:
         asyncio.run(contacts_router.update_contact(uid=uid, remove_photo="", **fields))
@@ -51,15 +51,6 @@ def _task(conn, uid, title, status="active", due=None, completed=None):
 def _event(conn, uid, title, start):
     db.upsert_event(conn, {"uid": uid, "title": title, "description": "", "all_day": 0, "status": "active", "tags": [],
                            "start_at": start, "end_at": start, "created_at": _now(), "updated_at": _now()})
-
-
-def test_the_migration_adds_kind_and_link_and_runs_twice(tmp_path):
-    raw = sqlite3.connect(tmp_path / "old.sqlite")
-    raw.execute("CREATE TABLE contacts (uid TEXT PRIMARY KEY, full_name TEXT, org TEXT)")
-    raw.execute("INSERT INTO contacts VALUES ('c1', 'Ana', 'Acme')")
-    for _ in range(2):
-        migrations_contacts.organisations(raw)
-    assert raw.execute("SELECT kind, org_uid FROM contacts").fetchone() == ("person", None)
 
 
 def test_a_typed_organisation_is_made_once_and_linked(conn):

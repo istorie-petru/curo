@@ -6,7 +6,8 @@ from datetime import date
 
 import pytest
 
-from src import api_university, db, search_page, university  # noqa: F401  (university registers the Academic module)
+from src import api_university, db, search_page  # noqa: F401  (university registers the Academic module)
+from src.plugins.curodemic import university
 
 
 @pytest.fixture()

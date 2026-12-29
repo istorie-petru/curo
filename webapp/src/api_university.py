@@ -19,7 +19,7 @@ WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 
 
 def _plan():
-    from . import university_plan
+    from .plugins.curodemic import university_plan
 
     return university_plan
 
@@ -48,7 +48,7 @@ def _discipline(conn: sqlite3.Connection, semester: dict[str, Any], name: str) -
 
 
 def _run(fn, *args, **kwargs):
-    from .university_plan import PlanError
+    from .plugins.curodemic.university_plan import PlanError
 
     try:
         return fn(*args, **kwargs)
@@ -129,7 +129,7 @@ def save_class_slot(conn: sqlite3.Connection, *, discipline: str, weekday: str, 
 
 def save_evaluation_way(conn: sqlite3.Connection, *, discipline: str, way: dict[str, Any], semester_uid: str = "") -> dict[str, Any]:
     """Adds a way of evaluating (or replaces the one with the same id) with its weight, conditions and exams; the others stay."""
-    from . import university_evaluation as ue
+    from .plugins.curodemic import university_evaluation as ue
 
     semester = _semester(conn, semester_uid)
     name = _discipline(conn, semester, discipline)

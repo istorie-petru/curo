@@ -2,7 +2,8 @@
 
 from datetime import date
 
-from src import db, music_listening
+from src import db
+from src.plugins.curosound import listening as music_listening
 
 
 def _play(conn, path, day, n=1):

@@ -4,10 +4,11 @@ from datetime import date
 
 import pytest
 
-from src import db, migrations_university, university
-from src import university_attendance as ua
-from src import university_evaluation as ue
-from src import university_plan as up
+from src import db
+from src.plugins.curodemic import university
+from src.plugins.curodemic import university_attendance as ua
+from src.plugins.curodemic import university_evaluation as ue
+from src.plugins.curodemic import university_plan as up
 from src.routers.labels import COLORS
 from test_university_pages import _html, _request  # noqa: F401
 
@@ -83,21 +84,8 @@ def test_a_reference_typed_by_hand_makes_a_library_entry_once(conn, sem):
     assert a != b and len(refs) == 2 and refs[0]["citation_id"] == refs[1]["citation_id"] and db.get_task(conn, a) is None
 
 
-def test_the_migration_takes_contents_off_the_classes_and_keeps_attendance(conn, sem):
-    series = up.save_slot(conn, sem, "Istoria Antică", {"weekday": 0, "start": "10:00", "end": "12:00", "kind": "lecture", "weeks": "all"})
-    first = up.series_members(conn, series)[0]
-    up.save_syllabus(conn, sem["uid"], "Istoria Antică", "1. Origins")
-    topic = up.list_topics(conn, sem["uid"], "Istoria Antică")[0]
-    up.assign_topic(conn, topic["uid"], first["uid"])
-    db.upsert_event(conn, {**db.get_event(conn, first["uid"]), "description": "1. Origins\nbring a pen"})
-    ua.set_status(conn, first["uid"], "missed", "sick")
-    migrations_university.revert_class_contents(conn)
-    assert conn.execute("SELECT COUNT(*) FROM university_topic_classes").fetchone()[0] == 0
-    assert db.get_event(conn, first["uid"])["description"] == "bring a pen" and ua.statuses_of(conn, [first["uid"]])[first["uid"]]["status"] == "missed"
-
-
 def test_the_course_sheet_page_and_its_windows_render(conn, sem):
-    from src.university_discipline import discipline_page
+    from src.plugins.curodemic.university_discipline import discipline_page
 
     ue.save_way(conn, sem["uid"], "Istoria Antică", {"id": "", "name": "Exam", "form": "Exam", "weight": "100", "subs": []})
     page = _html(discipline_page("Istoria Antică", _request(), conn=conn))
@@ -144,18 +132,6 @@ def test_reattach_is_safe_to_repeat(conn, sem):
     _, members = _lecture(conn, sem)
     ua.set_status(conn, members[0]["uid"], "excused")
     assert ua.reattach(conn, sem["uid"], "Istoria Antică") == 0 and ua.reattach(conn, sem["uid"], "Istoria Antică") == 0
-
-
-def test_the_migration_fills_in_the_origin_of_older_marks_and_leaves_old_extra_classes_alone(conn, sem):
-    _, members = _lecture(conn, sem)
-    conn.execute("INSERT INTO university_attendance (event_uid, semester_uid, discipline_tag, status, note, updated_at) VALUES (?, ?, 'Istoria Antică', 'missed', '', 'x')",
-                 (members[0]["uid"], sem["uid"]))
-    extra = up.add_class(conn, sem, "Istoria Antică", "lecture", "2026-10-20", "10:00", "12:00")
-    conn.execute("INSERT INTO university_attendance (event_uid, semester_uid, discipline_tag, status, note, updated_at) VALUES (?, ?, 'Istoria Antică', 'made_up', '', 'x')", (extra, sem["uid"]))
-    migrations_university.attendance_origin(conn)
-    migrations_university.attendance_origin(conn)
-    rows = {r["event_uid"]: r for r in conn.execute("SELECT * FROM university_attendance")}
-    assert rows[members[0]["uid"]]["original_start"] == members[0]["start_at"] and rows[members[0]["uid"]]["kind"] == "lecture" and rows[extra]["original_start"] == ""
 
 
 def test_a_class_is_never_deleted_from_the_calendar_and_missed_ones_are_drawn_faded(conn, sem):

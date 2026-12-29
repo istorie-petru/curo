@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from src import api_service, db, mcp_server, notebook_markdown_check as check, search_index
+from src import api_service, db, mcp_server, search_index
+from src.plugins.curonotes import markdown_check as check
 
 CUSTOM_BLOCKS = [
     {"type": "header", "data": {"text": "Duty", "level": 2}},
@@ -153,7 +154,7 @@ def test_mcp_unknown_method_and_tool_are_protocol_errors(conn):
 def test_media_now_groups_entries_by_status_with_progress_and_rating(conn, frozen_today):
     from datetime import date
 
-    from src.db import media as media_db
+    from src.plugins.curotrack import media_db
 
     frozen_today(date(2026, 10, 30))
     db.upsert_citation(conn, {"uid": "m1", "type": "anime", "title": "Frieren"})
@@ -169,7 +170,7 @@ def test_media_now_groups_entries_by_status_with_progress_and_rating(conn, froze
 def test_university_overview_and_exams_follow_the_current_semester(conn, monkeypatch, frozen_today):
     from datetime import date
 
-    from src import university, university_plan as up
+    from src.plugins.curodemic import university, university_plan as up
     from src.routers.labels import COLORS
     from university_helpers import add_exam
 

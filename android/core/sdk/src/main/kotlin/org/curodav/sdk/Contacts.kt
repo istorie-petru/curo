@@ -42,5 +42,4 @@ suspend fun CurodavClient.changeContact(uid: String, fields: JsonObject): Contac
 suspend fun CurodavClient.deleteContact(uid: String) { api.deleteContact(uid) }
 
 /** The photo; [version] keeps a changed photo out of the cache. */
-suspend fun CurodavClient.contactPhoto(uid: String, version: String): ByteArray =
-    check(http.get(url("contacts/$uid/photo")) { authorize(this); parameter("v", version) }).body()
+suspend fun CurodavClient.contactPhoto(uid: String, version: String): ByteArray = api.contactPhoto(uid, version)

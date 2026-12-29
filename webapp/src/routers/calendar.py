@@ -11,7 +11,8 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import app_defaults, calendar_side, clock, db, duplicate, event_series, grid_layout, habit_view, recurrence_expand, university_plan
+from .. import app_defaults, calendar_side, clock, db, duplicate, event_series, grid_layout, habit_view, recurrence_expand
+from ..plugins.curodemic import university_plan
 from .. import tags as tag_store
 from .. import validation
 from ..api_write import EditError
@@ -251,7 +252,7 @@ def _annotate_skipped_classes(conn, events: list[dict]) -> None:
     if not events or not modules.is_enabled("academic"):
         return
     try:
-        from .. import university_attendance
+        from ..plugins.curodemic import university_attendance
 
         marks = university_attendance.statuses_of(conn, [e["uid"] for e in events if e.get("series_uid")])
     except Exception:
@@ -1196,7 +1197,8 @@ def event_detail(uid: str, request: Request, occurrence_date: str | None = None,
 
 def _university_attachable(conn, event) -> bool:
     """A plain event the University module could attach to a way of evaluating (not a class, not already part of one)."""
-    from .. import modules, university_context
+    from .. import modules
+    from ..plugins.curodemic import university_context
 
     if not event or not modules.is_enabled("academic") or _university_context(conn, event):
         return False
@@ -1209,7 +1211,7 @@ def _university_context(conn, event):
 
     if not event or not modules.is_enabled("academic"):
         return None
-    from .. import university_context
+    from ..plugins.curodemic import university_context
 
     return university_context.for_event(conn, event)
 
@@ -1371,7 +1373,7 @@ def update_event(
     if _is_exam(conn, existing) and not occurrence_date and (start_at != existing.get("start_at") or (end_at or "") != (existing.get("end_at") or "")):
         return validation_response({"field": "start_at", "message": "Change the date of an exam on the course sheet"}, x_requested_with, f"/events/{uid}/edit")
     if _is_class(conn, existing) and not occurrence_date and (start_at != existing.get("start_at") or (end_at or "") != (existing.get("end_at") or "")):
-        from .. import university_attendance
+        from ..plugins.curodemic import university_attendance
 
         university_attendance.move_class(conn, uid, start_at, end_at or start_at)
         return respond(x_requested_with, "/calendar", ok=True)
@@ -1467,7 +1469,7 @@ def delete_event(uid: str, x_requested_with: str | None = Header(default=None), 
 def _sync_exam_classes(conn, event: dict | None) -> None:
     """After an exam event changed or went, lifts or applies the cancel of the classes it overlaps."""
     if event and _is_exam(conn, event):
-        from .. import university_attendance
+        from ..plugins.curodemic import university_attendance
 
         university_attendance.sync_exam_overlaps(conn)
 
@@ -1639,7 +1641,7 @@ async def reschedule_event(uid: str, request: Request, conn=Depends(get_db)):
     if _is_exam(conn, existing) and (payload["start_at"] != existing.get("start_at") or (payload.get("end_at") or "") != (existing.get("end_at") or "")):
         return JSONResponse({"error": "The date of an exam is changed on the course sheet"}, status_code=409)
     if _is_class(conn, existing) and (payload["start_at"] != existing.get("start_at") or (payload.get("end_at") or "") != (existing.get("end_at") or "")):
-        from .. import university_attendance
+        from ..plugins.curodemic import university_attendance
 
         new_uid = university_attendance.move_class(conn, uid, payload["start_at"], payload.get("end_at") or payload["start_at"])
         moved = db.get_event(conn, new_uid) or {}

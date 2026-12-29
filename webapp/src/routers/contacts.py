@@ -70,16 +70,7 @@ def _attach_photo_url(contact: dict) -> dict:
     return contact
 
 
-def _tags_list(tags: str) -> list[str]:
-    """Parses the legacy comma-separated `tags` fallback field (no
-        template posts it any more, but every sibling router keeps this
-        escape hatch).
-    """
-    parts = [t.strip() for t in tags.split(",") if t.strip()]
-    return parts[:1]
-
-
-def _resolve_contact_label(tags: str, tags_labels: list[str], tags_labels_new: str) -> list[str]:
+def _resolve_contact_label(tags_labels: list[str], tags_labels_new: str) -> list[str]:
     """The edit form's Label field (_contact_new_rows.html,
     ms_mode="single" + ms_allow_new) resolves to at most one tag --
     same "typed name always wins over the picked radio" pattern
@@ -88,10 +79,7 @@ def _resolve_contact_label(tags: str, tags_labels: list[str], tags_labels_new: s
     comment for why the typed-new and picked-existing values need
     distinct form field names rather than sharing one). `__no_label__`
     (the form's explicit "No label" sentinel, same one Labels *filter*
-    pickers already use) is never a real label name. Falls back to the
-    legacy `tags` fallback field (`_tags_list`) if neither of those
-    supplied anything, same defensive layering create_contact/
-    update_contact had before this single-select rework.
+    pickers already use) is never a real label name.
 
     `tags_labels`/`tags_labels_new` are defensively coerced -- same
     reasoning `dashboard._combine_tags`'s own docstring gives: plenty of
@@ -110,7 +98,7 @@ def _resolve_contact_label(tags: str, tags_labels: list[str], tags_labels_new: s
     for t in tags_labels:
         if t and t.strip() and t.strip() != "__no_label__":
             return [t.strip()]
-    return _tags_list(tags)
+    return []
 
 
 def _with_contact_project(conn, tags: list[str], project, project_field) -> list[str]:
@@ -523,7 +511,6 @@ async def create_contact(
     social_value: list[str] = Form([]),
     birthday: str = Form(""),
     birthday_yearless: str = Form(""),
-    tags: str = Form(""),
     tags_labels: list[str] = Form([]),
     tags_labels_new: str = Form(""),
     item_tags: list[str] = Form([]),
@@ -543,7 +530,7 @@ async def create_contact(
         db.ensure_organisation(conn, _clean_optional(org))
     if item_tags_field == "1":
         tags_labels = tag_store.labels_of(conn, item_tags[:1])
-    resolved_tags = _with_contact_project(conn, _resolve_contact_label(tags, tags_labels, tags_labels_new), project, project_field)
+    resolved_tags = _with_contact_project(conn, _resolve_contact_label(tags_labels, tags_labels_new), project, project_field)
     birthday_value = _parse_birthday_field(birthday, birthday_yearless if isinstance(birthday_yearless, str) else "")
     photo_result = await _read_photo(photo)
     photo_b64, photo_type = photo_result if photo_result else (None, None)
@@ -681,7 +668,6 @@ async def update_contact(
     social_value: list[str] = Form([]),
     birthday: str = Form(""),
     birthday_yearless: str = Form(""),
-    tags: str = Form(""),
     tags_labels: list[str] = Form([]),
     tags_labels_new: str = Form(""),
     item_tags: list[str] = Form([]),
@@ -696,7 +682,7 @@ async def update_contact(
 ):
     if item_tags_field == "1":
         tags_labels = tag_store.labels_of(conn, item_tags[:1])
-    resolved_tags = _with_contact_project(conn, _resolve_contact_label(tags, tags_labels, tags_labels_new), project, project_field)
+    resolved_tags = _with_contact_project(conn, _resolve_contact_label(tags_labels, tags_labels_new), project, project_field)
     birthday_value = _parse_birthday_field(birthday, birthday_yearless if isinstance(birthday_yearless, str) else "")
     existing = db.get_contact(conn, uid) or {}
     is_draft = bool(existing.get("is_draft"))

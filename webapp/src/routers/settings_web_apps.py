@@ -9,7 +9,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from .. import music_lyrics, settings_apps, web_apps
+from ..plugins.curosound import lyrics as music_lyrics
+from .. import settings_apps, web_apps
 from ..deps import get_db, respond, templates
 from ..header_views import WEB_APPS
 
@@ -45,7 +46,7 @@ def app_page(key: str, request: Request, view: str = "", conn=Depends(get_db)):
     app = _app(request, key)
     card = {"app": app, "phone": settings_apps.phone_app(conn, key)}
     if key == "plack":
-        from .media import library_settings_page
+        from ..plugins.curotrack.media_router import library_settings_page
 
         return library_settings_page(request, view, conn, **card)
     common = {"request": request, "active_tab": "settings_web_apps", "crumbs": _CRUMBS, "title": app["title"], **card}
@@ -53,7 +54,7 @@ def app_page(key: str, request: Request, view: str = "", conn=Depends(get_db)):
 
     values = settings_apps.sound(conn) if key == "sound" else {}
     feeds = settings_apps.feeds(conn) if key == "curocast" else {}
-    from .media import app_sources
+    from ..plugins.curotrack.media_router import app_sources
 
     return templates.TemplateResponse("settings_web_app.html", {**common, "v": values, "f": feeds, "sync": library_context(request, conn)["sync"],
                                                                 "sources": app_sources(conn, key)})
@@ -84,7 +85,7 @@ def save_lyrics_online(request: Request, on: str = Form(""), x_requested_with: s
 @router.get(WEB_APPS + "/plack/needs/{gap}")
 def plack_needs(gap: str, request: Request, conn=Depends(get_db)):
     """One gap of "Needs a look": every book that has it, each opening its page to fix it."""
-    from .. import book_details
+    from ..plugins.curotrack import book_details
 
     _app(request, "plack")
     if gap not in book_details.NEEDS:

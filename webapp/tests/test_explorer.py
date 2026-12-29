@@ -223,7 +223,7 @@ def test_the_notebook_page_lists_notes_by_view_and_space(client):
 
 
 def test_notebook_entries_are_sorted_by_type_then_name_with_their_space(client):
-    from src import notebook_page
+    from src.plugins.curonotes import page as notebook_page
 
     _seed(client)
     with _conn(client) as conn:

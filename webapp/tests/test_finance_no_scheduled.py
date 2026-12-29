@@ -8,7 +8,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from src import db, finance
+from src import db
+from src.plugins.purse import finance
 
 
 @pytest.fixture()
@@ -65,7 +66,7 @@ def test_old_rows_stay_in_the_database_and_in_backups(conn, tmp_path):
 
 
 def test_the_ledger_does_not_show_old_rows(conn):
-    from src.routers import finance as router
+    from src.plugins.purse import router
     a = account(conn)
     old_scheduled_row(conn, a)
     body = router.transactions(_request(), month="2026-10", conn=conn).body.decode()
@@ -73,7 +74,7 @@ def test_the_ledger_does_not_show_old_rows(conn):
 
 
 def test_a_form_that_still_says_scheduled_saves_a_real_transaction(conn):
-    from src.routers import finance as router
+    from src.plugins.purse import router
     a = account(conn)
     resp = asyncio.run(router.create_transaction(_form(status="scheduled", type="expense", amount="5", account_uid=a, date="2026-10-02"),
                                                  x_requested_with="fetch", conn=conn))

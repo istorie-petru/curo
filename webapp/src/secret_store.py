@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import tempfile
+import threading
 from pathlib import Path
 
 from . import db
@@ -31,13 +33,21 @@ def _read(path: Path) -> dict[str, str]:
     return data if isinstance(data, dict) else {}
 
 
+# One change at a time: two requests that each read, change and write the file (a sign-in and a token renewal) would
+# otherwise share one temporary name, and one of them failed with a 500, or lose the other's key.
+_LOCK = threading.RLock()
+
+
 def _write(path: Path, data: dict[str, str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + ".tmp")
-    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        json.dump(data, handle)
-    os.replace(temp, path)
+    fd, temp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")  # owner-only, its own name
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(data, handle)
+        os.replace(temp, path)
+    except BaseException:
+        Path(temp).unlink(missing_ok=True)
+        raise
 
 
 def has_login(db_path: str | Path) -> bool:
@@ -58,9 +68,10 @@ def put(conn: sqlite3.Connection, key: str, value: str) -> None:
     if path is None:
         db.set_app_meta(conn, key, value)
         return
-    data = _read(path)
-    data[key] = value
-    _write(path, data)
+    with _LOCK:
+        data = _read(path)
+        data[key] = value
+        _write(path, data)
 
 
 def remove(conn: sqlite3.Connection, key: str) -> None:
@@ -69,9 +80,10 @@ def remove(conn: sqlite3.Connection, key: str) -> None:
         conn.execute("DELETE FROM app_meta WHERE key = ?", (key,))
         conn.commit()
         return
-    data = _read(path)
-    if data.pop(key, None) is not None:
-        _write(path, data)
+    with _LOCK:
+        data = _read(path)
+        if data.pop(key, None) is not None:
+            _write(path, data)
 
 
 def move_from_database(conn: sqlite3.Connection) -> None:
@@ -79,11 +91,12 @@ def move_from_database(conn: sqlite3.Connection) -> None:
     path = _path(conn)
     if path is None:
         return
-    data = _read(path)
-    for key in KEYS:
-        row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (key,)).fetchone()
-        if row and row[0]:
-            data.setdefault(key, row[0])
-    if data:
-        _write(path, data)
+    with _LOCK:
+        data = _read(path)
+        for key in KEYS:
+            row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (key,)).fetchone()
+            if row and row[0]:
+                data.setdefault(key, row[0])
+        if data:
+            _write(path, data)
         conn.execute(f"DELETE FROM app_meta WHERE key IN ({', '.join('?' for _ in KEYS)})", KEYS)

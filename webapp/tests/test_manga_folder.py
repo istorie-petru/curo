@@ -10,8 +10,9 @@ import zipfile
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db, main, manga_folder, media_books
-from src.routers import api_plack
+from src import db, main
+from src.plugins.curotrack import manga_folder, media_books
+from src.plugins.curotrack import api as api_plack
 from tests.web_api import as_web_app
 
 ORIGIN = {"Origin": "http://testserver"}
@@ -40,7 +41,7 @@ def _cbz(pages: int, info: str = "") -> bytes:
 
 @pytest.fixture(autouse=True)
 def _no_network(monkeypatch):
-    from src import media_metadata
+    from src.plugins.curotrack import media_metadata
 
     def offline(*a, **k):
         raise media_metadata.LookupError_("no network in tests")
@@ -185,7 +186,7 @@ def test_mangadex_places_only_an_exact_title_and_only_chapters_without_a_volume(
 
 
 def test_mangadex_out_of_reach_or_switched_off_adds_the_manga_anyway(client, monkeypatch):
-    from src import media_metadata
+    from src.plugins.curotrack import media_metadata
 
     def down(*a, **k):
         raise media_metadata.LookupError_("offline")

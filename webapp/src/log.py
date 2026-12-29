@@ -20,12 +20,12 @@ import sys
 import threading
 from collections import deque
 
-ROOT_NAME = "curodav"
+ROOT_NAME = "curo"
 # Each view shows exactly its own category ("all" shows everything).
 LEVELS = {"all": None, "important": {"info"}, "warnings": {"warning"}, "errors": {"error", "critical"},
           "notable": {"info", "warning", "error", "critical"}}
 RING_SIZE = 2000
-PIPE = "CURODAV_LOG_PIPE"
+PIPE = "CURO_LOG_PIPE"
 
 _SECRET = re.compile(r"(?i)\b(password|passwd|token|secret|recovery|session|cookie|authorization)(\s*[=:]\s*)\S+")
 _ring: deque[dict] = deque(maxlen=RING_SIZE)

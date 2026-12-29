@@ -2,7 +2,7 @@
 
 A note, a document or a worksheet may still hold a picture whose source is `/atlas/maps/<name>` (a step's page ends in `?step=<n>`).
 Map figures are a removed feature: such a picture shows one quiet line, "Map (Atlas moved to Cphy)", linked to the map's built file
-in C: > Maps (`Collections/Maps/<name>`, shown inside α) while that file is there, and prints as the same line. The notes, documents
+in α > Maps (`Collections/Notes/Maps/<name>`) while that file is there, and prints as the same line. The notes, documents
 and files themselves are never rewritten.
 """
 
@@ -16,7 +16,7 @@ from . import files_tree, i18n
 
 SRC = re.compile(r"^/atlas/maps/([a-z0-9][a-z0-9-]{0,59}(?:/[a-z0-9][a-z0-9-]{0,59})?)/?(?:\?step=(\d{1,3}))?$")
 LINE = i18n.N_("Map (Atlas moved to Cphy)")
-FOLDER = "Collections/Maps"
+FOLDER = "Collections/Notes/Maps"  # an ordinary folder in α since 2026-12-29 (media_places.fold_into_alpha)
 _OUTPUTS = ("build/svg", "build", "")  # where Atlas left a map's files, the newest place first
 _KINDS = (".pdf", ".png", ".svg", ".jpg", ".jpeg", ".webp")
 

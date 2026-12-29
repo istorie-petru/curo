@@ -14,7 +14,8 @@ from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from src import config, db, module_kit as kit, teaching as t  # noqa: E402
+from src import config, db, module_kit as kit  # noqa: E402
+from src.plugins.curodemic import teaching as t
 
 
 def main(path):
@@ -50,7 +51,7 @@ def main(path):
                 t.save_question(conn, {"type": "short", "text": f"Explain event {i} in a sentence.", "answer": "Model answer"}, terms={"keywords": kw})
         t.save_question(conn, {"type": "text", "text": "# The Getae\nHerodotus calls them **the bravest** and *the most just* of the Thracians."}, terms={"keywords": ["dacia"]})
         t.save_question(conn, {"type": "short", "text": "Who wrote about the Getae?", "answer": "Herodotus"}, terms={"keywords": ["dacia"]})
-        from src import teaching_sheet as ts
+        from src.plugins.curodemic import teaching_sheet as ts
 
         sheet = ts.new_sheet(conn, "The Roman conquest of Dacia", ["History"])
         ts.set_sheet(conn, sheet["uid"], "keywords", "dacia, rome")

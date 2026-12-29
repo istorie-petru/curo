@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from src import notebook_find as nf
+from src.plugins.curonotes import find as nf
 
 
 def p(text):
@@ -60,7 +60,7 @@ def test_routes_preview_then_replace_only_selected(tmp_path):
     from datetime import datetime, timezone
 
     from src import db
-    from src.routers import notebook as router
+    from src.plugins.curonotes import router
 
     with db.connect(tmp_path / "c.sqlite") as conn:
         now = datetime.now(timezone.utc).isoformat()

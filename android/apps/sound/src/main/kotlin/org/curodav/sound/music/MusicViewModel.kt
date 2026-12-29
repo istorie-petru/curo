@@ -392,7 +392,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
         _state.update { it.copy(lyrics = null) }
         viewModelScope.launch {
-            val found = runCatching { c!!.api.musicLyrics(track.id.toString(), again = again).kept() }.onSuccess { l ->
+            val found = runCatching { c!!.api.musicLyrics(track.ref, again = again).kept() }.onSuccess { l ->
                 withContext(Dispatchers.IO) { kept.parentFile?.mkdirs(); kept.writeText(json.encodeToString(Lyrics.serializer(), l)) }
             }.getOrElse { if (it is CancellationException) throw it; runCatching { json.decodeFromString(Lyrics.serializer(), kept.readText()) }.getOrDefault(Lyrics()) }
             _state.update { it.copy(lyrics = track.path to found, online = found.online.takeIf { found.source.isNotEmpty() || found.online } ?: it.online) }

@@ -227,16 +227,3 @@ class TestPerHabitReminderTime:
         assert _keys(conn, at(12, 0)) == []
 
 
-def test_older_events_keep_their_start_reminder_and_new_empty_ones_get_none(conn):
-    """Migration 189: events made before an empty list meant "none" relied on being told at their start; they keep it as a
-    real 0. All-day events never had one, and an event with reminders of its own keeps them."""
-    from src import migrations
-
-    _event(conn, "old", at(9, 0))
-    _event(conn, "own", at(10, 0), reminders_=[15])
-    _event(conn, "holiday", at(0, 0), all_day=1)
-    migrations._events_remind_as_they_say(conn)
-    assert [db.get_event(conn, u)["reminders"] for u in ("old", "own", "holiday")] == [[0], [15], []]
-    assert _keys(conn, at(9, 1)) == [f"event:old:{at(9, 0).isoformat()}:0"]
-    _event(conn, "new", at(12, 0))  # made afterwards with no reminder: none
-    assert _keys(conn, at(12, 1)) == []

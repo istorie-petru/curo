@@ -7,6 +7,8 @@ These tests fail when a page, a template or a web app builds its own again.
 import re
 from pathlib import Path
 
+from joined_parts import is_part
+
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
 STATIC, TEMPLATES, KIT = SRC / "static", SRC / "templates", SRC / "static" / "ui" / "kit"
@@ -36,7 +38,7 @@ def _scripts():
     """Every script of ours outside the kit, without its comments."""
     for path in sorted(STATIC.rglob("*.js")):
         rel = path.relative_to(STATIC)
-        if SKIP & set(rel.parts) or path.name in BUILT or rel.as_posix() == "ui/kit.js":
+        if SKIP & set(rel.parts) or path.name in BUILT or rel.as_posix() == "ui/kit.js" or is_part(rel.as_posix()):
             continue
         yield rel.as_posix(), _JS_COMMENTS.sub("", path.read_text(encoding="utf-8"))
 

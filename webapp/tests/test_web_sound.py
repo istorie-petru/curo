@@ -21,7 +21,7 @@ def test_the_page_and_its_library_load_and_scan_by_themselves(client):
     assert sorted(t["title"] for t in found["tracks"]) == ["One", "Two"] and found["playlists"] == []
     # Guess the song leaves out albums MusicBrainz did not match, so every song says whether its album is.
     assert all(t["matched"] is False for t in found["tracks"])
-    assert client.get(f"/music/track/{found['tracks'][0]['id']}/stream", headers={"Range": "bytes=0-1"}).status_code == 206
+    assert client.get(f"/api/v1/media/music/tracks/{found['tracks'][0]['uid']}/stream", headers={"Range": "bytes=0-1"}).status_code == 206
 
 
 def test_plays_favourites_and_playlists_are_kept(client):
@@ -54,7 +54,7 @@ def test_a_cover_can_be_asked_smaller(tmp_path):
     from PIL import Image
     import io
 
-    from src import music
+    from src.plugins.curosound import music
 
     out = io.BytesIO()
     Image.new("RGB", (900, 900), "red").save(out, "PNG")
@@ -74,7 +74,7 @@ def test_statistics_loudness_rules_and_the_lyrics_switch(client):
     path = client.get("/api/v1/media/music/library").json()["tracks"][0]["path"]
     client.post("/api/v1/media/music/plays", json={"plays": [{"uid": "p2", "path": path, "seconds": 40}]}, headers=ORIGIN)
     assert client.get("/api/v1/media/music/stats?range=all").json()["plays"] == 1
-    track = client.get("/api/v1/media/music/library").json()["tracks"][0]["id"]
+    track = client.get("/api/v1/media/music/library").json()["tracks"][0]["uid"]
     assert client.get(f"/api/v1/media/music/tracks/{track}/gain").json() == {"gain": None}
     assert client.get("/api/v1/media/music/tracks/999999/gain").status_code == 404
     uid = client.post("/api/v1/media/music/playlists", json={"name": "Heard"}, headers=ORIGIN).json()["uid"]
@@ -114,7 +114,7 @@ def test_the_mode_is_kept_on_the_account_and_shows_on_every_page(client):
 
 
 def test_a_genre_rule_from_the_list_means_that_genre_alone():
-    from src import music_listening
+    from src.plugins.curosound import listening as music_listening
 
     songs = [{"path": g, "genre": g, "date": "2020", "added_at": "2026-01-01", "title": g, "plays": 0} for g in ("Pop", "Synth-Pop", "Indie Pop")]
     assert music_listening.matching(songs, {"genre": "Pop", "order": "title"}) == ["Pop"]

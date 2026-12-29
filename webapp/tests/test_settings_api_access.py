@@ -165,3 +165,25 @@ def test_the_code_window_says_when_a_phone_would_refuse_the_address():
     assert not page._pairing("http://100.64.3.4:8000", "cdv_a")["public_http"]
     assert not page._pairing("https://curodav.example", "cdv_a")["public_http"]
 
+
+
+def test_a_phone_token_left_unused_for_long_ends_and_one_in_use_never_does(tmp_path):
+    """AP-6: a token ends after IDLE_TTL without use; every use starts the wait again, so a phone in use never signs out."""
+    from datetime import timedelta
+
+    from src import clock
+
+    with db.connect(tmp_path / "t.sqlite") as conn:
+        start = clock.now()
+        try:
+            clock.set_override(start)
+            _, used = access_tokens.create_personal_token(conn, "Mini")
+            _, forgotten = access_tokens.create_personal_token(conn, "Old phone")
+            for day in range(0, 800, 30):  # used every month for two years
+                clock.set_override(start + timedelta(days=day))
+                assert access_tokens.check_token(conn, used, None) is not None
+            assert access_tokens.check_token(conn, forgotten, None) is None
+            clock.set_override(start + timedelta(days=780) + access_tokens.IDLE_TTL - timedelta(days=1))  # 780: its last use
+            assert access_tokens.check_token(conn, used, None) is not None  # still inside the wait
+        finally:
+            clock.set_override(None)

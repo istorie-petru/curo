@@ -9,7 +9,8 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from .. import app_defaults, clock, db, derived_state, duplicate, recurrence_expand, habit_heatmap, habit_view, university_plan
+from .. import app_defaults, clock, db, derived_state, duplicate, recurrence_expand, habit_heatmap, habit_view
+from ..plugins.curodemic import university_plan
 from .. import tags as tag_store
 from .. import task_moves, validation
 from ..api_write import EditError
@@ -824,7 +825,7 @@ def task_detail(uid: str, request: Request, month: str | None = None, conn=Depen
     from .. import modules
 
     if task and modules.is_enabled("academic"):
-        from .. import university_context
+        from ..plugins.curodemic import university_context
 
         ctx["university"] = university_context.for_task(conn, task)
         ctx["university_attach"] = ctx["university"] is None and university_context.can_attach(conn)

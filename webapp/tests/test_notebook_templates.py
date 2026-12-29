@@ -7,9 +7,10 @@ from datetime import datetime, timezone
 import pytest
 from starlette.requests import Request
 
-from src import db, notebook_props
+from src import db
+from src.plugins.curonotes import props as notebook_props
 from src.routers import dashboard as dashboard_router
-from src.routers import notebook as router
+from src.plugins.curonotes import router
 
 
 @pytest.fixture()
@@ -211,7 +212,7 @@ def test_the_sidebar_new_modal_no_longer_offers_notes(conn):
 
 
 def test_a_note_does_not_ask_for_an_author_unless_the_user_made_that_field(conn):
-    from src import notebook_fields
+    from src.plugins.curonotes import fields as notebook_fields
 
     db.seed_builtin_notebook_fields(conn)
     assert "author" not in [f["key"] for f in notebook_fields.schema_fields(db.list_notebook_field_config(conn))]

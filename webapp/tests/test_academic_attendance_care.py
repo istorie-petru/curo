@@ -6,12 +6,12 @@ from datetime import date, datetime, timezone
 import pytest
 from starlette.requests import Request
 
-from src import academic_teach as at
+from src.plugins.curodemic import academic_teach as at
 from src import clock, db
-from src import university_attendance as ua
-from src import university_plan as up
+from src.plugins.curodemic import university_attendance as ua
+from src.plugins.curodemic import university_plan as up
 from src.routers.labels import COLORS
-from src.university_discipline import discipline_page
+from src.plugins.curodemic.university_discipline import discipline_page
 from tests.university_helpers import add_exam
 
 TODAY = date(2026, 10, 26)  # a Monday: seminars were held on Wednesdays 7, 14 and 21 October
@@ -103,7 +103,7 @@ def test_a_course_you_study_has_an_attendance_view_with_every_class_held(conn, s
         assert "Classes held" in page and "Ana lent the notes" in page and "?view=attendance" in page
         assert page.count('/attendance?back=attendance"') == 6  # three lectures and three seminars, newest first
         assert "All checked" in page and "/settings/academic/class/new?discipline=Biology&back=attendance" in page
-        from src import university
+        from src.plugins.curodemic import university
         made = university.class_create(discipline="Biology", day="2026-10-24", kind="seminar", start="12:00", end="14:00", back="attendance", conn=conn)
         assert made.headers["location"].endswith("?view=attendance")
         assert discipline_page("Biology", _request(), view="attendance", conn=conn).body.decode().count('/attendance?back=attendance"') == 7  # the extra class was held

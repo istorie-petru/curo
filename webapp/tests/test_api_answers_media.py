@@ -10,8 +10,9 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from src import api_discover, db, main, media_books, media_metadata, video
-from src.routers import api_plack
+from src import api_discover, db, main
+from src.plugins.curotrack import media_books, media_metadata, video
+from src.plugins.curotrack import api as api_plack
 from tests.web_api import as_web_app
 
 API = "/api/v1/media"
@@ -50,7 +51,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(media_metadata, "download_cover", lambda *a, **k: None)
     monkeypatch.setattr(api_plack, "_warm_starter", lambda db_path: None)
     monkeypatch.setattr(api_discover, "_kept", {})
-    (tmp_path / "files" / "Collections" / "Videos").mkdir(parents=True)
+    (tmp_path / "plugins" / "curofinn" / "files").mkdir(parents=True)
     with TestClient(main.create_app()) as c:
         yield as_web_app(c, "plack")
 
@@ -68,7 +69,7 @@ def _ask(client, method, path, status=200, **kwargs):
 @pytest.fixture
 def shelf(client, tmp_path):
     """A library with a filled and a bare entry, a custom kind, criteria, a film with a subtitle, two episodes and a loose video."""
-    videos = tmp_path / "files" / "Collections" / "Videos"
+    videos = tmp_path / "plugins" / "curofinn" / "files"
     season = videos / "Northern Line" / "Season 1"
     season.mkdir(parents=True)
     for name in ("Orchard (2019).mkv", "Orchard (2019).en.srt", "Loose.avi"):
@@ -118,15 +119,15 @@ def test_videos_watched_in_part_and_whole(shelf, client):
     by_entry = {(v["entry"], v["episode"]): v for v in _ask(client, "GET", "videos")["items"]}
     film, loose, first = by_entry[shelf["film"], 0], by_entry["", 0], by_entry[shelf["show"], 1]
     assert film["subtitles"] == [{"id": "file-0", "label": "en"}] and loose["year"] == ""
-    assert _ask(client, "PUT", f"videos/{first['id']}/place", json={"position": 12.5, "duration": 100.25})["position"] == 12.5
+    assert _ask(client, "PUT", f"videos/{first['uid']}/place", json={"position": 12.5, "duration": 100.25})["position"] == 12.5
     screen = {i["uid"]: i["screen"] for i in _ask(client, "GET", "library")["items"]}[shelf["show"]]
     assert screen["next"]["position"] == 12.5 and screen["played_at"]
     for n in (1, 2):
-        assert _ask(client, "PUT", f"videos/{by_entry[shelf['show'], n]['id']}/place", json={"watched": True})["watched"]
+        assert _ask(client, "PUT", f"videos/{by_entry[shelf['show'], n]['uid']}/place", json={"watched": True})["watched"]
     screen = {i["uid"]: i["screen"] for i in _ask(client, "GET", "library")["items"]}[shelf["show"]]
     assert screen["next"] is None and screen["watched"] == 2
     assert _ask(client, "GET", f"items/{shelf['show']}")["videos"][0]["watched"]
-    assert _ask(client, "PUT", f"videos/{first['id']}/place", json={"watched": False})["position"] == 0
+    assert _ask(client, "PUT", f"videos/{first['uid']}/place", json={"watched": False})["position"] == 0
 
 
 @pytest.mark.parametrize("probe", [{}, {"duration": 61.5, "video": "hevc", "audio": "ac3", "subtitles": [{"n": 0, "label": "Track 1"}]},
@@ -137,7 +138,7 @@ def test_a_video_read_inside_and_prepared(shelf, client, monkeypatch, probe):
     monkeypatch.setattr(video, "prepared", lambda conn, video_id: (None, "this server has no ffmpeg"))
     with _db(client) as conn:
         video.scan(conn)
-        film = next(v["id"] for v in video.listing(conn) if v["title"] == "Orchard")
+        film = next(v["uid"] for v in video.listing(conn) if v["title"] == "Orchard")
         conn.execute("UPDATE video_files SET probe = ''")
         conn.commit()
     found = _ask(client, "GET", f"videos/{film}")
@@ -147,7 +148,7 @@ def test_a_video_read_inside_and_prepared(shelf, client, monkeypatch, probe):
 
 def test_preparing_a_playable_video_answers_ready(shelf, client):
     first = next(v for v in _ask(client, "GET", "videos")["items"] if v["episode"] == 1)
-    assert _ask(client, "POST", f"videos/{first['id']}/prepare") == {"state": "ready"}
+    assert _ask(client, "POST", f"videos/{first['uid']}/prepare") == {"state": "ready"}
 
 
 def test_an_entry_changes_and_goes(shelf, client):
@@ -199,7 +200,7 @@ def test_care_finds_applies_undoes_and_keeps_its_history(client):
 
 
 def test_care_of_the_files_on_disk(client, monkeypatch, tmp_path):
-    from src import calibre_library
+    from src.plugins.curotrack import calibre_library
 
     monkeypatch.setattr(media_books, "pull_soon", lambda conn, force=False: None)
     assert _ask(client, "POST", "care/files/add") == {"started": True}
@@ -270,7 +271,8 @@ def test_a_file_is_sent_read_and_added(client, name, kind, chosen):
 
 
 def test_the_years_reading(shelf, client):
-    from src import book_stats, clock
+    from src.plugins.curotrack import book_stats
+    from src import clock
 
     with _db(client) as conn:
         book_stats.add_time(conn, shelf["dune"], clock.today().isoformat(), 90)

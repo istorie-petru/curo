@@ -253,7 +253,7 @@ def thumbnail(path: str = "", size: int = 256, conn=Depends(get_db)):
 @router.get("/search")
 def search_file(path: str = "", q: str = "", conn=Depends(get_db)):
     """Where the words are in a PDF opened in the explorer's reader, as the Library reader's search gives them."""
-    from .. import book_search
+    from ..plugins.curotrack import book_search
 
     target = explorer_files.resolve(conn, path)
     if target is None or not target.is_file() or not q.strip():

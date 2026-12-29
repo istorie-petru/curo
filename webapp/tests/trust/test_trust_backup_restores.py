@@ -10,7 +10,8 @@ import sqlite3
 
 import pytest
 
-from src import auto_backups, backup_watch, db, notes_files, plugin_db, restic_backup
+from src import auto_backups, backup_watch, db, plugin_db, restic_backup
+from src.plugins.curonotes import files as notes_files
 from tests.test_restic_backup import stand_in
 from tests.trust.conftest import Data, at
 

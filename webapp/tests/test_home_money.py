@@ -10,7 +10,8 @@ from types import SimpleNamespace
 import pytest
 from starlette.requests import Request
 
-from src import clock, db, finance, plugins
+from src import clock, db, plugins
+from src.plugins.purse import finance
 from src.routers import label_pages
 
 

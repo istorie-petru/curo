@@ -1,6 +1,6 @@
 """The note print view behind Export as PDF: blocks become clean HTML, unknown markup is dropped, endnotes are numbered at the end."""
 
-from src import notebook_html
+from src.plugins.curonotes import html as notebook_html
 
 
 def test_blocks_render_with_endnotes_and_without_foreign_markup():

@@ -5,7 +5,6 @@ Part of the db package; src/db/__init__.py re-exports every name.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sqlite3
 from pathlib import Path
@@ -69,15 +68,6 @@ def page_types() -> dict[str, str]:
     from .. import modules
 
     return {**PAGE_TYPE_LABELS, **modules.page_types()}
-_LABEL_PAGE_TYPE_MIGRATED_KEY = "label_page_type_migrated_v1"
-
-
-def migrate_label_page_type(conn: sqlite3.Connection) -> None:
-    """Spaces have one page type, Sections: the widget dashboard and the Secretariat are gone as choices for them, so any space
-    that stored either is set back to Sections. Safe to run on every start."""
-    conn.execute("UPDATE label_config SET page_type = 'sections' WHERE page_type IN ('dashboard', 'secretariat')")
-    conn.execute("UPDATE label_groups SET page_type = 'sections' WHERE page_type IN ('dashboard', 'secretariat')")
-    set_app_meta(conn, _LABEL_PAGE_TYPE_MIGRATED_KEY, "1")
 
 
 def get_group_page_type(conn: sqlite3.Connection, group: str) -> str:
@@ -284,7 +274,7 @@ def get_page_banner(conn: sqlite3.Connection, page_key: str) -> dict[str, Any] |
         JSON blob; returns only well-formed {kind: 'remote'|'upload', ...}
         dicts -- anything corrupt (e.g. an interrupted write) reads as None
         rather than crashing the page render. See routers/banners.py for the
-        two kinds; templates only read image_url/image_b64/image_type/alt/
+        two kinds; templates only read image_url/image_file/image_type/alt/
         version, so the optional source_url attribution is harmless extra.
     """
     raw = get_app_meta(conn, _page_banner_key(page_key))
@@ -296,10 +286,6 @@ def get_page_banner(conn: sqlite3.Connection, page_key: str) -> dict[str, Any] |
         return None
     if not isinstance(banner, dict) or banner.get("kind") not in ("remote", "upload"):
         return None
-    if banner.get("kind") == "upload" and not banner.get("version") and banner.get("image_b64"):
-        b64 = banner.get("image_b64") or ""
-        banner["version"] = hashlib.md5(b64.encode("ascii")).hexdigest()[:12]
-        set_app_meta(conn, _page_banner_key(page_key), json.dumps(banner))
     if banner.get("kind") == "upload" and banner.get("image_file") and not _banner_file_there(conn, banner["image_file"]):
         return None  # its file is gone (an import without the files): no broken picture, the accent shows instead
     return banner

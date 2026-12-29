@@ -15,12 +15,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any
 
-from . import access_tokens, api_calendar, api_contacts, api_teaching, api_history, book_search, api_library, api_service, api_sources, api_university, api_write, note_edits, note_versions
+from . import access_tokens, api_calendar, api_contacts, api_teaching, api_history, api_library, api_service, api_sources, api_university, api_write
+from .plugins.curotrack import book_search
+from .plugins.curonotes import edits as note_edits, versions as note_versions
 from . import api_log, mcp_more, mcp_note_guide, modules, release
 from .log import get_logger
-from .texign import jobs as texign_jobs
-from .texign import mcp as texign_mcp
-from .university_plan import SHEET_FIELDS
+from .plugins.documents.texign import jobs as texign_jobs
+from .plugins.documents.texign import mcp as texign_mcp
+from .plugins.curodemic.university_plan import SHEET_FIELDS
 
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
 SERVER_INFO = {"name": "curo", "title": "Curo", "version": release.VERSION}

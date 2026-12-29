@@ -12,7 +12,8 @@ from datetime import datetime, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from src import auto_backups, backup_watch, clock, db, main, migrations, notes_files, notifications
+from src import auto_backups, backup_watch, clock, db, main, migrations, notifications
+from src.plugins.curonotes import files as notes_files
 
 
 @pytest.fixture()

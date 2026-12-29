@@ -10,8 +10,9 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from src import db, media, media_metadata
-from src.routers import media as media_router
+from src import db
+from src.plugins.curotrack import media, media_metadata
+from src.plugins.curotrack import media_router
 from tests import legacy_layout
 
 
@@ -41,8 +42,9 @@ def test_status_words_follow_the_kind():
     assert media.status_label("planned", "play") == "To play"
 
 
-def test_old_reading_statuses_are_understood():
-    assert [media.normal_status(s) for s in ("to_read", "reading", "read", "dropped", "bogus")] == ["planned", "current", "finished", "dropped", ""]
+def test_only_curos_own_statuses_are_kept():
+    """The old names (to_read, reading, read) were renamed in the database by migration 60; nothing reads them since (CQ-4)."""
+    assert [media.normal_status(s) for s in ("planned", "current", "dropped", "to_read", "bogus")] == ["planned", "current", "dropped", "", ""]
 
 
 def test_stepping_progress_starts_and_reaching_the_total_finishes():
@@ -88,22 +90,8 @@ def test_criteria_apply_to_their_kinds_or_to_all():
     assert [c["uid"] for c in media.criteria_for(criteria, "anime")] == ["a", "b"]
 
 
-def test_old_star_rating_becomes_a_score_and_status_is_renamed(tmp_path):
-    from src import migrations_media
-
-    with closing(legacy_layout.opened(tmp_path / "cache.sqlite")) as conn:  # migration 60 ran where the tables were then
-        conn.execute("ALTER TABLE citations DROP COLUMN score")
-        conn.execute("ALTER TABLE citations ADD COLUMN rating INTEGER NOT NULL DEFAULT 0")
-        conn.execute("INSERT INTO citations (uid, title, status, rating) VALUES ('c1', 'Capital', 'reading', 4)")
-        migrations_media.media_tracking(conn)
-        migrations_media.media_tracking(conn)
-        row = conn.execute("SELECT status, score FROM citations WHERE uid = 'c1'").fetchone()
-        assert (row[0], row[1]) == ("current", 80.0)
-        assert "rating" not in {r[1] for r in conn.execute("PRAGMA table_info(citations)")}
-
-
 def test_the_window_saves_tracking_and_criteria_ratings(conn):
-    from src.routers import notebook as notebook_router
+    from src.plugins.curonotes import router as notebook_router
 
     story = db.save_rating_criterion(conn, "Story", "2", ["anime"])
     db.set_rating_scale(conn, "points10")
@@ -123,7 +111,7 @@ def _upload(name: str, data: bytes):
 
 
 def test_an_article_keeps_a_word_file_and_a_film_keeps_no_file(conn):
-    from src.routers import notebook as notebook_router
+    from src.plugins.curonotes import router as notebook_router
 
     resp = notebook_router.create_citation(title="Paper", type="article-journal", year="", container_title="", author_family=[], author_given=[],
                                            edition_uid="", file=_upload("paper.docx", b"PK\x03\x04word"), x_requested_with="fetch", conn=conn)
@@ -307,7 +295,7 @@ def test_the_sources_table_lists_each_service_with_its_state(conn):
 
 
 def test_a_switched_off_source_answers_nothing_and_films_fall_back(conn):
-    from src import media_metadata
+    from src.plugins.curotrack import media_metadata
 
     assert media_metadata.provider_for("tv", "", frozenset({"tvmaze"})) == "tvmaze"
     assert media_metadata.search("tv", "x", "", frozenset({"tvmaze"})) == []
@@ -315,12 +303,14 @@ def test_a_switched_off_source_answers_nothing_and_films_fall_back(conn):
     assert media_metadata.provider_for("film", "", frozenset({"itunes"})) == ""
 
 
-def test_games_are_a_built_in_kind_with_no_source_and_the_old_kind_pages_are_gone(conn):
-    from src import media_metadata
+def test_games_are_a_built_in_kind_looked_up_on_steam_and_the_old_kind_pages_are_gone(conn, monkeypatch):
+    from src.plugins.curotrack import media_metadata
 
     kind = media.kind_for("game")
     assert (kind.name, kind.verb, kind.custom) == ("Game", "play", False)
-    assert "game" in dict(db.CITATION_TYPES) and media_metadata.search("game", "zelda") == []
+    asked = []
+    monkeypatch.setattr(media_metadata, "_steam", lambda q: asked.append(q) or [])  # Steam is the games' source (D35); no network in tests
+    assert "game" in dict(db.CITATION_TYPES) and media_metadata.search("game", "zelda") == [] and asked == ["zelda"]
     assert not any("/kinds" in getattr(r, "path", "") for r in media_router.settings_router.routes)
 
 
@@ -333,9 +323,6 @@ def test_games_are_a_built_in_kind_with_no_source_and_the_old_kind_pages_are_gon
 ])
 def test_progress_is_worded_for_each_kind(type_key, row, text):
     assert media.progress_text(row, media.kind_for(type_key)) == text
-
-
-
 
 
 def test_the_window_saves_a_dropped_file_without_an_edition_choice(tmp_path, monkeypatch):

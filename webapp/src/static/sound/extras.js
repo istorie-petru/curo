@@ -271,9 +271,9 @@
   async function loudnessOf(track) {
     gain = null;
     if (sound.loudness && track) {
-      if (!(track.id in known)) known[track.id] = await api.musicGain({ track_id: track.uid }).then((x) => x.gain).catch(() => null);
-      if (S.current() && S.current().id !== track.id) return;
-      gain = known[track.id];
+      if (!(track.uid in known)) known[track.uid] = await api.musicGain({ track_id: track.uid }).then((x) => x.gain).catch(() => null);
+      if (S.current() && S.current().uid !== track.uid) return;
+      gain = known[track.uid];
     }
     tune();
   }

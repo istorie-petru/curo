@@ -9,7 +9,9 @@ import wave
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db, main, media_metadata, music_acoustid, music_brainz, music_care, music_fill, music_latin, music_lyrics
+from src import db, main
+from src.plugins.curotrack import media_metadata
+from src.plugins.curosound import acoustid as music_acoustid, brainz as music_brainz, care as music_care, fill as music_fill, latin as music_latin, lyrics as music_lyrics
 from tests.web_api import as_web_app
 
 ORIGIN = {"Origin": "http://testserver"}
@@ -78,7 +80,7 @@ def _post(client, tail, status=200, **body):
 
 
 def _ids(client):
-    return {t["path"]: t["id"] for t in _get(client, "library")["tracks"]}
+    return {t["path"]: t["uid"] for t in _get(client, "library")["tracks"]}
 
 
 def _job(client):
@@ -143,7 +145,7 @@ def test_the_gain_a_file_names(client):
     mutagen = pytest.importorskip("mutagen.flac")
     ids = _ids(client)
     with _conn(client) as conn:
-        path = conn.execute("SELECT path FROM music_tracks WHERE id = ?", (ids["in/ゆめ.flac"],)).fetchone()[0]
+        path = conn.execute("SELECT path FROM music_tracks WHERE uid = ?", (ids["in/ゆめ.flac"],)).fetchone()[0]
     audio = mutagen.FLAC(path)
     audio["replaygain_track_gain"] = "-7 dB"
     audio.save()
@@ -183,7 +185,7 @@ def test_musicbrainz_answers_full_and_bare(client, monkeypatch):
     assert [t["title"] for t in _get(client, CARE + "release/rel1")["tracks"]] == ["Aria", "Bay"]
     assert _get(client, CARE + "release/rel2")["tracks"] == []
     _get(client, CARE + "release/none", 404)
-    assert _post(client, CARE + "match/pairs", ids=[song, 999], release="rel1")["kept"] >= 0
+    assert _post(client, CARE + "match/pairs", ids=[song, "0000000000000000"], release="rel1")["kept"] >= 0
     assert _post(client, CARE + "match/pairs", ids=[song], release="rel2")["pairs"] == [{"file": "Aria", "track": ""}]
 
     monkeypatch.setattr(db, "acoustid_key", lambda conn: "k")
@@ -194,11 +196,11 @@ def test_musicbrainz_answers_full_and_bare(client, monkeypatch):
     assert _get(client, f"{CARE}identify/{song}")["songs"] == []
 
     assert _post(client, CARE + "match", ids=[song], release="rel1") == {"changed": 1}
-    assert next(t for t in _get(client, "library")["tracks"] if t["id"] == song)["matched"]
+    assert next(t for t in _get(client, "library")["tracks"] if t["uid"] == song)["matched"]
 
 
 def test_what_was_looked_up_before_shows_in_every_state(client):
-    songs = {s["path"]: s["id"] for s in _get(client, CARE + "loose")["songs"]}
+    songs = {s["path"]: s["uid"] for s in _get(client, CARE + "loose")["songs"]}
     assert _post(client, CARE + "loose-own", ids=[songs["bare.wav"]]) == {"changed": 1}
     with _conn(client) as conn:
         music_care._remember(conn, "Mira", "Trains", "choice")
@@ -209,7 +211,7 @@ def test_what_was_looked_up_before_shows_in_every_state(client):
     assert {s["path"]: s["state"] for s in _get(client, CARE + "loose")["songs"]} == {"bare.wav": "own", "in/a.mp3": "none", "in/ゆめ.flac": ""}
     assert {a["state"] for a in _get(client, CARE + "albums")["albums"]} == {"choice", ""}
     review = _get(client, CARE + "origins")
-    assert review["artists"] == [{"name": "Mira", "songs": 1}] and ("", "", [songs["bare.wav"]]) in [(a["artist"], a["album"], a["ids"]) for a in review["albums"]]
+    assert review["artists"] == [{"name": "Mira", "songs": 1}] and ("", "", [songs["bare.wav"]]) in [(a["artist"], a["album"], a["uids"]) for a in review["albums"]]
     assert _post(client, CARE + "origins/artist", name="Mira", country="RO") == {"kept": True}
 
 
@@ -227,7 +229,7 @@ def test_lyrics_offered_for_a_song(client, monkeypatch, found, count):
 def test_a_failed_job_still_answers(client, monkeypatch):
     client.put("/api/v1/media/music/lyrics-online", json={"on": True})
     monkeypatch.setattr(music_care, "fetch_lyrics", lambda conn, ids, progress: 1 / 0)
-    assert _post(client, CARE + "fetch-lyrics", ids=[1])["name"] == "Finding lyrics"
+    assert _post(client, CARE + "fetch-lyrics", ids=next(iter(_ids(client).values())) and [next(iter(_ids(client).values()))])["name"] == "Finding lyrics"
     assert _job(client)["message"].startswith("Finding lyrics failed")
 
 
@@ -240,7 +242,7 @@ def test_a_wav_and_a_song_already_there_are_received_and_added(client, tmp_path)
     wav, again = send(tmp_path / "music" / "bare.wav"), send(tmp_path / "music" / "in" / "a.mp3")
     assert wav["tags"] == {"title": "bare"} and not wav["taggable"] and again["same"]["title"] == "Aria"
     added = _post(client, f"{CARE}incoming/{wav['token']}", tags={})
-    assert isinstance(added["id"], int) and added["path"].endswith("Untitled.wav")
+    assert isinstance(added["uid"], str) and added["path"].endswith("Untitled.wav")
     assert client.post(f"/api/v1/media/music/care/incoming/{again['token']}/drop").status_code == 204
 
 
@@ -268,7 +270,7 @@ def test_a_merge_with_no_file_to_write_is_undone(client):
 
 def test_a_song_is_called_by_its_uid_or_its_number(client):
     song = next(t for t in _get(client, "library")["tracks"] if t["path"].endswith(".mp3"))
-    assert _get(client, f"{CARE}songs/{song['uid']}") == _get(client, f"{CARE}songs/{song['id']}")
+    assert client.get(f"/api/v1/media/music/{CARE}songs/1").status_code == 404  # songs are named by uid only (MG-4)
     assert _post(client, CARE + "loose-own", ids=[song["uid"]])["changed"] == 1
     wav = next(t for t in _get(client, "library")["tracks"] if t["path"].endswith(".wav"))
     assert "bare.wav" in _get(client, f"{CARE}songs/{wav['uid']}", 422)["detail"]["message"]  # a file whose details cannot be edited says so

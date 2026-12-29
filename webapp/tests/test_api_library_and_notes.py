@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from src import access_tokens, api_service, db, mcp_server, note_versions, tags
+from src import access_tokens, api_service, db, mcp_server, tags
+from src.plugins.curonotes import versions as note_versions
 
 WRITER = {"uid": "t1", "scopes": "read:notes write:notes write:library"}
 

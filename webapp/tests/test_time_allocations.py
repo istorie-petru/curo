@@ -7,7 +7,7 @@ from datetime import date, datetime, timezone
 
 import pytest
 
-from src import db, migrations_time
+from src import db
 from tests.test_api_access import _bearer, _conn, _personal_token, app_client  # noqa: F401
 
 MONDAY = date(2026, 12, 21)
@@ -106,26 +106,3 @@ def test_the_phones_are_refused_bad_days_and_hours(app_client):
     assert app_client.delete("/api/v1/time-allocations/nope", headers=h).status_code == 404
 
 
-def test_migration_185_turns_dated_work_sessions_into_work_allocations(conn):
-    """Run again on a database that still has old work sessions: dated ones become Work time with their task (a title of their
-    own becomes the aim, one past midnight is cut at the day's end), undated ones go, the task stays, events go with a delete
-    the phones learn of."""
-    _task(conn)
-    now = datetime.now(timezone.utc).isoformat()
-    for uid, title, start, end in (("e1", "Draft intro", "2026-12-21T09:00:00", "2026-12-21T11:00:00"),
-                                   ("e2", "Essay", "2026-12-21T23:00:00", "2026-12-22T01:00:00"),
-                                   ("e3", "Essay", None, None)):
-        db.upsert_event(conn, {"uid": uid, "title": title, "description": "", "start_at": start, "end_at": end, "all_day": 0,
-                               "status": "confirmed", "created_at": now})
-    conn.execute("INSERT INTO event_task_relations (event_uid, task_uid, created_at, is_work_allocation, own_title, kind) VALUES "
-                 "('e1', 't1', 'x', 1, 1, 'work_session'), ('e2', 't1', 'x', 1, 0, 'work_session'), ('e3', 't1', 'x', 0, 0, 'work_session')")
-    conn.commit()
-    migrations_time.sessions_become_allocations(conn)
-    migrations_time.sessions_become_allocations(conn)  # a second run changes nothing
-    days = db.day_allocations(conn, [MONDAY, date(2026, 12, 22)], rules=[])
-    assert [(i["start"], i["end"], i["aim"], [t["uid"] for t in i["tasks"]]) for i in days["2026-12-21"]] == [
-        ("09:00", "11:00", "Draft intro", ["t1"]), ("23:00", "23:59", "", ["t1"])]
-    assert [(i["start"], i["end"]) for i in days["2026-12-22"]] == [("00:00", "01:00")]
-    assert all(db.get_event(conn, e) is None for e in ("e1", "e2", "e3"))
-    assert db.get_task(conn, "t1")["title"] == "Essay"
-    assert conn.execute("SELECT COUNT(*) FROM event_task_relations").fetchone()[0] == 0

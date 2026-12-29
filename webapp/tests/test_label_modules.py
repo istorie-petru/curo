@@ -30,11 +30,6 @@ def _legacy(conn, name, **cols):
     )
 
 
-def _rerun_backfill(conn):
-    conn.execute("DELETE FROM app_meta WHERE key = ?", (db._LABEL_MODULES_BACKFILLED_KEY,))
-    db.backfill_label_modules(conn)
-
-
 class TestDefaults:
     def test_plain_label_defaults(self, conn):
         cfg = db.effective_label_config(conn, "Nothing")
@@ -67,78 +62,6 @@ class TestDefaults:
         db.upsert_label_config(conn, {"name": "Old", "is_project": 1})
         db.archive_project(conn, "Old")
         assert db.effective_label_config(conn, "Old")["is_archived"] is True
-
-
-class TestBackfill:
-    def test_space_children_and_projects(self, conn):
-        _legacy(conn, "School", generate_space=1)
-        _legacy(conn, "Maths", parent_name="School")
-        _legacy(conn, "Thesis", parent_name="School", is_project=1, start_date="2026-09-01", end_date="2027-06-30")
-        _legacy(conn, "Trip", is_project=1)
-        _legacy(conn, "Misc")
-        _rerun_backfill(conn)
-        cfg = {n: db.effective_label_config(conn, n) for n in ("School", "Maths", "Thesis", "Trip", "Misc")}
-
-        assert [cfg[n]["label_group"] for n in cfg] == ["School", "School", "School", None, None]
-        assert [cfg[n]["sidebar_pin"] for n in cfg] == [True, True, True, True, False]
-        assert [cfg[n]["widget_pin"] for n in cfg] == [True, False, True, True, False]
-        assert [cfg[n]["page_type"] == "sections" for n in cfg] == [True] * 5
-        assert cfg["Thesis"]["has_deadline"] is True
-        assert cfg["Thesis"]["deadline_date"] == "2027-06-30"
-        # A project with no end date has no deadline.
-        assert cfg["Trip"]["has_deadline"] is False
-        assert cfg["Trip"]["deadline_date"] is None
-
-    def test_free_text_group_kept_but_space_wins(self, conn):
-        _legacy(conn, "School", generate_space=1)
-        _legacy(conn, "Old", label_group="Hobbies")
-        _legacy(conn, "Both", label_group="Stale", parent_name="School")
-        _rerun_backfill(conn)
-        assert db.effective_label_config(conn, "Old")["label_group"] == "Hobbies"
-        assert db.effective_label_config(conn, "Both")["label_group"] == "School"
-
-    def test_parent_that_is_not_a_space_is_ignored(self, conn):
-        _legacy(conn, "Orphan", parent_name="Gone")
-        _rerun_backfill(conn)
-        cfg = db.effective_label_config(conn, "Orphan")
-        assert cfg["label_group"] is None
-        assert cfg["sidebar_pin"] is False
-
-    def test_label_with_own_widgets_keeps_its_dashboard(self, conn):
-        _legacy(conn, "Reading")
-        conn.execute(
-            "INSERT INTO dashboard_widgets (uid, type, label_name) VALUES ('w1', 'tasks', 'Reading')"
-        )
-        _rerun_backfill(conn)
-        assert db.effective_label_config(conn, "Reading")["page_type"] == "sections"
-
-    def test_runs_once(self, conn):
-        _legacy(conn, "School", generate_space=1)
-        _rerun_backfill(conn)
-        conn.execute("UPDATE label_config SET sidebar_pin = 0 WHERE name = 'School'")
-        db.backfill_label_modules(conn)  # marker set -> no-op
-        assert db.effective_label_config(conn, "School")["sidebar_pin"] is False
-
-    def test_init_schema_runs_it_on_an_existing_database(self, tmp_path):
-        path = tmp_path / "cache.sqlite"
-        with db.connect(path) as c:
-            _legacy(c, "School", generate_space=1)
-            c.execute("DELETE FROM app_meta WHERE key = ?", (db._LABEL_MODULES_BACKFILLED_KEY,))
-            c.commit()
-        with db.connect(path) as c:
-            assert db.effective_label_config(c, "School")["sidebar_pin"] is True
-
-
-class TestContactsDefaultFix:
-    def test_slice_a_rows_get_contacts_turned_on_once(self, conn):
-        _legacy(conn, "Old", contacts_widget=0)
-        conn.execute("DELETE FROM app_meta WHERE key = ?", (db._CONTACTS_WIDGET_DEFAULT_FIXED_KEY,))
-        db.backfill_label_modules(conn)
-        assert db.effective_label_config(conn, "Old")["contacts_widget"] is True
-        # Runs once: a later explicit "off" sticks.
-        db.upsert_label_config(conn, {"name": "Old", "contacts_widget": 0})
-        db.backfill_label_modules(conn)
-        assert db.effective_label_config(conn, "Old")["contacts_widget"] is False
 
 
 class TestLegacyWriteMirror:
@@ -235,56 +158,3 @@ class TestGroupsAreIndependentText:
         assert db.effective_label_config(conn, "Maths")["color"] == "red"
 
 
-class TestSpacesToGroupsMigration:
-    def _rerun(self, conn):
-        conn.execute("DELETE FROM app_meta WHERE key = ?", (db._SPACES_TO_GROUPS_KEY,))
-        db.migrate_spaces_to_groups(conn)
-
-    def _space_with_widget(self, conn):
-        _legacy(conn, "Uni", generate_space=1, label_group="Uni", has_dashboard=1)
-        _legacy(conn, "Maths", parent_name="Uni", label_group="Uni")
-        conn.execute(
-            "INSERT INTO dashboard_widgets (uid, type, label_name, config_json) VALUES ('w1', 'today_agenda', 'Uni', ?)",
-            ('{"label_name": "Uni", "limit": 5}',),
-        )
-        db.set_page_banner(conn, "Uni", {"kind": "remote", "image_url": "https://example.com/u.jpg"})
-
-    def test_widgets_banner_and_flags_move_to_the_group(self, conn):
-        self._space_with_widget(conn)
-        self._rerun(conn)
-        w = db.get_dashboard_widget(conn, "w1")
-        assert w["label_name"] == "group:Uni"
-        assert w["config"] == {"label_name": "group:Uni", "limit": 5}
-        assert db.get_page_banner(conn, "group:Uni")["image_url"] == "https://example.com/u.jpg"
-        assert db.get_page_banner(conn, "Uni") is not None  # the label keeps its copy
-        uni = db.effective_label_config(conn, "Uni")
-        assert uni["generate_space"] is False and uni["page_type"] == "sections"
-        assert uni["label_group"] == "Uni"
-        assert db.effective_label_config(conn, "Maths")["parent_name"] is None
-        # The group page won't re-seed default widgets on top of the moved ones.
-        assert db.get_app_meta(conn, "dashboard_label_group:Uni_seeded_v1") == "1"
-
-    def test_existing_group_widgets_are_not_overwritten(self, conn):
-        self._space_with_widget(conn)
-        conn.execute("INSERT INTO dashboard_widgets (uid, type, label_name) VALUES ('g1', 'tasks', 'group:Uni')")
-        self._rerun(conn)
-        assert db.get_dashboard_widget(conn, "w1")["label_name"] == "Uni"
-
-    def test_runs_once(self, conn):
-        self._rerun(conn)
-        _legacy(conn, "Late", generate_space=1)
-        db.migrate_spaces_to_groups(conn)
-        assert db.effective_label_config(conn, "Late")["generate_space"] is True
-
-    def test_fresh_database_runs_it_via_init_schema(self, tmp_path):
-        path = tmp_path / "cache.sqlite"
-        with db.connect(path) as c:
-            for key in (db._LABEL_MODULES_BACKFILLED_KEY, db._SPACES_TO_GROUPS_KEY):
-                c.execute("DELETE FROM app_meta WHERE key = ?", (key,))
-            _legacy(c, "Uni", generate_space=1)
-            _legacy(c, "Maths", parent_name="Uni")
-            c.commit()
-        with db.connect(path) as c:
-            assert [g["name"] for g in db.list_groups(c)] == ["Uni"]
-            assert db.group_member_names(c, "Uni") == ["Maths", "Uni"]
-            assert db.effective_label_config(c, "Uni")["generate_space"] is False

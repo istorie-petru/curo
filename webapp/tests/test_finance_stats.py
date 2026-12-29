@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from src import finance_stats as fs
+from src.plugins.purse import stats as fs
 
 
 @pytest.mark.parametrize("text,minor", [

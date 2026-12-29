@@ -6,8 +6,9 @@ import json
 
 import pytest
 
-from src import api_write, db, log, note_versions
-from src import notebook_markdown_check as check
+from src import api_write, db, log
+from src.plugins.curonotes import versions as note_versions
+from src.plugins.curonotes import markdown_check as check
 
 BLOCKS = [
     {"id": "h1", "type": "header", "data": {"text": "Duty", "level": 2}},
@@ -58,7 +59,7 @@ def test_a_new_note_shows_its_links_at_once(conn):
 
 
 def test_an_edit_changes_only_what_it_names_and_every_other_block_survives(conn):
-    from src import notebook_markdown_check as check
+    from src.plugins.curonotes import markdown_check as check
 
     before = check.comparable(BLOCKS)
     api_write.edit_note(conn, "n1", REV, [{"op": "replace", "find": "Last paragraph", "with": "Changed"}], source="api")

@@ -85,7 +85,7 @@ def _academic(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
     """The current semester's disciplines, ways of evaluating and exams whose name matches; a discipline's name finds its exams too."""
     if not modules.is_enabled("academic"):
         return []
-    from . import university_evaluation as ue, university_plan as up
+    from .plugins.curodemic import university_evaluation as ue, university_plan as up
 
     semester = up.current_semester(conn)
     if semester is None:

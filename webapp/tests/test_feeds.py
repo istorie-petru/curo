@@ -8,7 +8,7 @@ from datetime import datetime
 import httpx
 import pytest
 
-from src import feed_parse, feeds
+from src.plugins.curocast import feed_parse, feeds
 from tests.test_api_access import _bearer, _conn, _personal_token, app_client  # noqa: F401
 
 RSS = b"""<?xml version="1.0"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Tech Daily</title><link>https://tech.example/</link>
@@ -36,8 +36,8 @@ def fake(routes: dict[str, bytes]):
 def db():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
-    from src import migrations_feeds
-    migrations_feeds.feed_tables(conn)
+    from src.plugins.curocast import db as curocast_db
+    curocast_db._tables(conn)
     return conn
 
 

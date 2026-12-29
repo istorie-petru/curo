@@ -11,7 +11,7 @@ import subprocess
 import pytest
 from PIL import Image
 
-from src import calibre_library as cl
+from src.plugins.curotrack import calibre_library as cl
 
 PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
 
@@ -125,8 +125,9 @@ def test_calibre_itself_reads_and_checks_a_library_curodav_wrote(lib, tmp_path):
 
 # Curodav entries kept in the library
 
-from src import db, media_books  # noqa: E402
-from src.routers import notebook as notebook_router  # noqa: E402
+from src import db  # noqa: E402
+from src.plugins.curotrack import media_books
+from src.plugins.curonotes import router as notebook_router  # noqa: E402
 
 
 @pytest.fixture()
@@ -211,7 +212,7 @@ def test_files_in_the_old_store_move_into_the_library(tmp_path):
 
 
 def test_choosing_the_folder_writes_the_books_already_in_curodav(tmp_path):
-    from src.routers import media as media_router
+    from src.plugins.curotrack import media_router
 
     with db.connect(tmp_path / "cache.sqlite") as c:
         db.upsert_citation(c, {"title": "Capital", "type": "book", "authors": [{"family": "Marx", "given": "Karl"}]})

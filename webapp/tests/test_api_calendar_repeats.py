@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from src import db, modules, university_plan as up
+from src import db, modules
+from src.plugins.curodemic import university_plan as up
 from src.routers.labels import COLORS
 from tests.test_api_access import _bearer, _conn, _personal_token, app_client  # noqa: F401
 from university_helpers import add_exam

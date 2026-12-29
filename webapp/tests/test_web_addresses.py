@@ -1,6 +1,7 @@
 """Settings > Web apps: each app under Curo's one address (D31), their links in the profile menu, switching one off, and each app's own view."""
 
-from src import db, header_views, modules, music_lyrics, web_apps
+from src import db, header_views, modules, web_apps
+from src.plugins.curosound import lyrics as music_lyrics
 from tests.test_music import client  # noqa: F401
 
 ORIGIN = {"Origin": "http://testserver"}

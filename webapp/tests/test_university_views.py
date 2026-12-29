@@ -57,7 +57,7 @@ def test_homework_book_and_item_answer_their_keys(client):
 
 
 def test_a_weekly_class_asks_before_losing_class_contents(client, monkeypatch):
-    from src import university_plan as up
+    from src.plugins.curodemic import university_plan as up
 
     slot = _save(client, "/settings/academic/slot", {"discipline": D, "weekday": "1", "start": "10:00", "end": "12:00", "kind": "lecture"})
     real = up.plan_slot
@@ -69,7 +69,7 @@ def test_a_weekly_class_asks_before_losing_class_contents(client, monkeypatch):
 
 
 def test_the_discipline_view_saves_its_notes_and_shows_what_the_timetable_holds(client):
-    from src import university_plan as up
+    from src.plugins.curodemic import university_plan as up
 
     _save(client, "/settings/academic/discipline", {"old": D, "name": D, "abbreviation": "Bio", "code": "B1", "credits": "5", "type": "Compulsory",
                                                      "summary": "Bring a lab coat"})
@@ -78,7 +78,7 @@ def test_the_discipline_view_saves_its_notes_and_shows_what_the_timetable_holds(
 
 
 def test_odd_and_even_classes_in_one_timeslot_split_the_cell_diagonally():
-    from src import study_page
+    from src.plugins.curodemic import study_page
 
     def block(weeks, start=600, end=720):
         return {"weeks": weeks, "from": start, "to": end}
@@ -111,7 +111,7 @@ def _class_uid_from_db():
 
 
 def test_a_weekly_class_changes_its_weeks_rule_and_keeps_one_slot(client):
-    from src import university_plan as up
+    from src.plugins.curodemic import university_plan as up
 
     slot = _save(client, "/settings/academic/slot", {"discipline": D, "weekday": "1", "start": "10:00", "end": "12:00", "kind": "lecture", "weeks": "all"})
     for weeks in ("odd", "even", "all"):
@@ -150,7 +150,7 @@ def test_saving_the_same_time_change_twice_with_the_old_window_moves_nothing_twi
 def test_only_an_empty_semester_can_be_deleted(client, tmp_path):
     """István 2026-12-21: Delete is in the semester's three-dots menu only while it holds nothing, and the server refuses otherwise."""
     from src import db
-    from src import university_plan as up
+    from src.plugins.curodemic import university_plan as up
 
     with db.connect(tmp_path / "t.db") as conn:
         full = up.current_semester(conn)["uid"]

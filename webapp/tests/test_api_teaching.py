@@ -5,7 +5,8 @@ from __future__ import annotations
 import pytest
 from starlette.testclient import TestClient
 
-from src import api_auth, main, mcp_server, module_kit as kit, teaching as t
+from src import api_auth, main, mcp_server, module_kit as kit
+from src.plugins.curodemic import teaching as t
 from tests.test_api_access import _bearer, _conn, _personal_token
 
 

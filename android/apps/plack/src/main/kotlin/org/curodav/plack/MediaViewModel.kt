@@ -46,14 +46,10 @@ import org.curodav.sdk.downloadBook
 import org.curodav.sdk.VideoFile
 import org.curodav.sdk.coverUrl
 
-/** The few parts of the library page the phone needs beside the catalogue: videos per entry and the collections. */
-@kotlinx.serialization.Serializable
-data class Shelves(val items: List<Entry> = emptyList(), val collections: List<Collection> = emptyList()) {
-    @kotlinx.serialization.Serializable data class Entry(val uid: String = "", val screen: Screen? = null)
-    @kotlinx.serialization.Serializable data class Screen(val count: Long = 0, val watched: Long = 0)
-    @kotlinx.serialization.Serializable data class Collection(val uid: String = "", val name: String = "", val part: String = "", val entries: List<String> = emptyList())
+/** The library page's collections, as this app shows them. */
+object Shelves {
+    data class Collection(val uid: String = "", val name: String = "", val part: String = "", val entries: List<String> = emptyList())
 }
-private val shelvesJson = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
 /** The kinds of change Plack keeps in the shared outbox while the server is away. */
 private const val STATUS = "status"
@@ -171,11 +167,10 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     /** What the library page knows beyond the catalogue: which entries have videos and what was watched, and this app's collections. */
     private fun loadShelves(c: CurodavClient) {
         viewModelScope.launch {
-            // Read as plain JSON: the generated client of this tree predates the collections' `part` (D21).
-            runCatching { shelvesJson.decodeFromString(Shelves.serializer(), c.get("media/library")) }.onSuccess { lib ->
+            runCatching { c.api.mediaLibrary() }.onSuccess { lib ->
                 val videos = lib.items.filter { (it.screen?.count ?: 0) > 0 }
                 _state.update { it.copy(withVideos = videos.map { v -> v.uid }.toSet(), watched = videos.filter { v -> (v.screen?.watched ?: 0) > 0 }.map { v -> v.uid }.toSet(),
-                    collections = lib.collections.filter { col -> col.part == Part.key }) }
+                    collections = lib.collections.filter { col -> col.part == Part.key }.map { col -> Shelves.Collection(col.uid, col.name, col.part, col.entries) }) }
             }.onFailure { if (it is CancellationException) throw it }
         }
     }

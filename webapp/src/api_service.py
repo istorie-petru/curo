@@ -13,9 +13,12 @@ from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
 
-from . import clock, db, event_series, media, modules, search_index, search_more, tags
-from .db import media as media_db
-from .db.citation_library import decode_cursor, encode_cursor, list_editions, page_citations, without_file
+from . import clock, db, event_series, modules, search_index, search_more, tags
+from .plugins.curotrack import media
+from .plugins.curonotes import interface as notes_interface
+from .plugins.curodemic import entries_db
+from .plugins.curotrack import media_db
+from .plugins.curotrack.citation_library import decode_cursor, encode_cursor, list_editions, page_citations, without_file
 
 MAX_LIMIT = 100
 SEARCH_KINDS = ("note", "entry", "citation", "task", "event", "contact", *search_more.FINDERS)
@@ -97,18 +100,9 @@ def list_notes(conn: sqlite3.Connection, *, space: str = "", tag: str = "", note
     if note_type:
         where.append("d.note_type = ?")
         args.append(note_type)
-    if updated_since:
-        where.append("coalesce(d.updated_at, '') >= ?")
-        args.append(updated_since)
     after = decode_cursor(cursor) if cursor else None
-    if after and len(after) == 2:
-        where.append("(coalesce(d.updated_at, ''), d.uid) < (?, ?)")
-        args += after
-    rows = conn.execute(
-        f"SELECT d.* FROM notebook_documents d WHERE {' AND '.join(where)} ORDER BY coalesce(d.updated_at, '') DESC, d.uid DESC LIMIT ?",
-        [*args, limit + 1],
-    ).fetchall()
-    docs = [dict(r) for r in rows]
+    docs = notes_interface.page(conn, space=space or "", tag=tag or "", note_type=note_type or "", updated_since=updated_since or "",
+                                after=after, limit=limit + 1)
     more = len(docs) > limit
     docs = db._attach_tags_bulk(conn, "notebook", docs[:limit])
     last = docs[-1] if docs else None
@@ -119,7 +113,8 @@ def list_notes(conn: sqlite3.Connection, *, space: str = "", tag: str = "", note
 def get_note(conn: sqlite3.Connection, uid: str, *, include_blocks: bool = False) -> dict[str, Any]:
     """One note: its fields, its text as Markdown, what it links to and from, its citations and entries.
     The Markdown is what `edit_note` anchors on; `include_blocks` adds the stored blocks (REST only, for debugging)."""
-    from . import api_write, notes_files
+    from . import api_write
+    from .plugins.curonotes import files as notes_files
 
     notes_files.read_through(conn)  # the Markdown file is the note: a change made to it is read first
     doc = db.get_notebook_document(conn, uid)
@@ -130,9 +125,7 @@ def get_note(conn: sqlite3.Connection, uid: str, *, include_blocks: bool = False
     out = _note_summary(doc)
     out["properties"] = {p["key"]: p["value"] for p in doc.get("properties") or [] if p.get("key")}
     out["markdown"] = api_write.note_markdown(conn, content)
-    out["links_to"] = [{"uid": r["uid"], "title": r["title"]} for r in conn.execute(
-        "SELECT d.uid, d.title FROM notebook_links l JOIN notebook_documents d ON d.uid = l.target_uid WHERE l.source_uid = ? "
-        "ORDER BY d.title COLLATE NOCASE", (uid,))]
+    out["links_to"] = notes_interface.links_from(conn, uid)
     out["linked_from"] = [{"uid": d["uid"], "title": d["title"]} for d in db.list_notebook_backlinks(conn, uid)]
     out["citations"] = [{"uid": c["uid"], "display": db.format_citation_display(c)} for c in db.list_notebook_citations(conn, uid)]
     out["entries"] = [{"uid": e["uid"], "kind": e["kind"], "name": e["names"][0] if e["names"] else ""}
@@ -176,7 +169,7 @@ def _with_tracking(conn: sqlite3.Connection, items: list[dict[str, Any]]) -> lis
 
 def list_citations(conn: sqlite3.Connection, *, q: str = "", types: list[str] | None = None, cursor: str = "",
                    limit: int | None = None) -> dict[str, Any]:
-    from . import citation_handles
+    from .plugins.curodemic import citation_handles
 
     page = page_citations(conn, q=q, types=types or None, after=cursor, limit=_limit(limit))
     items = _with_tracking(conn, page["items"])
@@ -192,7 +185,7 @@ def media_now(conn: sqlite3.Connection, *, finished_days: int = 60) -> dict[str,
 
 
 def reading_stats(conn: sqlite3.Connection, range_name: str = "year") -> dict[str, Any]:
-    from . import book_stats
+    from .plugins.curotrack import book_stats
 
     start, end = book_stats.period(range_name if range_name in ("week", "month", "year", "all") else "year", clock.today())
     return book_stats.stats(conn, start, end, clock.today())
@@ -202,7 +195,7 @@ def get_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     c = db.get_citation(conn, uid)
     if c is None:
         raise NotFound(uid)
-    from . import citation_handles
+    from .plugins.curodemic import citation_handles
 
     out = _with_tracking(conn, [c])[0]
     out["handles"] = [h["handle"] for h in citation_handles.handles_of(conn, uid)]
@@ -212,9 +205,8 @@ def get_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     out["media"]["summary"] = c.get("summary") or ""
     out["editions"] = [{k: e.get(k) for k in ("uid", "year", "publisher", "place", "edition", "isbn", "doi", "url", "file_label")}
                        for e in list_editions(conn, uid)]
-    out["notes"] = [{"uid": r["uid"], "title": r["title"]} for r in conn.execute(
-        "SELECT d.uid, d.title FROM notebook_citations nc JOIN notebook_documents d ON d.uid = nc.notebook_uid "
-        "WHERE nc.citation_uid = ? AND d.is_template = 0 ORDER BY d.title COLLATE NOCASE", (uid,))]
+    citing = entries_db.notes_citing_source(conn, uid)
+    out["notes"] = [{"uid": r["uid"], "title": r["title"]} for r in notes_interface.notes(conn, citing)]
     return out
 
 
@@ -291,10 +283,11 @@ def get_task(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 def _university_events(conn: sqlite3.Connection) -> tuple[set[str], set[str]]:
     """The series of University classes and the events of its exams, read once a request: their dates follow the course sheet."""
     def read() -> tuple[set[str], set[str]]:
-        if not modules.is_enabled("academic") or not conn.execute("SELECT 1 FROM pragma_table_list('university_slots')").fetchone():
+        from .plugins.curodemic import academic_interface
+
+        if not modules.is_enabled("academic"):
             return set(), set()
-        return ({r[0] for r in conn.execute("SELECT series_uid FROM university_slots")},
-                {r[0] for r in conn.execute("SELECT event_uid FROM university_milestones WHERE event_uid IS NOT NULL AND event_uid != ''")})
+        return academic_interface.class_series_and_exam_events(conn)
 
     return db.core.memo(conn, ("university events",), read)
 
@@ -342,7 +335,7 @@ _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 
 
 def _semester(conn: sqlite3.Connection, uid: str = "") -> dict[str, Any] | None:
-    from . import university_plan as up
+    from .plugins.curodemic import university_plan as up
 
     semester = up.get_semester(conn, uid) if uid else up.current_semester(conn)
     if uid and semester is None:
@@ -351,7 +344,7 @@ def _semester(conn: sqlite3.Connection, uid: str = "") -> dict[str, Any] | None:
 
 
 def _discipline_url(conn: sqlite3.Connection, semester: dict[str, Any], name: str) -> str:
-    from . import university_plan as up
+    from .plugins.curodemic import university_plan as up
 
     return up.discipline_url(name)
 
@@ -371,7 +364,7 @@ def _exam_out(m: dict[str, Any]) -> dict[str, Any]:
 
 def university_overview(conn: sqlite3.Connection, *, semester_uid: str = "") -> dict[str, Any]:
     """The semester with every discipline: its teachers, absences per class kind against the limit, and the grade so far."""
-    from . import university_attendance as ua, university_evaluation as ue, university_plan as up
+    from .plugins.curodemic import university_attendance as ua, university_evaluation as ue, university_plan as up
 
     semester = _semester(conn, semester_uid)
     if semester is None:
@@ -389,7 +382,7 @@ def university_overview(conn: sqlite3.Connection, *, semester_uid: str = "") -> 
 
 def list_exams(conn: sqlite3.Connection, *, semester_uid: str = "", discipline: str = "", upcoming: bool = False) -> dict[str, Any]:
     """Exams, tests and other graded milestones of the semester, dated ones first."""
-    from . import university_evaluation as ue
+    from .plugins.curodemic import university_evaluation as ue
 
     semester = _semester(conn, semester_uid)
     if semester is None:
@@ -402,7 +395,7 @@ def list_exams(conn: sqlite3.Connection, *, semester_uid: str = "", discipline: 
 
 def university_next(conn: sqlite3.Connection) -> dict[str, Any]:
     """The next class not cancelled, and the next exam, deadline or open homework, of the current semester; null when there is none."""
-    from . import study_page, university_evaluation as ue
+    from .plugins.curodemic import study_page, university_evaluation as ue
 
     semester = _semester(conn)
     if semester is None:
@@ -428,7 +421,7 @@ def university_next(conn: sqlite3.Connection) -> dict[str, Any]:
 
 def get_discipline(conn: sqlite3.Connection, name: str, *, semester_uid: str = "") -> dict[str, Any]:
     """One discipline: timetable, ways of evaluating with grades and conditions, exams, readings and every class's attendance."""
-    from . import university_attendance as ua, university_evaluation as ue, university_plan as up
+    from .plugins.curodemic import university_attendance as ua, university_evaluation as ue, university_plan as up
 
     semester = _semester(conn, semester_uid)
     found = next((d for d in up.disciplines(conn, semester) if d["name"].lower() == name.lower()), None) if semester else None
