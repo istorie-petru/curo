@@ -6648,13 +6648,13 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 /* A day and time in an open row keeps the colour of its words before the click (M13). */
 .vf-row .vf-inline .dtf .dtf-input{color:inherit;}
 /* A one-answer row whose words run long (Repeats on a phone): the same lines as above, the words wrap below the first line and
-   the chevron stays at its end, before and after the click. */
-.vf-row:has(> .vf-editor .multiselect):has(> .vf-v > .vf-display > :is(.vi-text, .vi-empty) + .vf-chev), .vf-row:has(.vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select):not(.where-pick)){align-items:start;}
-.vf-row:has(> .vf-editor .multiselect):has(> .vf-v > .vf-display > :is(.vi-text, .vi-empty) + .vf-chev) > .vi-k, .vf-row:has(.vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select):not(.where-pick)) > .vi-k{min-height:43px; padding:0;}
-.vf-row:has(> .vf-editor .multiselect) > .vf-v:has(> .vf-display > :is(.vi-text, .vi-empty) + .vf-chev){padding-top:0; padding-bottom:0; padding-right:0;}
-.vf-row:has(> .vf-editor .multiselect) > .vf-v > .vf-display:has(> :is(.vi-text, .vi-empty) + .vf-chev){display:flex; align-items:flex-start; flex-wrap:nowrap;}
-.vf-row:has(> .vf-editor .multiselect) .vf-display > :is(.vi-text, .vi-empty):has(+ .vf-chev), .vf-row .vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select) .ms-summary{padding:8px 0 7px; line-height:28px !important; white-space:normal !important; overflow:visible; text-overflow:clip; text-align:left; min-width:0; overflow-wrap:anywhere;}
-.vf-row:has(> .vf-editor .multiselect) .vf-display > :is(.vi-text, .vi-empty) + .vf-chev, .vf-row .vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select) > .multiselect-trigger .filter-caret{align-self:flex-start; margin:13.5px 0 0 4px !important;}
+   the chevron stays at its end, before and after the click. A value that is a link (an organization) lines up the same way. */
+.vf-row:has(> .vf-editor .multiselect):has(> .vf-v > .vf-display > :is(.vi-text, .vi-empty, a) + .vf-chev), .vf-row:has(.vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select):not(.where-pick)){align-items:start;}
+.vf-row:has(> .vf-editor .multiselect):has(> .vf-v > .vf-display > :is(.vi-text, .vi-empty, a) + .vf-chev) > .vi-k, .vf-row:has(.vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select):not(.where-pick)) > .vi-k{min-height:43px; padding:0;}
+.vf-row:has(> .vf-editor .multiselect) > .vf-v:has(> .vf-display > :is(.vi-text, .vi-empty, a) + .vf-chev){padding-top:0; padding-bottom:0; padding-right:0;}
+.vf-row:has(> .vf-editor .multiselect) > .vf-v > .vf-display:has(> :is(.vi-text, .vi-empty, a) + .vf-chev){display:flex; align-items:flex-start; flex-wrap:nowrap;}
+.vf-row:has(> .vf-editor .multiselect) .vf-display > :is(.vi-text, .vi-empty, a):has(+ .vf-chev), .vf-row .vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select) .ms-summary{padding:8px 0 7px; line-height:28px !important; white-space:normal !important; overflow:visible; text-overflow:clip; text-align:left; min-width:0; overflow-wrap:anywhere;}
+.vf-row:has(> .vf-editor .multiselect) .vf-display > :is(.vi-text, .vi-empty, a) + .vf-chev, .vf-row .vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select) > .multiselect-trigger .filter-caret{align-self:flex-start; margin:13.5px 0 0 4px !important;}
 .vf-row .vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select) > .multiselect-trigger{height:auto; align-items:flex-start; max-width:100%;}
 /* An empty many-answer row (Tags with none yet) keeps "Add tags" on the line of its label once clicked (SM-1). */
 .vf-row .vf-inline .multiselect.is-blank:not([data-ms-mode="single"]):not([mode="single"]) > .multiselect-trigger{min-height:43px !important; align-items:center;}
