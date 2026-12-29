@@ -94,7 +94,7 @@ def _scan(client):
 
 def test_the_scan_button_fills_the_index_and_tracks_stream_with_seeking(client, tmp_path):
     assert client.post("/settings/music/scan", follow_redirects=False).status_code == 303
-    for _ in range(50):  # the scan runs as a background job
+    for _ in range(200):  # the scan runs as a background job; a busy CI runner can take several seconds
         if "2 songs, 1 albums" in client.get("/settings/web-apps/sound").text:
             break
         time.sleep(0.1)
