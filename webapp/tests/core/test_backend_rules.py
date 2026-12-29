@@ -149,3 +149,9 @@ def test_f_string_sql_is_limited_to_reviewed_files():
     pattern = re.compile(r"\.(execute|executemany|executescript)\(\s*f[\"']")
     found = {str(p.relative_to(SRC)) for p in SRC.rglob("*.py") if pattern.search(_code(p))}
     assert found <= F_STRING_SQL_FILES, f"unreviewed f-string SQL in {sorted(found - F_STRING_SQL_FILES)}"
+
+
+def test_pillow_imagemath_is_never_used():
+    # CI's audit ignores GHSA-rr9w-vmjp-9cg9, a crash in Pillow's ImageMath divide/modulo; that holds only while Curo never uses it.
+    found = sorted(str(p.relative_to(SRC)) for p in SRC.rglob("*.py") if "ImageMath" in p.read_text(encoding="utf-8"))
+    assert not found, f"ImageMath used in {found}: check GHSA-rr9w-vmjp-9cg9 before removing the audit ignore"
