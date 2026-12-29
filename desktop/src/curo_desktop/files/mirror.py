@@ -36,6 +36,14 @@ class MirrorError(RuntimeError):
     pass
 
 
+class NoEntry(MirrorError):
+    """ssh itself failed (rsync's exit 255): the server didn't take this computer's key, or showed another host key than
+    the pinned one. Both happen after a server is set up anew; mirrors_run makes a new key and pins again, once."""
+
+
+SSH_FAILED = 255
+
+
 class Held(MirrorError):
     """The run would remove too much (or the server's side looks empty): nothing was changed, the person decides."""
 
@@ -198,6 +206,8 @@ def look(rs: dict[str, Any], kind: str, local: Path, key: Path, run=_run) -> Loo
 def _refused(done: subprocess.CompletedProcess) -> None:
     if done.returncode == UNAVAILABLE or b"curo: module unavailable" in done.stderr:
         raise Held("The server's folder is missing or empty, so nothing was changed here", [])
+    if done.returncode == SSH_FAILED:
+        raise NoEntry("The server didn't let this computer in (its key or the server's host key changed)")
     if done.returncode not in (0, 24):  # 24: some files vanished on the server while it ran, which is fine
         tail = done.stderr.decode(errors="replace").strip().splitlines()[-1:] or [f"exit {done.returncode}"]
         said = re.sub(r"\[\w+\]\s*", "", re.sub(r"^rsync( error)?:\s*", "", tail[0]))  # rsync names itself and its part
