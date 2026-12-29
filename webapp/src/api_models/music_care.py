@@ -241,6 +241,19 @@ class MusicAddedSong(Model):
     path: str
 
 
+class MusicSongImported(Model):
+    """A song imported with its own details, now in the music at `path`. `same`: the file was in the music already, byte for
+    byte, and was not added twice; the answer is that song."""
+
+    uid: str | None
+    path: str
+    title: str
+    artist: str
+    album: str
+    albumartist: str
+    same: bool
+
+
 class MusicArtistSuggestion(Model):
     kind: Literal["spelling", "guests", "alike"]
     from_: list[str] = Field(alias="from")

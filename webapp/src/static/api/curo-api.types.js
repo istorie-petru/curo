@@ -378,6 +378,10 @@
  * @property {(Blob|null)} [file]
  */
 /**
+ * @typedef {object} Body_musicCareImportSong
+ * @property {Blob} file
+ */
+/**
  * @typedef {object} Body_musicCareReceiveSong
  * @property {Blob} file
  */
@@ -1586,10 +1590,11 @@
  * @property {(string|null)} [token] the file sent to /media/incoming before
  * @property {(MangaFolderBody|null)} [folder]
  */
-/** `file` comes with a film or an episode sent as a file; the counts with a manga folder.
+/** `file` comes with a film or an episode sent as a file; the counts with a manga folder. `same`: that very file was there already, and nothing was added.
  * @typedef {object} MediaAdded
  * @property {string} uid
  * @property {string} [file]
+ * @property {boolean} [same]
  * @property {number} [chapters]
  * @property {number} [added]
  * @property {number} [moved]
@@ -2739,6 +2744,16 @@
  * @property {boolean} cover
  * @property {Array<string>} artists
  * @property {Array<string>} genres
+ */
+/** A song imported with its own details, now in the music at `path`. `same`: the file was in the music already, byte for byte, and was not added twice; the answer is that song.
+ * @typedef {object} MusicSongImported
+ * @property {(string|null)} uid
+ * @property {string} path
+ * @property {string} title
+ * @property {string} artist
+ * @property {string} album
+ * @property {string} albumartist
+ * @property {boolean} same
  */
 /**
  * @typedef {object} MusicStats

@@ -1797,11 +1797,12 @@ data class MediaAddBody(
     val folder: MangaFolderBody? = null,
 )
 
-/** `file` comes with a film or an episode sent as a file; the counts with a manga folder. */
+/** `file` comes with a film or an episode sent as a file; the counts with a manga folder. `same`: that very file was there already, and nothing was added. */
 @Serializable
 data class MediaAdded(
     val uid: String = "",
     val file: String = "",
+    val same: Boolean = false,
     val chapters: Long = 0,
     val added: Long = 0,
     val moved: Long = 0,
@@ -3160,6 +3161,18 @@ data class MusicSong(
     val cover: Boolean = false,
     val artists: List<String> = emptyList(),
     val genres: List<String> = emptyList(),
+)
+
+/** A song imported with its own details, now in the music at `path`. `same`: the file was in the music already, byte for byte, and was not added twice; the answer is that song. */
+@Serializable
+data class MusicSongImported(
+    val uid: String? = null,
+    val path: String = "",
+    val title: String = "",
+    val artist: String = "",
+    val album: String = "",
+    val albumartist: String = "",
+    val same: Boolean = false,
 )
 
 @Serializable

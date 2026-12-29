@@ -553,7 +553,15 @@ def _add_video(conn: sqlite3.Connection, chosen: dict[str, Any], kind: str, stat
         label = f"{name} ({year})" if year else name
         target = root / files_tree.safe_name(label) / (files_tree.safe_name(label) + suffix)
     if target.exists():
-        raise ValueError("That file is already in Videos")
+        import filecmp
+
+        same = filecmp.cmp(source, target, shallow=False)
+        twin = same and video_library.entry_for({"kind": "episode" if kind != "film" else "film", "show": name, "title": name, "year": year},
+                                                video_library._entries(conn))
+        if not twin:
+            raise ValueError("That file is already in Videos")
+        Path(source).unlink(missing_ok=True)  # the very file, sent again: nothing to add
+        return {"uid": twin, "file": target.relative_to(root).as_posix(), "same": True}
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(source), str(target))  # the waiting file moves in whole; a failed move leaves no half file in Videos
     video.scan(conn)

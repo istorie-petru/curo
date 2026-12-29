@@ -438,19 +438,8 @@ def _scan(conn, root: Path, read: Reader, progress) -> dict:
         stamp = (st.st_size, int(st.st_mtime))
         if known.get(key) == stamp:
             continue
-        tags = read(path)
-        if tags is None:
-            unreadable += 1
-            tags = {}
-        values = {f: tags.get(f) or "" for f in FIELDS}
-        values["genre"] = join_genres(split_genres(values["genre"]))
-        for field, guess in _from_path(root, path).items():
-            if field != "title" and not values[field] and (field != "artist" or not values["albumartist"]):
-                values[field] = guess
-        values["title"] = values["title"] or _from_path(root, path)["title"]
-        values["tracknumber"], values["discnumber"] = _number(values["tracknumber"]), _number(values["discnumber"])
-        values["duration"] = float(values["duration"] or 0)
-        values["has_cover"] = 1 if values["has_cover"] or _folder_cover(path) else 0
+        values, readable = _values(root, path, read)
+        unreadable += not readable
         if key in known:
             conn.execute(f"UPDATE music_tracks SET size=?, mtime=?, {', '.join(f + '=?' for f in FIELDS)} WHERE path=?",
                          (*stamp, *(values[f] for f in FIELDS), key))
@@ -476,6 +465,43 @@ def _scan(conn, root: Path, read: Reader, progress) -> dict:
     conn.executemany("DELETE FROM music_tracks WHERE path = ?", [(p,) for p in gone])
     conn.commit()
     return {"added": added, "changed": changed, "moved": moved, "removed": len(gone), "unreadable": unreadable}
+
+
+def _values(root: Path, path: Path, read: Reader) -> tuple[dict, bool]:
+    """A file's row in the index: its own tags, with what its folders tell for what they leave out."""
+    tags = read(path)
+    readable = tags is not None
+    tags = tags or {}
+    values = {f: tags.get(f) or "" for f in FIELDS}
+    values["genre"] = join_genres(split_genres(values["genre"]))
+    for field, guess in _from_path(root, path).items():
+        if field != "title" and not values[field] and (field != "artist" or not values["albumartist"]):
+            values[field] = guess
+    values["title"] = values["title"] or _from_path(root, path)["title"]
+    values["tracknumber"], values["discnumber"] = _number(values["tracknumber"]), _number(values["discnumber"])
+    values["duration"] = float(values["duration"] or 0)
+    values["has_cover"] = 1 if values["has_cover"] or _folder_cover(path) else 0
+    return values, readable
+
+
+def index_one(conn, root: Path, path: Path, read: Reader) -> int:
+    """Indexes one new file in the music folder without walking the rest of it (an import puts songs in one by one: a whole
+    scan after each made a hundred songs a hundred walks of the library). Answers the song's id. The background work a scan
+    starts (countries, loudness) is left to the caller, once for all of them."""
+    key = str(path)
+    st = path.stat()
+    values, _ = _values(root, path, read)
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with _scanning:
+        if conn.execute("SELECT 1 FROM music_tracks WHERE path = ?", (key,)).fetchone():
+            conn.execute(f"UPDATE music_tracks SET size=?, mtime=?, {', '.join(f + '=?' for f in FIELDS)} WHERE path=?",
+                         (st.st_size, int(st.st_mtime), *(values[f] for f in FIELDS), key))
+        else:
+            conn.execute(f"INSERT INTO music_tracks (path, size, mtime, {', '.join(FIELDS)}, added_at) VALUES (?, ?, ?, {', '.join('?' * len(FIELDS))}, ?)",
+                         (key, st.st_size, int(st.st_mtime), *(values[f] for f in FIELDS), now))
+            conn.execute("DELETE FROM music_moves WHERE old = ?", (_relative(root, key),))
+        conn.commit()
+    return conn.execute("SELECT id FROM music_tracks WHERE path = ?", (key,)).fetchone()[0]
 
 
 def _relative(root: Path, path: str) -> str:

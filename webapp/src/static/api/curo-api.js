@@ -218,6 +218,8 @@ const OPERATIONS = {
   musicCareFindLoose: ["GET", "/media/music/care/loose/{track_id}/find", "", "json"],
   musicCareGenres: ["GET", "/media/music/care/genres", "", "json"],
   musicCareIdentify: ["GET", "/media/music/care/identify/{track_id}", "", "json"],
+  musicCareImportDone: ["POST", "/media/music/care/import/done", "", "none"],
+  musicCareImportSong: ["POST", "/media/music/care/import", "form", "json"],
   musicCareJob: ["GET", "/media/music/care/job", "", "json"],
   musicCareKeepOwn: ["POST", "/media/music/care/albums/own", "json", "json"],
   musicCareKeepOwnSongs: ["POST", "/media/music/care/loose-own", "json", "json"],
@@ -931,6 +933,10 @@ export class CurodavApi extends Client {
   musicCareGenres(options) { return this.call("musicCareGenres", undefined, undefined, options); }
   /** MusicBrainz's candidates for a song recognised by its sound (AcoustID). @param {{track_id: string}} params @returns {Promise<import('./curo-api.types.js').MusicFoundSongs>} */
   musicCareIdentify(params, options) { return this.call("musicCareIdentify", params, undefined, options); }
+  /** A round of imports is over: what new songs start in the background (artist countries, loudness) runs once. @returns {Promise<null>} */
+  musicCareImportDone(options) { return this.call("musicCareImportDone", undefined, undefined, options); }
+  /** Import a song: it goes straight into the music with the details it carries, filed by Library care's folder and file name patterns; its details are changed afterwards in Library care. Send the files of a round one after another (two at a time is fine), then call import/done once. @param {import('./curo-api.types.js').Body_musicCareImportSong|FormData} body @returns {Promise<import('./curo-api.types.js').MusicSongImported>} */
+  musicCareImportSong(body, options) { return this.call("musicCareImportSong", undefined, body, options); }
   /** Job @returns {Promise<import('./curo-api.types.js').MusicJob>} */
   musicCareJob(options) { return this.call("musicCareJob", undefined, undefined, options); }
   /** Albums kept with their own details, never matched by themselves again; own false makes them matchable again. @param {import('./curo-api.types.js').AlbumsOwnBody} body @returns {Promise<import('./curo-api.types.js').MusicChanged>} */
