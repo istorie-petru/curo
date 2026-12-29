@@ -692,13 +692,13 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - Why: a book was in two places (Curoread and the Explorer's Collections/Books), and the music lived apart from Curosound's
   database. One owner per kind of file is the plugin contract (laws L1): a plugin owns one database and one files folder.
 
-## D46. The Library's cards and the lists are real Markdown files (MG-7, 2026-12-29)
+## D46. The Explorer holds only the user's own files (MG-7, 2026-12-29)
 
-- István picked "Both": the Explorer's cards of Library entries and articles, and the collections (lists) of Curotrack and its
-  players, become real `.md` files. A card keeps the entry's details in YAML front matter (title, by, type, year, status, open)
-  and its summary below; a list is `Collections/Lists/<name>.md` with its entries numbered in order, smart lists worked out
-  when written (`fills itself: true`). The old `.centry` cards go once (layout collections-4).
-- They show inside α beside Templates (Articles, Library, Lists, each while it holds something), as he asked ("a Collections
-  folder in Home"), but stay on disk outside `Collections/Notes`, so the notes, which take every .md file in α, never read them.
-- Curo writes them; an edit made in a file is not read back (asked on a card; two-way can follow). Books have no card (MG-6).
-- Why: a `.centry` file opened in no other program; a Markdown file with front matter opens in any editor and any static site.
+- MG-7 first made the Library's cards and the lists real Markdown files. István then said they are leftovers: "explorer is kept
+  only for the normal data the user uploads". So Curo writes no file of its own items into the Explorer any more: no cards of
+  Library entries or articles, no links to an entry's files, no lists. Collections/Articles and Collections/Library go (their
+  files were Curo's own; it removes only what it wrote, then the folders once empty). Collections keeps Notes (α), Pictures,
+  Photos and the Maps Atlas left.
+- Entries, articles and their files stay in Curotrack, Curoread and Curocast, where they were always opened from. A file in α
+  still has "Add to ...", which brings it into its app.
+- Why: the cards were a copy of the database that nothing else read, and two places for one thing is how data goes stale.

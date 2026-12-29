@@ -63,20 +63,3 @@ def old_handles(conn: sqlite3.Connection) -> list[tuple[str, str, str]]:
     before it ask."""
     return [(r[0], r[1], r[2]) for r in conn.execute("SELECT citation_uid, edition_uid, handle FROM citation_handles")]
 
-
-def lists(conn: sqlite3.Connection, citations: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The collections (lists) of Curotrack and its players, each with its entries in order: name, description, smart, part and
-    the entries as dicts from `citations` (db.list_citations), smart ones worked out now. For the Explorer's list files (MG-7)."""
-    from . import plack_collections
-
-    try:
-        conn.execute("SELECT 1 FROM plack_collections LIMIT 1")
-    except sqlite3.Error:
-        return []
-    by_uid = {c["uid"]: c for c in citations}
-    items = [{"uid": c["uid"], "type": c.get("type") or "", "title": c.get("title") or "", "year": c.get("year") or "",
-              "authors": [" ".join(x for x in (a.get("given", ""), a.get("family", "")) if x) for a in c.get("authors") or []],
-              "tags": c.get("keywords") or [], "genres": c.get("genres") or [], "status": c.get("status") or "", "score": c.get("score"),
-              "added_at": c.get("created_at") or "", "updated_at": c.get("updated_at") or ""} for c in citations]
-    return [{"uid": c["uid"], "name": c["name"], "description": c["description"], "smart": bool(c["rules"]), "part": c["part"],
-             "entries": [by_uid[u] for u in c["entries"] if u in by_uid]} for c in plack_collections.listing(conn, items)]

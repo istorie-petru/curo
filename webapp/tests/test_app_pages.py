@@ -95,21 +95,20 @@ def test_the_notebook_page_opens_notes_in_their_window(client):
     assert "Thesis outline" not in client.get("/notebook", params={"q": "nothing like it"}).text
 
 
-def test_articles_have_their_own_folder_and_take_article_files(client):
-    assert volumes.refusal("Collections/Articles", "paper.pdf") == "" and volumes.refusal("Collections/Articles/Seminar", "notes.html") == ""
-    assert "Music" in volumes.refusal("Collections/Articles", "song.mp3")
-    r = client.post("/explorer/files/upload", data={"path": "Collections/Articles"}, files={"files": ("Arendt - On violence.pdf", b"%PDF-1.4\n%%EOF\n", "application/pdf")},
-                    headers={"Origin": "http://localhost", "X-Requested-With": "fetch"})
-    assert r.status_code == 200, r.text
+def test_the_explorer_holds_no_cards_of_curos_items(client):
+    """MG-7 (István 2026-12-29): the Explorer keeps only the user's own files; an entry of the Library makes no file there."""
     with _conn(client) as conn:
-        row = conn.execute("SELECT type, title FROM citations").fetchone()
-        assert (row["type"], row["title"]) == ("article-journal", "On violence")
+        db.upsert_citation(conn, {"uid": "a1", "type": "article-journal", "title": "On violence", "created_at": "2026-01-01", "updated_at": "2026-01-01"})
         from src import files_tree
         files_tree.sync(conn)
         root = files_tree.root_for(conn)
-        assert any(p.suffix == ".pdf" for p in (root / "Collections" / "Articles").rglob("*"))  # the article's file is in Articles
+        assert conn.execute("SELECT COUNT(*) FROM file_tree WHERE uid = 'a1'").fetchone()[0] == 0
+    assert not (root / "Collections" / "Articles").exists() and not (root / "Collections" / "Library").exists()
+    r = client.post("/explorer/files/upload", data={"path": "Collections/Articles"}, files={"files": ("a.pdf", b"%PDF-1.4\n%%EOF\n", "application/pdf")},
+                    headers={"Origin": "http://localhost", "X-Requested-With": "fetch"})
+    assert r.status_code in (400, 404)
     names = [f["name"] for f in client.get("/explorer/tree.json?path=Collections/Notes").json()["nodes"]]
-    assert "Templates" in names and "Articles" in names and "Books" not in names  # α shows the articles' cards (MG-7), never the books (MG-6)
+    assert "Templates" in names and "Articles" not in names and "Books" not in names
 
 
 def test_templates_show_inside_alpha(client):

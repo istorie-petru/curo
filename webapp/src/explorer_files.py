@@ -437,10 +437,7 @@ def _folder_rows(conn, rel: str, folders: list[Path]) -> list[dict[str, Any]]:
 # Folders kept elsewhere on disk that show inside α: Templates, and the maps Atlas built (ordinary PDF, PNG and SVG files since Atlas
 # left Curo, AT-22, 2026-12-20), shown while that folder holds something. Folder -> the name it shows.
 MAPS = "Collections/Maps"
-# The Library's cards, the articles' and the lists, written by Curo as Markdown files (MG-7, István 2026-12-29): shown while they hold something.
-FILLED_ROWS = ("Collections/Articles", "Collections/Library", "Collections/Lists")
-INSIDE_ALPHA = {volumes.TEMPLATES: volumes.TEMPLATES, MAPS: i18n.N_("Maps"), "Collections/Articles": i18n.N_("Articles"),
-                "Collections/Library": i18n.N_("Library"), "Collections/Lists": i18n.N_("Lists")}
+INSIDE_ALPHA = {volumes.TEMPLATES: volumes.TEMPLATES, MAPS: i18n.N_("Maps")}
 
 
 def _inside(rel: str) -> str:
@@ -455,7 +452,7 @@ def _inside_alpha_rows(conn) -> list[dict[str, Any]]:
         if path is None or not path.is_dir():
             continue
         count = sum(1 for _ in _entries(path))
-        if (rel == MAPS or rel in FILLED_ROWS) and not count:
+        if rel == MAPS and not count:
             continue
         left = rel in LEFT_ROOTS
         out.append({"name": name, "href": _href(rel), "count": count, "color": "", "icon": volumes.ICONS.get(rel.rsplit("/", 1)[-1], "folder"),

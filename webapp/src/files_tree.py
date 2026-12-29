@@ -12,7 +12,6 @@ they put it, one they deleted is not written again, and sync only ever removes i
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import shutil
 import sqlite3
@@ -22,17 +21,15 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 OWN, GENERATED, PROTECTED, MANAGED = "own", "generated", "protected", "managed"
 TOP = (("Collections", MANAGED), ("Templates", OWN), ("System", PROTECTED))
 ALPHA = "Collections/Notes"  # α on disk (volumes.ROOT)
-COLLECTIONS = ("Notes", "Articles", "Library", "Lists", "Pictures", "Photos", "Maps")  # the managed folders (books, music and films are their players', MG-6); Maps holds the maps Atlas built, shown inside α
-COLLECTIONS_MADE = ("Notes", "Articles", "Pictures")  # always there; Library appears with its first item
+COLLECTIONS = ("Notes", "Pictures", "Photos", "Maps")  # the managed folders: only what the user puts there (books, music, films are their players', MG-6; the Library's cards went, MG-7); Maps holds the maps Atlas built, shown inside α
+COLLECTIONS_MADE = ("Notes", "Pictures")  # always there
 LEFT_BEHIND = ("Maps",)  # collections an app that left Curo filled (Atlas, AT-22): ordinary folders now, the folder itself too; one left empty goes
-MOVABLE = ("Articles",)  # collections whose kept files the user may rename and move inside the collection; file_tree follows
+MOVABLE: tuple[str, ...] = ()  # collections whose kept files the user may rename and move inside the collection (none since MG-7)
 MOVABLE_SOURCES = ("entry", "entry-file", "book-file", "art")
-ARTICLE_TYPES = ("article-journal", "article", "conference-paper", "report", "thesis", "webpage")  # Library entries kept in Articles
 BIN = "System/Bin"
 BINNED = "binned"  # the digest of a kept file the user put in the Bin: it is not written again while its item lasts
 # The starter files of the Templates folder. Each is written once: removed or changed, it stays that way.
@@ -50,10 +47,10 @@ OLD_STARTERS = {
     "LaTeX document.tex": "\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\n\\title{Title}\n\\author{}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\end{document}\n",
 }
 RETIRED = ".starters-retired"  # the old starters were looked at once
-FILLED = ("Articles", "Library", "Lists")  # filled from the database: nothing is dropped in as a file
+FILLED: tuple[str, ...] = ()  # filled from the database: none since the Library's cards went (MG-7)
 _BAD = '/\\\0:*?"<>|'
 NAME_LIMIT = 120
-LAYOUT = "collections-4"  # 4: the cards are Markdown files and the lists are written (MG-7)  # changes when the tree's layout changes, so an existing tree is rewritten once
+LAYOUT = "collections-4"  # 4: no cards of the Library's entries any more (MG-7)  # changes when the tree's layout changes, so an existing tree is rewritten once
 
 
 @dataclass(frozen=True)
@@ -161,26 +158,6 @@ def binned(conn: sqlite3.Connection, rel: str) -> None:
     conn.commit()
 
 
-def place(conn: sqlite3.Connection, source: str, uid: str, folder: str) -> None:
-    """Where the next sync writes an item's kept files: the folder of Books or Pictures it was added in, instead of the usual one."""
-    folder = folder.strip("/")
-    if not movable(folder + "/x"):
-        return
-    from . import modules
-
-    root = root_for(conn)
-    names = _Names()
-    made = _library(conn, names) if source == "entry" and modules.is_enabled("library") else ()
-    _schema(conn)
-    for entry in made:
-        if entry.uid == uid and entry.source in MOVABLE_SOURCES:
-            path = folder + "/" + entry.path.rsplit("/", 1)[-1]
-            if root is None or (root / path).exists():
-                continue
-            conn.execute("INSERT OR IGNORE INTO file_tree (path, source, uid, digest) VALUES (?, ?, ?, '')", (path, entry.source, entry.uid))
-    conn.commit()
-
-
 def kind_of(rel: str) -> str:
     parts = rel.strip("/").split("/")
     if parts[0] == "Volumes":
@@ -219,88 +196,6 @@ def _schema(conn) -> None:
     memo(conn, ("file_tree made",), make)  # once a request, not once for each file a list asks about
 
 
-class _Names:
-    """Unique file names per folder: a second item with the same title gets " (2)", in a stable order."""
-    def __init__(self):
-        self.used: set[str] = set()
-
-    def take(self, folder: str, name: str, ext: str) -> str:
-        n, candidate = 1, f"{folder}/{name}{ext}"
-        while candidate.lower() in self.used:
-            n += 1
-            candidate = f"{folder}/{name} ({n}){ext}"
-        self.used.add(candidate.lower())
-        return candidate
-
-
-def _authors(c: dict) -> str:
-    from . import db
-
-    try:
-        return db.format_citation_authors(c.get("authors") or [])
-    except Exception:
-        return ""
-
-
-def _yaml(value: Any) -> str:
-    """One value of a card's front matter: as it is when YAML reads it back the same, else quoted."""
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    text = " ".join(str(value).split())
-    plain = text and text[0] not in "-?:,[]{}#&*!|>'\"%@`" and ": " not in text and " #" not in text and not text.endswith(":") \
-        and text.lower() not in ("yes", "no", "true", "false", "null", "on", "off", "~")
-    return text if plain else json.dumps(text, ensure_ascii=False)
-
-
-def card(fields: list[tuple[str, Any]], body: str = "") -> bytes:
-    """A Markdown file with the details in its front matter (MG-7): any editor opens it, any static site reads it."""
-    lines = ["---", *(f"{k}: {_yaml(v)}" for k, v in fields if v not in (None, "", [])), "---"]
-    return ("\n".join(lines) + "\n" + (f"\n{body.strip()}\n" if body.strip() else "")).encode()
-
-
-def _list_file(c: dict) -> bytes:
-    lines = []
-    for n, e in enumerate(c["entries"], 1):
-        who = ", ".join(" ".join(x for x in (a.get("given", ""), a.get("family", "")) if x) for a in e.get("authors") or [])
-        bits = ", ".join(b for b in (who, (e.get("type") or "").replace("-", " ").replace("_", " "), e.get("status") or "") if b)
-        lines.append(f"{n}. {(e.get('title') or 'Untitled').strip()}" + (f" ({bits})" if bits else ""))
-    fields = [("list", c["name"]), ("fills itself", True if c["smart"] else ""), ("entries", str(len(c["entries"])))]
-    return card(fields, (c.get("description") or "").strip() + ("\n\n" if c.get("description") else "") + "\n".join(lines))
-
-
-def _library(conn, names: _Names) -> Iterator[Entry]:
-    from . import db
-
-    editions: dict[str, list[dict]] = {}
-    from .plugins.curotrack import interface as curotrack_interface
-
-    for e in curotrack_interface.editions(conn, order="made"):
-        editions.setdefault(e["citation_uid"], []).append(dict(e))
-    from .plugins.curotrack.citation_library import files_dir
-
-    files = files_dir(conn)  # the files attached to entries in Curo's own store (articles, documents)
-    citations = sorted(db.list_citations(conn), key=lambda c: c["uid"])
-    for c in curotrack_interface.lists(conn, citations):  # the lists of Curotrack and its players, one Markdown file each
-        yield Entry(names.take("Collections/Lists", safe_name(c["name"], "List"), ".md"), "list", c["uid"], _list_file(c))
-    for c in citations:
-        kind = (c.get("type") or "other").replace("_", " ")
-        if kind == "book":  # books are Curoread's and Curotrack's, not the Explorer's (MG-6, István 2026-12-29)
-            continue
-        who = _authors(c)
-        folder = ("Collections/Articles/" if c.get("type") in ARTICLE_TYPES
-                  else "Collections/Library/" + safe_name(kind.capitalize()) + "/") + safe_name(who, "Unknown author")
-        name = safe_name(c.get("title") or "")
-        path = names.take(folder, name, ".md")
-        fields = [("title", c.get("title") or ""), ("by", who), ("type", c.get("type") or ""), ("year", c.get("year") or ""),
-                  ("status", c.get("status") or ""), ("open", f"/library/{c['uid']}")]
-        yield Entry(path, "entry", c["uid"], card(fields, c.get("summary") or ""))
-        for e in editions.get(c["uid"], []):
-            real = files / e["file_name"] if files and e.get("file_name") else None
-            if real is not None and real.is_file():
-                yield Entry(names.take(folder, name, real.suffix.lower()), "entry-file", c["uid"], target=real)
-        # a book's own files (Calibre or Curo's store) are Curoread's: never in the Explorer (MG-6)
-
-
 def _links(conn) -> Iterator[Entry]:
     """Real folders that live elsewhere: the volumes, the vault file (encrypted), backups and service logs."""
     row = conn.execute("PRAGMA database_list").fetchone()
@@ -321,14 +216,7 @@ def _links(conn) -> Iterator[Entry]:
 
 
 def plan(conn: sqlite3.Connection) -> list[Entry]:
-    from . import modules
-
-    names = _Names()
-    out: list[Entry] = []
-    if modules.is_enabled("library"):
-        out += _library(conn, names)
-    out += _links(conn)
-    return out
+    return list(_links(conn))  # the Explorer keeps only the user's own files: no cards of Curo's items (MG-7, István 2026-12-29)
 
 
 def _inside_data(conn, target: Path | None) -> bool:
@@ -406,8 +294,7 @@ def _signature(conn) -> str:
     parts = []
     for table, column in (("notebook_documents", "updated_at"), ("citations", "updated_at"), ("contacts", "updated_at"),
                           ("finance_transactions", "updated_at"), ("object_labels", "rowid"), ("object_spaces", "rowid"), ("citation_editions", "rowid"),
-                          ("art_items", "updated_at"), ("plack_collections", "updated_at"),
-                          ("plack_collection_entries", "rowid")):
+                          ("art_items", "updated_at")):
         try:
             parts.append(str(tuple(conn.execute(f"SELECT COUNT(*), MAX({column}) FROM {table}").fetchone())))  # the values, not the row object (whose text changes every time)
         except sqlite3.Error:
@@ -533,7 +420,7 @@ def _sync(conn: sqlite3.Connection) -> dict:
                 sub.rmdir()
             except OSError:
                 pass
-    for old in (*(f"Collections/{name}" for name in LEFT_BEHIND), "Collections/Books", "Collections/Music", "Collections/Videos", "Collections/Contacts/Archived", "Collections/Contacts", "Collections/Finance", "Applications",
+    for old in (*(f"Collections/{name}" for name in LEFT_BEHIND), "Collections/Books", "Collections/Music", "Collections/Videos", "Collections/Articles", "Collections/Library", "Collections/Contacts/Archived", "Collections/Contacts", "Collections/Finance", "Applications",
                 "Notebook", "Library", "Music", "Contacts", "Finance", "Accounts", "Spaces", "Home/Music", "Home/Pictures", "Home/Videos",
                 "Home/Documents/Notes/Journal", "Home/Documents/Notes", "Home/Documents/Books", "Home/Documents/Contacts/Archived", "Home/Documents/Contacts",
                 "Home/Documents/Library", "Home/Documents/Finance"):  # earlier layouts' folders, once empty

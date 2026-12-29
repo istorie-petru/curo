@@ -1,8 +1,7 @@
-"""What dropping a file into a folder that Curo fills does: the app that owns the folder takes it in.
+"""What dropping a file into a folder that Curo fills does: the app that owns the folder takes it in, or it says where to add it.
 
-Books, Articles and Pictures are filled from the Library and the picture library (Notes are files of their own, notes_files.py). A file put in one of them (in Books and
-Pictures, in any folder inside them) is imported there instead of being refused, and its kept file is written in that folder;
-anything the app cannot take says where to add it.
+Since MG-7 (István 2026-12-29) the Explorer holds only the user's own files, so only System is Curo's here; add_book and
+add_article are how Curoread, Curotrack and α's "Add to ..." bring a file into the Library.
 """
 
 from __future__ import annotations
@@ -17,8 +16,6 @@ ARTICLES = (".pdf", ".epub", ".html", ".htm", ".docx", ".doc", ".odt", ".rtf", "
 
 # folder -> (what it is, the app that fills it, what to do instead, what it accepts)
 OWNERS = {
-    "Collections/Articles": ("Articles", "the Library", "Drop an article file here, or add the article in the Library", ARTICLES),
-    "Collections/Library": ("Library", "the Library", "Add an entry in the Library", ()),
     "System": ("System", "Curo", "Backups, logs and the vault are managed in Settings", ()),
 }
 
@@ -151,10 +148,4 @@ def handle(conn, rel: str, name: str, stream) -> Imported:
     if info is None or not info[3] or ext not in info[3] or not _home(rel):
         raise PermissionError(reason(rel, "added to") if info and not info[3] else f"{info[0] if info else 'This folder'} takes only {', '.join(info[3][:4]) if info and info[3] else 'nothing'} files. {info[2] if info else ''}.")
     folder = _home(rel)
-    if folder == "Collections/Articles":
-        uid, error = add_article(conn, stream, name)
-        if error:
-            raise ValueError(f'"{name}": {error}')
-        files_tree.place(conn, "entry", uid, rel)
-        return Imported(f"Added to the Library as an article: {name}")
     raise PermissionError(reason(rel, "added to"))

@@ -119,20 +119,6 @@ def test_a_tree_written_before_templates_gets_the_folder_when_looked_at(client):
     assert (client.root / "Templates").is_dir()
 
 
-def test_an_article_card_shows_the_entry_and_its_path(client):
-    """Articles keep their cards in the Explorer; books do not (MG-6: they are Curoread's and Curotrack's)."""
-    from src import db, files_tree
-
-    with db.connect(client.root.parent / "c.sqlite") as conn:
-        db.upsert_citation(conn, {"uid": "c1", "type": "article-journal", "title": "A very very long name of a book", "year": "2020",
-                                  "authors": [{"family": "Aciman", "given": "A"}], "created_at": "2026-01-01", "updated_at": "2026-01-01"})
-        files_tree.sync(conn)
-        card = conn.execute("SELECT path FROM file_tree WHERE source = 'entry'").fetchone()[0]
-    pane = client.get("/explorer/info", params={"type": "file", "uid": card}).text
-    assert 'data-type="entry"' in pane and 'data-uid="c1"' in pane and "2020" in pane
-    assert f'class="explorer-clip" title="{card}"' in pane
-
-
 def test_files_and_folders_are_copied_under_a_free_name(client):
     docs = client.root / "Collections" / "Notes" / "Documents"
     (docs / "a.txt").write_text("x")
