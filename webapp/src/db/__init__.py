@@ -174,9 +174,12 @@ from .events import (
     upsert_holiday,
 )
 from .organisations import (
+    checked_parent,
     ensure_organisation,
     find_organisation,
+    list_member_organisations,
     list_organisation_people,
+    organisation_members,
     make_organisations_from_names,
     organisation_name,
     organisation_summaries,

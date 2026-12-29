@@ -4717,7 +4717,7 @@ try {
 })();
 
 // A view window that is also its object's form (<form data-view-form> with <cd-row form-row>s). Clicking a row
-// shows its inputs in place. A change saves the whole form as it is made (a text box when it is left), so a field never touched
+// shows its inputs in place. Done, or Enter in a text box, saves the whole form as it is, so a field never touched
 // is sent as it was. Esc puts an open row back as it was. Closing a row redraws the window with the saved values.
 // A window that makes something (kind "new") uses the same rows, all open, in a plain form that its Create button sends.
 (function () {
@@ -4967,8 +4967,8 @@ try {
       e.preventDefault();
       e.target.click();
     } else if (e.key === "Enter" && row && e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=file])") && !e.target.closest(".multiselect")) {
-      e.preventDefault(); // Enter saves the box and closes its row
-      settle(form, null);
+      e.preventDefault(); // Enter saves the window as it is and closes the row, as Done would without closing the window
+      save(form).then((ok) => { if (ok) settle(form, null); });
     } else if (e.key === "Escape" && row && row.classList.contains("is-open")) {
       if (window.ccMdField && window.ccMdField.popupOpen(e)) return;
       e.stopPropagation();
