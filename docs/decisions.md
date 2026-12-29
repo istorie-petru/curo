@@ -556,3 +556,162 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - **`--final` goes all the way** (István 2026-12-27: "I want a full migration, that could be saved only by the snapshot"). After the
   takeover it deletes Curodav, its leftovers beside it and its user, with the snapshot as the only way back. It checks first that
   nothing of Curo leads into what goes: a shared library, a setting, a link, or a Syncthing folder. It asks for the word `remove`.
+
+## D37. A plugin's tables are read only by the plugin's own code (MG-3, 2026-12-28)
+
+- Before: 49 places in 31 files read another plugin's tables by SQL (`tests/core/table_reach.json`). They worked because every
+  plugin database is attached to one connection, but they tied the plugins together and would break once a plugin moves (MG-1).
+- Now none do, and `table_reach.json` is empty, so a new one fails `tests/core/test_table_reach.py`. The rest of Curo asks:
+  - **Curotrack**: `curotrack_interface.py` (editions, whether an entry exists, counts, titles, kinds and spaces, a space renamed,
+    the old handles for the migrations before 186), `curotrack_history.py` (an entry's undo snapshot), `db/citations.py` (the
+    entry functions that were in `db/notebook.py`).
+  - **Curodemic**: `academic_interface.py` (class series and exam events, a slot, readings, period shelves), `academic_history.py`
+    (the undo snapshots of semesters and disciplines, out of `api_history.py`), `sources.handles` and `sources.plack_entry_merged`,
+    `book_annotations.exists`.
+  - **Purse** `finance.counts` and `account_uid_named`, **Curocast** `feeds.link_cover` and `picture_gone`, **Pineart**
+    `art.sensitive_tag_names` and `art.counts`, **Curosound** `music.find_songs`.
+- Some files belonged to the plugin all along and are now counted as its own: `api_media.py` (Curotrack), `explorer_music.py`
+  (Curosound), `study_page.py` and `citation_handles.py` (Curodemic).
+- Calls between plugins are plain Python calls into the owner's functions, not HTTP: in-process, as fast as the SQL was. In MG-1
+  these files become `plugins/<key>/interface.py`.
+
+## D38. A new database starts from Curodav 5.9.0's schema in one step (CQ-4, 2026-12-28)
+
+- Before: a new database ran all of Curodav's migrations, 1 to 189 (94 of them, in 14 `migrations_*.py` files), and `init_schema`
+  ran about 70 upgrade steps for databases older than the runner (columns added, old NOT NULLs relaxed, labels turned into
+  spaces, contacts' old phone and address columns), on every start. Only a database from before Curodav 5.9.0 needed any of it.
+- Now `src/baseline.sql` is the schema those migrations leave on an empty database. A new database is made from it with 1 to 189
+  recorded as applied, then runs Curo's own migrations from 190. The upgrade code and its tests are gone.
+- Checked: a new database made the new way and one made the old way have the same tables, columns, indexes, triggers, rows and
+  folders, in Curo's file and in every plugin's. A database the old code made opens with nothing to do.
+- A database without all of 1 to 189 is older than Curodav 5.9.0 and is refused, untouched, with that said. István ran
+  `curo-ctl takeover --final`, so no such database is left to upgrade. The numbers stay known, so a database that has them is
+  not taken for one from a newer release.
+- `baseline.sql` is never edited: a change to the schema is a new migration, as before.
+
+## D39. Entries, the glossary and a note's citations are Curodemic's (MG-2 part 1, 2026-12-28)
+
+- The citation system's entries (kinds, fields, subjects, sections, references), the entries a note mentions and the sources it
+  cites live in `plugins/curodemic/curodemic.sqlite` (Curodemic migration 2), with the entries' search index. Their code is
+  `db/entries.py` and `entries_history.py`; `db/notebook.py` keeps only what every note has.
+- Why: these rows mean something only with Curodemic's citation system; with them in the shell, Curonotes and Documents carried
+  tables they never use, and the shell named a plugin's data. The notes themselves move in part 2.
+- A Curodemic that already had its own database before this gets the new tables joined in once (`PluginDB.joined`, a marker per
+  table): copied, compared row for row, then dropped from Curo's file, as every move since D26.
+- The search index is made in the database its table lives in (`search_index.schema_of`), so the shell keeps one search without
+  knowing where a plugin's rows are.
+
+## D40. The phone apps call the server only through the generated client (MG-5, 2026-12-28)
+
+- The SDK's last hand-written requests (browse and search for new things, adding one, the profile, the bell, a contact's photo, a
+  note's text, saving a note, the names, a note's picture, Plack's library page) are the generated client's calls now. The
+  contract already carried what had kept them apart (a block's id, a collection's `part`); the picture routes gained an optional
+  `v`, the version a cache keys on.
+- Left hand-made on purpose: streams written straight to a file (a book, a file download, an upload in parts) and the addresses a
+  player or an image loader opens (songs, videos, covers), which are URLs, not calls.
+- Songs and videos are named by their uid in every call and address (`Track.ref`, `VideoFile.ref`, the uid or, in a copy kept
+  before it came, the number), so the numbers can leave the API (MG-4).
+
+## D41. Songs and videos are named by uid only (MG-4, 2026-12-28)
+
+- The API no longer sends the numbers beside a song's or a video's `uid` (`id`, and `ids` beside `uids`), and no longer takes
+  them in an address or a body: a number is 404, as a uid nobody has. The numbers stay inside the server, where the tables join
+  on them. `stable_ids.outward` takes them off an answer at the routes; `stable_ids.named` puts the uid in the number's place.
+- Why now: Curo 6 sent both for one release, as planned, so the phones could move first (D40). The phone apps of this release
+  name songs and videos by uid and read no number; they are installed with the server, so no phone is left asking by number.
+- `api/kept.json` lists the 14 answer fields under "removed" with this reason. The hub's own Explorer pages
+  (`/music/track/{n}/...`) are not the API and keep the number.
+- Not done here: the second half of the issue, one name for a field that two endpoints spell differently. It needs a list of
+  such fields first; none is known to break anything.
+
+## D42. A phone's token ends only after 400 days unused (AP-6, 2026-12-28)
+
+- A personal token (each phone app's, a script's) stops working once it has gone `IDLE_TTL` (400 days) without a call; each
+  call starts the wait again. A phone in use is never signed out (the rule that István is never logged out holds), and a
+  phone lost in a drawer stops opening the account by itself. 400 days matches the connector's rolling refresh, so an app
+  opened once a year keeps working.
+- The rest of AP-6 was already there: the phones keep their token encrypted with the Keystore (AN-10), every app is in
+  Romanian, and failures go through one calm page and status line (AN-7, AN-11). The developer registration is dropped: the
+  apps are installed with adb and from the F-Droid repo.
+
+## D43. Curonotes holds every note (MG-2 part 2, 2026-12-28)
+
+- István's pick: every note, its fields, links, pictures, versions, files index, folder pages and search index live in
+  Curonotes' own database (`plugins/curonotes/curonotes.sqlite`, src/curonotes_db.py, migration series from 1). Curo's
+  database gives the tables up once, at the end of the first start of this version, by the same copy, compare and drop as the
+  other plugins (D26). A lecture note still opens in Curodemic's full editor; Curodemic and Documents now need Curonotes, so
+  turning one of them on turns Curonotes on.
+- The shell's schema no longer makes any note table (db/schema.py, notes_files, note_versions, note_templates), since an
+  unqualified CREATE always lands in Curo's database. The builtin fields are seeded after the plugin files are attached.
+- The search index moved with the notes (src/note_search.py), its triggers in Curonotes' file; search_index re-exports it.
+- Nothing outside Curonotes reads its tables by SQL any more: the API, history (note_history.py registers itself like
+  entries_history), backups, data checks, tag renames, the Explorer and Curodemic's Academic and Teaching ask
+  src/notes_interface.py. table_reach.json stays empty.
+- Snapshots: a restic snapshot's database, when opened for a window or a restore, now has the snapshot's plugin databases
+  folded in, as the automatic backups' files already did, so a note can still be brought back from one.
+
+## D44. Plugins get folders inside webapp, Purse first (MG-1, 2026-12-28)
+
+- A plugin's code moves into `webapp/src/plugins/<key>/`, as István asked (plugin folders inside webapp/, not the rewrite/ tree).
+  The plugin switches that were src/plugins.py are now the package's `__init__.py`, so `from . import plugins` still works.
+- Purse is first: purse_db, finance, finance_pages, finance_stats and routers/finance became plugins/purse/db.py, finance.py,
+  pages.py, stats.py and router.py. table_owners gives Purse `plugins/purse/*.py`. Curocast followed (db, feeds, feed_parse,
+  collections, podcasts, router, api), then Curosound (db, music, explorer, the music_* parts without their prefix,
+  music_tags as file_tags, routers sound/music/api_music/api_music_care as router, music_router, api, api_care), and Documents (documents_db as db, the texign package as
+  plugins/documents/texign; its worker still starts as `python -m` from webapp/), and Pineart (art, collections, edit, images, photos, places,
+  router, api; the places list stays in src/data), and Curonotes (every note file: the notebook_* and note_* parts without
+  their prefix, db/notebook.py as notebook_db, api_notebook as service, routers notebook, notebook_export and api_notebook as
+  router, export_router and api). The db facade still re-exports the notes' accessors, so `db.get_notebook_document` works. Curodemic followed (its
+  academic_*, university_*, teaching_*, sources* and highlight parts keep their names; curodemic_db as db, db/entries.py as
+  entries_db; its routers as teaching_router, sources_router, highlights_router). Curonotes still reads two lists of Curodemic's
+  entries directly: a joint left for the contract work. Curotrack came last (curotrack_* without the prefix, api_media as
+  media_service, db/media, db/citation_library and db/citations as media_db, citation_library and citations_db, its routers as
+  router, api, api_video, media_router and opds_router; calibre_schema.sql with it). `db.media`, `db.entries`, `db.notebook` and
+  the like still answer, from the db facade. table_owners' schema files are now each plugin's db.py, so the accessor files
+  (media_db, notebook_db...) are scanned like any other. The backend rules (no SQL, no wall clock in routers) also walk each plugin's router and api. The other plugins follow one at a time, and
+  rewrite/ goes once they are all moved.
+- With every plugin in its folder, rewrite/ (the first sketch of the shell and its contract) is deleted, as István said (2026-12-28).
+  What is left of the contract (no plugin imports another, the shell names none) is checked in webapp as the joints go.
+
+## D45. Books, music and films live in their players' own folders, out of the Explorer (MG-6, 2026-12-29)
+
+- István picked "Into each player's own folder": music is `data/plugins/curosound/files` (its cache, bin and incoming beside it,
+  `plugins/curosound/cache|bin|incoming`), books are `plugins/curoread/files`, films are `plugins/curofinn/files`
+  (src/media_places.py names them; music.place, book_store.folder_for and video.folder ask it).
+- He also picked "only in Curoread and Curotrack": books leave the Explorer, and so do songs and films. No Books, Music or Videos
+  folder in Collections, no book cards or book files in the tree, no Music app in the Explorer's sidebar, no "Upload songs/videos".
+  Articles and the rest of the Library keep their cards. A song, book or film in α still has "Add to Curosound/Curoread/Curofinn",
+  which moves it into that player's folder.
+- The move is one rename per folder at the first start of this version (`media_places.move_waiting`, before the schedulers):
+  a listing with every size before and after and the SHA-256 of 64 sample files, renamed back on any difference. It is refused,
+  and the old place left as it is with a line in the log and the bell, when the new place already holds files or is on another
+  disk (a copy is not a rename). A local build's link moves as a link. Syncthing folders at the old places are paused for it and
+  pointed at the new ones (with their .stfolder marker). `curo-ctl media check` shows what would move and changes nothing.
+- Backups: the players' cache and bin are left out of snapshots like the old MusicCache and MusicBin; the media count as media in
+  Storage. Pineart's Art stays in `libraries/Art` (not part of MG-6).
+- Why: a book was in two places (Curoread and the Explorer's Collections/Books), and the music lived apart from Curosound's
+  database. One owner per kind of file is the plugin contract (laws L1): a plugin owns one database and one files folder.
+
+## D46. The Explorer holds only the user's own files (MG-7, 2026-12-29)
+
+- MG-7 first made the Library's cards and the lists real Markdown files. István then said they are leftovers: "explorer is kept
+  only for the normal data the user uploads". So Curo writes no file of its own items into the Explorer any more: no cards of
+  Library entries or articles, no links to an entry's files, no lists. Collections/Articles and Collections/Library go (their
+  files were Curo's own; it removes only what it wrote, then the folders once empty). Collections keeps Notes (α), Pictures,
+  Photos and the Maps Atlas left.
+- Entries, articles and their files stay in Curotrack, Curoread and Curocast, where they were always opened from. A file in α
+  still has "Add to ...", which brings it into its app.
+- Why: the cards were a copy of the database that nothing else read, and two places for one thing is how data goes stale.
+
+## D47. Pictures and Photos are ordinary folders in α (2026-12-29)
+
+- István, after D46: "In explorer I don't want to view the data managed by others" (neither folder was Pineart's: Pineart keeps
+  its files in libraries/Art). He picked turning both into ordinary folders inside α.
+- At the first start (`media_places.fold_into_alpha`, before the media move) every file of Collections/Pictures and
+  Collections/Photos moves by rename into `α/Pictures` and `α/Photos`, keeping its subfolders; a name already taken gets " (2)".
+  Songs and videos (phone clips) go to Curofinn's folder, `plugins/curofinn/files/Phone videos/`, since no media live in α (D33).
+  Syncthing's empty marker goes with the emptied folders; a folder on another disk is left and logged.
+- Collections now holds only α (Notes) and the Maps Atlas left. No folder beside α takes only one kind of file any more, and
+  "Add to Photos" is gone.
+- Maps too (István 2026-12-29, "make it an ordinary folder that can be deleted"): what Atlas left in Collections/Maps moves
+  into `α/Maps` the same way, and old map figures in notes and documents link there. Collections on disk is α alone now.

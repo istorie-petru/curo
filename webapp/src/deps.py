@@ -784,8 +784,8 @@ def _md(text) -> Markup:
     if not text:
         return Markup("")
     from .log import get_logger
-    from .notebook_html import blocks_to_html
-    from .notebook_markdown import markdown_to_blocks
+    from .plugins.curonotes.html import blocks_to_html
+    from .plugins.curonotes.markdown import markdown_to_blocks
 
     try:
         inner = blocks_to_html(markdown_to_blocks(str(text)))
@@ -915,7 +915,8 @@ templates.env.globals["label_color"] = _label_color
 
 def _university_locked(request: Request, kind: str, uid: str) -> bool:
     """Whether the University module owns this item's title and description (a class or an exam)."""
-    from . import modules, university_plan
+    from . import modules
+    from .plugins.curodemic import university_plan
     if not uid or not modules.is_enabled("academic"):
         return False
     try:
@@ -1345,8 +1346,9 @@ def _discipline_href(request: Request, tag: dict) -> str:
             from urllib.parse import quote
 
             with _request_conn(request) as conn:
-                row = conn.execute("SELECT shelf_name FROM university_semesters WHERE shelf_name = ? COLLATE NOCASE", (label,)).fetchone()
-                if row:
+                from .plugins.curodemic import academic_interface
+
+                if academic_interface.is_period_shelf(conn, label):
                     cache[label] = f"/academic/disciplines/"
         except Exception:
             pass
@@ -1361,7 +1363,8 @@ templates.env.globals["discipline_href"] = _discipline_href
 
 def _university_menu(request: Request, kind: str, uid: str) -> list:
     """Menu entries opening the way of evaluating and the grading, for an exam event or task; [] otherwise."""
-    from . import modules, university_context
+    from . import modules
+    from .plugins.curodemic import university_context
     if not uid or not modules.is_enabled("academic"):
         return []
     try:

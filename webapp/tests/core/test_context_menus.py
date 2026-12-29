@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from joined_parts import is_part
+
 STATIC = Path(__file__).resolve().parents[2] / "src" / "static"
 GENERATED = re.compile(r"(^|/)(bundle_[^/]*\.js|ui/kit\.js|vendor/|editor-bundle/)")
 
@@ -32,7 +34,7 @@ def _sources() -> dict[str, str]:
     out = {}
     for path in STATIC.rglob("*.js"):
         rel = path.relative_to(STATIC).as_posix()
-        if not GENERATED.search(rel) and rel != "ui/kit/context.js":
+        if not GENERATED.search(rel) and rel != "ui/kit/context.js" and not is_part(rel):
             out[rel] = path.read_text(encoding="utf-8")
     return out
 

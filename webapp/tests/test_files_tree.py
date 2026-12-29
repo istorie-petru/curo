@@ -68,21 +68,21 @@ def test_notes_and_books_group_by_space_and_tag(monkeypatch, tmp_path):
 
 
 def test_real_files_are_linked_locally_and_copied_on_a_server(monkeypatch, tmp_path):
-    music_dir = tmp_path.parent / (tmp_path.name + "-Music")  # outside the data folder: what lives inside it is always linked
-    music_dir.mkdir()
-    (music_dir / "a.flac").write_bytes(b"fLaC")
-    monkeypatch.setenv("CC_MUSIC_DIR", str(music_dir))
+    """The service logs live beside the database: the tree links them locally and copies them on a server. (Songs were the
+    example until MG-6 took them out of the Explorer.)"""
+    (tmp_path / "services").mkdir()
+    (tmp_path / "services" / "a.log").write_text("line")
     monkeypatch.setenv("CC_MODULES", "notebook,library,finance,pineart")
     with _client(monkeypatch, tmp_path):
         with db.connect(tmp_path / "c.sqlite") as conn:
             files_tree.sync(conn)
-            assert (tmp_path / "files" / "Collections" / "Music").is_symlink()
+            assert (tmp_path / "files" / "System" / "Service logs").is_symlink()
             monkeypatch.setenv("CC_DEPLOY_MODE", "production")
             monkeypatch.setenv("CC_FILES_DIR", str(tmp_path / "server-files"))
             files_tree.sync(conn)
-            copied = tmp_path / "server-files" / "Collections" / "Music"
-            assert not copied.is_symlink() and (copied / "a.flac").read_bytes() == b"fLaC"
-            assert (music_dir / "a.flac").exists()
+            copied = tmp_path / "server-files" / "System" / "Service logs"
+            assert copied.exists() and (copied / "a.log").read_text() == "line"
+            assert (tmp_path / "services" / "a.log").exists()
 
 
 def test_paths_cannot_leave_the_root(tmp_path):

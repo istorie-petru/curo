@@ -168,8 +168,8 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Change Task */
     suspend fun changeTask(uid: String, body: TaskBody, if_match: String? = null): Task = read(send("PATCH", "tasks/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json, headers = listOf("if-match" to if_match)))
 
-    /** Add `?v=` with the contact's `photo_version` so the phone can keep it. */
-    suspend fun contactPhoto(uid: String): ByteArray = send("GET", "contacts/${uid.encodeURLPathPart()}/photo").body()
+    /** Send `v` with the contact's `photo_version` so the phone can keep it. */
+    suspend fun contactPhoto(uid: String, v: String? = null): ByteArray = send("GET", "contacts/${uid.encodeURLPathPart()}/photo", listOf("v" to v)).body()
 
     /** Create Contact */
     suspend fun createContact(body: ContactBody): Contact = read(send("POST", "contacts", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
@@ -706,7 +706,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     suspend fun musicCareImportDone() { send("POST", "media/music/care/import/done") }
 
     /** Import a song: it goes straight into the music with the details it carries, filed by Library care's folder and file name patterns; its details are changed afterwards in Library care. Send the files of a round one after another (two at a time is fine), then call import/done once. */
-    suspend fun musicCareImportSong(file: ApiFile): src__api_models__music_care__MusicImported = read(send("POST", "media/music/care/import", content = form("file" to file)))
+    suspend fun musicCareImportSong(file: ApiFile): MusicSongImported = read(send("POST", "media/music/care/import", content = form("file" to file)))
 
     /** Job */
     suspend fun musicCareJob(): MusicJob = read(send("GET", "media/music/care/job"))
@@ -808,7 +808,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     suspend fun musicGenreList(): MusicGenreList = read(send("GET", "media/music/genres"))
 
     /** A new playlist from an M3U or M3U8 file of any player. */
-    suspend fun musicImportPlaylist(file: ApiFile): src__api_models__music__MusicImported = read(send("POST", "media/music/playlists/import", content = form("file" to file)))
+    suspend fun musicImportPlaylist(file: ApiFile): MusicImported = read(send("POST", "media/music/playlists/import", content = form("file" to file)))
 
     /** Body: {"on": false}. Whether Japanese, Korean, Chinese and Cyrillic show in Latin letters (web and phone). */
     suspend fun musicLetters(body: MusicSwitchBody): MusicLetters = read(send("PUT", "media/music/letters", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
@@ -927,8 +927,8 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** The account's name, bio and pictures, plus its theme key, accent hex and interface language so the phone apps can match the web. */
     suspend fun profile(): Profile = read(send("GET", "profile"))
 
-    /** `avatar` or `banner`; the caller adds `?v=` with the version from /profile to cache it. */
-    suspend fun profilePicture(kind: String): ByteArray = send("GET", "profile/${kind.encodeURLPathPart()}").body()
+    /** `avatar` or `banner`; the caller sends `v` with the version from /profile to cache it. */
+    suspend fun profilePicture(kind: String, v: String? = null): ByteArray = send("GET", "profile/${kind.encodeURLPathPart()}", listOf("v" to v)).body()
 
     /** Read Book */
     suspend fun readBook(uid: String, hit: Long? = null, section: Long? = null, before: Long? = null, after: Long? = null, edition: String? = null, format: String? = null): BookPassage = read(send("GET", "citations/${uid.encodeURLPathPart()}/book/read", listOf("hit" to hit, "section" to section, "before" to before, "after" to after, "edition" to edition, "format" to format)))

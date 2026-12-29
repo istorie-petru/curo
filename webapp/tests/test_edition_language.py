@@ -2,8 +2,9 @@
 
 import pytest
 
-from src import book_speech, db
-from src.routers import notebook
+from src.plugins.curotrack import book_speech
+from src import db
+from src.plugins.curonotes import router as notebook
 
 
 @pytest.fixture
@@ -32,7 +33,7 @@ def test_the_edition_form_saves_and_clears_the_language_without_touching_other_s
 
 
 def test_the_language_goes_to_calibre_and_an_unnamed_one_leaves_calibres_own(conn):
-    from src import media_books
+    from src.plugins.curotrack import media_books
 
     uid = db.upsert_citation(conn, {"title": "Ion", "type": "book", "authors": []})
     edition = db.save_edition(conn, uid, {})
@@ -51,7 +52,7 @@ def test_a_library_entry_keeps_a_space_that_follows_renames_and_filters_the_list
     db.upsert_citation(conn, {"uid": uid, "title": "Ion", "type": "book", "authors": []})  # a save without it keeps it
     assert db.get_citation_raw(conn, uid)["space"] == "Reading"
     assert [c["title"] for c in db.page_citations(conn, spaces=["reading"])["items"]] == ["Ion"]
-    from src import library_query
+    from src.plugins.curotrack import library_query
 
     assert library_query.parse("space:Reading ion", {})["spaces"] == ["Reading"]
     db.rename_group(conn, "Reading", "Books")

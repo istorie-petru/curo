@@ -6,7 +6,7 @@ Feature document: docs/canon.md (12. Calendar, tasks, habits and contacts)
 from __future__ import annotations
 
 
-from fastapi import Depends, HTTPException, Request, Response
+from fastapi import Depends, HTTPException, Query, Request, Response
 
 from .. import api_contract, access_tokens, api_activity, api_contacts
 from ..api_auth import require
@@ -45,8 +45,9 @@ def get_contact(request: Request, uid: str, conn=Depends(get_db), token=Depends(
 
 
 @router.get("/{uid}/photo", operation_id="contactPhoto", **api_contract.binary("image/jpeg"))
-def contact_photo(uid: str, conn=Depends(get_db), token=Depends(require("read:contacts"))):
-    """Add `?v=` with the contact's `photo_version` so the phone can keep it."""
+def contact_photo(uid: str, v: str = Query("", description="the contact's photo_version, so a changed photo is fetched again"),
+                  conn=Depends(get_db), token=Depends(require("read:contacts"))):
+    """Send `v` with the contact's `photo_version` so the phone can keep it."""
     data, media_type = _run(api_contacts.photo, conn, uid)
     return Response(data, media_type=media_type, headers={"Cache-Control": "private, max-age=31536000"})
 

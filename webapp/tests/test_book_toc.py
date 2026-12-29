@@ -8,7 +8,8 @@ import zipfile
 
 import pytest
 
-from src import book_search, book_toc, db
+from src.plugins.curotrack import book_search, book_toc
+from src import db
 
 FILLER = "<p>" + "Words of a long chapter go on here. " * 20 + "</p>"
 SPLIT1 = f"<html><body>{FILLER}<h2 id='s1'>The Second Part</h2>{FILLER}</body></html>"

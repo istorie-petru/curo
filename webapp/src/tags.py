@@ -7,8 +7,7 @@ has no tag. The space is set by the tags an item carries (all of them from one s
 `SpaceConflict`), by naming it directly, and it stays when the tags are removed or deleted.
 
 Everything that writes an item's tags goes through `db.set_object_labels`, which calls `check_space` first and `sync_space`
-after, so the rules live here and nowhere else. The three-level code from before is kept in `tags_legacy.py` for the old
-numbered migrations only.
+after, so the rules live here and nowhere else.
 """
 
 from __future__ import annotations
@@ -343,12 +342,13 @@ def label_removed(conn: sqlite3.Connection, name: str, into: str | None = None) 
 
 def space_renamed(conn: sqlite3.Connection, old: str, new: str) -> None:
     """Items and library entries filed under a space follow it when it is renamed or merged into another."""
-    for statement in ("UPDATE object_spaces SET space = ? WHERE space = ? COLLATE NOCASE",
-                      "UPDATE citations SET space = ? WHERE space = ? COLLATE NOCASE"):
-        try:
-            conn.execute(statement, (new, old))
-        except sqlite3.OperationalError:
-            pass
+    from .plugins.curotrack import interface as curotrack_interface
+
+    try:
+        conn.execute("UPDATE object_spaces SET space = ? WHERE space = ? COLLATE NOCASE", (new, old))
+    except sqlite3.OperationalError:
+        pass
+    curotrack_interface.space_renamed(conn, old, new)
 
 
 def semester_code(conn: sqlite3.Connection) -> str:
@@ -359,7 +359,7 @@ def semester_code(conn: sqlite3.Connection) -> str:
     if not modules.is_enabled("academic"):
         return ""
     try:
-        from . import university_plan
+        from .plugins.curodemic import university_plan
 
         semester = university_plan.current_semester(conn)
     except Exception:

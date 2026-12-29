@@ -12002,10 +12002,6 @@
       "title": "Episode",
       "type": "integer"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "position": {
       "anyOf": [
        {
@@ -12028,7 +12024,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "season",
      "episode",
@@ -13361,19 +13356,8 @@
     "type": "object"
    },
    "MusicAddedSong": {
-    "description": "`id` is null when the file was put in its place but is not in the index yet.",
+    "description": "`uid` is null when the file was put in its place but is not in the index yet.",
     "properties": {
-     "id": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Id"
-     },
      "path": {
       "title": "Path",
       "type": "string"
@@ -13391,7 +13375,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "path"
     ],
@@ -13412,13 +13395,6 @@
      "cover": {
       "title": "Cover",
       "type": "boolean"
-     },
-     "ids": {
-      "items": {
-       "type": "integer"
-      },
-      "title": "Ids",
-      "type": "array"
      },
      "matched": {
       "title": "Matched",
@@ -13445,7 +13421,6 @@
     "required": [
      "artist",
      "album",
-     "ids",
      "uids",
      "matched",
      "cover",
@@ -13464,13 +13439,6 @@
       "title": "Artist",
       "type": "string"
      },
-     "ids": {
-      "items": {
-       "type": "integer"
-      },
-      "title": "Ids",
-      "type": "array"
-     },
      "uids": {
       "items": {
        "type": "string"
@@ -13482,7 +13450,6 @@
     "required": [
      "artist",
      "album",
-     "ids",
      "uids"
     ],
     "title": "MusicAlbumOrigin",
@@ -13564,13 +13531,6 @@
       "title": "From",
       "type": "array"
      },
-     "ids": {
-      "items": {
-       "type": "integer"
-      },
-      "title": "Ids",
-      "type": "array"
-     },
      "kind": {
       "enum": [
        "spelling",
@@ -13596,7 +13556,6 @@
      "kind",
      "from",
      "to",
-     "ids",
      "uids"
     ],
     "title": "MusicArtistSuggestion",
@@ -13852,10 +13811,6 @@
       "title": "Format",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "path": {
       "title": "Path",
       "type": "string"
@@ -13878,7 +13833,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "path",
      "title",
@@ -14303,6 +14257,43 @@
     "title": "MusicGenresBody",
     "type": "object"
    },
+   "MusicImported": {
+    "description": "`missing` names at most 50 of the `missing_count` songs that were not found.",
+    "properties": {
+     "found": {
+      "title": "Found",
+      "type": "integer"
+     },
+     "missing": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+     },
+     "missing_count": {
+      "title": "Missing Count",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "name",
+     "found",
+     "missing",
+     "missing_count"
+    ],
+    "title": "MusicImported",
+    "type": "object"
+   },
    "MusicIncoming": {
     "description": "A sent song that waits under `token` until it is added. `same` is a song already in the music that looks like it.",
     "properties": {
@@ -14567,10 +14558,6 @@
       "title": "Bare",
       "type": "boolean"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "path": {
       "title": "Path",
       "type": "string"
@@ -14595,7 +14582,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "title",
      "artist",
@@ -14732,10 +14718,6 @@
       "title": "From",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "to": {
       "title": "To",
       "type": "string"
@@ -14746,7 +14728,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "from",
      "to",
@@ -15495,10 +15476,6 @@
       "title": "Artist",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -15509,7 +15486,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "title",
      "artist"
@@ -15586,6 +15562,57 @@
      "genres"
     ],
     "title": "MusicSong",
+    "type": "object"
+   },
+   "MusicSongImported": {
+    "description": "A song imported with its own details, now in the music at `path`. `same`: the file was in the music already, byte for\nbyte, and was not added twice; the answer is that song.",
+    "properties": {
+     "album": {
+      "title": "Album",
+      "type": "string"
+     },
+     "albumartist": {
+      "title": "Albumartist",
+      "type": "string"
+     },
+     "artist": {
+      "title": "Artist",
+      "type": "string"
+     },
+     "path": {
+      "title": "Path",
+      "type": "string"
+     },
+     "same": {
+      "title": "Same",
+      "type": "boolean"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "uid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid"
+     }
+    },
+    "required": [
+     "uid",
+     "path",
+     "title",
+     "artist",
+     "album",
+     "albumartist",
+     "same"
+    ],
+    "title": "MusicSongImported",
     "type": "object"
    },
    "MusicStats": {
@@ -15873,10 +15900,6 @@
       "title": "Has Cover",
       "type": "boolean"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "language": {
       "title": "Language",
       "type": "string"
@@ -15921,7 +15944,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "path",
      "title",
@@ -15950,17 +15972,12 @@
    },
    "MusicTrackId": {
     "properties": {
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "uid": {
       "title": "Uid",
       "type": "string"
      }
     },
     "required": [
-     "id",
      "uid"
     ],
     "title": "MusicTrackId",
@@ -16092,10 +16109,6 @@
       "title": "Artist",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "state": {
       "enum": [
        "synced",
@@ -16115,7 +16128,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "title",
      "artist",
@@ -16140,10 +16152,6 @@
       "title": "Change",
       "type": "integer"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -16158,7 +16166,6 @@
     },
     "required": [
      "change",
-     "id",
      "uid",
      "title",
      "artist",
@@ -19574,14 +19581,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19626,14 +19626,7 @@
      },
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19650,14 +19643,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19680,14 +19666,7 @@
       "anyOf": [
        {
         "items": {
-         "anyOf": [
-          {
-           "type": "string"
-          },
-          {
-           "type": "integer"
-          }
-         ]
+         "type": "string"
         },
         "type": "array"
        },
@@ -19714,14 +19693,7 @@
      },
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19739,14 +19711,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19789,14 +19754,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19818,14 +19776,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19834,9 +19785,6 @@
       "anyOf": [
        {
         "type": "string"
-       },
-       {
-        "type": "integer"
        },
        {
         "type": "null"
@@ -24742,10 +24690,6 @@
       "title": "Hevc",
       "type": "boolean"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "kind": {
       "enum": [
        "film",
@@ -24824,7 +24768,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "kind",
      "title",
@@ -24878,10 +24821,6 @@
      "hevc": {
       "title": "Hevc",
       "type": "boolean"
-     },
-     "id": {
-      "title": "Id",
-      "type": "integer"
      },
      "kind": {
       "enum": [
@@ -24965,7 +24904,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "kind",
      "title",
@@ -25186,99 +25124,6 @@
      "written"
     ],
     "title": "Written",
-    "type": "object"
-   },
-   "src__api_models__music__MusicImported": {
-    "description": "`missing` names at most 50 of the `missing_count` songs that were not found.",
-    "properties": {
-     "found": {
-      "title": "Found",
-      "type": "integer"
-     },
-     "missing": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Missing",
-      "type": "array"
-     },
-     "missing_count": {
-      "title": "Missing Count",
-      "type": "integer"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "uid": {
-      "title": "Uid",
-      "type": "string"
-     }
-    },
-    "required": [
-     "uid",
-     "name",
-     "found",
-     "missing",
-     "missing_count"
-    ],
-    "title": "MusicImported",
-    "type": "object"
-   },
-   "src__api_models__music_care__MusicImported": {
-    "description": "A song imported with its own details, now in the music at `path`. `same`: the file was in the music already, byte for\nbyte, and was not added twice; the answer is that song.",
-    "properties": {
-     "album": {
-      "title": "Album",
-      "type": "string"
-     },
-     "albumartist": {
-      "title": "Albumartist",
-      "type": "string"
-     },
-     "artist": {
-      "title": "Artist",
-      "type": "string"
-     },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
-     "path": {
-      "title": "Path",
-      "type": "string"
-     },
-     "same": {
-      "title": "Same",
-      "type": "boolean"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "uid": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Uid"
-     }
-    },
-    "required": [
-     "id",
-     "uid",
-     "path",
-     "title",
-     "artist",
-     "album",
-     "albumartist",
-     "same"
-    ],
-    "title": "MusicImported",
     "type": "object"
    }
   },
@@ -26414,7 +26259,7 @@
   },
   "/api/v1/contacts/{uid}/photo": {
    "get": {
-    "description": "Add `?v=` with the contact's `photo_version` so the phone can keep it.",
+    "description": "Send `v` with the contact's `photo_version` so the phone can keep it.",
     "operationId": "contactPhoto",
     "parameters": [
      {
@@ -26423,6 +26268,18 @@
       "required": true,
       "schema": {
        "title": "Uid",
+       "type": "string"
+      }
+     },
+     {
+      "description": "the contact's photo_version, so a changed photo is fetched again",
+      "in": "query",
+      "name": "v",
+      "required": false,
+      "schema": {
+       "default": "",
+       "description": "the contact's photo_version, so a changed photo is fetched again",
+       "title": "V",
        "type": "string"
       }
      }
@@ -34019,7 +33876,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/src__api_models__music_care__MusicImported"
+         "$ref": "#/components/schemas/MusicSongImported"
         }
        }
       },
@@ -35698,7 +35555,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/src__api_models__music__MusicImported"
+         "$ref": "#/components/schemas/MusicImported"
         }
        }
       },
@@ -38072,7 +37929,7 @@
   },
   "/api/v1/profile/{kind}": {
    "get": {
-    "description": "`avatar` or `banner`; the caller adds `?v=` with the version from /profile to cache it.",
+    "description": "`avatar` or `banner`; the caller sends `v` with the version from /profile to cache it.",
     "operationId": "profilePicture",
     "parameters": [
      {
@@ -38081,6 +37938,18 @@
       "required": true,
       "schema": {
        "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "description": "the picture's version from /profile, so a changed one is fetched again",
+      "in": "query",
+      "name": "v",
+      "required": false,
+      "schema": {
+       "default": "",
+       "description": "the picture's version from /profile, so a changed one is fetched again",
+       "title": "V",
        "type": "string"
       }
      }

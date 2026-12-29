@@ -19,7 +19,6 @@ class Video(Model):
     `play`: direct opens as it is, repack once prepared, unsupported not at all. `reading`: its length and codecs are not known yet.
     `version` changes with the file. `entry` is the uid of its Library entry, or ""."""
 
-    id: int
     uid: str
     kind: Literal["film", "episode"]
     title: str
@@ -76,7 +75,6 @@ class MediaFile(Model):
 
 
 class MediaNextVideo(Model):
-    id: int
     uid: str
     season: int
     episode: int

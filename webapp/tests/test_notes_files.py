@@ -9,7 +9,8 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db, files_tree, main, migrations_files, note_versions, notes_files, tags
+from src import db, files_tree, main, tags
+from src.plugins.curonotes import versions as note_versions, files as notes_files
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 
@@ -244,23 +245,6 @@ def test_the_explorer_opens_a_note_file_in_the_notebook_and_takes_new_ones(clien
         uid = conn.execute("SELECT uid FROM notebook_documents WHERE title = 'Idea'").fetchone()[0]
     assert _doc(client, uid)["space"] in ("", None)  # the folder says nothing about the note
     assert (client.notes / "Work" / "Idea.md").is_file()
-
-
-def test_the_migration_replaces_the_old_copies_and_runs_twice_the_same(client):
-    old = client.notes / "Work" / "Plato.md"
-    old.parent.mkdir(parents=True)
-    old.write_text("read-only copy")
-    with db.connect(client.db) as conn:
-        files_tree._schema(conn)
-        conn.execute("INSERT INTO file_tree (path, source, uid, digest) VALUES ('Collections/Notes/Work/Plato.md', 'note', 'n1', 'x')")
-        conn.commit()
-    _note(client, "n1", "Plato", space="Work", sync=False)
-    with db.connect(client.db) as conn:
-        migrations_files.notes_become_files(conn)
-        migrations_files.notes_become_files(conn)
-        assert conn.execute("SELECT COUNT(*) FROM notebook_documents").fetchone()[0] == 1
-        assert not conn.execute("SELECT 1 FROM file_tree WHERE source = 'note'").fetchone()
-    assert "Words." in (client.notes / "Work" / "Plato.md").read_text()
 
 
 def test_opening_a_note_reads_its_changed_file_first(client, monkeypatch):

@@ -3,8 +3,8 @@ always there, never deleted or renamed and fully writable: the user's notes and 
 `Collections/Notes`, where the notes always were; István 2026-12-17). The others are the Syncthing folders the user made volumes of
 (Settings, Connections), the `Volumes/<name>` folders. Templates shows inside α.
 
-Books, articles, songs, films, pictures and photos are not in the explorer: they open in Curotrack, Sound, Pineart and Photos, and stay
-on disk where they are (Collections/Books, Music...). Maps (Collections/Maps, built by Atlas before it left Curo) show inside α as
+Books, articles, songs, films, pictures and photos are not in the explorer: they open in Curoread, Curosound, Curofinn, Pineart and Photos;
+books, songs and films live in their players' own folders (media_places, MG-6). Maps (Collections/Maps, built by Atlas before it left Curo) show inside α as
 ordinary files. A file of that kind put in α is an ordinary file until
 "Add to ..." sends it to its app (`send_targets`).
 
@@ -40,14 +40,7 @@ MAPS = (".yaml", ".json", ".svg", ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bi
 ARTICLES = (".pdf", ".epub", ".html", ".htm", ".docx", ".doc", ".odt", ".rtf", ".txt", ".djvu")
 # folder of the first volume -> (what it holds, the extensions it takes)
 KINDS: dict[str, tuple[str, tuple[str, ...]]] = {
-    "Books": ("books and comics for Curoread", BOOKS),
-    "Articles": ("articles for Curocast", ARTICLES),
     "Notes": ("notes and lecture notes (Markdown)", NOTES),
-    "Music": ("songs", MUSIC),
-    "Videos": ("films and videos", VIDEOS),
-    "Pictures": ("pictures", PICTURES),
-    "Photos": ("photos and phone videos", PHOTOS),
-    "Maps": ("maps (PDF, PNG, SVG)", MAPS),
 }
 
 
@@ -125,20 +118,27 @@ def refusal(rel: str, filename: str) -> str:
     """Why a file cannot go in this folder and where it belongs, or "" when it can."""
     wanted = accepted(rel)
     ext = PurePosixPath(filename).suffix.lower()
-    if wanted is None and ext in AUDIO_VIDEO:
-        return media_refusal(filename)
     if wanted is None or ext in wanted:
-        return ""
+        return "" if wanted is not None or ext not in AUDIO_VIDEO else media_refusal(filename)
     home = next((name for name, (_, exts) in KINDS.items() if ext in exts and name != "Notes"), "")
     kind = kind_of(rel)
     here = f"{kind} takes only {KINDS[kind][0]}" if kind else "Files go in α or a volume of your own"
-    return f"{here}. {filename} belongs in {home}." if home else f"{here}. Put {filename} in α."
+    if home:
+        return f"{here}. {filename} belongs in {home}."
+    if ext in AUDIO_VIDEO:  # songs and films are their players' alone (MG-6)
+        return f"{here}. Add {filename} in {_player(ext)}."
+    return f"{here}. Put {filename} in α."
+
+
+def _player(ext: str) -> str:
+    return ("Sound (Music, Import)" if ext in MUSIC or ext in (".oga", ".m4b", ".wma", ".aif", ".aiff", ".alac", ".ape", ".wv", ".dsf", ".mka")
+            else "Curotrack (Films, Import)")
 
 
 def media_refusal(filename: str) -> str:
     """Why a song or a film cannot go in α or a volume, and where it goes instead."""
     ext = PurePosixPath(filename).suffix.lower()
-    where = "Sound (Music, Import)" if ext in MUSIC or ext in (".oga", ".m4b", ".wma", ".aif", ".aiff", ".alac", ".ape", ".wv", ".dsf", ".mka") else "Curotrack (Films, Import)"
+    where = _player(ext)
     return (f"Songs and films do not go in α or a volume: they sync both ways and hold only plain files. Add {filename} in {where}; "
             "every app plays it from there.")
 
@@ -148,7 +148,7 @@ def is_media(filename: str) -> bool:
 
 
 # A file in α that an app keeps: right click, Add to ... moves it there (explorer_files.send_to_app). Kind -> (app, folder).
-SEND = (("Curotrack", "Books", BOOKS), ("Sound", "Music", MUSIC), ("Photos", "Photos", PHOTOS), ("Curotrack", "Videos", VIDEOS))
+SEND = (("Curoread", "Books", BOOKS), ("Curosound", "Music", MUSIC), ("Curofinn", "Videos", VIDEOS))  # books, songs, films go to their players' folders (media_places)
 
 
 def send_targets(filename: str) -> list[tuple[str, str]]:

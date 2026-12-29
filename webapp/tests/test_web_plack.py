@@ -7,8 +7,9 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from src import api_contract, api_discover, book_reader, db, main, sidebar_apps, web_apps
-from src.routers import api_plack
+from src import api_contract, api_discover, db, main, sidebar_apps, web_apps
+from src.plugins.curotrack import book_reader
+from src.plugins.curotrack import api as api_plack
 from tests.web_api import as_web_app
 
 ORIGIN = {"Origin": "http://testserver"}
@@ -22,7 +23,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setenv("CC_SKIP_AUTH", "1")
     monkeypatch.setenv("CC_MODULES", "library")
     monkeypatch.setattr(api_plack, "_warm_starter", lambda db_path: None)  # the starter shelves ask the sources
-    folder = tmp_path / "files" / "Collections" / "Videos"
+    folder = tmp_path / "plugins" / "curofinn" / "files"
     (folder / "Northern Line" / "Season 1").mkdir(parents=True)
     for n in (1, 2):
         (folder / "Northern Line" / "Season 1" / f"S01E0{n}.mp4").write_bytes(b"x" * 10)
@@ -90,9 +91,9 @@ def test_an_entry_for_the_panel_has_its_summary_videos_and_reference(client):
 def test_playing_an_episode_to_its_end_moves_the_series_on(client):
     uid = _add(client, type="tv", title="Northern Line", status="planned")
     first = client.get(f"/api/v1/media/items/{uid}").json()["videos"][0]
-    assert client.get(f"/api/v1/media/videos/{first['id']}").json()["state"] == "ready"
-    assert client.get(f"/api/v1/media/videos/{first['id']}/file", headers={"Range": "bytes=0-1"}).status_code == 206
-    done = client.put(f"/api/v1/media/videos/{first['id']}/place", json={"position": 99, "duration": 100}, headers=ORIGIN).json()
+    assert client.get(f"/api/v1/media/videos/{first['uid']}").json()["state"] == "ready"
+    assert client.get(f"/api/v1/media/videos/{first['uid']}/file", headers={"Range": "bytes=0-1"}).status_code == 206
+    done = client.put(f"/api/v1/media/videos/{first['uid']}/place", json={"position": 99, "duration": 100}, headers=ORIGIN).json()
     assert done["watched"] and _entry(client, uid)["status"] == "current"
     assert _item(client, uid)["screen"]["watched"] == 1 and _item(client, uid)["screen"]["next"]["episode"] == 2
 
@@ -135,7 +136,7 @@ def test_a_book_reads_full_screen_inside_plack(client):
 
 
 def test_read_shows_only_for_files_the_reader_opens(client, monkeypatch):
-    from src import book_convert
+    from src.plugins.curotrack import book_convert
     uid = _add(client, type="book", title="Plain Text Book")
     with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
         db.set_edition_file(conn, db.save_edition(conn, uid, {}), b"Once upon a time.", "book.txt")
@@ -196,7 +197,7 @@ def test_typed_author_names_keep_their_particles(client):
 
 
 def test_an_author_page_asks_open_library_for_more(client, monkeypatch):
-    from src import media_metadata
+    from src.plugins.curotrack import media_metadata
 
     asked = []
     monkeypatch.setattr(media_metadata, "_json", lambda url, *a, **k: asked.append(url) or {"docs": [{"key": "/works/1", "title": "Baudolino", "author_name": ["Umberto Eco"], "subject": ["Historical fiction"]}]})
@@ -228,7 +229,7 @@ def test_library_care_shows_duplicates_of_one_kind(client):
 
 
 def test_details_found_online_wait_for_review_and_fill_only_empty_fields(client, monkeypatch):
-    from src import media_metadata
+    from src.plugins.curotrack import media_metadata
 
     uid = _add(client, type="book", title="Ion", year="1920")
     other = _add(client, type="book", title="Night")
@@ -308,11 +309,11 @@ def test_a_dropped_file_is_read_and_kept_aside_until_add(client):
 
 def test_delete_puts_the_book_in_the_bin(client, tmp_path):
     with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
-        db.set_app_meta(conn, "books_store", "own")  # Collections/Books, as on a server since the books left Calibre
+        db.set_app_meta(conn, "books_store", "own")  # Curoread's files folder, as on a server since the books left Calibre
     book = _new(client, {"title": "Some Book", "authors": ["Ann Bee"]}, "book", token=_send(client, "x.pdf", b"%PDF-1.4\n%%EOF\n")["token"]).json()
-    assert (tmp_path / "files" / "Collections" / "Books" / "Ann Bee" / "Some Book" / "Some Book.pdf").is_file()
+    assert (tmp_path / "plugins" / "curoread" / "files" / "Ann Bee" / "Some Book" / "Some Book.pdf").is_file()
     assert client.delete(f"/api/v1/media/items/{book['uid']}", headers=ORIGIN).json()["binned"] == 1
-    assert not (tmp_path / "files" / "Collections" / "Books" / "Ann Bee" / "Some Book").exists()
+    assert not (tmp_path / "plugins" / "curoread" / "files" / "Ann Bee" / "Some Book").exists()
     assert list((tmp_path / "files" / "System" / "Bin").glob("*/Some Book/Some Book.pdf"))
 
 
@@ -330,7 +331,7 @@ def test_episodes_join_the_show_whatever_its_kind_and_take_its_name(client):
     assert one["uid"] == two["uid"] == anime and one["file"] == "Mushishi/Season 1/Mushishi S01E01.mp4"
     assert two["file"] == "Mushishi/Season 1/Mushishi S01E02 - The Green Seat.mp4"
     with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
-        from src import video_library
+        from src.plugins.curotrack import video_library
 
         assert {v["entry"] for v in video_library.listing(conn) if v["show"] == "Mushishi"} == {anime}
         assert len([c for c in db.list_citations(conn) if c["title"] == "Mushishi"]) == 1
@@ -341,7 +342,7 @@ def test_episodes_join_the_show_whatever_its_kind_and_take_its_name(client):
 def test_a_file_name_with_the_title_first_is_read_the_right_way_round(client, monkeypatch):
     import subprocess
 
-    from src import book_convert
+    from src.plugins.curotrack import book_convert
 
     # with Calibre installed, a PDF with no title inside is named after the temporary copy: that name is not the title
     monkeypatch.setattr(book_convert.shutil, "which", lambda name: "/usr/bin/" + name)
@@ -362,7 +363,7 @@ def test_delete_puts_everything_back_when_the_bin_refuses(client, tmp_path, monk
     monkeypatch.setattr(explorer_files, "move_to_bin", lambda conn, path, origin: None)
     assert client.delete(f"/api/v1/media/items/{book['uid']}", headers=ORIGIN).status_code == 422
     assert _entry(client, book["uid"]) is not None
-    assert (tmp_path / "files" / "Collections" / "Books" / "Ann Bee" / "Kept Book" / "Kept Book.pdf").is_file()
+    assert (tmp_path / "plugins" / "curoread" / "files" / "Ann Bee" / "Kept Book" / "Kept Book.pdf").is_file()
 
 
 def test_collections_are_hand_picked_in_order_or_filled_by_rules(client):
@@ -415,20 +416,6 @@ def test_a_collection_can_mix_kinds_ask_for_a_keyword_or_a_rating_and_the_built_
     assert kept["hidden"] == ["film"] and kept["order"][:2] == ["anime", "book"] and len(kept["order"]) == 9 and kept["views"] == {"anime": "grid"}
     assert client.get("/api/v1/media/library").json()["lists"] == kept
     assert client.put("/api/v1/media/settings", json={"lists": {"views": {"anime": "wall"}}}, headers=ORIGIN).status_code == 422
-
-
-def test_migrations_178_and_179_make_the_collection_tables_safely_twice(tmp_path):
-    import sqlite3
-
-    from src import migrations_library
-
-    conn = sqlite3.connect(tmp_path / "m.sqlite")
-    for _ in range(2):
-        migrations_library.plack_collections(conn)
-        migrations_library.plack_collection_icons(conn)
-    columns = {r[1] for r in conn.execute("PRAGMA table_info(plack_collections)")}
-    assert {"uid", "name", "description", "rules_json", "picture", "icon"} <= columns
-    assert {r[1] for r in conn.execute("PRAGMA table_info(plack_collection_entries)")} == {"collection_uid", "citation_uid", "position"}
 
 
 # ---- plan step 8: Plack's own settings ----
@@ -495,7 +482,7 @@ def _own_books(client):
 
 
 def test_care_files_lists_books_without_an_entry_and_entries_whose_file_is_gone(client, tmp_path):
-    from src import calibre_library, media_books
+    from src.plugins.curotrack import calibre_library, media_books
 
     _own_books(client)
     kept = _new(client, {"title": "Gone Book", "authors": ["Ann Bee"]}, "book", token=_send(client, "x.pdf", b"%PDF-1.4\n%%EOF\n")["token"]).json()
@@ -505,7 +492,7 @@ def test_care_files_lists_books_without_an_entry_and_entries_whose_file_is_gone(
         lib.add_format(loose, b"%PDF-1.4\n%%EOF\n", "pdf")
     import shutil
 
-    shutil.rmtree(tmp_path / "files" / "Collections" / "Books" / "Ann Bee" / "Gone Book")
+    shutil.rmtree(tmp_path / "plugins" / "curoread" / "files" / "Ann Bee" / "Gone Book")
     rows = {r["kind"]: r for r in client.get("/api/v1/media/care/files").json()["items"]}
     assert rows["new"]["title"] == "Loose Book" and rows["gone"]["uid"] == kept["uid"]
     got = client.post("/api/v1/media/care/files/forget", json={"editions": [rows["gone"]["edition"]]}, headers=ORIGIN).json()
@@ -516,7 +503,7 @@ def test_care_files_lists_books_without_an_entry_and_entries_whose_file_is_gone(
 def test_care_files_names_a_moved_folder_after_its_book_with_one_undo(client, tmp_path):
     _own_books(client)
     book = _new(client, {"title": "Some Book", "authors": ["Ann Bee"]}, "book", token=_send(client, "x.pdf", b"%PDF-1.4\n%%EOF\n")["token"]).json()
-    books = tmp_path / "files" / "Collections" / "Books"
+    books = tmp_path / "plugins" / "curoread" / "files"
     (books / "Ann Bee" / "Some Book").rename(books / "Some Book")  # the user moved it by hand
     with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
         conn.execute("UPDATE book_store SET path = 'Some Book'")
@@ -552,7 +539,7 @@ def test_an_entry_without_an_author_joins_doubles_only_of_one_author(client):
 def test_the_whole_library_run_writes_sure_matches_as_one_change_and_keeps_the_rest_for_review(client, monkeypatch):
     import time
 
-    from src import media_metadata
+    from src.plugins.curotrack import media_metadata
 
     sure = _add(client, type="book", title="Ion", authors=[{"given": "Liviu", "family": "Rebreanu"}], year="1920")
     other = _add(client, type="book", title="Night", authors=[{"given": "Elie", "family": "Wiesel"}])
@@ -594,7 +581,8 @@ def test_skipped_proposals_stay_hidden_until_shown_again(client):
 def test_a_stopped_run_keeps_what_it_wrote_with_its_undo_and_a_bare_title_waits_for_a_yes(client, monkeypatch, tmp_path):
     from pathlib import Path
 
-    from src import media_metadata, notifications, plack_care
+    from src.plugins.curotrack import media_metadata, plack_care
+    from src import notifications
 
     first = [_add(client, type="book", title=f"Book {n}", authors=[{"given": "Ann", "family": "Bee"}]) for n in range(8)]
     bare = _add(client, type="book", title="Poems")
@@ -648,7 +636,7 @@ def test_doubles_merge_into_the_one_kept_with_tracking_ratings_collections_and_i
 def test_an_entry_kept_as_typed_is_never_looked_up(client, monkeypatch):
     import time
 
-    from src import media_metadata
+    from src.plugins.curotrack import media_metadata
 
     mine = _add(client, type="book", title="Ion", authors=[{"given": "Liviu", "family": "Rebreanu"}])
     asked = []
@@ -667,7 +655,7 @@ def test_an_entry_kept_as_typed_is_never_looked_up(client, monkeypatch):
 
 
 def test_typed_values_win_over_the_found_ones_on_apply(client, monkeypatch):
-    from src import media_metadata
+    from src.plugins.curotrack import media_metadata
 
     uid = _add(client, type="book", title="Night", authors=[{"given": "Elie", "family": "Wiesel"}])
     monkeypatch.setattr(media_metadata, "search", lambda kind, q, *a, **k: [{"title": "Night", "authors": ["Someone"], "publisher": "Hill", "year": "1960"}])
@@ -678,7 +666,7 @@ def test_typed_values_win_over_the_found_ones_on_apply(client, monkeypatch):
 
 
 def test_the_first_words_of_a_book_and_a_title_read_from_them(client):
-    from src import plack_care
+    from src.plugins.curotrack import plack_care
 
     uid = _new(client, {"title": "scan_0042"}, "book", token=_send(client, "scan_0042.txt", "EDITURA MINERVA\n\nION\nRoman\n\nCapitolul I\nDrumul care pleacă din Armadia".encode())["token"]).json()["uid"]
     got = client.get(f"/api/v1/media/care/first-words/{uid}").json()

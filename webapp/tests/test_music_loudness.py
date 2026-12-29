@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from src import music, music_loudness
+from src.plugins.curosound import music, loudness as music_loudness
 
 
 def test_measuring_leaves_the_database_free_for_other_saves(tmp_path, monkeypatch):

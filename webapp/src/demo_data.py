@@ -43,7 +43,7 @@ def load(conn: sqlite3.Connection) -> bool:
     if tags.get_tag(conn, TAG) is None:
         tags.add_tag(conn, TAG, "Personal", "blue")
     book = db.upsert_citation(conn, dict(_BOOK))
-    from . import citation_handles
+    from .plugins.curodemic import citation_handles
 
     handle = citation_handles.ensure(conn, book)
     made = {"citation": book, "notes": [], "tasks": []}
@@ -79,4 +79,6 @@ def first_visit(conn: sqlite3.Connection, seen_key: str) -> bool:
     if db.get_app_meta(conn, seen_key):
         return False
     db.set_app_meta(conn, seen_key, "1")
-    return not db.list_notebook_documents(conn) and not conn.execute("SELECT 1 FROM citations LIMIT 1").fetchone()
+    from .plugins.curotrack import interface as curotrack_interface
+
+    return not db.list_notebook_documents(conn) and not curotrack_interface.has_entries(conn)

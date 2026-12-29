@@ -89,7 +89,7 @@ fun ShowScreen(uid: String, state: MediaState, model: MediaViewModel) {
         if (item == null) { CurodavEmpty(tr(R.string.this_entry_is_no_longer_in_the_library), Modifier.padding(pad).fillMaxSize()); return@Scaffold }
         val videos = state.videos?.takeIf { it.first == uid }?.second.orEmpty().sortedWith(compareBy({ it.season }, { it.episode }))
         val next = nextEpisode(videos)
-        val play = { v: VideoFile -> watch.launch(VideoActivity.intent(context, v.id, "${item.title} · S${v.season} E${v.episode}")) }
+        val play = { v: VideoFile -> watch.launch(VideoActivity.intent(context, v.ref, "${item.title} · S${v.season} E${v.episode}")) }
         LazyColumn(Modifier.padding(pad).fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = CurodavSpacing.Xl)) {
             item {
                 val seen = videos.count { it.watched }
@@ -98,7 +98,7 @@ fun ShowScreen(uid: String, state: MediaState, model: MediaViewModel) {
             }
             videos.groupBy { it.season }.forEach { (season, episodes) ->
                 if (videos.map { it.season }.distinct().size > 1) item(key = "s$season") { Heading(if (season > 0) tr(R.string.season, season) else tr(R.string.episodes)) }
-                items(episodes, key = { it.id }) { v ->
+                items(episodes, key = { it.ref }) { v ->
                     val note = when { v.position > 0 && !v.watched -> tr(R.string.stopped_at, minutes(v.position)); v.duration > 0 -> minutes(v.duration); else -> "" }
                     AlbumRow(v.episode.takeIf { it > 0 }?.toString() ?: "·", v.title.ifBlank { tr(R.string.episode, v.episode) }, note, v.watched,
                         if (v.duration > 0) (v.position / v.duration).toFloat() else null) { play(v) }

@@ -100,6 +100,9 @@ def classify(parts: tuple[str, ...], db_name: str) -> tuple[str, str]:
         if len(parts) > 3 and parts[1] == "Collections":
             return _COLLECTIONS.get(parts[2], "volumes"), ""
         return "volumes", ""
+    if top == "plugins" and len(parts) > 3 and parts[1] in ("curosound", "curoread", "curofinn"):  # the players' media (media_places)
+        kind = {"curosound": "music", "curoread": "books", "curofinn": "videos"}[parts[1]]
+        return ("caches", "") if parts[2] in ("cache", "bin") else (kind, "")
     if top == "libraries" and len(parts) > 2:
         return _LIBRARIES.get(parts[1], "other"), ""
     if top == "apps" and len(parts) > 2 and parts[1] == "captures":  # Captures' own folder (canon 23): its people's pictures and its database

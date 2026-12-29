@@ -24,7 +24,6 @@ class MusicTrack(Model):
     """`path` is told from the music folder. `duration` is in seconds, `version` is the file's time (it changes with the file).
     `latin` (library) holds the readings in Latin letters; `original` (tracks) the names the readings took the place of."""
 
-    id: int
     uid: str
     path: str
     title: str

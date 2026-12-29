@@ -5,7 +5,8 @@ import zipfile
 
 import pytest
 
-from src import db, module_kit as kit, teaching as t
+from src import db, module_kit as kit
+from src.plugins.curodemic import teaching as t
 
 
 @pytest.fixture()
@@ -65,7 +66,7 @@ def test_a_lesson_plan_is_a_plain_note_from_the_template_and_any_note_of_a_class
     doc = db.get_notebook_document(conn, a)
     assert doc["note_type"] == "" and "Risks" in doc["content_md"] and "Activity" in doc["content_md"]
     assert not [p for p in doc.get("properties") or [] if p["key"] == "keywords"]
-    from src import notes_files
+    from src.plugins.curonotes import files as notes_files
     assert not notes_files.path_of(conn, a).startswith("Collections/Notes/Teaching/Lesson plans")  # a note like any other, in no fixed folder
     assert [p["uid"] for p in t.list_plans(conn)] == [a]  # a class's tag offers it to the class's lessons
     assert [p["uid"] for p in t.list_plans(conn, tag="debate")] == []
@@ -75,7 +76,8 @@ def test_a_lesson_plan_is_a_plain_note_from_the_template_and_any_note_of_a_class
 
 def test_old_lesson_plans_become_plain_notes_with_their_keywords_as_tags(conn):
     import uuid as _uuid
-    from src import notes_files, tags
+    from src.plugins.curonotes import files as notes_files
+    from src import tags
     c = t.new_course(conn, "History91A", "9th A", "", "History")
     t.ensure_tag(conn, "History")
     tags.add_tag(conn, "Elsewhere", "Personal") if db.get_group(conn, "Personal") else None

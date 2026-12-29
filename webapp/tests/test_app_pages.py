@@ -51,13 +51,12 @@ def test_volume_letters():
 
 
 def test_each_folder_of_curodavs_volume_takes_only_its_kind():
-    assert volumes.refusal("Collections/Books/Seminar", "Arendt.pdf") == ""
-    assert "Pictures" in volumes.refusal("Collections/Music", "cat.jpg")
+    assert "Curotrack" in volumes.refusal("Collections/Notes/Photos", "clip.mov")  # no video in α, Photos included
     assert volumes.refusal("Collections/Notes/Uni", "paper.pdf") == ""  # α takes any file
     assert volumes.refusal("Collections/Notes", "Idea.md") == ""
     assert volumes.refusal("Collections", "loose.txt")  # nothing loose in the volume itself
     assert volumes.refusal("Volumes/Laptop", "anything.xyz") == "" and volumes.refusal("Collections/Notes", "a.exe") == ""  # a volume of your own takes anything
-    assert "in α" in volumes.refusal("Collections/Videos", "setup.exe")
+    assert "in α" in volumes.refusal("Collections", "setup.exe")
 
 
 def test_volumes_are_always_greek(client):
@@ -74,10 +73,11 @@ def test_a_moved_file_keeps_to_the_kinds(client):
         root = files_tree.root_for(conn)
         (root / "Collections" / "Notes" / "song.mp3").write_bytes(b"ID3")
         (root / "Collections" / "Notes" / "cat.png").write_bytes(b"x")
-        assert explorer_files.move(conn, "Collections/Notes/song.mp3", "Collections/Music") == "Collections/Music/song.mp3"
-        with pytest.raises(PermissionError, match="Music takes only songs"):
-            explorer_files.move(conn, "Collections/Notes/cat.png", "Collections/Music")
-        assert explorer_files.copy(conn, "Collections/Notes/cat.png", "Collections/Notes/Documents") == "Collections/Notes/Documents/cat.png"  # α takes any file
+        (root / "Collections" / "Notes" / "Pictures").mkdir()
+        assert explorer_files.move(conn, "Collections/Notes/cat.png", "Collections/Notes/Pictures") == "Collections/Notes/Pictures/cat.png"
+        with pytest.raises(PermissionError):
+            explorer_files.move(conn, "Collections/Notes/song.mp3", "System")  # not a folder of yours
+        assert explorer_files.copy(conn, "Collections/Notes/Pictures/cat.png", "Collections/Notes/Documents") == "Collections/Notes/Documents/cat.png"  # α takes any file
 
 
 def test_the_old_feeds_addresses_open_curocast(client):  # Feeds went into Pineart (2026-12-24), then into Curocast (2026-12-25)
@@ -96,21 +96,20 @@ def test_the_notebook_page_opens_notes_in_their_window(client):
     assert "Thesis outline" not in client.get("/notebook", params={"q": "nothing like it"}).text
 
 
-def test_articles_have_their_own_folder_and_take_article_files(client):
-    assert volumes.refusal("Collections/Articles", "paper.pdf") == "" and volumes.refusal("Collections/Articles/Seminar", "notes.html") == ""
-    assert "Music" in volumes.refusal("Collections/Articles", "song.mp3")
-    r = client.post("/explorer/files/upload", data={"path": "Collections/Articles"}, files={"files": ("Arendt - On violence.pdf", b"%PDF-1.4\n%%EOF\n", "application/pdf")},
-                    headers={"Origin": "http://localhost", "X-Requested-With": "fetch"})
-    assert r.status_code == 200, r.text
+def test_the_explorer_holds_no_cards_of_curos_items(client):
+    """MG-7 (István 2026-12-29): the Explorer keeps only the user's own files; an entry of the Library makes no file there."""
     with _conn(client) as conn:
-        row = conn.execute("SELECT type, title FROM citations").fetchone()
-        assert (row["type"], row["title"]) == ("article-journal", "On violence")
+        db.upsert_citation(conn, {"uid": "a1", "type": "article-journal", "title": "On violence", "created_at": "2026-01-01", "updated_at": "2026-01-01"})
         from src import files_tree
         files_tree.sync(conn)
         root = files_tree.root_for(conn)
-        assert any(p.suffix == ".pdf" for p in (root / "Collections" / "Articles").rglob("*"))  # the article's file is in Articles
+        assert conn.execute("SELECT COUNT(*) FROM file_tree WHERE uid = 'a1'").fetchone()[0] == 0
+    assert not (root / "Collections" / "Articles").exists() and not (root / "Collections" / "Library").exists()
+    r = client.post("/explorer/files/upload", data={"path": "Collections/Articles"}, files={"files": ("a.pdf", b"%PDF-1.4\n%%EOF\n", "application/pdf")},
+                    headers={"Origin": "http://localhost", "X-Requested-With": "fetch"})
+    assert r.status_code in (400, 404)
     names = [f["name"] for f in client.get("/explorer/tree.json?path=Collections/Notes").json()["nodes"]]
-    assert "Templates" in names and "Articles" not in names and "Books" not in names  # α: the apps' folders are not in it
+    assert "Templates" in names and "Articles" not in names and "Books" not in names
 
 
 def test_templates_show_inside_alpha(client):

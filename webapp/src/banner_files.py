@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import sqlite3
 from pathlib import Path
@@ -29,16 +28,11 @@ def store(conn: sqlite3.Connection, data: bytes, image_type: str) -> dict[str, A
 
 
 def read(conn: sqlite3.Connection, banner: dict[str, Any]) -> bytes | None:
-    """The image bytes of an uploaded banner, from its file or from the legacy inline copy."""
+    """The image bytes of an uploaded banner, from its file (inline copies became files in an early migration, CQ-4)."""
     name = banner.get("image_file")
-    if name:
-        directory = banners_dir(conn)
-        path = directory / Path(str(name)).name if directory else None
-        try:
-            return path.read_bytes() if path else None
-        except OSError:
-            return None
+    directory = banners_dir(conn)
+    path = directory / Path(str(name)).name if name and directory else None
     try:
-        return base64.b64decode(banner.get("image_b64") or "", validate=True) or None
-    except (ValueError, TypeError):
+        return path.read_bytes() if path else None
+    except OSError:
         return None

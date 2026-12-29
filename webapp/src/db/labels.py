@@ -10,6 +10,7 @@ import sqlite3
 from datetime import date, datetime, timezone
 from typing import Any
 
+from ..plugins.curonotes import interface as notes_interface
 from .. import tags
 from .core import MultipleProjectLabelsError, _mirror_legacy_module_fields, get_app_meta, set_app_meta
 
@@ -457,109 +458,6 @@ def upsert_label_config(conn: sqlite3.Connection, row: dict[str, Any]) -> None:
     conn.commit()
 
 
-_LABEL_MODULES_BACKFILLED_KEY = "label_modules_backfilled"
-
-
-_SPACES_TO_GROUPS_KEY = "label_modules_spaces_to_groups"
-
-
-def migrate_spaces_to_groups(conn: sqlite3.Connection) -> None:
-    """One-time: Spaces stop being
-        a kind of label. A Space was always "this group of labels" in practice,
-        and the group itself (label_group, set by backfill_label_modules)
-        now gets its own page at /groups/<name>. For every generate_space=1
-        label:
-
-        parent_name is cleared everywhere, because label_group replaced it.
-        Idempotent through its own app_meta marker. Runs after
-        backfill_label_modules, so every Space already has label_group set.
-    """
-    from .pages import _page_banner_key, group_page_key
-    if get_app_meta(conn, _SPACES_TO_GROUPS_KEY):
-        return
-    spaces = conn.execute(
-        "SELECT name, label_group FROM label_config WHERE generate_space = 1"
-    ).fetchall()
-    for sp in spaces:
-        name = sp["name"]
-        group = (sp["label_group"] or "").strip() or name
-        key = group_page_key(group)
-        rows = conn.execute(
-            "SELECT uid, config_json FROM dashboard_widgets WHERE label_name = ?", (name,)
-        ).fetchall()
-        has_group_widgets = conn.execute(
-            "SELECT 1 FROM dashboard_widgets WHERE label_name = ? LIMIT 1", (key,)
-        ).fetchone()
-        if rows and not has_group_widgets:
-            for r in rows:
-                try:
-                    cfg = json.loads(r["config_json"] or "{}")
-                except (json.JSONDecodeError, TypeError):
-                    cfg = {}
-                if cfg.get("label_name") == name:
-                    cfg["label_name"] = key
-                conn.execute(
-                    "UPDATE dashboard_widgets SET label_name = ?, config_json = ? WHERE uid = ?",
-                    (key, json.dumps(cfg), r["uid"]),
-                )
-            set_app_meta(conn, f"dashboard_label_{key}_seeded_v1", "1")
-        banner = get_app_meta(conn, _page_banner_key(name))
-        if banner and not get_app_meta(conn, _page_banner_key(key)):
-            set_app_meta(conn, _page_banner_key(key), banner)
-        conn.execute(
-            "UPDATE label_config SET generate_space = 0, page_type = 'sections', label_group = ? WHERE name = ?",
-            (group, name),
-        )
-    conn.execute("UPDATE label_config SET parent_name = NULL WHERE parent_name IS NOT NULL")
-    set_app_meta(conn, _SPACES_TO_GROUPS_KEY, "1")
-
-
-def backfill_label_modules(conn: sqlite3.Connection) -> None:
-    """One-time: fills the new
-        per-label module fields from the Space/Project model they replace, so
-        that when later slices switch the UI over, what's visible stays the same:
-
-        - label_group: a Space's children take the Space's name, and the Space
-          itself takes its own name. That group was the Space. A label with no
-          Space keeps whatever free-text label_group it already had.
-        - sidebar_pin: everything the sidebar shows today, which is Spaces,
-          the children of real Spaces, and projects.
-        - widget_pin: Spaces and projects (the "Spaces & Projects" widget).
-        - page_type: Sections for every label.
-        - has_deadline/deadline_date: a project's end_date.
-        - agenda/tasks/contacts_widget: all on, matching the plain label page
-          they replace (Agenda + Contacts + Kanban).
-
-        Idempotent through its own app_meta marker.
-    """
-    from .contacts import _fix_contacts_widget_default
-    _fix_contacts_widget_default(conn)
-    if get_app_meta(conn, _LABEL_MODULES_BACKFILLED_KEY):
-        return
-    rows = [dict(r) for r in conn.execute("SELECT * FROM label_config").fetchall()]
-    spaces = {r["name"] for r in rows if r.get("generate_space")}
-    for r in rows:
-        is_space = bool(r.get("generate_space"))
-        is_project = bool(r.get("is_project"))
-        parent = r.get("parent_name") if r.get("parent_name") in spaces else None
-        group = r["name"] if is_space else (parent or r.get("label_group"))
-        has_deadline = is_project and bool(r.get("end_date"))
-        conn.execute(
-            "UPDATE label_config SET label_group = ?, sidebar_pin = ?, widget_pin = ?, "
-            "page_type = ?, has_deadline = ?, deadline_date = ? WHERE name = ?",
-            (
-                group,
-                1 if (is_space or is_project or parent) else 0,
-                1 if (is_space or is_project) else 0,
-                "sections",
-                1 if has_deadline else 0,
-                r.get("end_date") if has_deadline else None,
-                r["name"],
-            ),
-        )
-    set_app_meta(conn, _LABEL_MODULES_BACKFILLED_KEY, "1")
-
-
 def list_labels(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """Every label currently known -- the union of every distinct
     object_labels.label_name and every label_config row (a label can exist
@@ -732,10 +630,9 @@ def create_group(conn: sqlite3.Connection, name: str, icon: str | None = None, c
 
 def _library_space(conn: sqlite3.Connection, old: str, new: str) -> None:
     """Library entries filed under a space follow it when it is renamed, merged or deleted."""
-    try:
-        conn.execute("UPDATE citations SET space = ? WHERE space = ? COLLATE NOCASE", (new, old))
-    except sqlite3.OperationalError:  # a database without the library
-        pass
+    from ..plugins.curotrack import interface as curotrack_interface
+
+    curotrack_interface.space_renamed(conn, old, new)
 
 
 def delete_group(conn: sqlite3.Connection, name: str) -> None:
@@ -878,7 +775,7 @@ def rename_label(conn: sqlite3.Connection, old_name: str, new_name: str) -> None
         conn.execute("UPDATE object_labels SET label_name = ? WHERE label_name = ?", (new_name, old_name))
         conn.execute("UPDATE label_config SET name = ? WHERE name = ?", (new_name, old_name))
         conn.execute("UPDATE label_config SET parent_name = ? WHERE parent_name = ?", (new_name, old_name))
-        conn.execute("UPDATE notebook_folder_readmes SET label_name = ? WHERE label_name = ?", (new_name, old_name))
+        notes_interface.tag_renamed(conn, old_name, new_name)  # its folder page is Curonotes' (MG-2)
         conn.commit()
         return
     collision = new_name.lower() in {n.lower() for n in list_all_label_names(conn)} or bool(get_label_config(conn, new_name))
@@ -888,7 +785,7 @@ def rename_label(conn: sqlite3.Connection, old_name: str, new_name: str) -> None
     conn.execute("UPDATE object_labels SET label_name = ? WHERE label_name = ?", (new_name, old_name))
     conn.execute("UPDATE label_config SET name = ? WHERE name = ?", (new_name, old_name))
     conn.execute("UPDATE label_config SET parent_name = ? WHERE parent_name = ?", (new_name, old_name))
-    conn.execute("UPDATE notebook_folder_readmes SET label_name = ? WHERE label_name = ?", (new_name, old_name))
+    notes_interface.tag_renamed(conn, old_name, new_name)  # its folder page is Curonotes' (MG-2)
     conn.commit()
 
 

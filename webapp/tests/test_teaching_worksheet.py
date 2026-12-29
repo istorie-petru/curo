@@ -2,7 +2,7 @@
 
 import pytest
 
-from src import teaching_worksheet as tw
+from src.plugins.curodemic import teaching_worksheet as tw
 
 
 def q(uid, type_="choice", kw=(), correct=1, parent="", position=0):

@@ -7,8 +7,9 @@ from datetime import datetime, timezone
 
 import pytest
 
-from src import db, notebook_mentions
-from src.routers import notebook as notebook_router
+from src import db
+from src.plugins.curonotes import mentions as notebook_mentions
+from src.plugins.curonotes import router as notebook_router
 
 
 @pytest.fixture()

@@ -165,7 +165,7 @@ class TestCreateEditFlow:
         asyncio.run(contacts_router.create_contact(
             full_name="Grace Hopper", pseudonym="", title="", role="", org="",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="1906-12-09", tags="", notes="", photo=None, conn=conn,
+            birthday="1906-12-09", notes="", photo=None, conn=conn,
         ))
         row = db.list_contacts(conn)[0]
         assert row["birthday"] == "1906-12-09"
@@ -174,7 +174,7 @@ class TestCreateEditFlow:
         asyncio.run(contacts_router.create_contact(
             full_name="Anon", pseudonym="", title="", role="", org="",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="--12-09", tags="", notes="", photo=None, conn=conn,
+            birthday="--12-09", notes="", photo=None, conn=conn,
         ))
         row = db.list_contacts(conn)[0]
         assert row["birthday"] == "--12-09"
@@ -183,7 +183,7 @@ class TestCreateEditFlow:
         asyncio.run(contacts_router.create_contact(
             full_name="No Birthday", pseudonym="", title="", role="", org="",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="", photo=None, conn=conn,
+            birthday="", notes="", photo=None, conn=conn,
         ))
         row = db.list_contacts(conn)[0]
         assert row["birthday"] is None
@@ -194,7 +194,7 @@ class TestCreateEditFlow:
             asyncio.run(contacts_router.create_contact(
                 full_name="Bad Date", pseudonym="", title="", role="", org="",
                 phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-                birthday="not-a-date", tags="", notes="", photo=None, conn=conn,
+                birthday="not-a-date", notes="", photo=None, conn=conn,
             ))
         assert exc_info.value.status_code == 400
         # Never partially written -- rejected before upsert_contact runs.
@@ -205,7 +205,7 @@ class TestCreateEditFlow:
         asyncio.run(contacts_router.update_contact(
             uid=uid, full_name="Ada Lovelace", pseudonym="", title="", role="", org="",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="1985-06-30", tags="", notes="",
+            birthday="1985-06-30", notes="",
             photo=None, remove_photo="", conn=conn,
         ))
         row = db.get_contact(conn, uid)
@@ -216,7 +216,7 @@ class TestCreateEditFlow:
         asyncio.run(contacts_router.update_contact(
             uid=uid, full_name="Ada Lovelace", pseudonym="", title="", role="", org="",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="",
+            birthday="", notes="",
             photo=None, remove_photo="", conn=conn,
         ))
         row = db.get_contact(conn, uid)
@@ -229,7 +229,7 @@ class TestCreateEditFlow:
             asyncio.run(contacts_router.update_contact(
                 uid=uid, full_name="Ada Lovelace", pseudonym="", title="", role="", org="",
                 phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-                birthday="garbage", tags="", notes="",
+                birthday="garbage", notes="",
                 photo=None, remove_photo="", conn=conn,
             ))
         row = db.get_contact(conn, uid)
@@ -387,7 +387,7 @@ class TestBirthdayCalendarEvent:
         asyncio.run(contacts_router.create_contact(
             full_name="Grace Hopper", pseudonym="", title="", role="", org="",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="1906-12-09", tags="", notes="", photo=None, conn=conn,
+            birthday="1906-12-09", notes="", photo=None, conn=conn,
         ))
         uid = db.list_contacts(conn)[0]["uid"]
         event = db.get_event(conn, f"birthday::{uid}")

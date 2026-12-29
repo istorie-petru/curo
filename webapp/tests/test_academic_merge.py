@@ -4,9 +4,10 @@ and a course you teach for each class with its timetable, units, lessons, examin
 import pytest
 from fastapi.testclient import TestClient
 
-from src import academic_merge as am, academic_teach as at, db, modules, module_kit as kit, teaching as t
-from src import university_evaluation as ue
-from src import university_plan as up
+from src.plugins.curodemic import academic_merge as am, academic_teach as at, teaching as t
+from src import db, modules, module_kit as kit
+from src.plugins.curodemic import university_evaluation as ue
+from src.plugins.curodemic import university_plan as up
 
 
 def _teaching(conn):

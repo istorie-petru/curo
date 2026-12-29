@@ -1,5 +1,5 @@
 /* Curocast, a page of its own (István 2026-12-26), as Curosound's and Curotrack's: its sidebar (Unread, Saved, Links, the feeds by
-   keyword, All feeds, Settings), the list of articles and, beside it, the article (routers/curocast.py serves the JSON).
+   keyword, All feeds, Settings), the list of articles and, beside it, the article (plugins/curocast/router.py serves the JSON).
    The place is the hash (#/, #/all, #/saved, #/kw/<keyword>, #/feed/<uid>, #/links, #/feeds, #/settings), so Back and a reload keep
    it. Opening an article marks it read; its own page opens in a new tab. Nothing here is ever shared without an account. */
 (function () {

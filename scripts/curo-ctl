@@ -131,6 +131,10 @@ Plugins' own databases (plugins/KEY/KEY.sqlite beside curo.sqlite)
   plugins move [PLUGIN]                   move now what the next start would (Curo is stopped meanwhile; both files copied first)
   plugins move --revert [PLUGIN]          put the tables back into curo.sqlite for an older Curo (both files copied first)
 
+Media folders (music, books and films in their players' own folders, plugins/KEY/files)
+  media check                             what would move and what would be refused; changes nothing
+  media move                              move now what the next start would (checked: sizes and sample hashes)
+
 Bringing Curodav's data over (Curo never reads Curodav's folder by itself)
   import --from /srv/curodav [--dry-run] [--library=copy|share|skip] [--media=auto|copy|link] [--replace] [--yes]
                                           copy the database, the files and the settings of a Curodav server into this Curo;
@@ -354,6 +358,7 @@ case "${1:-}" in
     shift
     [ "${1:-}" = move ] || { err "Usage: curo-ctl plugins move [--check | --revert] [PLUGIN]"; exit 2; }
     shift; plugins_move "$@" ;;
+  media) shift; media_places "$@" ;;
   academic)
     shift
     [ "${1:-}" = merge ] || { err "Usage: curo-ctl academic merge [--dry-run]"; exit 2; }

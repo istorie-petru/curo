@@ -8,9 +8,10 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 
-from .. import feeds, settings_apps
+from ..plugins.curocast import feeds
+from .. import settings_apps
 from ..deps import get_db, templates
-from ..texign import settings as texign_settings
+from ..plugins.documents.texign import settings as texign_settings
 
 PDF = "/settings/pdf-engine"
 DOCS = PDF + "/documents"
@@ -58,7 +59,7 @@ def pdf_builds_page(request: Request, conn=Depends(get_db)):
 
     docs = None
     if modules.is_enabled("texign"):
-        from ..texign import page as texign_page
+        from ..plugins.documents.texign import page as texign_page
 
         docs = texign_page.build_rows(conn)
     return _view(request, "settings_pdf_engine_view.html", view="builds", title="Builds", docs=docs)
@@ -95,7 +96,7 @@ async def save_documents(request: Request, conn=Depends(get_db)):
 @documents_router.post("/kind")
 async def save_kind_default(request: Request, conn=Depends(get_db)):
     """A kind's default theme or style, or back to Texign's own for it (Settings > Documents, Each kind starts as)."""
-    from ..texign import designer
+    from ..plugins.documents.texign import designer
 
     form = await request.form()
     kind = str(form.get("kind") or "")

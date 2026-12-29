@@ -2335,7 +2335,6 @@ data class MediaNewBody(
 
 @Serializable
 data class MediaNextVideo(
-    val id: Long = 0,
     val uid: String = "",
     val season: Long = 0,
     val episode: Long = 0,
@@ -2611,10 +2610,9 @@ data class MusicAdded(
     val added: Long = 0,
 )
 
-/** `id` is null when the file was put in its place but is not in the index yet. */
+/** `uid` is null when the file was put in its place but is not in the index yet. */
 @Serializable
 data class MusicAddedSong(
-    val id: Long? = null,
     val uid: String? = null,
     val path: String = "",
 )
@@ -2624,7 +2622,6 @@ data class MusicAddedSong(
 data class MusicAlbum(
     val artist: String = "",
     val album: String = "",
-    val ids: List<Long> = emptyList(),
     val uids: List<String> = emptyList(),
     val matched: Boolean = false,
     val cover: Boolean = false,
@@ -2635,7 +2632,6 @@ data class MusicAlbum(
 data class MusicAlbumOrigin(
     val artist: String = "",
     val album: String = "",
-    val ids: List<Long> = emptyList(),
     val uids: List<String> = emptyList(),
 )
 
@@ -2663,7 +2659,6 @@ data class MusicArtistSuggestion(
     val kind: String = "",
     val from: List<String> = emptyList(),
     val to: String = "",
-    val ids: List<Long> = emptyList(),
     val uids: List<String> = emptyList(),
 )
 
@@ -2733,7 +2728,6 @@ data class MusicCollection(
 /** One of several copies of a song. `size` is in bytes, 0 when the file is gone; `format` is the ending in capitals. */
 @Serializable
 data class MusicCopy(
-    val id: Long = 0,
     val uid: String = "",
     val path: String = "",
     val title: String = "",
@@ -2853,6 +2847,16 @@ data class MusicGenresBody(
     val genres: List<String>?,
 )
 
+/** `missing` names at most 50 of the `missing_count` songs that were not found. */
+@Serializable
+data class MusicImported(
+    val uid: String = "",
+    val name: String = "",
+    val found: Long = 0,
+    val missing: List<String> = emptyList(),
+    val missing_count: Long = 0,
+)
+
 /** A sent song that waits under `token` until it is added. `same` is a song already in the music that looks like it. */
 @Serializable
 data class MusicIncoming(
@@ -2919,7 +2923,6 @@ data class MusicLibrary(
 /** `bare` when the artist or the album is missing; `state` as in MusicAlbum. `state`: empty, own, choice, none. */
 @Serializable
 data class MusicLooseSong(
-    val id: Long = 0,
     val uid: String = "",
     val title: String = "",
     val artist: String = "",
@@ -2965,7 +2968,6 @@ data class MusicMerge(
 /** `clash` when another file has or takes that name, so this one is left where it is. */
 @Serializable
 data class MusicMove(
-    val id: Long = 0,
     val uid: String = "",
     val from: String = "",
     val to: String = "",
@@ -3138,7 +3140,6 @@ data class MusicRulesBody(
 
 @Serializable
 data class MusicSameSong(
-    val id: Long = 0,
     val uid: String = "",
     val title: String = "",
     val artist: String = "",
@@ -3160,6 +3161,18 @@ data class MusicSong(
     val cover: Boolean = false,
     val artists: List<String> = emptyList(),
     val genres: List<String> = emptyList(),
+)
+
+/** A song imported with its own details, now in the music at `path`. `same`: the file was in the music already, byte for byte, and was not added twice; the answer is that song. */
+@Serializable
+data class MusicSongImported(
+    val uid: String? = null,
+    val path: String = "",
+    val title: String = "",
+    val artist: String = "",
+    val album: String = "",
+    val albumartist: String = "",
+    val same: Boolean = false,
 )
 
 @Serializable
@@ -3221,7 +3234,6 @@ data class MusicTopSong(
 /** `path` is told from the music folder. `duration` is in seconds, `version` is the file's time (it changes with the file). `latin` (library) holds the readings in Latin letters; `original` (tracks) the names the readings took the place of. */
 @Serializable
 data class MusicTrack(
-    val id: Long = 0,
     val uid: String = "",
     val path: String = "",
     val title: String = "",
@@ -3251,7 +3263,6 @@ data class MusicTrack(
 
 @Serializable
 data class MusicTrackId(
-    val id: Long = 0,
     val uid: String = "",
 )
 
@@ -3290,7 +3301,6 @@ data class MusicWordsCounts(
 /** `state`: synced, plain, none. */
 @Serializable
 data class MusicWordsOf(
-    val id: Long = 0,
     val uid: String = "",
     val title: String = "",
     val artist: String = "",
@@ -3302,7 +3312,6 @@ data class MusicWordsOf(
 @Serializable
 data class MusicWrongMatch(
     val change: Long = 0,
-    val id: Long = 0,
     val uid: String = "",
     val title: String = "",
     val artist: String = "",
@@ -5045,7 +5054,6 @@ data class UniversitySlot(
 /** A film or an episode in the Videos folder; `year` is a film's, `show`, `season` and `episode` an episode's ("" and 0 otherwise). `play`: direct opens as it is, repack once prepared, unsupported not at all. `reading`: its length and codecs are not known yet. `version` changes with the file. `entry` is the uid of its Library entry, or "". `kind`: film, episode. `play`: direct, repack, unsupported. */
 @Serializable
 data class Video(
-    val id: Long = 0,
     val uid: String = "",
     val kind: String = "",
     val title: String = "",
@@ -5070,7 +5078,6 @@ data class Video(
 /** `state`: "ready", "running", or why the video cannot be prepared. `kind`: film, episode. `play`: direct, repack, unsupported. */
 @Serializable
 data class VideoDetail(
-    val id: Long = 0,
     val uid: String = "",
     val kind: String = "",
     val title: String = "",
@@ -5142,27 +5149,4 @@ data class WorksBody(
 @Serializable
 data class Written(
     val written: Long = 0,
-)
-
-/** `missing` names at most 50 of the `missing_count` songs that were not found. */
-@Serializable
-data class src__api_models__music__MusicImported(
-    val uid: String = "",
-    val name: String = "",
-    val found: Long = 0,
-    val missing: List<String> = emptyList(),
-    val missing_count: Long = 0,
-)
-
-/** A song imported with its own details, now in the music at `path`. `same`: the file was in the music already, byte for byte, and was not added twice; the answer is that song. */
-@Serializable
-data class src__api_models__music_care__MusicImported(
-    val id: Long = 0,
-    val uid: String? = null,
-    val path: String = "",
-    val title: String = "",
-    val artist: String = "",
-    val album: String = "",
-    val albumartist: String = "",
-    val same: Boolean = false,
 )

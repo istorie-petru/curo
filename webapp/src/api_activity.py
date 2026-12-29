@@ -127,20 +127,8 @@ def visits(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(out, key=lambda v: v["start"], reverse=True)
 
 
-def _legacy(conn: sqlite3.Connection, row: dict[str, Any]) -> dict[str, Any]:
-    """Rows logged before calls had a "where" keep their raw action ("tool get_note", "GET /api/v1/notes")."""
-    action = row.get("action") or ""
-    if action.startswith("tool "):
-        return row | {"action": WHAT.get(action[5:], action[5:])}
-    method, _, path = action.partition(" ")
-    if path.startswith("/api/v1"):
-        what, where = describe_request(conn, method, path)
-        return row | {"action": what, "target": row.get("target") or where}
-    return row
-
-
 def recent_visits(conn: sqlite3.Connection, limit: int = 400) -> list[dict[str, Any]]:
     from . import access_tokens
 
-    return visits([_legacy(conn, r) for r in access_tokens.recent_activity(conn, limit)])
+    return visits(access_tokens.recent_activity(conn, limit))
 

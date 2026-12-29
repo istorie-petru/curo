@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from src import notebook_markdown as md
-from src import notebook_markdown_inline as inl
-from src.notebook_markdown_check import comparable
-from src.notebook_markdown_names import Names
+from src.plugins.curonotes import markdown as md
+from src.plugins.curonotes import markdown_inline as inl
+from src.plugins.curonotes.markdown_check import comparable
+from src.plugins.curonotes.markdown_names import Names
 
 FIXTURE = json.loads((Path(__file__).resolve().parents[2] / "tools/editor-bundle/test/markdown-cases.json").read_text(encoding="utf-8"))
 CASES = FIXTURE["cases"]

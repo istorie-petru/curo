@@ -42,6 +42,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from .plugins.curonotes import interface as notes_interface
+
 # The top-level keys build_backup_payload always produces -- verify_backup
 # checks every one of these is present and holds a list (or, for the two
 # scalar keys, is present at all). Kept here rather than imported from
@@ -435,13 +437,17 @@ def entity_counts(conn: sqlite3.Connection) -> dict[str, int]:
         "contact_count": "SELECT COUNT(*) FROM contacts WHERE is_draft = 0",
         "event_count": "SELECT COUNT(*) FROM events",
         "task_count": "SELECT COUNT(*) FROM tasks",
-        "note_count": "SELECT COUNT(*) FROM notebook_documents",
-        "account_count": "SELECT COUNT(*) FROM finance_accounts",
-        "transaction_count": "SELECT COUNT(*) FROM finance_transactions",
-        "citation_count": "SELECT COUNT(*) FROM citations",
-        "glossary_count": "SELECT COUNT(*) FROM glossary_terms",
+        "note_count": notes_interface.COUNT_SQL,
     }
-    return {key: conn.execute(sql).fetchone()[0] for key, sql in queries.items()}
+    from .plugins.curotrack import interface as curotrack_interface
+    from .plugins.purse import finance
+    from .plugins.curodemic import entries_db as entries
+
+    counts = {key: conn.execute(sql).fetchone()[0] for key, sql in queries.items()}
+    accounts, transactions = finance.counts(conn)  # Purse's and Curotrack's own counts, not their tables read from here (MG-3)
+    counts.update(account_count=accounts, transaction_count=transactions, citation_count=curotrack_interface.entry_count(conn),
+                  glossary_count=entries.entry_count(conn))
+    return counts
 
 
 def completed_task_count(conn: sqlite3.Connection) -> int:

@@ -35,12 +35,13 @@ def _wipes_then_fails(conn) -> None:
 
 
 def test_trying_an_update_changes_no_file_of_the_install(data):
-    with sqlite3.connect(data.db) as conn:  # every migration is pending again, the ones that move files too
-        conn.execute("DELETE FROM schema_migrations")
+    last = migrations.MIGRATIONS[-1].number
+    with sqlite3.connect(data.db) as conn:  # the newest migration is pending again
+        conn.execute("DELETE FROM schema_migrations WHERE number = ?", (last,))
     conn.close()
     before = _everything(data)
     tried = migrations.dry_run(data.db)
-    assert tried == [m.number for m in migrations.MIGRATIONS]
+    assert tried == [last]
     assert _everything(data) == before
 
 

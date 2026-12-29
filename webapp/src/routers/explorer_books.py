@@ -6,7 +6,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .. import library_edit
+from ..plugins.curotrack import library_edit
 from ..deps import get_db
 
 router = APIRouter(prefix="/explorer/books", tags=["explorer"])

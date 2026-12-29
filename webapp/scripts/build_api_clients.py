@@ -3,7 +3,7 @@
     PYTHONPATH=src ../.venv/bin/python scripts/build_api_clients.py           writes what changed
     PYTHONPATH=src ../.venv/bin/python scripts/build_api_clients.py --check   only says what would change; exit 1 when something would
 
-api/openapi.json is the contract; static/api/curodav-api.js with its types beside it is the browser's client; the phones' is Kotlin
+api/openapi.json is the contract; static/api/curo-api.js with its types beside it is the browser's client; the phones' is Kotlin
 (build_api_kotlin.py) in android/ of this repository. canon: 23. Spheres and the ecosystem
 """
 
@@ -93,7 +93,7 @@ def javascript(doc: dict[str, Any]) -> str:
     ops = operations(doc)
     runtime = (ROOT / "scripts" / "api_client_runtime.js").read_text(encoding="utf-8")
     out = [f"/* The browser's client of Curo's API: a method for every call of /api/v1, with a token of this page's own. {NOTE}",
-           "   Types: curodav-api.types.js. canon: 23. Spheres and the ecosystem */", "", "/** operation: [method, path, what it sends, what it gives] */",
+           "   Types: curo-api.types.js. canon: 23. Spheres and the ecosystem */", "", "/** operation: [method, path, what it sends, what it gives] */",
            "const OPERATIONS = {"]
     out += [f"  {o.id}: {json.dumps([o.method, o.path, o.sends, o.gives])}," for o in ops]
     out += ["};", "", runtime.rstrip(), "", "export class CurodavApi extends Client {"]
@@ -105,9 +105,9 @@ def javascript(doc: dict[str, Any]) -> str:
             doc_lines.append(f"@param {{{{{fields}}}}} {'params' if any(p.get('required') for p in o.params) else '[params]'}")
         if o.sends:
             args.append("body")
-            shape = "BodyInit" if o.sends == "bytes" else _js(o.body, "import('./curodav-api.types.js').") + ("|FormData" if o.sends == "form" else "")
+            shape = "BodyInit" if o.sends == "bytes" else _js(o.body, "import('./curo-api.types.js').") + ("|FormData" if o.sends == "form" else "")
             doc_lines.append(f"@param {{{shape}}} body")
-        gives = {"json": _js(o.answer, "import('./curodav-api.types.js')."), "file": "Blob", "none": "null"}[o.gives]
+        gives = {"json": _js(o.answer, "import('./curo-api.types.js')."), "file": "Blob", "none": "null"}[o.gives]
         doc_lines.append(f"@returns {{Promise<{gives}>}}")
         about = _comment(o.about + "".join(f" options.headers may name {p['name']}." for p in o.headers))
         out.append("  /** " + (about + " " if about else "") + " ".join(doc_lines) + " */")
@@ -139,7 +139,7 @@ def outputs() -> dict[Path, str]:
     from src import api_contract
 
     doc = api_contract.document()
-    made = {ROOT / "api" / "openapi.json": api_contract.text(doc), STATIC / "curodav-api.js": javascript(doc), STATIC / "curodav-api.types.js": javascript_types(doc)}
+    made = {ROOT / "api" / "openapi.json": api_contract.text(doc), STATIC / "curo-api.js": javascript(doc), STATIC / "curo-api.types.js": javascript_types(doc)}
     if ANDROID.is_dir():
         made |= {ANDROID / "api" / "ApiModels.kt": build_api_kotlin.models(doc, NOTE), ANDROID / "api" / "ApiCalls.kt": build_api_kotlin.calls(doc, operations(doc), NOTE)}
     return made

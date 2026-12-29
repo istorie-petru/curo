@@ -6,7 +6,8 @@ import pytest
 from cd_tags import tag
 from fastapi.testclient import TestClient
 
-from src import db, main, music
+from src import db, main
+from src.plugins.curosound import music
 
 
 def _reader(calls):
@@ -79,7 +80,7 @@ def _scan(client):
     import time
     from pathlib import Path
 
-    from src import media_calibre_audit
+    from src.plugins.curotrack import media_calibre_audit
 
     client.post("/settings/music/scan")
     deadline = time.monotonic() + 20
@@ -93,7 +94,7 @@ def _scan(client):
 
 def test_the_scan_button_fills_the_index_and_tracks_stream_with_seeking(client, tmp_path):
     assert client.post("/settings/music/scan", follow_redirects=False).status_code == 303
-    for _ in range(50):  # the scan runs as a background job
+    for _ in range(200):  # the scan runs as a background job; a busy CI runner can take several seconds
         if "2 songs, 1 albums" in client.get("/settings/web-apps/sound").text:
             break
         time.sleep(0.1)
@@ -172,7 +173,7 @@ def test_write_tags_changes_the_file_and_the_index(tmp_path, monkeypatch):
 
 
 def test_musicbrainz_candidates_and_applying_one(client, monkeypatch, tmp_path):
-    from src import music_brainz
+    from src.plugins.curosound import brainz as music_brainz
 
     _scan(client)
     monkeypatch.setattr(music_brainz, "search", lambda artist, album, n: [{"id": "r1", "title": "Record", "artist": "Band", "date": "2001", "country": "RO", "tracks": 2, "score": 100}])
@@ -189,7 +190,7 @@ def test_musicbrainz_candidates_and_applying_one(client, monkeypatch, tmp_path):
 
 
 def test_playlists_are_folders_with_their_tracks_in_order(client, tmp_path):
-    from src import music_listening
+    from src.plugins.curosound import listening as music_listening
 
     _scan(client)
     with db.connect(tmp_path / "c.sqlite") as conn:

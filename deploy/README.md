@@ -87,31 +87,6 @@ This runs the firewall and nginx steps and skips Cloudflare. Afterwards:
 
 The choice is kept in `deploy.env` as `PROXY_MODE`.
 
-## Leaving Radicale (5.4.1)
-
-Until 5.4.1 a server could run Radicale for DAVx5. Curo's own database has
-held tasks, events and contacts since 1.0.0; Radicale only held copies. The
-first `curo-ctl update` to 5.4.1 retires it once, by itself:
-
-1. Packs `/srv/radicale` into `data/backups/radicale-retired-<date>.tar.gz`.
-2. Imports what a phone changed through DAVx5 after 2026-08-07 and Curo does
-   not have (`python -m src.radicale_import`). Curo's own copy always wins,
-   and items deleted in Curo stay deleted.
-3. Writes older missing items to `data/backups/radicale-leftovers.ics` and
-   `.vcf` (Settings > Data > Import reads them) and a report to
-   `data/backups/radicale-import.txt`.
-4. Stops and removes `radicale.service`, takes the `/radicale/` blocks out of
-   nginx's site (the old one is kept as a `.bak`) and drops the
-   `CC_RADICALE_*` lines from `.env`.
-
-`/srv/radicale` stays on disk; `sudo rm -r /srv/radicale` deletes it once you
-no longer want it. If a step fails, Radicale keeps running and the next update
-tries again. On the phone, remove the DAVx5 account and turn on Calendar and
-Contacts in Curodav Mini.
-
-Published lists keep their public link: a read-only `.ics` or `.vcf` served by
-Curo itself, which any calendar app can subscribe to.
-
 ## Troubleshooting
 
 - `nginx -t` checks nginx's config; `journalctl -u nginx -e` and

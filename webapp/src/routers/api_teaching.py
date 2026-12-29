@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from fastapi import Depends, HTTPException, Request
 
-from .. import api_contract, access_tokens, api_activity, api_teaching, modules, teaching
+from .. import api_contract, access_tokens, api_activity, api_teaching, modules
+from ..plugins.curodemic import teaching
 from ..api_auth import require
 from ..api_models import teaching as m
 from ..api_write import EditError

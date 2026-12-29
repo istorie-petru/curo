@@ -3,7 +3,8 @@
 from cd_tags import tag
 from fastapi.testclient import TestClient
 
-from src import book_annotations, db
+from src.plugins.curodemic import book_annotations
+from src import db
 from src.deps import get_db
 from src.main import app
 
@@ -32,7 +33,7 @@ def test_reader_page_explains_a_missing_file(tmp_path):
 
 
 def test_a_note_opens_a_readable_book_beside_itself(tmp_path):
-    from src.db.citation_library import files_dir
+    from src.plugins.curotrack.citation_library import files_dir
 
     with db.connect(tmp_path / "c.sqlite") as c:
         bare = db.upsert_citation(c, {"title": "No File", "type": "book"})
@@ -57,7 +58,7 @@ def test_a_note_opens_a_readable_book_beside_itself(tmp_path):
 
 
 def test_adding_books_guesses_title_and_author_from_the_file_name(tmp_path):
-    from src.routers.media import _guess
+    from src.plugins.curotrack.media_router import _guess
 
     assert _guess("Marcus Aurelius - Meditations.epub")[0] == "Meditations"
     assert _guess("Dune (Frank Herbert).pdf")[1] == [{"family": "Herbert", "given": "Frank"}]
@@ -80,7 +81,7 @@ def test_inline_edit_changes_status_and_year(tmp_path):
 
 
 def test_reader_settings_and_the_place_where_a_book_was_left(tmp_path):
-    from src import book_reader
+    from src.plugins.curotrack import book_reader
 
     with db.connect(tmp_path / "c.sqlite") as c:
         assert book_reader.settings(c)["layout"] == "auto"
@@ -101,7 +102,7 @@ def test_the_reader_page_gets_its_own_content_security_policy():
 
 
 def test_lookup_sources_can_be_switched_and_added(tmp_path):
-    from src import book_reader
+    from src.plugins.curotrack import book_reader
 
     with db.connect(tmp_path / "c.sqlite") as c:
         on = {x["key"] for x in book_reader.lookups(c) if x["on"]}
@@ -117,7 +118,7 @@ def test_lookup_sources_can_be_switched_and_added(tmp_path):
 
 
 def test_a_highlight_has_a_colour_and_a_note_that_can_change(tmp_path):
-    from src import book_annotations
+    from src.plugins.curodemic import book_annotations
 
     with db.connect(tmp_path / "c.sqlite") as c:
         uid = db.upsert_citation(c, {"title": "T", "type": "book"})
@@ -135,7 +136,7 @@ def test_a_word_file_is_converted_to_an_epub_once(tmp_path):
 
     import pytest
 
-    from src import book_convert
+    from src.plugins.curotrack import book_convert
 
     if not (shutil.which("ebook-convert") and shutil.which("pandoc")):
         pytest.skip("needs Calibre's ebook-convert and pandoc")
@@ -151,7 +152,7 @@ def test_a_word_file_is_converted_to_an_epub_once(tmp_path):
 
 
 def test_bookmarks_are_kept_in_reading_order(tmp_path):
-    from src import book_bookmarks
+    from src.plugins.curotrack import book_bookmarks
 
     with db.connect(tmp_path / "c.sqlite") as c:
         uid = db.upsert_citation(c, {"title": "T", "type": "book"})
@@ -164,7 +165,7 @@ def test_bookmarks_are_kept_in_reading_order(tmp_path):
 
 
 def test_define_prefers_a_dictionary_then_wikipedia(monkeypatch):
-    from src import book_define
+    from src.plugins.curotrack import book_define
 
     calls = []
 
@@ -187,7 +188,7 @@ def test_define_prefers_a_dictionary_then_wikipedia(monkeypatch):
 def test_comic_archives_are_converted_to_cbz_and_a_scan_gets_an_ocr_copy(tmp_path):
     from pathlib import Path
 
-    from src import book_convert
+    from src.plugins.curotrack import book_convert
 
     assert book_convert.converted_name(Path("x.cbr")) == "cbz" and book_convert.converted_name(Path("x.docx")) == "epub"
     (tmp_path / "scan.pdf").write_bytes(b"%PDF-1.4\n%%EOF")
@@ -202,7 +203,7 @@ def test_metadata_inside_a_book_names_an_upload(tmp_path):
 
     import pytest
 
-    from src import book_convert
+    from src.plugins.curotrack import book_convert
 
     if not (shutil.which("ebook-meta") and shutil.which("ebook-convert")):
         pytest.skip("needs Calibre")
@@ -218,7 +219,7 @@ def test_metadata_inside_a_book_names_an_upload(tmp_path):
 def test_reading_statistics(tmp_path):
     from datetime import date
 
-    from src import book_stats
+    from src.plugins.curotrack import book_stats
 
     with db.connect(tmp_path / "c.sqlite") as c:
         a = db.upsert_citation(c, {"title": "A", "type": "book"})
@@ -238,7 +239,7 @@ def test_reading_statistics(tmp_path):
 
 
 def test_highlights_can_be_searched_across_books_and_picked_for_a_quote(tmp_path):
-    from src import book_annotations
+    from src.plugins.curodemic import book_annotations
 
     with db.connect(tmp_path / "c.sqlite") as c:
         a = db.upsert_citation(c, {"title": "Meditations", "type": "book", "authors": [{"family": "Aurelius", "given": "Marcus"}]})
@@ -261,7 +262,7 @@ def test_highlights_can_be_searched_across_books_and_picked_for_a_quote(tmp_path
 
 
 def test_define_never_lets_the_language_choose_another_host(monkeypatch):
-    from src import book_define
+    from src.plugins.curotrack import book_define
 
     seen = []
     monkeypatch.setattr(book_define, "_get", lambda url: seen.append(url) or None)
@@ -271,14 +272,14 @@ def test_define_never_lets_the_language_choose_another_host(monkeypatch):
 
 
 def test_the_server_voice_reads_a_sentence_or_says_it_cannot(monkeypatch):
-    from src import book_speech
+    from src.plugins.curotrack import book_speech
 
     monkeypatch.setattr(book_speech.shutil, "which", lambda name: None)
     assert book_speech.speak("Hello.", "en") is None and not book_speech.available()
 
 
 def test_the_server_voice_prefers_piper_in_the_book_language(monkeypatch):
-    from src import book_speech
+    from src.plugins.curotrack import book_speech
 
     class Resp:
         def __init__(self, status, content=b"", data=None):
@@ -304,7 +305,7 @@ def test_calibre_starts_under_the_systems_python_not_the_apps(monkeypatch):
     import os
     import sys
 
-    from src.book_text import tool_env
+    from src.plugins.curotrack.book_text import tool_env
 
     own = os.path.join(sys.prefix, "bin")
     monkeypatch.setattr(sys, "base_prefix", "/usr")

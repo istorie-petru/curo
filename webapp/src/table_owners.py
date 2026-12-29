@@ -16,7 +16,7 @@ import re
 from fnmatch import fnmatch
 from pathlib import Path
 
-OWNERS = ("hub", "plack", "sound", "purse", "curocast", "documents", "curodemic", "pineart")
+OWNERS = ("hub", "plack", "sound", "purse", "curocast", "documents", "curodemic", "pineart", "curonotes")
 
 HUB = """
 app_meta app_links change_feed schema_migrations module_migrations module_activity module_records module_record_terms perf_daily processes list_snapshots
@@ -28,10 +28,6 @@ contacts contact_addresses contact_emails contact_phones contact_social_profiles
 tasks tasks_fts task_checklist_items task_completions task_habit_settings habits habit_entries habit_pauses
 events events_fts event_occurrence_overrides event_series event_task_relations schedule_holidays time_blocks time_allocations time_allocation_tasks
 file_tree file_moves
-notebook_documents notebook_citations notebook_field_config notebook_field_options notebook_folder_readmes notebook_glossary_excluded_terms
-notebook_glossary_terms notebook_image_refs notebook_images notebook_json_archive notebook_links notebook_properties notebook_settings
-note_files note_refs note_template_files note_versions notes_fts notes_fts_pending
-glossary_terms glossary_term_references glossary_term_sections glossary_section_refs entry_kinds entry_kind_fields entry_subjects entries_fts
 """.split()
 
 PLACK = """
@@ -53,6 +49,8 @@ DOCUMENTS = "texign_jobs documents_migrations".split()
 CURODEMIC = """
 university_attendance university_grades university_milestones university_readings university_semesters university_sheet university_slots
 university_topic_classes university_topics university_lessons sources book_annotations book_highlight_blocks book_highlight_notes book_highlight_optout
+glossary_terms glossary_term_references glossary_term_sections glossary_section_refs entry_kinds entry_kind_fields entry_subjects entries_fts
+notebook_citations notebook_glossary_terms notebook_glossary_excluded_terms
 curodemic_migrations
 """.split()
 
@@ -60,7 +58,13 @@ PINEART = """
 art_items art_boards art_board_items art_board_tags art_categories art_item_tags art_tags art_kept art_links art_profile art_rules art_seen art_collections
 """.split()
 
-TABLES: dict[str, str] = {table: owner for owner, tables in zip(OWNERS, (HUB, PLACK, SOUND, PURSE, CUROCAST, DOCUMENTS, CURODEMIC, PINEART))
+# Every note (MG-2, István 2026-12-28: Curonotes holds every note; a lecture note opens in Curodemic's full editor).
+CURONOTES = """
+notebook_documents notebook_field_config notebook_field_options notebook_folder_readmes notebook_image_refs notebook_images notebook_json_archive notebook_links
+notebook_properties notebook_settings note_files note_refs note_template_files note_versions notes_fts notes_fts_pending curonotes_migrations
+""".split()
+
+TABLES: dict[str, str] = {table: owner for owner, tables in zip(OWNERS, (HUB, PLACK, SOUND, PURSE, CUROCAST, DOCUMENTS, CURODEMIC, PINEART, CURONOTES))
                           for table in tables}
 
 # SQLite makes these beside each full-text table; they belong to whoever owns it.
@@ -83,19 +87,17 @@ def tables_of(owner: str) -> list[str]:
 
 # An app's own files, as paths under src/ (fnmatch patterns). Everything else is the hub's.
 FILES: dict[str, tuple[str, ...]] = {
-    "sound": ("music*.py", "curosound_db.py", "routers/sound.py", "routers/music.py", "routers/api_music*.py"),
-    "purse": ("finance*.py", "purse_db.py", "routers/finance*.py", "routers/api_finance*.py"),
-    "curocast": ("feeds*.py", "podcasts.py", "curocast_db.py", "routers/curocast*.py", "routers/feeds*.py", "routers/api_feeds*.py"),
-    "documents": ("texign/*.py", "documents_db.py"),
-    "curodemic": ("university*.py", "academic*.py", "teaching*.py", "sources*.py", "curodemic_db.py", "book_highlight_notes.py", "book_annotations.py",
-                  "routers/teaching*.py", "routers/sources.py", "routers/notebook_highlights.py", "routers/api_university*.py"),
-    "plack": ("curotrack_*.py", "book_*.py", "video*.py", "plack_*.py", "library_*.py", "media*.py", "calibre_*.py", "citation_*.py", "comic_info.py",
-              "manga_folder.py", "db/media.py", "db/citation_library.py", "routers/plack.py", "routers/api_plack.py", "routers/api_video.py",
-              "routers/media.py", "routers/opds.py"),
-    "pineart": ("art*.py", "photos.py", "places.py", "routers/pineart.py", "routers/api_art.py"),
+    "sound": ("plugins/curosound/*.py",),
+    "purse": ("plugins/purse/*.py", "routers/api_finance*.py"),
+    "curocast": ("plugins/curocast/*.py",),
+    "documents": ("plugins/documents/*.py", "plugins/documents/texign/*.py"),
+    "curodemic": ("plugins/curodemic/*.py",),
+    "plack": ("plugins/curotrack/*.py",),
+    "curonotes": ("plugins/curonotes/*.py",),
+    "pineart": ("plugins/pineart/*.py",),
 }
 # Where a table is made or reshaped: these may name every table.
-SCHEMA_FILES = ("migrations*.py", "db/schema.py", "table_owners.py", "*_db.py")  # *_db.py: a plugin's own database (plugin_db)
+SCHEMA_FILES = ("migrations*.py", "db/schema.py", "table_owners.py", "plugin_db.py", "plugins/*/db.py")  # plugins/<key>/db.py: its own database (plugin_db)
 _SQL = re.compile(r"\b(?:FROM|JOIN|INTO|UPDATE|TABLE(?:\s+IF\s+(?:NOT\s+)?EXISTS)?)\s+[\"`\[]?([a-z_][a-z0-9_]*)")
 
 

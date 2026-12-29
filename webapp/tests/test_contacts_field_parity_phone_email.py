@@ -140,57 +140,6 @@ class TestSchema:
         assert db.list_contact_phones(conn, uid) == []
 
 
-class TestLegacyMigration:
-    def test_legacy_phone_migrates_as_other(self, conn):
-        uid = _make_contact(conn, phone="555-9999")
-        db.migrate_legacy_contact_phone_email(conn)
-        phones = db.list_contact_phones(conn, uid)
-        assert [(p["type"], p["value"]) for p in phones] == [("Other", "555-9999")]
-
-    def test_legacy_email_migrates_as_other(self, conn):
-        uid = _make_contact(conn, email="ada@example.com")
-        db.migrate_legacy_contact_phone_email(conn)
-        emails = db.list_contact_emails(conn, uid)
-        assert [(e["type"], e["value"]) for e in emails] == [("Other", "ada@example.com")]
-
-    def test_migration_is_idempotent(self, conn):
-        uid = _make_contact(conn, phone="555-9999", email="ada@example.com")
-        db.migrate_legacy_contact_phone_email(conn)
-        db.migrate_legacy_contact_phone_email(conn)
-        db.migrate_legacy_contact_phone_email(conn)
-        assert len(db.list_contact_phones(conn, uid)) == 1
-        assert len(db.list_contact_emails(conn, uid)) == 1
-
-    def test_no_legacy_value_means_no_spurious_row(self, conn):
-        uid = _make_contact(conn)
-        db.migrate_legacy_contact_phone_email(conn)
-        assert db.list_contact_phones(conn, uid) == []
-        assert db.list_contact_emails(conn, uid) == []
-
-    def test_contact_with_real_typed_rows_is_left_alone_even_with_stale_legacy_value(self, conn):
-        uid = _make_contact(conn, phone="555-0000")
-        db.set_contact_phones(conn, uid, [{"type": "Cell", "value": "555-1111"}, {"type": "Work", "value": "555-2222"}])
-        # `contacts.phone` still physically has "555-0000" (nothing clears
-        # it -- see db.py's "frozen, not kept live" comment), but the
-        # contact already has real typed rows, so migration must not touch it.
-        db.migrate_legacy_contact_phone_email(conn)
-        phones = db.list_contact_phones(conn, uid)
-        assert [(p["type"], p["value"]) for p in phones] == [("Cell", "555-1111"), ("Work", "555-2222")]
-
-    def test_migration_runs_automatically_on_connect(self, tmp_path):
-        # No test-only call to migrate_legacy_contact_phone_email here --
-        # db.connect's schema setup must run it on its own (init_schema).
-        path = tmp_path / "cache.sqlite"
-        with db.connect(path) as c:
-            db.upsert_contact(c, {
-                "uid": "c1", "full_name": "A", "phone": "555-1234",
-                "created_at": _now(), "updated_at": _now(),
-            })
-        with db.connect(path) as c2:
-            phones = db.list_contact_phones(c2, "c1")
-        assert [(p["type"], p["value"]) for p in phones] == [("Other", "555-1234")]
-
-
 class TestVcardRoundTrip:
     def test_multiple_phones_round_trip_with_types(self):
         row = {
@@ -263,7 +212,7 @@ class TestCreateEditFlow:
             full_name="Grace Hopper", pseudonym="", title="", role="", org="",
             phone_type=["Cell", "Work"], phone_value=["555-1111", "555-2222"],
             email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="", photo=None, conn=conn,
+            birthday="", notes="", photo=None, conn=conn,
         ))
         row = db.list_contacts(conn)[0]
         assert [(p["type"], p["value"]) for p in row["phones"]] == [("Cell", "555-1111"), ("Work", "555-2222")]
@@ -274,7 +223,7 @@ class TestCreateEditFlow:
             phone_type=[], phone_value=[],
             email_type=["Home", "Work"], email_value=["g@home.com", "g@work.com"],
             website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="", photo=None, conn=conn,
+            birthday="", notes="", photo=None, conn=conn,
         ))
         row = db.list_contacts(conn)[0]
         assert [(e["type"], e["value"]) for e in row["emails"]] == [("Home", "g@home.com"), ("Work", "g@work.com")]
@@ -283,7 +232,7 @@ class TestCreateEditFlow:
         asyncio.run(contacts_router.create_contact(
             full_name="No Contact Info", pseudonym="", title="", role="", org="",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="", photo=None, conn=conn,
+            birthday="", notes="", photo=None, conn=conn,
         ))
         row = db.list_contacts(conn)[0]
         assert row["phones"] == []
@@ -294,7 +243,7 @@ class TestCreateEditFlow:
             full_name="Blank Row", pseudonym="", title="", role="", org="",
             phone_type=["Home"], phone_value=[""],
             email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="", photo=None, conn=conn,
+            birthday="", notes="", photo=None, conn=conn,
         ))
         row = db.list_contacts(conn)[0]
         assert row["phones"] == []
@@ -306,7 +255,7 @@ class TestCreateEditFlow:
             uid=uid, full_name="Ada Lovelace", pseudonym="", title="", role="", org="",
             phone_type=["Cell"], phone_value=["555-9999"],
             email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="", photo=None, remove_photo="", conn=conn,
+            birthday="", notes="", photo=None, remove_photo="", conn=conn,
         ))
         row = db.get_contact(conn, uid)
         assert [(p["type"], p["value"]) for p in row["phones"]] == [("Cell", "555-9999")]
@@ -317,7 +266,7 @@ class TestCreateEditFlow:
         asyncio.run(contacts_router.update_contact(
             uid=uid, full_name="Ada Lovelace", pseudonym="", title="", role="", org="",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="", notes="", photo=None, remove_photo="", conn=conn,
+            birthday="", notes="", photo=None, remove_photo="", conn=conn,
         ))
         row = db.get_contact(conn, uid)
         assert row["phones"] == []

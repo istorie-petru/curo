@@ -11,7 +11,7 @@ https://github.com/bigcat88/pillow_heif and in each wheel's `licenses` folder.
 
 ## Pyphen
 
-Breaks words in Documents' paper preview where the printed PDF may break them (`webapp/src/texign/hyphens.py`; the preview runs without
+Breaks words in Documents' paper preview where the printed PDF may break them (`webapp/src/plugins/documents/texign/hyphens.py`; the preview runs without
 it). Pyphen is GPL-2.0-or-later, LGPL-2.1-or-later or MPL-1.1 (https://github.com/Kozea/Pyphen); the hyphenation dictionaries it bundles
 come from LibreOffice and carry their own licences in the package's `dictionaries` folder.
 

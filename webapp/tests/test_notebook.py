@@ -16,9 +16,10 @@ import pytest
 from cd_tags import tag
 from starlette.requests import Request
 
-from src import db, notebook_props
+from src import db
+from src.plugins.curonotes import props as notebook_props
 from src.routers import dashboard as dashboard_router
-from src.routers import notebook as notebook_router
+from src.plugins.curonotes import router as notebook_router
 
 
 @pytest.fixture()
@@ -402,13 +403,13 @@ class TestCreateDocument:
     def test_kind_is_one_choice_of_note_each_type_and_template(self, conn):
         _document(conn, uid="d1", title="Untitled", note_type="")
         _document(conn, uid="d2", title="Other", note_type="wiki")
-        from src import notebook_props
+        from src.plugins.curonotes import props as notebook_props
 
         assert notebook_props.kind_options(conn) == [("", "Note"), ("wiki", "wiki"), ("template", "Template")]
         assert notebook_props.context(conn, "d1")["kind_label"] == "Note"
 
     def test_kind_saves_the_type_or_makes_a_template(self, conn):
-        from src import notebook_props
+        from src.plugins.curonotes import props as notebook_props
 
         _document(conn, uid="d1", title="D1")
         notebook_props.set_field(conn, "d1", "kind", "wiki")
@@ -420,7 +421,7 @@ class TestCreateDocument:
         assert doc["is_template"] == 0 and doc["note_type"] == ""
 
     def test_a_property_is_added_changed_and_removed_in_place(self, conn):
-        from src import notebook_props
+        from src.plugins.curonotes import props as notebook_props
 
         _document(conn, uid="d1")
         _document(conn, uid="d2", title="Other")
@@ -432,7 +433,7 @@ class TestCreateDocument:
         assert db.get_notebook_document(conn, "d1")["properties"] == []
 
     def test_a_note_opens_in_the_live_view_until_the_markdown_view_is_chosen(self, conn):
-        from src import notebook_props
+        from src.plugins.curonotes import props as notebook_props
 
         _document(conn, uid="d1")
         body = notebook_router.document_page("d1", _bare_request("/notebook/d1"), conn=conn).body.decode()
@@ -444,7 +445,7 @@ class TestCreateDocument:
         assert db.get_app_meta(conn, notebook_props.VIEW_KEY) == "markdown"
 
     def test_the_title_cannot_be_emptied(self, conn):
-        from src import notebook_props
+        from src.plugins.curonotes import props as notebook_props
 
         _document(conn, uid="d1", title="Kept")
         with pytest.raises(ValueError):
@@ -533,7 +534,7 @@ class TestDashboardWidget:
 
 class TestRightPanel:
     def test_cited_pages_are_read_from_the_endnotes(self):
-        from src import notebook_panel
+        from src.plugins.curonotes import panel as notebook_panel
 
         data = '{&quot;citation&quot;: {&quot;uid&quot;: &quot;w1@e2&quot;}, &quot;page&quot;: &quot;12-14&quot;}'
         other = '{&quot;citations&quot;: {&quot;original&quot;: {&quot;uid&quot;: &quot;w2&quot;}, &quot;secondary&quot;: {&quot;uid&quot;: &quot;w1&quot;}}, &quot;page&quot;: &quot;3&quot;}'

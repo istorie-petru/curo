@@ -34,9 +34,9 @@ class GeneratedClientTest {
     }
 
     @Test fun `the server's answer becomes what Sound keeps, unset rules and an unplayed song as not set`() {
-        val tracks = json.decodeFromString(MusicTracks.serializer(), """{"items":[{"id":7,"path":"a.flac","title":"A","plays":3,"last_played":null,"gain":-2.5},
-            {"id":8,"path":"b.flac","last_played":"2026-12-20"}],"moved":{"o.flac":"a.flac"},"artist_pictures":{"X":5},"cursor":"c"}""").kept()
-        assertEquals(7, tracks.items[0].id)
+        val tracks = json.decodeFromString(MusicTracks.serializer(), """{"items":[{"uid":"t-7","path":"a.flac","title":"A","plays":3,"last_played":null,"gain":-2.5},
+            {"uid":"t-8","path":"b.flac","last_played":"2026-12-20"}],"moved":{"o.flac":"a.flac"},"artist_pictures":{"X":5},"cursor":"c"}""").kept()
+        assertEquals("t-7", tracks.items[0].ref)
         assertNull(tracks.items[0].last_played)
         assertEquals("2026-12-20", tracks.items[1].last_played)
         assertEquals(-2.5, tracks.items[0].gain!!, 0.0)

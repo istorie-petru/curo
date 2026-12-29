@@ -89,7 +89,7 @@ def test_signing_out_ends_the_tokens(app_client):
 def test_a_failed_call_is_written_with_its_route_and_reason_once(app_client, caplog):
     _login(app_client)
     secret = _token(app_client, "plack").json()["token"]
-    with caplog.at_level(logging.WARNING, logger="curodav.api_log"):
+    with caplog.at_level(logging.WARNING, logger="curo.api_log"):
         for _ in range(3):
             app_client.get("/api/v1/media/items/nope", headers=_bearer(secret))
         app_client.get("/api/v1/notes")
@@ -125,7 +125,7 @@ GONE = re.compile(r"/(sound|plack)/(data|care)\b|/sound/video\b|/pineart/(data|i
 
 def test_no_page_calls_the_data_routes_that_are_gone():
     left = [f"{path.relative_to(SRC)}: {m.group(0)}" for folder in ("static", "templates") for path in (SRC / folder).rglob("*")
-            if path.suffix in (".js", ".html") and path.name != "curodav-api.js" for m in GONE.finditer(path.read_text(encoding="utf-8"))]
+            if path.suffix in (".js", ".html") and path.name != "curo-api.js" for m in GONE.finditer(path.read_text(encoding="utf-8"))]
     assert not left, f"Call the API through static/api instead: {left}"
 
 
@@ -134,7 +134,7 @@ def test_no_page_calls_the_data_routes_that_are_gone():
 @pytest.fixture
 def song(app_client, tmp_path, monkeypatch):
     """A signed-in browser and the address of one song."""
-    from src import music
+    from src.plugins.curosound import music
 
     (tmp_path / "a.mp3").write_bytes(b"0123456789")
     monkeypatch.setattr(music, "folder", lambda: tmp_path)
@@ -200,7 +200,7 @@ const api = new CurodavApi({ app: "sound" });
 await api.response("musicCareDropSong", { waiting: "x" });
 console.log(JSON.stringify(seen));
 """, encoding="utf-8")
-    done = subprocess.run([node, str(script), (SRC / "static" / "api" / "curodav-api.js").as_uri()], capture_output=True, text=True, timeout=30)
+    done = subprocess.run([node, str(script), (SRC / "static" / "api" / "curo-api.js").as_uri()], capture_output=True, text=True, timeout=30)
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout) == ["same-origin", "same-origin"], "the token and the call both carry the page's cookies"
     _login(app_client)

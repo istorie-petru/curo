@@ -2,11 +2,11 @@
 
 Curo is the rebuild of Curodav (old code: istorie-petru/curodav, server tree `webapp/`). Read README.md, docs/plan.md and docs/laws.md first. docs/laws.md holds the laws every change keeps and the recurring bugs (R1-R14) they answer.
 
-## The plugin contract (curo/contract.py, enforced by tests/test_plugin_contract.py)
+## The plugin contract (the target; each plugin's code is in `webapp/src/plugins/<key>/` since MG-1, D44)
 
-- Curo is a shell; everything else is a plugin under `server/curo/plugins/<key>/` with `manifest.py` holding `PLUGIN`.
+- Curo is a shell; everything else is a plugin under `webapp/src/plugins/<key>/` (the switches are `webapp/src/plugins/__init__.py`).
 - A plugin owns one database (`plugins/<key>/<key>.sqlite`) with its own migration series from 1, and one files folder.
-- A plugin never imports another plugin, except `curo.plugins.<need>.interface` of a plugin in its `needs`.
+- A plugin never imports another plugin, except `plugins.<need>.interface` of a plugin in its `needs`.
 - The shell never imports a plugin and never names one in its code.
 - Every plugin can be off; off means its pages answer 404 and leave the sidebar and the search, while its data, its API and its MCP tools stay (D2, laws L1.1).
 
@@ -14,7 +14,7 @@ Curo is the rebuild of Curodav (old code: istorie-petru/curodav, server tree `we
 
 - Copy from old Curodav, then cut: no compatibility code for old formats (only the importer reads them).
 - A part counts as done only with its tests moved and passing.
-- Files stay under about 2,000 lines; routers run no SQL; logging through `src/log.py` (`curo.log` in `rewrite/`).
+- Files stay under about 2,000 lines (a long style sheet or script is kept as parts in a folder, joined by `scripts/build_static_bundle.py`, JOINED: edit the parts); routers run no SQL; logging through `src/log.py`.
 - Every importer is safe to run twice (match on the old uid) and never writes to the old database.
 
 ## Git

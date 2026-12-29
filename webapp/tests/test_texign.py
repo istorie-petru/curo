@@ -6,8 +6,9 @@ import zipfile
 
 import pytest
 
-from src import db, notebook_export, notebook_latex
-from src.texign import citations, sources
+from src import db
+from src.plugins.curonotes import export as notebook_export, latex as notebook_latex
+from src.plugins.documents.texign import citations, sources
 from tests.test_notebook_export import client  # noqa: F401
 
 
@@ -56,7 +57,7 @@ def test_a_markdown_file_and_a_tag_are_sources_beside_notes(client, tmp_path, mo
     monkeypatch.setattr(api_files, "file_path", lambda conn, rel: note)
     with db.connect(client.app.state.settings.db_path) as conn:
         _book(conn)
-        from src import citation_handles
+        from src.plugins.curodemic import citation_handles
 
         citation_handles.ensure(conn, "c1")
         conn.execute("INSERT INTO object_labels (object_type, object_id, label_name) VALUES ('notebook', 'n2', 'uni')")
@@ -80,7 +81,7 @@ def test_the_export_window_lists_the_selection_first(client):
 def test_a_citation_written_in_the_text_becomes_an_endnote(client):
     with db.connect(client.app.state.settings.db_path) as conn:
         _book(conn)
-        from src import citation_handles
+        from src.plugins.curodemic import citation_handles
 
         citation_handles.ensure(conn, "c1")
         text = "Said [@giurescu1966, 45]. Also [cf. @giurescu1966]. Not [@nobody, 1], nor <code>[@giurescu1966]</code>."

@@ -20,7 +20,7 @@ from fastapi import HTTPException
 from fastapi.responses import Response
 from starlette.requests import Request
 
-from src import db, deps
+from src import banner_files, db, deps
 from src.routers import banners as banners_router
 from src.routers import label_pages
 from src.routers import calendar as calendar_router
@@ -72,13 +72,7 @@ def _set_remote(
     banner = {"kind": "remote", "image_url": image_url}
     if cached:
         data = b"cached-banner-bytes"
-        banner.update(
-            {
-                "image_b64": base64.b64encode(data).decode("ascii"),
-                "image_type": "jpeg",
-                "version": hashlib.md5(data).hexdigest()[:12],
-            }
-        )
+        banner.update(banner_files.store(conn, data, "jpeg"))
     db.set_page_banner(conn, scope, banner)
     return banner
 
@@ -102,12 +96,7 @@ class TestBannerImageServesCachedBytes:
         db.set_page_banner(
             conn,
             "",
-            {
-                "kind": "upload",
-                "image_b64": base64.b64encode(b"uploaded").decode("ascii"),
-                "image_type": "png",
-                "version": "abc",
-            },
+            {"kind": "upload", **banner_files.store(conn, b"uploaded", "png")},
         )
         resp = banners_router.banner_image(scope="", conn=conn)
         assert resp.body == b"uploaded"

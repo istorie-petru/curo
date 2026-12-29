@@ -13,8 +13,8 @@ How it fits with the older rules:
 - Curodav's rule documents (copied to `docs/rules/`, prefixes P, F, K, M, B, T, W, G, A, N) and its canon (`docs/canon.md`) still apply to Curo's
   `webapp/`, because Curo is Curodav's code (D1). Where this file speaks, it wins. Where a rule names a Curodav place (port 8000,
   `~/.curodav`, `curodav-ctl`), read Curo's (L8).
-- `CLAUDE.md`'s plugin contract describes the target in `rewrite/`. The running code is `webapp/`, which reaches it plugin by plugin
-  (L1.6). Until then, where the two disagree, L1 says which holds today.
+- `CLAUDE.md`'s plugin contract describes the target. The running code is `webapp/`, whose plugins each have a folder
+  `webapp/src/plugins/<key>/` (MG-1, D44) and reach the rest of the contract plugin by plugin (L1.6). Until then, where the two disagree, L1 says which holds today.
 - Each law says what guards it: a core test, a script, or review only. A law guarded by review only is the first place an audit looks.
 
 ## L1 The shell and its plugins
@@ -23,10 +23,10 @@ How it fits with the older rules:
    Settings, and keeps its data, its database file attached, its API and its MCP tools. Guard: `tests/test_curo_plugins.py`.
 2. Every plugin can be off, the secretary too; with all off, Curo is an empty Home with the way to Settings, Plugins (D4).
 3. A plugin brings what it needs and takes its users along, and the refusal or the cascade names them (D5).
-4. Plugins, their pages and options are listed once, in `webapp/src/plugins.py`. No page, template or script keeps its own list of
+4. Plugins, their pages and options are listed once, in `webapp/src/plugins/__init__.py`. No page, template or script keeps its own list of
    what a plugin shows. Code asks `plugins.page_visible(path)` or `modules.is_enabled(...)`, never compares plugin names itself.
 5. A new route belongs to one plugin's `PAGES`, or to the shell. Guard: review only.
-6. The target (`rewrite/`, `CLAUDE.md`): a plugin lives in `plugins/<key>/` with a manifest, imports no other plugin except the
+6. The target (`CLAUDE.md`): a plugin lives in `webapp/src/plugins/<key>/` (true since MG-1), imports no other plugin except the
    `interface` of what it needs, and the shell never names one. New plugin code is written toward it: one plugin's code in files
    named for it, reaching other plugins through the API or the hub contract (L3.8), not through their tables.
 
@@ -64,7 +64,7 @@ How it fits with the older rules:
    `takes(Model)` (bodies in `src/api_models/bodies*.py`). The models describe, the handler gets the JSON as it came. Guard:
    `tests/test_api_contract.py`.
 2. After a change to a route or a model, run `uv run python scripts/build_api_clients.py` from `webapp/` and commit
-   `api/openapi.json`, `src/static/api/curodav-api.js` (with its `.types.js`) and, when `android/` is beside it, the phone client in the
+   `api/openapi.json`, `src/static/api/curo-api.js` (with its `.types.js`) and, when `android/` is beside it, the phone client in the
    same commit. A phone client that was edited by hand or left behind is a bug (R9). Guard: `tests/test_api_contract.py` (the phone
    client only when the Android tree is present).
 3. The API only grows: no field renamed or removed, no newly required body field, without a reason listed in `api/kept.json`
@@ -109,7 +109,7 @@ Curodav's K and M rules hold; these are the parts that were broken before and mu
    cookie and its own `curo-ctl`. Data comes over only through `curo-ctl import`. Guard: `tests/test_curo_names.py`.
 2. One name everywhere: Curo and the plugin names of the README in every message, setting, phone app and document. The phone apps'
    link scheme is `curo://`, written the same in the server and in every manifest (R10).
-3. Internal names left from Curodav (`curodav-api.js`, the `cdv_` token prefix, backup file names, `CURODAV_API_STRICT`) may stay
+3. Internal names left from Curodav (the `cdv_` token prefix, backup file names, `CURODAV_API_STRICT`) may stay
    until a change touches them, but a new name is never a Curodav one, and nothing a person sees says Curodav except the secretary
    plugin's own name.
 

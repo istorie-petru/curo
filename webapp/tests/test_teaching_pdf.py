@@ -5,7 +5,7 @@ import shutil
 
 import pytest
 
-from src import teaching_pdf as tp, teaching_worksheet as tw
+from src.plugins.curodemic import teaching_pdf as tp, teaching_worksheet as tw
 
 
 def bank():

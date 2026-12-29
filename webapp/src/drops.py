@@ -1,8 +1,7 @@
-"""What dropping a file into a folder that Curo fills does: the app that owns the folder takes it in.
+"""What dropping a file into a folder that Curo fills does: the app that owns the folder takes it in, or it says where to add it.
 
-Books, Articles and Pictures are filled from the Library and the picture library (Notes are files of their own, notes_files.py). A file put in one of them (in Books and
-Pictures, in any folder inside them) is imported there instead of being refused, and its kept file is written in that folder;
-anything the app cannot take says where to add it.
+Since MG-7 (István 2026-12-29) the Explorer holds only the user's own files, so only System is Curo's here; add_book and
+add_article are how Curoread, Curotrack and α's "Add to ..." bring a file into the Library.
 """
 
 from __future__ import annotations
@@ -17,9 +16,6 @@ ARTICLES = (".pdf", ".epub", ".html", ".htm", ".docx", ".doc", ".odt", ".rtf", "
 
 # folder -> (what it is, the app that fills it, what to do instead, what it accepts)
 OWNERS = {
-    "Collections/Books": ("Books", "the Library", "Drop a book file here, or use Add to the library", BOOKS),
-    "Collections/Articles": ("Articles", "the Library", "Drop an article file here, or add the article in the Library", ARTICLES),
-    "Collections/Library": ("Library", "the Library", "Add an entry in the Library", ()),
     "System": ("System", "Curo", "Backups, logs and the vault are managed in Settings", ()),
 }
 
@@ -76,7 +72,7 @@ def _name_like(text: str) -> bool:
 
 
 def _guess(filename: str):
-    from . import media_metadata
+    from .plugins.curotrack import media_metadata
 
     stem = PurePath(filename).stem.replace("_", " ").strip()
     if " - " in stem:
@@ -95,7 +91,8 @@ def _guess(filename: str):
 def add_book(conn, stream, filename: str, space: str = "", own_store: bool = False) -> tuple[str, str]:
     """Adds one book or comic file to the Library. Returns (uid, "") or ("", why not). With `own_store`, a server with no book
     library keeps the file in Curo's own store, as an entry's attached file."""
-    from . import book_convert, comic_info, db, media_books, media_metadata
+    from .plugins.curotrack import book_convert, comic_info, media_books, media_metadata
+    from . import db
 
     if uploads.size_of(stream) > uploads.max_bytes():
         return "", uploads.too_large()
@@ -151,16 +148,4 @@ def handle(conn, rel: str, name: str, stream) -> Imported:
     if info is None or not info[3] or ext not in info[3] or not _home(rel):
         raise PermissionError(reason(rel, "added to") if info and not info[3] else f"{info[0] if info else 'This folder'} takes only {', '.join(info[3][:4]) if info and info[3] else 'nothing'} files. {info[2] if info else ''}.")
     folder = _home(rel)
-    if folder == "Collections/Books":
-        uid, error = add_book(conn, stream, name)
-        if error:
-            raise ValueError(f'"{name}": {error}')
-        files_tree.place(conn, "entry", uid, rel)
-        return Imported(f"Added to the Library: {name}")
-    if folder == "Collections/Articles":
-        uid, error = add_article(conn, stream, name)
-        if error:
-            raise ValueError(f'"{name}": {error}')
-        files_tree.place(conn, "entry", uid, rel)
-        return Imported(f"Added to the Library as an article: {name}")
     raise PermissionError(reason(rel, "added to"))

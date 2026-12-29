@@ -26,10 +26,10 @@ def test_a_backup_never_carries_the_secrets(data):
         assert value not in text, name
 
 
-def test_running_every_migration_again_leaves_the_secrets_alone(data):
+def test_running_a_migration_again_leaves_the_secrets_alone(data):
     before = data.secrets.read_bytes()
     with sqlite3.connect(data.db) as conn:
-        conn.execute("DELETE FROM schema_migrations")
+        conn.execute("DELETE FROM schema_migrations WHERE number = ?", (migrations.MIGRATIONS[-1].number,))
     conn.close()
     migrations.dry_run(data.db)
     assert data.secrets.read_bytes() == before
@@ -43,17 +43,6 @@ def test_a_restore_leaves_the_secrets_alone(data):
     name = auto_backups.make(data.db, data.backups, "manual").name
     auto_backups.restore_all(data.db, data.backups, name)
     assert data.secrets.read_bytes() == before
-
-
-def test_a_backup_from_before_the_secrets_file_does_not_bring_its_old_secret_back(data):
-    before = secrets_of(data)
-    with data.conn() as conn:  # as a database of 4.x kept it
-        db.set_app_meta(conn, auth.AUTH_SECRET_KEY, "an-old-secret")
-        conn.execute("DELETE FROM schema_migrations WHERE number IN (31, 100)")
-        conn.commit()
-    name = auto_backups.make(data.db, data.backups, "manual").name
-    auto_backups.restore_all(data.db, data.backups, name)
-    assert secrets_of(data) == before
 
 
 def test_a_browser_signed_in_before_the_backup_stays_signed_in_after_the_restore(app, data):

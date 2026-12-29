@@ -12,10 +12,12 @@ from pathlib import Path
 
 import pytest
 
-from src import auto_backups, db, plugin_db, plugin_move, plugins, sources, table_owners
+from src import auto_backups, db, migrations, plugin_db, plugin_move, plugins, search_index, table_owners
+from src.plugins.curodemic import sources
+from src.plugins.curonotes import interface as notes_interface
 from tests import legacy_layout
 
-MOVED_AT_START = ("curosound", "purse", "curocast", "documents", "curodemic")
+MOVED_AT_START = ("curosound", "purse", "curocast", "documents", "curodemic", "curonotes")
 OWNER = {"curotrack": "plack", "curosound": "sound"}  # table_owners' older names; the others are the plugin's key
 
 
@@ -49,6 +51,9 @@ def _fill(path) -> None:
         c.execute("INSERT INTO university_grades (semester_uid, discipline_tag, item_id, grade, updated_at) VALUES ('s1', 'math', 'exam', 9.5, 'x')")
         c.execute("INSERT INTO sources (uid, handle, title) VALUES ('src1', 'herbert1965', 'Dune')")
         c.execute("INSERT INTO book_highlight_optout (citation_uid) VALUES ('c1')")
+        c.execute("INSERT INTO notebook_documents (uid, title, content_md, updated_at) VALUES ('n1', 'Kant', 'Sapere aude, ă.', '2026-01-01')")
+        c.execute("INSERT INTO notebook_properties (uid, notebook_uid, key, value) VALUES ('p1', 'n1', 'class', 'e1')")
+        c.execute("INSERT INTO notebook_links (source_uid, target_uid) VALUES ('n1', 'n1')")
         c.commit()
 
 
@@ -93,6 +98,9 @@ def test_the_first_start_moves_every_row_and_drops_the_old_tables(old):
         assert tuple(conn.execute("SELECT audio_url, position FROM feed_items").fetchone()) == ("https://example.org/ep1.mp3", 61.5)
         assert conn.execute("SELECT grade FROM university_grades").fetchone()[0] == 9.5
         assert sources.get(conn, "src1")["title"] == "Dune"
+        assert conn.execute("SELECT content_md FROM notebook_documents WHERE uid = 'n1'").fetchone()[0] == "Sapere aude, ă."
+        assert [n["uid"] for n in search_index.search_notes(conn, "sapere")] == ["n1"]  # the index is made again beside the notes
+        assert notes_interface.note_with_field(conn, "class", "e1") == "n1" and notes_interface.links_from(conn, "n1")[0]["title"] == "Kant"
         conn.execute("INSERT INTO music_tracks (path, added_at) VALUES ('d.flac', '2026-01-02')")
         assert conn.execute("SELECT id FROM music_tracks WHERE path = 'd.flac'").fetchone()[0] == 4  # a deleted number is not reused
         assert conn.execute("SELECT uid FROM music_tracks WHERE path = 'd.flac'").fetchone()[0] != ""  # the trigger came along
@@ -288,17 +296,19 @@ def test_curo_ctl_knows_plugins_move():
     assert wrong.returncode == 2 and "curo-ctl plugins move" in wrong.stderr
 
 
-def test_code_that_asks_whether_a_table_exists_finds_a_plugins_table(tmp_path):
+def test_code_that_asks_whether_a_table_exists_finds_a_plugins_table(tmp_path, monkeypatch):
     """`sqlite_master` alone is Curo's database: a check written with it would think Academic or Sources had no table any more."""
-    from src import book_store, notebook_markdown_names, tags, tags_legacy, university_plan
+    from src.plugins.curotrack import interface as curotrack_interface
+    from src import tags
+    from src.plugins.curodemic import sources, university_plan
 
     with db.connect(tmp_path / "curo.sqlite") as conn:
-        assert tags._has(conn, "university_semesters") and tags_legacy._has(conn, "university_semesters")
-        assert "FROM sources" in notebook_markdown_names._handles(conn)
+        assert tags._has(conn, "university_semesters")
+        monkeypatch.setattr(curotrack_interface, "old_handles", lambda conn: pytest.fail("Sources is there; the old handles are not read"))
+        assert sources.handles(conn) == {}
         conn.execute("INSERT INTO university_slots (series_uid, semester_uid, discipline_tag) VALUES ('s1', 'sem', 'math')")
         assert university_plan.SPLIT_ON_DELETE_CHECK(conn, "s1") if hasattr(university_plan, "SPLIT_ON_DELETE_CHECK") else True
         assert not tags._has(conn, "no_such_table")
-        assert book_store.follow(conn, "Collections/Books/a", "Collections/Books/b") is None
 
 
 def test_highlights_leave_curotracks_database_for_curodemics(tmp_path):
@@ -335,8 +345,8 @@ def test_each_plugins_first_migration_makes_what_curos_migrations_make(tmp_path,
     monkeypatch.setattr(plugin_db, "move_waiting", lambda conn: {})
     monkeypatch.setattr(plugin_db, "move_between", lambda conn: {})
     path = tmp_path / "curo.sqlite"
-    with closing(sqlite3.connect(path)) as made:  # not empty: every migration runs, not the tests' copy of a new database
-        made.execute("CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT)")
+    real_run = migrations.run
+    monkeypatch.setattr(migrations, "run", lambda conn: real_run(conn))  # the real start, not the tests' copy of a new database
     with db.connect(path):
         pass
     main = sqlite3.connect(path)
@@ -347,6 +357,8 @@ def test_each_plugins_first_migration_makes_what_curos_migrations_make(tmp_path,
         for table in spec.tables:
             if table == "book_annotations":  # made in Curo's database only before 194 (Curotrack's file has it then)
                 continue
+            if table == "note_template_files":  # Curo made it when first needed, never in a migration
+                continue
             cols = [sorted((r[1], r[2].upper(), r[3], r[4], r[5]) for r in c.execute(f"PRAGMA table_info({table})")) for c in (main, own)]
             idx = [sorted(r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type IN ('index', 'trigger') AND tbl_name = ? "
                                                     "AND name NOT LIKE 'sqlite_%'", (table,))) for c in (main, own)]
@@ -355,3 +367,38 @@ def test_each_plugins_first_migration_makes_what_curos_migrations_make(tmp_path,
         own.close()
     main.close()
     assert not wrong, wrong
+
+
+def test_the_entries_join_curodemics_database_once_it_already_had_its_own(tmp_path):
+    """A Curo whose Curodemic moved before the entries were its own (MG-2): its file has migration 1 only, Curo's database holds the
+    entries. The next start moves just those tables, with their rows and search index, and leaves Curodemic's others alone."""
+    from src import api_service
+    from src.plugins.curodemic import db as curodemic_db
+
+    path = tmp_path / "curo.sqlite"
+    with db.connect(path) as conn:
+        conn.execute("INSERT INTO sources (uid, handle, title) VALUES ('src1', 'herbert1965', 'Dune')")
+        conn.commit()
+    own = plugin_db.path_for(_spec("curodemic"), path)
+    with closing(sqlite3.connect(own)) as c:  # as before migration 2
+        for table in (*curodemic_db.ENTRY_TABLES, "entries_fts"):
+            c.execute(f"DROP TABLE {table}")
+        c.execute("DELETE FROM curodemic_migrations WHERE number = 2")
+        c.commit()
+    with closing(sqlite3.connect(path)) as m:
+        m.executescript(curodemic_db.ENTRIES_SQL)
+        m.execute("INSERT INTO glossary_terms (uid, term, definition, kind, created_at, updated_at) "
+                  "VALUES ('g1', 'Arrakis', 'A desert planet', 'Term', 'x', 'x')")
+        m.execute("INSERT INTO notebook_citations (notebook_uid, citation_uid, position, created_at) VALUES ('n1', 'c1', 0, 'x')")
+        m.execute("DELETE FROM app_meta WHERE key LIKE 'plugin_db_moved:curodemic:%' AND key != 'plugin_db_moved:curodemic:book_annotations'")
+        m.commit()
+    _spec("curodemic")._ready.clear()  # as after an update: a new process migrates the file again
+    with db.connect(path) as conn:
+        assert not {"glossary_terms", "notebook_citations", "entries_fts"} & _main_tables(path)
+        assert plugin_db.holds(_spec("curodemic"), conn, "glossary_terms")
+        assert db.get_glossary_term(conn, "g1")["term"] == "Arrakis"
+        assert [r["uid"] for r in api_service.search(conn, "desert", kinds=["entry"])] == ["g1"]
+        assert conn.execute("SELECT handle FROM sources").fetchone()[0] == "herbert1965"
+        assert conn.execute("SELECT count(*) FROM notebook_citations").fetchone()[0] == 1
+    with db.connect(path) as conn:  # a second start moves nothing more
+        assert db.get_glossary_term(conn, "g1")["term"] == "Arrakis"

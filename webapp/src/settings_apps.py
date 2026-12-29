@@ -23,8 +23,8 @@ def _items(pairs) -> list[dict[str, str]]:
 
 def documents(conn: sqlite3.Connection) -> dict[str, Any]:
     """Settings > Modules > PDF engine, its Texign half: whether TeX Live is there, every choice a new document starts from, and the Documents pages."""
-    from . import notebook_export, notebook_latex
-    from .texign import library, settings, themes
+    from .plugins.curonotes import export as notebook_export, latex as notebook_latex
+    from .plugins.documents.texign import library, settings, themes
 
     ready = notebook_export.texign_ready(conn)
     chosen = settings.get(conn)
@@ -47,7 +47,7 @@ def documents(conn: sqlite3.Connection) -> dict[str, Any]:
     stored = settings.front(conn)
     filled = sum(1 for k in settings.COVER if stored[k])
     me_filled = sum(1 for k in settings.ME if stored[k])
-    from .texign import designer
+    from .plugins.documents.texign import designer
 
     kinds = []
     for key, name in ((k, designer.KINDS[k]) for k in designer.NEW_KINDS):  # what each kind New offers starts from: its theme and style (the rest is saved from a document's panel)
@@ -86,7 +86,7 @@ def captures(conn: sqlite3.Connection, db_path: Path | str) -> dict[str, Any]:
 
 def feeds(conn: sqlite3.Connection) -> dict[str, Any]:
     """Settings > Core > Feeds: how many feeds are followed and what a new one starts with."""
-    from . import feeds as store
+    from .plugins.curocast import feeds as store
 
     chosen = store.new_defaults(conn)
     return {"sources": len(store.list_sources(conn)),
@@ -109,7 +109,8 @@ def phone_app(conn: sqlite3.Connection, key: str) -> dict[str, Any]:
 
 def sound(conn: sqlite3.Connection) -> dict[str, Any]:
     """Settings > Web apps > Sound: the music folder, lyrics from the internet, and songs recognised by their sound."""
-    from . import db, music, music_acoustid, music_lyrics
+    from . import db
+    from .plugins.curosound import music, acoustid as music_acoustid, lyrics as music_lyrics
 
     return {"music_folder": music.folder(), "music_counts": music.counts(conn), "music_reader": music.reader() is not None,
             "lyrics_online": music_lyrics.online(conn), "acoustid_off": "acoustid" in db.sources_off(conn), "acoustid_key": bool(db.acoustid_key(conn)),
@@ -118,10 +119,6 @@ def sound(conn: sqlite3.Connection) -> dict[str, Any]:
 
 def pineart(conn: sqlite3.Connection) -> dict[str, Any]:
     """Settings > Web apps > Pineart: how many pictures and tags it holds, and what is in its bin."""
-    def count(sql: str) -> int:
-        return conn.execute(sql).fetchone()[0]
+    from .plugins.pineart import art
 
-    return {"pictures": count("SELECT COUNT(*) FROM art_items WHERE deleted_at = '' AND version_of = '' AND crop_target = ''"),
-            "tags": count("SELECT COUNT(*) FROM art_tags"),
-            "unused": count("SELECT COUNT(*) FROM art_tags t WHERE NOT EXISTS (SELECT 1 FROM art_item_tags it WHERE it.tag = t.name)"),
-            "binned": count("SELECT COUNT(*) FROM art_items WHERE deleted_at != '' AND version_of = '' AND crop_target = ''")}
+    return art.counts(conn)

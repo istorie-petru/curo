@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from src import db, media_metadata, music_acoustid, music_m3u
+from src import db
+from src.plugins.curotrack import media_metadata
+from src.plugins.curosound import acoustid as music_acoustid, m3u as music_m3u
 from tests.test_music import client  # noqa: F401
 from tests.web_api import as_web_app
 
@@ -53,7 +55,7 @@ def test_a_playlist_goes_out_and_comes_back_as_m3u(client):
 
 def test_a_song_is_recognised_by_its_sound(client, tmp_path, monkeypatch):
     track = client.get("/api/v1/media/music/library").json()["tracks"][0]
-    need = client.get(f"/api/v1/media/music/care/identify/{track['id']}")
+    need = client.get(f"/api/v1/media/music/care/identify/{track['uid']}")
     assert need.status_code == 422 and "AcoustID key" in need.json()["detail"]["message"]
     with db.connect(tmp_path / "c.sqlite") as conn:
         db.set_acoustid_key(conn, "k3y")
@@ -70,7 +72,7 @@ def test_a_song_is_recognised_by_its_sound(client, tmp_path, monkeypatch):
     found = dict.fromkeys(("artist", "albumartist", "tracknumber", "discnumber", "date", "country", "release", "recording", "group", "albumartist_id"), "") | {
         "title": "One", "album": "Record", "artists": []}
     monkeypatch.setattr(music_acoustid.music_brainz, "recordings", lambda ids, album="": asked.append((ids, album)) or [found])
-    got = client.get(f"/api/v1/media/music/care/identify/{track['id']}").json()
+    got = client.get(f"/api/v1/media/music/care/identify/{track['uid']}").json()
     assert got["songs"] == [found] and asked == [(["rec-1"], "Record")]
     assert "client=k3y" in sent["body"] and "duration=61" in sent["body"]
 
@@ -127,7 +129,7 @@ console.log(JSON.stringify(window.ccPicks.popular(T).map((t) => t.id)));
 
 
 def test_recordings_by_id_give_one_row_per_release_best_first(monkeypatch):
-    from src import music_brainz
+    from src.plugins.curosound import brainz as music_brainz
 
     rec = {"id": "rec-1", "title": "One", "artist-credit": [{"name": "Band", "artist": {"name": "Band"}}], "releases": [
         {"title": "Hits", "status": "Official", "date": "2001", "release-group": {"primary-type": "Album", "secondary-types": ["Compilation"]},

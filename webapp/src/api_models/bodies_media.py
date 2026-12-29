@@ -247,7 +247,7 @@ class MediaSettingsBody(Body):
 
 # ---------------------------------------------------------------- music
 
-Songs = list[str | int]  # uids; numbers until 6.0
+Songs = list[str]  # uids
 
 
 class MusicSwitchBody(Body):
@@ -300,7 +300,7 @@ class SongsBody(Body):
 
 
 class SongsTrashBody(SongsBody):
-    keep: str | int | None = Field(None, description="the song that takes over their plays and playlists")
+    keep: str | None = Field(None, description="the song that takes over their plays and playlists")
 
 
 class SongsOwnBody(SongsBody):

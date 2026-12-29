@@ -9,7 +9,6 @@ from contextlib import closing
 import pytest
 
 from src import db
-from src.migrations_library import split_editions
 from tests import legacy_layout
 
 
@@ -31,23 +30,3 @@ def _work_with_two_editions(conn):
     conn.commit()
 
 
-def test_the_second_edition_becomes_its_own_entry_and_its_citations_follow(conn):
-    _work_with_two_editions(conn)
-    split_editions(conn)
-    new = conn.execute("SELECT citation_uid FROM citation_editions WHERE uid = 'e2'").fetchone()[0]
-    assert new != "w1"
-    assert conn.execute("SELECT citation_uid FROM citation_editions WHERE uid = 'e1'").fetchone()[0] == "w1"
-    copy = conn.execute("SELECT title, authors_json, year FROM citations WHERE uid = ?", (new,)).fetchone()
-    assert tuple(copy) == ("Capital", json.dumps([{"family": "Marx", "given": "Karl"}]), "1867")
-    assert conn.execute("SELECT citation_uid FROM citation_handles WHERE handle = 'marx1990'").fetchone()[0] == new
-    assert conn.execute("SELECT citation_uid FROM notebook_citations WHERE notebook_uid = 'n1'").fetchone()[0] == new
-    body = conn.execute("SELECT content_md FROM notebook_documents WHERE uid = 'n1'").fetchone()[0]
-    assert f"{new}@e2" in body and "w1@e2" not in body
-
-
-def test_an_entry_with_one_edition_is_left_alone_and_the_split_is_idempotent(conn):
-    _work_with_two_editions(conn)
-    split_editions(conn)
-    before = conn.execute("SELECT COUNT(*) FROM citations").fetchone()[0]
-    split_editions(conn)
-    assert conn.execute("SELECT COUNT(*) FROM citations").fetchone()[0] == before == 2

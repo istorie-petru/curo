@@ -268,7 +268,7 @@ def _bins(conn, db_path, root: Path) -> list[Path]:
     def part(name: str):
         return import_module("." + name, __package__)
 
-    for find in (lambda: part("music_care").bin_folder(),  # Sound's library care
+    for find in (lambda: part("plugins.curosound.care").bin_folder(),  # Sound's library care
                  lambda: part("api_files")._trash_root(conn),  # the files API's trash
                  lambda: part("explorer_files").bin_dir(conn)):
         try:

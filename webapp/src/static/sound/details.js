@@ -20,7 +20,7 @@
   // The song on the page follows at once; the index is read again quietly after.
   let later = 0;
   function follow(song, changes) {
-    const track = S.library().tracks.find((x) => x.id === song.id);
+    const track = S.library().tracks.find((x) => x.uid === song.uid);
     const map = { title: "title", album: "album", albumartist: "albumartist", tracknumber: "track", discnumber: "disc", date: "date",
       genre: "genre", releasecountry: "country", language: "language" };
     if (track) {
@@ -71,7 +71,7 @@
       const file = picker.files[0];
       if (!file) return;
       const sign = cd.saving(cover.parentNode);
-      try { await write(song, { cover: await C.base64(file) }); cover.replaceChildren(S.art(S.library().tracks.find((x) => x.id === song.id) || song, 160)); sign.done(); }
+      try { await write(song, { cover: await C.base64(file) }); cover.replaceChildren(S.art(S.library().tracks.find((x) => x.uid === song.uid) || song, 160)); sign.done(); }
       catch (e) { sign.failed(); C.failed(e); }
       picker.value = "";
     });
@@ -92,7 +92,7 @@
         const boss = tags.albumartist, album = tags.album;
         let others = [];
         if (boss && artistsBefore.includes(boss) && !names.includes(boss) && names[0]) {
-          const mates = S.library().tracks.filter((x) => x.id !== song.id && (x.albumartist || x.artist) === boss && (x.album || "") === album);
+          const mates = S.library().tracks.filter((x) => x.uid !== song.uid && (x.albumartist || x.artist) === boss && (x.album || "") === album);
           const what = album ? t("the album %(album)s", { album: C.q(album) }) + (mates.length ? " (" + C.many(mates.length + 1, "song") + ")" : "") : t("this song");
           if (await cd.confirm(t("Change the album artist of %(what)s from %(old)s to %(new)s too? Albums and artist pages follow the album artist.",
             { what, old: C.q(boss), new: C.q(names[0]) }), { confirmLabel: t("Change it too") })) {
@@ -174,5 +174,5 @@
     close();
   });
   // A new page keeps the panel; a song that went away (deleted, merged) closes it.
-  window.addEventListener("hashchange", () => { if (shown && !S.library().tracks.some((x) => x.id === shown.id)) close(); });
+  window.addEventListener("hashchange", () => { if (shown && !S.library().tracks.some((x) => x.uid === shown.uid)) close(); });
 })();

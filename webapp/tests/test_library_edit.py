@@ -7,7 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from src import book_details, book_find, db, library_edit, media_metadata, modules
+from src.plugins.curotrack import book_details, book_find, library_edit, media_metadata
+from src import db, modules
 
 
 @pytest.fixture

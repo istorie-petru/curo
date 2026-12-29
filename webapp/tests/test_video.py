@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from src import video
+from src.plugins.curotrack import video
 from tests.test_music import client  # noqa: F401
 from tests.web_api import as_web_app
 
@@ -48,7 +48,7 @@ def test_what_a_browser_can_open(name, found, expected):
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg is not installed")
 def test_an_mkv_is_listed_repackaged_streamed_and_resumed(client, tmp_path, monkeypatch):
     monkeypatch.setenv("CC_FILES_DIR", str(tmp_path / "files"))
-    folder = tmp_path / "files" / "Collections" / "Videos"
+    folder = tmp_path / "plugins" / "curofinn" / "files"
     folder.mkdir(parents=True)
     (tmp_path / "sub.srt").write_text("1\n00:00:00,100 --> 00:00:00,900\nHello\n")
     made = folder / "Orchard (2019).mkv"
@@ -59,7 +59,7 @@ def test_an_mkv_is_listed_repackaged_streamed_and_resumed(client, tmp_path, monk
     item = client.get("/api/v1/media/videos").json()["items"][0]
     assert (item["title"], item["year"], item["play"]) == ("Orchard", "2019", "repack")
     assert [s["id"] for s in item["subtitles"]] == ["file-0", "track-0"]
-    url = f"/api/v1/media/videos/{item['id']}"
+    url = f"/api/v1/media/videos/{item['uid']}"
     assert client.get(url + "/file").status_code == 409
     assert client.post(url + "/prepare", headers=ORIGIN).json()["state"] in ("running", "ready")
     for _ in range(200):
