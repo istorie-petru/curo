@@ -12,6 +12,7 @@ they put it, one they deleted is not written again, and sync only ever removes i
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import sqlite3
@@ -21,11 +22,12 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 OWN, GENERATED, PROTECTED, MANAGED = "own", "generated", "protected", "managed"
 TOP = (("Collections", MANAGED), ("Templates", OWN), ("System", PROTECTED))
 ALPHA = "Collections/Notes"  # α on disk (volumes.ROOT)
-COLLECTIONS = ("Notes", "Articles", "Library", "Pictures", "Photos", "Maps")  # the managed folders (books, music and films are their players', MG-6); Maps holds the maps Atlas built, shown inside α
+COLLECTIONS = ("Notes", "Articles", "Library", "Lists", "Pictures", "Photos", "Maps")  # the managed folders (books, music and films are their players', MG-6); Maps holds the maps Atlas built, shown inside α
 COLLECTIONS_MADE = ("Notes", "Articles", "Pictures")  # always there; Library appears with its first item
 LEFT_BEHIND = ("Maps",)  # collections an app that left Curo filled (Atlas, AT-22): ordinary folders now, the folder itself too; one left empty goes
 MOVABLE = ("Articles",)  # collections whose kept files the user may rename and move inside the collection; file_tree follows
@@ -48,10 +50,10 @@ OLD_STARTERS = {
     "LaTeX document.tex": "\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\n\\title{Title}\n\\author{}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\end{document}\n",
 }
 RETIRED = ".starters-retired"  # the old starters were looked at once
-FILLED = ("Articles", "Library")  # filled from the database: nothing is dropped in as a file
+FILLED = ("Articles", "Library", "Lists")  # filled from the database: nothing is dropped in as a file
 _BAD = '/\\\0:*?"<>|'
 NAME_LIMIT = 120
-LAYOUT = "collections-3"  # changes when the tree's layout changes, so an existing tree is rewritten once
+LAYOUT = "collections-4"  # 4: the cards are Markdown files and the lists are written (MG-7)  # changes when the tree's layout changes, so an existing tree is rewritten once
 
 
 @dataclass(frozen=True)
@@ -240,6 +242,32 @@ def _authors(c: dict) -> str:
         return ""
 
 
+def _yaml(value: Any) -> str:
+    """One value of a card's front matter: as it is when YAML reads it back the same, else quoted."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    text = " ".join(str(value).split())
+    plain = text and text[0] not in "-?:,[]{}#&*!|>'\"%@`" and ": " not in text and " #" not in text and not text.endswith(":") \
+        and text.lower() not in ("yes", "no", "true", "false", "null", "on", "off", "~")
+    return text if plain else json.dumps(text, ensure_ascii=False)
+
+
+def card(fields: list[tuple[str, Any]], body: str = "") -> bytes:
+    """A Markdown file with the details in its front matter (MG-7): any editor opens it, any static site reads it."""
+    lines = ["---", *(f"{k}: {_yaml(v)}" for k, v in fields if v not in (None, "", [])), "---"]
+    return ("\n".join(lines) + "\n" + (f"\n{body.strip()}\n" if body.strip() else "")).encode()
+
+
+def _list_file(c: dict) -> bytes:
+    lines = []
+    for n, e in enumerate(c["entries"], 1):
+        who = ", ".join(" ".join(x for x in (a.get("given", ""), a.get("family", "")) if x) for a in e.get("authors") or [])
+        bits = ", ".join(b for b in (who, (e.get("type") or "").replace("-", " ").replace("_", " "), e.get("status") or "") if b)
+        lines.append(f"{n}. {(e.get('title') or 'Untitled').strip()}" + (f" ({bits})" if bits else ""))
+    fields = [("list", c["name"]), ("fills itself", True if c["smart"] else ""), ("entries", str(len(c["entries"])))]
+    return card(fields, (c.get("description") or "").strip() + ("\n\n" if c.get("description") else "") + "\n".join(lines))
+
+
 def _library(conn, names: _Names) -> Iterator[Entry]:
     from . import db
 
@@ -251,7 +279,10 @@ def _library(conn, names: _Names) -> Iterator[Entry]:
     from .plugins.curotrack.citation_library import files_dir
 
     files = files_dir(conn)  # the files attached to entries in Curo's own store (articles, documents)
-    for c in sorted(db.list_citations(conn), key=lambda c: c["uid"]):
+    citations = sorted(db.list_citations(conn), key=lambda c: c["uid"])
+    for c in curotrack_interface.lists(conn, citations):  # the lists of Curotrack and its players, one Markdown file each
+        yield Entry(names.take("Collections/Lists", safe_name(c["name"], "List"), ".md"), "list", c["uid"], _list_file(c))
+    for c in citations:
         kind = (c.get("type") or "other").replace("_", " ")
         if kind == "book":  # books are Curoread's and Curotrack's, not the Explorer's (MG-6, István 2026-12-29)
             continue
@@ -259,12 +290,10 @@ def _library(conn, names: _Names) -> Iterator[Entry]:
         folder = ("Collections/Articles/" if c.get("type") in ARTICLE_TYPES
                   else "Collections/Library/" + safe_name(kind.capitalize()) + "/") + safe_name(who, "Unknown author")
         name = safe_name(c.get("title") or "")
-        card = names.take(folder, name, ".centry")
-        lines = [f"Title: {c.get('title') or ''}", f"By: {who}", f"Type: {c.get('type') or ''}", f"Year: {c.get('year') or ''}",
-                 f"Status: {c.get('status') or ''}", f"Curo: /library/{c['uid']}"]
-        if c.get("summary"):
-            lines += ["", c["summary"]]
-        yield Entry(card, "entry", c["uid"], ("\n".join(lines) + "\n").encode())
+        path = names.take(folder, name, ".md")
+        fields = [("title", c.get("title") or ""), ("by", who), ("type", c.get("type") or ""), ("year", c.get("year") or ""),
+                  ("status", c.get("status") or ""), ("open", f"/library/{c['uid']}")]
+        yield Entry(path, "entry", c["uid"], card(fields, c.get("summary") or ""))
         for e in editions.get(c["uid"], []):
             real = files / e["file_name"] if files and e.get("file_name") else None
             if real is not None and real.is_file():
@@ -377,7 +406,8 @@ def _signature(conn) -> str:
     parts = []
     for table, column in (("notebook_documents", "updated_at"), ("citations", "updated_at"), ("contacts", "updated_at"),
                           ("finance_transactions", "updated_at"), ("object_labels", "rowid"), ("object_spaces", "rowid"), ("citation_editions", "rowid"),
-                          ("art_items", "updated_at")):
+                          ("art_items", "updated_at"), ("plack_collections", "updated_at"),
+                          ("plack_collection_entries", "rowid")):
         try:
             parts.append(str(tuple(conn.execute(f"SELECT COUNT(*), MAX({column}) FROM {table}").fetchone())))  # the values, not the row object (whose text changes every time)
         except sqlite3.Error:

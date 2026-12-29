@@ -109,7 +109,7 @@ def test_articles_have_their_own_folder_and_take_article_files(client):
         root = files_tree.root_for(conn)
         assert any(p.suffix == ".pdf" for p in (root / "Collections" / "Articles").rglob("*"))  # the article's file is in Articles
     names = [f["name"] for f in client.get("/explorer/tree.json?path=Collections/Notes").json()["nodes"]]
-    assert "Templates" in names and "Articles" not in names and "Books" not in names  # α: the apps' folders are not in it
+    assert "Templates" in names and "Articles" in names and "Books" not in names  # α shows the articles' cards (MG-7), never the books (MG-6)
 
 
 def test_templates_show_inside_alpha(client):

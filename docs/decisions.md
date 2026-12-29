@@ -691,3 +691,14 @@ goes public when Curo 6 ships, so everything below points at the public address 
   Storage. Pineart's Art stays in `libraries/Art` (not part of MG-6).
 - Why: a book was in two places (Curoread and the Explorer's Collections/Books), and the music lived apart from Curosound's
   database. One owner per kind of file is the plugin contract (laws L1): a plugin owns one database and one files folder.
+
+## D46. The Library's cards and the lists are real Markdown files (MG-7, 2026-12-29)
+
+- István picked "Both": the Explorer's cards of Library entries and articles, and the collections (lists) of Curotrack and its
+  players, become real `.md` files. A card keeps the entry's details in YAML front matter (title, by, type, year, status, open)
+  and its summary below; a list is `Collections/Lists/<name>.md` with its entries numbered in order, smart lists worked out
+  when written (`fills itself: true`). The old `.centry` cards go once (layout collections-4).
+- They show inside α beside Templates (Articles, Library, Lists, each while it holds something), as he asked ("a Collections
+  folder in Home"), but stay on disk outside `Collections/Notes`, so the notes, which take every .md file in α, never read them.
+- Curo writes them; an edit made in a file is not read back (asked on a card; two-way can follow). Books have no card (MG-6).
+- Why: a `.centry` file opened in no other program; a Markdown file with front matter opens in any editor and any static site.

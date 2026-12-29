@@ -48,7 +48,7 @@ KINDS: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 
 
-ICONS = {"Books": "book-open", "Articles": "file-text", "Notes": "notebook", "Templates": "copy", "Music": "music", "Videos": "film", "Pictures": "image",
+ICONS = {"Books": "book-open", "Articles": "file-text", "Lists": "list", "Notes": "notebook", "Templates": "copy", "Music": "music", "Videos": "film", "Pictures": "image",
          "Photos": "camera", "Library": "library", "Maps": "map"}
 
 
