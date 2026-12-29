@@ -1886,8 +1886,8 @@ class VolumeEditor(Adw.Dialog):
 
         win, kind = self.win, self.kind
         s = folders.state()
-        if kind not in (s.get("folders") or {}):
-            self.close()
+        if kind not in (s.get("folders") or {}) and win.cfg.folders.get(kind) != "keep":
+            self.close()  # gone (stopped here or elsewhere). Music, Books, Films by rsync have no Syncthing folder, yet stay
             return
         self.set_title(folders.label(kind))
         page = Adw.PreferencesPage()
