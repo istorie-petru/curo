@@ -5666,6 +5666,19 @@ try {
       } },
     ], { label: tr("Picture"), align: "left" });
   };
+  // The same choices as rows of a ⋯ menu (István 2026-12-29: a picture or a cover is changed from the menu, never by a button in
+  // the window): Upload, From Pineart, and Remove when `remove` is given. `what` is "cover" or "picture", for the words.
+  //   menu: [...entries, null, ...cd.pictureEntries(input, { what: "cover", remove: has ? () => drop() : null })]
+  cd.pictureEntries = function pictureEntries(input, options) {
+    const o = options || {}, cover = o.what === "cover";
+    return [
+      { label: cover ? tr("Upload a cover…") : tr("Upload a picture…"), icon: "upload", onSelect: () => { direct = input; input.click(); direct = null; } },
+      { label: tr("Choose from Pineart…"), icon: "image", onSelect: () => {
+        const w = cd.window({ title: tr("From Pineart"), kind: "find", size: "large", cancel: tr("Cancel"), body: [browser(input, () => w.close(true))] });
+      } },
+      o.remove ? { label: cover ? tr("Remove the cover") : tr("Remove the picture"), icon: "x", onSelect: o.remove } : null,
+    ].filter(Boolean);
+  };
   document.addEventListener("click", (e) => {
     const zone = e.target.closest && e.target.closest("cd-upload[pineart] [data-upload-zone]");
     const input = zone && zone.querySelector('input[type="file"]');
