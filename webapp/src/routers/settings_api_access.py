@@ -75,10 +75,41 @@ def _tokens_and_apps(conn) -> tuple[list[dict], list[dict]]:
     return tokens, apps
 
 
+def _used(at: str | None) -> str:
+    """"Used today", "Used yesterday", "Used 27 Dec", or "Not used yet"."""
+    if not at:
+        return "Not used yet"
+    days = (clock.today() - datetime.fromisoformat(at[:10]).date()).days
+    return "Used " + ("today" if days <= 0 else "yesterday" if days == 1 else templates.env.filters["short_day"](at))
+
+
+def _phone_rows(apps: list[dict]) -> tuple[list[dict], list[dict]]:
+    """The Phone apps window (István 2026-12-29 rework): one row per app with a short status, each extra phone as a row of its
+    own under it, and the apps that are no longer made in a card of their own. What a token may do shows only when it was
+    changed from what its app needs, so a row stays one line."""
+    def phone(t: dict, default: str) -> dict:
+        changed = access_tokens.normal_scopes(t["scopes"], "") != access_tokens.normal_scopes(default, "")
+        return t | {"used": _used(t["last_used_at"]), "changed": t["access"] if changed else ""}
+
+    current, old = [], []
+    for app in apps:
+        phones = sorted((phone(t, app["scopes"]) for t in app["tokens"]), key=lambda t: t["created_at"] or "")
+        last = max((t["last_used_at"] or "" for t in phones), default="")
+        if not phones:
+            status = "Not connected"
+        elif len(phones) == 1:
+            status = "Connected · " + phones[0]["used"] + (" · " + phones[0]["changed"] if phones[0]["changed"] else "")
+        else:
+            status = f"{len(phones)} phones · " + (_used(last).replace("Used", "last used") if last else "not used yet")
+        (old if app.get("retired") else current).append(app | {"phones": phones, "status": status})
+    return current, old
+
+
 @router.get(PAGE + "/phones")
 def phones_window(request: Request, conn=Depends(get_db)):
     """Connect a phone's ⋯, Phone apps (István 2026-12-27): every app, connected or not, in a window; the page keeps one row."""
-    return templates.TemplateResponse(request, "settings_connections_phones_modal.html", {"apps": _tokens_and_apps(conn)[1]})
+    current, old = _phone_rows(_tokens_and_apps(conn)[1])
+    return templates.TemplateResponse(request, "settings_connections_phones_modal.html", {"apps": current, "old_apps": old})
 
 
 @router.get(PAGE + "/computers")

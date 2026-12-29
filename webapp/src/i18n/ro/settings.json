@@ -660,5 +660,7 @@
  "Sync paused": "Sincronizare oprită",
  "Sync resumed": "Sincronizare reluată",
  "Unknown action": "Acțiune necunoscută",
- "This server": "Acest server"
+ "This server": "Acest server",
+ "No longer made": "Nu se mai fac",
+ "Phone %(n)s": "Telefonul %(n)s"
 }
