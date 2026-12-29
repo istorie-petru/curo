@@ -333,8 +333,8 @@ a.snd-figure:hover, button.snd-figure:hover{background:var(--bg-tertiary);}
 .snd-bands{display:grid; grid-template-columns:repeat(10, minmax(0,1fr)); gap:4px; margin-top:12px;}
 .snd-band{display:flex; flex-direction:column; align-items:center; gap:6px;}
 .snd-band input{writing-mode:vertical-lr; direction:rtl; height:150px; width:24px; accent-color:var(--accent);}
-/* Progress and other toasts stay above the player. */
-.snd .toast-stack{bottom:104px;}
+/* Progress and other toasts stay above the player, while it shows. */
+.snd:has(.snd-player:not([hidden])) .toast-stack{bottom:104px;}
 .snd .toast-job{width:340px; max-width:100%;}
 .snd-figures{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin:16px 0;}
 .snd-figure{display:flex; flex-direction:column; padding:16px; border-radius:var(--radius-control); background:var(--bg-secondary);}
@@ -406,7 +406,7 @@ a.snd-figure:hover, button.snd-figure:hover{background:var(--bg-tertiary);}
   .choosing .snd-line{grid-template-columns:20px minmax(0,1fr) 36px 36px;}
   .choosing .snd-line .snd-lead{display:flex;}
   .choosing .snd-line .snd-num{display:none;}
-  .snd .toast-stack{bottom:140px;}
+  .snd:has(.snd-player:not([hidden])) .toast-stack{bottom:140px;}
   .snd-selection{margin:0 auto 8px;}
   .snd-bands{gap:0;}
   .snd-line-head, .snd-line .snd-lead, .snd-line .snd-album, .snd-line .snd-added, .snd-line .snd-len{display:none;}
