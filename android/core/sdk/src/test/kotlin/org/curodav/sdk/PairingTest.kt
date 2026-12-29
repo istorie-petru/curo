@@ -32,4 +32,14 @@ class PairingTest {
         assertEquals(Connection("http://192.168.1.5:8000", "cdv_a"), pairingConnection("curo://pair?url=http%3A%2F%2F192.168.1.5%3A8000&token=cdv_a", "notes"))
         assertEquals(emptyMap<String, String>(), pairingTokens("curo://pair?url=x&token=cdv_a"))
     }
+
+    // Art and Movie were missing here (István 2026-12-29): Android hid them, so Connect all never handed them their token.
+    @Test fun everyAppIsVisibleToTheOthers() {
+        val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "apps").isDirectory && java.io.File(it, "core").isDirectory }
+        val ids = java.io.File(root, "apps").listFiles()!!.mapNotNull { java.io.File(it, "build.gradle.kts").takeIf(java.io.File::exists) }
+            .flatMap { Regex("""applicationId = "(org\.curo\.[a-z]+)"""").findAll(it.readText()).map { m -> m.groupValues[1] }.toList() }.toSet()
+        val listed = Regex("""<package android:name="([^"]+)"""").findAll(java.io.File(root, "core/sdk/src/main/AndroidManifest.xml").readText()).map { it.groupValues[1] }.toSet()
+        assert(ids.containsAll(setOf("org.curo.pineart", "org.curo.finn"))) { ids }
+        assertEquals(ids, listed)
+    }
 }

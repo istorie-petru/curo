@@ -48,7 +48,7 @@ def test_connecting_an_app_makes_its_token_and_shows_the_qr_code(client):
     from markupsafe import Markup
     assert isinstance(access_tokens.label("plack"), Markup)  # an app's name is never translated (Read is not "Citește")
     assert page.count("Not connected") == 6 and "Connect another phone" in page and "Curo Media" not in page
-    assert "Not used yet · Reads media; edits media" in page  # a paired app says what it may do (ST-3)
+    assert "Connected · Not used yet" in page and "Reads media" not in page  # one short line; what it may do shows only once changed (rework 2026-12-29)
     with _conn(client) as conn:
         (token,) = [t for t in access_tokens.list_tokens(conn) if access_tokens.app_of(t) == "plack"]
     assert token["scopes"] == "read:media write:media"
@@ -78,7 +78,20 @@ def test_one_code_connects_every_phone_app_each_with_its_own_token(client):
 def test_an_old_media_token_stays_listed_until_removed(client):
     with _conn(client) as conn:
         access_tokens.create_app_token(conn, "media")
-    assert "Curo Media" in client.get("/settings/connections/phones").text
+    page = client.get("/settings/connections/phones").text
+    assert "Curo Media" in page and page.index("No longer made") < page.index("Curo Media")
+    assert "Connect another phone" not in page.split("No longer made", 1)[1]  # an old app is only removed, never connected again
+
+
+def test_two_phones_of_one_app_are_two_rows_under_it_and_a_changed_access_shows(client):
+    with _conn(client) as conn:
+        first, _ = access_tokens.create_app_token(conn, "mini")
+        access_tokens.create_app_token(conn, "mini")
+        access_tokens.set_scopes(conn, first, "read:notes")
+    page = client.get("/settings/connections/phones").text
+    assert "2 phones · not used yet" in page and "Phone 1" in page and "Phone 2" in page
+    assert page.count("phone-app-sub") == 2 and "Reads notes" in page and page.count("Reads ") == 1
+    assert "<title>Mini" in client.get(f"/settings/api-access/tokens/{first}/edit").text  # the window says Mini, not Curodav Mini
 
 
 def test_the_old_page_address_opens_connections(client):
