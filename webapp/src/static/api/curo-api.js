@@ -433,7 +433,9 @@ class Client {
       let resp;
       try {
         const signal = options.signal ?? (options.timeout ? AbortSignal.timeout(options.timeout) : undefined);
-        resp = await (options.fetch || fetch)(ask, { ...options, method, headers, body: content, signal, credentials: "omit" });
+        // The page's cookies go along (the API itself never reads them, src/auth.py API_PATHS): a gate in front of Curo such as
+        // Cloudflare Access lets a request through only with its own sign-in cookie, and sends one without it to its sign-in page.
+        resp = await (options.fetch || fetch)(ask, { ...options, method, headers, body: content, signal, credentials: "same-origin" });
       } catch (e) {
         if (e && e.name === "AbortError") throw e; // the page itself gave up on it
         const slow = e && e.name === "TimeoutError";
@@ -478,7 +480,7 @@ class Client {
       if (!problems.length) return;
       try {
         const token = await this.#ready();
-        const resp = await fetch(this.#tell, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ problems }), credentials: "omit", keepalive: true });
+        const resp = await fetch(this.#tell, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ problems }), credentials: "same-origin", keepalive: true });
         if (resp.ok) this.#problems.clear(); else this.#tellSoon(60_000);
       } catch (e) { this.#tellSoon(Math.min(wait * 4, 300_000)); }
     }, wait);
