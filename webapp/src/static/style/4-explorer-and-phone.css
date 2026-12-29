@@ -560,7 +560,10 @@ main.settings-page .card:has(> .settings-field-row > .settings-row-badge) > .set
 .settings-window-title{padding:var(--space-3) var(--space-1) var(--space-2); text-transform:uppercase; letter-spacing:.05em; font-size:var(--text-xs, 12px); font-weight:var(--font-weight-regular); color:var(--fg-tertiary);}
 .settings-window-title:first-child{padding-top:0;}
 .vi-group:not(:first-child, input[type="hidden"] + .vi-group) > .settings-window-title{padding-top:var(--space-3);}
-.settings-window-card{background:var(--bg-secondary); border-radius:var(--radius-lg); padding:0 var(--space-3); margin-bottom:var(--space-3);}
+.settings-window-card{background:var(--bg-secondary); border-radius:var(--radius-lg); padding:0 var(--space-4); margin-bottom:var(--space-3);}
+/* In a window, .modal-body .card zeroed this card's padding, so its rows' badges touched the card's edge (István 2026-12-29). */
+.modal-body .settings-window-card{padding:0 var(--space-4);}
+@media (max-width:640px){ .modal-body .settings-window-card{padding:0 var(--space-3);} }
 .settings-window-card > .settings-field-row + .settings-field-row{border-top:1px solid var(--separator);}
 .settings-window-card .settings-field-row{--settings-control-w:12rem;}
 .settings-window-card:has(> .settings-field-row > .settings-row-badge) > .settings-field-row:not(:has(> .settings-row-badge)){padding-left:calc(32px + var(--space-3));}
