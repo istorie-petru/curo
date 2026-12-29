@@ -228,6 +228,9 @@ def edit_token_modal(uid: str, request: Request, conn=Depends(get_db)):
     token = access_tokens.get_token(conn, uid)
     if token is None:
         return _redirect(PAGE, error="That token no longer exists")
+    key = access_tokens.app_of(token)
+    if key:  # a phone app's window is called as the app is now (Mini, not Curodav Mini); the token keeps its name
+        token = token | {"client_name": access_tokens.label(key)}
     return templates.TemplateResponse(request, "settings_api_token_modal.html", {
         "token": token, "scope_rows": access_tokens.scope_rows(token["scopes"])})
 

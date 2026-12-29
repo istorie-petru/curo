@@ -91,6 +91,7 @@ def test_two_phones_of_one_app_are_two_rows_under_it_and_a_changed_access_shows(
     page = client.get("/settings/connections/phones").text
     assert "2 phones · not used yet" in page and "Phone 1" in page and "Phone 2" in page
     assert page.count("phone-app-sub") == 2 and "Reads notes" in page and page.count("Reads ") == 1
+    assert "<title>Mini" in client.get(f"/settings/api-access/tokens/{first}/edit").text  # the window says Mini, not Curodav Mini
 
 
 def test_the_old_page_address_opens_connections(client):
