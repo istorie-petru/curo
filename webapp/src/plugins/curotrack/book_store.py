@@ -78,7 +78,7 @@ class Store:
         self.folder.mkdir(parents=True, exist_ok=True)
         self.db_path = self.folder / MARKER  # never changes: nothing outside Curo writes this store, so there is nothing to read back
         if not self.db_path.exists():
-            self.db_path.write_text("Curo's book store: the books' index is in Curo's database.\n", encoding="utf-8")
+            self.db_path.write_text("Curodesk's book store: the books' index is in Curodesk's database.\n", encoding="utf-8")
 
     # Reading
 

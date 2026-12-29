@@ -518,8 +518,8 @@
         setLink("download", t("Import OPML"), t("Follow the feeds another reader exported"), null, importOpml),
         setLink("upload", t("Export OPML"), t("Every feed you follow, with its keyword as a folder"), "/settings/feeds/export.opml")),
       ...setGroup(t("More"),
-        setLink("settings", t("Feeds in Curo's settings"), t("Its own address and the link in the menu"), "/settings/web-apps/curocast"),
-        setLink("palette", t("Theme and mode"), t("Set once in Curo, the same in every app"), "/settings/appearance"))));
+        setLink("settings", t("Feeds in Curodesk's settings"), t("Its own address and the link in the menu"), "/settings/web-apps/curocast"),
+        setLink("palette", t("Theme and mode"), t("Set once in Curodesk, the same in every app"), "/settings/appearance"))));
   }
 
   // ---- podcasts (podcasts.py): the shows, their episodes and the player at the foot ----

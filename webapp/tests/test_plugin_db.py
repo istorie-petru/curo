@@ -111,7 +111,7 @@ def test_the_first_start_moves_every_row_and_drops_the_old_tables(old):
     main = _main_tables(old)
     for key in MOVED_AT_START:
         assert not set(_spec(key).tables) & main, key
-    assert list(old.parent.glob("curo.sqlite.before-plugin-move-*")), "Curo's database is copied before the move"
+    assert list(old.parent.glob("curo.sqlite.before-plugin-move-*")), "Curodesk's database is copied before the move"
     assert list((old.parent / "plugins" / "purse").glob("purse.sqlite.before-plugin-move-*"))
 
 
@@ -141,7 +141,7 @@ def test_a_row_that_did_not_arrive_keeps_that_plugin_in_curos_database_and_moves
         with db.connect(old) as conn:
             assert conn.execute("SELECT count(*) FROM finance_transactions").fetchone()[0] == 20  # still found, in Curo's database
             assert not plugin_db.is_moved(_spec("purse"), conn)
-    assert "Money's tables stay in Curo's database" in caplog.text
+    assert "Money's tables stay in Curodesk's database" in caplog.text
     main = _main_tables(old)
     assert set(_spec("purse").tables) <= main
     assert not set(_spec("curosound").tables) & main
@@ -179,7 +179,7 @@ def test_a_column_the_plugin_does_not_know_stops_its_move(tmp_path):
 def test_check_says_what_would_move_and_changes_nothing(old):
     before = old.read_bytes()
     text = plugin_move.check(old)
-    assert "Money: the next start of Curo would move 22 row(s) in 4 table(s)" in text
+    assert "Money: the next start of Curodesk would move 22 row(s) in 4 table(s)" in text
     assert "finance_transactions       20" in text
     assert "Tried on a copy: the start moved everything" in text
     assert old.read_bytes() == before
@@ -243,7 +243,7 @@ def test_an_empty_table_made_again_in_curos_database_is_dropped_and_one_with_row
             assert conn.execute("SELECT count(*) FROM finance_limits").fetchone()[0] == 1  # Purse's own row is found again
     main = _main_tables(old)
     assert "finance_limits" not in main and "feed_links" in main
-    assert "Curo's database holds Feeds's tables again" in caplog.text
+    assert "Curodesk's database holds Feeds's tables again" in caplog.text
 
 
 def test_making_the_sources_table_again_does_nothing_once_curodemic_holds_it(tmp_path):

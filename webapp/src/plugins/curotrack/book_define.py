@@ -15,7 +15,7 @@ import httpx
 
 TIMEOUT = 6.0
 MAX_CHARS = 80
-HEADERS = {"User-Agent": "Curo reader (self-hosted)", "Accept": "application/json"}
+HEADERS = {"User-Agent": "Curodesk reader (self-hosted)", "Accept": "application/json"}
 
 
 def _get(url: str) -> Any:

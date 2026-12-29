@@ -60,7 +60,7 @@ def tools(tool) -> list:
     return [
         tool("document_guide", "How to build a good document",
              "Read this before creating or changing a document: how a good worksheet, exam, article, book, plan or slides is built in "
-             "Curo, the house rules, and every part, question type and look choice. topic: start (the "
+             "Curodesk, the house rules, and every part, question type and look choice. topic: start (the "
              "default), worksheet, exam, article, book, maker (plan, slides), parts, questions, look, values "
              "(every allowed value as JSON).",
              {"topic": _s("start, worksheet, exam, article, book, maker, parts, questions, look or values.")}, (),

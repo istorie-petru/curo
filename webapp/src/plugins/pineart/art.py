@@ -169,7 +169,7 @@ def inspect(data: bytes, name: str = "") -> dict[str, Any]:
     except ValueError:
         raise
     except Exception:
-        raise ValueError("That file is not a picture Curo can read") from None
+        raise ValueError("That file is not a picture Curodesk can read") from None
     if raw:  # the RAW's own EXIF (TIFF-based formats) beats the preview's, where Pillow reads it
         try:
             with Image.open(io.BytesIO(data)) as own:

@@ -313,7 +313,7 @@ def move(spec: PluginDB, conn: sqlite3.Connection) -> dict[str, int]:
     """Moves every table of the plugin still in Curo's database into its file and drops the old ones, in the caller's transaction (a
     Curo migration's). Returns {table: rows moved}."""
     if not attached(spec, conn):
-        raise PluginDBError(f"{spec.title}'s database is not open beside Curo's")
+        raise PluginDBError(f"{spec.title}'s database is not open beside Curodesk's")
     found = waiting(spec, conn)
     for table in found:
         copy_table(conn, spec, table, "main", spec.alias)
@@ -399,11 +399,11 @@ def _strays(spec: PluginDB, conn: sqlite3.Connection, found: dict[str, int]) -> 
             if table not in full:
                 conn.execute(f"DROP TABLE main.{table}")
     if full:
-        logger.error("Curo's database holds %s's tables again, with rows, after they moved to %s's own database: %s. They hide that "
+        logger.error("Curodesk's database holds %s's tables again, with rows, after they moved to %s's own database: %s. They hide that "
                      "database's rows until a person looks (`curo-ctl plugins check %s`).", spec.title, spec.title,
                      ", ".join(f"{t} {n}" for t, n in full.items()), spec.key)
     else:
-        logger.warning("Empty copies of %s's tables were made in Curo's database again and were dropped: %s", spec.title, ", ".join(found))
+        logger.warning("Empty copies of %s's tables were made in Curodesk's database again and were dropped: %s", spec.title, ", ".join(found))
 
 
 def move_waiting(conn: sqlite3.Connection) -> dict[str, dict[str, int]]:
@@ -445,7 +445,7 @@ def move_waiting(conn: sqlite3.Connection) -> dict[str, dict[str, int]]:
         try:
             moved[spec.key] = _move_in_two_steps(spec, conn, set(found) if is_moved(spec, conn) else None)
         except (PluginDBError, sqlite3.Error) as exc:
-            logger.error("%s's tables stay in Curo's database for now: %s", spec.title, exc)
+            logger.error("%s's tables stay in Curodesk's database for now: %s", spec.title, exc)
             continue
         if any(moved[spec.key].values()):
             logger.info("%s's tables moved to its own database: %s", spec.title, ", ".join(f"{t} {n}" for t, n in moved[spec.key].items()))
@@ -695,16 +695,16 @@ def check(spec: PluginDB, db_path: Path) -> str:
     lines = []
     found = waiting_in(spec, db_path)
     target = path_for(spec, db_path)
-    when = f"Curo's migration {spec.moved_by}" if spec.moved_by is not None else "the next start of Curo"
+    when = f"Curodesk's migration {spec.moved_by}" if spec.moved_by is not None else "the next start of Curodesk"
     conn = _read_only(db_path)
     try:
         moved = "app_meta" in _tables_in(conn, "main") and is_moved(spec, conn)
     finally:
         conn.close()
     if not found:
-        lines.append(f"{spec.title}: Curo's database holds none of its tables" + (", they are in its own database." if moved else ": nothing to move."))
+        lines.append(f"{spec.title}: Curodesk's database holds none of its tables" + (", they are in its own database." if moved else ": nothing to move."))
     elif moved:
-        lines.append(f"{spec.title}: Curo's database holds its tables AGAIN after they moved: {', '.join(f'{t} {n}' for t, n in found.items())}.")
+        lines.append(f"{spec.title}: Curodesk's database holds its tables AGAIN after they moved: {', '.join(f'{t} {n}' for t, n in found.items())}.")
         lines.append("  Empty ones are dropped at the next start; ones with rows are left for you to look at.")
     else:
         lines.append(f"{spec.title}: {when} would move {sum(found.values())} row(s) in {len(found)} table(s) to {target}:")
@@ -729,11 +729,11 @@ def check(spec: PluginDB, db_path: Path) -> str:
         finally:
             conn.close()
         held = sum(there.values())
-        note = " (left by a move that was rolled back): Curo's rows replace them." if there and found and not moved else "."
+        note = " (left by a move that was rolled back): Curodesk's rows replace them." if there and found and not moved else "."
         lines.append(f"  {target} holds {held} row(s){note}")
     return "\n".join(lines)
 
 
 def free_space(db_path: Path) -> str:
     free = shutil.disk_usage(db_path.parent).free
-    return f"Free space: {free // 1_000_000} MB; Curo's database is {db_path.stat().st_size // 1_000_000} MB."
+    return f"Free space: {free // 1_000_000} MB; Curodesk's database is {db_path.stat().st_size // 1_000_000} MB."

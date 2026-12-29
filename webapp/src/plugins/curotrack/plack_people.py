@@ -76,7 +76,7 @@ def set_picture(conn: sqlite3.Connection, name: str, data: bytes | None) -> dict
     try:
         kept = images.render(data, MAX_SIDE, "jpeg", 90)
     except Exception:
-        raise ValueError("That file is not a picture Curo can read") from None
+        raise ValueError("That file is not a picture Curodesk can read") from None
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     # One row per person whatever the case: the name kept is the one last given.
     conn.execute("DELETE FROM track_people WHERE name = ?", (name,))

@@ -5836,7 +5836,7 @@
     } catch {
       renderErrorView(app, {
         title: window.t("Can't reach the server"),
-        message: "The collection could not be loaded. Check that Curo is running, then try again.",
+        message: "The collection could not be loaded. Check that Curodesk is running, then try again.",
         action: { label: window.t("Retry"), onClick: () => void boot() }
       });
       return;

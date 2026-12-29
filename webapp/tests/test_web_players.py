@@ -26,7 +26,7 @@ def test_the_profile_menu_marks_the_player_you_are_in(client):  # noqa: F811
     for path, name in (("/curoread", "Library"), ("/curofinn", "Movies"), ("/curotrack", "Tracker")):
         page = client.get(path).text
         assert _marked(page) == [name], path
-    assert _marked(client.get("/").text) == ["Curo"]
+    assert _marked(client.get("/").text) == ["Curodesk"]
 
 
 def test_add_fits_its_part_in_name_and_files(client):  # noqa: F811

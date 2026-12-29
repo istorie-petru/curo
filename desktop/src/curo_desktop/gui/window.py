@@ -267,7 +267,7 @@ class Window(Adw.ApplicationWindow):
         menu.append("Settings", "app.settings")
         more = Gio.Menu()
         more.append("Keyboard Shortcuts", "app.shortcuts")
-        more.append("About Curo", "app.about")
+        more.append("About Curodesk", "app.about")
         menu.append_section(None, more)
         self.head.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True, tooltip_text="Main Menu"))
         # syncing, the service's state and folder moves live in the bell beside the menu (István 2026-12-26), not a spinner
@@ -461,7 +461,7 @@ class Window(Adw.ApplicationWindow):
             self.sync_button.set_sensitive(True)
             if isinstance(err, AuthError):  # removed on the server: this side forgets too and offers Connect
                 background(connecting.removed_on_server, lambda gone, _e: (self.refresh(), run.fail(
-                    "This computer was removed in Curo" if gone else str(err))))
+                    "This computer was removed in Curodesk" if gone else str(err))))
                 return
             self.refresh()
             if err:
@@ -850,7 +850,7 @@ class Window(Adw.ApplicationWindow):
             for label, answer, style in (("Restore", "restore", "suggested-action"), ("Yes, Remove Them…", "yes", "destructive-action")):
                 card.add(button_row(label, (lambda k=kind: self.answer_trip(k, "restore")) if answer == "restore" else
                                     (lambda k=kind: confirm(self, f"Remove them from {folders.label(k)} everywhere?",
-                                                            "They go to the Curo Bin for 90 days.", "Remove",
+                                                            "They go to the Curodesk Bin for 90 days.", "Remove",
                                                             lambda: self.answer_trip(k, "yes"))), style))
             box.append(card)
 
@@ -877,7 +877,7 @@ class Window(Adw.ApplicationWindow):
             r.set_activatable(True)
             r.connect("activated", lambda _r: StorageWindow(self).present(self))
             disk.add(r)
-            b = row("Curo Bin", size_words(info["bin_bytes"]), "user-trash-symbolic")
+            b = row("Curodesk Bin", size_words(info["bin_bytes"]), "user-trash-symbolic")
             b.add_suffix(flat_button("folder-open-symbolic", "Open the Bin", lambda: open_path(self, info["bin_path"])))
             disk.add(b)
             box.append(disk)
@@ -1075,7 +1075,7 @@ class Window(Adw.ApplicationWindow):
             if choice == "later":
                 return
             if choice == "disconnect":
-                confirm(self, "Disconnect This Computer?", "It stops syncing and is removed from Curo.", "Disconnect",
+                confirm(self, "Disconnect This Computer?", "It stops syncing and is removed from Curodesk.", "Disconnect",
                         lambda: self.resolve_urgency("disconnect"))
                 return
             self.resolve_urgency(choice)
@@ -2450,7 +2450,7 @@ class App(Adw.Application):
 
     def about(self) -> None:
         Adw.AboutDialog(application_name="Secretary", application_icon=APP_ID, version=__version__, developer_name="István",
-                        comments="Your Curo on this computer: today, folders and reminders, inside GNOME.",
+                        comments="Your Curodesk on this computer: today, folders and reminders, inside GNOME.",
                         license_type=Gtk.License.CUSTOM, license="Private").present(self.win())
 
 

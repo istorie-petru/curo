@@ -8,7 +8,7 @@
     </button>
         <div class="profile-card" role="presentation" data-menu-raw>
             {{ avatar({'photo_url': '/settings/profile-photo/image?v=' ~ _hp.photo.version if _hp.photo else None, 'photo_b64': _hp.photo.photo_b64 if _hp.photo else None, 'photo_type': _hp.photo.photo_type if _hp.photo else None, 'full_name': (_hp.name or 'U')}, 'avatar-circle') }}
-            <span class="profile-card-text"><strong>{{ _hp.name or 'Curo' }}</strong><span>{{ ('Signed in' if _hp.signed_in else 'This computer')|tr }}</span></span>
+            <span class="profile-card-text"><strong>{{ _hp.name or 'Curodesk' }}</strong><span>{{ ('Signed in' if _hp.signed_in else 'This computer')|tr }}</span></span>
         </div>
         {# István 2026-12-26: the same menu on every page, Home's: Settings, Logs, Backups, then Curo and every web app that is on, the
            only difference being which app is marked (the one whose address this is; Curoread borrows Curotrack's page frame).
@@ -20,7 +20,7 @@
         </div>
         {% set _apps = (web_app_links(request) if request is defined else []) %}
         <div class="action-menu-section">
-            <a class="action-menu-item" role="menuitem" href="/"{% if not _app %} aria-current="page"{% endif %}>{{ icon('home', 'icon-sm') }} Curo</a>
+            <a class="action-menu-item" role="menuitem" href="/"{% if not _app %} aria-current="page"{% endif %}>{{ icon('home', 'icon-sm') }} Curodesk</a>
             {% for a in _apps %}<a class="action-menu-item" role="menuitem" href="{{ a.url }}"{% if a.key == _app %} aria-current="page"{% endif %}>{{ icon(a.icon, 'icon-sm') }} {{ a.title|tr }}</a>{% endfor %}
         </div>
         {% if _hp.signed_in %}

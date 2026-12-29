@@ -74,7 +74,7 @@ papers), style normal.
   parts for sources, Picture/Table parts with captions, then a Bibliography part when anything is cited.
 - To use the user's own notes, add a notes part with sources like "note:<uid or exact title>", "tag:<name>",
   "file:Documents/…/x.md": it is copied in at once as Text parts (notes are never linked; the document keeps its own text).
-- Text bodies are Curo Markdown: **bold**, *italic*, lists, [[Note title]] links, citations [@handle, page] (cf. and apud
+- Text bodies are Curodesk Markdown: **bold**, *italic*, lists, [[Note title]] links, citations [@handle, page] (cf. and apud
   forms) from the user's Sources; a single newline is a line break. Never invent citation handles: look them up with
   list_sources first.
 - No questions in an article (they do not print); course notes with a self-check belong in a book or a worksheet.

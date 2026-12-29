@@ -32,7 +32,7 @@
     <string name="opening_nights">Opening nights</string>
     <string name="the_gallery_closes_on_please_do_not_touch">The gallery closes on %1$s. Please do not touch the art (it is yours, touch all you like).</string>
     <string name="the_server_did_not_accept_the_token">The server did not accept the token</string>
-    <string name="this_token_is_not_for_pineart_make_a_new">This token is not for Art: make a new code in Curo, Settings, Connections</string>
+    <string name="this_token_is_not_for_pineart_make_a_new">This token is not for Art: make a new code in Curodesk, Settings, Connections</string>
     <string name="the_server_has_no_art_or_is_older_than_the">The server has no art, or is older than the app</string>
     <string name="moved_to_the_trash">Moved to the trash</string>
     <string name="moved_to_the_trash_2">%1$s moved to the trash</string>
@@ -351,7 +351,7 @@
     <string name="rd_the_server_did_not_accept_the_token">The server did not accept the token</string>
     <string name="rd_the_server_is_older_than_the_app">The server is older than the app</string>
     <string name="rd_the_server_refused_that">The server refused that</string>
-    <string name="rd_this_token_is_not_for_feeds_make_a_new_code">Articles need Art paired again: make a new code in Curo, Settings, Connections</string>
+    <string name="rd_this_token_is_not_for_feeds_make_a_new_code">Articles need Art paired again: make a new code in Curodesk, Settings, Connections</string>
     <string name="rd_title">Title</string>
     <string name="rd_unread">Unread</string>
     <string name="rd_unstar">Unstar</string>

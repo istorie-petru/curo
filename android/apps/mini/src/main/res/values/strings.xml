@@ -12,7 +12,7 @@
     <string name="home">Home</string>
     <string name="the_server_did_not_accept_the_token">The server did not accept the token</string>
     <string name="this_token_is_not_for_curodav_mini_make_a">This token is not for Mini: make a new code in Settings, Connections</string>
-    <string name="nothing_of_curodav_was_found_at_this">Nothing of Curo was found at this address, or the server is older than the app</string>
+    <string name="nothing_of_curodav_was_found_at_this">Nothing of Curodesk was found at this address, or the server is older than the app</string>
     <string name="your_mini_rundown">Your Mini Rundown %1$s</string>
     <string name="changes_waiting_2">Changes waiting</string>
     <string name="send_now">Send now</string>
@@ -82,7 +82,7 @@
     <string name="days_that_delivered">Days that delivered</string>
     <string name="busiest_months">Busiest months</string>
     <string name="handled_the_list_never_ends_but_neither_do">%1$s: handled. The list never ends, but neither do you.</string>
-    <string name="shared_with_curodav">Shared with Curo</string>
+    <string name="shared_with_curodav">Shared with Curodesk</string>
     <string name="put_in_a_note">Put in a note</string>
     <string name="make_a_task">Make a task</string>
     <string name="save_in_files">Save in Files</string>
@@ -117,7 +117,7 @@
     <string name="country">Country</string>
     <string name="on_this_phone">On this phone</string>
     <string name="contacts_in_android">Contacts in Android</string>
-    <string name="names_on_calls_and_on_the_watch_in_a">Names on calls and on the watch, in a Curo account of their own. Edit them here, not in Android</string>
+    <string name="names_on_calls_and_on_the_watch_in_a">Names on calls and on the watch, in a Curodesk account of their own. Edit them here, not in Android</string>
     <string name="only_with_a_number_or_email">Only with a number or email</string>
     <string name="contacts_with_neither_stay_in_curodav_mini">Contacts with neither stay in Mini and out of Android</string>
     <string name="calendar_in_android">Calendar in Android</string>
@@ -459,11 +459,11 @@
     <string name="tag_in">Tag in %1$s</string>
     <string name="the_server_did_not_accept_this_change">The server did not accept this change</string>
     <string name="the_server_did_not_accept_this_note">The server did not accept this note</string>
-    <string name="android_did_not_make_the_curodav_account_is">Android did not make the Curo account; is another Mini installed?</string>
+    <string name="android_did_not_make_the_curodav_account_is">Android did not make the Curodesk account; is another Mini installed?</string>
     <string name="the_server_keeps_as_it_was_so_android_shows">The server keeps %1$s as it was, so Android shows it again</string>
     <string name="repeating_events_made_in_android_stay_on">Repeating events made in Android stay on this phone; make repeats in Mini</string>
     <string name="an_event">an event</string>
-    <string name="the_curodav_account_is_set_up_in_curodav">The Curo account is set up in Mini</string>
+    <string name="the_curodav_account_is_set_up_in_curodav">The Curodesk account is set up in Mini</string>
     <string name="all_day">All day</string>
     <string name="to_2">%1$s to %2$s</string>
     <string name="overdue">%1$s, overdue</string>
@@ -531,7 +531,7 @@
     <string name="now">Now: %1$s</string>
     <string name="add_a_detail">Add a detail</string>
     <string name="tags">Tags</string>
-    <string name="no_tags_yet_make_them_in_curodav_on_the_web">No tags yet. Make them in Curo on the web.</string>
+    <string name="no_tags_yet_make_them_in_curodav_on_the_web">No tags yet. Make them in Curodesk on the web.</string>
     <string name="reminder">Reminder</string>
     <string name="tag_2">Tag</string>
     <string name="colour">Colour</string>
@@ -737,8 +737,8 @@
         <item quantity="other">%1$s deleted</item>
     </plurals>
     <plurals name="n_contacts_in_android">
-        <item quantity="one">%1$s contact in Android, in the Curo account</item>
-        <item quantity="other">%1$s contacts in Android, in the Curo account</item>
+        <item quantity="one">%1$s contact in Android, in the Curodesk account</item>
+        <item quantity="other">%1$s contacts in Android, in the Curodesk account</item>
     </plurals>
     <plurals name="n_files_saved">
         <item quantity="one">Saved %1$s file on this device</item>

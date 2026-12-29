@@ -92,7 +92,7 @@ def _check(request: Request, conn, params: dict[str, str]):
 @router.get("/oauth/authorize")
 def authorize_page(request: Request, conn=Depends(get_db)):
     if not _approval_possible(request, conn):
-        return _consent_page(request, {"error": "Set a login for Curo in Settings before connecting apps."}, status=403)
+        return _consent_page(request, {"error": "Set a login for Curodesk in Settings before connecting apps."}, status=403)
     params = {k: request.query_params.get(k, "") for k in _AUTHORIZE_FIELDS}
     checked, response = _check(request, conn, params)
     if response is not None:
@@ -108,7 +108,7 @@ async def authorize_decision(request: Request):
     params = {k: str(form.get(k) or "") for k in _AUTHORIZE_FIELDS}
     with db.connect(request.app.state.settings.db_path, reuse_schema=True) as conn:
         if not _approval_possible(request, conn):
-            return _consent_page(request, {"error": "Set a login for Curo in Settings before connecting apps."}, status=403)
+            return _consent_page(request, {"error": "Set a login for Curodesk in Settings before connecting apps."}, status=403)
         checked, response = _check(request, conn, params)
         if response is not None:
             return response

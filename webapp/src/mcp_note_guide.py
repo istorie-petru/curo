@@ -5,7 +5,7 @@ notebook_markdown and written back the same; tests/test_mcp_secretary_and_more.p
 
 from __future__ import annotations
 
-GUIDE = """Curo notes are Markdown with a few additions. Everything below survives saving and reads back the same.
+GUIDE = """Curodesk notes are Markdown with a few additions. Everything below survives saving and reads back the same.
 
 BLOCKS
 - Headings: # to ##### (5 levels). edit_note finds sections by heading text.

@@ -47,7 +47,7 @@ def _may(token: dict[str, Any], app: str, verb: str) -> bool:
 
 def _app(token: dict[str, Any], app: str, verb: str) -> None:
     if app not in hub_links.APPS:
-        raise HTTPException(404, detail={"error": "unknown_app", "message": f"{app} does not keep links in Curo"})
+        raise HTTPException(404, detail={"error": "unknown_app", "message": f"{app} does not keep links in Curodesk"})
     if not _may(token, app, verb):
         raise HTTPException(403, detail={"error": "insufficient_scope", "message": f"This token may not {verb} {app}'s links"})
 
@@ -84,7 +84,7 @@ def get_link(request: Request, app: str, kind: str, item: str, conn=Depends(get_
     _log(conn, token, request)
     found = hub_links.get(conn, app, kind, item)
     if not found:
-        raise HTTPException(404, detail={"error": "not_found", "message": "Curo has no link to this item"})
+        raise HTTPException(404, detail={"error": "not_found", "message": "Curodesk has no link to this item"})
     return found
 
 

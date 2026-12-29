@@ -851,7 +851,7 @@
     const matchMany = (list) => {
       if (!list.length) { toast("Every song is matched"); return; }
       const how = found.listens ? window.t("Each is recognised by its sound first, then by its title.")
-        : window.t("Each is found by its title; an AcoustID key in Music's settings lets Curo recognise songs by their sound.");
+        : window.t("Each is found by its title; an AcoustID key in Music's settings lets Curodesk recognise songs by their sound.");
       confirm(window.t("Match %(what)s on MusicBrainz? A song is written only when it clearly fits; the others wait for your choice.", { what: many(list.length, "song") }) + " " + how, "Match", async () => {
         await change("musicCareMatchLoose", list === left ? {} : { ids: list.map((x) => x.uid) });
         await follow();

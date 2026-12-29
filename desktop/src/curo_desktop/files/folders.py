@@ -487,7 +487,7 @@ def pair(st: Syncthing, cfg: config.Config, code: str, password: str) -> dict[st
     at = cfg.server
 
     def ask(address: str):
-        return device.pair(address, code, password, cfg.device_name or "Curo for GNOME", mine, sorted([*LABELS, "volumes"]))
+        return device.pair(address, code, password, cfg.device_name or "Curodesk for GNOME", mine, sorted([*LABELS, "volumes"]))
 
     try:
         try:
@@ -504,7 +504,7 @@ def pair(st: Syncthing, cfg: config.Config, code: str, password: str) -> dict[st
 
         tokens.store(answer["token"], cfg.server)
     host = urlparse(at).hostname or "127.0.0.1"  # the home address: Syncthing goes straight there at home
-    st.add_device(answer["server_syncthing_id"], "Curo server", [f"tcp://{host}:{answer.get('sync_port') or 22000}", "dynamic"])
+    st.add_device(answer["server_syncthing_id"], "Curodesk server", [f"tcp://{host}:{answer.get('sync_port') or 22000}", "dynamic"])
     s = state()
     s.update(server_device=answer["server_syncthing_id"], my_device=mine, computer_id=answer["computer_id"], key_kept=where,
              server_host=host, sync_port=int(answer.get("sync_port") or 22000), where="home")

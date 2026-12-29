@@ -15,10 +15,10 @@
 {% else %}
 {% call section_row('') %}{{ _("Sync") }}{% endcall %}
 <div class="card">
-    {{ switch_row('/settings/calibre/auto', 'calibre-auto-form', 'auto', 'Keep in sync automatically', 'Changes made in Calibre are read into Curo as they happen. When off, only the audit below changes anything.', auto) }}
+    {{ switch_row('/settings/calibre/auto', 'calibre-auto-form', 'auto', 'Keep in sync automatically', 'Changes made in Calibre are read into Curodesk as they happen. When off, only the audit below changes anything.', auto) }}
     <div class="settings-field-row">
         <span class="settings-field-label settings-ellipsis" title="{{ path }}">{{ path }}
-            <span class="settings-field-hint">{{ _("%(a)s books in Calibre, %(b)s linked to Curo", a=(books), b=(linked)) }}</span>
+            <span class="settings-field-hint">{{ _("%(a)s books in Calibre, %(b)s linked to Curodesk", a=(books), b=(linked)) }}</span>
         </span>
         <span class="spacer"></span>
         <form class="form-contents" method="post" action="/settings/calibre/refresh"><button type="submit" class="btn ghost">{{ icon('refresh-cw', 'icon-sm') }} {{ _("Audit again") }}</button></form>
@@ -31,7 +31,7 @@
     {% if issues %}
     <p class="calibre-counts">{% for k, n in counts.items() %}<a href="/settings/calibre?kind={{ k }}" class="calibre-count{% if chosen == k %} is-active{% endif %}">{{ kinds[k] }} {{ n }}</a>{% endfor %}{% if chosen %}<a href="/settings/calibre" class="calibre-count">{{ _("All") }}</a>{% endif %}</p>
     <table class="cd-table entity-table settings-table">
-        <thead><tr><th class="col-name">{{ _("Book") }}</th><th class="col-meta col-opt-1">{{ _("Finding") }}</th><th class="col-meta col-opt-2">{{ _("Calibre") }}</th><th class="col-meta col-opt-2">{{ _("Curo") }}</th><th class="col-actions-narrow"></th></tr></thead>
+        <thead><tr><th class="col-name">{{ _("Book") }}</th><th class="col-meta col-opt-1">{{ _("Finding") }}</th><th class="col-meta col-opt-2">{{ _("Calibre") }}</th><th class="col-meta col-opt-2">{{ _("Curodesk") }}</th><th class="col-actions-narrow"></th></tr></thead>
         <tbody>
         {% for i in issues if not chosen or i.kind == chosen %}
         <tr>
@@ -41,7 +41,7 @@
             <td class="col-meta col-opt-2" title="{{ i.curodav }}">{{ i.curodav or '—' }}</td>
             <td class="col-actions-narrow">
                 {% if i.fix %}
-                {% set _items = [{'label': _('Use Calibre'), 'icon': 'book-open', 'form_action': '/settings/calibre/apply', 'fields': {'issue': i.id, 'side': 'calibre'}}, {'label': _('Use Curo'), 'icon': 'check', 'form_action': '/settings/calibre/apply', 'fields': {'issue': i.id, 'side': 'curodav'}}] if i.kind == 'diff' else [{'label': i.fix, 'icon': 'check', 'form_action': '/settings/calibre/apply', 'fields': {'issue': i.id}}] %}
+                {% set _items = [{'label': _('Use Calibre'), 'icon': 'book-open', 'form_action': '/settings/calibre/apply', 'fields': {'issue': i.id, 'side': 'calibre'}}, {'label': _('Use Curodesk'), 'icon': 'check', 'form_action': '/settings/calibre/apply', 'fields': {'issue': i.id, 'side': 'curodav'}}] if i.kind == 'diff' else [{'label': i.fix, 'icon': 'check', 'form_action': '/settings/calibre/apply', 'fields': {'issue': i.id}}] %}
                 {{ action_menu(_items, 'Fix ' ~ i.title) }}
                 {% endif %}
             </td>

@@ -541,7 +541,7 @@ class AuthMiddleware:
         settings = self._get_settings(scope)
         path = scope["path"]
         if self._rebindable(settings, scope):
-            response = PlainTextResponse("Curo has no login here, so it answers only to localhost, an IP address or a local "
+            response = PlainTextResponse("Curodesk has no login here, so it answers only to localhost, an IP address or a local "
                                          "network name. Set a login to use this address.", status_code=421)
             return await response(scope, receive, send)
         if path in PUBLIC_PATHS or path.startswith("/static/") or is_api_path(path):

@@ -303,8 +303,8 @@
         ...k.setGroup(t("Shared with Tracker"),
           k.setLink("list-checks", t("Tracker settings"), t("Genres, the rating scale and where details are found"), "/curotrack#/settings"),
           k.setLink("wand-sparkles", t("Library care"), t("Missing details, authors, duplicates, files"), "/curotrack#/care"),
-          k.setLink("settings", t("In Curo's settings"), KEY === "read" ? t("The reader, word look-ups, the address") : t("The address and the keys for the sources"), "/settings/web-apps/plack")),
-        ...k.setGroup(t("More"), k.setLink("palette", t("Theme and mode"), t("Set once in Curo, the same in every app"), "/settings/appearance")))];
+          k.setLink("settings", t("In Curodesk's settings"), KEY === "read" ? t("The reader, word look-ups, the address") : t("The address and the keys for the sources"), "/settings/web-apps/plack")),
+        ...k.setGroup(t("More"), k.setLink("palette", t("Theme and mode"), t("Set once in Curodesk, the same in every app"), "/settings/appearance")))];
     }
 
     return {

@@ -188,11 +188,11 @@ APPS = {
     # Captures was dropped (István 2026-12-25): its tokens stay listed until revoked, but it is not offered any more.
     "captures": {"name": "Curodav Captures", "icon": "camera", "scopes": "read:images write:images", "retired": True},
     # Media became Curotrack, Sound and Pineart; its tokens stay listed until revoked, but it is no longer offered.
-    "media": {"name": "Curo Media", "icon": "music", "scopes": "read:media write:media", "retired": True},
+    "media": {"name": "Curodesk Media", "icon": "music", "scopes": "read:media write:media", "retired": True},
     # Files, Notes and Productivity became Mini.
-    "files": {"name": "Curo Files", "icon": "folder", "scopes": "read:files write:files", "retired": True},
-    "notes": {"name": "Curo Notes", "icon": "book-open", "scopes": "read:notes write:notes write:library", "retired": True},
-    "productivity": {"name": "Curo Productivity", "icon": "check-square", "scopes": "read:calendar write:calendar", "retired": True},
+    "files": {"name": "Curodesk Files", "icon": "folder", "scopes": "read:files write:files", "retired": True},
+    "notes": {"name": "Curodesk Notes", "icon": "book-open", "scopes": "read:notes write:notes write:library", "retired": True},
+    "productivity": {"name": "Curodesk Productivity", "icon": "check-square", "scopes": "read:calendar write:calendar", "retired": True},
 }
 
 
@@ -529,7 +529,7 @@ def token_request(conn: sqlite3.Connection, form: dict[str, str]) -> dict[str, A
 def protected_resource_metadata(base: str) -> dict[str, Any]:
     """RFC 9728: `resource` is the connector address exactly."""
     return {"resource": f"{base}/mcp", "authorization_servers": [base], "scopes_supported": list(SCOPES),
-            "bearer_methods_supported": ["header"], "resource_name": "Curo"}
+            "bearer_methods_supported": ["header"], "resource_name": "Curodesk"}
 
 
 def authorization_server_metadata(base: str) -> dict[str, Any]:

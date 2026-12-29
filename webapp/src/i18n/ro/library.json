@@ -394,10 +394,10 @@
  "Keep without a file": "Păstrează fără fișier",
  "Missing details, authors, duplicates, files": "Detalii lipsă, autori, dubluri, fișiere",
  "Name after the details": "Denumește după detalii",
- "Needs a key, set in Curo": "Are nevoie de o cheie, setată în Curo",
+ "Needs a key, set in Curodesk": "Are nevoie de o cheie, setată în Curodesk",
  "Put the file back in its folder, or keep the entry without one. Open an entry to delete it instead.": "Pune fișierul înapoi în dosarul lui sau păstrează intrarea fără el. Deschide o intrare ca s-o ștergi.",
  "Remove your cover": "Scoate coperta ta",
- "Set once in Curo, the same in every app": "Setată o dată în Curo, la fel în fiecare aplicație",
+ "Set once in Curodesk, the same in every app": "Setată o dată în Curodesk, la fel în fiecare aplicație",
  "The sources found nothing sure for %(t)s.": "Sursele nu au găsit nimic sigur pentru %(t)s.",
  "Theme and mode": "Temă și mod",
  "Use the built-in list": "Folosește lista inclusă",
@@ -429,7 +429,7 @@
  "Added to Tracker": "Adăugat în Tracker",
  "Files in Collections/Books that Tracker does not list yet.": "Fișiere din Collections/Books pe care Tracker nu le arată încă.",
  "How ratings are given and shown in Tracker": "Cum se dau și se arată notele, în Tracker și în Bibliotecă",
- "Tracker in Curo's settings": "Tracker în setările Curo",
+ "Tracker in Curodesk's settings": "Tracker în setările Curodesk",
  "Could not send it to its note": "Nu a putut fi trimis în notița ei",
  "Send to its note": "Trimite în notița ei"
 }

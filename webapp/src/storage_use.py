@@ -57,7 +57,7 @@ _TOP = {"photo_cache": "caches", "browse_covers": "caches", "library_files": "bo
 # The donut shows apps, not folders: key, label, colour slot, the counted parts inside it (the spheres: the hub, Curodemic and
 # the media apps; backups apart because they are what grows; trash and caches are upkeep that can be let go).
 GROUPS = (
-    ("curodav", "Curo", 1, ("database", "volumes", "syncthing", "logs", "other")),
+    ("curodav", "Curodesk", 1, ("database", "volumes", "syncthing", "logs", "other")),
     ("backups", "Backups", 2, ("backups",)),
     ("curodemic", "Scholar", 3, ("notes", "maps")),
     ("plack", "Tracker", 4, ("books",)),

@@ -224,7 +224,7 @@ class Document:
             xobjects = " ".join(f"/Im{k} {image_ids[k]} 0 R" for k in sorted(page.images))
             resources = f"/Font << {fonts_res} >>" + (f" /XObject << {xobjects} >>" if xobjects else "")
             page_ids.append(add(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {_num(A4[0] * PT)} {_num(A4[1] * PT)}] /Resources << {resources} >> /Contents {cid} 0 R >>".encode()))
-        info = add(("<< /Title <FEFF" + self.title.encode("utf-16-be").hex().upper() + "> /Producer (Curo) >>").encode())
+        info = add(("<< /Title <FEFF" + self.title.encode("utf-16-be").hex().upper() + "> /Producer (Curodesk) >>").encode())
         objects[0] = b"<< /Type /Catalog /Pages 2 0 R >>"
         objects[1] = f"<< /Type /Pages /Kids [{' '.join(f'{i} 0 R' for i in page_ids)}] /Count {len(page_ids)} >>".encode()
         out = bytearray(b"%PDF-1.5\n%\xe2\xe3\xcf\xd3\n")

@@ -1,4 +1,4 @@
-"""The words of Curo's site. Kept apart from build.py so the copy can be read and edited on its own; see VOICE.md."""
+"""The words of Curodesk's site. Kept apart from build.py so the copy can be read and edited on its own; see VOICE.md."""
 
 ICONS = {  # Lucide paths, MIT licence
     "curodav": '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>',
@@ -26,8 +26,8 @@ ICONS = {  # Lucide paths, MIT licence
 
 # Plugin pages: key, name, short line for cards, page title, lead, screenshot (or None), caption, features [(title, text)], needs, apps
 PLUGINS = [
-    ("curodav", "Curodav", "The secretary: Home, tasks, calendar, files",
-     "Curodav, your secretary", "Curodav is the heart of Curo. It keeps your day on one calm page: what is on, what is due and what comes next.",
+    ("curodav", "Secretary", "Home, tasks, calendar, files",
+     "Secretary", "Secretary is the heart of Curodesk. It keeps your day on one calm page: what is on, what is due and what comes next.",
      "calendar", "The week: classes, meetings and plans, with the tasks of each day beside them.",
      [("Home", "Today's events, tasks due today and this week, and the reminders coming up. Spaces such as Work or Family can be views of their own."),
       ("Tasks", "A list grouped by when things are due, a board for projects, and tags and spaces to sort them."),
@@ -38,22 +38,22 @@ PLUGINS = [
       ("Explorer", "Your files as real files, in folders and volumes, with a Bin for what you delete."),
       ("Search and notifications", "One search box for everything, and reminders on every device you pair.")],
      [], ["Mini for Android", "Secretary for the desktop"]),
-    ("curonotes", "Curonotes", "Quick notes and a journal",
-     "Curonotes", "Write a thought down before it is gone. Curonotes opens a small window, saves as you type, and keeps every note as a Markdown file you can open anywhere.",
+    ("curonotes", "Notes", "Quick notes and a journal",
+     "Notes", "Write a thought down before it is gone. Notes opens a small window, saves as you type, and keeps every note as a Markdown file you can open anywhere.",
      None, "",
      [("A small window", "New notes open in a light window over what you were doing, not a full-screen editor."),
       ("A journal", "One note a day if you want it, found again by date."),
       ("Plain Markdown", "Each note is a real .md file in a folder you choose. Open it with any editor."),
       ("Tags and spaces", "Sort notes the same way you sort tasks and events.")],
      [], ["Mini for Android", "Notes for the desktop"]),
-    ("curodemic", "Curodemic", "Study, teaching, sources and citations",
-     "Curodemic, for study and teaching", "Curodemic is for people who learn, teach and write. Courses, timetables, lecture notes and sources live together, and citations write themselves.",
+    ("curodemic", "Scholar", "Study, teaching, sources and citations",
+     "Scholar, for study and teaching", "Scholar is for people who learn, teach and write. Courses, timetables, lecture notes and sources live together, and citations write themselves.",
      "academic", "Academic shows the week's classes, with what you study and what you teach beside it.",
      [("Academic", "Courses with their timetable, odd and even weeks, rooms, exams, coursework, attendance and grades."),
       ("Teaching", "Classes you teach, a year plan of units and hours, lesson plans for each lesson, and tests on the calendar."),
       ("The Notebook", "A full editor for lecture notes and articles, with headings, tables, callouts and timelines."),
       ("Sources and citations", "Keep your sources once and cite them in Chicago style or others. The bibliography follows."),
-      ("Highlights", "Highlight in Curoread and send the passage to a note, with its citation."),
+      ("Highlights", "Highlight in Library and send the passage to a note, with its citation."),
       ("Readings and homework", "Each course keeps its reading list and homework, and the overdue ones come to Home.")],
      [], ["Notes for the desktop"]),
     ("documents", "Documents", "Worksheets, articles and real PDFs",
@@ -63,69 +63,69 @@ PLUGINS = [
       ("Your details once", "Name, school or institution are filled in for you."),
       ("Templates", "Start from one of yours and change only what is new."),
       ("Real PDFs", "Print, send or keep them. They are files in your Explorer.")],
-     ["Curodemic, for sources and citations in documents"], []),
-    ("purse", "Purse", "Accounts, spending and limits",
-     "Purse", "Purse shows where your money went this month, in a few calm lines. Write a payment in seconds on the phone and see the year when you want it.",
+     ["Scholar, for sources and citations in documents"], []),
+    ("purse", "Money", "Accounts, spending and limits",
+     "Money", "Money shows where your money went this month, in a few calm lines. Write a payment in seconds on the phone and see the year when you want it.",
      "purse-insights", "Insights shows the months of the year and where the money went.",
      [("One month at a glance", "Income, spending, what is left and what went into savings."),
       ("Accounts", "Bank, savings, cash and credit cards, each with its balance and trend."),
       ("Tags and limits", "Tag spending and set a monthly limit for the tags that matter."),
       ("Insights", "Each month of the year, and the tags that took the most.")],
-     [], ["Purse for Android"]),
-    ("curotrack", "Curotrack", "Lists of what you read, watch, hear and play",
-     "Curotrack", "Curotrack keeps the lists of the things you love: books, comics, films, series, anime, music and games, with what you finished, what you are on and what is next.",
-     "curotrack", "Curotrack's Home: what you are on, your authors and what changed lately.",
+     [], ["Money for Android"]),
+    ("curotrack", "Tracker", "Lists of what you read, watch, hear and play",
+     "Tracker", "Tracker keeps the lists of the things you love: books, comics, films, series, anime, music and games, with what you finished, what you are on and what is next.",
+     "curotrack", "Tracker's Home: what you are on, your authors and what changed lately.",
      [("Everything in one list", "Books, manga, comics, films, series, anime, games and albums, each with its own kind of progress."),
       ("Status and scores", "Planned, in progress, on hold, finished or dropped, with a score in the scale you like."),
       ("Collections", "Your own shelves, by space, genre or anything else."),
       ("Details found for you", "Covers and details looked up from public sources when you ask, never without it."),
       ("Stats", "What you finished each month, and how this year compares with last."),
-      ("The players", "Curoread, Curofinn, Curosound and Curocast open what Curotrack lists; games are tracked in Curotrack itself.")],
+      ("The players", "Library, Movies, Music and Feeds open what Tracker lists; games are tracked in Tracker itself.")],
      [], []),
-    ("curoread", "Curoread", "Books, comics and manga to read",
-     "Curoread", "Curoread is the reader for the books, comics and manga on your server. It remembers your page on every device.",
+    ("curoread", "Library", "Books, comics and manga to read",
+     "Library", "Library is the reader for the books, comics and manga on your server. It remembers your page on every device.",
      None, "",
      [("A reader for each kind", "EPUB and PDF books, comics and manga page by page."),
       ("Your place, everywhere", "Stop on the phone and go on at the desk."),
-      ("Highlights", "Mark passages as you read. With Curodemic on, send them to a note with their citation."),
+      ("Highlights", "Mark passages as you read. With Scholar on, send them to a note with their citation."),
       ("Read aloud", "Have a book read to you by a voice that runs on your own server."),
       ("A home that encourages", "What you are reading, your streak and what you finished, with no pressure.")],
-     ["Curotrack"], ["Read for Android", "Library for the desktop"]),
-    ("curofinn", "Curofinn", "Anime, films and series to watch",
-     "Curofinn", "Curofinn plays the films, series and anime you keep on your server, and marks the episode you watched in Curotrack.",
+     ["Tracker"], ["Library for Android", "Library for the desktop"]),
+    ("curofinn", "Movies", "Anime, films and series to watch",
+     "Movies", "Movies plays the films, series and anime you keep on your server, and marks the episode you watched in Tracker.",
      None, "",
      [("Series like albums", "Seasons and episodes laid out the way you would expect."),
       ("Continue watching", "Pick up where you stopped."),
       ("Collections", "Your own lists, and a Watching list that fills itself.")],
-     ["Curotrack"], ["Movie for Android"]),
-    ("curosound", "Curosound", "Your music, with lyrics",
-     "Curosound", "Curosound is a player and a keeper for your own music. Albums, artists and playlists, with synced lyrics and good covers.",
+     ["Tracker"], ["Movies for Android"]),
+    ("curosound", "Music", "Your music, with lyrics",
+     "Music", "Music is a player and a keeper for your own music. Albums, artists and playlists, with synced lyrics and good covers.",
      None, "",
      [("Your library, tidy", "Fix tags, covers and loudness, and find songs that are missing details."),
       ("Synced lyrics", "Words that follow the song, full screen if you like."),
       ("Plays that count", "A play counts only when most of the song was heard."),
       ("Replay", "Your year in music as a short printable summary."),
       ("Guess the song", "A small game with your own library.")],
-     ["Curotrack"], ["Sound for Android", "Music for the desktop"]),
-    ("curocast", "Curocast", "Feeds, saved links and podcasts",
-     "Curocast", "Curocast follows the sites and podcasts you care about. New articles wait in Unread, sorted by the keywords you choose.",
-     "curocast", "Curocast with an article open: feeds by keyword on the left, the reading pane on the right.",
+     ["Tracker"], ["Music for Android", "Music for the desktop"]),
+    ("curocast", "Feeds", "Feeds, saved links and podcasts",
+     "Feeds", "Feeds follows the sites and podcasts you care about. New articles wait in Unread, sorted by the keywords you choose.",
+     "curocast", "Feeds with an article open: feeds by keyword on the left, the reading pane on the right.",
      [("Feeds by keyword", "Group what you follow as History, Teaching or anything else."),
       ("Saved and Links", "Keep an article for later, or save a link you found anywhere."),
       ("Podcasts", "Follow a show, listen in the browser, and your place is kept to the second."),
       ("Quiet by design", "A new feed shows its newest few articles, not a flood.")],
-     ["Curotrack"], ["Curocast for Android"]),
+     ["Tracker"], ["Feeds for Android"]),
 ]
 
 PRIVACY = """
 <h2>Your data stays with you</h2>
-<p>Curo runs on a server you own or rent. Your tasks, notes, money and media are stored there and nowhere else. There is no Curo cloud and no account with us: there is nothing for your data to be sent to.</p>
+<p>Curodesk runs on a server you own or rent. Your tasks, notes, money and media are stored there and nowhere else. There is no Curodesk cloud and no account with us: there is nothing for your data to be sent to.</p>
 <h2>Nothing is shared without an account</h2>
-<p>Curo has no public links. Nothing in it can be opened by someone who does not have an account on your server.</p>
+<p>Curodesk has no public links. Nothing in it can be opened by someone who does not have an account on your server.</p>
 <h2>Looking things up</h2>
-<p>When you ask Curo to find details for a book or a film, it asks a public source, such as Open Library, for that one title. It never sends your lists. You can switch these lookups off.</p>
+<p>When you ask Curodesk to find details for a book or a film, it asks a public source, such as Open Library, for that one title. It never sends your lists. You can switch these lookups off.</p>
 <h2>The AI connector</h2>
-<p>If you connect an AI assistant to Curo, it can read and write your notes and tasks through your own server, with a token you create and can revoke. It can never delete anything.</p>
+<p>If you connect an AI assistant to Curodesk, it can read and write your notes and tasks through your own server, with a token you create and can revoke. It can never delete anything.</p>
 <h2>This website</h2>
 <p>This site has no analytics, no trackers, no cookies and no web fonts. It is a set of plain pages.</p>
 <h2>The phone apps</h2>
@@ -135,21 +135,21 @@ PRIVACY = """
 """
 
 ABOUT = """
-<h2>Why Curo exists</h2>
+<h2>Why Curodesk exists</h2>
 <p>Most of us keep our days in a dozen apps: a to-do list here, a calendar there, notes in a third, a reading tracker, a budget app, a music service. Each one rents us a corner of our own lives.</p>
-<p>Curo puts those corners back in one place that you own. It starts as a secretary, because the day comes first, and grows only as far as you want it to.</p>
+<p>Curodesk puts those corners back in one place that you own. It starts as a secretary, because the day comes first, and grows only as far as you want it to.</p>
 <h2>The name</h2>
-<p>Curo comes from curator: someone who looks after a collection with care. Hence the tagline, <em>Curate what's yours.</em></p>
+<p>Curodesk joins three words: <em>curo</em>, from curator, someone who looks after a collection with care; <em>kuro</em>, black in Japanese; and the desk where a secretary works. Hence the tagline, <em>Curate what's yours.</em></p>
 <h2>What we believe</h2>
 <ul>
 <li><strong>Calm over clever.</strong> Fewer buttons, quieter pages, no edit modes. Things are simply editable.</li>
-<li><strong>Your files are real files.</strong> Notes are Markdown, books are EPUBs, music is music. If Curo disappeared tomorrow, your files would still open.</li>
+<li><strong>Your files are real files.</strong> Notes are Markdown, books are EPUBs, music is music. If Curodesk disappeared tomorrow, your files would still open.</li>
 <li><strong>Off means gone, not lost.</strong> Switch off what you do not use. Its data stays and comes back when you switch it on.</li>
-<li><strong>It should run for a year without you.</strong> Curo looks after itself, makes its own backups and keeps working without updates.</li>
+<li><strong>It should run for a year without you.</strong> Curodesk looks after itself, makes its own backups and keeps working without updates.</li>
 <li><strong>Nothing public, ever.</strong> There are no share links to leak.</li>
 </ul>
 <h2>Where it came from</h2>
-<p>Curo is the successor of Curodav, a self-hosted secretary that grew plugin by plugin. Curo rebuilds it as a small shell with everything else as a plugin, and counts its versions from 6. If you ran Curodav, Curo can bring all of your data over.</p>
+<p>Curodesk is the successor of Curodav, a self-hosted secretary that grew plugin by plugin. It was called Curo until its first stable release, Curo 6, and under the hood it still is. Curodesk rebuilds Curodav as a small shell with everything else as a plugin, and counts its versions from 6. If you ran Curodav, Curodesk can bring all of your data over.</p>
 <h2>Free software</h2>
-<p>Curo is free software under the GNU Affero General Public License 3.0. You can read, change and share the code. There is no paid edition.</p>
+<p>Curodesk is free software under the GNU Affero General Public License 3.0. You can read, change and share the code. There is no paid edition.</p>
 """

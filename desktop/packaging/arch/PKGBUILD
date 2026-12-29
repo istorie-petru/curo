@@ -4,7 +4,7 @@ pkgbase=curo-desktop
 pkgname=(curo-desktop curo-notes curo-library)
 pkgver=0.1.0
 pkgrel=1
-pkgdesc="Curo for GNOME: Secretary (today, calendar, tasks, volumes and syncing) and Music, with the background service"
+pkgdesc="Curodesk for GNOME: Secretary (today, calendar, tasks, volumes and syncing) and Music, with the background service"
 arch=('any')
 url="https://github.com/istorie-petru/curo"
 license=('AGPL-3.0-or-later')
@@ -38,7 +38,7 @@ package_curo-desktop() {
 # Notes: notes, the journal, sources, citations and highlights, and the text window (Curonote and Curodemic before Curo 6).
 # Its code ships in curo-desktop; this adds the launcher, the icon and GtkSourceView.
 package_curo-notes() {
-  pkgdesc="Notes for Curo: notes, the journal, sources, citations and highlights over your synced Curo Notes, PDFs from the server"
+  pkgdesc="Notes for Curodesk: notes, the journal, sources, citations and highlights over your synced Notes folder, PDFs from the server"
   depends=("curo-desktop=$pkgver-$pkgrel" 'gtksourceview5' 'python-gobject' 'libadwaita>=1:1.7')
   optdepends=('libspelling: spell checking in the text window')
   provides=('curo-curodemic' 'curo-curonote')
@@ -52,7 +52,7 @@ package_curo-notes() {
 
 # Library: books, articles, comics and manga from Curo (Curoread before Curo 6). Its code ships in curo-desktop.
 package_curo-library() {
-  pkgdesc="Library for Curo: books, articles, comics and manga from your Curo, read here and kept for offline"
+  pkgdesc="Library for Curodesk: books, articles, comics and manga from your Curodesk, read here and kept for offline"
   depends=("curo-desktop=$pkgver-$pkgrel" 'python-gobject' 'libadwaita>=1:1.7')
   provides=('curo-curoread')
   replaces=('curo-curoread')

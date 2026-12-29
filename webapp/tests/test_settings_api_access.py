@@ -47,7 +47,7 @@ def test_connecting_an_app_makes_its_token_and_shows_the_qr_code(client):
     assert 'settings-field-label">Read\n' not in page and 'settings-field-label">Purse' not in page
     from markupsafe import Markup
     assert isinstance(access_tokens.label("plack"), Markup)  # an app's name is never translated (Read is not "Citește")
-    assert page.count("Not connected") == 6 and "Connect another phone" in page and "Curo Media" not in page
+    assert page.count("Not connected") == 6 and "Connect another phone" in page and "Curodesk Media" not in page
     assert "Connected · Not used yet" in page and "Reads media" not in page  # one short line; what it may do shows only once changed (rework 2026-12-29)
     with _conn(client) as conn:
         (token,) = [t for t in access_tokens.list_tokens(conn) if access_tokens.app_of(t) == "plack"]
@@ -79,7 +79,7 @@ def test_an_old_media_token_stays_listed_until_removed(client):
     with _conn(client) as conn:
         access_tokens.create_app_token(conn, "media")
     page = client.get("/settings/connections/phones").text
-    assert "Curo Media" in page and page.index("No longer made") < page.index("Curo Media")
+    assert "Curodesk Media" in page and page.index("No longer made") < page.index("Curodesk Media")
     assert "Connect another phone" not in page.split("No longer made", 1)[1]  # an old app is only removed, never connected again
 
 

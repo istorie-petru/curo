@@ -31,7 +31,7 @@ _ESCAPE = {"\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "&": r"\&", "%": r
            "~": r"\textasciitilde{}", "^": r"\^{}"}
 _UNESCAPE = [(r"\textbackslash{}", "\\"), (r"\textasciitilde{}", "~"), (r"\^{}", "^"), (r"\{", "{"), (r"\}", "}"), (r"\&", "&"),
              (r"\%", "%"), (r"\$", "$"), (r"\#", "#"), (r"\_", "_")]
-HEADER = ("% Curo Sources: the works your notes cite. Curo keeps this file; you may edit it here or in Zotero or JabRef.\n"
+HEADER = ("% Curodesk Sources: the works your notes cite. Curodesk keeps this file; you may edit it here or in Zotero or JabRef.\n"
           "% The key of an entry is the handle notes cite it by: [@key, page].\n")
 
 

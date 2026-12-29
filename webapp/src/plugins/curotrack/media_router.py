@@ -462,7 +462,7 @@ async def upload_cover(uid: str, cover: UploadFile | None = File(None), x_reques
     data = await cover.read(_CROPPED_COVER_MAX + 1) if cover is not None else b""
     webp = media_metadata.to_webp(data) if data and len(data) <= _CROPPED_COVER_MAX else None
     if webp is None:
-        return validation_response({"field": "cover", "message": "That file is not an image Curo can read"}, x_requested_with, f"/library/{uid}")
+        return validation_response({"field": "cover", "message": "That file is not an image Curodesk can read"}, x_requested_with, f"/library/{uid}")
     db.set_cover(conn, uid, webp, "custom")
     media_books.push(conn, uid)
     return respond(x_requested_with, f"/library/{uid}")
@@ -981,7 +981,7 @@ def export_media(what: str, conn=Depends(get_db)):
 async def import_media(file: UploadFile | None = File(None), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
     data = await file.read(20 * 1024 * 1024 + 1) if file is not None and file.filename else b""
     if not data or len(data) > 20 * 1024 * 1024:
-        return validation_response({"field": "file", "message": "Choose a MyAnimeList XML, Letterboxd CSV or Curo JSON file up to 20 MB"}, x_requested_with, DATA_SETTINGS)
+        return validation_response({"field": "file", "message": "Choose a MyAnimeList XML, Letterboxd CSV or Curodesk JSON file up to 20 MB"}, x_requested_with, DATA_SETTINGS)
     try:
         added, updated = media_exchange.import_file(conn, data, file.filename)
     except (ValueError, UnicodeDecodeError, ET.ParseError) as exc:

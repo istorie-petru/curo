@@ -152,7 +152,7 @@ def set_cover(conn: sqlite3.Connection, uid: str, data: bytes) -> dict[str, Any]
         raise KeyError(uid)
     webp = media_metadata.to_webp(data) if data and len(data) <= COVER_MOST else None
     if webp is None:
-        raise ValueError("That file is not a picture Curo can read")
+        raise ValueError("That file is not a picture Curodesk can read")
     db.set_cover(conn, uid, webp, "custom")
     media_books.push(conn, uid)
     return item(conn, uid)

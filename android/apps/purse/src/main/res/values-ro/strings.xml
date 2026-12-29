@@ -143,7 +143,7 @@
     <string name="account_2">Contul %1$s</string>
     <string name="the_server_refused_it">Serverul a refuzat</string>
     <string name="the_server_did_not_accept_the_token">Serverul nu a acceptat tokenul</string>
-    <string name="this_token_is_not_for_purse_make_a_new_code">Tokenul nu este pentru Money: fă un cod nou în Curo, Setări, Conexiuni</string>
+    <string name="this_token_is_not_for_purse_make_a_new_code">Tokenul nu este pentru Money: fă un cod nou în Curodesk, Setări, Conexiuni</string>
     <string name="finance_is_off_on_the_server_or_the_server">Money este oprit pe server sau serverul este mai vechi decât aplicația</string>
     <string name="widget_add">O atingere ca să notezi bani</string>
     <string name="widget_month">Cheltuit și câștigat luna aceasta</string>

@@ -720,3 +720,21 @@ goes public when Curo 6 ships, so everything below points at the public address 
   for the new one in those rows right after the move, and at every later start while any row still names the old place (a dev
   build that moved before the fix). A song a scan already found again at the new path gives way to the old row, which keeps its
   id. Playlists, books (book_store) and films (video_files, video_places) keep paths relative to their folder and need nothing.
+
+## D48. Curodesk, and one plain name per part (2026-12-29)
+
+- István: the web plugins kept their Curo-prefixed names (Curonotes, Curotrack, Curoread...) while the phone and desktop apps
+  had plain ones, and those two sets already disagreed (Sound on the phone, Music on the desktop). "Curodav" as the core's
+  name also confused people, since it was the old app's.
+- He settled one name per part, the same on the web, the phone and the desktop: Secretary (curodav), Notes (curonotes),
+  Scholar (curodemic), Documents, Money (purse), Tracker (curotrack), Library (curoread), Movies (curofinn), Music
+  (curosound), Feeds (curocast) and Art (pineart). Mini stays the name of Secretary's phone app. This replaces "Purse
+  everywhere" and the phone names Read, Movie and Sound.
+- The app is called **Curodesk** (his pick, 2026-12-29): curo from curator, kuro (black in Japanese) and a secretary's desk.
+  "Curo" alone had only a dead namesake on GitHub, but Curodesk had none at all; Blackdesk and KuroiDesk were taken.
+- Only what people see changes. Under the hood everything stays `curo`, because it is short: plugin keys, databases and
+  their folders, page and API addresses, `curo-ctl` and `curo-update`, packages, `org.curo.*` app ids, the phone's account,
+  the desktop's sync folder, cookies, user agents, the server's `name` in `/api/v1/server` (the phone contract checks it) and
+  the two-step issuer (an authenticator keeps the name it was given).
+- In Romanian the plain names translate (Muzică, Fluxuri, Bibliotecă, Notițe, Bani, Filme, Artă, Secretariat); Tracker and
+  Scholar stay as they are. The phone launcher names stay English, as before.

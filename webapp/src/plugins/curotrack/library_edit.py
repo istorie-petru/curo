@@ -148,7 +148,7 @@ def _change(conn: sqlite3.Connection, uid: str, field: str, value: Any) -> tuple
     if field == "language":
         new = book_speech.language_code(_text(value, 40))
         if _text(value, 40) and not new:
-            raise ValueError(f"{value} is not a language Curo knows")
+            raise ValueError(f"{value} is not a language Curodesk knows")
         old = e.get("language") or ""
         if new != old:
             db.set_edition_language(conn, _edition(conn, uid)["uid"], new)

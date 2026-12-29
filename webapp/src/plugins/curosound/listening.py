@@ -326,7 +326,7 @@ def set_picture(conn: sqlite3.Connection, uid: str, data: bytes) -> None:
                 img.convert("RGB").save(out, format="JPEG", quality=85)
                 stored, stamp = out.getvalue(), uuid.uuid4().hex[:10]
         except Exception:
-            raise ValueError("That file is not a picture Curo can read") from None
+            raise ValueError("That file is not a picture Curodesk can read") from None
     conn.execute("UPDATE music_playlists SET picture = ?, picture_at = ?, updated_at = ? WHERE uid = ?", (stored, stamp, _now(), uid))
     conn.commit()
 

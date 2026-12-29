@@ -25136,7 +25136,7 @@
  },
  "info": {
   "description": "Everything under /api/v1 needs `Authorization: Bearer` with a token from Settings, Connections, API access. Errors are {\"detail\": {\"error\", \"message\"}}.",
-  "title": "Curo API",
+  "title": "Curodesk API",
   "version": "1"
  },
  "openapi": "3.1.0",

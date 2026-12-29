@@ -327,7 +327,7 @@
  "JPEG, PNG, HEIC, RAW, MP4, MOV and more": "JPEG, PNG, HEIC, RAW, MP4, MOV și altele",
  "A zip bundle: notes, spreadsheets and calendars": "O arhivă zip: notițe, tabele și calendare",
  "A Markdown note": "O notiță Markdown",
- "Curo does not know this file. It reads .ics, .vcf, .md, .zip, its own .csv export and a data.json backup.": "Curo nu cunoaște acest fișier. Citește .ics, .vcf, .md, .zip, propriul export .csv și o copie data.json.",
+ "Curodesk does not know this file. It reads .ics, .vcf, .md, .zip, its own .csv export and a data.json backup.": "Curodesk nu cunoaște acest fișier. Citește .ics, .vcf, .md, .zip, propriul export .csv și o copie data.json.",
  "New event": "Eveniment nou",
  "Time for %(a)s": "Timp pentru %(a)s",
  "Work": "muncă",

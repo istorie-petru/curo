@@ -78,7 +78,7 @@ def cmd_pair(a) -> None:
     print("Connecting works only at home, on the same network as your server.")
     print("On the server: Settings, Connections, Computers, Show a code.")
     code = a.code or input("Code: ").strip()
-    password = getpass.getpass("Your Curo password: ")
+    password = getpass.getpass("Your Curodesk password: ")
     try:
         got = connecting.connect(server, code, password, a.name)
     except Unreachable as exc:
@@ -149,7 +149,7 @@ def cmd_restart(a) -> None:
     if done.returncode != 0:
         print(done.stderr.strip() or f"Could not restart {SERVICE}")
         raise SystemExit(1)
-    print(f"Curo's service restarted ({_unit_state()})")
+    print(f"Curodesk's service restarted ({_unit_state()})")
 
 
 def cmd_status(a) -> None:
@@ -158,7 +158,7 @@ def cmd_status(a) -> None:
     cfg = config.load()
     st = service.read_status()
     cache = _cache()
-    print(f"Curo for GNOME {__version__}")
+    print(f"Curodesk for GNOME {__version__}")
     print(f"Server:   {cfg.server or 'not paired'}")
     print(f"Service:  {_unit_state()}, {st.get('message', 'not running')}" + (f" (updated {st['updated'][11:16]})" if st.get("updated") else "")
           + "   (curo restart restarts it)")
@@ -196,7 +196,7 @@ def cmd_sync(a) -> None:
         from . import connect as connecting
 
         if connecting.removed_on_server():
-            raise SystemExit("This computer was removed in Curo. At home, connect again: curo pair") from None
+            raise SystemExit("This computer was removed in Curodesk. At home, connect again: curo pair") from None
         raise SystemExit(f"The server refused this computer's connection: {exc}") from None
     p = out["pushed"]
     pulled = out["pulled"]
@@ -333,7 +333,7 @@ def cmd_storage(a) -> None:
             print(f"    {size_words(size):>9}  {name}")
         for name in row["server_only"]:
             print(f"    on the server only: {name}")
-    print(f"Curo Bin {size_words(info['bin_bytes'])} (kept 90 days)")
+    print(f"Curodesk Bin {size_words(info['bin_bytes'])} (kept 90 days)")
     used = round(100 * info["disk_used_share"])
     print(f"Disk: {size_words(info['disk_free'])} free of {size_words(info['disk_total'])} ({used}% used)"
           + ("  Almost full: keep some parts on the server only." if info["warn"] else ""))
@@ -410,7 +410,7 @@ PACKAGED_UNIT = Path("/usr/lib/systemd/user/curo-desktop.service")
 UNIT_MARK = "# Written by curo for a source checkout; the packages bring their own unit."
 UNIT = UNIT_MARK + """
 [Unit]
-Description=Curo for GNOME (sync, calendar and contacts, folders, reminders)
+Description=Curodesk for GNOME (sync, calendar and contacts, folders, reminders)
 After=graphical-session.target network-online.target
 PartOf=graphical-session.target
 StartLimitIntervalSec=0
@@ -471,7 +471,7 @@ def _ours(unit: Path) -> bool:
         text = unit.read_text()
     except OSError:
         return False
-    return UNIT_MARK in text or ("Description=Curo for GNOME" in text and "service run" in text)
+    return UNIT_MARK in text or ("Description=Curodesk for GNOME" in text and "service run" in text)
 
 
 def _gui(name: str, module: str, args: list[str] | None = None) -> None:
@@ -508,17 +508,17 @@ def cmd_tui(a) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    p = argparse.ArgumentParser(prog="curo", description="Curo for GNOME. With no command, opens the text interface.")
+    p = argparse.ArgumentParser(prog="curo", description="Curodesk for GNOME. With no command, opens the text interface.")
     p.add_argument("--version", action="version", version=f"curo {__version__}")
     sub = p.add_subparsers(dest="cmd")
-    s = sub.add_parser("pair", help="connect this computer to your Curo, at home, with one code")
+    s = sub.add_parser("pair", help="connect this computer to your Curodesk, at home, with one code")
     s.add_argument("server", nargs="?", default="")
     s.add_argument("--code", default="", help="the code from Settings, Connections, Computers (asked when left out)")
     s.add_argument("--name", default="")
     s.set_defaults(fn=cmd_pair)
     sub.add_parser("unpair", help="disconnect this computer, here and on the server").set_defaults(fn=cmd_unpair)
     sub.add_parser("status", help="the service, the server, each volume").set_defaults(fn=cmd_status)
-    sub.add_parser("restart", help="restart Curo's background service").set_defaults(fn=cmd_restart)
+    sub.add_parser("restart", help="restart Curodesk's background service").set_defaults(fn=cmd_restart)
     sub.add_parser("reseal", help="move the device key into your own seal, so sync never asks your password").set_defaults(fn=cmd_reseal)
     s = sub.add_parser("urgency", help="what stopped sync after a change far beyond the usual, and the answer")
     s.add_argument("choice", nargs="?", choices=("restore", "keep", "disconnect", "later"))

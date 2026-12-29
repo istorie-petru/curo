@@ -10,7 +10,7 @@ import subprocess
 import threading
 from typing import Callable
 
-APP = "Curo"
+APP = "Curodesk"
 
 
 def available() -> bool:

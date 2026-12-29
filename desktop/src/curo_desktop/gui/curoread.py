@@ -728,7 +728,7 @@ class BookReader(Adw.NavigationPage):
 
     def failed(self, err: Exception) -> None:
         if isinstance(err, library.NotConnected):
-            self.say("network-offline-symbolic", "Not Connected", "Pair this computer with Curo in Secretary to read from the server.")
+            self.say("network-offline-symbolic", "Not Connected", "Pair this computer with Curodesk in Secretary to read from the server.")
         elif isinstance(err, library.Offline):
             self.say("network-offline-symbolic", "Server Not Reached",
                      "Books kept offline open without it: use Keep Offline from a book's menu while connected.")
@@ -914,7 +914,7 @@ class BookReader(Adw.NavigationPage):
 
         def done(b, err) -> None:
             if err is not None:
-                self.win.toast("Bookmarks need Curo: " + str(err)[:60])
+                self.win.toast("Bookmarks need Curodesk: " + str(err)[:60])
                 return
             self.win.toast("Bookmarked")
             self.reading.setdefault("bookmarks", []).append(b)
@@ -925,7 +925,7 @@ class BookReader(Adw.NavigationPage):
     def drop_bookmark(self, b: dict[str, Any]) -> None:
         def done(_r, err) -> None:
             if err is not None:
-                self.win.toast("Bookmarks need Curo: " + str(err)[:60])
+                self.win.toast("Bookmarks need Curodesk: " + str(err)[:60])
                 return
             self.reading["bookmarks"] = [x for x in self.reading.get("bookmarks") or [] if x.get("uid") != b.get("uid")]
             self.fill_marks()
@@ -948,7 +948,7 @@ class BookReader(Adw.NavigationPage):
 
         def done(hits, err) -> None:
             if err is not None:
-                self.found_stack.get_child_by_name("none").set_title("Not Found" if isinstance(err, LookupError) else "Finding Needs Curo")
+                self.found_stack.get_child_by_name("none").set_title("Not Found" if isinstance(err, LookupError) else "Finding Needs Curodesk")
                 self.found_stack.set_visible_child_name("none")
                 return
             for h in hits:
@@ -1649,18 +1649,18 @@ class Win(Adw.ApplicationWindow):
     def loaded_shelf(self, err: Exception | None, quiet: bool = False) -> None:
         if err is not None:
             if self.loaded:  # what is shown stays
-                self.board.note("Offline", "Library shows the list it kept and refreshes once Curo answers.", key="offline")
+                self.board.note("Offline", "Library shows the list it kept and refreshes once Curodesk answers.", key="offline")
                 return
             if isinstance(err, library.NotConnected):
-                self.say("network-offline-symbolic", "Not Connected", "Open Curo", self.open_curo)
+                self.say("network-offline-symbolic", "Not Connected", "Open Curodesk", self.open_curo)
             elif isinstance(err, library.ConnectAgain):
-                self.say("dialog-password-symbolic", "Connect This Computer Again", "Open Curo", self.open_curo)
+                self.say("dialog-password-symbolic", "Connect This Computer Again", "Open Curodesk", self.open_curo)
             else:
                 self.say("network-offline-symbolic", "Server Not Reached", "Try Again", self.refresh)
             return
         self.loaded = True
         if not self.shelf.fresh:  # one card in the bell, not a toast each time (DESIGN.md 30)
-            self.board.note("Offline", "Library shows the list it kept and refreshes once Curo answers.", key="offline")
+            self.board.note("Offline", "Library shows the list it kept and refreshes once Curodesk answers.", key="offline")
         else:
             self.board.drop("offline")
         self.banner.set_title(f"{self.shelf.held} entries are gone from the server" if self.shelf.held else "")
@@ -2125,7 +2125,7 @@ class Prefs(Adw.PreferencesDialog):
         offline = Adw.PreferencesGroup(title="Offline")
         self.folder_row = Adw.ActionRow(title="Folder", subtitle=esc(str(files.folder())), activatable=True)
         # back to Curo's own folder in one click, as Sound and Notes (István, 2026-12-27: a custom folder never reset)
-        self.folder_reset = Gtk.Button(icon_name="edit-undo-symbolic", tooltip_text="Use Curo's Own Folder", valign=Gtk.Align.CENTER,
+        self.folder_reset = Gtk.Button(icon_name="edit-undo-symbolic", tooltip_text="Use Curodesk's Own Folder", valign=Gtk.Align.CENTER,
                                        css_classes=["flat"], visible=bool(config.load().curoread_folder))
         self.folder_reset.connect("clicked", lambda _b: self.use_folder(""))
         self.folder_row.add_suffix(self.folder_reset)

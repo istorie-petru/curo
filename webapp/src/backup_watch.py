@@ -258,7 +258,7 @@ def disk_problem(backup_dir: Path, path: Path) -> str:
     if not (path / MARKER).is_file():
         return f"The second disk is not there ({path} has no {MARKER}): is it mounted?"
     if not os.access(path, os.W_OK):
-        return f"Curo may not write to {path}"
+        return f"Curodesk may not write to {path}"
     try:
         same = _same_disk(path, Path(backup_dir))
     except OSError as exc:
