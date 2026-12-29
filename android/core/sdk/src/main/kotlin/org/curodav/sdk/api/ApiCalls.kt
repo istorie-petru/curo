@@ -702,6 +702,12 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** MusicBrainz's candidates for a song recognised by its sound (AcoustID). */
     suspend fun musicCareIdentify(track_id: String): MusicFoundSongs = read(send("GET", "media/music/care/identify/${track_id.encodeURLPathPart()}"))
 
+    /** A round of imports is over: what new songs start in the background (artist countries, loudness) runs once. */
+    suspend fun musicCareImportDone() { send("POST", "media/music/care/import/done") }
+
+    /** Import a song: it goes straight into the music with the details it carries, filed by Library care's folder and file name patterns; its details are changed afterwards in Library care. Send the files of a round one after another (two at a time is fine), then call import/done once. */
+    suspend fun musicCareImportSong(file: ApiFile): src__api_models__music_care__MusicImported = read(send("POST", "media/music/care/import", content = form("file" to file)))
+
     /** Job */
     suspend fun musicCareJob(): MusicJob = read(send("GET", "media/music/care/job"))
 
@@ -802,7 +808,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     suspend fun musicGenreList(): MusicGenreList = read(send("GET", "media/music/genres"))
 
     /** A new playlist from an M3U or M3U8 file of any player. */
-    suspend fun musicImportPlaylist(file: ApiFile): MusicImported = read(send("POST", "media/music/playlists/import", content = form("file" to file)))
+    suspend fun musicImportPlaylist(file: ApiFile): src__api_models__music__MusicImported = read(send("POST", "media/music/playlists/import", content = form("file" to file)))
 
     /** Body: {"on": false}. Whether Japanese, Korean, Chinese and Cyrillic show in Latin letters (web and phone). */
     suspend fun musicLetters(body: MusicSwitchBody): MusicLetters = read(send("PUT", "media/music/letters", content = JSON.encodeToString(body), kind = ContentType.Application.Json))

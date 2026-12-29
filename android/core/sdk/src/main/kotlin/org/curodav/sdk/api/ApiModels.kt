@@ -1797,11 +1797,12 @@ data class MediaAddBody(
     val folder: MangaFolderBody? = null,
 )
 
-/** `file` comes with a film or an episode sent as a file; the counts with a manga folder. */
+/** `file` comes with a film or an episode sent as a file; the counts with a manga folder. `same`: that very file was there already, and nothing was added. */
 @Serializable
 data class MediaAdded(
     val uid: String = "",
     val file: String = "",
+    val same: Boolean = false,
     val chapters: Long = 0,
     val added: Long = 0,
     val moved: Long = 0,
@@ -2850,16 +2851,6 @@ data class MusicGenreSuggestion(
 @Serializable
 data class MusicGenresBody(
     val genres: List<String>?,
-)
-
-/** `missing` names at most 50 of the `missing_count` songs that were not found. */
-@Serializable
-data class MusicImported(
-    val uid: String = "",
-    val name: String = "",
-    val found: Long = 0,
-    val missing: List<String> = emptyList(),
-    val missing_count: Long = 0,
 )
 
 /** A sent song that waits under `token` until it is added. `same` is a song already in the music that looks like it. */
@@ -5151,4 +5142,27 @@ data class WorksBody(
 @Serializable
 data class Written(
     val written: Long = 0,
+)
+
+/** `missing` names at most 50 of the `missing_count` songs that were not found. */
+@Serializable
+data class src__api_models__music__MusicImported(
+    val uid: String = "",
+    val name: String = "",
+    val found: Long = 0,
+    val missing: List<String> = emptyList(),
+    val missing_count: Long = 0,
+)
+
+/** A song imported with its own details, now in the music at `path`. `same`: the file was in the music already, byte for byte, and was not added twice; the answer is that song. */
+@Serializable
+data class src__api_models__music_care__MusicImported(
+    val id: Long = 0,
+    val uid: String? = null,
+    val path: String = "",
+    val title: String = "",
+    val artist: String = "",
+    val album: String = "",
+    val albumartist: String = "",
+    val same: Boolean = false,
 )

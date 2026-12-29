@@ -590,3 +590,29 @@ def test_a_song_a_match_made_into_another_is_found_and_put_back(client, monkeypa
     assert client.get("/api/v1/media/music/care/wrong-matches").json()["songs"] == []
     _undo_last(client)  # putting back is itself one change that can be undone
     assert _tracks(client)["in/a.mp3"]["title"] == "Ploaia"
+
+
+def _import(client, path):
+    got = client.post("/api/v1/media/music/care/import", files={"file": (path.name, path.read_bytes(), "audio/mpeg")}, headers=ORIGIN)
+    assert got.status_code == 201, got.text
+    return got.json()
+
+
+def test_an_import_puts_each_song_in_its_place_with_its_own_details_without_walking_the_music(client, tmp_path, monkeypatch):
+    """István 2026-12-29: quick add imports first, fast, with the files' own details; changes are made in Library care.
+    A whole scan after every song made many songs slower and slower: an import indexes only its own file."""
+    _song(tmp_path / "out" / "x1.mp3", title="Gone", artist="Lou", album="Late", track="4", date="2024")
+    _song(tmp_path / "out" / "no details.mp3")
+    with monkeypatch.context() as walk:
+        walk.setattr(music_care, "rescan", lambda conn: pytest.fail("an import walks no folder"))
+        walk.setattr(music_care.music, "scan", lambda *a, **k: pytest.fail("an import walks no folder"))
+        one = _import(client, tmp_path / "out" / "x1.mp3")
+        assert (one["path"], one["album"], one["artist"], one["same"]) == ("Lou/Late/04 - Gone.mp3", "Late", "Lou", False) and one["uid"]
+        bare = _import(client, tmp_path / "out" / "no details.mp3")
+        assert bare["title"] == "no details" and not bare["same"]
+        again = _import(client, tmp_path / "out" / "x1.mp3")  # the very same file: not a second copy
+        assert again["same"] and again["path"] == one["path"]
+        assert client.post("/api/v1/media/music/care/import/done", headers=ORIGIN).status_code == 204
+    songs = _tracks(client)
+    assert songs[one["path"]]["title"] == "Gone" and len([t for t in songs.values() if t["title"] == "Gone"]) == 1
+    assert client.post("/api/v1/media/music/care/import", files={"file": ("notes.txt", b"words", "text/plain")}, headers=ORIGIN).status_code == 422

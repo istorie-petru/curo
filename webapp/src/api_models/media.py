@@ -481,10 +481,12 @@ class MediaStarter(Model):
 
 
 class MediaAdded(Model):
-    """`file` comes with a film or an episode sent as a file; the counts with a manga folder."""
+    """`file` comes with a film or an episode sent as a file; the counts with a manga folder. `same`: that very file was there
+    already, and nothing was added."""
 
     uid: str
     file: str = ""
+    same: bool = False
     chapters: int = 0
     added: int = 0
     moved: int = 0

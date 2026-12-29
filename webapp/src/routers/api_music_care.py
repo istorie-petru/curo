@@ -171,6 +171,20 @@ def _cover(value) -> bytes | None:
     return cover
 
 
+@router.post("/import", status_code=201, response_model=m.MusicImported, operation_id="musicCareImportSong")
+def import_song(file: UploadFile = File(...), conn=Depends(_ready), token=Write):
+    """Import a song: it goes straight into the music with the details it carries, filed by Library care's folder and file
+    name patterns; its details are changed afterwards in Library care. Send the files of a round one after another (two at a
+    time is fine), then call import/done once."""
+    return _named(conn, _run(music_add.bring, conn, file.filename or "", file.file))
+
+
+@router.post("/import/done", status_code=204, operation_id="musicCareImportDone")
+def import_done(conn=Depends(_ready), token=Write):
+    """A round of imports is over: what new songs start in the background (artist countries, loudness) runs once."""
+    music_add.brought(conn)
+
+
 @router.post("/incoming", status_code=201, response_model=m.MusicIncoming, operation_id="musicCareReceiveSong")
 def receive_song(file: UploadFile = File(...), conn=Depends(_ready), token=Write):
     """Add a song, first step: the file waits aside and its own details come back to be checked."""
