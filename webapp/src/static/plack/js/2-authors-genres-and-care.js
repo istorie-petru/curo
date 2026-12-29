@@ -43,30 +43,15 @@
     } else box.append(h("span", {}, initials(name)));
     return box;
   }
-  let personInput = null;
-  function choosePersonPicture(name, anchor) {
-    if (!personInput) {
-      personInput = h("input", { type: "file", accept: "image/*", hidden: true });
-      document.body.append(personInput);
-      personInput.addEventListener("change", async () => {
-        let file = personInput.files[0];
-        const who = personInput.dataset.name;
-        personInput.value = "";
-        if (!file || !who) return;
-        file = await cd.crop(file, "square");
-        if (!file) return;
-        const form = new FormData();
-        form.append("name", who);
-        form.append("file", file, "picture.png");
-        try {
-          await call("mediaSetPersonPicture", undefined, form);
-          cd.toast(t("Picture saved"), { level: "quiet" });
-          await load();
-        } catch (e) { failed(); }
-      });
-    }
-    personInput.dataset.name = name;
-    cd.picture(personInput, anchor);
+  async function savePersonPicture(name, file) {
+    const form = new FormData();
+    form.append("name", name);
+    form.append("file", file, "picture.png");
+    try {
+      await call("mediaSetPersonPicture", undefined, form);
+      cd.toast(t("Picture saved"), { level: "quiet" });
+      await load();
+    } catch (e) { failed(); }
   }
   async function removePersonPicture(name) {
     const form = new FormData();
@@ -78,8 +63,7 @@
     } catch (e) { failed(); }
   }
   // The person's ⋯ (their page's title) and right click on them anywhere they stand as a circle.
-  const personEntries = (name, anchor) => [{ label: ownPicture(name) ? t("Change picture…") : t("Choose a picture…"), icon: "image", onSelect: () => setTimeout(() => choosePersonPicture(name, anchor)) },
-    ownPicture(name) ? { label: t("Remove picture"), icon: "image-off", onSelect: () => removePersonPicture(name) } : null].filter(Boolean);
+  const personEntries = (name) => pictureEntries("picture", "square", (file) => savePersonPicture(name, file), ownPicture(name) ? () => removePersonPicture(name) : null);
   const tintOf = (name) => "plk-tint-" + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 4);
   function counted(key) {
     const count = new Map();
@@ -876,6 +860,7 @@
     entries.push(item.own_details
       ? { label: t("Let lookups fill its details"), icon: "lock-open", onSelect: () => ownDetails(item, false) }
       : { label: t("Keep my own details"), icon: "lock", onSelect: () => ownDetails(item, true) });
+    entries.push(null, ...coverEntries(item));
     const r = route(), here = r.name === "collection" && collections().find((c) => c.uid === r.arg && !c.rules && c.entries.includes(item.uid));
     if (here) entries.push({ label: t("Remove from %(c)s", { c: here.name }), icon: "x", onSelect: () => removeFromCollection(here, item) });
     if (going) entries.push(null, { label: t("Remove reading progress"), icon: "rotate-ccw", onSelect: () => forgetPlace(item) });
@@ -908,34 +893,40 @@
     if (c) return ownEntries(c);
     return null; // an empty place: the browser's own menu (right click is for the thing under the pointer, István 2026-12-22)
   });
-  let coverInput = null;
-  function coverMenu(anchor, item) {
-    if (!coverInput) {
-      coverInput = h("input", { type: "file", accept: "image/*", hidden: true });
-      document.body.append(coverInput);
-      coverInput.addEventListener("change", async () => {
-        let file = coverInput.files[0];
-        const uid = coverInput.dataset.uid;
-        coverInput.value = "";
-        if (!file || !uid) return;
-        file = await cd.crop(file, "cover");
-        if (!file) return;
-        try {
-          await call("mediaSetCover", { uid }, { file });
-          cd.toast(t("Cover changed"), { level: "quiet" });
-          await load();
-        } catch (e) { failed(); }
+  // Pictures are changed from ⋯ menus (István 2026-12-29): Upload, From Pineart and, when there is one, Remove; never by a button
+  // inside a window. One hidden input serves them all; the last menu opened is the one whose choice arrives, cropped to `shape`.
+  let picInput = null, picSave = null, picShape = "square";
+  function pictureEntries(what, shape, save, remove) {
+    if (!picInput) {
+      picInput = h("input", { type: "file", accept: "image/*", hidden: true });
+      document.body.append(picInput);
+      picInput.addEventListener("change", async () => {
+        let file = picInput.files[0];
+        const done = picSave;
+        picInput.value = "";
+        if (!file || !done) return;
+        file = await cd.crop(file, picShape);
+        if (file) done(file);
       });
     }
-    coverInput.dataset.uid = item.uid;
-    const pick = (at) => cd.picture(coverInput, at);
-    if (!item.own_cover) { pick(anchor); return; }
-    cd.menu(anchor, [
-      { label: t("Change the cover"), icon: "image", onSelect: () => setTimeout(() => pick(anchor)) },
-      { label: t("Remove your cover"), icon: "x", onSelect: async () => {
-        try { await call("mediaClearCover", { uid: item.uid }); cd.toast(t("Your cover removed"), { level: "quiet" }); await load(); } catch (e) { failed(); }
-      } }], { label: t("Cover") });
+    picSave = save; picShape = shape;
+    return cd.pictureEntries(picInput, { what, remove });
   }
+  const coverEntries = (item) => pictureEntries("cover", "cover", async (file) => {
+    try { await call("mediaSetCover", { uid: item.uid }, { file }); cd.toast(t("Cover changed"), { level: "quiet" }); await load(); } catch (e) { failed(); }
+  }, item.own_cover ? async () => {
+    try { await call("mediaClearCover", { uid: item.uid }); cd.toast(t("Your cover removed"), { level: "quiet" }); await load(); } catch (e) { failed(); }
+  } : null);
+  const coverMenu = (anchor, item) => cd.menu(anchor, coverEntries(item), { label: t("Cover") });
+  // A collection's cover, saved at once; `after` runs once it is saved.
+  const collectionCoverEntries = (c, after) => {
+    const send = async (file, said) => {
+      const form = new FormData();
+      if (file) form.append("file", file, "picture.png");
+      try { await call("mediaCollectionPicture", { uid: c.uid }, form); cd.toast(said, { level: "quiet" }); await load(); if (after) after(); } catch (e) { failed(); }
+    };
+    return pictureEntries("cover", "square", (file) => send(file, t("Cover changed")), c.picture ? () => send(null, t("Cover removed")) : null);
+  };
   async function findOne(item) {
     try {
       const got = await call("mediaCareFind", undefined, { uids: [item.uid] });

@@ -1026,10 +1026,18 @@
   // One window makes and changes every collection, as Sound's playlist window. With `entries`, the new one holds them.
   function collectionWindow(c, entries) {
     const rules = Object.assign({}, (c && c.rules) || {});
-    let byRules = !!(c && c.rules), picture = null, dropPicture = false, sending = false, madeUid = "", made = false;
-    const typed = () => name.value.trim() || about.value.trim() || iconValue || picture || byRules;
+    let byRules = !!(c && c.rules), sending = false, madeUid = "", made = false;
+    const typed = () => name.value.trim() || about.value.trim() || iconValue || byRules;
+    const menu = c ? [] : null;
+    if (c) fillMenu();
     const m = cd.window({ title: c ? t("Edit collection") : t("New collection"), kind: c ? "view" : "new", canClose: () => c || made || !typed() || cd.confirm(t("Discard your changes?"), { confirmLabel: t("Discard") }), className: "plk-collection-window",
-      menu: c ? [{ label: t("Delete"), icon: "trash", danger: true, onSelect: () => deleteCollection(c).then((gone) => { if (gone) m.close(); }) }] : null });
+      menu });
+    // The ⋯ holds the cover (Upload, From Pineart, Remove) and Delete, drawn again once a cover is saved so Remove follows.
+    function fillMenu() {
+      const now = collections().find((x) => x.uid === c.uid) || c;
+      menu.splice(0, menu.length, ...collectionCoverEntries(now, fillMenu), null,
+        { label: t("Delete"), icon: "trash", danger: true, onSelect: () => deleteCollection(now).then((gone) => { if (gone) m.close(); }) });
+    }
     const text = (value, numeric) => { const x = h("input", { type: "text", autocomplete: "off", spellcheck: "false", inputmode: numeric ? "numeric" : null }); x.value = value == null ? "" : String(value); return x; };
     const pick = (label, paintText, list) => {
       const value = h("span", {});
@@ -1042,27 +1050,10 @@
     about.value = (c && c.description) || "";
     let iconValue = (c && c.icon) || "";
     const iconPick = iconPicker(iconValue, (v) => { iconValue = v; });
-    const pictureName = h("span", { class: "plk-card-sub" }, c && c.picture ? t("Current cover") : t("None"));
-    const chooser = h("input", { type: "file", accept: "image/*", hidden: true });
-    chooser.addEventListener("change", async () => {
-      let file = chooser.files[0];
-      chooser.value = "";
-      if (!file) return;
-      file = await cd.crop(file, "square");
-      if (!file) return;
-      picture = file; dropPicture = false;
-      pictureName.textContent = t("New cover");
-      clearPicture.hidden = false;
-    });
-    const clearPicture = h("button", { type: "button", class: "btn ghost btn-sm", hidden: !(c && c.picture), onclick: () => { picture = null; dropPicture = true; pictureName.textContent = t("None"); clearPicture.hidden = true; } }, icon("x"));
-    clearPicture.setAttribute("aria-label", t("Remove the cover"));
-    clearPicture.title = t("Remove the cover");
-    const pictureRow = cd.openRow("image", t("Cover"),
-      h("button", { type: "button", class: "btn plk-select", onclick: (e) => cd.picture(chooser, e.currentTarget, { after: pictureRow }) }, pictureName), clearPicture, chooser);
     // The calm window (canon, István 2026-12-26): only filled rows; "Add a detail" brings the icon, cover and about, "Add a rule"
     // the rules. A hand-picked collection has no Rules at all until a first rule is added. The order is the page's Sort.
     const iconRow = cd.openRow("sparkles", t("Icon"), iconPick.el), aboutRow = cd.openRow("align-left", t("About"), about);
-    const details = [[iconRow, t("Icon"), "sparkles", !!iconValue], [pictureRow, t("Cover"), "image", !!(c && c.picture)], [aboutRow, t("About"), "align-left", !!about.value]];
+    const details = [[iconRow, t("Icon"), "sparkles", !!iconValue], [aboutRow, t("About"), "align-left", !!about.value]];
     details.forEach(([row, , , on]) => { row.hidden = !on; });
     // The Add lines are rows of their card, as the kit's inspector draws them (vf-add-detail): the card's last row, quiet + and words.
     const addLine = (label) => { const b = h("button", { type: "button", class: "action-menu-trigger vf-add-detail-btn", "aria-haspopup": "menu" }, icon("plus"), h("span", {}, label)); return [b, h("div", { class: "vf-add-detail" }, b)]; };
@@ -1129,7 +1120,7 @@
     paintAdds();
     const go = h("button", { type: "button", class: "btn primary" }, c ? null : icon("plus"), c ? t("Done") : " " + t("Create"));
     about.rows = 2;
-    m.body.append(cd.rows(t("Collection"), cd.openRow("type", t("Name"), name), iconRow, pictureRow, aboutRow, moreDetailLine), ruleBox);
+    m.body.append(cd.rows(t("Collection"), cd.openRow("type", t("Name"), name), iconRow, aboutRow, moreDetailLine), ruleBox);
     m.footer.append(...(c ? [] : [h("button", { type: "button", class: "btn ghost", onclick: () => m.close() }, t("Cancel"))]), h("span", { class: "spacer" }), go);
     const ruled = () => {
       const out = { order: rules.order || "added" };  // never empty: an empty rule set would make it hand-picked
@@ -1154,15 +1145,10 @@
       if (!c && PART_KEY !== "track") body.part = PART_KEY;  // a player's collection is its own
       sending = true; go.disabled = true;
       try {
-        // Made once: a retry after a failed cover upload changes the one already made instead of making another.
+        // Made once: a retry after a failure changes the one already made instead of making another.
         if (!c && !madeUid) madeUid = (await call("mediaNewCollection", undefined, body)).uid;
         else await call("mediaChangeCollection", { uid: c ? c.uid : madeUid }, { name: body.name, description: body.description, icon: body.icon, ...("rules" in body ? { rules: body.rules } : {}) });
         const uid = c ? c.uid : madeUid;
-        if (picture || dropPicture) {
-          const form = new FormData();
-          if (picture) form.append("file", picture, "picture.png");
-          await call("mediaCollectionPicture", { uid }, form);
-        }
         made = true;
         m.close();
         await load();
@@ -1190,7 +1176,7 @@
     return h("span", { class: "plk-coll-art" }, icon(collectionIcon(c)));
   }
   const ownEntries = (c) => [{ label: t("Edit collection"), icon: "pencil", onSelect: () => collectionWindow(c) },
-    null, { label: t("Delete collection"), icon: "trash-2", danger: true, onSelect: () => deleteCollection(c) }];
+    null, ...collectionCoverEntries(c), null, { label: t("Delete collection"), icon: "trash-2", danger: true, onSelect: () => deleteCollection(c) }];
   function collection(r) {
     const c = collections().find((x) => x.uid === r.arg);
     if (!c) return [empty(t("This collection is not here any more."))];

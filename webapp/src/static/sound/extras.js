@@ -63,6 +63,12 @@
   const sendPicture = async (uid, file) => {
     await api.musicSetPicture({ uid }, { file });
   };
+  // A playlist's picture is changed from its ⋯ menus (the page's, a right click, the Edit window's), saved at once (István
+  // 2026-12-29: the window's inline Choose button hid Pineart and did not look good). `after` runs once it is saved.
+  S.playlistPicture = (p, after) => S.pictureEntries("picture",
+    (file) => attempt(async () => { await sendPicture(p.uid, file); await S.load(); S.render(); toast("Picture saved"); if (after) after(); }, "The picture could not be saved"),
+    p.picture ? () => attempt(async () => { await sendPicture(p.uid); await S.load(); S.render(); toast("Picture removed"); if (after) after(); }, "The picture could not be removed") : null);
+  S.playlistPictureRows = (p) => S.playlistPicture(p).map((e) => [e.label, e.onSelect, { icon: e.icon }]);
   // One window makes and changes every playlist. With `songs`, the new one is made holding them.
   S.playlistWindow = async (p, { songs, name, added } = {}) => {
     S.closeMenu();
@@ -84,12 +90,6 @@
     box.querySelector("[data-other-text]").textContent = others.join(" · ");
     // A playlist keeps its kind; one made to hold given songs cannot fill itself.
     box.querySelector("[data-fills]").hidden = !!(p || songs);
-    const upload = box.querySelector("[data-upload-input]");
-    if (p && p.picture) {
-      upload.setAttribute("data-upload-stored", "");
-      upload.querySelector("[data-upload-value]").textContent = window.t("Current picture");
-      upload.querySelector("[data-upload-clear]").hidden = false;
-    }
     if (songs) box.querySelectorAll("[data-more]").forEach((el) => { el.hidden = true; });
     const filling = () => field("by_rules").checked;
     const show = () => { box.querySelectorAll("[data-rule]").forEach((el) => { el.hidden = !filling(); }); if (!filling()) box.querySelector("[data-other]").hidden = true; };
@@ -101,9 +101,17 @@
       for (const key of ["year_from", "year_to"]) if (field(key).value) made[key] = Number(field(key).value);
       return made;
     };
-    const state = () => JSON.stringify([field("name").value, field("description").value, field("picture").value, field("remove_picture").value, filling(), ruled()]);
+    const state = () => JSON.stringify([field("name").value, field("description").value, filling(), ruled()]);
     const start = state(), startRules = JSON.stringify(ruled());
-    const w = S.win({ title: p ? "Edit playlist" : "New playlist", kind: p ? "view" : "new", menu: p ? [{ label: window.t("Delete"), icon: "trash", danger: true, onSelect: () => S.deletePlaylist(p).then((gone) => gone && w.close(true)) }] : null,
+    // The ⋯ holds the picture (Upload, From Pineart, Remove) and Delete; it is drawn again once a picture is saved, so Remove follows.
+    const menu = p ? [] : null;
+    const fillMenu = () => {
+      const now = S.library().playlists.find((x) => x.uid === p.uid) || p;
+      menu.splice(0, menu.length, ...S.playlistPicture(now, fillMenu), null,
+        { label: window.t("Delete"), icon: "trash", danger: true, onSelect: () => S.deletePlaylist(now).then((gone) => gone && w.close(true)) });
+    };
+    if (p) fillMenu();
+    const w = S.win({ title: p ? "Edit playlist" : "New playlist", kind: p ? "view" : "new", menu,
       body: [box], dirty: () => state() !== start, done: !!p,
       primary: { label: p ? "Done" : "Create", icon: "plus", work: async () => {
         const body = { name: field("name").value.trim(), description: field("description").value };
@@ -113,8 +121,6 @@
         // The rules are written only when they changed, so renaming does not drop the others.
         if (filling() && (!p || JSON.stringify(ruled()) !== startRules)) body.rules = ruled();
         await api.musicChangePlaylist({ uid }, body);
-        const file = field("picture").files[0];
-        if (file || field("remove_picture").value) await sendPicture(uid, file);
         await S.load();
         if (added) { added(body.name); S.render(); } else if (p || location.hash.split("?")[0] === link("playlist", uid)) S.render(); else location.hash = link("playlist", uid);
       } } });
