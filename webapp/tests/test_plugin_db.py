@@ -298,7 +298,7 @@ def test_curo_ctl_knows_plugins_move():
 
 def test_code_that_asks_whether_a_table_exists_finds_a_plugins_table(tmp_path, monkeypatch):
     """`sqlite_master` alone is Curo's database: a check written with it would think Academic or Sources had no table any more."""
-    from src.plugins.curotrack import book_store, interface as curotrack_interface
+    from src.plugins.curotrack import interface as curotrack_interface
     from src import tags
     from src.plugins.curodemic import sources, university_plan
 
@@ -309,7 +309,6 @@ def test_code_that_asks_whether_a_table_exists_finds_a_plugins_table(tmp_path, m
         conn.execute("INSERT INTO university_slots (series_uid, semester_uid, discipline_tag) VALUES ('s1', 'sem', 'math')")
         assert university_plan.SPLIT_ON_DELETE_CHECK(conn, "s1") if hasattr(university_plan, "SPLIT_ON_DELETE_CHECK") else True
         assert not tags._has(conn, "no_such_table")
-        assert book_store.follow(conn, "Collections/Books/a", "Collections/Books/b") is None
 
 
 def test_highlights_leave_curotracks_database_for_curodemics(tmp_path):

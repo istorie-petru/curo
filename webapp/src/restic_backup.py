@@ -58,10 +58,11 @@ WEEKLY = timedelta(days=7)
 CHECK_SHARE = "5%"
 # Made again when needed, passing, or already a copy of something
 LEAVES_OUT = ("photo_cache", "browse_covers", "video-cache", "services", "atlas", "apps/captures/thumbs", "apps/captures/models",
-              "apps/captures/backups", "libraries/PhotosCache", "libraries/MusicCache", "libraries/MusicBin", "syncthing/index*", "book_search.sqlite*",
+              "apps/captures/backups", "libraries/PhotosCache", "plugins/curosound/cache", "plugins/curosound/bin", "syncthing/index*", "book_search.sqlite*",
               "*.before-migration-*", secret_store.FILE_NAME, secret_store.FILE_NAME + ".tmp")
 LEAVES_OUT_ANYWHERE = (".stversions", ".thumbs", ".cache", "*.part")
-LOCAL_LEAVES_OUT = ("libraries", "library_files", "apps/captures/files")
+LOCAL_LEAVES_OUT = ("libraries", "library_files", "apps/captures/files", "plugins/curosound/files", "plugins/curosound/incoming",
+                    "plugins/curoread/files", "plugins/curofinn/files")  # the media (media_places)
 LOCAL_LEAVES_OUT_COLLECTIONS = ("Books", "Articles", "Library", "Music", "Videos", "Photos", "Pictures")
 _ID = re.compile(r"^(latest|[0-9a-f]{8,64})$")
 
@@ -224,7 +225,7 @@ def _media(db_path: Path) -> list[Path]:
 
 def media_bytes(db_path: Path) -> int:
     """What the books, music, films, pictures and photos take, without what no snapshot holds."""
-    skipped, total = {Path(part).name for part in LEAVES_OUT if part.startswith("libraries/")} | set(LEAVES_OUT_ANYWHERE), 0
+    skipped, total = {Path(part).name for part in LEAVES_OUT if part.startswith(("libraries/", "plugins/"))} | set(LEAVES_OUT_ANYWHERE), 0
     for root in _media(db_path):
         for folder, inside, names in os.walk(root):
             inside[:] = [name for name in inside if name not in skipped]

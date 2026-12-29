@@ -44,8 +44,4 @@ def note_path(conn: sqlite3.Connection, uid: str) -> str:
     return notes_interface.file_path(conn, uid)
 
 
-def book_path(conn: sqlite3.Connection, citation_uid: str) -> str:
-    """The book file of a library entry in Collections/Books, the first one the folders list."""
-    from .plugins.curotrack import book_store
 
-    return next((path for path, uid in book_store.files_by_path(conn, "Collections/Books").items() if uid == citation_uid), "")

@@ -25,7 +25,7 @@ KEEP_HOURS = 24  # a song read but never added is dropped after this
 
 def waiting_room() -> Path:
     """Beside the music folder, as the bin is, so nothing scans or syncs a song before it is added."""
-    path = music.place().parent / "MusicIncoming"
+    path = music.side("incoming")
     path.mkdir(parents=True, exist_ok=True)
     return path
 

@@ -68,5 +68,4 @@ def open_book(uid: str, conn=Depends(get_db)):
 
     if media.paged_source(conn, uid, "") is None:
         return RedirectResponse(f"/library/{uid}", status_code=303)
-    path = explorer_frame.book_path(conn, uid)
-    return RedirectResponse(explorer_frame.url(path) if path else f"/library/{uid}/read", status_code=303)
+    return RedirectResponse(f"/library/{uid}/read", status_code=303)  # books are not in the Explorer (MG-6): Curoread's reader

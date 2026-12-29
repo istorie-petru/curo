@@ -5,6 +5,7 @@ put in it goes to its app with Add to Plack, Sound or Photos."""
 import pytest
 from fastapi.testclient import TestClient
 
+from src.plugins.curosound import music
 from src import db, explorer_files, files_tree, main, volumes
 
 
@@ -46,14 +47,14 @@ def test_a_song_in_alpha_goes_to_sound_and_a_note_cannot(client):
         files_tree.sync(conn)
     (client.alpha / "song.mp3").write_bytes(b"ID3")
     page = client.get("/explorer", params={"folder": "files:Collections/Notes"}).text
-    assert 'data-send="Sound"' in page  # its menu then offers "Add to Sound" (static/explorer.js)
-    done = client.post("/explorer/files/send", json={"path": "Collections/Notes/song.mp3", "app": "Sound"})
-    assert done.status_code == 200 and done.json()["message"] == "Added to Sound"
-    assert (client.root / "Collections" / "Music" / "song.mp3").is_file() and not (client.alpha / "song.mp3").exists()
-    refused = client.post("/explorer/files/send", json={"path": "Collections/Notes/Documents", "app": "Sound"})
+    assert 'data-send="Curosound"' in page  # its menu then offers "Add to Curosound" (static/explorer.js)
+    done = client.post("/explorer/files/send", json={"path": "Collections/Notes/song.mp3", "app": "Curosound"})
+    assert done.status_code == 200 and done.json()["message"] == "Added to Curosound"
+    assert (music.place() / "song.mp3").is_file() and not (client.alpha / "song.mp3").exists()  # into Curosound's own folder (MG-6)
+    refused = client.post("/explorer/files/send", json={"path": "Collections/Notes/Documents", "app": "Curosound"})
     assert refused.status_code == 400
     (client.alpha / "cat.png").write_bytes(b"x")
-    assert client.post("/explorer/files/send", json={"path": "Collections/Notes/cat.png", "app": "Sound"}).status_code == 400
+    assert client.post("/explorer/files/send", json={"path": "Collections/Notes/cat.png", "app": "Curosound"}).status_code == 400
 
 
 def test_a_note_made_in_a_folder_of_alpha_starts_there(client):

@@ -13,7 +13,7 @@ API = "/api/v1/media/videos"
 @pytest.fixture()
 def shelf(app_client, tmp_path, monkeypatch):
     monkeypatch.setenv("CC_FILES_DIR", str(tmp_path / "files"))
-    folder = tmp_path / "files" / "Collections" / "Videos"
+    folder = tmp_path / "plugins" / "curofinn" / "files"
     (folder / "Northern Line" / "Season 1").mkdir(parents=True)
     (folder / "A.Quiet.Orchard.2019.1080p.mp4").write_bytes(b"x" * 10)
     for n in (1, 2):

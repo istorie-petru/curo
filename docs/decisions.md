@@ -672,3 +672,22 @@ goes public when Curo 6 ships, so everything below points at the public address 
   rewrite/ goes once they are all moved.
 - With every plugin in its folder, rewrite/ (the first sketch of the shell and its contract) is deleted, as István said (2026-12-28).
   What is left of the contract (no plugin imports another, the shell names none) is checked in webapp as the joints go.
+
+## D45. Books, music and films live in their players' own folders, out of the Explorer (MG-6, 2026-12-29)
+
+- István picked "Into each player's own folder": music is `data/plugins/curosound/files` (its cache, bin and incoming beside it,
+  `plugins/curosound/cache|bin|incoming`), books are `plugins/curoread/files`, films are `plugins/curofinn/files`
+  (src/media_places.py names them; music.place, book_store.folder_for and video.folder ask it).
+- He also picked "only in Curoread and Curotrack": books leave the Explorer, and so do songs and films. No Books, Music or Videos
+  folder in Collections, no book cards or book files in the tree, no Music app in the Explorer's sidebar, no "Upload songs/videos".
+  Articles and the rest of the Library keep their cards. A song, book or film in α still has "Add to Curosound/Curoread/Curofinn",
+  which moves it into that player's folder.
+- The move is one rename per folder at the first start of this version (`media_places.move_waiting`, before the schedulers):
+  a listing with every size before and after and the SHA-256 of 64 sample files, renamed back on any difference. It is refused,
+  and the old place left as it is with a line in the log and the bell, when the new place already holds files or is on another
+  disk (a copy is not a rename). A local build's link moves as a link. Syncthing folders at the old places are paused for it and
+  pointed at the new ones (with their .stfolder marker). `curo-ctl media check` shows what would move and changes nothing.
+- Backups: the players' cache and bin are left out of snapshots like the old MusicCache and MusicBin; the media count as media in
+  Storage. Pineart's Art stays in `libraries/Art` (not part of MG-6).
+- Why: a book was in two places (Curoread and the Explorer's Collections/Books), and the music lived apart from Curosound's
+  database. One owner per kind of file is the plugin contract (laws L1): a plugin owns one database and one files folder.

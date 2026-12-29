@@ -72,12 +72,12 @@ def db_file(conn: sqlite3.Connection) -> Path:
 def library(conn: sqlite3.Connection) -> cl.Library | None:
     from . import book_store
 
-    if book_store.in_use(conn):  # the books left Calibre: Curo's own store in Collections/Books
+    if book_store.in_use(conn):  # the books left Calibre: Curo's own store in Curoread's files folder
         folder = book_store.folder_for(conn)
         return book_store.Store(conn, folder) if folder is not None else None
     path = library_path(conn)
-    synced = syncthing_service.libraries_dir(db_file(conn))
-    if path is not None and not cl.is_library(path) and path.is_dir() and not any(path.iterdir()) and not path.is_relative_to(synced):
+    synced = (syncthing_service.libraries_dir(db_file(conn)), syncthing_service.target(db_file(conn), "calibre"))  # what Syncthing fills
+    if path is not None and not cl.is_library(path) and path.is_dir() and not any(path.iterdir()) and not any(path.is_relative_to(s) for s in synced):
         # never in a synced folder: a new empty metadata.db there would clash with the one on its way from the user's computer
         try:
             cl.create(path)

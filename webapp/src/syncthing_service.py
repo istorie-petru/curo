@@ -3,7 +3,7 @@ and volumes: any other folder a device shares, shown in the explorer as a folder
 
 Curo starts its own Syncthing with its own home (`syncthing/` next to the database), a GUI that answers only on the loopback
 address, and an API key Curo makes, so the browser never talks to Syncthing. Folders sync both ways (István, 2026-11-28, as
-he ran Calibre-Web before): books added or tags edited in Curo reach the computer too. Folders land where Curo reads them: `libraries/Music` and `libraries/Calibre` next to the database. Pairing: the user adds the server's device ID in Syncthing
+he ran Calibre-Web before): books added or tags edited in Curo reach the computer too. Folders land where Curo reads them: music, books and films in their players' own folders (media_places, MG-6). Pairing: the user adds the server's device ID in Syncthing
 on their computer, then accepts the computer on the page; a folder the computer offers is accepted as Music or Calibre.
 """
 
@@ -27,7 +27,8 @@ logger = get_logger(__name__)
 
 TARGETS = {"music": ("Music", "Music"), "videos": ("Videos", "Videos"), "notes": ("Notes", "Notes"), "calibre": ("Books", "Calibre"),
            "pineart": ("Pineart", "Pineart"), "photos": ("Photos", "Photos")}  # kind -> (label, folder name)
-IN_TREE = ("videos", "notes")  # folders that live in the file tree itself, under Collections
+IN_TREE = ("notes",)  # folders that live in the file tree itself, under Collections
+MEDIA = {"music": "music", "calibre": "books", "videos": "films"}  # kind -> media_places kind: each player's own folder
 IGNORES = ["(?d).DS_Store", "(?d)Thumbs.db", "(?d)desktop.ini", "(?d)*.tmp", "(?d)~$*", "(?d).~lock.*#", "(?d)*.lock", "(?d)*.swp",
            "metadata.db", "metadata_db_prefs_backup.json", "*.opf"]  # what other programs leave beside notes and books
 # α and the volumes sync both ways and hold only plain files (D33): Syncthing passes no song or film there, either way; what is
@@ -77,11 +78,13 @@ def libraries_dir(db_path: str | Path) -> Path:
 
 
 def target(db_path: str | Path, kind: str) -> Path:
+    from . import media_places
+
+    if kind in MEDIA:  # each in its player's own folder (MG-6)
+        return media_places.place(db_path, MEDIA[kind])
     tree = Path(os.environ.get("CC_FILES_DIR", "").strip() or Path(db_path).parent / "files").expanduser() / "Collections"
-    if kind in IN_TREE:  # videos and notes live in the file tree itself, where the explorer, Sound and the Notebook read them
+    if kind in IN_TREE:  # the notes live in the file tree itself, where the explorer and the Notebook read them
         return tree / TARGETS[kind][1]
-    if kind == "calibre" and (tree / "Books" / ".curodav-books").exists():  # the books left Calibre (book_store.py)
-        return tree / "Books"
     return libraries_dir(db_path) / TARGETS[kind][1]
 
 
@@ -261,7 +264,7 @@ def _settle(conn) -> None:
         elif f["versioning"].get("type") == "trashcan" and (f["versioning"].get("params") or {}).get("cleanoutDays") != BIN_DAYS:
             versioning = {**f["versioning"], "params": {**(f["versioning"].get("params") or {}), "cleanoutDays": BIN_DAYS}}  # 30 -> 90 days
             _call(conn, "PATCH", "/rest/config/folders/" + urllib.request.quote(f["id"], safe=""), {"versioning": versioning})
-    _books_folder(conn)
+    _media_folders(conn)
     _plain_folders(conn)
     from . import sync_engine
 
@@ -284,17 +287,51 @@ def _plain_folders(conn) -> None:
             _call(conn, "POST", url, {"ignore": have + missing})
 
 
-def _books_folder(conn) -> None:
-    """Once the books left Calibre, the folder that brought the Calibre library brings Collections/Books, labelled Books."""
+def _media_folders(conn) -> None:
+    """A folder Syncthing still finds at a media folder's old place follows it to its player's own folder (media_places, MG-6)."""
     db_path = conn.execute("PRAGMA database_list").fetchone()[2]
-    books, old = target(db_path, "calibre"), libraries_dir(db_path) / TARGETS["calibre"][1]
-    if not db_path or books == old:
+    if not db_path:
         return
+    from . import media_places
+
     for f in _call(conn, "GET", "/rest/config/folders") or []:
-        if Path(f["path"]).resolve() == old.resolve():
-            (books / ".stfolder").mkdir(parents=True, exist_ok=True)  # without its marker Syncthing stops the folder ("folder marker missing")
-            _call(conn, "PATCH", _folder_url(f["id"]), {"path": str(books), "label": "Books"})
-            _call(conn, "POST", "/rest/db/ignores?folder=" + urllib.request.quote(f["id"], safe=""), {"ignore": IGNORES})
+        for _kind, old, new in media_places.moves(db_path):
+            if Path(f["path"]).resolve() == old.resolve() and new.is_dir():
+                (new / ".stfolder").mkdir(parents=True, exist_ok=True)  # without its marker Syncthing stops the folder ("folder marker missing")
+                _call(conn, "PATCH", _folder_url(f["id"]), {"path": str(new)})
+
+
+def pause_paths(db_path: str | Path, paths: list[Path]) -> list[str]:
+    """Pauses the folders Curo's Syncthing serves from these paths, while it runs; returns the ids it paused."""
+    from . import db
+
+    wanted = {Path(p).resolve() for p in paths}
+    paused: list[str] = []
+    try:
+        with db.connect(Path(db_path), reuse_schema=True) as conn:
+            if not running(conn):
+                return []
+            for f in _call(conn, "GET", "/rest/config/folders") or []:
+                if Path(f["path"]).resolve() in wanted and not f.get("paused"):
+                    pause_folder(conn, f["id"], True)
+                    paused.append(f["id"])
+    except SyncthingError:
+        return paused
+    return paused
+
+
+def repoint_paths(db_path: str | Path, moved: dict[Path, Path], paused: list[str]) -> None:
+    """After a media move: the folders point at the new places, and those paused for it run again."""
+    from . import db
+
+    try:
+        with db.connect(Path(db_path), reuse_schema=True) as conn:
+            if moved and running(conn):
+                _media_folders(conn)
+            for folder_id in paused:
+                pause_folder(conn, folder_id, False)
+    except SyncthingError:
+        logger.warning("The sync engine's folders were not pointed at the moved media folders; its next start does it")
 
 
 def status(conn, db_path: str | Path) -> dict:

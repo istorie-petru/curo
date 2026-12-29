@@ -67,7 +67,7 @@ def test_pairing_with_a_key_answers_where_to_read_and_the_door_writes_the_line_i
                    f'command="/usr/local/lib/curo/mirror-serve {computer}" {stored[computer]} curo:{computer}')
     assert subprocess.run([sys.executable, "-I", str(keys_script), "root"], capture_output=True, text=True).stdout == ""
     modules = json.loads((_db(app_client).parent / "mirror" / "modules.json").read_text())["modules"]
-    assert modules["music"].endswith("libraries/Music") and set(modules) == {"music", "books", "films"}
+    assert modules["music"].endswith("plugins/curosound/files") and set(modules) == {"music", "books", "films"}
     assert not _pair(app_client, public, _ssh_key("rsa")).status_code == 200  # a key that is not ed25519 refuses the pairing
 
 
@@ -95,7 +95,7 @@ def test_a_computer_replaces_its_key_and_a_removed_one_cannot(app_client, fake, 
 def test_the_mirrors_say_how_much_they_hold(app_client, fake, home):
     private, public = _key()
     computer = _pair(app_client, public).json()["computer_id"]
-    music = _db(app_client).parent / "libraries" / "Music" / "Artist"
+    music = _db(app_client).parent / "plugins" / "curosound" / "files" / "Artist"
     music.mkdir(parents=True)
     (music / "01 - Song.flac").write_bytes(b"x" * 1000)
     (music / "02 - Song.flac").write_bytes(b"y" * 500)
@@ -123,10 +123,10 @@ def _serve(tmp_path, command, modules, roots, key_command="mirror-serve pc-01234
 
 def test_mirror_serve_only_reads_a_named_mirror_inside_curos_folders(tmp_path):
     data = tmp_path / "data"
-    music = data / "libraries" / "Music"
+    music = data / "plugins" / "curosound" / "files"
     (music / "Artist").mkdir(parents=True)
     (music / "Artist" / "song.flac").write_bytes(b"x")
-    empty = data / "files" / "Collections" / "Videos"
+    empty = data / "plugins" / "curofinn" / "files"
     empty.mkdir(parents=True)
     outside = tmp_path / "etc"
     outside.mkdir()
@@ -209,7 +209,7 @@ def test_rrsync_lets_a_pull_with_delete_and_partial_dir_through_and_nothing_else
     if not (rrsync and shutil.which("rsync")):
         pytest.skip("rsync is not installed here")
     data = tmp_path / "data"
-    music = data / "libraries" / "Music"
+    music = data / "plugins" / "curosound" / "files"
     (music / "Artist").mkdir(parents=True)
     (music / "Artist" / "01 - Song.flac").write_bytes(b"x" * 100)
     (data / "mirror").mkdir()

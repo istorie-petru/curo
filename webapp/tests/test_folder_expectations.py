@@ -1,15 +1,14 @@
-"""What a person expects of the folders (ux-audit-folders-2026-12-02.md): a song put in Music is in the songs library, a book dropped in
-Books is in the Library, a refusal says why, Home takes nothing itself, and the header's add button is the folder's own."""
+"""What a person expects of the folders (ux-audit-folders-2026-12-02.md): songs, books and films are not in the Explorer but in their
+players (MG-6), a refusal says why, Home takes nothing itself, and the header's add button is the folder's own."""
 
 import io
 import struct
-import time
 import wave
 
 from fastapi.testclient import TestClient
 
 from src import db, files_tree, main, syncthing_service as st
-from src.plugins.curosound import music, watch as music_watch
+from src.plugins.curosound import music
 
 H = {"X-Requested-With": "fetch"}
 
@@ -49,37 +48,17 @@ def _tracks(tmp_path):
         return conn.execute("SELECT COUNT(*) FROM music_tracks").fetchone()[0]
 
 
-def test_a_song_uploaded_into_music_is_scanned_into_the_library(monkeypatch, tmp_path):
-    monkeypatch.setattr(music_watch, "DELAY", 0.05)
+def test_music_opens_sound_and_songs_are_not_in_the_explorer(monkeypatch, tmp_path):
+    """MG-6: songs, books and films are their players' alone; the Explorer has no folder for them."""
     with _client(monkeypatch, tmp_path) as client:
         with db.connect(tmp_path / "c.sqlite") as conn:
             files_tree.sync(conn)
-        assert _tracks(tmp_path) == 0
-        r = _upload(client, "Collections/Music", "01 first.wav", _wav(), "audio/wav")
-        assert r.json()["ok"] and (music.place() / "01 first.wav").is_file()  # in the folder the player reads and Syncthing shares
-        for _ in range(60):
-            if _tracks(tmp_path):
-                break
-            time.sleep(0.1)
-        assert _tracks(tmp_path) == 1
-        assert client.post("/explorer/delete", json={"items": [{"type": "file", "uid": "Collections/Music/01 first.wav"}]}).json()["deleted"] == 1
-        for _ in range(60):
-            if not _tracks(tmp_path):
-                break
-            time.sleep(0.1)
-        assert _tracks(tmp_path) == 0  # the deleted song leaves the library too
-
-
-def test_music_opens_sound_and_its_folder_takes_songs(monkeypatch, tmp_path):
-    with _client(monkeypatch, tmp_path) as client:
-        with db.connect(tmp_path / "c.sqlite") as conn:
-            files_tree.sync(conn)
+            root = files_tree.root_for(conn)
         assert 'href="/sound"' in client.get("/").text  # Music opens Sound from the profile menu (István 2026-12-24)
         assert client.get("/explorer", params={"folder": "music"}, follow_redirects=False).headers["location"] == "/sound"
-        page = client.get("/explorer", params={"folder": "files:Collections/Music"}).text
-        assert 'data-upload-path="Collections/Music"' in page and 'id="explorer-dropzone"' in page
-        wrong = _upload(client, "Collections/Music", "cat.png", _png(), "image/png")
-        assert wrong.status_code == 400 and "Music takes only songs" in wrong.json()["error"] and "belongs in Pictures" in wrong.json()["error"]
+        assert not any((root / "Collections" / name).exists() for name in ("Music", "Books", "Videos"))
+        assert _upload(client, "Collections/Music", "01 first.wav", _wav(), "audio/wav").status_code in (400, 404)
+        assert not list(music.place().rglob("*.wav")) if music.place().exists() else True
 
 
 def test_files_dropped_into_filled_folders_are_imported(monkeypatch, tmp_path):
@@ -92,8 +71,7 @@ def test_files_dropped_into_filled_folders_are_imported(monkeypatch, tmp_path):
             assert any(d["title"] == "Idea" for d in db.list_notebook_documents(conn, scope="all"))
             files_tree.sync(conn)
             assert (files_tree.root_for(conn) / "Collections" / "Pictures" / "red.png").is_file()
-        wrong = _upload(client, "Collections/Books", "virus.exe", b"x")
-        assert wrong.status_code == 400 and "Books" in wrong.json()["error"] and "Curoread" in wrong.json()["error"]
+        assert _upload(client, "Collections/Books", "book.epub", b"x").status_code in (400, 404)  # books are added in Curoread (MG-6)
 
 
 def test_home_is_the_users_and_collections_is_managed(monkeypatch, tmp_path):
@@ -108,10 +86,9 @@ def test_home_is_the_users_and_collections_is_managed(monkeypatch, tmp_path):
         for managed in ("Collections", "Collections/Library", "System"):
             r = client.post("/explorer/files/new-folder", data={"path": managed, "name": "Mine"}, follow_redirects=False)
             assert "error" in r.headers["location"]
-        gone = client.post("/explorer/delete", json={"items": [{"type": "file", "uid": "Collections/Videos"}]}).json()
+        gone = client.post("/explorer/delete", json={"items": [{"type": "file", "uid": "Collections/Pictures"}]}).json()
         assert gone["deleted"] == 0 and "standard folders" in gone["reason"]
         assert client.post("/explorer/delete", json={"items": [{"type": "file", "uid": "Collections/Notes"}]}).json()["deleted"] == 0  # α itself stays
-        assert _upload(client, "Collections/Videos", "clip.mp4", b"x").status_code == 200  # videos are the user's own files
 
 
 def test_refusals_say_why(monkeypatch, tmp_path):
@@ -124,14 +101,6 @@ def test_refusals_say_why(monkeypatch, tmp_path):
         assert "always there" in renamed.headers["location"].replace("+", " ")
 
 
-def test_music_takes_songs_and_folders_but_keeps_its_name(monkeypatch, tmp_path):
-    with _client(monkeypatch, tmp_path) as client:
-        with db.connect(tmp_path / "c.sqlite") as conn:
-            files_tree.sync(conn)
-        assert "error" not in client.post("/explorer/files/new-folder", data={"path": "Collections/Music", "name": "Artist"}, follow_redirects=False).headers["location"]
-        assert client.post("/explorer/delete", json={"items": [{"type": "file", "uid": "Collections/Music"}]}).json()["deleted"] == 0
-
-
 def test_the_header_add_button_belongs_to_the_folder(monkeypatch, tmp_path):
     with _client(monkeypatch, tmp_path) as client:
         with db.connect(tmp_path / "c.sqlite") as conn:
@@ -139,7 +108,6 @@ def test_the_header_add_button_belongs_to_the_folder(monkeypatch, tmp_path):
         root = client.get("/explorer", params={"folder": "files"}).text
         assert 'class="header-add"' not in root and "header-add-menu" not in root  # nothing is universal: the volumes' root takes nothing
         assert "header-add-menu" in client.get("/explorer").text  # the explorer opens in α (István 2026-12-27), which takes folders and files
-        assert 'title="Add to the library"' in client.get("/explorer", params={"folder": "files:Collections/Books"}).text or 'title="New"' in client.get("/explorer", params={"folder": "files:Collections/Books"}).text
         downloads = client.get("/explorer", params={"folder": "files:Collections/Notes/Documents"}).text
         assert "header-add-menu" in downloads and "Upload files" in downloads  # a folder that takes folders and files has a small menu of its own
         assert client.get("/explorer", params={"folder": "contacts"}, follow_redirects=False).headers["location"] == "/contacts"  # an app of its own
@@ -148,7 +116,7 @@ def test_the_header_add_button_belongs_to_the_folder(monkeypatch, tmp_path):
 def test_syncthing_shares_only_music_videos_calibre_pineart_and_photos(tmp_path, monkeypatch):
     assert sorted(st.TARGETS) == ["calibre", "music", "notes", "photos", "pineart", "videos"]
     monkeypatch.delenv("CC_FILES_DIR", raising=False)
-    assert st.target(tmp_path / "c.sqlite", "videos") == tmp_path / "files" / "Collections" / "Videos"
+    assert st.target(tmp_path / "c.sqlite", "videos") == tmp_path / "plugins" / "curofinn" / "files"  # the films are Curofinn's (MG-6)
 
 
 def test_an_existing_tree_is_rewritten_once_when_the_layout_changes(monkeypatch, tmp_path):

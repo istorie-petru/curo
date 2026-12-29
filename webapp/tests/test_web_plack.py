@@ -23,7 +23,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setenv("CC_SKIP_AUTH", "1")
     monkeypatch.setenv("CC_MODULES", "library")
     monkeypatch.setattr(api_plack, "_warm_starter", lambda db_path: None)  # the starter shelves ask the sources
-    folder = tmp_path / "files" / "Collections" / "Videos"
+    folder = tmp_path / "plugins" / "curofinn" / "files"
     (folder / "Northern Line" / "Season 1").mkdir(parents=True)
     for n in (1, 2):
         (folder / "Northern Line" / "Season 1" / f"S01E0{n}.mp4").write_bytes(b"x" * 10)
@@ -307,11 +307,11 @@ def test_a_dropped_file_is_read_and_kept_aside_until_add(client):
 
 def test_delete_puts_the_book_in_the_bin(client, tmp_path):
     with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
-        db.set_app_meta(conn, "books_store", "own")  # Collections/Books, as on a server since the books left Calibre
+        db.set_app_meta(conn, "books_store", "own")  # Curoread's files folder, as on a server since the books left Calibre
     book = _new(client, {"title": "Some Book", "authors": ["Ann Bee"]}, "book", token=_send(client, "x.pdf", b"%PDF-1.4\n%%EOF\n")["token"]).json()
-    assert (tmp_path / "files" / "Collections" / "Books" / "Ann Bee" / "Some Book" / "Some Book.pdf").is_file()
+    assert (tmp_path / "plugins" / "curoread" / "files" / "Ann Bee" / "Some Book" / "Some Book.pdf").is_file()
     assert client.delete(f"/api/v1/media/items/{book['uid']}", headers=ORIGIN).json()["binned"] == 1
-    assert not (tmp_path / "files" / "Collections" / "Books" / "Ann Bee" / "Some Book").exists()
+    assert not (tmp_path / "plugins" / "curoread" / "files" / "Ann Bee" / "Some Book").exists()
     assert list((tmp_path / "files" / "System" / "Bin").glob("*/Some Book/Some Book.pdf"))
 
 
@@ -361,7 +361,7 @@ def test_delete_puts_everything_back_when_the_bin_refuses(client, tmp_path, monk
     monkeypatch.setattr(explorer_files, "move_to_bin", lambda conn, path, origin: None)
     assert client.delete(f"/api/v1/media/items/{book['uid']}", headers=ORIGIN).status_code == 422
     assert _entry(client, book["uid"]) is not None
-    assert (tmp_path / "files" / "Collections" / "Books" / "Ann Bee" / "Kept Book" / "Kept Book.pdf").is_file()
+    assert (tmp_path / "plugins" / "curoread" / "files" / "Ann Bee" / "Kept Book" / "Kept Book.pdf").is_file()
 
 
 def test_collections_are_hand_picked_in_order_or_filled_by_rules(client):
@@ -490,7 +490,7 @@ def test_care_files_lists_books_without_an_entry_and_entries_whose_file_is_gone(
         lib.add_format(loose, b"%PDF-1.4\n%%EOF\n", "pdf")
     import shutil
 
-    shutil.rmtree(tmp_path / "files" / "Collections" / "Books" / "Ann Bee" / "Gone Book")
+    shutil.rmtree(tmp_path / "plugins" / "curoread" / "files" / "Ann Bee" / "Gone Book")
     rows = {r["kind"]: r for r in client.get("/api/v1/media/care/files").json()["items"]}
     assert rows["new"]["title"] == "Loose Book" and rows["gone"]["uid"] == kept["uid"]
     got = client.post("/api/v1/media/care/files/forget", json={"editions": [rows["gone"]["edition"]]}, headers=ORIGIN).json()
@@ -501,7 +501,7 @@ def test_care_files_lists_books_without_an_entry_and_entries_whose_file_is_gone(
 def test_care_files_names_a_moved_folder_after_its_book_with_one_undo(client, tmp_path):
     _own_books(client)
     book = _new(client, {"title": "Some Book", "authors": ["Ann Bee"]}, "book", token=_send(client, "x.pdf", b"%PDF-1.4\n%%EOF\n")["token"]).json()
-    books = tmp_path / "files" / "Collections" / "Books"
+    books = tmp_path / "plugins" / "curoread" / "files"
     (books / "Ann Bee" / "Some Book").rename(books / "Some Book")  # the user moved it by hand
     with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
         conn.execute("UPDATE book_store SET path = 'Some Book'")

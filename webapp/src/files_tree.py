@@ -25,10 +25,10 @@ from pathlib import Path
 OWN, GENERATED, PROTECTED, MANAGED = "own", "generated", "protected", "managed"
 TOP = (("Collections", MANAGED), ("Templates", OWN), ("System", PROTECTED))
 ALPHA = "Collections/Notes"  # α on disk (volumes.ROOT)
-COLLECTIONS = ("Notes", "Books", "Articles", "Library", "Music", "Pictures", "Photos", "Videos", "Maps")  # the managed folders; Maps holds the maps Atlas built, shown inside α
-COLLECTIONS_MADE = ("Notes", "Books", "Articles", "Music", "Pictures", "Videos")  # always there; Library appears with its first item
+COLLECTIONS = ("Notes", "Articles", "Library", "Pictures", "Photos", "Maps")  # the managed folders (books, music and films are their players', MG-6); Maps holds the maps Atlas built, shown inside α
+COLLECTIONS_MADE = ("Notes", "Articles", "Pictures")  # always there; Library appears with its first item
 LEFT_BEHIND = ("Maps",)  # collections an app that left Curo filled (Atlas, AT-22): ordinary folders now, the folder itself too; one left empty goes
-MOVABLE = ("Books", "Articles")  # collections whose kept files the user may rename and move inside the collection; file_tree follows
+MOVABLE = ("Articles",)  # collections whose kept files the user may rename and move inside the collection; file_tree follows
 MOVABLE_SOURCES = ("entry", "entry-file", "book-file", "art")
 ARTICLE_TYPES = ("article-journal", "article", "conference-paper", "report", "thesis", "webpage")  # Library entries kept in Articles
 BIN = "System/Bin"
@@ -48,7 +48,7 @@ OLD_STARTERS = {
     "LaTeX document.tex": "\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\n\\title{Title}\n\\author{}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\end{document}\n",
 }
 RETIRED = ".starters-retired"  # the old starters were looked at once
-FILLED = ("Books", "Articles", "Library")  # filled from the database: nothing is dropped in as a file
+FILLED = ("Articles", "Library")  # filled from the database: nothing is dropped in as a file
 _BAD = '/\\\0:*?"<>|'
 NAME_LIMIT = 120
 LAYOUT = "collections-3"  # changes when the tree's layout changes, so an existing tree is rewritten once
@@ -114,14 +114,11 @@ def tracked(conn: sqlite3.Connection, rel: str) -> list[sqlite3.Row]:
 
 def follow(conn: sqlite3.Connection, old: str, new: str) -> None:
     """A kept file or a folder holding some moved or renamed by the user: their rows move with them, so sync keeps them there."""
-    from .plugins.curotrack import book_store
-
     old, new = old.strip("/"), new.strip("/")
     for row in tracked(conn, old):
         conn.execute("UPDATE file_tree SET path = ? WHERE path = ?", (new + row["path"][len(old):], row["path"]))
     _remember_move(conn, old, new)
     conn.commit()
-    book_store.follow(conn, old, new)
 
 
 MOVES_KEPT = 2000  # the newest renames and moves made in Curo, so an app that kept an old path finds the file
@@ -189,7 +186,7 @@ def kind_of(rel: str) -> str:
     kind = dict(TOP).get(parts[0], PROTECTED if parts[0] else GENERATED)
     if kind == MANAGED and len(parts) >= 2 and parts[1] in LEFT_BEHIND:
         return OWN  # nothing in Curo fills it any more: it is the user's
-    if kind == MANAGED and len(parts) > 2 and parts[1] in ("Notes", "Music", "Pictures", "Videos", "Photos", "Maps", *MOVABLE):
+    if kind == MANAGED and len(parts) > 2 and parts[1] in ("Notes", "Pictures", "Photos", "Maps", *MOVABLE):
         return OWN  # what is inside them is the user's to arrange
     return kind
 
@@ -246,13 +243,6 @@ def _authors(c: dict) -> str:
 def _library(conn, names: _Names) -> Iterator[Entry]:
     from . import db
 
-    try:
-        from .plugins.curotrack import book_store, media_books
-
-        calibre = media_books.library(conn)
-        own = book_store.in_use(conn)
-    except Exception:
-        calibre, own = None, False
     editions: dict[str, list[dict]] = {}
     from .plugins.curotrack import interface as curotrack_interface
 
@@ -261,17 +251,14 @@ def _library(conn, names: _Names) -> Iterator[Entry]:
     from .plugins.curotrack.citation_library import files_dir
 
     files = files_dir(conn)  # the files attached to entries in Curo's own store (articles, documents)
-    books = {b["uuid"]: b for b in calibre.books()} if calibre is not None else {}  # read once: a book at a time cost four queries each
     for c in sorted(db.list_citations(conn), key=lambda c: c["uid"]):
-        who = _authors(c)
         kind = (c.get("type") or "other").replace("_", " ")
-        space = safe_name(c["space"]) + "/" if kind == "book" and c.get("space") else ""
-        folder = (f"Collections/Books/{space}" if kind == "book" else "Collections/Articles/" if c.get("type") in ARTICLE_TYPES
+        if kind == "book":  # books are Curoread's and Curotrack's, not the Explorer's (MG-6, István 2026-12-29)
+            continue
+        who = _authors(c)
+        folder = ("Collections/Articles/" if c.get("type") in ARTICLE_TYPES
                   else "Collections/Library/" + safe_name(kind.capitalize()) + "/") + safe_name(who, "Unknown author")
         name = safe_name(c.get("title") or "")
-        stored = next((books.get(e["calibre_uuid"]) for e in editions.get(c["uid"], []) if own and e.get("calibre_uuid")), None)
-        if stored:  # its files are the real ones in its own folder of Books: the card sits beside them
-            folder = "Collections/Books/" + stored["path"]
         card = names.take(folder, name, ".centry")
         lines = [f"Title: {c.get('title') or ''}", f"By: {who}", f"Type: {c.get('type') or ''}", f"Year: {c.get('year') or ''}",
                  f"Status: {c.get('status') or ''}", f"Curo: /library/{c['uid']}"]
@@ -282,25 +269,13 @@ def _library(conn, names: _Names) -> Iterator[Entry]:
             real = files / e["file_name"] if files and e.get("file_name") else None
             if real is not None and real.is_file():
                 yield Entry(names.take(folder, name, real.suffix.lower()), "entry-file", c["uid"], target=real)
-            if calibre is not None and e.get("calibre_uuid") and not own:
-                book = books.get(e["calibre_uuid"]) or {}
-                for f in book.get("formats", []):
-                    if f["path"].is_file():
-                        yield Entry(names.take(folder, name, f["path"].suffix.lower()), "book-file", c["uid"], target=f["path"])
+        # a book's own files (Calibre or Curo's store) are Curoread's: never in the Explorer (MG-6)
 
 
 def _links(conn) -> Iterator[Entry]:
-    """Real folders that live elsewhere: the music folder, the vault file (encrypted), backups and service logs."""
+    """Real folders that live elsewhere: the volumes, the vault file (encrypted), backups and service logs."""
     row = conn.execute("PRAGMA database_list").fetchone()
     data_dir = Path(row[2]).parent if row and row[2] else None
-    from . import modules
-
-    if modules.is_enabled("library"):
-        from .plugins.curosound import music
-
-        folder = music.folder()
-        if folder and folder.is_dir():
-            yield Entry("Collections/Music", "music", target=folder)
     if data_dir:
         from . import syncthing_service
 
@@ -528,7 +503,7 @@ def _sync(conn: sqlite3.Connection) -> dict:
                 sub.rmdir()
             except OSError:
                 pass
-    for old in (*(f"Collections/{name}" for name in LEFT_BEHIND), "Collections/Contacts/Archived", "Collections/Contacts", "Collections/Finance", "Applications",
+    for old in (*(f"Collections/{name}" for name in LEFT_BEHIND), "Collections/Books", "Collections/Music", "Collections/Videos", "Collections/Contacts/Archived", "Collections/Contacts", "Collections/Finance", "Applications",
                 "Notebook", "Library", "Music", "Contacts", "Finance", "Accounts", "Spaces", "Home/Music", "Home/Pictures", "Home/Videos",
                 "Home/Documents/Notes/Journal", "Home/Documents/Notes", "Home/Documents/Books", "Home/Documents/Contacts/Archived", "Home/Documents/Contacts",
                 "Home/Documents/Library", "Home/Documents/Finance"):  # earlier layouts' folders, once empty

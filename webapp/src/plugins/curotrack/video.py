@@ -37,8 +37,11 @@ _ONLY_FILES = ("-protocol_whitelist", "file,pipe")  # a file dressed as a playli
 
 
 def folder(conn: sqlite3.Connection) -> Path | None:
-    root = files_tree.root_for(conn)
-    return root / "Collections" / "Videos" if root else None
+    """Curofinn's own files folder, `plugins/curofinn/files` next to the database (media_places, MG-6)."""
+    from ... import media_places
+
+    row = conn.execute("PRAGMA database_list").fetchone()
+    return media_places.place(row[2], "films") if row and row[2] else None
 
 
 def _now() -> str:

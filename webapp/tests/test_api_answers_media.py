@@ -51,7 +51,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(media_metadata, "download_cover", lambda *a, **k: None)
     monkeypatch.setattr(api_plack, "_warm_starter", lambda db_path: None)
     monkeypatch.setattr(api_discover, "_kept", {})
-    (tmp_path / "files" / "Collections" / "Videos").mkdir(parents=True)
+    (tmp_path / "plugins" / "curofinn" / "files").mkdir(parents=True)
     with TestClient(main.create_app()) as c:
         yield as_web_app(c, "plack")
 
@@ -69,7 +69,7 @@ def _ask(client, method, path, status=200, **kwargs):
 @pytest.fixture
 def shelf(client, tmp_path):
     """A library with a filled and a bare entry, a custom kind, criteria, a film with a subtitle, two episodes and a loose video."""
-    videos = tmp_path / "files" / "Collections" / "Videos"
+    videos = tmp_path / "plugins" / "curofinn" / "files"
     season = videos / "Northern Line" / "Season 1"
     season.mkdir(parents=True)
     for name in ("Orchard (2019).mkv", "Orchard (2019).en.srt", "Loose.avi"):

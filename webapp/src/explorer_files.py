@@ -93,7 +93,7 @@ def resolve(conn: sqlite3.Connection, rel: str) -> Path | None:
 
 
 STANDARD: tuple[str, ...] = ()  # folders that keep their names: none in α
-OWN_COLLECTIONS = ("Music", "Pictures", "Videos", "Photos")  # the managed folders that hold the user's real files (songs, videos, pictures you took)
+OWN_COLLECTIONS = ("Pictures", "Photos")  # the managed folders that hold the user's real files (pictures you took); songs, books, films are their players' (MG-6)
 ARRANGED = ("Notes",) + OWN_COLLECTIONS + files_tree.MOVABLE + files_tree.LEFT_BEHIND  # the collections the user arranges in folders of their own
 LEFT_ROOTS = tuple(f"Collections/{name}" for name in files_tree.LEFT_BEHIND)  # their folders: deleted or moved like any folder of the user's
 
@@ -579,10 +579,6 @@ def _file_rows(conn, rel: str, files: list[Path]) -> list[dict[str, Any]]:
         from .plugins.curonotes import files as notes_files
 
         made.update({path: ("note", uid) for path, uid in notes_files.notes_by_path(conn, rel).items()})
-    if _collection(rel) == "Books":
-        from .plugins.curotrack import book_store
-
-        made.update({path: ("book-file", uid) for path, uid in book_store.files_by_path(conn, rel).items()})
     out = []
     alpha = volumes.in_alpha(rel)
     for p in files:
@@ -980,18 +976,25 @@ def send_to_app(conn, rel: str, app: str) -> str:
         raise ValueError(f"{app or 'That app'} does not take files like {path.name}")
     if folder == "Books":
         with open(path, "rb") as stream:
-            drops.handle(conn, "Collections/Books", path.name, stream)
+            _uid, error = drops.add_book(conn, stream, path.name)
+        if error:
+            raise ValueError(f'"{path.name}": {error}')
         to_bin(conn, rel)
-        return f"Added to Curotrack: {path.name}"
-    root = files_tree.root_for(conn)
-    dest_dir = root / "Collections" / folder
+        return f"Added to Curoread: {path.name}"
+    from . import media_places
+
+    player = {"Music": "music", "Videos": "films"}.get(folder)
+    row = conn.execute("PRAGMA database_list").fetchone()
+    dest_dir = media_places.place(row[2], player) if player else files_tree.root_for(conn) / "Collections" / folder
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest, n = dest_dir / path.name, 1
     while dest.exists():
         n += 1
         dest = dest_dir / f"{path.stem} ({n}){path.suffix}"
     shutil.move(str(path), str(dest))
-    _notify(conn, rel, f"Collections/{folder}")
+    _notify(conn, rel, "" if player else f"Collections/{folder}")
+    if player == "music":
+        music_watch.notify(conn)
     return f"Added to {app}"
 
 

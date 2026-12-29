@@ -1,4 +1,4 @@
-"""Curo's own book store: each book's files in a plain Author/Title folder of Collections/Books, indexed in Curo's
+"""Curo's own book store: each book's files in a plain Author/Title folder of Curoread's own files folder (media_places), indexed in Curo's
 database. It answers what calibre_library.Library answers (same methods, same book shape), so the reader, OPDS, Curotrack,
 conversions and the Library work on it unchanged; books keep their uuid, so editions, progress and highlights stay attached.
 
@@ -54,10 +54,11 @@ def in_use(conn: sqlite3.Connection) -> bool:
 
 
 def folder_for(conn: sqlite3.Connection) -> Path | None:
-    from ... import files_tree
+    """Curoread's own files folder, `plugins/curoread/files` next to the database (media_places, MG-6)."""
+    from ... import media_places
 
-    root = files_tree.root_for(conn)
-    return root / "Collections" / "Books" if root is not None else None
+    row = conn.execute("PRAGMA database_list").fetchone()
+    return media_places.place(row[2], "books") if row and row[2] else None
 
 
 def _first(authors: list[str]) -> str:
@@ -69,7 +70,7 @@ def plain_path(title: str, authors: list[str]) -> str:
 
 
 class Store:
-    """Books under `folder` (Collections/Books), indexed in `conn`'s database. Paths are relative to the folder."""
+    """Books under `folder` (Curoread's files folder), indexed in `conn`'s database. Paths are relative to the folder."""
 
     def __init__(self, conn: sqlite3.Connection, folder: Path):
         self.conn, self.folder = conn, Path(folder)
@@ -308,34 +309,3 @@ def _prune(top: Path, folder: Path) -> None:
         folder = folder.parent
 
 
-def follow(conn: sqlite3.Connection, old: str, new: str) -> None:
-    """A book's folder (or a folder holding books) moved or renamed in the explorer: the index follows it. Paths are tree paths."""
-    prefix = "Collections/Books/"
-    old, new = old.strip("/"), new.strip("/")
-    if not (old.startswith(prefix) and new.startswith(prefix)) or not conn.execute(
-            "SELECT 1 FROM pragma_table_list('book_store')").fetchone():
-        return
-    a, b = old[len(prefix):], new[len(prefix):]
-    for (book_uuid, path) in conn.execute("SELECT uuid, path FROM book_store").fetchall():
-        if path == a or path.startswith(a + "/"):
-            conn.execute("UPDATE book_store SET path = ? WHERE uuid = ?", (b + path[len(a):], book_uuid))
-        else:  # a single file of a book renamed or moved within its folder
-            for (fmt, name) in conn.execute("SELECT format, file FROM book_store_files WHERE uuid = ?", (book_uuid,)).fetchall():
-                if f"{path}/{name}" == a and b.rsplit("/", 1)[0] == path:
-                    conn.execute("UPDATE book_store_files SET file = ? WHERE uuid = ? AND format = ?", (b.rsplit("/", 1)[1], book_uuid, fmt))
-    conn.commit()
-
-
-def files_by_path(conn: sqlite3.Connection, folder: str) -> dict[str, str]:
-    """The stored book files under a tree folder, by tree path, with the entry each belongs to (so the explorer opens the reader)."""
-    if not in_use(conn):
-        return {}
-    prefix = (folder.strip("/") + "/")
-    rows = conn.execute("SELECT s.path, f.file, e.citation_uid FROM book_store s JOIN book_store_files f ON f.uuid = s.uuid "
-                        "JOIN citation_editions e ON e.calibre_uuid = s.uuid").fetchall()
-    out = {}
-    for path, name, citation in rows:
-        full = f"Collections/Books/{path}/{name}"
-        if full.startswith(prefix):
-            out[full] = citation
-    return out

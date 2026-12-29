@@ -72,7 +72,7 @@ def _root() -> Path:
 
 
 def bin_folder() -> Path:
-    return music.place().parent / "MusicBin"  # outside the music folder, so nothing syncs it back
+    return music.side("bin")  # outside the music folder, so nothing syncs it back
 
 
 def _file(conn, track_id: int) -> tuple[dict, Path, str]:
@@ -1430,7 +1430,7 @@ def artist_pictures(names: Any) -> dict[str, int]:
 
 
 def artist_picture(name: str, size: int = 0) -> bytes:
-    """The artist's picture; with a size, scaled to fit it as a JPEG and kept in libraries/MusicCache, so an artists page asks
+    """The artist's picture; with a size, scaled to fit it as a JPEG and kept in Curosound's cache folder, so an artists page asks
     for small pictures instead of each artist.jpg whole (2026-12-27: up to 1200 pixels each, a page of them was slow)."""
     path = _artist_picture_path(name)
     try:
@@ -1443,7 +1443,7 @@ def artist_picture(name: str, size: int = 0) -> bytes:
 
     size = max(64, min(size, 1200))
     key = hashlib.sha1(f"{path}|{stat.st_mtime_ns}|{stat.st_size}".encode()).hexdigest()
-    kept = music.place().parent / "MusicCache" / "artists" / key[:2] / f"{key}-{size}.jpg"
+    kept = music.side("cache") / "artists" / key[:2] / f"{key}-{size}.jpg"
     try:
         return kept.read_bytes()
     except OSError:

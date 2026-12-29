@@ -1,6 +1,6 @@
 """Music, part of the Library: an index of the one music folder (plan-next-2026-11-26/music.md).
 
-The music lives in one place, `libraries/Music` next to the database: Syncthing syncs it there, the explorer, the player and the
+The music lives in one place, Curosound's own `plugins/curosound/files` next to the database: Syncthing syncs it there, the explorer, the player and the
 Library read it from there. A local build may point that place at an existing folder once (`CC_MUSIC_DIR` makes it a link), so
 nothing is moved or copied; it never comes from a web form, so a browser session cannot point the stream at other files. Tags
 are read with mutagen and edited from the explorer's information pane; music_brainz.py fills an album from MusicBrainz.
@@ -307,10 +307,17 @@ def artist_lists(rows: list, chosen: dict[str, str] | None = None) -> list[tuple
 
 
 def place() -> Path:
-    """The one music folder: `libraries/Music` next to the database."""
-    from ... import config
+    """The one music folder: Curosound's own files folder, `plugins/curosound/files` next to the database (media_places, MG-6)."""
+    from ... import config, media_places
 
-    return Path(os.environ.get("CC_DB_PATH") or config.default_db_path()).parent / "libraries" / "Music"
+    return media_places.place(os.environ.get("CC_DB_PATH") or config.default_db_path(), "music")
+
+
+def side(name: str) -> Path:
+    """Curosound's folders beside the music, never inside it: cache, bin and incoming."""
+    from ... import config, media_places
+
+    return media_places.music_side(os.environ.get("CC_DB_PATH") or config.default_db_path(), name)
 
 
 def folder() -> Path | None:
@@ -627,7 +634,7 @@ def _write_atomic(target: Path, data: bytes) -> None:
 
 
 def cover_scaled(path: Path, size: int) -> bytes | None:
-    """The track's cover scaled to `size` as a JPEG, kept in libraries/MusicCache (beside the music folder, never inside
+    """The track's cover scaled to `size` as a JPEG, kept in Curosound's cache folder (beside the music folder, never inside
     it, so nothing syncs it). Each version of a file points (key.ref) at its picture's own fingerprint, and the scaled
     picture is kept once per fingerprint: the songs of an album share one cover, so it is decoded once, not per song.
     None when there is no cover to scale."""
@@ -639,7 +646,7 @@ def cover_scaled(path: Path, size: int) -> bytes | None:
     except OSError:
         return None
     key = hashlib.sha1(f"{path}|{stat.st_mtime_ns}|{stat.st_size}|{folder_stat.st_mtime_ns}".encode()).hexdigest()
-    root = place().parent / "MusicCache" / "covers"
+    root = side("cache") / "covers"
     cache = root / key[:2]
     old, none, ref = cache / f"{key}-{size}.jpg", cache / f"{key}.none", cache / f"{key}.ref"
 

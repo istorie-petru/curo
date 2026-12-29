@@ -169,8 +169,12 @@ async def lifespan(app: FastAPI):
     from . import files_tree
 
     tree_stop = files_tree.start_scheduler(settings.db_path)
-    from . import syncthing_service
+    from . import media_places, syncthing_service
 
+    try:  # the media into their players' own folders, once (MG-6); a refusal stays where it was and rings the bell
+        media_places.move_waiting(settings.db_path)
+    except Exception:
+        logger.exception("Moving the media folders failed; they stay where they were")
     syncthing_stop = syncthing_service.start_scheduler(settings.db_path)
     from .plugins.curocast import feeds
 

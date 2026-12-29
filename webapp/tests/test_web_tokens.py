@@ -200,7 +200,7 @@ const api = new CurodavApi({ app: "sound" });
 await api.response("musicCareDropSong", { waiting: "x" });
 console.log(JSON.stringify(seen));
 """, encoding="utf-8")
-    done = subprocess.run([node, str(script), (SRC / "static" / "api" / "curodav-api.js").as_uri()], capture_output=True, text=True, timeout=30)
+    done = subprocess.run([node, str(script), (SRC / "static" / "api" / "curo-api.js").as_uri()], capture_output=True, text=True, timeout=30)
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout) == ["same-origin", "same-origin"], "the token and the call both carry the page's cookies"
     _login(app_client)

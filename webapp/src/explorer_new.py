@@ -44,14 +44,6 @@ def _upload(path: str, label: str) -> dict:
     return {"href": "/explorer/files/upload?" + urlencode({"path": path}), "label": label, "icon": "upload"}
 
 
-def _songs(path: str = "Collections/Music") -> dict:
-    return _upload(path, "Upload songs")
-
-
-def _videos(path: str = "Collections/Videos") -> dict:
-    return _upload(path, "Upload videos")
-
-
 def _photos(path: str = "Collections/Photos") -> dict:
     return _upload(path, "Upload photos")
 
@@ -67,14 +59,8 @@ def _note_here(rel: str) -> dict:
 
 def _collection(name: str, rel: str) -> list[dict]:
     """The Collections folder `name`, at any depth inside it (`rel` is the folder)."""
-    if name == "Books":
-        return [BOOKS, _upload(rel, "Upload book files")]
     if name == "Pictures":
         return [_upload(rel, "Upload pictures")]
-    if name == "Music":
-        return [_songs(rel)]
-    if name == "Videos":
-        return [_videos(rel)]
     if name == "Photos":
         return [_photos(rel)]
     return []
@@ -82,8 +68,7 @@ def _collection(name: str, rel: str) -> list[dict]:
 
 def _collections_root() -> list[dict]:
     made = [_note()] if _on("notebook") else []
-    made += [BOOKS] if _on("library") else []
-    made += [_songs(), _videos()] if _on("library") else []
+    made += [BOOKS] if _on("library") else []  # songs, books and films are added in their players (MG-6)
     return made
 
 
@@ -122,8 +107,6 @@ def offers(folder: str, space: str, tag: str, kind: str, rel: str, writable: boo
         if parts[0] == "Collections":
             return _collections_root() if len(parts) == 1 else ([_folder(rel)] if folders else []) + _collection(parts[1], rel)
         return _plain_files(rel, folders, templates) if writable else []
-    if top == "music":
-        return [_songs()]
     if top == "journal":
         return [JOURNAL]
     if top == "terms":

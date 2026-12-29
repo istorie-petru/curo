@@ -12,6 +12,7 @@ import io
 import sqlite3
 import uuid
 from datetime import date, datetime, timezone
+import os
 from pathlib import Path
 from typing import Any
 
@@ -115,9 +116,9 @@ NEAR = 6  # bits of 64 that may differ for two pictures to count as near-copies 
 
 def folder() -> Path:
     """`libraries/Art` next to the database, made on first use."""
-    from ..curosound import music
+    from ... import config
 
-    path = music.place().parent / "Art"
+    path = Path(os.environ.get("CC_DB_PATH") or config.default_db_path()).parent / "libraries" / "Art"
     path.mkdir(parents=True, exist_ok=True)
     return path
 

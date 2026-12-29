@@ -17,7 +17,6 @@ ARTICLES = (".pdf", ".epub", ".html", ".htm", ".docx", ".doc", ".odt", ".rtf", "
 
 # folder -> (what it is, the app that fills it, what to do instead, what it accepts)
 OWNERS = {
-    "Collections/Books": ("Books", "the Library", "Drop a book file here, or use Add to the library", BOOKS),
     "Collections/Articles": ("Articles", "the Library", "Drop an article file here, or add the article in the Library", ARTICLES),
     "Collections/Library": ("Library", "the Library", "Add an entry in the Library", ()),
     "System": ("System", "Curo", "Backups, logs and the vault are managed in Settings", ()),
@@ -152,12 +151,6 @@ def handle(conn, rel: str, name: str, stream) -> Imported:
     if info is None or not info[3] or ext not in info[3] or not _home(rel):
         raise PermissionError(reason(rel, "added to") if info and not info[3] else f"{info[0] if info else 'This folder'} takes only {', '.join(info[3][:4]) if info and info[3] else 'nothing'} files. {info[2] if info else ''}.")
     folder = _home(rel)
-    if folder == "Collections/Books":
-        uid, error = add_book(conn, stream, name)
-        if error:
-            raise ValueError(f'"{name}": {error}')
-        files_tree.place(conn, "entry", uid, rel)
-        return Imported(f"Added to the Library: {name}")
     if folder == "Collections/Articles":
         uid, error = add_article(conn, stream, name)
         if error:

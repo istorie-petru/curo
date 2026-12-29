@@ -71,8 +71,8 @@ def test_pairing_and_a_receive_only_music_folder_where_curodav_reads_it(client, 
     assert "Connected" in page and "My Music" in page
     client.post("/settings/libraries/folder", data={"folder": "pc-music", "device": "PC", "kind": "music"})
     folder = client.fake.folders[0]
-    assert folder["versioning"]["type"] == "trashcan" and folder["type"] == "sendreceive" and folder["path"] == str(tmp_path / "libraries" / "Music") and folder["devices"] == [{"deviceID": "PC"}]
-    assert music.folder() == (tmp_path / "libraries" / "Music").resolve()
+    assert folder["versioning"]["type"] == "trashcan" and folder["type"] == "sendreceive" and folder["path"] == str(tmp_path / "plugins" / "curosound" / "files") and folder["devices"] == [{"deviceID": "PC"}]
+    assert music.folder() == (tmp_path / "plugins" / "curosound" / "files").resolve()
 
     scans = []
     monkeypatch.setattr(media_calibre_audit, "start_job", lambda conn, job, queue=False: scans.append(job) or True)
@@ -88,7 +88,7 @@ def test_a_calibre_folder_becomes_the_library_when_none_is_set(client, tmp_path)
     client.post("/settings/libraries/device", data={"device": "PC", "name": "laptop"})
     client.post("/settings/libraries/folder", data={"folder": "pc-music", "device": "PC", "kind": "calibre"})
     with db.connect(tmp_path / "c.sqlite") as conn:
-        assert media_books.library_path(conn) == tmp_path / "libraries" / "Calibre"
+        assert media_books.library_path(conn) == tmp_path / "plugins" / "curoread" / "files"  # MG-6: the books are Curoread's
         assert media_books.library(conn) is None  # nothing is made there before the user's database arrives
     refused = client.post("/settings/libraries/folder", data={"folder": "other", "device": "PC", "kind": "calibre"}, follow_redirects=False)
     assert "error" in refused.headers["location"]
@@ -229,7 +229,7 @@ def test_alpha_and_volumes_pass_no_songs_or_films_also_those_shared_before(clien
         st.accept_volume(conn, tmp_path / "c.sqlite", "pc-vol", "PC", "Papers")
         assert {"(?i)*.mp3", "(?i)*.mp4", "(?i)*.flac", "(?i)*.mkv"} <= set(ignores["pc-vol"]) and "(?d)*.tmp" in ignores["pc-vol"]
         real.folders.append({"id": "old-vol", "path": str(tmp_path / "libraries" / "Volumes" / "old-vol"), "label": "Old"})
-        real.folders.append({"id": "music", "path": str(tmp_path / "libraries" / "Music"), "label": "Music"})
+        real.folders.append({"id": "music", "path": str(tmp_path / "plugins" / "curosound" / "files"), "label": "Music"})
         shared = st.volumes(conn)
         shared["old-vol"] = {"name": "Old"}
         st._save_volumes(conn, shared)

@@ -1,0 +1,148 @@
+"""MG-6: music, books and films move once into their players' own folders, checked, and refuse what is not a plain rename."""
+
+import os
+from pathlib import Path
+
+from src import media_places, syncthing_service
+
+
+def _db(tmp_path: Path) -> Path:
+    db = tmp_path / "curo.sqlite"
+    db.write_bytes(b"")
+    return db
+
+
+def _fill(folder: Path, names: dict[str, bytes]) -> None:
+    for rel, data in names.items():
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        (folder / rel).write_bytes(data)
+
+
+def _quiet(monkeypatch, calls=None):
+    monkeypatch.setattr(syncthing_service, "pause_paths", lambda db, paths: (calls.append(("pause", list(paths))) if calls is not None else None) or [])
+    monkeypatch.setattr(syncthing_service, "repoint_paths", lambda db, moved, paused: calls.append(("repoint", dict(moved))) if calls is not None else None)
+    monkeypatch.setattr(media_places, "_tell", lambda db, refused: None)
+
+
+def test_places_are_the_players_own_folders(tmp_path):
+    db = _db(tmp_path)
+    assert media_places.place(db, "music") == tmp_path / "plugins" / "curosound" / "files"
+    assert media_places.place(db, "books") == tmp_path / "plugins" / "curoread" / "files"
+    assert media_places.place(db, "films") == tmp_path / "plugins" / "curofinn" / "files"
+    assert media_places.music_side(db, "cache") == tmp_path / "plugins" / "curosound" / "cache"
+
+
+def test_check_changes_nothing(tmp_path):
+    db = _db(tmp_path)
+    _fill(tmp_path / "libraries" / "Music", {"A/song.mp3": b"x" * 10})
+    steps = media_places.plan(db)
+    music = next(s for s in steps if s.old.name == "Music")
+    assert (music.action, music.files, music.size) == ("move", 1, 10)
+    assert (tmp_path / "libraries" / "Music" / "A" / "song.mp3").exists()
+    assert not media_places.place(db, "music").exists()
+    assert media_places.main(["check", str(db)]) == 0
+
+
+def test_move_renames_every_folder_and_keeps_every_file(tmp_path, monkeypatch):
+    db, calls = _db(tmp_path), []
+    _quiet(monkeypatch, calls)
+    _fill(tmp_path / "libraries" / "Music", {"A/x.flac": b"song", "B/y.mp3": b"other"})
+    _fill(tmp_path / "libraries" / "MusicCache", {"covers/1.jpg": b"c"})
+    _fill(tmp_path / "files" / "Collections" / "Books", {"Le Guin/Lathe/Lathe.pdf": b"pdf", "Le Guin/Lathe/Lathe.centry": b"card"})
+    _fill(tmp_path / "files" / "Collections" / "Videos", {"Film (2001)/Film (2001).mkv": b"mkv"})
+    steps = media_places.move_waiting(db)
+    assert [s.action for s in steps] == ["move", "move", "nothing", "nothing", "move", "move"]
+    assert (media_places.place(db, "music") / "A" / "x.flac").read_bytes() == b"song"
+    assert (media_places.music_side(db, "cache") / "covers" / "1.jpg").exists()
+    assert (media_places.place(db, "books") / "Le Guin" / "Lathe" / "Lathe.pdf").read_bytes() == b"pdf"
+    assert not (media_places.place(db, "books") / "Le Guin" / "Lathe" / "Lathe.centry").exists()  # the Explorer's card goes
+    assert (media_places.place(db, "films") / "Film (2001)" / "Film (2001).mkv").exists()
+    assert not (tmp_path / "libraries" / "Music").exists() and not (tmp_path / "files" / "Collections" / "Books").exists()
+    assert calls[0][0] == "pause" and calls[-1][0] == "repoint" and len(calls[-1][1]) == 4
+    assert all(s.action == "nothing" for s in media_places.move_waiting(db))  # once: the second start finds nothing
+
+
+def test_new_place_with_files_is_refused_and_old_stays(tmp_path, monkeypatch):
+    db = _db(tmp_path)
+    told = []
+    _quiet(monkeypatch)
+    monkeypatch.setattr(media_places, "_tell", lambda db, refused: told.extend(refused))
+    _fill(tmp_path / "libraries" / "Music", {"a.mp3": b"1"})
+    _fill(media_places.place(db, "music"), {"b.mp3": b"2"})
+    steps = media_places.move_waiting(db)
+    music = steps[0]
+    assert music.action == "refused" and "already holds files" in music.why
+    assert (tmp_path / "libraries" / "Music" / "a.mp3").exists() and told == [music]
+    assert media_places.main(["check", str(db)]) == 1
+
+
+def test_empty_new_place_with_only_the_sync_marker_is_taken(tmp_path, monkeypatch):
+    db = _db(tmp_path)
+    _quiet(monkeypatch)
+    _fill(tmp_path / "files" / "Collections" / "Videos", {"f.mp4": b"v"})
+    (media_places.place(db, "films") / ".stfolder").mkdir(parents=True)
+    media_places.move_waiting(db)
+    assert (media_places.place(db, "films") / "f.mp4").exists()
+
+
+def test_another_disk_is_refused(tmp_path, monkeypatch):
+    db = _db(tmp_path)
+    _quiet(monkeypatch)
+    _fill(tmp_path / "libraries" / "Music", {"a.mp3": b"1"})
+    monkeypatch.setattr(media_places, "_same_disk", lambda old, new: False)
+    step = media_places.move_waiting(db)[0]
+    assert step.action == "refused" and "another disk" in step.why
+    assert (tmp_path / "libraries" / "Music" / "a.mp3").exists()
+
+
+def test_a_changed_file_puts_the_folder_back(tmp_path, monkeypatch):
+    db = _db(tmp_path)
+    _quiet(monkeypatch)
+    _fill(tmp_path / "libraries" / "Music", {"a.mp3": b"1"})
+    real = media_places._hash
+    seen = []
+
+    def hash_once_wrong(path):
+        seen.append(path)
+        return real(path) if len(seen) == 1 else "different"
+
+    monkeypatch.setattr(media_places, "_hash", hash_once_wrong)
+    step = media_places.move_waiting(db)[0]
+    assert step.action == "refused" and "left where it was" in step.why
+    assert (tmp_path / "libraries" / "Music" / "a.mp3").exists() and not media_places.place(db, "music").exists()
+
+
+def test_a_local_link_moves_as_a_link(tmp_path, monkeypatch):
+    db = _db(tmp_path)
+    _quiet(monkeypatch)
+    mine = tmp_path / "elsewhere"
+    _fill(mine, {"a.mp3": b"1"})
+    (tmp_path / "libraries").mkdir()
+    os.symlink(mine, tmp_path / "libraries" / "Music")
+    media_places.move_waiting(db)
+    new = media_places.place(db, "music")
+    assert new.is_symlink() and new.resolve() == mine.resolve() and (mine / "a.mp3").exists()
+
+
+def test_syncthing_folders_follow_the_move(tmp_path, monkeypatch):
+    from src import db as dbm
+
+    path = tmp_path / "curo.sqlite"
+    with dbm.connect(path) as conn:
+        _follow(conn, path, tmp_path, monkeypatch)
+
+
+def _follow(conn, path, tmp_path, monkeypatch):
+    new = media_places.place(path, "music")
+    new.mkdir(parents=True)
+    old = tmp_path / "libraries" / "Music"
+    calls = []
+
+    def call(_conn, method, url, body=None):
+        calls.append((method, url, body))
+        return [{"id": "music", "path": str(old)}, {"id": "notes", "path": str(tmp_path / "files" / "Collections" / "Notes")}] if method == "GET" else None
+
+    monkeypatch.setattr(syncthing_service, "_call", call)
+    syncthing_service._media_folders(conn)
+    patches = [c for c in calls if c[0] == "PATCH"]
+    assert len(patches) == 1 and patches[0][2] == {"path": str(new)} and (new / ".stfolder").is_dir()

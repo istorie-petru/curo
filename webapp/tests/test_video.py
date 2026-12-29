@@ -48,7 +48,7 @@ def test_what_a_browser_can_open(name, found, expected):
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg is not installed")
 def test_an_mkv_is_listed_repackaged_streamed_and_resumed(client, tmp_path, monkeypatch):
     monkeypatch.setenv("CC_FILES_DIR", str(tmp_path / "files"))
-    folder = tmp_path / "files" / "Collections" / "Videos"
+    folder = tmp_path / "plugins" / "curofinn" / "files"
     folder.mkdir(parents=True)
     (tmp_path / "sub.srt").write_text("1\n00:00:00,100 --> 00:00:00,900\nHello\n")
     made = folder / "Orchard (2019).mkv"
