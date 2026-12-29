@@ -10,7 +10,7 @@
 # tools/release.sh publish runs `tools/fdroid.sh publish` after the GitHub release.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OWNER=istorie-petru; REPO=curo; BRANCH=packages; DIR=fdroid
+OWNER=istorie-petru; REPO=curodesk; BRANCH=packages; DIR=fdroid
 REPO_URL="https://$OWNER.github.io/$REPO/$DIR/repo"
 KEEP=2   # releases offered per app: the newest, and the one before for a downgrade
 KEYDIR=${CURODAV_SIGNING:-$HOME/.curodav-signing}
