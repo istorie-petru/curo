@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import random
+import sqlite3
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -166,12 +167,60 @@ def _move(step: Step) -> None:
                 (step.new / rel).unlink(missing_ok=True)
 
 
+# Rows that name a song by its full path (Curosound keeps songs, plays, favourites and lyrics by path). A moved folder makes
+# them point at nothing ("That is no longer here"), so they follow the folder: the old prefix is swapped for the new one.
+# Playlists, books and films keep paths relative to their folder and need nothing.
+PATH_ROWS = {"music": (("music_tracks", "path"), ("music_plays", "path"), ("music_favourites", "path"), ("music_lyrics", "path"),
+                       ("music_lyrics_state", "path"), ("music_changes", "path"), ("music_moves", "old"), ("music_moves", "new"))}
+
+
+def _prefixes(old: Path) -> list[str]:
+    """The ways the old folder may be spelled in a stored path: as named, and with links resolved."""
+    out = [str(old)]
+    try:
+        real = str(old.parent.resolve() / old.name)
+    except OSError:
+        real = ""
+    return out + ([real] if real and real not in out else [])
+
+
+def repoint_rows(db_path: str | Path) -> int:
+    """Swaps the old folder for the new one in every stored full path of a moved kind; safe to run at every start. A row that
+    a scan already made again at the new path gives way to the old one, which keeps the song's id, plays and edits."""
+    from . import db
+
+    changed = 0
+    try:
+        with db.connect(Path(db_path), reuse_schema=True) as conn:
+            for kind, old, new in moves(db_path):
+                rows = PATH_ROWS.get(kind)
+                if not rows or new != place(db_path, kind) or not new.exists():
+                    continue
+                for prefix in _prefixes(old):
+                    for table, column in rows:
+                        try:
+                            cur = conn.execute(f"UPDATE OR REPLACE {table} SET {column} = ? || substr({column}, ?) "  # noqa: S608  names are ours
+                                               f"WHERE {column} LIKE ? ESCAPE '\\'",
+                                               (str(new), len(prefix) + 1, prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "/%"))
+                        except sqlite3.OperationalError:  # the plugin's table is not there (its database not made yet)
+                            continue
+                        changed += cur.rowcount
+            conn.commit()
+    except Exception:  # noqa: BLE001  the next start tries again
+        logger.exception("Could not point the stored song paths at the moved music folder")
+        return changed
+    if changed:
+        logger.info("Pointed %d stored paths at the moved media folders", changed)
+    return changed
+
+
 def move_waiting(db_path: str | Path) -> list[Step]:
     """Moves every folder still in its old place, once each; returns the steps (moved, refused or nothing)."""
     fold_into_alpha(db_path)
     steps = plan(db_path)
     todo = [s for s in steps if s.action == "move"]
     if not todo and not [s for s in steps if s.action == "refused"]:
+        repoint_rows(db_path)  # a folder moved by an earlier start whose rows did not follow (6.0.0-dev before this fix)
         return steps
     from . import syncthing_service
 
@@ -186,6 +235,7 @@ def move_waiting(db_path: str | Path) -> list[Step]:
                 logger.error("Not moved: %s", exc)
     finally:
         syncthing_service.repoint_paths(db_path, {s.old: s.new for s in todo if s.action == "move"}, paused)
+    repoint_rows(db_path)
     refused = [s for s in steps if s.action == "refused"]
     if refused:
         _tell(db_path, refused)

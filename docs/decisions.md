@@ -715,3 +715,8 @@ goes public when Curo 6 ships, so everything below points at the public address 
   "Add to Photos" is gone.
 - Maps too (István 2026-12-29, "make it an ordinary folder that can be deleted"): what Atlas left in Collections/Maps moves
   into `α/Maps` the same way, and old map figures in notes and documents link there. Collections on disk is α alone now.
+- Fix (2026-12-29, found by a thread testing dev): Curosound keeps songs, plays, favourites, lyrics and its move history by
+  FULL path, so after the music moved every song said "That is no longer here". `media_places.repoint_rows` swaps the old folder
+  for the new one in those rows right after the move, and at every later start while any row still names the old place (a dev
+  build that moved before the fix). A song a scan already found again at the new path gives way to the old row, which keeps its
+  id. Playlists, books (book_store) and films (video_files, video_places) keep paths relative to their folder and need nothing.
