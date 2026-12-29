@@ -190,3 +190,18 @@ def test_a_volume_by_rsync_can_be_paused_moved_and_stopped(tmp_path, monkeypatch
     assert any("no longer syncs" in line for line in said)
     s = folders.state()
     assert "music" not in (s.get("mirrors") or {}) and "music" not in (s.get("paths") or {}) and (new / "a.flac").exists()
+
+
+def test_an_old_rsync_row_without_its_answer_can_still_be_paused_and_stopped(tmp_path, monkeypatch):
+    """A pre-release folders.json: Music's rsync row with a problem, but no rsync answer kept (István, 2026-12-29)."""
+    monkeypatch.setenv("CURO_HOME", str(tmp_path / "home"))
+    from curo_desktop import config
+    from curo_desktop.files import folders
+
+    folders._save_state({"computer_id": "c1", "mirrors": {"music": {"state": "Problem: rsync: unexplained error (code 255)"}}})
+    assert folders.by_rsync("music")
+    folders.pause_folder(None, "music", True)
+    cfg = config.load()
+    cfg.folders = {"music": "off"}
+    said = folders.apply(None, type("St", (), {"running": lambda self: True})(), cfg)
+    assert any("no longer syncs" in line for line in said) and "music" not in folders.state()["mirrors"]

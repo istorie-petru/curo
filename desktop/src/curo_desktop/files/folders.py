@@ -96,7 +96,8 @@ def by_rsync(kind: str, s: dict[str, Any] | None = None) -> bool:
     from .mirror import KINDS as MIRRORED
 
     s = state() if s is None else s
-    return bool(s.get("rsync")) and kind in MIRRORED and kind not in (s.get("folders") or {})
+    # a row left by an rsync run counts too: a pre-release setup can keep that row after its rsync answer is gone
+    return kind in MIRRORED and kind not in (s.get("folders") or {}) and bool(s.get("rsync") or kind in (s.get("mirrors") or {}))
 
 
 def pause_folder(st: Syncthing, kind: str, paused: bool) -> str:
@@ -606,6 +607,11 @@ def apply(api: Api | None, st: Syncthing, cfg: config.Config) -> list[str]:
                 s["paused"] = [k for k in (s.get("paused") or []) if k != kind]
                 (s.get("paths") or {}).pop(kind, None)
                 said.append(f"{LABELS.get(kind, kind)} no longer syncs; its files stay on this computer")
+            continue
+        if mode != "keep" and kind in (s.get("mirrors") or {}) and kind not in shared:  # an old rsync row, turned off
+            del s["mirrors"][kind]
+            s["paused"] = [k for k in (s.get("paused") or []) if k != kind]
+            said.append(f"{LABELS.get(kind, kind)} no longer syncs; its files stay on this computer")
             continue
         if mode == "keep" and kind not in shared:
             server = server or sealed(cfg)
