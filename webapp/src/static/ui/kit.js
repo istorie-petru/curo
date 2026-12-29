@@ -6580,8 +6580,9 @@ try {
 //   Every listed file sends the event cd-file with { file, say(text), refuse(why) }, for a page that can look inside it.
 //   cd.window.upload({ title, label, formats, accept, multiple, folders, max, note, fields, word, files, wanted, send, onDone })
 //       the same window from a script. send(file, { signal, onprogress }) does the sending and may answer a note for its row; onDone(files that arrived) runs on close.
-//       together: how many files go at once (1 by default); onRound(files that arrived) runs after each round of sending, before the window's Done.
 //   cd.send(url, formData, { method, headers, signal, onprogress })   a fetch that says how much has gone; onprogress(0 to 1)
+//   cd.chooseFiles({ accept, folder })   the device's file chooser; cd.sendAll({ files, title, together, send, finish })   files sent
+//       in the background with one progress toast (no window)
 //
 // Every file is one request to the form's address, with the form's other fields beside it, so what arrived stays. Cancel stops
 // the sending: the files that arrived are ticked, the others stay on the list. A refused file says why and can be tried again.
@@ -6653,7 +6654,6 @@ try {
     send = null;
     wanted = null;
     onFinish = null;
-    onRound = null; // after a round of sending, with the files that arrived in it
     onStart = null; // runs with every listed file before a round of sending
     onGone = null;
     adding = null; // set by the Add window (add.js): whether files that arrived still wait for their page
@@ -6776,7 +6776,7 @@ try {
       all.forEach((x) => this.paintRow(x));
       this.list.hidden = !all.length;
       this.classList.toggle("has-files", all.length > 0);
-      const count = { n: Math.min(done + all.filter((x) => x.state === "sending").length, all.length), total: all.filter((x) => !x.tooBig).length };
+      const count = { n: done + (this.sending ? 1 : 0), total: all.filter((x) => !x.tooBig).length };
       const total = sizeText(all.reduce((sum, x) => sum + x.file.size, 0));
       const one = !this.hasAttribute("multiple");
       this.heading.textContent = this.sending ? one ? tr("Uploading") : tr("Uploading %(n)s of %(total)s", count) : done ? one ? this.getAttribute("done-word") || tr("Uploaded") : tr("%(n)s of %(total)s uploaded", count)
@@ -6806,8 +6806,8 @@ try {
       const warn = (e) => e.preventDefault(); // leaving the page would lose what is under way
       window.addEventListener("beforeunload", warn);
       this.leave.focus({ preventScroll: true });
-      // `together` files go at once (an import that does its work as each file arrives); else one after another.
-      const one = async (item) => {
+      for (const item of queue) {
+        if (this.halted) break;
         item.state = "sending";
         this.paint();
         item.el.scrollIntoView({ block: "nearest" });
@@ -6821,14 +6821,7 @@ try {
           item.state = signal.aborted ? "waiting" : "failed";
           item.why = signal.aborted ? "" : (err && err.message) || tr("The upload did not work");
         }
-        this.paint();
-      };
-      const lanes = Math.max(1, Number(this.getAttribute("together")) || 1);
-      let next = 0;
-      await Promise.all(Array.from({ length: Math.min(lanes, queue.length) }, async () => {
-        while (next < queue.length && !this.halted) await one(queue[next++]);
-      }));
-      if (this.onRound) await this.onRound(queue.filter((x) => x.state === "done").map((x) => x.file));
+      }
       window.removeEventListener("beforeunload", warn);
       this.sending = false;
       this.paint();
@@ -6868,10 +6861,55 @@ try {
     }
   });
 
+  // Files picked from the device: the system's chooser, files or a whole folder (an empty list when it is closed).
+  cd.chooseFiles = ({ accept = "", folder = false } = {}) => new Promise((resolve) => {
+    const input = h("input", { type: "file", multiple: true, accept, hidden: true });
+    if (folder) input.webkitdirectory = true;
+    input.addEventListener("change", () => { resolve([...input.files]); input.remove(); });
+    input.addEventListener("cancel", () => { resolve([]); input.remove(); });
+    document.body.append(input);
+    input.click();
+  });
+
+  // Sending in the background (István, 2026-12-29: no window, only a toast with a bar): `together` files at once, one corner
+  // toast with the whole round's progress and Stop. send(file, { signal, onprogress }) answers what the file became;
+  // finish(arrived [{file, value}], failed [{file, why}], stopped) runs while the toast says the files are being put away.
+  cd.sendAll = async ({ files, title, together = 2, send, finish, word }) => {
+    const total = files.reduce((n, f) => n + (f.size || 1), 0), sent = new Map(), arrived = [], failed = [];
+    const stopping = new AbortController();
+    const count = () => tr("%(n)s of %(total)s", { n: arrived.length + failed.length, total: files.length });
+    const bar = () => [...sent.values()].reduce((a, b) => a + b, 0) / total;
+    const toast = cd.toast({ title, message: count(), icon: "upload", progress: 0, persistent: true, actions: [{ label: tr("Stop"), onAction: () => stopping.abort() }] });
+    const paint = () => toast.set({ title, message: count(), icon: "upload", progress: Math.min(1, bar()) });
+    const warn = (e) => e.preventDefault(); // leaving the page would stop what is under way
+    window.addEventListener("beforeunload", warn);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(together, files.length) }, async () => {
+      while (next < files.length && !stopping.signal.aborted) {
+        const file = files[next++], size = file.size || 1;
+        try {
+          const value = await send(file, { signal: stopping.signal, onprogress: (part) => { sent.set(file, size * Math.min(1, part)); paint(); } });
+          arrived.push({ file, value });
+        } catch (err) {
+          if (!stopping.signal.aborted) failed.push({ file, why: (err && err.message) || tr("The upload did not work") });
+        }
+        sent.set(file, size);
+        paint();
+      }
+    }));
+    window.removeEventListener("beforeunload", warn);
+    toast.set({ title, message: word || tr("Saving…"), icon: "upload", progress: null });
+    try {
+      await finish(arrived, failed, stopping.signal.aborted);
+    } finally {
+      toast.dismiss();
+    }
+  };
+
   cd.window.upload = (o) => {
     const id = cd.id("upload-form");
-    const picker = cd("uploads", { label: o.label, formats: o.formats, accept: o.accept, multiple: o.multiple !== false, folders: o.folders, max: o.max, "done-word": o.doneWord, "folder-button": o.folderButton, once: o.once, together: o.together }).make();
-    Object.assign(picker, { send: o.send, wanted: o.wanted || null, onRound: o.onRound || null });
+    const picker = cd("uploads", { label: o.label, formats: o.formats, accept: o.accept, multiple: o.multiple !== false, folders: o.folders, max: o.max, "done-word": o.doneWord, "folder-button": o.folderButton, once: o.once }).make();
+    Object.assign(picker, { send: o.send, wanted: o.wanted || null });
     const w = cd.window({ title: o.title, kind: "upload", className: o.className, body: h("form", { id }, o.note ? h("p", { class: "text-muted" }, o.note) : null, picker, o.fields),
       canClose: () => cd.window.stopUpload(w.dialog),
       onClose: () => { if (o.onDone) o.onDone(picker.arrived); },

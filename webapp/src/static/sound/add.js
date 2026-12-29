@@ -1,6 +1,6 @@
-/* Add songs: they are imported as they arrive (István, 2026-12-29). The window lists the files and sends two at a time; the
-   server puts each in its place with the details it carries (music_add.bring) and indexes only that file. Details are changed
-   afterwards in Library care, not here. The toast at the end leads to the song's or the album's page, or, for more, to New in
+/* Add songs: they are imported in the background as they arrive (István, 2026-12-29: no window, a toast with a bar). Two go at
+   once; the server puts each in its place with the details it carries (music_add.bring) and indexes only that file. Details are
+   changed afterwards in Library care. The toast at the end leads to the song's or the album's page, or, for more, to New in
    your library. */
 (function () {
   "use strict";
@@ -8,25 +8,31 @@
   if (!S) return;
   const { toast } = S;
   const api = S.api;
-  let adding = null; // the open Add window
+  const ACCEPT = ".mp3,.flac,.m4a,.ogg,.opus,.wav,audio/*";
   const AUDIO = /\.(mp3|flac|m4a|ogg|opus|wav)$/i;
   const isSong = (f) => AUDIO.test(f.name) || (f.type || "").startsWith("audio/");
-  S.addSong = (files, skipped) => {
+  // Without files, + asks for them: songs, or a whole folder.
+  S.addSong = (files, skipped, from) => {
     S.closeMenu();
-    const got = new Map(); // file -> the song it became
-    const w = cd.window.upload({ title: window.t("Add songs"), label: window.t("Drop songs, an album or a folder here, or choose them"), formats: "MP3, FLAC, M4A, OGG, OPUS, WAV",
-      accept: ".mp3,.flac,.m4a,.ogg,.opus,.wav,audio/*", folders: true, wanted: isSong, files, skipped, once: true, together: 2, doneWord: window.t("Added"),
+    if (files) { bring(files.filter(isSong), (skipped || 0) + files.filter((f) => !isSong(f)).length); return; }
+    const anchor = from || document.querySelector(".snd-top [data-add-song]");
+    const pick = async (folder) => { const all = await cd.chooseFiles({ accept: ACCEPT, folder }); if (all.length) S.addSong(all, 0); };
+    cd.menu(anchor, [{ label: window.t("Songs"), icon: "music", onSelect: () => pick(false) }, { label: window.t("A folder"), icon: "folder", onSelect: () => pick(true) }], { label: window.t("Add songs") });
+  };
+  function bring(files, skipped) {
+    if (skipped) toast(window.t("%(n)s files are not songs and were left out", { n: skipped }));
+    if (!files.length) return;
+    cd.sendAll({ files, title: window.t(files.length === 1 ? "Adding a song" : "Adding songs"), word: window.t("Putting them in your music"),
       send: async (file, how) => {
         const form = new FormData();
         form.append("file", file);
-        const song = await api.musicCareImportSong(form, cd.send.by(how));
-        got.set(file, song);
-        return song.same ? window.t("Already in your music") : window.t("Added");
+        return api.musicCareImportSong(form, cd.send.by(how));
       },
-      onRound: async (arrived) => { if (arrived.length) await finish(arrived.map((f) => got.get(f)).filter(Boolean)).catch((e) => toast(e.message, { variant: "error" })); } });
-    adding = w;
-    w.picker.onGone = () => { adding = null; };
-  };
+      finish: async (arrived, failed) => {
+        if (arrived.length) await finish(arrived.map((x) => x.value)).catch((e) => toast(e.message, { variant: "error" }));
+        if (failed.length) toast(failed.length === 1 ? failed[0].file.name + ": " + failed[0].why : window.t("%(n)s songs could not be added", { n: failed.length }) + ". " + failed[0].why, { variant: "error" });
+      } });
+  }
   // One song or one album: its album's page. More: New in your library.
   async function finish(songs) {
     await api.musicCareImportDone().catch(() => {});
@@ -54,13 +60,13 @@
     const button = e.target.closest("[data-add-song]");
     if (!button) return;
     if (button.closest(".snd-top") && onPlaylists()) S.openMenu(button, [["New playlist", () => S.playlistWindow()], ["Import a playlist (M3U)", () => S.importPlaylist()]]);
-    else S.addSong();
+    else S.addSong(null, 0, button);
   });
-  // Songs dropped anywhere on the page are listed in the Add window.
+  // Songs dropped anywhere on the page are added straight away.
   document.body.append(cd("page-drop", { title: window.t("Drop to add to Curosound"), note: window.t("Songs, an album or a folder"), folders: true, wanted: isSong,
-    when: () => (adding ? !adding.picker.sending : !cd.window.isOpen()),
+    when: () => !cd.window.isOpen(),
     onFiles: (files, skipped) => {
       if (!files.length) { if (skipped) toast(window.t("%(n)s files are not songs and were left out", { n: skipped })); return; }
-      if (adding) adding.picker.add(files, skipped); else S.addSong(files, skipped);
+      S.addSong(files, skipped);
     } }));
 })();

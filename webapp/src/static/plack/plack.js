@@ -288,7 +288,7 @@
       // Curo's one empty state (<cd-empty>, as on Tasks and Notes): icon, title, a line, the buttons right under it.
       parts.push(cd("empty", { title: PART.none, icon: PART_ICON[PART_KEY] || "library",
         text: PART.find.length ? t("Add something you read or watch, or pick from what the sources suggest below.") : t("Add a game you play or want to play; drop a cover on it later.") },
-        h("button", { type: "button", class: "btn primary", onclick: () => addWindow() }, icon("plus"), t("Add")),
+        h("button", { type: "button", class: "btn primary", onclick: (e) => addWindow(null, 0, e.currentTarget) }, icon("plus"), t("Add")),
         PART.find.length ? h("a", { class: "btn", href: SEARCH_HREF }, icon(TRACKS ? "compass" : "search"), TRACKS ? t("Browse") : t("Search the sources")) : null));
       if (!TRACKS) parts.push(suggestions());  // Curotrack's discovery is Browse
       parts.push(elsewhere());
@@ -595,7 +595,6 @@
   const BOOK_KINDS = new Set(["book", "manga"]);
   const personName = (a) => (typeof a === "string" ? a : [a.given, a.family].filter(Boolean).join(" "));
   const SOURCE_KEEP = ["provider", "id", "cover_url", "summary", "publisher", "isbn", "total", "url", "subtitle"];
-  let adding = null; // the open Add window
   // One manga from a folder (István 2026-12-17): its chapter files, details.json and cover share one page and become one
   // entry; the server joins the chapters into one .cbz (1 entry = 1 file). A folder is a manga when it holds a
   // details.json, or two or more .cbz files; chapters in volume folders ("Volume 2/") belong to the folder above.
@@ -666,12 +665,12 @@
     if (into) folder.into = into.uid;
     return { files: r.chapters.map((c) => c.file), tokens: [...folder.chapters.map((c) => c.token), folder.details, folder.cover].filter(Boolean), read, folder, into };
   }
-  // Adding (István, 2026-12-29): files are imported as they are, with the details they carry, and changed afterwards in
-  // Library care; the window only lists them and sends two at a time. The parts of a manga folder become one entry and the
+  // Adding (István, 2026-12-29): files are imported in the background as they are, with the details they carry, and changed
+  // afterwards in Library care; no window, a toast with a bar, two files at a time. The parts of a manga folder become one entry and the
   // episodes of one show join one, as before. Without a file an entry is found by search (bareWindow).
   const addWords = () => PART.add || { title: t("Add to Curotrack"), label: t("Drop books, comics, films or episodes here, or choose them"), done: t("Added to Curotrack") };
   const acceptList = () => document.querySelector("[data-plk-add]").dataset.accept;
-  function addWindow(files, skipped) {
+  function addWindow(files, skipped, from) {
     const reads = new Map(); // file -> what the server read in it, with the token it waits under
     let parts = new Set();
     const dropToken = (token) => call("mediaIncomingDrop", { waiting: token }).catch(() => {});
@@ -709,25 +708,30 @@
       for (const token of p.tokens) made.push(await send(token));
       return made;
     };
-    const w = cd.window.upload({ title: words.title, label: words.label, formats: exts.map((x) => x.replace(/^\./, "").toUpperCase()).join(", "), accept: known,
-      folders: true, files, skipped, once: true, together: 2,
-      wanted: (f) => exts.some((x) => f.name.toLowerCase().endsWith(x)) || /^(details\.json|cover\.(png|jpe?g|webp))$/i.test(f.name),
-      fields: h("button", { type: "button", class: "btn ghost add-bare", onclick: () => { w.close(); bareWindow(); } }, icon("plus"), " ", t("Add without a file")),
-      send: async (file, how) => { reads.set(file, await api.mediaIncoming(parts.has(file) ? { part: true } : undefined, { file }, cd.send.by(how))); return ""; },
-      onRound: async (arrived) => {
-        if (!arrived.length) return;
+    const wanted = (f) => exts.some((x) => f.name.toLowerCase().endsWith(x)) || /^(details\.json|cover\.(png|jpe?g|webp))$/i.test(f.name);
+    // Without files, + asks for them: files, a folder, or an entry without a file.
+    if (!files) {
+      const pick = async (folder) => { const all = await cd.chooseFiles({ accept: known, folder }); if (all.length) addWindow(all); };
+      cd.menu(from || document.querySelector("[data-plk-add]"), [{ label: t("Files"), icon: "file", onSelect: () => pick(false) }, { label: t("A folder"), icon: "folder", onSelect: () => pick(true) },
+        null, { label: t("Without a file"), icon: "search", onSelect: () => bareWindow() }], { label: words.title });
+      return;
+    }
+    const sent = files.filter(wanted), left = (skipped || 0) + files.length - sent.length;
+    if (left) cd.toast(t("%(n)s files of another kind were left out", { n: left }));
+    if (!sent.length) return;
+    parts = new Set(mangaFolders(sent).mangas.flatMap((r) => [...r.chapters.map((c) => c.file), r.details, r.cover]));
+    cd.sendAll({ files: sent, title: words.title, word: t("Putting them in their places"),
+      send: async (file, how) => { reads.set(file, await api.mediaIncoming(parts.has(file) ? { part: true } : undefined, { file }, cd.send.by(how))); },
+      finish: async (arrived, failedSends) => {
         const made = [];
-        let failed = null;
-        for (const p of await plan(arrived)) {
+        let failed = failedSends.length ? new Error(failedSends[0].file.name + ": " + failedSends[0].why) : null;
+        for (const p of arrived.length ? await plan(arrived.map((x) => x.file)) : []) {
           try { made.push(...await bring(p)); } catch (e) { failed = failed || e; p.tokens.forEach(dropToken); }
         }
         const same = made.filter((x) => x.same).length;
         await finish([...new Set(made.filter((x) => !x.same).map((x) => x.uid))], words, same);
         if (failed) cd.toast(failed.message, { variant: "error" });
       } });
-    w.picker.onStart = (all) => { parts = new Set(mangaFolders(all).mangas.flatMap((r) => [...r.chapters.map((c) => c.file), r.details, r.cover])); };
-    w.picker.onGone = () => { adding = null; };
-    adding = { listing: () => !w.picker.sending, take: (more, left) => w.picker.add(more, left) };
   }
   // One entry: its page. More: Recently added.
   async function finish(uids, words, same = 0) {
@@ -750,8 +754,8 @@
   // An entry without a file: found by search, as before.
   function bareWindow() {
     const words = addWords();
-    adding = cd.window.add({ title: words.title, label: words.label, accept: acceptList(), startBare: true, files: [], plan: async () => [], page: addPage, drop: () => {}, forget: () => {},
-      onGone: () => { adding = null; }, done: (added) => finish([...new Set(added)], words).catch((e) => cd.toast(e.message, { variant: "error" })) });
+    cd.window.add({ title: words.title, label: words.label, accept: acceptList(), startBare: true, files: [], plan: async () => [], page: addPage, drop: () => {}, forget: () => {},
+      done: (added) => finish([...new Set(added)], words).catch((e) => cd.toast(e.message, { variant: "error" })) });
   }
   // One entry's page: its details on the left, the sources for its kind on the right.
   function addPage() {
@@ -811,13 +815,13 @@
   if (newCollection) newCollection.addEventListener("click", () => collectionWindow(null));
   const addButton = document.querySelector("[data-plk-add]");
   if (addButton) {
-    addButton.addEventListener("click", () => addWindow());
+    addButton.addEventListener("click", () => addWindow(null, 0, addButton));
   }
   // Files dragged over any Curotrack page show Curo's drop overlay (cd-page-drop); dropped, they open the Add window with
   // them, or join the one that is open. Another window open (a collection's) leaves the drop alone.
   document.body.append(cd("page-drop", { title: t("Drop to add to %(name)s", { name: document.title.split(" ·")[0] || "Curotrack" }), note: PART.drop, folders: true,
-    when: () => (adding ? adding.listing() : !cd.window.isOpen()),
-    onFiles: (files) => { if (!files.length) return; if (adding) adding.take(files); else addWindow(files); } }));
+    when: () => !cd.window.isOpen(),
+    onFiles: (files, skipped) => { if (files.length) addWindow(files, skipped); } }));
 
   // ---- Tracking ----
   const ofGenre = (i) => !f.shelf_genre || (i.genres || []).includes(f.shelf_genre);

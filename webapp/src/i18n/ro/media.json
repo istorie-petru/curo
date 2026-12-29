@@ -1,4 +1,7 @@
 {
+ "%(n)s songs could not be added": "%(n)s piese nu au putut fi adăugate",
+ "A folder": "Un dosar",
+ "Putting them in your music": "Le pun în muzica ta",
  "New category": "Categorie nouă",
  "New rule": "Regulă nouă",
  "The release you use writes its titles, numbers, date and cover over the details in these files, in their current order. Only a release with the same number of tracks can be used.": "Ediția folosită scrie titlurile, numerele, data și coperta ei peste detaliile din aceste fișiere, în ordinea lor actuală. Se poate folosi doar o ediție cu același număr de piese.",
