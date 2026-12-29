@@ -187,6 +187,23 @@ def _no_music_fill_thread(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_cover_warm_up(monkeypatch):
+    """The first cover of a run makes the rest in a background thread; tests call warm_covers by hand."""
+    from src.plugins.curosound import music
+
+    monkeypatch.setattr(music, "_warmed_here", True)
+
+
+@pytest.fixture(autouse=True)
+def _kept_connections_closed():
+    """Picture requests keep a few connections open (db.kept); none outlives its test."""
+    yield
+    from src import db
+
+    db.close_kept()
+
+
+@pytest.fixture(autouse=True)
 def _plugin_choice_starts_empty(monkeypatch):
     """Each test starts with only the secretary on (plus what CC_MODULES or CC_PLUGINS force), as modules started off before Curo."""
     from src import plugins

@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sqlite3
+import threading
 from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
@@ -177,6 +179,14 @@ def connect(db_path: Path, reuse_schema: bool = False) -> Iterator[sqlite3.Conne
     # it under busy_timeout. A deferred one locks only the first database it writes, so writing a second one after another
     # connection committed there fails at once with "database is locked", with no wait (laws L2.4, R1).
     conn = sqlite3.connect(db_path, check_same_thread=False, factory=perf.TimedConnection, isolation_level="IMMEDIATE")
+    try:
+        _prepare(conn, db_path, reuse_schema)
+        yield conn
+    finally:
+        conn.close()
+
+
+def _prepare(conn: sqlite3.Connection, db_path: Path, reuse_schema: bool) -> None:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     # WAL lets reads run beside a write; NORMAL sync is safe under WAL and skips an fsync per commit.
@@ -187,14 +197,100 @@ def connect(db_path: Path, reuse_schema: bool = False) -> Iterator[sqlite3.Conne
     conn.execute("PRAGMA cache_size = -16000")
     conn.execute("PRAGMA temp_store = MEMORY")
     conn.execute("PRAGMA busy_timeout = 5000")
-    try:
-        _init_once(conn, db_path, reuse_schema)
-        from .. import plugin_databases
+    _init_once(conn, db_path, reuse_schema)
+    from .. import plugin_databases
 
-        plugin_databases.attach_all(conn, db_path)  # Curotrack's database and any other a plugin keeps beside this one
+    plugin_databases.attach_all(conn, db_path)  # Curotrack's database and any other a plugin keeps beside this one
+
+
+# Connections kept open for pictures (2026-12-29, István: Sound's covers came one after another, a few seconds for a page).
+# Opening a connection and attaching every plugin's database took about 8 ms of the 10 a ready cover cost, and a page asks
+# for a hundred covers. A few are kept per database and lent to one request at a time.
+KEPT_MAX = 4
+_kept: dict[str, list[tuple[sqlite3.Connection, tuple]]] = {}
+_kept_lock = threading.Lock()
+
+
+def _files_of(conn: sqlite3.Connection) -> tuple:
+    """The (file, inode) of every database a connection holds, to see that none was replaced (a restore) since it opened."""
+    out = []
+    for row in conn.execute("PRAGMA database_list"):
+        if row[2]:
+            try:
+                out.append((row[2], os.stat(row[2]).st_ino))
+            except OSError:
+                out.append((row[2], None))
+    return tuple(out)
+
+
+def _still_same(files: tuple) -> bool:
+    for path, inode in files:
+        try:
+            if inode is None or os.stat(path).st_ino != inode:
+                return False
+        except OSError:
+            return False
+    return True
+
+
+@contextmanager
+def kept(db_path: Path) -> Iterator[sqlite3.Connection]:
+    """Like `connect` with the schema reused, from a few connections kept open. Only for short reads that need nothing of a
+    request's own (the many picture requests of a page); it is handed back with nothing open on it."""
+    key = str(db_path)
+    conn = files = None
+    stale = []
+    with _kept_lock:
+        for other in [k for k in _kept if k != key]:  # one database is served at a time; tests make a new one each
+            stale.extend(_kept.pop(other))
+        pool = _kept.setdefault(key, [])
+        while pool and conn is None:
+            conn, files = pool.pop()
+            if not _still_same(files):
+                conn.close()
+                conn = files = None
+    for old, _ in stale:
+        old.close()
+    if conn is None:
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        from .. import perf
+
+        conn = sqlite3.connect(db_path, check_same_thread=False, factory=perf.TimedConnection, isolation_level="IMMEDIATE")
+        try:
+            _prepare(conn, db_path, True)
+            files = _files_of(conn)
+        except BaseException:
+            conn.close()
+            raise
+    else:
+        conn.__dict__.pop("_memo", None)  # the memo trusts this connection's own writes only; others wrote since
+    good = False
+    try:
         yield conn
+        good = True
     finally:
-        conn.close()
+        try:
+            if conn.in_transaction:
+                conn.rollback()
+        except sqlite3.Error:
+            good = False
+        with _kept_lock:
+            pool = _kept.setdefault(key, [])
+            if good and len(pool) < KEPT_MAX:
+                pool.append((conn, files))
+                conn = None
+        if conn is not None:
+            conn.close()
+
+
+def close_kept() -> None:
+    """Closes the kept connections (a restore or a test that replaces the database calls this first)."""
+    with _kept_lock:
+        pools = list(_kept.values())
+        _kept.clear()
+    for pool in pools:
+        for conn, _ in pool:
+            conn.close()
 
 
 def _row_to_dict(row: sqlite3.Row, json_fields: tuple[str, ...]) -> dict[str, Any]:
