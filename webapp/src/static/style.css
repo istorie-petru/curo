@@ -6685,7 +6685,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .vf-row-text :is(.vf-v, .vf-inline .md-field) li{margin:0 !important;}
 .vf-row-text :is(.vf-v, .vf-inline .md-field) li > p{margin:0 !important;}
 .vf-row-text :is(.vf-v, .vf-inline .md-field) :is(p, li){line-height:1.55;}
-.vf-row-text .vf-inline .md-field{min-height:0; padding:0; border:0;}
+.vf-row-text .vf-inline .md-field{--nb-min-height:1.55em; min-height:0; padding:0; border:0;} /* through the variable: the editor's own rule (notebook_tiptap.css) names an id, so a plain min-height here lost and every box stood three lines high */
 .vf-row-text .vf-inline .md-field .tiptap{min-height:1.55em; height:auto; max-height:60vh; overflow-y:auto; padding:0; margin:0;}
 
 /* ---- Pictures from Pineart (ui/kit/pictures.js): a scrolling list in columns, each picture whole in its own shape (between

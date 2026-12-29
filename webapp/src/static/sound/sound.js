@@ -472,21 +472,23 @@
       input.remove();
       if (!file) return;
       file = await cd.crop(file, "square");
-      if (!file) return;
-      const form = new FormData();
-      form.append("name", name);
-      form.append("file", file);
-      attempt(async () => {
-        await api.musicSetArtistPicture(form);
-        await load();
-        render();
-        toast("Picture saved");
-      }, "The picture could not be saved");
+      if (file) saveArtistPicture(name, file);
     });
     document.body.append(input);
     if (anchor && window.ccSound.choosePicture) window.ccSound.choosePicture(input, anchor);
     else input.click();
   }
+  const saveArtistPicture = (name, file) => {
+    const form = new FormData();
+    form.append("name", name);
+    form.append("file", file);
+    return attempt(async () => {
+      await api.musicSetArtistPicture(form);
+      await load();
+      render();
+      toast("Picture saved");
+    }, "The picture could not be saved");
+  };
   const removeArtistPicture = (name) => attempt(async () => {
     await api.musicSetArtistPicture({ name });
     await load();
@@ -579,9 +581,9 @@
       const like = likeThem().of({ name }, 12).map(([x]) => [x.name, x.list]);
       const facts = [many(own.length + guest.length, "album"), many(every.length, "song"), heard ? many(heard, "play") : ""].filter(Boolean).join(" · ");
       const more = iconButton("More", "more", (e) => openMenu(e.currentTarget, [["Play next", () => enqueue(every, true)], ["Add to queue", () => enqueue(every, false)],
-        ["Add to playlist…", () => window.ccSound.pickPlaylist(every)], null, ["Change picture…", () => artistPicture(name, document.querySelector(".snd-artist-pic")), { icon: "image" }],
-        ...(window.ccSound.mergeArtists ? [["Merge with another artist…", () => window.ccSound.mergeArtists(name), { icon: "git-merge" }]] : []),
-        ...((lib.artist_pictures || {})[name] ? [["Remove picture", () => removeArtistPicture(name), { icon: "image-off" }]] : [])]));
+        ["Add to playlist…", () => window.ccSound.pickPlaylist(every)], null,
+        ...window.ccSound.pictureRows("picture", (file) => saveArtistPicture(name, file), (lib.artist_pictures || {})[name] ? () => removeArtistPicture(name) : null),
+        ...(window.ccSound.mergeArtists ? [null, ["Merge with another artist…", () => window.ccSound.mergeArtists(name), { icon: "git-merge" }]] : [])]));
       return [h("div", { class: "snd-artist" }, hero(pictureEl, "Artist", h("h1", {}, name), facts)),
         playActions(ranked, more),
         heading("Popular"), popularBox,
@@ -610,7 +612,7 @@
         const anchor = e.currentTarget;
         // A playlist that fills itself keeps the order its rules give, so only a hand-made one is sorted.
         openMenu(anchor, [["Edit", () => window.ccSound.editPlaylist(p)], ...(p.rules ? [] : [["Sort…", () => window.ccSound.sortPlaylist(p), { icon: "arrow-up-down" }]]),
-          ["Export as M3U", () => window.ccSound.exportPlaylist(p)], null, ["Delete", () => remove()]]);
+          ["Export as M3U", () => window.ccSound.exportPlaylist(p)], null, ...window.ccSound.playlistPictureRows(p), null, ["Delete", () => remove()]]);
       });
       return [hero(picture(p, list), "Playlist", heading, [many(list.length, "song"), p.rules ? "fills itself" : "", missing ? many(missing, "song") + " missing" : ""].filter(Boolean).join(" · "),
           p.description ? h("p", { class: "snd-about" }, p.description) : null),
