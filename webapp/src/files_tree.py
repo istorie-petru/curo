@@ -25,9 +25,9 @@ from pathlib import Path
 OWN, GENERATED, PROTECTED, MANAGED = "own", "generated", "protected", "managed"
 TOP = (("Collections", MANAGED), ("Templates", OWN), ("System", PROTECTED))
 ALPHA = "Collections/Notes"  # α on disk (volumes.ROOT)
-COLLECTIONS = ("Notes", "Maps")  # the managed folders: only what the user puts there (books, music, films are their players', MG-6; the Library's cards went, MG-7); Maps holds the maps Atlas built, shown inside α
+COLLECTIONS = ("Notes",)  # α alone: books, music, films are their players' (MG-6), the Library's cards went (MG-7), Pictures, Photos and Maps are folders in α
 COLLECTIONS_MADE = ("Notes",)  # always there (Pictures and Photos are folders in α since 2026-12-29)
-LEFT_BEHIND = ("Maps",)  # collections an app that left Curo filled (Atlas, AT-22): ordinary folders now, the folder itself too; one left empty goes
+LEFT_BEHIND: tuple[str, ...] = ()  # collections an app that left Curo filled: none since Maps became a folder in α (2026-12-29)
 MOVABLE: tuple[str, ...] = ()  # collections whose kept files the user may rename and move inside the collection (none since MG-7)
 MOVABLE_SOURCES = ("entry", "entry-file", "book-file", "art")
 BIN = "System/Bin"
@@ -165,7 +165,7 @@ def kind_of(rel: str) -> str:
     kind = dict(TOP).get(parts[0], PROTECTED if parts[0] else GENERATED)
     if kind == MANAGED and len(parts) >= 2 and parts[1] in LEFT_BEHIND:
         return OWN  # nothing in Curo fills it any more: it is the user's
-    if kind == MANAGED and len(parts) > 2 and parts[1] in ("Notes", "Maps", *MOVABLE):
+    if kind == MANAGED and len(parts) > 2 and parts[1] in ("Notes", *MOVABLE):
         return OWN  # what is inside them is the user's to arrange
     return kind
 
@@ -420,7 +420,7 @@ def _sync(conn: sqlite3.Connection) -> dict:
                 sub.rmdir()
             except OSError:
                 pass
-    for old in (*(f"Collections/{name}" for name in LEFT_BEHIND), "Collections/Books", "Collections/Music", "Collections/Videos", "Collections/Articles", "Collections/Library", "Collections/Pictures", "Collections/Photos", "Collections/Contacts/Archived", "Collections/Contacts", "Collections/Finance", "Applications",
+    for old in (*(f"Collections/{name}" for name in LEFT_BEHIND), "Collections/Books", "Collections/Music", "Collections/Videos", "Collections/Articles", "Collections/Library", "Collections/Pictures", "Collections/Photos", "Collections/Maps", "Collections/Contacts/Archived", "Collections/Contacts", "Collections/Finance", "Applications",
                 "Notebook", "Library", "Music", "Contacts", "Finance", "Accounts", "Spaces", "Home/Music", "Home/Pictures", "Home/Videos",
                 "Home/Documents/Notes/Journal", "Home/Documents/Notes", "Home/Documents/Books", "Home/Documents/Contacts/Archived", "Home/Documents/Contacts",
                 "Home/Documents/Library", "Home/Documents/Finance"):  # earlier layouts' folders, once empty

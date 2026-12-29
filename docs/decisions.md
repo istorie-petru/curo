@@ -713,3 +713,5 @@ goes public when Curo 6 ships, so everything below points at the public address 
   Syncthing's empty marker goes with the emptied folders; a folder on another disk is left and logged.
 - Collections now holds only α (Notes) and the Maps Atlas left. No folder beside α takes only one kind of file any more, and
   "Add to Photos" is gone.
+- Maps too (István 2026-12-29, "make it an ordinary folder that can be deleted"): what Atlas left in Collections/Maps moves
+  into `α/Maps` the same way, and old map figures in notes and documents link there. Collections on disk is α alone now.

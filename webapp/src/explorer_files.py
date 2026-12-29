@@ -430,10 +430,8 @@ def _folder_rows(conn, rel: str, folders: list[Path]) -> list[dict[str, Any]]:
     return out
 
 
-# Folders kept elsewhere on disk that show inside α: Templates, and the maps Atlas built (ordinary PDF, PNG and SVG files since Atlas
-# left Curo, AT-22, 2026-12-20), shown while that folder holds something. Folder -> the name it shows.
-MAPS = "Collections/Maps"
-INSIDE_ALPHA = {volumes.TEMPLATES: volumes.TEMPLATES, MAPS: i18n.N_("Maps")}
+# Folders kept elsewhere on disk that show inside α: Templates (the maps Atlas left are a folder in α since 2026-12-29). Folder -> the name it shows.
+INSIDE_ALPHA = {volumes.TEMPLATES: volumes.TEMPLATES}
 
 
 def _inside(rel: str) -> str:
@@ -448,8 +446,6 @@ def _inside_alpha_rows(conn) -> list[dict[str, Any]]:
         if path is None or not path.is_dir():
             continue
         count = sum(1 for _ in _entries(path))
-        if rel == MAPS and not count:
-            continue
         left = rel in LEFT_ROOTS
         out.append({"name": name, "href": _href(rel), "count": count, "color": "", "icon": volumes.ICONS.get(rel.rsplit("/", 1)[-1], "folder"),
                     "drop_space": "", "drop_tag": "", "sub": i18n.N_("Left by Atlas, which left Curo: yours to keep or delete") if left else "", "cover": "",

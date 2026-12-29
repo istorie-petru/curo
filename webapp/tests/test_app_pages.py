@@ -56,7 +56,7 @@ def test_each_folder_of_curodavs_volume_takes_only_its_kind():
     assert volumes.refusal("Collections/Notes", "Idea.md") == ""
     assert volumes.refusal("Collections", "loose.txt")  # nothing loose in the volume itself
     assert volumes.refusal("Volumes/Laptop", "anything.xyz") == "" and volumes.refusal("Collections/Notes", "a.exe") == ""  # a volume of your own takes anything
-    assert "in α" in volumes.refusal("Collections/Maps", "setup.exe")
+    assert "in α" in volumes.refusal("Collections", "setup.exe")
 
 
 def test_volumes_are_always_greek(client):
@@ -76,7 +76,7 @@ def test_a_moved_file_keeps_to_the_kinds(client):
         (root / "Collections" / "Notes" / "Pictures").mkdir()
         assert explorer_files.move(conn, "Collections/Notes/cat.png", "Collections/Notes/Pictures") == "Collections/Notes/Pictures/cat.png"
         with pytest.raises(PermissionError):
-            explorer_files.move(conn, "Collections/Notes/song.mp3", "Collections/Maps")  # not a folder of yours
+            explorer_files.move(conn, "Collections/Notes/song.mp3", "System")  # not a folder of yours
         assert explorer_files.copy(conn, "Collections/Notes/Pictures/cat.png", "Collections/Notes/Documents") == "Collections/Notes/Documents/cat.png"  # α takes any file
 
 

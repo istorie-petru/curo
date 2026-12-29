@@ -194,7 +194,7 @@ def move_waiting(db_path: str | Path) -> list[Step]:
 
 # Pictures and Photos were app folders beside α; they become ordinary folders inside it (István 2026-12-29). Their files move
 # one by one, by rename; a song or video goes to Curofinn's folder instead, since no media live in α (D33).
-INTO_ALPHA = ("Pictures", "Photos")
+INTO_ALPHA = ("Pictures", "Photos", "Maps")  # Maps: what Atlas left (István 2026-12-29: an ordinary folder that can be deleted)
 VIDEOS_ASIDE = "Phone videos"
 
 

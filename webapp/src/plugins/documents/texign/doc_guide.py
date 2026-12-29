@@ -114,7 +114,7 @@ Which kind prints which parts: {kind_parts}.
 - logo: src ("" = the logo of My details), size small|medium|large. bigtext: text (lines), size large|huge|giant, bold.
 - dated: title, rows [{{when, what, where, more}}] (a CV's work and studies).
 - picture: src (a path in Files, png or jpg), caption, labels [{{x, y, a}}] in percent with answer a (labelled diagrams).
-  A map is a picture of its file in C: > Maps (Collections/Maps); map parts of older documents print one line (Atlas moved to Cphy).
+  A map is a picture of its file in α > Maps (Collections/Notes/Maps); map parts of older documents print one line (Atlas moved to Cphy).
 - table: caption, headings (bool: first row is the header), long (bool: runs over pages, the header row repeated),
   rows [[cell, …], …] (12 columns, 100 rows at most).
 - question: item (see topic 'questions').

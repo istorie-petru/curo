@@ -41,7 +41,6 @@ ARTICLES = (".pdf", ".epub", ".html", ".htm", ".docx", ".doc", ".odt", ".rtf", "
 # folder of the first volume -> (what it holds, the extensions it takes)
 KINDS: dict[str, tuple[str, tuple[str, ...]]] = {
     "Notes": ("notes and lecture notes (Markdown)", NOTES),
-    "Maps": ("maps (PDF, PNG, SVG)", MAPS),
 }
 
 
