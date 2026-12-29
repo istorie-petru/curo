@@ -566,6 +566,16 @@ check_migrations() {
   fi
 }
 
+# What the media move (MG-6) of a built release would do at its first start, read only. It only informs: a step it refuses
+# leaves that folder where it is, so it never stops an update.
+media_preview() {
+  local release_dir="$1"
+  [ -f "$DB_FILE" ] && [ -f "${release_dir}/webapp/src/media_places.py" ] || return 0
+  log "What the media folders would do at the first start (nothing is moved now):"
+  runuser -u "$APP_USER" -- bash -c 'set -a; . "$1"; set +a; cd "$2/webapp" && exec "$2/.venv/bin/python" -m src.media_places check "$3"' \
+    _ "$ENV_FILE" "$release_dir" "$DB_FILE" || warn "Something above would stay where it is (or the check could not run); the first start checks every move again before making it."
+}
+
 record_snapshot() {
   rm -f "$SNAPSHOT_FILE"
   echo "$1|$2" > "$SNAPSHOT_FILE"
@@ -680,6 +690,7 @@ cmd_update() {
     log "Building it aside to try the migrations..."
     build_release "$UPDATE_TMP" "$UPDATE_RELEASE" || exit 1
     check_migrations "$UPDATE_RELEASE" || exit 1
+    media_preview "$UPDATE_RELEASE"
     echo "An update would deploy $(release_version "$UPDATE_TMP") after a data snapshot, and roll back if the health check fails."
     [ -e "$ADOPT_MARKER" ] || echo "Afterwards curo-ctl reads how this server is set up into deploy.env once ('curo-ctl adopt'); no service is touched."
     return 0
@@ -708,6 +719,7 @@ cmd_update() {
   UPDATE_RELEASE="$release_dir"
   build_release "$UPDATE_TMP" "$release_dir" || exit 1
   check_migrations "$release_dir" || exit 1
+  media_preview "$release_dir"
 
   local old_current="" old_previous="" old_record="" same_code=0
   if [ -L "$CURRENT_LINK" ]; then

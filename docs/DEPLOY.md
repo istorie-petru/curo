@@ -109,6 +109,8 @@ Music, Books and Films from it with rsync. `firewall` lists 8300, the folder syn
 - Phone: sign in to the browser at Curo's address. The Curo phone apps pair from Curo's Settings, Connections.
 - `sudo curo-update` brings new releases from `main`. A server installed from `dev` follows `dev` (its version ends in
   `-dev`); `sudo curo-ctl update --channel=main` moves it to the releases, and `--channel=dev` back.
+- `sudo curo-update --dry-run` also shows what the media folders would do at the new release's first start (MG-6: music, books
+  and films into their players' folders); run `sudo curo-update --self` first so the dry run is the new curo-ctl's own.
 - Importing again (Curo's data so far is kept aside, renamed): `sudo curo-ctl import --from /srv/curodav --replace`.
 
 ## Taking Curo away again
