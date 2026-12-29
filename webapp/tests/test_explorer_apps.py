@@ -3,7 +3,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db, finance, modules
+from src import db, modules
+from src.plugins.purse import finance
 
 
 @pytest.fixture

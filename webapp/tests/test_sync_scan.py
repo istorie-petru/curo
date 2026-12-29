@@ -175,7 +175,7 @@ def test_the_watcher_hands_out_quiet_folders():
 
 def test_songs_put_in_sounds_bin_are_not_losses(setup, monkeypatch, tmp_path):
     conn, db_path, root, fake = setup
-    from src import music_care
+    from src.plugins.curosound import care as music_care
 
     holder = tmp_path / "sound-bin"
     holder.mkdir()

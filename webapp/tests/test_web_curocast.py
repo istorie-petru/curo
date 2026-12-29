@@ -2,7 +2,7 @@
 
 import pytest
 
-from src import feeds
+from src.plugins.curocast import feeds
 from tests.test_feeds import PAGE, RSS, fake
 from tests.test_music import client  # noqa: F401
 
@@ -20,7 +20,7 @@ def test_curocast_is_a_page_of_its_own_not_a_curo_page(web):
     page = web.get("/curocast").text
     assert '<body class="cst">' in page and "curocast/favicon.svg" in page and "curocast/curocast.css" in page
     assert 'id="cstSide"' in page and 'class="cst-tabbar"' in page and "data-cst-add" in page
-    assert "Search in Curocast" in page and 'href="#/settings"' in page  # the header searches Curocast; its settings sit in its sidebar
+    assert "Search in Feeds" in page and 'href="#/settings"' in page  # the header searches Curocast; its settings sit in its sidebar
     assert "main-sidebar" not in page and "page_header_narrow" not in page
 
 

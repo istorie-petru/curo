@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from src import api_contacts, db, migrations_contacts
+from src import api_contacts, db
 from src.routers import contacts as contacts_router
 
 from tests.test_contacts_field_parity_phone_email import _fake_request
@@ -34,7 +34,7 @@ def _save_person(conn, org, uid=None):
         full_name="Ana Popescu", pseudonym="", title="", role="Product lead", org=org,
         phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[],
         address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[],
-        address_country=[], social_type=[], social_value=[], birthday="", tags="", notes="", photo=None, conn=conn,
+        address_country=[], social_type=[], social_value=[], birthday="", notes="", photo=None, conn=conn,
     )
     if uid:
         asyncio.run(contacts_router.update_contact(uid=uid, remove_photo="", **fields))
@@ -51,15 +51,6 @@ def _task(conn, uid, title, status="active", due=None, completed=None):
 def _event(conn, uid, title, start):
     db.upsert_event(conn, {"uid": uid, "title": title, "description": "", "all_day": 0, "status": "active", "tags": [],
                            "start_at": start, "end_at": start, "created_at": _now(), "updated_at": _now()})
-
-
-def test_the_migration_adds_kind_and_link_and_runs_twice(tmp_path):
-    raw = sqlite3.connect(tmp_path / "old.sqlite")
-    raw.execute("CREATE TABLE contacts (uid TEXT PRIMARY KEY, full_name TEXT, org TEXT)")
-    raw.execute("INSERT INTO contacts VALUES ('c1', 'Ana', 'Acme')")
-    for _ in range(2):
-        migrations_contacts.organisations(raw)
-    assert raw.execute("SELECT kind, org_uid FROM contacts").fetchone() == ("person", None)
 
 
 def test_a_typed_organisation_is_made_once_and_linked(conn):
@@ -148,3 +139,53 @@ def test_the_api_shows_and_saves_the_kind(conn):
     assert ana["kind"] == "person" and ana["org_uid"] == made["uid"]
     with pytest.raises(Exception):
         api_contacts.save_contact(conn, uid=made["uid"], fields={"kind": "person"})
+
+
+def _save_org(conn, uid, name, parent="", parent_new=""):
+    """Saves an organisation through the web form, with its Part of row."""
+    fields = dict(
+        full_name=name, pseudonym="", title="", role="", org="", org_new="", parent=parent, parent_new=parent_new, parent_field="1",
+        phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[],
+        address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[],
+        address_country=[], social_type=[], social_value=[], birthday="", notes="", photo=None, conn=conn,
+    )
+    asyncio.run(contacts_router.update_contact(uid=uid, remove_photo="", **fields))
+
+
+def test_an_organisation_is_part_of_another_and_its_window_lists_its_members(conn):
+    _contact(conn, "group", "Volkswagen Group", kind="org")
+    _contact(conn, "audi", "Audi", kind="org")
+    _save_org(conn, "audi", "Audi", parent="Volkswagen Group")
+    assert db.get_contact(conn, "audi")["parent_uid"] == "group"
+    _save_org(conn, "audi", "Audi AG", parent="Volkswagen Group")  # a rename keeps it
+    assert db.get_contact(conn, "audi")["parent_uid"] == "group"
+    db.upsert_contact(conn, {**db.get_contact(conn, "audi"), "notes": "Ingolstadt"})  # a save without the row keeps it too
+    assert db.get_contact(conn, "audi")["parent_uid"] == "group"
+    group = contacts_router.contact_detail("group", _fake_request("/contacts/group"), conn=conn).body.decode()
+    assert "Members" in group and "Audi AG" in group
+    audi = contacts_router.contact_detail("audi", _fake_request("/contacts/audi"), conn=conn).body.decode()
+    assert 'href="/contacts/group" data-modal>Volkswagen Group</a>' in audi
+    _save_org(conn, "audi", "Audi AG", parent="")
+    assert db.get_contact(conn, "audi")["parent_uid"] is None
+
+
+def test_a_typed_parent_is_made_and_an_organisation_is_never_part_of_itself_or_its_members(conn):
+    _contact(conn, "a", "Alpha", kind="org")
+    _save_org(conn, "a", "Alpha", parent_new="Federation of Unions")
+    fed = db.find_organisation(conn, "Federation of Unions")
+    assert fed and db.get_contact(conn, "a")["parent_uid"] == fed
+    _save_org(conn, fed, "Federation of Unions", parent="Alpha")  # Alpha is its member: a loop
+    assert db.get_contact(conn, fed)["parent_uid"] is None
+    _save_org(conn, "a", "Alpha", parent="Alpha")
+    assert db.get_contact(conn, "a")["parent_uid"] is None
+    _save_org(conn, "a", "Alpha", parent="Federation of Unions")
+    picker = contacts_router.contact_detail(fed, _fake_request("/contacts/" + fed), conn=conn).body.decode()
+    assert "Not part of another" in picker
+    db.delete_contact(conn, fed)
+    assert db.get_contact(conn, "a")["parent_uid"] is None
+
+
+def test_a_person_never_has_a_parent_organisation(conn):
+    _contact(conn, "org", "Acme", kind="org")
+    _contact(conn, "ana", "Ana", parent_uid="org")
+    assert db.get_contact(conn, "ana")["parent_uid"] is None

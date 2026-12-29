@@ -2,15 +2,15 @@
 # Curo's one-line installer, for a computer that will run Curo all the time (a mini PC, an old laptop, a Raspberry Pi 4/5,
 # a virtual machine or a rented server) with Debian 13 or Ubuntu 24.04 or newer on it:
 #
-#   curl -fsSL https://raw.githubusercontent.com/istorie-petru/curo/HEAD/scripts/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/istorie-petru/curodesk/HEAD/scripts/install.sh | sudo bash
 #
 # It checks the machine, fetches Curo, asks three questions (your sign-in, reaching it from outside, the big extras) and
 # installs it as a service that starts with the machine, updates itself safely and keeps its own backups. It ends by
 # printing the address to open. Running it again on a machine that has Curo changes nothing.
 #
-# Settings for unusual cases, given before 'bash':  curl ... | sudo CURO_BRANCH=main bash
+# Settings for unusual cases, given before 'bash':  curl ... | sudo CURO_BRANCH=dev bash
 #   CURO_REPO_URL     where Curo comes from (a fork or a private copy; default the public repository)
-#   CURO_BRANCH       which branch is installed and later updated from (default: the one curo-ctl updates from)
+#   CURO_BRANCH       which branch is installed and later updated from (default main, the releases; dev follows development)
 #   CURO_USERNAME, CURO_PASSWORD   the sign-in, for an install with nobody at the keyboard (no questions are asked then)
 #   CURO_AUTOUPDATE=off            leave the system's automatic security updates as they are (they are turned on otherwise)
 #   CURO_ALLOW_ANY_OS=1            try on a system other than Debian 13+/Ubuntu 24.04+ (unsupported)
@@ -19,7 +19,7 @@
 set -euo pipefail
 
 curo_install() {
-  local repo="${CURO_REPO_URL:-https://github.com/istorie-petru/curo.git}"
+  local repo="${CURO_REPO_URL:-https://github.com/istorie-petru/curodesk.git}"
   local green='\033[0;32m' yellow='\033[1;33m' red='\033[0;31m' bold='\033[1m' nc='\033[0m'
   [ -t 1 ] || { green=''; yellow=''; red=''; bold=''; nc=''; }
   say()  { echo -e "${green}==>${nc} $*"; }
@@ -32,7 +32,7 @@ curo_install() {
 
   # 1. The machine
   if [ "$(id -u)" -ne 0 ]; then
-    stop "Curo installs as a system service, so this needs sudo:\n\n    curl -fsSL https://raw.githubusercontent.com/istorie-petru/curo/HEAD/scripts/install.sh | sudo bash\n"
+    stop "Curo installs as a system service, so this needs sudo:\n\n    curl -fsSL https://raw.githubusercontent.com/istorie-petru/curodesk/HEAD/scripts/install.sh | sudo bash\n"
   fi
   local id="" version="" name="this system"
   if [ -r /etc/os-release ]; then
@@ -84,7 +84,7 @@ curo_install() {
   fi
   local tmp
   tmp="$(mktemp -d /tmp/curo-install.XXXXXX)"
-  export CURO_BRANCH="${CURO_BRANCH:-dev}"  # the branch curo-ctl installs and updates from: dev until Curo 6, main after
+  export CURO_BRANCH="${CURO_BRANCH:-main}"  # the branch curo-ctl installs and updates from: main, the releases
   say "Fetching Curo..."
   local try
   for try in 1 2 3; do
@@ -96,7 +96,7 @@ curo_install() {
   export CURO_REPO_URL="$repo"
 
   # 4. The install: three questions first, then it runs on its own (a few minutes; longer with the extras)
-  trap 'echo; echo -e "${red}==>${nc} The install stopped at the step above. Fix what it says and run the same line again: it carries on where it"; echo "    stopped. Help: https://github.com/istorie-petru/curo/blob/HEAD/docs/INSTALL.md#if-something-goes-wrong"' ERR
+  trap 'echo; echo -e "${red}==>${nc} The install stopped at the step above. Fix what it says and run the same line again: it carries on where it"; echo "    stopped. Help: https://github.com/istorie-petru/curodesk/blob/HEAD/docs/INSTALL.md#if-something-goes-wrong"' ERR
   if [ -n "${CURO_USERNAME:-}" ] && [ -n "${CURO_PASSWORD:-}" ]; then
     say "Installing Curo with the sign-in given (${CURO_USERNAME}); no questions."
     "$tmp/curo/scripts/curo-ctl" install --user="$CURO_USERNAME" --password-env=CURO_PASSWORD </dev/null
@@ -136,7 +136,7 @@ curo_install() {
   echo "  Backups are made by themselves three times a day; a second disk keeps copies with:"
   echo "      sudo curo-ctl backup disk /mnt/your-disk"
   echo "  Updates:        sudo curo-update            How it is:    sudo curo-ctl status"
-  echo "  The whole guide: https://github.com/istorie-petru/curo/blob/HEAD/docs/INSTALL.md"
+  echo "  The whole guide: https://github.com/istorie-petru/curodesk/blob/HEAD/docs/INSTALL.md"
   echo
 }
 

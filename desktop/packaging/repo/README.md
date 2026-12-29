@@ -25,23 +25,23 @@ It produces:
 
 The `packages` branch holds every package repository side by side: `fdroid/`, `arch/`, `debian/` and
 `curo-packages.asc`. site.yml lays that branch over the website, so the repositories appear under
-`https://istorie-petru.github.io/curo/`.
+`https://istorie-petru.github.io/curodesk/`.
 
 ## What it looks like for the user
 
 Arch:
 ```
-curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo pacman-key --add -
+curl -fsSL https://istorie-petru.github.io/curodesk/curo-packages.asc | sudo pacman-key --add -
 sudo pacman-key --lsign-key 96890AF1846DBC4577904A0CD136362C43302596
-printf '\n[curo]\nServer = https://istorie-petru.github.io/curo/arch/$arch\n' | sudo tee -a /etc/pacman.conf
+printf '\n[curo]\nServer = https://istorie-petru.github.io/curodesk/arch/$arch\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Syu curo-desktop curo-notes curo-library
 systemctl --user enable --now curo-desktop.service
 ```
 
 Debian / Ubuntu:
 ```
-curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo gpg --dearmor -o /usr/share/keyrings/curo.gpg
-echo 'deb [signed-by=/usr/share/keyrings/curo.gpg] https://istorie-petru.github.io/curo/debian stable main' | sudo tee /etc/apt/sources.list.d/curo.list
+curl -fsSL https://istorie-petru.github.io/curodesk/curo-packages.asc | sudo gpg --dearmor -o /usr/share/keyrings/curo.gpg
+echo 'deb [signed-by=/usr/share/keyrings/curo.gpg] https://istorie-petru.github.io/curodesk/debian stable main' | sudo tee /etc/apt/sources.list.d/curo.list
 sudo apt update && sudo apt install curo-desktop curo-notes curo-library
 systemctl --user enable --now curo-desktop.service
 ```

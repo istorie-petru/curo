@@ -3,10 +3,14 @@
     <!-- Only apps signed with the same key as this one can hold it: the Curo apps hand each other their tokens with it. -->
     <permission android:name="org.curo.permission.PAIR" android:protectionLevel="signature" />
     <uses-permission android:name="org.curo.permission.PAIR" />
+    <!-- Android 11+ hides every app not named here: Connect all skips it and the avatar card leaves it out.
+         PairingTest checks that every app's id (each flavour too) is listed. -->
     <queries>
         <package android:name="org.curo.mini" />
         <package android:name="org.curo.plack" />
+        <package android:name="org.curo.finn" />
         <package android:name="org.curo.sound" />
+        <package android:name="org.curo.pineart" />
         <package android:name="org.curo.purse" />
         <package android:name="org.curo.feeds" />
     </queries>

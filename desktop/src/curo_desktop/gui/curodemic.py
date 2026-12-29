@@ -1064,7 +1064,7 @@ class NoteView(View):
     def remove(self) -> None:
         self.dirty = False
         self.win.store.remove(self.note)
-        self.win.toast(f"{self.note.title} is in the Curo Bin")
+        self.win.toast(f"{self.note.title} is in the Curodesk Bin")
         self.win.changed()
         self.win.close_view(self)
 
@@ -1834,7 +1834,7 @@ class Win(Adw.ApplicationWindow):
                 from ..api.transport import ApiError, Unreachable
 
                 if isinstance(err, ApiError) and not isinstance(err, Unreachable) and getattr(err, "status", 0) == 404:
-                    self.board.note("Notes from Curo need a newer server", "The folder here shows until then.", key="notes-sync")
+                    self.board.note("Notes from Curodesk need a newer server", "The folder here shows until then.", key="notes-sync")
                 elif not isinstance(err, Unreachable):
                     self.board.note("Notes didn't sync", str(err)[:160], problem=True, key="notes-sync")
                 return
@@ -2725,7 +2725,7 @@ class LibraryView(View):
         try:
             subprocess.Popen(["curo", "secretary"], start_new_session=True)  # noqa: S603,S607
         except OSError:
-            self.win.toast("Open Curo, then Settings, to connect again")
+            self.win.toast("Open Curodesk, then Settings, to connect again")
 
     def show_book(self, book: Note) -> None:
         s, win = self.win.store, self.win
@@ -2813,7 +2813,7 @@ class Prefs(Adw.PreferencesDialog):
         notes = Adw.PreferencesGroup(title="Notes")
         cfg = config.load()
         if cfg.paired:  # where the notes come from: Curo's volumes (kept here, both ways) or a folder on this computer
-            sources_ = [("curo", "Curo's Volumes"), ("folder", "A Folder Here")]
+            sources_ = [("curo", "Curodesk's Volumes"), ("folder", "A Folder Here")]
             src = Adw.ComboRow(title="Notes Come From", model=Gtk.StringList.new([s[1] for s in sources_]),
                                selected=0 if cfg.curodemic_source == "curo" else 1)
             src.connect("notify::selected", lambda r, _p: self.source(sources_[r.get_selected()][0]))
@@ -2823,7 +2823,7 @@ class Prefs(Adw.PreferencesDialog):
         else:
             folder_row = Adw.ActionRow(title="Folder", subtitle=esc(str(win.root or "")), activatable=True)
             if cfg.curodemic_folder:  # one click back to Curo's Notes folder
-                reset = Gtk.Button(icon_name="edit-undo-symbolic", tooltip_text="Use Curo's Notes Folder", valign=Gtk.Align.CENTER,
+                reset = Gtk.Button(icon_name="edit-undo-symbolic", tooltip_text="Use Curodesk's Notes Folder", valign=Gtk.Align.CENTER,
                                    css_classes=["flat"])
                 reset.connect("clicked", lambda _b: self.forget_folder())
                 folder_row.add_suffix(reset)
@@ -2873,7 +2873,7 @@ class Prefs(Adw.PreferencesDialog):
         g = Adw.PreferencesGroup(title="Volumes", description="Every note in the volumes on, kept on this computer to read and "
                                  "write offline. Changes go both ways.")
         if not offered:
-            g.add(Adw.ActionRow(title="Looking at Curo…", subtitle="The volumes show here after the first sync."))
+            g.add(Adw.ActionRow(title="Looking at Curodesk…", subtitle="The volumes show here after the first sync."))
             return g
         picked = [v for v in cfg.curodemic_volumes if any(o["id"] == v for o in offered)] or [o["id"] for o in offered]
         for v in offered:
@@ -2972,7 +2972,7 @@ def set_quick_shortcut(active: bool) -> bool:
     paths = [p for p in s.get_strv("custom-keybindings") if p != KEY_PATH]
     if active:
         one = Gio.Settings.new_with_path(KEYS_SCHEMA + ".custom-keybinding", KEY_PATH)
-        one.set_string("name", "Curo Quick Note")
+        one.set_string("name", "Curodesk Quick Note")
         one.set_string("command", "curo notes quick")
         one.set_string("binding", "<Control><Alt>n")
         paths.append(KEY_PATH)
@@ -3144,11 +3144,11 @@ class App(Adw.Application):
             self.offline_since, self.told = 0.0, False
             board.drop("waiting")
             return True
-        board.note("Highlights wait to be sent", f"{waiting} go to Curo once it's reached", key="waiting")
+        board.note("Highlights wait to be sent", f"{waiting} go to Curodesk once it's reached", key="waiting")
         self.offline_since = self.offline_since or time.time()
         if not self.told and time.time() - self.offline_since >= OFFLINE_NOTICE_S:
             n = Gio.Notification.new("Highlights wait to be sent")
-            n.set_body(f"{waiting} go to Curo once it's reached")
+            n.set_body(f"{waiting} go to Curodesk once it's reached")
             self.send_notification("waiting", n)
             self.told = True
         return True

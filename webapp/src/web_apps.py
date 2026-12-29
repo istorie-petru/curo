@@ -13,12 +13,12 @@ from . import db, modules
 KEY = "web_apps"
 # (key, title, icon, what it does, the module it follows)
 # The key is the page's address (/<key>); "plack" and "sound" keep their old addresses so links and phone apps keep working.
-APPS = (("plack", "Curotrack", "list-checks", "The lists of what you read, watch, hear and play", "curotrack"),
-        ("curoread", "Curoread", "book-open", "Books, comics and manga", "curoread"),
-        ("curofinn", "Curofinn", "film", "Anime, films and series", "curofinn"),
-        ("sound", "Curosound", "music", "Your music", "curosound"),
-        ("curocast", "Curocast", "rss", "Feeds and articles", "curocast"),
-        ("pineart", "Pineart", "image", "Pictures, photos, boards and collections", "pineart"))
+APPS = (("plack", "Tracker", "list-checks", "The lists of what you read, watch, hear and play", "curotrack"),
+        ("curoread", "Library", "book-open", "Books, comics and manga", "curoread"),
+        ("curofinn", "Movies", "film", "Anime, films and series", "curofinn"),
+        ("sound", "Music", "music", "Your music", "curosound"),
+        ("curocast", "Feeds", "rss", "Feeds and articles", "curocast"),
+        ("pineart", "Art", "image", "Pictures, photos, boards and collections", "pineart"))
 SETTINGS = ("plack", "curoread", "curofinn", "sound", "curocast", "pineart")  # the ones with a settings page of their own
 # Where each app's page is. The keys stay the ones stored in Curodav's web_apps setting ("plack", "sound"), so an imported
 # database keeps its addresses; only the pages moved.

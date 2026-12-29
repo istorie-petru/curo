@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Library
-GenericName=Curo Library
-Comment=Books, articles, comics and manga from your Curo
+GenericName=Curodesk Library
+Comment=Books, articles, comics and manga from your Curodesk
 Exec=curo library
 Icon=org.curo.Library
 Terminal=false

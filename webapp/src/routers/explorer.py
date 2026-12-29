@@ -9,7 +9,9 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from .. import files_tree, db, explorer, explorer_apps, explorer_new, explorer_books, explorer_files, explorer_music, library_edit, media, modules, tags
+from .. import files_tree, db, explorer, explorer_apps, explorer_new, explorer_books, explorer_files, modules, tags
+from ..plugins.curotrack import library_edit, media
+from ..plugins.curosound import explorer as explorer_music
 from ..deps import get_db, respond, templates, validation_response
 
 router = APIRouter(prefix="/explorer", tags=["explorer"])
@@ -82,7 +84,7 @@ def _special_path(folder: str, title: str, names: dict | None = None) -> list[di
         return [{"name": "Spaces", "href": ""}]
     path = [] if explorer_files.in_application(folder) else [{"name": "/", "href": "/explorer"}]  # an application's view starts at the application
     if folder.startswith("library:type:"):
-        path.append({"name": "Curotrack", "href": "/explorer?folder=library"})
+        path.append({"name": "Tracker", "href": "/explorer?folder=library"})
     if ":" in folder and not folder.startswith("library:type:"):
         top = folder.split(":")[0]
         path.append({"name": (names or {}).get(top, top.capitalize()), "href": "/explorer?folder=" + top})
@@ -244,7 +246,7 @@ def _path(space: str, space_name: str, tag: str, kind: str, title: str) -> list[
     if space:
         path.append({"name": space_name, "href": "/explorer?" + urlencode({"space": space})})
     if kind:
-        path.append({"name": "Curotrack", "href": path[-1]["href"]})
+        path.append({"name": "Tracker", "href": path[-1]["href"]})
     if tag or kind:
         path.append({"name": title, "href": ""})
     path[-1] = {**path[-1], "href": ""}
@@ -293,7 +295,7 @@ async def update_field(type_: str, uid: str, request: Request, conn=Depends(get_
                 raise KeyError(uid)
             before = library_edit.apply(conn, {uid: {payload["field"]: payload.get("value") or ""}})
         elif type_ == "track":
-            from .. import music
+            from ..plugins.curosound import music
 
             music.write_tags(conn, int(uid) if uid.isdigit() else -1, {payload.get("field") or "": payload.get("value")})
         else:
@@ -348,7 +350,7 @@ def _summary(conn, tree, space: str, kind: str, folder: str, title: str, total: 
     summary = explorer.folder_summary(conn, title, icon, total, space, kind, folder)
     summary["agenda"] = None
     if space and space != explorer.UNFILED and not folder:
-        from .notebook import _folder_agenda
+        from ..plugins.curonotes.router import _folder_agenda
 
         summary["agenda"] = _folder_agenda(conn, space)
     return summary

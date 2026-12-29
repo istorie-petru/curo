@@ -140,7 +140,7 @@ web_url() {
   case "$1" in
     http://* | https://*) echo "${1%.git}" ;;
     *:*/*) local path="${1#*:}"; echo "https://github.com/${path%.git}" ;;
-    *) echo "https://github.com/istorie-petru/curo" ;;
+    *) echo "https://github.com/istorie-petru/curodesk" ;;
   esac
 }
 
@@ -566,6 +566,16 @@ check_migrations() {
   fi
 }
 
+# What the media move (MG-6) of a built release would do at its first start, read only. It only informs: a step it refuses
+# leaves that folder where it is, so it never stops an update.
+media_preview() {
+  local release_dir="$1"
+  [ -f "$DB_FILE" ] && [ -f "${release_dir}/webapp/src/media_places.py" ] || return 0
+  log "What the media folders would do at the first start (nothing is moved now):"
+  runuser -u "$APP_USER" -- bash -c 'set -a; . "$1"; set +a; cd "$2/webapp" && exec "$2/.venv/bin/python" -m src.media_places check "$3"' \
+    _ "$ENV_FILE" "$release_dir" "$DB_FILE" || warn "Something above would stay where it is (or the check could not run); the first start checks every move again before making it."
+}
+
 record_snapshot() {
   rm -f "$SNAPSHOT_FILE"
   echo "$1|$2" > "$SNAPSHOT_FILE"
@@ -592,15 +602,31 @@ cleanup_update() {
 cmd_update() {
   local force=0 dry=0 from_install=0 arg
   local args=("$@")
+  local channel=""
   for arg in "$@"; do
     case "$arg" in
       --force) force=1 ;;
       --dry-run) dry=1 ;;
       --from-install) from_install=1 ;;
-      *) err "Usage: curo-ctl update [--force | --dry-run]"; exit 2 ;;
+      --channel=main | --channel=dev) channel="${arg#--channel=}" ;;
+      *) err "Usage: curo-ctl update [--force | --dry-run] [--channel=main|dev]"; exit 2 ;;
     esac
   done
   require_root
+  # --channel picks where updates come from from now on: main (the releases) or dev (development). It is kept in shared/branch
+  # and left out of what is handed to the new release's curo-ctl, which reads the branch from there.
+  if [ -n "$channel" ]; then
+    if [ -n "${CURO_BRANCH:-}" ] && [ "$CURO_BRANCH" != "$channel" ]; then
+      err "CURO_BRANCH=${CURO_BRANCH} is set for this run; leave it out to use --channel=${channel}."; exit 2
+    fi
+    if [ "$dry" -eq 0 ]; then
+      printf '%s\n' "$channel" > "${SHARED_DIR}/branch"
+      chown root:root "${SHARED_DIR}/branch"; chmod 0644 "${SHARED_DIR}/branch"
+      log "Updates come from ${channel} from now on."
+    fi
+    GIT_BRANCH="$channel"
+    args=(); for arg in "$@"; do case "$arg" in --channel=*) ;; *) args+=("$arg") ;; esac; done
+  fi
   refuse_during_preview
   take_lock
   trap cleanup_update EXIT
@@ -664,6 +690,7 @@ cmd_update() {
     log "Building it aside to try the migrations..."
     build_release "$UPDATE_TMP" "$UPDATE_RELEASE" || exit 1
     check_migrations "$UPDATE_RELEASE" || exit 1
+    media_preview "$UPDATE_RELEASE"
     echo "An update would deploy $(release_version "$UPDATE_TMP") after a data snapshot, and roll back if the health check fails."
     [ -e "$ADOPT_MARKER" ] || echo "Afterwards curo-ctl reads how this server is set up into deploy.env once ('curo-ctl adopt'); no service is touched."
     return 0
@@ -692,6 +719,7 @@ cmd_update() {
   UPDATE_RELEASE="$release_dir"
   build_release "$UPDATE_TMP" "$release_dir" || exit 1
   check_migrations "$release_dir" || exit 1
+  media_preview "$release_dir"
 
   local old_current="" old_previous="" old_record="" same_code=0
   if [ -L "$CURRENT_LINK" ]; then
@@ -1056,6 +1084,20 @@ academic_merge() {
     log "The database from before the move is kept in ${copy}."
   fi
   systemctl start "${APP_NAME}.service" || warn "systemd could not start ${APP_NAME}.service."
+  return "$status"
+}
+
+# The media folders (media_places, MG-6): music, books and films into their players' own folders. `check` changes nothing;
+# `move` does now what the next start would, with Curo stopped meanwhile.
+media_places() {
+  local mode="${1:-}" status=0
+  case "$mode" in check|move) ;; *) err "Usage: curo-ctl media check|move"; exit 2 ;; esac
+  require_root
+  if [ "$mode" = move ]; then systemctl stop "${APP_NAME}.service" || true; fi
+  runuser -u "$APP_USER" -- bash -c 'set -a; . "$1"; set +a; cd "$2/webapp" && shift 2 && exec "$0" -m src.media_places "$@"' \
+    "$CURRENT_LINK/.venv/bin/python" "$ENV_FILE" "$CURRENT_LINK" "$mode" "$DB_FILE" || status=$?
+  if [ "$mode" = move ]; then systemctl start "${APP_NAME}.service" || warn "systemd could not start ${APP_NAME}.service."; fi
+  [ "$status" -eq 0 ] || warn "Something was left where it was (see above); nothing was changed for it."
   return "$status"
 }
 

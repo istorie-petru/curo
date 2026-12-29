@@ -1,6 +1,6 @@
 """Citation formats: Chicago, and the Academia Română style from the supplied two-page guide."""
 
-from src import citation_formats as f
+from src.plugins.curotrack import citation_formats as f
 
 BOOK = {"type": "book", "title": "Din viața familiei Ion C. Brătianu", "authors": [{"given": "Sabina", "family": "Cantacuzino"}],
         "volume": "I", "place": "București", "publisher": "Editura Albatros", "year": "1993"}
@@ -83,7 +83,7 @@ import pytest
 from starlette.requests import Request
 
 from src import db
-from src.routers import notebook as router
+from src.plugins.curonotes import router
 
 
 @pytest.fixture()

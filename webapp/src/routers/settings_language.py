@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 
 from .. import db, i18n, modules
 from ..deps import get_db
-from ..texign import settings as texign_settings
+from ..plugins.documents.texign import settings as texign_settings
 
 router = APIRouter()
 

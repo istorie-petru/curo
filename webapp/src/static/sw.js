@@ -684,7 +684,7 @@ self.addEventListener("push", (event) => {
   } catch (e) {
     data = { body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "Curo";
+  const title = data.title || "Curodesk";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

@@ -39,14 +39,12 @@ class MusicUndone(Model):
 
 
 class MusicTrackId(Model):
-    id: int
     uid: str
 
 
 class MusicCopy(Model):
     """One of several copies of a song. `size` is in bytes, 0 when the file is gone; `format` is the ending in capitals."""
 
-    id: int
     uid: str
     path: str
     title: str
@@ -170,7 +168,6 @@ class MusicArtistOrigin(Model):
 class MusicAlbumOrigin(Model):
     artist: str
     album: str
-    ids: list[int]
     uids: list[str]
 
 
@@ -218,7 +215,6 @@ class MusicIncomingTags(Model):
 
 
 class MusicSameSong(Model):
-    id: int
     uid: str
     title: str
     artist: str
@@ -239,18 +235,29 @@ class MusicIncoming(Model):
 
 
 class MusicAddedSong(Model):
-    """`id` is null when the file was put in its place but is not in the index yet."""
+    """`uid` is null when the file was put in its place but is not in the index yet."""
 
-    id: int | None
     uid: str | None
     path: str
+
+
+class MusicSongImported(Model):
+    """A song imported with its own details, now in the music at `path`. `same`: the file was in the music already, byte for
+    byte, and was not added twice; the answer is that song."""
+
+    uid: str | None
+    path: str
+    title: str
+    artist: str
+    album: str
+    albumartist: str
+    same: bool
 
 
 class MusicArtistSuggestion(Model):
     kind: Literal["spelling", "guests", "alike"]
     from_: list[str] = Field(alias="from")
     to: str
-    ids: list[int]
     uids: list[str]
 
 
@@ -267,7 +274,6 @@ class MusicCareArtists(Model):
 
 
 class MusicWordsOf(Model):
-    id: int
     uid: str
     title: str
     artist: str
@@ -338,7 +344,6 @@ class MusicAlbum(Model):
 
     artist: str
     album: str
-    ids: list[int]
     uids: list[str]
     matched: bool
     cover: bool
@@ -352,7 +357,6 @@ class MusicAlbums(Model):
 class MusicLooseSong(Model):
     """`bare` when the artist or the album is missing; `state` as in MusicAlbum."""
 
-    id: int
     uid: str
     title: str
     artist: str
@@ -379,7 +383,6 @@ class MusicWrongMatch(Model):
     """`change` names the match to put back; `was` is what the song said before it."""
 
     change: int
-    id: int
     uid: str
     title: str
     artist: str
@@ -394,7 +397,6 @@ class MusicWrongMatches(Model):
 class MusicMove(Model):
     """`clash` when another file has or takes that name, so this one is left where it is."""
 
-    id: int
     uid: str
     from_: str = Field(alias="from")
     to: str

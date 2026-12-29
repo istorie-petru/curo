@@ -1,0 +1,1723 @@
+/* Lucide icons as text: the characters in the private-use range draw as icons wherever this font is in the stack. */
+@font-face{font-family:"Lucide Glyphs"; src:url("/static/icons/lucide-font-1.55.0.woff2") format("woff2"); unicode-range:U+E000-F8FF; font-display:swap;}
+
+/* The design tokens (colours, type, space, radii, elevation, motion) live in tokens.css, loaded before this file; themes.css holds the colour themes. */
+
+/* --------------------------------------------------------------------- */
+/* 2. Base reset                                                          */
+/* --------------------------------------------------------------------- */
+
+*{box-sizing:border-box;}
+@media (prefers-reduced-motion: reduce){
+  *{transition-duration:0.001ms !important; animation-duration:0.001ms !important; scroll-behavior:auto !important;}
+}
+html, body{height:100%;}
+/* Minimalist scrollbars everywhere: thin, no track, a thumb tinted by the theme. */
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin; scrollbar-color:var(--scrollbar-thumb) transparent;}}
+::-webkit-scrollbar{width:8px; height:8px;}
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb); border-radius:8px; border:2px solid transparent; background-clip:padding-box;}
+::-webkit-scrollbar-thumb:hover{background:var(--scrollbar-thumb-hover); background-clip:padding-box;}
+::-webkit-scrollbar-button{display:none;}
+html{background:var(--bg-elevated);}
+body{
+  margin:0; font-family:var(--font-system); color:var(--fg-primary); background:var(--bg-elevated);
+  font-size:var(--text-base); -webkit-font-smoothing:antialiased;
+}
+a{color:var(--fg-primary); text-decoration:none;}
+a:hover, a:active, a:focus{text-decoration:none;}
+h1{font-size:var(--text-xl); margin:0 0 14px;}
+h2{font-size:var(--text-lg); margin:20px 0 8px;}
+
+/* Keyboard-focus ring, global. Nothing in this file styled :focus-visible
+   before -- buttons, tab/segmented links, icon buttons all fell back to
+   each browser's own default outline, which is inconsistent (a thin
+   native rectangle that clips against these rounded/pill shapes) and in
+   Safari's default is quiet enough to be effectively invisible. This is
+   `:focus-visible`, not `:focus`, specifically so it only appears for
+   keyboard/switch-control navigation, not on every mouse click --
+   text inputs keep their own `:focus` ring below (section 3) since a
+   ring on click *into* a field is expected there, unlike on a button. */
+a:focus-visible, button:focus-visible, [tabindex]:focus-visible{
+  outline:2px solid var(--accent-neutral); outline-offset:2px;
+}
+
+.sr-only{
+  position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden;
+  clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+.skip-link{
+  position:absolute; top:-40px; left:var(--space-3); z-index:var(--z-top);
+  background:var(--accent); color:var(--fg-on-accent); padding:8px 16px;
+  border-radius:var(--radius-sm); text-decoration:none; font-weight:var(--font-weight-regular);
+  transition:top .15s ease;
+}
+.skip-link:focus{top:var(--space-3);}
+.tab-btn:focus-visible, .seg-btn:focus-visible, .icon-btn:focus-visible,
+button.btn:focus-visible, a.btn:focus-visible, .cell-tag:focus-visible{
+  outline-offset:-2px; border-radius:var(--radius-sm);
+}
+
+/* --------------------------------------------------------------------- */
+/* "navigating between pages shouldn't cut abruptly" goal, both pure CSS: */
+/*                                                                        */
+/*   1. @view-transition (cross-document View Transitions API) -- a       */
+/*      supporting browser (Chromium 126+, Safari 18.2+; Firefox is       */
+/*      still missing cross-document transitions -- see fallback #2)      */
+/*      crossfades the whole outgoing page into the incoming one on       */
+/*      navigation, fixed left rail included. The custom keyframes below  */
+/*      replace the UA's default fade with a very short ~140ms ease-out   */
+/*      pure crossfade: an opacity dip only, no sliding, scaling, or      */
+/*      other movement -- tuned to soften the cut between pages without   */
+/*      ever registering as an animation. Browsers without support just   */
+/*      ignore the at-rule and navigate exactly as before.                */
+/*                                                                        */
+/*   2. main fade-in -- the fallback for browsers that navigate without   */
+/*      a View Transition (Firefox, Safari <18.2, and no-JS visitors in   */
+/*      property-supporting-but-no-cross-document browsers). Only the     */
+/*      changing content column fades in while the persistent rail stays  */
+/*      solid, so a full-page blank flash is never what the eye lands     */
+/*      on. It must NOT run in a cross-document-VT browser: its snapshot  */
+/*      is captured at first paint, so a live-page fade would freeze the  */
+/*      captured frame at low opacity and "pop" to the real page when     */
+/*      the transition ends -- in VT browsers the snapshot keyframes      */
+/*      above ARE the transition, and the live page just stays put        */
+/*      beneath them. Two gates keep that true:                             */
+/*        - `@supports not (view-transition-name: root)` excludes          */
+/*          browsers that know the property at all (Chrome, Safari 18+,   */
+/*          Firefox 144+). This alone now leaves Firefox 144+ /           */
+/*          Safari 18.0-18.1 with no animation (property known, cross-    */
+/*          document still missing), so base.html's <head> script adds a  */
+/*          `no-cdt` class to <html> when `pagereveal` is absent -- the   */
+/*          reliable signal for "no cross-document View Transitions" --   */
+/*          and the second rule below re-enables the fade there. No-JS    */
+/*          visitors in those browsers fall back to an instant            */
+/*          navigation; the older `@supports` rule still covers no-JS     */
+/*          browsers that lack the property entirely.                     */
+/*      animation-fill-mode: both keeps main invisible for the one frame  */
+/*      before the animation starts (no 1-frame flash of full-opacity     */
+/*      content). The section-2 global prefers-reduced-motion rule        */
+/*      already collapses main's animation; the VT fades need their own   */
+/*      kill-switch below because the universal selector does not match   */
+/*      ::view-transition-* pseudo-elements.                              */
+/* --------------------------------------------------------------------- */
+@view-transition{ navigation:auto; }
+@media (prefers-reduced-motion: no-preference){
+  ::view-transition-old(root){ animation:cc-vt-out 140ms ease-out both; }
+  ::view-transition-new(root){ animation:cc-vt-in 140ms ease-out both; }
+  @keyframes cc-vt-out{
+    from{ opacity:1; }
+    to{ opacity:0; }
+  }
+  @keyframes cc-vt-in{
+    from{ opacity:0; }
+    to{ opacity:1; }
+  }
+  /* Shared fade-in keyframes, defined here at the media level -- NOT
+     inside the @supports block below. Keyframes declared inside a skipped
+     conditional rule (like a @supports whose condition is false) are never
+     registered, so the .no-cdt rule that lives outside @supports would
+     otherwise reference a nonexistent animation name in exactly the
+     browsers it exists for (Firefox 144+, Safari 18.0-18.1). */
+  @keyframes cc-page-in{
+    from{ opacity:0; }
+    to{ opacity:1; }
+  }
+  @supports not (view-transition-name: root){
+    main{ animation:cc-page-in 140ms ease-out both; }
+  }
+  /* Property-supporting browsers that still lack cross-document View
+     Transitions (Firefox 144+, Safari 18.0-18.1) -- see the block comment
+     above; base.html adds .no-cdt to <html> when `pagereveal` is absent. */
+  html.no-cdt main{ animation:cc-page-in 140ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce){
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*){ animation:none !important; }
+}
+
+/* --------------------------------------------------------------------- */
+/* 3. Form controls -- the one shared base every input/select/textarea in */
+/*    the app inherits from (see the file header comment above).         */
+/* --------------------------------------------------------------------- */
+
+button, input, select, textarea{font-family:inherit;}
+
+input, select, textarea{
+  font-size:var(--text-base); color:var(--fg-primary); background:var(--control-bg);
+  border:1.5px solid var(--control-border); border-radius:var(--radius-control); padding:10px 14px;
+}
+input::placeholder, textarea::placeholder{color:var(--fg-tertiary); opacity:1;}
+input:focus, select:focus, textarea:focus{
+  outline:none; border-color:var(--accent-neutral); box-shadow:0 0 0 3px var(--accent-neutral-subtle);
+}
+input:disabled, select:disabled, textarea:disabled{opacity:.5; cursor:not-allowed;}
+input:read-only{cursor:default;}
+
+textarea{resize:vertical; min-height:60px; line-height:1.4;}
+
+/* Every <select> in the app gets the same custom chevron (appearance:none
+   + an inline SVG background image) instead of the browser's native
+   dropdown arrow, which otherwise looks visually unrelated to everything
+   else here -- this used to be hand-duplicated inside .filter-select and
+   .pill-select separately (identical data-URI, copy-pasted); it's the
+   base now, and those two only add their own sizing deltas. */
+select{
+  appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:30px;
+  background-repeat:no-repeat; background-position:right 10px center; background-size:9px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238e8e93'/%3E%3C/svg%3E");
+}
+
+/* Deliberately does NOT reset background/border here (only sizing/spacing)
+   -- a blanket `background:none` on every radio/checkbox in the app was
+   overreach: it doesn't help a normal native-rendered checkbox (which
+   only needs `accent-color` for theming), and it fought the *actual*
+   fully-custom-rendered ones (.color-swatch/.color-swatch-current below,
+   see the "Manage-calendars modal" section) that rely on their own
+   `cal-<color>` class for a real background-color -- an equal-specificity
+   tie between this rule and `.cal-blue` etc. depends on which comes later
+   in the file, which is exactly the kind of fragile ordering dependency
+   this file's whole reorganization was meant to avoid. Those elements
+   already set their own `border` explicitly, so they don't need it from
+   here either. */
+input[type="checkbox"], input[type="radio"]{
+  width:19px; height:19px; margin:0; padding:0; accent-color:var(--accent-neutral); cursor:pointer;
+}
+.row-select, .select-all{
+  appearance:none; -webkit-appearance:none; width:18px; height:18px; flex:none;
+  border:1.5px solid var(--control-border); border-radius:5px; background:var(--control-bg);
+  position:relative; cursor:pointer;
+}
+.row-select:hover, .select-all:hover{border-color:var(--border-strong);}
+.row-select:focus-visible, .select-all:focus-visible{outline:none; box-shadow:0 0 0 3px var(--accent-neutral-subtle);}
+.row-select:checked, .select-all:checked, .select-all:indeterminate{background:var(--accent); border-color:var(--accent);}
+.select-all:indeterminate::after{content:""; position:absolute; left:3px; top:7px; width:9px; height:2px; background:var(--fg-on-accent); border-radius:1px;}
+.row-select:checked::after, .select-all:checked::after{
+  content:""; position:absolute; left:5px; top:1px; width:5px; height:9px;
+  border:solid var(--fg-on-accent); border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+/* Square checkbox for the remaining places (forms, dropdown options, field
+   toggles): same look as .row-select above. */
+input.checkbox,
+.multiselect-option input[type="checkbox"],
+.field-toggle input[type="checkbox"]{
+  appearance:none; -webkit-appearance:none; width:18px; height:18px; flex:none;
+  border:1.5px solid var(--control-border); border-radius:5px; background:var(--control-bg);
+  position:relative; cursor:pointer;
+}
+input.checkbox:hover, .multiselect-option input[type="checkbox"]:hover, .field-toggle input[type="checkbox"]:hover{border-color:var(--border-strong);}
+input.checkbox:focus-visible, .multiselect-option input[type="checkbox"]:focus-visible, .field-toggle input[type="checkbox"]:focus-visible{outline:none; box-shadow:0 0 0 3px var(--accent-neutral-subtle);}
+input.checkbox:checked, .multiselect-option input[type="checkbox"]:checked, .field-toggle input[type="checkbox"]:checked{background:var(--accent); border-color:var(--accent);}
+input.checkbox:checked::after, .multiselect-option input[type="checkbox"]:checked::after, .field-toggle input[type="checkbox"]:checked::after{
+  content:""; position:absolute; left:5px; top:1px; width:5px; height:9px;
+  border:solid var(--fg-on-accent); border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+/* Custom radio, the round counterpart of .row-select. Opt-in via `.radio`
+   plus the two places visible radios already live (dropdown options and
+   field toggles); visually hidden radios (.seg-radio, .tile-radio, look
+   swatches) keep their own styling. */
+input.radio, .multiselect-option input[type="radio"], .field-toggle input[type="radio"]{
+  appearance:none; -webkit-appearance:none; width:18px; height:18px; flex:none;
+  border:1.5px solid var(--control-border); border-radius:50%; background:var(--control-bg);
+  position:relative; cursor:pointer;
+}
+input.radio:hover, .multiselect-option input[type="radio"]:hover, .field-toggle input[type="radio"]:hover{border-color:var(--border-strong);}
+input.radio:focus-visible, .multiselect-option input[type="radio"]:focus-visible, .field-toggle input[type="radio"]:focus-visible{outline:none; box-shadow:0 0 0 3px var(--accent-neutral-subtle);}
+input.radio:checked, .multiselect-option input[type="radio"]:checked, .field-toggle input[type="radio"]:checked{border-color:var(--accent); background:var(--accent);}
+input.radio:checked::after, .multiselect-option input[type="radio"]:checked::after, .field-toggle input[type="radio"]:checked::after{
+  content:""; position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px;
+  border-radius:50%; background:var(--fg-on-accent);
+}
+input[type="range"]{
+  padding:0; background:none; border:none; accent-color:var(--accent-neutral); cursor:pointer;
+}
+input[type="color"]{padding:2px; height:32px; cursor:pointer;}
+input[type="file"]{
+  background:var(--bg-secondary); border:1px dashed var(--control-border);
+  font-size:var(--text-sm); color:var(--fg-secondary); cursor:pointer;
+}
+.import-form{
+  display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap;
+}
+/* Native date/time picker indicator glyphs are drawn by the browser, not
+   this stylesheet -- `color-scheme` (set per-theme above) is what makes
+   Chrome/Firefox render the picker popup itself in the right theme, but
+   WebKit in particular has been inconsistent about also recoloring the
+   small calendar-icon *glyph* to match, so it can still show up as a
+   barely-visible dark-on-dark icon. This filter is a defensive nudge for
+   that specific gap, not a replacement for color-scheme. */
+[data-theme="dark"] input::-webkit-calendar-picker-indicator{filter:invert(.85);}
+
+/* --------------------------------------------------------------------- */
+/* 4. Buttons & icon buttons                                              */
+/* --------------------------------------------------------------------- */
+
+button.btn, a.btn{
+   background:var(--control-bg); border:1px solid var(--control-border); border-radius:var(--radius-control);
+   padding:var(--space-2) var(--space-4); cursor:pointer; font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-primary);
+   display:inline-flex; align-items:center; gap:var(--space-1);
+   text-decoration:none; position:relative; overflow:hidden;
+   transition:background var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard),
+              transform var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
+}
+button.btn:hover, a.btn:hover{background:var(--control-bg-hover); text-decoration:none; box-shadow:var(--elevation-1);}
+/* Pressed feedback -- previously hover was the only state a click gave
+    any visual response to, so on a touchscreen (no hover at all) tapping a
+    button gave zero feedback until whatever it triggered finished loading.
+    A brief scale-down on :active is the same tactile cue iOS/macOS give
+    native buttons, and costs nothing extra since the transition above
+    already exists for hover. */
+button.btn:active, a.btn:active{transform:scale(.96);}
+/* MD3 ripple: a circular overlay that expands from the point of
+    contact, providing the tactile "ink" feedback Material Design
+    is known for. Uses ::after so it doesn't affect layout, and
+    opacity animation keeps it cheap. Only visible on interactive
+    elements that don't already have a stronger hover state. */
+button.btn::after, a.btn::after{
+   content:""; position:absolute; inset:0; border-radius:inherit;
+   background:currentColor; opacity:0; pointer-events:none;
+   transition:opacity var(--dur-fast) var(--ease-standard);
+}
+button.btn:active::after, a.btn:active::after{opacity:.08;}
+/* Primary/danger were previously the same rectangle as a neutral button
+    with just the fill color swapped -- easy to miss next to a row of
+    otherwise-identical buttons, and a "Delete" action read as no more
+    serious than "Cancel" next to it. Adwaita's suggested-action/
+    destructive-action classes solve this the same way: a filled, slightly
+    heavier-weight button with its own soft color-matched shadow, so the
+    one button that matters on a form reads as such at a glance instead of
+    needing color alone to carry the distinction. */
+button.btn.primary, a.btn.primary{
+   background:var(--accent); color:var(--fg-on-accent); border-color:var(--accent); font-weight:var(--font-weight-strong);
+   box-shadow:var(--elevation-1), 0 2px 8px var(--accent-subtle);
+ }
+button.btn.primary:hover, a.btn.primary:hover{background:var(--accent-hover); box-shadow:var(--elevation-2);}
+button.btn.primary:active, a.btn.primary:active{background:var(--accent-active);}
+button.btn.primary::after, a.btn.primary::after{background:#fff;}
+button.btn.ghost, a.btn.ghost{background:transparent; border-color:transparent; box-shadow:none;}
+button.btn.ghost:hover, a.btn.ghost:hover{background:var(--bg-secondary); box-shadow:none;}
+/* .danger used to be a quiet red-on-transparent button (fine for a small
+    icon-adjacent action, but every real usage in this app -- Delete task/
+    event/habit/project/contact/database -- is the one committing,
+    irreversible action on its form). Filled to match .primary's weight so
+    it's unmistakable as "the serious button here," not a lesser sibling. */
+button.btn.danger, a.btn.danger{
+   background:var(--danger); color:#fff; border-color:var(--danger); font-weight:var(--font-weight-regular);
+   box-shadow:0 1px 2px rgba(0,0,0,.06), 0 2px 8px var(--tag-red-bg);
+}
+button.btn.danger:hover, a.btn.danger:hover{background:#d92c22;}
+[data-theme="dark"] button.btn.danger:hover, [data-theme="dark"] a.btn.danger:hover{background:#ff6259;}
+button.btn.danger:active, a.btn.danger:active{background:#c2261d;}
+button.btn.danger::after, a.btn.danger::after{background:#fff;}
+/* A lighter-weight danger for contexts where red-filled would be too loud
+    next to a primary action in the same row (e.g. a small inline "remove"
+    next to Save) -- opt-in via an extra class rather than the default, so
+    existing .btn.danger call sites (all real delete-this-record buttons)
+    keep the filled treatment without every template needing an update. */
+button.btn.danger.subtle, a.btn.danger.subtle{
+   background:transparent; color:var(--danger); border-color:var(--tag-red-bg); box-shadow:none; font-weight:var(--font-weight-regular);
+}
+button.btn.danger.subtle:hover, a.btn.danger.subtle:hover{background:var(--tag-red-bg);}
+/* MD3 tonal button -- accent-tinted fill without the full-weight primary look. */
+button.btn.tonal, a.btn.tonal{background:var(--accent-neutral-subtle); color:var(--fg-primary); border-color:transparent;}
+button.btn.tonal:hover, a.btn.tonal:hover{background:var(--accent-neutral-subtle-strong);}
+/* MD3 outlined button -- a border-only button for secondary actions
+    that need more visual weight than a ghost but less than a filled
+    primary. Used in the customize modal for "Cancel" and destructive
+    actions that shouldn't compete with the primary action. */
+button.btn.outlined, a.btn.outlined{
+   background:transparent; border:1px solid var(--control-border); color:var(--fg-primary);
+   box-shadow:none;
+}
+button.btn.outlined:hover, a.btn.outlined:hover{background:var(--control-bg-hover); box-shadow:var(--elevation-1);}
+/* Disabled -- input/select/textarea already had this (section 3); .btn
+    never did, so a disabled submit button looked identical to an enabled
+    one and only failed silently on click. */
+button.btn:disabled, a.btn[aria-disabled="true"]{
+   opacity:.5; cursor:not-allowed; transform:none; pointer-events:none;
+}
+button.btn:disabled::after, a.btn[aria-disabled="true"]::after{display:none;}
+
+.icon-btn{
+  width:var(--icon-btn-size); height:var(--icon-btn-size); display:inline-flex; align-items:center; justify-content:center;
+  background:transparent; border:1px solid transparent; border-radius:var(--radius-control); cursor:pointer;
+  color:var(--fg-secondary); padding:0; font-size:var(--text-base);
+  transition:background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard),
+             transform var(--dur-fast) var(--ease-standard);
+}
+.icon-btn:hover{background:var(--bg-secondary); color:var(--fg-primary);}
+.icon-btn:active{transform:scale(.92); background:var(--bg-secondary);}
+.icon-btn:disabled{opacity:.4; cursor:not-allowed; pointer-events:none;}
+@media (pointer:coarse){
+  :root{ --icon-btn-size:44px; }
+  .icon-btn{width:var(--icon-btn-size); height:var(--icon-btn-size);}
+}
+/* The topbar's Settings gear is an icon-btn, not a .tab-btn, but still
+   needs an active/current-section indicator -- reuses .tab-btn.active's
+   accent treatment rather than inventing a second "this is where I am"
+   visual language. */
+.icon-btn.active{color:var(--fg-primary); background:var(--accent-neutral-subtle);}
+
+/* Loading feedback -- a generic `.is-loading` utility for any trigger
+   (button, link, whole clickable row) mid-fetch: ui/kit/window.js applies it to
+   whatever was clicked while the modal fragment is being fetched, and to
+   a form's submit button while it's saving. Previously there was zero
+   visual acknowledgment between tap and result -- on a slow connection
+   (this is a *remote* client) that reads as a dead tap, not "working."
+   A small spinning ring overlaid via ::after rather than swapping content
+   so it works uniformly on an icon-btn, a text button, or a whole
+   .contact-row without each needing its own markup change. */
+.is-loading{position:relative; pointer-events:none; opacity:.65;}
+.is-loading::after{
+  content:""; position:absolute; top:50%; left:50%; width:14px; height:14px; margin:-7px 0 0 -7px;
+  border-radius:50%; border:2px solid rgba(127,127,127,.35); border-top-color:var(--fg-primary);
+  animation:cc-spin .6s linear infinite;
+}
+@keyframes cc-spin{to{transform:rotate(360deg);}}
+@media (prefers-reduced-motion: reduce){
+  .is-loading::after{animation-duration:1.4s;}
+}
+/* On a filled accent/danger button, the default dark-ring-on-light-track
+   spinner would be nearly invisible against the solid color -- swap to a
+   white ring/track so it still reads against either fill. */
+.btn.primary.is-loading::after, .btn.danger.is-loading::after{
+  border-color:rgba(255,255,255,.35); border-top-color:#fff;
+}
+
+.icon{
+  width:1em; height:1em; min-width:16px; min-height:16px; flex:none; vertical-align:-2px;
+  fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+  display:inline-block; opacity:1;
+}
+.icon-sm{width:16px; height:16px; vertical-align:-3px;}
+.icon-lg{width:1.35em; height:1.35em; vertical-align:-4px;}
+button.btn .icon, a.btn .icon{margin-right:2px;}
+.icon-btn .icon{width:16px; height:16px;}
+.th-sort .icon{margin-left:2px;}
+
+/* --------------------------------------------------------------------- */
+/* 5. Layout primitives                                                   */
+/* --------------------------------------------------------------------- */
+
+.app-window{min-height:100vh; display:flex; flex-direction:row;}
+
+.tabbar{
+  position:fixed; top:0; left:0; bottom:0; z-index:var(--z-rail);
+  width:var(--nav-rail);
+  display:flex; flex-direction:column; align-items:center;
+  gap:4px; padding:var(--space-4) var(--space-2);
+  background:var(--bg-elevated);
+  border-right:1px solid var(--separator);
+  overflow-y:auto; overflow-x:hidden;
+  scrollbar-width:none;
+}
+.tabbar::-webkit-scrollbar{display:none;}
+.tabbar .spacer{flex:1; min-height:var(--space-4);}
+.tab-btn{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:2px; flex:none;
+  width:36px; min-height:48px;
+  background:none; border:none; cursor:pointer;
+  padding:6px 4px 4px 8px;
+  font-size:var(--text-xs); font-weight:var(--font-weight-regular); line-height:1.1;
+  color:var(--fg-secondary); text-decoration:none; white-space:nowrap;
+  border-radius:0; position:relative;
+  transition:color var(--dur-fast) var(--ease-standard);
+}
+.tab-btn .icon{width:20px; height:20px;}
+.tab-btn span{display:block; margin-top:1px;}
+.tab-btn:hover{color:var(--fg-primary); text-decoration:none;}
+.tab-btn:active{opacity:.7;}
+/* MD3 active indicator pill: a rounded rectangle behind the icon */
+.tab-btn.active{color:var(--fg-primary); font-weight:var(--font-weight-regular);}
+.tab-btn.active::before{
+  content:''; position:absolute;
+  top:4px; left:50%; transform:translateX(-50%);
+  width:52px; height:28px; border-radius:14px;
+  background:var(--selected-bg); z-index:-1;
+  transition:background var(--dur-fast) var(--ease-standard);
+}
+
+@media (min-width:721px){
+  html:not([data-sidebar-expanded]) .tab-btn{min-height:36px;}
+  html:not([data-sidebar-expanded]) .tab-btn span{display:none;}
+
+  html:not([data-sidebar-expanded]) .tab-btn:not(.sidebar-expand-toggle){align-items:flex-start;}
+  html:not([data-sidebar-expanded]) .tab-btn.active::before{
+    top:0; left:0; transform:none; width:100%; height:100%; border-radius:var(--radius-sm);
+  }
+}
+
+.tab-separator{width:40px; height:1px; background:var(--separator); margin:var(--space-2) 0;}
+.tab-btn-space span, .tab-btn-project span{max-width:100%; overflow:hidden; text-overflow:ellipsis;}
+
+.sidebar-header{
+  width:100%; display:flex; flex-direction:row; align-items:center; gap:8px;
+  margin-bottom:var(--space-2); padding:2px 4px 10px; border-bottom:1px solid var(--separator);
+  box-sizing:border-box;
+}
+.sidebar-expand-toggle[aria-pressed="true"]{color:var(--fg-primary);}
+/* Fixed-size regardless of collapse state (see `.sidebar-header`'s own
+   comment above) -- a small square icon button, not a stretching
+   `.tab-btn` row. The id selector beats the generic `.tab-btn`
+   width/min-height/padding rule on specificity, so this shrinks instead
+   of stretching to fill the row -- no new class needed on the button
+   itself (base.html's comment explains why: keeps the dedicated-icon
+   test's fixed-size markup window intact). */
+#sidebar-expand-toggle{
+  width:32px; min-width:32px; min-height:32px; height:32px; flex:none; padding:0;
+  border-radius:var(--radius-sm); transition:background var(--dur-fast) var(--ease-standard);
+}
+#sidebar-expand-toggle:hover{background:var(--bg-hover, var(--separator));}
+/* Collapsed, the toggle sits on the ribbon's centre line with the icons below it; expanded, it lines up with their icons on the left. */
+html:not([data-sidebar-expanded]) .sidebar-header{padding-left:0; padding-right:0; justify-content:center;}
+html[data-sidebar-expanded] .sidebar-header{padding-left:2px;}
+.sidebar-app-name{
+  display:none; font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-primary);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+
+.sidebar-quick-add{color:var(--accent);}
+.sidebar-quick-add:hover{color:var(--accent-hover);}
+
+.sidebar-tree-item{width:100%; display:flex; flex-direction:column; align-items:center;}
+.sidebar-tree-row{display:flex; align-items:center; width:100%; justify-content:center;}
+.sidebar-tree-toggle{
+  display:none; flex:none; width:20px; height:20px; padding:0; margin-left:-4px;
+  background:none; border:none; cursor:pointer; color:var(--fg-secondary);
+  align-items:center; justify-content:center; border-radius:var(--radius-sm);
+}
+.sidebar-tree-toggle:hover{color:var(--fg-primary);}
+.sidebar-tree-toggle .icon{width:16px; height:16px; transition:transform var(--dur-fast) var(--ease-standard);}
+.sidebar-tree-toggle[aria-expanded="true"] .icon{transform:rotate(90deg);}
+.sidebar-tree-children{display:none; width:100%; flex-direction:column;}
+.tab-btn.tab-btn-space .sidebar-group-glyph{display:inline-flex; flex:none; width:24px; height:24px; align-items:center; justify-content:center; margin:0; overflow:visible;}
+.tab-btn.tab-btn-space .sidebar-group-glyph svg{width:15px; height:15px;}
+/* A space looks like an app (István 2026-12-24): its colour fills the square, the icon or initial is white. */
+.tab-btn.tab-btn-space .space-square{background:var(--space-c, var(--cal-text-gray)); color:#fff; border-radius:7px;}
+.tab-btn.tab-btn-space .space-square svg{color:#fff;}
+[data-theme="dark"] .tab-btn.tab-btn-space .space-square{background:color-mix(in srgb, var(--space-c, var(--cal-text-gray)) 62%, #000);}
+.tab-btn.tab-btn-space .sidebar-group-initial{border-radius:7px; align-items:center; justify-content:center; font-size:11px; font-weight:var(--font-weight-regular); line-height:1;}
+.tab-btn.tab-btn-space.has-active-child{color:var(--fg-primary);}
+
+.sidebar-section-label{
+  display:none; width:100%; padding:10px 8px 4px;
+  font-size:10px; font-weight:var(--font-weight-regular); letter-spacing:.06em; text-transform:uppercase;
+  color:var(--fg-tertiary); text-align:left;
+}
+
+@media (min-width:721px){
+  html[data-sidebar-expanded] .tabbar{width:var(--nav-w); transition:width var(--dur-normal) var(--ease-standard); align-items:stretch;}
+  html[data-sidebar-expanded] main{margin-left:var(--nav-w);}
+
+  html[data-sidebar-expanded] .tab-btn{
+    flex-direction:row; width:100%; justify-content:flex-start; gap:10px;
+    min-height:36px;
+  }
+  html[data-sidebar-expanded] .tab-btn span{margin-top:0; max-width:none; overflow:visible; text-overflow:clip; white-space:normal;}
+  html[data-sidebar-expanded] .tab-btn.active::before{
+    top:0; left:0; transform:none; width:100%; height:100%; border-radius:var(--radius-sm);
+  }
+  /* The toggle itself has no text label (icon only) -- keep it centered
+     in the wider rail instead of picking up the generic left-align above.
+     Two classes on the selector (matches its own markup, `class="tab-btn
+     sidebar-expand-toggle"`) beats the single-class generic rule's
+     specificity regardless of source order. Collapsed mode doesn't need
+     this override -- the toggle is excluded from collapsed's own
+     left-align rule above instead, so it's already centered there via
+     the base rule's own `justify-content:center`. */
+  html[data-sidebar-expanded] .tab-btn.sidebar-expand-toggle{justify-content:center;}
+  html[data-sidebar-expanded] .sidebar-app-name{display:block; flex:1; min-width:0;}
+
+  html[data-sidebar-expanded] .sidebar-tree-item{align-items:stretch;}
+  html[data-sidebar-expanded] .sidebar-tree-row{justify-content:flex-start; gap:4px;}
+  html[data-sidebar-expanded] .sidebar-tree-toggle{display:flex;}
+  html[data-sidebar-expanded] .sidebar-tree-row > .tab-btn{flex:1 1 auto; width:auto; min-width:0;}
+  /* Indent children under their Space; only the space whose own chevron is
+     open reveals its .sidebar-tree-children (a sibling of .sidebar-tree-row,
+     not of the toggle itself -- :has() on the row is how this app's own
+     recent CSS already reaches a state that lives on a different element,
+     see style.css's .task-title-cell:has([data-editing]) precedent). */
+  html[data-sidebar-expanded] .tab-btn-child{padding-left:34px;}
+  html[data-sidebar-expanded] .sidebar-tree-row:has(.sidebar-tree-toggle[aria-expanded="true"]) + .sidebar-tree-children{
+    display:flex;
+  }
+
+  html[data-sidebar-expanded] .sidebar-section-label{display:block;}
+
+  html[data-sidebar-expanded] .tab-separator{width:100%;}
+}
+
+/* Main content area: offset by rail width on desktop */
+main{
+  flex:1; width:100%;
+  max-width:1120px; margin:0 auto;
+  padding:var(--space-5) var(--space-5) var(--space-6);
+  margin-left:var(--nav-rail);
+  min-width:0;
+}
+main.main-full-width{max-width:none;}
+
+.toolbar{display:flex; gap:var(--space-2); margin-bottom:var(--space-3); flex-wrap:wrap; align-items:center;}
+/* A page-title h1 sitting inline in any toolbar-shaped row (this plain
+   .toolbar, .toolbar-row below, or .top-app-bar) never wants the default
+   h1 bottom margin (base reset, section 2) -- it's flush against the
+   buttons/badges beside it, not a block of prose. Was previously
+   `style="margin:0"` hand-copied onto the h1 itself in ~16 templates
+   (dashboard, task/contact/habit/label detail, every list toolbar) --
+   moved to the container rule that's actually always true, once, here. */
+.toolbar h1{margin:0;}
+.top-app-bar{
+   padding:10px var(--space-3); background:var(--surface-container-high);
+   border-radius:var(--radius-lg); box-shadow:var(--elevation-1); margin-bottom:var(--space-4);
+   display:flex; align-items:center; gap:var(--space-2);
+}
+.top-app-bar h1{font-size:var(--text-xl); margin:0; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.toolbar .spacer{flex:1;}
+.spacer{flex:1;}
+
+.segmented{
+  position:relative; display:inline-flex; background:var(--bg-secondary); border-radius:20px;
+  padding:3px; gap:1px;
+}
+.seg-btn{
+  position:relative; z-index:1; border:none; background:transparent; padding:6px 12px; font-size:var(--text-sm);
+  font-weight:var(--font-weight-regular); border-radius:18px; cursor:pointer; color:var(--fg-secondary); text-decoration:none; display:inline-block;
+}
+.seg-btn.active{color:var(--fg-primary); font-weight:var(--font-weight-regular); background:var(--bg-elevated); box-shadow:var(--elevation-1);}
+.seg-btn:hover{text-decoration:none;}
+.seg-btn:active{opacity:.7;}
+.seg-radio, .tile-radio{position:absolute; opacity:0; width:1px; height:1px; pointer-events:none;}
+label.seg-btn{display:inline-flex; align-items:center; gap:0;}
+label.seg-btn:has(.seg-radio:checked){color:var(--fg-primary); font-weight:var(--font-weight-regular); background:var(--bg-elevated); box-shadow:var(--elevation-1);}
+label.seg-btn[hidden]{display:none;}
+.segmented{flex-wrap:wrap;}
+.quick-add-panel{display:none;}
+.quick-add-panel.is-active{display:block;}
+.field-required::after{content:" *"; color:var(--danger);}
+
+/* --------------------------------------------------------------------- */
+.card{
+   padding:var(--space-4) var(--page-inset); margin-bottom:var(--space-4);
+}
+.card-danger{background:var(--tag-red-bg); border:1px solid var(--tag-red-fg);}
+/* First heading inside a card never wants the h2 top margin (section 2) --
+   was `style="margin-top:0"` repeated per-instance (calendar_agenda,
+   task_detail, habit_detail); one structural rule instead. */
+.card > h2{margin-top:0;}
+
+/* Generic muted/secondary text -- was `style="color:var(--fg-tertiary)"` (or
+   --fg-secondary) hand-copied onto ~25 individual elements across detail
+   pages, widget tables and hint text. Two utilities, reused everywhere that
+   color is needed instead of restating the variable every time. */
+.text-muted{color:var(--fg-tertiary);}
+.text-muted-secondary{color:var(--fg-secondary);}
+.text-caption{font-size:var(--text-sm);}
+#empty-state-row .text-muted{font-size:var(--text-sm);}
+
+.col-checkbox{width:26px;}
+.col-actions-narrow{width:100px;}
+.col-nowrap{white-space:nowrap;}
+.entity-table .col-actions-narrow{width:1%; white-space:nowrap;}
+
+.svg-sprite{display:none;}
+
+.form-contents{display:contents;}
+
+.empty-state-compact{padding:10px 0;}
+
+/* Back-navigation link above page content ("< Back to X") -- task/contact/
+   habit/label detail each hand-rolled `<p style="margin:0 0 10px">` for
+   this exact same one-line link row. Reuses .breadcrumb (below): visually
+   the same "small nav trail above the title" component, whether it's one
+   link or the full Home > Space > Project trail. */
+.breadcrumb{margin:0 0 10px; font-size:var(--text-sm);}
+.breadcrumb + .breadcrumb{margin-top:-4px;}
+
+.detail-meta-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:var(--space-3) var(--space-4);}
+.detail-meta-item{display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0;}
+.detail-meta-item.detail-meta-wide{grid-column:1 / -1;}
+.detail-meta-label{font-size:var(--text-sm); color:var(--fg-tertiary);}
+@media (max-width:720px){
+  .detail-meta-grid{grid-template-columns:1fr;}
+}
+
+/* Title + optional subtitle column inside .detail-heading-row (contact
+   org, a task's parent). .detail-heading-row h1 already owns
+   flex:1/ellipsis; this only layers a subtitle line beneath it. */
+.detail-heading-text{flex:1; min-width:0;}
+.detail-heading-text h1{margin:0;}
+/* Large, bold semantic title for the detail modals -- .detail-heading-row
+   h1 already provides the base size/ellipsis; this layers on the heavier
+   weight and tighter tracking that makes the entity's name the dominant
+   thing in the dialog. */
+.detail-heading-row .detail-title{font-weight:var(--font-weight-strong); letter-spacing:-0.3px;}
+.detail-heading-sub{margin-top:2px; font-size:var(--text-sm); color:var(--fg-tertiary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+/* The elevated "panel" every detail modal's body is wrapped in -- a
+   tonal surface (--surface-container, deliberately one step below the
+   dialog's own --surface-container-high so the panel reads as embedded
+   in the dialog rather than invisible against it) with generous padding,
+   a hairline border, a soft shadow, and a colored left border whose hue
+   follows the entity's identity color (event's calendar color, task's
+   status color) via `--detail-accent`. Deliberately NOT .card: inside a
+   modal .modal-body .card is flattened to borderless/chromeless on
+   purpose, and these panels exist to carry exactly that chrome. */
+/* A card's own heading (the Subtasks card's h2) never wants the section-
+   level h2 top margin -- same "first heading inside a card" rule .card
+   already has. */
+
+.detail-meta-panel{
+  padding-bottom:var(--space-4);
+  margin-bottom:var(--space-4);
+  border-bottom:1px solid var(--separator);
+}
+.detail-meta-panel:last-child{border-bottom:none; margin-bottom:0; padding-bottom:0;}
+/* Crisp value typography -- the label stays the small gray caption above
+   (.detail-meta-label); the value gets the larger, heavier, primary-color
+   treatment so it reads as the answer to that label. inline-flex so a
+   value that bundles a color-dot/pill/link keeps them on one baseline
+   with a consistent gap. */
+.detail-meta-value{
+  display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;
+  min-width:0; line-height:1.35;
+  font-size:var(--text-base); font-weight:var(--font-weight-regular); color:var(--fg-primary);
+}
+.detail-meta-value a{font-weight:var(--font-weight-regular);}
+.detail-meta-multiline{display:block; white-space:pre-line;}
+
+/* Demoted Delete action in the detail modals' footer -- the old filled
+   red .btn.danger was the loudest button on the view, outranking the
+   actual next step (Edit). Now a quiet text-link that only flushes red
+   on hover/focus, so the primary Edit button owns the footer's weight. */
+.detail-delete-link{
+  display:inline-flex; align-items:center; gap:5px;
+  background:none; border:none; padding:var(--space-2); cursor:pointer;
+  font-family:inherit; font-size:var(--text-sm); font-weight:var(--font-weight-regular);
+  color:var(--fg-tertiary);
+  border-radius:var(--radius-control);
+  transition:color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
+}
+.detail-delete-link:hover{color:var(--danger); background:var(--tag-red-bg);}
+.detail-delete-link:focus-visible{outline:2px solid var(--danger); outline-offset:-2px;}
+.detail-delete-link .icon{width:16px; height:16px;}
+
+/* Filled cards widget (Material You style filled rounded squares) */
+.filled-cards-grid{
+  display:grid; gap:var(--space-3);
+  grid-template-columns:repeat(auto-fill, minmax(140px,1fr));
+  margin:var(--space-2) var(--space-4);
+}
+.filled-card{
+  display:block; text-decoration:none;
+  border:none; border-radius:var(--radius-card);
+  padding:var(--space-3);
+  color:#fff;
+  min-height:120px;
+  box-shadow:var(--elevation-1);
+  transition:transform var(--dur-normal) var(--ease-standard);
+}
+.filled-card:hover{
+  transform:translateY(-2px);
+  box-shadow:var(--elevation-2);
+}
+.filled-card-content{
+  display:flex; flex-direction:column; gap:var(--space-2);
+}
+.filled-card-title{
+  font-size:var(--text-xl); font-weight:var(--font-weight-regular); line-height:1.2;
+}
+.filled-card-description{
+  font-size:var(--text-sm); opacity:.85; line-height:1.3; margin-top:auto;
+}
+.filled-card-meta{
+  font-size:var(--text-sm); opacity:.7; margin-top:auto;
+}
+
+/* Color variants for filled cards */
+/* (see cal-* color palette below in light/dark theme blocks) */
+.table-scroll{
+  overflow-x:auto;
+  background:
+    linear-gradient(to right, var(--bg-elevated) 30%, transparent) left,
+    linear-gradient(to left, var(--bg-elevated) 30%, transparent) right,
+    linear-gradient(to right, rgba(0,0,0,.08), transparent 8px) left,
+    linear-gradient(to left, rgba(0,0,0,.08), transparent 8px) right;
+  background-repeat:no-repeat;
+  background-color:var(--bg-elevated);
+  background-size:20px 100%, 20px 100%, 20px 100%, 20px 100%;
+  background-attachment:local, local, scroll, scroll;
+}
+.table-responsive{container:rtable / inline-size;}
+@container rtable (max-width:720px){ .col-opt-1{display:none;} }
+@container rtable (max-width:520px){ .col-opt-2{display:none;} }
+table{width:100%; border-collapse:collapse; font-size:var(--text-base);}
+/* A bare table already looks like the one table look (ui/kit/table.css): small grey heads in normal case, one thin line. */
+thead th{
+  text-align:left; font-weight:var(--font-weight-regular); color:var(--fg-tertiary); font-size:var(--text-sm);
+  height:32px; padding:0 8px; border-bottom:1px solid var(--separator);
+  white-space:nowrap;
+}
+tbody tr{border-bottom:1px solid var(--separator);}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--row-hover);}
+tbody td{padding:10px 8px; vertical-align:middle;}
+.card table :is(th, td):first-child{padding-left:0;}
+.card table :is(th, td):last-child{padding-right:0;}
+.card tbody tr:hover > td:first-child{box-shadow:calc(-1 * var(--page-inset)) 0 0 var(--row-hover);}
+.card tbody tr:hover > td:last-child{box-shadow:var(--page-inset) 0 0 var(--row-hover);}
+.card tbody tr:hover > td:only-child{box-shadow:calc(-1 * var(--page-inset)) 0 0 var(--row-hover), var(--page-inset) 0 0 var(--row-hover);}
+.card.table-scroll{padding-inline:0;}
+.card.table-scroll table :is(th, td):first-child{padding-left:var(--page-inset);}
+.card.table-scroll table :is(th, td):last-child{padding-right:var(--page-inset);}
+/* The box-shadow bleed rules above (and `tr.is-selected`/`.task-add-row`'s
+   own, further down) never actually rendered here (see comment above)
+   and aren't needed now that the plain background reaches the true edge
+   on its own -- neutralized rather than deleted, the same "opt out,
+   don't fight the generic rule" pattern `.widget-content` already uses
+   for its own unrelated reason (further down this file). */
+.card.table-scroll tbody tr:hover > td:first-child,
+.card.table-scroll tbody tr:hover > td:last-child,
+.card.table-scroll tbody tr:hover > td:only-child,
+.card.table-scroll tbody tr.is-selected > td:first-child,
+.card.table-scroll tbody tr.is-selected > td:last-child,
+.card.table-scroll tbody tr.is-selected > td:only-child,
+.card.table-scroll .task-add-row:hover > td:only-child{box-shadow:none;}
+/* Responsive tables (see `.table-responsive` above) -- smallest phones
+   (~320-375px viewport): the last few px of overflow left after both
+   tiers is just the default 8px side padding on every cell. */
+@container rtable (max-width:340px){ thead th, tbody td{padding-left:4px; padding-right:4px;} }
+
+.label-cell { display: inline-flex; align-items: center; gap: var(--space-2); }
+.color-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.15);
+}
+.label-cell-icon { display: inline-flex; flex-shrink: 0; }
+.label-name { font-weight:var(--font-weight-regular); color: var(--fg-primary); }
+/* Auto layout: a column hidden on phones (.col-opt-2) then gives its
+   space back. The name column takes whatever the fixed ones leave
+   (width:100% + max-width:0 is the table-cell ellipsis idiom). */
+.entity-table .col-name{width:100%; max-width:0;}
+.entity-table .col-select{width:36px; min-width:36px;}
+.entity-table .col-meta{width:150px; min-width:150px; color:var(--fg-secondary); font-size:var(--text-sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.entity-table thead .col-meta{font-size:var(--text-sm); color:var(--fg-secondary);}
+.entity-table .col-actions{width:152px; min-width:152px; text-align:right; white-space:nowrap;}
+.entity-table td.col-actions .action-buttons{justify-content:flex-end;}
+.entity-table tbody td{height:48px; padding-top:6px; padding-bottom:6px;}
+.entity-table .label-cell{display:flex; align-items:center; gap:var(--space-2); min-width:0; flex-wrap:nowrap;}
+.entity-table .label-cell-icon{color:var(--fg-secondary);}
+.entity-table .label-name{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:var(--font-weight-regular); color:var(--fg-primary); text-decoration:none;}
+.entity-table a.label-name:hover{text-decoration:none;}
+.entity-table .label-row-badge{flex:none;}
+.entity-table .entity-row.is-member .label-cell{padding-left:24px;}
+.entity-table .entity-section-row td{height:48px; padding-top:12px; padding-bottom:4px;}
+.entity-table .entity-section-row .label-name{font-weight:var(--font-weight-regular);}
+.entity-table .entity-section-row.is-nogroup .label-name{color:var(--fg-secondary);}
+.entity-table .entity-section-row:hover{background:none;}
+.entity-table .entity-section-row:hover > td{box-shadow:none;}
+.entity-table tbody tr.entity-section-row:not(:first-child){border-top:1px solid var(--border);}
+@container rtable (max-width:520px){
+  .entity-table .col-actions{width:124px; min-width:124px;}
+  .entity-table .entity-row.is-member .label-cell{padding-left:12px;}
+}
+.label-row-badge{font-size:var(--text-2xs);}
+.label-row-badge .icon{width:16px; height:16px;}
+
+.group-badge {
+    display: inline-block; padding: 2px 8px; border-radius: var(--radius-pill);
+    font-size: var(--text-sm); font-weight:var(--font-weight-regular);
+    background: var(--accent-neutral-subtle); color: var(--fg-secondary);
+    border: 1px solid var(--separator);
+}
+
+.action-buttons { display: inline-flex; flex-direction: row; gap: 4px; justify-content: flex-end; }
+.action-buttons .icon-btn { width: 32px; height: 32px; }
+.action-buttons .icon-btn.danger { color: var(--danger); }
+.action-buttons .icon-btn.danger:hover { background: var(--tag-red-bg); color: var(--danger); }
+
+#empty-state-row:hover { background: none !important; }
+
+/* --------------------------------------------------------------------- */
+/* 7. Tags / pills (status, priority, category, credit labels)           */
+/* --------------------------------------------------------------------- */
+
+/* One pill look: .cell-tag, .pill-static and the pill dropdown trigger all
+   read these tokens. */
+:root{--pill-padding:3px 8px; --pill-radius:var(--radius-sm); --pill-font-size:var(--text-sm); --pill-font-weight:var(--font-weight-regular); --pill-gap:5px;}/* Icons inside any pill are 1.2em (they were 0.85em, which read too small next to the pill text). */
+
+.cell-tag .icon, .pill-static .icon{width:1.2em; height:1.2em;}
+.cell-tag{
+  display:inline-flex; align-items:center; gap:var(--pill-gap); padding:var(--pill-padding); border-radius:var(--pill-radius);
+  font-size:var(--pill-font-size); font-weight:var(--pill-font-weight); white-space:nowrap; flex-shrink:0;
+}
+/* Wherever multiple tags sit back-to-back in the same cell (Tasks table's
+   Tags column, task/contact detail's Tags row) -- a CSS rule instead of
+   relying on incidental whitespace between the template's `{% for %}`
+   iterations, which was inconsistent (present in some loops, not others)
+   and produced tags rendered flush against each other with zero gap. */
+.cell-tag + .cell-tag,
+.pill-static + .pill-static{margin-left:5px;}
+.tag-gray,.pill-gray{background:var(--tag-gray-bg); color:var(--tag-gray-fg);}
+.tag-orange,.pill-orange{background:var(--tag-orange-bg); color:var(--tag-orange-fg);}
+.tag-green,.pill-green{background:var(--tag-green-bg); color:var(--tag-green-fg);}
+.tag-blue,.pill-blue{background:var(--tag-blue-bg); color:var(--tag-blue-fg);}
+.tag-red,.pill-red{background:var(--tag-red-bg); color:var(--tag-red-fg);}
+.tag-purple,.pill-purple{background:var(--tag-purple-bg); color:var(--tag-purple-fg);}
+.tag-yellow,.pill-yellow{background:var(--tag-yellow-bg); color:var(--tag-yellow-fg);}
+.tag-brown,.pill-brown{background:var(--tag-brown-bg); color:var(--tag-brown-fg);}
+.tag-pink,.pill-pink{background:var(--tag-pink-bg); color:var(--tag-pink-fg);}
+.tag-lime,.pill-lime{background:var(--tag-lime-bg); color:var(--tag-lime-fg);}
+.tag-mint,.pill-mint{background:var(--tag-mint-bg); color:var(--tag-mint-fg);}
+.tag-teal,.pill-teal{background:var(--tag-teal-bg); color:var(--tag-teal-fg);}
+.tag-cyan,.pill-cyan{background:var(--tag-cyan-bg); color:var(--tag-cyan-fg);}
+.tag-indigo,.pill-indigo{background:var(--tag-indigo-bg); color:var(--tag-indigo-fg);}
+.tag-magenta,.pill-magenta{background:var(--tag-magenta-bg); color:var(--tag-magenta-fg);}
+.tag-slate,.pill-slate{background:var(--tag-slate-bg); color:var(--tag-slate-fg);}
+.tag-coral,.pill-coral{background:var(--tag-coral-bg); color:var(--tag-coral-fg);}
+.tag-amber,.pill-amber{background:var(--tag-amber-bg); color:var(--tag-amber-fg);}
+.tag-sage,.pill-sage{background:var(--tag-sage-bg); color:var(--tag-sage-fg);}
+.tag-sky,.pill-sky{background:var(--tag-sky-bg); color:var(--tag-sky-fg);}
+.tag-violet,.pill-violet{background:var(--tag-violet-bg); color:var(--tag-violet-fg);}
+.tag-plum,.pill-plum{background:var(--tag-plum-bg); color:var(--tag-plum-fg);}
+.tag-rose,.pill-rose{background:var(--tag-rose-bg); color:var(--tag-rose-fg);}
+.tag-sand,.pill-sand{background:var(--tag-sand-bg); color:var(--tag-sand-fg);}
+
+.cell-tag.cal-red{background:var(--tag-red-bg); color:var(--tag-red-fg);}
+.cell-tag.cal-orange{background:var(--tag-orange-bg); color:var(--tag-orange-fg);}
+.cell-tag.cal-yellow{background:var(--tag-yellow-bg); color:var(--tag-yellow-fg);}
+.cell-tag.cal-lime{background:var(--tag-lime-bg); color:var(--tag-lime-fg);}
+.cell-tag.cal-green{background:var(--tag-green-bg); color:var(--tag-green-fg);}
+.cell-tag.cal-mint{background:var(--tag-mint-bg); color:var(--tag-mint-fg);}
+.cell-tag.cal-teal{background:var(--tag-teal-bg); color:var(--tag-teal-fg);}
+.cell-tag.cal-cyan{background:var(--tag-cyan-bg); color:var(--tag-cyan-fg);}
+.cell-tag.cal-blue{background:var(--tag-blue-bg); color:var(--tag-blue-fg);}
+.cell-tag.cal-indigo{background:var(--tag-indigo-bg); color:var(--tag-indigo-fg);}
+.cell-tag.cal-purple{background:var(--tag-purple-bg); color:var(--tag-purple-fg);}
+.cell-tag.cal-magenta{background:var(--tag-magenta-bg); color:var(--tag-magenta-fg);}
+.cell-tag.cal-pink{background:var(--tag-pink-bg); color:var(--tag-pink-fg);}
+.cell-tag.cal-brown{background:var(--tag-brown-bg); color:var(--tag-brown-fg);}
+.cell-tag.cal-gray{background:var(--tag-gray-bg); color:var(--tag-gray-fg);}
+.cell-tag.cal-slate{background:var(--tag-slate-bg); color:var(--tag-slate-fg);}
+.cell-tag.cal-coral{background:var(--tag-coral-bg); color:var(--tag-coral-fg);}
+.cell-tag.cal-amber{background:var(--tag-amber-bg); color:var(--tag-amber-fg);}
+.cell-tag.cal-sage{background:var(--tag-sage-bg); color:var(--tag-sage-fg);}
+.cell-tag.cal-sky{background:var(--tag-sky-bg); color:var(--tag-sky-fg);}
+.cell-tag.cal-violet{background:var(--tag-violet-bg); color:var(--tag-violet-fg);}
+.cell-tag.cal-plum{background:var(--tag-plum-bg); color:var(--tag-plum-fg);}
+.cell-tag.cal-rose{background:var(--tag-rose-bg); color:var(--tag-rose-fg);}
+.cell-tag.cal-sand{background:var(--tag-sand-bg); color:var(--tag-sand-fg);}
+
+/* --------------------------------------------------------------------- */
+/* Tasks/Contacts filter row (tasks_list.html/tasks_board.html/          */
+/* contacts_list.html) -- deltas on top of the base input/select above.  */
+/* --------------------------------------------------------------------- */
+
+.filter-bar{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.filter-bar input[type="search"]{width:180px; font-size:var(--text-sm); padding:6px 10px;}
+.filter-select{max-width:150px; font-size:var(--text-sm); padding:6px 26px 6px 10px;}
+/* --------------------------------------------------------------------- */
+/* Two-row toolbar (Phase 9b toolbar rework) -- Tasks (Table/Timeline/    */
+/* Board), Calendar (Month/Week/Day/Agenda), Contacts all share this      */
+/* shape now: row 1 stays light (title, view switcher, search, primary    */
+/* action) so it never overflows, row 2's heavier filters live behind a   */
+/* collapsible <details> that auto-opens when a filter in it is active.   */
+/* Reuses .toolbar/.top-app-bar/.segmented/.filter-bar/.cell-tag as-is -- */
+/* these are just the layout deltas for stacking two toolbar rows inside  */
+/* one visual toolbar surface instead of two separate ones.               */
+/* --------------------------------------------------------------------- */
+.toolbar-2row{flex-direction:column; align-items:stretch;}
+.toolbar-row{display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; width:100%;}
+/* Row-1 title matches the compacted .top-app-bar h1 above -- kept as its
+   own rule (rather than folded into that one) since a couple of pages
+   still use .toolbar-row outside a .top-app-bar. */
+.toolbar-row h1{font-size:var(--text-xl); margin:0;}
+.toolbar-row .btn{height:40px; padding:0 12px; font-size:var(--text-sm);}
+.toolbar-row .filter-bar input[type="search"]{width:160px; height:40px; padding:0 9px;}
+
+/* Multi-select dropdown (app.js's generic .multiselect script) -- Calendar's
+   "which calendars are visible" toggle (_calendar_nav.html) is the one
+   place in this app where more than one option can be selected at once,
+   so it gets a checkbox-panel dropdown instead of the single-choice
+   <select> everywhere else (.filter-select above). Also reused in "single"
+   mode (radios, not checkboxes) for View/Range/Priority/Status -- see
+   _widget_list_multiselect.html's own header comment. */
+.multiselect{position:relative;}
+.multiselect-trigger{display:inline-flex; align-items:center; gap:6px;}
+:is(.ms-pill-summary, .ms-wraps) .ms-summary{display:inline-flex; flex-wrap:wrap; gap:4px; min-width:0; white-space:normal;}
+/* All picked pills show and wrap (static/ui/kit/choice.js summarise): the button grows instead of hiding them. */
+:is(.ms-pill-summary, .ms-wraps) > .multiselect-trigger{width:100%; max-width:100%; align-items:flex-start; text-align:left; height:auto;}
+:is(.ms-pill-summary, .ms-wraps) .ms-summary{flex:1 1 auto;}
+.ms-more{color:var(--fg-tertiary); font-size:var(--text-sm); align-self:center;}
+.multiselect-count{
+  background:var(--bg-secondary); color:var(--fg-secondary); border-radius:var(--radius-pill);
+  padding:1px 7px; font-size:var(--text-sm); font-weight:var(--font-weight-regular);
+}
+.multiselect-panel{
+  display:none; position:fixed; z-index:var(--z-overlay-panel); min-width:200px; max-height:min(360px, 70vh); overflow-y:auto;
+  background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-md);
+  box-shadow:var(--elevation-3); padding:6px;
+}
+.multiselect-panel.is-open{display:block;}
+.filter-dropdown-trigger{
+  display:inline-flex; align-items:center; gap:6px;
+  height:30px; padding:0 14px; border:1px solid transparent; border-radius:var(--radius-control);
+  background:var(--bg-secondary); color:var(--fg-secondary);
+  font-family:inherit; font-size:var(--text-sm); font-weight:var(--font-weight-regular);
+  cursor:pointer; white-space:nowrap;
+  transition:background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
+}
+.filter-dropdown-trigger:hover{background:var(--bg-secondary); color:var(--fg-primary);}
+.filter-dropdown-trigger:focus-visible{outline:none; box-shadow:0 0 0 3px var(--accent-neutral-subtle);}
+.filter-dropdown-trigger .ms-summary{white-space:nowrap;}
+.filter-dropdown-trigger .filter-caret{display:inline-flex; transition:transform var(--dur-fast) var(--ease-standard);}
+.multiselect.is-open > .filter-dropdown-trigger .filter-caret{transform:rotate(180deg);}
+.multiselect-option-form{display:block;}
+.multiselect-option{
+  display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:var(--radius-sm);
+  font-size:var(--text-base); cursor:pointer; white-space:nowrap;
+}
+.multiselect-option .ms-option-sub{margin-left:auto; padding-left:12px; color:var(--fg-secondary); font-size:12px;}
+.multiselect-option:hover{background:var(--bg-secondary);}
+.multiselect-option input:is([type="radio"], [type="checkbox"]){accent-color:var(--accent);}
+.multiselect-option[hidden]{display:none;}
+.multiselect-option-divider{height:1px; margin:4px 4px; background:var(--separator);}
+.multiselect-group[hidden], .multiselect-option-divider[hidden]{display:none;}
+.multiselect-group{padding:6px 10px 2px; font-size:var(--text-xs); color:var(--fg-tertiary); text-transform:uppercase; letter-spacing:.04em;}
+.multiselect-new-option{cursor:default;}
+.multiselect-new-option:hover{background:none;}
+.multiselect-new-input{
+  flex:1; border:1px solid var(--border); border-radius:var(--radius-sm);
+  padding:4px 8px; font-size:var(--text-base); background:var(--bg-elevated); color:var(--fg-primary);
+  min-width:0;
+}
+.multiselect-divider{height:1px; background:var(--separator); margin:6px 2px;}
+.multiselect-search{padding:2px 4px 4px;}
+.multiselect-manage{
+  display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:var(--radius-sm);
+  font-size:var(--text-sm); color:var(--fg-secondary); text-decoration:none;
+}
+.multiselect-manage:hover{background:var(--bg-secondary); text-decoration:none; color:var(--fg-primary);}
+
+/* Dropdown menu (action menus for status cards) -- a lightweight, portable
+   menu component used by the System Status cards' three-dot menus. Uses
+   the same portal technique as .multiselect-panel/.color-popover so it
+   renders above modals and other overflow-clipped containers. */
+.action-menu{position:relative; display:inline-flex;}
+.action-menu-trigger{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:32px; height:32px; border-radius:var(--radius-control);
+  background:transparent; border:1px solid transparent; color:var(--fg-tertiary);
+  cursor:pointer; padding:0;
+  transition:background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
+}
+.action-menu-trigger:hover{background:var(--bg-secondary); color:var(--fg-primary);}
+.action-menu-trigger:focus-visible{outline:2px solid var(--accent-neutral); outline-offset:2px;}
+.action-menu-trigger .icon{width:16px; height:16px;}
+
+.action-menu-panel{
+  display:none; position:fixed; z-index:var(--z-overlay-panel); min-width:180px; max-width:260px;
+  background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-md);
+  box-shadow:var(--elevation-3); padding:var(--space-1); overflow:hidden;
+}
+/* Opened panels are detached to document.body by app.js (a transformed
+   .status-card:hover ancestor hijacks position:fixed containment), so
+   left/top are always true viewport coordinates. */
+.action-menu-panel.is-open{display:block;}
+
+.action-menu-section{padding:var(--space-1) 0;}
+.action-menu-section + .action-menu-section{border-top:1px solid var(--separator); margin-top:var(--space-1); padding-top:var(--space-2);}
+
+.action-menu-item{
+  display:flex; align-items:center; gap:var(--space-2); width:100%;
+  padding:var(--space-1) var(--space-2); border-radius:var(--radius-sm);
+  background:none; border:none; font-family:inherit; font-size:var(--text-sm);
+  font-weight:var(--font-weight-regular); /* pinned: never inherit a heavier weight from a host surface */
+  color:var(--fg-primary); cursor:pointer; text-align:left; white-space:nowrap;
+  transition:background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
+}
+.action-menu-item:hover{background:var(--bg-secondary);}
+.action-menu-item:focus-visible{outline:none; background:var(--accent-neutral-subtle);}
+
+.action-menu-item .icon{width:16px; height:16px; color:var(--fg-secondary); flex-shrink:0;}
+.action-menu-item:hover .icon{color:var(--fg-primary);}
+
+.action-menu-item.danger{color:var(--danger);}
+.action-menu-item.danger:hover{background:var(--tag-red-bg);}
+.action-menu-item.danger .icon{color:var(--danger);}
+
+/* System Status cards -- compact status dashboard for Data & Maintenance page */
+.system-status-grid{
+  display:grid; gap:var(--space-3);
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  margin-bottom:var(--space-5);
+}
+@media (max-width: 900px){
+  .system-status-grid{grid-template-columns:1fr;}
+}
+
+.system-status-grid{padding-inline:var(--page-inset); gap:0;}
+.status-card{
+  position:relative;
+  padding:var(--space-2) 0;
+  display:flex; flex-direction:column; gap:var(--space-2);
+  min-width:0;
+}
+.status-card + .status-card{border-left:1px solid var(--separator); padding-left:var(--space-4);}
+.status-card:not(:last-child){padding-right:var(--space-4);}
+@media (max-width: 900px){
+  .status-card + .status-card{border-left:none; border-top:1px solid var(--separator); padding-left:0; padding-top:var(--space-3);}
+  .status-card:not(:last-child){padding-right:0; padding-bottom:var(--space-3);}
+}
+
+.status-card-header{
+  display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-2);
+}
+.status-card-title{
+  font-size:var(--text-lg); font-weight:var(--font-weight-regular); color:var(--fg-primary);
+  line-height:1.2; flex:1; min-width:0;
+}
+.status-card-status{
+  display:flex; align-items:center; gap:var(--space-1);
+  font-size:var(--text-base); font-weight:var(--font-weight-regular); color:var(--fg-primary);
+  margin-top:var(--space-1);
+}
+.status-card-status .icon{width:1em; height:1em; flex-shrink:0;}
+.status-card-status.healthy .icon{color:var(--tag-green-fg);}
+.status-card-status.warning .icon{color:var(--tag-yellow-fg);}
+.status-card-status.error .icon{color:var(--tag-red-fg);}
+.status-card-status.unknown .icon{color:var(--tag-gray-fg);}
+
+.status-card-meta{
+  display:flex; flex-direction:column; gap:2px;
+  font-size:var(--text-sm); color:var(--fg-secondary); line-height:1.35;
+}
+.status-card-meta .text-muted{color:var(--fg-tertiary);}
+
+/* Direct follow-up ("status pills but they don't display as pills in the
+   inline table"): the `background:none` above -- needed to beat `.widget-
+   list-multiselect .multiselect-trigger`'s own `background:var(--control-
+   bg)` -- was ALSO beating the shared `.pill-<color>` rules' `background-
+   color` (a plain one-class selector, specificity 1, can never win against
+   this 3-class one, regardless of which comes first in the file: whichever
+   rule is more specific always wins the *entire* `background`/
+   `background-color` property outright, not just "whichever one runs
+   last"). Re-declaring each color at this same trigger's own 4-class
+   specificity (this class list + the color class) is what actually lets
+   the color through -- it's more specific than both the stomping rule and
+   this file's own `background:none` reset just above. */
+.task-title-cell{min-width:140px; max-width:320px; overflow-x:auto; overflow-y:hidden;}
+.task-title-cell:has([data-editing]){min-width:280px; max-width:360px;}
+@container rtable (max-width:720px){
+  .task-table td.task-title-cell,
+  .task-table td.task-title-cell:has([data-editing]){min-width:0; max-width:none; white-space:normal; overflow-wrap:anywhere;}
+}
+/* Generic caret-flip for every checkbox-dropdown trigger in the app, not
+   just `.filter-dropdown-trigger` (toolbar filters) -- Status/Labels above
+   are two more `.multiselect-trigger`s that need the same "chevron points
+   up while its panel is open" affordance. */
+.multiselect.is-open > .multiselect-trigger .filter-caret{transform:rotate(180deg);}
+.task-table td{white-space:nowrap;}
+tr.is-selected{background:var(--selected-bg);}
+.card tbody tr.is-selected > td:first-child{box-shadow:calc(-1 * var(--page-inset)) 0 0 var(--selected-bg);}
+.card tbody tr.is-selected > td:last-child{box-shadow:var(--page-inset) 0 0 var(--selected-bg);}
+.card tbody tr.is-selected > td:only-child{box-shadow:calc(-1 * var(--page-inset)) 0 0 var(--selected-bg), var(--page-inset) 0 0 var(--selected-bg);}
+.bulk-actions-bar{
+  display:none; align-items:center; gap:var(--space-2); flex-wrap:wrap;
+}
+.bulk-count{font-weight:var(--font-weight-regular); font-size:var(--text-sm); white-space:nowrap;}
+.bulk-count:empty{display:none;}
+.page-header-narrow.has-banner .bulk-count{
+  color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.5);
+}
+/* Completed tasks stay in the table (Today/All/This-week views) but read
+   as visually distinct and de-emphasized -- dimmed + strikethrough title,
+   plus the divider row above (tasks_list.html) that separates them from
+   open work rather than interleaving by date/priority. */
+.task-row-completed{opacity:.55;}
+.task-row-completed td:nth-child(2) a{text-decoration:line-through;}
+
+.task-table thead th{padding:8px 8px;}
+.task-table tbody td{padding:8px 8px; font-size:var(--text-sm);}
+/* 3. Title dominant -- the one piece of every row that should actually
+   read as the primary content, not tied visually with Status/Date/Labels. */
+.task-title-cell a{font-weight:var(--font-weight-regular); font-size:var(--text-base); color:var(--fg-primary);}
+/* Title column's floor width used to be 140px unconditionally (see that
+   rule's own long history above) -- enough that a one-character title like
+   "h" left a wide dead gap before the Status pill started, exactly the
+   "checkbox -> enormous whitespace -> status" complaint. A short floor
+   (just enough for a "..." affordance) plus the existing edit-mode
+   `:has([data-editing])` override (unchanged, still 280px so there's room
+   to type) means the column now actually shrinks to short content instead
+   of always reserving space nothing's using. */
+.task-title-cell{min-width:64px;}
+.task-title-cell:has([data-editing]){min-width:280px;}
+.task-table .dtf--compact .dtf-input{font-size:inherit; color:var(--fg-secondary);}
+.task-table .dtf--compact{width:13em; max-width:100%;}
+.task-row-delete{opacity:0; transition:opacity var(--dur-fast) var(--ease-standard);}
+tr:hover .task-row-delete, tr:focus-within .task-row-delete{opacity:1;}
+@media (hover:none){
+  .task-row-delete{opacity:.55;}
+}
+.task-add-row td{padding:8px 10px; border-bottom:1px solid var(--separator);}
+.task-add-row a{display:flex; align-items:center; gap:6px; color:var(--fg-secondary); text-decoration:none; font-size:var(--text-sm);}
+.task-add-row:hover td{background:var(--row-hover);}
+.task-add-row:hover > td:only-child{box-shadow:calc(-1 * var(--page-inset)) 0 0 var(--row-hover), var(--page-inset) 0 0 var(--row-hover);}
+.inline-edit-cell{
+  cursor:text; -webkit-user-select:none; user-select:none;
+  text-decoration:underline dotted var(--fg-tertiary); text-underline-offset:2px;
+}
+.inline-edit-cell:focus{outline:none; text-decoration-color:var(--fg-secondary);}
+.inline-edit-cell[data-editing]{text-decoration:none;}
+.inline-edit-input{
+  all:unset; width:44px !important; text-align:center; font:inherit; color:inherit;
+  background:transparent; border:none; box-shadow:none; cursor:text;
+  -webkit-appearance:none; appearance:none; -moz-appearance:textfield;
+}
+.inline-edit-input::-webkit-outer-spin-button,
+.inline-edit-input::-webkit-inner-spin-button{
+  -webkit-appearance:none; margin:0;
+}
+.inline-edit-input.inline-edit-input--text{width:100% !important; text-align:left;}
+.pill-select{
+  border:none; border-radius:var(--pill-radius); padding:3px 22px 3px 8px; font-size:var(--pill-font-size);
+  font-weight:var(--pill-font-weight); background-position:right 6px center; background-size:9px;
+}
+/* Read-only sibling of .pill-select (side work, post-1.1) -- for values
+   that are displayed but no longer manually editable, e.g. the computed
+   Importance/Urgency columns in _task_row.html. Same box metrics as
+   .pill-select minus the dropdown-chrome padding/background-position, so
+   the column doesn't visibly shift width next to other pill-selects. */
+.pill-static{
+  display:inline-flex; align-items:center; gap:var(--pill-gap); border-radius:var(--pill-radius); padding:var(--pill-padding); font-size:var(--pill-font-size);
+  font-weight:var(--pill-font-weight);
+  white-space:nowrap; flex-shrink:0;
+}
+.inline-date{border-color:transparent; padding:3px 6px; font-size:var(--text-sm); width:128px;}
+.inline-date:hover{border-color:var(--control-border);}
+/* Holidays table (settings_holidays.html) -- title cell, same idea as
+   .inline-date above but a plain text input instead of a date picker. */
+.inline-text{border-color:transparent; padding:3px 6px; font-size:var(--text-sm); width:100%; min-width:120px;}
+.inline-text:hover{border-color:var(--control-border);}
+.th-sort{color:inherit; text-decoration:none;}
+.th-sort:hover{color:var(--fg-primary); text-decoration:none;}
+
+/* `container-type:inline-size` turns this wrapper into the query
+   container the `@container kanban (...)` rules further down key off of
+   -- see those rules' own comment for why this has to be the board's
+   real rendered width (sidebar-aware) rather than the viewport. No
+   visual effect of its own -- `container-name:kanban` just gives the
+   `@container` rules something specific to target rather than the
+   nearest ancestor container generically. */
+.kanban-board-wrap{container-type:inline-size; container-name:kanban;}
+.kanban-board{display:flex; gap:var(--space-3); overflow-x:auto; padding-bottom:var(--space-1);}
+.kanban-column{
+  flex:1 1 0; min-width:240px; max-width:340px;
+  background:transparent; border:1px solid var(--separator); border-radius:var(--radius-md); padding:var(--space-2);
+  display:flex; flex-direction:column; gap:var(--space-2); min-height:96px;
+  transition:background var(--dur-fast) var(--ease-standard);
+}
+.kanban-column-head{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); min-height:32px; padding:0 var(--space-1);}
+.kanban-count{font-size:var(--text-sm); color:var(--fg-tertiary); font-weight:var(--font-weight-regular); min-width:24px; text-align:center; padding:2px var(--space-2); border-radius:var(--radius-pill, 999px); background:var(--accent-neutral-subtle);}
+/* flex:1 (added alongside the equal-height column change above) lets the
+   card list itself fill a column stretched taller than its own content --
+   without it the drop-hover highlight below would leave a plain unhovered
+   gap under a short column's last card even while that whole column (now
+   the actual drop target, .kanban-column via tasks_board.js) is a valid
+   drop zone. */
+.kanban-cards{display:flex; flex:1; flex-direction:column; gap:var(--space-2); min-height:40px; border-radius:var(--radius-sm);}
+.kanban-column.drop-hover{background:var(--accent-neutral-subtle);}
+.kanban-card{
+  background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-control); overflow:hidden;
+  box-shadow:var(--elevation-2, var(--elevation-1)); display:flex; flex-direction:column;
+  transition:box-shadow var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+}
+.kanban-card:hover{box-shadow:var(--elevation-3, var(--elevation-2, var(--elevation-1))); transform:translateY(-1px);}
+.kanban-card.dragging{opacity:.4;}
+.kanban-card{flex-direction:row;}
+.kanban-card-body{flex:1 1 auto; min-width:0;}
+.kanban-card-strip{order:2; width:36px; align-self:stretch; flex:none; overflow:hidden; border-radius:0; padding:0; border:0;}
+.kanban-card-strip img{display:block; width:100%; height:100%; object-fit:cover;}
+.kanban-card-body{display:flex; flex-direction:column; gap:var(--space-2); padding:var(--space-3);}
+.kanban-card-title{color:var(--fg-primary); font-size:var(--text-base); font-weight:var(--font-weight-regular); text-decoration:none; min-width:0; overflow-wrap:anywhere; line-height:1.3;}
+.kanban-card-title:hover{text-decoration:none;}
+.kanban-card-meta{display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-2);}
+/* The card's ⋯ sits at the top right of its text and shows on hover, as on the list's rows. */
+.kanban-card-body{position:relative;}
+.kanban-card-body > .action-menu{position:absolute; top:var(--space-2); right:var(--space-1); opacity:0; transition:opacity var(--dur-fast) var(--ease-standard);}
+.kanban-card:hover .kanban-card-body > .action-menu, .kanban-card-body > .action-menu:focus-within, .kanban-card-body > .action-menu:has([aria-expanded="true"]){opacity:1;}
+.kanban-card-title{margin-right:20px;}
+.kanban-card.dragging .kanban-card-body > .action-menu{opacity:0;}
+
+/* Responsive column-count tiers (2026-09-10, audit-fixes-2.1.md direct
+   request: "should try to not add a horizontal scrollbar. It should
+   first try to have them all in one row, then two rows, and only last
+   the 4 rows for the 4 columns... calculate depending on the sidebar
+   width"). `.kanban-board-wrap` (project_detail.html) is a plain
+   `container-type:inline-size` box around the board -- these `@container`
+   queries key off ITS rendered width, not the viewport, which is the
+   actual fix here: the old plain viewport `@media` breakpoint this
+   replaced (a single 1123px cutoff) only ever saw the viewport, so a
+   maximized window with the sidebar
+   expanded (eating ~240px of real content width, html[data-sidebar-
+   expanded] in base.html/style.css) and the same window with it
+   collapsed both read as the same "viewport width" even though the
+   board has very different room to work with -- exactly the case the
+   direct request called out ("calculate depending on the sidebar
+   width"). Two explicit breakpoints (not a continuous `auto-fit` grid
+   reflow) so 4 columns always land on a clean 4-in-a-row, 2-and-2, or
+   four-stacked-rows step -- auto-fit's per-row "as many as currently
+   fit" packing could otherwise produce an uneven 3-then-1 split that
+   doesn't match "first one row, then two rows" at all:
+     - >=996px (4 * the 240px floor + 3 * the 12px `--space-3` gap): the
+       single-row tier above already fits everything -- no query needed.
+     - 492px-995px (2 * the 240px floor + 1 gap, up to just under the
+       4-column threshold): 2 columns per row, 2 rows. `flex-wrap:wrap`
+       + a `calc(50% - gap/2)` basis is exactly two items' width per
+       line (the two widths plus the one gap between them sum to 100%),
+       so flex-wrap naturally breaks after every 2nd column without an
+       explicit `:nth-child` rule.
+     - <492px: even 2 columns can't fit at the 240px floor -- stack all
+       4 full-width, same layout the old viewport breakpoint used.
+   Drag-and-drop still works at every tier: tasks_board.js resolves the
+   drop target via elementFromPoint, which is layout-agnostic. */
+@container kanban (max-width:995px){
+  .kanban-board{flex-wrap:wrap;}
+  .kanban-column{flex:1 1 calc(50% - var(--space-3) / 2); max-width:none; min-width:240px;}
+}
+@container kanban (max-width:491px){
+  .kanban-board{flex-direction:column; flex-wrap:nowrap; overflow-x:visible; overflow-y:visible;}
+  .kanban-column{flex:0 0 auto; width:100%; max-width:none; min-width:0;}
+}
+
+/* Checklist (task_detail.html) */
+.checklist-progress{font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-tertiary); margin-left:6px;}
+.checklist{display:flex; flex-direction:column; margin-bottom:8px;}
+.checklist-row{display:flex; align-items:center; gap:var(--space-2); padding:var(--space-1) 0; border-bottom:1px solid var(--separator);}
+.checklist-row:last-child{border-bottom:none;}
+.checklist-row.is-done .checklist-text{color:var(--fg-tertiary); text-decoration:line-through;}
+.checklist-text{flex:1;}
+/* Icon-only remove button (checklist rows, Relations card unlink, Work
+   sessions/Phone/Email/Website row remove) -- previously unstyled (just
+   margin-left:auto), which left it rendering as a bare native <button>
+   with default browser chrome. Now the same quiet-by-default,
+   red-on-hover/focus treatment .detail-delete-link already uses for the
+   footer's demoted Delete action, just sized for an inline row rather
+   than a footer link. */
+.checklist-delete{
+  margin-left:auto;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:none; border:none; cursor:pointer; padding:5px;
+  color:var(--fg-tertiary); border-radius:var(--radius-control);
+  transition:color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
+}
+.checklist-delete:hover{color:var(--danger); background:var(--tag-red-bg);}
+.checklist-delete:focus-visible{outline:2px solid var(--danger); outline-offset:-2px;}
+.checklist-delete .icon{width:16px; height:16px;}
+/* Work sessions card (task_detail.html/task_form.html, _task_work_allocations
+   .html): the "+" button sits at the end of the "Work sessions" header
+   (margin-left:auto inside a flex header), and each session row's date+hour
+   sits at the row's end (the .checklist-text's flex:1 pushes it right,
+   before the remove button). */
+
+
+.notebook-property-rows{display:flex; flex-direction:column; gap:6px; margin-bottom:6px;}
+
+.notebook-field-option-row .notebook-field-option-look{flex:0 0 auto; margin:0;}
+/* look_picker always renders a "Look" <label> above its trigger -- fine
+   as the modal's one Look field, redundant repeated on every option row
+   here (the row already reads as "value, then its look"); kept in the DOM
+   for the trigger's own aria-labelledby, just visually hidden the same way
+   .sr-only (above) hides text without removing it from the a11y tree. */
+.notebook-field-option-row .notebook-field-option-look > label{
+  position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden;
+  clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+.notebook-field-form-grid:not([data-field-type="select"]):not([data-field-type="multi-select"]) .notebook-field-options-field{display:none;}
+
+
+/* Contacts list (contacts_list.html) */
+.contact-list{display:flex; flex-direction:column;}
+.contact-row-wrap{
+  display:flex; align-items:center; gap:var(--space-2); padding-left:0; border-bottom:1px solid var(--separator);
+}
+.contact-row-wrap:last-child{border-bottom:none;}
+.contact-row-wrap:hover{background:var(--row-hover); box-shadow:calc(-1 * var(--page-inset)) 0 0 var(--row-hover), var(--page-inset) 0 0 var(--row-hover);} /* --row-hover: UI audit F9 */
+.contact-row-wrap.is-selected{background:var(--selected-bg); box-shadow:calc(-1 * var(--page-inset)) 0 0 var(--selected-bg), var(--page-inset) 0 0 var(--selected-bg);}
+.contact-row-wrap .row-select{flex:none;}
+.contact-row-wrap .action-menu{flex:none;}
+/* Item 17: "grouped visually similar to the Habits page, by label" --
+   confirmed (AskUserQuestion) as section headers per label, same "group
+   heading, members after" shape Settings > Projects' own `_group_row`
+   already establishes for label groups, just card-list rows instead of
+   `<tr>`s. `.is-nogroup` (the Unlabeled bucket) is muted/regular weight,
+   same distinction the Labels table's own "No group" divider makes. */
+/* One section heading row for grouped lists (_section_row.html). */
+.section-row{display:flex; align-items:center; gap:var(--space-2); padding:12px 0 4px; font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-secondary);}
+.section-row-title .shelf-link{font-size:var(--text-base); font-weight:var(--font-weight-regular); color:var(--fg-primary);}
+.section-row-title .shelf-link:hover{text-decoration:underline;}
+.section-row-count{font-weight:var(--font-weight-regular); color:var(--fg-tertiary);}
+.section-row.is-muted .section-row-title{font-weight:var(--font-weight-regular);}
+.contact-list .section-row:not(:first-child){margin-top:var(--space-1);}
+.contact-row{
+  display:flex; align-items:center; gap:var(--space-3); padding:var(--space-2) var(--space-1); flex:1; min-width:0;
+  text-decoration:none; color:inherit;
+}
+.contact-row:hover{text-decoration:none;}
+.contact-row-main{display:flex; flex-direction:column; flex:1; min-width:0;}
+.contact-row-name{font-weight:var(--font-weight-regular); color:var(--fg-primary);}
+.contact-row-sub{font-size:var(--text-sm); color:var(--fg-tertiary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.avatar-circle{
+  flex:none; width:34px; height:34px; border-radius:50%; background:var(--accent-neutral-subtle); color:var(--fg-primary);
+  display:flex; align-items:center; justify-content:center; font-weight:var(--font-weight-regular); font-size:14px;
+}
+.avatar-large{width:52px; height:52px; font-size:20px;}
+img.avatar-circle{object-fit:cover;}
+.avatar-circle.avatar-colored{background:var(--tile-swatch, var(--accent-neutral-subtle)); color:#fff;}
+.contact-quick-actions{display:flex; gap:8px; margin-bottom:14px;}
+
+/* Photo upload field (contact_form.html) -- avatar (real photo or initials
+   fallback, see deps.py's `avatar()` global) sits beside the Full name
+   field in one row; the file input itself is invisible, see
+   `.avatar-upload` below. */
+.photo-field-row{display:flex; align-items:center; gap:14px;}
+.photo-field-row > .field{flex:1; margin-bottom:0;}
+
+.avatar-upload{
+  position:relative; flex:none;
+  width:52px; height:52px; border-radius:50%;
+}
+.avatar-upload .avatar-circle{width:52px; height:52px;}
+.avatar-upload-overlay{
+  position:absolute; inset:0; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(0,0,0,.5); color:#fff;
+  opacity:0; pointer-events:none;
+  transition:opacity var(--dur-fast) var(--ease-standard);
+}
+.avatar-upload-overlay .icon{width:16px; height:16px;}
+.avatar-upload:hover .avatar-upload-overlay,
+.avatar-upload:focus-within .avatar-upload-overlay{opacity:1;}
+.avatar-upload-input{
+  position:absolute; inset:0; width:100%; height:100%;
+  margin:0; padding:0; border-radius:50%;
+  opacity:0; cursor:pointer;
+}
+
+/* --------------------------------------------------------------------- */
+/* Form layout (field/grid wrappers -- deltas on top of the base input   */
+/* rule; every field's own background/border/color/focus comes from      */
+/* section 3 above, this is purely block layout).                       */
+/* --------------------------------------------------------------------- */
+
+.field{display:flex; flex-direction:column; gap:var(--space-1); margin-bottom:var(--space-3);}
+.field label{font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-secondary); text-transform:uppercase; letter-spacing:.02em;}
+/* A field's label sharing its row with an inline action, e.g. the "+"
+   button that adds a repeatable contact-field row (Phone/Email/Website/
+   Address/Social network) -- replaces a separate full-width "+ Add X"
+   button sitting below the rows, so the label itself is the anchor for
+   the add action instead of a second, redundant line of text. */
+.field-label-row{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2);}
+.field-label-row label{margin:0;}
+/* Text-like fields (and select/textarea) fill the field's width -- but
+   checkbox/radio/file are fixed-size controls, not text fields, and
+   should never stretch. Without this exclusion, `width:100%` on a
+   checkbox doesn't visibly stretch its glyph (browsers keep that a fixed
+   size) but does inflate its *layout* box to the field's full width,
+   which -- inside `.field-toggle`'s row layout -- shoved the label all
+   the way to the far right with a large empty gap in between instead of
+   sitting right next to the checkbox. */
+.field input:not([type="checkbox"], [type="radio"], [type="file"]), .field select, .field textarea{width:100%;}
+.field.has-error input:not([type="checkbox"], [type="radio"], [type="file"]),
+.field.has-error select,
+.field.has-error textarea{border-color:var(--danger);}
+.field-error{display:block; font-size:var(--text-sm); color:var(--danger); margin-top:2px;}
+.field[hidden], .field-grid[hidden], .vi-row[hidden]{display:none;}
+.field-toggle{flex-direction:row; align-items:center; gap:8px;}
+.field-toggle label{text-transform:none; font-weight:var(--font-weight-regular); font-size:var(--text-base);}
+/* An arbitrary-length set of checkboxes (e.g. published_lists.html's
+   label-filter editor): a wrapping row of .field-toggle pairs instead of
+   one long vertical stack, same idea as .field-grid but for checkboxes
+   rather than fixed fields. */
+.field-toggle-group{display:flex; flex-wrap:wrap; gap:4px var(--space-4); margin-top:4px;}
+.recurrence-preset-row{display:flex; gap:var(--space-2); margin-bottom:var(--space-2);}
+.recurrence-preset-row > .multiselect{flex:1; min-width:0;}
+.recurrence-preset-row .ms-summary{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.recurrence-raw-input{margin-top:var(--space-1);}
+.recurrence-ends-until{width:140px;}
+.recurrence-ends-count{width:64px;}
+.reminders-custom-input{margin-bottom:0;}
+.field-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 var(--space-4);}
+.field-grid > *{min-width:0;}
+.field-grid .field-wide{grid-column:1 / -1;}
+/* Holiday calendar / Exclude Saturday / Exclude Sunday (_event_series_fields.html,
+   toggled via the `hidden` attribute by static/ui/kit/pickers.js's sync())
+   -- `.field{display:flex}` above is author CSS of equal specificity to the
+   browser's own `[hidden]{display:none}` UA rule, and author styles always
+   win that fight regardless of selector order, so the bare `hidden` attribute
+   alone is silently ineffective on any `.field` element. Needs this explicit,
+   higher-specificity override -- same reason .event-start-end-field above
+   can't just rely on `hidden` either. */
+.field.holiday-field[hidden]{display:none;}
+.series-only{display:contents;}
+.series-only[inert] > .field{opacity:.5;}
+
+.field-grid.label-project-fields[hidden]{display:none;}
+
+.tile-select{display:flex; flex-wrap:nowrap; gap:var(--space-2);}
+
+.tile-option{
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:4px;
+  flex:1 1 0; min-width:0; padding:var(--space-2) 2px; border-radius:var(--radius-md);
+  border:1.5px solid var(--control-border); background:var(--surface-container-high);
+  cursor:pointer; text-align:center; color:var(--fg-secondary);
+  transition:box-shadow var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+.tile-option:hover{box-shadow:var(--elevation-1);}
+.tile-option:has(.tile-radio:checked){border-color:var(--selected-ring); background:var(--selected-bg); color:var(--fg-primary); box-shadow:var(--elevation-1);}
+.tile-icon{color:var(--fg-secondary);}
+.tile-option-label{font-size:var(--text-2xs); font-weight:var(--font-weight-regular); line-height:1.2; word-break:break-word;}
+
+/* New document's kind cards (documents_new_modal.html, István 2026-12-20): a small page drawn per kind, its name, what it is for. */
+.doc-new-kinds{display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:var(--space-2); border:0; padding:0; margin:var(--space-3) 0 0;}
+.doc-kind-card{justify-content:flex-start; gap:6px; padding:var(--space-3) var(--space-2);}
+.doc-kind-name{font-size:var(--text-sm);}
+.doc-kind-about{font-size:var(--text-2xs); color:var(--fg-tertiary); line-height:1.3;}
+.doc-kind-page{display:flex; flex-direction:column; gap:4px; width:40px; height:52px; padding:7px 6px; margin:0 auto 4px; box-sizing:border-box;
+  background:var(--bg-elevated); border:1px solid var(--border); border-radius:3px; box-shadow:var(--elevation-1);}
+.doc-kind-page i{display:block; height:3px; border-radius:2px; background:color-mix(in srgb, var(--fg-tertiary) 40%, transparent);}
+.doc-kind-page i:first-child{background:var(--accent); width:60%;}
+.doc-kind-page i:nth-child(3){width:80%;}
+.doc-kind-page.is-worksheet i:not(:first-child){margin-left:6px; position:relative;}
+.doc-kind-page.is-worksheet i:not(:first-child)::before{content:""; position:absolute; left:-6px; top:-1px; width:4px; height:4px; border:1px solid var(--fg-tertiary); border-radius:50%; box-sizing:border-box;}
+.doc-kind-page.is-article i:first-child{align-self:center;}
+.doc-kind-page.is-book i:first-child{width:100%; height:20px; border-radius:1px;}
+.doc-kind-page.is-book i:nth-child(n+4){display:none;}
+.doc-kind-page.is-plan, .doc-kind-page.is-slides{width:58px; height:40px; margin-top:6px; margin-bottom:10px; padding:6px;}
+.doc-kind-page.is-plan{gap:0;}
+.doc-kind-page.is-plan i{height:6px; width:100%; border-radius:0; background:transparent; border-bottom:1px solid color-mix(in srgb, var(--fg-tertiary) 50%, transparent);}
+.doc-kind-page.is-plan i:first-child{background:var(--accent); height:5px; width:100%; border:0;}
+.doc-kind-page.is-slides{justify-content:center;}
+.doc-kind-page.is-slides i:first-child{height:5px; width:70%;}
+.doc-kind-page.is-slides i:nth-child(n+3){display:none;}
+.doc-new-more{margin-top:var(--space-4);}
+.doc-new-more > summary{display:flex; align-items:center; gap:6px; cursor:pointer; list-style:none; font-size:var(--text-sm); color:var(--fg-secondary);}
+.doc-new-more > summary::-webkit-details-marker{display:none;}
+.doc-new-more[open] .doc-new-chev{transform:rotate(90deg);}
+.doc-new-others{display:flex; flex-direction:column; margin-top:var(--space-2);}
+.doc-new-other{display:flex; align-items:center; gap:var(--space-2); padding:6px var(--space-2); border-radius:var(--radius-md); cursor:pointer; font-size:var(--text-sm);}
+.doc-new-other:hover{background:var(--surface-container-high);}
+.doc-new-other:has(input:checked){background:var(--selected-bg);}
+.doc-new-other input{accent-color:var(--accent); margin:0;}
+.doc-new-other-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.doc-new-other-kind{font-size:var(--text-xs); color:var(--fg-tertiary);}
+@media (max-width: 640px){
+  .doc-new-kinds{grid-template-columns:repeat(2, minmax(0, 1fr));}
+}
+
+.stepper{display:flex; align-items:stretch; border:1.5px solid var(--control-border); border-radius:var(--radius-control); overflow:hidden; width:fit-content;}
+.stepper-input{
+  width:64px !important; border:none !important; border-radius:0 !important; text-align:center; -moz-appearance:textfield;
+}
+.stepper-input::-webkit-outer-spin-button, .stepper-input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
+.stepper-btn{
+  flex:none; border:none; background:var(--bg-secondary); color:var(--fg-secondary); width:30px;
+  font-size:var(--text-base); font-weight:var(--font-weight-regular); cursor:pointer; line-height:1;
+}
+.stepper-btn:hover{background:var(--control-bg-hover); color:var(--fg-primary);}
+.stepper-btn:active{opacity:.7;}
+@media (pointer:coarse){
+  .stepper-btn{width:44px;}
+}
+.form-inline{display:inline;}
+.text-right-nowrap{text-align:right; white-space:nowrap;}
+.align-middle{vertical-align:middle;}
+.field-narrow{max-width:320px;}
+.settings-hint-accent{color:var(--md-primary,var(--accent));}
+.settings-hint-error{color:var(--md-error,#b3261e);}
+
+
+.empty-state{padding:var(--space-8) var(--space-5); text-align:center; color:var(--fg-tertiary);}
+/* Richer empty-state variant (icon + title + helper text + optional CTA)
+   -- opt-in via `.empty-state-rich` alongside the base class, so every
+   existing plain-text `.empty-state` (there are ~25 across this app: 404-
+   style "not found" pages, table colspan placeholders, small in-context
+   ones that already have their own inline link) keeps working exactly as
+   before with zero markup changes. Only applied where a screen's *only*
+   content is "this list is empty" -- Tasks/Habits/Contacts/Databases/
+   Projects lists, the dashboard's no-widgets state, etc. -- since a
+   colspan="5" table cell or a one-line "no subtasks yet" under a form
+   has no room for a 48px icon and would just look broken. */
+.empty-state-rich{padding:var(--space-10) var(--space-5);}
+.empty-state-icon{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:48px; height:48px; border-radius:50%; background:var(--bg-secondary);
+  color:var(--fg-tertiary); margin-bottom:var(--space-3);
+}
+.empty-state-icon .icon{width:22px; height:22px;}
+.empty-state-title{font-size:var(--text-lg); font-weight:var(--font-weight-regular); color:var(--fg-primary); margin-bottom:4px;}
+.empty-state-text{font-size:var(--text-base); color:var(--fg-tertiary); max-width:380px; margin:0 auto; line-height:1.5;}
+.empty-state-rich .btn{margin-top:16px;} .empty-state-rich .btn + .btn{margin-left:8px;}
+
+/* Weekly schedule grid */
+.week-grid{padding:8px 4px 10px;}
+.week-event{
+  position:absolute; left:2px; right:2px; border-radius:6px; padding:4px 6px; overflow:hidden;
+  font-size:var(--text-xs); line-height:1.3; box-shadow:0 1px 2px rgba(0,0,0,.08); text-decoration:none; display:block; color:inherit;
+}
+.week-event .we-name, .time-event .te-name{font-weight:var(--font-weight-regular); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.week-event .we-room{opacity:.8; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.week-event.conflict{box-shadow:0 0 0 1px var(--warning) inset, 0 1px 2px rgba(0,0,0,.08);}
+
+main.main-calendar{
+  display:flex; flex-direction:column; overflow:hidden;
+}
+main.main-calendar > h1.sr-only{flex:none;}
+main.main-calendar > .page-header-region, main.main-calendar > .page-header-region > .page-header-narrow{flex:none;} /* the region is display:contents: its bar must not shrink, or a phone loses the view tabs under the grid (CA-1) */
+/* The direct main child that IS the widget -- .calendar-viewport for
+   Month/4-Week/Day, .project-calendar-layout for Planner/Week (whose own
+   .calendar-viewport is one level deeper, next to the Unscheduled work
+   aside -- that aside stays flex:none below, the grid card claims the
+   remainder). */
+main.main-calendar > .calendar-viewport,
+main.main-calendar > .project-calendar-layout{flex:1 1 auto; min-height:0;}
+/* The widget itself: a flex column so a Week/Day time grid can pin its
+   header (below) while scrolling the hours, and a scroll container in
+   its own right so Month/4-Week (no further internal flex target) also
+   scrolls instead of overflowing this box -- the fallback for whatever
+   the flex-grow rules below can't fit. Deliberately no min-height floor
+   here (this rule used to carry min-height:320px): a fixed floor is
+   exactly the kind of number that can force this box, and therefore
+   main.main-calendar above it, taller than a genuinely short viewport --
+   the same class of bug as --calendar-chrome-h, just smaller. Letting it
+   shrink all the way and rely on its own overflow-y:auto is what
+   actually guarantees no page-level scrollbar at any window size. */
+main.main-calendar .calendar-viewport{
+  display:flex; flex-direction:column; overflow-y:auto;
+}
+main.main-calendar .time-grid-wrap{flex:1 1 auto; min-height:0; overflow-y:auto;}
+main.main-calendar .time-grid-top, main.main-calendar .time-grid-head,
+main.main-calendar .month-weekday-row{
+  position:sticky; top:0; z-index:2; background:var(--bg-elevated);
+}
+/* Month/4-Week: `overflow-y:auto` above only covers content TALLER than
+   the box -- these rows also need to grow and fill leftover space when
+   the box is SHORTER than their content, or the "dead space" just moves
+   from "below the widget" to "inside the widget," unchanged to look at.
+   `flex:1 1 0` grows each week row to fill whatever's left;
+   `.month-day-cell`'s own unmodified base min-height:90px still acts as
+   each row's floor via the grid it sits in, so rows never shrink below
+   legible -- if 90px * (row count) ever exceeds the box's own height (a
+   great many rows, or a very short window), the overflow-y:auto above is
+   the fallback. */
+main.main-calendar .month-weekday-row{flex:none;}
+main.main-calendar .month-week-grid{flex:1 1 0;}
+
+@media (min-width:721px){
+  /* No bottom bar to reserve on desktop -- the viewport itself is the
+     whole budget. `100dvh` (dynamic viewport height, with a plain
+     `100vh` fallback declared first for browsers without dvh support) --
+     tracks the real, current visual viewport rather than the largest
+     possible one, same reasoning as the mobile block below. */
+  main.main-calendar{height:100vh; height:100dvh;}
+}
+
+/* Week/Day time grid (routers/calendar.py week_view/day_view, grid_layout.py) */
+:root{--hr-h:48px;}
+.calendar-subnav{margin-bottom:0;}
+.time-grid-wrap{overflow-x:auto;}
+.time-grid-head{display:grid; padding-left:52px;}
+.time-grid-head.week{grid-template-columns:repeat(7,1fr);}
+.time-grid-head.week.cols-3, .time-cols.week.cols-3{grid-template-columns:repeat(3,1fr);}
+.time-grid-head.day{grid-template-columns:1fr;}
+.time-grid-head .thd{text-align:center; padding:8px 4px; font-size:var(--text-sm); font-weight:var(--font-weight-regular); border-bottom:1px solid var(--separator);}
+.time-grid-head .thd.is-today{color:var(--fg-primary); font-weight:var(--font-weight-regular);}
+.time-grid-head .thd-link{color:inherit; text-decoration:none; display:inline-flex; align-items:center; gap:2px; border-radius:999px; padding:0 2px 0 6px;}
+.time-grid-head .thd-link:hover .thd-dow{text-decoration:none;}
+.time-grid-head .thd-num{display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:24px; padding:0 4px; border-radius:999px; box-sizing:border-box;}
+.time-grid-head .thd.is-today .thd-num{background:var(--accent-neutral-subtle); color:var(--fg-primary);}
+.time-grid-head.day .thd-link{gap:6px;}
+/* Phones: seven ~40px columns can't fit "Mon 21" on one line -- weekday
+   stacks over the number (the old wrapping text did the same). */
+@media (max-width:720px){
+  .time-grid-head.week .thd{padding:4px 0; min-width:0;}
+  .time-grid-head.week .thd-link{flex-direction:column; gap:1px; padding:0;}
+}
+.time-grid-head .thd.is-past{opacity:.5;}
+.time-grid-allday{display:grid; grid-template-columns:52px 1fr; background:var(--bg-elevated); border-bottom:1px solid var(--separator);}
+.allday-col{display:flex; flex-direction:column; gap:1px; padding:2px 4px 4px; border-left:1px solid var(--separator); overflow:hidden;}
+.allday-col.is-past > :not(.is-overdue){opacity:.5;}
+.week-allday-bars{position:absolute; left:0; right:0; top:4px; pointer-events:none; z-index:2;}
+.week-bars-spacer{flex:none; height:0;}
+.allday-bar.dragging{opacity:.4;}
+.allday-task{
+  display:flex; align-items:center; gap:4px; font-size:var(--text-xs); white-space:nowrap;
+  overflow:hidden; padding:1px 0; color:var(--fg-primary); text-decoration:none;
+}
+.allday-task > *{overflow:hidden; text-overflow:ellipsis;}
+.allday-task > .allday-title{min-width:0; flex:0 1 auto; white-space:nowrap;}
+.allday-task > .icon, .allday-task > .color-dot{flex:none;}
+.allday-task .color-dot{margin:0;}
+.vi-display > .color-dot{display:inline-block; margin-right:var(--space-2); vertical-align:middle;}
+.allday-task:hover{text-decoration:none;}
+.allday-task[data-uid]{cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none;}
+.allday-task.dragging{
+  opacity:.95; cursor:grabbing; position:relative; z-index:5;
+  box-shadow:0 0 0 2px var(--bg-elevated), 0 0 0 3.5px var(--accent-neutral), 0 6px 14px rgba(0,0,0,.22);
+  background:var(--bg-elevated); border-radius:4px;
+}
+.allday-col.drop-hover{background-color:var(--accent-neutral-subtle);}
+.time-grid-body{display:grid; grid-template-columns:52px 1fr; position:relative; height:calc(25 * var(--hr-h));}
+.time-grid-body{padding-top:calc(var(--hr-h) * 0.5); padding-bottom:calc(var(--hr-h) * 0.5); z-index:1;}
+.time-gutter{position:relative;}
+.time-gutter .hr-label{position:absolute; right:8px; transform:translateY(-50%); font-size:var(--text-2xs); color:var(--fg-tertiary); white-space:nowrap;}
+.time-cols{display:grid;}
+.time-cols.week{grid-template-columns:repeat(7,1fr);}
+.time-cols.day{grid-template-columns:1fr;}
+.time-col{
+  position:relative; border-left:1px solid var(--separator); cursor:copy;
+  background-image:repeating-linear-gradient(to bottom, var(--separator) 0, var(--separator) 1px, transparent 1px, transparent var(--hr-h));
+  transition:background-color var(--dur-fast) var(--ease-standard);
+}
+/* Drop-hover: the destination column lights up while dragging an event
+   over it, so a cross-column move has a clear "it will land here" cue
+   instead of just the block silently jumping between columns. */
+.time-col.drop-hover{background-color:var(--accent-neutral-subtle);}
+.time-col.is-past{opacity:.55;}
+.now-line{
+  position:absolute; left:0; right:0; height:2px; margin-top:-1px; background:var(--danger);
+  z-index:4; pointer-events:none;
+}
+.now-line::before{content:""; position:absolute; left:-5px; top:-4px; width:10px; height:10px; border-radius:50%; background:var(--danger);}
+/* Hover/drag-create preview ghost (Schedule grid, static/schedule_grid.js)
+   -- a faint outline showing where a click (or click-drag, for a custom
+   length) would create a new class, same idea as the reference app's
+   week-hover-ghost. */
+.schedule-ghost{
+  position:absolute; left:3px; right:3px; border-radius:6px; pointer-events:none;
+  background:var(--selected-bg); border:2px solid var(--selected-ring); z-index:2;
+}
+.time-event{
+  position:absolute; border-radius:6px; padding:3px 6px; overflow:hidden;
+  font-size:var(--text-xs); line-height:1.3; box-shadow:0 1px 2px rgba(0,0,0,.1); text-decoration:none; display:block; color:#fff;
+  cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; z-index:3;
+}
+@media (pointer:coarse){ .time-event{touch-action:pan-y; -webkit-touch-callout:none;} }
+.time-event:hover{text-decoration:none; filter:brightness(1.08);}
+/* While actively dragging, the block should look locked to the grid it's
+   snapped into (a solid outline + slight lift), not like it's floating
+   disconnected above the table -- the outline is the "snap" cue; the
+   block's top/left are already snapped to the grid on every pointermove
+   (see calendar.js/schedule_grid.js), this is purely the visual match for
+   that already-snapped position. */
+.time-event.dragging{
+  opacity:.95; box-shadow:0 0 0 2px var(--bg-elevated), 0 0 0 3.5px var(--accent-neutral), 0 6px 14px rgba(0,0,0,.22);
+  z-index:30; cursor:grabbing;
+}
+.time-event .te-time{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:10.5px;}
+.time-event.is-short{display:flex; align-items:baseline; gap:6px; padding-top:2px; padding-bottom:0;}
+.time-event.is-short .te-name{flex:0 1 auto; min-width:0;}
+.time-event.is-short .te-time{flex:0 1000 auto; min-width:0;}
+.time-event.is-short .te-time ~ .te-time{display:none;}
+.time-event.is-cascaded:not(.dragging){box-shadow:0 0 0 1px var(--bg-elevated), 0 1px 2px rgba(0,0,0,.1);}
+.time-event .te-resize-handle{position:absolute; left:0; right:0; bottom:0; height:6px; cursor:ns-resize;}
+

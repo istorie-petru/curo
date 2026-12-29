@@ -54,6 +54,10 @@ TOKEN_PREFIX = "cdv_"
 ACCESS_TTL = timedelta(hours=1)
 REFRESH_TTL = timedelta(days=400)  # rolling: a Claude connector left unused for a year still signs in by itself
 CODE_TTL = timedelta(minutes=5)
+# A personal token (a phone, a script) ends once it has gone this long unused (AP-6). A phone in use never signs out; one
+# lost or forgotten in a drawer stops opening the account by itself. As long as the connector's refresh, so nothing used
+# once a year ends.
+IDLE_TTL = timedelta(days=400)
 ACTIVITY_KEEP = 2000
 MAX_CLIENTS = 50
 
@@ -174,21 +178,21 @@ def describe(scopes: str) -> str:
 # and Money), shown wherever Settings names the app.
 APPS = {
     "mini": {"name": "Curodav Mini", "label": "Mini", "icon": "smartphone", "scopes": "read:calendar write:calendar read:notes write:notes write:library read:files write:files read:contacts write:contacts read:university"},
-    "plack": {"name": "Curoread", "label": "Read", "icon": "book-open", "scopes": "read:media write:media"},
-    "finn": {"name": "Curofinn", "label": "Movie", "icon": "clapperboard", "scopes": "read:media write:media"},  # films and shows (D21)
-    "sound": {"name": "Curosound", "label": "Sound", "icon": "headphones", "scopes": "read:media write:media"},
+    "plack": {"name": "Library", "label": "Library", "icon": "book-open", "scopes": "read:media write:media"},
+    "finn": {"name": "Movies", "label": "Movies", "icon": "clapperboard", "scopes": "read:media write:media"},  # films and shows (D21)
+    "sound": {"name": "Music", "label": "Music", "icon": "headphones", "scopes": "read:media write:media"},
     # Pineart is a Curo plugin again (D25) and its phone app, Art, is one of Curo 6's Android apps.
-    "pineart": {"name": "Pineart", "label": "Art", "icon": "image", "scopes": "read:media write:media"},
-    "purse": {"name": "Purse", "label": "Money", "icon": "wallet", "scopes": "read:finance write:finance"},
-    "feeds": {"name": "Curocast", "icon": "rss", "scopes": "read:feeds write:feeds"},
+    "pineart": {"name": "Art", "label": "Art", "icon": "image", "scopes": "read:media write:media"},
+    "purse": {"name": "Money", "label": "Money", "icon": "wallet", "scopes": "read:finance write:finance"},
+    "feeds": {"name": "Feeds", "icon": "rss", "scopes": "read:feeds write:feeds"},
     # Captures was dropped (István 2026-12-25): its tokens stay listed until revoked, but it is not offered any more.
     "captures": {"name": "Curodav Captures", "icon": "camera", "scopes": "read:images write:images", "retired": True},
     # Media became Curotrack, Sound and Pineart; its tokens stay listed until revoked, but it is no longer offered.
-    "media": {"name": "Curo Media", "icon": "music", "scopes": "read:media write:media", "retired": True},
+    "media": {"name": "Curodesk Media", "icon": "music", "scopes": "read:media write:media", "retired": True},
     # Files, Notes and Productivity became Mini.
-    "files": {"name": "Curo Files", "icon": "folder", "scopes": "read:files write:files", "retired": True},
-    "notes": {"name": "Curo Notes", "icon": "book-open", "scopes": "read:notes write:notes write:library", "retired": True},
-    "productivity": {"name": "Curo Productivity", "icon": "check-square", "scopes": "read:calendar write:calendar", "retired": True},
+    "files": {"name": "Curodesk Files", "icon": "folder", "scopes": "read:files write:files", "retired": True},
+    "notes": {"name": "Curodesk Notes", "icon": "book-open", "scopes": "read:notes write:notes write:library", "retired": True},
+    "productivity": {"name": "Curodesk Productivity", "icon": "check-square", "scopes": "read:calendar write:calendar", "retired": True},
 }
 
 
@@ -227,10 +231,10 @@ MEDIA_TTL = timedelta(hours=2)
 _MEDIA = ":media"
 _EVERY_APP = ("/api/v1/problems", "/api/v1/server", "/api/v1/profile", "/api/v1/apps", "/api/v1/openapi.json")
 WEB_APPS = {
-    "sound": {"name": "Curosound in the browser", "paths": ("/api/v1/media/music",)},
+    "sound": {"name": "Music in the browser", "paths": ("/api/v1/media/music",)},
     # Curotrack and its players (Curoread, Curofinn, Curogame) share one: the lists and the files behind them.
-    "plack": {"name": "Curotrack in the browser", "paths": ("/api/v1/media",), "not": ("/api/v1/media/music", "/api/v1/media/art")},
-    "pineart": {"name": "Pineart in the browser", "paths": ("/api/v1/media/art",)},
+    "plack": {"name": "Tracker in the browser", "paths": ("/api/v1/media",), "not": ("/api/v1/media/music", "/api/v1/media/art")},
+    "pineart": {"name": "Art in the browser", "paths": ("/api/v1/media/art",)},
 }
 
 
@@ -307,7 +311,7 @@ def get_token(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
 # ---- Tokens ----
 
 def create_personal_token(conn: sqlite3.Connection, name: str, scopes: str = DEFAULT_SCOPES) -> tuple[str, str]:
-    """Makes a token that does not expire and returns (uid, secret). The secret is never readable again."""
+    """Makes a token that ends only after IDLE_TTL unused and returns (uid, secret). The secret is never readable again."""
     secret, uid = _new_secret(), str(uuid.uuid4())
     conn.execute("INSERT INTO api_tokens (uid, name, kind, scopes, token_hash, created_at) VALUES (?, ?, 'personal', ?, ?, ?)",
                  (uid, (name or "").strip()[:80] or "Token", normal_scopes(scopes, ""), _hash(secret), _iso(_now())))
@@ -341,6 +345,8 @@ def check_token(conn: sqlite3.Connection, secret: str | None, scope: str | None 
         return None
     now = _now()
     if row["expires_at"] and datetime.fromisoformat(row["expires_at"]) <= now:
+        return None
+    if row["kind"] == "personal" and now - datetime.fromisoformat(row["last_used_at"] or row["created_at"]) > IDLE_TTL:
         return None
     if scope is not None and not has_scope(dict(row), scope):
         return None
@@ -523,7 +529,7 @@ def token_request(conn: sqlite3.Connection, form: dict[str, str]) -> dict[str, A
 def protected_resource_metadata(base: str) -> dict[str, Any]:
     """RFC 9728: `resource` is the connector address exactly."""
     return {"resource": f"{base}/mcp", "authorization_servers": [base], "scopes_supported": list(SCOPES),
-            "bearer_methods_supported": ["header"], "resource_name": "Curo"}
+            "bearer_methods_supported": ["header"], "resource_name": "Curodesk"}
 
 
 def authorization_server_metadata(base: str) -> dict[str, Any]:

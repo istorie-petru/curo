@@ -155,7 +155,7 @@ class MediaCollectionBody(Body):
     icon: Text = None
     rules: MediaRulesBody | None = Field(None, description="makes one that fills itself; {} makes it hand-picked again")
     entries: Texts = Field(None, description="a hand-picked one's whole list, in order")
-    part: Text = Field(None, description="only when it is made: read, finn or game for a player's own; none for Curotrack's")
+    part: Text = Field(None, description="only when it is made: read, finn or game for a player's own; none for Tracker's")
 
 
 class WorksBody(Body):
@@ -241,13 +241,13 @@ class MediaSettingsBody(Body):
     genres: Texts = Field(None, description="null goes back to the built-in list")
     scale: Text = None
     source: MediaSourceBody | None = None
-    lists: MediaListPrefsBody | None = Field(None, description="Curotrack's built-in collections, one per kind")
+    lists: MediaListPrefsBody | None = Field(None, description="Tracker's built-in collections, one per kind")
     one_entry_pages: bool | None = Field(None, description="whether a person with a single entry gets a page of their own")
 
 
 # ---------------------------------------------------------------- music
 
-Songs = list[str | int]  # uids; numbers until 6.0
+Songs = list[str]  # uids
 
 
 class MusicSwitchBody(Body):
@@ -300,7 +300,7 @@ class SongsBody(Body):
 
 
 class SongsTrashBody(SongsBody):
-    keep: str | int | None = Field(None, description="the song that takes over their plays and playlists")
+    keep: str | None = Field(None, description="the song that takes over their plays and playlists")
 
 
 class SongsOwnBody(SongsBody):

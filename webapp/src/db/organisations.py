@@ -1,6 +1,7 @@
 """Organisations in Contacts: a contact of kind "org", the people linked to it, and what involves it.
 
-A person's `org_uid` is the link; their `org` text is kept equal to the organisation's name because the phone apps, the
+An organisation's `parent_uid` is the organisation it is part of (a parent company, a federation), never itself or one of its
+own members. A person's `org_uid` is the link; their `org` text is kept equal to the organisation's name because the phone apps, the
 API and search read the text. Canon: 12. Calendar, tasks, habits and contacts.
 
 Part of the db package; src/db/__init__.py re-exports every name.
@@ -67,8 +68,50 @@ def rename_organisation_people(conn: sqlite3.Connection, org_uid: str, name: str
 
 
 def unlink_organisation(conn: sqlite3.Connection, org_uid: str) -> None:
-    """An organisation is gone: its people keep the name as text."""
+    """An organisation is gone: its people keep the name as text, and its member organisations are no longer part of anything."""
     conn.execute("UPDATE contacts SET org_uid = NULL WHERE org_uid = ?", (org_uid,))
+    conn.execute("UPDATE contacts SET parent_uid = NULL WHERE parent_uid = ?", (org_uid,))
+
+
+def _parent_of(conn: sqlite3.Connection, uid: str) -> str | None:
+    row = conn.execute("SELECT parent_uid FROM contacts WHERE uid = ? AND kind = 'org'", (uid,)).fetchone()
+    return row["parent_uid"] if row else None
+
+
+def checked_parent(conn: sqlite3.Connection, org_uid: str, parent_uid: str | None) -> str | None:
+    """The parent an organisation may keep: another organisation that is not itself or one of its own members (a loop)."""
+    if not parent_uid or parent_uid == org_uid or not organisation_name(conn, parent_uid):
+        return None
+    seen, step = set(), parent_uid
+    while step and step not in seen:
+        if step == org_uid:
+            return None
+        seen.add(step)
+        step = _parent_of(conn, step)
+    return parent_uid
+
+
+def organisation_members(conn: sqlite3.Connection, org_uid: str) -> set[str]:
+    """Every organisation under this one, its members' members included."""
+    found: set[str] = set()
+    todo = [org_uid]
+    while todo:
+        rows = conn.execute("SELECT uid FROM contacts WHERE parent_uid = ? AND kind = 'org' AND is_draft = 0", (todo.pop(),)).fetchall()
+        for r in rows:
+            if r["uid"] not in found:
+                found.add(r["uid"])
+                todo.append(r["uid"])
+    return found
+
+
+def list_member_organisations(conn: sqlite3.Connection, org_uid: str) -> list[dict[str, Any]]:
+    """The organisations that are part of this one, for its References."""
+    rows = conn.execute(
+        "SELECT uid, full_name, photo_version, archived_at, (photo_b64 IS NOT NULL AND photo_b64 != '') AS has_photo, 'org' AS kind "
+        "FROM contacts WHERE parent_uid = ? AND kind = 'org' AND is_draft = 0 ORDER BY archived_at IS NOT NULL, full_name COLLATE NOCASE",
+        (org_uid,),
+    ).fetchall()
+    return [dict(r) for r in rows]
 
 
 def list_organisation_people(conn: sqlite3.Connection, org_uid: str) -> list[dict[str, Any]]:

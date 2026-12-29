@@ -4174,7 +4174,22 @@
   "VideoPlaceBody": [],
   "WorksBody": []
  },
- "removed": {},
+ "removed": {
+  "GET /api/v1/media/library id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "GET /api/v1/media/music/care/albums ids": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "GET /api/v1/media/music/care/artists ids": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "GET /api/v1/media/music/care/duplicates id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "GET /api/v1/media/music/care/loose id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "GET /api/v1/media/music/care/lyrics id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "GET /api/v1/media/music/care/names id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "GET /api/v1/media/music/care/origins ids": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "GET /api/v1/media/music/care/wrong-matches id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "GET /api/v1/media/music/library id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "GET /api/v1/media/music/tracks id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "POST /api/v1/media/music/care/incoming id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "POST /api/v1/media/music/care/incoming/{waiting} id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "POST /api/v1/media/music/care/lyrics/{track_id} id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid"
+ },
  "routes": [
   "DELETE /api/v1/app-links/{app}/{kind}/{item}",
   "DELETE /api/v1/contacts/{uid}",

@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from src import db, media_exchange
+from src import db
+from src.plugins.curotrack import media_exchange
 
 
 @pytest.fixture()

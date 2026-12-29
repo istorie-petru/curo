@@ -105,7 +105,7 @@ def build_deb(fields: dict[str, str], files: dict[str, tuple[bytes, int]], versi
     size_kb = sum(len(d) for d, _ in files.values()) // 1024 + 1
     control = {"Package": fields["Package"], "Version": version, "Architecture": fields["Architecture"],
                "Maintainer": SOURCE["Maintainer"], "Installed-Size": str(size_kb), "Section": SOURCE["Section"],
-               "Priority": SOURCE["Priority"], "Homepage": "https://github.com/istorie-petru/curo"}
+               "Priority": SOURCE["Priority"], "Homepage": "https://github.com/istorie-petru/curodesk"}
     for key in ("Depends", "Suggests", "Provides", "Replaces", "Breaks"):
         if key in fields:
             control[key] = depends(fields[key], version)

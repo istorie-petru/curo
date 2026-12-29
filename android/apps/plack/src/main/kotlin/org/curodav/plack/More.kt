@@ -86,7 +86,7 @@ import org.curodav.sdk.person
 
 /** The brand squircle with the mark, drawn from the same vector the launcher icon uses. */
 @Composable
-fun plackApp() = CurodavAppIdentity(if (Part.watches) "Movie" else "Read", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground),
+fun plackApp() = CurodavAppIdentity(if (Part.watches) "Movies" else "Library", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground),
     "Kotlin, Jetpack Compose, Material 3, Media3, Ktor, Coil (Apache 2.0)")
 
 private fun time(seconds: Int) = when {

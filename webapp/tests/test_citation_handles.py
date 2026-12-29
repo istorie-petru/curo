@@ -5,7 +5,8 @@ import json
 
 import pytest
 
-from src import api_endnotes, biblatex, citation_handles, db
+from src import api_endnotes, biblatex, db
+from src.plugins.curodemic import citation_handles
 
 
 @pytest.fixture()

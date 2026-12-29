@@ -28,12 +28,12 @@ WHAT = {
     "academic_save_evaluation": "Evaluation", "academic_save_reading": "Reading",
     "academic_save_homework": "Homework",
     "search_book": "Searched in a book", "book_contents": "Book chapters", "read_book": "Read a book passage",
-    "list_plack": "List Curotrack", "get_plack_item": "Read Curotrack item", "plack_item_types": "Curotrack types", "plack_save_item": "Save Curotrack item",
-    "plack_set_tracking": "Track Curotrack item", "today": "Today", "server_info": "About the server", "list_time_allocations": "Time allocations",
+    "list_plack": "List Tracker", "get_plack_item": "Read Tracker item", "plack_item_types": "Tracker types", "plack_save_item": "Save Tracker item",
+    "plack_set_tracking": "Track Tracker item", "today": "Today", "server_info": "About the server", "list_time_allocations": "Time allocations",
     "add_time_allocation": "Set time aside", "backup_status": "Backup status", "add_finance_account": "Add money account",
     "set_spending_limit": "Monthly limit", "finance_year": "A year of money", "new_playlist": "Make playlist", "book_highlights": "Book highlights",
-    "list_plack_collections": "Curotrack collections", "add_to_plack_collection": "Add to collection",
-    "plack_edit_details": "Edit Curotrack details", "plack_genres": "Curotrack genres", "plack_set_genres": "Set Curotrack genres", "note_on_plack_item": "Note on Curotrack item",
+    "list_plack_collections": "Tracker collections", "add_to_plack_collection": "Add to collection",
+    "plack_edit_details": "Edit Tracker details", "plack_genres": "Tracker genres", "plack_set_genres": "Set Tracker genres", "note_on_plack_item": "Note on Tracker item",
     "note_guide": "Note guide", "save_plack_collection": "Save collection",
     "plack_care": "Library care", "plack_look_up": "Look up online", "plack_review": "Found details", "plack_accept": "Accept details",
     "plack_merge_authors": "Merge authors", "plack_undo": "Undo care change", "plack_files": "Book files", "plack_add_new_books": "Add new books",
@@ -127,20 +127,8 @@ def visits(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(out, key=lambda v: v["start"], reverse=True)
 
 
-def _legacy(conn: sqlite3.Connection, row: dict[str, Any]) -> dict[str, Any]:
-    """Rows logged before calls had a "where" keep their raw action ("tool get_note", "GET /api/v1/notes")."""
-    action = row.get("action") or ""
-    if action.startswith("tool "):
-        return row | {"action": WHAT.get(action[5:], action[5:])}
-    method, _, path = action.partition(" ")
-    if path.startswith("/api/v1"):
-        what, where = describe_request(conn, method, path)
-        return row | {"action": what, "target": row.get("target") or where}
-    return row
-
-
 def recent_visits(conn: sqlite3.Connection, limit: int = 400) -> list[dict[str, Any]]:
     from . import access_tokens
 
-    return visits([_legacy(conn, r) for r in access_tokens.recent_activity(conn, limit)])
+    return visits(access_tokens.recent_activity(conn, limit))
 

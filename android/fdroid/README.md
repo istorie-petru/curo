@@ -1,7 +1,7 @@
 # F-Droid repo
 
 The Curo phone apps (Curodav Mini, Curoread, Curofinn, Curosound, Curocast, Purse) as an F-Droid repo, so Droid-ify, F-Droid
-or Neo Store install and update them: https://istorie-petru.github.io/curo/fdroid/ (the page has an "Add to Droid-ify"
+or Neo Store install and update them: https://istorie-petru.github.io/curodesk/fdroid/ (the page has an "Add to Droid-ify"
 button, the address and the fingerprint). It lives in `fdroid/` of the `packages` branch, which the Site workflow puts into
 Curo's GitHub Pages next to the website (and, later, the desktop's `arch/` and `debian/` repositories).
 

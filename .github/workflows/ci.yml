@@ -45,7 +45,9 @@ jobs:
         working-directory: webapp
         run: |
           uv export --frozen --no-dev --no-hashes --no-emit-workspace > "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit==2.9.0 -r "$RUNNER_TEMP/requirements.txt"
+          # GHSA-rr9w-vmjp-9cg9 (Pillow 13.0.0, no fixed release yet) crashes only ImageMath divide/modulo,
+          # which Curo never uses (tests/core/test_backend_rules.py keeps it that way). Drop the ignore once Pillow ships a fix.
+          uvx pip-audit==2.9.0 -r "$RUNNER_TEMP/requirements.txt" --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   # Every locked package installs on a server from a wheel or from a source package already looked at (scripts/check_wheels.py):
   # a new one that would need a compiler is caught here, not on the server during an update.

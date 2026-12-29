@@ -10,7 +10,9 @@ from . import i18n
 import sqlite3
 from typing import Any
 
-from . import clock, db, finance, finance_stats, modules, tags
+from . import clock, db, modules, tags
+from .plugins.purse import finance
+from .plugins.purse import stats as finance_stats
 
 
 
@@ -83,7 +85,7 @@ def items(conn: sqlite3.Connection, folder: str, token: str | None, month: str =
             extra["totals"].append(("Balance", finance_stats.format_money(accounts[account]["balance"], currency)))
         return listed, extra
     if folder.startswith("music"):
-        from . import explorer_music
+        from .plugins.curosound import explorer as explorer_music
 
         return explorer_music.items(conn, folder), extra
     if folder == "files" or folder.startswith("files:"):
@@ -147,7 +149,7 @@ def info(conn: sqlite3.Connection, type_: str, uid: str, token: str | None) -> d
 
         return explorer_files.info(conn, uid)
     elif type_ == "track":
-        from . import explorer_music
+        from .plugins.curosound import explorer as explorer_music
 
         return explorer_music.info(conn, uid)
     else:

@@ -26,7 +26,7 @@ def conn(tmp_path):
 def _save(conn, uid, **kw):
     now = datetime.now(timezone.utc).isoformat()
     db.upsert_contact(conn, {"uid": uid, "full_name": "Ada", "tags": [], "created_at": now, "updated_at": now})
-    asyncio.run(contacts_router.update_contact(uid=uid, full_name="Ada", tags="", conn=conn, **_EMPTY, **kw))
+    asyncio.run(contacts_router.update_contact(uid=uid, full_name="Ada", conn=conn, **_EMPTY, **kw))
     return db.get_contact(conn, uid)["tags"]
 
 

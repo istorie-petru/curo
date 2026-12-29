@@ -5,8 +5,9 @@ import subprocess
 
 import pytest
 
-from src import db, notebook_export, notebook_latex
-from src.texign import checks, settings, spec as specs
+from src import db
+from src.plugins.curonotes import export as notebook_export, latex as notebook_latex
+from src.plugins.documents.texign import checks, settings, spec as specs
 from tests.test_notebook_export import client  # noqa: F401
 
 

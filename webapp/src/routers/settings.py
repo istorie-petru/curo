@@ -67,7 +67,9 @@ from .. import picture_backups
 from .. import log as app_log
 from .. import perf
 from ..log import get_logger
-from .. import clock, auth, config, data_health, db, env_file, event_series, finance, finance_stats, module_kit, module_workers, modules, offline_sync, push, release, reminders, secret_store, sidebar_apps, user_profile
+from .. import clock, auth, config, data_health, db, env_file, event_series, module_kit, module_workers, modules, offline_sync, push, release, reminders, secret_store, sidebar_apps, user_profile
+from ..plugins.purse import finance
+from ..plugins.purse import stats as finance_stats
 from ..header_views import current_settings_groups
 from ..image_sniff import sniff_image_type
 from ..deps import (
@@ -111,7 +113,7 @@ logger = get_logger(__name__)
 HUB_DESCRIPTIONS = {
     "General": "Profile, notifications, time zone, wording and colours",
     "Spaces and tags": "The spaces and tags that tie everything together",
-    "Plugins": "Switch the parts of Curo on or off and open their settings",
+    "Plugins": "Switch the parts of Curodesk on or off and open their settings",
     "TeX engine": "Documents: TeX Live, new documents, themes and every build",
     "Connections": "Phone apps, computers and volumes that sync, AI and other tools",
     "Data": "Storage, backups, export and import, maintenance, logs",
@@ -309,7 +311,7 @@ def settings_log_entries(level: str = "important", after: int = 0):
 def settings_log_text(conn=Depends(get_db)):
     """The whole log as plain text, for Copy all (secrets already hidden as each line was kept), then every timing of the last 7
     days, not only the 15 the page shows."""
-    heading = f"Curo {release.VERSION}, log copied {clock.now().astimezone().strftime('%Y-%m-%d %H:%M:%S %Z')}"
+    heading = f"Curodesk {release.VERSION}, log copied {clock.now().astimezone().strftime('%Y-%m-%d %H:%M:%S %Z')}"
     rows = [f"{t['name']}  |  {t['kind']}  |  {t['count']} calls  |  average {t['average_ms']} ms  |  {t['trend']}  |  "
             f"slowest {t['max_ms']} ms  |  {t['slow']} slow" for t in perf.summary(conn)]
     timings = "\n\nTimings, last 7 days (worst first)\n" + ("\n".join(rows) if rows else "None recorded yet") + "\n"

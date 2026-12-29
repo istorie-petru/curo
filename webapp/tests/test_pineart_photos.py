@@ -151,7 +151,8 @@ def test_a_near_copy_names_the_one_already_kept(client, token):
 
 
 def test_pictures_kept_before_photos_get_their_details_later(client, token):
-    from src import art, db
+    from src.plugins.pineart import art
+    from src import db
 
     uid = save(client, token, jpeg(pattern(8))).json()["uid"]
     with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
@@ -163,7 +164,7 @@ def test_pictures_kept_before_photos_get_their_details_later(client, token):
 
 
 def test_deleting_for_good_takes_the_shown_jpeg_too(client, token):
-    from src import art
+    from src.plugins.pineart import art
 
     import pillow_heif
 

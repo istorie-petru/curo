@@ -445,12 +445,12 @@ wheels = [
 
 [[package]]
 name = "curo"
-version = "6.26.1228.1"
+version = "6.26.1229"
 source = { virtual = "." }
 
 [[package]]
 name = "curo-web"
-version = "6.0.0.dev0"
+version = "6.26.1228.1.dev0"
 source = { virtual = "webapp" }
 dependencies = [
     { name = "cryptography" },

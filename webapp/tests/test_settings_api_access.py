@@ -38,17 +38,17 @@ def test_a_new_token_is_shown_once_in_its_window(client):
 def test_connecting_an_app_makes_its_token_and_shows_the_qr_code(client):
     made = client.post("/settings/api-access/apps/plack", headers={"Origin": "http://testserver"})
     window = client.get(made.headers["location"]).text
-    assert 'class="api-qr pair-qr"' in window and "curo://pair?url=" in window and "In Read, choose Scan QR code" in window
+    assert 'class="api-qr pair-qr"' in window and "curo://pair?url=" in window and "In Library, choose Scan QR code" in window
     # The page keeps one row, Connect a phone; every app is in its ⋯ window (István 2026-12-27). Apps go by their Curo 6 names.
     assert "1 of 7 apps connected" in client.get("/settings/connections").text
     page = client.get("/settings/connections/phones").text
-    assert 'settings-field-label">Read\n' in page
-    assert all(f'settings-field-label">{name}\n' in page for name in ("Mini", "Movie", "Sound", "Art", "Money", "Curocast"))
-    assert 'settings-field-label">Curoread' not in page and 'settings-field-label">Purse' not in page
+    assert 'settings-field-label">Library\n' in page
+    assert all(f'settings-field-label">{name}\n' in page for name in ("Mini", "Movies", "Music", "Art", "Money", "Feeds"))
+    assert 'settings-field-label">Read\n' not in page and 'settings-field-label">Purse' not in page
     from markupsafe import Markup
     assert isinstance(access_tokens.label("plack"), Markup)  # an app's name is never translated (Read is not "Citește")
-    assert page.count("Not connected") == 6 and "Connect another phone" in page and "Curo Media" not in page
-    assert "Not used yet · Reads media; edits media" in page  # a paired app says what it may do (ST-3)
+    assert page.count("Not connected") == 6 and "Connect another phone" in page and "Curodesk Media" not in page
+    assert "Connected · Not used yet" in page and "Reads media" not in page  # one short line; what it may do shows only once changed (rework 2026-12-29)
     with _conn(client) as conn:
         (token,) = [t for t in access_tokens.list_tokens(conn) if access_tokens.app_of(t) == "plack"]
     assert token["scopes"] == "read:media write:media"
@@ -78,7 +78,20 @@ def test_one_code_connects_every_phone_app_each_with_its_own_token(client):
 def test_an_old_media_token_stays_listed_until_removed(client):
     with _conn(client) as conn:
         access_tokens.create_app_token(conn, "media")
-    assert "Curo Media" in client.get("/settings/connections/phones").text
+    page = client.get("/settings/connections/phones").text
+    assert "Curodesk Media" in page and page.index("No longer made") < page.index("Curodesk Media")
+    assert "Connect another phone" not in page.split("No longer made", 1)[1]  # an old app is only removed, never connected again
+
+
+def test_two_phones_of_one_app_are_two_rows_under_it_and_a_changed_access_shows(client):
+    with _conn(client) as conn:
+        first, _ = access_tokens.create_app_token(conn, "mini")
+        access_tokens.create_app_token(conn, "mini")
+        access_tokens.set_scopes(conn, first, "read:notes")
+    page = client.get("/settings/connections/phones").text
+    assert "2 phones · not used yet" in page and "Phone 1" in page and "Phone 2" in page
+    assert page.count("phone-app-sub") == 2 and "Reads notes" in page and page.count("Reads ") == 1
+    assert "<title>Mini" in client.get(f"/settings/api-access/tokens/{first}/edit").text  # the window says Mini, not Curodav Mini
 
 
 def test_the_old_page_address_opens_connections(client):
@@ -165,3 +178,25 @@ def test_the_code_window_says_when_a_phone_would_refuse_the_address():
     assert not page._pairing("http://100.64.3.4:8000", "cdv_a")["public_http"]
     assert not page._pairing("https://curodav.example", "cdv_a")["public_http"]
 
+
+
+def test_a_phone_token_left_unused_for_long_ends_and_one_in_use_never_does(tmp_path):
+    """AP-6: a token ends after IDLE_TTL without use; every use starts the wait again, so a phone in use never signs out."""
+    from datetime import timedelta
+
+    from src import clock
+
+    with db.connect(tmp_path / "t.sqlite") as conn:
+        start = clock.now()
+        try:
+            clock.set_override(start)
+            _, used = access_tokens.create_personal_token(conn, "Mini")
+            _, forgotten = access_tokens.create_personal_token(conn, "Old phone")
+            for day in range(0, 800, 30):  # used every month for two years
+                clock.set_override(start + timedelta(days=day))
+                assert access_tokens.check_token(conn, used, None) is not None
+            assert access_tokens.check_token(conn, forgotten, None) is None
+            clock.set_override(start + timedelta(days=780) + access_tokens.IDLE_TTL - timedelta(days=1))  # 780: its last use
+            assert access_tokens.check_token(conn, used, None) is not None  # still inside the wait
+        finally:
+            clock.set_override(None)

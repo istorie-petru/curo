@@ -1,7 +1,7 @@
 [project]
 name = "curo-desktop"
-version = "6.26.1228.1"
-description = "Curo for GNOME: sync, calendar and contacts in GNOME, folders, and a local-first music player"
+version = "6.26.1229"
+description = "Curodesk for GNOME: Secretary, Notes, Library and Music, with calendar and contacts in GNOME and folder sync"
 requires-python = ">=3.11"
 license = { text = "AGPL-3.0-or-later" }
 dependencies = ["cryptography>=41", 

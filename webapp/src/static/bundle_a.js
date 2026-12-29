@@ -2,10 +2,10 @@
 /* i18n.js */
 try {
 // English and Romanian for scripts. English text is the key (src/i18n/__init__.py); the catalog for the page's
-// language is window.CURODAV_I18N, loaded from static/i18n/<lang>.js before this. No catalog = English.
+// language is window.CURO_I18N, loaded from static/i18n/<lang>.js before this. No catalog = English.
 (function () {
   const lang = () => (document.documentElement.lang === "ro" ? "ro" : "en");
-  const cat = () => window.CURODAV_I18N || {};
+  const cat = () => window.CURO_I18N || {};
   const fill = (text, vars) => (vars ? text.replace(/%\((\w+)\)s/g, (m, k) => (k in vars ? String(vars[k]) : m)) : text);
   window.t = function (text, vars) {
     if (typeof text !== "string" || !text) return text;

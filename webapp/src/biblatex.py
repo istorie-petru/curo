@@ -6,7 +6,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from . import citation_handles, sources
+from .plugins.curodemic import citation_handles, sources
 
 TYPES = {"book": "book", "manga": "book", "article-journal": "article", "chapter": "incollection", "conference-paper": "inproceedings",
          "thesis": "thesis", "report": "report", "webpage": "online", "film": "movie", "tv": "video", "anime": "video", "game": "software"}

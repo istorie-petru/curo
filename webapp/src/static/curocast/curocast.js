@@ -1,5 +1,5 @@
 /* Curocast, a page of its own (István 2026-12-26), as Curosound's and Curotrack's: its sidebar (Unread, Saved, Links, the feeds by
-   keyword, All feeds, Settings), the list of articles and, beside it, the article (routers/curocast.py serves the JSON).
+   keyword, All feeds, Settings), the list of articles and, beside it, the article (plugins/curocast/router.py serves the JSON).
    The place is the hash (#/, #/all, #/saved, #/kw/<keyword>, #/feed/<uid>, #/links, #/feeds, #/settings), so Back and a reload keep
    it. Opening an article marks it read; its own page opens in a new tab. Nothing here is ever shared without an account. */
 (function () {
@@ -518,8 +518,8 @@
         setLink("download", t("Import OPML"), t("Follow the feeds another reader exported"), null, importOpml),
         setLink("upload", t("Export OPML"), t("Every feed you follow, with its keyword as a folder"), "/settings/feeds/export.opml")),
       ...setGroup(t("More"),
-        setLink("settings", t("Curocast in Curo's settings"), t("Its own address and the link in the menu"), "/settings/web-apps/curocast"),
-        setLink("palette", t("Theme and mode"), t("Set once in Curo, the same in every app"), "/settings/appearance"))));
+        setLink("settings", t("Feeds in Curodesk's settings"), t("Its own address and the link in the menu"), "/settings/web-apps/curocast"),
+        setLink("palette", t("Theme and mode"), t("Set once in Curodesk, the same in every app"), "/settings/appearance"))));
   }
 
   // ---- podcasts (podcasts.py): the shows, their episodes and the player at the foot ----
@@ -622,7 +622,7 @@
     const list = h("section", { class: "cst-list", "aria-label": t("Episodes") }, episodesHead());
     if (!episodesHere.length) {
       const none = query ? t("No episodes match.") : place.name === "podcast" ? t("No episodes yet.")
-        : !side.shows.length ? t("You follow no podcasts yet. Paste the address of a podcast's feed with the + above; Curotrack lists the shows you follow.")
+        : !side.shows.length ? t("You follow no podcasts yet. Paste the address of a podcast's feed with the + above; Tracker lists the shows you follow.")
         : { new: t("No new episodes. You are up to date."), progress: t("No episode is half heard."), saved: t("No saved episodes yet."), all: t("No episodes yet.") }[epState];
       list.append(emptyLine(none));
     }
@@ -712,10 +712,10 @@
     { label: t("Look for new episodes"), icon: "refresh-cw", onSelect: async () => { try { const r = await call("POST", "/curocast/data/feeds/" + encodeURIComponent(s.uid) + "/refresh"); cd.toast(t("%(num)s new", { num: r.new })); await loadSide(); render(); } catch (e) { fail(e); } } },
     { label: t("No episode stays new"), icon: "check-check", onSelect: () => seen(s.uid) },
     { label: t("Collections"), icon: "layers", onSelect: () => sourceCollectionsWindow(s) },
-    s.track_uid ? { label: t("Open in Curotrack"), icon: "list-checks", onSelect: () => { location.href = "/curotrack#/item/" + encodeURIComponent(s.track_uid); } } : null,
+    s.track_uid ? { label: t("Open in Tracker"), icon: "list-checks", onSelect: () => { location.href = "/curotrack#/item/" + encodeURIComponent(s.track_uid); } } : null,
     { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => unfollowShow(s) }].filter(Boolean);
   async function unfollowShow(s) {
-    if (!(await cd.confirm(t("Stop following %(name)s? Its saved episodes stay, and Curotrack keeps it as dropped.", { name: s.title }), { confirmLabel: t("Stop following"), danger: true }))) return;
+    if (!(await cd.confirm(t("Stop following %(name)s? Its saved episodes stay, and Tracker keeps it as dropped.", { name: s.title }), { confirmLabel: t("Stop following"), danger: true }))) return;
     try { await call("DELETE", "/curocast/data/feeds/" + encodeURIComponent(s.uid)); cd.toast(t("No longer followed")); await loadSide(); location.hash = "#/podcasts"; } catch (e) { fail(e); }
   }
 
@@ -860,7 +860,7 @@
   window.addEventListener("pagehide", () => { if (!audio.paused) report(); });
   function mediaSession(e) {
     if (!("mediaSession" in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({ title: e.title, artist: e.show_title, album: t("Curocast"),
+    navigator.mediaSession.metadata = new MediaMetadata({ title: e.title, artist: e.show_title, album: t("Feeds"),
       artwork: [{ src: "/curocast/data/podcasts/" + encodeURIComponent(e.show) + "/cover", sizes: "600x600", type: "image/webp" }] });
     const on = (name, run) => { try { navigator.mediaSession.setActionHandler(name, run); } catch (err) { /* not offered here */ } };
     on("play", () => audio.play()); on("pause", () => audio.pause());

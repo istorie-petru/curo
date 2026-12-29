@@ -3,7 +3,7 @@ top headings as chapters, its pages have inner and outer margins, its words brea
 speaks texign's own words."""
 
 from src import db
-from src.texign import designer, hyphens, pages
+from src.plugins.documents.texign import designer, hyphens, pages
 from tests.test_documents_designer import docs  # noqa: F401
 from tests.test_notebook_export import client  # noqa: F401
 

@@ -23,10 +23,10 @@ def test_a_player_has_home_browse_and_its_collections_not_tracking(client):  # n
 
 def test_the_profile_menu_marks_the_player_you_are_in(client):  # noqa: F811
     """Curoread and Curofinn borrow Curotrack's page; the menu still marks themselves."""
-    for path, name in (("/curoread", "Curoread"), ("/curofinn", "Curofinn"), ("/curotrack", "Curotrack")):
+    for path, name in (("/curoread", "Library"), ("/curofinn", "Movies"), ("/curotrack", "Tracker")):
         page = client.get(path).text
         assert _marked(page) == [name], path
-    assert _marked(client.get("/").text) == ["Curo"]
+    assert _marked(client.get("/").text) == ["Curodesk"]
 
 
 def test_add_fits_its_part_in_name_and_files(client):  # noqa: F811
@@ -37,7 +37,7 @@ def test_add_fits_its_part_in_name_and_files(client):  # noqa: F811
     read, read_name = add("/curoread")
     finn, finn_name = add("/curofinn")
     track, track_name = add("/curotrack")
-    assert read_name == "Add a book" and finn_name == "Add a film or series" and track_name == "Add to Curotrack"
+    assert read_name == "Add a book" and finn_name == "Add a film or series" and track_name == "Add to Tracker"
     assert {".epub", ".pdf", ".cbz"} <= read and not read & {".mp4", ".mkv"}
     assert {".mp4", ".mkv", ".webm"} <= finn and not finn & {".epub", ".pdf"}
     assert read | finn <= track
@@ -65,24 +65,3 @@ def test_a_players_collection_is_its_own_and_stays_where_it_was_made(client):  #
     assert kept["name"] == "Winter shelf" and kept["part"] == "read"
 
 
-def test_migration_193_moves_old_collections_to_their_player_safely_twice(tmp_path):
-    import json
-    import sqlite3
-
-    from src import migrations_library
-
-    conn = sqlite3.connect(tmp_path / "m.sqlite")
-    migrations_library.plack_collections(conn)
-    conn.execute("CREATE TABLE citations (uid TEXT PRIMARY KEY, type TEXT)")
-    conn.executemany("INSERT INTO citations VALUES (?, ?)", [("b1", "book"), ("m1", "manga"), ("f1", "film"), ("a1", "article-journal")])
-    made = {"books": ["b1", "m1"], "mixed": ["b1", "f1"], "films": ["f1"], "articles": ["a1"], "empty": []}
-    for name, entries in made.items():
-        conn.execute("INSERT INTO plack_collections (uid, name, created_at, updated_at) VALUES (?, ?, '', '')", (name, name))
-        conn.executemany("INSERT INTO plack_collection_entries VALUES (?, ?, ?)", [(name, e, n) for n, e in enumerate(entries)])
-    conn.execute("INSERT INTO plack_collections (uid, name, rules_json, created_at, updated_at) VALUES ('shows', 'Shows', ?, '', '')", (json.dumps({"view": "shows"}),))
-    conn.execute("INSERT INTO plack_collections (uid, name, rules_json, created_at, updated_at) VALUES ('top', 'Top', ?, '', '')", (json.dumps({"order": "rating"}),))
-    for _ in range(2):
-        migrations_library.plack_collection_icons(conn)
-        migrations_library.plack_collection_parts(conn)
-    parts = dict(conn.execute("SELECT uid, part FROM plack_collections"))
-    assert parts == {"books": "read", "mixed": "", "films": "finn", "articles": "", "empty": "", "shows": "finn", "top": ""}

@@ -8,6 +8,46 @@ Curo counts its own versions from 6, as MAJOR.YY.MMDD (Curo 6, 28 December 2026,
 day adds .1). Every change from Curodav to Curo, with how it was and why it changed, is in
 [docs/decisions.md](docs/decisions.md). The entries below, up to 5.9.1, are Curodav's, kept for the record.
 
+## [6.26.1229] Curodesk
+
+Curo is called Curodesk now, and every part has one plain name, the same in the browser, on the phone and on the desktop.
+Under the hood nothing is renamed: `curo-ctl`, `curo-update`, the packages, the app ids and your data stay where they are.
+
+## New names
+
+- Secretary (was Curodav), Notes (Curonotes), Scholar (Curodemic), Documents, Money (Purse), Tracker (Curotrack),
+  Library (Curoread), Movies (Curofinn), Music (Curosound), Feeds (Curocast) and Art (Pineart).
+- The phone apps are Mini, Library, Movies, Music, Feeds, Art and Money. In Romanian the names are translated.
+- The project lives at github.com/istorie-petru/curodesk, and its site, F-Droid repository and package repositories at
+  istorie-petru.github.io/curodesk. Add the new F-Droid address in Droid-ify (same fingerprint) and change `/curo/` to
+  `/curodesk/` in your pacman or apt source line.
+
+## Each plugin keeps its own things
+
+- Every plugin's code, database and files now live in its own folder. Books, music and films move into their players'
+  folders at the first start; `sudo curo-update --dry-run` shows what would move before you update.
+- The Explorer shows only your own files. Pictures, Photos and Maps become ordinary folders in α.
+- Every note belongs to Notes; entries, the glossary and citations belong to Scholar.
+
+## Better to use
+
+- Adding music and books imports the files first, in the background, with a toast that shows the progress; details are
+  changed afterwards in Library care.
+- Covers and pictures are set from the ⋯ menus. Music shows covers at once instead of one after another.
+- Contacts: an organisation can be part of another, and Enter saves a window's text box.
+- Settings, Connections lists each phone app on one short row, with extra phones under it. Connect all reaches Art and
+  Movies too.
+- Secretary on the desktop can pause, move and stop Music, Books and Films synced by rsync.
+
+## Fixes
+
+- A phone in use is never signed out: its token ends only after 400 days unused.
+- A sign-in at the same moment as a token renewal no longer fails.
+- Behind Cloudflare Access, songs could be uploaded but not added; now they are.
+- Servers update from `main`, the releases; `curo-ctl update --channel=dev` follows the work in progress.
+
+A database older than Curodav 5.9.0 is now refused; update it with Curodav 5.9.0 first.
+
 ## [6.26.1228.1] Curo 6, Docker image
 
 The same Curo 6, with the Docker image published. Its arm64 build needed a compiler for one dependency (mojimoji), so the

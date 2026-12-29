@@ -68,7 +68,7 @@ class Syncthing:
     def ensure_config(self) -> None:
         exe = binary()
         if not exe:
-            raise SyncthingError("Syncthing is not installed. Install the syncthing package; Curo runs its own copy of it.")
+            raise SyncthingError("Syncthing is not installed. Install the syncthing package; Curodesk runs its own copy of it.")
         if not self.config_file.exists():
             self.home.mkdir(parents=True, exist_ok=True)
             args = [exe, "generate", f"--home={self.home}"] + (["--no-default-folder"] if major(exe) < 2 else [])

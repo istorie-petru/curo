@@ -15,7 +15,9 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from . import clock, db, finance, finance_stats, modules, tags
+from . import clock, db, modules, tags
+from .plugins.purse import finance
+from .plugins.purse import stats as finance_stats
 from .api_write import EditError
 
 MAX_PAGE = 500

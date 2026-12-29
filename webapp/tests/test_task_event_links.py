@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from src import db, migrations
+from src import db
 
 
 @pytest.fixture()
@@ -48,22 +48,6 @@ def test_the_dry_run_counts_and_changes_nothing(conn):
     before = conn.execute("SELECT event_uid, kind FROM event_task_relations ORDER BY event_uid").fetchall()
     assert db.plan_link_kinds(conn) == {"links": 2, "work_session": 1, "related": 1, "exam": 0, "already_set": 0}
     assert conn.execute("SELECT event_uid, kind FROM event_task_relations ORDER BY event_uid").fetchall() == before
-
-
-def test_the_migration_names_every_old_link_and_is_safe_twice(conn):
-    _seed(conn)
-    conn.execute("INSERT INTO event_task_relations (event_uid, task_uid, created_at, is_work_allocation, hours_estimate, difficulty, own_title) "
-                 "VALUES ('e1', 't1', 'x', 1, 2.5, 'hard', 1)")
-    conn.execute("INSERT INTO event_task_relations (event_uid, task_uid, created_at, is_work_allocation) VALUES ('e2', 't1', 'x', 0)")
-    migrations._links_get_a_kind(conn)
-    migrations._links_get_a_kind(conn)
-    rows = {r["event_uid"]: dict(r) for r in conn.execute("SELECT * FROM event_task_relations")}
-    assert rows["e1"]["kind"] == "work_session" and rows["e2"]["kind"] == "related"
-    assert (rows["e1"]["hours_estimate"], rows["e1"]["difficulty"], rows["e1"]["own_title"]) == (2.5, "hard", 1)
-
-
-def test_the_migration_is_registered_as_destructive_so_it_takes_a_backup():
-    assert {m.number: m.destructive for m in migrations.MIGRATIONS}[26] is True
 
 
 def _request(path="/"):

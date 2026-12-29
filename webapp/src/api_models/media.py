@@ -19,7 +19,6 @@ class Video(Model):
     `play`: direct opens as it is, repack once prepared, unsupported not at all. `reading`: its length and codecs are not known yet.
     `version` changes with the file. `entry` is the uid of its Library entry, or ""."""
 
-    id: int
     uid: str
     kind: Literal["film", "episode"]
     title: str
@@ -76,7 +75,6 @@ class MediaFile(Model):
 
 
 class MediaNextVideo(Model):
-    id: int
     uid: str
     season: int
     episode: int
@@ -481,10 +479,12 @@ class MediaStarter(Model):
 
 
 class MediaAdded(Model):
-    """`file` comes with a film or an episode sent as a file; the counts with a manga folder."""
+    """`file` comes with a film or an episode sent as a file; the counts with a manga folder. `same`: that very file was there
+    already, and nothing was added."""
 
     uid: str
     file: str = ""
+    same: bool = False
     chapters: int = 0
     added: int = 0
     moved: int = 0

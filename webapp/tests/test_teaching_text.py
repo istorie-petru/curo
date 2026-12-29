@@ -1,5 +1,5 @@
 """A text with questions is written in a small part of Markdown; these keep what each mark means and that no HTML comes out."""
-from src import teaching_text as tt
+from src.plugins.curodemic import teaching_text as tt
 
 
 def test_headings_paragraphs_quotes_and_lists_become_blocks():

@@ -77,7 +77,7 @@ class CurodavRelease(val version: String, val build: Long, val codeName: String,
 data class CurodavUpdate(val version: CurodavVersion, val title: String, val link: String)
 
 object CurodavUpdates {
-    private const val RELEASES = "https://api.github.com/repos/istorie-petru/curo/releases?per_page=10"
+    private const val RELEASES = "https://api.github.com/repos/istorie-petru/curodesk/releases?per_page=10"
     private const val DAY = 24L * 60 * 60 * 1000
 
     /** Picks the newest published release from GitHub's JSON list, with this app's APK when it is attached. */

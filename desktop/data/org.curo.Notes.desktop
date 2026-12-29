@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Notes
-GenericName=Curo Notes
+GenericName=Curodesk Notes
 Comment=Notes, the journal, sources, citations and highlights
 Exec=curo notes %F
 Icon=org.curo.Notes

@@ -19,8 +19,9 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
-from . import api_library, db, log, media, media_metadata, plack_genres
-from .db import media as media_db
+from . import api_library, db, log
+from .plugins.curotrack import media, media_metadata, plack_genres
+from .plugins.curotrack import media_db
 from .api_write import EditError
 
 KINDS = ("anime", "manga", "book", "tv", "film", "game")  # games from the Steam store (István 2026-12-27: Curotrack tracks them, D35)
@@ -188,9 +189,9 @@ def browse(conn: sqlite3.Connection, kind: str, genre: str = "", year: int = 0) 
     source = media_metadata.provider_for(kind, key, off)
     answer: dict[str, Any] = {"sections": [], "note": "", "genres": list(GENRES) if kind in ("anime", "manga") else []}
     if not source or source in off:
-        return {**answer, "note": "The source for this kind is switched off in Settings, Curotrack, Online sources."}
+        return {**answer, "note": "The source for this kind is switched off in Settings, Tracker, Online sources."}
     if kind == "film" and source != "tmdb":
-        return {**answer, "note": "Add a TMDB key in Settings, Curotrack to browse films. Search works without it."}
+        return {**answer, "note": "Add a TMDB key in Settings, Tracker to browse films. Search works without it."}
     try:
         lists = _lists(kind, key, genre, year)
     except media_metadata.LookupError_:
@@ -243,7 +244,7 @@ def by_author(conn: sqlite3.Connection, name: str) -> dict[str, Any]:
     if not name:
         raise EditError("invalid", "an author's name is needed")
     if "openlibrary" in db.sources_off(conn):
-        return {"items": [], "note": "Open Library is switched off in Settings, Curotrack, Online sources."}
+        return {"items": [], "note": "Open Library is switched off in Settings, Tracker, Online sources."}
 
     def ask() -> list[dict[str, Any]]:
         params = {"author": name, "limit": "24", "sort": "editions", "fields": "key,title,author_name,first_publish_year,cover_i,subject"}
@@ -320,7 +321,7 @@ def _starter_make(conn: sqlite3.Connection, path: Path) -> dict[str, Any]:
             part.write_text(json.dumps(made, ensure_ascii=False), encoding="utf-8")
             part.replace(path)
         except OSError as exc:
-            log.get_logger(__name__).warning("Curotrack starter shelves not kept: %s", exc)
+            log.get_logger(__name__).warning("Tracker starter shelves not kept: %s", exc)
     return made
 
 

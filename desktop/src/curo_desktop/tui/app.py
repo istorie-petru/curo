@@ -76,7 +76,7 @@ class AskLine(ModalScreen[str | None]):
 
 
 class CurodavApp(App):
-    TITLE = "Curo"
+    TITLE = "Curodesk"
     SUB_TITLE = f"for GNOME {__version__}"
     CSS = CSS
     BINDINGS = [
@@ -120,7 +120,7 @@ class CurodavApp(App):
                 yield DataTable(id="contacts-table", cursor_type="row")
             with TabPane("Folders", id="folders"):
                 yield Static("P pairs folder sync (at home, with a code from the server's Settings, Connections). k keeps a folder on this computer, o turns it off (files stay). Music, Books, Films and Pineart are copies of "
-                             "the server's; v keeps a part of one on the server only. When Curo pauses a folder: y sends it as it is, u restores.",
+                             "the server's; v keeps a part of one on the server only. When Curodesk pauses a folder: y sends it as it is, u restores.",
                              classes="section")
                 yield DataTable(id="folders-table", cursor_type="row")
                 yield Static("", id="storage")
@@ -228,7 +228,7 @@ class CurodavApp(App):
         for row in info["folders"]:
             parts = ", ".join(f"{n} {size_words(b)}" for n, b in row["parts"][:4])
             lines.append(f"{row['label']}: {size_words(row['bytes'])} in {row['files']} files" + (f" ({parts})" if parts else ""))
-        lines.append(f"Curo Bin {size_words(info['bin_bytes'])}, kept 90 days. Disk: {size_words(info['disk_free'])} free of "
+        lines.append(f"Curodesk Bin {size_words(info['bin_bytes'])}, kept 90 days. Disk: {size_words(info['disk_free'])} free of "
                      f"{size_words(info['disk_total'])}" + (". Almost full: keep some parts on the server only." if info["warn"] else "."))
         self.query_one("#storage", Static).update("\n".join(lines))
 
@@ -400,7 +400,7 @@ class CurodavApp(App):
 
         def got_code(server: str, code: str | None) -> None:
             if code:
-                self.push_screen(AskLine("Your Curo password", "Password", password=True), lambda pw: got_password(server, code, pw))
+                self.push_screen(AskLine("Your Curodesk password", "Password", password=True), lambda pw: got_password(server, code, pw))
 
         def got_server(server: str | None) -> None:
             if server:
@@ -409,7 +409,7 @@ class CurodavApp(App):
         if self.cfg.server:
             got_server(self.cfg.server)
         else:
-            self.push_screen(AskLine("Connect to Curo", "Server address"), got_server)
+            self.push_screen(AskLine("Connect to Curodesk", "Server address"), got_server)
 
     @work(thread=True, exclusive=True, group="folders")
     def connect_work(self, server: str, code: str, password: str) -> None:

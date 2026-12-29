@@ -144,8 +144,7 @@ class TestCreateWithTwoLabelsStoresBoth:
         # client can't post two anyway -- this is the defensive backstop.
         asyncio.run(contacts_router.create_contact(
             full_name="Grace Hopper", pseudonym="", title="", role="", org="",
-            phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[], birthday="",
-            tags="", tags_labels=["Professor", "CS"], notes="", photo=None, conn=conn,
+            phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[], birthday="", tags_labels=["Professor", "CS"], notes="", photo=None, conn=conn,
         ))
         row = db.list_contacts(conn)[0]
         assert row["tags"] == ["Professor"]
@@ -173,8 +172,7 @@ class TestEditAddOrRemoveLabel:
         _seed_contact(conn, "c1", tags=["Old"])
         asyncio.run(contacts_router.update_contact(
             uid="c1", full_name="c1", pseudonym="", title="", role="", org="",
-            phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[], birthday="",
-            tags="", tags_labels=["New"], notes="", photo=None, remove_photo="", conn=conn,
+            phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[], birthday="", tags_labels=["New"], notes="", photo=None, remove_photo="", conn=conn,
         ))
         assert db.get_contact(conn, "c1")["tags"] == ["New"]
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The Curo F-Droid repo, so Droid-ify (or F-Droid, Neo Store) installs and updates every Curo app.
-# It lives in fdroid/ of the `packages` branch of istorie-petru/curo, which the site workflow adds to Curo's GitHub Pages:
-# https://istorie-petru.github.io/curo/fdroid/repo
+# It lives in fdroid/ of the `packages` branch of istorie-petru/curodesk, which the site workflow adds to Curo's GitHub Pages:
+# https://istorie-petru.github.io/curodesk/fdroid/repo
 #   tools/fdroid.sh key       makes the repo key once (István runs it) and prints the address and fingerprint
 #   tools/fdroid.sh build     builds the repo in build/fdroid/pages/fdroid from the APKs of the newest releases
 #   tools/fdroid.sh publish   build, then replace fdroid/ in the packages branch with it (pushes: needs István's go)

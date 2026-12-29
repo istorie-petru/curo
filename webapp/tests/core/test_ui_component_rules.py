@@ -14,6 +14,8 @@
 import re
 from pathlib import Path
 
+from joined_parts import is_part
+
 SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 TEMPLATES_DIR = SRC_DIR / "templates"
 STATIC_DIR = SRC_DIR / "static"
@@ -165,7 +167,7 @@ def test_no_bold_in_the_interface():
     found, strong = [], 0
     for path in sorted(STATIC_DIR.rglob("*.css")):
         name = path.relative_to(STATIC_DIR).as_posix()
-        if "vendor" in name or "print" in name or name.startswith("notebook/") or name == "ui/kit.css":
+        if "vendor" in name or "print" in name or name.startswith("notebook/") or name == "ui/kit.css" or is_part(name):
             continue
         css = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)
         for rule in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):

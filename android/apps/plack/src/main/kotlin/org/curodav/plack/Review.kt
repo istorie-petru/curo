@@ -42,7 +42,7 @@ fun PlackReview(state: MediaState, model: MediaViewModel) {
         value = false to null
         if (stats != null) value = true to plackWrapped(context, covers, stats, state.items, if (period == "year") "${today.year}" else month)
     }
-    CurodavWrappedScreen("Curoread Marginalia", listOf("year" to "${today.year}", "month" to month), period, { period = it }, made.second, made.first, model::back,
+    CurodavWrappedScreen("Library Marginalia", listOf("year" to "${today.year}", "month" to month), period, { period = it }, made.second, made.first, model::back,
         problem = if (state.offline && stats == null) tr(R.string.your_marginalia_need_a_connection_to_the) else null)
 }
 
@@ -71,7 +71,7 @@ private suspend fun plackWrapped(context: Context, covers: Covers?, stats: Readi
         else -> tr(R.string.the_slow_burner) to tr(R.string.you_read_at_the_pace_the_pages_asked_for_no)
     }
     return Wrapped(
-        product = "Curoread Marginalia", period = period, color = 0xFF6E2A44.toInt(),
+        product = "Library Marginalia", period = period, color = 0xFF6E2A44.toInt(),
         headline = WrapFigure(n(stats.seconds / 60), tr(R.string.minutes_spent_between_the_pages)), persona = persona, personaLine = why,
         numbersTitle = tr(R.string.between_the_lines),
         figures = listOf(

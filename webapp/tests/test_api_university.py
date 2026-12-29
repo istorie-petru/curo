@@ -6,7 +6,8 @@ from datetime import date
 
 import pytest
 
-from src import api_service, db, mcp_server, university, university_plan as up
+from src import api_service, db, mcp_server
+from src.plugins.curodemic import university, university_plan as up
 
 assert university  # registers the module
 

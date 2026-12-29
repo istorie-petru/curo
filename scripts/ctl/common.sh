@@ -5,8 +5,8 @@ umask 022
 
 APP_NAME="curo"
 APP_USER="curo"
-# The branch updates come from: CURO_BRANCH, else the one this host was installed from (shared/branch, root's), else main,
-# where Curo is released from (CURO_BRANCH=dev follows development).
+# The branch updates come from: CURO_BRANCH, else the one this host was installed from or chose with 'update --channel'
+# (shared/branch, root's), else main, where Curo is released (dev follows development).
 GIT_BRANCH="${CURO_BRANCH:-}"
 if [ -z "$GIT_BRANCH" ] && [ -f /srv/curo/shared/branch ] && [ ! -L /srv/curo/shared/branch ] && [ "$(stat -c %u /srv/curo/shared/branch)" = 0 ]; then
   GIT_BRANCH="$(tr -cd 'A-Za-z0-9._/-' < /srv/curo/shared/branch)"

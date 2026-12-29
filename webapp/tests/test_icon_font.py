@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from src import icon_font, notebook_mentions
+from src import icon_font
+from src.plugins.curonotes import mentions as notebook_mentions
 
 
 def test_an_icon_name_maps_to_one_private_use_character():

@@ -61,7 +61,7 @@
                     {'label': _('Full backup'), 'icon': 'archive', 'href': '/export/data.json'}] %}
 {% if module_on('notebook') %}{% set _void = _all_menu.append({'label': _('Notes as one document'), 'icon': 'file-text', 'form_action': '/notebook/export', 'fields': {'all': '1'}}) %}{% endif %}
 {% set _kinds_menu = [] %}
-{% for key, name in [('events', 'Calendar'), ('tasks', 'Tasks'), ('contacts', 'Contacts'), ('notes', 'Notes'), ('finance', 'Purse'), ('citations', 'Citations'), ('glossary', 'Glossary'), ('labels', 'Tags')] %}{% set _void = _kinds_menu.append({'label': name|tr, 'icon': 'download', 'href': '/export/download?data_type=' ~ key ~ ('&format=standard' if key in ('events', 'tasks', 'contacts') else '')}) %}{% endfor %}
+{% for key, name in [('events', 'Calendar'), ('tasks', 'Tasks'), ('contacts', 'Contacts'), ('notes', 'Notes'), ('finance', 'Money'), ('citations', 'Citations'), ('glossary', 'Glossary'), ('labels', 'Tags')] %}{% set _void = _kinds_menu.append({'label': name|tr, 'icon': 'download', 'href': '/export/download?data_type=' ~ key ~ ('&format=standard' if key in ('events', 'tasks', 'contacts') else '')}) %}{% endfor %}
 {% for u in university_items | default([]) %}{% set _void = _kinds_menu.append({'label': u.name|tr, 'icon': 'download', 'href': '/export/download?' ~ ({'data_type': u.uid} | urlencode)}) %}{% endfor %}
 <div class="card">
     <div class="settings-field-row">

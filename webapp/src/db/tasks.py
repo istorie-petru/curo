@@ -121,7 +121,7 @@ def delete_task(
     from .sync import record_server_delete
     if record_server_write:
         record_server_delete(conn, "task", uid)
-    from .. import finance
+    from ..plugins.purse import finance
     finance.unlink_task(conn, uid)
     conn.execute("DELETE FROM tasks WHERE uid = ?", (uid,))
     conn.execute("DELETE FROM object_labels WHERE object_type = 'task' AND object_id = ?", (uid,))

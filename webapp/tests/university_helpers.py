@@ -1,6 +1,6 @@
 """Shared builders for the University tests."""
 
-from src import university_evaluation as ue
+from src.plugins.curodemic import university_evaluation as ue
 
 
 def _as_input(way: dict) -> dict:

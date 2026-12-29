@@ -302,7 +302,7 @@ def recover(conn) -> None:
         entry["kept"] = True
         where = "Settings > Connections" if key.startswith(OWN + "|") else "Syncthing on this computer"
         notifications.problem(conn, f"Syncing paused: {entry.get('label', key)}",
-                              f"Curo stopped while files moved ({entry.get('reason', '')}), so the folder stays paused. Check {entry.get('path', '')}, then resume it in {where}.",
+                              f"Curodesk stopped while files moved ({entry.get('reason', '')}), so the folder stays paused. Check {entry.get('path', '')}, then resume it in {where}.",
                               url="/settings/connections", key=f"syncthing-held-{key}-{entry.get('since', '')}")
     if held:
         _save_held(conn, held)

@@ -82,7 +82,7 @@ def test_the_information_pane_and_its_inline_edits(client):
 def test_the_address_bar_and_up_button(client):
     _seed(client)
     page = client.get("/explorer", params={"space": "Study", "kind": "film"}).text
-    assert "Curotrack" in page and 'aria-current="page">Film<' in page
+    assert "Tracker" in page and 'aria-current="page">Film<' in page
     assert 'href="/explorer?space=Study" title="Up one folder"' in page
 
 
@@ -223,7 +223,7 @@ def test_the_notebook_page_lists_notes_by_view_and_space(client):
 
 
 def test_notebook_entries_are_sorted_by_type_then_name_with_their_space(client):
-    from src import notebook_page
+    from src.plugins.curonotes import page as notebook_page
 
     _seed(client)
     with _conn(client) as conn:

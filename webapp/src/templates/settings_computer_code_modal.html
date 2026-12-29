@@ -6,7 +6,7 @@
 {# Settings > Connections > Computers, Connect (sync_computers.py, FS-16): the one-time code, and the address to type beside it. #}
 {% call modal(kind="view", title="Connect a computer", size="small", done_url='/settings/connections') %}
 {% if code %}
-<p class="modal-sentence">{{ _("Enter it with your password in Curo on the computer, at home, within %(a)s minutes. It works once.", a=code.minutes) }}</p>
+<p class="modal-sentence">{{ _("Enter it with your password in Curodesk on the computer, at home, within %(a)s minutes. It works once.", a=code.minutes) }}</p>
 <div class="pair-code" aria-label="{{ _("Code") }}">{{ code.code }}</div>
 <div class="pair-actions"><button type="button" class="btn ghost btn-sm" data-copy="{{ code.code }}">{{ icon('clipboard', 'icon-sm') }} {{ _("Copy code") }}</button></div>
 {% if home_address %}<p class="modal-sentence">{{ _("Type this as the server address on the computer.") }}</p>

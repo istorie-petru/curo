@@ -2175,7 +2175,7 @@ class SoundApp(Adw.Application):
         def show() -> None:
             picked = config.load().sound_folder
             if not picked or Path(picked).expanduser() == synced:
-                row.set_subtitle("Synced Music (from Curo)")
+                row.set_subtitle("Synced Music (from Curodesk)")
                 reset.set_visible(False)
             else:
                 row.set_subtitle(picked.replace(str(Path.home()), "~", 1) + " · this computer only")
@@ -2316,7 +2316,7 @@ class SoundApp(Adw.Application):
         self.switch(g, "Keep Playing When Closed", "sound_keep_playing")
 
     def curodav_group(self, page: Adw.PreferencesPage) -> None:
-        g = Adw.PreferencesGroup(title="Curo")
+        g = Adw.PreferencesGroup(title="Curodesk")
         page.add(g)
         import time as _t
 
@@ -2325,7 +2325,7 @@ class SoundApp(Adw.Application):
             when = "just now" if ago < 1 else f"{ago} min ago" if ago < 120 else f"{ago // 60} h ago"
             line = f"Last answer {when}"
         except OSError:
-            line = "No answer from Curo yet"
+            line = "No answer from Curodesk yet"
         waiting = sync.pending()
         if waiting:
             line += f" · {waiting} change" + ("s" if waiting != 1 else "") + " waiting to be sent"
@@ -2339,7 +2339,7 @@ class SoundApp(Adw.Application):
                                                                "SoundRefresh", None, None, Gio.DBusCallFlags.NO_AUTO_START, 1500, None, None)
                 row.set_subtitle("Refreshing…")
             except GLib.Error:
-                row.set_subtitle("Curo's service isn't running")
+                row.set_subtitle("Curodesk's service isn't running")
 
         now.connect("clicked", ask)
         row.add_suffix(now)

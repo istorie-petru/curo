@@ -11,6 +11,7 @@ from typing import Any
 from urllib.parse import quote, urlencode
 
 from . import explorer_files
+from .plugins.curonotes import interface as notes_interface
 
 
 def url(rel: str) -> str:
@@ -40,16 +41,7 @@ def item(conn: sqlite3.Connection, rel: str) -> dict[str, Any] | None:
 
 
 def note_path(conn: sqlite3.Connection, uid: str) -> str:
-    row = conn.execute("SELECT path FROM note_files WHERE uid = ?", (uid,)).fetchone() if _has(conn, "note_files") else None
-    return row[0] if row else ""
+    return notes_interface.file_path(conn, uid)
 
 
-def book_path(conn: sqlite3.Connection, citation_uid: str) -> str:
-    """The book file of a library entry in Collections/Books, the first one the folders list."""
-    from . import book_store
 
-    return next((path for path, uid in book_store.files_by_path(conn, "Collections/Books").items() if uid == citation_uid), "")
-
-
-def _has(conn: sqlite3.Connection, table: str) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone() is not None

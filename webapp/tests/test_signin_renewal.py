@@ -16,6 +16,7 @@ def test_a_cookie_near_its_end_is_renewed_and_keeps_its_session(tmp_path, monkey
         assert client.get("/tasks").headers.get("set-cookie") is None  # fresh: nothing to renew
         sid = auth.session_id(token)
         old = auth.make_session_token(_secret(client), "alice", max_age=3 * 86400, sid=sid)
+        client.cookies.clear()  # only the old cookie goes: a second one under another domain would be read first
         client.cookies.set(auth.SESSION_COOKIE, old)
         answer = client.get("/tasks")
         assert answer.status_code == 200

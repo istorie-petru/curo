@@ -169,10 +169,14 @@ async def lifespan(app: FastAPI):
     from . import files_tree
 
     tree_stop = files_tree.start_scheduler(settings.db_path)
-    from . import syncthing_service
+    from . import media_places, syncthing_service
 
+    try:  # the media into their players' own folders, once (MG-6); a refusal stays where it was and rings the bell
+        media_places.move_waiting(settings.db_path)
+    except Exception:
+        logger.exception("Moving the media folders failed; they stay where they were")
     syncthing_stop = syncthing_service.start_scheduler(settings.db_path)
-    from . import feeds
+    from .plugins.curocast import feeds
 
     feeds_stop = feeds.start_scheduler(settings.db_path)
     from . import maintenance
@@ -208,7 +212,7 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Curo", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)  # the API is described only to someone signed in (routers/api_clients.py)
+    app = FastAPI(title="Curodesk", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)  # the API is described only to someone signed in (routers/api_clients.py)
 
     # Every page here is server-rendered HTML built fresh from the SQLite
     # cache on each request (Tasks/Contacts/Calendar all read live DB
@@ -329,7 +333,12 @@ def create_app() -> FastAPI:
     app.include_router(settings_two_step.router)
     app.include_router(settings_backups.router)
     app.include_router(settings_language.router)
-    from .routers import api_art, api_clients, api_contacts, api_crashes, api_feeds, api_hub, api_music, api_music_care, api_habits, api_notebook, api_notifications, api_plack, api_sync, api_teaching, api_v1, api_video, mcp as mcp_router, oauth, sync_pipe, web_tokens
+    from .plugins.pineart import api as api_art
+    from .routers import api_clients, api_contacts, api_crashes, api_hub, api_habits, api_notifications, api_sync, api_teaching, api_v1, mcp as mcp_router, oauth, sync_pipe, web_tokens
+    from .plugins.curotrack import api as api_plack, api_video
+    from .plugins.curonotes import api as api_notebook
+    from .plugins.curosound import api as api_music, api_care as api_music_care
+    from .plugins.curocast import api as api_feeds
 
     app.include_router(oauth.router)
     app.include_router(web_tokens.router)
@@ -373,7 +382,7 @@ def create_app() -> FastAPI:
     app.include_router(quick_capture.router)
     app.include_router(taxonomy.router)
 
-    from .routers import sound
+    from .plugins.curosound import router as sound
 
     app.middleware("http")(sound.host_home)
 

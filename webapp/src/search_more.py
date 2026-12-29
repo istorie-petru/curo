@@ -35,27 +35,22 @@ def _files(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, A
 def _songs(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, Any]]:
     if not modules.is_enabled("library"):
         return []
-    where, args = [], []
-    for word in query.lower().split():
-        where.append("(LOWER(title) LIKE ? OR LOWER(artist) LIKE ? OR LOWER(album) LIKE ?)")
-        args += [f"%{word}%"] * 3
-    if not where:
-        return []
-    rows = conn.execute("SELECT uid, title, artist, album, date FROM music_tracks WHERE " + " AND ".join(where)  # noqa: S608 (fixed clauses)
-                        + " ORDER BY artist, album, discnumber, tracknumber LIMIT ?", (*args, limit)).fetchall()
+    from .plugins.curosound import music
+
+    rows = music.find_songs(conn, query, limit)  # Curosound's songs, asked of Curosound (MG-3)
     return [_hit("song", r["uid"], r["title"], " · ".join(x for x in (r["artist"], r["album"]) if x), r["date"] or None, "/sound/#/search?q=" + quote(r["title"]))
             for r in rows]
 
 
 def _articles(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, Any]]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return [_hit("article", a["uid"], a["title"], a["source_title"], a["published"], a["link"] or "/pineart#/articles/all", "read" if a["read"] else "unread")
             for a in feeds.list_items(conn, q=query, limit=limit)["items"]]
 
 
 def _links(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, Any]]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return [_hit("link", k["uid"], k["title"] or k["url"], k["note"] or k["url"], k["created_at"], k["url"]) for k in feeds.list_links(conn, q=query, sensitive=False)[:limit]]
 
@@ -63,7 +58,7 @@ def _links(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, A
 def _transactions(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, Any]]:
     if not modules.is_enabled("finance"):
         return []
-    from . import finance
+    from .plugins.purse import finance
 
     rows = finance.list_transactions(conn, {"q": query, "sort": "date", "dir": "desc"}, limit=limit)
     return [_hit("transaction", t["uid"], t.get("description") or "Transaction", f"{t.get('type', '')} {t.get('amount', 0) / 100:.2f}".strip(),

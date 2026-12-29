@@ -12,7 +12,8 @@ from contextlib import closing
 
 import pytest
 
-from src import curotrack_db, curotrack_jobs, curotrack_move, curotrack_worker, db, media_calibre_audit, migrations, notifications, plugin_db
+from src.plugins.curotrack import db as curotrack_db, jobs as curotrack_jobs, move as curotrack_move, worker as curotrack_worker, media_calibre_audit
+from src import db, migrations, notifications, plugin_db
 from tests import legacy_layout
 
 
@@ -83,7 +84,7 @@ def test_the_first_start_moves_every_row_and_drops_the_old_tables(old):
         conn.commit()
     assert not set(curotrack_db.TABLES) & _main_tables(old)
     assert "citations_fts" not in _main_tables(old)
-    assert list(old.parent.glob("curo.sqlite.before-migration-0194-*")), "Curo's database is copied before the move"
+    assert list(old.parent.glob("curo.sqlite.before-migration-0194-*")), "Curodesk's database is copied before the move"
 
 
 def test_moving_twice_moves_nothing_more(old):
@@ -263,4 +264,4 @@ def test_with_the_worker_running_a_library_job_is_queued_for_it(track, monkeypat
 
 def test_the_worker_is_curotracks_module_and_runs_this_file():
     worker = curotrack_worker.WORKER
-    assert worker.module == curotrack_jobs.MODULE == "library" and worker.command[-1] == "src.curotrack_worker"
+    assert worker.module == curotrack_jobs.MODULE == "library" and worker.command[-1] == "src.plugins.curotrack.worker"

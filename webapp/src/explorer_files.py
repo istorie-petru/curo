@@ -24,7 +24,9 @@ from typing import Any
 from urllib.parse import unquote_plus, urlencode
 
 from .log import get_logger
-from . import drops, files_tree, music_watch, note_templates, uploads, volumes
+from . import drops, files_tree, uploads, volumes
+from .plugins.curonotes import templates as note_templates
+from .plugins.curosound import watch as music_watch
 
 logger = get_logger(__name__)
 BIN = BIN_FOLDER = files_tree.BIN
@@ -91,7 +93,7 @@ def resolve(conn: sqlite3.Connection, rel: str) -> Path | None:
 
 
 STANDARD: tuple[str, ...] = ()  # folders that keep their names: none in α
-OWN_COLLECTIONS = ("Music", "Pictures", "Videos", "Photos")  # the managed folders that hold the user's real files (songs, videos, pictures you took)
+OWN_COLLECTIONS: tuple[str, ...] = ()  # none: Pictures and Photos are folders in α since 2026-12-29; songs, books, films are their players' (MG-6)
 ARRANGED = ("Notes",) + OWN_COLLECTIONS + files_tree.MOVABLE + files_tree.LEFT_BEHIND  # the collections the user arranges in folders of their own
 LEFT_ROOTS = tuple(f"Collections/{name}" for name in files_tree.LEFT_BEHIND)  # their folders: deleted or moved like any folder of the user's
 
@@ -137,14 +139,10 @@ def _in_music(*rels: str) -> bool:
     return any(_parts(r)[:2] == ["Collections", "Music"] for r in rels)
 
 
-def _in_photos(*rels: str) -> bool:
-    return any(_parts(r)[:2] == ["Collections", "Photos"] for r in rels)
-
-
 def _notify(conn: sqlite3.Connection, *rels: str) -> None:
     """A change in the notes, music or photos folder is followed by a look at it, once things are quiet."""
     if any(_parts(r)[:2] == ["Collections", "Notes"] for r in rels):
-        from . import notes_files
+        from .plugins.curonotes import files as notes_files
 
         notes_files.sync(conn)
     if _in_music(*rels):
@@ -432,10 +430,8 @@ def _folder_rows(conn, rel: str, folders: list[Path]) -> list[dict[str, Any]]:
     return out
 
 
-# Folders kept elsewhere on disk that show inside α: Templates, and the maps Atlas built (ordinary PDF, PNG and SVG files since Atlas
-# left Curo, AT-22, 2026-12-20), shown while that folder holds something. Folder -> the name it shows.
-MAPS = "Collections/Maps"
-INSIDE_ALPHA = {volumes.TEMPLATES: volumes.TEMPLATES, MAPS: i18n.N_("Maps")}
+# Folders kept elsewhere on disk that show inside α: Templates (the maps Atlas left are a folder in α since 2026-12-29). Folder -> the name it shows.
+INSIDE_ALPHA = {volumes.TEMPLATES: volumes.TEMPLATES}
 
 
 def _inside(rel: str) -> str:
@@ -450,11 +446,9 @@ def _inside_alpha_rows(conn) -> list[dict[str, Any]]:
         if path is None or not path.is_dir():
             continue
         count = sum(1 for _ in _entries(path))
-        if rel == MAPS and not count:
-            continue
         left = rel in LEFT_ROOTS
         out.append({"name": name, "href": _href(rel), "count": count, "color": "", "icon": volumes.ICONS.get(rel.rsplit("/", 1)[-1], "folder"),
-                    "drop_space": "", "drop_tag": "", "sub": i18n.N_("Left by Atlas, which left Curo: yours to keep or delete") if left else "", "cover": "",
+                    "drop_space": "", "drop_tag": "", "sub": i18n.N_("Left by Atlas, which left Curodesk: yours to keep or delete") if left else "", "cover": "",
                     "path": rel, "upload": rel if accepts(rel) else "", "draggable": left})
     return out
 
@@ -574,13 +568,9 @@ def _file_rows(conn, rel: str, files: list[Path]) -> list[dict[str, Any]]:
     here = rel + "/" if rel else ""
     made = {r[0]: (r[1], r[2]) for r in conn.execute("SELECT path, source, uid FROM file_tree WHERE path LIKE ? AND path NOT LIKE ?", (here + "%", here + "%/%"))}
     if _collection(rel) == "Notes":
-        from . import notes_files
+        from .plugins.curonotes import files as notes_files
 
         made.update({path: ("note", uid) for path, uid in notes_files.notes_by_path(conn, rel).items()})
-    if _collection(rel) == "Books":
-        from . import book_store
-
-        made.update({path: ("book-file", uid) for path, uid in book_store.files_by_path(conn, rel).items()})
     out = []
     alpha = volumes.in_alpha(rel)
     for p in files:
@@ -665,7 +655,7 @@ def folder_info(conn: sqlite3.Connection, rel: str) -> dict[str, Any] | None:
     if row is None:
         return None
     kind = files_tree.kind_of(rel)
-    facts = [("Kind", "Bin" if rel == BIN_FOLDER else {"own": "Your folder", "generated": "Kept by Curo from your data", "protected": "Protected", "managed": "Kept by Curo from your data"}[kind]),
+    facts = [("Kind", "Bin" if rel == BIN_FOLDER else {"own": "Your folder", "generated": "Kept by Curodesk from your data", "protected": "Protected", "managed": "Kept by Curodesk from your data"}[kind]),
              ("Items", str(row["count"]))]
     if path is not None:
         try:
@@ -688,7 +678,7 @@ def info(conn: sqlite3.Connection, rel: str) -> dict[str, Any] | None:
     if item is None:
         return None
     kind = files_tree.kind_of(rel)
-    item["facts"] = [("Kind", {"own": "Your file", "generated": "Kept by Curo from your data", "protected": "Protected", "managed": "Kept by Curo from your data"}[kind]),
+    item["facts"] = [("Kind", {"own": "Your file", "generated": "Kept by Curodesk from your data", "protected": "Protected", "managed": "Kept by Curodesk from your data"}[kind]),
                      ("Size", _size(path.stat().st_size)), ("Modified", item["updated"].replace("T", " ")), ("Path", rel)]
     if path.is_symlink():
         item["facts"].append(("Links to", str(path.resolve())))
@@ -763,7 +753,7 @@ def make_file(conn, rel: str, template: str, name: str, kind_key: str = "") -> s
     if kind_key:
         made = kind(kind_key)
         if made is None:
-            raise ValueError("Curo does not make that kind of file")
+            raise ValueError("Curodesk does not make that kind of file")
         if not Path(clean).suffix:
             clean += "." + made["kind"]
         return save_upload(conn, rel, clean, io.BytesIO(made["text"].encode("utf-8")))
@@ -830,7 +820,7 @@ def rename(conn, rel: str, name: str) -> str:
 
 def bin_dir(conn) -> Path | None:
     root = files_tree.root_for(conn)
-    return files_tree.migrate_bin(root) if root is not None else None
+    return files_tree.bin_folder(root) if root is not None else None
 
 
 def move_to_bin(conn, path: Path, origin: str) -> Path | None:
@@ -884,11 +874,11 @@ def why_not(conn, rel: str) -> str:
     if parts[0] == "Volumes" and len(parts) <= 2:
         return "A volume is renamed or stopped in Settings, Connections, Syncthing"
     if parts[0] == "System":
-        return "System is looked after by Curo: backups, logs and the vault are managed in Settings"
+        return "System is looked after by Curodesk: backups, logs and the vault are managed in Settings"
     if parts[0] == "Collections" and _collection(rel) not in ARRANGED:
-        return f"{_collection(rel)} is kept by Curo from your data"
+        return f"{_collection(rel)} is kept by Curodesk from your data"
     if _kept(conn, rel):
-        return "This is kept by Curo from your data; change it where it comes from"
+        return "This is kept by Curodesk from your data; change it where it comes from"
     return "Only your own files and folders can be changed"
 
 
@@ -978,18 +968,25 @@ def send_to_app(conn, rel: str, app: str) -> str:
         raise ValueError(f"{app or 'That app'} does not take files like {path.name}")
     if folder == "Books":
         with open(path, "rb") as stream:
-            drops.handle(conn, "Collections/Books", path.name, stream)
+            _uid, error = drops.add_book(conn, stream, path.name)
+        if error:
+            raise ValueError(f'"{path.name}": {error}')
         to_bin(conn, rel)
-        return f"Added to Curotrack: {path.name}"
-    root = files_tree.root_for(conn)
-    dest_dir = root / "Collections" / folder
+        return f"Added to Library: {path.name}"
+    from . import media_places
+
+    player = {"Music": "music", "Videos": "films"}.get(folder)
+    row = conn.execute("PRAGMA database_list").fetchone()
+    dest_dir = media_places.place(row[2], player) if player else files_tree.root_for(conn) / "Collections" / folder
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest, n = dest_dir / path.name, 1
     while dest.exists():
         n += 1
         dest = dest_dir / f"{path.stem} ({n}){path.suffix}"
     shutil.move(str(path), str(dest))
-    _notify(conn, rel, f"Collections/{folder}")
+    _notify(conn, rel, "" if player else f"Collections/{folder}")
+    if player == "music":
+        music_watch.notify(conn)
     return f"Added to {app}"
 
 
@@ -1027,7 +1024,7 @@ def save_image(conn, rel: str, stream, replace: bool) -> str:
         raise PermissionError("Only your own pictures can be saved")
     data = stream.read(MAX_IMAGE + 1)
     if len(data) > MAX_IMAGE or not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or data[8:12] == b"WEBP"):
-        raise ValueError("That is not a picture Curo can save")
+        raise ValueError("That is not a picture Curodesk can save")
     if replace:
         target = path
     else:

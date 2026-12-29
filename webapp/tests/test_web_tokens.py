@@ -3,8 +3,11 @@ nothing about the sign-in changes. Also what is written down when a call fails, 
 
 from __future__ import annotations
 
+import json
 import logging
 import re
+import shutil
+import subprocess
 from datetime import timedelta
 from pathlib import Path
 
@@ -86,12 +89,12 @@ def test_signing_out_ends_the_tokens(app_client):
 def test_a_failed_call_is_written_with_its_route_and_reason_once(app_client, caplog):
     _login(app_client)
     secret = _token(app_client, "plack").json()["token"]
-    with caplog.at_level(logging.WARNING, logger="curodav.api_log"):
+    with caplog.at_level(logging.WARNING, logger="curo.api_log"):
         for _ in range(3):
             app_client.get("/api/v1/media/items/nope", headers=_bearer(secret))
         app_client.get("/api/v1/notes")
     lines = [r.getMessage() for r in caplog.records if r.name.endswith("api_log")]
-    assert len(lines) == 2 and lines[0].startswith("GET /api/v1/media/items/nope answered 404 (") and "Curotrack in the browser" in lines[0]
+    assert len(lines) == 2 and lines[0].startswith("GET /api/v1/media/items/nope answered 404 (") and "Tracker in the browser" in lines[0]
     assert "answered 401" in lines[1] and not any(secret in line for line in lines)
 
 
@@ -122,7 +125,7 @@ GONE = re.compile(r"/(sound|plack)/(data|care)\b|/sound/video\b|/pineart/(data|i
 
 def test_no_page_calls_the_data_routes_that_are_gone():
     left = [f"{path.relative_to(SRC)}: {m.group(0)}" for folder in ("static", "templates") for path in (SRC / folder).rglob("*")
-            if path.suffix in (".js", ".html") and path.name != "curodav-api.js" for m in GONE.finditer(path.read_text(encoding="utf-8"))]
+            if path.suffix in (".js", ".html") and path.name != "curo-api.js" for m in GONE.finditer(path.read_text(encoding="utf-8"))]
     assert not left, f"Call the API through static/api instead: {left}"
 
 
@@ -131,7 +134,7 @@ def test_no_page_calls_the_data_routes_that_are_gone():
 @pytest.fixture
 def song(app_client, tmp_path, monkeypatch):
     """A signed-in browser and the address of one song."""
-    from src import music
+    from src.plugins.curosound import music
 
     (tmp_path / "a.mp3").write_bytes(b"0123456789")
     monkeypatch.setattr(music, "folder", lambda: tmp_path)
@@ -174,3 +177,34 @@ def test_the_media_cookie_ends_with_the_sign_in_and_after_two_hours(app_client, 
     app_client.post("/logout", headers=ORIGIN)
     for _ in range(40):  # a page still open: its pictures are refused, and nobody is shut out for it
         assert app_client.get(song, headers={"Cookie": f"curo_media_sound={kept}"}).status_code == 401
+
+
+
+def test_the_pages_send_their_cookies_with_api_calls_which_the_api_itself_never_reads(app_client, tmp_path):
+    """Behind Cloudflare Access every request needs Access's own cookie, else it is sent to Access's sign-in page and the page
+    says Curo did not answer (songs that could not be added, 2026-12-28). So the browser client sends the page's cookies with
+    every call; the API still opens only with the bearer token, the sign-in cookie alone opens nothing."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    script = tmp_path / "calls.mjs"
+    script.write_text("""
+const seen = [];
+globalThis.fetch = async (url, init) => {
+  seen.push(init.credentials);
+  const answer = url.startsWith("/web-token/") ? { token: "t", expires_in: 1800 } : { ok: true };
+  return new Response(JSON.stringify(answer), { status: 200, headers: { "Content-Type": "application/json" } });
+};
+const { CurodavApi } = await import(process.argv[2]);
+const api = new CurodavApi({ app: "sound" });
+await api.response("musicCareDropSong", { waiting: "x" });
+console.log(JSON.stringify(seen));
+""", encoding="utf-8")
+    done = subprocess.run([node, str(script), (SRC / "static" / "api" / "curo-api.js").as_uri()], capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == ["same-origin", "same-origin"], "the token and the call both carry the page's cookies"
+    _login(app_client)
+    app_client.cookies.set("CF_Authorization", "from-the-gate")
+    assert app_client.get("/api/v1/media/music/library").status_code == 401, "the sign-in cookie is no key to the API"
+    sound = _token(app_client).json()["token"]
+    assert app_client.get("/api/v1/media/music/library", headers=_bearer(sound)).status_code == 200

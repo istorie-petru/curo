@@ -27,30 +27,15 @@ If Proxmox says the storage cannot take snapshots (a plain directory storage), m
 container, the commands are `qm snapshot` and `qm rollback`. Delete the snapshot after the trial week
 (`pct delsnapshot 101 before-curo`): it grows as the container changes.
 
-## 1. Let the server read the private repository (once)
+## 1. Nothing to set up on GitHub
 
-The repository is private, so the server gets its own read-only key:
-
-```bash
-sudo install -d -m 700 /root/.ssh
-sudo ssh-keygen -t ed25519 -N "" -C curo-server -f /root/.ssh/curo_deploy
-printf 'Host github-curo\n  HostName github.com\n  User git\n  IdentityFile /root/.ssh/curo_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking accept-new\n' | sudo tee -a /root/.ssh/config >/dev/null
-sudo cat /root/.ssh/curo_deploy.pub
-```
-
-Copy the line it prints (`ssh-ed25519 ... curo-server`) into
-https://github.com/istorie-petru/curo/settings/keys/new with any title. Leave "Allow write access" off. Then check it:
-
-```bash
-sudo ssh -T github-curo
-```
-
-It answers "Hi istorie-petru/curo! You've successfully authenticated". That is all it does.
+The repository is public, so a new install needs no key to read it. A server installed earlier with the read-only deploy key
+(`git@github-curo:...`) keeps fetching its updates with that key: leave it in place.
 
 ## 2. Install Curo
 
 ```bash
-sudo git clone -q -b main git@github-curo:istorie-petru/curo.git /tmp/curo-boot
+sudo git clone -q -b main https://github.com/istorie-petru/curodesk.git /tmp/curo-boot
 sudo /tmp/curo-boot/scripts/curo-ctl install
 ```
 
@@ -122,7 +107,10 @@ Music, Books and Films from it with rsync. `firewall` lists 8300, the folder syn
 
 - New things go only into Curo. Curodav still has everything up to the import and keeps sending its own reminders.
 - Phone: sign in to the browser at Curo's address. The Curo phone apps pair from Curo's Settings, Connections.
-- `sudo curo-update` brings new releases from `main`.
+- `sudo curo-update` brings new releases from `main`. A server installed from `dev` follows `dev` (its version ends in
+  `-dev`); `sudo curo-ctl update --channel=main` moves it to the releases, and `--channel=dev` back.
+- `sudo curo-update --dry-run` also shows what the media folders would do at the new release's first start (MG-6: music, books
+  and films into their players' folders); run `sudo curo-update --self` first so the dry run is the new curo-ctl's own.
 - Importing again (Curo's data so far is kept aside, renamed): `sudo curo-ctl import --from /srv/curodav --replace`.
 
 ## Taking Curo away again

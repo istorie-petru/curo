@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 APPS=(mini plack finn sound feeds purse pineart)  # finn (Movie) is plack's second flavour
-REPO=istorie-petru/curo
+REPO=istorie-petru/curodesk
 
 prop() { grep -E "^$1=" release.properties | head -1 | cut -d= -f2- | tr -d '[:space:]'; }
 release=$(prop release); web=$(prop web); released=$(prop released)

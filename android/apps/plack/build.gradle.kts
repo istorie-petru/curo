@@ -20,8 +20,8 @@ android {
     // series and anime. Curoread keeps Plack's application id, so a phone updates it in place.
     flavorDimensions += "part"
     productFlavors {
-        create("read") { dimension = "part"; buildConfigField("String", "PART", "\"read\""); manifestPlaceholders["appLabel"] = "Read" }
-        create("finn") { dimension = "part"; applicationId = "org.curo.finn"; buildConfigField("String", "PART", "\"finn\""); manifestPlaceholders["appLabel"] = "Movie" }
+        create("read") { dimension = "part"; buildConfigField("String", "PART", "\"read\""); manifestPlaceholders["appLabel"] = "Library" }
+        create("finn") { dimension = "part"; applicationId = "org.curo.finn"; buildConfigField("String", "PART", "\"finn\""); manifestPlaceholders["appLabel"] = "Movies" }
     }
     // Release signing comes from keystore.properties (never committed): storeFile, storePassword, keyAlias, keyPassword.
     val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }

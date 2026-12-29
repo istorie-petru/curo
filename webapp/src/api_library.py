@@ -12,7 +12,8 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from . import api_service, clock, db, media
+from . import api_service, clock, db
+from .plugins.curotrack import media
 from .api_write import EditError
 
 EDITION_DETAILS = ("doi", "url", "publisher", "place", "edition", "isbn")
@@ -22,7 +23,7 @@ TEXT_FIELDS = ("title", "subtitle", "year", "container_title", "publisher", "pla
 
 def entry_types(conn: sqlite3.Connection) -> dict[str, str]:
     """Every type an entry can have, key to name: the built-in kinds, the reading types and the user's own kinds."""
-    from .db import media as media_db
+    from .plugins.curotrack import media_db
 
     out = {k: v.name for k, v in media.BUILTIN.items()} | dict(media._READ_TYPES)
     for uid, row in media_db.media_kinds_by_uid(conn).items():
@@ -94,7 +95,7 @@ def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = Non
                  progress_total: int | None = None, season: int | None = None, started_on: str | None = None,
                  finished_on: str | None = None, rating: float | str | None = None, criteria: dict[str, Any] | None = None) -> dict[str, Any]:
     """Status, progress, dates and ratings of one entry. Ratings are in the user's own scale; a criterion goes by name."""
-    from .db import media as media_db
+    from .plugins.curotrack import media_db
 
     existing = db.get_citation_raw(conn, uid)
     if existing is None:
@@ -126,6 +127,6 @@ def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = Non
 
 
 def media_books_push(conn: sqlite3.Connection, uid: str) -> None:
-    from . import media_books
+    from .plugins.curotrack import media_books
 
     media_books.push(conn, uid)

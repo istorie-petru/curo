@@ -222,6 +222,20 @@ def test_final_check_lists_everything_that_would_go_and_changes_nothing(tmp_path
     assert (srv / "curodav").is_dir() and (srv / "radicale.tar").exists() and (tmp_path / "config.yml").read_text() == TUNNEL
 
 
+def test_final_check_speaks_on_a_server_with_no_radicale_and_no_unit_drop_ins(tmp_path):
+    """The server's case (2026-12-28): no /srv/radicale*, so the last name the list tries does not exist. A trailing [ ] && echo
+    failed the pipeline under pipefail and curo-ctl stopped without a word after the plain takeover list."""
+    import shutil
+    srv = _old_curodav(tmp_path)
+    shutil.rmtree(srv / "radicale")
+    (srv / "radicale.tar").unlink()
+    out = _run(tmp_path, "takeover_check; takeover_final_check")
+    assert "With --final, Curodav then goes for good" in out and "srv/curodav-books-rescue" in out and "of disk is freed" in out
+    assert "radicale" not in out
+    refused = _final(tmp_path, "no")
+    assert "Type 'remove'" in refused or "Aborted" in refused, refused
+
+
 def test_final_takes_over_then_removes_curodav_for_good_and_a_second_run_does_nothing(tmp_path):
     srv = _old_curodav(tmp_path)
     out = _final(tmp_path)

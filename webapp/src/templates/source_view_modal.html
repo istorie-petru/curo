@@ -10,8 +10,8 @@
 {% block content %}
 {% set _ref = s.ref if s else '' %}
 {% set _url = '/notebook/sources/' ~ (_ref | urlencode) %}
-{% set _menu = ([{'label': 'Read in Curotrack', 'icon': 'book-open', 'href': read_href}] if read_href else [])
-    + ([{'label': 'Open in Curotrack', 'icon': 'library', 'href': plack_href}] if plack_href else [])
+{% set _menu = ([{'label': 'Read in Tracker', 'icon': 'book-open', 'href': read_href}] if read_href else [])
+    + ([{'label': 'Open in Tracker', 'icon': 'library', 'href': plack_href}] if plack_href else [])
     + ([{'label': 'Cite', 'icon': 'quote', 'attrs': {'data-entry-cite': reference | striptags, 'data-entry-handle': s.handle}}] if s else [])
     + ([{'label': 'Find details', 'icon': 'search', 'form_action': _url ~ '/find', 'keep_open': true}] if s else []) %}
 {% set _used = (usage.notes or 0) + (usage.terms or 0) %}
@@ -28,7 +28,7 @@
 {% call(part) vf_row('shapes', 'Cites as') %}{% if part == 'show' %}<span class="vi-text">{{ _type_name }}</span>{% else %}{{ cg.single('type', 'Cites as', types, _type) }}{% endif %}{% endcall %}
 {% if s %}
 {% call(part) vf_row('at-sign', 'Handle') %}{% if part == 'show' %}<span class="vi-text">@{{ s.handle }}</span>{% else %}<div class="field"><label class="sr-only" for="source-handle">{{ _("Handle") }}</label>{{ cg_text({'id': 'source-handle', 'name': 'handle', 'value': s.handle, 'aria-label': _('Handle')}) }}</div>{% endif %}{% endcall %}
-{% if plack %}{% call(part) vf_row('library', 'In Curotrack') %}{% if part == 'show' %}<a class="vi-text" href="{{ plack_href }}">{{ plack.title }}</a>{% else %}<a class="vi-text" href="{{ plack_href }}">{{ plack.title }}</a>{% endif %}{% endcall %}{% endif %}
+{% if plack %}{% call(part) vf_row('library', 'In Tracker') %}{% if part == 'show' %}<a class="vi-text" href="{{ plack_href }}">{{ plack.title }}</a>{% else %}<a class="vi-text" href="{{ plack_href }}">{{ plack.title }}</a>{% endif %}{% endcall %}{% endif %}
 {% endif %}
 {% endcall %}
 <section class="entry-section">

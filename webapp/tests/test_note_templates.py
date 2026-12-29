@@ -5,7 +5,8 @@ import os
 
 import pytest
 
-from src import db, files_tree, note_templates
+from src import db, files_tree
+from src.plugins.curonotes import templates as note_templates
 
 
 @pytest.fixture

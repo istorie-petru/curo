@@ -9,7 +9,9 @@ import httpx
 import pytest
 from PIL import Image
 
-from src import db, feed_parse, feeds, migrations_feeds, plack_web, podcasts
+from src import db
+from src.plugins.curotrack import plack_web
+from src.plugins.curocast import feed_parse, feeds, podcasts
 from tests.test_feeds import RSS, fake
 from tests.test_music import client  # noqa: F401
 
@@ -52,23 +54,11 @@ def test_a_feed_with_audio_is_a_podcast_with_episodes_lengths_and_a_picture():
     assert feed_parse.parse(untyped, SHOW).items[0].audio_url.endswith("e3.mp3"), "an .mp3 without a type is still audio"
 
 
-def test_the_podcast_columns_arrive_once_on_an_older_database():
-    import sqlite3
-
-    conn = sqlite3.connect(":memory:")
-    conn.execute("CREATE TABLE feed_sources (uid TEXT PRIMARY KEY, url TEXT)")
-    conn.execute("CREATE TABLE feed_items (uid TEXT PRIMARY KEY, source_uid TEXT)")
-    migrations_feeds.podcast_columns(conn)
-    migrations_feeds.podcast_columns(conn)
-    assert {"kind", "image_url", "track_uid"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_sources)")}
-    assert {"audio_url", "position", "played", "heard_at"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_items)")}
-
-
-
 def test_a_curocast_database_made_without_the_podcast_columns_gets_them(tmp_path):
     import sqlite3
 
-    from src import curocast_db, plugin_db
+    from src.plugins.curocast import db as curocast_db
+    from src import plugin_db
 
     path = tmp_path / "curocast.sqlite"
     conn = sqlite3.connect(path)
@@ -156,10 +146,10 @@ def test_curotrack_lists_the_show_and_counts_the_episodes_heard(web, tmp_path):
     with db.connect(tmp_path / "c.sqlite") as conn:
         assert db.get_citation_raw(conn, track)["progress"] == 1
         listed = next(i for i in plack_web.library(conn)["items"] if i["uid"] == track)
-        assert (listed["progress"], listed["progress_total"], listed["unit"]) == (1, 4, "episodes"), "Curotrack shows what Curocast counts"
+        assert (listed["progress"], listed["progress_total"], listed["unit"]) == (1, 4, "episodes"), "Tracker shows what Feeds counts"
     web.delete(f"/curocast/data/feeds/{show['uid']}", headers=ORIGIN)
     with db.connect(tmp_path / "c.sqlite") as conn:
-        assert db.get_citation_raw(conn, track)["status"] == "dropped", "unfollowed, it stays in Curotrack as dropped"
+        assert db.get_citation_raw(conn, track)["status"] == "dropped", "unfollowed, it stays in Tracker as dropped"
     assert web.get("/curocast/data/podcasts").json()["shows"] == []
     again = _follow(web)
     with db.connect(tmp_path / "c.sqlite") as conn:

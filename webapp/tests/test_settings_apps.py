@@ -6,8 +6,9 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db as store, feeds, modules
-from src.texign import settings as texign_settings
+from src import db as store, modules
+from src.plugins.curocast import feeds
+from src.plugins.documents.texign import settings as texign_settings
 from tests.test_feeds import RSS, db as feeds_db, fake
 
 OPML = b"""<?xml version="1.0"?><opml version="2.0"><head><title>t</title></head><body>
@@ -34,7 +35,7 @@ def test_each_new_app_has_its_own_settings_page_in_its_group(client):
     for url, words in (("/settings/pdf-engine", ("TeX Live",)),
                        ("/settings/pdf-engine/documents", ("New documents", "Colophon", "Cover details", "Each kind starts as")),
                        ("/settings/pdf-engine/builds", ("Documents and notes",)),
-                       ("/settings/web-apps/curocast", ("Feeds followed", "Articles kept", "Importance", "Open Curocast"))):
+                       ("/settings/web-apps/curocast", ("Feeds followed", "Articles kept", "Importance", "Open Feeds"))):
         page = client.get(url)
         assert page.status_code == 200, url
         assert all(w in page.text for w in words), url

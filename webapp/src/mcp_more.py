@@ -11,7 +11,8 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
-from . import access_tokens, api_calendar, api_files, api_finance, api_habits, api_service, book_stats, clock, modules
+from . import access_tokens, api_calendar, api_files, api_finance, api_habits, api_service, clock, modules
+from .plugins.curotrack import book_stats
 from .api_write import EditError
 
 MAX_TEXT_FILE = 200_000
@@ -20,7 +21,7 @@ TEXT_SUFFIXES = (".md", ".markdown", ".txt", ".csv", ".json", ".yaml", ".yml", "
 
 def _guard(run: Callable[[], Any]) -> Any:
     """A feeds, music or picture error as an EditError, so the connector answers it as a tool error."""
-    from .feeds import FeedsError
+    from .plugins.curocast.feeds import FeedsError
 
     try:
         return run()
@@ -35,7 +36,7 @@ def _guard(run: Callable[[], Any]) -> Any:
 # ---- Finance ----
 
 def transactions(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import finance
+    from .plugins.purse import finance
 
     api_finance._on()
     filters = {k: str(a[k]) for k in ("q", "account_uid", "type", "date_from", "date_to") if a.get(k)}
@@ -54,38 +55,38 @@ def save_transaction(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, A
 # ---- Feeds ----
 
 def articles(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.list_items(conn, source=a.get("feed", ""), state=a.get("state") or "unread", q=a.get("q", ""),
                                            before=a.get("cursor", ""), limit=max(1, min(int(a.get("limit") or 30), 100))))
 
 
 def mark_article(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.mark_item(conn, a["uid"], {k: a[k] for k in ("read", "starred") if k in a}))
 
 
 def feeds_list(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return {"items": feeds.list_sources(conn)}
 
 
 def follow_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.add_source(conn, a["url"], {k: a[k] for k in ("title", "keyword", "importance") if k in a}))
 
 
 def links(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return {"items": feeds.list_links(conn, q=a.get("q", ""), keyword=a.get("keyword", ""), sensitive=False)[:max(1, min(int(a.get("limit") or 50), 200))]}
 
 
 def save_link(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import feeds
+    from .plugins.curocast import feeds
 
     return _guard(lambda: feeds.save_link(conn, uid=a.get("uid", ""), fields={k: a[k] for k in ("url", "title", "keywords", "note") if k in a}))
 
@@ -104,7 +105,7 @@ def _music_on() -> None:
 
 
 def playlists(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     songs = {t["path"]: t for t in music_listening.tracks(conn)}
@@ -117,7 +118,7 @@ def playlists(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
 
 
 def listening(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     span = a.get("range") if a.get("range") in ("week", "month", "year", "all") else "year"
@@ -126,7 +127,7 @@ def listening(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def add_to_playlist(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     ids = a.get("song_ids") or []
@@ -144,7 +145,7 @@ def add_to_playlist(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, An
 
 
 def new_playlist(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import music_listening
+    from .plugins.curosound import listening as music_listening
 
     _music_on()
     ids = a.get("song_ids") or []
@@ -208,18 +209,18 @@ def allocations(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 def _plack_on() -> None:
     if not modules.is_enabled("library"):
-        raise EditError("not_found", "Curotrack is switched off on this server.")
+        raise EditError("not_found", "Tracker is switched off on this server.")
 
 
 def book_marks(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import api_media
+    from .plugins.curotrack import media_service as api_media
 
     _plack_on()
     return _guard(lambda: api_media.reading(conn, a["uid"]))
 
 
 def collections(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import api_media, plack_collections
+    from .plugins.curotrack import media_service as api_media, plack_collections
 
     _plack_on()
     items = api_media.catalogue(conn)["items"]
@@ -230,28 +231,28 @@ def collections(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
 
 
 def add_to_collection(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_collections
+    from .plugins.curotrack import plack_collections
 
     _plack_on()
     return _guard(lambda: plack_collections.add(conn, a["collection_uid"], [str(u) for u in a["item_uids"]]))
 
 
 def plack_details(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_web
+    from .plugins.curotrack import plack_web
 
     _plack_on()
     return _guard(lambda: plack_web.edit(conn, a["uid"], {k: v for k, v in a.items() if k != "uid"}))
 
 
 def plack_many_genres(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return _guard(lambda: plack_care.set_genres(conn, a.get("items") or []))
 
 
 def plack_genre_list(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_genres
+    from .plugins.curotrack import plack_genres
 
     _plack_on()
     return {"genres": plack_genres.genre_list(conn)}
@@ -259,7 +260,8 @@ def plack_genre_list(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, 
 
 def note_on_item(conn: sqlite3.Connection, a: dict[str, Any], token: dict[str, Any]) -> dict[str, Any]:
     """A new note about one Curotrack item, with the item in its bibliography (as Curotrack's own New note), and the AI's Markdown as its body."""
-    from . import api_write, db, notes_files, tags
+    from . import api_write, db, tags
+    from .plugins.curonotes import files as notes_files
 
     _plack_on()
     c = db_citation(conn, a["uid"])
@@ -279,13 +281,14 @@ def db_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 
     c = db.get_citation_raw(conn, uid)
     if c is None:
-        raise EditError("not_found", f"No Curotrack item with uid {uid}")
+        raise EditError("not_found", f"No Tracker item with uid {uid}")
     return c
 
 
 def plack_listing(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     """list_plack: api_service's page with what organising needs beside each item."""
-    from . import db, plack_care
+    from . import db
+    from .plugins.curotrack import plack_care
 
     page = api_service.list_citations(conn, **a)
     lacking = {m["uid"]: m["lacks"] for m in plack_care.missing(conn)}
@@ -301,7 +304,7 @@ def plack_listing(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]
 
 
 def save_collection(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_collections
+    from .plugins.curotrack import plack_collections
 
     _plack_on()
     body = {k: a[k] for k in ("name", "description", "icon", "rules", "entries") if k in a}
@@ -311,7 +314,7 @@ def save_collection(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, An
 def care(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
     """What Curotrack's Library care sees: counts, what each item lacks, authors spelled more than one way, items that look doubled,
     found details waiting in Review, and the last changes with their Undo."""
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     view = plack_care.overview(conn)
@@ -326,28 +329,28 @@ def care(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
 
 
 def care_files(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return {"items": plack_care.files(conn)}
 
 
 def care_add_books(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return plack_care.add_unlisted(conn)
 
 
 def care_tidy(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return _guard(lambda: plack_care.tidy_folders(conn, [str(u) for u in a["books"]]))
 
 
 def care_run(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     uids = [str(u) for u in a["item_uids"]] if a.get("item_uids") else None
@@ -355,14 +358,14 @@ def care_run(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def care_skip(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return plack_care.skip(conn, [str(k) for k in a.get("keys") or []], a.get("skip") is not False)
 
 
 def look_up(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     uids = [str(u) for u in a["item_uids"]]
@@ -373,14 +376,14 @@ def look_up(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def review_list(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return {"items": [p for p in plack_care.overview(conn)["proposals"] if p["kind"] == "details"]}
 
 
 def accept(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     picks = a.get("picks") or []
@@ -393,14 +396,14 @@ def accept(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def merge_authors(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return _guard(lambda: plack_care.merge_authors(conn, a["names"], a["into"]))
 
 
 def care_undo(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import plack_care
+    from .plugins.curotrack import plack_care
 
     _plack_on()
     return {"undone": _guard(lambda: plack_care.undo(conn, a["change_uid"]))}
@@ -413,7 +416,7 @@ def add_account(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
 
 def year_insights(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    from . import finance_pages
+    from .plugins.purse import pages as finance_pages
 
     api_finance._on()
     year = a.get("year") or clock.today().year
@@ -551,47 +554,47 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
               "song_ids": {"type": "array", "items": {"type": ["string", "integer"]}, "description": "Song ids, in order."}}, ("name",),
              run(new_playlist), scope="write:media"),
         Tool("book_highlights", "A book's highlights and bookmarks",
-             "The highlights (quote, note, colour, chapter) and bookmarks the user made reading one Curotrack item, and where reading stopped. "
+             "The highlights (quote, note, colour, chapter) and bookmarks the user made reading one Tracker item, and where reading stopped. "
              "Useful for turning highlights into notes with create_note or edit_note.",
-             {"uid": s("The Curotrack item's uid, from list_plack.")}, ("uid",), run(book_marks), scope="read:media"),
-        Tool("plack_edit_details", "Edit a Curotrack item's details",
-             "Changes the details Curotrack shows for one item, as its details panel does: title, authors (names such as \"Ursula K. Le Guin\" or {family, given}), "
+             {"uid": s("The Tracker item's uid, from list_plack.")}, ("uid",), run(book_marks), scope="read:media"),
+        Tool("plack_edit_details", "Edit a Tracker item's details",
+             "Changes the details Tracker shows for one item, as its details panel does: title, authors (names such as \"Ursula K. Le Guin\" or {family, given}), "
              "year, series, volume, publisher, isbn, summary, keywords, genres (up to three from plack_genres), started_on and finished_on (YYYY-MM-DD or empty). "
              "Only the details given change; a book's folder follows. Answers the item as the panel shows it.",
-             {"uid": s("The Curotrack item's uid."), "title": s("Title."), "authors": {"type": "array", "items": {"type": ["string", "object"]}, "description": "Authors."},
+             {"uid": s("The Tracker item's uid."), "title": s("Title."), "authors": {"type": "array", "items": {"type": ["string", "object"]}, "description": "Authors."},
               "year": s("Year."), "series": s("Series."), "volume": s("Volume or number in the series."), "publisher": s("Publisher."), "isbn": s("ISBN."),
               "summary": s("A summary."), "keywords": arr("Keywords."), "genres": arr("Up to three genres from plack_genres."),
               "started_on": s("YYYY-MM-DD or empty."), "finished_on": s("YYYY-MM-DD or empty.")}, ("uid",), run(plack_details), scope="write:media"),
-        Tool("plack_set_genres", "Set genres on many Curotrack items",
-             "Sets the genres of many Curotrack items in one call (up to 500): each item's list (up to three from plack_genres) replaces its genres, "
+        Tool("plack_set_genres", "Set genres on many Tracker items",
+             "Sets the genres of many Tracker items in one call (up to 500): each item's list (up to three from plack_genres) replaces its genres, "
              "an empty list leaves it with none. One Undo for the whole call (plack_undo with change_uid). Items the user locked with "
              "\"Keep my own details\" are left alone. Answers only counts: changed, already_so, locked uids and failed [{uid, why}], never the items, "
              "so prefer it to plack_edit_details whenever more than one item's genres change.",
              {"items": {"type": "array", "description": "The items and their genres.",
-                        "items": {"type": "object", "properties": {"uid": s("The Curotrack item's uid, from list_plack."),
+                        "items": {"type": "object", "properties": {"uid": s("The Tracker item's uid, from list_plack."),
                                                                    "genres": arr("Up to three genres from plack_genres.")},
                                   "required": ["uid", "genres"]}}},
              ("items",), run(plack_many_genres), scope="write:media"),
-        Tool("plack_genres", "List Curotrack genres", "The genres a Curotrack item can have (the user's list).", {}, (), run(plack_genre_list), scope="read:media"),
-        Tool("note_on_plack_item", "Write a note on a Curotrack item",
-             "Makes a new note about one Curotrack item (\"Notes on <title>\" unless title is given), with the item in the note's bibliography and in its "
+        Tool("plack_genres", "List Tracker genres", "The genres a Tracker item can have (the user's list).", {}, (), run(plack_genre_list), scope="read:media"),
+        Tool("note_on_plack_item", "Write a note on a Tracker item",
+             "Makes a new note about one Tracker item (\"Notes on <title>\" unless title is given), with the item in the note's bibliography and in its "
              "space's tag, and markdown as its body. Quote with a footnote citing it: [^1] in the text and [^1]: [@uid, page] (see edit_note). "
              "Read the book with book_contents, search_book and read_book first; add to the note later with edit_note.",
-             {"uid": s("The Curotrack item's uid."), "title": s("The note's title."), "markdown": s("The body as Markdown."),
+             {"uid": s("The Tracker item's uid."), "title": s("The note's title."), "markdown": s("The body as Markdown."),
               "tag": s("An existing tag name; the item's space when left out, empty for none.")}, ("uid",),
              lambda c, a, t: note_on_item(c, a, t), scope="write:notes"),
         Tool("save_plack_collection", "Make or change a collection",
-             "Makes a Curotrack collection (no uid) or changes the one with uid: name, description, an icon name, and either entries (a hand-picked "
-             "list of item uids, in order, replacing the whole list; the items themselves always stay in Curotrack) or rules that fill it by themselves: {view: books|comics|shows, genre, status, "
+             "Makes a Tracker collection (no uid) or changes the one with uid: name, description, an icon name, and either entries (a hand-picked "
+             "list of item uids, in order, replacing the whole list; the items themselves always stay in Tracker) or rules that fill it by themselves: {view: books|comics|shows, genre, status, "
              "author, year_from, year_to, order, limit}. rules {} makes it hand-picked again. Collections cannot be deleted here.",
              {"uid": s("The collection to change."), "name": s("Its name."), "description": s("A few words."), "icon": s("An icon name such as book-open."),
               "entries": arr("Item uids, in order (hand-picked only)."), "rules": {"type": "object", "description": "Rules for a smart collection."}},
              (), run(save_collection), scope="write:media"),
-        Tool("plack_care", "Curotrack's library care",
-             "What needs care in Curotrack, as its Library care page shows: what each item lacks (author, year, cover, genres), author names spelled "
+        Tool("plack_care", "Tracker's library care",
+             "What needs care in Tracker, as its Library care page shows: what each item lacks (author, year, cover, genres), author names spelled "
              "more than one way, items that look doubled, how many found details wait in Review, and the last care changes with their uids for "
              "plack_undo. Start here to tidy the library.", {}, (), run(care), scope="read:media"),
-        Tool("plack_files", "Curotrack's book files",
+        Tool("plack_files", "Tracker's book files",
              "Book files beside the items: new (a book with no item yet), gone (an item whose book file is missing) and moved (a folder not named "
              "Author/Title after the item's details), each with its book id.", {}, (), run(care_files), scope="read:media"),
         Tool("plack_add_new_books", "Add the new books", "Gives every book file that has no item yet its own item, in the background (as Settings does).",
@@ -608,7 +611,7 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
              "skip false with no keys shows every skipped one again.",
              {"keys": arr("Proposal keys."), "skip": flag("true (default) hides, false shows again.")}, (), run(care_skip), scope="write:media"),
         Tool("plack_look_up", "Look items up online",
-             "Looks up to 25 items in the online sources Curotrack uses (Open Library, AniList, TMDB...) and keeps what would fill their empty details "
+             "Looks up to 25 items in the online sources Tracker uses (Open Library, AniList, TMDB...) and keeps what would fill their empty details "
              "in Review; nothing is written yet. genres_from_keywords also proposes genres from the items' keywords. Then plack_review and plack_accept.",
              {"item_uids": arr("Item uids, at most 25."), "genres_from_keywords": flag("Also propose genres from keywords.")}, ("item_uids",),
              run(look_up), scope="write:media"),
@@ -622,13 +625,13 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
         Tool("plack_merge_authors", "Merge author names",
              "Makes every item that names one of names name into instead (such as 'Hobsbawm, E.' and 'E. J. Hobsbawm' into 'Eric Hobsbawm'): one care change with one Undo.",
              {"names": arr("The spellings to replace."), "into": s("The name to keep.")}, ("names", "into"), run(merge_authors), scope="write:media"),
-        Tool("plack_undo", "Undo a care change", "Undoes one Curotrack care change (uid from plack_care's changes): merged authors or accepted details go back.",
+        Tool("plack_undo", "Undo a care change", "Undoes one Tracker care change (uid from plack_care's changes): merged authors or accepted details go back.",
              {"change_uid": s("The change's uid.")}, ("change_uid",), run(care_undo), scope="write:media"),
-        Tool("list_plack_collections", "List Curotrack collections", "Curotrack's collections, hand-picked and smart (filled by rules), with their items.", {}, (),
+        Tool("list_plack_collections", "List Tracker collections", "Tracker's collections, hand-picked and smart (filled by rules), with their items.", {}, (),
              run(collections), scope="read:media"),
         Tool("add_to_plack_collection", "Add to a collection",
-             "Puts Curotrack items at the end of a hand-picked collection; items already there stay where they are. Smart collections fill themselves.",
-             {"collection_uid": s("The collection."), "item_uids": arr("Curotrack item uids.")}, ("collection_uid", "item_uids"),
+             "Puts Tracker items at the end of a hand-picked collection; items already there stay where they are. Smart collections fill themselves.",
+             {"collection_uid": s("The collection."), "item_uids": arr("Tracker item uids.")}, ("collection_uid", "item_uids"),
              run(add_to_collection), scope="write:media"),
         Tool("list_folder", "List a folder", "The files and folders in one folder of the file tree; the root when path is left out.",
              {"path": s("A folder path such as Home/Projects.")}, (), run(folder), scope="read:files"),

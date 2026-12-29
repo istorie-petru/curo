@@ -95,7 +95,7 @@ class TestCreateEditFlowHasNoCategory:
         asyncio.run(contacts_router.create_contact(
             full_name="Grace Hopper", pseudonym="", title="", role="", org="Navy",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="Professor, CS", notes="", photo=None, conn=conn,
+            birthday="", tags_labels=["Professor"], notes="", photo=None, conn=conn,
         ))
         row = db.list_contacts(conn)[0]
         assert "category" not in row
@@ -106,7 +106,7 @@ class TestCreateEditFlowHasNoCategory:
         asyncio.run(contacts_router.update_contact(
             uid=uid, full_name="Ada Lovelace", pseudonym="", title="", role="", org="",
             phone_type=[], phone_value=[], email_type=[], email_value=[], website_type=[], website_url=[], address_type=[], address_po_box=[], address_extended=[], address_street=[], address_city=[], address_region=[], address_postal_code=[], address_country=[], social_type=[], social_value=[],
-            birthday="", tags="Mathematician", notes="", photo=None,
+            birthday="", tags_labels=["Mathematician"], notes="", photo=None,
             remove_photo="", conn=conn,
         ))
         row = db.get_contact(conn, uid)
@@ -192,8 +192,6 @@ class TestNoSpecialArchivedState:
         db.archive_contact(conn, "c1")
         resp = contacts_router.list_contacts(request=_fake_request(), q=None, tag=[], view="archived", conn=conn)
         assert resp.context["view"] == "" and resp.context["contacts"] == []
-
-
 
 
 def _fake_request(query_string=b""):

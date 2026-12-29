@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Music
-GenericName=Curo Music
-Comment=Your music, from this computer and your Curo
+GenericName=Curodesk Music
+Comment=Your music, from this computer and your Curodesk
 Exec=curo music
 Icon=org.curo.Music
 Terminal=false

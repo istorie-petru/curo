@@ -9,7 +9,7 @@
     <string name="home">Acasă</string>
     <string name="the_server_did_not_accept_the_token">Serverul nu a acceptat tokenul</string>
     <string name="this_token_is_not_for_curodav_mini_make_a">Tokenul nu este pentru Mini: fă un cod nou în Setări, Conexiuni</string>
-    <string name="nothing_of_curodav_was_found_at_this">La această adresă nu s-a găsit Curo sau serverul este mai vechi decât aplicația</string>
+    <string name="nothing_of_curodav_was_found_at_this">La această adresă nu s-a găsit Curodesk sau serverul este mai vechi decât aplicația</string>
     <string name="your_mini_rundown">Bilanțul tău Mini %1$s</string>
     <string name="changes_waiting_2">Modificări în așteptare</string>
     <string name="send_now">Trimite acum</string>
@@ -79,7 +79,7 @@
     <string name="days_that_delivered">Zile cu spor</string>
     <string name="busiest_months">Cele mai pline luni</string>
     <string name="handled_the_list_never_ends_but_neither_do">%1$s: rezolvat. Lista nu se termină niciodată, dar nici tu.</string>
-    <string name="shared_with_curodav">Trimis către Curo</string>
+    <string name="shared_with_curodav">Trimis către Curodesk</string>
     <string name="put_in_a_note">Pune într-o notiță</string>
     <string name="make_a_task">Fă o sarcină</string>
     <string name="save_in_files">Salvează în Fișiere</string>
@@ -114,7 +114,7 @@
     <string name="country">Țară</string>
     <string name="on_this_phone">Pe acest telefon</string>
     <string name="contacts_in_android">Contacte în Android</string>
-    <string name="names_on_calls_and_on_the_watch_in_a">Numele apar la apeluri și pe ceas, într-un cont Curo separat. Editează-le aici, nu în Android</string>
+    <string name="names_on_calls_and_on_the_watch_in_a">Numele apar la apeluri și pe ceas, într-un cont Curodesk separat. Editează-le aici, nu în Android</string>
     <string name="only_with_a_number_or_email">Doar cele cu număr sau e-mail</string>
     <string name="contacts_with_neither_stay_in_curodav_mini">Contactele fără niciunul rămân în Mini, nu ajung în Android</string>
     <string name="calendar_in_android">Calendar în Android</string>
@@ -456,11 +456,11 @@
     <string name="tag_in">Etichetă în %1$s</string>
     <string name="the_server_did_not_accept_this_change">Serverul nu a acceptat modificarea</string>
     <string name="the_server_did_not_accept_this_note">Serverul nu a acceptat notița</string>
-    <string name="android_did_not_make_the_curodav_account_is">Android nu a creat contul Curo; este instalat alt Mini?</string>
+    <string name="android_did_not_make_the_curodav_account_is">Android nu a creat contul Curodesk; este instalat alt Mini?</string>
     <string name="the_server_keeps_as_it_was_so_android_shows">Serverul păstrează %1$s cum era, așa că Android îl arată din nou</string>
     <string name="repeating_events_made_in_android_stay_on">Evenimentele repetate făcute în Android rămân pe acest telefon; fă repetările în Mini</string>
     <string name="an_event">un eveniment</string>
-    <string name="the_curodav_account_is_set_up_in_curodav">Contul Curo se configurează în Mini</string>
+    <string name="the_curodav_account_is_set_up_in_curodav">Contul Curodesk se configurează în Mini</string>
     <string name="all_day">Toată ziua</string>
     <string name="to_2">%1$s - %2$s</string>
     <string name="overdue">%1$s, întârziată</string>
@@ -528,7 +528,7 @@
     <string name="now">Acum: %1$s</string>
     <string name="add_a_detail">Adaugă un detaliu</string>
     <string name="tags">Etichete</string>
-    <string name="no_tags_yet_make_them_in_curodav_on_the_web">Nicio etichetă încă. Fă-le în Curo, pe web.</string>
+    <string name="no_tags_yet_make_them_in_curodav_on_the_web">Nicio etichetă încă. Fă-le în Curodesk, pe web.</string>
     <string name="reminder">Memento</string>
     <string name="tag_2">Etichetă</string>
     <string name="colour">Culoare</string>
@@ -754,9 +754,9 @@
         <item quantity="other">%1$s de elemente șterse</item>
     </plurals>
     <plurals name="n_contacts_in_android">
-        <item quantity="one">%1$s contact în Android, în contul Curo</item>
-        <item quantity="few">%1$s contacte în Android, în contul Curo</item>
-        <item quantity="other">%1$s de contacte în Android, în contul Curo</item>
+        <item quantity="one">%1$s contact în Android, în contul Curodesk</item>
+        <item quantity="few">%1$s contacte în Android, în contul Curodesk</item>
+        <item quantity="other">%1$s de contacte în Android, în contul Curodesk</item>
     </plurals>
     <plurals name="n_files_saved">
         <item quantity="one">%1$s fișier salvat pe acest dispozitiv</item>

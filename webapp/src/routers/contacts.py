@@ -70,16 +70,7 @@ def _attach_photo_url(contact: dict) -> dict:
     return contact
 
 
-def _tags_list(tags: str) -> list[str]:
-    """Parses the legacy comma-separated `tags` fallback field (no
-        template posts it any more, but every sibling router keeps this
-        escape hatch).
-    """
-    parts = [t.strip() for t in tags.split(",") if t.strip()]
-    return parts[:1]
-
-
-def _resolve_contact_label(tags: str, tags_labels: list[str], tags_labels_new: str) -> list[str]:
+def _resolve_contact_label(tags_labels: list[str], tags_labels_new: str) -> list[str]:
     """The edit form's Label field (_contact_new_rows.html,
     ms_mode="single" + ms_allow_new) resolves to at most one tag --
     same "typed name always wins over the picked radio" pattern
@@ -88,10 +79,7 @@ def _resolve_contact_label(tags: str, tags_labels: list[str], tags_labels_new: s
     comment for why the typed-new and picked-existing values need
     distinct form field names rather than sharing one). `__no_label__`
     (the form's explicit "No label" sentinel, same one Labels *filter*
-    pickers already use) is never a real label name. Falls back to the
-    legacy `tags` fallback field (`_tags_list`) if neither of those
-    supplied anything, same defensive layering create_contact/
-    update_contact had before this single-select rework.
+    pickers already use) is never a real label name.
 
     `tags_labels`/`tags_labels_new` are defensively coerced -- same
     reasoning `dashboard._combine_tags`'s own docstring gives: plenty of
@@ -110,7 +98,7 @@ def _resolve_contact_label(tags: str, tags_labels: list[str], tags_labels_new: s
     for t in tags_labels:
         if t and t.strip() and t.strip() != "__no_label__":
             return [t.strip()]
-    return _tags_list(tags)
+    return []
 
 
 def _with_contact_project(conn, tags: list[str], project, project_field) -> list[str]:
@@ -468,11 +456,20 @@ def _contact_edit_context(conn, contact: dict | None) -> dict:
 def _contact_links_context(conn, contact: dict) -> dict:
     """What a contact's view shows beside its rows: an organisation's people, and Next and History."""
     now = clock.local_now().isoformat(timespec="minutes")
-    people = []
+    people, members, parent_items, parent = [], [], [], None
     if contact.get("kind") == "org":
         people = db.list_organisation_people(conn, contact["uid"])
+        members = db.list_member_organisations(conn, contact["uid"])
+        parent = db.get_contact(conn, contact["parent_uid"]) if contact.get("parent_uid") else None
+        mine = db.organisation_members(conn, contact["uid"]) | {contact["uid"]}
+        parent_items = [{"uid": o["full_name"], "name": o["full_name"]} for o in db.list_contacts(conn, kind="org") if o["uid"] not in mine]
+        if parent and parent["full_name"] not in [i["name"] for i in parent_items]:  # an archived parent stays picked
+            parent_items.append({"uid": parent["full_name"], "name": parent["full_name"]})
     return {
         "people": people,
+        "members": members,
+        "parent": parent,
+        "parent_items": sorted(parent_items, key=lambda i: i["name"].lower()),
         "timeline": db.split_next_history(db.list_contact_objects(conn, contact["uid"], now), now),
         "organisation_items": _organisation_items(conn, contact.get("org")),
     }
@@ -492,6 +489,12 @@ def _picked_org(org, org_new) -> str:
     return typed or (org if isinstance(org, str) else "")
 
 
+def _picked_parent(conn, parent, parent_new) -> str | None:
+    """The organisation the Part of picker names (a typed new name makes it); db.upsert_contact refuses itself and loops."""
+    name = _clean_optional(_picked_org(parent, parent_new).strip())
+    return db.ensure_organisation(conn, name) if name else None
+
+
 def _clean_optional(value: str) -> str | None:
     """Blank and the literal "None"/"Nothing" a form can echo back become no value."""
     return value if value and value.strip().lower() not in ("none", "nothing") else None
@@ -505,6 +508,9 @@ async def create_contact(
     role: str = Form(""),
     org: str = Form(""),
     org_new: str = Form(""),
+    parent: str = Form(""),
+    parent_new: str = Form(""),
+    parent_field: str = Form(""),
     phone_type: list[str] = Form([]),
     phone_value: list[str] = Form([]),
     email_type: list[str] = Form([]),
@@ -523,7 +529,6 @@ async def create_contact(
     social_value: list[str] = Form([]),
     birthday: str = Form(""),
     birthday_yearless: str = Form(""),
-    tags: str = Form(""),
     tags_labels: list[str] = Form([]),
     tags_labels_new: str = Form(""),
     item_tags: list[str] = Form([]),
@@ -543,7 +548,7 @@ async def create_contact(
         db.ensure_organisation(conn, _clean_optional(org))
     if item_tags_field == "1":
         tags_labels = tag_store.labels_of(conn, item_tags[:1])
-    resolved_tags = _with_contact_project(conn, _resolve_contact_label(tags, tags_labels, tags_labels_new), project, project_field)
+    resolved_tags = _with_contact_project(conn, _resolve_contact_label(tags_labels, tags_labels_new), project, project_field)
     birthday_value = _parse_birthday_field(birthday, birthday_yearless if isinstance(birthday_yearless, str) else "")
     photo_result = await _read_photo(photo)
     photo_b64, photo_type = photo_result if photo_result else (None, None)
@@ -582,6 +587,8 @@ async def create_contact(
         "created_at": now,
         "updated_at": now,
     }
+    if kind == "org" and parent_field == "1":
+        row["parent_uid"] = _picked_parent(conn, parent, parent_new)
     db.upsert_contact(conn, row)
     if item_tags_field == "1":
         tag_store.record(conn, "contact", uid, item_tags[:1])
@@ -663,6 +670,9 @@ async def update_contact(
     role: str = Form(""),
     org: str = Form(""),
     org_new: str = Form(""),
+    parent: str = Form(""),
+    parent_new: str = Form(""),
+    parent_field: str = Form(""),
     phone_type: list[str] = Form([]),
     phone_value: list[str] = Form([]),
     email_type: list[str] = Form([]),
@@ -681,7 +691,6 @@ async def update_contact(
     social_value: list[str] = Form([]),
     birthday: str = Form(""),
     birthday_yearless: str = Form(""),
-    tags: str = Form(""),
     tags_labels: list[str] = Form([]),
     tags_labels_new: str = Form(""),
     item_tags: list[str] = Form([]),
@@ -696,7 +705,7 @@ async def update_contact(
 ):
     if item_tags_field == "1":
         tags_labels = tag_store.labels_of(conn, item_tags[:1])
-    resolved_tags = _with_contact_project(conn, _resolve_contact_label(tags, tags_labels, tags_labels_new), project, project_field)
+    resolved_tags = _with_contact_project(conn, _resolve_contact_label(tags_labels, tags_labels_new), project, project_field)
     birthday_value = _parse_birthday_field(birthday, birthday_yearless if isinstance(birthday_yearless, str) else "")
     existing = db.get_contact(conn, uid) or {}
     is_draft = bool(existing.get("is_draft"))
@@ -731,6 +740,8 @@ async def update_contact(
             "updated_at": clock.now().isoformat(),
         }
     )
+    if existing.get("kind") == "org" and parent_field == "1":
+        row["parent_uid"] = _picked_parent(conn, parent, parent_new)
     if remove_photo:
         row["photo_b64"] = None
         row["photo_type"] = None

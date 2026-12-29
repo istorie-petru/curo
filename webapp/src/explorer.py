@@ -11,8 +11,9 @@ import re
 import sqlite3
 from typing import Any
 
-from . import db, library_query, media, modules, tags
-from .db import notebook as db_notebook
+from .plugins.curotrack import interface as curotrack_interface, library_query, media
+from . import db, modules, tags
+from .plugins.curonotes import notebook_db as db_notebook
 
 UNFILED = "~"  # the folder token for items with no space
 PAGE = 60
@@ -34,7 +35,7 @@ def tree(conn: sqlite3.Connection) -> dict[str, Any]:
     """The folder tree: a node per space (and Unfiled), with its tag folders and its entry kinds, and the totals."""
     notes = db_notebook.notebook_rows(conn) if _notes_on() else []
     # Only what the counts need: every book's authors and keywords read for a count took most of the page (a big library).
-    entries = [dict(r) for r in conn.execute("SELECT type, space FROM citations")] if _entries_on() else []
+    entries = curotrack_interface.kinds_and_spaces(conn) if _entries_on() else []
     kinds = _entry_kinds(conn, entries)
     spaces: dict[str, dict[str, Any]] = {}
     names = [r["name"] for r in conn.execute("SELECT name FROM label_groups ORDER BY name COLLATE NOCASE")]
@@ -88,14 +89,8 @@ def tree(conn: sqlite3.Connection) -> dict[str, Any]:
         apps.append({"key": "notebook", "name": i18n.N_("Notebook"), "icon": "notebook", "count": len(notes),
                      "children": []})  # no subfolders: the folder lists the notes
     if _entries_on():
-        # The Library application: the entries themselves in one list (the folder is that list), then Music and Pictures.
-        from . import explorer_music
-
-        music = explorer_music.tree(conn)  # music is part of the Library: its folder sits beside the kinds
-        apps.append({"key": "library", "name": "Curotrack", "icon": "book-open", "count": len(entries), "children": []})  # the entries in one list
-        # Music and Pictures are applications of their own, not subfolders of the Library.
-        if music:  # always there: it is where songs are added, even before the first one
-            apps.append({"key": "music", "name": "Music", "icon": "music", "count": music["count"], "children": []})
+        # The Library application: the entries themselves in one list (the folder is that list). Songs are Curosound's alone (MG-6).
+        apps.append({"key": "library", "name": "Tracker", "icon": "book-open", "count": len(entries), "children": []})  # the entries in one list
     return {"spaces": shown, "notes": len(notes), "entries": len(entries), "special": special, "notebook": notebook, "library": library, "apps": apps}
 
 
@@ -280,7 +275,7 @@ def filter_options(conn: sqlite3.Connection) -> dict[str, list[dict[str, str]]]:
     """The choices of the Type and Status filters: notes and every entry kind in use, and the neutral statuses."""
     kinds = []
     if _entries_on():
-        used = {r[0] for r in conn.execute("SELECT DISTINCT type FROM citations")}
+        used = curotrack_interface.kinds_in_use(conn)
         kinds = sorted(({"value": t, "name": db.kind_of(conn, t).name} for t in used), key=lambda k: k["name"].lower())
     names: set[str] = set()
     if _entries_on():
@@ -334,7 +329,7 @@ def info(conn: sqlite3.Connection, type_: str, uid: str) -> dict[str, Any] | Non
         return None
     k = db.kind_of(conn, citation["type"])
     item = _entry_item(citation, k, "")
-    from . import library_edit
+    from .plugins.curotrack import library_edit
     status = citation.get("status") or ""
     item.update(kind_name=k.name, year=citation.get("year") or "", status=status, space=citation.get("space") or "",
                 authors=", ".join(a if isinstance(a, str) else a.get("name", "") for a in (citation.get("authors") or [])),
@@ -343,7 +338,7 @@ def info(conn: sqlite3.Connection, type_: str, uid: str) -> dict[str, Any] | Non
                 progress_text=f"{citation.get('progress') or 0} of {citation.get('progress_total') or '?'} {k.unit}" if k.unit != "none" and citation.get("progress") else "",
                 edited=(citation.get("updated_at") or "")[:10])
     item["status_color"] = STATUS_COLORS.get(status, "gray")
-    from . import citation_handles
+    from .plugins.curodemic import citation_handles
 
     item["row"] = library_edit.row_of(conn, uid)
     editions = db.list_editions(conn, uid)
@@ -356,8 +351,8 @@ def info(conn: sqlite3.Connection, type_: str, uid: str) -> dict[str, Any] | Non
     item["author_label"] = media.author_label(citation["type"])
     item["container_label"] = media.CONTAINER_LABELS.get(citation["type"], "Source")
 
-    from . import book_speech
-    from .routers import media as media_router
+    from .plugins.curotrack import book_speech
+    from .plugins.curotrack import media_router
 
     item["handle"] = citation_handles.handle_for(conn, uid)
     item["progress"] = media_router.progress_label(conn, citation, {"kind": k})
@@ -401,7 +396,7 @@ def update_field(conn: sqlite3.Connection, type_: str, uid: str, field: str, val
 
 def delete_items(conn: sqlite3.Connection, picked: list[dict[str, str]]) -> int:
     """Deletes the picked notes, library entries and glossary entries the way their own pages do. Returns how many were deleted."""
-    from . import media_books
+    from .plugins.curotrack import media_books
 
     done = 0
     for p in picked:
@@ -452,7 +447,8 @@ def _tag_space(t: dict[str, Any]) -> str:
 
 def folder_summary(conn: sqlite3.Connection, title: str, icon: str, listing_total: int, space: str = "", kind: str = "", folder: str = "") -> dict[str, Any]:
     """What the information pane shows while nothing is selected: the folder, its count, and for a Library folder this year's reading."""
-    from . import book_stats, clock
+    from .plugins.curotrack import book_stats
+    from . import clock
 
     out: dict[str, Any] = {"title": title, "icon": icon, "count": listing_total, "stats": None}
     if _entries_on() and (kind or folder.startswith("library:type:")):

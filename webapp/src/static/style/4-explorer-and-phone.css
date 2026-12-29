@@ -1,0 +1,1725 @@
+/* Accounts vault (features/accounts-vault.md) */
+.accounts-list-head{display:flex; align-items:center; gap:var(--space-2); margin-bottom:var(--space-2);}
+.accounts-list-head .sec-heading{margin:0;}
+.accounts-sidebar{gap:var(--space-5);}
+.accounts-side-section{display:flex; flex-direction:column; gap:2px;}
+.accounts-side-title{font-size:var(--text-sm); color:var(--fg-tertiary); font-weight:var(--font-weight-regular); margin:0 0 var(--space-1) var(--space-2);}
+.accounts-side-row{display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2); border-radius:var(--radius-card); color:var(--fg-primary); min-width:0;}
+.accounts-side-row:hover{background:var(--row-hover); text-decoration:none;}
+.accounts-side-row.active{background:var(--row-hover);}
+.accounts-side-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.accounts-side-row .sidebar-group-glyph{flex:0 0 auto;}
+.accounts-side-row.is-zero{color:var(--fg-secondary);}
+.accounts-count{color:var(--fg-tertiary); font-size:var(--text-sm);}
+.accounts-health-score{display:flex; align-items:baseline; gap:var(--space-2); padding:0 var(--space-2);}
+.accounts-health-number{font-size:1.6em; font-weight:var(--font-weight-regular);}
+.accounts-health-text{color:var(--fg-secondary); font-size:var(--text-sm);}
+.accounts-health-bar, .accounts-meter-bar{display:block; height:6px; border-radius:3px; background:var(--row-hover); overflow:hidden; margin:var(--space-1) var(--space-2) var(--space-2);}
+.accounts-health-fill, .accounts-meter-fill{display:block; height:100%; border-radius:3px; background:var(--accent);}
+.accounts-health-fill.tone-poor{background:var(--danger, #d9534f);}
+.accounts-health-fill.tone-fair{background:var(--warning, #e0a800);}
+.accounts-meter{display:flex; align-items:center; gap:var(--space-2); margin-top:var(--space-2);}
+.accounts-meter .accounts-meter-bar{flex:1; margin:0;}
+.accounts-meter-text{color:var(--fg-secondary); font-size:var(--text-sm); white-space:nowrap;}
+.accounts-generated input{font-family:var(--font-mono, monospace);}
+.accounts-recent .contact-row{font-family:var(--font-mono, monospace); cursor:pointer; border:0; background:none; width:100%; text-align:left; color:var(--fg-primary);}
+.accounts-secret, .accounts-otp{font-family:var(--font-mono, monospace); letter-spacing:0.04em; overflow-wrap:anywhere;}
+.accounts-otp{font-size:var(--text-lg, 1.1em);}
+.accounts-otp-left{color:var(--fg-tertiary); font-size:var(--text-sm); margin:0 var(--space-2);}
+.accounts-notes{white-space:pre-wrap;}
+.accounts-masked{-webkit-text-security:disc; text-security:disc;}
+.accounts-side-tools{display:flex; align-items:center; gap:var(--space-1);}
+.accounts-side-tools .accounts-search{flex:1; min-width:0;}
+.accounts-side-tools .accounts-search .search-field{width:100%;}
+/* The notebook hides its sidebar below 860px; Accounts keeps it as a right rail down to 720px and stacks it above the list
+   below that, collapsible at every width. */
+@media (max-width:860px){
+  body:has(main.accounts-page) #notebook-sidebar-toggle{display:inline-flex;}
+}
+@media (max-width:860px) and (min-width:721px){
+  main.accounts-page .accounts-sidebar{display:flex; position:fixed; right:0; width:240px; height:auto; border-left:1px solid var(--separator); border-top:none;}
+  main.accounts-page:has(.accounts-sidebar){margin-right:240px;}
+}
+@media (max-width:720px){
+  main.accounts-page:has(.accounts-sidebar){display:flex; flex-direction:column;}
+  main.accounts-page .accounts-sidebar{display:flex; position:static; width:auto; height:auto; max-height:none; overflow:visible; order:1; border-left:none; border-top:none; border-bottom:1px solid var(--separator); padding:var(--space-2) 0; margin-bottom:var(--space-3); background:none;}
+  main.accounts-page .accounts-main{order:2;}
+}
+html[data-notebook-sidebar-collapsed] body main.accounts-page .accounts-sidebar{display:none;}
+html[data-notebook-sidebar-collapsed] body main.accounts-page:has(.accounts-sidebar){margin-right:0;}
+.accounts-label-actions{display:inline-flex; align-items:center; gap:var(--space-1);}
+.accounts-list-head .select-all{margin-right:var(--space-2);}
+.accounts-bulk-bar{display:flex; align-items:center; gap:var(--space-1); margin-left:var(--space-3);}
+.accounts-bulk-bar[hidden]{display:none;}
+.accounts-bulk-count{color:var(--fg-secondary); font-size:var(--text-sm); margin-right:var(--space-1);}
+.accounts-row.is-selected{background:var(--selected-bg);}
+.accounts-row .row-select{margin:0 var(--space-2);}
+.accounts-side-row.is-drop{background:var(--row-hover); outline:2px dashed var(--accent); outline-offset:-2px;}
+
+/* Settings tables: every row the same height, a title never wraps and ends in dots when it is too long. */
+.settings-table{table-layout:fixed; width:100%;}
+.settings-table tbody td{height:52px; padding-top:0; padding-bottom:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle;}
+.settings-table .col-name{width:auto; max-width:none;}
+.settings-table .col-meta{width:22%; min-width:0;}
+.settings-table .col-actions-narrow{width:56px; text-align:right; overflow:visible;}
+.settings-table .label-name{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.settings-ellipsis{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.settings-stack{display:flex; flex-direction:column; gap:var(--space-3);}
+.settings-table .col-num{width:88px; min-width:0; text-align:right; color:var(--fg-secondary); font-size:var(--text-sm);}
+.settings-table .col-meta.col-wide{width:30%;}
+
+/* Logs: rows in one card instead of a card per line, with the level switch and the lines in the same card. */
+.log-view{gap:var(--space-2);}
+.section-row .log-copy-all{margin-left:auto; padding:0; border:0; background:none; font:inherit; color:var(--fg-secondary); cursor:pointer;}
+.section-row .log-copy-all:hover, .section-row .log-copy-all:focus-visible{color:var(--fg-primary); text-decoration:underline;}
+.log-view .segmented{align-self:flex-start;}
+.log-lines{gap:0; max-height:50vh;}
+#api-calls .log-lines{max-height:none;}
+.log-lines .log-card{border:0; border-radius:0; border-top:1px solid var(--separator); background:none; padding:0;}
+.log-lines .log-card:first-child{border-top:0;}
+.log-lines .log-card-head{min-height:34px;}
+.log-lines .log-card.is-warning, .log-lines .log-card.is-error, .log-lines .log-card.is-critical{border-left-width:3px; padding-left:var(--space-2);}
+.log-card-level{flex:none; width:72px; font-size:var(--text-sm); color:var(--fg-tertiary);}
+.log-card.is-warning .log-card-level{color:var(--warning, var(--fg-secondary));}
+.log-card.is-error .log-card-level, .log-card.is-critical .log-card-level{color:var(--danger);}
+.log-lines .log-card.is-warning, .log-lines .log-card.is-error, .log-lines .log-card.is-critical{border-left:0; padding-left:0;}
+
+/* Explorer: a file explorer over notes and library entries (features/explorer.md). Tree on the left, items in the middle,
+   the information pane on the right in the view window's rows. */
+.explorer{display:grid; grid-template-columns:minmax(0, 1fr) 320px; grid-template-areas:"view info" "list info";
+  grid-template-rows:auto 1fr; column-gap:var(--space-4); align-items:start; padding:var(--space-3) 0 var(--space-4);}
+html[data-explorer-info-hidden] .explorer{grid-template-columns:minmax(0, 1fr) 0;}
+html[data-explorer-info-hidden] .explorer-info{display:none;}
+.explorer-page .page-header-narrow > .spacer{display:none;}
+.explorer-page .page-header-narrow-actions{flex:1 1 0; min-width:0;}
+.explorer-bar{flex:1; min-width:0; display:flex; align-items:center; gap:var(--space-1);}
+.explorer-bar .icon-btn.is-disabled{opacity:.35; pointer-events:none;}
+.explorer-address{flex:1; min-width:0; display:flex; align-items:center; gap:var(--space-1); height:34px; padding:0 var(--space-3);
+  background:var(--bg-elevated); border:1px solid var(--separator); border-radius:var(--radius-md); overflow:hidden; white-space:nowrap;}
+.explorer-address a{color:var(--fg-secondary); text-decoration:none; padding:2px var(--space-1); border-radius:var(--radius-sm);}
+.explorer-address a:hover{background:var(--row-hover); color:var(--fg-primary);}
+.explorer-address [aria-current]{color:var(--fg-primary); padding:2px var(--space-1); overflow:hidden; text-overflow:ellipsis;}
+.explorer-address .icon{flex:none; color:var(--fg-tertiary);}
+.explorer-sep{display:inline-flex; color:var(--fg-tertiary);}
+.explorer-search{margin:0; width:220px; flex:0 1 220px; min-width:120px;}
+.explorer-viewbar{grid-area:view; display:flex; align-items:center; gap:var(--space-2); margin-bottom:var(--space-2); flex-wrap:wrap;}
+.explorer-count{color:var(--fg-secondary); font-size:var(--text-sm);}
+.seg-toggle{display:inline-flex; align-items:center; gap:var(--space-1); padding:6px 12px; border-radius:18px; font-size:var(--text-sm);
+  color:var(--fg-secondary); text-decoration:none; background:var(--bg-secondary);}
+.seg-toggle.active{color:var(--fg-primary); background:var(--bg-elevated); box-shadow:var(--elevation-1);}
+.seg-toggle:hover{text-decoration:none;}
+
+/* The folder tree: twisty, icon, name and count on one row; children indented with a guide line. */
+/* It lives in the app's sidebar, under the Explorer entry; the sidebar's own scroll carries it, and it shows only while the sidebar is wide. */
+.explorer-tree{padding-right:var(--space-1);}
+.sidebar-explorer-tree{display:none; width:100%; padding:0 var(--space-1) var(--space-2) var(--space-2);}
+html[data-sidebar-expanded] .sidebar-explorer-tree{display:block;}
+.xt, .xt-group{list-style:none; margin:0; padding:0;}
+.xt-group{margin-left:15px; padding-left:var(--space-1); border-left:1px solid var(--separator);}
+.xt li[aria-expanded="false"] > .xt-group{display:none;}
+.xt-heading{padding:var(--space-3) var(--space-2) var(--space-1) 24px; font-size:var(--text-xs, 12px); color:var(--fg-tertiary); text-transform:uppercase; letter-spacing:.04em;}
+.xt-row{display:flex; align-items:center; min-height:30px; border-radius:var(--radius-sm);}
+.xt-row:hover{background:var(--row-hover);}
+.xt-row.active{background:var(--selected-bg);}
+.xt-row.active .xt-label{color:var(--fg-primary);}
+.xt-row.active .icon{color:var(--accent);}
+.xt-twisty{flex:none; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; border:0; background:none; padding:0;
+  color:var(--fg-tertiary); cursor:pointer; border-radius:var(--radius-sm);}
+.xt-twisty .icon{transition:transform .12s ease;}
+.xt li[aria-expanded="true"] > .xt-row .xt-twisty .icon{transform:rotate(90deg);}
+.xt-label{flex:1; min-width:0; display:flex; align-items:center; gap:var(--space-2); padding:4px var(--space-2) 4px 2px; color:var(--fg-secondary); text-decoration:none;}
+.xt-label:hover{text-decoration:none; color:var(--fg-primary);}
+.xt-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.xt-count{color:var(--fg-tertiary); font-size:var(--text-xs, 12px);}
+
+/* Details view: a table with a header row; icons view: tiles. One click selects, the selection shows in the accent tint. */
+.explorer-list{grid-area:list; min-width:0;}
+/* The list has the one table look (ui/kit/table.css: cd-table, cd-table-head, cd-table-row); here only its columns. */
+.explorer-table{display:flex; flex-direction:column;}
+.explorer-thead, .explorer-tr{display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 1.4fr) minmax(0, 1.4fr) 96px; gap:var(--space-3); align-items:center; padding:0 var(--space-3);}
+.explorer-tr{cursor:default; user-select:none;}
+.explorer-name{display:flex; align-items:center; gap:var(--space-2); min-width:0;}
+.explorer-thumb{width:20px; height:28px; object-fit:cover; border-radius:2px; flex:none;}
+.explorer-cell{color:var(--fg-secondary); font-size:var(--text-sm); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.explorer-item-title{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.explorer-item:hover{background:var(--row-hover);}
+.explorer-item:focus-visible{outline:2px solid var(--accent); outline-offset:-2px;}
+.explorer-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:var(--space-2);}
+.explorer-tile{display:flex; flex-direction:column; align-items:center; gap:var(--space-1); padding:var(--space-3) var(--space-2); border-radius:var(--radius-md);
+  text-align:center; cursor:default; user-select:none; min-width:0;}
+.explorer-tile-art{height:112px; width:100%; display:flex; align-items:center; justify-content:center;}
+.explorer-tile-art img{max-height:112px; max-width:100%; border-radius:var(--radius-sm); box-shadow:var(--elevation-1);}
+.explorer-tile-art .icon{width:56px; height:56px;}
+.explorer-tile .explorer-item-title{width:100%;}
+.explorer-item-sub{width:100%; color:var(--fg-tertiary); font-size:var(--text-sm); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.explorer-more{text-align:center; margin-top:var(--space-3);}
+
+/* The information pane uses the view window's rows (.vi-rows) under a large icon or cover and an editable title. */
+.explorer-info{grid-area:info; position:sticky; top:var(--space-3); padding:var(--space-3) var(--space-4); border-left:1px solid var(--separator); min-height:200px;}
+.explorer-info-art{display:flex; justify-content:center; padding:var(--space-2) 0 var(--space-3);}
+.explorer-info-art img{max-height:180px; max-width:100%; border-radius:var(--radius-sm); box-shadow:var(--elevation-1);}
+.explorer-info-art .icon{width:64px; height:64px;}
+.explorer-info-title{font-size:var(--text-lg); margin-bottom:var(--space-2);}
+
+.explorer-info .vi-row{grid-template-columns:124px minmax(0, 1fr);}
+.explorer-info .vi-v{min-width:0;}
+.explorer-info .vi-display{min-width:0; max-width:100%;}
+/* Long paths and names are cut with dots; the full text is on hover. */
+.explorer-clip{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.explorer-info .explorer-info-title{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere;}
+@media (max-width:1180px){.explorer, html[data-explorer-info-hidden] .explorer{grid-template-columns:minmax(0, 1fr); grid-template-areas:"view" "list" "info";}
+  .explorer-info{position:static; border-left:0; border-top:1px solid var(--separator); margin-top:var(--space-4);}}
+@media (max-width:760px){.explorer, html[data-explorer-tree-hidden] .explorer, html[data-explorer-info-hidden] .explorer{grid-template-columns:minmax(0, 1fr); grid-template-areas:"view" "list" "info";}
+  /* On a phone the folder tree is a drawer opened by the Folders button, the list fills the screen, and tapping an item opens it. */
+  .explorer-search{width:auto; flex:1; min-width:0;} .explorer-address, .explorer-bar [data-explorer-forward]{display:none;}
+  .explorer-viewbar{gap:var(--space-2);} .explorer-viewbar .spacer{display:none;}
+  .explorer-viewbar .segmented{flex-direction:row; width:auto; flex:none;} .explorer-viewbar .seg-btn{width:auto; display:inline-flex;}
+  .explorer-drawer-btn{display:inline-flex !important;}
+  .explorer-thead, .explorer-tr{grid-template-columns:minmax(0, 1fr) 84px;} .explorer-thead span:nth-child(2), .explorer-thead span:nth-child(3), .explorer-tr .explorer-cell:nth-child(2), .explorer-tr .explorer-cell:nth-child(3){display:none;}}
+/* The explorer's address bar in the header takes the same glass as the header's buttons and inputs. */
+.page-header-region .page-header-narrow .explorer-address{height:34px; border:0; box-shadow:none; background:var(--hdr-glass); color:var(--hdr-fg);}
+.page-header-region .page-header-narrow .explorer-address a, .page-header-region .page-header-narrow .explorer-address .icon,
+.page-header-region .page-header-narrow .explorer-sep{color:var(--hdr-fg); opacity:.8;}
+.page-header-region .page-header-narrow .explorer-address a:hover{background:var(--hdr-glass-hover); color:var(--hdr-fg); opacity:1;}
+.page-header-region .page-header-narrow .explorer-address [aria-current]{color:var(--hdr-fg);}
+.explorer-selection{display:inline-flex; align-items:center; gap:var(--space-2);}
+.explorer-selection[hidden]{display:none;}
+.explorer-selection-count{font-size:var(--text-sm); color:var(--fg-primary);}
+.explorer-context.is-open{display:block;}
+.explorer-item.is-dragging{opacity:.5;}
+.xt-row.is-drop{background:var(--accent-subtle); outline:2px dashed var(--accent); outline-offset:-2px;}
+.explorer-filters{display:inline-flex; align-items:center; gap:var(--space-2); margin:0;}
+.explorer-month{display:inline-flex; align-items:center; gap:var(--space-1); font-size:var(--text-sm); color:var(--fg-primary);}
+/* Contacts in the explorer use the app's round avatar: photo or coloured initial, at three sizes. */
+.explorer-avatar-sm{width:22px; height:22px; font-size:11px;}
+.explorer-avatar-lg{width:72px; height:72px; font-size:28px;}
+.explorer-avatar-xl{width:96px; height:96px; font-size:38px;}
+/* Sections of a grouped list: a quiet heading with the count, and for the ledger the section's total on the right. */
+.explorer-group-head{display:flex; align-items:baseline; gap:var(--space-2); padding:var(--space-3) var(--space-3) var(--space-1); font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-secondary); border-bottom:1px solid var(--separator);}
+.explorer-grid .explorer-group-head{grid-column:1 / -1; border-bottom:0; padding-left:0;}
+.explorer-group-count{font-weight:400; color:var(--fg-tertiary);}
+.explorer-group-total{margin-left:auto; color:var(--fg-primary);}
+.explorer-drawer-btn{display:none; align-items:center; gap:var(--space-1);}
+.explorer-drawer-close{margin-bottom:var(--space-2);}
+@media (max-width:760px){
+  .explorer-table.is-money .explorer-tr, .explorer-table.is-money .explorer-thead{grid-template-columns:minmax(0, 1fr) auto;}
+  .explorer-table.is-money .explorer-tr .explorer-cell:nth-child(3), .explorer-table.is-money .explorer-thead span:nth-child(3){display:block;}
+  .explorer-table.is-money .explorer-tr .explorer-cell:nth-child(4), .explorer-table.is-money .explorer-thead span:nth-child(4){display:none;}
+}
+/* Phones (600px and under) have no details pane; the header keeps Up, More and New on its line and puts search on one row of its own below. */
+@media (max-width:600px){
+  .explorer-info{display:none !important;}
+  .explorer-bar [data-explorer-back], .explorer-bar .explorer-search{display:none;}
+}
+@media (max-width:760px){
+  .explorer-bar{justify-content:flex-end;}
+  /* One row under the header: the folder, search and the list or grid switch. Filters, sort and counts stay on wider screens. */
+  .explorer-viewbar{flex-wrap:nowrap;}
+  .explorer-viewbar > :not(.explorer-drawer-btn):not(.explorer-search-phone):not(.segmented):not(.explorer-month){display:none !important;}
+  .explorer-viewbar .segmented[aria-label="Sort"]{display:none;}
+  .explorer-search-phone{display:flex !important; flex:1; min-width:0; margin:0;}
+  .explorer-drawer-btn span{max-width:96px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+}
+.explorer-search-phone{display:none;}
+.settings-service-log{padding:0 var(--space-4) var(--space-3);} .settings-service-log pre{max-height:220px; overflow:auto; font-size:12px; background:var(--bg-secondary); padding:var(--space-2); border-radius:var(--radius-sm); white-space:pre-wrap;}
+
+/* Explorer as one screen (2026-11-27): the page itself never scrolls; the folder tree, the list and the information pane each scroll
+   inside their own column. The view bar is gone: view, sort and filters sit in one header menu, folders lead the list. */
+main.explorer-page{display:flex; flex-direction:column; overflow:hidden; height:100vh; height:100dvh; padding-bottom:0;}
+main.explorer-page > .page-header-region{flex:none;}
+main.explorer-page > .explorer{flex:1 1 auto; min-height:0; grid-template-rows:minmax(0, 1fr); grid-template-areas:"list info"; padding:var(--space-3) 0 0; align-items:stretch;}
+.explorer-page .explorer-list, .explorer-page .explorer-info{position:static; top:auto; max-height:none; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+  padding-bottom:var(--space-5);}
+.explorer-page .explorer-list{padding-right:2px;}
+.explorer-month{display:inline-flex; align-items:center; gap:2px; flex:none;}
+.explorer-month-label{font-size:var(--text-sm); color:var(--hdr-fg, var(--fg-primary)); white-space:nowrap; padding:0 2px;}
+.explorer-view-menu{position:relative; flex:none;}
+.explorer-view-trigger{position:relative;}
+.explorer-view-badge{position:absolute; top:2px; right:2px; min-width:15px; height:15px; padding:0 3px; border-radius:8px; background:var(--accent); color:var(--accent-contrast, #fff);
+  font-size:10px; line-height:15px; text-align:center;}
+.explorer-view-panel{position:fixed; z-index:var(--z-overlay-panel, 60); width:300px; padding:var(--space-2); display:flex; flex-direction:column; gap:var(--space-2);
+  background:var(--bg-elevated); color:var(--fg-primary); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--elevation-3);}
+.explorer-view-panel[hidden]{display:none;}
+.explorer-view-row{display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-2); padding:2px var(--space-1);}
+.explorer-view-label, .explorer-view-state{font-size:var(--text-sm); color:var(--fg-secondary);}
+.explorer-view-switch{color:var(--fg-primary); text-decoration:none; border-radius:var(--radius-sm); padding:6px var(--space-2);}
+.explorer-view-switch:hover{background:var(--row-hover); text-decoration:none;}
+.explorer-view-switch.active .explorer-view-state{color:var(--accent);}
+.explorer-view-panel .explorer-filters{display:flex; flex-wrap:wrap; gap:var(--space-2);}
+.explorer-selection{position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2); margin-bottom:var(--space-2);
+  background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--elevation-1);}
+.explorer-selection[hidden]{display:none;}
+.explorer-folder .explorer-item-title{font-weight:var(--font-weight-regular);}
+.explorer-folder.is-drop{background:var(--accent-subtle); outline:2px dashed var(--accent); outline-offset:-2px;}
+/* The information pane stays: beside the list while there is room for both (slimmer under 1181px), under it on a narrow window. */
+@media (min-width:901px) and (max-width:1180px){
+  main.explorer-page > .explorer{grid-template-columns:minmax(0, 1fr) clamp(240px, 26vw, 300px);}
+  html[data-explorer-info-hidden] main.explorer-page > .explorer{grid-template-columns:minmax(0, 1fr) 0;}
+  .explorer-page .explorer-info{padding-left:var(--space-3); padding-right:var(--space-2);}
+  .explorer-page .explorer-info .vi-row{grid-template-columns:96px minmax(0, 1fr);}
+}
+@media (max-width:900px){
+  main.explorer-page > .explorer, html[data-explorer-info-hidden] main.explorer-page > .explorer{grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto; grid-template-areas:"list" "info";}
+  .explorer-page .explorer-info{max-height:34vh; border-left:0; border-top:1px solid var(--separator); padding:var(--space-2) var(--space-3) var(--space-3); min-height:0; margin-top:0;}
+  /* Wide and low: what it is on the left, its rows beside it. */
+  .explorer-page .explorer-info-body{display:grid; grid-template-columns:minmax(140px, 200px) minmax(0, 1fr); column-gap:var(--space-4); align-content:start; align-items:start;}
+  .explorer-page .explorer-info-body > *{grid-column:1; min-width:0;}
+  .explorer-page .explorer-info-body > .vi-rows{grid-column:2; grid-row:1 / span 6; display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); column-gap:var(--space-4);}
+  .explorer-page .explorer-info-art{padding:0 0 var(--space-1); justify-content:flex-start;}
+  .explorer-page .explorer-info-art img{max-height:72px;}
+  .explorer-page .explorer-info-art .icon{width:32px; height:32px;}
+  .explorer-page .explorer-info-art .explorer-avatar-xl{width:56px; height:56px;}
+  .explorer-page .explorer-info-title{font-size:var(--text-base); margin-bottom:var(--space-1); overflow-wrap:anywhere;}
+  .explorer-page .explorer-info .vi-row{grid-template-columns:96px minmax(0, 1fr); min-height:34px;}
+}
+@media (max-width:760px){
+  main.explorer-page{height:calc(100dvh - 64px);}
+  main.explorer-page > .explorer{padding-top:var(--space-2);}
+  .explorer-page .explorer-tree, html[data-explorer-drawer] .explorer-page .explorer-tree{display:none;}
+  .explorer-bar .explorer-search{display:flex; flex:1 1 auto; min-width:0; width:auto;}
+  .explorer-month-label{display:none;}
+  .explorer-view-panel{position:fixed; left:var(--space-3); right:var(--space-3); top:calc(var(--hdr-h, 56px) + 6px); width:auto;}
+}
+.explorer-view-panel .explorer-filters{flex-direction:column; align-items:stretch;}
+.explorer-view-field{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2);}
+.explorer-view-field .explorer-view-label{flex:none; width:72px;}
+.explorer-view-field .multiselect{flex:1; min-width:0;}
+.explorer-view-field .multiselect-trigger{width:100%; justify-content:space-between;}
+/* The address bar and search are one box: the path shows by default, a double click (or the magnifier, or a tap on a phone) turns it
+   into the search field for the current folder, and Escape or leaving it empty turns it back. */
+.explorer-address{position:relative;}
+.explorer-crumbs{display:flex; align-items:center; gap:var(--space-1); flex:1; min-width:0; height:100%; overflow:hidden; white-space:nowrap;}
+.explorer-address-fill{flex:1; align-self:stretch; min-width:16px; cursor:text;}
+.explorer-address-search{flex:none; display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; padding:0; border:0; border-radius:var(--radius-sm);
+  background:none; color:inherit; opacity:.75; cursor:pointer;}
+.explorer-address-search:hover{opacity:1; background:var(--hdr-glass-hover, var(--row-hover));}
+.explorer-address .explorer-search{display:none; flex:1; min-width:0; width:auto; margin:0;}
+.explorer-address.is-searching .explorer-crumbs{display:none;}
+.explorer-address.is-searching .explorer-search{display:flex;}
+.explorer-address .explorer-search{align-items:center; gap:4px;}
+.explorer-address .explorer-search a.header-filter-chip{text-decoration:none;}  /* a picked filter of the search (István 2026-12-27) */
+.explorer-address .explorer-search .search-field{flex:1; width:100%; background:none; border:0; box-shadow:none;}
+.explorer-address .explorer-search input{background:none !important; border:0; box-shadow:none; height:30px; color:inherit;}
+.page-header-region .page-header-narrow .explorer-address{padding:0 var(--space-1) 0 var(--space-3);}
+@media (max-width:760px){
+  .explorer-page .explorer-address{display:flex; flex:1 1 auto; min-width:0;}
+  .explorer-crumbs > a, .explorer-crumbs > .explorer-sep{display:none;}
+  .explorer-bar a[href="/notebook/find"]{display:none;}
+}
+
+/* Music player bar (templates/_music_player.html): a floating card at the foot of the page while something plays. */
+:root{--music-player-h:56px;}
+.music-player{position:fixed; z-index:40; bottom:var(--space-3); left:calc(50% + 26px); transform:translateX(-50%); width:min(760px, calc(100vw - 52px - 2 * var(--space-4)));
+  height:var(--music-player-h); display:flex; align-items:center; gap:var(--space-2); padding:0 var(--space-2) 0 var(--space-2);
+  background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--elevation-2, var(--elevation-1));}
+.music-player[hidden]{display:none;}
+.music-player-art{flex:none; width:40px; height:40px; border-radius:var(--radius-sm); object-fit:cover; display:flex; align-items:center; justify-content:center; background:var(--bg-secondary); color:var(--fg-muted);}
+.music-player-art[hidden]{display:none;}
+.music-player-text{flex:0 1 220px; min-width:0; display:flex; flex-direction:column; line-height:1.25;}
+.music-player-title{font-weight:var(--font-weight-regular); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.music-player-sub{font-size:var(--text-sm); color:var(--fg-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.music-player-buttons{flex:none; display:flex; align-items:center;}
+.music-player-play{background:var(--accent-subtle); color:var(--accent);}
+.music-player-time{flex:none; font-size:var(--text-sm); color:var(--fg-muted); font-variant-numeric:tabular-nums; min-width:3.2em; text-align:center;}
+.music-player-seek{flex:1 1 auto; min-width:40px; height:16px; display:flex; align-items:center; cursor:pointer; touch-action:none; position:relative;}
+.music-player-seek::before{content:""; position:absolute; left:0; right:0; height:4px; border-radius:2px; background:var(--bg-secondary);}
+.music-player-fill{position:relative; height:4px; width:0; border-radius:2px; background:var(--accent);}
+.music-player-seek:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:var(--radius-sm);}
+body.has-music-player main{padding-bottom:calc(var(--music-player-h) + var(--space-5));}
+body.has-music-player main.explorer-page{height:calc(100dvh - var(--music-player-h) - var(--space-4)); padding-bottom:0;}
+@media (max-width:760px){
+  .music-player{left:var(--space-2); right:var(--space-2); transform:none; width:auto; bottom:calc(64px + var(--space-2));}
+  .music-player-time, .music-player-seek{display:none;}
+  .music-player-text{flex:1 1 auto;}
+  body.has-music-player main{padding-bottom:calc(80px + var(--music-player-h) + var(--space-2));}
+  body.has-music-player main.explorer-page{height:calc(100dvh - 64px - var(--music-player-h) - var(--space-3));}
+}
+
+/* Explorer: dropping files from the desktop (static/explorer.js, real files). */
+.explorer-page .explorer-list[data-upload-path]{position:relative;}
+.explorer-dropzone{position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-2);
+  background:color-mix(in srgb, var(--bg-elevated) 88%, transparent); border:2px dashed var(--accent); font-size:var(--text-lg, 1.1rem); border-radius:var(--radius-md); color:var(--accent); pointer-events:none;}
+.explorer-dropzone[hidden]{display:none;}
+
+/* Explorer file viewers (templates/viewer_*_modal.html, static/explorer_viewers.js). */
+#modal-body:has([data-code-editor], [data-image-viewer], [data-video-viewer]){display:flex; flex-direction:column; min-height:0;}
+.viewer-status{font-size:var(--text-sm); color:var(--fg-muted); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}
+.code-editor{--ce-size:14px; flex:1 1 auto; display:flex; flex-direction:column; min-height:min(62vh, 640px); border:1px solid var(--border); border-radius:var(--radius-md); overflow:hidden; background:var(--bg-secondary);}
+.code-editor .cm-editor{flex:1 1 auto; min-height:0; height:0; font-size:var(--ce-size);}
+.code-editor .cm-editor.cm-focused{outline:none;}
+/* Visual editors for tables (.csv, .tsv) and bibliographies (.bib) in the viewer window (static/explorer_tables.js). */
+.tbl-ed, .bib-ed{flex:1 1 auto; display:flex; min-height:min(62vh, 640px); max-height:100%;}
+.tbl-ed{flex-direction:column; gap:var(--space-2);}
+.tbl-bar{display:flex; align-items:center; gap:var(--space-1); flex-wrap:wrap;}
+.tbl-hint{margin-left:auto; color:var(--fg-secondary); font-size:var(--text-sm);}
+.tbl-note{color:var(--fg-secondary); padding:var(--space-4);}
+.tbl-scroll{flex:1 1 auto; min-height:0; overflow:auto; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--bg-base);}
+.tbl-grid{border-collapse:separate; border-spacing:0; font-size:var(--text-sm); min-width:100%;}
+.tbl-grid th{position:sticky; background:var(--bg-secondary); color:var(--fg-secondary); font-size:var(--text-xs); text-align:center; user-select:none; z-index:1;}
+.tbl-grid thead th{top:0; height:26px; min-width:120px; border-bottom:1px solid var(--border); border-right:1px solid var(--separator);}
+.tbl-grid .tbl-row{left:0; width:44px; min-width:44px; border-right:1px solid var(--border); border-bottom:1px solid var(--separator);}
+.tbl-grid .tbl-corner{left:0; z-index:2; min-width:44px;}
+.tbl-grid th.is-here{color:var(--accent); background:var(--selected-bg);}
+.tbl-grid td{padding:0; border-right:1px solid var(--separator); border-bottom:1px solid var(--separator); min-width:120px;}
+.tbl-cell{display:block; width:100%; min-width:120px; height:32px; padding:0 var(--space-2); border:0; border-radius:0; background:transparent; color:var(--fg-primary); font:inherit;}
+.tbl-cell:focus{outline:2px solid var(--accent); outline-offset:-2px; background:var(--bg-elevated);}
+.tbl-first td{background:var(--bg-secondary);} /* the first row is usually the names of the columns */
+.bib-ed{gap:0; border:1px solid var(--border); border-radius:var(--radius-md); overflow:hidden; background:var(--bg-base);}
+.bib-side{flex:0 0 300px; display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--border); background:var(--bg-secondary);}
+.bib-side-head{display:flex; gap:var(--space-1); padding:var(--space-2); border-bottom:1px solid var(--separator);}
+.bib-search{flex:1 1 auto; min-width:0;}
+.bib-list{flex:1 1 auto; min-height:0; overflow:auto; padding:var(--space-1);}
+.bib-item{display:grid; width:100%; gap:1px; text-align:left; padding:var(--space-2); border:0; border-radius:var(--radius-sm); background:transparent; color:var(--fg-primary); cursor:pointer;}
+.bib-item:hover{background:var(--row-hover);}
+.bib-item.is-current{background:var(--selected-bg);}
+.bib-item-key{font-size:var(--text-sm); font-family:var(--font-mono, monospace);}
+.bib-item-by, .bib-item-title{font-size:var(--text-xs); color:var(--fg-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.bib-form{flex:1 1 auto; min-width:0; overflow:auto; padding:var(--space-3) var(--space-4);}
+.bib-row{grid-template-columns:140px minmax(0, 1fr) 32px;}
+.bib-label{display:flex; flex-direction:column; gap:0; line-height:1.2; font-size:var(--text-sm); color:var(--fg-secondary);}
+.bib-field{font-family:var(--font-mono, monospace); font-size:var(--text-xs); color:var(--fg-tertiary);}
+.bib-type{cursor:pointer; appearance:auto;}
+.bib-delete{color:var(--danger); margin-left:auto;}
+.bib-input, .bib-key, .bib-type, .bib-name{width:100%; border:0; background:transparent; color:var(--fg-primary); font:inherit; padding:var(--space-1) 0;}
+.bib-name{font-family:var(--font-mono, monospace); font-size:var(--text-sm); color:var(--fg-secondary);}
+.bib-key{font-family:var(--font-mono, monospace);}
+textarea.bib-input{resize:vertical; min-height:64px;}
+.bib-input:focus, .bib-key:focus, .bib-name:focus{outline:none; box-shadow:0 1px 0 var(--accent);}
+.bib-remove{opacity:0;}
+.bib-row:hover .bib-remove, .bib-remove:focus{opacity:1;}
+.bib-actions{display:flex; align-items:center; gap:var(--space-1); flex-wrap:wrap; margin-top:var(--space-3);}
+.bib-more{max-width:220px;}
+.bib-empty{color:var(--fg-secondary); padding:var(--space-3); font-size:var(--text-sm);}
+@media (max-width:760px){
+  .bib-ed{flex-direction:column;}
+  .bib-side{flex:0 0 auto; max-height:38vh; border-right:0; border-bottom:1px solid var(--border);}
+  .bib-row{grid-template-columns:104px minmax(0, 1fr) 32px;}
+  .tbl-hint{display:none;}
+}
+.code-editor .cm-scroller{font-family:ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace; line-height:1.55;}
+.code-editor .cm-content{padding:var(--space-3) 0; caret-color:var(--fg-primary);}
+.code-editor .cm-line{padding:0 var(--space-3);}
+.code-editor .cm-gutters{background:transparent; border-right:1px solid var(--border); color:var(--fg-muted);}
+.code-editor .cm-activeLine, .code-editor .cm-activeLineGutter{background:color-mix(in srgb, var(--accent) 6%, transparent);}
+.code-editor .cm-selectionBackground, .code-editor .cm-focused .cm-selectionBackground{background:color-mix(in srgb, var(--accent) 24%, transparent) !important;}
+.modal.is-full .code-editor{min-height:0;}
+.tok-col-0{color:var(--fg-primary);} .tok-col-1{color:#2563eb;} .tok-col-2{color:#15803d;} .tok-col-3{color:#b45309;} .tok-col-4{color:#9333ea;} .tok-col-5{color:#c2410c;}
+:root[data-theme="dark"] .tok-col-1{color:#93c5fd;} :root[data-theme="dark"] .tok-col-2{color:#86efac;} :root[data-theme="dark"] .tok-col-3{color:#fcd34d;} :root[data-theme="dark"] .tok-col-4{color:#d8b4fe;} :root[data-theme="dark"] .tok-col-5{color:#fdba74;}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .tok-col-1{color:#93c5fd;} :root:not([data-theme="light"]) .tok-col-2{color:#86efac;} :root:not([data-theme="light"]) .tok-col-3{color:#fcd34d;} :root:not([data-theme="light"]) .tok-col-4{color:#d8b4fe;} :root:not([data-theme="light"]) .tok-col-5{color:#fdba74;} }
+.tok-head{color:var(--accent); font-weight:600;} .tok-strong{font-weight:700;} .tok-em{font-style:italic;}
+.tok-code, .tok-math{color:#c2410c;} .tok-link, .tok-keyword{color:#2563eb;} .tok-quote, .tok-comment{color:var(--fg-muted); font-style:italic;}
+.tok-list, .tok-brace, .tok-rule{color:#9333ea;} .tok-string{color:#15803d;} .tok-number{color:#b45309;}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .tok-code, :root:not([data-theme="light"]) .tok-math{color:#fdba74;} :root:not([data-theme="light"]) .tok-link, :root:not([data-theme="light"]) .tok-keyword{color:#93c5fd;}
+  :root:not([data-theme="light"]) .tok-list, :root:not([data-theme="light"]) .tok-brace, :root:not([data-theme="light"]) .tok-rule{color:#d8b4fe;} :root:not([data-theme="light"]) .tok-string{color:#86efac;} :root:not([data-theme="light"]) .tok-number{color:#fcd34d;} }
+:root[data-theme="dark"] .tok-code, :root[data-theme="dark"] .tok-math{color:#fdba74;} :root[data-theme="dark"] .tok-link, :root[data-theme="dark"] .tok-keyword{color:#93c5fd;}
+:root[data-theme="dark"] .tok-list, :root[data-theme="dark"] .tok-brace, :root[data-theme="dark"] .tok-rule{color:#d8b4fe;} :root[data-theme="dark"] .tok-string{color:#86efac;} :root[data-theme="dark"] .tok-number{color:#fcd34d;}
+.action-menu-item[aria-checked="true"]::after{content:"✓"; margin-left:auto; color:var(--accent);}
+.image-viewer{flex:1 1 auto; display:flex; flex-direction:column; gap:var(--space-2); min-height:min(62vh, 640px);}
+.iv-stage{position:relative; flex:1 1 auto; display:flex; align-items:center; justify-content:center; min-height:0; border-radius:var(--radius-md); overflow:hidden;
+  background:repeating-conic-gradient(var(--bg-secondary) 0 25%, transparent 0 50%) 50% / 20px 20px;}
+.iv-frame{position:relative; display:inline-flex; max-width:100%; line-height:0;}
+.iv-canvas{max-width:100%; max-height:min(60vh, 620px); object-fit:contain; box-shadow:var(--elevation-1);}
+.iv-canvas.is-cropping{cursor:crosshair; touch-action:none;}
+.iv-crop{position:absolute; border:2px solid var(--accent); box-shadow:0 0 0 9999px rgba(0,0,0,.45); pointer-events:none;}
+.iv-crop[hidden]{display:none;}
+.viewer-tools, .video-controls{display:flex; align-items:center; gap:var(--space-1); flex-wrap:wrap; min-width:0;}
+.video-controls{flex:1 1 auto;}
+.viewer-size{display:inline-flex; align-items:center; gap:2px;}
+.viewer-size-input{width:5.5em;}
+.viewer-tools .icon-btn[aria-pressed="true"]{background:var(--accent-subtle); color:var(--accent);}
+.video-viewer{flex:1 1 auto; display:flex; align-items:center; justify-content:center; background:#000; border-radius:var(--radius-md); overflow:hidden; min-height:min(56vh, 600px);}
+.vp-video{width:100%; max-height:min(66vh, 720px); display:block; cursor:pointer;}
+.video-viewer:fullscreen .vp-video{max-height:100vh;}
+@media (max-width:760px){
+  .viewer-size{display:none;}
+  .video-controls .music-player-time{display:none;}
+}
+#modal-footer:has(.video-controls) > .spacer{display:none;}
+
+/* Picture window: one inline tool bar above the picture, a crop bar while cropping, and a crop box with handles. */
+.iv-bar{display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; padding:var(--space-1) var(--space-2); border:1px solid var(--border); border-radius:var(--radius-md); background:var(--bg-elevated);}
+.iv-bar[hidden]{display:none;}
+.iv-group{display:inline-flex; align-items:center; gap:2px;}
+.iv-sep{width:1px; align-self:stretch; margin:2px var(--space-1); background:var(--border);}
+.iv-field{display:inline-flex; align-items:center; gap:4px; font-size:var(--text-sm); color:var(--fg-muted);}
+.iv-field > span{min-width:1ch; text-align:center;}
+.iv-input{width:5.2em; height:30px; padding:0 var(--space-2); font-variant-numeric:tabular-nums;}
+.iv-input-short{width:4.2em;}
+.iv-bar .icon-btn[aria-pressed="true"]{background:var(--accent-subtle); color:var(--accent);}
+.iv-chips{flex-wrap:wrap; gap:4px;}
+.iv-chip{height:28px; padding:0 10px; border:1px solid var(--border); border-radius:999px; background:transparent; color:var(--fg-primary); font:inherit; font-size:var(--text-sm); cursor:pointer;}
+.iv-chip:hover{background:var(--bg-secondary);}
+.iv-chip.is-on{background:var(--accent-subtle); border-color:var(--accent); color:var(--accent);}
+.iv-crop{position:absolute; box-sizing:border-box; border:1.5px solid #fff; box-shadow:0 0 0 9999px rgba(0,0,0,.55); cursor:move; touch-action:none; pointer-events:auto;}
+.iv-thirds{position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.45) calc(33.33% - .5px), rgba(255,255,255,.45) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.45) calc(66.66% - .5px), rgba(255,255,255,.45) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+             linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.45) calc(33.33% - .5px), rgba(255,255,255,.45) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.45) calc(66.66% - .5px), rgba(255,255,255,.45) calc(66.66% + .5px), transparent calc(66.66% + .5px));}
+.iv-handle{position:absolute; width:14px; height:14px; background:#fff; border-radius:3px; box-shadow:0 1px 3px rgba(0,0,0,.4); z-index:1;}
+.iv-nw{left:-7px; top:-7px; cursor:nwse-resize;} .iv-ne{right:-7px; top:-7px; cursor:nesw-resize;} .iv-se{right:-7px; bottom:-7px; cursor:nwse-resize;} .iv-sw{left:-7px; bottom:-7px; cursor:nesw-resize;}
+.iv-n, .iv-s{left:calc(50% - 10px); width:20px; height:6px; cursor:ns-resize;} .iv-n{top:-3px;} .iv-s{bottom:-3px;}
+.iv-e, .iv-w{top:calc(50% - 10px); width:6px; height:20px; cursor:ew-resize;} .iv-e{right:-3px;} .iv-w{left:-3px;}
+@media (pointer:coarse){ .iv-handle{width:22px; height:22px;} .iv-nw{left:-11px; top:-11px;} .iv-ne{right:-11px; top:-11px;} .iv-se{right:-11px; bottom:-11px;} .iv-sw{left:-11px; bottom:-11px;} }
+
+/* Video window in full screen: the window fills the screen, the video fills the window, the controls float over it. */
+#modal-dialog.is-video-full{width:100vw !important; height:100vh; max-width:none; max-height:none; border-radius:0; background:#000; display:flex; flex-direction:column; padding:0;}
+#modal-dialog.is-video-full #modal-header, #modal-dialog.is-video-full .modal-close, #modal-dialog.is-video-full #modal-handle{display:none;}
+#modal-dialog.is-video-full #modal-body{flex:1 1 auto; padding:0; max-height:none; overflow:hidden;}
+#modal-dialog.is-video-full .video-viewer{height:100%; border-radius:0; min-height:0;}
+#modal-dialog.is-video-full .vp-video{max-height:100vh; height:100%; object-fit:contain;}
+#modal-dialog.is-video-full #modal-footer{position:absolute; left:0; right:0; bottom:0; padding:var(--space-4) var(--space-5) var(--space-3); border:0;
+  background:linear-gradient(transparent, rgba(0,0,0,.78)); color:#fff; transition:opacity .25s ease;}
+#modal-dialog.is-video-full #modal-footer [data-modal-cancel]{display:none;}
+#modal-dialog.is-video-full #modal-footer .icon-btn, #modal-dialog.is-video-full #modal-footer .btn, #modal-dialog.is-video-full .music-player-time{color:#fff;}
+#modal-dialog.is-video-full .music-player-seek::before{background:rgba(255,255,255,.3);}
+#modal-dialog.is-video-full.is-idle #modal-footer{opacity:0; pointer-events:none;}
+#modal-dialog.is-video-full.is-idle{cursor:none;}
+/* Explorer: while the next folder loads in place (static/explorer.js). */
+main.is-loading .explorer-list{opacity:.55; transition:opacity .15s ease .1s;}
+.xt-heading a{color:inherit; text-decoration:none;}
+/* Column labels stay on one line; the finance month switch lives in the information pane, and above the list where that pane is hidden. */
+.explorer-thead > span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}
+.explorer-info .explorer-month-label{color:var(--fg-primary);}
+.explorer-month-row{display:none; margin-bottom:var(--space-2);}
+@media (max-width:1180px){ .explorer-month-row{display:flex;} }
+/* Item size, chosen in the View menu and kept per browser (static/explorer.js). */
+html[data-explorer-size="s"] .explorer-tr{min-height:30px;}
+html[data-explorer-size="s"] .explorer-grid{grid-template-columns:repeat(auto-fill, minmax(96px, 1fr));}
+html[data-explorer-size="s"] .explorer-tile-art{height:72px;}
+html[data-explorer-size="l"] .explorer-tr{min-height:56px;}
+html[data-explorer-size="l"] .explorer-tr .explorer-thumb{width:30px; height:42px;}
+html[data-explorer-size="l"] .explorer-grid{grid-template-columns:repeat(auto-fill, minmax(184px, 1fr));}
+html[data-explorer-size="l"] .explorer-tile-art{height:168px;}
+.action-menu-label{display:block; padding:var(--space-1) var(--space-3) 2px; font-size:var(--text-xs, 11px); color:var(--fg-tertiary); text-transform:uppercase; letter-spacing:.04em;}
+/* The back chevron of pages with a parent (Settings), the header's only control on the left. */
+.page-header-narrow-back{position:relative; z-index:1; flex:none;}
+.page-header-region .page-header-narrow .page-header-narrow-back{width:34px; height:34px; background:transparent; border:0; box-shadow:none; color:var(--hdr-fg); backdrop-filter:none; -webkit-backdrop-filter:none;}
+.page-header-region .page-header-narrow .page-header-narrow-back:hover{background:var(--hdr-glass-hover);}
+.page-header-narrow.has-banner .page-header-narrow-back{color:#fff;}
+/* Sync window (templates/settings_library_sync_modal.html): three numbered steps, each a compact block. */
+.sync-steps{list-style:none; margin:var(--space-3) 0 0; padding:0; display:grid; gap:var(--space-2);}
+.sync-step{display:grid; grid-template-columns:26px minmax(0, 1fr); gap:var(--space-3); padding:var(--space-3); border:1px solid var(--separator); border-radius:var(--radius-md); background:var(--bg-elevated);}
+.sync-step-n{width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:var(--text-sm); font-weight:var(--font-weight-regular); background:var(--bg-secondary); color:var(--fg-secondary);}
+.sync-step.is-done .sync-step-n{background:var(--accent-subtle); color:var(--accent);}
+.sync-step-body{display:grid; gap:6px; min-width:0;}
+.sync-step-title{font-weight:var(--font-weight-regular); line-height:26px;}
+.sync-step-row{display:flex; align-items:center; gap:var(--space-2); min-width:0; margin:0;}
+.sync-step-name{font-size:var(--text-sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.sync-step-meta{font-size:var(--text-sm); color:var(--fg-tertiary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.sync-step-wait{font-size:var(--text-sm); color:var(--fg-tertiary);}
+.sync-device-id{font-size:12px; padding:4px 8px; border-radius:var(--radius-sm); background:var(--bg-secondary); min-width:0; overflow-wrap:anywhere;}
+.sync-dot{width:8px; height:8px; border-radius:50%; flex:none; background:var(--fg-tertiary);}
+.sync-dot.is-on{background:var(--tag-green-fg, #2e9d5b);}
+
+/* Settings pages (base.html adds .settings-page under /settings): one centred column of rounded cards, a quiet
+   section title above each card and an icon badge before a row's label (_settings_rows.html, icon_name). */
+main.settings-page > :not(.page-header-region){max-width:760px; margin-inline:auto;}
+main.settings-page .card{background:var(--bg-elevated); border:1px solid var(--separator); border-radius:var(--radius-card); padding:var(--space-1) var(--space-4); margin-bottom:var(--space-3);}
+main.settings-page .card.settings-banner{border:0; background:none; padding:var(--space-5, 24px);}
+main.settings-page .card:has(> .entity-table), main.settings-page .card.log-view{padding:var(--space-2) var(--space-3);}
+main.settings-page .section-row{padding:var(--space-4) var(--space-1) var(--space-2); text-transform:uppercase; letter-spacing:.05em; font-size:var(--text-xs, 12px); color:var(--fg-tertiary);}
+main.settings-page .settings-stack{gap:0;}
+main.settings-page .settings-hub{padding:var(--space-1) var(--space-2);}
+main.settings-page .settings-hub-row + .settings-hub-row{border-top:1px solid var(--separator);}
+.settings-row-badge{flex:none; width:32px; height:32px; border-radius:var(--radius-sm); display:inline-flex; align-items:center; justify-content:center; background:var(--accent-subtle, var(--bg-secondary)); color:var(--accent);}
+.settings-field-row:has(> .settings-row-badge){padding:10px 0;}
+/* Settings > Connections > Phone apps: an extra phone sits under its app, lined up with the app's name, with no line between
+   them; an app that is not connected keeps a grey badge; on a phone the ⋯ stays at the end of the row (2026-12-29). */
+.settings-window-card.phone-apps > .settings-field-row.phone-app-sub{padding:4px 0 10px calc(32px + var(--space-3)); border-top:none;}
+.phone-apps .phone-app-row.is-off .settings-row-badge{background:var(--bg-secondary); color:var(--fg-tertiary);}
+@media (max-width:640px){
+  .phone-apps > .settings-field-row{flex-wrap:nowrap;}
+  .phone-apps > .settings-field-row > .settings-field-label{flex:1 1 0;}
+  .phone-apps > .settings-field-row > :not(.settings-row-badge, .settings-field-label, .spacer){margin-left:0;}
+}
+a.settings-link-row{color:inherit; text-decoration:none;}
+button.settings-link-row{width:100%; background:none; border:0; border-radius:0; color:inherit; font:inherit; text-align:left; cursor:pointer;}
+.settings-link-row > .icon:last-child{color:var(--fg-tertiary);}
+.settings-link-row:hover > .icon:last-child{color:var(--fg-primary);}
+/* Phones: a row with a badge keeps the badge, the text and a link row's arrow on one line; a control goes under the text. */
+@media (max-width:640px){
+  .settings-field-row:has(> .settings-row-badge) > .settings-field-label{flex:1 1 calc(100% - 32px - var(--space-3));}
+  .settings-field-row:has(> .settings-row-badge) > :not(.settings-row-badge, .settings-field-label, .spacer){margin-left:calc(32px + var(--space-3)); max-width:calc(100% - 32px - var(--space-3)); box-sizing:border-box;}
+  .settings-link-row, .settings-field-row:has(> .settings-row-badge):has(> :is(.switch, .btn, .icon-btn, .form-inline, .pill-static):last-child){flex-wrap:nowrap;}
+  .settings-link-row > .settings-field-label, .settings-field-row:has(> :is(.switch, .btn, .icon-btn, .form-inline, .pill-static):last-child) > .settings-field-label{flex:1 1 0;}
+  .settings-field-row:has(> .settings-row-badge) > :is(.switch, .btn, .icon-btn, .form-inline, .pill-static):last-child, .settings-field-row:has(> .settings-row-badge):has(> .pill-static:last-child) > cd-menu{margin-left:0;}
+  .settings-link-row > .icon:last-child{margin-left:0;}
+}
+.settings-field-row .settings-field-hint{overflow-wrap:anywhere;}
+#connections-sync > .card{margin-bottom:0;}
+#connections-sync .sync-steps{margin:var(--space-2) 0 var(--space-3);}
+/* The pairing window (settings_pair_modal.html): the QR code, then Open and Copy. */
+.pair-qr svg{width:14rem; margin:var(--space-2) auto; border-radius:var(--radius-sm);}
+.pair-actions{display:flex; gap:var(--space-2); justify-content:center; flex-wrap:wrap;}
+.pair-secret{display:flex; align-items:center; gap:var(--space-2);}
+.pair-secret .api-secret{flex:1; min-width:0; overflow-wrap:anywhere; padding:6px 10px; border-radius:var(--radius-sm); background:var(--bg-secondary);}
+.pair-secret + .field-grid{margin-top:var(--space-3);}
+.two-step-codes{display:grid; grid-template-columns:repeat(2, 1fr); gap:var(--space-2); margin:var(--space-3) 0; padding:0; list-style:none; font-family:var(--font-mono, monospace); text-align:center;}
+/* A row without a badge in a card whose other rows have one keeps its label in line with theirs. */
+main.settings-page .card:has(> .settings-field-row > .settings-row-badge) > .settings-field-row:not(:has(> .settings-row-badge)){padding-left:calc(32px + var(--space-3));}
+/* Windows opened from Settings (_settings_rows.html window_group, form_*_row): the pages' rows in soft rounded cards. */
+.settings-window-title{padding:var(--space-3) var(--space-1) var(--space-2); text-transform:uppercase; letter-spacing:.05em; font-size:var(--text-xs, 12px); font-weight:var(--font-weight-regular); color:var(--fg-tertiary);}
+.settings-window-title:first-child{padding-top:0;}
+.vi-group:not(:first-child, input[type="hidden"] + .vi-group) > .settings-window-title{padding-top:var(--space-3);}
+.settings-window-card{background:var(--bg-secondary); border-radius:var(--radius-lg); padding:0 var(--space-4); margin-bottom:var(--space-3);}
+/* In a window, .modal-body .card zeroed this card's padding, so its rows' badges touched the card's edge (István 2026-12-29). */
+.modal-body .settings-window-card{padding:0 var(--space-4);}
+@media (max-width:640px){ .modal-body .settings-window-card{padding:0 var(--space-3);} }
+.settings-window-card > .settings-field-row + .settings-field-row{border-top:1px solid var(--separator);}
+.settings-window-card .settings-field-row{--settings-control-w:12rem;}
+.settings-window-card:has(> .settings-field-row > .settings-row-badge) > .settings-field-row:not(:has(> .settings-row-badge)){padding-left:calc(32px + var(--space-3));}
+.settings-window-card .settings-row-badge{background:var(--bg-elevated);}
+/* Settings pages in the table look (István 2026-12-26; rules/components.md K14 and the one lit place). A section has no box: a
+   small grey heading in normal case, never bold, with one thin line under it, then its rows sit on the page as the Tasks list's do:
+   at least 44px, no lines between them and a small gap, a grey tint with round corners on hover. The Settings home's menu is the
+   same rows. Windows opened from Settings keep their soft cards (View windows, look A). */
+main.settings-page .card{background:none; border:0; border-radius:0; padding:0; margin-bottom:var(--space-5, 24px);}
+main.settings-page .card.settings-banner{padding:var(--space-5, 24px) var(--space-2);}
+main.settings-page .card:has(> .entity-table), main.settings-page .card.log-view{padding:0;}
+main.settings-page :is(.section-row, .settings-section-title){margin-top:0; margin-bottom:var(--space-2); padding:var(--space-2) var(--space-2) 6px; border-bottom:1px solid var(--separator);
+  text-transform:none; letter-spacing:0; font-size:var(--text-sm); font-weight:var(--font-weight-regular); color:var(--fg-tertiary);}
+main.settings-page .settings-section-title.is-danger{color:var(--danger);}
+main.settings-page .card > .settings-field-row, main.settings-page .settings-hub > .settings-hub-row{min-height:44px; box-sizing:border-box; padding:6px var(--space-2);
+  border-radius:var(--radius-md); transition:background-color var(--dur-fast, 120ms) var(--ease-standard, ease);}
+main.settings-page .card > .settings-field-row + .settings-field-row, main.settings-page .settings-hub > .settings-hub-row + .settings-hub-row{border-top:0; margin-top:var(--space-2);}
+main.settings-page .card > .settings-field-row:hover, main.settings-page .settings-hub > .settings-hub-row:hover{background:var(--row-hover);}
+main.settings-page .card > .settings-field-row:focus-visible, main.settings-page .settings-hub > .settings-hub-row:focus-visible{outline:2px solid var(--accent); outline-offset:-2px;}
+main.settings-page .card:has(> .settings-field-row > .settings-row-badge) > .settings-field-row:not(:has(> .settings-row-badge)){padding-left:calc(var(--space-2) + 32px + var(--space-3));}
+main.settings-page .settings-hub{padding:0;}
+main.settings-page .card > .calendar-row{min-height:44px; box-sizing:border-box; padding:6px var(--space-2); border-bottom:0; border-radius:var(--radius-md);}
+main.settings-page .card > .calendar-row + .calendar-row{margin-top:var(--space-2);}
+main.settings-page .section-label{text-transform:none; letter-spacing:0; font-size:var(--text-sm);}
+main.settings-page .settings-window-title{text-transform:none; letter-spacing:0; font-size:var(--text-sm);}
+/* Phones: a row's ⋯ stays beside its text, as a switch does, instead of falling to a line of its own. */
+@media (max-width:640px){
+  main.settings-page .settings-field-row:has(> cd-menu:last-child){flex-wrap:nowrap;}
+  main.settings-page .settings-field-row:has(> cd-menu:last-child) > .settings-field-label{flex:1 1 0;}
+  main.settings-page .settings-field-row:has(> .settings-row-badge) > cd-menu:last-child{margin-left:0;}
+}
+main.settings-page .settings-hub-row .settings-row-name{font-size:var(--text-base);}
+/* Text and other parts of a section that are not rows keep the rows' inset. */
+main.settings-page .card > :is(p, .settings-hint, .muted, .form-hint, details){padding-inline:var(--space-2);}
+.settings-field-row[hidden]{display:none;}
+/* Settings audit 3 (2026-12-27). A password field is as wide as every other control; the plugins' end slot is one width, so their
+   ⋯ menus stand in one column; a row of only a button keeps the rows' height. */
+.settings-field-row input[type="password"]{width:var(--settings-control-w); max-width:100%; box-sizing:border-box; flex:0 0 var(--settings-control-w); min-width:0;}
+.plugin-state{flex:none; min-width:4.75rem; display:inline-flex; justify-content:flex-end; align-items:center;}
+main.settings-page #connections-sync > .card > .settings-field-row:not(:has(> .settings-row-badge)){padding-left:calc(var(--space-2) + 32px + var(--space-3));}
+main.settings-page #sidebar.sidebar-apps > form.settings-field-row{padding-left:calc(var(--space-2) + 32px + var(--space-3) + 36px);}
+@media (max-width:640px){.settings-field-row input[type="password"]{flex-basis:100%;}
+  main.settings-page .settings-field-row:has(> .plugin-state){flex-wrap:nowrap;}
+  main.settings-page .settings-field-row:has(> .plugin-state) > .settings-field-label{flex:1 1 0;}
+  main.settings-page .settings-field-row:has(> .plugin-state) > :is(.plugin-state, cd-menu){margin-left:0;}}
+/* A Settings section folds under its heading (static/settings_sections.js): the whole heading is the button, a chevron at its end. */
+main.settings-page .section-row .section-row-title{flex:1 1 auto; min-width:0;}
+main.settings-page .section-row-toggle{all:unset; box-sizing:border-box; width:100%; display:flex; align-items:center; gap:var(--space-2); cursor:pointer; border-radius:var(--radius-sm);}
+main.settings-page .section-row-toggle::after{content:""; margin-left:auto; width:6px; height:6px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg); transition:transform var(--dur-fast, 120ms) var(--ease-standard, ease); margin-right:4px;}
+main.settings-page .section-row.is-closed .section-row-toggle::after{transform:rotate(-45deg);}
+main.settings-page .section-row-toggle:hover{color:var(--fg-primary);}
+main.settings-page .section-row-toggle:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+main.settings-page .section-row.is-closed + :not(.section-row), main.settings-page .section-folded{display:none !important;}
+main.settings-page .section-row.is-closed{margin-bottom:var(--space-3);}
+/* Settings > Data's overview: the storage page's figures, then one bar of the records by kind and its key. */
+.data-overview{padding:var(--space-2) var(--space-2) var(--space-3);}
+.data-overview .storage-stats{margin-bottom:var(--space-3);}
+.data-bar{display:flex; gap:2px; height:12px; border-radius:6px; overflow:hidden; background:var(--bg-secondary);}
+.data-bar-part{flex:1 1 0; min-width:4px;}
+.data-keys{display:flex; flex-wrap:wrap; gap:var(--space-2) var(--space-4); margin:var(--space-3) 0 0; padding:0; list-style:none; font-size:var(--text-sm);}
+.data-keys li{display:inline-flex; align-items:center; gap:6px; color:var(--fg-secondary);}
+.data-key-n{color:var(--fg-primary); font-variant-numeric:tabular-nums;}
+.data-health-dot{background:var(--tag-green-fg, #2e9d5b);}
+.data-health-dot.is-bad{background:var(--danger);}
+.settings-count-error{color:var(--danger);}
+.settings-count-warning{color:var(--tag-amber-fg, #b8781f);}
+/* The code that connects a computer (settings_computer_code_modal.html), large enough to read across the room. */
+main.settings-page #connections-sync > .card{margin-bottom:var(--space-5, 24px);}
+.modal-body .pair-code, .pair-code{margin:var(--space-3) 0; text-align:center; font-family:var(--font-mono, monospace); font-size:2rem; letter-spacing:.12em; font-variant-numeric:tabular-nums;}
+
+.settings-compare{display:inline-flex; align-items:center; gap:var(--space-2); color:var(--fg-secondary); font-variant-numeric:tabular-nums;}
+.settings-compare-then{color:var(--fg-tertiary);}
+.settings-field-row.settings-add-row :is(input[type="text"], input[type="url"]){flex:1 1 0; width:auto; min-width:0;}
+.accounts-example{flex:0 1 22rem; min-width:0; display:flex; flex-direction:column; gap:4px;}
+.accounts-rule-mode[hidden]{display:none;}
+/* A view that is also its form (_view_rows.html vf_row, static/ui/kit/forms.js): the open row shows the app's own inputs below its label. */
+.vf-row.is-open{padding-bottom:var(--space-3);}
+.vf-row .vf-editor{grid-column:1 / -1; padding:var(--space-1) 0 0; margin:0;}
+.vf-row.is-open > .vf-v{min-height:0;}
+.vf-row .vf-editor[hidden], .vf-block .vf-editor[hidden]{display:none;}
+.vf-row.is-open .vi-pen{display:none;}
+/* Calm windows (mockups/calm-2026-12-11): an empty row waits in "Add a detail", and the heading is the title, typed in place. */
+.vf-row.is-unset, .vf-row[hidden]{display:none;}
+.vf-add-detail{display:flex; margin:var(--space-1) 0 0;}
+.vf-add-detail[hidden]{display:none;}
+.vf-add-detail .vf-add-detail-btn{width:auto; height:auto; min-height:40px; padding:0 var(--space-2); margin-left:calc(-1 * var(--space-2)); gap:var(--space-2); border-radius:var(--radius-sm); color:var(--fg-secondary); font-size:var(--text-sm); display:inline-flex; align-items:center;}
+.vf-add-detail .vf-add-detail-btn:hover{color:var(--fg-primary);}
+.is-editable-title{cursor:text; border-radius:var(--radius-sm); outline:none;}
+.is-editable-title:hover{background:var(--row-hover);}
+.is-editable-title:focus{background:var(--row-hover); box-shadow:0 0 0 2px var(--accent-neutral-subtle);}
+.vf-row-wide{grid-template-columns:1fr;}
+.vf-row-wide > .vi-k{display:none;}
+.vf-block{margin-top:var(--space-2);}
+.vf-row .vf-editor > .field:only-of-type > label:first-child{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);}
+/* Inline inputs (plan-next-2026-11-26/inline-inputs-plan.md): an open row keeps its place; the value cell becomes the input on a
+   the label column stays and pickers float. */
+.vf-row.is-open:not(.vf-row-wide){padding-bottom:0;}
+.vf-row.is-open:not(.vf-row-wide) > .vf-v{display:none;}
+.vf-row .vf-inline{grid-column:2; grid-row:1; display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:30px; margin:0; padding:0;}
+.vf-inline > .field, .vf-inline > .field-wide{flex:0 1 auto; min-width:0; width:auto; margin:0;}
+.vf-inline > .field:has(> input:not([type=hidden])), .vf-inline > .field:has(> textarea){flex:1 1 auto;}
+.vf-row-wide > .vf-inline{grid-column:1 / -1;}
+.vf-inline textarea{field-sizing:content; min-height:1lh; line-height:1.5; padding-top:0 !important; padding-bottom:0 !important;}
+.vf-inline .field > label, .vf-inline .field > .field-label-row > label{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);}
+.vf-inline input, .vf-inline textarea{font-size:var(--text-base);}
+.vf-inline input:not([type=checkbox]):not([type=radio]), .vf-inline .dtf, .vf-inline .multiselect-trigger{height:auto !important; min-height:0 !important; padding-top:0 !important; padding-bottom:0 !important; line-height:1.5;}
+/* Sleep or Leisure: two short words side by side, on a phone as well. */
+.time-block-kind{flex-flow:row nowrap; width:auto; padding:2px; gap:1px; border-radius:var(--radius-md); background:var(--bg-secondary);}
+.time-block-kind label.seg-btn{display:inline-flex; gap:4px; padding-inline:10px; border:0; background:none; text-transform:none; letter-spacing:0; white-space:nowrap;}
+.time-block-kind label.seg-btn:has(.seg-radio:checked){background:var(--bg-elevated); box-shadow:var(--elevation-1);}
+.vf-inline .field > .switch-row{position:static !important; min-height:0; display:inline-flex; align-items:center; gap:6px; width:auto; margin:0; font-size:var(--text-sm); color:var(--fg-secondary); text-transform:none; letter-spacing:0; font-weight:var(--font-weight-regular);}
+.vf-row-text > .vf-inline{min-height:0;}
+.vf-row-text .vf-inline textarea{min-height:0 !important; height:auto; padding:0 !important; line-height:inherit;}
+.vf-add{display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0; border:0; background:none; font:inherit; color:var(--accent); text-decoration:none; cursor:pointer;}
+.vf-add:hover{text-decoration:underline;}
+.vf-inline .multiselect, .vf-inline .widget-list-multiselect{flex:0 1 auto; width:auto !important; max-width:100%;}
+.vf-row .vf-inline .look-row{width:100%; align-items:center;}
+.vf-row .vf-inline > .field, .vf-row .vf-inline .look-row .look-select{margin:0; padding:0; min-width:0;}
+.vf-row .vf-inline .look-trigger{min-height:30px; width:auto;}
+:is(.vf-row, .parts-panel) .vf-inline .multiselect-trigger{width:auto !important; min-height:30px; padding:0 !important; gap:4px;}
+.vf-inline .dtf-btn, .vf-inline .filter-caret{color:var(--fg-tertiary); opacity:.7;}
+:is(.vf-row, .parts-panel) .vf-inline .dtf-btn{position:static !important; transform:none !important; flex:none; width:20px; height:20px; margin-left:2px;}
+
+:is(.vf-row, .parts-panel) .vf-inline .dtf{width:auto !important;}
+:is(.vf-row, .parts-panel) .vf-inline .dtf{display:inline-flex !important; align-items:center;}
+:is(.vf-row, .parts-panel) .vf-inline .dtf-input{padding-left:0 !important; width:auto !important; field-sizing:content; min-width:1ch;}
+.vf-inline:has(.dtf) > .field{flex:0 1 auto;}
+.vf-inline input:not([type=checkbox]):not([type=radio]){padding-left:0 !important; padding-right:0 !important;}
+/* The lines of one menu (_view_rows.html vf_part in <cd-parts>): each looks as a row, with its own label and one input. */
+.vf-part{display:grid; grid-template-columns:120px minmax(0, 1fr); align-items:center; gap:var(--space-2); min-height:44px; border-top:1px solid var(--separator);}
+:is(.parts-lines, .entry-ref-row) > .vf-part:first-of-type{border-top:0;}
+.vf-part[hidden]{display:none;}
+.vi-unit{flex:none; color:var(--fg-tertiary);}
+/* In a window one input stands under another, never beside it (M13). */
+.modal .field-grid{grid-template-columns:minmax(0, 1fr);}
+.modal .field-grid .field-wide{grid-column:auto;}
+.vf-part-v{display:flex; align-items:center; gap:6px; min-width:0; min-height:30px;}
+.vf-part-v > :is(input, textarea, .md-field){flex:1 1 auto; min-width:0; width:100%;}
+.vf-part-long{align-items:start; padding:7px 0;}
+.vf-part-long > .vi-k{min-height:30px;}
+.vf-part-long > .vf-part-v{padding-top:3px;}
+/* A choice's words stay on one line and end in dots when the row is too narrow. */
+.vf-inline .multiselect-trigger{max-width:100%; min-width:0;}
+.vf-inline .multiselect-trigger :is(.ms-summary, .look-name){min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.vf-inline .look-row, .vf-inline .look-select{min-width:0; max-width:100%;}
+.vi-display > .vi-text, .vi-display > a{min-width:0; overflow-wrap:anywhere;}
+@media (max-width:640px){ .time-block-kind label.seg-btn{padding-inline:6px;} }
+.vf-inline > .field-grid:not(:has(> :not([hidden]))){display:none;}
+.vf-inline .recurrence-preset-row{margin:0;}
+.vf-row-wide.vf-row-text > .vf-inline{padding:var(--space-3) 0;}
+.vf-inline .multiselect-trigger > .icon{display:none;} /* the row's own icon says it */
+/* A row looks the same before and after a click (István, 2026-12-22, choice A): the box has the shown text's line height and left edge,
+   no arrow and no frame, so only the caret, a menu or the switch's own flip shows that it is open. */
+.vf-row .vf-inline :is(input:not([type=checkbox]):not([type=radio]), textarea, .dtf, .dtf-input, .multiselect-trigger, .ms-summary){line-height:normal !important;}
+/* Every input that opens a menu ends in one chevron, 16px and muted, in the same place closed (.vf-chev) and open (its own caret). */
+.vf-row .vf-inline :is(.dtf-btn, .filter-caret), .vf-chev{display:inline-flex !important; align-items:center; justify-content:center; position:static !important; transform:none !important; width:16px !important; height:16px !important; margin:0 0 0 4px !important; padding:0 !important; border:0 !important; background:none !important; color:var(--fg-tertiary) !important; opacity:1 !important; flex:none; vertical-align:-3px;}
+.vf-row .vf-inline :is(.dtf-btn, .filter-caret) .icon, .vf-chev .icon{width:16px; height:16px; transform:none !important;}
+.vf-row .vf-inline .multiselect-trigger{gap:0 !important;}
+.vf-row > .vf-v > .vf-display:has(> .vf-chev){display:flex; align-items:center; flex-wrap:wrap; min-width:0;}
+.vf-display:has(> .vf-chev) > .cell-tag + .cell-tag{margin-left:4px;}
+/* An empty open input: its quiet words in the muted colour, the same for a day, a choice and a text. */
+.vf-inline .multiselect.is-blank .ms-summary, .vf-inline :is(input, textarea)::placeholder{color:var(--fg-tertiary); opacity:1;}
+.vf-inline :is(input, textarea):focus::placeholder{color:transparent;}
+.vf-inline .field:has(> .field-label-row){display:flex; flex-direction:column;}
+.vf-inline .field > .field-label-row{order:9; margin:0;}
+.vf-editor:not(.vf-inline) > .vf-editor .field[hidden]{display:none;}
+
+/* The explorer's view menu for books: every choice listed (templates/_explorer_books_menu.html). */
+.explorer-view-panel{max-height:calc(100dvh - var(--hdr-h, 56px) - var(--space-5)); overflow-y:auto;}
+.explorer-view-group{display:flex; flex-direction:column; gap:2px; border-top:1px solid var(--separator); padding-top:var(--space-2);}
+.explorer-view-group > .explorer-view-label{padding:0 var(--space-1);}
+.explorer-view-group .explorer-view-row{padding:4px var(--space-2); flex-wrap:nowrap;}
+.explorer-view-tick{visibility:hidden;}
+.explorer-view-switch.active .explorer-view-tick{visibility:visible; color:var(--accent);}
+.explorer-view-chips{display:flex; flex-wrap:wrap; gap:var(--space-1); padding:2px var(--space-1);}
+.explorer-view-chip{font-size:var(--text-sm); color:var(--fg-primary); border:1px solid var(--border); border-radius:999px; padding:3px 10px;}
+.explorer-view-chip:hover{background:var(--row-hover); text-decoration:none;}
+.explorer-view-chip.active{background:var(--accent-subtle); border-color:var(--accent);}
+
+/* The Library in the explorer table: its extra columns (templates/_explorer_book_cells.html) follow Modified when chosen; cells edit in place. */
+.explorer-books{padding-bottom:0;}
+.explorer-books .explorer-thead, .explorer-books .explorer-tr{grid-auto-flow:column; grid-auto-columns:minmax(0, 1.1fr);}
+.explorer-books .explorer-col{display:none;}
+.explorer-books[data-cols~="author"] .explorer-col-author, .explorer-books[data-cols~="year"] .explorer-col-year,
+.explorer-books[data-cols~="detail"] .explorer-col-detail, .explorer-books[data-cols~="status"] .explorer-col-status{display:block;}
+.explorer-check{display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; padding:0; border:1.5px solid var(--border); border-radius:5px; background:none; color:transparent; cursor:pointer;}
+.explorer-check .icon{width:12px; height:12px;}
+.explorer-item.selected .explorer-check, .explorer-check.is-on{background:var(--accent); border-color:var(--accent); color:var(--accent-contrast, #fff);}
+.explorer-edit{cursor:text; min-height:28px; line-height:28px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-radius:var(--radius-sm); padding:0 var(--space-1);}
+.explorer-edit:hover{box-shadow:inset 0 0 0 1px var(--border);}
+.explorer-edit.is-empty{color:var(--fg-tertiary);}
+.explorer-item .explorer-edit.explorer-item-title{font-weight:400;}
+input.explorer-cell-input{width:100%; min-height:0; height:26px; padding:0 4px; margin:0 -4px; font:inherit; line-height:24px; border:0; border-radius:var(--radius-sm); background:var(--bg-elevated);
+  box-shadow:inset 0 0 0 2px var(--accent);}
+.explorer-page:has(.book-bar) .explorer-list, .explorer-page:has(.book-bar) .explorer-info{padding-bottom:calc(var(--music-player-h) + var(--space-5));}
+
+/* The bulk bar: the music player's floating card at the foot of the folder, while something is selected. */
+.book-bar{position:fixed; z-index:39; bottom:var(--space-3); left:calc(50% + 26px); transform:translateX(-50%); height:var(--music-player-h); display:flex; align-items:center; gap:var(--space-1);
+  padding:0 var(--space-3); background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--elevation-2, var(--elevation-1)); white-space:nowrap;}
+.book-bar-count{font-size:var(--text-sm); color:var(--fg-secondary); min-width:7.5em;}
+.book-bar-sep{width:1px; height:24px; background:var(--separator); margin:0 var(--space-1);}
+.book-bar .icon-btn:disabled{opacity:.35; cursor:default;}
+body:has(#music-player:not([hidden])) .book-bar{bottom:calc(var(--space-3) * 2 + var(--music-player-h));}
+body:has(#music-player:not([hidden])) .explorer-page:has(.book-bar) .explorer-list{padding-bottom:calc(var(--music-player-h) * 2 + var(--space-6));}
+
+/* The review window of details found online. */
+.book-find{display:flex; flex-direction:column; gap:var(--space-2);}
+.book-find-list{display:flex; flex-direction:column; gap:var(--space-2);}
+.book-found{border:1px solid var(--separator); border-radius:var(--radius-md); padding:var(--space-2) var(--space-3); display:flex; flex-direction:column; gap:var(--space-2);}
+.book-found-head{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2);}
+.book-found-title{min-width:0; overflow-wrap:anywhere;}
+.book-found-tools{display:flex; align-items:center; gap:var(--space-2); flex:none;}
+.book-found-answer{display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-1);}
+.book-found-answer[hidden]{display:none;}
+.book-found-rows{align-self:stretch;}
+.book-found-row{display:grid; grid-template-columns:20px 80px minmax(0, 1fr) minmax(0, 1fr); gap:var(--space-2); align-items:center; padding:2px 0; margin:0; font-weight:400; text-transform:none;}
+.book-found-row > span{overflow-wrap:anywhere;}
+.book-found-name{color:var(--fg-secondary);}
+.book-found-cover{max-height:90px; border-radius:var(--radius-sm);}
+
+/* The Pictures folder: a wall, each picture at its own proportions. */
+.explorer-grid.explorer-pictures{display:block; columns:180px; column-gap:var(--space-2);}
+html[data-explorer-size="s"] .explorer-grid.explorer-pictures{columns:120px;}
+html[data-explorer-size="l"] .explorer-grid.explorer-pictures{columns:280px;}
+.explorer-picture{display:block; break-inside:avoid; margin-bottom:var(--space-2); border-radius:var(--radius-md); cursor:pointer;}
+.explorer-picture img{display:block; width:100%; height:auto; border-radius:var(--radius-md); background:var(--bg-secondary);}
+.explorer-picture.selected{outline:3px solid var(--accent); outline-offset:1px;}
+.explorer-info-picture img{max-height:260px;}
+.picture-view{display:block; max-width:100%; max-height:calc(100dvh - 220px); margin:0 auto; border-radius:var(--radius-sm);}
+@media (max-width:760px){
+  .explorer-books .explorer-col{display:none !important;}
+  .book-bar{left:50%; gap:0; padding:0 var(--space-2);}
+  .book-bar-count{min-width:0;}
+}
+
+/* Page timing badge (?timing=1), see page_timing.js. */
+.cc-timing-badge{position:fixed; right:var(--space-3); bottom:var(--space-3); z-index:90; padding:2px var(--space-2); border-radius:var(--radius-md); background:var(--bg-elevated); border:1px solid var(--border); color:var(--fg-secondary); font-size:11px; font-variant-numeric:tabular-nums; pointer-events:none;}
+
+/* The profile picture at the far right of the header bar, on every page; its border is the translucent glass of the header's buttons, and it opens a menu. */
+.header-profile{display:inline-flex; align-items:center; order:10; position:relative; z-index:1;}
+.action-menu-trigger.header-profile-trigger{width:36px; height:36px; padding:0; border-radius:50%; border:3px solid var(--hdr-glass, var(--hdr-glass)); background:none; overflow:hidden;}
+.action-menu-trigger.header-profile-trigger:hover{background:none; filter:brightness(1.1);}
+.header-profile-trigger .avatar-circle{width:100%; height:100%; font-size:var(--text-sm);}
+
+/* A header with no banner picture is filled with the accent color, as a gradient; its controls take the glass look of a banner header. */
+.page-header-narrow:not(.has-banner){
+  --hdr-fg:#fff; --hdr-glass:rgba(255,255,255,.16); --hdr-glass-hover:rgba(255,255,255,.26); --hdr-glass-active:rgba(255,255,255,.24);
+  background:linear-gradient(120deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, #000) 100%); border-color:transparent; color:#fff;
+}
+.page-header-narrow:not(.has-banner) .page-header-narrow-back{color:#fff;}
+.page-header-narrow:not(.has-banner) .header-add{background:rgba(255,255,255,.22); color:#fff;}
+.page-header-narrow:not(.has-banner) .header-add:hover{background:rgba(255,255,255,.32); filter:none;}
+.page-header-narrow:not(.has-banner) .btn.primary{background:rgba(255,255,255,.22); color:#fff;}
+@media (max-width:600px){.explorer-bar [data-explorer-pane]{display:none;}}
+
+/* Right-click menus as a desktop file manager draws them: compact rows, key hints on the right, submenus to the side. */
+.explorer-context{overflow:visible; min-width:220px; padding:var(--space-1);}
+.explorer-context .action-menu-item{min-height:30px; padding-block:4px; white-space:nowrap;}
+.explorer-context .action-menu-item:disabled{opacity:.4; pointer-events:none;}
+.explorer-context .action-menu-item[data-default]{font-weight:var(--font-weight-regular);}
+.explorer-context .action-menu-section + .action-menu-section{margin-top:2px; padding-top:3px;}
+.explorer-context .action-menu-section{padding:1px 0;}
+.explorer-context [hidden]{display:none !important;}
+.ctx-key{margin-left:auto; padding-left:var(--space-4); font:inherit; font-size:var(--text-sm); color:var(--fg-tertiary);}
+.ctx-sub{position:relative;}
+.ctx-sub > .action-menu-item{width:100%;}
+.ctx-sub > .action-menu-item > .icon:last-child{margin-left:auto;}
+.ctx-sub > .ctx-sub-panel{display:none; position:absolute; left:100%; right:auto; top:-5px; bottom:auto; min-width:200px; max-height:60vh; overflow-y:auto; padding:var(--space-1); margin:0;}
+.ctx-sub:hover > .ctx-sub-panel, .ctx-sub:focus-within > .ctx-sub-panel{display:block;}
+.explorer-item.is-cut{opacity:.45;}
+/* The explorer's list meets the sidebar and the header bar: no margins and no card around it. */
+main.explorer-page{padding-left:0; padding-right:0;}
+@media (min-width:721px){main.explorer-page:has(> .page-header-region){padding-top:var(--hdr-total, var(--hdr-h, 56px));}}  /* phones: the header is sticky, not fixed, so no room is kept for it */
+main.explorer-page > .explorer{padding:0; column-gap:0;}
+.explorer-page .explorer-list{padding-right:0;}
+.explorer-page .explorer-tr:last-child{border-bottom:1px solid var(--separator);}
+.explorer-page .explorer-grid, .explorer-page .explorer-more, .explorer-page .explorer-month-row{padding:var(--space-2) var(--space-3);}
+.explorer-page .explorer-selection{margin:0; border-width:0 0 1px; border-radius:0;}
+
+/* The information pane is its own panel, flush under the header and down to the foot. */
+main.explorer-page .explorer-info{margin-top:0; background:var(--bg-secondary); border-top:0; border-left:1px solid var(--separator); padding:var(--space-4) var(--space-4) var(--space-5);}
+main.explorer-page .explorer-info-art{padding-top:var(--space-2);}
+main.explorer-page .explorer-info-title{text-align:center; justify-content:center; margin-bottom:var(--space-3);}
+@media (max-width:900px){
+  main.explorer-page .explorer-info{border-left:0; border-top:1px solid var(--separator); padding:var(--space-3);}
+  main.explorer-page .explorer-info-art{padding-top:0;}
+  main.explorer-page .explorer-info-title{text-align:left;}
+}
+
+/* Bulk selection everywhere, as in the book folder: a box on each item and a floating bar at the foot. */
+.book-bar[hidden]{display:none;}
+.book-bar [hidden]{display:none;}
+.explorer-name .explorer-check, .explorer-check-gap{flex:none; width:18px; height:18px; margin-right:var(--space-2);}
+/* The item a click selected: a second click opens it (István 2026-12-26). */
+.explorer-item.is-current:not(.selected), .explorer-item.is-current:not(.selected):hover{background:var(--selected-bg);}
+.explorer-tile, .explorer-picture{position:relative;}
+.explorer-tile > .explorer-check, .explorer-picture > .explorer-check{position:absolute; top:6px; left:6px; z-index:1; background:var(--bg-elevated); opacity:0;}
+.explorer-tile:hover > .explorer-check, .explorer-picture:hover > .explorer-check, .is-choosing .explorer-check, .explorer-item.selected > .explorer-check{opacity:1;}
+.explorer-item.selected > .explorer-check{background:var(--accent);}
+@media (hover:none){.explorer-tile > .explorer-check, .explorer-picture > .explorer-check{opacity:1;}}
+.explorer:has(#explorer-selection:not([hidden])) .explorer-list{padding-bottom:calc(var(--music-player-h) + var(--space-6));}
+/* The explorer's New is in the header's + as well as the right-click menu (canon section 5: a folder offers what it can hold from the
+   header's add button, a right click or a long press). */
+
+/* The profile menu: who you are on top, then roomy rows. */
+.action-menu-panel.profile-menu{min-width:260px; padding:var(--space-2); border-radius:16px; box-shadow:0 18px 48px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.2);}
+.action-menu-panel.profile-menu.is-open{animation:profile-in .14s var(--ease-standard);}
+@keyframes profile-in{from{opacity:0; transform:translateY(-6px) scale(.97);}}
+.profile-card{display:flex; align-items:center; gap:var(--space-3); padding:var(--space-2) var(--space-2) var(--space-3); border-bottom:1px solid var(--separator); margin-bottom:var(--space-1);}
+.profile-card .avatar-circle{width:44px; height:44px; flex:none;}
+.profile-card-text{display:flex; flex-direction:column; min-width:0;}
+.profile-card-text strong{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.profile-card-text span{font-size:var(--text-sm); color:var(--fg-tertiary);}
+.profile-menu .action-menu-item{gap:var(--space-3); min-height:40px; padding:6px var(--space-2); border-radius:10px;}
+.profile-menu .action-menu-item .icon{width:28px; height:28px; padding:6px; border-radius:8px; background:var(--bg-secondary);}
+.profile-menu .action-menu-item:hover{background:var(--bg-secondary);}
+.profile-menu .action-menu-item:hover .icon{background:var(--accent); color:var(--fg-on-accent);}
+/* The three-dots menu of an organisation window, beside the close button. */
+.modal-header-menu{flex:none;}
+.modal-header > .modal-header-menu{position:absolute; top:12px; right:48px; z-index:2;}
+.modal-header > .modal-header-menu .action-menu-trigger{width:32px; height:32px; min-width:0; min-height:0; padding:0;}
+.modal-header:has(> .modal-header-menu){padding-right:84px;}
+.modal:has(.modal-body [data-modal-full]) .modal-header > .modal-header-menu{right:84px;}
+.modal:has(.modal-body [data-modal-full]) .modal-header:has(> .modal-header-menu){padding-right:120px;}
+#modal-overlay.is-docked .modal-header > .modal-header-menu{top:16px;}
+.detail-heading-row .modal-header-menu{margin:0;}
+.detail-header-inner .detail-heading-row .action-menu-trigger{color:#fff;}
+.settings-window-card.vi-rows .vi-row:last-child{border-bottom:0;}
+.entity-table .col-actions .action-menu{justify-content:flex-end;}
+#taxonomy-table .entity-table .col-actions{width:72px; min-width:72px;}
+
+/* A list inside an organisation window (entry type fields, account type fields): one row per item, then the add line. */
+.settings-window-card.vi-rows .vf-list .vi-row:last-child{border-bottom:1px solid var(--separator);}
+.vf-list-row > .vi-v{flex-wrap:nowrap; min-width:0; margin:0; padding:0;}
+.vf-list-row .vf-list-value{flex:1 1 auto; min-width:0; overflow-wrap:anywhere;}
+.vf-list-row .icon-btn{flex:none; margin-left:auto;}
+.vf-list-add{display:flex; align-items:center; justify-content:space-between;}
+.vf-list > .vf-add{width:100%;}
+
+/* Markdown kept in a long text field, shown read-only (the `md` filter; static/md_field.js edits it). */
+.md-view{color:var(--fg-primary); font-size:var(--text-base); line-height:1.55; overflow-wrap:anywhere;}
+.md-view > :first-child{margin-top:0;} .md-view > :last-child{margin-bottom:0;}
+.md-view :is(p, ul, ol, blockquote, pre, table){margin:0 0 .5em;}
+.md-view :is(ul, ol){padding-left:1.3em;}
+.md-view :is(h1, h2, h3, h4, h5){font-size:1em; font-weight:600; margin:.6em 0 .25em;}
+.md-view blockquote{padding-left:.8em; border-left:3px solid var(--border-strong, var(--border)); color:var(--fg-secondary);}
+.md-view code{font-family:var(--font-mono, monospace); font-size:.92em; background:var(--bg-secondary); border-radius:4px; padding:0 .25em;}
+.md-view pre{white-space:pre-wrap; background:var(--bg-secondary); border-radius:var(--radius-sm, 4px); padding:.5em .7em;}
+.md-view a, .md-view .nb-wikilink{color:var(--accent); text-decoration:underline; text-underline-offset:2px;}
+.md-view .nb-wikilink{cursor:pointer;}
+.note-window-mark{font-size:var(--text-sm); color:var(--fg-tertiary);} .note-window-mark.is-bad{color:var(--danger);}
+/* The header bar of the app pages (_header_bar.html): the search fills the glass box like the explorer's address. */
+.header-bar{flex:1 1 auto; min-width:0;}
+.header-bar .icon-btn:disabled{opacity:.35; cursor:default;}
+.header-bar-search{margin:0; padding:0 var(--space-2);}
+.page-header-region .page-header-narrow .page-header-narrow-actions .header-bar-search input:not([type=checkbox]){background:none; height:100%;}
+.header-bar-search:focus-within{background:var(--hdr-glass-hover);}
+.page-header-narrow:has(.explorer-bar) > .spacer{display:none;}
+.page-header-narrow-actions:has(> .explorer-bar){flex:1 1 0; min-width:0; flex-wrap:nowrap;}
+@media (max-width:600px){.header-bar [data-history-forward]{display:none;}}
+/* Every header's buttons sit 4px apart like the explorer's, 12px before the avatar: with a header bar, the explorer's address
+   bar, or the plain header of a note and of Settings (canon 2.2). Forms that hold only hidden fields take no slot (and so no extra gap). */
+.page-header-narrow:is(:has(.header-bar), :has(.explorer-bar), [data-plain]){gap:var(--space-1);}
+.page-header-narrow:is(:has(.header-bar), :has(.explorer-bar), [data-plain]) > .header-profile{margin-left:var(--space-2);}
+.page-header-narrow:has(.header-bar) .page-header-narrow-actions > form:not(.header-bar-search):not(:has(:not(input[type=hidden]))){display:none;}
+
+/* In-place refresh motion (async_crud.js swap): quiet fades only. A row that arrives fades in, one that leaves fades out,
+   one that changed dims and comes back; a region that changed as a whole fades in. */
+@media (prefers-reduced-motion: no-preference){
+  .cc-row-in{ animation:cc-row-in var(--dur-normal) var(--ease-standard) both; }
+  .cc-row-out{ opacity:0; transition:opacity 120ms var(--ease-standard); }
+  .cc-row-changed{ animation:cc-row-changed 220ms var(--ease-standard); }
+  .cc-swap-in{ animation:cc-row-in 140ms var(--ease-standard) both; }
+  @keyframes cc-row-in{ from{ opacity:0; } to{ opacity:1; } }
+  @keyframes cc-row-changed{ from{ opacity:.45; } to{ opacity:1; } }
+}
+
+/* The bell left of the profile picture (notifications.js): a glass button like the header's others, the unread count on it,
+   a soft pulse while a process runs, and its panel with the Notifications and Processes tabs. */
+.header-bell{display:inline-flex; align-items:center; order:9; position:relative; z-index:1; margin-left:var(--space-2);}
+.header-bell-trigger{position:relative; display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; padding:0; border:none;
+  border-radius:50%; background:var(--hdr-glass, var(--bg-hover)); color:var(--hdr-fg, var(--fg-primary)); cursor:pointer;
+  transition:background var(--dur-fast) var(--ease-standard);}
+.header-bell-trigger:hover{background:var(--hdr-glass-hover, var(--bg-hover));}
+.header-bell-count{position:absolute; top:-3px; right:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--accent);
+  color:var(--fg-on-accent); font-size:11px; font-weight:var(--font-weight-regular); line-height:18px; text-align:center; box-shadow:0 0 0 2px var(--bg-base, #000);}
+.header-bell.is-busy .header-bell-trigger::after{content:""; position:absolute; bottom:3px; right:5px; width:7px; height:7px; border-radius:50%; background:var(--accent);}
+@media (prefers-reduced-motion: no-preference){
+  .header-bell.is-busy .header-bell-trigger::after{animation:cc-bell-busy 1.4s var(--ease-standard) infinite;}
+  @keyframes cc-bell-busy{ 0%,100%{ opacity:.35; } 50%{ opacity:1; } }
+  .header-bell-pop:not([hidden]){animation:cc-row-in var(--dur-normal) var(--ease-standard) both;}
+}
+.header-bell-pop{position:fixed; z-index:var(--z-overlay-panel); max-height:min(520px, 75vh); overflow-y:auto; background:var(--bg-elevated);
+  color:var(--fg-primary); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--elevation-3);}
+.notif-top{position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:var(--space-1); padding:var(--space-2) var(--space-2) var(--space-2) var(--space-3); background:var(--bg-elevated); border-bottom:1px solid var(--border);}
+.notif-top .notif-tabs, .notif-top .segmented.notif-tabs{flex-direction:row; flex-wrap:nowrap; width:auto; background:var(--bg-secondary); padding:3px; gap:1px; border-radius:20px;}
+.notif-top .notif-tabs .seg-btn{width:auto; border:0;}
+.notif-top .seg-btn{padding:5px 12px; font-size:var(--text-sm);}
+.notif-tools{display:inline-flex; gap:4px; margin-left:auto;}
+.notif-tools[hidden]{display:none;}
+.notif-tool{width:30px; height:30px; border-radius:var(--radius-md, 8px); color:var(--fg-secondary);}
+.notif-tool:hover{background:var(--bg-hover); color:var(--fg-primary);}
+/* Each notification and process is a card (István 2026-12-17): a click opens a notification to its whole text, brings a running
+   process back to the corner, removes a finished one (static/notifications.js). */
+.notif-list{list-style:none; margin:0; padding:var(--space-2); display:flex; flex-direction:column; gap:var(--space-2);}
+.notif-item{position:relative; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-sm);
+  box-shadow:var(--elevation-1); overflow:hidden; transition:border-color var(--dur-fast, .15s) var(--ease-standard), box-shadow var(--dur-fast, .15s) var(--ease-standard);}
+.notif-item:hover{border-color:var(--border-strong); box-shadow:var(--elevation-2);}
+.notif-item.is-unread{box-shadow:inset 3px 0 0 var(--accent), var(--elevation-1);}
+.notif-item.is-unread:hover{box-shadow:inset 3px 0 0 var(--accent), var(--elevation-2);}
+.notif-link{display:flex; align-items:flex-start; gap:var(--space-3); width:100%; padding:var(--space-3); margin:0; border:0; background:none;
+  color:inherit; font:inherit; text-align:left; cursor:pointer; text-decoration:none;}
+.notif-link:focus-visible{outline:2px solid var(--accent); outline-offset:-2px; border-radius:var(--radius-sm);}
+.notif-icon{flex:none; display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:var(--bg-hover); color:var(--fg-secondary);}
+.notif-problem .notif-icon, .proc-failed .notif-icon{background:var(--tag-red-bg); color:var(--tag-red-fg);}
+.proc-done .notif-icon{color:var(--accent);}
+.notif-text{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+.notif-title{font-size:var(--text-sm); color:var(--fg-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.notif-item.is-unread .notif-title{font-weight:var(--font-weight-regular);}
+.notif-body{font-size:var(--text-sm); color:var(--fg-secondary); line-height:1.35; overflow-wrap:anywhere;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;}
+.notif-when{font-size:11px; color:var(--fg-tertiary, var(--fg-secondary));}
+.notif-chevron{flex:none; display:inline-flex; align-self:center; color:var(--fg-tertiary, var(--fg-secondary)); opacity:.6;
+  transition:transform var(--dur-fast, .15s) var(--ease-standard), opacity var(--dur-fast, .15s) var(--ease-standard);}
+.notif-item:hover .notif-chevron{opacity:1;}
+.proc-remove{opacity:0;}
+.notif-item:hover .proc-remove, .notif-link:focus-visible .proc-remove{opacity:1;}
+.notif-more{display:none; justify-content:flex-end; padding:0 var(--space-3) var(--space-2);}
+.notif-item.is-open .notif-title{white-space:normal; overflow-wrap:anywhere;}
+.notif-item.is-open .notif-body{display:block; -webkit-line-clamp:unset; white-space:pre-line;}
+.notif-item.is-open .notif-more{display:flex;}
+.notif-item.is-open .notif-chevron{transform:rotate(180deg); opacity:1;}
+.notif-item.has-stop .notif-link{padding-right:52px;}
+.proc-stop{position:absolute; top:50%; right:var(--space-3); transform:translateY(-50%); width:30px; height:30px; border-radius:var(--radius-sm);
+  color:var(--fg-secondary);}
+.proc-stop:hover{background:var(--tag-red-bg); color:var(--tag-red-fg);}
+.proc-stopped .notif-icon{color:var(--fg-secondary);}
+.notif-item.is-leaving{opacity:0; transform:translateX(12px); transition:opacity .18s var(--ease-standard), transform .18s var(--ease-standard);}
+.proc-bar{position:relative; display:block; height:4px; margin:4px 0 2px; border-radius:2px; background:var(--bg-hover); overflow:hidden;}
+.proc-fill{display:block; height:100%; width:0; background:var(--accent); transition:width .4s var(--ease-standard);}
+.proc-bar.is-indeterminate .proc-fill{width:30%;}
+@media (prefers-reduced-motion: no-preference){
+  .proc-bar.is-indeterminate .proc-fill{animation:toast-bar-slide 1.2s ease-in-out infinite;}
+}
+
+/* The universal header bar (István 2026-12-10): the sidebar button first, the app chip and filter chips inside the search
+   field, the Filters button at its end, and the Filters panel under it. The ribbon itself is unchanged. */
+.page-header-region .page-header-narrow .header-sidebar-btn{position:relative; z-index:1; flex:none; width:34px; height:34px; background:var(--hdr-glass); border-radius:var(--radius-md, 8px); border:0; box-shadow:none; color:var(--hdr-fg);}
+.page-header-region .page-header-narrow .header-sidebar-btn:hover, .page-header-region .page-header-narrow .header-sidebar-btn[aria-pressed="true"]{background:var(--hdr-glass-hover);}
+@media (max-width:720px){.header-sidebar-btn{display:none !important;}}
+.header-bar-search{gap:var(--space-1);}
+/* István 2026-12-12: the search icon comes first, then the app chip and the filter chips, then the typed text. The field's box
+   steps aside (display:contents) so the icon, the chips (also those Captures adds by script) and the input share one row. */
+.header-bar-search .search-field{display:contents;}
+.header-filter-chip{flex:none; display:inline-flex; align-items:center; gap:4px; height:24px; max-width:160px; padding:0 6px 0 9px; border:0; border-radius:12px;
+  font-size:var(--text-xs, 12px); font-weight:var(--font-weight-regular); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer;}
+.header-filter-chip{background:var(--hdr-glass-hover); color:var(--hdr-fg);}
+.header-filter-chip .icon{width:12px; height:12px; opacity:.75;}
+.header-filter-chip:hover .icon{opacity:1;}
+.header-filters-btn{flex:none; display:inline-flex; align-items:center; gap:4px; height:26px; padding:0 9px; border:0; border-radius:13px; background:var(--hdr-glass);
+  color:var(--hdr-fg); font-size:var(--text-xs, 12px); cursor:pointer;}
+.header-filters-btn:hover, .header-filters-btn[aria-expanded="true"], .header-filters-btn.is-on{background:var(--hdr-glass-active, var(--hdr-glass-hover)); filter:brightness(1.15);}
+.header-filters-btn .icon{width:14px; height:14px;}
+@media (max-width:600px){.header-filter-chip{display:none;}}
+.header-filters-panel{position:fixed; z-index:var(--z-overlay-panel); max-height:min(480px, 70vh); overflow-y:auto; padding:var(--space-3); background:var(--bg-elevated);
+  color:var(--fg-primary); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--elevation-3);}
+@media (prefers-reduced-motion: no-preference){.header-filters-panel:not([hidden]){animation:cc-row-in var(--dur-normal) var(--ease-standard) both;}}
+.header-filters-group + .header-filters-group{margin-top:var(--space-3);}
+.header-filters-label{margin-bottom:var(--space-1); font-size:11px; font-weight:var(--font-weight-regular); letter-spacing:.05em; text-transform:uppercase; color:var(--fg-secondary);}
+.header-filters-options{display:flex; flex-wrap:wrap; gap:var(--space-1);}
+a.header-filter-opt{display:inline-flex; align-items:center; text-decoration:none;}
+.header-filter-opt{height:28px; padding:0 var(--space-3); border:1px solid var(--border); border-radius:14px; background:none; color:var(--fg-primary); font-size:var(--text-sm); cursor:pointer;}
+.header-filter-opt:hover{background:var(--bg-hover);}
+.header-filter-opt[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--fg-on-accent);}
+.header-filters-none{margin:var(--space-3) 0 0; font-size:var(--text-sm); color:var(--fg-secondary);}
+.header-filters-foot{display:flex; justify-content:flex-end; margin-top:var(--space-3); padding-top:var(--space-2); border-top:1px solid var(--border);}
+
+/* The same header on the apps with a page of their own (_app_header.html): it sits in the app's layout instead of being fixed. */
+.page-header-region.app-header-region{position:relative; inset:auto; z-index:30; display:block; pointer-events:auto; flex:none;}
+.page-header-region.app-header-region > .page-header-narrow{height:56px; min-height:56px; margin:0; border:0; border-radius:0; padding:0 var(--space-4);
+  gap:var(--space-2); flex-wrap:nowrap;}
+.app-header-region .page-header-narrow-actions{display:flex; flex:1 1 0; min-width:0; align-items:center; gap:var(--space-2);}
+.app-header-region .header-sidebar-btn{position:relative; z-index:1; flex:none; width:34px; height:34px; background:var(--hdr-glass); border-radius:var(--radius-md, 8px); border:0; box-shadow:none; color:var(--hdr-fg);}
+.app-header-region .header-sidebar-btn:hover{background:var(--hdr-glass-hover);}
+.app-header-region .page-header-narrow-actions{gap:var(--space-1);}
+.app-header-region .header-sidebar-btn{margin-right:calc(var(--space-1) - var(--hdr-gap, 8px));}
+@media (max-width:720px){
+  .app-header-region .page-header-narrow-actions{gap:var(--space-1);}
+  .app-header-region .header-bar-search{display:flex; min-width:96px;}
+  .app-header-region .page-header-narrow{padding:0 var(--space-2);}
+}
+/* A phone has its own Back; the room goes to the search. */
+@media (max-width:600px){.app-header-region [data-history-back], .app-header-region [data-history-forward]{display:none !important;}}
+
+/* Every app in the sidebar (István 2026-12-24): each app link shows its icon on the app's own colour (.cd-app-color, ui/kit/kit.css);
+   there is no All apps. On a folded rail only the squares show. */
+.tabbar .app-square{display:inline-flex; align-items:center; justify-content:center; flex:none; width:24px; height:24px; border-radius:7px; font-style:normal;}
+.tabbar .app-square svg{width:15px; height:15px; color:#fff;}
+/* Every sidebar button alike (István 2026-12-26): only the icon, no coloured square behind it, for apps and spaces, as in
+   Curotrack's and Curosound's sidebars. The icon is the quiet text colour; the one lit place turns it to the accent. */
+.tabbar :is(.app-square.cd-app-color, .tab-btn-space .space-square){background:none; color:var(--fg-secondary);}
+.tabbar :is(.app-square, .tab-btn-space .space-square) svg{width:18px; height:18px; color:currentColor;}
+[data-theme="dark"] .tabbar .tab-btn.tab-btn-space .space-square{background:none;}
+.tabbar .tab-btn-space .sidebar-group-initial{font-size:13px;}
+.tabbar :is(.tab-btn-app, .tab-btn-space):hover :is(.app-square, .space-square){color:var(--fg-primary);}
+.tabbar :is(.tab-btn-app, .tab-btn-space).active :is(.app-square, .space-square){color:var(--accent);}
+/* On the rail the square sits in the middle of its highlight (István 2026-12-25): the old tab padding leaned it right and down. */
+@media (min-width:721px){ html:not([data-sidebar-expanded]) .tabbar :is(.tab-btn-app, .tab-btn-space){padding:0; flex-direction:row; justify-content:center; align-items:center;} }
+@media (max-width:720px){ .tabbar .mobile-nav-handle{order:-2;} }
+.settings-field-hint.settings-field-warn{color:var(--warning-fg, #b45309);}
+/* A link inside the header's Filters panel looks like the panel's own options, not like the white buttons on the green header. */
+.page-header-region .page-header-narrow .page-header-narrow-actions .header-filters-panel a.btn.ghost{color:var(--fg-primary); background:none; border:1px solid var(--border); border-radius:14px; height:28px;}
+.page-header-region .page-header-narrow .page-header-narrow-actions .header-filters-panel a.btn.ghost:hover{background:var(--hover-bg, rgba(0,0,0,.05));}
+
+/* The right panel (page frame, 2026-12-12; static/ui/kit/window.js): on a list page (main[data-panel-page]) on a wide screen, an item's
+   view window docks at the right as a full-height side sheet. No scrim: the list stays usable and shrinks to make room. */
+@media (min-width:1100px){
+  :root{--panel-w:420px;}
+  /* Below the page's header bar (56px on a computer), so the header keeps its filter, add and avatar buttons. */
+  #modal-overlay.is-docked{inset:56px 0 0 auto; width:var(--panel-w); padding:0; background:none; display:block;}
+  #modal-overlay.is-docked #modal-dialog{
+    width:100%; min-width:0; max-width:none; height:100%; max-height:none; min-height:0;
+    border-radius:0; box-shadow:none; border:0; border-left:1px solid var(--separator); background:var(--bg-elevated);
+    transform:none; animation:none;
+  }
+  body.panel-docked main{margin-right:var(--panel-w); max-width:none;}
+  .is-panel-open:not(.time-event):not(.month-event-item){background:var(--selected-bg);}
+  .contact-row-wrap.is-panel-open{box-shadow:calc(-1 * var(--page-inset)) 0 0 var(--selected-bg), var(--page-inset) 0 0 var(--selected-bg);}
+  /* An event keeps its own colour when its window is open: a ring and a lift say it is the one. */
+  .time-event.is-panel-open, .month-event-item.is-panel-open{box-shadow:0 0 0 2px var(--selected-ring), var(--elevation-2); z-index:6;}
+  .kanban-card.is-panel-open{outline:2px solid var(--accent); outline-offset:-2px;}
+  /* The panel is phone-narrow, so what lays out in two columns in a centred window stacks as it does on a phone. */
+  #modal-overlay.is-docked .modal-footer{flex-wrap:wrap; row-gap:var(--space-2);}
+  /* A library entry in the panel: static/media.css (end). */
+  /* A calm inspector, part of the page (István 2026-12-12: the panel looked thrown there): the page's own white, no coloured
+     cover strip; the item's icon or avatar sits small beside a plain title that may take two lines. A window keeps its cover. */
+  #modal-overlay.is-docked .detail-header-inner{margin:calc(-1 * var(--space-4)) -44px calc(-1 * var(--space-3)) calc(-1 * var(--space-5)); flex-direction:row; align-items:flex-start; gap:var(--space-3); padding:20px 56px 12px 20px;}
+  #modal-overlay.is-docked .detail-cover{display:none;}
+  #modal-overlay.is-docked .detail-cover-wrap{display:flex;}
+  #modal-overlay.is-docked .detail-header-inner .detail-cover-icon{position:static; transform:none; width:32px; height:32px; border:0; box-shadow:none; background:var(--accent-neutral-subtle); border-radius:var(--radius-sm);}
+  #modal-overlay.is-docked .detail-header-inner .detail-cover-icon.detail-cover-icon-avatar{--avatar-size:36px; width:36px; height:36px; background:none;}
+  #modal-overlay.is-docked .detail-header-inner .detail-cover-icon-avatar .avatar-circle{box-shadow:none;}
+  #modal-overlay.is-docked .detail-header-inner .detail-heading-row,
+  #modal-overlay.is-docked .detail-header-inner:has(.detail-cover) .detail-heading-row{position:static; height:auto; padding:0; flex:1; min-width:0; align-items:center; min-height:32px;}
+  #modal-overlay.is-docked .detail-heading-row h1, #modal-overlay.is-docked .modal-header h1{font-size:var(--text-lg); font-weight:var(--font-weight-strong); color:var(--fg-primary); text-shadow:none;
+    white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.3;}
+  #modal-overlay.is-docked .detail-header-inner .detail-heading-sub{color:var(--fg-secondary);}
+  #modal-overlay.is-docked .detail-heading-row .action-menu-trigger{color:var(--fg-secondary);}
+  #modal-overlay.is-docked .modal-header{border-bottom:0;}
+  #modal-dialog.is-docked-dialog .modal-close, #modal-overlay.is-docked #modal-dialog .modal-close{top:16px; right:12px; background:transparent; color:var(--fg-secondary); border-color:transparent; backdrop-filter:none; -webkit-backdrop-filter:none;}
+  #modal-overlay.is-docked #modal-dialog .modal-close:hover{background:var(--bg-hover); color:var(--fg-primary);}
+  #modal-overlay.is-docked .modal-footer{border-top:1px solid var(--separator); background:var(--bg-elevated);}
+  /* The Explorer's details pane is the same right panel: same width, surface and edge. */
+  .explorer{grid-template-columns:minmax(0, 1fr) var(--panel-w);}
+}
+
+/* A minimal phone header (István 2026-12-12): one row with the search field, Add, More (only where the page has buttons of
+   its own) and the avatar; the bell only while something is unread. An app's own + (Sound, Pineart, Captures) stays on the bar
+   with the others. The app chip, Up and Forward stay on a computer. The
+   page's own buttons open as a row under the bar from More (static/header_bar.js); a page's own ⋯ menu stays on the bar. */
+.header-more-btn{display:none;}
+@media (max-width:720px){
+  .page-header-narrow .page-header-narrow-actions, .page-header-narrow.has-banner .page-header-narrow-actions{display:contents;}
+  .page-header-narrow .page-header-narrow-actions > .explorer-bar{order:1; flex:1 1 0; min-width:0;}
+  .page-header-narrow .page-header-narrow-back, .page-header-narrow .header-bar [data-history-forward]{display:none !important;}
+  .page-header-narrow .header-add, .page-header-narrow .header-add-menu, .page-header-narrow .header-more-btn,
+  .page-header-narrow .header-bell, .page-header-narrow .header-profile,
+  .page-header-narrow .page-header-narrow-actions > .action-menu{order:2;}
+  .page-header-narrow .header-bell:has(.header-bell-count[hidden]){display:none;}
+  .page-header-narrow .header-more-btn{flex:none; display:inline-grid; place-items:center; width:34px; height:34px; color:var(--hdr-fg);}
+  .page-header-narrow.is-more-open .header-more-btn{background:var(--hdr-glass-hover);}
+  .page-header-narrow:not(:has(> .page-header-narrow-actions > :not(.explorer-bar):not(.header-add):not(script):not(.action-menu):not(.bulk-actions-bar):not(.cal-nav-label))) .header-more-btn{display:none;}
+  .page-header-narrow > .spacer{order:3; flex:1 1 100%; height:0; display:none;}
+  .page-header-narrow.is-more-open > .spacer{display:block;}
+  .page-header-narrow .page-header-narrow-actions > :not(.explorer-bar):not(.action-menu):not(.header-add){order:3; margin:2px 0 8px;}
+  .page-header-narrow:not(.is-more-open):not([data-plain]) .page-header-narrow-actions > :not(.explorer-bar):not(.header-add):not(script):not(.action-menu):not(.bulk-actions-bar){display:none !important;}
+  .page-header-narrow .page-header-narrow-actions > .bulk-actions-bar{order:3; flex:1 1 100%;}
+  .page-header-narrow .header-views{order:4;}
+  /* Room to breathe (István 2026-12-12): the bar row sits 10px from the top and, without view tabs, 10px from the bottom; no
+     separator lines under the bar or above the tabs; the avatar loses its ring and matches the 34px buttons beside it. */
+  html main > .page-header-region > .page-header-narrow:has(.header-bar),
+  html main:not(.main-shell):not(.main-calendar) > .page-header-region > .page-header-narrow:has(.header-bar),
+  html main > .page-header-region > .page-header-narrow.has-banner:has(.header-bar){padding-top:10px; padding-bottom:10px; row-gap:6px; border-bottom:0;}
+  html main > .page-header-region > .page-header-narrow:has(.header-bar):has(.header-views),
+  html main:not(.main-shell):not(.main-calendar) > .page-header-region > .page-header-narrow:has(.header-bar):has(.header-views){padding-bottom:0;}
+  .page-header-narrow .header-views, .page-header-narrow.has-banner .header-views{border-top:0;}
+  .page-header-narrow .header-profile-trigger.action-menu-trigger{width:34px; height:34px; border:0;}
+  /* A plain header (a note's page, Settings: their 5.5 look): Back at the left, the page's buttons, Add and the avatar at the right. */
+  .page-header-narrow[data-plain] .page-header-narrow-back{display:inline-grid !important; order:0;}
+  .page-header-narrow[data-plain] > .spacer{display:block; order:1; flex:1 1 auto; height:auto;}
+  .page-header-narrow[data-plain] .page-header-narrow-actions > *{order:2; margin:0;}
+  .page-header-narrow[data-plain] .header-add, .page-header-narrow[data-plain] .header-add-menu, .page-header-narrow[data-plain] .header-bell,
+  .page-header-narrow[data-plain] .header-profile{order:3;}
+  /* Where More is there anyway, the page's own ⋯ waits behind it too, so the bar never shows two of them. */
+  .page-header-narrow:has(> .page-header-narrow-actions > :not(.explorer-bar):not(.header-add):not(script):not(.action-menu):not(.bulk-actions-bar):not(.cal-nav-label)) .page-header-narrow-actions > .action-menu{order:3; margin:2px 0 8px;}
+  .page-header-narrow:not(.is-more-open):not([data-plain]):has(> .page-header-narrow-actions > :not(.explorer-bar):not(.header-add):not(script):not(.action-menu):not(.bulk-actions-bar):not(.cal-nav-label)) .page-header-narrow-actions > .action-menu{display:none !important;}
+}
+
+
+/* Accounts in the page frame (2026-12-12): the health score is one quiet line beside the list's heading. */
+.accounts-health-inline{display:inline-flex; align-items:center; gap:var(--space-2); margin-left:var(--space-2);}
+.accounts-health-inline .accounts-health-bar{width:96px; margin:0;}
+.accounts-health-inline .accounts-health-text{white-space:nowrap;}
+
+/* The web apps keep their own sidebar (István 2026-12-12). On a phone every one opens it as a drawer from the header's sidebar
+   button (István 2026-12-24), and Pineart keeps its Add button on the bar. */
+@media (max-width:720px){
+  .app-header-region .page-header-narrow .header-sidebar-btn{display:inline-grid !important; place-items:center; order:0; margin-right:0;}
+  .app-header-region.pa-hdr .page-header-narrow:not(.is-more-open) .page-header-narrow-actions > .pa-add.pa-add{display:inline-grid !important; order:2; margin:0;}
+}
+
+/* The Explorer's folder tree in the right column, above the details (István 2026-12-12): no tree in the main sidebar. */
+.explorer-side{grid-area:info; display:flex; flex-direction:column; min-height:0; min-width:0;}
+main.explorer-page .explorer-side{border-left:1px solid var(--separator); background:var(--bg-elevated);}
+/* Its details open like every side panel (kit "Side panel", István 2026-12-22): a 40px icon or picture beside the name, the
+   rows in a soft grey card. A picture keeps its large preview above the name. */
+@media (min-width:901px){
+  .explorer-side .explorer-info-body{display:grid; grid-template-columns:40px minmax(0, 1fr); column-gap:var(--space-3); align-items:center; align-content:start;}
+  .explorer-side .explorer-info-body > *{grid-column:1 / -1; min-width:0;}
+  .explorer-side .explorer-info-art:not(.explorer-info-picture){grid-column:1; width:40px; height:40px; padding:0; margin:0 0 var(--space-3); display:grid; place-items:center;
+    overflow:hidden; border-radius:var(--radius-md, 8px); background:var(--bg-secondary);}
+  .explorer-side .explorer-info-art:not(.explorer-info-picture) .icon{width:20px; height:20px;}
+  .explorer-side .explorer-info-art:not(.explorer-info-picture) img{width:100%; height:100%; max-height:none; object-fit:cover; border-radius:0; box-shadow:none;}
+  .explorer-side .explorer-info-art .explorer-avatar-xl{width:40px; height:40px; font-size:16px;}
+  .explorer-side .explorer-info-art:not(.explorer-info-picture) + .explorer-info-title{grid-column:2; margin:0 0 var(--space-3); font-size:var(--text-base); text-align:left;}
+}
+main.explorer-page .explorer-side > .explorer-info{grid-area:auto; flex:1 1 auto; min-height:0; overflow-y:auto; border-left:0; background:none;}
+.explorer-side-tree{flex:0 1 auto; max-height:55%; overflow-y:auto; padding:var(--space-3) var(--space-2) var(--space-2); border-bottom:1px solid var(--separator);}
+.explorer-side-tree .sidebar-explorer-tree{display:block; padding:0;}
+.explorer-side-heading{margin:0 var(--space-2) var(--space-1); font-size:var(--text-xs); font-weight:var(--font-weight-regular); letter-spacing:.04em; text-transform:uppercase; color:var(--fg-tertiary);}
+html[data-explorer-info-hidden] .explorer-side{display:none;}
+@media (max-width:760px){
+  .explorer-side-tree{display:none;}
+  main.explorer-page .explorer-side{border-left:0; border-top:1px solid var(--separator);}
+}
+
+/* Easier filters (István 2026-12-12): each group is a row, its name at the left and its choices beside it; the foot clears,
+   searches everything instead or closes. */
+.header-filters-group{display:grid; grid-template-columns:88px minmax(0, 1fr); align-items:start; column-gap:var(--space-3);}
+.header-filters-group .header-filters-label{margin:6px 0 0; text-transform:none; letter-spacing:0; font-size:var(--text-sm); color:var(--fg-tertiary);}
+.header-filters-foot{align-items:center; gap:var(--space-2);}
+.header-filters-foot .spacer{flex:1;}
+@media (max-width:520px){
+  .header-filters-group{grid-template-columns:minmax(0, 1fr);}
+  .header-filters-group .header-filters-label{margin:0 0 var(--space-1);}
+}
+.page-header-region .page-header-narrow .page-header-narrow-actions .header-filters-panel .header-filters-foot .btn{color:var(--fg-primary); background:none; border:1px solid transparent; height:30px;}
+.page-header-region .page-header-narrow .page-header-narrow-actions .header-filters-panel .header-filters-foot .btn:hover{background:var(--hover-bg, var(--bg-secondary));}
+.page-header-region .page-header-narrow .page-header-narrow-actions .header-filters-panel .header-filters-foot .btn.primary{color:var(--fg-on-accent); background:var(--accent);}
+/* The bell's panel must sit above the phone's second header row (the views tabs). */
+.header-bell:has(.header-bell-pop:not([hidden])){z-index:var(--z-overlay-panel, 60);}
+/* The right sidebar's header button and its drag edge (right_sidebar.js, István 2026-12-12), Notebook and Explorer. */
+.page-header-region .page-header-narrow .header-rsb-btn{position:relative; z-index:1; flex:none; width:34px; height:34px; background:var(--hdr-glass); border-radius:var(--radius-md, 8px); border:0; box-shadow:none; color:var(--hdr-fg);}
+.page-header-region .page-header-narrow .header-rsb-btn:hover, .page-header-region .page-header-narrow .header-rsb-btn[aria-pressed="true"]{background:var(--hdr-glass-hover);}
+@media (max-width:1099px){.header-rsb-btn:not([data-rsb-overlay]){display:none !important;}}  /* an overlay panel (Academic) keeps its button: it is the way to open it */
+.rsb-handle{position:absolute; top:0; bottom:0; left:-4px; width:8px; z-index:3; cursor:col-resize; touch-action:none;}
+.rsb-handle::after{content:""; position:absolute; top:0; bottom:0; left:3px; width:2px; background:transparent; transition:background var(--dur-fast) var(--ease-standard);}
+.rsb-handle:hover::after, .rsb-handle:focus-visible::after, html.is-rsb-resizing .rsb-handle::after{background:var(--accent);}
+.rsb-handle:focus-visible{outline:none;}
+html.is-rsb-resizing, html.is-rsb-resizing *{cursor:col-resize !important; user-select:none;}
+main.explorer-page .explorer-side{position:relative;}
+.explorer{grid-template-columns:minmax(0, 1fr) var(--rsb-w, var(--side-w, 420px));}
+html[data-rsb-hidden] .explorer{grid-template-columns:minmax(0, 1fr) 0;}
+html[data-rsb-hidden] .explorer-side{display:none;}
+@media (max-width:1180px){.explorer, html[data-rsb-hidden] .explorer{grid-template-columns:minmax(0, 1fr);} .explorer-side > .rsb-handle{display:none;} html[data-rsb-hidden] .explorer-side{display:flex;}}
+
+/* --------------------------------------------------------------------- */
+/* Sidebar motion (2026-12-12): every sidebar and side panel opens and closes with one motion, --dur-panel and --ease-panel
+   (tokens.css). Fixed sidebars (the main one, Pineart's, Captures') move themselves while the page beside them glides
+   with a transform (ui/motion.js), so a long page never re-lays out on every frame. Side panels inside a grid (Notebook and
+   Explorer right sidebars, Documents panels, Sound's sidebar) open and close their column. The docked right panel
+   slides in from the right and out again (ui/kit/window.js). The global reduced-motion rule above turns all of it off. */
+@media (min-width:721px){
+  .tabbar, html[data-sidebar-expanded] .tabbar{transition:width var(--dur-panel) var(--ease-panel);}
+  /* While it grows, names stay on one line instead of wrapping in the narrow rail for a moment. */
+  html.is-sidebar-sliding .tab-btn span, html.is-sidebar-sliding .sidebar-section-label{white-space:nowrap;}
+}
+.nbp.nbp-with-tree, .explorer, .dd, .mk, .pl, body.snd{transition:grid-template-columns var(--dur-panel) var(--ease-panel);}
+html.is-rsb-resizing .nbp, html.is-rsb-resizing .explorer{transition:none;}
+@media (min-width:1100px){
+  #modal-overlay.is-docked:not(.is-open){opacity:1; transition:visibility 0s linear var(--dur-panel);}
+  #modal-overlay.is-docked #modal-dialog{transition:none;}  /* it slides as a whole; its width never animates from a window's */
+}
+/* A closing window or panel takes no clicks while it fades. */
+.modal-overlay:not(.is-open){pointer-events:none;}
+
+/* Long lists (2026-12-12): rows below the fold are laid out and painted only when they scroll near, so a page with
+   hundreds of contacts, tasks or notes opens and resizes as fast as a short one. Menus open outside the row (app.js), so
+   nothing is cut off. The size is each row's own height, remembered once drawn. */
+.contact-list > .contact-row-wrap{content-visibility:auto; contain-intrinsic-size:auto 52px;}
+.task-list > .task-row{contain-intrinsic-size:auto 43px;}
+.nbp-list > li{content-visibility:auto; contain-intrinsic-size:auto 43px;}
+.modal-overlay.is-undocking, .modal-overlay.is-undocking .modal{transition:none !important;}
+
+/* Pictures from Pineart in a picture field (ui/kit/pictures.js): a search field and a grid, in place under a window's
+   field or in a window of its own. */
+.pa-pick{display:flex; flex-direction:column; gap:var(--space-2); min-width:0;}
+.pa-pick-inline{grid-column:1 / -1; margin-top:var(--space-2); padding:var(--space-3); border:1px solid var(--border); border-radius:var(--radius-control);}
+.pa-pick-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:8px; max-height:min(320px, 45vh); overflow-y:auto; padding:2px;}
+.modal-body > .pa-pick .pa-pick-grid{max-height:min(560px, 60vh);}
+.pa-pick-item{aspect-ratio:1; padding:0; border:0; border-radius:var(--radius-control); overflow:hidden; background:var(--bg-secondary); cursor:pointer;}
+.pa-pick-item img{width:100%; height:100%; object-fit:cover; display:block;}
+.pa-pick-item:hover, .pa-pick-item:focus-visible{outline:2px solid var(--accent); outline-offset:1px;}
+.pa-pick-item:disabled{opacity:.5; cursor:progress;}
+.pa-pick-end{grid-column:1 / -1; height:1px;}
+.pa-pick-note{margin:0; color:var(--fg-secondary); font-size:var(--text-sm);}
+
+/* The drop overlay a page shows while files are dragged over it (ui/kit/fields.js cd-page-drop): Sound, Plack, Pineart, Captures. */
+.page-drop{position:fixed; inset:0; z-index:90; display:grid; place-items:center; background:color-mix(in srgb, var(--bg-primary) 72%, transparent); pointer-events:none;}
+.page-drop[hidden]{display:none;}
+.page-drop-card{display:flex; flex-direction:column; align-items:center; gap:var(--space-2); padding:var(--space-6) var(--space-8); border:2px dashed var(--accent); border-radius:var(--radius-lg, 16px); background:var(--bg-elevated); box-shadow:var(--elevation-2);}
+.page-drop-card .icon{width:32px; height:32px; color:var(--accent);}
+.page-drop-card span{color:var(--fg-secondary); font-size:var(--text-sm);}
+
+/* The save sign on a row edited in place (ui/kit/rows.js cd.saving; ui/kit/rows.js uses it too, István 2026-12-17):
+   a quiet spinner while the server answers, then a small tick and "Saved" that fade after a moment. */
+.vi-v{position:relative;}
+.vi-state{margin-left:auto; display:inline-flex; align-items:center; gap:4px; font-size:var(--text-xs, 12px); color:var(--fg-tertiary); white-space:nowrap; pointer-events:none;}
+.vi-state:empty{display:none;}
+.vi-v.is-saving .vi-display{opacity:.6;}
+.vi-v.is-saved .vi-state{color:var(--accent); animation:cc-saved-fade 1.4s var(--ease-standard) forwards;}
+.vi-v.is-saved .vi-state .icon{width:14px; height:14px;}
+.vi-spinner{width:12px; height:12px; border-radius:50%; border:1.5px solid currentColor; border-right-color:transparent; animation:cc-spin .7s linear infinite;}
+@keyframes cc-saved-fade{0%, 70%{opacity:1;} 100%{opacity:0;}}
+@media (prefers-reduced-motion: reduce){ .vi-spinner{animation:none;} .vi-v.is-saved .vi-state{animation:none;} }
+.vi-v.is-editing > .vi-state{display:none;}
+
+/* Contacts: an organisation has a square face, a person a round one (canon 12). */
+.avatar-circle.avatar-square{border-radius:var(--radius-sm);}
+.contacts-org-offer{display:flex; align-items:center; gap:var(--space-3); max-width:760px; margin:var(--space-4) auto 0; padding:var(--space-2) var(--space-3); color:var(--fg-secondary); font-size:var(--text-sm);}
+.contacts-org-offer > span{flex:1; min-width:0;}
+/* An organisation's logo in a phone window's header sits small and quiet, like the icon badges, not as a big ringed face. */
+@media (max-width:720px){
+  .detail-header-inner .detail-cover-icon.detail-cover-icon-avatar:has(.avatar-square){--avatar-size:36px; top:50%; transform:translateY(-50%);}
+  .detail-cover-icon-avatar .avatar-square{box-shadow:none; font-size:var(--text-sm);}
+  .detail-header-inner:has(.avatar-square) .detail-heading-row{padding-left:calc(var(--space-4) + 36px + var(--space-3));}
+}
+/* A contact's References fold: the sections inside keep the line between them midway, since their rows are 44 px with the text centred. */
+.contact-refs{margin-top:var(--space-4);}
+.contact-refs-count{color:var(--fg-tertiary); font-weight:normal; margin-left:var(--space-1);}
+.contact-refs > .detail-section:first-of-type{margin-top:var(--space-2);}
+.contact-refs > .detail-section + .detail-section{margin-top:var(--space-1);}
+
+/* Finance windows (finance_account_view.html, finance_transaction_view.html). They open from the Finance pages, the Explorer and
+   search, so their look is here and not in finance.css. An account's colour comes in as --fin-c. */
+.fin-dot{display:inline-block; flex:none; width:8px; height:8px; border-radius:50%; background:var(--fin-c, var(--fg-tertiary)); vertical-align:middle;}
+/* The account panel (windows keep one text size, so the balance is bold, not bigger): balance and a year's line on top, then its rows, then its latest transactions with the balance after each. */
+.fin-panel-head{display:flex; flex-direction:column; gap:var(--space-2); margin-bottom:var(--space-3);}
+.fin-panel-balance{display:flex; flex-direction:column;}
+.fin-panel-label{color:var(--fg-secondary); font-size:var(--text-sm);}
+.fin-panel-head .fin-panel-amount{font-weight:var(--font-weight-regular); font-variant-numeric:tabular-nums;}
+.fin-chart{width:100%; height:96px; fill:none; stroke:var(--fin-c, var(--accent)); stroke-width:2; stroke-linejoin:round; vector-effect:non-scaling-stroke;}
+.fin-chart polyline{vector-effect:non-scaling-stroke;}
+.fin-chart-axis{display:flex; justify-content:space-between; color:var(--fg-tertiary); font-size:var(--text-xs); margin-top:-4px;}
+.fin-ledger-row{display:flex; align-items:center; gap:var(--space-3); padding:var(--space-2); border-radius:var(--radius-md); color:inherit; text-decoration:none;}
+.fin-ledger-row:hover{background:var(--row-hover); text-decoration:none;}
+.fin-ledger-main{flex:1 1 auto; min-width:0; display:flex; flex-direction:column;}
+.fin-ledger-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.fin-ledger-sub{color:var(--fg-secondary); font-size:var(--text-xs);}
+.fin-ledger-amt, .fin-ledger-after{flex:none; font-variant-numeric:tabular-nums; text-align:right;}
+.fin-ledger-amt{min-width:84px;}
+.fin-ledger-amt.is-in{color:var(--tag-green-fg);}
+.fin-ledger-after{min-width:84px; color:var(--fg-tertiary); font-size:var(--text-sm);}
+.fin-ledger-none{color:var(--fg-secondary); padding:var(--space-2); margin:0;}
+
+/* Rows that belong to one kind: a transfer's "Arrives as" only between two currencies; a correction has no tag; an account's
+   Goal only for savings, Credit limit only for credit cards. */
+.finance-txn-grid:not([data-two-currencies]) .finance-fx-only{display:none;}
+.finance-txn-grid[data-txn-type="adjustment"] .finance-plain-only{display:none;}
+.finance-account-grid:not([data-acct-type="savings"]) .fin-savings-only{display:none;}
+.finance-account-grid:not([data-acct-type="credit_card"]) .fin-credit-only{display:none;}
+
+/* View windows (István 2026-12-21): the rows sit in soft cards under small titles, in the centred window, the right panel and on a
+   phone. `.vi-rows` and a section's body are the cards; rows inside a section share its card. A card with no shown row hides. */
+:is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) :is(.vi-rows, .detail-section-body){background:var(--bg-secondary); border-radius:var(--radius-lg); padding:0 var(--space-3); margin:0 0 var(--space-3);}
+:is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) :is(.vi-rows .vi-rows, .detail-section-body .vi-rows, .vi-rows .detail-section-body){background:none; border-radius:0; padding:0; margin:0;}
+:is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) .detail-section-body:not(:has(.vi-rows, .vi-links, .fin-ledger-row)){padding:var(--space-3);}
+:is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) .detail-section, :is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) .detail-section + .detail-section{margin:0; padding:0; border:0;}
+:is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) .detail-section-head{margin:0; padding:var(--space-3) var(--space-1) var(--space-2); text-transform:uppercase; letter-spacing:.05em; font-size:var(--text-xs, 12px) !important; font-weight:var(--font-weight-regular); color:var(--fg-tertiary);}
+:is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) .detail-section-head a{margin-left:auto; text-transform:none; letter-spacing:0; font-weight:var(--font-weight-regular);}
+:is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) .vi-row:last-child, :is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) .vi-link:last-child{border-bottom:0;}
+:is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) .vf-add-detail{margin:0 var(--space-1) var(--space-2);}
+:is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) :is(.vi-rows, .vi-group):has(.vi-row):not(:has(.vi-row:not(.is-unset, [hidden]), :not(.is-unset) > .vf-add)){display:none;}
+:is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) .vi-row.is-unset{display:none;}
+:is([data-modal-kind="view"], [data-modal-kind="new"], [data-modal-kind="action"]) :is(.dtr, .work-session-rows):not(:last-child) > .vi-row:last-child{border-bottom:1px solid var(--separator);}
+/* New windows: View's cards and rows for something that does not exist yet, 560px wide and as tall as their content. */
+.modal[data-modal-kind="new"]{max-width:560px; min-height:0;}
+/* A task or an event with what comes next beside it: the form gives the height, the list scrolls in it. */
+.modal[data-modal-kind="new"].is-wide{max-width:920px;}
+.modal[data-modal-kind="new"] .modal-split-side{position:relative; min-height:320px;}
+.modal[data-modal-kind="new"] .modal-split-side > .modal-split-body{position:absolute; inset:40px 0 0 var(--space-4); overflow-y:auto;}
+.modal[data-modal-kind="new"] .modal-split-side .qa-row{flex:none;}
+.vf-row .avatar-upload-row, .vf-row .avatar-upload-row :is(.avatar, .avatar-circle, img){width:32px; height:32px; font-size:var(--text-sm);}
+.vf-row .avatar-upload-row{margin:2px 0;}
+.vf-inline:has(> [data-acc-add-field]){flex-wrap:nowrap;}
+.accounts-field .vf-inline{flex-wrap:nowrap; align-items:flex-start;}
+.accounts-field .vf-inline:not(:has(textarea)){align-items:center;}
+.accounts-field .vf-inline > .field{flex:1 1 auto;}
+.vi-row.teach-count{grid-template-columns:minmax(0,1fr) 96px;}
+.vf-inline textarea#teaching-names{min-height:8lh !important;}
+.vf-inline .field > label.switch-row:last-child:not(:first-child){position:static; height:auto; overflow:visible; clip:auto;}
+@media (max-width:720px){
+  .modal[data-modal-kind="new"] .modal-split-side{min-height:0;}
+  .modal[data-modal-kind="new"] .modal-split-side > .modal-split-body{position:static;}
+}
+[data-modal-kind="new"] .modal-body{padding-bottom:var(--space-3);}
+/* A web app's list button in an open row: quiet, as the hub's own pickers. */
+.vf-row .vf-inline :is(.snd-select, .plk-select){width:auto; min-width:0; min-height:30px; height:auto; padding:0; border:0; background:none; box-shadow:none; justify-content:flex-start; gap:var(--space-1); font-weight:var(--font-weight-regular);}
+.vf-row .vf-inline :is(.snd-select, .plk-select) > .icon:last-child{opacity:.45;}
+:is(.vf-row, .parts-panel) .vf-inline > :is(input, textarea){flex:1 1 auto; min-width:0; padding:0; border:0; background:none; box-shadow:none;}
+.vf-row .vf-inline > [hidden]{display:none;}
+/* A text editor in a row: its label stands by the first line. */
+.vf-row.is-open:has(.vf-inline .md-field) > .vi-k{align-self:start; min-height:30px;}
+/* A list whose items are a few rows each (a vault type's fields): a stronger line between two items. */
+.vf-list-item + .vf-list-item, .vf-list-row + .vf-list-item, .vf-list-item + .vf-list-row{border-top:1px solid var(--border-default);}
+/* Action windows: one to five inputs, each under its label, and the action's own word. 440px, 560px for a table or many fields. */
+.modal:is([data-modal-kind="action"], [data-modal-kind="question"]){max-width:440px; min-width:0; min-height:0;}
+.modal:is([data-modal-kind="action"], [data-modal-kind="question"])[data-size="medium"]{max-width:560px;}
+:is([data-modal-kind="action"], [data-modal-kind="find"]) .modal-body > :last-child, [data-modal-kind="action"] form > :last-child{margin-bottom:0;}
+[data-modal-kind="action"] .modal-body > form + .modal-sentence, [data-modal-kind="action"] form > .modal-sentence:last-child{margin-top:var(--space-3); color:var(--fg-secondary);}
+[data-modal-kind="action"] .modal-body > .modal-sentence:has(+ :not(.modal-sentence)){margin-bottom:var(--space-3);}
+.field-more{display:block; width:fit-content; margin-top:var(--space-1); color:var(--accent); font-size:var(--text-sm);}
+/* The welcome window (welcome.html): a centred hero, then the plugins as Settings, Plugins lists them. */
+.welcome-hero{display:flex; flex-direction:column; align-items:center; text-align:center; gap:var(--space-1); padding:var(--space-2) 0 var(--space-4);}
+.welcome-logo{width:56px; height:56px; border-radius:14px; box-shadow:var(--elevation-2); margin-bottom:var(--space-2);}
+.welcome-title{margin:0;} /* windows keep one text size (M6): the logo carries the hero */
+.welcome-lead{margin:0; color:var(--fg-secondary);}
+/* Question windows: one sentence; its answers are the footer's buttons, the red one last. */
+[data-modal-kind="question"] .modal-sentence{margin:0;}
+[data-modal-kind="question"] .modal-footer{flex-wrap:wrap;}
+/* Find windows: the few inputs or filters at the left, the search and what it found at the right; under each other on a phone. */
+.modal[data-modal-kind="find"]{max-width:560px; min-width:0; min-height:0;}
+.modal[data-modal-kind="find"][data-size="large"]{width:880px; max-width:calc(100vw - 2 * var(--space-5)); min-height:min(60vh, 520px);}
+.find-cols, [data-modal-kind="find"] .modal-split{display:grid; grid-template-columns:minmax(0, 300px) minmax(0, 1fr); gap:var(--space-5); align-items:start;}
+.find-cols > :first-child, [data-modal-kind="find"] .modal-split-side{padding:0 var(--space-5) 0 0; border-left:0; border-right:1px solid var(--separator); align-self:stretch; min-width:0;}
+.find-cols > :nth-child(2){min-width:0;}
+[data-modal-kind="find"] .modal-split-side{order:-1;}
+[data-modal-kind="find"] .modal-split.is-collapsed{grid-template-columns:auto minmax(0, 1fr);}
+[data-modal-kind="find"] .modal-split.is-collapsed .modal-split-side{padding-right:var(--space-2);}
+[data-modal-kind="find"] .modal-split:not(.is-collapsed) .modal-split-toggle .icon{transform:rotate(180deg);}
+[data-modal-kind="find"] .modal-split.is-collapsed .modal-split-toggle .icon{transform:none;}
+/* A script's Find window: the inputs, then the buttons that search. */
+.find-side{display:flex; flex-direction:column; gap:var(--space-3);}
+.find-side .field{margin:0;}
+.find-side-go{display:flex; flex-wrap:wrap; gap:var(--space-2);}
+.find-search cd-search-field{display:flex;}
+.find-search cd-search-field input{width:100%;}
+.find-none{margin:0; color:var(--fg-tertiary); font-size:var(--text-sm);}
+.find-list{display:flex; flex-direction:column; gap:2px;}
+.find-hit{position:relative; display:flex; align-items:center; gap:var(--space-3); padding:var(--space-2) var(--space-3); border-radius:var(--radius-md); cursor:pointer;}
+.find-hit:hover{background:var(--row-hover);}
+.find-hit:has(:checked){background:var(--selected-bg);}
+.find-hit:has(:focus-visible){outline:2px solid var(--accent); outline-offset:-2px;}
+.find-hit > input{position:absolute; opacity:0; pointer-events:none;}
+.find-hit > .icon{flex:none; color:var(--accent); visibility:hidden;}
+.find-hit:has(:checked) > .icon{visibility:visible;}
+.find-hit.is-off{opacity:.55; cursor:default;}
+.find-hit-text{display:flex; flex-direction:column; flex:1; min-width:0;}
+.find-hit-title{font-weight:var(--font-weight-regular);}
+.find-hit-sub{color:var(--fg-secondary); font-size:var(--text-sm);}
+/* Reader windows: a text, a picture or a film, 880px or the full screen. */
+[data-modal-kind="reader"] .btn-split:has([data-iv="save-copy"]:disabled){display:none;} /* nothing to save yet */
+.modal[data-modal-kind="reader"]{width:880px; max-width:calc(100vw - 2 * var(--space-5));}
+@media (max-width:720px){
+  .modal:is([data-modal-kind="action"], [data-modal-kind="question"], [data-modal-kind="find"], [data-modal-kind="reader"]), .modal[data-modal-kind="find"][data-size="large"]{width:100%; max-width:100%; min-height:0;}
+  [data-modal-kind="question"][data-size="medium"] .modal-footer{flex-direction:column; align-items:stretch;} /* three answers: one under the other, Cancel last */
+  [data-modal-kind="question"][data-size="medium"] .modal-footer .btn{width:100%; justify-content:center;}
+  [data-modal-kind="question"][data-size="medium"] .modal-footer .spacer{display:none;}
+  [data-modal-kind="question"][data-size="medium"] .modal-footer [data-modal-cancel]{order:1;}
+  .modal-footer > :last-child{margin-left:auto;} /* a wrapped row keeps the filled button at the right */
+  .find-cols, [data-modal-kind="find"] :is(.modal-split, .modal-split.is-collapsed){grid-template-columns:minmax(0, 1fr); gap:var(--space-3);}
+  .find-cols > :first-child, [data-modal-kind="find"] :is(.modal-split-side, .modal-split.is-collapsed .modal-split-side){padding:0 0 var(--space-3); border-right:0; border-top:0; border-bottom:1px solid var(--separator);}
+  [data-modal-kind="find"] .modal-split:not(.is-collapsed) .modal-split-toggle .icon{transform:rotate(-90deg);}
+  [data-modal-kind="find"] .modal-split.is-collapsed .modal-split-toggle .icon{transform:rotate(90deg);}
+}
+/* The Add window (ui/kit/add.js): details left, search right; one column on a phone. */
+.modal[data-modal-kind="add"]{width:min(960px, calc(100vw - 32px)); max-width:none;}
+[data-modal-kind="add"] :is([hidden], .modal-footer [hidden]){display:none;}
+[data-modal-kind="add"] .vi-rows{border-radius:var(--radius-lg); background:var(--bg-secondary); padding:0 var(--space-3);}
+[data-modal-kind="add"] .vi-row:last-child{border-bottom:0;}
+.add-bare{display:flex; width:fit-content; margin:var(--space-2) auto 0;}
+cd-uploads.has-files ~ .add-bare{display:none;}
+.add-hit .cell-tag{padding:0; background:none; color:var(--accent); font-weight:var(--font-weight-regular);}
+.add-cols{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:var(--space-5); align-items:start;}
+.add-cols.is-album{grid-template-columns:minmax(0, 1.3fr) minmax(0, 1fr);}
+.add-details, .add-find{display:flex; flex-direction:column; gap:var(--space-2); min-width:0;}
+.add-more{align-self:flex-start;}
+.add-find > .settings-window-title{margin-bottom:0;}
+.add-find cd-search-field{display:flex;}
+.add-find cd-search-field input{width:100%;}
+.add-hits{display:flex; flex-direction:column; gap:2px; max-height:56vh; overflow-y:auto;}
+.add-hit{display:flex; align-items:center; gap:var(--space-3); width:100%; padding:var(--space-2); border:0; border-radius:var(--radius-md); background:none; color:inherit; font:inherit; text-align:left; cursor:pointer;}
+.add-hit:hover{background:var(--row-hover);}
+.add-hit.is-picked{background:var(--selected-bg);}
+.add-hit > .icon{flex:none; color:var(--accent); visibility:hidden;}
+.add-hit.is-picked > .icon{visibility:visible;}
+.add-hit-cover{position:relative; display:grid; place-items:center; flex:none; width:40px; height:60px; border-radius:var(--radius-sm); overflow:hidden; background:var(--bg-secondary); color:var(--fg-tertiary);}
+.add-hit-cover img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
+.add-hit-text{display:flex; flex-direction:column; align-items:flex-start; gap:2px; flex:1; min-width:0;}
+.add-hit-title, .add-hit-sub{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.add-hit-sub{color:var(--fg-secondary); font-size:var(--text-sm);}
+.add-note{margin:var(--space-2); color:var(--fg-secondary); font-size:var(--text-sm);}
+.add-cols .add-pick{max-width:100%; min-height:0; justify-content:flex-start; margin:0; padding-inline:0; font-weight:var(--font-weight-regular);}
+.add-cols .add-pick:hover{background:none;}
+.add-pick > span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+@media (max-width:720px){.modal[data-modal-kind="add"]{width:100%;} .add-cols, .add-cols.is-album{grid-template-columns:minmax(0, 1fr);} .add-hits{max-height:none;}}
+/* The Upload window (ui/kit/upload.js): a drop zone, then one row a file; the bar runs under the file being sent. */
+.modal[data-modal-kind="upload"]{max-width:440px; min-height:0;}
+cd-uploads{display:block;}
+cd-uploads > :is(cd-upload, cd-picture)[hidden], [data-modal-kind="upload"] .modal-footer [hidden]{display:none;}
+cd-uploads.has-files .upload-zone{padding-block:var(--space-3); margin-bottom:var(--space-3);} /* once files are listed, the list leads */
+cd-uploads.has-files .upload-zone-formats{display:none;}
+[data-modal-kind="upload"] .vi-rows{border-radius:var(--radius-lg); background:var(--bg-secondary); padding:0 var(--space-3);}
+.vi-row.upload-row{grid-template-columns:auto minmax(0, 1fr) auto; column-gap:var(--space-2); padding:var(--space-1) 0;}
+.vi-row.upload-row:last-child{border-bottom:0;}
+.upload-row:has(> .icon-btn:not([hidden])){grid-template-columns:auto minmax(0, 1fr) auto auto;}
+cd-uploads.is-over + .vi-group{display:none;}
+cd-uploads + .vi-group{margin-top:var(--space-4);}
+.upload-folder{margin-bottom:var(--space-3);}
+.upload-row-icon{display:inline-flex; color:var(--fg-tertiary);}
+.upload-row-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.upload-row-note{color:var(--fg-tertiary); font-size:var(--text-sm); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.upload-row-why, .upload-row-bar{grid-column:2 / -1;}
+.upload-row-why{padding-bottom:var(--space-1); font-size:var(--text-sm); color:var(--fg-secondary);}
+.upload-row.is-failed .upload-row-why{color:var(--tag-red-fg);}
+.upload-row-icon:has(canvas){width:28px; height:28px; align-items:center; justify-content:center;}
+.upload-row-thumb{max-width:100%; max-height:100%; border-radius:var(--radius-xs, 4px);}
+.upload-row.is-big .upload-row-icon:has(canvas){width:96px; height:auto; max-height:96px;}
+.upload-row.is-big .upload-row-thumb{max-height:96px;}
+.upload-row:has(> .icon-btn + .icon-btn:not([hidden])){grid-template-columns:auto minmax(0, 1fr) auto auto auto;}
+.upload-row.is-failed .upload-row-icon{color:var(--tag-red-fg);}
+.upload-row.is-done .upload-row-icon{color:var(--accent);}
+.upload-row-bar{display:block; height:4px; border-radius:var(--radius-pill); background:var(--separator); overflow:hidden;}
+.upload-row-bar > span{display:block; height:100%; width:0; background:var(--accent); transition:width .15s linear;}
+.upload-row [hidden]{display:none;}
+
+/* A day or a time is picked, never typed (István, 2026-12-22): its box is read-only and opens its menu, so it shows no caret. */
+.dtf-input[readonly]{cursor:pointer; caret-color:transparent; user-select:none;}
+/* A number is typed, with no spinner arrows: only an input that opens a menu has an arrow. */
+input[type=number]{-moz-appearance:textfield; appearance:textfield;}
+input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
+
+/* A value of several parts is a group of rows, one input each (István, 2026-12-22): the group adds no box of its own. */
+.vf-rows-group{display:contents;}
+.vf-rows-group > .vi-row[hidden]{display:none;}
+.vf-rows-group > .vf-add{display:inline-flex; margin:4px 0 8px;}
+
+/* The calendar panel's tabs keep the segmented look on a phone too (the phone rule above turns segments into a column). */
+@media (max-width:560px){
+  .cal-panel .seg-btn.cal-panel-tab{display:inline-flex; border:0; border-radius:20px; background:none; padding:6px 6px; text-align:center;}
+  .cal-panel .seg-btn.cal-panel-tab.active{background:var(--bg-elevated); box-shadow:var(--elevation-1);}
+}
+
+/* The calendar's Today in the header (Up's place, István 2026-12-22): dimmed while now is on screen, still pressable to scroll to the hour. */
+.header-bar .header-today.is-current{opacity:.45;}
+.header-bar .header-today.is-current:hover{opacity:.8;}
+
+/* Selected things (István 2026-12-22): clearly visible, light and dark, without bold. One pair of tokens for every selected
+   row, item, day and option; it is mixed from the theme's own accent and surface, so it is opaque. */
+:root, [data-theme], body{
+  --selected-bg:color-mix(in srgb, var(--accent) 18%, var(--bg-base));
+  --selected-ring:var(--accent);
+}
+
+/* The hours picked for a new event or time, kept while its window is open (static/calendar.js openNew): a block for an event,
+   the kind's line for time. */
+.schedule-ghost.is-pending{z-index:5;}
+.schedule-ghost.is-pending.is-time{left:0; right:auto; width:var(--ta-hit); background:none; border:0; border-left:3px solid var(--k, var(--selected-ring)); border-radius:2px;}
+.schedule-ghost.ta-work{--k:var(--cal-bg-blue);}
+.schedule-ghost.ta-leisure{--k:var(--cal-bg-green);}
+.schedule-ghost.ta-sleep{--k:var(--cal-bg-violet);}
+.schedule-ghost.ta-transport{--k:var(--fg-tertiary);}
+
+/* Sleep and Transport look apart from Work and Leisure's line (István 2026-12-22, "the same shape like normal events"): a block
+   shaped as an event, laid out with the events (routers/calendar.py SHADE_KINDS), in its kind's light tone, a moon or a bus by
+   the name and the hours below; short ones on one line. A click opens it, a drag moves it, its edges stretch it. */
+.time-alloc.ta-sleep, .time-alloc.ta-transport{border-radius:6px; z-index:3; cursor:grab; overflow:hidden; container-type:normal;
+  background:color-mix(in srgb, var(--k) 20%, var(--bg-base));}
+.time-alloc.ta-transport{--k:var(--fg-tertiary); background:color-mix(in srgb, var(--fg-tertiary) 16%, var(--bg-base));}
+.time-alloc.ta-sleep::before, .time-alloc.ta-transport::before{display:none;}
+.time-alloc.ta-sleep:hover, .time-alloc.ta-transport:hover{filter:brightness(.97);}
+.ta-card{display:block; padding:3px 6px; font-size:var(--text-xs); line-height:1.3; color:var(--fg-primary); pointer-events:none;}
+.ta-card-name, .ta-card-time{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.ta-card-time{font-size:10.5px; color:var(--fg-secondary);}
+.ta-card .icon{width:11px; height:11px; vertical-align:-1px;}
+.ta-card.is-short{display:flex; gap:6px; align-items:baseline;}
+.ta-card.is-short .ta-card-name{flex:0 1 auto; min-width:0;}
+.ta-card.is-short .ta-card-time{flex:0 1000 auto; min-width:0;}
+.time-col.is-past .time-alloc.ta-sleep, .time-col.is-past .time-alloc.ta-transport{opacity:.55;}
+.cal-panel-time-name .icon{width:13px; height:13px; vertical-align:-2px; color:var(--k);}
+.cal-panel-time.ta-transport .cal-panel-time-name .icon{color:var(--fg-secondary);}
+/* Nothing on the grid touches (István 2026-12-22, "some spacing could go a long way"): each block keeps a 2px clear edge all
+   round, drawn as a transparent border its colour does not fill, so back-to-back events and side-by-side ones show a gap while
+   their times and the drag maths stay exact. */
+.time-event, .time-alloc.ta-sleep, .time-alloc.ta-transport{border:2px solid transparent; background-clip:padding-box; border-radius:8px;}
+.time-event{box-shadow:none;}
+.time-event.is-short, .ta-card.is-short{padding-top:0; padding-bottom:0; align-items:baseline; line-height:16px; height:100%;}
+.ta-card.is-short{padding-left:6px; padding-right:6px;}
+/* ---- Rows with several answers or long words (tags, people, reminders, a place): István 2026-12-22 ----
+   One layout before and after the click (M13), and the same first line as every one-line row: each line is 28px, the first
+   one centred 22px down the row as a one-line row's words are, more lines wrap below at the same x, the label and the chevron
+   stay on the first line. Before: _view_rows.html .vf-wrap; after: the open choice's .ms-summary (choice.js list() and pills). */
+.vf-row .vf-editor .field:has(.multiselect:is(.ms-pill-summary:not([mode="single"]):not([data-ms-mode="single"]), .ms-wraps, .where-pick)){flex:1 1 auto; min-width:0; width:100%;}
+.vf-row .vf-inline .multiselect:is(.ms-pill-summary:not([mode="single"]):not([data-ms-mode="single"]), .ms-wraps, .where-pick){width:100%;}
+:is(.vf-row, .parts-panel) .vf-inline :is(.ms-pill-summary:not([mode="single"]):not([data-ms-mode="single"]), .ms-wraps, .where-pick):not(.is-blank) > .multiselect-trigger{width:100% !important; height:auto; align-items:flex-start;}
+.vf-row > .vf-v > .vf-display:has(> .vf-wrap){display:flex; align-items:flex-start; flex-wrap:nowrap; width:100%;}
+.vf-row > .vf-v:has(> .vf-display > .vf-wrap){padding-top:0; padding-bottom:0; padding-right:0;}
+.vf-row:is(:has(> .vf-v > .vf-display > .vf-wrap), :has(.vf-inline :is(.ms-pill-summary, .ms-wraps, .where-pick):not(.is-blank))){align-items:start;}
+.vf-row:is(:has(> .vf-v > .vf-display > .vf-wrap), :has(.vf-inline :is(.ms-pill-summary, .ms-wraps, .where-pick):not(.is-blank))) > .vi-k{min-height:43px; padding:0;}
+/* the lines */
+.vf-wrap, .vf-row .vf-inline :is(.ms-pill-summary, .ms-wraps, .where-pick):not(.is-blank) .ms-summary{display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; padding:8px 0 7px; flex:1 1 auto; min-width:0; line-height:28px !important; white-space:normal; overflow:visible; text-overflow:clip; text-align:left;}
+:is(.vf-wrap, .ms-summary) > *{margin:0 !important;}
+:is(.vf-wrap, .ms-summary) > :is(.ms-item, .ms-person, cd-pill){height:28px; display:inline-flex; align-items:center;}
+:is(.vf-wrap, .ms-summary) > .cell-tag, :is(.vf-wrap, .ms-summary) > cd-pill > .cell-tag{margin:1px 0 !important; line-height:normal;}
+:is(.vf-wrap, .ms-summary) > .ms-item{white-space:nowrap;}
+.vf-wrap:is(.is-words), .vf-row .vf-inline :is(.ms-wraps, .where-pick):not(.is-blank) .ms-summary{gap:0 0.27em;} /* a space between words, so a list wraps where the same words as a sentence would */
+.vf-wrap.is-place > .vi-text, .vf-row .vf-inline .where-pick:not(.is-blank) .ms-summary{overflow-wrap:anywhere; min-width:0;}
+/* the chevron: the right of the first line */
+.vf-display:has(> .vf-wrap) > .vf-chev, .vf-row .vf-inline :is(.ms-pill-summary, .ms-wraps, .where-pick):not(.is-blank) > .multiselect-trigger .filter-caret{align-self:flex-start; margin:13.5px 0 0 4px !important;}
+/* People: only their faces in the row, 28px, the name on hover; the names are in the menu (_contacts_row.html, vf_people). */
+.ms-person{display:inline-flex; align-items:center; gap:6px; min-width:0;}
+.ms-person .avatar-circle{width:20px; height:20px; font-size:11px; flex:none;}
+:is(.vf-wrap, .ms-summary) > .ms-person > span:not(.avatar-circle){display:none;}
+:is(.vf-wrap, .ms-summary) > .ms-person .avatar-circle{width:28px; height:28px; font-size:13px;}
+.vf-wrap.is-people, .vf-row .vf-inline .ms-pill-summary .ms-summary:has(> .ms-person){gap:4px;}
+.ms-glyph{display:inline-flex; align-items:center; gap:6px;}
+/* The Where menu: a contact's address is a quiet second line, cut to the menu's width. */
+.multiselect-panel.where-panel{width:min(340px, calc(100vw - 24px)); max-height:min(420px, 60vh); overflow-y:auto;}
+.where-panel .multiselect-option{flex-wrap:wrap;}
+.where-panel .ms-option-sub{flex-basis:100%; margin-left:28px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left;}
+/* A day and time in an open row keeps the colour of its words before the click (M13). */
+.vf-row .vf-inline .dtf .dtf-input{color:inherit;}
+/* A one-answer row whose words run long (Repeats on a phone): the same lines as above, the words wrap below the first line and
+   the chevron stays at its end, before and after the click. A value that is a link (an organization) lines up the same way. */
+.vf-row:has(> .vf-editor .multiselect):has(> .vf-v > .vf-display > :is(.vi-text, .vi-empty, a) + .vf-chev), .vf-row:has(.vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select):not(.where-pick)){align-items:start;}
+.vf-row:has(> .vf-editor .multiselect):has(> .vf-v > .vf-display > :is(.vi-text, .vi-empty, a) + .vf-chev) > .vi-k, .vf-row:has(.vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select):not(.where-pick)) > .vi-k{min-height:43px; padding:0;}
+.vf-row:has(> .vf-editor .multiselect) > .vf-v:has(> .vf-display > :is(.vi-text, .vi-empty, a) + .vf-chev){padding-top:0; padding-bottom:0; padding-right:0;}
+.vf-row:has(> .vf-editor .multiselect) > .vf-v > .vf-display:has(> :is(.vi-text, .vi-empty, a) + .vf-chev){display:flex; align-items:flex-start; flex-wrap:nowrap;}
+.vf-row:has(> .vf-editor .multiselect) .vf-display > :is(.vi-text, .vi-empty, a):has(+ .vf-chev), .vf-row .vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select) .ms-summary{padding:8px 0 7px; line-height:28px !important; white-space:normal !important; overflow:visible; text-overflow:clip; text-align:left; min-width:0; overflow-wrap:anywhere;}
+.vf-row:has(> .vf-editor .multiselect) .vf-display > :is(.vi-text, .vi-empty, a) + .vf-chev, .vf-row .vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select) > .multiselect-trigger .filter-caret{align-self:flex-start; margin:13.5px 0 0 4px !important;}
+.vf-row .vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"], .recurrence-ends-select) > .multiselect-trigger{height:auto; align-items:flex-start; max-width:100%;}
+/* An empty many-answer row (Tags with none yet) keeps "Add tags" on the line of its label once clicked (SM-1). */
+.vf-row .vf-inline .multiselect.is-blank:not([data-ms-mode="single"]):not([mode="single"]) > .multiselect-trigger{min-height:43px !important; align-items:center;}
+
+/* A one-answer row whose answer is a pill (a book's Status): the pill keeps its size and sits on the first line, the chevron
+   right after it, before and after the click (M13). */
+.vf-row:has(> .vf-editor .multiselect:is([mode="single"], [data-ms-mode="single"])):has(> .vf-v > .vf-display > :is(.cell-tag, cd-pill) + .vf-chev){align-items:start;}
+.vf-row:has(> .vf-editor .multiselect:is([mode="single"], [data-ms-mode="single"])):has(> .vf-v > .vf-display > :is(.cell-tag, cd-pill) + .vf-chev) > .vi-k{min-height:43px; padding:0;}
+.vf-row:has(> .vf-editor .multiselect:is([mode="single"], [data-ms-mode="single"])) > .vf-v:has(> .vf-display > :is(.cell-tag, cd-pill) + .vf-chev){padding-top:0; padding-bottom:0; padding-right:0;}
+.vf-row:has(> .vf-editor .multiselect:is([mode="single"], [data-ms-mode="single"])) > .vf-v > .vf-display:has(> .cell-tag + .vf-chev){display:flex; align-items:flex-start; flex-wrap:nowrap;}
+.vf-row:has(> .vf-editor .multiselect:is([mode="single"], [data-ms-mode="single"])) > .vf-v > .vf-display > :is(.cell-tag, cd-pill):has(+ .vf-chev){margin-top:9px !important; line-height:normal;}
+.vf-row > .vf-v > .vf-display > cd-pill:has(+ .vf-chev){display:block;}
+.vf-row:has(> .vf-editor .multiselect:is([mode="single"], [data-ms-mode="single"])) > .vf-v > .vf-display > :is(.cell-tag, cd-pill) + .vf-chev{align-self:flex-start; margin:13.5px 0 0 4px !important;}
+.vf-row .vf-inline .multiselect:is([data-ms-mode="single"], [mode="single"]) .ms-summary > :is(.cell-tag, .pill-static){display:inline-flex; align-items:center; line-height:normal; vertical-align:top; margin:1px 0 !important;}
+
+/* ---- The description box (Notes, Description: every window, István 2026-12-22) ----
+   Closed and open are the same height for the same text (M13): the same padding, line height and space between paragraphs and
+   list items, whether the Markdown is shown (.vf-v) or edited (.md-field .tiptap). Open, it grows line by line as you write and
+   shrinks as you delete, with no scrollbar of its own until 60% of the window's height; past that it scrolls. */
+/* A book's title: the same line height as its input, so its words do not move on the click. */
+.vf-row .vf-v .entry-title{line-height:normal;}
+.vf-row-wide.vf-row-text.is-open{padding-bottom:0;}
+.vf-row-wide.vf-row-text.is-open > .vf-v{display:none;}
+.vf-row-wide.vf-row-text > .vf-inline{padding:5px 0;}
+.vf-row-text :is(.vf-v, .vf-inline .md-field) :is(p, ul, ol, blockquote, pre, h1, h2, h3, h4){margin:0 0 0.5em !important;}
+.vf-row-text :is(.vf-v, .vf-inline .md-field) :is(p, ul, ol, blockquote, pre, h1, h2, h3, h4):last-child{margin-bottom:0 !important;}
+.vf-row-text :is(.vf-v, .vf-inline .md-field) :is(ul, ol){padding-left:20px;}
+.vf-row-text :is(.vf-v, .vf-inline .md-field) li{margin:0 !important;}
+.vf-row-text :is(.vf-v, .vf-inline .md-field) li > p{margin:0 !important;}
+.vf-row-text :is(.vf-v, .vf-inline .md-field) :is(p, li){line-height:1.55;}
+.vf-row-text .vf-inline .md-field{--nb-min-height:1.55em; min-height:0; padding:0; border:0;} /* through the variable: the editor's own rule (notebook_tiptap.css) names an id, so a plain min-height here lost and every box stood three lines high */
+.vf-row-text .vf-inline .md-field .tiptap{min-height:1.55em; height:auto; max-height:60vh; overflow-y:auto; padding:0; margin:0;}
+
+/* ---- Pictures from Pineart (ui/kit/pictures.js): a scrolling list in columns, each picture whole in its own shape (between
+   0.7 and 1.4), a fixed 10px gap, two columns on a phone and more on a wider screen. The rows are 4px and pictures.js gives
+   each picture the span its height needs. One click or tap picks. ---- */
+.pic-deck{display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); grid-auto-rows:4px; column-gap:10px; row-gap:0; align-items:start; overflow-y:auto; overscroll-behavior:contain; padding:2px;}
+.pic-deck > .pic-card{display:block; position:relative; width:100%; aspect-ratio:var(--ar, 1); margin:0; padding:0; border:0; border-radius:var(--radius-control); overflow:hidden; cursor:pointer; background:var(--c, var(--bg-secondary));}
+.pic-deck > .pic-card img{width:100%; height:100%; object-fit:cover; display:block;}
+.pic-deck > .pic-card:hover{filter:brightness(1.06);}
+.pic-deck > .pic-card:focus-visible{outline:2px solid var(--accent); outline-offset:-2px;}
+.pic-deck > .pic-card:disabled{opacity:.5; cursor:progress;}
+.pic-deck > :is(.pa-pick-end, [data-picker-more]){grid-column:1 / -1; grid-row-end:span 10; align-self:start;}
+.pic-deck > .pa-pick-end{grid-row-end:span 1;}
+/* Time set aside reads clearly (István 2026-12-22, "the text isn't readable"): its words take a deep shade of the kind's colour
+   in a light theme and a light one in a dark theme (its tag text colour: the kind's colour mixed into the main text colour), and the small hours
+   use the secondary text colour, so every theme reaches 4.5:1 against what is behind. A past day stays faded like
+   everything else in it. */
+.time-alloc .ta-label{color:color-mix(in srgb, var(--kt, var(--fg-secondary)) 65%, var(--fg-primary));}
+.time-alloc.ta-work{--kt:var(--tag-blue-fg);}
+.time-alloc.ta-leisure{--kt:var(--tag-green-fg);}
+.time-alloc.ta-sleep{--kt:var(--tag-violet-fg);}
+.ta-card-time{color:color-mix(in srgb, var(--fg-secondary) 55%, var(--fg-primary));}
+.cal-panel-time-hours, .cal-panel-time-count{color:var(--fg-secondary);}
+
+/* Side panels (kit "Side panel", István 2026-12-22): every right sidebar touches the header bar and is --side-w wide. */
+@media (min-width:1100px){
+  .nbp-with-tree > .nbp-side.cd-side{margin-top:calc(-1 * var(--space-4)); background:var(--bg-elevated);}
+  .dd:has(> .dd-inspector.cd-side){margin-top:calc(-1 * var(--space-4));}
+}
+/* The Calendar's panel width and fold: .cal-home (Academic's panel, 2026-12-27). */
+
+/* Home's views (István 2026-12-26): each space's tab carries its colour as a dot; a space's view opens with its tags as chips. */
+.sec-grid.sec-grid-one{grid-template-columns:minmax(0, 1fr); max-width:760px;}
+.sec-grid.sec-grid-one .sec-col:nth-child(1){grid-column:1;}
+/* Smarter Home (István 2026-12-26): "N more" and "N earlier today" rows, Overdue's count, the moment line with its quiet actions. */
+.sec-count{display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 7px; margin-left:4px; border-radius:11px; background:var(--tag-red-bg); color:var(--tag-red-fg); font-size:var(--text-sm); letter-spacing:0; vertical-align:middle;}
+.sec-more{color:var(--fg-tertiary); text-decoration:none; cursor:pointer; list-style:none; font-size:var(--text-sm);}
+.sec-more > svg{width:16px; flex:none; margin:0 5px;}
+.sec-more:hover{color:var(--fg-primary);}
+.sec-earlier > summary::-webkit-details-marker{display:none;}
+.sec-earlier > summary > svg{transition:transform var(--dur-fast) var(--ease-standard);}
+.sec-earlier[open] > summary > svg{transform:rotate(90deg);}
+.sec-earlier .sec-row:not(summary){opacity:.7;}
+.sec-day{color:var(--fg-tertiary); font-size:var(--text-sm); margin-right:4px; white-space:nowrap;}
+.sec-lead-avatar .avatar-circle, .sec-lead-avatar img{width:24px; height:24px; min-width:24px; font-size:11px;}
+.sec-moment{margin:0 0 var(--space-6); padding:0 0 var(--space-5); border-bottom:1px solid var(--border-subtle, var(--border));}
+.sec-moment > p{max-width:760px;}
+.sec-actions-foot{margin-top:var(--space-6);}
+.sec-moment-link{color:inherit; text-decoration:none;}
+.sec-moment-link:hover{text-decoration:underline; text-underline-offset:4px;}
+/* Never three columns (István 2026-12-26): with a window docked at the right, Home's sections stack in one column beside it. */
+body.panel-docked .sec-grid{grid-template-columns:minmax(0, 1fr);}
+body.panel-docked .sec-col:nth-child(2){grid-column:1;}
+/* A narrow phone shows the line, not its buttons. */
+@media (max-width:480px){ .sec-moment:not(.sec-moment-empty):not(.sec-moment-space_empty) .sec-actions, .sec-actions-foot{display:none;} }
+.sec-moment:only-child{border-bottom:0;}
+.sec-moment-text{margin:0; font-size:calc(var(--text-xl) + 6px); color:var(--fg-primary); letter-spacing:-0.3px;}
+.sec-moment-sub, .sec-moment-next{margin:var(--space-1) 0 0; color:var(--fg-secondary);}
+.sec-moment-next a{color:inherit; text-decoration:underline; text-decoration-color:var(--border); text-underline-offset:3px;}
+.sec-moment-next a:hover{color:var(--fg-primary);}
+.sec-actions{display:flex; flex-wrap:wrap; gap:6px; margin-top:var(--space-4);}
+.sec-action{display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 14px; border:0; border-radius:16px; background:var(--bg-hover, rgba(0,0,0,.05)); color:var(--fg-secondary); font:inherit; font-size:var(--text-sm); text-decoration:none; white-space:nowrap; cursor:pointer; transition:background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);}
+.sec-action svg{width:15px; height:15px;}
+.sec-action:hover{color:var(--fg-primary); background:var(--accent-neutral-subtle-strong, rgba(0,0,0,.09));}
+/* The Explorer's drag-box (static/explorer.js): a box dragged from empty space picks the items it touches. */
+.explorer-marquee{position:fixed; z-index:50; pointer-events:none; border:1px solid var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); border-radius:3px;}
+body.is-marquee, body.is-marquee *{user-select:none; cursor:default;}
+.sidebar-allday-time{flex:none; color:var(--fg-tertiary); font-size:var(--text-xs); font-variant-numeric:tabular-nums;}
+a.sidebar-allday-head{text-decoration:none;}
+a.sidebar-allday-head:hover{color:var(--fg-primary);}
+/* The Calendar panel's month and today (_calendar_side_top.html, István 2026-12-27). */
+.cal-side-top{display:flex; flex-direction:column; gap:var(--space-4);}
+.cal-side-month-head{display:flex; align-items:center; gap:var(--space-1); margin-bottom:var(--space-1);}
+.cal-side-month-title{flex:1; min-width:0; color:var(--fg-primary); text-decoration:none;}
+.cal-side-month-title:hover{text-decoration:none; color:var(--accent);}
+.cal-side-step{width:28px; height:28px;}
+.cal-side-days{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; text-align:center;}
+.cal-side-wd{font-size:var(--text-2xs); color:var(--fg-tertiary); text-transform:uppercase; padding-bottom:2px;}
+.cal-side-day{display:grid; place-items:center; height:28px; border-radius:var(--radius-sm, 6px); color:var(--fg-primary); font-size:var(--text-sm);
+  font-variant-numeric:tabular-nums; text-decoration:none;}
+.cal-side-day:hover{text-decoration:none; background:var(--bg-hover);}
+.cal-side-day.is-out{color:var(--fg-tertiary);}
+.cal-side-day.is-anchor{background:var(--accent-neutral-subtle);}
+.cal-side-day.is-today{background:var(--accent); color:var(--fg-on-accent, #fff);}
+.cal-side-counts{display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-3); margin-top:var(--space-1); color:var(--fg-secondary); font-size:var(--text-sm);}
+.cal-side-counts a{color:inherit; text-decoration:none;}
+.cal-side-counts a:hover{color:var(--fg-primary);}
+@media (max-width:720px){ .cal-side-top{display:none;} }

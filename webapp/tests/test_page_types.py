@@ -47,14 +47,6 @@ class TestStorage:
         assert db.effective_label_config(conn, "Old")["page_type"] == "sections"
         assert db.effective_label_config(conn, "Plain")["page_type"] == "sections"
 
-    def test_migration_sets_old_page_types_back_to_sections(self, conn):
-        db.upsert_label_config(conn, {"name": "Gym"})
-        conn.execute("UPDATE label_config SET page_type = 'dashboard' WHERE name = 'Gym'")
-        db.ensure_group(conn, "Uni")
-        conn.execute("UPDATE label_groups SET page_type = 'secretariat' WHERE name = 'Uni'")
-        db.migrate_label_page_type(conn)
-        assert db.get_label_config(conn, "Gym")["page_type"] == "sections"
-        assert db.get_group(conn, "Uni")["page_type"] == "sections"
 
     def test_a_space_is_sections_and_the_other_page_types_are_gone(self, conn):
         db.ensure_group(conn, "Uni")

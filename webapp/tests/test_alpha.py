@@ -1,12 +1,12 @@
-"""α, the user's own volume (István 2026-12-17): Home moves into it once, any file goes anywhere in it, and a book, song or photo
+"""α, the user's own volume (István 2026-12-17): any file goes anywhere in it, and a book, song or photo
 put in it goes to its app with Add to Plack, Sound or Photos."""
 
-import json
 
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db, explorer_files, files_tree, main, syncthing_service, volumes
+from src.plugins.curosound import music
+from src import db, explorer_files, files_tree, main, volumes
 
 
 @pytest.fixture
@@ -19,67 +19,6 @@ def client(monkeypatch, tmp_path):
         c.alpha = c.root / "Collections" / "Notes"
         c.db = tmp_path / "c.sqlite"
         yield c
-
-
-def test_home_moves_into_alpha_keeping_its_paths_and_a_record(client):
-    home = client.root / "Home"
-    (home / "Documents" / "Thesis").mkdir(parents=True)
-    (home / "Documents" / "Thesis" / "draft.txt").write_text("draft")
-    (home / "Downloads").mkdir()
-    (home / "Downloads" / "photo.png").write_bytes(b"x")
-    client.alpha.mkdir(parents=True, exist_ok=True)
-    (client.alpha / "Documents").mkdir(exist_ok=True)
-    (client.alpha / "Documents" / "Old.document.json").write_text("{}")
-    (client.alpha / "photo.png").write_text("α's own")
-    with db.connect(client.db) as conn:
-        files_tree.sync(conn)
-    assert not home.exists()
-    assert (client.alpha / "Documents" / "Thesis" / "draft.txt").read_text() == "draft"  # same place inside the volume
-    assert (client.alpha / "Documents" / "Old.document.json").is_file() and (client.alpha / "Downloads" / "photo.png").is_file()
-    record = next((client.root / "System").glob("alpha-move-*.json"))
-    assert {"from": "Home/Downloads", "to": "Collections/Notes/Downloads"} in json.loads(record.read_text())
-
-
-def test_a_name_taken_in_alpha_gets_home_in_it(client):
-    (client.root / "Home").mkdir(parents=True)
-    (client.root / "Home" / "plan.txt").write_text("from Home")
-    client.alpha.mkdir(parents=True, exist_ok=True)
-    (client.alpha / "plan.txt").write_text("from α")
-    with db.connect(client.db) as conn:
-        files_tree.sync(conn)
-    assert (client.alpha / "plan.txt").read_text() == "from α" and (client.alpha / "plan (Home).txt").read_text() == "from Home"
-
-
-def test_home_waits_while_syncthing_should_run_but_does_not_answer(client, monkeypatch):
-    (client.root / "Home").mkdir(parents=True)
-    (client.root / "Home" / "a.txt").write_text("a")
-
-    def silent(conn):
-        raise syncthing_service.SyncthingError("Syncthing is not running")
-
-    monkeypatch.setattr(syncthing_service, "home_folder", silent)
-    with db.connect(client.db) as conn:
-        assert files_tree.migrate_home(conn, client.root) == []
-    assert (client.root / "Home" / "a.txt").is_file()
-
-
-def test_syncthing_home_folder_is_paused_then_syncs_alpha(client, monkeypatch):
-    calls = []
-    folder = {"id": syncthing_service.HOME_ID, "path": str(client.root / "Home"), "devices": [{"deviceID": "PC"}]}
-    monkeypatch.setattr(syncthing_service, "home_folder", lambda conn: folder)
-
-    def fake(conn, method, path, body=None):
-        calls.append((method, path, body))
-        return [folder] if path == "/rest/config/folders" else None
-
-    monkeypatch.setattr(syncthing_service, "_call", fake)
-    (client.root / "Home").mkdir(parents=True)
-    (client.root / "Home" / "a.txt").write_text("a")
-    with db.connect(client.db) as conn:
-        files_tree.migrate_home(conn, client.root)
-    patches = [c[2] for c in calls if c[0] == "PATCH"]
-    assert patches[0] == {"paused": True} and patches[-1]["path"].endswith("Collections/Notes") and patches[-1]["paused"] is False
-    assert (client.alpha / ".stfolder").is_dir() and (client.alpha / "a.txt").is_file()
 
 
 def test_old_home_paths_find_their_files_in_alpha(client):
@@ -96,7 +35,7 @@ def test_any_file_but_songs_and_films_goes_anywhere_in_alpha_and_the_apps_folder
     for name in ("setup.exe", "paper.pdf", "song.lrc"):
         r = client.post("/explorer/files/upload", data={"path": "Collections/Notes/Documents"}, files={"files": (name, b"x")}, headers={"X-Requested-With": "fetch"})
         assert r.status_code == 200, r.text
-    for name, app in (("song.mp3", "Sound (Music, Import)"), ("film.MP4", "Curotrack (Films, Import)"), ("live.flac", "Sound")):  # D33
+    for name, app in (("song.mp3", "Music (Import)"), ("film.MP4", "Tracker (Films, Import)"), ("live.flac", "Music")):  # D33
         r = client.post("/explorer/files/upload", data={"path": "Collections/Notes/Documents"}, files={"files": (name, b"x")}, headers={"X-Requested-With": "fetch"})
         assert r.status_code == 400 and app in r.json()["error"] and not (client.alpha / "Documents" / name).exists()
     names = [n["name"] for n in client.get("/explorer/tree.json", params={"path": "Collections/Notes"}).json()["nodes"]]
@@ -108,14 +47,14 @@ def test_a_song_in_alpha_goes_to_sound_and_a_note_cannot(client):
         files_tree.sync(conn)
     (client.alpha / "song.mp3").write_bytes(b"ID3")
     page = client.get("/explorer", params={"folder": "files:Collections/Notes"}).text
-    assert 'data-send="Sound"' in page  # its menu then offers "Add to Sound" (static/explorer.js)
-    done = client.post("/explorer/files/send", json={"path": "Collections/Notes/song.mp3", "app": "Sound"})
-    assert done.status_code == 200 and done.json()["message"] == "Added to Sound"
-    assert (client.root / "Collections" / "Music" / "song.mp3").is_file() and not (client.alpha / "song.mp3").exists()
-    refused = client.post("/explorer/files/send", json={"path": "Collections/Notes/Documents", "app": "Sound"})
+    assert 'data-send="Music"' in page  # its menu then offers "Add to Curosound" (static/explorer.js)
+    done = client.post("/explorer/files/send", json={"path": "Collections/Notes/song.mp3", "app": "Music"})
+    assert done.status_code == 200 and done.json()["message"] == "Added to Music"
+    assert (music.place() / "song.mp3").is_file() and not (client.alpha / "song.mp3").exists()  # into Curosound's own folder (MG-6)
+    refused = client.post("/explorer/files/send", json={"path": "Collections/Notes/Documents", "app": "Music"})
     assert refused.status_code == 400
     (client.alpha / "cat.png").write_bytes(b"x")
-    assert client.post("/explorer/files/send", json={"path": "Collections/Notes/cat.png", "app": "Sound"}).status_code == 400
+    assert client.post("/explorer/files/send", json={"path": "Collections/Notes/cat.png", "app": "Music"}).status_code == 400
 
 
 def test_a_note_made_in_a_folder_of_alpha_starts_there(client):
@@ -128,7 +67,8 @@ def test_a_note_made_in_a_folder_of_alpha_starts_there(client):
 
 
 def test_a_notes_space_follows_its_tags(client):
-    from src import notebook_props, tags
+    from src.plugins.curonotes import props as notebook_props
+    from src import tags
 
     with db.connect(client.db) as conn:
         tags.add_tag(conn, "History", space="Teaching")

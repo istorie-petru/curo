@@ -88,7 +88,7 @@ _BASE_KWARGS = dict(
     website_type=[], website_url=[],
     address_type=[], address_po_box=[], address_extended=[], address_street=[],
     address_city=[], address_region=[], address_postal_code=[], address_country=[],
-    birthday="", tags="", notes="", photo=None,
+    birthday="", notes="", photo=None,
 )
 
 

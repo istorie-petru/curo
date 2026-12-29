@@ -16,7 +16,8 @@ import uuid
 from datetime import timedelta
 from typing import Any
 
-from . import api_service, clock, db, duplicate, event_series, modules, tags, university_plan, validation
+from . import api_service, clock, db, duplicate, event_series, modules, tags, validation
+from .plugins.curodemic import university_plan
 from .api_write import EditError
 
 TASK_STATUSES = ["active", "in_progress", "waiting", "done", "archived"]
@@ -227,7 +228,7 @@ def save_event(conn: sqlite3.Connection, *, uid: str = "", fields: dict[str, Any
         if not is_class and "location" in fields:
             university_plan.set_exam_location(conn, uid, base.get("location") or "")
     if is_class and moved:
-        from . import university_attendance
+        from .plugins.curodemic import university_attendance
 
         university_attendance.move_class(conn, uid, start, end)
     return api_service.get_event(conn, base["uid"])

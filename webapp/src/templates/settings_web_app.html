@@ -28,7 +28,7 @@
 {% call section_row('', id='feeds') %}{{ _("Feeds") }}{% endcall %}
 <div class="card">
     {{ menu_row('Feeds followed', f.sources ~ (' feed' if f.sources == 1 else ' feeds'),
-                [{'label': _('Open Curocast'), 'icon': 'rss', 'href': '/curocast'}, {'label': _('Import OPML'), 'icon': 'upload', 'href': '/settings/feeds/import', 'modal': true},
+                [{'label': _('Open Feeds'), 'icon': 'rss', 'href': '/curocast'}, {'label': _('Import OPML'), 'icon': 'upload', 'href': '/settings/feeds/import', 'modal': true},
                  {'label': _('Export OPML'), 'icon': 'download', 'href': '/settings/feeds/export.opml'}], 'Feeds actions', icon_name='rss') }}
     {{ select_row('/settings/feeds/new', 'feeds-keep-form', 'keep_limit', 'Articles kept', 'Older ones go, saved ones stay; each feed can change it', f.keep_items, f.keep, icon_name='archive') }}
     {{ select_row('/settings/feeds/new', 'feeds-importance-form', 'importance', 'Importance', '', f.importance_items, f.importance, icon_name='flag') }}

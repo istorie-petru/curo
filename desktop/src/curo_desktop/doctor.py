@@ -69,7 +69,7 @@ def _server_date(server: str):
 
 def check_server(cfg: config.Config) -> list[Check]:
     if not cfg.paired:
-        return [("warn", "Not connected to a Curo server")]
+        return [("warn", "Not connected to a Curodesk server")]
     from .api import ApiError, AuthError, Unreachable, connect
 
     out: list[Check] = []
@@ -113,17 +113,17 @@ def check_folders(cfg: config.Config) -> list[Check]:
         return [("fail", "Syncthing is not installed")]
     st = Syncthing()
     if st.running():
-        out.append(("ok", f"Curo's Syncthing running (ports {GUI_PORT}, {SYNC_PORT})"))
+        out.append(("ok", f"Curodesk's Syncthing running (ports {GUI_PORT}, {SYNC_PORT})"))
     else:
         busy = [p for p in (GUI_PORT, SYNC_PORT) if not _port_free(p)]
         out.append(("warn", f"Port {', '.join(map(str, busy))} is taken by another program") if busy else
-                   ("ok", "Curo's Syncthing stopped (starts with folder sync)"))
+                   ("ok", "Curodesk's Syncthing stopped (starts with folder sync)"))
     for row in folders.status(st) if st.running() else []:
         level = "ok" if row.get("state") in ("synced", "syncing", "Up to date") or "Syncing" in str(row.get("state")) else "warn"
         out.append((level, f"{row.get('label', row.get('kind'))}: {row.get('state')}"))
     free = shutil.disk_usage(folders.sync_disk())
     pct = 100 * free.free / free.total
-    out.append(("ok" if pct > cfg.disk_warn_percent else "warn", f"{free.free / 1e9:.1f} GB free where Curo syncs ({pct:.0f}%)"))
+    out.append(("ok" if pct > cfg.disk_warn_percent else "warn", f"{free.free / 1e9:.1f} GB free where Curodesk syncs ({pct:.0f}%)"))
     return out
 
 
@@ -177,7 +177,7 @@ def text(results: list[tuple[str, list[Check]]] | None = None) -> str:
     """The report as plain text, for the terminal and the clipboard."""
     results = run() if results is None else results
     mark = {"ok": "✓", "warn": "!", "fail": "✗"}
-    lines = [f"Curo {__version__}, {datetime.now().isoformat(timespec='seconds')}"]
+    lines = [f"Curodesk {__version__}, {datetime.now().isoformat(timespec='seconds')}"]
     for name, checks in results:
         lines.append(name)
         lines += [f"  {mark[level]} {msg}" for level, msg in checks]

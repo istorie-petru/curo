@@ -122,7 +122,7 @@ object Extras {
     /** Fills what the song lacks; returns false when the server could not be asked, so a round of [backfill] stops there. */
     suspend fun fill(context: Context, client: CurodavClient, store: MusicStore, track: Track): Boolean {
         if (!lyricsFile(store, track).exists()) {
-            try { keepLyrics(store, track, client.api.musicLyrics(track.id.toString(), again = false).kept()) }
+            try { keepLyrics(store, track, client.api.musicLyrics(track.ref, again = false).kept()) }
             catch (e: java.io.IOException) { return false }
             catch (e: ApiException) { if (e.status != 404) return false }
         }
@@ -195,6 +195,6 @@ object TrackProgress {
             builder.setContentTitle(if (done == 1) tr(R.string.n_1_song_is_on_the_phone) else tr(R.string.songs_are_on_the_phone, done))
                 .setContentText(if (failed == 0) tr(R.string.they_play_without_a_connection) else tr(R.string.could_not_be_downloaded_asking_again_tries, failed))
         }
-        org.curodav.design.CurodavNotify.show(context, ID, builder.build(), GROUP, R.drawable.ic_notification, "Sound")
+        org.curodav.design.CurodavNotify.show(context, ID, builder.build(), GROUP, R.drawable.ic_notification, "Music")
     }
 }

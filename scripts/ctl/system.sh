@@ -108,11 +108,20 @@ system_watchdog() {
 }
 
 cloudflared_origin() {
-  # unattended-upgrades names a repository by its origin and suite; Cloudflare's apt repository says them in its Release file
+  # unattended-upgrades names a repository by its origin and suite; Cloudflare's apt repository says them in its Release file,
+  # which apt keeps as ..._InRelease (signed inline, what Cloudflare serves) or ..._Release
   local release
-  release="$(ls /var/lib/apt/lists/pkg.cloudflare.com_cloudflared_dists_*_Release 2>/dev/null | head -n1)"
-  [ -n "$release" ] || return 1
-  sed -n 's/^Origin: //p' "$release" | head -n1
+  release="$(ls "${APT_LISTS_DIR:-/var/lib/apt/lists}"/pkg.cloudflare.com_cloudflared_dists_*_InRelease \
+                "${APT_LISTS_DIR:-/var/lib/apt/lists}"/pkg.cloudflare.com_cloudflared_dists_*_Release 2>/dev/null | head -n1 || true)"
+  if [ -n "$release" ]; then
+    sed -n 's/^Origin: *//p' "$release" | tr -d '\r' | head -n1
+    return 0
+  fi
+  # else apt's own view of where cloudflared comes from (o=...), when apt-cache is there
+  local o
+  o="$(apt-cache policy cloudflared 2>/dev/null | grep -o 'o=[^,]*' | grep -iv 'o=Debian\|o=Ubuntu' | head -n1 | cut -d= -f2- || true)"
+  [ -n "$o" ] || return 1
+  echo "$o"
 }
 
 system_autoupdate() {

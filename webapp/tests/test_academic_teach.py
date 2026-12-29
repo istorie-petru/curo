@@ -4,8 +4,9 @@ its lesson plans, worksheet and note. A course you study looks as it always did.
 import pytest
 from fastapi.testclient import TestClient
 
-from src import academic_teach as at, db, modules
-from src import university_plan as up
+from src.plugins.curodemic import academic_teach as at
+from src import db, modules
+from src.plugins.curodemic import university_plan as up
 
 FETCH = {"X-Requested-With": "fetch"}
 

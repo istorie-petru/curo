@@ -5,9 +5,10 @@ from datetime import date, datetime, timezone
 
 import pytest
 
-from src import academic_teach as at
-from src import clock, db, study_page
-from src import university_plan as up
+from src.plugins.curodemic import academic_teach as at
+from src import clock, db
+from src.plugins.curodemic import study_page
+from src.plugins.curodemic import university_plan as up
 from src.routers.labels import COLORS
 
 TODAY = date(2026, 10, 26)

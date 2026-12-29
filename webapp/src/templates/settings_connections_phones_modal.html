@@ -1,26 +1,46 @@
 {% extends "base.html" %}
 {% from "_modal.html" import modal %}
+{% from "_section_row.html" import section_row %}
 {% from "_settings_rows.html" import item_row %}
 {% from "_action_menu.html" import action_menu %}
 {% block title %}{{ _("Phone apps") }}{% endblock %}
 {% block content %}
-{# Settings > Connections > Connect a phone ⋯ > Phone apps (István 2026-12-27): each app, its token and what it may do; the page keeps one row. #}
-{% macro used(t) %}{{ ('Used ' ~ (t.last_used_at|short_day)) if t.last_used_at else 'Not used yet' }}{% endmacro %}
+{# Settings > Connections > Connect a phone ⋯ > Phone apps (István 2026-12-27; reworked 2026-12-29): one short row per app, each
+   extra phone as a row under it, the apps that are no longer made in their own card. Rows come from routers/settings_api_access.py
+   (_phone_rows). #}
 {% call modal(kind="view", title="Phone apps", done_url='/settings/connections') %}
-<div class="card settings-card settings-window-card">
+<div class="card settings-card settings-window-card phone-apps">
     {% for app in apps %}
-    {% set connect = {'label': (_('Connect another phone') if app.tokens else _('Connect')), 'icon': 'qr-code', 'form_action': '/settings/api-access/apps/' ~ app.key, 'modal_follow': true} %}
-    {% if app.tokens %}{% for t in app.tokens %}
-    {% call item_row(app.name, 'Connected · ' ~ used(t) ~ ' · ' ~ t.access, app.icon) %}
-    {{ action_menu([connect,
-        {'label': _('Change access'), 'icon': 'edit', 'href': '/settings/api-access/tokens/' ~ t.uid ~ '/edit', 'modal': true},
-        {'label': _('Remove'), 'icon': 'trash', 'danger': true, 'form_action': '/settings/api-access/tokens/' ~ t.uid ~ '/revoke', 'confirm': 'Remove access for ' ~ app.name ~ '? It stops working at once.'}],
+    {% set connect = {'label': (_('Connect another phone') if app.phones else _('Connect')), 'icon': 'qr-code', 'form_action': '/settings/api-access/apps/' ~ app.key, 'modal_follow': true} %}
+    {% set one = app.phones[0] if app.phones|length == 1 else none %}
+    {% call item_row(app.name, app.status, app.icon, 'phone-app-row' ~ (' is-off' if not app.phones else '')) %}
+    {% if one %}{{ action_menu([connect,
+        {'label': _('Change access'), 'icon': 'edit', 'href': '/settings/api-access/tokens/' ~ one.uid ~ '/edit', 'modal': true},
+        {'label': _('Remove'), 'icon': 'trash', 'danger': true, 'form_action': '/settings/api-access/tokens/' ~ one.uid ~ '/revoke', 'confirm': 'Remove access for ' ~ app.name ~ '? It stops working at once.'}],
         _('Actions for %(what)s', what=app.name)) }}
+    {% else %}{{ action_menu([connect], _('Actions for %(what)s', what=app.name)) }}{% endif %}
     {% endcall %}
-    {% endfor %}{% else %}
-    {% call item_row(app.name, 'Not connected', app.icon) %}{{ action_menu([connect], _('Actions for %(what)s', what=app.name)) }}{% endcall %}
-    {% endif %}
+    {% if not one %}{% for t in app.phones %}
+    {% set phone_name = _('Phone %(n)s', n=loop.index) %}
+    {% call item_row(phone_name, ('Connected ' ~ (t.created_at|short_day)) ~ ' · ' ~ t.used ~ (' · ' ~ t.changed if t.changed else ''), none, 'phone-app-sub') %}
+    {{ action_menu([
+        {'label': _('Change access'), 'icon': 'edit', 'href': '/settings/api-access/tokens/' ~ t.uid ~ '/edit', 'modal': true},
+        {'label': _('Remove'), 'icon': 'trash', 'danger': true, 'form_action': '/settings/api-access/tokens/' ~ t.uid ~ '/revoke', 'confirm': 'Remove access for ' ~ app.name ~ ' on ' ~ phone_name ~ '? It stops working at once.'}],
+        _('Actions for %(what)s', what=app.name ~ ', ' ~ phone_name)) }}
+    {% endcall %}
+    {% endfor %}{% endif %}
     {% endfor %}
 </div>
+{% if old_apps %}
+{% call section_row('') %}{{ _("No longer made") }}{% endcall %}
+<div class="card settings-card settings-window-card phone-apps">
+    {% for app in old_apps %}{% for t in app.phones %}
+    {% call item_row(app.name, t.used, app.icon, 'phone-app-row') %}
+    {{ action_menu([{'label': _('Remove'), 'icon': 'trash', 'danger': true, 'form_action': '/settings/api-access/tokens/' ~ t.uid ~ '/revoke', 'confirm': 'Remove access for ' ~ app.name ~ '? It stops working at once.'}],
+        _('Actions for %(what)s', what=app.name)) }}
+    {% endcall %}
+    {% endfor %}{% endfor %}
+</div>
+{% endif %}
 {% endcall %}
 {% endblock %}

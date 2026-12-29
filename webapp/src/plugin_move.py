@@ -38,7 +38,7 @@ def trial(db_path: Path) -> dict[str, dict[str, int]]:
             left = {spec.key: plugin_db.waiting(spec, conn) for spec in plugin_db.specs()}
     for key, tables in left.items():
         if tables:
-            raise plugin_db.PluginDBError(f"on the copy, {key}'s tables stayed in Curo's database: {', '.join(tables)}")
+            raise plugin_db.PluginDBError(f"on the copy, {key}'s tables stayed in Curodesk's database: {', '.join(tables)}")
     return held
 
 
@@ -65,7 +65,7 @@ def move_now(db_path: Path, key: str | None = None) -> dict[str, dict[str, int]]
         held = {spec.key: plugin_db.waiting(spec, conn, spec.alias) for spec in _chosen(key)}
     stuck = {k: t for k, t in left.items() if t}
     if stuck:
-        raise plugin_db.PluginDBError("these stayed in Curo's database (the log says why): " +
+        raise plugin_db.PluginDBError("these stayed in Curodesk's database (the log says why): " +
                                       "; ".join(f"{k}: {', '.join(t)}" for k, t in stuck.items()))
     return held
 
@@ -110,7 +110,7 @@ def main(argv: list[str]) -> int:
             sys.stdout.write(check(path, key) + "\n")
             return 0
         if not yes:
-            sys.stderr.write(f"{command} writes to Curo's database: stop Curo, then run it again with --yes\n")
+            sys.stderr.write(f"{command} writes to Curodesk's database: stop Curodesk, then run it again with --yes\n")
             return 2
         if command == "move":
             held = move_now(path, key)

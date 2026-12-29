@@ -181,7 +181,7 @@ class Settings(Adw.PreferencesDialog):
         disk = Adw.PreferencesGroup()
         disk.add(combo("Warn when disk is below", [(0, "Never"), (5, "5% free"), (10, "10% free"), (15, "15% free"), (20, "20% free")],
                        int(self.cfg.disk_warn_percent), lambda v: self.save(disk_warn_percent=v)))
-        bin_row = row("Curo Bin", "Kept 90 days", "user-trash-symbolic")
+        bin_row = row("Curodesk Bin", "Kept 90 days", "user-trash-symbolic")
         bin_row.add_suffix(flat_button("folder-open-symbolic", "Open", lambda: open_path(self.win, paths.data_dir() / "bin")))
         disk.add(bin_row)
         page.add(disk)
@@ -261,7 +261,7 @@ class ConnectDialog(Adw.Dialog):
     def __init__(self, win, after=None):
         from .window import dialog_frame, sized
 
-        super().__init__(title="Connect to Curo")
+        super().__init__(title="Connect to Curodesk")
         self.win, self.after = win, after
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=6, margin_bottom=24, margin_start=18,
                       margin_end=18)

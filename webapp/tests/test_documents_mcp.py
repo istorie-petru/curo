@@ -129,7 +129,7 @@ def test_a_book_and_an_article_start_from_their_kind(docs):
 
 
 def test_ai_documents_are_marked_until_istvan_saves_them_and_no_question_joins_the_retired_bank(docs):
-    from src import teaching as t
+    from src.plugins.curodemic import teaching as t
 
     made = _call(docs, "create_document", WORKSHEET)
     doc = docs.get("/documents/doc?path=" + quote(made["path"])).json()["doc"]
@@ -146,7 +146,7 @@ def test_printing_queues_a_build_and_nothing_deletes_a_document(docs):
     assert queued["build"] and queued["printed"] == 1
     assert "only a document with Questions from the bank" in _call(docs, "print_document", {"document": made["uid"], "what": "exam"})["error"]
     with db.connect(docs.app.state.settings.db_path) as conn:
-        from src.texign import jobs
+        from src.plugins.documents.texign import jobs
 
         assert json.loads(json.dumps(jobs.get(conn, queued["build"])["spec"]))["variant"] == "answers"
     assert _call(docs, "get_document", {"document": made["uid"], "show": "outline"})["uid"] == made["uid"]

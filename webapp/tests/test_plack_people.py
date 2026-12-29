@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src import main
-from src.routers import api_plack
+from src.plugins.curotrack import api as api_plack
 from tests.web_api import as_web_app
 
 ORIGIN = {"Origin": "http://testserver"}

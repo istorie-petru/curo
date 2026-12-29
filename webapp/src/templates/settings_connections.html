@@ -21,9 +21,9 @@
 
 {# Two rows (István 2026-12-27): connect a phone, connect a computer; each app, token and computer is in a window from the row's ⋯. #}
 {% call section_row('') %}{{ _("Devices") }}{% endcall %}
-{% set _connected = apps | selectattr('tokens') | list %}
+{% set _connected = apps | rejectattr('retired') | selectattr('tokens') | list %}
 <div class="card settings-card" id="connections-apps">
-    {% call item_row('Connect a phone', 'One code connects every Curo app on the phone' ~ (' · ' ~ _connected|length ~ ' of ' ~ apps|length ~ ' apps connected' if _connected else ''), 'smartphone') %}
+    {% call item_row('Connect a phone', 'One code connects every Curodesk app on the phone' ~ (' · ' ~ _connected|length ~ ' of ' ~ (apps|rejectattr('retired')|list|length) ~ ' apps connected' if _connected else ''), 'smartphone') %}
     {{ action_menu([{'label': _('Phone apps'), 'icon': 'smartphone', 'href': '/settings/connections/phones', 'modal': true}], _('Phone apps')) }}
     <form class="form-inline" method="post" action="/settings/api-access/apps-all" data-modal-follow>
         <button type="submit" class="btn btn-sm">{{ icon('qr-code', 'icon-sm') }} {{ _("Connect") }}</button>

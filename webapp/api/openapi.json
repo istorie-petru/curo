@@ -2036,6 +2036,20 @@
     "title": "Body_mediaSetPersonPicture",
     "type": "object"
    },
+   "Body_musicCareImportSong": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_musicCareImportSong",
+    "type": "object"
+   },
    "Body_musicCareReceiveSong": {
     "properties": {
      "file": {
@@ -9198,7 +9212,7 @@
     "type": "object"
    },
    "MediaAdded": {
-    "description": "`file` comes with a film or an episode sent as a file; the counts with a manga folder.",
+    "description": "`file` comes with a film or an episode sent as a file; the counts with a manga folder. `same`: that very file was there\nalready, and nothing was added.",
     "properties": {
      "added": {
       "default": 0,
@@ -9224,6 +9238,11 @@
       "default": 0,
       "title": "Placed",
       "type": "integer"
+     },
+     "same": {
+      "default": false,
+      "title": "Same",
+      "type": "boolean"
      },
      "uid": {
       "title": "Uid",
@@ -9903,7 +9922,7 @@
         "type": "null"
        }
       ],
-      "description": "only when it is made: read, finn or game for a player's own; none for Curotrack's",
+      "description": "only when it is made: read, finn or game for a player's own; none for Tracker's",
       "title": "Part"
      },
      "rules": {
@@ -11983,10 +12002,6 @@
       "title": "Episode",
       "type": "integer"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "position": {
       "anyOf": [
        {
@@ -12009,7 +12024,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "season",
      "episode",
@@ -12614,7 +12628,7 @@
         "type": "null"
        }
       ],
-      "description": "Curotrack's built-in collections, one per kind"
+      "description": "Tracker's built-in collections, one per kind"
      },
      "one_entry_pages": {
       "anyOf": [
@@ -13342,19 +13356,8 @@
     "type": "object"
    },
    "MusicAddedSong": {
-    "description": "`id` is null when the file was put in its place but is not in the index yet.",
+    "description": "`uid` is null when the file was put in its place but is not in the index yet.",
     "properties": {
-     "id": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Id"
-     },
      "path": {
       "title": "Path",
       "type": "string"
@@ -13372,7 +13375,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "path"
     ],
@@ -13393,13 +13395,6 @@
      "cover": {
       "title": "Cover",
       "type": "boolean"
-     },
-     "ids": {
-      "items": {
-       "type": "integer"
-      },
-      "title": "Ids",
-      "type": "array"
      },
      "matched": {
       "title": "Matched",
@@ -13426,7 +13421,6 @@
     "required": [
      "artist",
      "album",
-     "ids",
      "uids",
      "matched",
      "cover",
@@ -13445,13 +13439,6 @@
       "title": "Artist",
       "type": "string"
      },
-     "ids": {
-      "items": {
-       "type": "integer"
-      },
-      "title": "Ids",
-      "type": "array"
-     },
      "uids": {
       "items": {
        "type": "string"
@@ -13463,7 +13450,6 @@
     "required": [
      "artist",
      "album",
-     "ids",
      "uids"
     ],
     "title": "MusicAlbumOrigin",
@@ -13545,13 +13531,6 @@
       "title": "From",
       "type": "array"
      },
-     "ids": {
-      "items": {
-       "type": "integer"
-      },
-      "title": "Ids",
-      "type": "array"
-     },
      "kind": {
       "enum": [
        "spelling",
@@ -13577,7 +13556,6 @@
      "kind",
      "from",
      "to",
-     "ids",
      "uids"
     ],
     "title": "MusicArtistSuggestion",
@@ -13833,10 +13811,6 @@
       "title": "Format",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "path": {
       "title": "Path",
       "type": "string"
@@ -13859,7 +13833,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "path",
      "title",
@@ -14585,10 +14558,6 @@
       "title": "Bare",
       "type": "boolean"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "path": {
       "title": "Path",
       "type": "string"
@@ -14613,7 +14582,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "title",
      "artist",
@@ -14750,10 +14718,6 @@
       "title": "From",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "to": {
       "title": "To",
       "type": "string"
@@ -14764,7 +14728,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "from",
      "to",
@@ -15513,10 +15476,6 @@
       "title": "Artist",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -15527,7 +15486,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "title",
      "artist"
@@ -15604,6 +15562,57 @@
      "genres"
     ],
     "title": "MusicSong",
+    "type": "object"
+   },
+   "MusicSongImported": {
+    "description": "A song imported with its own details, now in the music at `path`. `same`: the file was in the music already, byte for\nbyte, and was not added twice; the answer is that song.",
+    "properties": {
+     "album": {
+      "title": "Album",
+      "type": "string"
+     },
+     "albumartist": {
+      "title": "Albumartist",
+      "type": "string"
+     },
+     "artist": {
+      "title": "Artist",
+      "type": "string"
+     },
+     "path": {
+      "title": "Path",
+      "type": "string"
+     },
+     "same": {
+      "title": "Same",
+      "type": "boolean"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "uid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid"
+     }
+    },
+    "required": [
+     "uid",
+     "path",
+     "title",
+     "artist",
+     "album",
+     "albumartist",
+     "same"
+    ],
+    "title": "MusicSongImported",
     "type": "object"
    },
    "MusicStats": {
@@ -15891,10 +15900,6 @@
       "title": "Has Cover",
       "type": "boolean"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "language": {
       "title": "Language",
       "type": "string"
@@ -15939,7 +15944,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "path",
      "title",
@@ -15968,17 +15972,12 @@
    },
    "MusicTrackId": {
     "properties": {
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "uid": {
       "title": "Uid",
       "type": "string"
      }
     },
     "required": [
-     "id",
      "uid"
     ],
     "title": "MusicTrackId",
@@ -16110,10 +16109,6 @@
       "title": "Artist",
       "type": "string"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "state": {
       "enum": [
        "synced",
@@ -16133,7 +16128,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "title",
      "artist",
@@ -16158,10 +16152,6 @@
       "title": "Change",
       "type": "integer"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -16176,7 +16166,6 @@
     },
     "required": [
      "change",
-     "id",
      "uid",
      "title",
      "artist",
@@ -19592,14 +19581,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19644,14 +19626,7 @@
      },
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19668,14 +19643,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19698,14 +19666,7 @@
       "anyOf": [
        {
         "items": {
-         "anyOf": [
-          {
-           "type": "string"
-          },
-          {
-           "type": "integer"
-          }
-         ]
+         "type": "string"
         },
         "type": "array"
        },
@@ -19732,14 +19693,7 @@
      },
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19757,14 +19711,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19807,14 +19754,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19836,14 +19776,7 @@
     "properties": {
      "ids": {
       "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
+       "type": "string"
       },
       "title": "Ids",
       "type": "array"
@@ -19852,9 +19785,6 @@
       "anyOf": [
        {
         "type": "string"
-       },
-       {
-        "type": "integer"
        },
        {
         "type": "null"
@@ -24760,10 +24690,6 @@
       "title": "Hevc",
       "type": "boolean"
      },
-     "id": {
-      "title": "Id",
-      "type": "integer"
-     },
      "kind": {
       "enum": [
        "film",
@@ -24842,7 +24768,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "kind",
      "title",
@@ -24896,10 +24821,6 @@
      "hevc": {
       "title": "Hevc",
       "type": "boolean"
-     },
-     "id": {
-      "title": "Id",
-      "type": "integer"
      },
      "kind": {
       "enum": [
@@ -24983,7 +24904,6 @@
      }
     },
     "required": [
-     "id",
      "uid",
      "kind",
      "title",
@@ -25216,7 +25136,7 @@
  },
  "info": {
   "description": "Everything under /api/v1 needs `Authorization: Bearer` with a token from Settings, Connections, API access. Errors are {\"detail\": {\"error\", \"message\"}}.",
-  "title": "Curo API",
+  "title": "Curodesk API",
   "version": "1"
  },
  "openapi": "3.1.0",
@@ -26339,7 +26259,7 @@
   },
   "/api/v1/contacts/{uid}/photo": {
    "get": {
-    "description": "Add `?v=` with the contact's `photo_version` so the phone can keep it.",
+    "description": "Send `v` with the contact's `photo_version` so the phone can keep it.",
     "operationId": "contactPhoto",
     "parameters": [
      {
@@ -26348,6 +26268,18 @@
       "required": true,
       "schema": {
        "title": "Uid",
+       "type": "string"
+      }
+     },
+     {
+      "description": "the contact's photo_version, so a changed photo is fetched again",
+      "in": "query",
+      "name": "v",
+      "required": false,
+      "schema": {
+       "default": "",
+       "description": "the contact's photo_version, so a changed photo is fetched again",
+       "title": "V",
        "type": "string"
       }
      }
@@ -33925,6 +33857,63 @@
     ]
    }
   },
+  "/api/v1/media/music/care/import": {
+   "post": {
+    "description": "Import a song: it goes straight into the music with the details it carries, filed by Library care's folder and file\nname patterns; its details are changed afterwards in Library care. Send the files of a round one after another (two at a\ntime is fine), then call import/done once.",
+    "operationId": "musicCareImportSong",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_musicCareImportSong"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MusicSongImported"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Import Song",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/music/care/import/done": {
+   "post": {
+    "description": "A round of imports is over: what new songs start in the background (artist countries, loudness) runs once.",
+    "operationId": "musicCareImportDone",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Import Done",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
   "/api/v1/media/music/care/incoming": {
    "post": {
     "description": "Add a song, first step: the file waits aside and its own details come back to be checked.",
@@ -37940,7 +37929,7 @@
   },
   "/api/v1/profile/{kind}": {
    "get": {
-    "description": "`avatar` or `banner`; the caller adds `?v=` with the version from /profile to cache it.",
+    "description": "`avatar` or `banner`; the caller sends `v` with the version from /profile to cache it.",
     "operationId": "profilePicture",
     "parameters": [
      {
@@ -37949,6 +37938,18 @@
       "required": true,
       "schema": {
        "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "description": "the picture's version from /profile, so a changed one is fetched again",
+      "in": "query",
+      "name": "v",
+      "required": false,
+      "schema": {
+       "default": "",
+       "description": "the picture's version from /profile, so a changed one is fetched again",
+       "title": "V",
        "type": "string"
       }
      }
