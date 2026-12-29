@@ -91,7 +91,7 @@ def album_match(request: Request, folder: str = "", conn=Depends(get_db)):
     from ... import db
 
     if "musicbrainz" in db.sources_off(conn):
-        found, error = [], "MusicBrainz is off. Turn it on in Settings, Curotrack, Online sources."
+        found, error = [], "MusicBrainz is off. Turn it on in Settings, Tracker, Online sources."
         return templates.TemplateResponse("music_match_modal.html", {"request": request, "folder": folder, "album": what, "artist": who,
                                                                      "count": len(tracks), "found": found, "error": error})
     try:

@@ -139,7 +139,7 @@ def inspect(data: bytes, name: str = "") -> dict[str, Any]:
     raw = photos.raw_kind(name)
     shown = photos.raw_preview(data) if raw else data
     if raw and not shown:
-        raise ValueError("That RAW file has no picture inside Pineart can show")
+        raise ValueError("That RAW file has no picture inside Art can show")
     try:
         with Image.open(io.BytesIO(shown)) as img:
             fmt = img.format or ""

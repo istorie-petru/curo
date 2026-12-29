@@ -61,7 +61,7 @@ def save(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> str:
         tag = _clean(fields["tag"], "tag") if fields.get("tag") is not None else row["tag"]
     else:
         if conn.execute("SELECT COUNT(*) FROM art_collections").fetchone()[0] >= MOST:
-            raise ValueError(f"Pineart keeps at most {MOST} collections")
+            raise ValueError(f"Art keeps at most {MOST} collections")
         name = _clean(fields.get("name"), "name")
         tag = _clean(fields.get("tag") or name, "tag")
         uid = str(uuid.uuid4())

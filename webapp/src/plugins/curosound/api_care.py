@@ -79,7 +79,7 @@ def _names(body: dict[str, Any]) -> list[str]:
 
 def _brainz_on(conn) -> None:
     if "musicbrainz" in db.sources_off(conn):
-        raise _fail(422, "invalid", "MusicBrainz is off. Turn it on in Curo: Settings, Curotrack, Online sources.")
+        raise _fail(422, "invalid", "MusicBrainz is off. Turn it on in Curo: Settings, Tracker, Online sources.")
 
 
 @router.get("/duplicates", response_model=m.MusicDuplicates, operation_id="musicCareDuplicates")

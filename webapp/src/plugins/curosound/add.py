@@ -81,7 +81,7 @@ def receive(conn, name: str, source: bytes | BinaryIO) -> dict[str, Any]:
     """Keeps a sent song aside and returns what its file says about it."""
     suffix = Path(name or "").suffix.lower()
     if suffix not in music.EXTENSIONS:
-        raise ValueError("Sound takes " + ", ".join(e.lstrip(".").upper() for e in music.EXTENSIONS) + " files")
+        raise ValueError("Music takes " + ", ".join(e.lstrip(".").upper() for e in music.EXTENSIONS) + " files")
     if uploads.size_of(source) > uploads.max_bytes():
         raise ValueError(uploads.too_large())
     room = waiting_room()
@@ -122,7 +122,7 @@ def bring(conn, name: str, source: bytes | BinaryIO) -> dict[str, Any]:
     songs (countries, loudness) is started once by `brought`, after the last file of a round."""
     suffix = Path(name or "").suffix.lower()
     if suffix not in music.EXTENSIONS:
-        raise ValueError("Sound takes " + ", ".join(e.lstrip(".").upper() for e in music.EXTENSIONS) + " files")
+        raise ValueError("Music takes " + ", ".join(e.lstrip(".").upper() for e in music.EXTENSIONS) + " files")
     if uploads.size_of(source) > uploads.max_bytes():
         raise ValueError(uploads.too_large())
     root, read = music.folder(), music.reader()

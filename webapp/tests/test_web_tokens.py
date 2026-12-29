@@ -94,7 +94,7 @@ def test_a_failed_call_is_written_with_its_route_and_reason_once(app_client, cap
             app_client.get("/api/v1/media/items/nope", headers=_bearer(secret))
         app_client.get("/api/v1/notes")
     lines = [r.getMessage() for r in caplog.records if r.name.endswith("api_log")]
-    assert len(lines) == 2 and lines[0].startswith("GET /api/v1/media/items/nope answered 404 (") and "Curotrack in the browser" in lines[0]
+    assert len(lines) == 2 and lines[0].startswith("GET /api/v1/media/items/nope answered 404 (") and "Tracker in the browser" in lines[0]
     assert "answered 401" in lines[1] and not any(secret in line for line in lines)
 
 

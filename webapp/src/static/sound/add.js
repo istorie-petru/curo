@@ -63,7 +63,7 @@
     else S.addSong(null, 0, button);
   });
   // Songs dropped anywhere on the page are added straight away.
-  document.body.append(cd("page-drop", { title: window.t("Drop to add to Curosound"), note: window.t("Songs, an album or a folder"), folders: true, wanted: isSong,
+  document.body.append(cd("page-drop", { title: window.t("Drop to add to Music"), note: window.t("Songs, an album or a folder"), folders: true, wanted: isSong,
     when: () => !cd.window.isOpen(),
     onFiles: (files, skipped) => {
       if (!files.length) { if (skipped) toast(window.t("%(n)s files are not songs and were left out", { n: skipped })); return; }

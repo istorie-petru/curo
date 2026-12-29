@@ -72,7 +72,7 @@
   }
   function authors() {
     const every = counted("authors"), all = every.filter(([n]) => hasPage(n));
-    if (!all.length) return [empty(query ? t("Nothing matches.") : every.length ? t("Only people with more than one entry get a page. Curotrack's Settings can give everyone one.") : t("No authors yet. They come with the entries you add."))];
+    if (!all.length) return [empty(query ? t("Nothing matches.") : every.length ? t("Only people with more than one entry get a page. Tracker's Settings can give everyone one.") : t("No authors yet. They come with the entries you add."))];
     return [h("div", { class: "plk-people" }, all.map(([n, c]) => h("a", { class: "plk-person", href: "#/author/" + encodeURIComponent(n) },
       face(n), h("span", { class: "plk-person-name" }, n), h("small", {}, tn("%(num)s entry", "%(num)s entries", c)))))];
   }
@@ -367,7 +367,7 @@
       menu: bulk || rows.some((x) => x.uid) ? (x) => [x.uid ? [t("Open"), () => openItem(x.uid), { icon: "external-link" }] : null, ...(bulk || []).map(([label, name, work]) => [label, () => work([x]), { icon: name }])].filter(Boolean) : undefined });
     const fresh = of("new");
     if (fresh.length) out.push(h("h3", { class: "plk-sub-head" }, t("Books without an entry")),
-      h("p", { class: "plk-note" }, t("Files in Collections/Books that Curotrack does not list yet.")),
+      h("p", { class: "plk-note" }, t("Files in Collections/Books that Tracker does not list yet.")),
       table(fresh, ["Title", "Author", "Folder"], (x) => [x.title, x.authors.join(", "), x.path]),
       h("div", { class: "plk-care-bar" }, h("span", {}, tn("%(num)s book", "%(num)s books", fresh.length)),
         h("button", { type: "button", class: "btn btn-sm primary", onclick: () => careDo("mediaCareFilesAdd", undefined, () => cd.toast(t("Adding the books in the background, it can take a few minutes"))) }, icon("plus"), t("Add them"))));
@@ -481,12 +481,12 @@
       body.replaceChildren(
         ...setGroup(t("Library"),
           setLink("tags", t("Genres"), tn("%(num)s genre in the list entries pick from", "%(num)s genres in the list entries pick from", kept.genres.length), null, () => genreWindow(kept)),
-          setRow("star", t("Rating scale"), t("How ratings are given and shown in Curotrack"), scaleBtn),
+          setRow("star", t("Rating scale"), t("How ratings are given and shown in Tracker"), scaleBtn),
           setRow("user", t("Pages for one-entry people"), t("Off: people with only one entry get no page of their own"), onePages),
           setLink("wand-sparkles", t("Library care"), t("Missing details, authors, duplicates, files"), "#/care")),
         ...setGroup(t("Find details"), ...kept.sources.map(sourceRow)),
         ...setGroup(t("More"),
-          setLink("settings", t("Curotrack in Curo's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
+          setLink("settings", t("Tracker in Curo's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
           setLink("palette", t("Theme and mode"), t("Set once in Curo, the same in every app"), "/settings/appearance")));
     }).catch(() => { if (mark === turn) body.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))); });
     return [heading(t("Settings")), body];

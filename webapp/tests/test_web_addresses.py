@@ -110,9 +110,9 @@ def test_each_app_has_a_page_under_apps_in_the_sidebar_order(client):
     assert "/settings/web-apps" not in [u for _, u in modules.settings_items()]
     apps_page = client.get("/settings/plugins").text
     assert 'href="/settings/web-apps/sound"' in apps_page and "Services beside Curo" not in apps_page
-    for key, words in (("sound", ("Music folder", "Look for lyrics online", "Recognise songs by sound", "Curosound")),
-                       ("plack", ("Online sources", "Reader", "Word lookups", "Ratings", "Curotrack")),
-                       ("curocast", ("Feeds followed", "Articles kept", "Open Curocast"))):
+    for key, words in (("sound", ("Music folder", "Look for lyrics online", "Recognise songs by sound", "Music")),
+                       ("plack", ("Online sources", "Reader", "Word lookups", "Ratings", "Tracker")),
+                       ("curocast", ("Feeds followed", "Articles kept", "Open Feeds"))):
         page = client.get(f"/settings/web-apps/{key}").text
         assert all(w in page for w in words), key
         assert "In the profile menu" in page and f'Opens at {web_apps.path(key)}' in page

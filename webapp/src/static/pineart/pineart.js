@@ -159,7 +159,7 @@
       const since = kept && kept.cursor;
       cache = request("artCollection", since ? { sensitive: true, since } : { sensitive: true }).then((raw) => {
         if (raw.partial) {
-          if (!kept) throw new ApiError("The collection is out of step; open Pineart again.", 0);
+          if (!kept) throw new ApiError("The collection is out of step; open Art again.", 0);
           raw = merged(kept, raw);
         }
         kept = raw;
@@ -1493,7 +1493,7 @@
       boardSelect.addOptions(boards.filter((b) => !b.is_dynamic).map((board2) => ({ value: String(board2.id), label: board2.name })));
     }).catch(() => void 0);
     cd.window.upload({
-      title: window.t("Upload to Pineart"),
+      title: window.t("Upload to Art"),
       label: window.t("Drop pictures or folders here, or click to choose"),
       formats: window.t("JPEG, PNG, WebP, GIF, HEIC, camera RAW"),
       accept: "image/*," + RAW_EXTENSIONS.map((e) => "." + e).join(","),
@@ -3649,7 +3649,7 @@
     }
     function renderProfile() {
       const settings = store.settings;
-      name.textContent = inCollection ? inCollection.name : settings?.["profile.display_name"] || "Pineart";
+      name.textContent = inCollection ? inCollection.name : settings?.["profile.display_name"] || "Art";
       description.textContent = inCollection ? window.t("Pictures tagged %(tag)s", { tag: inCollection.tag }) : settings?.["profile.description"] || "";
       banner.style.background = settings?.["profile.banner_url"] ? `url(${settings["profile.banner_url"]}) center/cover` : "linear-gradient(120deg, #6d597a, #457b9d, #264653)";
       avatar.style.background = settings?.["profile.avatar_url"] ? `url(${settings["profile.avatar_url"]}) center/cover` : "linear-gradient(135deg, #3a5a40, #588157)";
@@ -5793,7 +5793,7 @@
   var chromeBuilt = false;
   // Pictures and folders dropped anywhere are added.
   function setupDropTarget(onFiles) {
-    document.body.append(cd("page-drop", { title: window.t("Drop to add to Pineart"), note: window.t("Pictures or folders"), folders: true,
+    document.body.append(cd("page-drop", { title: window.t("Drop to add to Art"), note: window.t("Pictures or folders"), folders: true,
       wanted: isPicture, when: () => authenticated && !cd.window.isOpen(),
       onFiles: (images, skipped) => {
         if (!images.length) { toast(window.t("No pictures found in what you dropped"), "error"); return; }

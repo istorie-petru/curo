@@ -798,7 +798,7 @@
     pressed("repeat", P.repeat !== "off");
     label("repeat", P.repeat === "one" ? "Repeating this song" : P.repeat === "all" ? "Repeating the queue" : "Repeat");
     all('[data-do="repeat"] use').forEach((u) => u.setAttribute("href", P.repeat === "one" ? "#icon-repeat-1" : "#icon-repeat"));
-    document.title = audio.paused ? window.t("Curosound") : title(t) + " · Sound";
+    document.title = audio.paused ? window.t("Music") : title(t) + " · Music";
   }
 
   // A play counts once half the song, or four minutes, has really been heard.

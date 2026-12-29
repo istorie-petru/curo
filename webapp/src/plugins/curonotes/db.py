@@ -129,6 +129,6 @@ def fill_search(conn: sqlite3.Connection, schema: str) -> None:
     conn.execute(f"INSERT OR IGNORE INTO {schema}.notes_fts_pending(uid) SELECT uid FROM {schema}.notebook_documents")
 
 
-DB = plugin_db.register(plugin_db.PluginDB("curonotes", "Curonotes", TABLES, (
+DB = plugin_db.register(plugin_db.PluginDB("curonotes", "Notes", TABLES, (
     (1, "Every note, as it was when it left Curo's database, with its search index (MG-2)", _notes),
 ), rebuilt=REBUILT, after_copy=fill_search))

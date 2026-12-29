@@ -226,7 +226,7 @@ private fun explain(e: Exception): String = when {
 }
 
 @Composable
-fun soundApp() = CurodavAppIdentity("Sound", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground),
+fun soundApp() = CurodavAppIdentity("Music", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground),
     "Kotlin, Jetpack Compose, Material 3, Media3, Ktor, Coil (Apache 2.0)")
 
 @UnstableApi

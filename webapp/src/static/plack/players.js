@@ -11,8 +11,8 @@
     const KEY = k.PART_KEY;
     // What each player calls the things it holds.
     const WORDS = {
-      read: { reading: t("Reading"), readingIcon: "book-open", none: t("Nothing to read here yet"), noneNote: t("Add a book, a comic or a manga with its file, or find one in Curotrack."), volume: t("Volume %(n)s"), series: t("Series"), go: t("Read"), next: t("Read next"), going: t("Continue reading") },
-      finn: { reading: t("Watching"), readingIcon: "tv", none: t("Nothing to watch here yet"), noneNote: t("Add a film or the episodes of a series with their files, or find one in Curotrack."), volume: t("Part %(n)s"), series: t("Film series"), go: t("Play"), next: t("Play next"), going: t("Continue watching") },
+      read: { reading: t("Reading"), readingIcon: "book-open", none: t("Nothing to read here yet"), noneNote: t("Add a book, a comic or a manga with its file, or find one in Tracker."), volume: t("Volume %(n)s"), series: t("Series"), go: t("Read"), next: t("Read next"), going: t("Continue reading") },
+      finn: { reading: t("Watching"), readingIcon: "tv", none: t("Nothing to watch here yet"), noneNote: t("Add a film or the episodes of a series with their files, or find one in Tracker."), volume: t("Part %(n)s"), series: t("Film series"), go: t("Play"), next: t("Play next"), going: t("Continue watching") },
     }[KEY];
     const lib = () => k.lib(), byUid = () => k.byUid();
     const fold = (s) => (s || "").normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
@@ -139,7 +139,7 @@
         // Curo's one empty state (<cd-empty>, as on Tasks and Notes): icon, title, a line, the buttons right under it.
         return [cd("empty", { title: WORDS.none, text: WORDS.noneNote, icon: WORDS.readingIcon },
           h("button", { type: "button", class: "btn primary", onclick: () => k.addWindow() }, icon("plus"), t("Add")),
-          h("a", { class: "btn", href: "/curotrack#/search" }, icon("search"), t("Find in Curotrack")))];
+          h("a", { class: "btn", href: "/curotrack#/search" }, icon("search"), t("Find in Tracker")))];
       }
       const wide = [shelfRows(here)].filter(Boolean);
       const narrow = [keepReading(), authorsPanel(here)].filter(Boolean);
@@ -294,14 +294,14 @@
     }
 
     // ---- Settings: what this player has of its own, then where the shared things are set ----
-    const NAME = { read: "Curoread", finn: "Curofinn" }[KEY];
+    const NAME = { read: "Library", finn: "Movies" }[KEY];
     function settingsPage() {
       const own = [k.setLink(WORDS.readingIcon, WORDS.reading, t("Fills itself with what you started and did not finish"), "#/reading"),
         k.setLink("layers", t("Collections"), tn("%(num)s collection of its own", "%(num)s collections of its own", k.collections().length), "#/collections")];
       return [k.heading(t("%(name)s settings", { name: NAME })), h("div", { class: "plk-settings settings-stack" },
         ...k.setGroup(NAME, ...own),
-        ...k.setGroup(t("Shared with Curotrack"),
-          k.setLink("list-checks", t("Curotrack settings"), t("Genres, the rating scale and where details are found"), "/curotrack#/settings"),
+        ...k.setGroup(t("Shared with Tracker"),
+          k.setLink("list-checks", t("Tracker settings"), t("Genres, the rating scale and where details are found"), "/curotrack#/settings"),
           k.setLink("wand-sparkles", t("Library care"), t("Missing details, authors, duplicates, files"), "/curotrack#/care"),
           k.setLink("settings", t("In Curo's settings"), KEY === "read" ? t("The reader, word look-ups, the address") : t("The address and the keys for the sources"), "/settings/web-apps/plack")),
         ...k.setGroup(t("More"), k.setLink("palette", t("Theme and mode"), t("Set once in Curo, the same in every app"), "/settings/appearance")))];

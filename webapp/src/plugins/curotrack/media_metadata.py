@@ -38,7 +38,7 @@ SOURCES = {
     "tmdb": {"used_for": "Films", "keyed": True},
     "itunes": {"used_for": "Films", "keyed": False},
     "musicbrainz": {"used_for": "Music albums, with the Cover Art Archive for covers", "keyed": False},  # music_brainz.py
-    "acoustid": {"used_for": "Songs recognised by their sound, in Sound's Edit song", "keyed": True},  # music_acoustid.py
+    "acoustid": {"used_for": "Songs recognised by their sound, in Music's Edit song", "keyed": True},  # music_acoustid.py
     "mangadex": {"used_for": "Which volume holds each chapter of a manga added from a folder", "keyed": False},  # manga_folder.py
     "steam": {"used_for": "Games: title, year, studio and cover from the Steam store", "keyed": False},
 }

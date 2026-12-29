@@ -178,13 +178,13 @@ def describe(scopes: str) -> str:
 # and Money), shown wherever Settings names the app.
 APPS = {
     "mini": {"name": "Curodav Mini", "label": "Mini", "icon": "smartphone", "scopes": "read:calendar write:calendar read:notes write:notes write:library read:files write:files read:contacts write:contacts read:university"},
-    "plack": {"name": "Curoread", "label": "Read", "icon": "book-open", "scopes": "read:media write:media"},
-    "finn": {"name": "Curofinn", "label": "Movie", "icon": "clapperboard", "scopes": "read:media write:media"},  # films and shows (D21)
-    "sound": {"name": "Curosound", "label": "Sound", "icon": "headphones", "scopes": "read:media write:media"},
+    "plack": {"name": "Library", "label": "Library", "icon": "book-open", "scopes": "read:media write:media"},
+    "finn": {"name": "Movies", "label": "Movies", "icon": "clapperboard", "scopes": "read:media write:media"},  # films and shows (D21)
+    "sound": {"name": "Music", "label": "Music", "icon": "headphones", "scopes": "read:media write:media"},
     # Pineart is a Curo plugin again (D25) and its phone app, Art, is one of Curo 6's Android apps.
-    "pineart": {"name": "Pineart", "label": "Art", "icon": "image", "scopes": "read:media write:media"},
-    "purse": {"name": "Purse", "label": "Money", "icon": "wallet", "scopes": "read:finance write:finance"},
-    "feeds": {"name": "Curocast", "icon": "rss", "scopes": "read:feeds write:feeds"},
+    "pineart": {"name": "Art", "label": "Art", "icon": "image", "scopes": "read:media write:media"},
+    "purse": {"name": "Money", "label": "Money", "icon": "wallet", "scopes": "read:finance write:finance"},
+    "feeds": {"name": "Feeds", "icon": "rss", "scopes": "read:feeds write:feeds"},
     # Captures was dropped (István 2026-12-25): its tokens stay listed until revoked, but it is not offered any more.
     "captures": {"name": "Curodav Captures", "icon": "camera", "scopes": "read:images write:images", "retired": True},
     # Media became Curotrack, Sound and Pineart; its tokens stay listed until revoked, but it is no longer offered.
@@ -231,10 +231,10 @@ MEDIA_TTL = timedelta(hours=2)
 _MEDIA = ":media"
 _EVERY_APP = ("/api/v1/problems", "/api/v1/server", "/api/v1/profile", "/api/v1/apps", "/api/v1/openapi.json")
 WEB_APPS = {
-    "sound": {"name": "Curosound in the browser", "paths": ("/api/v1/media/music",)},
+    "sound": {"name": "Music in the browser", "paths": ("/api/v1/media/music",)},
     # Curotrack and its players (Curoread, Curofinn, Curogame) share one: the lists and the files behind them.
-    "plack": {"name": "Curotrack in the browser", "paths": ("/api/v1/media",), "not": ("/api/v1/media/music", "/api/v1/media/art")},
-    "pineart": {"name": "Pineart in the browser", "paths": ("/api/v1/media/art",)},
+    "plack": {"name": "Tracker in the browser", "paths": ("/api/v1/media",), "not": ("/api/v1/media/music", "/api/v1/media/art")},
+    "pineart": {"name": "Art in the browser", "paths": ("/api/v1/media/art",)},
 }
 
 

@@ -141,7 +141,7 @@ def test_a_row_that_did_not_arrive_keeps_that_plugin_in_curos_database_and_moves
         with db.connect(old) as conn:
             assert conn.execute("SELECT count(*) FROM finance_transactions").fetchone()[0] == 20  # still found, in Curo's database
             assert not plugin_db.is_moved(_spec("purse"), conn)
-    assert "Purse's tables stay in Curo's database" in caplog.text
+    assert "Money's tables stay in Curo's database" in caplog.text
     main = _main_tables(old)
     assert set(_spec("purse").tables) <= main
     assert not set(_spec("curosound").tables) & main
@@ -179,7 +179,7 @@ def test_a_column_the_plugin_does_not_know_stops_its_move(tmp_path):
 def test_check_says_what_would_move_and_changes_nothing(old):
     before = old.read_bytes()
     text = plugin_move.check(old)
-    assert "Purse: the next start of Curo would move 22 row(s) in 4 table(s)" in text
+    assert "Money: the next start of Curo would move 22 row(s) in 4 table(s)" in text
     assert "finance_transactions       20" in text
     assert "Tried on a copy: the start moved everything" in text
     assert old.read_bytes() == before
@@ -243,7 +243,7 @@ def test_an_empty_table_made_again_in_curos_database_is_dropped_and_one_with_row
             assert conn.execute("SELECT count(*) FROM finance_limits").fetchone()[0] == 1  # Purse's own row is found again
     main = _main_tables(old)
     assert "finance_limits" not in main and "feed_links" in main
-    assert "Curo's database holds Curocast's tables again" in caplog.text
+    assert "Curo's database holds Feeds's tables again" in caplog.text
 
 
 def test_making_the_sources_table_again_does_nothing_once_curodemic_holds_it(tmp_path):
@@ -325,7 +325,7 @@ def test_highlights_leave_curotracks_database_for_curodemics(tmp_path):
     with closing(sqlite3.connect(path)) as m:
         m.execute("DELETE FROM app_meta WHERE key = 'plugin_db_moved:curodemic:book_annotations'")
         m.commit()
-    assert "book_annotations is still in Curotrack's database with 1 row(s)" in plugin_db.check(_spec("curodemic"), path)
+    assert "book_annotations is still in Tracker's database with 1 row(s)" in plugin_db.check(_spec("curodemic"), path)
     with db.connect(path) as conn:
         assert conn.execute("SELECT quote FROM book_annotations").fetchone()[0] == "spice"
         assert plugin_db.holds(_spec("curodemic"), conn, "book_annotations")

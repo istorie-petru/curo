@@ -9922,7 +9922,7 @@
         "type": "null"
        }
       ],
-      "description": "only when it is made: read, finn or game for a player's own; none for Curotrack's",
+      "description": "only when it is made: read, finn or game for a player's own; none for Tracker's",
       "title": "Part"
      },
      "rules": {
@@ -12628,7 +12628,7 @@
         "type": "null"
        }
       ],
-      "description": "Curotrack's built-in collections, one per kind"
+      "description": "Tracker's built-in collections, one per kind"
      },
      "one_entry_pages": {
       "anyOf": [

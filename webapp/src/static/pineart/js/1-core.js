@@ -158,7 +158,7 @@
       const since = kept && kept.cursor;
       cache = request("artCollection", since ? { sensitive: true, since } : { sensitive: true }).then((raw) => {
         if (raw.partial) {
-          if (!kept) throw new ApiError("The collection is out of step; open Pineart again.", 0);
+          if (!kept) throw new ApiError("The collection is out of step; open Art again.", 0);
           raw = merged(kept, raw);
         }
         kept = raw;
@@ -1492,7 +1492,7 @@
       boardSelect.addOptions(boards.filter((b) => !b.is_dynamic).map((board2) => ({ value: String(board2.id), label: board2.name })));
     }).catch(() => void 0);
     cd.window.upload({
-      title: window.t("Upload to Pineart"),
+      title: window.t("Upload to Art"),
       label: window.t("Drop pictures or folders here, or click to choose"),
       formats: window.t("JPEG, PNG, WebP, GIF, HEIC, camera RAW"),
       accept: "image/*," + RAW_EXTENSIONS.map((e) => "." + e).join(","),

@@ -1679,7 +1679,7 @@
   var chromeBuilt = false;
   // Pictures and folders dropped anywhere are added.
   function setupDropTarget(onFiles) {
-    document.body.append(cd("page-drop", { title: window.t("Drop to add to Pineart"), note: window.t("Pictures or folders"), folders: true,
+    document.body.append(cd("page-drop", { title: window.t("Drop to add to Art"), note: window.t("Pictures or folders"), folders: true,
       wanted: isPicture, when: () => authenticated && !cd.window.isOpen(),
       onFiles: (images, skipped) => {
         if (!images.length) { toast(window.t("No pictures found in what you dropped"), "error"); return; }

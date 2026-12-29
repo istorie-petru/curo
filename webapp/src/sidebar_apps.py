@@ -41,16 +41,16 @@ APPS: tuple[App, ...] = (
     App("explorer", "Explorer", "folder", "/explorer", "explorer", tabs=("explorer",)),
     App("notebook", i18n.N_("Notebook"), "notebook", "/notebook", "notebook", ("notebook", "documents")),  # Documents is its view
     App("contacts", "Contacts", "address-book", "/contacts", "contacts", tabs=("contacts",)),
-    App("finance", "Purse", "wallet", "/finance/transactions", "finance", ("finance",)),
+    App("finance", "Money", "wallet", "/finance/transactions", "finance", ("finance",)),
     App("university", i18n.N_("Academic"), "graduation-cap", "/academic", "academic", ("university",)),
     App("teaching", i18n.N_("Teaching"), "school", "/teaching", "teaching", ("teaching",)),
     # Curotrack and its players open from the profile menu (web_apps.py); their entries here light their own pages' tabs.
-    App("plack", "Curotrack", "list-checks", "/curotrack", "curotrack", ("plack", "library")),
-    App("plack_read", "Curoread", "book-open", "/curoread", "curoread", ("plack_read",)),
-    App("plack_finn", "Curofinn", "film", "/curofinn", "curofinn", ("plack_finn",)),
-    App("music", "Curosound", "music", "/sound", "curosound", ("music",)),
-    App("curocast", "Curocast", "rss", "/curocast", "curocast", ("curocast",)),
-    App("pictures", "Pineart", "image", "/pineart", "pineart", ("pictures",)),
+    App("plack", "Tracker", "list-checks", "/curotrack", "curotrack", ("plack", "library")),
+    App("plack_read", "Library", "book-open", "/curoread", "curoread", ("plack_read",)),
+    App("plack_finn", "Movies", "film", "/curofinn", "curofinn", ("plack_finn",)),
+    App("music", "Music", "music", "/sound", "curosound", ("music",)),
+    App("curocast", "Feeds", "rss", "/curocast", "curocast", ("curocast",)),
+    App("pictures", "Art", "image", "/pineart", "pineart", ("pictures",)),
 )
 BY_KEY = {a.key: a for a in APPS}
 FIXED = ("dashboard",)  # Home always shows while curodav is on: the way back from anywhere

@@ -23,7 +23,7 @@ def test_a_player_has_home_browse_and_its_collections_not_tracking(client):  # n
 
 def test_the_profile_menu_marks_the_player_you_are_in(client):  # noqa: F811
     """Curoread and Curofinn borrow Curotrack's page; the menu still marks themselves."""
-    for path, name in (("/curoread", "Curoread"), ("/curofinn", "Curofinn"), ("/curotrack", "Curotrack")):
+    for path, name in (("/curoread", "Library"), ("/curofinn", "Movies"), ("/curotrack", "Tracker")):
         page = client.get(path).text
         assert _marked(page) == [name], path
     assert _marked(client.get("/").text) == ["Curo"]
@@ -37,7 +37,7 @@ def test_add_fits_its_part_in_name_and_files(client):  # noqa: F811
     read, read_name = add("/curoread")
     finn, finn_name = add("/curofinn")
     track, track_name = add("/curotrack")
-    assert read_name == "Add a book" and finn_name == "Add a film or series" and track_name == "Add to Curotrack"
+    assert read_name == "Add a book" and finn_name == "Add a film or series" and track_name == "Add to Tracker"
     assert {".epub", ".pdf", ".cbz"} <= read and not read & {".mp4", ".mkv"}
     assert {".mp4", ".mkv", ".webm"} <= finn and not finn & {".epub", ".pdf"}
     assert read | finn <= track

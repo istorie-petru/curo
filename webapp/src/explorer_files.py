@@ -972,7 +972,7 @@ def send_to_app(conn, rel: str, app: str) -> str:
         if error:
             raise ValueError(f'"{path.name}": {error}')
         to_bin(conn, rel)
-        return f"Added to Curoread: {path.name}"
+        return f"Added to Library: {path.name}"
     from . import media_places
 
     player = {"Music": "music", "Videos": "films"}.get(folder)

@@ -15,7 +15,7 @@
    `narrow` ({items, groups, text} selectors) hides the page's items that do not match while typing. #}
 {% set _APPS = {'/tasks': 'Tasks', '/notebook': 'Notebook', '/notebook/glossary': 'Glossary', '/notebook/sources': 'Sources',
                 '/library': 'Library', '/contacts': 'Contacts', '/accounts': 'Accounts',
-                '/finance/transactions': 'Purse', '/finance/accounts': 'Purse', '/finance/insights': 'Purse', '/teaching': 'Teaching'} %}
+                '/finance/transactions': 'Money', '/finance/accounts': 'Money', '/finance/insights': 'Money', '/teaching': 'Teaching'} %}
 {% macro header_bar(action='/search', label='Search everything', value='', keep=none, undo=none, nav=none, scope=none, filters=none, live=false, field=none, field_html=none, mirror=none, filters_attr=none, more=none, view_attr=none, today=none, station=false, filter_action=none, narrow=none) %}
 {%- set _scope = scope or (none if action == '/search' else (_APPS.get(action) or ('Documents' if action.startswith('/documents') else action.strip('/').split('/')[0]|capitalize))) -%}
 {%- set _filters = [] -%}
