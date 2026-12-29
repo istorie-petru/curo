@@ -26,14 +26,17 @@
 {% if _draft %}<input type="hidden" name="draft_uid" value="{{ contact.uid }}"><input type="hidden" name="kind" value="{{ contact.kind or 'person' }}">{% endif %}
 {% set _new = _draft %}{% include "_contact_rows.html" %}
 </form>
-{# What refers to the contact sits folded under References: an organisation's people, then Next and History from linked tasks and events (for an organisation, its people's too). #}
+{# What refers to the contact sits folded under References: an organisation's people and member organisations, then Next and History from linked tasks and events (for an organisation, its people's too). #}
 {% from "_relation_rows.html" import timeline_rows %}
 {% from "_view_rows.html" import vi_person %}
-{% set _refs = (people | length) + (timeline.next | length) + (timeline.history | length) %}
+{% set _refs = (people | length) + (members | length) + (timeline.next | length) + (timeline.history | length) %}
 {% if _refs %}<details class="form-details contact-refs">
 <summary class="form-details-toggle">{{ icon('chevron-right', 'icon-sm') }}<span>{{ _('References') }}</span><span class="contact-refs-count">{{ _refs }}</span></summary>
 {% if people %}{% call detail_section('People', people | length) %}
 <div class="vi-links">{% for p in people %}<a class="vi-link{% if p.archived_at %} is-past{% endif %}" href="/contacts/{{ p.uid }}" data-modal><span class="vi-link-title">{{ vi_person(p) }}</span>{% if p.role %}<span class="vi-link-when">{{ p.role }}</span>{% endif %}</a>{% endfor %}</div>
+{% endcall %}{% endif %}
+{% if members %}{% call detail_section('Members', members | length) %}
+<div class="vi-links">{% for o in members %}<a class="vi-link{% if o.archived_at %} is-past{% endif %}" href="/contacts/{{ o.uid }}" data-modal><span class="vi-link-title">{{ vi_person(o) }}</span></a>{% endfor %}</div>
 {% endcall %}{% endif %}
 {% if timeline.next %}{% call detail_section('Next', timeline.next | length) %}{{ timeline_rows(timeline.next) }}{% endcall %}{% endif %}
 {% if timeline.history %}{% call detail_section('History', timeline.history | length) %}{{ timeline_rows(timeline.history, past=true) }}{% endcall %}{% endif %}

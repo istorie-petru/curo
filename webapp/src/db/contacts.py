@@ -16,7 +16,7 @@ from .core import ENTITY_SYNC_FIELDS, _BIRTHDAY_FULL_RE, _BIRTHDAY_MONTHS, _BIRT
 from .. import tags as tag_store
 from .labels import _attach_tags, _attach_tags_bulk, list_object_label_names, set_object_labels
 from .events import _birthday_event_uid, delete_event, get_event, upsert_event
-from .organisations import find_organisation, organisation_name, rename_organisation_people, unlink_organisation
+from .organisations import checked_parent, find_organisation, organisation_name, rename_organisation_people, unlink_organisation
 
 
 def _search_contacts(
@@ -207,18 +207,21 @@ def upsert_contact(
     addresses = data.pop("addresses", None)
     social_profiles = data.pop("social_profiles", None)
     data["photo_version"] = hashlib.md5(data["photo_b64"].encode("ascii")).hexdigest()[:12] if data.get("photo_b64") else None
-    stored = conn.execute("SELECT archived_at, kind, org_uid, full_name FROM contacts WHERE uid = ?", (data.get("uid"),)).fetchone()
+    stored = conn.execute("SELECT archived_at, kind, org_uid, parent_uid, full_name FROM contacts WHERE uid = ?", (data.get("uid"),)).fetchone()
     if "archived_at" not in data:
         data["archived_at"] = stored["archived_at"] if stored else None
     data["kind"] = data.get("kind") or (stored["kind"] if stored else None) or "person"
     if data["kind"] == "org":
         data["org"], data["org_uid"] = None, None
+        parent = data.get("parent_uid") if "parent_uid" in data else (stored["parent_uid"] if stored else None)
+        data["parent_uid"] = checked_parent(conn, str(data.get("uid")), parent)
     else:
+        data["parent_uid"] = None
         data["kind"] = "person"
         data["org_uid"] = find_organisation(conn, data.get("org"), data.get("org_uid") or (stored["org_uid"] if stored else None))
         data["org"] = organisation_name(conn, data["org_uid"]) or (data.get("org") or "").strip() or None
     cols = [
-        "uid", "kind", "full_name", "pseudonym", "title", "role", "org", "org_uid",
+        "uid", "kind", "full_name", "pseudonym", "title", "role", "org", "org_uid", "parent_uid",
         "phone", "email", "address", "birthday", "notes",
         "photo_b64", "photo_type", "photo_version", "archived_at", "created_at", "updated_at",
     ]

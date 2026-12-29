@@ -132,6 +132,13 @@ def _plack_collection_parts(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def _organisation_parents(conn: sqlite3.Connection) -> None:
+    if "parent_uid" not in _columns(conn, "contacts"):
+        conn.execute("ALTER TABLE contacts ADD COLUMN parent_uid TEXT")
+    conn.execute("CREATE INDEX IF NOT EXISTS contacts_parent_uid ON contacts (parent_uid)")
+    conn.commit()
+
+
 def _podcast_columns(conn: sqlite3.Connection) -> None:
     from .plugins.curocast import db as curocast_db
 
@@ -162,6 +169,7 @@ MIGRATIONS: list[Migration] = [
               destructive=True, prepare=_open_curotrack),
     Migration(195, "Curocast follows podcasts: a feed knows it is one, an episode keeps its audio and how far it was heard", _podcast_columns),
     Migration(196, "API activity logged before calls said what they did is written the way it is shown now", _activity_described),
+    Migration(197, "An organisation can be part of another one: a parent company, or a federation it belongs to", _organisation_parents),
 ]
 
 
