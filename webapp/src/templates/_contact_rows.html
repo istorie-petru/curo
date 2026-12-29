@@ -39,14 +39,14 @@
 {% endif %}
 {% if _org %}
 {# The organisation this one is part of: a parent company, or a federation it belongs to (a new name makes one). #}
-{% set _show %}{% if parent %}<a href="/contacts/{{ parent.uid }}" data-modal>{{ parent.full_name }}</a>{% endif %}{% endset %}
+{% set _show %}{% if parent %}<span class="vi-text"><a href="/contacts/{{ parent.uid }}" data-modal>{{ parent.full_name }}</a></span>{% endif %}{% endset %}
 {% call line('network', 'Part of', 'parent', parent.full_name if parent else '', 'Add a parent organization', show=_show) %}<input type="hidden" name="parent_field" value="1">{% set ms_name = 'parent' %}{% set ms_label = _('Part of') %}{% set ms_label_class = 'sr-only' %}{% set ms_mode = 'single' %}{% set ms_allow_new = true %}
     {% set ms_items = [{'uid': '', 'name': _('Not part of another')}] + (parent_items or []) %}{% set ms_selected = parent.full_name if parent else '' %}
     {% include "_widget_list_multiselect.html" %}{% endcall %}
 {% endif %}
 {% if not _org %}
 {# The organisation is picked from the organisations (a new name makes one) and opens from here. #}
-{% set _show %}{% if contact and contact.org_uid %}<a href="/contacts/{{ contact.org_uid }}" data-modal>{{ contact.org }}</a>{% endif %}{% endset %}
+{% set _show %}{% if contact and contact.org_uid %}<span class="vi-text"><a href="/contacts/{{ contact.org_uid }}" data-modal>{{ contact.org }}</a></span>{% endif %}{% endset %}
 {% call line('building', 'Organization', 'org', contact.org if contact else '', 'Add an organization', show=_show) %}{% set ms_name = 'org' %}{% set ms_label = _('Organization') %}{% set ms_label_class = 'sr-only' %}{% set ms_mode = 'single' %}{% set ms_allow_new = true %}
     {% set ms_items = [{'uid': '', 'name': _('No organization')}] + organisation_items %}{% set ms_selected = (contact.org or '') if contact else '' %}
     {% include "_widget_list_multiselect.html" %}{% endcall %}
