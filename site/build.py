@@ -8,11 +8,11 @@ from content import ABOUT, ICONS, PLUGINS, PRIVACY
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
-SITE = os.environ.get("SITE_URL", "https://istorie-petru.github.io/curo").rstrip("/")
+SITE = os.environ.get("SITE_URL", "https://istorie-petru.github.io/curodesk").rstrip("/")
 E = html.escape
-GH = "https://github.com/istorie-petru/curo"
+GH = "https://github.com/istorie-petru/curodesk"
 WIKI = GH + "/wiki"
-REPO = "istorie-petru/curo"  # Curo and its phone apps are released from one repository
+REPO = "istorie-petru/curodesk"  # Curo and its phone apps are released from one repository
 YEAR = datetime.date.today().year
 
 
@@ -225,18 +225,18 @@ def apps():
         cards += f'<a class="card" href="{E(url or GH + "/releases")}"><span class="ic">{icon(key)}</span><h3>{name}</h3><p>{what}</p>{state}</a>'
     body = head("Curodesk on every device", "The web app does everything. The phone apps do the everyday things fast, and keep working when the connection drops.") + f'''
 <div class="wrap" style="padding-bottom:40px"><h2 style="font-size:22px;margin:0 0 14px">Android</h2><div class="grid3">{cards}</div>
-<p class="lead" style="font-size:16px;margin-top:20px">Install and update them from Curodesk's F-Droid repository with Droid-ify, F-Droid or Neo Store: add <code>https://istorie-petru.github.io/curo/fdroid/repo</code>, fingerprint <code style="word-break:break-all">C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316</code>. Then pair them all at once: open Settings, Connections in Curodesk and scan one code. The apps need your server and keep only a cache on the phone.</p></div>
+<p class="lead" style="font-size:16px;margin-top:20px">Install and update them from Curodesk's F-Droid repository with Droid-ify, F-Droid or Neo Store: add <code>https://istorie-petru.github.io/curodesk/fdroid/repo</code>, fingerprint <code style="word-break:break-all">C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316</code>. Then pair them all at once: open Settings, Connections in Curodesk and scan one code. The apps need your server and keep only a cache on the phone.</p></div>
 <section class="band"><div class="wrap split"><div><h2>The web</h2><p class="lead">Any modern browser, on a computer or a phone. Library, Music and Feeds open as apps of their own.</p>
 <ul class="ticks"><li>Works on a phone screen too</li><li>Install it to your home screen</li><li>Light and dark, five themes</li></ul></div>{shot("phone-tasks", "Tasks on a phone", "phone")}</div></section>
 <section><div class="wrap"><h2>The desktop</h2><p class="lead">Native apps for GNOME: Secretary, Notes, Library and Music. They keep working offline and catch up when your server is back. Install them from Curodesk's own signed repositories.</p>
 <h3 style="margin-top:18px">Arch Linux</h3>
-<pre><code>curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo pacman-key --add -
+<pre><code>curl -fsSL https://istorie-petru.github.io/curodesk/curo-packages.asc | sudo pacman-key --add -
 sudo pacman-key --lsign-key 96890AF1846DBC4577904A0CD136362C43302596
-printf '\\n[curo]\\nServer = https://istorie-petru.github.io/curo/arch/$arch\\n' | sudo tee -a /etc/pacman.conf
+printf '\\n[curo]\\nServer = https://istorie-petru.github.io/curodesk/arch/$arch\\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Syu curo-desktop curo-notes curo-library</code></pre>
 <h3 style="margin-top:18px">Debian and Ubuntu</h3>
-<pre><code>curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo gpg --dearmor -o /usr/share/keyrings/curo.gpg
-echo 'deb [signed-by=/usr/share/keyrings/curo.gpg] https://istorie-petru.github.io/curo/debian stable main' | sudo tee /etc/apt/sources.list.d/curo.list
+<pre><code>curl -fsSL https://istorie-petru.github.io/curodesk/curo-packages.asc | sudo gpg --dearmor -o /usr/share/keyrings/curo.gpg
+echo 'deb [signed-by=/usr/share/keyrings/curo.gpg] https://istorie-petru.github.io/curodesk/debian stable main' | sudo tee /etc/apt/sources.list.d/curo.list
 sudo apt update &amp;&amp; sudo apt install curo-desktop curo-notes curo-library</code></pre>
 <p>Then <code>systemctl --user enable --now curo-desktop.service</code>.</p></div></section>'''
     return frame("apps.html", "Apps", "Curodesk's Android apps, the web app and the GNOME desktop apps.", body, "apps.html")
@@ -248,7 +248,7 @@ def install():
 <h2 id="debian">On Debian (recommended)</h2>
 <p>One guided command installs Curodesk as a service, with safe updates that are tried on a copy and rolled back if they fail. You need Debian 13 and <code>sudo</code>.</p>
 <ol class="steps">
-<li><h3>Install</h3><pre><code>git clone https://github.com/istorie-petru/curo.git /tmp/curo
+<li><h3>Install</h3><pre><code>git clone https://github.com/istorie-petru/curodesk.git /tmp/curo
 sudo /tmp/curo/scripts/curo-ctl install --guided
 rm -rf /tmp/curo</code></pre><p>It asks three plain questions: who you are, whether to reach Curodesk from outside your home, and which extras you want.</p></li>
 <li><h3>Open it</h3><p>Go to <code>http://your-server:8300</code> and make your account on the setup page.</p></li>
@@ -259,14 +259,14 @@ rm -rf /tmp/curo</code></pre><p>It asks three plain questions: who you are, whet
 
 <h2 id="docker">With Docker</h2>
 <p>Works on any machine with Docker and Compose, including Windows and macOS.</p>
-<pre><code>git clone https://github.com/istorie-petru/curo.git
+<pre><code>git clone https://github.com/istorie-petru/curodesk.git
 cd curo/deploy/docker
 docker compose up -d</code></pre>
 <p>Open <code>http://localhost:8300</code> and make your account. <a href="{WIKI}/Deploying-with-Docker">More about Docker</a>.</p>
 
 <h2 id="try">Try it first</h2>
 <p>To look around on your own computer, with sample data and no account, you need Python 3.12 and <a href="https://docs.astral.sh/uv/">uv</a>:</p>
-<pre><code>git clone https://github.com/istorie-petru/curo.git
+<pre><code>git clone https://github.com/istorie-petru/curodesk.git
 cd curo/webapp
 ./run.sh preview</code></pre>
 <p>It uses a throwaway database and never touches anything else. Keep it on your own machine.</p>

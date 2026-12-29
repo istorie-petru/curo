@@ -24,7 +24,7 @@ For a machine with **Debian 13** or newer, or **Ubuntu 24.04** or newer. If it h
 2. Paste this line and press Enter:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/istorie-petru/curo/HEAD/scripts/install.sh | sudo bash
+   curl -fsSL https://raw.githubusercontent.com/istorie-petru/curodesk/HEAD/scripts/install.sh | sudo bash
    ```
 
 3. It asks three questions:
@@ -47,7 +47,7 @@ Docker runs Curo in a box on Windows, macOS, a NAS or any Linux, without touchin
 1. Install Docker: **Docker Desktop** on Windows or macOS (https://www.docker.com/products/docker-desktop/); on a NAS, its
    Docker or "Container Manager" app; on Linux, https://docs.docker.com/engine/install/.
 2. Make a folder called `curo` and save this file in it as `docker-compose.yml`:
-   https://raw.githubusercontent.com/istorie-petru/curo/HEAD/deploy/docker/docker-compose.yml
+   https://raw.githubusercontent.com/istorie-petru/curodesk/HEAD/deploy/docker/docker-compose.yml
    (on a NAS, paste its contents into a new "project" or "stack" instead).
 3. Open a terminal in that folder and start it:
 
@@ -72,7 +72,7 @@ Set your time zone so reminders ring on time: in `docker-compose.yml`, change `T
 For a look before you commit, on Linux or macOS with `git` and `uv` (https://docs.astral.sh/uv/) installed:
 
 ```bash
-git clone https://github.com/istorie-petru/curo.git && cd curo/webapp
+git clone https://github.com/istorie-petru/curodesk.git && cd curo/webapp
 ./run.sh preview
 ```
 
@@ -151,7 +151,7 @@ writes every file, so pick a quiet moment. The ordinary backups of the databases
 - **The time is wrong in reminders**: `sudo timedatectl set-timezone Europe/Bucharest` (your own zone), and
   `sudo timedatectl set-ntp true` so the clock stays right.
 - **Something else**: `sudo curo-ctl logs core` shows what Curo itself says. Open an issue with those lines at
-  https://github.com/istorie-petru/curo/issues.
+  https://github.com/istorie-petru/curodesk/issues.
 
 ## Removing Curo
 

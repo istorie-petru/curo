@@ -5,10 +5,10 @@
 <p align="center"><b>Curate what's yours.</b><br>A secretary on a server you run.</p>
 
 <p align="center">
-<a href="https://github.com/istorie-petru/curo/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/istorie-petru/curo?filter=v*&label=release"></a>
+<a href="https://github.com/istorie-petru/curodesk/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/istorie-petru/curodesk?filter=v*&label=release"></a>
 <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
-<a href="https://istorie-petru.github.io/curo/fdroid/repo"><img alt="F-Droid repository" src="https://img.shields.io/badge/F--Droid-repository-1976d2?logo=f-droid&logoColor=white"></a>
-<a href="https://istorie-petru.github.io/curo/"><img alt="Website" src="https://img.shields.io/badge/website-curo-555"></a>
+<a href="https://istorie-petru.github.io/curodesk/fdroid/repo"><img alt="F-Droid repository" src="https://img.shields.io/badge/F--Droid-repository-1976d2?logo=f-droid&logoColor=white"></a>
+<a href="https://istorie-petru.github.io/curodesk/"><img alt="Website" src="https://img.shields.io/badge/website-curo-555"></a>
 </p>
 
 Curodesk keeps your day on one calm page: tasks, calendar and habits first. Then notes, study, money and what you read,
@@ -80,18 +80,18 @@ for AI assistants that can never delete.
 
 **Android**: Mini (the secretary on your phone), Library, Movies, Music, Feeds, Art and Money, each talking to your own server. Install them
 from Curodesk's F-Droid repository with Droid-ify, F-Droid or Neo Store: add
-`https://istorie-petru.github.io/curo/fdroid/repo` with the fingerprint
+`https://istorie-petru.github.io/curodesk/fdroid/repo` with the fingerprint
 `C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316`. The APKs are also attached to each
-[release](https://github.com/istorie-petru/curo/releases).
+[release](https://github.com/istorie-petru/curodesk/releases).
 
 **GNOME desktop**: Secretary, Notes, Library and Music, from Curodesk's own signed package repositories.
 
 <details><summary>Arch Linux</summary>
 
 ```bash
-curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo pacman-key --add -
+curl -fsSL https://istorie-petru.github.io/curodesk/curo-packages.asc | sudo pacman-key --add -
 sudo pacman-key --lsign-key 96890AF1846DBC4577904A0CD136362C43302596
-printf '\n[curo]\nServer = https://istorie-petru.github.io/curo/arch/$arch\n' | sudo tee -a /etc/pacman.conf
+printf '\n[curo]\nServer = https://istorie-petru.github.io/curodesk/arch/$arch\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Syu curo-desktop curo-notes curo-library
 systemctl --user enable --now curo-desktop.service
 ```
@@ -100,8 +100,8 @@ systemctl --user enable --now curo-desktop.service
 <details><summary>Debian and Ubuntu</summary>
 
 ```bash
-curl -fsSL https://istorie-petru.github.io/curo/curo-packages.asc | sudo gpg --dearmor -o /usr/share/keyrings/curo.gpg
-echo 'deb [signed-by=/usr/share/keyrings/curo.gpg] https://istorie-petru.github.io/curo/debian stable main' | sudo tee /etc/apt/sources.list.d/curo.list
+curl -fsSL https://istorie-petru.github.io/curodesk/curo-packages.asc | sudo gpg --dearmor -o /usr/share/keyrings/curo.gpg
+echo 'deb [signed-by=/usr/share/keyrings/curo.gpg] https://istorie-petru.github.io/curodesk/debian stable main' | sudo tee /etc/apt/sources.list.d/curo.list
 sudo apt update && sudo apt install curo-desktop curo-notes curo-library
 systemctl --user enable --now curo-desktop.service
 ```
@@ -112,7 +112,7 @@ systemctl --user enable --now curo-desktop.service
 On a machine that stays on, with Debian 13 or Ubuntu 24.04 and newer:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/istorie-petru/curo/HEAD/scripts/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/istorie-petru/curodesk/HEAD/scripts/install.sh | sudo bash
 ```
 
 Three questions, a few minutes, and it prints the address to open. It makes your sign-in before Curodesk listens and turns
@@ -141,8 +141,8 @@ cd webapp
 
 ## Documentation
 
-- The website: [istorie-petru.github.io/curo](https://istorie-petru.github.io/curo/), with a page for every plugin.
-- The [wiki](https://github.com/istorie-petru/curo/wiki): [a tour](https://github.com/istorie-petru/curo/wiki/Tour), every plugin, the [Android](https://github.com/istorie-petru/curo/wiki/Android-Apps) and [desktop](https://github.com/istorie-petru/curo/wiki/Desktop-Apps) apps, [curo-ctl](https://github.com/istorie-petru/curo/wiki/curo-ctl-Reference), [moving from Curodav](https://github.com/istorie-petru/curo/wiki/Moving-from-Curodav), the API and how the code is built.
+- The website: [istorie-petru.github.io/curodesk](https://istorie-petru.github.io/curodesk/), with a page for every plugin.
+- The [wiki](https://github.com/istorie-petru/curodesk/wiki): [a tour](https://github.com/istorie-petru/curodesk/wiki/Tour), every plugin, the [Android](https://github.com/istorie-petru/curodesk/wiki/Android-Apps) and [desktop](https://github.com/istorie-petru/curodesk/wiki/Desktop-Apps) apps, [curo-ctl](https://github.com/istorie-petru/curodesk/wiki/curo-ctl-Reference), [moving from Curodav](https://github.com/istorie-petru/curodesk/wiki/Moving-from-Curodav), the API and how the code is built.
 - The guide for a first install, written for someone who has never run a server: [docs/INSTALL.md](docs/INSTALL.md).
 - What is coming: the roadmap boards for [the web](https://github.com/users/istorie-petru/projects/5),
   [Android](https://github.com/users/istorie-petru/projects/6) and [the desktop](https://github.com/users/istorie-petru/projects/7).
