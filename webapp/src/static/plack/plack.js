@@ -288,7 +288,7 @@
       // Curo's one empty state (<cd-empty>, as on Tasks and Notes): icon, title, a line, the buttons right under it.
       parts.push(cd("empty", { title: PART.none, icon: PART_ICON[PART_KEY] || "library",
         text: PART.find.length ? t("Add something you read or watch, or pick from what the sources suggest below.") : t("Add a game you play or want to play; drop a cover on it later.") },
-        h("button", { type: "button", class: "btn primary", onclick: () => addWindow() }, icon("plus"), t("Add")),
+        h("button", { type: "button", class: "btn primary", onclick: (e) => addWindow(null, 0, e.currentTarget) }, icon("plus"), t("Add")),
         PART.find.length ? h("a", { class: "btn", href: SEARCH_HREF }, icon(TRACKS ? "compass" : "search"), TRACKS ? t("Browse") : t("Search the sources")) : null));
       if (!TRACKS) parts.push(suggestions());  // Curotrack's discovery is Browse
       parts.push(elsewhere());
@@ -595,7 +595,6 @@
   const BOOK_KINDS = new Set(["book", "manga"]);
   const personName = (a) => (typeof a === "string" ? a : [a.given, a.family].filter(Boolean).join(" "));
   const SOURCE_KEEP = ["provider", "id", "cover_url", "summary", "publisher", "isbn", "total", "url", "subtitle"];
-  let adding = null; // the open Add window
   // One manga from a folder (István 2026-12-17): its chapter files, details.json and cover share one page and become one
   // entry; the server joins the chapters into one .cbz (1 entry = 1 file). A folder is a manga when it holds a
   // details.json, or two or more .cbz files; chapters in volume folders ("Volume 2/") belong to the folder above.
@@ -666,11 +665,16 @@
     if (into) folder.into = into.uid;
     return { files: r.chapters.map((c) => c.file), tokens: [...folder.chapters.map((c) => c.token), folder.details, folder.cover].filter(Boolean), read, folder, into };
   }
-  function addWindow(files, skipped) {
+  // Adding (István, 2026-12-29): files are imported in the background as they are, with the details they carry, and changed
+  // afterwards in Library care; no window, a toast with a bar, two files at a time. The parts of a manga folder become one entry and the
+  // episodes of one show join one, as before. Without a file an entry is found by search (bareWindow).
+  const addWords = () => PART.add || { title: t("Add to Curotrack"), label: t("Drop books, comics, films or episodes here, or choose them"), done: t("Added to Curotrack") };
+  const acceptList = () => document.querySelector("[data-plk-add]").dataset.accept;
+  function addWindow(files, skipped, from) {
     const reads = new Map(); // file -> what the server read in it, with the token it waits under
     let parts = new Set();
     const dropToken = (token) => call("mediaIncomingDrop", { waiting: token }).catch(() => {});
-    const known = document.querySelector("[data-plk-add]").dataset.accept, exts = known.split(",").map((x) => x.trim().toLowerCase());
+    const known = acceptList(), exts = known.split(",").map((x) => x.trim().toLowerCase()), words = addWords();
     const plan = async (arrived) => {
       const { mangas, rest } = mangaFolders(arrived), pages = [], shows = new Map();
       for (const r of mangas) pages.push(await mangaPage(r, reads));
@@ -678,7 +682,7 @@
         const read = reads.get(file);
         if (!read.kind) Object.assign(read, { kind: "manga", title: file.name.replace(/\.[^.]+$/, ""), authors: [], year: "" }); // sent as a chapter whose fellows were taken off the list
         const show = read.kind === "tv" ? read.title.toLowerCase() : "";
-        if (show && shows.has(show)) { shows.get(show).files.push(file); shows.get(show).tokens.push(read.token); continue; }
+        if (show && shows.has(show)) { shows.get(show).tokens.push(read.token); continue; }
         const p = { files: [file], tokens: [read.token], read };
         if (show) shows.set(show, p);
         pages.push(p);
@@ -687,32 +691,77 @@
       reads.forEach((r) => { if (!used.has(r.token)) dropToken(r.token); }); // a cover or details.json of no manga
       return pages;
     };
-    // The window says what this part takes, and lists its own formats (the page's accept list, from the server).
-    const add = PART.add || { title: t("Add to Curotrack"), label: t("Drop books, comics, films or episodes here, or choose them"), done: t("Added to Curotrack") };
-    const formats = exts.map((x) => x.replace(/^\./, "").toUpperCase()).join(", ");
-    adding = cd.window.add({ title: add.title, label: add.label, formats, accept: known,
-      folders: true, files, skipped, bare: t("Add without a file"),
-      wanted: (f) => exts.some((x) => f.name.toLowerCase().endsWith(x)) || /^(details\.json|cover\.(png|jpe?g|webp))$/i.test(f.name),
-      before: (all) => { parts = new Set(mangaFolders(all).mangas.flatMap((r) => [...r.chapters.map((c) => c.file), r.details, r.cover])); },
-      receive: async (file, how) => { reads.set(file, await api.mediaIncoming(parts.has(file) ? { part: true } : undefined, { file }, cd.send.by(how))); },
-      plan, page: addPage, drop: (p) => p.tokens.forEach(dropToken), forget: () => reads.forEach((r) => dropToken(r.token)),
-      onGone: () => { adding = null; },
-      done: async (added) => {
-        const uids = [...new Set(added)];
-        browseKept.clear();
-        starterKept = null;
-        await load();
-        if (uids.length > 1) cd.toast(t("Added %(n)s entries", { n: uids.length }));
-        else { cd.toast(add.done); openItem(uids[0]); }  // one of another part opens there (openItem)
+    // One entry from what its file says: episodes of a show already in the library join its entry.
+    const bring = async (p) => {
+      const read = p.read, twin = read.kind === "tv" ? [...allByUid.values()].find((i) => (i.type === "tv" || i.type === "anime") && fold(i.title) === fold(read.title || "")) : null;
+      const kind = twin ? twin.type : read.kind;
+      const chosen = { title: String(read.title || "").trim() || p.files[0].name.replace(/\.[^.]+$/, ""), authors: BOOK_KINDS.has(kind) ? read.authors || [] : [], year: read.year || "",
+        genres: (read.genres || []).filter((g) => (lib.genres || []).includes(g)).slice(0, 3) };
+      const send = (token, folder) => call("mediaAddEntry", undefined, { chosen, kind, status: "planned", token: token || "", folder: folder || null });
+      if (p.folder) {
+        const got = await send("", p.folder);
+        if (p.into) cd.toast(t("%(n)s new chapters in %(title)s", { n: got.added, title: p.into.title }), { level: "quiet" });
+        if (got.placed) cd.toast(t("MangaDex placed %(n)s chapters in their volumes", { n: got.placed }), { level: "quiet" });
+        return [got];
+      }
+      const made = [];
+      for (const token of p.tokens) made.push(await send(token));
+      return made;
+    };
+    const wanted = (f) => exts.some((x) => f.name.toLowerCase().endsWith(x)) || /^(details\.json|cover\.(png|jpe?g|webp))$/i.test(f.name);
+    // Without files, + asks for them: files, a folder, or an entry without a file.
+    if (!files) {
+      const pick = async (folder) => { const all = await cd.chooseFiles({ accept: known, folder }); if (all.length) addWindow(all); };
+      cd.menu(from || document.querySelector("[data-plk-add]"), [{ label: t("Files"), icon: "file", onSelect: () => pick(false) }, { label: t("A folder"), icon: "folder", onSelect: () => pick(true) },
+        null, { label: t("Without a file"), icon: "search", onSelect: () => bareWindow() }], { label: words.title });
+      return;
+    }
+    const sent = files.filter(wanted), left = (skipped || 0) + files.length - sent.length;
+    if (left) cd.toast(t("%(n)s files of another kind were left out", { n: left }));
+    if (!sent.length) return;
+    parts = new Set(mangaFolders(sent).mangas.flatMap((r) => [...r.chapters.map((c) => c.file), r.details, r.cover]));
+    cd.sendAll({ files: sent, title: words.title, word: t("Putting them in their places"),
+      send: async (file, how) => { reads.set(file, await api.mediaIncoming(parts.has(file) ? { part: true } : undefined, { file }, cd.send.by(how))); },
+      finish: async (arrived, failedSends) => {
+        const made = [];
+        let failed = failedSends.length ? new Error(failedSends[0].file.name + ": " + failedSends[0].why) : null;
+        for (const p of arrived.length ? await plan(arrived.map((x) => x.file)) : []) {
+          try { made.push(...await bring(p)); } catch (e) { failed = failed || e; p.tokens.forEach(dropToken); }
+        }
+        const same = made.filter((x) => x.same).length;
+        await finish([...new Set(made.filter((x) => !x.same).map((x) => x.uid))], words, same);
+        if (failed) cd.toast(failed.message, { variant: "error" });
       } });
   }
+  // One entry: its page. More: Recently added.
+  async function finish(uids, words, same = 0) {
+    browseKept.clear();
+    starterKept = null;
+    await load();
+    const again = same ? t(same === 1 ? "1 file was in your library already" : "%(n)s files were in your library already", { n: same }) : "";
+    if (!uids.length) { if (again) cd.toast(again); return; }
+    if (again) cd.toast(again, { level: "quiet" });
+    if (uids.length === 1) cd.toast(words.done, { actionLabel: t("Open"), onAction: () => openItem(uids[0]) });
+    else cd.toast(t("Added %(n)s entries", { n: uids.length }), { actionLabel: t("Recently added"), onAction: () => { location.href = recentlyAdded(uids); } });
+  }
+  // A player's Library, newest added first: this one's, or, from Curotrack, the one most of them are played in.
+  function recentlyAdded(uids) {
+    const counts = new Map();
+    uids.map((u) => byUid.get(u)).filter(Boolean).forEach((i) => { const k = PART_OF[i.type] || "track"; counts.set(k, (counts.get(k) || 0) + 1); });
+    const part = [...counts].sort((a, b) => b[1] - a[1]).map(([k]) => k).find((k) => k !== "track" && PARTS_ON.includes(k));
+    return !part || part === PART_KEY ? (TRACKS ? "#/" : "#/library") : PART_PATH[part] + "#/library";
+  }
+  // An entry without a file: found by search, as before.
+  function bareWindow() {
+    const words = addWords();
+    cd.window.add({ title: words.title, label: words.label, accept: acceptList(), startBare: true, files: [], plan: async () => [], page: addPage, drop: () => {}, forget: () => {},
+      done: (added) => finish([...new Set(added)], words).catch((e) => cd.toast(e.message, { variant: "error" })) });
+  }
   // One entry's page: its details on the left, the sources for its kind on the right.
-  function addPage(p) {
-    const read = p ? p.read : { kind: ADD_KINDS[0][0], title: "", authors: [], year: "" }, n = p ? p.files.length : 0;
-    // Episodes of a show already in the library join its entry, anime or series: the page takes its kind and says so.
-    const twin = read.kind === "tv" ? [...allByUid.values()].find((i) => (i.type === "tv" || i.type === "anime") && fold(i.title) === fold(read.title || "")) : null;
+  function addPage() {
+    const read = { kind: ADD_KINDS[0][0], title: "", authors: [], year: "" };
     const allowed = (list) => (list || []).filter((g) => (lib.genres || []).includes(g)).slice(0, 3);
-    let kind = twin ? twin.type : read.kind, status = "planned", genres = allowed(read.genres), genresFromHit = true, hit = null, typed = !p;
+    let kind = read.kind, status = "planned", genres = allowed(read.genres), genresFromHit = true, hit = null, typed = true;
     const title = cd.add.text("title", read.title), authors = cd.add.text("authors", (read.authors || []).join(", ")), year = cd.add.text("year", read.year, true);
     title.addEventListener("input", () => { typed = false; });
     const authorsRow = cd.openRow("user", t("Authors"), authors);
@@ -746,29 +795,19 @@
       typed: (q) => { if (typed) title.value = q; } });
     paintKind();
     const uids = [];
-    const file = !p ? "" : p.folder ? t("%(n)s chapters", { n }) : n > 1 ? t("%(n)s episodes", { n }) : p.files[0].name;
     return {
-      title: p && p.folder ? (p.into ? t("Chapters for %(title)s", { title: p.into.title }) : t("Add a manga")) : twin ? t("Episodes for %(title)s", { title: twin.title }) : n > 1 ? t("Add a series") : "",
-      word: () => (p && !p.folder && n > 1 ? t("Add %(n)s episodes", { n }) : t("Add")),
-      el: cd.add.page({ find, rows: [p ? cd.openRow("file", t("File"), h("span", { class: "vi-text" }, file)) : null, cd.openRow("shapes", t("Kind"), kindBtn), cd.openRow("type", t("Title"), title), authorsRow,
+      title: "",
+      el: cd.add.page({ find, rows: [cd.openRow("shapes", t("Kind"), kindBtn), cd.openRow("type", t("Title"), title), authorsRow,
         cd.openRow("calendar", t("Year"), year), cd.openRow("flag", t("Status"), statusBtn), genreRow] }),
-      focus: () => { if (!p) { find.focus(); return; } title.focus(); find.start([read.title, (read.authors || [])[0]].filter(Boolean).join(" ")); },
+      focus: () => find.focus(),
       made: () => uids,
       add: async () => {
         const name = title.value.trim();
         if (!name) throw new Error(t("The entry needs a title"));
         const chosen = { title: name, authors: BOOK_KINDS.has(kind) ? authors.value.split(",").map((x) => x.trim()).filter(Boolean) : [], year: year.value.trim(), genres };
         if (hit) for (const k of SOURCE_KEEP) if (hit[k]) chosen[k] = hit[k];
-        const send = (token, folder) => call("mediaAddEntry", undefined, { chosen, kind, status, token: token || "", folder: folder || null });
-        if (p && p.folder) {
-          const got = await send("", p.folder);
-          p.tokens = [];
-          if (p.into) cd.toast(t("%(n)s new chapters in %(title)s", { n: got.added, title: p.into.title }));
-          if (got.placed) cd.toast(t("MangaDex placed %(n)s chapters in their volumes", { n: got.placed }), { level: "quiet" });
-          return got.uid;
-        }
-        if (!p) uids.push((await send("")).uid);
-        while (p && p.tokens.length) { uids.push((await send(p.tokens[0])).uid); p.tokens.shift(); } // a try again goes on with the episodes left
+        const send = () => call("mediaAddEntry", undefined, { chosen, kind, status, token: "", folder: null });
+        uids.push((await send()).uid);
         return uids;
       } };
   }
@@ -776,13 +815,13 @@
   if (newCollection) newCollection.addEventListener("click", () => collectionWindow(null));
   const addButton = document.querySelector("[data-plk-add]");
   if (addButton) {
-    addButton.addEventListener("click", () => addWindow());
+    addButton.addEventListener("click", () => addWindow(null, 0, addButton));
   }
   // Files dragged over any Curotrack page show Curo's drop overlay (cd-page-drop); dropped, they open the Add window with
   // them, or join the one that is open. Another window open (a collection's) leaves the drop alone.
   document.body.append(cd("page-drop", { title: t("Drop to add to %(name)s", { name: document.title.split(" ·")[0] || "Curotrack" }), note: PART.drop, folders: true,
-    when: () => (adding ? adding.listing() : !cd.window.isOpen()),
-    onFiles: (files) => { if (!files.length) return; if (adding) adding.take(files); else addWindow(files); } }));
+    when: () => !cd.window.isOpen(),
+    onFiles: (files, skipped) => { if (files.length) addWindow(files, skipped); } }));
 
   // ---- Tracking ----
   const ofGenre = (i) => !f.shelf_genre || (i.genres || []).includes(f.shelf_genre);

@@ -2036,6 +2036,20 @@
     "title": "Body_mediaSetPersonPicture",
     "type": "object"
    },
+   "Body_musicCareImportSong": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_musicCareImportSong",
+    "type": "object"
+   },
    "Body_musicCareReceiveSong": {
     "properties": {
      "file": {
@@ -9198,7 +9212,7 @@
     "type": "object"
    },
    "MediaAdded": {
-    "description": "`file` comes with a film or an episode sent as a file; the counts with a manga folder.",
+    "description": "`file` comes with a film or an episode sent as a file; the counts with a manga folder. `same`: that very file was there\nalready, and nothing was added.",
     "properties": {
      "added": {
       "default": 0,
@@ -9224,6 +9238,11 @@
       "default": 0,
       "title": "Placed",
       "type": "integer"
+     },
+     "same": {
+      "default": false,
+      "title": "Same",
+      "type": "boolean"
      },
      "uid": {
       "title": "Uid",
@@ -15543,6 +15562,57 @@
      "genres"
     ],
     "title": "MusicSong",
+    "type": "object"
+   },
+   "MusicSongImported": {
+    "description": "A song imported with its own details, now in the music at `path`. `same`: the file was in the music already, byte for\nbyte, and was not added twice; the answer is that song.",
+    "properties": {
+     "album": {
+      "title": "Album",
+      "type": "string"
+     },
+     "albumartist": {
+      "title": "Albumartist",
+      "type": "string"
+     },
+     "artist": {
+      "title": "Artist",
+      "type": "string"
+     },
+     "path": {
+      "title": "Path",
+      "type": "string"
+     },
+     "same": {
+      "title": "Same",
+      "type": "boolean"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "uid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid"
+     }
+    },
+    "required": [
+     "uid",
+     "path",
+     "title",
+     "artist",
+     "album",
+     "albumartist",
+     "same"
+    ],
+    "title": "MusicSongImported",
     "type": "object"
    },
    "MusicStats": {
@@ -33782,6 +33852,63 @@
      }
     },
     "summary": "Identify",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/music/care/import": {
+   "post": {
+    "description": "Import a song: it goes straight into the music with the details it carries, filed by Library care's folder and file\nname patterns; its details are changed afterwards in Library care. Send the files of a round one after another (two at a\ntime is fine), then call import/done once.",
+    "operationId": "musicCareImportSong",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_musicCareImportSong"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MusicSongImported"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Import Song",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/music/care/import/done": {
+   "post": {
+    "description": "A round of imports is over: what new songs start in the background (artist countries, loudness) runs once.",
+    "operationId": "musicCareImportDone",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Import Done",
     "tags": [
      "api-v1"
     ]

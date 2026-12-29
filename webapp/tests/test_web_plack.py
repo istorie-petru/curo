@@ -291,7 +291,9 @@ def test_films_and_episodes_go_into_videos_and_one_show_shares_its_entry(client)
     assert first["uid"] == second["uid"] and first["file"] == "Northern Line/Season 2/Northern Line S02E01.mkv"
     film = _new(client, {"title": "Stalker", "year": "1979"}, "film", token=_send(client, "stalker.mp4", b"v")["token"]).json()
     assert film["file"] == "Stalker (1979)/Stalker (1979).mp4" and _entry(client, film["uid"])["type"] == "film"
-    assert _new(client, {"title": "Stalker", "year": "1979"}, "film", token=_send(client, "stalker.mp4", b"v")["token"]).status_code == 422
+    again = _new(client, {"title": "Stalker", "year": "1979"}, "film", token=_send(client, "stalker.mp4", b"v")["token"]).json()
+    assert again["same"] and again["uid"] == film["uid"]  # the very file sent again: nothing added, its entry named (2026-12-29)
+    assert _new(client, {"title": "Stalker", "year": "1979"}, "film", token=_send(client, "stalker.mp4", b"other")["token"]).status_code == 422
     read = _send(client, "Severance.S01E03.1080p.WEB.mkv", b"v")
     assert read["kind"] == "tv" and read["title"] == "Severance" and read["episode"] == 3
 

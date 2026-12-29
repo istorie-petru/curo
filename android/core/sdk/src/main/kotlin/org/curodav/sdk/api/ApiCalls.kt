@@ -702,6 +702,12 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** MusicBrainz's candidates for a song recognised by its sound (AcoustID). */
     suspend fun musicCareIdentify(track_id: String): MusicFoundSongs = read(send("GET", "media/music/care/identify/${track_id.encodeURLPathPart()}"))
 
+    /** A round of imports is over: what new songs start in the background (artist countries, loudness) runs once. */
+    suspend fun musicCareImportDone() { send("POST", "media/music/care/import/done") }
+
+    /** Import a song: it goes straight into the music with the details it carries, filed by Library care's folder and file name patterns; its details are changed afterwards in Library care. Send the files of a round one after another (two at a time is fine), then call import/done once. */
+    suspend fun musicCareImportSong(file: ApiFile): MusicSongImported = read(send("POST", "media/music/care/import", content = form("file" to file)))
+
     /** Job */
     suspend fun musicCareJob(): MusicJob = read(send("GET", "media/music/care/job"))
 
