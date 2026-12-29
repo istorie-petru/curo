@@ -23,7 +23,7 @@ from ...api_contract import takes
 from ...api_models import bodies_media
 from ...api_models import music as m
 from ...api_models.common import Uid
-from ...deps import get_db
+from ...deps import get_db, picture_db
 
 router = api_contract.router("/api/v1/media/music")
 Read = Depends(require("read:media"))
@@ -63,6 +63,20 @@ def _track(track_id: str, token=Read, conn=Depends(_ready)) -> int:
 
 
 Track = Annotated[int, Depends(_track)]
+
+# Covers and pictures read through a kept connection (deps.picture_db): a page asks for a hundred at once.
+ReadPicture = Depends(require("read:media", picture_db))
+
+
+def _ready_picture(conn=Depends(picture_db)):
+    return _ready(conn)
+
+
+def _picture_track(track_id: str, token=ReadPicture, conn=Depends(_ready_picture)) -> int:
+    return _run(stable_ids.number, conn, "music_tracks", track_id)
+
+
+PictureTrack = Annotated[int, Depends(_picture_track)]
 
 
 def _file(conn, track_id: int):
@@ -113,7 +127,7 @@ def _picture_cache(request: Request) -> str:
 
 
 @router.get("/artists/picture", operation_id="musicArtistPicture", **api_contract.binary("image/jpeg", page=True))
-def artist_picture(request: Request, name: str = "", size: int = 0, conn=Depends(_ready), token=Read):
+def artist_picture(request: Request, name: str = "", size: int = 0, conn=Depends(_ready_picture), token=ReadPicture):
     """An artist's own picture, as the web keeps it, scaled to fit `size` pixels when one is given; 404 when they have none."""
     from . import care as music_care
 
@@ -148,14 +162,19 @@ def stream(track_id: Track, conn=Depends(_ready), token=Read):
     return FileResponse(path, media_type=music.media_type(path))  # answers Range requests
 
 
+def _cover_answer(conn, path, size: int):
+    music.warm_once(conn)  # the rest of the covers get made in the background, once per start
+    return music.cover_answer(path, size)
+
+
 @router.get("/tracks/{track_id}/cover", operation_id="musicCover", **api_contract.binary("image/jpeg", page=True))
-async def cover(request: Request, track_id: Track, size: int = 0, conn=Depends(_ready), token=Read):
+async def cover(request: Request, track_id: PictureTrack, size: int = 0, conn=Depends(_ready_picture), token=ReadPicture):
     path = _file(conn, track_id)[1]
     etag = music.cover_etag(path, size)
     headers = {"Cache-Control": _picture_cache(request), **({"ETag": etag} if etag else {})}
     if etag and request.headers.get("if-none-match") == etag:  # the phone or page has it: nothing read or scaled
         return Response(status_code=304, headers=headers)
-    found = await anyio.to_thread.run_sync(music.cover_answer, path, size, limiter=music.cover_limiter())  # the covers' own threads
+    found = await anyio.to_thread.run_sync(_cover_answer, conn, path, size, limiter=music.cover_limiter())  # the covers' own threads
     if found is None:
         raise _fail(404, "not_found", "This track has no cover.")
     return Response(found[0], media_type=found[1], headers=headers) if isinstance(found, tuple) else FileResponse(found, headers=headers)
@@ -280,7 +299,7 @@ def restore_playlist(uid: str, conn=Depends(_ready), token=Write):
 
 
 @router.get("/playlists/{uid}/picture", operation_id="musicPicture", **api_contract.binary("image/jpeg", page=True))
-def picture(uid: str, conn=Depends(_ready), token=Read):
+def picture(uid: str, conn=Depends(_ready_picture), token=ReadPicture):
     return Response(_run(music_listening.picture, conn, uid), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
