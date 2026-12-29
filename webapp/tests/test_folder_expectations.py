@@ -66,11 +66,11 @@ def test_files_dropped_into_filled_folders_are_imported(monkeypatch, tmp_path):
         with db.connect(tmp_path / "c.sqlite") as conn:
             files_tree.sync(conn)
         assert _upload(client, "Collections/Notes", "Idea.md", b"# Idea\n\nwords\n").json()["saved"][0] == "Collections/Notes/Idea.md"  # a note file is the note
-        assert _upload(client, "Collections/Pictures", "red.png", _png(), "image/png").json()["saved"][0] == "Collections/Pictures/red.png"  # a plain folder since Pineart left
+        assert _upload(client, "Collections/Pictures", "red.png", _png(), "image/png").status_code in (400, 404)  # a folder in α now (2026-12-29)
         with db.connect(tmp_path / "c.sqlite") as conn:
             assert any(d["title"] == "Idea" for d in db.list_notebook_documents(conn, scope="all"))
             files_tree.sync(conn)
-            assert (files_tree.root_for(conn) / "Collections" / "Pictures" / "red.png").is_file()
+            assert not (files_tree.root_for(conn) / "Collections" / "Pictures").exists()
         assert _upload(client, "Collections/Books", "book.epub", b"x").status_code in (400, 404)  # books are added in Curoread (MG-6)
 
 

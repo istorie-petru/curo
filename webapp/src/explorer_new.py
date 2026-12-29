@@ -44,10 +44,6 @@ def _upload(path: str, label: str) -> dict:
     return {"href": "/explorer/files/upload?" + urlencode({"path": path}), "label": label, "icon": "upload"}
 
 
-def _photos(path: str = "Collections/Photos") -> dict:
-    return _upload(path, "Upload photos")
-
-
 def _folder(rel: str) -> dict:
     return {"href": "/explorer/files/new-folder?" + urlencode({"path": rel}), "label": i18n.N_("Folder"), "icon": "folder-plus"}
 
@@ -59,10 +55,6 @@ def _note_here(rel: str) -> dict:
 
 def _collection(name: str, rel: str) -> list[dict]:
     """The Collections folder `name`, at any depth inside it (`rel` is the folder)."""
-    if name == "Pictures":
-        return [_upload(rel, "Upload pictures")]
-    if name == "Photos":
-        return [_photos(rel)]
     return []
 
 

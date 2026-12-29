@@ -51,12 +51,12 @@ def test_volume_letters():
 
 
 def test_each_folder_of_curodavs_volume_takes_only_its_kind():
-    assert "Photos" in volumes.refusal("Collections/Pictures", "clip.mov")  # a phone video belongs in Photos
+    assert "Curotrack" in volumes.refusal("Collections/Notes/Photos", "clip.mov")  # no video in α, Photos included
     assert volumes.refusal("Collections/Notes/Uni", "paper.pdf") == ""  # α takes any file
     assert volumes.refusal("Collections/Notes", "Idea.md") == ""
     assert volumes.refusal("Collections", "loose.txt")  # nothing loose in the volume itself
     assert volumes.refusal("Volumes/Laptop", "anything.xyz") == "" and volumes.refusal("Collections/Notes", "a.exe") == ""  # a volume of your own takes anything
-    assert "in α" in volumes.refusal("Collections/Pictures", "setup.exe")
+    assert "in α" in volumes.refusal("Collections/Maps", "setup.exe")
 
 
 def test_volumes_are_always_greek(client):
@@ -73,10 +73,11 @@ def test_a_moved_file_keeps_to_the_kinds(client):
         root = files_tree.root_for(conn)
         (root / "Collections" / "Notes" / "song.mp3").write_bytes(b"ID3")
         (root / "Collections" / "Notes" / "cat.png").write_bytes(b"x")
-        assert explorer_files.move(conn, "Collections/Notes/cat.png", "Collections/Pictures") == "Collections/Pictures/cat.png"
-        with pytest.raises(PermissionError, match="Pictures takes only pictures.*Sound"):
-            explorer_files.move(conn, "Collections/Notes/song.mp3", "Collections/Pictures")
-        assert explorer_files.copy(conn, "Collections/Pictures/cat.png", "Collections/Notes/Documents") == "Collections/Notes/Documents/cat.png"  # α takes any file
+        (root / "Collections" / "Notes" / "Pictures").mkdir()
+        assert explorer_files.move(conn, "Collections/Notes/cat.png", "Collections/Notes/Pictures") == "Collections/Notes/Pictures/cat.png"
+        with pytest.raises(PermissionError):
+            explorer_files.move(conn, "Collections/Notes/song.mp3", "Collections/Maps")  # not a folder of yours
+        assert explorer_files.copy(conn, "Collections/Notes/Pictures/cat.png", "Collections/Notes/Documents") == "Collections/Notes/Documents/cat.png"  # α takes any file
 
 
 def test_the_old_feeds_addresses_open_curocast(client):  # Feeds went into Pineart (2026-12-24), then into Curocast (2026-12-25)

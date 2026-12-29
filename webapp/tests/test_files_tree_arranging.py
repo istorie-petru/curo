@@ -85,9 +85,9 @@ def test_a_picture_uploaded_into_a_folder_of_pictures_is_kept_there(client):
 
     png = io.BytesIO()
     Image.new("RGB", (40, 30), "blue").save(png, format="PNG")
-    (client.root / "Collections" / "Pictures" / "Trips").mkdir(parents=True)
-    got = client.post("/explorer/files/upload", data={"path": "Collections/Pictures/Trips"}, files={"files": ("sea.png", png.getvalue(), "image/png")},
+    (client.root / "Collections" / "Notes" / "Pictures" / "Trips").mkdir(parents=True)  # Pictures is a folder in α (2026-12-29)
+    got = client.post("/explorer/files/upload", data={"path": "Collections/Notes/Pictures/Trips"}, files={"files": ("sea.png", png.getvalue(), "image/png")},
                       headers={**ORIGIN, "X-Requested-With": "fetch"})
     assert got.status_code == 200, got.text
     _sync(client)
-    assert any(p.name.startswith("sea") for p in (client.root / "Collections" / "Pictures" / "Trips").iterdir())
+    assert any(p.name.startswith("sea") for p in (client.root / "Collections" / "Notes" / "Pictures" / "Trips").iterdir())

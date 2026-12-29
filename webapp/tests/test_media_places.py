@@ -146,3 +146,21 @@ def _follow(conn, path, tmp_path, monkeypatch):
     syncthing_service._media_folders(conn)
     patches = [c for c in calls if c[0] == "PATCH"]
     assert len(patches) == 1 and patches[0][2] == {"path": str(new)} and (new / ".stfolder").is_dir()
+
+
+def test_pictures_and_photos_become_folders_in_alpha_and_videos_go_to_curofinn(tmp_path, monkeypatch):
+    db = _db(tmp_path)
+    _quiet(monkeypatch)
+    files = tmp_path / "files" / "Collections"
+    _fill(files / "Pictures", {"Trips/sea.png": b"png", "cat.jpg": b"cat"})
+    _fill(files / "Photos", {"2026/IMG_1.heic": b"heic", "2026/VID_1.mp4": b"video", "cat.jpg": b"other cat"})
+    (files / "Photos" / ".stfolder").mkdir()
+    _fill(files / "Notes" / "Pictures", {"cat.jpg": b"mine already"})
+    media_places.move_waiting(db)
+    alpha = files / "Notes"
+    assert (alpha / "Pictures" / "Trips" / "sea.png").read_bytes() == b"png"
+    assert (alpha / "Pictures" / "cat.jpg").read_bytes() == b"mine already" and (alpha / "Pictures" / "cat (2).jpg").read_bytes() == b"cat"
+    assert (alpha / "Photos" / "2026" / "IMG_1.heic").exists() and not (alpha / "Photos" / "2026" / "VID_1.mp4").exists()
+    assert (media_places.place(db, "films") / "Phone videos" / "Photos" / "2026" / "VID_1.mp4").read_bytes() == b"video"
+    assert not (files / "Pictures").exists() and not (files / "Photos").exists()
+    assert media_places.fold_into_alpha(db) == {"files": 0, "videos": 0, "left": 0}  # once

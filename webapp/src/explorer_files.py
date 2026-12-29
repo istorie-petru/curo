@@ -93,7 +93,7 @@ def resolve(conn: sqlite3.Connection, rel: str) -> Path | None:
 
 
 STANDARD: tuple[str, ...] = ()  # folders that keep their names: none in α
-OWN_COLLECTIONS = ("Pictures", "Photos")  # the managed folders that hold the user's real files (pictures you took); songs, books, films are their players' (MG-6)
+OWN_COLLECTIONS: tuple[str, ...] = ()  # none: Pictures and Photos are folders in α since 2026-12-29; songs, books, films are their players' (MG-6)
 ARRANGED = ("Notes",) + OWN_COLLECTIONS + files_tree.MOVABLE + files_tree.LEFT_BEHIND  # the collections the user arranges in folders of their own
 LEFT_ROOTS = tuple(f"Collections/{name}" for name in files_tree.LEFT_BEHIND)  # their folders: deleted or moved like any folder of the user's
 
@@ -137,10 +137,6 @@ def custom_folder(rel: str) -> bool:
 
 def _in_music(*rels: str) -> bool:
     return any(_parts(r)[:2] == ["Collections", "Music"] for r in rels)
-
-
-def _in_photos(*rels: str) -> bool:
-    return any(_parts(r)[:2] == ["Collections", "Photos"] for r in rels)
 
 
 def _notify(conn: sqlite3.Connection, *rels: str) -> None:

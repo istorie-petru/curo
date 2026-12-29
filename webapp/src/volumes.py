@@ -41,8 +41,6 @@ ARTICLES = (".pdf", ".epub", ".html", ".htm", ".docx", ".doc", ".odt", ".rtf", "
 # folder of the first volume -> (what it holds, the extensions it takes)
 KINDS: dict[str, tuple[str, tuple[str, ...]]] = {
     "Notes": ("notes and lecture notes (Markdown)", NOTES),
-    "Pictures": ("pictures", PICTURES),
-    "Photos": ("photos and phone videos", PHOTOS),
     "Maps": ("maps (PDF, PNG, SVG)", MAPS),
 }
 
@@ -151,7 +149,7 @@ def is_media(filename: str) -> bool:
 
 
 # A file in α that an app keeps: right click, Add to ... moves it there (explorer_files.send_to_app). Kind -> (app, folder).
-SEND = (("Curoread", "Books", BOOKS), ("Curosound", "Music", MUSIC), ("Photos", "Photos", PHOTOS), ("Curofinn", "Videos", VIDEOS))  # books, songs, films go to their players' folders (media_places)
+SEND = (("Curoread", "Books", BOOKS), ("Curosound", "Music", MUSIC), ("Curofinn", "Videos", VIDEOS))  # books, songs, films go to their players' folders (media_places)
 
 
 def send_targets(filename: str) -> list[tuple[str, str]]:

@@ -173,7 +173,7 @@ def test_a_folder_row_says_what_can_be_made_in_it_for_its_own_menu(client):
     page = client.get("/explorer", params={"folder": "files:Collections"}).text
     found = {m.group(1): json.loads(html.unescape(m.group(2))) for m in re.finditer(r'data-title="([^"]+)" data-new=\'([^\']*)\'', page)}
     assert "Contacts" not in found and "Finance" not in found
-    assert [o["label"] for o in found["Pictures"]] == ["Folder", "Upload pictures"]  # a plain folder of yours now that Pineart is its own app
+    assert "Pictures" not in found and "Photos" not in found  # folders in α now (2026-12-29)
     assert "Books" not in found and "Music" not in found and "Videos" not in found  # their players' (MG-6)
 
 
@@ -183,10 +183,6 @@ TABLE = [  # folder key, its path, what a right click may offer to make there (l
     ("files:Collections/Notes", "Collections/Notes", ["Folder", "Note", "Text file", "Table", "Bibliography", "LaTeX document", "Markdown file", "Upload files"]),  # α takes notes and any file
     ("files:Collections/Notes/Work", "Collections/Notes/Work", ["Folder", "Note", "Text file", "Table", "Bibliography", "LaTeX document", "Markdown file", "Upload files"]),
     ("files:Collections/Library", "Collections/Library", []),
-    ("files:Collections/Pictures", "Collections/Pictures", ["Folder", "Upload pictures"]),
-    ("files:Collections/Pictures/Trips", "Collections/Pictures/Trips", ["Folder", "Upload pictures"]),
-    ("files:Collections/Photos", "Collections/Photos", ["Folder", "Upload photos"]),
-    ("files:Collections/Photos/2026", "Collections/Photos/2026", ["Folder", "Upload photos"]),
     ("files:Collections/Notes/Docs", "Collections/Notes/Docs", ["Folder", "Note", "Text file", "Table", "Bibliography", "LaTeX document", "Markdown file", "Upload files"]),
     ("files:System", "System", []),
     ("journal", "", ["This week's journal"]),
@@ -218,8 +214,7 @@ def test_no_markdown_or_plain_file_entries_outside_the_folders_for_plain_files(m
     assert not [o for o in got if "/explorer/files/new?" in o.get("href", "") or o["label"] == "Upload files"], rel
 
 
-@pytest.mark.parametrize("folder, wanted, unwanted", [("files:Collections/Pictures", "Upload pictures", "/explorer/files/new?"),
-                                                      ("files:Collections", "Add to the library", "Upload songs")])
+@pytest.mark.parametrize("folder, wanted, unwanted", [("files:Collections", "Add to the library", "Upload songs")])
 def test_the_page_menu_of_a_collection_matches_what_it_holds(client, folder, wanted, unwanted):
     menu = _new_menu(client.get("/explorer", params={"folder": folder}).text)
     assert wanted in menu and unwanted not in menu

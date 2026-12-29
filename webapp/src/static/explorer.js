@@ -701,7 +701,6 @@ function explorerBoot() {
             [entry(sends.includes("Curoread"), "send-Curoread", "book-open", t("Add to Curoread")),
                 entry(sends.includes("Curosound"), "send-Curosound", "music", t("Add to Curosound")),
                 entry(sends.includes("Curofinn"), "send-Curofinn", "film", t("Add to Curofinn")),
-                entry(sends.includes("Photos"), "send-Photos", "camera", t("Add to Photos")),
                 entry(single && type === "note", "pin", "pin", item.dataset.pinned === "1" ? t("Unpin") : t("Pin")),
                 entry(type === "note", "export", "download", t("Export…")),
                 entry(binned, "bin-restore", "rotate-ccw", t("Restore"))],

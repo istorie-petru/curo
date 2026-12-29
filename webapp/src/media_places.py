@@ -4,6 +4,7 @@
     books  -> <data>/plugins/curoread/files    (was files/Collections/Books)
     films  -> <data>/plugins/curofinn/files    (was files/Collections/Videos)
 
+Collections/Pictures and Collections/Photos become ordinary folders inside α at the same start (`fold_into_alpha`).
 They are not in the Explorer: a book is found in Curoread and Curotrack, a song in Curosound, a film in Curofinn (István picked
 that on 2026-12-29). The folders move once, by rename, at the first start of this version (`move_waiting`), each checked by a
 list of every file with its size before and after and the hash of a sample. A move that cannot be a rename (another disk), or
@@ -167,6 +168,7 @@ def _move(step: Step) -> None:
 
 def move_waiting(db_path: str | Path) -> list[Step]:
     """Moves every folder still in its old place, once each; returns the steps (moved, refused or nothing)."""
+    fold_into_alpha(db_path)
     steps = plan(db_path)
     todo = [s for s in steps if s.action == "move"]
     if not todo and not [s for s in steps if s.action == "refused"]:
@@ -188,6 +190,60 @@ def move_waiting(db_path: str | Path) -> list[Step]:
     if refused:
         _tell(db_path, refused)
     return steps
+
+
+# Pictures and Photos were app folders beside α; they become ordinary folders inside it (István 2026-12-29). Their files move
+# one by one, by rename; a song or video goes to Curofinn's folder instead, since no media live in α (D33).
+INTO_ALPHA = ("Pictures", "Photos")
+VIDEOS_ASIDE = "Phone videos"
+
+
+def _free(path: Path) -> Path:
+    """`path`, or "name (2).ext", "name (3).ext"... when that is taken."""
+    found, n = path, 1
+    while found.exists() or found.is_symlink():
+        n += 1
+        found = path.with_name(f"{path.stem} ({n}){path.suffix}")
+    return found
+
+
+def fold_into_alpha(db_path: str | Path) -> dict[str, int]:
+    """Moves what Collections/Pictures and Collections/Photos hold into α (Collections/Notes/Pictures, .../Photos), songs and
+    videos into Curofinn's files folder; an empty old folder goes. A folder on another disk than α is left and said."""
+    from . import volumes
+
+    files = files_root(db_path)
+    alpha = files / "Collections" / "Notes"
+    done = {"files": 0, "videos": 0, "left": 0}
+    for name in INTO_ALPHA:
+        old = files / "Collections" / name
+        if not old.is_dir() or old.is_symlink():
+            continue
+        alpha.mkdir(parents=True, exist_ok=True)
+        if not _same_disk(old, alpha):
+            done["left"] += 1
+            logger.error("Not moved into α: %s is on another disk", old)
+            continue
+        for rel, _size in sorted(_listing(old).items()):
+            src = old / rel
+            if Path(rel).name.startswith(".st"):  # Syncthing's own marker and versions: not the user's files
+                continue
+            video = src.suffix.lower() in volumes.AUDIO_VIDEO
+            dest = _free((place(db_path, "films") / VIDEOS_ASIDE / name / rel) if video else (alpha / name / rel))
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            os.rename(src, dest)
+            done["videos" if video else "files"] += 1
+        for folder, _dirs, _names in os.walk(old, topdown=False):  # the emptied folders go, deepest first
+            marker = Path(folder) / ".stfolder"
+            if marker.is_dir() and not any(marker.iterdir()):
+                marker.rmdir()
+            try:
+                Path(folder).rmdir()
+            except OSError:
+                pass
+    if done["files"] or done["videos"]:
+        logger.info("Moved into α: %d files; %d songs and videos to Curofinn's folder", done["files"], done["videos"])
+    return done
 
 
 def _tell(db_path: str | Path, refused: list[Step]) -> None:

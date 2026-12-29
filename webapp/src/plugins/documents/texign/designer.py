@@ -1204,7 +1204,7 @@ def find(conn: sqlite3.Connection, uid: str) -> str:
 def picture_choices(conn: sqlite3.Connection) -> list[dict]:
     """The pictures a part (or My details) can show: in α and Pictures, 400 at most."""
     pictures = []
-    for top in (FOLDER.split("/Documents")[0], "Collections/Pictures"):
+    for top in (FOLDER.split("/Documents")[0],):  # α, Pictures included
         root = explorer_files.resolve(conn, top)
         if root is None or not root.is_dir():
             continue

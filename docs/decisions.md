@@ -702,3 +702,14 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - Entries, articles and their files stay in Curotrack, Curoread and Curocast, where they were always opened from. A file in α
   still has "Add to ...", which brings it into its app.
 - Why: the cards were a copy of the database that nothing else read, and two places for one thing is how data goes stale.
+
+## D47. Pictures and Photos are ordinary folders in α (2026-12-29)
+
+- István, after D46: "In explorer I don't want to view the data managed by others" (neither folder was Pineart's: Pineart keeps
+  its files in libraries/Art). He picked turning both into ordinary folders inside α.
+- At the first start (`media_places.fold_into_alpha`, before the media move) every file of Collections/Pictures and
+  Collections/Photos moves by rename into `α/Pictures` and `α/Photos`, keeping its subfolders; a name already taken gets " (2)".
+  Songs and videos (phone clips) go to Curofinn's folder, `plugins/curofinn/files/Phone videos/`, since no media live in α (D33).
+  Syncthing's empty marker goes with the emptied folders; a folder on another disk is left and logged.
+- Collections now holds only α (Notes) and the Maps Atlas left. No folder beside α takes only one kind of file any more, and
+  "Add to Photos" is gone.
