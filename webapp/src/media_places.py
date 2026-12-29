@@ -292,7 +292,7 @@ def fold_into_alpha(db_path: str | Path) -> dict[str, int]:
             except OSError:
                 pass
     if done["files"] or done["videos"]:
-        logger.info("Moved into α: %d files; %d songs and videos to Curofinn's folder", done["files"], done["videos"])
+        logger.info("Moved into α: %d files; %d songs and videos to Movies's folder", done["files"], done["videos"])
     return done
 
 

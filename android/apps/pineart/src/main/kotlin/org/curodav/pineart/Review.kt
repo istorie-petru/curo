@@ -43,7 +43,7 @@ fun PineartReview(art: ArtCollection, close: () -> Unit) {
         val added = Logic.visible(art.items, art.keywords, false).filter { it.added_at.startsWith(since) }
         value = true to pineartWrapped(context, covers, art, added, if (period == "year") "${today.year}" else month, period == "year")
     }
-    CurodavWrappedScreen("Pineart Gallery Night", listOf("year" to "${today.year}", "month" to month), period, { period = it }, made.second, made.first, close)
+    CurodavWrappedScreen("Art Gallery Night", listOf("year" to "${today.year}", "month" to month), period, { period = it }, made.second, made.first, close)
 }
 
 private fun n(value: Int) = "%,d".format(CurodavWords.locale, value)
@@ -75,7 +75,7 @@ private suspend fun pineartWrapped(context: Context, covers: Covers?, art: ArtCo
     val museBitmap = bitmap(context, covers, muse)
     val untitled = tr(R.string.untitled_mysterious)
     return Wrapped(
-        product = "Pineart Gallery Night", period = period, color = 0xFF9E2218.toInt(),
+        product = "Art Gallery Night", period = period, color = 0xFF9E2218.toInt(),
         headline = WrapFigure(n(added.size), if (added.size == 1) tr(R.string.new_piece_on_your_walls) else tr(R.string.new_pieces_on_your_walls)), persona = persona, personaLine = why,
         numbersTitle = tr(R.string.the_exhibition),
         figures = listOfNotNull(

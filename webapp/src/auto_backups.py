@@ -561,7 +561,7 @@ def unpack(path: Path, raw: Path) -> None:
     finally:
         conn.close()
     if not found:
-        raise BackupError("The copy holds no Curo data")
+        raise BackupError("The copy holds no Curodesk data")
 
 
 def _keep_access(db_path: Path, raw: Path) -> None:

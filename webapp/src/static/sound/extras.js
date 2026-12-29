@@ -332,8 +332,8 @@
   // (2026-12-13); this view keeps what belongs to this browser.
   views.settings = () => {
     const appearance = group("Appearance",
-      row("palette", "Theme and mode", "Set once in Curo, the same in every app", h("a", { class: "btn", href: "/settings/appearance" }, "Change in Curo")),
-      linkRow("settings", "Curosound in Curo's settings", "Address, music folder, lyrics online, songs recognised by sound", "/settings/web-apps/sound"),
+      row("palette", "Theme and mode", "Set once in Curodesk, the same in every app", h("a", { class: "btn", href: "/settings/appearance" }, "Change in Curodesk")),
+      linkRow("settings", "Music in Curodesk's settings", "Address, music folder, lyrics online, songs recognised by sound", "/settings/web-apps/sound"),
       // Kept on the server, so the phone follows it too (István, 2026-12-17). Turning it over also resets the lyrics' own switch.
       toggleSwitch("Latin letters", S.library().letters !== false, (on) => attempt(async () => {
         await api.musicLetters({ on });

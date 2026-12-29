@@ -121,7 +121,7 @@
     file.text().then(function (text) {
       var found = detect(text);
       if (found) e.detail.say(found.detail + " (" + found.kind.toUpperCase() + ")");
-      else e.detail.refuse(cd.tr("Curo does not know this file. It reads .ics, .vcf, .md, .zip, its own .csv export and a data.json backup."));
+      else e.detail.refuse(cd.tr("Curodesk does not know this file. It reads .ics, .vcf, .md, .zip, its own .csv export and a data.json backup."));
     });
   }
 

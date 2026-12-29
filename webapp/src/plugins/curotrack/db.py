@@ -159,7 +159,7 @@ def fill_search(conn: sqlite3.Connection, schema: str = SCHEMA) -> None:
     conn.execute(f"INSERT INTO {schema}.citations_fts({FTS_COLUMNS}) {_FTS_ROW.replace('FROM citations c', f'FROM {schema}.citations c').replace('FROM citation_editions e', f'FROM {schema}.citation_editions e')}")
 
 
-DB = plugin_db.register(plugin_db.PluginDB("curotrack", "Curotrack", TABLES, MIGRATIONS, schema=SCHEMA, rebuilt=("citations_fts",),
+DB = plugin_db.register(plugin_db.PluginDB("curotrack", "Tracker", TABLES, MIGRATIONS, schema=SCHEMA, rebuilt=("citations_fts",),
                                            after_copy=fill_search, moved_by=194))
 TrackError = plugin_db.PluginDBError
 

@@ -35,7 +35,7 @@ def test_any_file_but_songs_and_films_goes_anywhere_in_alpha_and_the_apps_folder
     for name in ("setup.exe", "paper.pdf", "song.lrc"):
         r = client.post("/explorer/files/upload", data={"path": "Collections/Notes/Documents"}, files={"files": (name, b"x")}, headers={"X-Requested-With": "fetch"})
         assert r.status_code == 200, r.text
-    for name, app in (("song.mp3", "Sound (Music, Import)"), ("film.MP4", "Curotrack (Films, Import)"), ("live.flac", "Sound")):  # D33
+    for name, app in (("song.mp3", "Music (Import)"), ("film.MP4", "Tracker (Films, Import)"), ("live.flac", "Music")):  # D33
         r = client.post("/explorer/files/upload", data={"path": "Collections/Notes/Documents"}, files={"files": (name, b"x")}, headers={"X-Requested-With": "fetch"})
         assert r.status_code == 400 and app in r.json()["error"] and not (client.alpha / "Documents" / name).exists()
     names = [n["name"] for n in client.get("/explorer/tree.json", params={"path": "Collections/Notes"}).json()["nodes"]]
@@ -47,14 +47,14 @@ def test_a_song_in_alpha_goes_to_sound_and_a_note_cannot(client):
         files_tree.sync(conn)
     (client.alpha / "song.mp3").write_bytes(b"ID3")
     page = client.get("/explorer", params={"folder": "files:Collections/Notes"}).text
-    assert 'data-send="Curosound"' in page  # its menu then offers "Add to Curosound" (static/explorer.js)
-    done = client.post("/explorer/files/send", json={"path": "Collections/Notes/song.mp3", "app": "Curosound"})
-    assert done.status_code == 200 and done.json()["message"] == "Added to Curosound"
+    assert 'data-send="Music"' in page  # its menu then offers "Add to Curosound" (static/explorer.js)
+    done = client.post("/explorer/files/send", json={"path": "Collections/Notes/song.mp3", "app": "Music"})
+    assert done.status_code == 200 and done.json()["message"] == "Added to Music"
     assert (music.place() / "song.mp3").is_file() and not (client.alpha / "song.mp3").exists()  # into Curosound's own folder (MG-6)
-    refused = client.post("/explorer/files/send", json={"path": "Collections/Notes/Documents", "app": "Curosound"})
+    refused = client.post("/explorer/files/send", json={"path": "Collections/Notes/Documents", "app": "Music"})
     assert refused.status_code == 400
     (client.alpha / "cat.png").write_bytes(b"x")
-    assert client.post("/explorer/files/send", json={"path": "Collections/Notes/cat.png", "app": "Curosound"}).status_code == 400
+    assert client.post("/explorer/files/send", json={"path": "Collections/Notes/cat.png", "app": "Music"}).status_code == 400
 
 
 def test_a_note_made_in_a_folder_of_alpha_starts_there(client):

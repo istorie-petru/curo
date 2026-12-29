@@ -23,9 +23,9 @@
   const PARTS = {
     track: { kinds: ["book", "comic", "manga", "article", "anime", "film", "tv", "game", "podcast"], find: ["book", "manga", "anime", "tv", "film", "game"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") },
     read: { kinds: ["book", "comic", "manga"], find: ["book", "manga"], headings: { current: t("Reading"), planned: t("To read") }, plan: t("Plan to read"), going: t("Reading now"), none: t("No books yet"), drop: t("Books, comics and manga"),
-      add: { title: t("Add a book"), label: t("Drop books, comics or manga here, or choose them"), done: t("Added to Curoread") } },
+      add: { title: t("Add a book"), label: t("Drop books, comics or manga here, or choose them"), done: t("Added to Library") } },
     finn: { kinds: ["anime", "film", "tv"], find: ["anime", "film", "tv"], headings: { current: t("Watching"), planned: t("To watch") }, plan: t("Plan to watch"), going: t("Watching now"), none: t("No anime, films or series yet"), drop: t("Films and episodes"),
-      add: { title: t("Add a film or series"), label: t("Drop films or episodes here, or choose them"), done: t("Added to Curofinn") } },
+      add: { title: t("Add a film or series"), label: t("Drop films or episodes here, or choose them"), done: t("Added to Movies") } },
   };
   const PART_KEY = PARTS[document.body.dataset.part] ? document.body.dataset.part : "track", PART = PARTS[PART_KEY];
   // Curotrack is for tracking, its players for reading and playing (István 2026-12-26): Curotrack's places are Tracking and its
@@ -206,7 +206,7 @@
 
   // ---- what an entry does ----
   function action(item) {
-    if (item.type === "podcast") return { label: t("Listen in Curocast"), icon: "mic", run: () => { location.href = "/curocast#/track/" + encodeURIComponent(item.uid); } };
+    if (item.type === "podcast") return { label: t("Listen in Feeds"), icon: "mic", run: () => { location.href = "/curocast#/track/" + encodeURIComponent(item.uid); } };
     if (item.readable) return { label: item.read_fraction > 0 ? t("Continue reading") : t("Read"), icon: "book-open", run: () => { location.href = `/plack/read/${encodeURIComponent(item.uid)}`; } };
     const s = item.screen;
     if (s && s.next) {
@@ -220,7 +220,7 @@
   }
 
   // In Curotrack an entry is tracked, not read or played: its button opens it in the player that is on.
-  const PLAYER_WORD = { read: t("Read in Curoread"), finn: t("Watch in Curofinn") };
+  const PLAYER_WORD = { read: t("Read in Library"), finn: t("Watch in Movies") };
   function playerLink(item) {
     const own = PART_OF[typeOf(item.type)];
     if (!own || own === "track" || !PARTS_ON.includes(own) || !(item.readable || (item.screen && item.screen.count))) return null;
@@ -411,7 +411,7 @@
   }
 
   // The other parts of Curotrack with what they hold, so an empty part still leads somewhere.
-  const PART_NAMES = { track: "Curotrack", read: "Curoread", finn: "Curofinn" };
+  const PART_NAMES = { track: "Tracker", read: "Library", finn: "Movies" };
   function elsewhere() {
     const all = [...allByUid.values()];
     const cards = PARTS_ON.filter((k) => k !== PART_KEY).map((k) => {
@@ -667,7 +667,7 @@
   // Adding (István, 2026-12-29): files are imported in the background as they are, with the details they carry, and changed
   // afterwards in Library care; no window, a toast with a bar, two files at a time. The parts of a manga folder become one entry and the
   // episodes of one show join one, as before. Without a file an entry is found by search (bareWindow).
-  const addWords = () => PART.add || { title: t("Add to Curotrack"), label: t("Drop books, comics, films or episodes here, or choose them"), done: t("Added to Curotrack") };
+  const addWords = () => PART.add || { title: t("Add to Tracker"), label: t("Drop books, comics, films or episodes here, or choose them"), done: t("Added to Tracker") };
   const acceptList = () => document.querySelector("[data-plk-add]").dataset.accept;
   function addWindow(files, skipped, from) {
     const reads = new Map(); // file -> what the server read in it, with the token it waits under
@@ -818,7 +818,7 @@
   }
   // Files dragged over any Curotrack page show Curo's drop overlay (cd-page-drop); dropped, they open the Add window with
   // them, or join the one that is open. Another window open (a collection's) leaves the drop alone.
-  document.body.append(cd("page-drop", { title: t("Drop to add to %(name)s", { name: document.title.split(" ·")[0] || "Curotrack" }), note: PART.drop, folders: true,
+  document.body.append(cd("page-drop", { title: t("Drop to add to %(name)s", { name: document.title.split(" ·")[0] || "Tracker" }), note: PART.drop, folders: true,
     when: () => !cd.window.isOpen(),
     onFiles: (files, skipped) => { if (files.length) addWindow(files, skipped); } }));
 

@@ -2,7 +2,7 @@
 {% from "_inputs.html" import text_input %}
 {% from "_modal.html" import modal %}
 {# The second step of the login (two-step sign-in), in the same window as login.html. #}
-{% block title %}{{ _("Code — Curo") }}{% endblock %}
+{% block title %}{{ _("Code — Curodesk") }}{% endblock %}
 {% block window %}
 {% call modal(kind="action", title="One more step", form="login-code-form", save_label="Log in", save_icon="unlock") %}
 <p class="modal-sentence setup-sentence">{{ _("Enter the code from your authenticator app, or one of your backup codes.") }}</p>

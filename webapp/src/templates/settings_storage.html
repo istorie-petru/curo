@@ -25,7 +25,7 @@
     {% macro share(v) %}{{ '<0.1' if v < 0.1 else ('%.1f' % v if v < 10 else '%.0f' % v) }}%{% endmacro %}
     <div class="storage-chart">
         <div class="storage-stats">
-            <div class="storage-stat"><span class="storage-stat-label">{{ _("Total") }}</span><strong>{{ disk_use.disk.total | filesizeformat }}</strong><span class="storage-stat-sub">{{ _("Curo %(a)s", a=(disk_use.ours | filesizeformat)) }}</span></div>
+            <div class="storage-stat"><span class="storage-stat-label">{{ _("Total") }}</span><strong>{{ disk_use.disk.total | filesizeformat }}</strong><span class="storage-stat-sub">{{ _("Curodesk %(a)s", a=(disk_use.ours | filesizeformat)) }}</span></div>
             <div class="storage-stat" data-k="free" tabindex="0"><span class="storage-stat-label"><span class="color-dot storage-dot-f" aria-hidden="true"></span>{{ _("Free") }}</span><strong>{{ disk_use.disk.free | filesizeformat }}</strong><span class="storage-stat-sub">{{ _("%(a)s of the disk", a=share(disk_use.free_share)) }}</span></div>
             <div class="storage-stat" data-k="others" tabindex="0"><span class="storage-stat-label"><span class="color-dot storage-dot-x" aria-hidden="true"></span>{{ _("Other volumes") }}</span><strong>{{ disk_use.others | filesizeformat }}</strong><span class="storage-stat-sub">{{ _("%(a)s of the disk", a=share(disk_use.others_share)) }}</span></div>
         </div>

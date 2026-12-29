@@ -448,7 +448,7 @@ def _inside_alpha_rows(conn) -> list[dict[str, Any]]:
         count = sum(1 for _ in _entries(path))
         left = rel in LEFT_ROOTS
         out.append({"name": name, "href": _href(rel), "count": count, "color": "", "icon": volumes.ICONS.get(rel.rsplit("/", 1)[-1], "folder"),
-                    "drop_space": "", "drop_tag": "", "sub": i18n.N_("Left by Atlas, which left Curo: yours to keep or delete") if left else "", "cover": "",
+                    "drop_space": "", "drop_tag": "", "sub": i18n.N_("Left by Atlas, which left Curodesk: yours to keep or delete") if left else "", "cover": "",
                     "path": rel, "upload": rel if accepts(rel) else "", "draggable": left})
     return out
 
@@ -655,7 +655,7 @@ def folder_info(conn: sqlite3.Connection, rel: str) -> dict[str, Any] | None:
     if row is None:
         return None
     kind = files_tree.kind_of(rel)
-    facts = [("Kind", "Bin" if rel == BIN_FOLDER else {"own": "Your folder", "generated": "Kept by Curo from your data", "protected": "Protected", "managed": "Kept by Curo from your data"}[kind]),
+    facts = [("Kind", "Bin" if rel == BIN_FOLDER else {"own": "Your folder", "generated": "Kept by Curodesk from your data", "protected": "Protected", "managed": "Kept by Curodesk from your data"}[kind]),
              ("Items", str(row["count"]))]
     if path is not None:
         try:
@@ -678,7 +678,7 @@ def info(conn: sqlite3.Connection, rel: str) -> dict[str, Any] | None:
     if item is None:
         return None
     kind = files_tree.kind_of(rel)
-    item["facts"] = [("Kind", {"own": "Your file", "generated": "Kept by Curo from your data", "protected": "Protected", "managed": "Kept by Curo from your data"}[kind]),
+    item["facts"] = [("Kind", {"own": "Your file", "generated": "Kept by Curodesk from your data", "protected": "Protected", "managed": "Kept by Curodesk from your data"}[kind]),
                      ("Size", _size(path.stat().st_size)), ("Modified", item["updated"].replace("T", " ")), ("Path", rel)]
     if path.is_symlink():
         item["facts"].append(("Links to", str(path.resolve())))
@@ -753,7 +753,7 @@ def make_file(conn, rel: str, template: str, name: str, kind_key: str = "") -> s
     if kind_key:
         made = kind(kind_key)
         if made is None:
-            raise ValueError("Curo does not make that kind of file")
+            raise ValueError("Curodesk does not make that kind of file")
         if not Path(clean).suffix:
             clean += "." + made["kind"]
         return save_upload(conn, rel, clean, io.BytesIO(made["text"].encode("utf-8")))
@@ -874,11 +874,11 @@ def why_not(conn, rel: str) -> str:
     if parts[0] == "Volumes" and len(parts) <= 2:
         return "A volume is renamed or stopped in Settings, Connections, Syncthing"
     if parts[0] == "System":
-        return "System is looked after by Curo: backups, logs and the vault are managed in Settings"
+        return "System is looked after by Curodesk: backups, logs and the vault are managed in Settings"
     if parts[0] == "Collections" and _collection(rel) not in ARRANGED:
-        return f"{_collection(rel)} is kept by Curo from your data"
+        return f"{_collection(rel)} is kept by Curodesk from your data"
     if _kept(conn, rel):
-        return "This is kept by Curo from your data; change it where it comes from"
+        return "This is kept by Curodesk from your data; change it where it comes from"
     return "Only your own files and folders can be changed"
 
 
@@ -972,7 +972,7 @@ def send_to_app(conn, rel: str, app: str) -> str:
         if error:
             raise ValueError(f'"{path.name}": {error}')
         to_bin(conn, rel)
-        return f"Added to Curoread: {path.name}"
+        return f"Added to Library: {path.name}"
     from . import media_places
 
     player = {"Music": "music", "Videos": "films"}.get(folder)
@@ -1024,7 +1024,7 @@ def save_image(conn, rel: str, stream, replace: bool) -> str:
         raise PermissionError("Only your own pictures can be saved")
     data = stream.read(MAX_IMAGE + 1)
     if len(data) > MAX_IMAGE or not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or data[8:12] == b"WEBP"):
-        raise ValueError("That is not a picture Curo can save")
+        raise ValueError("That is not a picture Curodesk can save")
     if replace:
         target = path
     else:

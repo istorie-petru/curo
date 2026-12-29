@@ -130,7 +130,7 @@ def trip(conn, folder_id: str, label: str, reason: str, deleted: list[str], rewr
                         "rewritten": rewritten, "at": at}
     _save_trips(conn, value)
     logger.warning("Sync fuse: %s paused, %s", folder_id, reason)
-    notifications.notify(conn, "problem", f"Curo paused {label}", f"{reason[:1].upper()}{reason[1:]}. Remove them here too, or restore them?",
+    notifications.notify(conn, "problem", f"Curodesk paused {label}", f"{reason[:1].upper()}{reason[1:]}. Remove them here too, or restore them?",
                          url="/settings/connections", key=f"sync-fuse-{folder_id}-{at}")
 
 

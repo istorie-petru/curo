@@ -197,7 +197,7 @@ private fun Hub(app: CurodavAppIdentity, connection: Connection?, prefs: Curodav
         listOf(connection?.baseUrl?.let(::host).orEmpty(), when {
             serverVersion.isBlank() -> ""
             !CurodavVersion.serverIsEnough(serverVersion, release.minServer) -> tr(R.string.cd_curodav_too_old, serverVersion)
-            else -> "Curo $serverVersion" }).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { tr(R.string.cd_not_connected) }) { open("server") }
+            else -> "Curodesk $serverVersion" }).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { tr(R.string.cd_not_connected) }) { open("server") }
     HubRow(Icons.Outlined.Info, tr(R.string.cd_about), tr(R.string.cd_version, release.title) + if (update != null) tr(R.string.cd_update_available) else "") { open("about") }
     }
 }
@@ -467,16 +467,16 @@ private fun AboutBody(app: CurodavAppIdentity, server: String, serverVersion: St
     }
     if (update != null) CurodavValueRow(tr(R.string.cd_get, update.version.text), tr(R.string.cd_downloads_the_apk_android_asks_before)) { open(update.link) }
     if (release.released.isNotBlank()) CurodavValueRow(tr(R.string.cd_whats_new_in, release.version), tr(R.string.cd_the_release_notes_on_github)) {
-        open("https://github.com/istorie-petru/curo/releases/tag/v${release.version}")
+        open("https://github.com/istorie-petru/curodesk/releases/tag/v${release.version}")
     }
     CurodavSectionHeader(tr(R.string.cd_server))
     CurodavValueRow(server.ifBlank { tr(R.string.cd_not_connected) }, serverLine(serverVersion, release)) {}
     CurodavSectionHeader(tr(R.string.cd_build))
     CurodavValueRow(tr(R.string.cd_build_number), release.build.toString()) {}
-    CurodavValueRow(tr(R.string.cd_goes_with), "Curo ${release.web}") {}
+    CurodavValueRow(tr(R.string.cd_goes_with), "Curodesk ${release.web}") {}
     CurodavSectionHeader(tr(R.string.cd_project))
     CurodavValueRow(tr(R.string.cd_author), "István") {}
-    CurodavValueRow(tr(R.string.cd_source_code), "github.com/istorie-petru/curo") { open("https://github.com/istorie-petru/curo") }
+    CurodavValueRow(tr(R.string.cd_source_code), "github.com/istorie-petru/curodesk") { open("https://github.com/istorie-petru/curodesk") }
     CurodavValueRow(tr(R.string.cd_licence), "GNU Affero General Public License v3.0") { open("https://www.gnu.org/licenses/agpl-3.0.html") }
     CurodavValueRow(tr(R.string.cd_built_with), app.builtWith) {}
 }

@@ -2,13 +2,13 @@ Categories:
   - Graphics
 License: AGPL-3.0-only
 AuthorName: István
-WebSite: https://istorie-petru.github.io/curo
-SourceCode: https://github.com/istorie-petru/curo
-IssueTracker: https://github.com/istorie-petru/curo/issues
-Changelog: https://github.com/istorie-petru/curo/blob/main/android/CHANGELOG.md
+WebSite: https://istorie-petru.github.io/curodesk
+SourceCode: https://github.com/istorie-petru/curodesk
+IssueTracker: https://github.com/istorie-petru/curodesk/issues
+Changelog: https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md
 Name: Art
 Summary: "The pictures you collect, from Pineart on your Curo"
 Description: |
   Browse the pictures you collect in Pineart, with its feed, boards and collections, and add new ones from your phone.
 
-  Needs your own Curo server (https://github.com/istorie-petru/curo), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.
+  Needs your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.

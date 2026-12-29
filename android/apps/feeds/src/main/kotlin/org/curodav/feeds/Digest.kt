@@ -36,7 +36,7 @@ class DigestWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
         // Only what came after the last digest; the first one looks back twelve hours.
         val since = told.getString("since", null) ?: now.minusHours(12).toString().take(19)
-        val picked = Digests.pick(store.state.value.items, plan, since, "Curocast")
+        val picked = Digests.pick(store.state.value.items, plan, since, "Feeds")
         told.edit().putString("since", now.toString().take(19)).putStringSet("slots", (told.getStringSet("slots", emptySet()).orEmpty().filter { it.take(10) == now.toLocalDate().toString() } + Digests.slotKey(now.toLocalDate(), slot)).toSet()).apply()
         if (picked == null) return Result.success()
         val (digest, more) = picked

@@ -30,7 +30,7 @@ systemctl() {{
   esac
 }}
 http_code() {{ echo "${{CODE:-200}}"; }}
-# Curo started at second 0 and the machine has been up a day: past the watchdog's five-minute grace after a start, on any host
+# Curodesk started at second 0 and the machine has been up a day: past the watchdog's five-minute grace after a start, on any host
 # (a fresh CI machine has been up less than five minutes).
 uptime_us() {{ echo 86400000000; }}
 """

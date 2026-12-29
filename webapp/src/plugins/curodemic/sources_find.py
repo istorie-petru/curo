@@ -56,7 +56,7 @@ def options(conn: sqlite3.Connection, selected: list[str], q: str = "", limit: i
             seen.add(ref)
     for item in picker(conn, q, limit):
         if item["uid"] not in seen:
-            items.append({"uid": item["uid"], "name": item["display"] + ("" if not item["in_plack"] else " (Curotrack)")})
+            items.append({"uid": item["uid"], "name": item["display"] + ("" if not item["in_plack"] else " (Tracker)")})
             seen.add(item["uid"])
     return items
 

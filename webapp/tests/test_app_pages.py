@@ -51,7 +51,7 @@ def test_volume_letters():
 
 
 def test_each_folder_of_curodavs_volume_takes_only_its_kind():
-    assert "Curotrack" in volumes.refusal("Collections/Notes/Photos", "clip.mov")  # no video in α, Photos included
+    assert "Tracker" in volumes.refusal("Collections/Notes/Photos", "clip.mov")  # no video in α, Photos included
     assert volumes.refusal("Collections/Notes/Uni", "paper.pdf") == ""  # α takes any file
     assert volumes.refusal("Collections/Notes", "Idea.md") == ""
     assert volumes.refusal("Collections", "loose.txt")  # nothing loose in the volume itself

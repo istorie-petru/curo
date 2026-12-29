@@ -253,7 +253,7 @@ def opml_read(data: bytes) -> list[dict[str, str]]:
 
 def opml_write(sources: list[dict[str, str]]) -> bytes:
     root = ET.Element("opml", version="2.0")
-    ET.SubElement(ET.SubElement(root, "head"), "title").text = "Curo feeds"
+    ET.SubElement(ET.SubElement(root, "head"), "title").text = "Curodesk feeds"
     body = ET.SubElement(root, "body")
     groups: dict[str, ET.Element] = {}
     for s in sources:

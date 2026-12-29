@@ -18,9 +18,9 @@ router = APIRouter(prefix="/plack", tags=["plack"])
 # Curotrack and the players built on it (2026-12-25): each a page of its own with the same look (static/plack/plack.js).
 # The key is what the page holds; the address is the plugin's own; then the name shown and the plugin that shows it.
 PARTS = {
-    "track": ("/curotrack", "Curotrack", "curotrack"),
-    "read": ("/curoread", "Curoread", "curoread"),
-    "finn": ("/curofinn", "Curofinn", "curofinn"),
+    "track": ("/curotrack", "Tracker", "curotrack"),
+    "read": ("/curoread", "Library", "curoread"),
+    "finn": ("/curofinn", "Movies", "curofinn"),
 }
 # Curotrack's parts before Curo; games are only tracked, in Curotrack itself (Curogame went, István 2026-12-27, D35).
 OLD_PARTS = {"books": "read", "asiart": "read", "video": "finn", "games": "track"}

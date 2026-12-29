@@ -13,7 +13,7 @@ import socket
 from . import activity, config, tokens
 
 
-TOO_OLD = ("This Curo server is older than this app. Update it (sudo curo-ctl update on the server), then connect "
+TOO_OLD = ("This Curodesk server is older than this app. Update it (sudo curo-ctl update on the server), then connect "
            "again. If it now lists this computer under Computers, remove it there.")
 
 
@@ -114,5 +114,5 @@ def removed_on_server() -> bool:
     except Exception:  # noqa: BLE001  unreachable: decide nothing now
         return False
     forget_here()
-    activity.log("This computer was removed in Curo; connect again at home to sync", "warning")
+    activity.log("This computer was removed in Curodesk; connect again at home to sync", "warning")
     return True

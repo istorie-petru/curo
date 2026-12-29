@@ -51,18 +51,18 @@ BACKUP_PARTS = (("copies", "database copies"), ("restic", "differences-only back
 _UPDATE = re.compile(r"^(pre-update|before-revert|pre-preview|preview-data)-")
 _COLLECTIONS = {"Notes": "notes", "Books": "books", "Articles": "books", "Library": "books", "Music": "music", "Videos": "videos",
                 "Photos": "photos", "Pictures": "pictures", "Maps": "maps"}
-_LIBRARIES = {"Music": "music", "Calibre": "books", "Art": "pictures", "Pineart": "pictures", "Photos": "photos", "Volumes": "volumes"}
+_LIBRARIES = {"Music": "music", "Calibre": "books", "Art": "pictures", "Art": "pictures", "Photos": "photos", "Volumes": "volumes"}
 _TOP = {"photo_cache": "caches", "browse_covers": "caches", "library_files": "books", "banners": "pictures", "syncthing": "syncthing",
         "services": "logs", "atlas": "maps"}  # "atlas": what Atlas left beside the database until `curo-ctl atlas remove`
 # The donut shows apps, not folders: key, label, colour slot, the counted parts inside it (the spheres: the hub, Curodemic and
 # the media apps; backups apart because they are what grows; trash and caches are upkeep that can be let go).
 GROUPS = (
-    ("curodav", "Curo", 1, ("database", "volumes", "syncthing", "logs", "other")),
+    ("curodav", "Curodesk", 1, ("database", "volumes", "syncthing", "logs", "other")),
     ("backups", "Backups", 2, ("backups",)),
-    ("curodemic", "Curodemic", 3, ("notes", "maps")),
-    ("plack", "Curotrack", 4, ("books",)),
-    ("sound", "Sound", 5, ("music", "videos")),
-    ("pineart", "Pineart", 6, ("pictures",)),
+    ("curodemic", "Scholar", 3, ("notes", "maps")),
+    ("plack", "Tracker", 4, ("books",)),
+    ("sound", "Music", 5, ("music", "videos")),
+    ("pineart", "Art", 6, ("pictures",)),
     ("captures", "Captures", 7, ("photos",)),
     ("upkeep", "Trash and caches", 8, ("trash", "caches")),
 )

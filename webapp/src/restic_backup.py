@@ -870,7 +870,7 @@ def _setup_command(db_path: Path, backup_dir: Path, existing: bool) -> int:
         _say(f"Ready {NAMES[where]}: {repo_path(backup_dir, where)}")
     if backup_watch.disk_path(backup_dir) is None:
         _say("One disk: they protect against mistakes and damaged data, not against the disk failing. To add one: curo-ctl backup disk <mount point>")
-    _say("The first snapshot is made with the next backup (10:00, 18:00 or a restart of Curo). With many files it can take hours.")
+    _say("The first snapshot is made with the next backup (10:00, 18:00 or a restart of Curodesk). With many files it can take hours.")
     return 0
 
 

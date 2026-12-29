@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="cd_connect_to_curodav">Conectare la Curo</string>
+    <string name="cd_connect_to_curodav">Conectare la Curodesk</string>
     <string name="cd_scan_the_code_open_its_link_on_this_phone">Scanează codul, deschide linkul lui pe acest telefon sau lipește aici adresa și tokenul %1$s.</string>
     <string name="cd_that_code_does_not_connect">Codul acesta nu conectează %1$s</string>
     <string name="cd_server_address">Adresa serverului</string>
@@ -77,7 +77,7 @@
     <string name="cd_cache_and_what_this_app_keeps">Memoria cache și ce păstrează aplicația</string>
     <string name="cd_hidden_in_recent_apps">Ascunsă în aplicațiile recente</string>
     <string name="cd_nothing_hidden">Nimic ascuns</string>
-    <string name="cd_curodav_too_old">Curo %1$s, prea vechi</string>
+    <string name="cd_curodav_too_old">Curodesk %1$s, prea vechi</string>
     <string name="cd_not_connected">Neconectat</string>
     <string name="cd_version">Versiunea %1$s</string>
     <string name="cd_update_available">" · actualizare disponibilă"</string>
@@ -139,7 +139,7 @@
     <string name="cd_hide_in_recent_apps">Ascunde în aplicațiile recente</string>
     <string name="cd_recent_apps_shows_a_blank_card_and">Aplicațiile recente arată un card gol, iar capturile de ecran sunt blocate</string>
     <string name="cd_server">Server</string>
-    <string name="cd_curodav_on_the_server">Curo de pe server</string>
+    <string name="cd_curodav_on_the_server">Curodesk de pe server</string>
     <string name="cd_forget_the_server_on_this_phone">Uită serverul pe acest telefon</string>
     <string name="cd_its_version_is_not_known">Versiunea nu este cunoscută</string>
     <string name="cd_this_app_needs_or_later">; aplicația are nevoie de %1$s sau mai nou</string>
@@ -183,7 +183,7 @@
     <string name="cd_not_done_2">Neterminat</string>
     <string name="cd_this_years_title_goes_to_you">TITLUL ACESTUI AN ESTE AL TĂU</string>
     <string name="cd_this_months_title_goes_to_you">TITLUL ACESTEI LUNI ESTE AL TĂU</string>
-    <string name="cd_curodav_made_on_your_phone">Curo %1$s · %2$s · făcut pe telefonul tău</string>
+    <string name="cd_curodav_made_on_your_phone">Curodesk %1$s · %2$s · făcut pe telefonul tău</string>
     <string name="cd_server_cant_be_reached">Serverul nu poate fi contactat</string>
     <string name="cd_offline_showing_saved">Serverul nu poate fi contactat · se arată ce a salvat telefonul</string>
     <string name="cd_something_went_wrong">Ceva n-a mers</string>
@@ -194,8 +194,8 @@
     <string name="cd_look_black">Negru</string>
     <string name="cd_look_white">Alb</string>
     <string name="cd_language">Limbă</string>
-    <string name="cd_connect_how">În Curo, pe web, deschide Setări > Conexiuni și apasă Conectează tot.</string>
-    <string name="cd_connect_how_after">În Curo, pe web, %1$s, apoi deschide Setări > Conexiuni și apasă Conectează tot.</string>
+    <string name="cd_connect_how">În Curodesk, pe web, deschide Setări > Conexiuni și apasă Conectează tot.</string>
+    <string name="cd_connect_how_after">În Curodesk, pe web, %1$s, apoi deschide Setări > Conexiuni și apasă Conectează tot.</string>
     <plurals name="cd_changes_waiting_to_send">
         <item quantity="one">%1$s modificare așteaptă trimiterea</item>
         <item quantity="few">%1$s modificări așteaptă trimiterea</item>
@@ -215,8 +215,8 @@
     <string name="cd_colour_brown">Maro</string>
     <string name="cd_colour_slate">Ardezie</string>
     <plurals name="cd_also_connected_apps">
-        <item quantity="one">Încă o aplicație Curo de pe acest telefon este conectată.</item>
-        <item quantity="few">Încă %1$d aplicații Curo de pe acest telefon sunt conectate.</item>
-        <item quantity="other">Încă %1$d de aplicații Curo de pe acest telefon sunt conectate.</item>
+        <item quantity="one">Încă o aplicație Curodesk de pe acest telefon este conectată.</item>
+        <item quantity="few">Încă %1$d aplicații Curodesk de pe acest telefon sunt conectate.</item>
+        <item quantity="other">Încă %1$d de aplicații Curodesk de pe acest telefon sunt conectate.</item>
     </plurals>
 </resources>

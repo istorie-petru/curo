@@ -55,8 +55,8 @@ def block(scope: str, reason: str, **details: Any) -> bool:
         return False
     s["block"] = {"scope": scope if not s.get("block") else "all", "reason": reason, "at": time.time(), **details}
     _save(s)
-    activity.log(f"Sync stopped: {reason}. Choose in Curo: restore, keep the changes, or disconnect.", "error")
-    notify.send("Curo stopped syncing", f"{reason[:1].upper()}{reason[1:]}. Open Curo to choose what to do.",
+    activity.log(f"Sync stopped: {reason}. Choose in Curodesk: restore, keep the changes, or disconnect.", "error")
+    notify.send("Curodesk stopped syncing", f"{reason[:1].upper()}{reason[1:]}. Open Curodesk to choose what to do.",
                 urgency="critical", icon="dialog-warning")
     return True
 

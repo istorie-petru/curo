@@ -30,7 +30,7 @@
     <string name="opening_nights">Seri de vernisaj</string>
     <string name="the_gallery_closes_on_please_do_not_touch">Galeria se închide pentru %1$s. Vă rugăm nu atingeți exponatele (sunt ale tale, atinge cât vrei).</string>
     <string name="the_server_did_not_accept_the_token">Serverul nu a acceptat codul de acces</string>
-    <string name="this_token_is_not_for_pineart_make_a_new">Codul de acces nu este pentru Pineart: fă un cod nou în Curodav, Setări, Conexiuni</string>
+    <string name="this_token_is_not_for_pineart_make_a_new">Codul de acces nu este pentru Art: fă un cod nou în Curodesk, Setări, Conexiuni</string>
     <string name="the_server_has_no_art_or_is_older_than_the">Serverul nu are artă sau este mai vechi decât aplicația</string>
     <string name="moved_to_the_trash">Mutat în coș</string>
     <string name="moved_to_the_trash_2">Mutate în coș: %1$s</string>
@@ -60,7 +60,7 @@
     <string name="your_latest_pictures_side_by_side">Ultimele tale imagini, una lângă alta</string>
     <string name="not_set_up">Nu este configurat</string>
     <string name="last_read_utc">Citit ultima dată la %1$s UTC</string>
-    <string name="pineart_sync">Sincronizare Pineart</string>
+    <string name="pineart_sync">Sincronizare Art</string>
     <string name="set_it_up_in_curodav_on_the_web_settings">Se configurează în Curodav pe web, Setări, Bibliotecă</string>
     <string name="trash">Coș</string>
     <string name="n_1_picture">1 imagine</string>
@@ -352,7 +352,7 @@
     <string name="rd_the_server_did_not_accept_the_token">Serverul nu a acceptat codul de acces</string>
     <string name="rd_the_server_is_older_than_the_app">Serverul este mai vechi decât aplicația</string>
     <string name="rd_the_server_refused_that">Serverul a refuzat</string>
-    <string name="rd_this_token_is_not_for_feeds_make_a_new_code">Articolele cer o nouă asociere a Pineart: fă un cod nou în Curodav, Setări, Conexiuni</string>
+    <string name="rd_this_token_is_not_for_feeds_make_a_new_code">Articolele cer o nouă asociere a Art: fă un cod nou în Curodesk, Setări, Conexiuni</string>
     <string name="rd_title">Titlu</string>
     <string name="rd_unread">Necitite</string>
     <string name="rd_unstar">Scoate steaua</string>

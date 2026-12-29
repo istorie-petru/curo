@@ -699,7 +699,7 @@ def test_curotrack_and_its_players_are_pages_of_their_own(client):
     """Curotrack lists everything; Curoread and Curofinn show their kinds (István 2026-12-25). Plack's old part addresses
     lead to the page that took the part over, an asked entry goes along; games are Curotrack's since Curogame went (D35)."""
     html = {"accept": "text/html"}
-    for path, part, name in (("/curotrack", "track", "Curotrack"), ("/curoread", "read", "Curoread"), ("/curofinn", "finn", "Curofinn")):
+    for path, part, name in (("/curotrack", "track", "Tracker"), ("/curoread", "read", "Library"), ("/curofinn", "finn", "Movies")):
         page = client.get(path, headers=html)
         assert page.status_code == 200 and f'data-part="{part}"' in page.text and name in page.text, path
     for old, new in (("/plack/books", "/curoread"), ("/plack/asiart", "/curoread"), ("/plack/video", "/curofinn"), ("/plack/games", "/curotrack"), ("/curogame", "/curotrack")):

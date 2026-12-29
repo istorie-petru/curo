@@ -247,7 +247,7 @@ def fill_search(conn: sqlite3.Connection, schema: str) -> None:
     conn.execute(f"INSERT INTO {schema}.{fts}(rowid, title, body) SELECT rowid, {title.format(r='g')}, {body.format(r='g')} FROM {schema}.glossary_terms g")
 
 
-DB = plugin_db.register(plugin_db.PluginDB("curodemic", "Curodemic", TABLES, (
+DB = plugin_db.register(plugin_db.PluginDB("curodemic", "Scholar", TABLES, (
     (1, "Curodemic's tables, as they were when they left Curo's database", _tables),
     (2, "The citation system's entries, the entries a note mentions and the sources it cites, with the entries' search index (MG-2)", _entries),
 ), rebuilt=("entries_fts",), after_copy=fill_search, joined=ENTRY_TABLES))

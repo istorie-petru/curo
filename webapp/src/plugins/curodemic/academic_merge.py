@@ -312,12 +312,12 @@ def main(argv: list[str] | None = None) -> int:
     from ...config import load_settings
 
     parser = argparse.ArgumentParser(prog="python -m src.academic_merge", description="Move Teaching's classes into Academic as courses you teach.")
-    parser.add_argument("--db", type=Path, default=None, help="the Curo database; defaults to the app's own")
+    parser.add_argument("--db", type=Path, default=None, help="the Curodesk database; defaults to the app's own")
     parser.add_argument("--dry-run", action="store_true", help="say what would move, write nothing")
     args = parser.parse_args(argv)
     db_path = args.db or load_settings().db_path
     if not db_path.exists():
-        sys.stderr.write(f"No Curo database at {db_path}\n")
+        sys.stderr.write(f"No Curodesk database at {db_path}\n")
         return 2
     with db.connect(db_path) as conn:
         try:

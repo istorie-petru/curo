@@ -226,10 +226,10 @@ def page_types() -> dict[str, str]:
 
 
 CORE_APPS = (("notebook", i18n.N_("Notebook"), "/settings/notebook", "notebook", "Notes, journal, entries and citations"),
-             ("library", "Curotrack", "/settings/web-apps/plack", "list-checks", "Books, films, music and games you track, and their files"),
-             ("finance", "Purse", "/settings/finance", "wallet", "Accounts and transactions"),
-             ("feeds", "Curocast", "/settings/web-apps/curocast", "rss", "Feeds and their articles"),
-             ("pineart", "Pineart", "/settings/web-apps/pineart", "image", "Pictures, photos, boards and collections"))
+             ("library", "Tracker", "/settings/web-apps/plack", "list-checks", "Books, films, music and games you track, and their files"),
+             ("finance", "Money", "/settings/finance", "wallet", "Accounts and transactions"),
+             ("feeds", "Feeds", "/settings/web-apps/curocast", "rss", "Feeds and their articles"),
+             ("pineart", "Art", "/settings/web-apps/pineart", "image", "Pictures, photos, boards and collections"))
 for _key, _title, _url, _icon, _description in CORE_APPS:
     register(Module(_key, _title, _url, icon=_icon, description=_description))
 

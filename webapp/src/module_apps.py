@@ -102,7 +102,7 @@ def _library_search(conn, q, limit):
 
     needle = q.lower()
     hits = [c for c in db.list_citations(conn) if needle in (c.get("title") or "").lower()][:limit]
-    return [{"title": c["title"], "url": f"/plack?open={c['uid']}", "subtitle": "Curotrack"} for c in hits]
+    return [{"title": c["title"], "url": f"/plack?open={c['uid']}", "subtitle": "Tracker"} for c in hits]
 
 
 def _finance_search(conn, q, limit):

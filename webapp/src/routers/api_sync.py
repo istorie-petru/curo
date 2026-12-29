@@ -114,7 +114,7 @@ def sync_start(request: Request, conn=Depends(get_db), token=Depends(sealed)):
 @router.post("/devices", response_model=SyncPaired, operation_id="syncPairDevice")
 def sync_pair_device(request: Request, body: takes(bodies_sync.SyncDeviceBody), conn=Depends(get_db), token=Depends(sealed)):
     device_id = _own_device(token, _device(body.get("device_id")))
-    _run(st.accept_device, conn, device_id, str(body.get("name") or "Curo for GNOME")[:80])
+    _run(st.accept_device, conn, device_id, str(body.get("name") or "Curodesk for GNOME")[:80])
     _log(conn, token, request)
     return {"paired": device_id}
 

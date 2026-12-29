@@ -98,7 +98,7 @@ def track(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str,
     """Status, rating and criteria only; anything else is refused."""
     unknown = [k for k in body if k not in EDITABLE]
     if unknown:
-        raise ValueError(f"Curotrack changes only status and rating, not {', '.join(unknown)}")
+        raise ValueError(f"Tracker changes only status and rating, not {', '.join(unknown)}")
     if db.get_citation_raw(conn, uid) is None:
         raise KeyError(uid)
     api_media.track(conn, uid, body)
@@ -117,7 +117,7 @@ def edit(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str, 
     YYYY-MM-DD or empty. Anything else is refused, typed counts included."""
     unknown = [k for k in body if k not in DETAILS + DATES + GENRES]
     if unknown:
-        raise ValueError(f"Curotrack does not change {', '.join(unknown)} here")
+        raise ValueError(f"Tracker does not change {', '.join(unknown)} here")
     for name in DATES:
         if name in body and body[name] and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(body[name])):
             raise ValueError(f"{name} must be a date like 2026-12-17")
@@ -152,7 +152,7 @@ def set_cover(conn: sqlite3.Connection, uid: str, data: bytes) -> dict[str, Any]
         raise KeyError(uid)
     webp = media_metadata.to_webp(data) if data and len(data) <= COVER_MOST else None
     if webp is None:
-        raise ValueError("That file is not a picture Curo can read")
+        raise ValueError("That file is not a picture Curodesk can read")
     db.set_cover(conn, uid, webp, "custom")
     media_books.push(conn, uid)
     return item(conn, uid)
@@ -246,7 +246,7 @@ def save_settings(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, A
     anything else is refused."""
     unknown = [k for k in body if k not in ("genres", "scale", "source", "lists", "one_entry_pages")]
     if unknown:
-        raise ValueError(f"Curotrack settings do not hold {', '.join(unknown)}")
+        raise ValueError(f"Tracker settings do not hold {', '.join(unknown)}")
     if "genres" in body:
         plack_genres.set_genre_list(conn, body["genres"])
     if "scale" in body:
@@ -256,7 +256,7 @@ def save_settings(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, A
     if "source" in body:
         source = body["source"] or {}
         if source.get("key") not in PLACK_SOURCES:
-            raise ValueError("That is not one of Curotrack's sources")
+            raise ValueError("That is not one of Tracker's sources")
         db.set_source_off(conn, source["key"], not source.get("on"))
     if "lists" in body:
         plack_collections.save_list_prefs(conn, body["lists"] or {})

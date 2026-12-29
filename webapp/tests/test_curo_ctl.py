@@ -342,18 +342,18 @@ write_limits; write_limits; cat "$LIMITS_DROPIN"; warn_memory 2>&1""")
 
 
 def test_the_unit_names_the_repository_as_a_web_address(tmp_path):
-    out = _helpers(tmp_path, "web_url git@github-curo:istorie-petru/curo.git; web_url https://github.com/istorie-petru/curo.git; web_url ''")
-    assert out.split() == ["https://github.com/istorie-petru/curo"] * 3
+    out = _helpers(tmp_path, "web_url git@github-curo:istorie-petru/curodesk.git; web_url https://github.com/istorie-petru/curodesk.git; web_url ''")
+    assert out.split() == ["https://github.com/istorie-petru/curodesk"] * 3
 
 
 def test_every_update_writes_the_unit_again_with_temporary_files_on_the_disk(tmp_path):
     """The unit was written on install only, so a fix to it (the Documentation= address) never reached a server; and a
     container's /tmp in memory kept the backup's copy of the databases charged to Curo."""
     out = _helpers(tmp_path, f"""UNIT_FILE='{tmp_path / "curo.service"}'; TMP_DIR='{tmp_path / "tmp"}'; APP_USER="$(id -un)"
-CURO_REPO_URL=git@github-curo:istorie-petru/curo.git; systemctl() {{ echo "systemctl $*"; }}; install() {{ mkdir -p "${{@: -1}}"; }}
+CURO_REPO_URL=git@github-curo:istorie-petru/curodesk.git; systemctl() {{ echo "systemctl $*"; }}; install() {{ mkdir -p "${{@: -1}}"; }}
 write_unit; write_unit; cat "$UNIT_FILE" """)
     assert out.count("systemctl daemon-reload") == 1, "an unchanged unit needs no reload"
-    assert "Documentation=https://github.com/istorie-petru/curo" in out
+    assert "Documentation=https://github.com/istorie-petru/curodesk" in out
     assert f"Environment=TMPDIR={tmp_path / 'tmp'}" in out and f"ExecStartPre=-/usr/bin/find {tmp_path / 'tmp'} -mindepth 1 -delete" in out
     assert (tmp_path / "tmp").is_dir()
     before_restart = (SCRIPTS / "ctl" / "core.sh").read_text().split('log "Restarting ${APP_NAME}.service..."')[0][-200:]

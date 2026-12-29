@@ -102,7 +102,7 @@
     <string name="page">Pagina</string>
     <string name="chapter_used_when_no_page_is_given">Capitol (folosit când nu este dată pagina)</string>
     <string name="copy">Copiază</string>
-    <string name="open_curodav_plack_to_connect">Deschide Read pentru conectare</string>
+    <string name="open_curodav_plack_to_connect">Deschide Library pentru conectare</string>
     <string name="nothing_to_continue">Nimic de continuat</string>
     <string name="next_up">Urmează</string>
     <string name="continue_reading">Continuă lectura</string>
@@ -167,7 +167,7 @@
     <string name="the_server_does_not_have_this_or_is_older">Serverul nu are asta sau este mai vechi decât aplicația</string>
     <string name="n_0_min">0 min</string>
     <string name="under_a_minute">sub un minut</string>
-    <string name="your_plack_marginalia">Read Marginalia %1$s</string>
+    <string name="your_plack_marginalia">Library Marginalia %1$s</string>
     <string name="time_read">timp de lectură</string>
     <string name="days_with_reading">zile cu lectură</string>
     <string name="books_read_in">cărți citite</string>
@@ -306,7 +306,7 @@
     <string name="episode">Episodul %1$s</string>
     <string name="tab_browse">Răsfoiește</string>
     <string name="tab_collections">Colecții</string>
-    <string name="curofinn_is_off">Curofinn este oprit în Setări, Pluginuri din Curo</string>
+    <string name="curofinn_is_off">Movies este oprit în Setări, Pluginuri din Curodesk</string>
     <string name="films_and_shows_with_videos_show_here">Filmele și serialele cu video pe serverul tău apar aici</string>
     <string name="books_with_a_file_show_here">Cărțile, benzile desenate și manga cu fișier apar aici</string>
     <string name="series_kind">Seriale</string>

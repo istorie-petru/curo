@@ -258,7 +258,7 @@ def pair(conn, settings, request, body: dict[str, Any]) -> dict[str, Any]:
     name = str(body.get("name") or "Computer").strip()[:80] or "Computer"
     for old in [k for k, v in computers(conn).items() if v.get("syncthing_id") == syncthing_id]:
         remove(conn, old)  # the same computer connecting again: its old entry and connection go, never two of it
-    token_uid, token = access_tokens.create_personal_token(conn, f"Curo on {name}"[:80], DESKTOP_SCOPES)
+    token_uid, token = access_tokens.create_personal_token(conn, f"Curodesk on {name}"[:80], DESKTOP_SCOPES)
     value = computers(conn)
     value[computer_id] = {"name": name, "token_uid": token_uid, "public_key": base64.b64encode(key).decode(), "syncthing_id": syncthing_id,
                           "folders": sorted({str(k) for k in body.get("folders") or []} & {*st.TARGETS, "home", "volumes"}) or [],

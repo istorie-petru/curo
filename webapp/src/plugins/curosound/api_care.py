@@ -40,7 +40,7 @@ def _run(call, *args, **kwargs):
         said = "is busy right now. Try again in a minute." if exc.status in (429, 503) else "could not be reached. Try again later."
         raise _fail(502, "source_down", f"MusicBrainz {said}") from None
     except PermissionError:
-        raise _fail(409, "read_only", "Curo may not change this file: it belongs to another user on the server (a file shared "
+        raise _fail(409, "read_only", "Curodesk may not change this file: it belongs to another user on the server (a file shared "
                     "with Curodav during the trial stays Curodav's)") from None
     except OSError as exc:
         raise _fail(500, "server_error", f"The files could not be changed: {exc.strerror}") from None
@@ -79,7 +79,7 @@ def _names(body: dict[str, Any]) -> list[str]:
 
 def _brainz_on(conn) -> None:
     if "musicbrainz" in db.sources_off(conn):
-        raise _fail(422, "invalid", "MusicBrainz is off. Turn it on in Curo: Settings, Curotrack, Online sources.")
+        raise _fail(422, "invalid", "MusicBrainz is off. Turn it on in Curodesk: Settings, Tracker, Online sources.")
 
 
 @router.get("/duplicates", response_model=m.MusicDuplicates, operation_id="musicCareDuplicates")

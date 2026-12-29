@@ -49,7 +49,7 @@ def register(cfg: config.Config, again: bool = False) -> bool:
     folders._save_state(s)
     if again:
         mirror.pin_host(s["rsync"]["host"], int(s["rsync"].get("port") or 2222), s["rsync"].get("host_key_fingerprint") or "")
-        activity.log("Curo made a new mirror key with the server (the old one no longer opened it)")
+        activity.log("Curodesk made a new mirror key with the server (the old one no longer opened it)")
     else:
         activity.log("Music, Books and Films now come by rsync at home; away, the apps stream them")
     return True
@@ -116,7 +116,7 @@ def run(cfg: config.Config, progress_for=None, allow: set[str] | None = None) ->
             if exc.gone:  # the person decides; an empty server is never a question, only a stop
                 from .. import notify
 
-                notify.send(f"Curo paused {folders.label(kind)}", f"{exc}. Remove them here too?",
+                notify.send(f"Curodesk paused {folders.label(kind)}", f"{exc}. Remove them here too?",
                             actions={"yes": "Yes, remove", "keep": "Not now"}, urgency="critical", icon="dialog-warning",
                             on_action=lambda key, k=kind: run(config.load(), allow={k}) if key == "yes" else None)
             continue

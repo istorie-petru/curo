@@ -125,7 +125,7 @@ def send(conn: sqlite3.Connection, annotation_uid: str) -> str:
     Returns the note's uid; one already there is not added twice. Raises LookupError for a highlight that does not exist and
     PermissionError while Curodemic is off."""
     if not curodemic_on():
-        raise PermissionError("Curodemic is off")
+        raise PermissionError("Scholar is off")
     h = book_annotations.get(conn, annotation_uid)
     if h is None:
         raise LookupError(annotation_uid)

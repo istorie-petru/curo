@@ -81,7 +81,7 @@ def _past_tops(conn: sqlite3.Connection) -> None:
     """)
 
 
-DB = plugin_db.register(plugin_db.PluginDB("curosound", "Curosound", TABLES, (
+DB = plugin_db.register(plugin_db.PluginDB("curosound", "Music", TABLES, (
     (1, "Curosound's tables, as they were when they left Curo's database", _tables),
     (2, "Each month's and year's Top mix, kept when its time ends", _past_tops),
 )))

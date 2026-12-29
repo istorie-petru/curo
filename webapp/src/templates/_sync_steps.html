@@ -31,7 +31,7 @@
     {{ select_row('/settings/libraries/sync-engine', 'sync-download-form', 'value', 'Download speed', 'From your computers to the server', _speeds, P.download, extra={'key': 'download'}, badge='download') }}
     {{ select_row('/settings/libraries/sync-engine', 'sync-compress-form', 'value', 'Compression', 'Always saves data on slow links, at some CPU',
                   [{'uid': 'metadata', 'name': _('File lists only')}, {'uid': 'always', 'name': _('Everything')}, {'uid': 'never', 'name': _('Never')}], P.compress, extra={'key': 'compress'}, badge='archive') }}
-    {{ select_row('/settings/libraries/sync-engine', 'sync-gentle-form', 'value', 'Gentle on the server', 'Runs at low priority, so Curo stays quick while files are checked',
+    {{ select_row('/settings/libraries/sync-engine', 'sync-gentle-form', 'value', 'Gentle on the server', 'Runs at low priority, so Curodesk stays quick while files are checked',
                   [{'uid': '1', 'name': _('Yes')}, {'uid': '0', 'name': _('No')}], P.gentle, extra={'key': 'gentle'}, badge='feather') }}
 </div>
 {% elif sync.running and sync.device_id %}

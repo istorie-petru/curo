@@ -146,10 +146,10 @@ def test_curotrack_lists_the_show_and_counts_the_episodes_heard(web, tmp_path):
     with db.connect(tmp_path / "c.sqlite") as conn:
         assert db.get_citation_raw(conn, track)["progress"] == 1
         listed = next(i for i in plack_web.library(conn)["items"] if i["uid"] == track)
-        assert (listed["progress"], listed["progress_total"], listed["unit"]) == (1, 4, "episodes"), "Curotrack shows what Curocast counts"
+        assert (listed["progress"], listed["progress_total"], listed["unit"]) == (1, 4, "episodes"), "Tracker shows what Feeds counts"
     web.delete(f"/curocast/data/feeds/{show['uid']}", headers=ORIGIN)
     with db.connect(tmp_path / "c.sqlite") as conn:
-        assert db.get_citation_raw(conn, track)["status"] == "dropped", "unfollowed, it stays in Curotrack as dropped"
+        assert db.get_citation_raw(conn, track)["status"] == "dropped", "unfollowed, it stays in Tracker as dropped"
     assert web.get("/curocast/data/podcasts").json()["shows"] == []
     again = _follow(web)
     with db.connect(tmp_path / "c.sqlite") as conn:

@@ -70,10 +70,10 @@ def test_a_mass_delete_here_is_held_and_restore_brings_the_servers_copy_back(cal
     with pytest.raises(sync.Held):
         sync.sync(server, c, cfg)
     assert server.calls == [] and len(server.tasks) == 80, "nothing went out"
-    assert quiet == ["Curo stopped syncing"]
+    assert quiet == ["Curodesk stopped syncing"]
     with pytest.raises(sync.Held):
         sync.sync(server, c, cfg)  # still stopped, and it rang only once
-    assert quiet == ["Curo stopped syncing"]
+    assert quiet == ["Curodesk stopped syncing"]
     said = urgency.resolve("restore", cache=c)
     assert "60 waiting changes dropped" in said and not urgency.active()
     sync.sync(server, c, cfg)

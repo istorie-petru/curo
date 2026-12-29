@@ -35,7 +35,7 @@ The repository is public, so a new install needs no key to read it. A server ins
 ## 2. Install Curo
 
 ```bash
-sudo git clone -q -b main https://github.com/istorie-petru/curo.git /tmp/curo-boot
+sudo git clone -q -b main https://github.com/istorie-petru/curodesk.git /tmp/curo-boot
 sudo /tmp/curo-boot/scripts/curo-ctl install
 ```
 

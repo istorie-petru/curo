@@ -140,7 +140,7 @@ web_url() {
   case "$1" in
     http://* | https://*) echo "${1%.git}" ;;
     *:*/*) local path="${1#*:}"; echo "https://github.com/${path%.git}" ;;
-    *) echo "https://github.com/istorie-petru/curo" ;;
+    *) echo "https://github.com/istorie-petru/curodesk" ;;
   esac
 }
 

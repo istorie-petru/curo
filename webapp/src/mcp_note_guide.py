@@ -5,7 +5,7 @@ notebook_markdown and written back the same; tests/test_mcp_secretary_and_more.p
 
 from __future__ import annotations
 
-GUIDE = """Curo notes are Markdown with a few additions. Everything below survives saving and reads back the same.
+GUIDE = """Curodesk notes are Markdown with a few additions. Everything below survives saving and reads back the same.
 
 BLOCKS
 - Headings: # to ##### (5 levels). edit_note finds sections by heading text.
@@ -43,8 +43,8 @@ To cite, write the definition as a citation, never type the reference by hand:
 - [^1]: [passim @handle]         passim
 - [^1]: [apud @original in @secondary, 45]   a work quoted through another
 - [^1]: [@handle, 45] Words after the bracket are kept as a comment after the reference.
-handle is a source's handle from list_sources or get_source (such as hobsbawm1994); a source's ref or a Curotrack item's uid works too and
-is shown by the item's handle (citing a Curotrack book makes its source). The note is set in the user's citation style (Chicago or
+handle is a source's handle from list_sources or get_source (such as hobsbawm1994); a source's ref or a Tracker item's uid works too and
+is shown by the item's handle (citing a Tracker book makes its source). The note is set in the user's citation style (Chicago or
 Academia Română): a source cited again right after becomes Ibid., later op. cit., by itself; every cited source joins the note's
 bibliography. To cite a work that is not in Sources yet, add it first with save_source.
 

@@ -145,7 +145,7 @@ def undo(conn: sqlite3.Connection, change_uid: str, *, force: bool = False, sour
 _LABELS = {
     "edit_note": "Edited note", "rename_note": "Renamed note", "set_note_tag": "Changed the tag of", "set_note_properties": "Changed the properties of",
     "restore_note_version": "Restored an earlier version of", "create_note": "Created note", "save_entry": "Saved entry", "library_save_entry": "Saved library entry",
-    "library_set_tracking": "Changed tracking of", "plack_save_item": "Saved Curotrack item", "plack_set_tracking": "Changed tracking of", "plack_edit_details": "Changed details of", "academic_save_semester": "Saved semester", "academic_save_discipline": "Saved discipline",
+    "library_set_tracking": "Changed tracking of", "plack_save_item": "Saved Tracker item", "plack_set_tracking": "Changed tracking of", "plack_edit_details": "Changed details of", "academic_save_semester": "Saved semester", "academic_save_discipline": "Saved discipline",
     "academic_set_course_sheet": "Filled the course sheet of", "academic_set_teachers": "Set the teachers of",
     "academic_save_class_slot": "Changed the timetable of", "academic_save_evaluation": "Changed the evaluation of",
     "academic_save_reading": "Saved a reading of", "academic_save_homework": "Saved homework of",

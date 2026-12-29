@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="articles">Articole</string>
-    <string name="feeds">Curocast</string>
+    <string name="feeds">Feeds</string>
     <string name="tab_feeds">Fluxuri</string>
     <string name="links">Linkuri</string>
     <string name="unread">Necitite</string>
@@ -34,7 +34,7 @@
     <string name="digest">Rezumat</string>
     <string name="one_quiet_notification_in_the_morning_and">O notificare discretă dimineața și una seara</string>
     <string name="and_more">și încă %1$s</string>
-    <string name="open_curodav_feeds_to_connect">Deschide Curocast pentru conectare</string>
+    <string name="open_curodav_feeds_to_connect">Deschide Feeds pentru conectare</string>
     <string name="n_1_unread">1 necitit</string>
     <string name="unread_2">Necitite: %1$s</string>
     <string name="all_caught_up">Totul este citit</string>
@@ -73,7 +73,7 @@
     <string name="deleted">Șters</string>
     <string name="changing_feeds_and_links_needs_the_server">Schimbarea fluxurilor și a linkurilor are nevoie de server</string>
     <string name="the_server_did_not_accept_the_token">Serverul nu a acceptat codul de acces</string>
-    <string name="this_token_is_not_for_feeds_make_a_new_code">Codul de acces nu este pentru Curocast: fă un cod nou în Curo, Setări, Conexiuni</string>
+    <string name="this_token_is_not_for_feeds_make_a_new_code">Codul de acces nu este pentru Feeds: fă un cod nou în Curodesk, Setări, Conexiuni</string>
     <string name="the_server_refused_that">Serverul a refuzat</string>
     <string name="the_server_is_older_than_the_app">Serverul este mai vechi decât aplicația</string>
     <string name="not_a_web_address">Nu este o adresă web</string>

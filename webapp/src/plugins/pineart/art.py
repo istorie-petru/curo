@@ -139,7 +139,7 @@ def inspect(data: bytes, name: str = "") -> dict[str, Any]:
     raw = photos.raw_kind(name)
     shown = photos.raw_preview(data) if raw else data
     if raw and not shown:
-        raise ValueError("That RAW file has no picture inside Pineart can show")
+        raise ValueError("That RAW file has no picture inside Art can show")
     try:
         with Image.open(io.BytesIO(shown)) as img:
             fmt = img.format or ""
@@ -169,7 +169,7 @@ def inspect(data: bytes, name: str = "") -> dict[str, Any]:
     except ValueError:
         raise
     except Exception:
-        raise ValueError("That file is not a picture Curo can read") from None
+        raise ValueError("That file is not a picture Curodesk can read") from None
     if raw:  # the RAW's own EXIF (TIFF-based formats) beats the preview's, where Pillow reads it
         try:
             with Image.open(io.BytesIO(data)) as own:

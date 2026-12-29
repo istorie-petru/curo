@@ -56,8 +56,8 @@ def set_library_path(conn: sqlite3.Connection, value: str) -> str | None:
             cl.create(path)
         cl.Library(path)
     except PermissionError:
-        return (f"Curo is not allowed to write in {path}. Make the folder yourself and give Curo's user ownership of it "
-                f"(for example sudo mkdir -p {path} && sudo chown $USER {path}), or choose a folder Curo can write in")
+        return (f"Curodesk is not allowed to write in {path}. Make the folder yourself and give Curodesk's user ownership of it "
+                f"(for example sudo mkdir -p {path} && sudo chown $USER {path}), or choose a folder Curodesk can write in")
     except (OSError, cl.CalibreError) as exc:
         return f"That folder cannot be used: {exc}"
     db.set_app_meta(conn, PATH_KEY, str(path))

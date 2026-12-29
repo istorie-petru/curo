@@ -102,7 +102,7 @@
     <string name="page">Page</string>
     <string name="chapter_used_when_no_page_is_given">Chapter (used when no page is given)</string>
     <string name="copy">Copy</string>
-    <string name="open_curodav_plack_to_connect">Open Read to connect</string>
+    <string name="open_curodav_plack_to_connect">Open Library to connect</string>
     <string name="nothing_to_continue">Nothing to continue</string>
     <string name="next_up">Next up</string>
     <string name="continue_reading">Continue reading</string>
@@ -167,7 +167,7 @@
     <string name="the_server_does_not_have_this_or_is_older">The server does not have this, or is older than the app</string>
     <string name="n_0_min">0 min</string>
     <string name="under_a_minute">under a minute</string>
-    <string name="your_plack_marginalia">Your Read marginalia %1$s</string>
+    <string name="your_plack_marginalia">Your Library marginalia %1$s</string>
     <string name="time_read">time read</string>
     <string name="days_with_reading">days with reading</string>
     <string name="books_read_in">books read in</string>
@@ -303,7 +303,7 @@
     <string name="episode">Episode %1$s</string>
     <string name="tab_browse">Browse</string>
     <string name="tab_collections">Collections</string>
-    <string name="curofinn_is_off">Curofinn is off in Curo\'s Settings, Plugins</string>
+    <string name="curofinn_is_off">Movies is off in Curodesk\'s Settings, Plugins</string>
     <string name="films_and_shows_with_videos_show_here">Films and shows with videos on your server show here</string>
     <string name="books_with_a_file_show_here">Books, comics and manga with a file show here</string>
     <string name="series_kind">Series</string>

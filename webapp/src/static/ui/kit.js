@@ -5616,7 +5616,7 @@ try {
 
   // A search field and a grid that fills in as it scrolls; done() runs once a picture is in the input.
   function browser(input, done) {
-    const search = cd("search-field", { label: tr("Search Pineart") }).make();
+    const search = cd("search-field", { label: tr("Search Art") }).make();
     const grid = h("div", { class: "pa-pick-grid pic-deck", role: "list" });
     const note = h("p", { class: "pa-pick-note" }, tr("Loading…"));
     const end = h("div", { class: "pa-pick-end" });
@@ -5637,7 +5637,7 @@ try {
       grid.replaceChildren(end);
       drawn = 0;
       note.hidden = !!shown.length;
-      note.textContent = all.length ? tr("No pictures fit this search") : tr("No pictures in Pineart yet");
+      note.textContent = all.length ? tr("No pictures fit this search") : tr("No pictures in Art yet");
       if (watch) watch.disconnect();
       watch = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) more(); }, { root: grid, rootMargin: "300px" });
       more();
@@ -5645,7 +5645,7 @@ try {
     };
     search.addEventListener("input", draw);
     search.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
-    collection().then((list) => { all = list; draw(); }).catch(() => { note.textContent = tr("Pineart could not be opened"); });
+    collection().then((list) => { all = list; draw(); }).catch(() => { note.textContent = tr("Art could not be opened"); });
     requestAnimationFrame(() => { const box = search.querySelector("input"); if (box) box.focus(); });
     return h("div", { class: "pa-pick" }, search, note, grid);
   }
@@ -5656,8 +5656,8 @@ try {
     const after = o.after || (anchor.closest(".modal-body") && (anchor.closest(".field") || anchor));
     cd.menu(anchor, [
       { label: tr("From this computer"), icon: "upload", onSelect: () => { direct = input; input.click(); direct = null; } },
-      { label: tr("From Pineart"), icon: "image", onSelect: () => {
-        if (!after) { const w = cd.window({ title: tr("From Pineart"), kind: "find", size: "large", cancel: tr("Cancel"), body: [browser(input, () => w.close(true))] }); return; }
+      { label: tr("From Art"), icon: "image", onSelect: () => {
+        if (!after) { const w = cd.window({ title: tr("From Art"), kind: "find", size: "large", cancel: tr("Cancel"), body: [browser(input, () => w.close(true))] }); return; }
         const shown = after.nextElementSibling;
         if (shown && shown.classList.contains("pa-pick-inline")) { shown.remove(); return; }
         const wrap = h("div", { class: "pa-pick-inline" });
@@ -5673,8 +5673,8 @@ try {
     const o = options || {}, cover = o.what === "cover";
     return [
       { label: cover ? tr("Upload a cover…") : tr("Upload a picture…"), icon: "upload", onSelect: () => { direct = input; input.click(); direct = null; } },
-      { label: tr("Choose from Pineart…"), icon: "image", onSelect: () => {
-        const w = cd.window({ title: tr("From Pineart"), kind: "find", size: "large", cancel: tr("Cancel"), body: [browser(input, () => w.close(true))] });
+      { label: tr("Choose from Art…"), icon: "image", onSelect: () => {
+        const w = cd.window({ title: tr("From Art"), kind: "find", size: "large", cancel: tr("Cancel"), body: [browser(input, () => w.close(true))] });
       } },
       o.remove ? { label: cover ? tr("Remove the cover") : tr("Remove the picture"), icon: "x", onSelect: o.remove } : null,
     ].filter(Boolean);
@@ -5692,12 +5692,12 @@ try {
       const upload = h("div", { "data-picker-upload": "" }, [...this.childNodes]);
       const tab = (name, glyph, label, on) => h("button", { type: "button", class: "btn ghost btn-sm", role: "tab", "aria-selected": String(on), "data-picker-tab": name }, icon(glyph), " ", label);
       this.replaceChildren(
-        h("div", { class: "picker-tabs", role: "tablist", "aria-label": tr("Where the picture comes from") }, tab("upload", "upload", tr("Upload"), true), tab("pineart", "image", tr("Pineart"), false)),
+        h("div", { class: "picker-tabs", role: "tablist", "aria-label": tr("Where the picture comes from") }, tab("upload", "upload", tr("Upload"), true), tab("pineart", "image", tr("Art"), false)),
         upload,
         h("div", { class: "picker", "data-picker": "", hidden: true },
-          h("div", { class: "picker-bar" }, cd("search-field", { label: tr("Search Pineart") }),
+          h("div", { class: "picker-bar" }, cd("search-field", { label: tr("Search Art") }),
             h("button", { type: "button", class: "btn ghost btn-sm", "aria-pressed": "true", "data-picker-fit": "", title: tr("Only pictures that suit this shape") }, icon("crop"), " ", tr("Fits this shape"))),
-          h("div", { class: "picker-grid pic-deck", role: "listbox", "aria-label": tr("Pictures in Pineart") }),
+          h("div", { class: "picker-grid pic-deck", role: "listbox", "aria-label": tr("Pictures in Art") }),
           h("div", { class: "picker-empty", hidden: true }, tr("No pictures here. Try another word, or turn off the shape filter.")),
           h("button", { type: "button", class: "btn ghost", "data-picker-more": "", hidden: true }, tr("Show more"))));
     }
