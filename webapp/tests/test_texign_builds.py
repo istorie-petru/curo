@@ -2,9 +2,10 @@
 
 import pytest
 
-from src import access_tokens, db, mcp_server, module_workers, modules, notebook_export
+from src import access_tokens, db, mcp_server, module_workers, modules
+from src.plugins.curonotes import export as notebook_export
 from src.api_write import EditError
-from src.texign import jobs, service, spec as specs, themes
+from src.plugins.documents.texign import jobs, service, spec as specs, themes
 from tests.test_notebook_export import client  # noqa: F401
 
 

@@ -55,6 +55,7 @@ class PluginDB:
     rebuilt: tuple[str, ...] = ()  # tables its migrations make that are filled again rather than moved (a search index)
     after_copy: Callable[[sqlite3.Connection, str], None] | None = None  # fills `rebuilt` in the schema given, once rows arrived
     moved_by: int | None = None  # the Curo migration that moves it (Curotrack: 194); None: moved at the end of a start
+    joined: tuple[str, ...] = ()  # tables of `tables` it took from Curo's database after its first move; each moves once, by itself
     _ready: set = field(default_factory=set, compare=False, repr=False)
 
     @property
@@ -347,13 +348,17 @@ def _main_file(conn: sqlite3.Connection) -> Path | None:
     return Path(row[2]) if row and row[2] else None
 
 
-def _move_in_two_steps(spec: PluginDB, conn: sqlite3.Connection) -> dict[str, int]:
+def _move_in_two_steps(spec: PluginDB, conn: sqlite3.Connection, only: set[str] | None = None) -> dict[str, int]:
     """The rows go into the plugin's file and are checked (that transaction writes only that file); then, holding Curo's write lock,
-    they are checked again and Curo's tables dropped (that one writes only Curo's file). Rows written in between start it again."""
+    they are checked again and Curo's tables dropped (that one writes only Curo's file). Rows written in between start it again.
+    `only`: just these tables, ones the plugin joined after its first move."""
+    def found_now() -> dict[str, int]:
+        return {t: n for t, n in waiting(spec, conn).items() if only is None or t in only}
+
     for _attempt in range(3):
         conn.execute("BEGIN IMMEDIATE")
         try:
-            found = waiting(spec, conn)
+            found = found_now()
             for table in found:
                 copy_table(conn, spec, table, "main", spec.alias)
             if found and spec.after_copy:
@@ -364,13 +369,16 @@ def _move_in_two_steps(spec: PluginDB, conn: sqlite3.Connection) -> dict[str, in
             raise
         conn.execute("BEGIN IMMEDIATE")
         try:
-            if waiting(spec, conn) != found:
+            if found_now() != found:
                 conn.execute("ROLLBACK")
                 continue
             for table in found:
                 verify(conn, spec, table, "main", spec.alias)
             _drop(conn, spec, found)
-            _mark(spec, conn)
+            if only is None:
+                _mark(spec, conn)
+            for table in (spec.joined if only is None else found):
+                conn.execute("INSERT OR REPLACE INTO main.app_meta (key, value) VALUES (?, ?)", (_table_marker(spec, table), _now()))
             conn.execute("COMMIT")
             return found
         except PluginDBError:
@@ -415,7 +423,12 @@ def move_waiting(conn: sqlite3.Connection) -> dict[str, dict[str, int]]:
                     _mark(spec, conn)
             continue
         if is_moved(spec, conn):
-            _strays(spec, conn, found)
+            joining = {t for t in found if t in spec.joined and not _table_moved(spec, conn, t)}
+            if joining:
+                todo.append((spec, {t: found[t] for t in joining}))
+            strays = {t: n for t, n in found.items() if t not in joining}
+            if strays:
+                _strays(spec, conn, strays)
             continue
         todo.append((spec, found))
     if not todo:
@@ -428,9 +441,9 @@ def move_waiting(conn: sqlite3.Connection) -> dict[str, dict[str, int]]:
             kept.append(_snapshot_schema(conn, spec.alias, path_for(spec, main), "plugin-move", stamp))
         logger.info("Copies before the plugins' tables move out: %s", ", ".join(map(str, kept)))
     moved: dict[str, dict[str, int]] = {}
-    for spec, _found in todo:
+    for spec, found in todo:
         try:
-            moved[spec.key] = _move_in_two_steps(spec, conn)
+            moved[spec.key] = _move_in_two_steps(spec, conn, set(found) if is_moved(spec, conn) else None)
         except (PluginDBError, sqlite3.Error) as exc:
             logger.error("%s's tables stay in Curo's database for now: %s", spec.title, exc)
             continue
@@ -441,6 +454,10 @@ def move_waiting(conn: sqlite3.Connection) -> dict[str, dict[str, int]]:
 
 def _table_marker(spec: PluginDB, table: str) -> str:
     return f"{spec.marker}:{table}"
+
+
+def _table_moved(spec: PluginDB, conn: sqlite3.Connection, table: str) -> bool:
+    return bool(conn.execute("SELECT 1 FROM main.app_meta WHERE key = ?", (_table_marker(spec, table),)).fetchone())
 
 
 def elsewhere(spec: PluginDB, conn: sqlite3.Connection) -> dict[str, tuple[PluginDB, int]]:

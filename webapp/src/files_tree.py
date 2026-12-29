@@ -3,7 +3,7 @@
 The root is `files/` next to the database, or `CC_FILES_DIR`: Collections, Templates and System, the folders on disk
 (canon.md, Explorer). Collections/Notes is α, the user's own volume: notes (the Markdown files themselves, notes_files.py) and any
 file of theirs, in folders of their own. The other collections are the apps' (Books, Music, Pictures, Photos, Videos, Maps); the
-explorer does not show them. Home, the user's folder before α, moves into α once (`migrate_home`, 2026-12-17). System holds the Bin, backups, logs and the vault file. Apps open
+explorer does not show them. System holds the Bin, backups, logs and the vault file. Apps open
 from the sidebar, not from the tree. Sync writes the files kept from database items and links (local build) or copies (server)
 real files kept elsewhere. `file_tree` records what sync wrote and where it is now: a book or picture the user moved stays where
 they put it, one they deleted is not written again, and sync only ever removes its own files.
@@ -25,12 +25,11 @@ from pathlib import Path
 OWN, GENERATED, PROTECTED, MANAGED = "own", "generated", "protected", "managed"
 TOP = (("Collections", MANAGED), ("Templates", OWN), ("System", PROTECTED))
 ALPHA = "Collections/Notes"  # α on disk (volumes.ROOT)
-COLLECTIONS = ("Notes", "Books", "Articles", "Library", "Music", "Pictures", "Photos", "Videos", "Maps")  # the managed folders; Maps holds the maps Atlas built, shown inside α
-COLLECTIONS_MADE = ("Notes", "Books", "Articles", "Music", "Pictures", "Videos")  # always there; Library appears with its first item
-LEFT_BEHIND = ("Maps",)  # collections an app that left Curo filled (Atlas, AT-22): ordinary folders now, the folder itself too; one left empty goes
-MOVABLE = ("Books", "Articles")  # collections whose kept files the user may rename and move inside the collection; file_tree follows
+COLLECTIONS = ("Notes",)  # α alone: books, music, films are their players' (MG-6), the Library's cards went (MG-7), Pictures, Photos and Maps are folders in α
+COLLECTIONS_MADE = ("Notes",)  # always there (Pictures and Photos are folders in α since 2026-12-29)
+LEFT_BEHIND: tuple[str, ...] = ()  # collections an app that left Curo filled: none since Maps became a folder in α (2026-12-29)
+MOVABLE: tuple[str, ...] = ()  # collections whose kept files the user may rename and move inside the collection (none since MG-7)
 MOVABLE_SOURCES = ("entry", "entry-file", "book-file", "art")
-ARTICLE_TYPES = ("article-journal", "article", "conference-paper", "report", "thesis", "webpage")  # Library entries kept in Articles
 BIN = "System/Bin"
 BINNED = "binned"  # the digest of a kept file the user put in the Bin: it is not written again while its item lasts
 # The starter files of the Templates folder. Each is written once: removed or changed, it stays that way.
@@ -48,10 +47,10 @@ OLD_STARTERS = {
     "LaTeX document.tex": "\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\n\\title{Title}\n\\author{}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\end{document}\n",
 }
 RETIRED = ".starters-retired"  # the old starters were looked at once
-FILLED = ("Books", "Articles", "Library")  # filled from the database: nothing is dropped in as a file
+FILLED: tuple[str, ...] = ()  # filled from the database: none since the Library's cards went (MG-7)
 _BAD = '/\\\0:*?"<>|'
 NAME_LIMIT = 120
-LAYOUT = "collections-3"  # changes when the tree's layout changes, so an existing tree is rewritten once
+LAYOUT = "collections-4"  # 4: no cards of the Library's entries any more (MG-7)  # changes when the tree's layout changes, so an existing tree is rewritten once
 
 
 @dataclass(frozen=True)
@@ -77,88 +76,6 @@ def linking() -> bool:
     return os.environ.get("CC_DEPLOY_MODE", "local") == "local"
 
 
-def migrate_layout(root: Path) -> None:
-    """The 5.2.0 development layout kept Videos in Home: the files move into Collections/Videos."""
-    old, new = root / "Home" / "Videos", root / "Collections" / "Videos"
-    if not old.is_dir() or old.is_symlink():
-        return
-    new.mkdir(parents=True, exist_ok=True)
-    for item in sorted(old.iterdir()):
-        dest, n = new / item.name, 1
-        while dest.exists():
-            n += 1
-            dest = new / f"{item.stem} ({n}){item.suffix}"
-        shutil.move(str(item), str(dest))
-    try:
-        old.rmdir()
-    except OSError:
-        pass
-
-
-def _merge(source: Path, dest: Path, moves: list[tuple[str, str]], root: Path) -> None:
-    """Moves everything in `source` into `dest`: a folder of the same name is merged, a file of the same name gets " (Home)"."""
-    dest.mkdir(parents=True, exist_ok=True)
-    for item in sorted(source.iterdir(), key=lambda p: p.name):
-        target = dest / item.name
-        if target.exists() and target.is_dir() and item.is_dir() and not item.is_symlink() and not target.is_symlink():
-            _merge(item, target, moves, root)
-            try:
-                item.rmdir()
-            except OSError:
-                pass
-            continue
-        n = 1
-        while target.exists() or target.is_symlink():
-            n += 1
-            label = " (Home)" if n == 2 else f" (Home {n - 1})"
-            target = dest / (f"{item.name}{label}" if item.is_dir() else f"{item.stem}{label}{item.suffix}")
-        os.replace(item, target)
-        moves.append((item.relative_to(root).as_posix(), target.relative_to(root).as_posix()))
-
-
-def migrate_home(conn: sqlite3.Connection, root: Path) -> list[tuple[str, str]]:
-    """Home goes into α (István 2026-12-17): its files and folders move into Collections/Notes, keeping their paths inside it, so a
-    device that synced Home with Syncthing sees the same files and nothing deleted. Syncthing's Home folder is paused while they
-    move and then points at α (or its devices join the folder that already syncs α). When Curo's Syncthing should run but does
-    not answer, the move waits for a later pass. Every move is written to System/alpha-move-<time>.json; nothing is deleted."""
-    import json
-
-    from .log import get_logger
-    from . import syncthing_hold, syncthing_service
-
-    home = root / "Home"
-    if not home.is_dir() or home.is_symlink():
-        return []
-    log = get_logger(__name__)
-    try:
-        shared = syncthing_service.home_folder(conn)
-    except syncthing_service.SyncthingError:
-        log.info("Home waits to move into α until Syncthing answers")
-        return []
-    alpha = root / ALPHA
-    moves: list[tuple[str, str]] = []
-    if shared is not None:
-        syncthing_service.pause_folder(conn, shared["id"], True)
-    try:
-        with syncthing_hold.hold(conn, [home, alpha], "Home moves into α") as held:  # Curo's own Home folder is paused above; this holds the others
-            held.moved(home, alpha)
-            _merge(home, alpha, moves, root)
-            try:
-                home.rmdir()
-            except OSError:
-                log.warning("Home still holds files that could not move into α")
-    finally:
-        if moves:
-            stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-            (root / "System").mkdir(parents=True, exist_ok=True)
-            (root / "System" / f"alpha-move-{stamp}.json").write_text(json.dumps([{"from": a, "to": b} for a, b in moves], indent=1), encoding="utf-8")
-        if shared is not None:
-            syncthing_service.home_to_alpha(conn, shared, alpha)
-    if moves:
-        log.info("Home moved into α: %d items", len(moves))
-    return moves
-
-
 ALPHA_STARTERS = ("Documents",)  # made in α once: Documents keeps the designed documents and their exports (texign)
 
 
@@ -174,22 +91,10 @@ def _alpha_starters(conn: sqlite3.Connection, root: Path) -> None:
         db.set_app_meta(conn, "alpha_starters", "|".join(sorted((done | set(new)) - {""})))
 
 
-def migrate_bin(root: Path) -> Path:
-    """The Bin is the real folder System/Bin; what an older tree kept in the hidden `.bin` moves there once."""
+def bin_folder(root: Path) -> Path:
+    """The Bin, the real folder System/Bin."""
     new = root / BIN
     new.mkdir(parents=True, exist_ok=True)
-    old = root / ".bin"
-    if old.is_dir() and not old.is_symlink():
-        for item in sorted(old.iterdir()):
-            dest, n = new / item.name, 1
-            while dest.exists():
-                n += 1
-                dest = new / f"{item.name}-{n}"
-            shutil.move(str(item), str(dest))
-        try:
-            old.rmdir()
-        except OSError:
-            pass
     return new
 
 
@@ -208,14 +113,11 @@ def tracked(conn: sqlite3.Connection, rel: str) -> list[sqlite3.Row]:
 
 def follow(conn: sqlite3.Connection, old: str, new: str) -> None:
     """A kept file or a folder holding some moved or renamed by the user: their rows move with them, so sync keeps them there."""
-    from . import book_store
-
     old, new = old.strip("/"), new.strip("/")
     for row in tracked(conn, old):
         conn.execute("UPDATE file_tree SET path = ? WHERE path = ?", (new + row["path"][len(old):], row["path"]))
     _remember_move(conn, old, new)
     conn.commit()
-    book_store.follow(conn, old, new)
 
 
 MOVES_KEPT = 2000  # the newest renames and moves made in Curo, so an app that kept an old path finds the file
@@ -256,26 +158,6 @@ def binned(conn: sqlite3.Connection, rel: str) -> None:
     conn.commit()
 
 
-def place(conn: sqlite3.Connection, source: str, uid: str, folder: str) -> None:
-    """Where the next sync writes an item's kept files: the folder of Books or Pictures it was added in, instead of the usual one."""
-    folder = folder.strip("/")
-    if not movable(folder + "/x"):
-        return
-    from . import modules
-
-    root = root_for(conn)
-    names = _Names()
-    made = _library(conn, names) if source == "entry" and modules.is_enabled("library") else ()
-    _schema(conn)
-    for entry in made:
-        if entry.uid == uid and entry.source in MOVABLE_SOURCES:
-            path = folder + "/" + entry.path.rsplit("/", 1)[-1]
-            if root is None or (root / path).exists():
-                continue
-            conn.execute("INSERT OR IGNORE INTO file_tree (path, source, uid, digest) VALUES (?, ?, ?, '')", (path, entry.source, entry.uid))
-    conn.commit()
-
-
 def kind_of(rel: str) -> str:
     parts = rel.strip("/").split("/")
     if parts[0] == "Volumes":
@@ -283,7 +165,7 @@ def kind_of(rel: str) -> str:
     kind = dict(TOP).get(parts[0], PROTECTED if parts[0] else GENERATED)
     if kind == MANAGED and len(parts) >= 2 and parts[1] in LEFT_BEHIND:
         return OWN  # nothing in Curo fills it any more: it is the user's
-    if kind == MANAGED and len(parts) > 2 and parts[1] in ("Notes", "Music", "Pictures", "Videos", "Photos", "Maps", *MOVABLE):
+    if kind == MANAGED and len(parts) > 2 and parts[1] in ("Notes", *MOVABLE):
         return OWN  # what is inside them is the user's to arrange
     return kind
 
@@ -314,86 +196,10 @@ def _schema(conn) -> None:
     memo(conn, ("file_tree made",), make)  # once a request, not once for each file a list asks about
 
 
-class _Names:
-    """Unique file names per folder: a second item with the same title gets " (2)", in a stable order."""
-    def __init__(self):
-        self.used: set[str] = set()
-
-    def take(self, folder: str, name: str, ext: str) -> str:
-        n, candidate = 1, f"{folder}/{name}{ext}"
-        while candidate.lower() in self.used:
-            n += 1
-            candidate = f"{folder}/{name} ({n}){ext}"
-        self.used.add(candidate.lower())
-        return candidate
-
-
-def _authors(c: dict) -> str:
-    from . import db
-
-    try:
-        return db.format_citation_authors(c.get("authors") or [])
-    except Exception:
-        return ""
-
-
-def _library(conn, names: _Names) -> Iterator[Entry]:
-    from . import db
-
-    try:
-        from . import book_store, media_books
-
-        calibre = media_books.library(conn)
-        own = book_store.in_use(conn)
-    except Exception:
-        calibre, own = None, False
-    editions: dict[str, list[dict]] = {}
-    for e in conn.execute("SELECT * FROM citation_editions ORDER BY created_at, uid"):
-        editions.setdefault(e["citation_uid"], []).append(dict(e))
-    from .db.citation_library import files_dir
-
-    files = files_dir(conn)  # the files attached to entries in Curo's own store (articles, documents)
-    books = {b["uuid"]: b for b in calibre.books()} if calibre is not None else {}  # read once: a book at a time cost four queries each
-    for c in sorted(db.list_citations(conn), key=lambda c: c["uid"]):
-        who = _authors(c)
-        kind = (c.get("type") or "other").replace("_", " ")
-        space = safe_name(c["space"]) + "/" if kind == "book" and c.get("space") else ""
-        folder = (f"Collections/Books/{space}" if kind == "book" else "Collections/Articles/" if c.get("type") in ARTICLE_TYPES
-                  else "Collections/Library/" + safe_name(kind.capitalize()) + "/") + safe_name(who, "Unknown author")
-        name = safe_name(c.get("title") or "")
-        stored = next((books.get(e["calibre_uuid"]) for e in editions.get(c["uid"], []) if own and e.get("calibre_uuid")), None)
-        if stored:  # its files are the real ones in its own folder of Books: the card sits beside them
-            folder = "Collections/Books/" + stored["path"]
-        card = names.take(folder, name, ".centry")
-        lines = [f"Title: {c.get('title') or ''}", f"By: {who}", f"Type: {c.get('type') or ''}", f"Year: {c.get('year') or ''}",
-                 f"Status: {c.get('status') or ''}", f"Curo: /library/{c['uid']}"]
-        if c.get("summary"):
-            lines += ["", c["summary"]]
-        yield Entry(card, "entry", c["uid"], ("\n".join(lines) + "\n").encode())
-        for e in editions.get(c["uid"], []):
-            real = files / e["file_name"] if files and e.get("file_name") else None
-            if real is not None and real.is_file():
-                yield Entry(names.take(folder, name, real.suffix.lower()), "entry-file", c["uid"], target=real)
-            if calibre is not None and e.get("calibre_uuid") and not own:
-                book = books.get(e["calibre_uuid"]) or {}
-                for f in book.get("formats", []):
-                    if f["path"].is_file():
-                        yield Entry(names.take(folder, name, f["path"].suffix.lower()), "book-file", c["uid"], target=f["path"])
-
-
-
 def _links(conn) -> Iterator[Entry]:
-    """Real folders that live elsewhere: the music folder, the vault file (encrypted), backups and service logs."""
+    """Real folders that live elsewhere: the volumes, the vault file (encrypted), backups and service logs."""
     row = conn.execute("PRAGMA database_list").fetchone()
     data_dir = Path(row[2]).parent if row and row[2] else None
-    from . import modules
-
-    if modules.is_enabled("library"):
-        from . import music
-
-        folder = music.folder()
-        if folder and folder.is_dir():
-            yield Entry("Collections/Music", "music", target=folder)
     if data_dir:
         from . import syncthing_service
 
@@ -410,14 +216,7 @@ def _links(conn) -> Iterator[Entry]:
 
 
 def plan(conn: sqlite3.Connection) -> list[Entry]:
-    from . import modules
-
-    names = _Names()
-    out: list[Entry] = []
-    if modules.is_enabled("library"):
-        out += _library(conn, names)
-    out += _links(conn)
-    return out
+    return list(_links(conn))  # the Explorer keeps only the user's own files: no cards of Curo's items (MG-7, István 2026-12-29)
 
 
 def _inside_data(conn, target: Path | None) -> bool:
@@ -536,7 +335,7 @@ def ensure_templates(root: Path) -> None:
         except (OSError, UnicodeDecodeError):
             unchanged = False
         if unchanged:
-            place = migrate_bin(root) / (datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6])
+            place = bin_folder(root) / (datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6])
             place.mkdir(parents=True, exist_ok=True)
             shutil.move(str(path), str(place / name))
             (place / ".origin").write_text("Templates/" + name, encoding="utf-8")  # Restore puts it back
@@ -558,7 +357,7 @@ def _sync(conn: sqlite3.Connection) -> dict:
         return {"written": 0, "removed": 0, "kept": 0}
     _schema(conn)
     root.mkdir(parents=True, exist_ok=True)
-    from . import note_templates, notes_files
+    from .plugins.curonotes import templates as note_templates, files as notes_files
 
     note_templates.sync(conn)
     notes_files.sync(conn)
@@ -566,9 +365,7 @@ def _sync(conn: sqlite3.Connection) -> dict:
     for name, _kind in TOP:
         if not (root / name).is_symlink():
             (root / name).mkdir(exist_ok=True)
-    migrate_layout(root)
-    migrate_bin(root)
-    migrate_home(conn, root)
+    bin_folder(root)
     _alpha_starters(conn, root)
     for sub in COLLECTIONS_MADE:
         if not (root / "Collections" / sub).is_symlink():
@@ -623,7 +420,7 @@ def _sync(conn: sqlite3.Connection) -> dict:
                 sub.rmdir()
             except OSError:
                 pass
-    for old in (*(f"Collections/{name}" for name in LEFT_BEHIND), "Collections/Contacts/Archived", "Collections/Contacts", "Collections/Finance", "Applications",
+    for old in (*(f"Collections/{name}" for name in LEFT_BEHIND), "Collections/Books", "Collections/Music", "Collections/Videos", "Collections/Articles", "Collections/Library", "Collections/Pictures", "Collections/Photos", "Collections/Maps", "Collections/Contacts/Archived", "Collections/Contacts", "Collections/Finance", "Applications",
                 "Notebook", "Library", "Music", "Contacts", "Finance", "Accounts", "Spaces", "Home/Music", "Home/Pictures", "Home/Videos",
                 "Home/Documents/Notes/Journal", "Home/Documents/Notes", "Home/Documents/Books", "Home/Documents/Contacts/Archived", "Home/Documents/Contacts",
                 "Home/Documents/Library", "Home/Documents/Finance"):  # earlier layouts' folders, once empty
@@ -676,7 +473,8 @@ def start_scheduler(db_path) -> "threading.Event":
     """Keeps the tree current in the background: a pass every two minutes, from the first one a short while after start."""
     import threading
 
-    from . import db, notes_files
+    from . import db
+    from .plugins.curonotes import files as notes_files
     from .log import get_logger
 
     logger = get_logger(__name__)

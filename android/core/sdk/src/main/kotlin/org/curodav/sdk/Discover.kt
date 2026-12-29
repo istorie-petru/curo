@@ -1,18 +1,8 @@
 /** Finding something new to add to the library: browse lists, search and adding, over `/api/v1/media`. */
 package org.curodav.sdk
 
-import io.ktor.client.call.body
-import io.ktor.client.request.get
-import io.ktor.client.request.parameter
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
+import org.curodav.sdk.api.api
 
 @Serializable
 data class Person(val family: String = "", val given: String = "") {
@@ -36,22 +26,18 @@ data class Browse(val sections: List<FoundList> = emptyList(), val note: String 
 @Serializable
 data class FoundResults(val items: List<Found> = emptyList(), val note: String = "")
 
-@Serializable
-private data class Added(val uid: String)
-
-suspend fun CurodavClient.browse(kind: String, genre: String = "", year: Int = 0): Browse = check(http.get(url("media/browse")) {
-    authorize(this); parameter("kind", kind); parameter("genre", genre); parameter("year", year)
-}).body()
+suspend fun CurodavClient.browse(kind: String, genre: String = "", year: Int = 0): Browse =
+    reshape(api.mediaBrowse(kind, genre, year.toLong()), org.curodav.sdk.api.BrowseLists.serializer(), Browse.serializer())
 
 suspend fun CurodavClient.findNew(kind: String, words: String): FoundResults =
-    check(http.get(url("media/search")) { authorize(this); parameter("kind", kind); parameter("q", words) }).body()
+    reshape(api.mediaSearch(kind, words), org.curodav.sdk.api.MediaFoundList.serializer(), FoundResults.serializer())
 
 /** A result's picture, fetched through the server. */
 fun CurodavClient.foundCoverUrl(item: Found) = url("media/browse/cover") + "?u=" + java.net.URLEncoder.encode(item.cover_url, "UTF-8")
 
 /** Adds a result to the library with its status and rating (one to five stars); answers the new entry's uid. */
-suspend fun CurodavClient.addFound(item: Found, status: String, stars: Int): String {
-    val fields = Json.encodeToJsonElement(Found.serializer(), item).jsonObject.filterKeys { it != "in_library" } +
-        mapOf("status" to JsonPrimitive(status)) + if (stars > 0) mapOf("stars" to JsonPrimitive(stars)) else emptyMap()
-    return check(http.post(url("media/items")) { authorize(this); contentType(ContentType.Application.Json); setBody(JsonObject(fields).toString()) }).body<Added>().uid
-}
+suspend fun CurodavClient.addFound(item: Found, status: String, stars: Int): String = api.mediaAdd(org.curodav.sdk.api.MediaNewBody(
+    title = item.title, type = item.type, provider = item.provider, id = item.id, authors = item.authors.map { org.curodav.sdk.api.AuthorBody(it.family, it.given) },
+    year = item.year.toLongOrNull(), publisher = item.publisher, isbn = item.isbn, url = item.url, summary = item.summary, genres = item.genres,
+    total = item.total.toLong(), cover_url = item.cover_url, status = status, stars = stars.takeIf { it > 0 }?.toDouble(),
+)).uid

@@ -84,7 +84,7 @@ def test_playful_wording_has_its_own_romanian():
 
 
 def test_new_documents_take_the_language_cards_documents_choice(client):
-    from src.texign import settings as texign_settings
+    from src.plugins.documents.texign import settings as texign_settings
 
     path = client.app.state.settings.db_path
     with db.connect(path) as conn:
@@ -102,7 +102,7 @@ def test_new_documents_take_the_language_cards_documents_choice(client):
 
 
 def test_chicago_words_follow_the_citations_language():
-    from src import citation_formats
+    from src.plugins.curotrack import citation_formats
 
     chapter = {"type": "chapter", "title": "Ţara", "container_title": "Istorie", "editors": "Ion Pop", "authors": [{"family": "Vlad", "given": "Ana"}]}
     page = {"type": "webpage", "title": "Pagina", "container_title": "Site", "accessed": "2026-03-12"}
@@ -113,7 +113,8 @@ def test_chicago_words_follow_the_citations_language():
 
 
 def test_printed_words_and_the_document_date_follow_the_output_language():
-    from src import notebook_latex, teaching_pdf
+    from src.plugins.curonotes import latex as notebook_latex
+    from src.plugins.curodemic import teaching_pdf
 
     with i18n.using("ro"):
         assert teaching_pdf._g("Working time %(n)s minutes", n=45) == "Timp de lucru 45 minute"

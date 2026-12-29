@@ -16,7 +16,7 @@ import pytest
 from starlette.requests import Request
 
 from src import db
-from src.routers import notebook as notebook_router
+from src.plugins.curonotes import router as notebook_router
 
 
 @pytest.fixture()

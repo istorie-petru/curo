@@ -6,7 +6,7 @@ load, startup, the migration check and search. In this process, with a token, so
     ./measure.sh --out base.json                  writes the numbers; --compare base.json flags what got 20 % slower
     ./measure.sh --only api,pages                 api, writes, pages, apps, startup, search
 
-The copy and everything the app makes go to ~/.cache/curodav-measure/<run>/ and are removed afterwards (--keep keeps them). The
+The copy and everything the app makes go to ~/.cache/curo-measure/<run>/ and are removed afterwards (--keep keeps them). The
 source database and the music folder are only read: an audit hook refuses any write under them, under ~/.curodav and
 any connection away from this machine, so no mail, push or sync leaves it. canon: 23. Spheres and the ecosystem
 """
@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 WEBAPP = Path(__file__).resolve().parents[1]
-CACHE = Path.home() / ".cache" / "curodav-measure"
+CACHE = Path.home() / ".cache" / "curo-measure"
 REAL_HOME = Path.home()
 SLOWER = 1.2  # --compare: what counts as a regression
 FAST_ENOUGH_MS = 30  # below this a change is noise, whatever its share
@@ -461,7 +461,8 @@ def measure_media(client, token: str) -> dict[str, Any]:
     out["cover, hub route, browser has it"] = summary([one(f"/music/track/{t['id']}/cover", params={"size": 300}, extra={"If-None-Match": e})
                                                        for t, e in zip(others[:10], tags)])
     out["stream, hub route, first 256 KB"] = summary([one(f"/music/track/{t['id']}/stream", extra={"Range": "bytes=0-262143"}) for t in songs[::max(1, len(songs) // 10)][:10]])
-    from src import db, music
+    from src import db
+    from src.plugins.curosound import music
 
     with db.connect(Path(os.environ["CC_DB_PATH"])) as conn:  # the covers made ahead of time, as after a scan
         started = time.perf_counter()
@@ -520,7 +521,8 @@ def token_for() -> str:
 
 
 def scan_music() -> dict[str, Any]:
-    from src import db, music
+    from src import db
+    from src.plugins.curosound import music
 
     root, read = music.folder(), music.reader()
     if root is None or read is None:
@@ -685,7 +687,7 @@ def main() -> int:
         from src import perf
 
         perf.start_flusher = lambda _path: __import__("threading").Event()  # nothing written to the copy's timing table while measuring
-        from src import music_fill, music_loudness
+        from src.plugins.curosound import fill as music_fill, loudness as music_loudness
 
         music_fill.AUTO = music_loudness.AUTO = False  # their background runs (ffmpeg over every song) would share the processor
         with started_app() as (app, client, numbers):
@@ -694,7 +696,8 @@ def main() -> int:
                 report["music scan"] = scan_music()
             if args.seed:
                 report["seeded"] = seed(Path(os.environ["CC_DB_PATH"]), args.seed)
-                from src import db, notes_files
+                from src import db
+                from src.plugins.curonotes import files as notes_files
 
                 with db.connect(Path(os.environ["CC_DB_PATH"])) as conn:  # the made-up notes written out as files once, as a server keeps them
                     report["notes written"] = notes_files.sync(conn)

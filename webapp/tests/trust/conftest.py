@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from src import api_auth, api_calendar, api_finance, auth, clock, db, demo_data, main, notes_files
+from src import api_auth, api_calendar, api_finance, auth, clock, db, demo_data, main
+from src.plugins.curonotes import files as notes_files
 
 BASE = "https://testserver"
 USER, PASSWORD = "alice", "s3cret-pass"

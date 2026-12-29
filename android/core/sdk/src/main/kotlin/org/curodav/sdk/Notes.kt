@@ -81,29 +81,28 @@ class DuplicateSource(val existing: String) : Exception("A source like this is a
 
 private val lenient = Json { ignoreUnknownKeys = true }
 
-private fun io.ktor.client.request.HttpRequestBuilder.body(value: JsonObject) { contentType(ContentType.Application.Json); setBody(value.toString()) }
 
-/*
- * The index, the library, sources, entries, citations and pictures go through the generated client. A note's own text
- * (noteBodies, saveNote) and the names stay on their own calls: the contract's blocks leave out a block's id, which the phone
- * keeps, and Mini reads the names as the server writes them.
- */
+/* Every call goes through the generated client; a note's blocks carry their ids both ways, which the phone keeps. */
 
 suspend fun CurodavClient.notebookIndex(): NotebookIndex =
     reshape(api.notebookIndex(), org.curodav.sdk.api.NotebookIndex.serializer(), NotebookIndex.serializer())
         .let { index -> index.copy(spaces = index.spaces.map { it.copy(color = it.color?.ifEmpty { null }) }) }
 
 suspend fun CurodavClient.noteBodies(uids: List<String>): List<NoteBody> =
-    check(http.post(url("notebook/bodies")) { authorize(this); body(buildJsonObject { put("uids", buildJsonArray { uids.forEach { add(it) } }) }) }).body<NoteBodies>().notes
+    reshape(api.notebookBodies(org.curodav.sdk.api.UidsBody(uids)), org.curodav.sdk.api.NotebookBodies.serializer(), NoteBodies.serializer()).notes
 
 /** The names Curodav Markdown writes (note titles, entries, contacts, tasks, events, citation handles), each by id, as the server sends them. */
-suspend fun CurodavClient.notebookNames(): String = check(http.get(url("notebook/names")) { authorize(this) }).bodyAsText()
+suspend fun CurodavClient.notebookNames(): String = names.encodeToString(org.curodav.sdk.api.NotebookNames.serializer(), api.notebookNames())
+
+private val names = Json { encodeDefaults = true }
 
 suspend fun CurodavClient.notebookLibrary(): NotebookLibrary =
     reshape(api.notebookLibrary(), org.curodav.sdk.api.NotebookLibrary.serializer(), NotebookLibrary.serializer())
 
 /** Creates or changes a note; `changes` hold only what is new. Safe to send twice. */
-suspend fun CurodavClient.saveNote(uid: String, changes: JsonObject): NoteBody = check(http.put(url("notebook/notes/$uid")) { authorize(this); body(changes) }).body()
+suspend fun CurodavClient.saveNote(uid: String, changes: JsonObject): NoteBody =
+    reshape(api.notebookSaveNote(uid, contract(changes, org.curodav.sdk.api.NoteBody.serializer())), org.curodav.sdk.api.NotebookSaved.serializer(), NoteBody.serializer())
+        .let { it.copy(merged_into = it.merged_into?.ifEmpty { null }) } // the contract's "" is the phone's "not merged"
 
 suspend fun CurodavClient.setNoteSources(uid: String, sources: List<String>) { api.notebookSources(uid, org.curodav.sdk.api.NoteSourcesBody(sources)) }
 
@@ -127,7 +126,16 @@ data class UploadedImage(val id: String, val url: String)
 suspend fun CurodavClient.uploadNoteImage(bytes: ByteArray): UploadedImage = api.notebookUploadImage(bytes).let { UploadedImage(it.id, it.url) }
 
 /** `src` is the path a note refers to a picture by, such as `/notebook/images/<id>`. */
-suspend fun CurodavClient.noteImage(id: String): Pair<ByteArray, String> {
-    val response = check(http.get(url("notebook/images/$id")) { authorize(this) })
-    return response.body<ByteArray>() to (response.headers["Content-Type"] ?: "image/jpeg")
+suspend fun CurodavClient.noteImage(id: String): Pair<ByteArray, String> = api.notebookImage(id).let { it to pictureType(it) }
+
+/** What a picture is, read from its first bytes as the server keeps it. */
+internal fun pictureType(bytes: ByteArray): String {
+    fun starts(vararg head: Int) = bytes.size >= head.size && head.indices.all { bytes[it].toInt() and 0xff == head[it] }
+    return when {
+        starts(0x89, 0x50, 0x4e, 0x47) -> "image/png"
+        starts(0x47, 0x49, 0x46) -> "image/gif"
+        bytes.size >= 12 && String(bytes, 8, 4, Charsets.US_ASCII) == "WEBP" -> "image/webp"
+        starts(0x3c) || starts(0xef, 0xbb, 0xbf, 0x3c) -> "image/svg+xml"
+        else -> "image/jpeg"
+    }
 }

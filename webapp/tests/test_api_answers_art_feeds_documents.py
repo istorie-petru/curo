@@ -8,8 +8,10 @@ import json
 import pytest
 from PIL import Image
 
-from src import access_tokens, clock, feeds, files_tree, link_preview, module_workers, modules, notebook_export
-from src.texign import jobs
+from src import access_tokens, clock, files_tree, link_preview, module_workers, modules
+from src.plugins.curonotes import export as notebook_export
+from src.plugins.curocast import feeds
+from src.plugins.documents.texign import jobs
 from tests.test_api_access import _bearer, _conn, _personal_token, app_client  # noqa: F401
 from tests.api_helpers import _h, _png, client  # noqa: F401
 from tests.test_feeds import ATOM, RSS, fake

@@ -5,7 +5,8 @@ import sqlite3
 
 import pytest
 
-from src import media_metadata, music_brainz, music_care, music_lyrics
+from src.plugins.curotrack import media_metadata
+from src.plugins.curosound import brainz as music_brainz, care as music_care, lyrics as music_lyrics
 
 
 @pytest.mark.parametrize("text, bare", [("What's Up?!", "Whats Up"), ("Don’t Stop", "Dont Stop"), ("AC/DC", "AC DC"),

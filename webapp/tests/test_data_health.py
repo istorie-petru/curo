@@ -238,7 +238,7 @@ class TestStorageAndEntityStats:
         assert stats["task_count"] == 1
 
     def test_counts_match_the_lists(self, conn):
-        from src import finance
+        from src.plugins.purse import finance
 
         _seed_task(conn)
         counts = data_health.entity_counts(conn)

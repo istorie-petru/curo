@@ -16,7 +16,9 @@ from typing import Annotated, Any, Literal
 from fastapi.responses import FileResponse
 from fastapi import Body, File, Form, UploadFile, Depends, Header, HTTPException, Query, Request, Response
 
-from .. import api_contract, access_tokens, api_activity, api_calendar, api_files, api_finance, api_habits, api_history, api_discover, api_media, api_service, api_sources, api_write, book_define, book_search, db, i18n, note_versions, user_profile
+from .. import api_contract, access_tokens, api_activity, api_calendar, api_files, api_finance, api_habits, api_history, api_discover, api_service, api_sources, api_write, db, i18n, user_profile
+from ..plugins.curotrack import media_service as api_media, book_define, book_search
+from ..plugins.curonotes import versions as note_versions
 from ..api_answers import expected, still, tagged
 from ..api_contract import takes
 from ..api_models import bodies, bodies_media, files, media, notes, organiser, university
@@ -79,8 +81,9 @@ def apps(conn=Depends(get_db), token=Depends(require_token)):
 
 
 @router.get("/profile/{kind}", operation_id="profilePicture", **api_contract.binary("image/jpeg"))
-def profile_picture(kind: str, conn=Depends(get_db), token=Depends(require_token)):
-    """`avatar` or `banner`; the caller adds `?v=` with the version from /profile to cache it."""
+def profile_picture(kind: str, v: str = Query("", description="the picture's version from /profile, so a changed one is fetched again"),
+                    conn=Depends(get_db), token=Depends(require_token)):
+    """`avatar` or `banner`; the caller sends `v` with the version from /profile to cache it."""
     if kind not in ("avatar", "banner"):
         raise HTTPException(404, detail={"error": "not_found", "message": "No such picture."})
     try:

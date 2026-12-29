@@ -15,8 +15,10 @@ import re
 import sqlite3
 from typing import Any
 
-from . import api_endnotes, db, note_versions, notebook_markdown, notebook_markdown_names
-from .note_edits import MAX_MARKDOWN, EditError
+from . import api_endnotes, db
+from .plugins.curonotes import versions as note_versions, markdown as notebook_markdown, markdown_names as notebook_markdown_names
+from .plugins.curonotes import interface as notes_interface
+from .plugins.curonotes.edits import MAX_MARKDOWN, EditError
 
 _PICTURE = re.compile(r"/notebook/images/[0-9a-f]{64}")
 
@@ -43,7 +45,7 @@ def note_markdown(conn: sqlite3.Connection, content: dict[str, Any], names=None)
 
 def _check_round_trip(conn: sqlite3.Connection, blocks: list[dict[str, Any]], markdown: str, names) -> None:
     """Refuses to edit a note whose Markdown would not hold all of it (an old block shape): editing it here would lose that part."""
-    from . import notebook_markdown_check as check
+    from .plugins.curonotes import markdown_check as check
 
     again = notebook_markdown.markdown_to_blocks(markdown, names, cite_notes=True)
     try:
@@ -59,7 +61,7 @@ def _check_round_trip(conn: sqlite3.Connection, blocks: list[dict[str, Any]], ma
 def edit_note(conn: sqlite3.Connection, uid: str, revision: str, ops: Any, *, source: str, token_uid: str = "",
               summary: str = "") -> dict[str, Any]:
     """Applies `ops` to the note's Markdown when `revision` is still its current one; returns the new revision and the version kept."""
-    from . import note_edits
+    from .plugins.curonotes import edits as note_edits
 
     doc = db.get_notebook_document(conn, uid)
     if doc is None or doc.get("is_template"):
@@ -105,7 +107,7 @@ def restore_version(conn: sqlite3.Connection, version_uid: str, *, source: str, 
         raise EditError("not_found", f"No note with uid {v['note_uid']}")
     doc = db.get_notebook_document(conn, v["note_uid"])
     if (v.get("title") or "").strip() and v["title"] != doc["title"]:
-        conn.execute("UPDATE notebook_documents SET title = ? WHERE uid = ?", (v["title"], v["note_uid"]))
+        notes_interface.set_title(conn, v["note_uid"], v["title"])
     db.set_notebook_document_content(conn, v["note_uid"], content)
     updated = db.get_notebook_document(conn, v["note_uid"])
     return {"uid": v["note_uid"], "revision": updated.get("updated_at") or "", "version": kept}
@@ -151,7 +153,7 @@ def create_note(conn: sqlite3.Connection, *, title: str, note_type: str = "", ta
 
     from . import clock, tags
 
-    from . import note_templates
+    from .plugins.curonotes import templates as note_templates
 
     if template_uid:
         note_templates.sync(conn)
@@ -197,7 +199,7 @@ def set_note_properties(conn: sqlite3.Connection, uid: str, revision: str, prope
                         source: str, token_uid: str = "") -> dict[str, Any]:
     """Sets front matter fields by name (an empty value removes one) with the same checks as the properties window; the
     other fields stay."""
-    from . import notebook_fields
+    from .plugins.curonotes import fields as notebook_fields
 
     doc = _note_for_edit(conn, uid, revision)
     if not isinstance(properties, dict):

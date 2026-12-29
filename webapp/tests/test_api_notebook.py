@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from src import db, note_versions
+from src import db
+from src.plugins.curonotes import versions as note_versions
 from tests.test_api_access import _bearer, _personal_token, app_client  # noqa: F401
 
 PARA = {"type": "paragraph", "data": {"text": "phone words"}}

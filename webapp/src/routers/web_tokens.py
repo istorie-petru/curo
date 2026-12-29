@@ -2,7 +2,7 @@
 
 /api/v1 never reads the session cookie, so a page asks here first, with its cookie, behind the normal sign-in and the cross-site
 check. The token lives half an hour, the page keeps it in memory only and asks for the next one before it runs out
-(static/api/curodav-api.js). Asking changes nothing about the session. With the token comes the app's media cookie, for the files
+(static/api/curo-api.js). Asking changes nothing about the session. With the token comes the app's media cookie, for the files
 that <img>, <audio> and <video> load from /api/v1 (api_contract.media_cookie).
 canon: 23. Spheres and the ecosystem
 """

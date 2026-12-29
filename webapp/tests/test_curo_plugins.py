@@ -235,7 +235,7 @@ def test_a_page_of_a_plugin_that_is_off_says_so(client, tmp_path):
 def test_curogame_is_gone_and_its_games_stay_in_curotrack(client, monkeypatch, tmp_path):
     """István 2026-12-27 (D35): games are only tracked. A stored choice naming Curogame loads without it, its address leads to
     Curotrack, its collections are Curotrack's and Steam is one of Curotrack's own sources."""
-    from src import plack_collections, plack_web
+    from src.plugins.curotrack import plack_collections, plack_web
 
     with _db(tmp_path) as conn:
         db.set_app_meta(conn, plugins.KEY, '{"on": ["curotrack", "curogame"], "off": []}')

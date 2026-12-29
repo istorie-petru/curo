@@ -41,7 +41,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 from src import api_write, db
 from src.files_tree import root_for
 from src.main import create_app
-from src.texign import designer, starts
+from src.plugins.documents.texign import designer, starts
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import preview_showcase

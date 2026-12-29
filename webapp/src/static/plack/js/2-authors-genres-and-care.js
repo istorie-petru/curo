@@ -1,0 +1,1228 @@
+
+  // ---- Authors and Genres: pages of their own, as Sound's Artists and Genres (István 2026-12-17) ----
+  const initial = (name) => (name.trim()[0] || "?").toUpperCase();
+  // A person is a circle, as an artist is in Curosound (István 2026-12-26): the server keeps no picture of a person, so the circle
+  // is cropped from the cover of their best rated entry (else their newest), toward its top; with no cover, their initials on a tint.
+  const initials = (name) => name.trim().split(/\s+/).filter(Boolean).map((w) => w[0]).filter((c) => /\p{L}/u.test(c)).slice(0, 2).join("").toUpperCase() || initial(name);
+  const faceOf = (name) => [...allByUid.values()].filter((i) => (i.authors || []).includes(name) && i.cover)
+    .sort((x, y) => (y.score ?? -1) - (x.score ?? -1) || String(y.added_at || "").localeCompare(String(x.added_at || "")))[0];
+  // A person with one entry gets no page while Curotrack's Settings say so (István 2026-12-26, as Curosound's one-song
+  // artists): no place among the people, and their name stays plain text. Counted over the whole library, once per load.
+  let heldFor = null, held = new Map();
+  const heldBy = (name) => {
+    if (heldFor !== allByUid) {
+      heldFor = allByUid;
+      held = new Map();
+      allByUid.forEach((i) => new Set(i.authors || []).forEach((n) => held.set(n, (held.get(n) || 0) + 1)));
+    }
+    return held.get(name) || 0;
+  };
+  const hasPage = (name) => lib.one_entry_pages !== false || heldBy(name) > 1;
+  const personLink = (name, attrs = {}) => (hasPage(name) ? h("a", { href: "#/author/" + encodeURIComponent(name), ...attrs }, name) : h("span", {}, name));
+  // A person's own picture (István 2026-12-27, as Curosound's artists): set from their page's ⋯ or a right click on them, and shown
+  // wherever their name has a face. Names match whatever their case, as the server keeps one picture per name.
+  let picturesFor = null, pictures = new Map();
+  const ownPicture = (name) => {
+    if (picturesFor !== lib) {
+      picturesFor = lib;
+      pictures = new Map(Object.entries(lib.people_pictures || {}).map(([n, at]) => [n.toLocaleLowerCase(), at]));
+    }
+    return pictures.get(String(name).toLocaleLowerCase()) || "";
+  };
+  const pictureSrc = (name, size, at) => "/api/v1/media/people/picture?" + new URLSearchParams({ name, size, v: at });
+  function face(name, size) {
+    const best = faceOf(name), own = ownPicture(name), box = h("span", { class: "plk-face " + tintOf(name) + (size ? " is-" + size : "") + (own ? " is-own" : ""), "aria-hidden": "true" });
+    if (own) {
+      const img = h("img", { src: pictureSrc(name, size === "big" ? 240 : size === "small" ? 64 : 200, own), alt: "", loading: "lazy", decoding: "async" });
+      img.addEventListener("error", () => img.replaceWith(h("span", {}, initials(name))));
+      box.append(img);
+    } else if (best) {
+      const img = h("img", { src: `/api/v1/media/items/${encodeURIComponent(best.uid)}/cover?size=160&v=${encodeURIComponent(best.cover)}`, alt: "", loading: "lazy", decoding: "async" });
+      img.addEventListener("error", () => img.replaceWith(h("span", {}, initials(name))));
+      box.append(img);
+    } else box.append(h("span", {}, initials(name)));
+    return box;
+  }
+  let personInput = null;
+  function choosePersonPicture(name, anchor) {
+    if (!personInput) {
+      personInput = h("input", { type: "file", accept: "image/*", hidden: true });
+      document.body.append(personInput);
+      personInput.addEventListener("change", async () => {
+        let file = personInput.files[0];
+        const who = personInput.dataset.name;
+        personInput.value = "";
+        if (!file || !who) return;
+        file = await cd.crop(file, "square");
+        if (!file) return;
+        const form = new FormData();
+        form.append("name", who);
+        form.append("file", file, "picture.png");
+        try {
+          await call("mediaSetPersonPicture", undefined, form);
+          cd.toast(t("Picture saved"), { level: "quiet" });
+          await load();
+        } catch (e) { failed(); }
+      });
+    }
+    personInput.dataset.name = name;
+    cd.picture(personInput, anchor);
+  }
+  async function removePersonPicture(name) {
+    const form = new FormData();
+    form.append("name", name);
+    try {
+      await call("mediaSetPersonPicture", undefined, form);
+      cd.toast(t("Picture removed"), { level: "quiet" });
+      await load();
+    } catch (e) { failed(); }
+  }
+  // The person's ⋯ (their page's title) and right click on them anywhere they stand as a circle.
+  const personEntries = (name, anchor) => [{ label: ownPicture(name) ? t("Change picture…") : t("Choose a picture…"), icon: "image", onSelect: () => setTimeout(() => choosePersonPicture(name, anchor)) },
+    ownPicture(name) ? { label: t("Remove picture"), icon: "image-off", onSelect: () => removePersonPicture(name) } : null].filter(Boolean);
+  const tintOf = (name) => "plk-tint-" + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 4);
+  function counted(key) {
+    const count = new Map();
+    ofKind(lib.items).forEach((i) => (i[key] || []).forEach((n) => count.set(n, (count.get(n) || 0) + 1)));
+    return [...count].filter(([n]) => !query || fold(n).includes(fold(query.trim()))).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }
+  function authors() {
+    const every = counted("authors"), all = every.filter(([n]) => hasPage(n));
+    if (!all.length) return [empty(query ? t("Nothing matches.") : every.length ? t("Only people with more than one entry get a page. Curotrack's Settings can give everyone one.") : t("No authors yet. They come with the entries you add."))];
+    return [h("div", { class: "plk-people" }, all.map(([n, c]) => h("a", { class: "plk-person", href: "#/author/" + encodeURIComponent(n) },
+      face(n), h("span", { class: "plk-person-name" }, n), h("small", {}, tn("%(num)s entry", "%(num)s entries", c)))))];
+  }
+  function author(r) {
+    const name = r.arg;
+    const mine = order(lib.items.filter((i) => i.authors.includes(name) && matches(i, query)), "year");
+    const done = mine.filter((i) => i.status === "finished").length;
+    const genres = counted("genres").length ? [...new Set(mine.flatMap((i) => i.genres || []))].slice(0, 4) : [];
+    const more = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), "aria-haspopup": "menu", onclick: (e) => cd.menu(e.currentTarget, personEntries(name, e.currentTarget), { label: t("More") }) }, icon("ellipsis"));
+    const head = h("div", { class: "plk-person-head", "data-person": name }, face(name, "big"),
+      h("div", {}, h("div", { class: "plk-coll-title" }, h("h1", {}, name), more), h("span", { class: "plk-card-sub" }, [tn("%(num)s in your library", "%(num)s in your library", mine.length), done ? t("%(n)s finished", { n: done }) : "", genres.join(", ")].filter(Boolean).join(" · "))));
+    const parts = [head, h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("In your library"))), grid(mine, (i) => card(i, { pill: true })))];
+    if (mine.some((i) => typeOf(i.type) === "book")) {
+      const out = h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("More by %(a)s", { a: name }))), h("p", { class: "plk-note" }, t("Searching…")));
+      parts.push(out);
+      const mark = ++turn;
+      call("mediaAuthor", { name }).then((found) => {
+        if (mark !== turn) return;
+        const more = found.items.filter((x) => !x.in_library);
+        out.replaceChildren(out.firstChild, more.length ? h("div", { class: "plk-row" }, more.map((x) => foundCard(x, "book"))) : h("p", { class: "plk-note" }, found.note ? t(found.note) : t("Nothing more found.")));
+      }).catch(() => { if (mark === turn) out.replaceChildren(out.firstChild, h("p", { class: "plk-note" }, t("The sources could not be reached. Try again in a moment."))); });
+    }
+    return parts;
+  }
+  function genres() {
+    const all = counted("genres");
+    if (!all.length) return [empty(query ? t("Nothing matches.") : t("No genres yet. Give an entry up to three in its details."))];
+    return [h("div", { class: "plk-words" }, all.map(([g, c], n) => h("a", { class: "plk-word plk-tint-" + (n % 4), href: "#/genre/" + encodeURIComponent(g) }, h("span", {}, t(g)), h("small", {}, String(c)))))];
+  }
+  function genre(r) {
+    const items = order(ofKind(lib.items).filter((i) => (i.genres || []).includes(r.arg) && matches(i, query)), f.order || "added");
+    return [heading(t(r.arg), h("span", { class: "plk-card-sub" }, tn("%(num)s entry", "%(num)s entries", items.length))), grid(items, (i) => card(i, { pill: true }))];
+  }
+
+  // ---- Library care, as Sound's (István 2026-12-21): Review, Details, Files and History in the header; Review gathers what
+  // waits for a yes, the whole-library run writes what is sure by itself (one Undo) and keeps the rest here; static/care/review.js
+  // goes through the proposals one at a time.
+  const CARE_TABS = [["Review", [""]], ["Details", ["missing", "authors"]], ["Files", ["duplicates", "files"]], ["History", ["history"]]];
+  const CARE_NAMES = { "": "Review", missing: "Missing details", authors: "Authors", duplicates: "Duplicates", files: "Book files", history: "History" };
+  const CARE_OPS = { missing: "mediaCareMissing", authors: "mediaCareAuthors", duplicates: "mediaCareDuplicates", files: "mediaCareFiles", history: "mediaCareHistory" };
+  const careKept = new Map();
+  let careJob = null, careFollowing = false;
+  const careContext = document.querySelector("[data-plk-context]");
+  // Kept on this device too (István 2026-12-21: local refresh, fast, caching): a list shows at once as it was last time, the
+  // server's answer replaces it quietly when it differs, and a decision changes the row in place.
+  const CARE_STORE = "plk-care:";
+  const careCached = (section) => { if (careKept.has(section)) return careKept.get(section); try { const v = JSON.parse(localStorage.getItem(CARE_STORE + section) || "null"); if (v) careKept.set(section, v); return v; } catch (e) { return null; } };
+  const careKeep = (section, value) => { careKept.set(section, value); try { localStorage.setItem(CARE_STORE + section, JSON.stringify(value)); } catch (e) { /* full or blocked */ } };
+  async function careList(section) {
+    const got = section ? (await call(CARE_OPS[section])).items : await call("mediaCareOverview");
+    careKeep(section, got);
+    return got;
+  }
+  // The header while Library care shows: one picker for every view where Books, Comics and Shows are, and the view's
+  // action (✦ looks up what the view lists) as Sound has them.
+  function careHeader(key) {
+    document.body.classList.toggle("plk-in-care", key !== null);
+    if (!careContext) return;
+    if (key === null) { careContext.replaceChildren(); return; }
+    const go = (k) => { location.hash = k ? "#/care/" + k : "#/care"; };
+    const ICONS = { "": "eye", missing: "file-question-mark", authors: "user", duplicates: "copy", files: "folder-tree", history: "rotate-ccw" };
+    const entries = (list) => list.map((k) => ({ label: t(CARE_NAMES[k]), onSelect: () => go(k), icon: ICONS[k], checked: k === key }));
+    const picker = (cls, list) => {
+      const b = h("button", { type: "button", class: "btn ghost btn-sm plk-care-pick " + cls, "aria-haspopup": "true", "aria-label": t("View: %(n)s", { n: t(CARE_NAMES[key]) }),
+        onclick: () => cd.menu(b, list(), { label: t("Library care") }) }, h("span", {}, t(CARE_NAMES[key])), icon("chevron-down"));
+      return b;
+    };
+    const round = (label, name, work) => h("button", { type: "button", class: "icon-btn plk-round", title: label, "aria-label": label, onclick: work }, icon(name));
+    // One picker for every view, no tabs (István 2026-12-22): the tabs only group its list.
+    careContext.replaceChildren(...[
+      picker("plk-pick-all", () => CARE_TABS.flatMap(([, list], i) => [...(i ? [null] : []), ...entries(list)])),
+      key === "" ? round(t("Tidy the whole library"), "wand-sparkles", () => careRun()) : null,
+      key === "missing" ? round(t("Look these up online"), "wand-sparkles", () => careRun(careShown())) : null,
+      key === "duplicates" ? round(t("What counts as a double"), "sliders-horizontal", () => doublesWindow()) : null].filter(Boolean));
+  }
+  let careShown = () => [];
+  // What counts as a double, as Sound's "What counts as a copy": the same title always, then each of these unless turned off.
+  async function doublesWindow() {
+    let rule;
+    try { rule = (await call("mediaCareDuplicates")).rule; } catch (e) { failed(); return; }
+    const row = (key, text, hint) => {
+      const input = cd("switch", { checked: rule[key], label: text, onchange: async () => {
+        try { rule = await call("mediaCareDoublesRule", undefined, { [key]: input.checked }); careKept.clear(); again(); } catch (e) { input.checked = !input.checked; failed(); }
+      } });
+      return setRow(key === "kind" ? "layers" : key === "author" ? "user" : "book-copy", text, hint, input);
+    };
+    cd.window({ title: t("What counts as a double"), kind: "view", body: [h("p", { class: "plk-note" }, t("Entries with the same title, and:")),
+      h("div", { class: "card" }, row("kind", t("The same kind"), t("A book and a film of one title are not doubles")),
+        row("author", t("A shared author"), t("Two people's books of one title are not doubles")),
+        row("volume", t("The same volume"), t("Volumes of one series are not doubles")))] });
+  }
+  function care(r) {
+    const key = r.arg in CARE_NAMES ? r.arg : "";
+    careHeader(key);
+    const body = h("div", { class: "plk-care-body" });  // filled from the kept copy at once, else when the answer comes
+    const mark = ++turn;
+    let shown = null;
+    const paint = (items) => { shown = JSON.stringify(items); body.replaceChildren(...(key === "" ? careReview(items) : careSection(key, items))); };
+    const kept = careCached(key);
+    if (kept) paint(kept);
+    careList(key).then((items) => { if (mark === turn && JSON.stringify(items) !== shown) paint(items); })
+      .catch(() => { if (mark === turn && !kept) body.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))); });
+    return [body];
+  }
+  // After a change: the page asks again quietly (what is on screen stays until the answer differs); covers and details
+  // of the library follow in the background.
+  const again = () => { if (route().name === "care") render(); load().then(() => { if (route().name !== "care") render(); }); };
+  async function careDo(operation, body, done, params) {
+    try { const got = await call(operation, params, body); if (done) done(got); again(); } catch (e) { failed(); }
+  }
+  const undoCare = (change, done) => careDo("mediaCareUndo", undefined, done, { change });
+  const undoToast = (text, change) => cd.toast(text, { actionLabel: change ? t("Undo") : undefined, onAction: change ? () => undoCare(change) : undefined });
+
+  // ---- the run: on the server, followed here and in the bell
+  async function careRun(uids) {
+    const whole = !uids;
+    if (!whole && !uids.length) { cd.toast(t("Nothing here to look up")); return; }
+    const ok = await cd.confirm(whole
+      ? t("Tidy the whole library? Sure matches are written at once, the rest wait in Review. One Undo takes it all back.")
+      : tn("Look up %(num)s entry? A sure match fills its empty details, the rest wait in Review.", "Look up %(num)s entries? Sure matches fill their empty details, the rest wait in Review.", uids.length),
+      { confirmLabel: whole ? t("Tidy") : t("Look up") });
+    if (!ok) return;
+    try { careJob = await call("mediaCareRun", undefined, whole ? {} : { uids }); } catch (e) { failed(); return; }
+    careFollow();
+    if (route().name === "care") render();
+  }
+  async function careFollow() {
+    if (careFollowing) return;
+    careFollowing = true;
+    try {
+      careJob = await call("mediaCareJob");
+      while (careJob.running) {
+        paintRun();
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        careJob = await call("mediaCareJob").catch(() => careJob);
+      }
+      if (careJob.message && careJob.total !== undefined && careFollowing === true && careJob.name) {
+        const history = await call("mediaCareHistory").catch(() => ({ items: [] }));
+        const last = history.items.find((c) => !c.undone_at && !c.undoes);
+        undoToast(careJob.message, last && last.summary.startsWith("Library tidied") ? last.uid : "");
+      }
+    } finally { careFollowing = false; }
+    if (route().name === "care") again();
+  }
+  // While the run goes: one thin line under the header with its count and Stop (the bell has it too).
+  function runLine() {
+    const job = careJob && careJob.running ? careJob : null;
+    if (!job) return h("div", { "data-plk-run": "", hidden: true });
+    const share = job.total ? Math.round((job.done / job.total) * 100) : 0;
+    return h("div", { class: "plk-runline", "data-plk-run": "" }, h("span", {}, t(job.name) + (job.total ? " · " + t("%(a)s of %(b)s", { a: job.done, b: job.total }) : "") + (job.note ? " · " + job.note : "")),
+      h("span", { class: "plk-runline-bar" }, styled(h("i"), { width: share + "%" })));
+  }
+  function paintRun() {
+    const now = document.querySelector("[data-plk-run]");
+    if (now) now.replaceWith(runLine());
+  }
+
+  // ---- Review: figures, the proposals with their own Skip and Apply, and what else is worth a look
+  const coverSrc = (uid) => { const i = lib.items.find((x) => x.uid === uid); return i && i.cover ? `/api/v1/media/items/${encodeURIComponent(uid)}/cover?size=240&v=${encodeURIComponent(i.cover)}` : ""; };
+  const sourceCover = (url) => (url ? "/api/v1/media/browse/cover?u=" + encodeURIComponent(url) : "");
+  const FIELD = { authors: "Authors", year: "Year", publisher: "Publisher", isbn: "ISBN", summary: "Description", genres: "Genres", cover_url: "Cover" };
+  const quote = (s) => "“" + s + "”";
+  // The first words of the entry's book, read from the file (a scan's OCR copy too), with the title they suggest
+  // (István 2026-12-22): shown under a proposal and on an entry's page, so a file with a name like "scan_0042" can be named.
+  function firstWords(uid, title, hasAuthors) {
+    const box = h("div", { class: "cr-from-book" });
+    call("mediaCareFirstWords", { uid }).then((got) => {
+      if (!got.words && !got.title) return;
+      const use = got.title && fold(got.title) !== fold(title || "")
+        ? h("button", { type: "button", class: "btn btn-sm ghost", onclick: async (e) => {
+          e.currentTarget.disabled = true;
+          try { await call("mediaDetails", { uid }, { title: got.title }); cd.toast(t("Title changed to %(a)s", { a: quote(got.title) })); load(); } catch (err) { failed(); }
+        } }, t("Use %(a)s as the title", { a: quote(got.title) })) : null;
+      const author = !hasAuthors && got.authors.length
+        ? h("button", { type: "button", class: "btn btn-sm ghost", onclick: async (e) => {
+          e.currentTarget.disabled = true;
+          try { await call("mediaDetails", { uid }, { authors: got.authors }); cd.toast(t("Author set to %(a)s", { a: got.authors.join(", ") })); load(); } catch (err) { failed(); }
+        } }, t("Use %(a)s as the author", { a: got.authors.join(", ") })) : null;
+      box.replaceChildren(...[h("div", { class: "cr-words-head" }, h("span", {}, got.read_from === "ocr" ? t("From the book (its OCR copy)") : t("From the book")), h("span", { class: "spacer" }), use, author),
+        got.words ? h("p", { class: "cr-words" }, got.words + "…") : null].filter(Boolean));
+    }).catch(() => {});
+    return box;
+  }
+  // What each kind of proposal says, does on Apply and Skip, and shows when gone through one at a time.
+  function careItem(p) {
+    const skip = () => call("mediaCareSkip", undefined, { keys: [p.key] });
+    if (p.kind === "authors") {
+      const keep = p.names[0].name, all = p.names.map((n) => n.name);
+      const entries = p.names.reduce((n, x) => n + x.entries, 0);
+      return { key: p.key, icon: "user", title: t("Write %(a)s as %(b)s", { a: all.slice(1).map(quote).join(", "), b: quote(keep) }),
+        sub: (p.sure ? t("One author, spelled differently") : t("Probably one author, written %(n)s ways", { n: all.length })) + " · " + tn("%(num)s entry", "%(num)s entries", entries),
+        rows: p.names.map((n, i) => ({ label: i ? t("Spelling") : t("Kept"), now: n.name + " · " + tn("%(num)s entry", "%(num)s entries", n.entries), found: i ? keep : keep, edit: i ? undefined : "into" })),
+        short: { mark: "user", title: all.slice(1).join(", ") + " → " + keep, adds: [tn("%(num)s entry", "%(num)s entries", entries)] },
+        applyLabel: t("Merge"),
+        apply: async (_, typed) => { const into = (typed && typed.into) || keep; const got = await call("mediaCareMerge", undefined, { names: all, into }); undoToast(t("Merged into %(a)s", { a: into }), got.change); }, skip };
+    }
+    if (p.kind === "duplicate") {
+      const e0 = p.entries[0], group = "keep-" + Math.random().toString(36).slice(2);
+      let keep = (p.entries.find((e) => e.files) || e0).uid;
+      return { key: p.key, icon: "copy", title: e0.title + (e0.authors.length ? " · " + e0.authors.join(", ") : ""),
+        sub: tn("%(num)s entry looks doubled", "%(num)s entries look doubled", p.entries.length),
+        why: t("The one kept takes over the others' status, dates, rating, highlights and collections, and any detail it lacks. The others are deleted; their files go to the Bin."),
+        short: { thumb: coverSrc(e0.uid), title: e0.title, sub: e0.authors.join(", "), adds: [tn("%(num)s copy", "%(num)s copies", p.entries.length)] },
+        body: () => h("div", { class: "cr-choices" }, p.entries.map((e) => h("label", { class: "cr-choice" },
+          h("input", { type: "radio", name: group, checked: e.uid === keep, onchange: () => { keep = e.uid; } }),
+          h("span", {}, h("span", {}, e.title), h("small", {}, [kindName(e.type), e.year, e.authors.join(", "), e.status ? t(NEUTRAL[e.status] || e.status) : t("No status"), e.files ? tn("%(num)s file", "%(num)s files", e.files) : t("No file")].filter(Boolean).join(" · ")))))),
+        applyLabel: t("Keep it, delete the others"),
+        apply: async () => {
+          const ok = await cd.confirm(t("Delete the other entries? Their files go to the Bin, where you can put them back."), { confirmLabel: t("Keep it, delete the others"), danger: true });
+          if (!ok) throw new Error(t("Nothing was deleted"));
+          const got = await call("mediaCareMergeDoubles", undefined, { keep, others: p.entries.map((e) => e.uid).filter((u) => u !== keep) });
+          cd.toast(tn("%(num)s double merged into the one kept", "%(num)s doubles merged into the one kept", got.merged));
+        },
+        skip, skipLabel: t("Not doubles") };
+    }
+    const names = Object.keys(p.fields).filter((k) => p.fields[k] !== "" && !(Array.isArray(p.fields[k]) && !p.fields[k].length));
+    const show = (k, v) => (k === "genres" ? (v || []).map((g) => t(g)) : k === "summary" ? String(v || "") : v);
+    return { key: p.key, uid: p.uid, icon: "search", title: p.title + (p.match && p.match !== p.title ? " · " + t("found as %(a)s", { a: quote(p.match) }) : ""),
+      sub: [kindName(p.type), p.year, p.authors.join(", "), p.source].filter(Boolean).join(" · ") + " · " + t("would fill %(what)s", { what: names.map((k) => t(FIELD[k] || k)).join(", ") }),
+      why: p.why ? t(p.why) : "",
+      short: { thumb: names.includes("cover_url") ? sourceCover(p.fields.cover_url) : p.cover ? coverSrc(p.uid) : "", title: p.title, sub: p.authors.join(", "),
+        adds: names.map((k) => (k === "cover_url" ? t("Cover") : k === "summary" ? t("Description") : k === "isbn" ? "ISBN" : [].concat(show(k, p.fields[k])).join(", "))) },
+      picture: names.includes("cover_url") ? { now: p.cover ? coverSrc(p.uid) : "", found: sourceCover(p.fields.cover_url) } : null,
+      rows: names.filter((k) => k !== "cover_url").map((k) => ({ label: t(FIELD[k] || k), name: k, edit: true, long: k === "summary", now: show(k, p.now ? p.now[k] : ""), found: show(k, p.fields[k]) })).concat(names.includes("cover_url") ? [{ label: t("Cover"), name: "cover_url", now: p.cover ? t("Has one") : "", found: t("The one found") }] : []),
+      more: [{ label: t("Keep my own details"), icon: "lock", onSelect: async () => { await call("mediaCareOwn", undefined, { uids: [p.uid] }); cd.toast(t("Lookups leave this entry alone")); return true; } }],
+      body: () => firstWords(p.uid, p.title, p.authors.length > 0),
+      apply: async (picked, typed) => {
+        const got = await call("mediaCareApply", undefined, { picks: [{ uid: p.uid, fields: picked || names, values: typed && Object.keys(typed).length ? typed : undefined }] });
+        undoToast(tn("Details written to %(num)s entry", "Details written to %(num)s entries", got.applied), got.change);
+      }, skip };
+  }
+  // Review, kept calm (István 2026-12-21, "too crowded"): one line of where things stand, then the proposals as plain rows;
+  // a row opens the one-at-a-time window, its ✓ and × show on hover.
+  // Proposals as plain rows: a row opens the one-at-a-time window, its × and ✓ show on hover (always on touch).
+  // A row leaves at once after its answer and the kept copy forgets it, so coming back shows no stale row.
+  function quietList(items, title, section) {
+    const oneByOne = (start) => cdCareReview.open({ title, items, start, onDone: (n) => { if (n) again(); } });
+    const drop = (key) => {
+      const kept = careKept.get(section);
+      if (!kept) return;
+      careKeep(section, section === "" ? { ...kept, proposals: kept.proposals.filter((p) => p.key !== key) } : kept.filter((g) => careKey(section, g) !== key));
+    };
+    const act = async (p, row, work) => {
+      row.classList.add("is-leaving");
+      try { await work(); drop(p.key); row.remove(); again(); } catch (e) { row.classList.remove("is-leaving"); failed(); }
+    };
+    const iconBtn = (label, name, onclick, cls) => h("button", { type: "button", class: "icon-btn " + (cls || ""), title: label, "aria-label": label, onclick: (e) => { e.stopPropagation(); onclick(); } }, icon(name));
+    return h("div", { class: "plk-quiet-list" }, items.map((p, i) => {
+      const direct = p.apply && !p.body && (p.rows || []).every((r) => !r.name);
+      const row = h("div", { class: "plk-quiet-row", tabindex: "0", role: "button", onclick: () => oneByOne(i), onkeydown: (e) => { if (e.key === "Enter" && e.target === row) oneByOne(i); } },
+        ...(() => {
+          const q = p.short || { title: p.title, sub: p.sub, adds: [] };
+          return [q.thumb ? h("img", { class: "plk-quiet-thumb", src: q.thumb, alt: "", loading: "lazy" }) : h("span", { class: "plk-quiet-thumb" }, icon(q.mark || "book")),
+            h("span", { class: "plk-quiet-text" }, h("span", { class: "plk-quiet-title" }, q.title), q.sub ? h("span", { class: "plk-quiet-sub" }, q.sub) : null),
+            h("span", { class: "plk-quiet-adds" }, (q.adds || []).map((a) => h("span", { class: "plk-quiet-add" }, a)))];
+        })(),
+        h("span", { class: "plk-quiet-acts" },
+          iconBtn(p.skipLabel || t("Skip"), "x", () => act(p, row, p.skip)),
+          direct ? iconBtn(p.applyLabel || t("Apply"), "check", () => act(p, row, p.apply), "is-yes") : iconBtn(t("Review"), "chevron-right", () => oneByOne(i))));
+      return row;
+    }));
+  }
+  const careKey = (section, g) => (section === "authors" ? "authors:" + g.names.map((n) => n.name).sort().join("|") : "dup:" + g.entries.map((e) => e.uid).sort().join(","));
+  // Review, kept calm (István 2026-12-21, "too crowded"): one line of where things stand, then the proposals as plain rows.
+  function careReview(o) {
+    // Only this part's entries wait here; the figures stay the whole library's.
+    const items = o.proposals.filter((x) => !x.uid || !allByUid.has(x.uid) || byUid.has(x.uid)).map(careItem);
+    const files = o.files.new + o.files.gone + o.files.moved;
+    const status = [t("%(a)s of %(b)s complete", { a: o.complete, b: o.total }),
+      o.duplicates ? h("a", { href: "#/care/duplicates" }, tn("%(num)s doubled", "%(num)s doubled", o.duplicates)) : null,
+      files ? h("a", { href: "#/care/files" }, tn("%(num)s book file to look at", "%(num)s book files to look at", files)) : null].filter(Boolean);
+    return [
+      runLine(),
+      h("p", { class: "plk-quiet-status" }, ...status.flatMap((x, n) => (n ? [" · ", x] : [x]))),
+      items.length ? quietList(items, t("Review"), "")
+        : empty(t("Nothing waits for a yes.")),
+      o.skipped ? h("button", { type: "button", class: "plk-quiet-link", onclick: () => careDo("mediaCareSkip", { keys: [], skip: false }) }, tn("Show %(num)s skipped", "Show %(num)s skipped", o.skipped)) : null,
+    ].filter(Boolean);
+  }
+  // Sound's care table (static/care/table.js): the same ticks, bulk bar, phone layout and keys.
+  const careTable = (o) => window.cdCareTable({ page: 200, ...o }, {
+    openMenu: (anchor, rows) => cd.menu(anchor, careEntries(rows)), menuItems: (rows) => careEntries(rows), failed: (e) => cd.toast(e.message || t("Something went wrong"), { variant: "error" }) }).el;
+  const careEntries = (rows) => rows.map((r) => (r ? { label: r[0], onSelect: r[1], icon: (r[2] || {}).icon } : null));
+  const lacks = (x) => h("span", { class: "plk-lacks" }, x.lacks.map((l) => h("span", { class: "plk-lack" }, t(l))));
+  // Files (plan step 9): books in Collections/Books with no entry, entries whose book is gone, folders not named after their details.
+  function careFiles(items, none) {
+    if (!items.length) return none(t("Every book has an entry, every entry's file is there, and every folder is named after its book."));
+    const of = (k) => items.filter((x) => x.kind === k);
+    const out = [];
+    // Each row's own ⋯ (and right click): open the entry, and the same action the ticked rows get.
+    const table = (rows, heads, cells, bulk) => careTable({ rows, cols: heads.map((n) => [t(n)]), cells, bulk, open: rows.some((x) => x.uid) ? (x) => x.uid && openItem(x.uid) : undefined,
+      menu: bulk || rows.some((x) => x.uid) ? (x) => [x.uid ? [t("Open"), () => openItem(x.uid), { icon: "external-link" }] : null, ...(bulk || []).map(([label, name, work]) => [label, () => work([x]), { icon: name }])].filter(Boolean) : undefined });
+    const fresh = of("new");
+    if (fresh.length) out.push(h("h3", { class: "plk-sub-head" }, t("Books without an entry")),
+      h("p", { class: "plk-note" }, t("Files in Collections/Books that Curotrack does not list yet.")),
+      table(fresh, ["Title", "Author", "Folder"], (x) => [x.title, x.authors.join(", "), x.path]),
+      h("div", { class: "plk-care-bar" }, h("span", {}, tn("%(num)s book", "%(num)s books", fresh.length)),
+        h("button", { type: "button", class: "btn btn-sm primary", onclick: () => careDo("mediaCareFilesAdd", undefined, () => cd.toast(t("Adding the books in the background, it can take a few minutes"))) }, icon("plus"), t("Add them"))));
+    const moved = of("moved").map((x) => ({ ...x, key: x.book }));
+    if (moved.length) {
+      const tidy = (rows) => careDo("mediaCareFilesTidy", { books: rows.map((x) => x.key) },
+        (g) => cd.toast(tn("%(num)s folder renamed", "%(num)s folders renamed", g.moved), { actionLabel: g.change ? t("Undo") : undefined, onAction: g.change ? () => undoCare(g.change) : undefined }));
+      out.push(h("h3", { class: "plk-sub-head" }, t("Folders not named after their book")),
+        h("p", { class: "plk-note" }, t("A folder you moved stays where you put it. Tick the ones to move to Author/Title; Undo is in History.")),
+        table(moved, ["Title", "Folder now", "Details give"], (x) => [x.title, x.path, x.want], [[t("Name after the details"), "folder-input", tidy]]));
+    }
+    const gone = of("gone").map((x) => ({ ...x, key: x.edition }));
+    if (gone.length) {
+      const forget = async (rows) => {
+        const ok = await cd.confirm(t("Keep these entries without a file? Their details, tracking and highlights stay; nothing on disk changes."), { confirmLabel: t("Keep without a file") });
+        if (ok) careDo("mediaCareFilesForget", { editions: rows.map((x) => x.key) }, (g) => cd.toast(tn("%(num)s entry kept without a file", "%(num)s entries kept without a file", g.forgotten)));
+      };
+      out.push(h("h3", { class: "plk-sub-head" }, t("Entries whose file is gone")),
+        h("p", { class: "plk-note" }, t("Put the file back in its folder, or keep the entry without one. Open an entry to delete it instead.")),
+        table(gone, ["Title", "Author", "Folder"], (x) => [x.title, x.authors.join(", "), x.path || "—"], [[t("Keep without a file"), "file-x", forget]]));
+    }
+    return out;
+  }
+  function careSection(section, items) {
+    const none = (text) => [empty(text)];
+    const words = (...xs) => !query || fold(xs.join(" ")).includes(fold(query));
+    if (section === "missing") {
+      const shown = items.filter((x) => (!x.type || inPart(x)) && words(x.title, x.authors.join(" ")));
+      if (!shown.length) return none(items.length ? t("Nothing matches.") : t("Every entry has an author, a year, a cover and genres."));
+      careShown = () => shown.filter((x) => !x.own).map((x) => x.uid);
+      return [careTable({ rows: shown, cols: [[t("Title"), "minmax(0,2fr)"], [t("Author")], [t("Kind"), "110px"], [t("Missing"), "minmax(0,1.4fr)"]],
+        cells: (x) => [x.own ? h("span", { class: "explorer-item-title" }, x.title, h("span", { class: "plk-own", title: t("Lookups leave this entry alone") }, icon("lock"))) : x.title,
+          x.authors.join(", "), kindName(x.type), lacks(x)],
+        bulk: [[t("Look up"), "wand-sparkles", (rows) => careRun(rows.map((x) => x.uid))]], open: (x) => openItem(x.uid),
+        menu: (x) => [[t("Open"), () => openItem(x.uid), { icon: "external-link" }],
+          x.own ? null : [t("Look up online"), () => careRun([x.uid]), { icon: "wand-sparkles" }], null,
+          [x.own ? t("Let lookups fill its details") : t("Keep my own details"), async () => { await ownDetails(x, !x.own); again(); }, { icon: x.own ? "lock-open" : "lock" }]].filter((e, i, all) => e || (i && all[i - 1])) })];
+    }
+    if (section === "authors" || section === "duplicates") {
+      const kind = section === "authors" ? "authors" : "duplicate";
+      const list = items.filter((g) => (kind === "authors" ? words(...g.names.map((n) => n.name)) : g.entries.some((e) => !e.type || inPart(e)) && words(g.entries[0].title)))
+        .map((g) => careItem({ ...g, kind, key: careKey(section, g) }));
+      if (!list.length) return none(kind === "authors" ? t("Every author is spelled one way.") : t("No entries look doubled."));
+      return [quietList(list, t(CARE_NAMES[section]), section)];
+    }
+    if (section === "files") return careFiles(items, none);
+    if (!items.length) return none(t("Nothing changed here in the last week."));
+    return [h("div", { class: "card plk-proposals" }, items.map((c) => h("div", { class: "settings-field-row plk-hist" }, h("span", { class: "settings-field-label" }, c.summary, h("span", { class: "settings-field-hint" }, day(c.at) + (c.undone_at ? " · " + t("Undone") : ""))), h("span", { class: "spacer" }),
+      !c.undone_at && !c.undoes ? h("button", { type: "button", class: "btn btn-sm", onclick: () => undoCare(c.uid, () => cd.toast(t("Undone"))) }, icon("rotate-ccw"), t("Undo")) : null)))];
+  }
+
+  // ---- Curotrack's own settings (plan step 8), rows as in Curo's Settings: the genre list, the rating scale, the lookup sources ----
+  const badge = (name) => h("span", { class: "settings-row-badge", "aria-hidden": "true" }, icon(name));
+  const setRow = (name, text, hint, ...controls) => h("div", { class: "settings-field-row" }, badge(name),
+    h("span", { class: "settings-field-label" }, text, hint ? h("span", { class: "settings-field-hint" }, hint) : null), h("span", { class: "spacer" }), ...controls);
+  const setLink = (name, text, hint, href, onclick) => h(href ? "a" : "button", { class: "settings-field-row settings-link-row", href, type: href ? null : "button", onclick },
+    badge(name), h("span", { class: "settings-field-label" }, text, hint ? h("span", { class: "settings-field-hint" }, hint) : null), h("span", { class: "spacer" }), icon("chevron-right"));
+  const setGroup = (title, ...rows) => [h("div", { class: "section-row", role: "heading", "aria-level": "2" }, h("span", { class: "section-row-title" }, title)), h("div", { class: "card" }, ...rows)];
+  async function saveSettings(body) {
+    try { const got = await call("mediaSaveSettings", undefined, body); await load(); return got; } catch (e) { failed(); return null; }
+  }
+  function genreWindow(kept) {
+    const text = h("textarea", { rows: 14, spellcheck: "false", "aria-label": t("Genres, one per line") });
+    text.value = kept.genres.join("\n");
+    const names = () => text.value.split("\n").map((n) => n.trim()).filter(Boolean);
+    const count = h("p", { class: "plk-note", role: "status" });
+    const recount = () => { count.textContent = tn("%(num)s genre", "%(num)s genres", new Set(names()).size); };
+    text.addEventListener("input", recount);
+    recount();
+    const before = text.value;
+    let saved = false;
+    cd.window({ title: t("Genres"), kind: "action", className: "plk-genre-window", canClose: () => saved || text.value === before || cd.confirm(t("Discard your changes?"), { confirmLabel: t("Discard") }),
+      menu: [{ label: t("Use the built-in list"), icon: "rotate-ccw", onSelect: () => { text.value = kept.built_in.join("\n"); recount(); } }],
+      body: [h("label", { class: "field" }, h("span", {}, t("Genres, one per line. An entry keeps a genre that leaves the list.")), text), count], done: t("Save"), submit: async () => {
+      if (!names().length) { cd.toast(t("Keep at least one genre")); return false; }
+      const got = await saveSettings({ genres: names() });
+      if (!got) return false;
+      saved = true;
+      cd.toast(tn("%(num)s genre in the list", "%(num)s genres in the list", got.genres.length), { level: "quiet" });
+      render();
+      return true;
+    } });
+    text.focus();
+    text.setSelectionRange(0, 0);
+    text.scrollTop = 0;
+  }
+  function settingsPage() {
+    const body = h("div", { class: "plk-settings settings-stack" });
+    const mark = ++turn;
+    // Drawn from the settings kept at the last look, at once; a different answer from the server draws the page again.
+    const SETTINGS = "cc-plack-settings";
+    let before = null;
+    try { before = JSON.parse(localStorage.getItem(SETTINGS) || "null"); } catch (e) { /* blocked */ }
+    const asking = call("mediaSettings").then((got) => {
+      const text = JSON.stringify(got);
+      try { localStorage.setItem(SETTINGS, text); } catch (e) { /* full or blocked */ }
+      if (before && text !== JSON.stringify(before) && mark === turn) render();
+      return got;
+    });
+    if (before) asking.catch(() => {});  // drawn from what was kept: a failed look changes nothing
+    (before ? Promise.resolve(before) : asking).then((kept) => {
+      if (mark !== turn) return;
+      const scaleName = (k) => t((kept.scales.find((x) => x.key === k) || kept.scales[0]).label);
+      const scaleBtn = h("button", { type: "button", class: "btn plk-select", "aria-haspopup": "true", onclick: (e) => cd.menu(e.currentTarget, kept.scales.map((x) => ({ label: t(x.label), checked: x.key === kept.scale, onSelect: async () => { const got = await saveSettings({ scale: x.key }); if (got) { kept.scale = got.scale; scaleBtn.firstChild.textContent = scaleName(got.scale); } } })), { label: t("Rating scale") }) },
+        h("span", {}, scaleName(kept.scale)), icon("chevron-down"));
+      const onePages = cd("switch", { checked: kept.one_entry_pages !== false, label: t("Pages for one-entry people"), onchange: async () => { if (!(await saveSettings({ one_entry_pages: onePages.checked }))) onePages.checked = !onePages.checked; } });
+      const sourceRow = (x) => {
+        const input = cd("switch", { checked: x.on, label: x.name, onchange: async () => { if (!(await saveSettings({ source: { key: x.key, on: input.checked } }))) input.checked = !input.checked; } });
+        return setRow("search", x.name, t(x.used_for) + (x.needs_key ? " · " + t("Needs a key, set in Curo") : ""), input);
+      };
+      body.replaceChildren(
+        ...setGroup(t("Library"),
+          setLink("tags", t("Genres"), tn("%(num)s genre in the list entries pick from", "%(num)s genres in the list entries pick from", kept.genres.length), null, () => genreWindow(kept)),
+          setRow("star", t("Rating scale"), t("How ratings are given and shown in Curotrack"), scaleBtn),
+          setRow("user", t("Pages for one-entry people"), t("Off: people with only one entry get no page of their own"), onePages),
+          setLink("wand-sparkles", t("Library care"), t("Missing details, authors, duplicates, files"), "#/care")),
+        ...setGroup(t("Find details"), ...kept.sources.map(sourceRow)),
+        ...setGroup(t("More"),
+          setLink("settings", t("Curotrack in Curo's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
+          setLink("palette", t("Theme and mode"), t("Set once in Curo, the same in every app"), "/settings/appearance")));
+    }).catch(() => { if (mark === turn) body.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))); });
+    return [heading(t("Settings")), body];
+  }
+
+  // ---- render ----
+  function render() {
+    if (!loaded) return;
+    let r = route();
+    // Home's "See all" links name a status: it becomes the Status filter, a pill like any other.
+    if (r.name === "tracking" && STATUSES.includes(r.params.status)) {
+      f.status = r.params.status;
+      try { sessionStorage.setItem(FKEY, JSON.stringify(f)); } catch (e) { /* storage blocked */ }
+      history.replaceState(null, "", "#/tracking");
+      r = route();
+    }
+    // Curotrack has Home and collections (István 2026-12-26): the old Tracking, Library and Genres addresses lead Home.
+    if (TRACKS && ["library", "tracking", "genres", "genre"].includes(r.name)) { history.replaceState(null, "", "#/"); r = route(); }
+    if (!TRACKS && r.name === "tracking") { history.replaceState(null, "", "#/library"); r = route(); }
+    // One place is lit, the deepest one you are in: a status or a kind alone, not its list too; an entry keeps its list lit;
+    // Search and Settings light nothing in the places (the phone's bar lights Search).
+    const sub = r.name === "tracking" && STATUSES.includes(f.status) ? "status:" + f.status
+      : r.name === "library" && f.kind && sideKinds && sideKinds.querySelector('[data-nav="kind:' + f.kind + '"]') ? "kind:" + f.kind : "";
+    let lit = sub || ({ genre: "genres", item: LIST, found: "", author: "", authors: "" }[r.name] ?? (r.arg ? r.name + ":" + r.arg : r.name));
+    if (TRACKS) {  // the collection you are in; an entry keeps the one you came from, or its kind's
+      if (r.name === "list" || r.name === "collection") cameFrom = lit;
+      if (r.name === "item") { const it = byUid.get(r.arg); lit = cameFrom || (it ? "list:" + typeOf(it.type) : ""); }
+      else if (r.name !== "list" && r.name !== "collection") cameFrom = "";
+    }
+    document.querySelectorAll(".plk-nav a[data-nav], .plk-side-head a[data-nav]").forEach((a) => {
+      if (a.dataset.nav === lit) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    document.querySelectorAll(".plk-tabbar a[data-nav]").forEach((a) => {
+      const on = a.dataset.nav === (sub ? LIST : lit.split(":")[0]) || (a.dataset.nav === "search" && r.name === "search")
+        || (TRACKS && a.dataset.nav === "collections" && /^(list|collection):/.test(lit));
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    const pages = { home, search, tracking, library, list: listPage, series, collection, collections: collectionsPage, authors, author, genres, genre, care, settings: settingsPage, item: itemPage, found: foundPage, ...(playerPages ? playerPages.pages : {}) };
+    const draw = pages[r.name] || home;
+    if (r.name !== "care") careHeader(null);
+    view.replaceChildren(...draw(r).filter(Boolean));
+    paintFilters();
+  }
+
+  // ---- an entry's page ----
+  // An entry is a page of its own (István 2026-12-23, 5a, "AniList-Netflix style"): #/item/<uid>; Back returns where you were.
+  // One of another part opens on that part's page.
+  function openItem(uid) {
+    if (!byUid.has(uid) && allByUid.has(uid)) {
+      const own = PART_OF[allByUid.get(uid).type] || "track", there = PARTS_ON.includes(own) ? own : "track";
+      if (there !== PART_KEY && PART_KEY !== "track") { location.href = PART_PATH[there] + "?open=" + encodeURIComponent(uid); return; }
+    }
+    location.hash = "#/item/" + encodeURIComponent(uid);
+  }
+  function itemPage(r) {
+    const box = h("div", { class: "plk-entry" });
+    if (!byUid.has(r.arg)) return loaded ? [empty(t("This entry is not in your library any more."))] : [];
+    open = { uid: r.arg };
+    drawItem(r.arg, true, box);
+    return [box];
+  }
+  // ---- the item: Curo's view rows (cd-inspector, István 2026-12-17) ----
+  // A click edits a detail in place with Curo's own parts (day picker, menus), the row says Saving and then shows a
+  // tick, and only the page is drawn again from memory: no reload, no jump.
+  const FIELDS = { title: "Title", authors: "Authors", year: "Year", series: "Series", volume: "Volume", publisher: "Publisher", isbn: "ISBN",
+    genres: "Genres", keywords: "Keywords", summary: "Description", started_on: "Started", finished_on: "Finished" };
+  const PATCH = ["title", "authors", "year", "genres", "series", "volume", "publisher", "isbn", "keywords", "started_on", "finished_on"];
+  const filled = (v) => (Array.isArray(v) ? v.length > 0 : !!String(v || "").trim());
+  // The item in memory takes what was saved, and the page is drawn again where it was.
+  function refresh(uid, after) {
+    const item = byUid.get(uid);
+    if (item && after) PATCH.forEach((k) => { if (k in after) item[k] = after[k]; });
+    if (route().name === "item") return;  // the entry's page keeps its rows; they show what was saved
+    const scroller = document.scrollingElement, y = scroller.scrollTop;
+    render();
+    scroller.scrollTop = y;
+  }
+  async function saveDetail(uid, fields) {
+    const after = await call("mediaDetails", { uid }, fields).catch(() => { throw new Error(t("That did not work. Please try again.")); });
+    refresh(uid, after);
+    return after;
+  }
+  async function track(item, body) {
+    const got = await call("mediaMark", { uid: item.uid }, body).catch(() => { throw new Error(t("That did not work. Please try again.")); });
+    if ("status" in body) item.status = body.status;
+    if (got && got.rating) item.score = got.rating.overall == null ? null : (got.rating.overall * 100) / lib.scale.top;
+    refresh(item.uid);
+    return got;
+  }
+  function ratingChoices(scale) {
+    const { top, step } = scale;
+    const by = top > 10 ? top / 20 : step;
+    const values = [];
+    for (let v = top; v >= by - 1e-9; v -= by) values.push(Math.round(v * 100) / 100);
+    const label = (v) => (top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + top);
+    return values.map((v) => [v, label(v)]).concat([[0, t("Not rated")]]);
+  }
+  // A long list of chips shows its first ones and "+n", which shows the rest in place.
+  const someChips = (list, n) => {
+    if (list.length <= n + 1) return chips(list);
+    const box = chips(list.slice(0, n));
+    const rest = h("button", { type: "button", class: "plk-chip plk-chip-more", onclick: () => { box.replaceWith(chips(list)); } }, "+" + (list.length - n));
+    box.append(rest);
+    return box;
+  };
+  const chips = (list, cls, link) => h("span", { class: "plk-row-chips" }, list.map((w) => link
+    ? h("a", { class: "plk-chip " + cls, href: link(w), onclick: (e) => e.stopPropagation() }, t(w)) : h("span", { class: "plk-chip" }, w)));
+  function detailRow(uid, detail, k) {
+    const base = { key: k, label: t(FIELDS[k]), value: detail[k], save: async (v) => { const after = await saveDetail(uid, { [k]: v ?? "" }); Object.assign(detail, after); return after[k]; } };
+    if (k === "started_on" || k === "finished_on") return { ...base, edit: "date", empty: t("Add a date"), show: (v) => day(v) };
+    if (k === "authors") return { ...base, edit: "text", split: ";", join: "; ", show: (v) => h("span", { class: "plk-row-links" }, v.map((n) => personLink(n, { onclick: (e) => e.stopPropagation() }))) };
+    if (k === "keywords") return { ...base, edit: "text", split: ",", show: (v) => chips(v) };
+    if (k === "genres") return { ...base, edit: "choices", max: 3, choices: () => (lib.genres || []).map((g) => [g, t(g)]), show: (v) => chips(v, "is-genre", TRACKS ? null : (g) => "#/genre/" + encodeURIComponent(g)) };
+    if (k === "series") return { ...base, edit: "text", show: (v) => h("a", { href: "#/series/" + encodeURIComponent(v), onclick: (e) => e.stopPropagation() }, v) };
+    if (k === "summary") return { ...base, edit: "long", show: (v) => h("span", { class: "plk-summary" }, v) };
+    if (k === "title") return { ...base, save: async (v) => { const saved = await base.save(v); panelHeading.textContent = saved; return saved; }, edit: "text" };
+    return { ...base, edit: "text" };
+  }
+  let panelHeading = null;
+  // An entry's page, Pineart's logic (István 2026-12-23): the cover large on the left with the way to read or watch under
+  // it; on the right the title, one line of tracking (status and the stars, a click changes them), the description, calm
+  // details as text, then More like this. The data changes only in Edit details; collections and the rest are in ⋯.
+  async function drawItem(uid, fresh, box) {
+    // Asked again while its page shows (a status changed from a menu): the page is drawn again.
+    if (!box) { if (route().name === "item" && route().arg === uid) render(); return; }
+    const item = byUid.get(uid);
+    if (!item) return;
+    const p = progress(item);
+    const a = TRACKS ? playerLink(item) : action(item);
+    const byline = [item.type ? kindName(item.type) : "", item.authors.slice(0, 3).join(", ")].filter(Boolean).join(" · ");
+    const coverBtn = h("button", { type: "button", class: "plk-cover-btn", title: t("Change the cover"), "aria-label": t("Change the cover"), onclick: (e) => coverMenu(e.currentTarget, item) }, cover(item, 360));
+    const menuBtn = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), "aria-haspopup": "menu", onclick: (e) => moreMenu(e.currentTarget, item) }, icon("more"));
+    const editBtn = h("button", { type: "button", class: "icon-btn", title: t("Edit details"), "aria-label": t("Edit details"), onclick: () => detailsWindow(uid) }, icon("pencil"));
+    // The way in: Read or Play under the cover, with how far it got; a book without a file says so.
+    const way = h("div", { class: "plk-entry-way" },
+      a ? h("button", { type: "button", class: "btn primary plk-entry-go", onclick: a.run }, icon(a.icon), a.label) : h("p", { class: "plk-note" }, !TRACKS && item.readable === false && !SCREEN.has(item.type) ? t("No file to read yet.") : ""),
+      p ? h("div", { class: "plk-entry-progress" }, h("span", { class: "plk-card-sub" }, p.text), bar(p.value)) : null);
+    panelHeading = h("h1", {}, item.title);
+    const statusBtn = h("button", { type: "button", class: "plk-status-pill" + (item.status ? "" : " is-empty"), "aria-haspopup": "menu", onclick: (e) => statusMenu(e.currentTarget, item) },
+      h("span", {}, item.status ? word(item, item.status) : t("Add to tracking")), icon("chevron-down"));
+    const starsBox = h("span", { class: "plk-stars", role: "group", "aria-label": t("Rating") });
+    const text = h("div", { class: "plk-entry-text-box" });
+    const facts = h("div", { class: "plk-facts-groups" });
+    const subtitle = h("span", { class: "plk-entry-subtitle", hidden: true });
+    const genresLine = h("div", { class: "plk-entry-genres" });
+    const formatLine = h("p", { class: "plk-entry-format" });
+    const like = h("div", { class: "plk-like" });
+    const more = h("div", { class: "plk-more" });
+    // The lead (title, tracking, the way in) is one block: on a narrow page the cover stands beside it, as tall as it, and
+    // the description and the rest run under both (István 2026-12-27).
+    box.replaceChildren(
+      h("div", { class: "plk-entry-grid" },
+        h("div", { class: "plk-entry-left" }, coverBtn),
+        h("div", { class: "plk-entry-right" },
+          h("div", { class: "plk-entry-lead" },
+            h("div", { class: "plk-entry-titlebar" }, h("div", { class: "plk-entry-heading" }, panelHeading, subtitle, h("span", { class: "plk-entry-byline" }, byline)), editBtn, menuBtn),
+            h("div", { class: "plk-entry-track" }, statusBtn, starsBox), way),
+          text, genresLine, formatLine, facts, more)),
+      like);
+    if (fresh) window.scrollTo(0, 0);
+    fitCover(box);
+    let detail = null;
+    try { detail = await call("mediaItem", { uid }); } catch (e) { return; }
+    if (!open || open.uid !== uid) return;
+    // The stars: a click rates, a click on the same star takes the rating away. Other scales keep a small menu.
+    const rating = detail.rating, top = rating.scale.top;
+    const paintStars = () => {
+      const v = rating.overall || 0;
+      if (top === 5) starsBox.replaceChildren(...[1, 2, 3, 4, 5].map((n) => h("button", { type: "button", class: "plk-star" + (n <= v ? " is-on" : ""), "aria-label": t("%(n)s of 5", { n }),
+        onclick: async () => { try { const got = await track(item, { rating: n === v ? 0 : n }); Object.assign(rating, got.rating || {}); paintStars(); } catch (x) { failed(); } } }, "★")));
+      else {
+        const b = h("button", { type: "button", class: "plk-status-pill" + (v ? "" : " is-empty"), "aria-haspopup": "menu" }, h("span", {}, v ? stars(v) : t("Rate")), icon("chevron-down"));
+        b.addEventListener("click", () => cd.menu(b, ratingChoices(rating.scale).map(([x, label]) => ({ label, checked: v === x,
+          onSelect: async () => { try { const got = await track(item, { rating: x }); Object.assign(rating, got.rating || {}); paintStars(); } catch (e) { failed(); } } })), { label: t("Rating") }));
+        starsBox.replaceChildren(b);
+      }
+    };
+    paintStars();
+    // A long description shows its first lines and More; opened, the cover keeps the size it had.
+    if (filled(detail.summary)) {
+      const para = h("p", { class: "plk-entry-text is-clamped" }, String(detail.summary).replace(/\n{3,}/g, "\n\n").trim());
+      const moreBtn = h("button", { type: "button", class: "plk-quiet-link plk-entry-more", hidden: true, onclick: () => {
+        const opening = para.classList.contains("is-clamped");
+        if (opening && coverFit) coverFit.disconnect();
+        para.classList.toggle("is-clamped");
+        moreBtn.textContent = opening ? t("Less") : t("More");
+        if (!opening) fitCover(box);
+      } }, t("More"));
+      text.replaceChildren(para, moreBtn);
+      requestAnimationFrame(() => { moreBtn.hidden = para.scrollHeight <= para.clientHeight + 2; });
+    } else text.replaceChildren(h("p", { class: "plk-note" }, t("No description yet."), " ", h("button", { type: "button", class: "plk-quiet-link", onclick: () => detailsWindow(uid) }, t("Add one"))));
+    // The details as Goodreads shows a book, in Curo's way (István 2026-12-23): the genres, one line of pages, files and
+    // first publication, then the entry's details as calm rows; the tracking stays in the line under the title (István 2026-12-23). All of it is text.
+    if (filled(detail.subtitle)) { subtitle.textContent = detail.subtitle; subtitle.hidden = false; }
+    genresLine.replaceChildren(...(filled(detail.genres) ? [chips(detail.genres, "is-genre", TRACKS ? null : (g) => "#/genre/" + encodeURIComponent(g))] : []));
+    const formats = [...new Set((item.files || []).map((x) => x.format))];
+    const eps = detail.videos.length;
+    formatLine.textContent = [filled(detail.pages) && /^\d+$/.test(String(detail.pages).trim()) ? tn("%(num)s page", "%(num)s pages", Number(detail.pages)) : "",
+      eps > 1 ? tn("%(num)s episode", "%(num)s episodes", eps) : "", formats.join(", "),
+      filled(detail.year) ? t("First published %(y)s", { y: detail.year }) : ""].filter(Boolean).join(" · ");
+    const group = (title, rows) => {
+      rows = rows.filter(([, v]) => v);
+      return rows.length ? h("section", { class: "plk-facts-group" }, h("h2", { class: "plk-facts-title" }, title),
+        h("dl", { class: "plk-facts" }, rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]))) : null;
+    };
+    const link = (href, label) => h("a", { href }, label);
+    const isbn = filled(detail.isbn) ? String(detail.isbn) : "";
+    facts.replaceChildren(...[
+      group(t("Details"), [
+        [t("Authors"), filled(detail.authors) && h("span", { class: "plk-row-links" }, detail.authors.map((n) => personLink(n)))],
+        [t("Editors"), filled(detail.editors) && detail.editors],
+        [t("Series"), filled(detail.series) && link("#/series/" + encodeURIComponent(detail.series), detail.series + (filled(detail.volume) ? " · " + t("volume %(n)s", { n: detail.volume }) : ""))],
+        [t("Published"), filled(detail.publisher) && [detail.publisher, detail.place, detail.year].filter(filled).join(", ")],
+        [t("Edition"), filled(detail.edition) && detail.edition],
+        [t("In"), [detail.container_title, filled(detail.issue) ? t("no. %(n)s", { n: detail.issue }) : ""].filter(filled).join(", ")],
+        [t("Pages"), filled(detail.pages) && !/^\d+$/.test(String(detail.pages).trim()) && detail.pages],
+        ["ISBN", isbn],
+        ["DOI", filled(detail.doi) && h("a", { href: "https://doi.org/" + encodeURIComponent(detail.doi), target: "_blank", rel: "noopener noreferrer" }, detail.doi)],
+        [t("Keywords"), filled(detail.keywords) && someChips(detail.keywords, 8)],
+        [t("Editions"), detail.editions > 1 && String(detail.editions)],
+        [t("Link"), filled(detail.url) && h("a", { href: detail.url, target: "_blank", rel: "noopener noreferrer" }, detail.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])],
+      ]),
+    ].filter(Boolean));
+    item.reference = detail.reference;
+    item.own_cover = detail.own_cover;
+    item.own_details = detail.own_details;
+    // A book whose details are thin (no author, or a title like a file name): its first words, and the title they suggest.
+    if (["book", "manga", "comic"].includes(item.type) && (!filled(detail.authors) || /[_]|\d{3,}|\.(pdf|epub)$/i.test(detail.title || ""))) more.append(firstWords(uid, detail.title, filled(detail.authors)));
+    if (detail.videos.length > 1) {
+      more.append(h("h3", { class: "plk-sub-head" }, t("Episodes")));
+      detail.videos.forEach((v) => {
+        const name = [v.season || v.episode ? `S${v.season || 1} · E${v.episode || "?"}` : "", v.title].filter(Boolean).join("  ");
+        const state = v.watched ? t("Watched") : v.position > 0 ? t("Stopped at %(m)s", { m: clockTime(v.position) }) : v.duration ? minutes(v.duration) : "";
+        more.append(h("button", { type: "button", class: "plk-ep" + (v.watched ? " is-watched" : ""), onclick: () => play(v.uid, item) },
+          icon(v.watched ? "check" : "play"), h("span", { class: "plk-ep-name" }, name), h("span", { class: "plk-card-sub" }, state)));
+      });
+    }
+    like.replaceChildren(...moreLikeThis(item, detail));
+  }
+  // The cover is as tall as what stands beside it (István 2026-12-23): the right column sets the height, the cover keeps 2:3.
+  // On a narrow page only the lead stands beside it (István 2026-12-27), so the lead sets the height there.
+  let coverFit = null;
+  function fitCover(box) {
+    if (coverFit) coverFit.disconnect();
+    const left = box.querySelector(".plk-entry-left"), right = box.querySelector(".plk-entry-right"), lead = box.querySelector(".plk-entry-lead");
+    if (!left || !right || !window.ResizeObserver) return;
+    coverFit = new ResizeObserver(() => {
+      if (!left.isConnected) { coverFit.disconnect(); return; }
+      const art = left.querySelector(".plk-cover");
+      if (window.matchMedia("(max-width:900px)").matches) {
+        if (!lead) { left.style.width = ""; if (art) art.style.height = ""; return; }
+        // As tall as the lead and 2:3 wide, at most two fifths of the page so the title keeps its room (past that the
+        // picture is trimmed). A width change under 2px is left, so the lead, narrower as the cover grows, does not swing.
+        const tall = lead.offsetHeight, grid = left.parentElement;
+        const want = Math.round(Math.min(grid.clientWidth * 0.4, Math.max(72, tall * 2 / 3)));
+        if (Math.abs((parseFloat(left.style.width) || 0) - want) >= 2) left.style.width = want + "px";
+        if (art) art.style.height = Math.max(108, tall) + "px";
+        return;
+      }
+      // The cover's foot meets the column's foot exactly; past 420px wide the picture is trimmed at its sides, not shrunk.
+      const tall = right.offsetHeight;
+      left.style.width = Math.round(Math.min(420, Math.max(160, tall * 2 / 3))) + "px";
+      if (art) art.style.height = Math.max(240, tall) + "px";
+    });
+    coverFit.observe(right);
+    if (lead) coverFit.observe(lead);
+  }
+  // Related (István 2026-12-23): the same series first, then the same authors, then shared keywords, from this part of the
+  // library; when it holds too few, the sources are asked for the series and the first author.
+  function moreLikeThis(item, detail) {
+    // Both ways (István, 2026-12-27): when this entry lists another, that one lists this one back (ui/related.js).
+    const authors = new Set(item.authors || []);
+    const related = window.ccRelated.cached(lib.items, "related", { key: (i) => i.uid,
+      features: (i) => [...(i.series ? [["s:" + i.series, 8]] : []), ...(i.authors || []).map((a) => ["a:" + a, 4]), ...(i.tags || []).map((x) => ["t:" + x, 1])] });
+    const scored = related.of(item, 12).map(([i]) => i);
+    const row = h("div", { class: "plk-row" }, scored.map((i) => card(i)));
+    const section = h("section", { class: "plk-shelf plk-like-shelf", hidden: !scored.length }, h("div", { class: "plk-sec" }, h("h2", {}, t("Related"))), row);
+    const kind = PART.find.includes(item.type) ? item.type : PART.find[0];
+    const asks = [detail.series, (item.authors || [])[0]].filter(Boolean);
+    if (scored.length >= 8 || !kind || !asks.length) return [section];
+    // The sources: what they find for the series and the author, without this entry and what is already here.
+    const have = new Set(lib.items.map((i) => (i.title || "").toLowerCase()));
+    const seen = new Set([(item.title || "").toLowerCase()]);
+    Promise.all(asks.map((q) => call("mediaSearch", { kind, q }).catch(() => ({ items: [] })))).then((answers) => {
+      if (!row.isConnected) return;
+      const wanted = new Set([...authors].map((a) => a.toLowerCase()));
+      const found = answers.flatMap((x) => x.items || []).filter((x) => {
+        const title = (x.title || "").toLowerCase();
+        const byAuthor = (x.authors || []).some((a) => wanted.has(String(typeof a === "string" ? a : a.name || "").toLowerCase()));
+        const ok = !x.in_library && !have.has(title) && !seen.has(title) && (byAuthor || (detail.series && title.includes(detail.series.toLowerCase())));
+        if (ok) seen.add(title);
+        return ok;
+      }).slice(0, 12 - scored.length);
+      row.append(...found.map((x) => foundCard(x, x.type || kind)));
+      section.hidden = !row.childElementCount;
+    });
+    return [section];
+  }
+  // Edit details: the entry's data, one row each, changed in place (the kit's view window); the page is drawn again on close.
+  async function detailsWindow(uid) {
+    let detail;
+    try { detail = await call("mediaItem", { uid }); } catch (e) { failed(); return; }
+    const rows = cd("inspector").make();
+    const keys = ["title", "authors", "year", "genres", "series", "volume", "publisher", "isbn", "keywords", "summary"];
+    keys.filter((k) => filled(detail[k]) || k === "title").forEach((k) => rows.add(detailRow(uid, detail, k)));
+    rows.addDetail(keys.map((k) => ({ key: k, label: t(FIELDS[k]), add: () => detailRow(uid, detail, k) })));
+    // The dates read or watched are kept with the tracking but set here, beside the rest, so the page stays text.
+    const dates = cd("inspector").make();
+    dates.add(detailRow(uid, detail, "started_on"));
+    dates.add(detailRow(uid, detail, "finished_on"));
+    const item = byUid.get(uid);
+    cd.window({ title: t("Edit details"), kind: "view", className: "plk-details-window", cancel: false, body: [h("div", { class: "plk-group-head" }, t("Details")), rows, h("div", { class: "plk-group-head" }, t("Dates")), dates],
+      menu: item ? [{ label: t("Find details online"), icon: "search", onSelect: () => findOne(item) }] : null,
+      onClose: () => { if (route().name === "item" && route().arg === uid) render(); } });
+  }
+  // A result from the sources is a page too (#/found/<n>), shaped like an entry's: kept in memory while Curotrack is open.
+  const SOURCE_NAMES = { openlibrary: "Open Library", googlebooks: "Google Books", crossref: "Crossref", anilist: "AniList", tvmaze: "TVmaze", tmdb: "TMDB", mangadex: "MangaDex" };
+  const foundKept = new Map();
+  let foundSeq = 0;
+  function openFound(found, kind) {
+    const key = String(++foundSeq);
+    foundKept.set(key, { found, kind });
+    location.hash = "#/found/" + key;
+  }
+  function foundPage(r) {
+    const kept = foundKept.get(r.arg);
+    if (!kept) return [cd("empty", { title: t("Search again to see this result."), icon: "search" }, h("a", { class: "btn primary", href: SEARCH_HREF }, icon("search"), t("Search")))];
+    const { found, kind } = kept;
+    let status = "planned";
+    const verb = SCREEN.has(kind) ? "watch" : "read";
+    const words = lib.words[verb] || {};
+    const byline = [kindLabel(kind), found.year, (found.authors || []).slice(0, 2).map((a) => (typeof a === "string" ? a : a.name || "")).filter(Boolean).join(", ") || found.publisher].filter(Boolean).join(" · ");
+    const statusBtn = h("button", { type: "button", class: "btn", "aria-haspopup": "menu" }, h("span", {}, words[status] || t(NEUTRAL[status])), icon("chevron-down"));
+    statusBtn.addEventListener("click", () => cd.menu(statusBtn, STATUSES.map((x) => ({ label: words[x] || t(NEUTRAL[x]), checked: x === status,
+      onSelect: () => { status = x; statusBtn.firstChild.textContent = words[x] || t(NEUTRAL[x]); } })), { label: t("Status") }));
+    const add = h("button", { type: "button", class: "btn primary", onclick: () => addFound(found, kind, status) }, icon("plus"), t("Add"));
+    const source = found.url ? h("a", { class: "btn", href: found.url, target: "_blank", rel: "noopener noreferrer" },
+      SOURCE_NAMES[found.provider] || found.provider || t("Open"), icon("external-link")) : null;
+    const rows = cd("inspector").make();
+    if (found.genres && found.genres.length) rows.add({ key: "genres", label: t("Genres"), value: found.genres.join(", ") });
+    if (found.total) rows.add({ key: "total", label: kind === "manga" ? t("Chapters") : t("Episodes"), value: String(found.total) });
+    if (found.publisher) rows.add({ key: "publisher", label: t("Publisher"), value: found.publisher });
+    const box = h("div", { class: "plk-entry" },
+      h("div", { class: "plk-entry-head" },
+        h("div", { class: "plk-entry-top" }, h("span", { class: "plk-cover-btn plk-found-cover" }, foundCover(found)),
+          h("div", { class: "plk-entry-heading" }, h("h1", {}, found.title), h("span", { class: "plk-entry-byline" }, byline),
+            h("div", { class: "plk-entry-actions" }, add, statusBtn, source)))),
+      h("div", { class: "plk-entry-body" }, h("div", { class: "plk-entry-main" }, found.summary ? h("p", { class: "plk-entry-text" }, found.summary.replace(/\n{3,}/g, "\n\n").trim()) : h("p", { class: "plk-note" }, t("The source gives no description."))),
+        h("aside", { class: "plk-entry-side" }, rows.childElementCount ? h("div", { class: "plk-facts-head" }, h("h2", {}, t("Details"))) : null, rows)));
+    return [box];
+  }
+  // The status pill on a table row: Curo's menu; an entry's page, when it shows this item, follows.
+  function statusEntries(item) {
+    const set = (s) => track(item, { status: s }).then(() => { if (open && open.uid === item.uid) drawItem(item.uid, false); }, failed);
+    return STATUSES.map((s) => ({ label: word(item, s), checked: item.status === s, onSelect: () => set(s) }))
+      .concat([null, { label: t("No status"), checked: !item.status, onSelect: () => set("") }]);
+  }
+  function statusMenu(anchor, item) {
+    cd.menu(anchor, statusEntries(item), { label: t("Status") });
+  }
+  // The rows of an entry's ⋯ menu; a right click anywhere shows the same, below what the entry opens and its status.
+  function itemEntries(item) {
+    const entries = [{ label: t("Copy the reference"), icon: "copy", onSelect: async () => {
+      try { await navigator.clipboard.writeText(item.reference || (await call("mediaItem", { uid: item.uid })).reference || item.title); cd.toast(t("Reference copied")); } catch (e) { failed(); }
+    } }, { label: t("New note about it"), icon: "notebook", onSelect: async () => {
+      try { window.location.href = (await call("mediaNewNote", { uid: item.uid })).url; } catch (e) { failed(); }
+    } }];
+    const going = (item.read_fraction > 0) || (item.screen && item.screen.next && item.screen.next.position > 0);
+    entries.push({ label: t("Add to collection"), icon: "layers", items: collectionEntries(item) });
+    entries.push({ label: t("Find details online"), icon: "search", onSelect: () => findOne(item) });
+    entries.push(item.own_details
+      ? { label: t("Let lookups fill its details"), icon: "lock-open", onSelect: () => ownDetails(item, false) }
+      : { label: t("Keep my own details"), icon: "lock", onSelect: () => ownDetails(item, true) });
+    const r = route(), here = r.name === "collection" && collections().find((c) => c.uid === r.arg && !c.rules && c.entries.includes(item.uid));
+    if (here) entries.push({ label: t("Remove from %(c)s", { c: here.name }), icon: "x", onSelect: () => removeFromCollection(here, item) });
+    if (going) entries.push(null, { label: t("Remove reading progress"), icon: "rotate-ccw", onSelect: () => forgetPlace(item) });
+    entries.push(null, { label: t("Delete"), icon: "trash-2", danger: true, onSelect: () => deleteItem(item) });
+    return entries;
+  }
+  async function ownDetails(item, on) {
+    try {
+      await call("mediaCareOwn", undefined, { uids: [item.uid], own: on });
+      item.own_details = on;
+      careKept.clear();
+      cd.toast(on ? t("Lookups leave this entry alone") : t("Lookups may fill its empty details again"));
+    } catch (e) { failed(); }
+  }
+  const moreMenu = (anchor, item) => cd.menu(anchor, itemEntries(item), { label: t("More") });
+  cd.contextMenu(document, (target) => {
+    if (target.closest(".plk-player, header")) return null;
+    const box = target.closest("[data-uid]"), item = box ? byUid.get(box.dataset.uid) : route().name === "item" && open && open.uid ? byUid.get(open.uid) : null;
+    if (item) {
+      const a = action(item);
+      return [a && { label: a.label, icon: a.icon, onSelect: a.run }, box ? { label: t("Details"), icon: "info", onSelect: () => openItem(item.uid) } : null,
+        { label: t("Status"), icon: "list-checks", items: statusEntries(item) }].filter(Boolean).concat([null], itemEntries(item));
+    }
+    const person = target.closest('.plk-person[href^="#/author/"], [data-person]');
+    if (person) {
+      const name = person.dataset.person || decodeURIComponent(person.getAttribute("href").slice("#/author/".length));
+      return personEntries(name, person.querySelector(".plk-face") || person);
+    }
+    const link = target.closest('[data-nav^="collection:"]'), c = link && collections().find((x) => "collection:" + x.uid === link.dataset.nav);
+    if (c) return ownEntries(c);
+    return null; // an empty place: the browser's own menu (right click is for the thing under the pointer, István 2026-12-22)
+  });
+  let coverInput = null;
+  function coverMenu(anchor, item) {
+    if (!coverInput) {
+      coverInput = h("input", { type: "file", accept: "image/*", hidden: true });
+      document.body.append(coverInput);
+      coverInput.addEventListener("change", async () => {
+        let file = coverInput.files[0];
+        const uid = coverInput.dataset.uid;
+        coverInput.value = "";
+        if (!file || !uid) return;
+        file = await cd.crop(file, "cover");
+        if (!file) return;
+        try {
+          await call("mediaSetCover", { uid }, { file });
+          cd.toast(t("Cover changed"), { level: "quiet" });
+          await load();
+        } catch (e) { failed(); }
+      });
+    }
+    coverInput.dataset.uid = item.uid;
+    const pick = (at) => cd.picture(coverInput, at);
+    if (!item.own_cover) { pick(anchor); return; }
+    cd.menu(anchor, [
+      { label: t("Change the cover"), icon: "image", onSelect: () => setTimeout(() => pick(anchor)) },
+      { label: t("Remove your cover"), icon: "x", onSelect: async () => {
+        try { await call("mediaClearCover", { uid: item.uid }); cd.toast(t("Your cover removed"), { level: "quiet" }); await load(); } catch (e) { failed(); }
+      } }], { label: t("Cover") });
+  }
+  async function findOne(item) {
+    try {
+      const got = await call("mediaCareFind", undefined, { uids: [item.uid] });
+      careKept.clear();
+      if (got.found) { cd.toast(t("Details found. Look them over in Review before they are written.")); location.hash = "#/care/review"; }
+      else cd.toast(t("The sources found nothing sure for %(t)s.", { t: item.title }), { level: "quiet" });
+    } catch (e) { failed(); }
+  }
+  async function forgetPlace(item) {
+    try {
+      await call("mediaForgetPlace", { uid: item.uid });
+      cd.toast(t("Progress removed from %(t)s", { t: item.title }), { level: "quiet" });
+      await load();
+    } catch (e) { failed(); }
+  }
+  async function deleteItem(item) {
+    const withFile = item.files && item.files.length;
+    const ok = await cd.confirm(withFile ? t("Delete %(t)s? Its files go to the bin, where you can put them back.", { t: item.title }) : t("Delete %(t)s?", { t: item.title }),
+      { confirmLabel: t("Delete"), danger: true });
+    if (!ok) return;
+    try {
+      await call("mediaDelete", { uid: item.uid });
+      open = null;
+      if (route().name === "item") { if (history.length > 1) history.back(); else location.hash = "#/"; }
+      cd.toast(t("%(t)s deleted", { t: item.title }));
+      await load();
+    } catch (e) { failed(); }
+  }
+
+  // ---- the player: films and episodes from the server, full screen ----
+  let player = null;
+  async function play(videoId, item) {
+    let info;
+    try { info = await call("videoItem", { video_id: videoId }); } catch (e) { failed(); return; }
+    const title = item.type === "film" || !info.episode ? item.title : `${item.title} · S${info.season || 1} E${info.episode}`;
+    const stage = h("div", { class: "plk-player", role: "dialog", "aria-modal": "true", "aria-label": title });
+    const video = h("video", { playsinline: true, preload: "metadata", crossorigin: "use-credentials" });
+    const wait = h("div", { class: "plk-player-wait" }, t("Preparing this video for the browser. It is done once."));
+    const btn = (what, name, label) => h("button", { type: "button", class: "icon-btn", "data-video": what, title: label, "aria-label": label }, ...(Array.isArray(name) ? name : [icon(name)]));
+    const shows = (a, b) => [h("span", { "data-video-show": a }, icon(a === "paused" ? "play" : "volume-2")), h("span", { "data-video-show": b, hidden: true }, icon(b === "playing" ? "pause" : "volume-x"))];
+    const subs = info.subtitles && info.subtitles.length ? h("button", { type: "button", class: "icon-btn", title: t("Subtitles"), "aria-label": t("Subtitles"), onclick: (e) => subMenu(e.currentTarget, video) }, icon("captions")) : null;
+    const controls = h("div", { class: "plk-player-bar" },
+      btn("toggle", shows("paused", "playing"), t("Play")), btn("back", "rotate-ccw", t("Back 10 seconds")), btn("forward", "rotate-cw", t("Forward 10 seconds")),
+      h("span", { class: "plk-player-time", "data-video-time": true }, "0:00"),
+      cd("slider", { class: "plk-player-seek", label: t("Position"), "data-video-seek": true }, h("span", { class: "plk-player-fill", "data-fill": true })),
+      h("span", { class: "plk-player-time", "data-video-length": true }, "0:00"),
+      btn("mute", shows("sound", "muted"), t("Mute")), subs, h("button", { type: "button", class: "btn btn-ghost btn-sm", "data-video": "speed", title: t("Speed"), "aria-label": t("Speed") }, "1×"),
+      btn("full", "maximize-2", t("Full screen")));
+    const top = h("div", { class: "plk-player-top" }, h("button", { type: "button", class: "icon-btn", title: t("Close"), "aria-label": t("Close"), onclick: () => stop() }, icon("x")), h("strong", {}, title));
+    stage.append(video, wait, top, controls);
+    document.body.append(stage);
+    document.body.classList.add("plk-playing");
+    let saved = 0, closed = false;
+    const save = (force) => {
+      if (!video.duration || (!force && Math.abs(video.currentTime - saved) < 10)) return;
+      saved = video.currentTime;
+      call("videoPlace", { video_id: videoId }, { position: video.currentTime, duration: video.duration }).catch(() => {});
+    };
+    const tick = setInterval(() => { if (!video.paused) save(false); }, 15000);
+    video.addEventListener("pause", () => save(true));
+    video.addEventListener("ended", () => { save(true); setTimeout(() => stop(), 600); });
+    const keys = (e) => { if (e.key === "Escape" && !document.fullscreenElement) stop(); };
+    document.addEventListener("keydown", keys);
+    async function stop() {
+      if (closed) return;
+      closed = true;
+      clearInterval(tick);
+      document.removeEventListener("keydown", keys);
+      save(true);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      stage.remove();
+      document.body.classList.remove("plk-playing");
+      player = null;
+      setTimeout(load, 400);
+    }
+    player = { stop };
+    let state = info.state;
+    if (state !== "ready") {
+      try { state = (await call("videoPrepare", { video_id: videoId })).state; } catch (e) { state = "failed"; }
+      while (!closed && state === "running") {
+        await new Promise((ok) => setTimeout(ok, 3000));
+        try { state = (await call("videoItem", { video_id: videoId })).state; } catch (e) { state = "failed"; }
+      }
+      if (closed) return;
+      if (state !== "ready") { wait.textContent = t("This video cannot be played in the browser: %(why)s", { why: state }); return; }
+    }
+    wait.remove();
+    (info.subtitles || []).forEach((s) => video.append(h("track", { kind: "subtitles", label: s.label, src: `/api/v1/media/videos/${videoId}/subtitles/${encodeURIComponent(s.id)}` })));
+    video.src = `/api/v1/media/videos/${videoId}/file`;
+    cd.video(video, { controls, stage, keys: document, active: () => !closed, fullClass: "is-full" });
+    video.addEventListener("loadedmetadata", () => {
+      if (info.position > 10 && !info.watched && info.position < (video.duration || Infinity) - 30) video.currentTime = info.position;
+      video.play().catch(() => {});
+    }, { once: true });
+  }
+  function subMenu(anchor, video) {
+    const tracks = [...video.textTracks];
+    const on = tracks.find((tr) => tr.mode === "showing");
+    cd.menu(anchor, [{ label: t("Off"), checked: !on, onSelect: () => tracks.forEach((tr) => { tr.mode = "disabled"; }) }, null]
+      .concat(tracks.map((tr) => ({ label: tr.label, checked: tr === on, onSelect: () => tracks.forEach((x) => { x.mode = x === tr ? "showing" : "disabled"; }) }))), { label: t("Subtitles") });
+  }
+
+  // ---- filters (the header's Filters button) and the search field ----
+  function change(fields) {
+    for (const [k, v] of Object.entries(fields)) { if (v === "" || v == null) delete f[k]; else f[k] = v; }
+    try { sessionStorage.setItem(FKEY, JSON.stringify(f)); } catch (e) { /* storage blocked */ }
+    render();
+    if (filtersPanel && !filtersPanel.hidden) drawFilters();
+  }
+  const opt = (label, on, onClick) => h("button", { type: "button", class: "header-filter-opt", "aria-pressed": on ? "true" : "false", onclick: (e) => { e.stopPropagation(); onClick(); } }, label);
+  const group = (label, ...options) => h("div", { class: "header-filters-group" }, h("div", { class: "header-filters-label" }, label), h("div", { class: "header-filters-options" }, ...options));
+  function drawFilters() {
+    const page = route().name, groups = [];
+    // The kind first, where the header's Books, Comics and Shows were.
+    if (KIND_PAGES.has(page)) {
+      const have = KINDS.filter(([k]) => lib.items.some((i) => typeOf(i.type) === k));
+      if (have.length > 1 || f.kind) groups.push(group(t("Kind"), opt(t("Any"), !f.kind, () => change({ kind: "" })), ...have.map(([k, n]) => opt(t(n), f.kind === k, () => change({ kind: k })))));
+    }
+    if (page === "library" || page === "tracking" || page === "browse") {
+      groups.push(group(t("View"), ...LAYOUTS.map(([k, n]) => opt(t(n), layoutOf(page) === k, () => change({ ["layout_" + page]: k })))));
+      groups.push(group(t("Sort"), ...ORDERS.map(([k, n]) => opt(t(n), (f.order || (page === "tracking" ? "recent" : "added")) === k, () => change({ order: k })))));
+    }
+    if (page === "list") {
+      const k = route().arg;
+      groups.push(group(t("View"), ...LAYOUTS.map(([v, n]) => opt(t(n), listLayout(k) === v, () => saveLists({ views: { [k]: v } })))));
+      groups.push(group(t("Sort"), ...ORDERS.map(([v, n]) => opt(t(n), (f.order || "recent") === v, () => change({ order: v })))));
+    }
+    if (TRACKS && (page === "list" || page === "collection")) {
+      groups.push(group(t("Group"), opt(t("By status"), f.group !== "off", () => change({ group: "" })), opt(t("No groups"), f.group === "off", () => change({ group: "off" }))));
+    }
+    if (page === "collection") {
+      const c = collections().find((x) => x.uid === route().arg);
+      groups.push(group(t("View"), ...LAYOUTS.map(([k, n]) => opt(t(n), (c ? collectionLayout(c.uid) : layoutOf(page)) === k, () => change({ [c ? "layout_c_" + c.uid : "layout_collection"]: k })))));
+      groups.push(group(t("Sort"), opt(c && c.rules ? t("By its rules") : t("Your order"), !f.collection_order, () => change({ collection_order: "" })),
+        ...ORDERS.map(([k, n]) => opt(t(n), f.collection_order === k, () => change({ collection_order: k })))));
+    }
+    if (TRACKS && (page === "series" || page === "tracking" || page === "collection" || page === "list")) {  // a player has no tracking filter
+      groups.push(group(t("Status"), opt(t("Any"), !f.status, () => change({ status: "" })), ...STATUSES.map((s) => opt(t(NEUTRAL[s]), f.status === s, () => change({ status: s }))),
+        page === "tracking" ? null : opt(t("No status"), f.status === "none", () => change({ status: "none" }))));
+    }
+    if (page === "library" || page === "tracking" || page === "list") {
+      const have = counted("genres").map(([g]) => g);
+      if (have.length) groups.push(group(t("Genre"), opt(t("Any"), !f.shelf_genre, () => change({ shelf_genre: "" })), ...have.map((g) => opt(t(g), f.shelf_genre === g, () => change({ shelf_genre: g })))));
+    }
+    if (page === "search" && !TRACKS) {  // Curotrack's Browse shows the kinds and genres as chips on the page
+      const kinds = findKinds(), kind = kinds.length === 1 ? kinds[0] : "", offered = FIND_KINDS.filter(([k]) => inView().includes(k));
+      if (offered.length > 1) groups.push(group(t("Look for"), opt(t("All"), !inView().includes(f.find), () => change({ find: "", genre: "", year: "" })),
+        ...offered.map(([k, n]) => opt(t(n), f.find === k, () => change({ find: k, genre: "", year: "" })))));
+      if (kind === "anime" || kind === "manga") {
+        const genres = (browseKept.get(kind + "||") || {}).genres || ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Thriller"];
+        groups.push(group(t("Genre"), opt(t("Any"), !f.genre, () => change({ genre: "" })), ...genres.map((g) => opt(t(g), f.genre === g, () => change({ genre: g })))));
+        const y = new Date().getFullYear();
+        groups.push(group(t("Year"), opt(t("Any"), !f.year, () => change({ year: "" })), ...[y, y - 1, y - 2, y - 3, y - 4].map((v) => opt(String(v), String(f.year) === String(v), () => change({ year: String(v) })))));
+      }
+    }
+    if (!groups.length) groups.push(h("p", { class: "header-filters-none" }, t("This page has no filters of its own.")));
+    const foot = h("div", { class: "header-filters-foot" });
+    if (activeChips().length) foot.append(h("button", { type: "button", class: "btn btn-ghost btn-sm btn-keep-label", onclick: (e) => { e.stopPropagation(); change({ kind: "", find: "", status: "", order: "", genre: "", year: "", shelf_genre: "" }); } }, t("Clear all")));
+    foot.append(h("span", { class: "spacer" }), h("button", { type: "button", class: "btn btn-sm primary btn-keep-label", "data-filters-done": "", onclick: (e) => { e.stopPropagation(); closeFilters(); } }, t("Done")));
+    filtersPanel.replaceChildren(...groups, foot);
+  }
+  // Every filter on is a pill in the search field, the kind first; none on: everything.
+  function activeChips() {
+    const page = route().name, chips = [];
+    if (f.kind && KIND_PAGES.has(page)) chips.push([t((KINDS.find(([k]) => k === f.kind) || [f.kind, f.kind])[1]), "kind"]);
+    if (TRACKS && (page === "series" || page === "collection" || page === "list" || (page === "tracking" && f.status !== "none")) && f.status) chips.push([f.status === "none" ? t("No status") : t(NEUTRAL[f.status]), "status"]);
+    if ((page === "library" || page === "tracking" || page === "list") && f.shelf_genre) chips.push([t(f.shelf_genre), "shelf_genre"]);
+    const kinds = findKinds(), kind = kinds.length === 1 ? kinds[0] : "";
+    if (page === "search" && inView().length > 1 && inView().includes(f.find)) chips.push([kindLabel(f.find), "find"]);
+    if (page === "search" && f.genre && ["anime", "manga"].includes(kind)) chips.push([t(f.genre), "genre"]);
+    if (page === "search" && f.year && ["anime", "manga"].includes(kind)) chips.push([String(f.year), "year"]);
+    return chips;
+  }
+  function paintFilters() {
+    if (!form) return;
+    form.querySelectorAll(".plk-field-chip").forEach((el) => el.remove());
+    const at = field.closest(".search-field, .cc-search-field") || field;
+    const chips = activeChips();
+    chips.forEach(([label, key]) => at.before(h("button", { type: "button", class: "header-filter-chip plk-field-chip", title: t("Remove this filter"), onclick: (e) => { e.stopPropagation(); change(key === "find" ? { [key]: "", find: "", genre: "", year: "" } : { [key]: "" }); } }, label, icon("x"))));
+    filtersButton.classList.toggle("is-on", chips.length > 0);
+    let badge = filtersButton.querySelector("span");
+    if (chips.length) { if (!badge) { badge = h("span", { class: "explorer-view-badge" }); filtersButton.append(badge); } badge.textContent = String(chips.length); } else if (badge) badge.remove();
+    const page = route().name;
+    field.setAttribute("aria-label", page === "search" ? t("Search your library and the sources") : page === "tracking" ? t("Search what you track") : t("Search your library"));
+  }
+  let filtersRelease = null;
+  function closeFilters() {
+    if (!filtersPanel || filtersPanel.hidden) return;
+    if (filtersRelease) { filtersRelease(); filtersRelease = null; }
+    filtersPanel.hidden = true;
+    filtersButton.setAttribute("aria-expanded", "false");
+  }
+  function openFilters() {
+    drawFilters();
+    filtersPanel.style.width = Math.min(460, window.innerWidth - 16) + "px";
+    filtersPanel.hidden = false;
+    // Below its own button, or above it when there is more room (rule F15).
+    cd.place(filtersPanel, { anchor: filtersButton, gap: 6 });
+    filtersRelease = cd.floating.open(closeFilters, { panel: filtersPanel, anchor: filtersButton });
+    filtersButton.setAttribute("aria-expanded", "true");
+  }
+  if (filtersButton) {
+    filtersButton.setAttribute("aria-haspopup", "dialog");
+    filtersButton.setAttribute("aria-label", t("View, sort and filter"));
+    filtersButton.setAttribute("title", t("View, sort and filter"));
+    filtersButton.setAttribute("aria-expanded", "false");
+    filtersButton.addEventListener("click", (e) => { e.stopPropagation(); if (filtersPanel.hidden) openFilters(); else closeFilters(); });
+    document.addEventListener("click", (e) => { if (!filtersPanel.hidden && !filtersPanel.contains(e.target) && !e.target.closest(".action-menu-panel, [role=menu]")) closeFilters(); });
+    window.addEventListener("resize", closeFilters);
+  }
+  // Typing searches the list in view; on Home it goes to Search, which also asks the sources.
+  if (field) {
+    field.addEventListener("input", () => {
+      query = field.value;
+      const r = route();
+      if (["home", "item", "found"].includes(r.name) && query.trim()) { carry = true; location.hash = SEARCH_HREF; return; }
+      if (SEARCHED.includes(r.name)) cd.searchKeep.write(query);
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(render, r.name === "search" ? 350 : 80);
+    });
+    field.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(searchTimer); render(); } });
+  }
+
+  // ---- the sidebar: folded to the icon rail by the header's sidebar button (kept on this browser), a drawer on a phone ----
+  const FOLDED = "plack-side-folded";
+  try { if (localStorage.getItem(FOLDED)) document.body.classList.add("app-rail"); } catch (e) { /* storage blocked */ }
+  function drawer(on) {
+    document.body.classList.toggle("plk-drawer-open", on);
+    scrim.hidden = !on;
+    if (drawerButton) drawerButton.setAttribute("aria-expanded", String(on));
+  }
+  if (drawerButton) drawerButton.addEventListener("click", () => {
+    if (window.matchMedia("(min-width:721px)").matches) {
+      const flip = () => {
+        const fold = document.body.classList.toggle("app-rail");
+        try { localStorage.setItem(FOLDED, fold ? "1" : ""); } catch (e) { /* storage blocked */ }
+      };
+      if (window.ccMotion) window.ccMotion.glide([view], flip); else flip();
+      return;
+    }
+    drawer(!document.body.classList.contains("plk-drawer-open"));
+  });
+  scrim.addEventListener("click", () => drawer(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || player || cd.menu.isOpen() || cd.window.isOpen()) return;
+    if (filtersPanel && !filtersPanel.hidden) { closeFilters(); filtersButton.focus(); return; }  // floating panels close on Esc (rules)
+    if (document.body.classList.contains("plk-drawer-open")) drawer(false);
+  });
+  // A searched page reached by Back or Forward takes its words from its address; one reached by a link keeps what is typed
+  // (moving from Search to a list narrows that list too, as before) and writes it into its own address.
+  function takeQuery() {
+    const r = route();
+    if (!SEARCHED.includes(r.name)) { query = ""; if (field) field.value = ""; return; }
+    if (cd.searchKeep.traverse() || "q" in r.params || !carry && !query) query = cd.searchKeep.read();
+    carry = false;
+    if (field) field.value = query;
+    cd.searchKeep.write(query);
+  }
+  window.addEventListener("hashchange", () => {
+    closeFilters(); drawer(false); if (route().name !== "item") open = null;
+    takeQuery();
+    render();
+    view.scrollTop = 0;
+    if (cd.searchKeep.traverse()) cd.searchKeep.restore(); else window.scrollTo(0, 0);
+  });
+  // Back from the reader: the place read may have moved on.
+  window.addEventListener("pageshow", (e) => { if (e.persisted) load(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && loaded && !player) load(); });
+
+  window.ccPlack = { h, icon, route, render, openItem, play };
+  // A player's own pages (static/plack/players.js, István 2026-12-26): Home, Browse, Reading and series that open like Sound's albums.
+  // It is handed what it draws with; `lib`, `query` and the filters are read through functions since they change.
+  const playerPages = PART_KEY !== "track" && window.ccPlackPlayer ? window.ccPlackPlayer({
+    h, icon, t, tn, call, cd, route, render, openItem, play, cover, face, hasPage, card, grid, shelf, heading, empty, progress, bar, action, order, ofKind, matches,
+    typeOf, word, statusMenu, moreMenu, collections, collectionWindow, collectionArt, ownEntries, trackRow, table, layoutOf, clockTime, minutes,
+    kindName, heroCard, continueCard, continuing, itemPage, addWindow, failed, PART, PART_KEY, SCREEN,
+    setGroup, setLink,
+    lib: () => lib, byUid: () => byUid, query: () => query, filters: () => f,
+  }) : null;
+  view.replaceChildren();  // the kept copy of the library is drawn in a moment, without a "Loading" line
+  // An entry asked for by its address (/plack?open=<uid>, where the old Library's links now land) opens on its own page, in its own part.
+  asked = new URLSearchParams(location.search).get("open") || "";
+  if (asked) history.replaceState(null, "", location.pathname + location.hash);
+  if (SEARCHED.includes(route().name)) { query = cd.searchKeep.read(); if (field) field.value = query; }  // a reload keeps the search
+  load();
+  careFollow().catch(() => {});  // a run started before this page was opened is followed too
+})();

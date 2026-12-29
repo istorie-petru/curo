@@ -1,6 +1,7 @@
 """The phone's browse, search and add: sources asked only when allowed, results marked when already held, and adding."""
 
-from src import api_discover, db, media, media_metadata
+from src import api_discover, db
+from src.plugins.curotrack import media, media_metadata
 
 
 def _page(kind="anime", **more):
@@ -114,7 +115,7 @@ def test_starter_shelves_are_kept_on_disk_and_shown_when_the_sources_fail(tmp_pa
 
 
 def test_source_tags_map_onto_the_broad_genres():
-    from src import plack_genres
+    from src.plugins.curotrack import plack_genres
 
     assert plack_genres.from_tags(["Romcom", "Love stories", "Detective and mystery stories"]) == ["Romance", "Comedy", "Mystery"]
     assert plack_genres.from_tags(["Psychological", "Supernatural", "Action", "Drama"]) == ["Thriller", "Horror", "Action"]
@@ -124,21 +125,6 @@ def test_source_tags_map_onto_the_broad_genres():
     for tag in ("Nineteenth century", "The universe", "Transportation", "Graphic novels", "Roman Empire", "Tumors", "Mechanics"):
         assert plack_genres.from_tags([tag]) == [], tag
     assert plack_genres.from_tags(["Teenagers"]) == ["Young adult"] and plack_genres.from_tags(["Humorous stories"]) == ["Comedy"]
-
-
-def test_migration_177_fills_genres_from_keywords_by_whole_words(tmp_path):
-    import json
-
-    from src import db, migrations_library
-
-    with db.connect(tmp_path / "c.sqlite") as conn:
-        love = db.upsert_citation(conn, {"title": "A", "type": "book", "keywords": ["Love stories", "Nineteenth century"]})
-        space = db.upsert_citation(conn, {"title": "B", "type": "book", "keywords": ["The universe", "Transportation"]})
-        conn.execute("UPDATE citations SET genres_json = '[]'")
-        migrations_library.plack_genres(conn)
-        migrations_library.plack_genres(conn)  # safe twice
-        got = {uid: json.loads(g) for uid, g in conn.execute("SELECT uid, genres_json FROM citations")}
-    assert got[love] == ["Romance"] and got[space] == []
 
 
 def test_games_are_browsed_and_searched_from_steam(tmp_path, monkeypatch):

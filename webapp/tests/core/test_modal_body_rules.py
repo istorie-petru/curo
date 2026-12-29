@@ -63,7 +63,8 @@ def modals(tmp_path_factory):
     os.environ["CC_SKIP_AUTH"] = "1"
     modules = os.environ.get("CC_MODULES")
     os.environ["CC_MODULES"] = "university"
-    from src import db, main, university_plan
+    from src import db, main
+    from src.plugins.curodemic import university_plan
     from src.routers.labels import COLORS
 
     with db.connect(path) as conn:

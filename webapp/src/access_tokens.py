@@ -54,6 +54,10 @@ TOKEN_PREFIX = "cdv_"
 ACCESS_TTL = timedelta(hours=1)
 REFRESH_TTL = timedelta(days=400)  # rolling: a Claude connector left unused for a year still signs in by itself
 CODE_TTL = timedelta(minutes=5)
+# A personal token (a phone, a script) ends once it has gone this long unused (AP-6). A phone in use never signs out; one
+# lost or forgotten in a drawer stops opening the account by itself. As long as the connector's refresh, so nothing used
+# once a year ends.
+IDLE_TTL = timedelta(days=400)
 ACTIVITY_KEEP = 2000
 MAX_CLIENTS = 50
 
@@ -307,7 +311,7 @@ def get_token(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
 # ---- Tokens ----
 
 def create_personal_token(conn: sqlite3.Connection, name: str, scopes: str = DEFAULT_SCOPES) -> tuple[str, str]:
-    """Makes a token that does not expire and returns (uid, secret). The secret is never readable again."""
+    """Makes a token that ends only after IDLE_TTL unused and returns (uid, secret). The secret is never readable again."""
     secret, uid = _new_secret(), str(uuid.uuid4())
     conn.execute("INSERT INTO api_tokens (uid, name, kind, scopes, token_hash, created_at) VALUES (?, ?, 'personal', ?, ?, ?)",
                  (uid, (name or "").strip()[:80] or "Token", normal_scopes(scopes, ""), _hash(secret), _iso(_now())))
@@ -341,6 +345,8 @@ def check_token(conn: sqlite3.Connection, secret: str | None, scope: str | None 
         return None
     now = _now()
     if row["expires_at"] and datetime.fromisoformat(row["expires_at"]) <= now:
+        return None
+    if row["kind"] == "personal" and now - datetime.fromisoformat(row["last_used_at"] or row["created_at"]) > IDLE_TTL:
         return None
     if scope is not None and not has_scope(dict(row), scope):
         return None

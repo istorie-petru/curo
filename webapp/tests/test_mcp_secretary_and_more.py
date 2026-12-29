@@ -6,7 +6,9 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 
-from src import api_media, clock, db, finance, mcp_server, plack_collections, release, tags
+from src.plugins.curotrack import media_service as api_media, plack_collections
+from src import clock, db, mcp_server, release, tags
+from src.plugins.purse import finance
 from tests.test_api_access import _conn, app_client  # noqa: F401
 
 DAY = "2026-12-21"
@@ -136,7 +138,8 @@ def test_a_tools_own_failure_is_a_tool_error_in_the_logs(app_client, monkeypatch
 
 
 def test_plack_details_are_edited_and_a_note_is_written_on_an_item(app_client):
-    from src import api_service, plack_genres
+    from src import api_service
+    from src.plugins.curotrack import plack_genres
 
     with _conn(app_client) as conn:
         uid = _call(conn, "plack_save_item", {"entry": {"type": "book", "title": "Age of Extremes"}}, "write:library")["structuredContent"]["uid"]
@@ -157,7 +160,8 @@ def test_plack_details_are_edited_and_a_note_is_written_on_an_item(app_client):
 
 
 def test_many_items_get_genres_in_one_call_with_a_short_answer(app_client):
-    from src import api_history, db, plack_care, plack_genres
+    from src import api_history, db
+    from src.plugins.curotrack import plack_care, plack_genres
 
     with _conn(app_client) as conn:
         a, b, c, d = (_call(conn, "plack_save_item", {"entry": {"type": "book", "title": t}}, "write:library")["structuredContent"]["uid"]
@@ -271,7 +275,8 @@ def test_plack_is_organised_with_its_care_tools(app_client):
 
 
 def test_found_details_wait_in_review_until_accepted(app_client, monkeypatch):
-    from src import db, plack_care, plack_genres
+    from src import db
+    from src.plugins.curotrack import plack_care, plack_genres
 
     monkeypatch.setattr(plack_care, "find", lambda conn, uids: {"found": 0, "looked": len(uids), "failed": 0})  # no network in tests
     with _conn(app_client) as conn:
@@ -286,7 +291,7 @@ def test_found_details_wait_in_review_until_accepted(app_client, monkeypatch):
 
 
 def test_the_rest_of_library_care_answers_through_the_connector(app_client, monkeypatch):
-    from src import plack_care
+    from src.plugins.curotrack import plack_care
 
     started = []
     monkeypatch.setattr(plack_care, "start", lambda db_path, uids=None: started.append((str(db_path), uids)) or {"running": True})

@@ -81,14 +81,14 @@ fun ItemScreen(uid: String, state: MediaState, model: MediaViewModel) {
             val videos = state.videos?.takeIf { it.first == uid }?.second.orEmpty()
             if (item.type == "film") videos.firstOrNull()?.let { film ->
                 val label = when { film.watched -> tr(R.string.watch_again); film.position > 0 -> tr(R.string.continue_watching); else -> tr(R.string.play) }
-                CurodavButton(label, { watch.launch(VideoActivity.intent(context, film.id, item.title)) }, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg))
+                CurodavButton(label, { watch.launch(VideoActivity.intent(context, film.ref, item.title)) }, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg))
             }
             if (item.type != "film" && videos.isNotEmpty()) {
                 CurodavSectionHeader(tr(R.string.episodes))
                 videos.forEach { episode ->
                     val name = listOf("S${episode.season} · E${episode.episode}", episode.title).filter { it.isNotBlank() }.joinToString("  ")
                     val note = when { episode.watched -> tr(R.string.watched); episode.position > 0 -> tr(R.string.stopped_at, minutes(episode.position)); else -> "" }
-                    CurodavValueRow(name, note) { watch.launch(VideoActivity.intent(context, episode.id, "${item.title} · $name")) }
+                    CurodavValueRow(name, note) { watch.launch(VideoActivity.intent(context, episode.ref, "${item.title} · $name")) }
                 }
             }
             if (state.opening == item.uid) LinearProgressIndicator(Modifier.fillMaxWidth().padding(CurodavSpacing.Lg))

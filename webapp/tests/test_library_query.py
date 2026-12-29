@@ -2,7 +2,8 @@
 
 from fastapi.testclient import TestClient
 
-from src import db, library_query
+from src import db
+from src.plugins.curotrack import library_query
 from src.deps import get_db
 from src.main import app
 

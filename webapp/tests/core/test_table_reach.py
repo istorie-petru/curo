@@ -29,7 +29,8 @@ def test_the_list_of_joints_only_shrinks():
 def test_the_scan_finds_sql_and_not_sentences(tmp_path):
     (tmp_path / "routers").mkdir()
     (tmp_path / "notes.py").write_text('"""Plays music_tracks from a list."""\nq = "SELECT path FROM music_tracks WHERE id = ?"\n')
-    (tmp_path / "music_more.py").write_text('q = "SELECT path FROM music_tracks"\n')
+    (tmp_path / "plugins" / "curosound").mkdir(parents=True)
+    (tmp_path / "plugins" / "curosound" / "more.py").write_text('q = "SELECT path FROM music_tracks"\n')
     (tmp_path / "migrations_x.py").write_text('q = "ALTER TABLE art_items ADD COLUMN x"\nr = "CREATE TABLE IF NOT EXISTS art_tags (x)"\n')
     (tmp_path / "routers" / "pineart.py").write_text('q = "UPDATE music_plays SET n = 1"\n')
     assert table_owners.reach(tmp_path) == {"notes.py": ["music_tracks"], "routers/pineart.py": ["music_plays"]}

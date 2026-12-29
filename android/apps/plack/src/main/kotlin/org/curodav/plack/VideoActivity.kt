@@ -62,9 +62,9 @@ class VideoActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val id = intent.getIntExtra(EXTRA_ID, -1)
+        val id = intent.getStringExtra(EXTRA_ID).orEmpty()
         client = ConnectionStore(this).load()?.let(::CurodavClient)
-        if (id < 0 || client == null) { finish(); return }
+        if (id.isEmpty() || client == null) { finish(); return }
         setResult(RESULT_OK)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -93,7 +93,7 @@ class VideoActivity : ComponentActivity() {
             override fun onPlayerError(error: PlaybackException) { useServerCopy(error) }
         })
         scope.launch {
-            val found = try { c.api.videoItem(id.toString()).kept() } catch (e: Exception) {
+            val found = try { c.api.videoItem(id).kept() } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 status.text = tr(R.string.this_video_is_not_on_the_server_any_more); return@launch
             }
@@ -107,9 +107,9 @@ class VideoActivity : ComponentActivity() {
         val c = client ?: return
         val v = video ?: return
         val subtitles = v.subtitles.map { s ->
-            MediaItem.SubtitleConfiguration.Builder(Uri.parse(c.videoSubtitleUrl(v.id, s.id))).setMimeType(MimeTypes.TEXT_VTT).setLabel(s.label).build()
+            MediaItem.SubtitleConfiguration.Builder(Uri.parse(c.videoSubtitleUrl(v.ref, s.id))).setMimeType(MimeTypes.TEXT_VTT).setLabel(s.label).build()
         }
-        val item = MediaItem.Builder().setUri(c.videoUrl(v.id, original)).setSubtitleConfigurations(subtitles).build()
+        val item = MediaItem.Builder().setUri(c.videoUrl(v.ref, original)).setSubtitleConfigurations(subtitles).build()
         player?.run {
             setMediaItem(item, (startAt * 1000).toLong().coerceAtLeast(0))
             prepare()
@@ -129,8 +129,8 @@ class VideoActivity : ComponentActivity() {
         status.text = tr(R.string.preparing_the_video_for_this_phone)
         scope.launch {
             try {
-                var state = c.api.videoPrepare(v.id.toString()).state
-                while (state == "running") { delay(3_000); state = c.api.videoItem(v.id.toString()).state }
+                var state = c.api.videoPrepare(v.ref).state
+                while (state == "running") { delay(3_000); state = c.api.videoItem(v.ref).state }
                 if (state != "ready") { status.text = state.ifBlank { tr(R.string.the_server_could_not_prepare_this_video) }; return@launch }
                 status.text = ""
                 play(original = false, startAt = if (at > 0) at else v.position)
@@ -148,7 +148,7 @@ class VideoActivity : ComponentActivity() {
         val duration = p.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.div(1000.0) ?: return
         val position = if (ended) duration else p.currentPosition / 1000.0
         CoroutineScope(Dispatchers.IO).launch {
-            withContext(NonCancellable) { runCatching { c.api.videoPlace(v.id.toString(), VideoPlaceBody(position = position, duration = duration)) } }
+            withContext(NonCancellable) { runCatching { c.api.videoPlace(v.ref, VideoPlaceBody(position = position, duration = duration)) } }
         }
     }
 
@@ -168,7 +168,7 @@ class VideoActivity : ComponentActivity() {
     companion object {
         private const val EXTRA_ID = "video"
         private const val EXTRA_TITLE = "title"
-        fun intent(context: Context, id: Int, title: String): Intent =
-            Intent(context, VideoActivity::class.java).putExtra(EXTRA_ID, id).putExtra(EXTRA_TITLE, title)
+        fun intent(context: Context, ref: String, title: String): Intent =
+            Intent(context, VideoActivity::class.java).putExtra(EXTRA_ID, ref).putExtra(EXTRA_TITLE, title)
     }
 }

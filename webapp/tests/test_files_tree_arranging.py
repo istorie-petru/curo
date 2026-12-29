@@ -30,24 +30,6 @@ def _sync(client):
         return files_tree.sync(conn)
 
 
-def _book(client, uid="c1", title="Dune"):
-    with db.connect(client.db) as conn:
-        db.upsert_citation(conn, {"uid": uid, "type": "book", "title": title, "authors": [{"family": "Herbert", "given": "Frank"}],
-                                  "created_at": "2026-01-01", "updated_at": "2026-01-01"})
-        files_tree.sync(conn)
-        return conn.execute("SELECT path FROM file_tree WHERE source = 'entry' AND uid = ?", (uid,)).fetchone()[0]
-
-
-def test_an_old_hidden_bin_moves_into_system_bin_once(tmp_path):
-    old = tmp_path / ".bin" / "20261201-101010-abcdef"
-    old.mkdir(parents=True)
-    (old / "a.txt").write_text("x")
-    (old / ".origin").write_text("Collections/Notes/a.txt")
-    files_tree.migrate_bin(tmp_path)
-    files_tree.migrate_bin(tmp_path)
-    assert (tmp_path / "System" / "Bin" / "20261201-101010-abcdef" / "a.txt").read_text() == "x" and not (tmp_path / ".bin").exists()
-
-
 def test_contacts_and_finance_files_sync_wrote_go_and_the_users_stay(client):
     contacts = client.root / "Collections" / "Contacts"
     contacts.mkdir(parents=True, exist_ok=True)
@@ -85,44 +67,17 @@ def test_the_bin_is_a_real_folder_in_system(client):
     assert 'data-title="Bin"' in system and system.count('data-title="Bin"') == 1
 
 
-def test_folders_in_books_are_made_renamed_moved_and_deleted(client):
-    for name in ("Fantasy", "Classics"):
-        assert "error" not in client.post("/explorer/files/new-folder", data={"path": "Collections/Books", "name": name}, headers=ORIGIN,
-                                          follow_redirects=False).headers["location"]
-    client.post("/explorer/files/rename", data={"path": "Collections/Books/Fantasy", "name": "Sci-fi"}, headers=ORIGIN)
-    assert client.post("/explorer/files/move", json={"paths": ["Collections/Books/Classics"], "to": "Collections/Books/Sci-fi"}, headers=ORIGIN).json()["moved"] == 1
-    assert (client.root / "Collections" / "Books" / "Sci-fi" / "Classics").is_dir()
-    assert client.post("/explorer/delete", json={"items": [{"type": "file", "uid": "Collections/Books/Sci-fi"}]}, headers=ORIGIN).json()["deleted"] == 1
-    assert client.post("/explorer/delete", json={"items": [{"type": "file", "uid": "Collections/Books"}]}, headers=ORIGIN).json()["deleted"] == 0
-
-
-def test_a_book_moved_or_renamed_in_books_stays_where_the_user_put_it(client):
-    card = _book(client)
-    (client.root / "Collections" / "Books" / "Sci-fi").mkdir()
-    assert client.post("/explorer/files/move", json={"paths": [card], "to": "Collections/Books/Sci-fi"}, headers=ORIGIN).json()["moved"] == 1
-    client.post("/explorer/files/rename", data={"path": "Collections/Books/Sci-fi/Dune.centry", "name": "Dune (1965).centry"}, headers=ORIGIN)
-    _sync(client)
+def test_books_are_not_in_the_explorer(client):
+    """MG-6 (2026-12-29): a book is found in Curoread and Curotrack only; the Explorer writes no card and has no Books folder."""
     with db.connect(client.db) as conn:
-        db.upsert_citation(conn, {"uid": "c1", "type": "book", "title": "Dune", "year": "1965", "authors": [{"family": "Herbert", "given": "Frank"}],
-                                  "created_at": "2026-01-01", "updated_at": "2026-02-01"})
+        db.upsert_citation(conn, {"uid": "c1", "type": "book", "title": "Dune", "authors": [{"family": "Herbert", "given": "Frank"}],
+                                  "created_at": "2026-01-01", "updated_at": "2026-01-01"})
         files_tree.sync(conn)
-        paths = [r[0] for r in conn.execute("SELECT path FROM file_tree WHERE uid = 'c1'")]
-    moved = client.root / "Collections" / "Books" / "Sci-fi" / "Dune (1965).centry"
-    assert paths == ["Collections/Books/Sci-fi/Dune (1965).centry"] and "1965" in moved.read_text() and not (client.root / card).exists()
-    assert client.post("/explorer/files/move", json={"paths": [paths[0]], "to": "Home"}, headers=ORIGIN).status_code == 400  # books stay in Books
-
-
-def test_a_book_put_in_the_bin_is_not_written_again(client):
-    card = _book(client)
-    assert client.post("/explorer/delete", json={"items": [{"type": "file", "uid": card}]}, headers=ORIGIN).json()["deleted"] == 1
-    _sync(client)
-    assert not (client.root / card).exists()
-
-
-def test_a_file_from_home_is_not_moved_into_books(client):
+        assert conn.execute("SELECT COUNT(*) FROM file_tree WHERE uid = 'c1'").fetchone()[0] == 0
+    assert not (client.root / "Collections" / "Books").exists()
     (client.root / "Collections" / "Notes" / "notes.txt").write_text("x")
     got = client.post("/explorer/files/move", json={"paths": ["Collections/Notes/notes.txt"], "to": "Collections/Books"}, headers=ORIGIN)
-    assert got.status_code == 400 and "Upload" in got.json()["error"]
+    assert got.status_code in (400, 404) and (client.root / "Collections" / "Notes" / "notes.txt").exists()
 
 
 def test_a_picture_uploaded_into_a_folder_of_pictures_is_kept_there(client):
@@ -130,9 +85,9 @@ def test_a_picture_uploaded_into_a_folder_of_pictures_is_kept_there(client):
 
     png = io.BytesIO()
     Image.new("RGB", (40, 30), "blue").save(png, format="PNG")
-    (client.root / "Collections" / "Pictures" / "Trips").mkdir(parents=True)
-    got = client.post("/explorer/files/upload", data={"path": "Collections/Pictures/Trips"}, files={"files": ("sea.png", png.getvalue(), "image/png")},
+    (client.root / "Collections" / "Notes" / "Pictures" / "Trips").mkdir(parents=True)  # Pictures is a folder in α (2026-12-29)
+    got = client.post("/explorer/files/upload", data={"path": "Collections/Notes/Pictures/Trips"}, files={"files": ("sea.png", png.getvalue(), "image/png")},
                       headers={**ORIGIN, "X-Requested-With": "fetch"})
     assert got.status_code == 200, got.text
     _sync(client)
-    assert any(p.name.startswith("sea") for p in (client.root / "Collections" / "Pictures" / "Trips").iterdir())
+    assert any(p.name.startswith("sea") for p in (client.root / "Collections" / "Notes" / "Pictures" / "Trips").iterdir())

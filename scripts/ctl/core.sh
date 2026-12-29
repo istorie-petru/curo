@@ -1075,6 +1075,20 @@ academic_merge() {
   return "$status"
 }
 
+# The media folders (media_places, MG-6): music, books and films into their players' own folders. `check` changes nothing;
+# `move` does now what the next start would, with Curo stopped meanwhile.
+media_places() {
+  local mode="${1:-}" status=0
+  case "$mode" in check|move) ;; *) err "Usage: curo-ctl media check|move"; exit 2 ;; esac
+  require_root
+  if [ "$mode" = move ]; then systemctl stop "${APP_NAME}.service" || true; fi
+  runuser -u "$APP_USER" -- bash -c 'set -a; . "$1"; set +a; cd "$2/webapp" && shift 2 && exec "$0" -m src.media_places "$@"' \
+    "$CURRENT_LINK/.venv/bin/python" "$ENV_FILE" "$CURRENT_LINK" "$mode" "$DB_FILE" || status=$?
+  if [ "$mode" = move ]; then systemctl start "${APP_NAME}.service" || warn "systemd could not start ${APP_NAME}.service."; fi
+  [ "$status" -eq 0 ] || warn "Something was left where it was (see above); nothing was changed for it."
+  return "$status"
+}
+
 # The plugins' own databases (plugin_db): what would move, moving now, and the way back for an older Curo. Each move and each way
 # back copies Curo's database and the plugin's file first, beside them (*.before-plugin-move-*, *.before-<key>-revert-*).
 plugins_move() {

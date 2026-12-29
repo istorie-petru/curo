@@ -6,13 +6,14 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from src import app_defaults, db, university
-from src import university_attendance as ua
-from src import university_evaluation as ue
-from src import university_plan as up
+from src import app_defaults, db
+from src.plugins.curodemic import university
+from src.plugins.curodemic import university_attendance as ua
+from src.plugins.curodemic import university_evaluation as ue
+from src.plugins.curodemic import university_plan as up
 from src.routers.labels import COLORS
-from src import study_page
-from src.university_discipline import discipline_page
+from src.plugins.curodemic import study_page
+from src.plugins.curodemic.university_discipline import discipline_page
 
 
 def _request(path="/", query=b""):
@@ -158,7 +159,7 @@ def test_the_semester_lists_render_across_disciplines(conn, sem, frozen_today):
     ue.save_way(conn, sem["uid"], "Biology", {"id": "exam", "name": "Exam", "weight": "60", "subs": [], "milestones": [{"title": "Final", "day": "2026-12-15", "start": "09:00"}],
                                               "conditions": [], "min_grade": "5", "criteria": ""})
     ua.set_status(conn, _classes(conn, sem, "lecture")[0]["uid"], "missed")
-    from src import study_page
+    from src.plugins.curodemic import study_page
     html = study_page.render(conn, _request("/academic", b"")).body.decode()
     assert "uni-tl-track" not in html and "Final" in html
     assert study_page.exams(conn, sem, date(2026, 10, 26))["groups"][0]["rows"][0]["title"] == "Final"

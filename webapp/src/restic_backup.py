@@ -58,10 +58,11 @@ WEEKLY = timedelta(days=7)
 CHECK_SHARE = "5%"
 # Made again when needed, passing, or already a copy of something
 LEAVES_OUT = ("photo_cache", "browse_covers", "video-cache", "services", "atlas", "apps/captures/thumbs", "apps/captures/models",
-              "apps/captures/backups", "libraries/PhotosCache", "libraries/MusicCache", "libraries/MusicBin", "syncthing/index*", "book_search.sqlite*",
+              "apps/captures/backups", "libraries/PhotosCache", "plugins/curosound/cache", "plugins/curosound/bin", "syncthing/index*", "book_search.sqlite*",
               "*.before-migration-*", secret_store.FILE_NAME, secret_store.FILE_NAME + ".tmp")
 LEAVES_OUT_ANYWHERE = (".stversions", ".thumbs", ".cache", "*.part")
-LOCAL_LEAVES_OUT = ("libraries", "library_files", "apps/captures/files")
+LOCAL_LEAVES_OUT = ("libraries", "library_files", "apps/captures/files", "plugins/curosound/files", "plugins/curosound/incoming",
+                    "plugins/curoread/files", "plugins/curofinn/files")  # the media (media_places)
 LOCAL_LEAVES_OUT_COLLECTIONS = ("Books", "Articles", "Library", "Music", "Videos", "Photos", "Pictures")
 _ID = re.compile(r"^(latest|[0-9a-f]{8,64})$")
 
@@ -224,7 +225,7 @@ def _media(db_path: Path) -> list[Path]:
 
 def media_bytes(db_path: Path) -> int:
     """What the books, music, films, pictures and photos take, without what no snapshot holds."""
-    skipped, total = {Path(part).name for part in LEAVES_OUT if part.startswith("libraries/")} | set(LEAVES_OUT_ANYWHERE), 0
+    skipped, total = {Path(part).name for part in LEAVES_OUT if part.startswith(("libraries/", "plugins/"))} | set(LEAVES_OUT_ANYWHERE), 0
     for root in _media(db_path):
         for folder, inside, names in os.walk(root):
             inside[:] = [name for name in inside if name not in skipped]
@@ -658,8 +659,30 @@ def to_folder_in_background(db_path: Path, backup_dir: Path, wanted: str) -> boo
 
 
 def dump_database(db_path: Path, backup_dir: Path, where: str, snapshot_id: str, target: Path) -> None:
-    """The app's database as it is in a snapshot, written to `target`."""
-    _run(["dump", snapshot_id, f"/{STAGING}/{Path(db_path).name}"], repo_path(backup_dir, where), password(db_path), into=target)
+    """The app's database as it is in a snapshot, written to `target`, with the snapshot's plugin databases folded in
+    (plugin_db.fold_in_copy), so that the one file holds every note and entry, as an automatic backup's file does."""
+    from . import plugin_db
+
+    repo, secret, name = repo_path(backup_dir, where), password(db_path), Path(db_path).name
+    _run(["dump", snapshot_id, f"/{STAGING}/{name}"], repo, secret, into=target)
+    with tempfile.TemporaryDirectory(dir=Path(target).parent) as tmp:
+        here = Path(tmp) / name
+        for spec in plugin_db.specs():
+            inside = plugin_db.path_for(spec, db_path).relative_to(Path(db_path).parent).as_posix()
+            out = plugin_db.path_for(spec, here)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                _run(["dump", snapshot_id, f"/{STAGING}/{inside}"], repo, secret, into=out)
+            except ResticError:  # a snapshot from before this plugin kept its own database
+                out.unlink(missing_ok=True)
+        conn = sqlite3.connect(target)
+        try:
+            plugin_db.fold_in_copy(here, conn)
+            conn.commit()
+        except sqlite3.DatabaseError:  # a damaged copy stays as it came: the caller's check names it
+            pass
+        finally:
+            conn.close()
 
 
 def find(db_path: Path, backup_dir: Path, wanted: str) -> dict[str, Any]:
@@ -811,16 +834,17 @@ def make_repositories(db_path: Path, backup_dir: Path) -> list[str]:
 def _keep_password(db_path: Path, value: str) -> None:
     """Adds the password to secrets.json; a file that cannot be read is left alone, or its other keys would be lost."""
     path = Path(db_path).parent / secret_store.FILE_NAME
-    if path.exists():
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            raise ResticError(f"{path} could not be read, so nothing was written to it: {exc}") from exc
-        if not isinstance(data, dict):
-            raise ResticError(f"{path} is not what it should be, so nothing was written to it")
-    else:
-        data = {}
-    secret_store._write(path, {**data, SECRET: value})
+    with secret_store._LOCK:
+        if path.exists():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise ResticError(f"{path} could not be read, so nothing was written to it: {exc}") from exc
+            if not isinstance(data, dict):
+                raise ResticError(f"{path} is not what it should be, so nothing was written to it")
+        else:
+            data = {}
+        secret_store._write(path, {**data, SECRET: value})
 
 
 # Command line, for curo-ctl backup setup | password | snapshots | restore

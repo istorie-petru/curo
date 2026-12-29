@@ -65,7 +65,7 @@ def test_deep_health_lists_the_jobs_and_answers_503_while_one_has_stopped(tmp_pa
 def test_every_background_loop_beats():
     src = ROOT / "src"
     for name, job in (("reminders.py", "reminders"), ("auto_backups.py", "backups"), ("files_tree.py", "files tree"),
-                      ("syncthing_service.py", "syncthing"), ("feeds.py", "feeds"), ("maintenance.py", "nightly care")):
+                      ("syncthing_service.py", "syncthing"), ("plugins/curocast/feeds.py", "feeds"), ("maintenance.py", "nightly care")):
         assert f'heartbeat.beat("{job}"' in (src / name).read_text(encoding="utf-8"), name
 
 
@@ -73,7 +73,7 @@ def test_background_loops_do_not_set_the_schema_up_again_on_every_pass():
     """A full schema check takes a write lock; done every minute by every loop (and every second by the Texign worker) it made
     the jobs and requests of a busy moment fail with 'database is locked' (found by the time-travel soak)."""
     src = ROOT / "src"
-    for name in ("reminders.py", "syncthing_service.py", "feeds.py", "perf.py", "music_fill.py", "texign/worker.py"):
+    for name in ("reminders.py", "syncthing_service.py", "plugins/curocast/feeds.py", "perf.py", "plugins/curosound/fill.py", "plugins/documents/texign/worker.py"):
         text = (src / name).read_text(encoding="utf-8")
         loop = text[text.index("while "):]
         assert "db.connect(db_path)" not in loop and "db.connect(Path(db_path))" not in loop, name

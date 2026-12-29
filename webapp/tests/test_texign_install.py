@@ -3,8 +3,9 @@
 import subprocess
 from pathlib import Path
 
-from src import db, notebook_export
-from src.routers.notebook_export import export_options
+from src import db
+from src.plugins.curonotes import export as notebook_export
+from src.plugins.curonotes.export_router import export_options
 
 CTL = Path(__file__).resolve().parents[2] / "scripts" / "curo-ctl"
 

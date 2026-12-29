@@ -1,6 +1,7 @@
 """The Calibre audit: findings between the library folder and Curodav, and the fixes."""
 
-from src import db, media_books, media_calibre_audit as audit
+from src import db
+from src.plugins.curotrack import media_books, media_calibre_audit as audit
 
 
 def _library(tmp_path, conn):
@@ -10,7 +11,7 @@ def _library(tmp_path, conn):
 
 
 def test_the_audit_finds_and_fixes_each_kind(tmp_path):
-    from src import calibre_library as cl
+    from src.plugins.curotrack import calibre_library as cl
 
     with db.connect(tmp_path / "c.sqlite") as c:
         lib = _library(tmp_path, c)
@@ -23,7 +24,7 @@ def test_the_audit_finds_and_fixes_each_kind(tmp_path):
 
 
 def test_auto_off_stops_the_pull(tmp_path):
-    from src import calibre_library as cl
+    from src.plugins.curotrack import calibre_library as cl
 
     with db.connect(tmp_path / "c.sqlite") as c:
         lib = _library(tmp_path, c)
@@ -36,7 +37,7 @@ def test_auto_off_stops_the_pull(tmp_path):
 
 
 def test_a_second_import_adds_nothing_and_an_existing_entry_is_linked(tmp_path):
-    from src import calibre_library as cl
+    from src.plugins.curotrack import calibre_library as cl
 
     with db.connect(tmp_path / "c.sqlite") as c:
         lib = _library(tmp_path, c)
@@ -50,7 +51,7 @@ def test_a_second_import_adds_nothing_and_an_existing_entry_is_linked(tmp_path):
 
 
 def test_copies_of_one_calibre_book_are_removed_but_worked_on_entries_stay(tmp_path):
-    from src import calibre_library as cl
+    from src.plugins.curotrack import calibre_library as cl
 
     with db.connect(tmp_path / "c.sqlite") as c:
         lib = _library(tmp_path, c)
@@ -68,7 +69,7 @@ def test_copies_of_one_calibre_book_are_removed_but_worked_on_entries_stay(tmp_p
 
 
 def test_maintenance_jobs_report_and_fix(tmp_path):
-    from src import calibre_library as cl
+    from src.plugins.curotrack import calibre_library as cl
 
     with db.connect(tmp_path / "c.sqlite") as c:
         lib = _library(tmp_path, c)
@@ -85,7 +86,7 @@ def test_maintenance_jobs_report_and_fix(tmp_path):
 
 
 def test_a_job_records_its_progress(tmp_path):
-    from src import calibre_library as cl
+    from src.plugins.curotrack import calibre_library as cl
 
     with db.connect(tmp_path / "c.sqlite") as c:
         lib = _library(tmp_path, c)

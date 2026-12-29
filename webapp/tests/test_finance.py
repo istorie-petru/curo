@@ -10,8 +10,10 @@ import pytest
 from cd_tags import tag
 from starlette.requests import Request
 
-from src import clock, db, finance, finance_stats, tags
-from src.routers import finance as router
+from src import clock, db, tags
+from src.plugins.purse import finance
+from src.plugins.purse import stats as finance_stats
+from src.plugins.purse import router
 
 
 @pytest.fixture()

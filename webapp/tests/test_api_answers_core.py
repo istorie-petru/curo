@@ -12,10 +12,12 @@ import pytest
 from PIL import Image
 from starlette.testclient import TestClient
 
-from src import (access_tokens, api_auth, api_contract, api_discover, api_library, api_university as au, api_write, auto_backups, book_define,
-                 book_search, db, feeds, files_tree, main, media_metadata, module_kit as kit, notifications, reminders, syncthing_service,
-                 tags, teaching, university_attendance, university_evaluation, user_profile)
-from src.routers import (api_contacts, api_crashes, api_habits, api_notebook, api_notifications, api_teaching, api_v1)
+from src import access_tokens, api_auth, api_contract, api_discover, api_library, api_university as au, api_write, auto_backups, db, files_tree, main, module_kit as kit, notifications, reminders, syncthing_service, tags, user_profile
+from src.plugins.curotrack import book_define, book_search, media_metadata
+from src.plugins.curodemic import teaching, university_attendance, university_evaluation
+from src.plugins.curocast import feeds
+from src.routers import api_contacts, api_crashes, api_habits, api_notifications, api_teaching, api_v1
+from src.plugins.curonotes import api as api_notebook
 from tests.test_api_access import _bearer, _conn
 from tests.test_book_search import make_epub, make_pdf
 

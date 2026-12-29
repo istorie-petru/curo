@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from src import feeds_collections
+from src.plugins.curocast import collections as feeds_collections
 from tests.test_music import client  # noqa: F401
 from tests.test_podcasts import ORIGIN, SHOW, web  # noqa: F401
 

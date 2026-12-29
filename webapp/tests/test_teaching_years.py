@@ -5,7 +5,8 @@ from datetime import date
 import pytest
 from starlette.testclient import TestClient
 
-from src import db, main, module_kit as kit, teaching as t, teaching_pdf as tpdf, teaching_year as ty
+from src import db, main, module_kit as kit
+from src.plugins.curodemic import teaching as t, teaching_pdf as tpdf, teaching_year as ty
 
 
 @pytest.fixture()

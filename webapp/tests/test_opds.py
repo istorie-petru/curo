@@ -9,8 +9,9 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from src import auth, calibre_library as cl, db, media_books
-from src.routers import opds
+from src import auth, db
+from src.plugins.curotrack import calibre_library as cl, media_books
+from src.plugins.curotrack import opds_router as opds
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 

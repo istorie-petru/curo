@@ -8,8 +8,9 @@ import json
 import pytest
 from starlette.requests import Request
 
-from src import citation_handles, db, migrations_sources, sources, sources_bib, sources_find
-from src.routers import sources as sources_router
+from src.plugins.curodemic import citation_handles, sources, sources_bib, sources_find
+from src import db
+from src.plugins.curodemic import sources_router
 from tests import legacy_layout
 
 
@@ -143,24 +144,6 @@ def test_deleting_the_plack_book_unlinks_its_source(conn):
     db.delete_citation(conn, "p1")
     rec = sources.get(conn, "p1")
     assert rec is not None and rec["plack_uid"] == "" and "plackid" not in _bib(conn)
-
-
-def test_migration_186_turns_cited_works_into_sources(tmp_path):
-    conn = legacy_layout.opened(tmp_path / "cache.sqlite")  # migration 186 ran where the tables were then
-    conn.execute("DELETE FROM sources")
-    _plack_book(conn, "owned")  # has a file: stays in Plack, its source links to it
-    _plack_book(conn, "cited", with_file=False)  # no file, not tracked: only a source now
-    _plack_book(conn, "tracked", with_file=False, status="planned")  # no file but tracked: stays
-    conn.execute("INSERT INTO citation_handles (handle, citation_uid, edition_uid, created_at) VALUES ('marx', 'owned', '', '2026-01-01')")
-    db.upsert_notebook_document(conn, {"uid": "d1", "title": "Note", "blocks": [], "document_type": "full", "note_type": "", "created_at": "2026-01-01", "updated_at": "2026-01-01"})
-    conn.execute("INSERT INTO notebook_citations (notebook_uid, citation_uid, edition_uid, position, created_at) VALUES ('d1', 'owned', '', 0, '2026-01-01')")
-    conn.commit()
-    migrations_sources.library_to_sources(conn)
-    owned, cited = sources.get(conn, "owned"), sources.get(conn, "cited")
-    assert owned["handle"] == "marx" and owned["plack_uid"] == "owned"
-    assert cited is not None and cited["plack_uid"] == "" and db.get_citation(conn, "cited") is None
-    assert db.get_citation(conn, "tracked") is not None and sources.get(conn, "tracked") is None
-    assert [c["uid"] for c in db.list_notebook_citations(conn, "d1")] == ["owned"]
 
 
 def test_the_sources_page_lists_them_and_the_window_edits_one(conn):

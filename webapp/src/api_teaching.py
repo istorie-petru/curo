@@ -9,7 +9,8 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from . import module_kit as kit, teaching
+from . import module_kit as kit
+from .plugins.curodemic import teaching
 from .api_write import EditError
 
 _CARD = ("uid", "title", "class_name", "track", "tag", "lessons", "planned", "next_lesson", "next_exam")

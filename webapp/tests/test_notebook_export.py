@@ -6,7 +6,8 @@ import zipfile
 import pytest
 from fastapi.testclient import TestClient
 
-from src import db, modules, notebook_export, notebook_latex
+from src import db, modules
+from src.plugins.curonotes import export as notebook_export, latex as notebook_latex
 
 BLOCKS = [
     {"type": "header", "data": {"text": "Setting", "level": 2}},

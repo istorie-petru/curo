@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from src import notebook_fields as nf
+from src.plugins.curonotes import fields as nf
 
 
 def field(kind, key="f", options=()):
@@ -68,7 +68,8 @@ def test_build_properties_validates_a_free_row_with_a_schema_key():
 def test_an_in_place_property_edit_enforces_types(tmp_path):
     from datetime import datetime, timezone
 
-    from src import db, notebook_props
+    from src import db
+    from src.plugins.curonotes import props as notebook_props
 
     with db.connect(tmp_path / "c.sqlite") as conn:
         now = datetime.now(timezone.utc).isoformat()
