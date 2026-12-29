@@ -114,6 +114,7 @@ F_STRING_SQL_FILES = {
     "curodav_import.py",  # table and column names read from sqlite_master, quoted; values bound
     "plugins/curotrack/db.py", "plugins/curotrack/move.py",  # reviewed 2026-12-26: the schema name and Curotrack's fixed table list, column names read by PRAGMA; values bound
     "plugin_db.py",  # reviewed 2026-12-26: schema names and table lists of the plugins' own code, column names read by PRAGMA; values bound
+    "media_places.py",  # reviewed 2026-12-29: table and column names from its own PATH_ROWS; values bound
     "plugins/curotrack/citation_library.py", "db/contacts.py", "db/core.py", "db/events.py", "db/labels.py", "plugins/curonotes/notebook_db.py", "db/pages.py", "db/sync.py", "db/tasks.py", "api_activity.py", "api_history.py", "auto_backups.py", "api_service.py", "plugins/purse/finance.py", "migrations.py", "plugins/curotrack/media_db.py", "plugins/curotrack/calibre_library.py", "offline_sync.py", "search_index.py", "secret_store.py", "plugins/curodemic/citation_handles.py",
     "db/allocations.py", "plugins/curosound/loudness.py",  # reviewed 2026-12-22: "?" placeholder lists, a fixed column list and literal fragments
     "plugins/curodemic/sources.py", "plugins/curonotes/markdown_names.py",  # reviewed 2026-12-22: a fixed column list and "LIKE ?" fragments joined in code, every value bound; PRAGMA of fixed table names
