@@ -522,6 +522,15 @@ main.settings-page .settings-hub{padding:var(--space-1) var(--space-2);}
 main.settings-page .settings-hub-row + .settings-hub-row{border-top:1px solid var(--separator);}
 .settings-row-badge{flex:none; width:32px; height:32px; border-radius:var(--radius-sm); display:inline-flex; align-items:center; justify-content:center; background:var(--accent-subtle, var(--bg-secondary)); color:var(--accent);}
 .settings-field-row:has(> .settings-row-badge){padding:10px 0;}
+/* Settings > Connections > Phone apps: an extra phone sits under its app, lined up with the app's name, with no line between
+   them; an app that is not connected keeps a grey badge; on a phone the ⋯ stays at the end of the row (2026-12-29). */
+.settings-window-card.phone-apps > .settings-field-row.phone-app-sub{padding:4px 0 10px calc(32px + var(--space-3)); border-top:none;}
+.phone-apps .phone-app-row.is-off .settings-row-badge{background:var(--bg-secondary); color:var(--fg-tertiary);}
+@media (max-width:640px){
+  .phone-apps > .settings-field-row{flex-wrap:nowrap;}
+  .phone-apps > .settings-field-row > .settings-field-label{flex:1 1 0;}
+  .phone-apps > .settings-field-row > :not(.settings-row-badge, .settings-field-label, .spacer){margin-left:0;}
+}
 a.settings-link-row{color:inherit; text-decoration:none;}
 button.settings-link-row{width:100%; background:none; border:0; border-radius:0; color:inherit; font:inherit; text-align:left; cursor:pointer;}
 .settings-link-row > .icon:last-child{color:var(--fg-tertiary);}
