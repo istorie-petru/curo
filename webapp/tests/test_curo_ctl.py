@@ -579,3 +579,15 @@ def test_cloudflared_origin_is_read_from_the_inrelease_file_apt_keeps(tmp_path):
     empty = tmp_path / "empty"
     empty.mkdir()
     assert _helpers(tmp_path, f"source '{SCRIPTS / 'ctl' / 'system.sh'}'; APT_LISTS_DIR='{empty}' cloudflared_origin || echo none").strip() == "none"
+
+
+def test_update_and_its_dry_run_show_what_the_media_move_would_do():
+    # MG-6: the media folders move at the first start of the new release, so the dry run (and the update, before the restart)
+    # runs that release's read-only `media_places check` on the live database; it informs and never stops the update.
+    core = (SCRIPTS / "ctl" / "core.sh").read_text()
+    update = core.split("cmd_update() {", 1)[1].split("\ncmd_", 1)[0]
+    dry, real = update.split("ensure_book_tools", 1)
+    for part in (dry, real):
+        assert 'check_migrations "$' in part and "media_preview" in part.split('check_migrations "$', 1)[1].split("\n", 2)[1]
+    preview = core.split("media_preview() {", 1)[1].split("\n}\n", 1)[0]
+    assert "media_places check" in preview and "|| warn" in preview and "exit" not in preview
