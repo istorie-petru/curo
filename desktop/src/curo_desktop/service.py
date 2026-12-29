@@ -28,6 +28,17 @@ from .secretary import sync as secretary
 OFFLINE_NOTICE_MIN = 10  # minutes out of reach before the one notification: a short dip says nothing
 
 
+def installed_mark() -> tuple[int, int] | None:
+    """Which copy of Curodesk is installed: an update writes new files, so their inode and time change."""
+    import curo_desktop
+
+    try:
+        st = os.stat(curo_desktop.__file__)
+        return (st.st_ino, st.st_mtime_ns)
+    except OSError:
+        return None
+
+
 def status_file():
     return paths.state_dir() / "status.json"
 
@@ -460,8 +471,11 @@ class Service:
         self.status_thread = threading.Thread(target=self.watch_folders, name="curo-status", daemon=True)
         self.status_thread.start()
         self.bus = bus
+        self.installed = installed_mark()
         while not self.stop.is_set():
             self.step()
+            if self.updated():
+                break
             self.stop.wait(5)
         self.events.stop()
         if bus:
@@ -473,3 +487,21 @@ class Service:
         _write_status(state="stopped", message="The service is stopped")
         activity.log("Curodesk's service stopped")
         crash.stopped()
+        if getattr(self, "restart_after_update", False):
+            import sys
+
+            activity.log("Curodesk was updated: its service starts again with the new version")
+            lock.close()
+            os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])  # the same command line, the same process for systemd
+
+    def updated(self) -> bool:
+        """True once an update replaced the installed code (pacman, apt, pip): the service then starts again on its own, so a
+        fix never waits for a log-out (István, 2026-12-29: the rsync fix sat unused until a restart). Never mid-copy: a
+        Music run in progress finishes first."""
+        mark = installed_mark()
+        if not mark or mark == getattr(self, "installed", mark):
+            return False
+        if getattr(self, "_mirroring", None) and self._mirroring.is_alive():
+            return False
+        self.restart_after_update = True
+        return True

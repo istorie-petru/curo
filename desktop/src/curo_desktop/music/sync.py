@@ -148,7 +148,20 @@ def like(track: dict[str, Any], on: bool) -> None:
 def played(track: dict[str, Any], seconds: float) -> None:
     path = rel(track)
     if path and seconds >= 30:  # as the web counts a play
-        add("play", uid=secrets.token_hex(8), path=path, at=datetime.now().isoformat(timespec="seconds"), seconds=int(seconds))
+        add("play", uid=secrets.token_hex(8), path=path, at=_aware(datetime.now()), seconds=int(seconds))
+
+
+def _aware(when: datetime | str) -> str:
+    """A moment with this computer's time zone, as the server asks. Plays kept before that rule carry none: they were made
+    here, in this zone, so it is added (otherwise one of them would hold back every play after it)."""
+    if isinstance(when, str):
+        try:
+            when = datetime.fromisoformat(when.replace("Z", "+00:00"))
+        except ValueError:
+            return when
+    if when.tzinfo is None:
+        when = when.astimezone()
+    return when.isoformat(timespec="seconds")
 
 
 def _lists(f: Path) -> list[dict[str, Any]]:
@@ -203,7 +216,8 @@ def flush(api) -> int:
     rest = [i for i in items if i["op"] != "play"]
     try:
         if plays:
-            api.plays(body={"plays": [{k: v for k, v in p.items() if k != "op"} for p in plays[:1000]]})
+            api.plays(body={"plays": [{k: (_aware(v) if k == "at" and v else v) for k, v in p.items() if k != "op"}
+                                      for p in plays[:1000]]})
             sent += len(plays[:1000])
             plays = plays[1000:]
         while rest:
