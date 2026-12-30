@@ -1996,7 +1996,9 @@
     like.replaceChildren(...moreLikeThis(item, detail));
   }
   // The cover is as tall as what stands beside it (István 2026-12-23): the right column sets the height, the cover keeps 2:3.
-  // On a narrow page only the lead stands beside it (István 2026-12-27), so the lead sets the height there.
+  // On a narrow page only the lead stands beside it (István 2026-12-27), so the lead sets the height there. Narrow is the
+  // entry's own width (the CSS container query, 719px), not the window's.
+  const NARROW_ENTRY = 720;
   let coverFit = null;
   function fitCover(box) {
     if (coverFit) coverFit.disconnect();
@@ -2004,24 +2006,28 @@
     if (!left || !right || !window.ResizeObserver) return;
     coverFit = new ResizeObserver(() => {
       if (!left.isConnected) { coverFit.disconnect(); return; }
-      const art = left.querySelector(".plk-cover");
-      if (window.matchMedia("(max-width:900px)").matches) {
+      const art = left.querySelector(".plk-cover"), grid = left.parentElement;
+      if (box.clientWidth < NARROW_ENTRY) {
         if (!lead) { left.style.width = ""; if (art) art.style.height = ""; return; }
         // As tall as the lead and 2:3 wide, at most two fifths of the page so the title keeps its room (past that the
         // picture is trimmed). A width change under 2px is left, so the lead, narrower as the cover grows, does not swing.
-        const tall = lead.offsetHeight, grid = left.parentElement;
+        const tall = lead.offsetHeight;
         const want = Math.round(Math.min(grid.clientWidth * 0.4, Math.max(72, tall * 2 / 3)));
         if (Math.abs((parseFloat(left.style.width) || 0) - want) >= 2) left.style.width = want + "px";
         if (art) art.style.height = Math.max(108, tall) + "px";
         return;
       }
-      // The cover's foot meets the column's foot exactly; past 420px wide the picture is trimmed at its sides, not shrunk.
-      const tall = right.offsetHeight;
-      left.style.width = Math.round(Math.min(420, Math.max(160, tall * 2 / 3))) + "px";
-      if (art) art.style.height = Math.max(240, tall) + "px";
+      // The cover's foot meets the column's foot; past 420px wide the picture is trimmed at its sides, not shrunk. The cover
+      // never takes more than 38% of the row (2026-12-30): a wider cover made the column narrower, so taller, so the cover
+      // wider again, until the details stood one word a line. Held there, it stops at 2:3 plus a fifth instead of the foot.
+      const tall = right.offsetHeight, most = Math.min(420, grid.clientWidth * 0.38);
+      const wide = Math.round(Math.min(most, Math.max(160, tall * 2 / 3)));
+      if (Math.abs((parseFloat(left.style.width) || 0) - wide) >= 2) left.style.width = wide + "px";
+      if (art) art.style.height = Math.round(Math.max(240, Math.min(tall, wide * 1.8))) + "px";
     });
     coverFit.observe(right);
     if (lead) coverFit.observe(lead);
+    coverFit.observe(box);
   }
   // Related (István 2026-12-23): the same series first, then the same authors, then shared keywords, from this part of the
   // library; when it holds too few, the sources are asked for the series and the first author.
@@ -2094,17 +2100,27 @@
     const add = h("button", { type: "button", class: "btn primary", onclick: () => addFound(found, kind, status) }, icon("plus"), t("Add"));
     const source = found.url ? h("a", { class: "btn", href: found.url, target: "_blank", rel: "noopener noreferrer" },
       SOURCE_NAMES[found.provider] || found.provider || t("Open"), icon("external-link")) : null;
-    const rows = cd("inspector").make();
-    if (found.genres && found.genres.length) rows.add({ key: "genres", label: t("Genres"), value: found.genres.join(", ") });
-    if (found.total) rows.add({ key: "total", label: kind === "manga" ? t("Chapters") : t("Episodes"), value: String(found.total) });
-    if (found.publisher) rows.add({ key: "publisher", label: t("Publisher"), value: found.publisher });
+    // Shaped like an entry's page (2026-12-30): the cover on the left, the lead (title, byline, Add) and below it the
+    // description and the details on soft grey rows; on a narrow page the cover stands beside the lead.
+    const facts = [];
+    if (found.genres && found.genres.length) facts.push([t("Genres"), found.genres.join(", ")]);
+    if (found.total) facts.push([kind === "manga" ? t("Chapters") : t("Episodes"), String(found.total)]);
+    if (found.publisher) facts.push([t("Publisher"), found.publisher]);
+    if (found.year) facts.push([t("Year"), String(found.year)]);
+    const summary = String(found.summary || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\n{3,}/g, "\n\n").trim();
     const box = h("div", { class: "plk-entry" },
-      h("div", { class: "plk-entry-head" },
-        h("div", { class: "plk-entry-top" }, h("span", { class: "plk-cover-btn plk-found-cover" }, foundCover(found)),
-          h("div", { class: "plk-entry-heading" }, h("h1", {}, found.title), h("span", { class: "plk-entry-byline" }, byline),
-            h("div", { class: "plk-entry-actions" }, add, statusBtn, source)))),
-      h("div", { class: "plk-entry-body" }, h("div", { class: "plk-entry-main" }, found.summary ? h("p", { class: "plk-entry-text" }, found.summary.replace(/\n{3,}/g, "\n\n").trim()) : h("p", { class: "plk-note" }, t("The source gives no description."))),
-        h("aside", { class: "plk-entry-side" }, rows.childElementCount ? h("div", { class: "plk-facts-head" }, h("h2", {}, t("Details"))) : null, rows)));
+      h("div", { class: "plk-entry-grid" },
+        h("div", { class: "plk-entry-left" }, h("span", { class: "plk-cover-btn plk-found-cover" }, foundCover(found))),
+        h("div", { class: "plk-entry-right" },
+          h("div", { class: "plk-entry-lead" },
+            h("div", { class: "plk-entry-heading" }, h("h1", {}, found.title), h("span", { class: "plk-entry-byline" }, byline)),
+            h("div", { class: "plk-entry-actions" }, add, statusBtn, source)),
+          summary ? h("p", { class: "plk-entry-text" }, summary) : h("p", { class: "plk-note" }, t("The source gives no description.")),
+          facts.length ? h("div", { class: "plk-facts-groups" }, h("section", { class: "plk-facts-group" }, h("h2", { class: "plk-facts-title" }, t("Details")),
+            h("dl", { class: "plk-facts" }, facts.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])))) : null)));
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => fitCover(box));
     return [box];
   }
   // The status pill on a table row: Curo's menu; an entry's page, when it shows this item, follows.
