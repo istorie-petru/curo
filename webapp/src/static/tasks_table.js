@@ -285,7 +285,7 @@
         });
         selected.clear();
         updateBar();
-        cd.toast({ title: "Deleted", message: `${taskUids.length} item${taskUids.length === 1 ? "" : "s"}` });
+        cd.toast({ title: "Deleted", message: `${taskUids.length} item${taskUids.length === 1 ? "" : "s"}`, level: "quiet" });
         dispatchTaskChange("delete");
       } catch (err) {
         cd.toast({ message: "Could not delete the selected items.", variant: "error" });
@@ -299,7 +299,7 @@
     if (!listPath) return;
     try {
       await bulkPost("move_list", { list_path: listPath });
-      cd.toast({ title: "Moved" });
+      cd.toast({ title: "Moved", level: "quiet" });
       dispatchTaskChange("move_list");
     } catch (err) {
       cd.toast({ message: "Could not move the selected tasks.", variant: "error" });

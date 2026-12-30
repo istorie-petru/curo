@@ -470,7 +470,7 @@ def test_a_grid_cover_is_made_once_and_kept_by_the_browser_while_its_version_hol
     v = _item(client, uid)["cover"]
     first = client.get(f"/api/v1/media/items/{uid}/cover", params={"size": 240, "v": v})
     assert first.status_code == 200 and "immutable" in first.headers["cache-control"] and first.headers.get("etag")
-    assert max(Image.open(io.BytesIO(first.content)).size) == 240  # a small copy, not the whole cover
+    assert max(Image.open(io.BytesIO(first.content)).size) == 300  # a small copy (240 snaps to 300, images.SIZES), not the whole cover
     again = client.get(f"/api/v1/media/items/{uid}/cover", params={"size": 240, "v": v}, headers={"If-None-Match": first.headers["etag"]})
     assert again.status_code == 304  # the kept copy answers, and the browser's own copy is still good
     assert "immutable" not in client.get(f"/api/v1/media/items/{uid}/cover", params={"size": 240}).headers["cache-control"]

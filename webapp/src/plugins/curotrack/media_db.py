@@ -302,9 +302,10 @@ def cover_path(conn: sqlite3.Connection, citation_uid: str) -> Path | None:
     return path if path and path.is_file() else None
 
 
-def cover_url(c: dict[str, Any]) -> str:
+def cover_url(c: dict[str, Any], size: int = 0) -> str:
+    """The cover's address; `size` asks for a small copy for lists and grids (2026-12-30: lists loaded the whole cover)."""
     name = cover_name(c)
-    return f"/library/{c['uid']}/cover?v={name.rsplit('-', 1)[-1].split('.')[0]}" if name else ""
+    return f"/library/{c['uid']}/cover?{f'size={size}&' if size else ''}v={name.rsplit('-', 1)[-1].split('.')[0]}" if name else ""
 
 
 # Tracking

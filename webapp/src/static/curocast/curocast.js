@@ -178,7 +178,7 @@
     } else {
       try { await call("POST", "/curocast/data/read-all", { source: scoped }); } catch (e) { fail(e); return; }
     }
-    cd.toast(t("Marked read"));
+    cd.toast(t("Marked read"), { level: "quiet" });
     await loadSide();
     loadItems();
   }
@@ -247,7 +247,7 @@
     return h("article", { class: "cst-read", "aria-live": "polite" }, bar, article);
   }
   async function toggleSave(a) {
-    try { await setItem(a, { starred: !a.starred }); cd.toast(a.starred ? t("Saved") : t("No longer saved")); paintList(); } catch (e) { fail(e); }
+    try { await setItem(a, { starred: !a.starred }); cd.toast(a.starred ? t("Saved") : t("No longer saved"), { level: "quiet" }); paintList(); } catch (e) { fail(e); }
   }
 
   async function openArticle(a) {
@@ -288,7 +288,7 @@
   }
   async function unfollow(f) {
     if (!(await cd.confirm(t("Stop following %(name)s? Its saved articles stay.", { name: f.title || host(f.url) }), { confirmLabel: t("Stop following"), danger: true }))) return;
-    try { await call("DELETE", "/curocast/data/feeds/" + encodeURIComponent(f.uid)); cd.toast(t("No longer followed")); await loadSide(); if (place.name === "feed") location.hash = "#/feeds"; else render(); } catch (e) { fail(e); }
+    try { await call("DELETE", "/curocast/data/feeds/" + encodeURIComponent(f.uid)); cd.toast(t("No longer followed"), { level: "quiet" }); await loadSide(); if (place.name === "feed") location.hash = "#/feeds"; else render(); } catch (e) { fail(e); }
   }
   function feedsPage() {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -378,7 +378,7 @@
     { label: t("Delete the collection"), icon: "trash", danger: true, onSelect: () => deleteCollection(c) }];
   async function deleteCollection(c) {
     if (!(await cd.confirm(t("Delete %(name)s? Its feeds and podcasts stay followed.", { name: c.name }), { confirmLabel: t("Delete"), danger: true }))) return;
-    try { await call("DELETE", "/curocast/data/collections/" + encodeURIComponent(c.uid)); cd.toast(t("Deleted")); await loadSide(); if (place.name === "col" && place.uid === c.uid) location.hash = "#/"; } catch (e) { fail(e); }
+    try { await call("DELETE", "/curocast/data/collections/" + encodeURIComponent(c.uid)); cd.toast(t("Deleted"), { level: "quiet" }); await loadSide(); if (place.name === "col" && place.uid === c.uid) location.hash = "#/"; } catch (e) { fail(e); }
   }
   // A list of ticks: the feeds and podcasts a collection gathers, or the collections a feed or podcast sits in.
   function ticks(choices, chosen) {
@@ -438,11 +438,11 @@
         let feed = null;
         if (feedOnly) {
           feed = await call("POST", "/curocast/data/feeds", { url });
-          cd.toast(feed.kind === "podcast" ? t("Followed %(name)s", { name: feed.title }) : t("Followed"));
+          cd.toast(feed.kind === "podcast" ? t("Followed %(name)s", { name: feed.title }) : t("Followed"), { level: "quiet" });
         } else {
           const got = await call("POST", "/curocast/data/add", { url });
           feed = got.kind === "feed" ? got.feed : null;
-          cd.toast(feed ? t("Followed %(name)s", { name: feed.title }) : t("Saved in Links"));
+          cd.toast(feed ? t("Followed %(name)s", { name: feed.title }) : t("Saved in Links"), { level: "quiet" });
         }
         if (podcast && feed && feed.kind !== "podcast") cd.toast(t("This feed has no episodes to hear; it is with the articles."));
         await loadSide();
@@ -479,7 +479,7 @@
       const link = safeUrl(l.url);
       const del = iconBtn("trash", t("Delete"), async (e) => {
         e.stopPropagation();
-        try { await call("DELETE", "/curocast/data/links/" + encodeURIComponent(l.uid)); side.links -= 1; paintSide(); cd.toast(t("Link deleted")); render(); } catch (err) { fail(err); }
+        try { await call("DELETE", "/curocast/data/links/" + encodeURIComponent(l.uid)); side.links -= 1; paintSide(); cd.toast(t("Link deleted"), { level: "quiet" }); render(); } catch (err) { fail(err); }
       });
       const row = h("li", { class: "cst-line cst-line-link", tabindex: "0" }, tile(host(l.url), host(l.url)),
         h("div", {}, h("div", { class: "cst-line-title" }, l.title || host(l.url)), h("div", { class: "cst-line-sub" }, [host(l.url), l.note || l.summary].filter(Boolean).join(" · "))), del);
@@ -505,7 +505,7 @@
     let kept;
     try { kept = await call("GET", "/curocast/data/settings"); } catch (e) { fail(e); return; }
     if (mark !== turn) return;
-    const save = async (fields) => { try { kept.new = (await call("POST", "/curocast/data/settings", fields)).new; cd.toast(t("Saved")); } catch (e) { fail(e); } };
+    const save = async (fields) => { try { kept.new = (await call("POST", "/curocast/data/settings", fields)).new; cd.toast(t("Saved"), { level: "quiet" }); } catch (e) { fail(e); } };
     const importance = pick(t("Importance"), kept.importance, kept.new.importance, importanceName);
     importance.addEventListener("change", () => save({ importance: importance.value() }));
     const keep = pick(t("Articles kept"), kept.keep, kept.new.keep_limit, keepName);
@@ -599,7 +599,7 @@
     return h("div", { class: "cst-list-head" }, h("h1", {}, episodesTitle(), n ? h("small", {}, String(n)) : null), ...tools);
   }
   async function seen(uid) {
-    try { await call("POST", "/curocast/data/podcasts/" + encodeURIComponent(uid) + "/seen"); cd.toast(t("Done")); await loadSide(); loadEpisodes(); } catch (e) { fail(e); }
+    try { await call("POST", "/curocast/data/podcasts/" + encodeURIComponent(uid) + "/seen"); cd.toast(t("Done"), { level: "quiet" }); await loadSide(); loadEpisodes(); } catch (e) { fail(e); }
   }
 
   const playingNow = (e) => !!player.episode && player.episode.uid === e.uid && !audio.paused;
@@ -716,7 +716,7 @@
     { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => unfollowShow(s) }].filter(Boolean);
   async function unfollowShow(s) {
     if (!(await cd.confirm(t("Stop following %(name)s? Its saved episodes stay, and Tracker keeps it as dropped.", { name: s.title }), { confirmLabel: t("Stop following"), danger: true }))) return;
-    try { await call("DELETE", "/curocast/data/feeds/" + encodeURIComponent(s.uid)); cd.toast(t("No longer followed")); await loadSide(); location.hash = "#/podcasts"; } catch (e) { fail(e); }
+    try { await call("DELETE", "/curocast/data/feeds/" + encodeURIComponent(s.uid)); cd.toast(t("No longer followed"), { level: "quiet" }); await loadSide(); location.hash = "#/podcasts"; } catch (e) { fail(e); }
   }
 
   function episodeItems(e) {

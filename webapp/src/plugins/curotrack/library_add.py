@@ -45,7 +45,7 @@ def _norm(text: str) -> str:
 def _own_row(conn: sqlite3.Connection, c: dict[str, Any]) -> dict[str, Any]:
     kind = db.kind_of(conn, c.get("type") or "book")
     return {"uid": c["uid"], "title": c["title"], "authors": c.get("authors") or [], "year": c.get("year") or "", "kind": kind.name,
-            "icon": kind.icon, "cover": db.cover_url(c), "url": f"/plack?open={c['uid']}"}
+            "icon": kind.icon, "cover": db.cover_url(c, 300), "url": f"/plack?open={c['uid']}"}
 
 
 def own(conn: sqlite3.Connection, q: str, kind: str = "") -> list[dict[str, Any]]:

@@ -249,7 +249,7 @@
             }).then((r) => {
               if (!r.ok) throw new Error(r.status);
               window.ccApi.dispatchChange({ type: "event", action: "move", uid: uid });
-              cd.toast({ message: window.t("Moved this and all future events.") });
+              cd.toast({ message: window.t("Moved this and all future events."), level: "quiet" });
             }).catch(() => cd.toast({ message: window.t("Could not move the later events"), variant: "error" }));
           },
         });

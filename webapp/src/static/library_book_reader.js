@@ -850,7 +850,7 @@ if (root) {
     bookmarks.push(Object.assign({ uid: made.uid }, data));
     bookmarks.sort((a, b) => a.fraction - b.fraction);
     renderBookmarks();
-    cd.toast({ message: window.t("Bookmarked: %(label)s", { label }), title: window.t("Bookmark"), icon: "bookmark" });
+    cd.toast({ message: window.t("Bookmarked: %(label)s", { label }), title: window.t("Bookmark"), icon: "bookmark", level: "quiet" });
   });
 
   // ---- Define ----

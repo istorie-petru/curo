@@ -177,7 +177,7 @@ def _entry_item(c: dict[str, Any], kind: media.Kind, verb_status: str) -> dict[s
     authors = ", ".join(a if isinstance(a, str) else a.get("name", "") for a in (c.get("authors") or []))
     return {"type": "entry", "uid": c["uid"], "title": c["title"] or "Untitled", "sub": " · ".join(x for x in (kind.name, authors, c.get("year") or "") if x),
             "icon": kind.icon, "color": "teal", "tags": [], "space": c.get("space") or "", "updated": c.get("updated_at") or "", "kind": c["type"],
-            "open_url": f"/plack?open={c['uid']}", "cover": db.cover_url(c), "progress": verb_status, "author": authors, "year": c.get("year") or "",
+            "open_url": f"/plack?open={c['uid']}", "cover": db.cover_url(c, 300), "progress": verb_status, "author": authors, "year": c.get("year") or "",
             "status_key": c.get("status") or "", "type_name": kind.name}
 
 
