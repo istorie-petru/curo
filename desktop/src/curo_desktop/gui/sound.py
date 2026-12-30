@@ -33,7 +33,9 @@ from ..music import art, filters, sync  # noqa: E402
 from ..music.library import Library  # noqa: E402
 from ..music.player import Player, PlayerError  # noqa: E402
 from .bell import BellButton, board_of, toast_failures  # noqa: E402
+from .sound_art import MIX_ICONS, Cover, Covers, covers, made_art, mix_art, own_picture  # noqa: E402,F401
 from .sound_filters import FilterButton, filterable  # noqa: E402
+from .sound_playlists import PlaylistEditing  # noqa: E402
 from .widgets import background, esc, flat_button  # noqa: E402
 from .window import scroller, section, vbox  # noqa: E402
 
@@ -42,9 +44,6 @@ PLACES = (("home", "Home", "go-home-symbolic"), ("songs", "Songs", "folder-music
           ("albums", "Albums", "media-optical-symbolic"), ("artists", "Artists", "system-users-symbolic"),
           ("genres", "Genres", "view-grid-symbolic"), ("liked", "Liked Songs", "emote-love-symbolic"))
 CSS = """
-.cover { border-radius: 8px; }
-.cover-small { border-radius: 4px; }
-picture.cover.round { border-radius: 9999px; }
 .album-card { padding: 6px; border-radius: 12px; }
 .album-card:hover { background: alpha(currentColor, 0.06); }
 .player-bar { padding: 8px 14px; border-top: 1px solid alpha(currentColor, 0.1); }
@@ -61,7 +60,10 @@ picture.cover.round { border-radius: 9999px; }
 .big-play image { -gtk-icon-size: 22px; }
 .mosaic { border-radius: 12px; }
 .on-art { color: white; opacity: 0.92; }
-.link-like { padding: 0 2px; min-height: 0; font-weight: 700; }
+.link-like { padding: 0 2px; min-height: 0; font-weight: 700; background: none; box-shadow: none; }
+.link-like:hover label, label.links > link:hover, label.links link:hover { text-decoration-line: underline; }
+.link-like:hover { background: none; }
+label.links > link, label.links link { color: inherit; text-decoration-line: none; }
 .calm-list > row, .song-list > row { border-radius: 8px; padding: 4px 8px; margin: 1px 0; }
 .calm-list > row:hover, .song-list > row:hover { background: alpha(currentColor, 0.05); }
 .calm-list > row:selected, .song-list > row:selected { background: alpha(@accent_bg_color, 0.22); }
@@ -88,92 +90,6 @@ row:hover .hover-only, .hover-only:focus, .hover-only:checked, .hover-only.liked
 .full-lyrics .lyric.now { opacity: 1; transform: none; }
 .full-lyrics .lyric.plain { font-size: 1.3em; font-weight: 500; opacity: 0.9; transform: none; }
 """
-
-
-MIX_COLOURS = ["#7c5cff", "#14b8a6", "#ff7a59", "#4f46e5", "#f59e0b", "#d946ef", "#38bdf8", "#22c55e", "#f43f5e"]
-MIX_ICONS = {"on-repeat": "media-playlist-repeat-symbolic", "recently-played": "document-open-recent-symbolic",
-             "most-played": "starred-symbolic", "favourites": "emote-love-symbolic"}
-
-
-class MadeArt(Gtk.Widget):
-    """A playlist's or mix's picture when it has no four album covers (the web's): three colours from its name blended as
-    soft shapes."""
-
-    def __init__(self, name: str, size: int):
-        super().__init__(width_request=size, height_request=size, halign=Gtk.Align.START, valign=Gtk.Align.CENTER)
-        import zlib
-
-        n = zlib.crc32(name.encode())
-        k = len(MIX_COLOURS)
-        one, two, three = n % k, (n % k + 1 + (n >> 5) % (k - 1)) % k, (n >> 9) % k
-        self.colours = [MIX_COLOURS[one], MIX_COLOURS[two], MIX_COLOURS[three]]
-        self.shape = (n >> 11) % 4
-
-    def do_snapshot(self, snapshot) -> None:
-        from gi.repository import Gsk
-
-        w, h = self.get_width(), self.get_height()
-        rect = Graphene.Rect().init(0, 0, w, h)
-        clip = Gsk.RoundedRect()
-        clip.init_from_rect(rect, 12)
-        snapshot.push_rounded_clip(clip)
-        a, b, c = (Gdk.RGBA() for _ in range(3))
-        a.parse(self.colours[0]), b.parse(self.colours[1]), c.parse(self.colours[2])
-        snapshot.append_color(a, rect)
-        spots = [((0.85, 0.15, 0.75), b), ((0.1, 0.95, 0.65), c)] if self.shape % 2 == 0 else [((0.15, 0.2, 0.7), b), ((0.9, 0.85, 0.7), c)]
-        for (x, y, r), col in spots:
-            col.alpha = 0.85
-            circle = Gsk.RoundedRect()
-            circle.init_from_rect(Graphene.Rect().init(x * w - r * w, y * h - r * h, 2 * r * w, 2 * r * h), r * w)
-            snapshot.push_rounded_clip(circle)
-            snapshot.append_color(col, Graphene.Rect().init(0, 0, w, h))
-            snapshot.pop()
-        snapshot.pop()
-
-
-def made_art(name: str, size: int, icon: str = "") -> Gtk.Widget:
-    over = Gtk.Overlay(child=MadeArt(name, size), halign=Gtk.Align.START, valign=Gtk.Align.CENTER)
-    over.add_overlay(Gtk.Image(icon_name=icon or "starred-symbolic", pixel_size=max(16, size // 4), css_classes=["on-art"],
-                               halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER))
-    return over
-
-
-def collection_art(tracks: list[dict[str, Any]], size: int, name: str, icon: str = "", made: bool = False) -> Gtk.Widget:
-    """Four of its albums' covers in a grid; with fewer than four albums (or always, for tops and liked songs), made art."""
-    firsts, seen = [], set()
-    for t in tracks:
-        k = art.album_key(t)
-        if (t.get("path") or t.get("server_id")) and k not in seen:  # a song that streams has its cover on the server
-            seen.add(k)
-            firsts.append(t)
-        if len(firsts) == 4:
-            break
-    if made or len(firsts) < 4:
-        return made_art(name, size, icon)
-    grid = Gtk.Grid(css_classes=["mosaic"], overflow=Gtk.Overflow.HIDDEN, halign=Gtk.Align.START, valign=Gtk.Align.CENTER)
-    for i, t in enumerate(firsts):
-        c = Cover(t, size // 2)
-        c.set_css_classes([])
-        grid.attach(c, i % 2, i // 2, 1, 1)
-    return grid
-
-
-def own_picture(under: Gtk.Widget, uid: str, stamp: str, size: int) -> Gtk.Widget:
-    over = Gtk.Overlay(child=under, halign=Gtk.Align.START, valign=Gtk.Align.CENTER)
-    shown = Gtk.Picture(width_request=size, height_request=size, can_shrink=True, content_fit=Gtk.ContentFit.COVER,
-                        css_classes=["cover"], visible=False)
-    over.add_overlay(shown)
-
-    def got(path) -> bool:
-        if path:
-            shown.set_filename(str(path))
-            shown.set_visible(True)
-        return False
-
-    import threading
-
-    threading.Thread(target=lambda: GLib.idle_add(got, art.playlist_picture(uid, stamp)), name="sound-playlist-picture", daemon=True).start()
-    return over
 
 
 class Blurred(Gtk.Widget):
@@ -237,120 +153,6 @@ def matches(t: dict[str, Any], query: str) -> bool:
     return True
 
 
-class Covers:
-    """One worker for every cover on screen, newest asks first (what was just scrolled to), pictures kept in memory by
-    album. A thread per cover made thousands of threads on a big library (István, 2026-12-24: "it is very slow")."""
-
-    def __init__(self) -> None:
-        import collections
-        import threading
-
-        self.asks: collections.deque = collections.deque()
-        self.ready = threading.Event()
-        self.textures: collections.OrderedDict = collections.OrderedDict()
-        threading.Thread(target=self.work, name="sound-covers", daemon=True).start()
-
-    def forget(self) -> None:
-        self.textures.clear()
-
-    def ask(self, widget: "Cover", track: dict[str, Any], size: int) -> None:
-        key = (art.album_key(track), 128 if size <= 128 else 256 if size <= 256 else 512)
-        widget.want = key
-        if key in self.textures:
-            self.textures.move_to_end(key)
-            widget.set_content_fit(Gtk.ContentFit.COVER)
-            widget.set_paintable(self.textures[key])
-            return
-        self.asks.append((key, dict(track), size, widget))
-        if len(self.asks) > 400:  # long scrolled past: never drawn
-            self.asks.popleft()
-        self.ready.set()
-
-    def work(self) -> None:
-        import os
-        import threading
-
-        try:
-            os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 10)
-        except (AttributeError, OSError):
-            pass
-        while True:
-            self.ready.wait()
-            try:
-                key, track, size, widget = self.asks.pop()
-            except IndexError:
-                self.ready.clear()
-                continue
-            if widget.want != key:
-                continue  # the row shows another song now
-            try:
-                path = art.cover(track, size)
-            except Exception:  # noqa: BLE001
-                path = None
-            if path:
-                GLib.idle_add(self.show, key, str(path), widget)
-
-    def show(self, key, path: str, widget: "Cover") -> bool:
-        tex = self.textures.get(key)
-        if tex is None:
-            try:
-                tex = Gdk.Texture.new_from_filename(path)
-            except GLib.Error:
-                return False
-            self.textures[key] = tex
-            while len(self.textures) > 500:
-                self.textures.popitem(last=False)
-        if widget.want == key:
-            widget.set_content_fit(Gtk.ContentFit.COVER)
-            widget.set_paintable(tex)
-        return False
-
-
-COVERS: Covers | None = None
-
-
-class Cover(Gtk.Picture):
-    """A song's or album's cover at a size; a music note until it is there."""
-
-    def __init__(self, track: dict[str, Any] | None, size: int):
-        super().__init__(width_request=size, height_request=size, can_shrink=True, content_fit=Gtk.ContentFit.COVER,
-                         css_classes=["cover" if size > 56 else "cover-small", "card"], hexpand=False, vexpand=False,
-                         halign=Gtk.Align.START, valign=Gtk.Align.CENTER)
-        self.size = size
-        self.want = None
-        self.set_track(track)
-
-    def do_measure(self, orientation, for_size):  # always its own size, whatever the picture's
-        return self.size, self.size, -1, -1
-
-    def do_snapshot(self, snapshot) -> None:
-        if not self.has_css_class("round"):
-            return Gtk.Picture.do_snapshot(self, snapshot)
-        from gi.repository import Gsk
-
-        w, h = self.get_width(), self.get_height()
-        clip = Gsk.RoundedRect()
-        clip.init_from_rect(Graphene.Rect().init(0, 0, w, h), min(w, h) / 2)
-        snapshot.push_rounded_clip(clip)  # an artist's picture is a circle
-        tint = Gdk.RGBA()
-        tint.parse("rgba(127,127,127,0.16)")
-        snapshot.append_color(tint, Graphene.Rect().init(0, 0, w, h))
-        Gtk.Picture.do_snapshot(self, snapshot)
-        snapshot.pop()
-
-    def set_track(self, track: dict[str, Any] | None) -> None:
-        global COVERS
-        self.want = None
-        self.set_content_fit(Gtk.ContentFit.SCALE_DOWN)  # the note stays small until the cover comes
-        self.set_paintable(Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).lookup_icon(
-            "folder-music-symbolic", None, max(16, self.size // 3), 1, Gtk.TextDirection.NONE, 0))
-        if not track or not track.get("path"):
-            return
-        if COVERS is None:
-            COVERS = Covers()
-        COVERS.ask(self, track, self.size)
-
-
 def recycled(n: int, setup: Callable[[], Gtk.Widget], bind: Callable[[Gtk.Widget, int], None],
              activate: Callable[[int], None] | None, grid: bool = False,
              picked: Callable[[list[int], Callable[[], None]], None] | None = None) -> Gtk.Widget:
@@ -385,7 +187,7 @@ def recycled(n: int, setup: Callable[[], Gtk.Widget], bind: Callable[[Gtk.Widget
 LONG = 120  # rows past which a list is made as it scrolls
 
 
-class SoundWindow(Adw.ApplicationWindow):
+class SoundWindow(PlaylistEditing, Adw.ApplicationWindow):
     def __init__(self, app: "SoundApp"):
         super().__init__(application=app, title="Music", default_width=1180, default_height=780,
                          width_request=360, height_request=480)
@@ -610,15 +412,15 @@ class SoundWindow(Adw.ApplicationWindow):
                 return self.page("Liked Songs", Adw.StatusPage(
                     icon_name="emote-love-symbolic", title="No Liked Songs", vexpand=True),
                     search=False)
-            return self.page("Liked Songs", self.song_list(liked, heading="Liked Songs", kind="Playlist", icon="emote-love-symbolic",
-                                                           made=True))
+            return self.page("Liked Songs", self.song_list(liked, heading="Liked Songs", kind="Playlist",
+                                                           art_=made_art("Liked Songs", 200, "emote-love-symbolic", liked=True)))
         if key.startswith("playlist:"):
             uid = key.split(":", 1)[1]
             p = next((x for x in sync.playlists() if x["uid"] == uid), {"name": "Playlist", "tracks": []})
             songs = self.kept(self.lib.by_rel(p.get("tracks") or [], missing=config.load().sound_show_missing))
             return self.page(p.get("name") or "Playlist", self.song_list(songs, heading=p.get("name"), playlist=uid, kind="Playlist",
                                                                          description=p.get("description") or "",
-                                                                         icon="view-list-bullet-symbolic", picture=p.get("picture") or ""))
+                                                                         picture=p.get("picture") or ""))
         return self.page("Home", self.home())
 
     def search(self, text: str) -> None:
@@ -739,7 +541,7 @@ class SoundWindow(Adw.ApplicationWindow):
                 if not songs:
                     continue
                 card = vbox(6, css_classes=["album-card"], width_request=188, halign=Gtk.Align.START)
-                card.append(Cover(songs[0], 176))
+                card.append(mix_art(songs, 176, m["name"], m.get("key", "")))  # the web's picture for it, not a song's cover
                 card.append(Gtk.Label(label=m["name"], xalign=0, ellipsize=3, css_classes=["heading"]))
                 card.append(Gtk.Label(label=f"{len(songs)} song" + ("" if len(songs) == 1 else "s"), xalign=0, css_classes=["dim-label", "caption"]))
                 click = Gtk.GestureClick()
@@ -762,8 +564,8 @@ class SoundWindow(Adw.ApplicationWindow):
     # lists -----------------------------------------------------------------------------------------------------------
 
     def song_list(self, tracks: list[dict[str, Any]], heading: str | None = None, album: dict | None = None,
-                  playlist: str | None = None, kind: str = "", icon: str = "", made: bool = False, description: str = "",
-                  picture: str = "") -> Gtk.Widget:
+                  playlist: str | None = None, kind: str = "", description: str = "", picture: str = "",
+                  art_: Gtk.Widget | None = None) -> Gtk.Widget:
         self.listed = tracks
         col = vbox(18, margin_top=18, margin_bottom=32, margin_start=18, margin_end=18)
         if album or heading:
@@ -776,8 +578,10 @@ class SoundWindow(Adw.ApplicationWindow):
                 kind = "Single" if len(tracks) <= 3 else "Album"
                 title = album.get("album") or ""
             else:
-                pic = collection_art(tracks, 200, heading or "", icon, made)
-                if playlist and picture:  # the playlist's own picture, set on the web: over the made art once it's here
+                # as the web's: a mix's or Liked Songs' own picture, else the first song's cover
+                first = next((t for t in tracks if not t.get("missing")), None)
+                pic = art_ or Cover(first, 200)
+                if playlist and picture:  # the playlist's own picture, set on the web or here: over the cover once it's here
                     pic = own_picture(pic, playlist, picture, 200)
                 sub = []
                 title = heading or ""
@@ -878,8 +682,10 @@ class SoundWindow(Adw.ApplicationWindow):
         add.set_create_popup_func(lambda b: self.fill_add_menu(b))
         bar.append(add)
         self.pick_playlist_only = [
+            button("go-top-symbolic", "Move to Top", lambda: self.move_picked(-(1 << 30))),
             button("go-up-symbolic", "Move Up", lambda: self.move_picked(-1)),
             button("go-down-symbolic", "Move Down", lambda: self.move_picked(1)),
+            button("go-bottom-symbolic", "Move to Bottom", lambda: self.move_picked(1 << 30)),
             button("list-remove-symbolic", "Remove From This Playlist", lambda: self.remove_picked()),
         ]
         rev = Gtk.Revealer(child=bar, transition_type=Gtk.RevealerTransitionType.SLIDE_UP, reveal_child=False,
@@ -914,55 +720,6 @@ class SoundWindow(Adw.ApplicationWindow):
                 w.drop_pages(*[k for k in ("liked", "home") if k != self.place])
         self.toast(f"Liked {len(tracks)} songs")
         self.unpick()
-
-    def move_picked(self, step: int) -> None:
-        _t, idx, uid, _c = self.pick
-        if not idx or not uid:
-            return
-        self.move_in_playlist(uid, idx, idx[0] - 1 if step < 0 else idx[-1] + 2, keep_picked=True)
-
-    def remove_picked(self) -> None:
-        _t, idx, uid, _c = self.pick
-        p = next((x for x in sync.playlists() if x["uid"] == uid), None)
-        if not p:
-            return
-        rels = list(p.get("tracks") or [])
-        sync.change_playlist(uid, tracks=[r for j, r in enumerate(rels) if j not in set(idx)])
-        self.app.kick_sync()
-        self.pick_bar.set_reveal_child(False)
-        self.playlist_changed(uid)
-        self.toast(f"Removed {len(idx)} songs from {p.get('name') or 'the playlist'}")
-
-    def move_in_playlist(self, uid: str, idx: list[int], target: int, keep_picked: bool = False) -> None:
-        """Moves the songs at `idx` (in the playlist's order) to stand before `target`; saved through the service."""
-        p = next((x for x in sync.playlists() if x["uid"] == uid), None)
-        if not p:
-            return
-        rels = list(p.get("tracks") or [])
-        chosen = set(i for i in idx if 0 <= i < len(rels))
-        target = max(0, min(len(rels), target))
-        moving = [rels[i] for i in sorted(chosen)]
-        rest = [r for j, r in enumerate(rels) if j not in chosen]
-        at = sum(1 for j in range(target) if j not in chosen)
-        new = rest[:at] + moving + rest[at:]
-        if new == rels:
-            return
-        sync.change_playlist(uid, tracks=new)
-        self.app.kick_sync()
-        self.playlist_changed(uid, picked=list(range(at, at + len(moving))) if keep_picked else None)
-
-    def playlist_changed(self, uid: str, picked: list[int] | None = None) -> None:
-        for w in self.app.get_windows():
-            if isinstance(w, SoundWindow):
-                w.drop_pages("playlist:" + uid, "home")
-        if self.place == "playlist:" + uid:
-            adj = self.scroll_of()
-            at = adj.get_value() if adj else 0
-            self.nav.replace([self.kept_page(self.place)])
-            if adj is not None:
-                GLib.idle_add(lambda: (self.scroll_of() and self.scroll_of().set_value(at), False)[1])  # stays where it was
-            if picked:
-                GLib.idle_add(lambda: (self.repick(picked), False)[1])
 
     def scroll_of(self) -> Gtk.Adjustment | None:
         page = self.nav.get_visible_page()
@@ -1020,7 +777,8 @@ class SoundWindow(Adw.ApplicationWindow):
         row.append(row.cover)
         text = vbox(2, hexpand=True, valign=Gtk.Align.CENTER)
         row.title = Gtk.Label(xalign=0, ellipsize=3)
-        row.sub = Gtk.Label(xalign=0, ellipsize=3, css_classes=["dim-label", "caption"])
+        row.sub = Gtk.Label(xalign=0, ellipsize=3, use_markup=True, css_classes=["dim-label", "caption", "links"])
+        row.sub.connect("activate-link", lambda _l, uri: self.follow(row.track, uri))
         text.append(row.title)
         text.append(row.sub)
         row.append(text)
@@ -1051,7 +809,7 @@ class SoundWindow(Adw.ApplicationWindow):
         row.track, row.index, row.playlist, row.tracks = t, i, playlist, tracks
         row.cover.set_track(t)
         row.title.set_label(t.get("title") or "")
-        sub = " · ".join(x for x in (t.get("artist"), t.get("album")) if x)
+        sub = self.sub_links(t)
         row.sub.set_label(sub)
         row.sub.set_visible(bool(sub))  # one line sits in the middle of the row, beside the cover
         row.time.set_label("" if t.get("missing") else clock(t.get("duration") or 0))
@@ -1074,11 +832,11 @@ class SoundWindow(Adw.ApplicationWindow):
             b.append(Cover(t, 32))
         words = vbox(1, hexpand=True, valign=Gtk.Align.CENTER)
         words.append(Gtk.Label(label=t.get("title") or "", xalign=0, ellipsize=3))
-        sub = t.get("artist") or ""
-        if not number and t.get("album"):
-            sub += " · " + t["album"]
+        sub = self.sub_links(t, album=not number)
         if sub:
-            words.append(Gtk.Label(label=sub, xalign=0, ellipsize=3, css_classes=["dim-label", "caption"]))
+            line = Gtk.Label(label=sub, use_markup=True, xalign=0, ellipsize=3, css_classes=["dim-label", "caption", "links"])
+            line.connect("activate-link", lambda _l, uri: self.follow(t, uri))
+            words.append(line)
         b.append(words)
         b.append(Gtk.Label(label="" if t.get("missing") else clock(t.get("duration") or 0), css_classes=["grey"]))
         b.append(self.heart(t))
@@ -1092,6 +850,28 @@ class SoundWindow(Adw.ApplicationWindow):
             self.context(r, lambda: self.song_context(t, playlist, i))
         r.set_child(b)
         return r
+
+    @staticmethod
+    def sub_links(t: dict[str, Any], album: bool = True) -> str:
+        """A song's artist and album under its title as links, as the web's rows (underlined when the pointer is on them)."""
+        if t.get("missing"):
+            return esc(" · ".join(x for x in (t.get("artist"), t.get("album") if album else "") if x))
+        bits = []
+        if t.get("artist"):
+            bits.append(f'<a href="artist" title="Go to Artist">{esc(t["artist"])}</a>')
+        if album and t.get("album"):
+            bits.append(f'<a href="album" title="Go to Album">{esc(t["album"])}</a>')
+        return " · ".join(bits)
+
+    def follow(self, t: dict[str, Any], uri: str) -> bool:
+        if uri == "artist":
+            self.open_artist(t.get("artist") or who(t))
+        elif uri == "album":
+            self.open_album({"artist": who(t), "album": t.get("album") or ""})
+        return True
+
+    def face(self, name: str, row: dict[str, Any] | None = None) -> dict[str, Any]:
+        return face_card(self.lib, name, row)
 
     def can_edit(self, t: dict[str, Any]) -> bool:
         """Only a song of the synced Music folder that Curo has: the edit is written by the server (SD-8)."""
@@ -1187,10 +967,14 @@ class SoundWindow(Adw.ApplicationWindow):
         if playlist and self.editable(playlist):
             act("up", lambda: self.move_in_playlist(playlist, [index], index - 1))
             act("down", lambda: self.move_in_playlist(playlist, [index], index + 2))
+            act("top", lambda: self.move_in_playlist(playlist, [index], 0))
+            act("bottom", lambda: self.move_in_playlist(playlist, [index], 1 << 30))
             act("drop", lambda: self.drop_from_playlist(playlist, index))
             d = Gio.Menu()
             d.append("Move Up", "song.up")
             d.append("Move Down", "song.down")
+            d.append("Move to Top", "song.top")
+            d.append("Move to Bottom", "song.bottom")
             d.append("Remove From This Playlist", "song.drop")
             menu.append_section(None, d)
         return menu, group
@@ -1260,8 +1044,10 @@ class SoundWindow(Adw.ApplicationWindow):
             act("artist", lambda: self.open_artist(artist))
             last.append("Go to Artist", "many.artist")
         if playlist and self.editable(playlist):
-            act("rename", lambda: self.rename_playlist(playlist))
-            last.append("Rename…", "many.rename")
+            act("rename", lambda: self.edit_playlist(playlist))
+            last.append("Edit Details…", "many.rename")
+            act("delete", lambda: self.delete_playlist(playlist))
+            last.append("Delete Playlist", "many.delete")
         if last.get_n_items():
             menu.append_section(None, last)
         return menu, group, "many"
@@ -1311,10 +1097,7 @@ class SoundWindow(Adw.ApplicationWindow):
 
         def setup() -> Gtk.Widget:
             card = vbox(6, width_request=176, halign=Gtk.Align.CENTER)
-            card.cover = Cover(None, 176)
-            if round_:
-                card.cover.add_css_class("round")
-                card.cover.remove_css_class("card")  # its square background would show round the circle
+            card.cover = Cover(None, 176, round_=round_)
             card.name = Gtk.Label(xalign=0.5 if round_ else 0, ellipsize=3, max_width_chars=16, css_classes=["heading"])
             card.sub = Gtk.Label(xalign=0.5 if round_ else 0, ellipsize=3, max_width_chars=16, css_classes=["dim-label", "caption"])
             for w in (card.cover, card.name, card.sub):
@@ -1343,7 +1126,7 @@ class SoundWindow(Adw.ApplicationWindow):
 
     def artist_grid(self, artists: list[dict[str, Any]]) -> Gtk.Widget:
         many = lambda n, w: f"{n} {w}" + ("" if n == 1 else "s")  # noqa: E731
-        return self.tiles(artists, lambda a: art.artist_card(a["artist"], a.get("path"), album_firsts(a), a.get("server_id")), lambda a: a["artist"],
+        return self.tiles(artists, lambda a: self.face(a["artist"], a), lambda a: a["artist"],
                           lambda a: many(a["albums"], "album") if a.get("albums") else many(a["tracks"], "song"),
                           lambda a: self.open_artist(a["artist"]), round_=True, empty=("system-users-symbolic", "No Artists"),
                           menu_of=lambda a: self.many_menu(lambda: self.artist_songs(a["artist"])))
@@ -1395,7 +1178,7 @@ class SoundWindow(Adw.ApplicationWindow):
         self.nav.push(self.page(a["album"], self.song_list(tracks, album=a), search=False))
 
     def head(self, pic: Gtk.Widget, kind: str, title: str, line: str, tracks: list[dict[str, Any]], description: str = "",
-             playlist: str | None = None, artist_link: str | None = None) -> Gtk.Widget:
+             playlist: str | None = None, artist_link: str | None = None, artist: str | None = None) -> Gtk.Widget:
         """The top of an album, playlist, mix, genre or artist, as the web's: the picture, what it is, the name big, a line
         of facts, then Play, Shuffle and ⋯."""
         top = Gtk.Box(spacing=24, margin_bottom=6)
@@ -1408,7 +1191,8 @@ class SoundWindow(Adw.ApplicationWindow):
             info.append(Gtk.Label(label=description, xalign=0, wrap=True, css_classes=["dim-label"]))
         facts = Gtk.Box(spacing=6)
         if artist_link:
-            link = Gtk.Button(label=artist_link, css_classes=["flat", "link-like"])
+            link = Gtk.Button(label=artist_link, css_classes=["flat", "link-like"], tooltip_text="Go to Artist")
+            link.set_cursor(Gdk.Cursor.new_from_name("pointer"))
             link.connect("clicked", lambda _b: self.open_artist(artist_link))
             facts.append(link)
             line = line.split(" · ", 1)[1] if " · " in line else ""
@@ -1424,52 +1208,56 @@ class SoundWindow(Adw.ApplicationWindow):
         shuffle.connect("clicked", lambda _b: self.play(__import__("random").sample(tracks, len(tracks)), 0))
         buttons.append(shuffle)
         more = Gtk.MenuButton(icon_name="view-more-symbolic", tooltip_text="More", css_classes=["flat", "circular"])
-        more.set_create_popup_func(lambda b: self.fill_head_menu(b, tracks, playlist))
+        more.set_create_popup_func(lambda b: self.fill_head_menu(b, tracks, playlist, artist))
         buttons.append(more)
         info.append(buttons)
         top.append(info)
         return top
 
-    def fill_head_menu(self, b: Gtk.MenuButton, tracks: list[dict[str, Any]], playlist: str | None) -> None:
+    def fill_head_menu(self, b: Gtk.MenuButton, tracks: list[dict[str, Any]], playlist: str | None, artist: str | None = None) -> None:
         group, menu = Gio.SimpleActionGroup(), Gio.Menu()
 
-        def act(name: str, label: str, fn: Callable[[], None]) -> None:
+        def act(name: str, label: str, fn: Callable[[], None], into: Gio.Menu | None = None) -> None:
             a = Gio.SimpleAction(name=name)
             a.connect("activate", lambda *_x: fn())
             group.add_action(a)
-            menu.append(label, "head." + name)
+            (into if into is not None else menu).append(label, "head." + name)
 
-        act("next", "Play Next", lambda: (self.player.play_next(tracks), self.toast(f"{len(tracks)} songs play next")))
-        act("queue", "Add to Queue", lambda: (self.player.enqueue(tracks), self.toast(f"{len(tracks)} songs added to the queue")))
-        act("copy", "Save as a New Playlist…", lambda: self.new_playlist(tracks))
+        play = Gio.Menu()
+        act("next", "Play Next", lambda: (self.player.play_next(tracks), self.toast(f"{len(tracks)} songs play next")), play)
+        act("queue", "Add to Queue", lambda: (self.player.enqueue(tracks), self.toast(f"{len(tracks)} songs added to the queue")), play)
+        act("copy", "Save as a New Playlist…", lambda: self.new_playlist(tracks), play)
+        menu.append_section(None, play)
         if playlist and self.editable(playlist):
-            act("rename", "Rename…", lambda: self.rename_playlist(playlist))
+            p = next((x for x in sync.playlists() if x["uid"] == playlist), {})
+            edit = Gio.Menu()
+            act("details", "Edit Details…", lambda: self.edit_playlist(playlist), edit)
+            if not sync.local_mode():  # pictures live on Curo, as the web sets them (from the ⋯ menu, never a row of a window)
+                act("picture", "Choose Picture…", lambda: self.choose_picture(playlist=playlist), edit)
+                if p.get("picture"):
+                    act("unpicture", "Remove Picture", lambda: self.send_picture(None, playlist=playlist), edit)
+            menu.append_section(None, edit)
+            order = Gio.Menu()
+            for key, label in (("title", "Title"), ("artist", "Artist"), ("album", "Album"), ("added", "Recently Added")):
+                act("sort-" + key, label, lambda key=key: self.sort_playlist(playlist, key), order)
+            tidy = Gio.Menu()
+            tidy.append_submenu("Sort By", order)
+            rels = p.get("tracks") or []
+            if len(set(rels)) < len(rels):
+                act("doubles", "Remove Duplicates", lambda: self.drop_doubles(playlist), tidy)
+            menu.append_section(None, tidy)
+            end = Gio.Menu()
+            act("delete", "Delete Playlist", lambda: self.delete_playlist(playlist), end)
+            menu.append_section(None, end)
+        if artist and not sync.local_mode():
+            face = Gio.Menu()
+            act("picture", "Choose Picture…", lambda: self.choose_picture(artist=artist), face)
+            card = self.face(artist)
+            if card.get("version") and art.LOCAL_FACES.get(artist) != "":
+                act("unpicture", "Remove Picture", lambda: self.send_picture(None, artist=artist), face)
+            menu.append_section(None, face)
         b.set_menu_model(menu)
         b.insert_action_group("head", group)
-
-    def rename_playlist(self, uid: str) -> None:
-        p = next((x for x in sync.playlists() if x["uid"] == uid), None)
-        if not p:
-            return
-        d = Adw.AlertDialog(heading="Rename Playlist", close_response="cancel", default_response="save")
-        entry = Adw.EntryRow(title="Name", text=p.get("name") or "")
-        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        lb.append(entry)
-        d.set_extra_child(lb)
-        d.add_response("cancel", "Cancel")
-        d.add_response("save", "Rename")
-        d.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
-
-        def answered(_d, r: str) -> None:
-            name = entry.get_text().strip()
-            if r == "save" and name:
-                sync.change_playlist(uid, name=name)
-                self.app.kick_sync()
-                self.fill_places()
-                self.playlist_changed(uid)
-
-        d.connect("response", answered)
-        d.present(self)
 
     def open_artist(self, name: str) -> None:
         """An artist, as the web's: the round picture and name, Play and Shuffle, Popular (most played, from Curo), then
@@ -1479,10 +1267,7 @@ class SoundWindow(Adw.ApplicationWindow):
         mine = [t for t in tracks if who(t) == name]
         found = self.lib.artists()
         row = next((a for a in found if a["artist"] == name), {"artist": name, "path": (mine or tracks or [{}])[0].get("path")})
-        pic = Cover(None, 200)
-        pic.add_css_class("round")
-        pic.remove_css_class("card")
-        pic.set_track(art.artist_card(name, row.get("path"), album_firsts(row), row.get("server_id")))
+        pic = Cover(self.face(name, row), 200, round_=True)
         groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
         for t in tracks:
             if t.get("album"):
@@ -1499,7 +1284,7 @@ class SoundWindow(Adw.ApplicationWindow):
         plays = sum(int(t.get("plays") or 0) for t in tracks)
         if plays:
             bits.append(f"{plays} plays")
-        col.append(self.head(pic, "Artist", name, " · ".join(bits), tracks))
+        col.append(self.head(pic, "Artist", name, " · ".join(bits), tracks, artist=name))
         popular = sorted((t for t in tracks if t.get("plays")), key=lambda t: -int(t.get("plays") or 0))[:5] or tracks[:5]
         if popular:
             lb = section(col, "Popular" if popular[0].get("plays") else "Songs",
@@ -1509,8 +1294,8 @@ class SoundWindow(Adw.ApplicationWindow):
                 lb.append(self.song_row(t, popular, i))
             if len(tracks) > len(popular):
                 every = Gtk.Button(label=f"All {len(tracks)} Songs", css_classes=["flat"], halign=Gtk.Align.START)
-                every.connect("clicked", lambda _b: self.nav.push(self.page(name, self.song_list(tracks, heading=name, kind="Artist",
-                                                                                                    icon="avatar-default-symbolic"), search=False)))
+                every.connect("clicked", lambda _b: self.nav.push(self.page(name, self.song_list(
+                    tracks, heading=name, kind="Artist", art_=Cover(self.face(name, row), 200, round_=True)), search=False)))
                 col.append(every)
         for title, items in (("Albums", albums), ("Singles and EPs", singles), ("Appears On", others)):
             if items:
@@ -1519,63 +1304,13 @@ class SoundWindow(Adw.ApplicationWindow):
 
     def open_mix(self, m: dict[str, Any]) -> None:
         songs = self.lib.by_rel(m["tracks"])
-        top = m.get("key", "").startswith("top")
-        self.nav.push(self.page(m["name"], self.song_list(songs, heading=m["name"], kind="Mix", made=top,
-                                                         icon="trophy-symbolic" if top else MIX_ICONS.get(m.get("key", ""), "starred-symbolic")),
-                                search=False))
+        self.nav.push(self.page(m["name"], self.song_list(songs, heading=m["name"], kind="From Your Listening",
+                                                         art_=mix_art(songs, 200, m["name"], m.get("key", ""))), search=False))
 
     def open_genre(self, name: str) -> None:
         tracks = [t for t in self.lib.where("genre != ''")
                   if name.casefold() in {x.strip().casefold() for x in t["genre"].replace(",", ";").split(";")}]
-        self.nav.push(self.page(name, self.song_list(tracks, heading=name, kind="Genre", icon="view-grid-symbolic"), search=False))
-
-    # playlists -------------------------------------------------------------------------------------------------------
-
-    def new_playlist(self, tracks: list[dict[str, Any]] | None = None) -> None:
-        d = Adw.AlertDialog(heading="New Playlist", close_response="cancel", default_response="make")
-        entry = Adw.EntryRow(title="Name")
-        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        lb.append(entry)
-        d.set_extra_child(lb)
-        d.add_response("cancel", "Cancel")
-        d.add_response("make", "Create")
-        d.set_response_appearance("make", Adw.ResponseAppearance.SUGGESTED)
-        d.set_response_enabled("make", False)
-        entry.connect("changed", lambda e: d.set_response_enabled("make", bool(e.get_text().strip())))
-        entry.connect("entry-activated", lambda e: e.get_text().strip() and (d.response("make"), d.close()))
-
-        def answered(_d, response: str) -> None:
-            if response != "make":
-                return
-            name = entry.get_text().strip()
-            uid = sync.new_playlist(name, [p for p in (sync.rel(t) for t in tracks or []) if p])
-            self.app.kick_sync()
-            self.fill_places()
-            self.toast("Playlist made: " + name)
-            if not tracks:
-                self.go("playlist:" + uid)
-
-        d.connect("response", answered)
-        d.present(self)
-
-    def add_to_playlist(self, p: dict[str, Any], tracks: list[dict[str, Any]]) -> None:
-        rels = [r for r in (sync.rel(t) for t in tracks) if r]
-        sync.change_playlist(p["uid"], tracks=(p.get("tracks") or []) + rels)
-        self.app.kick_sync()
-        self.playlist_changed(p["uid"])
-        self.toast(f"Added to {p.get('name') or 'the playlist'}")
-
-    def drop_from_playlist(self, uid: str, index: int) -> None:
-        p = next((x for x in sync.playlists() if x["uid"] == uid), None)
-        if not p:
-            return
-        tracks = list(p.get("tracks") or [])
-        if not 0 <= index < len(tracks):
-            return
-        del tracks[index]  # by place: the same song twice in a playlist loses only this one
-        sync.change_playlist(uid, tracks=tracks)
-        self.app.kick_sync()
-        self.playlist_changed(uid)
+        self.nav.push(self.page(name, self.song_list(tracks, heading=name, kind="Genre"), search=False))
 
     # playing -----------------------------------------------------------------------------------------------------------
 
@@ -1965,6 +1700,26 @@ class SoundWindow(Adw.ApplicationWindow):
         return False
 
 
+FACE_ORDER = "plays DESC, added DESC, COALESCE(NULLIF(server_path, ''), path)"
+
+
+def face_card(lib: Library, name: str, row: dict[str, Any] | None = None) -> dict[str, Any]:
+    """An artist's face, the one rule of the web and the phone (István, 2026-12-26): their own picture, else the cover of
+    their most played song on their own records (else on anyone's), then the newest added, then by path."""
+    row = row or {}
+    own = lib.where("COALESCE(NULLIF(albumartist, ''), artist) = ?", (name,), order=FACE_ORDER)
+    picked = (own or lib.where("artist = ?", (name,), order=FACE_ORDER))[:8]
+    candidates = [{"path": t.get("path") or "", "server_id": t.get("server_id")} for t in picked]
+    first = next((t["path"] for t in picked if t.get("path")), row.get("path"))
+    card = art.artist_card(name, first, candidates, row.get("server_id"), sync.artist_pictures().get(name))
+    here = art.LOCAL_FACES.get(name)
+    if here == "":  # removed here: their covers until the server's answer says so too
+        card["picture"], card["version"] = None, None
+    elif here:  # chosen here: shown at once, before the server's answer and the synced artist.jpg have it
+        card["version"] = here
+    return card
+
+
 def album_firsts(a: dict[str, Any]) -> list[str]:
     """One song from each of an artist's folders (albums), at most eight: where their picture may come from."""
     seen, out = set(), []
@@ -2152,7 +1907,7 @@ class SoundApp(Adw.Application):
             except (AttributeError, OSError):
                 pass
             made = art.warm(albums, stop=lambda: self.lib.gen != gen)
-            return made + art.warm([art.artist_card(a["artist"], a.get("path"), album_firsts(a), a.get("server_id")) for a in artists], stop=lambda: self.lib.gen != gen)
+            return made + art.warm([face_card(self.lib, a["artist"], a) for a in artists], stop=lambda: self.lib.gen != gen)
 
         background(work)
 
@@ -2295,8 +2050,7 @@ class SoundApp(Adw.Application):
             for d in ("covers", "lyrics"):
                 shutil.rmtree(paths.cache_dir() / d, ignore_errors=True)
             art._lyrics.clear()
-            if COVERS is not None:
-                COVERS.forget()
+            covers().forget()
             cache.set_subtitle("0 MB")
 
         clear.connect("clicked", wipe)
