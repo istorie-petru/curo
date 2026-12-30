@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="utf-8"?>
+<fdroid>
+	<repo icon="icon.png" name="Curo" pubkey="308204e4308202cca003020102020900996af6d9a25c7e0e300d06092a864886f70d01010c0500301f311d301b060355040313144375726f64617620462d44726f6964207265706f3020170d3236313231363132343830325a180f32313236313132323132343830325a301f311d301b060355040313144375726f64617620462d44726f6964207265706f30820222300d06092a864886f70d01010105000382020f003082020a0282020100d93fd629a7fe3edf0a798d98ac0025a6564eed0aef537a7f5c1c5c5f3feea29239c5c9e20232b2dace49e935bc4d3c38e8a365e246359e6a4e9a25bbb4925d01ca3363e3031153e93f4dbf551d1e9768401be0b0ed5ac468ca5056102705a32b295e9120d56536d670442bc87dd0ba391f967f4ece111f1e166b95c524ec57ef2b063092075df860fb643e8c1a58fe38fad97f4a683294e51c9ae4bb111c98f89cdaef6a3efb10b3168a98ebb022c3f2521204db733431b4bdf5a08c35e257397edf3c41a68a411e676607290fa981a2cec515c958243e2882fdf74ca095b0631f5c7e0a213d9dfe69a5b97a7bd9456d4004bb12070108ff6a26e795dfe4ab3e4f8a5a43b0d4bff4d3b52e8abe1fd1bb5381e8437b2d3cbd7a8d9c6cb38892c507e4a57b2a5fdd5704fd052894729e135ed30de82ba6975742018076868ba5ce7d5636298a59f521452b75dd673d7b8c5fe2db48637767d4b3f2e6b44eb9dcf56a87ee117ee477c1b8ccea6d3440e81b4cccc0e4fd3d043ed1ac0cc63e197c43d45e3f5c26b08ad7b001b182a4b35a5eb0af44c5cadb1d3b9cbf964fc351b5ac7c946c5e34e2b8365bd5e25ed4be18ed8edb6b7844a10517bae15da4694adc00217e953f6dcaf3b32d8ea2439d58b3d29df6fa7f9b380372ce3f239a23b9017cfc4a1c607454360867497d8f56d5bc900a89ca6740647ace5a36bd91a74e900b0203010001a321301f301d0603551d0e04160414d9291cd727334addd3c463467e77744dbfdc4f00300d06092a864886f70d01010c0500038202010086358e6700ee06c41bf6487f0b97c8af25980617e07f9a3594eeb28c2f2b6e66c64dd1a5070c27be50917ecc2de3af8a1f7c33732d10f77c88dceacb26c65656d2543f73b2111de68ce7b2872168bf237f8289f8f83bcc0c7d86ac7d57284e2fe8fc1fc65a3941d10a94d076c9d7c2ec6b033383e0e430c7f1404749625c8d545da7aadff2e67503a1ea4dcbd4d48d7dbce099c6cf0bb1bc5311fb238f9e32f614a1ff559e5bf4f2ef020ced72890fa8ee6de3cad5a19bb03700cbcde29c6bec816878673fd1fecf4aaedc2ff353ff17bcc847abebc733cf0f47973ca2067c3f83dea6b800de4f8871f4bcb6a5697e4a13aecf854ae5456a815c86f92f4874bf8de8fa14bc8de22c3a6c8ef3c61a23cdc811c5cb7f7c2d8e906016b57bacf17fcd6dc9f5b1f246c0c495635896bbfd7966b738690d61e1ad37e4aa7c25c914183e974b9474f199cf543287a7d49bc335d9e91b47889d1e3763862ef6ef3a49f03ca05c025c8e5060e01d899c178a83b0d72afa29dadea6fba7f452ce220f4cf8971a272b92ed599c5d481a6076e296570fc94a2669a3601e1bc2123f00c084a1b0c5a12e04ad9a6f2e24919bd52b97792dac19150a780dfa1c88ab4cea75f756bbbb5ebd6615485e497e7f3f64c21f07e1aa6be06a844ee22279640905b3d9864dead244e5319e3d88a48a2a795661dcd967f1bae110d68dc9610228e7d53bb4" timestamp="1798663608" url="https://istorie-petru.github.io/curodesk/fdroid/repo" version="20002">
+		<description>Every Curo Android app: Mini, Read, Movie, Sound, Curocast, Money and Art. They need your own Curo server, version 6 or newer.</description>
+	</repo>
+	<application id="org.curo.pineart">
+		<id>org.curo.pineart</id>
+		<added>2026-12-30</added>
+		<lastupdated>2026-12-30</lastupdated>
+		<name>Art</name>
+		<summary>The pictures you collect, from Pineart on your Curo</summary>
+		<desc>Browse the pictures you collect in Pineart, with its feed, boards and collections, and add new ones from your phone.
+
+Needs your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Graphics</categories>
+		<category>Graphics</category>
+		<web>https://istorie-petru.github.io/curodesk</web>
+		<source>https://github.com/istorie-petru/curodesk</source>
+		<tracker>https://github.com/istorie-petru/curodesk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>4060000</marketvercode>
+		<package>
+			<version>4.6.0.0</version>
+			<versioncode>4060000</versioncode>
+			<apkname>curo-pineart-4.6.0.0.apk</apkname>
+			<hash type="sha256">07bfab6a60e4bdf5190390100d655aca82c64ea6613ad6c7258b903092431a04</hash>
+			<size>3443007</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.permission.PAIR,org.curo.pineart.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>3.6.0.0</version>
+			<versioncode>3060000</versioncode>
+			<apkname>curo-pineart-3.6.0.0.apk</apkname>
+			<hash type="sha256">12026d5a2accc6e06e3d15b1b18ea225407cc35553efb9c5a2192b46c1c858b3</hash>
+			<size>3443003</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.permission.PAIR,org.curo.pineart.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curo.feeds">
+		<id>org.curo.feeds</id>
+		<added>2026-12-30</added>
+		<lastupdated>2026-12-30</lastupdated>
+		<name>Curocast</name>
+		<summary>Feeds, articles, saved links and podcasts from your Curo</summary>
+		<desc>Read the articles from the feeds you follow in Curocast, save links for later, and listen to podcasts.
+
+Needs your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Internet,Reading</categories>
+		<category>Internet</category>
+		<web>https://istorie-petru.github.io/curodesk</web>
+		<source>https://github.com/istorie-petru/curodesk</source>
+		<tracker>https://github.com/istorie-petru/curodesk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>4060000</marketvercode>
+		<package>
+			<version>4.6.0.0</version>
+			<versioncode>4060000</versioncode>
+			<apkname>curo-feeds-4.6.0.0.apk</apkname>
+			<hash type="sha256">0a7dbfae8ed522ba1dabd6ccdd4f751bca805a6efbbb23d8c10a01270348b6a3</hash>
+			<size>3078702</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.feeds.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curo.permission.PAIR</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>3.6.0.0</version>
+			<versioncode>3060000</versioncode>
+			<apkname>curo-feeds-3.6.0.0.apk</apkname>
+			<hash type="sha256">8c8fddf6c1ce82ad95ab725740daa406cfc35ffe6e840d629f34c2b923d7128b</hash>
+			<size>3078698</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.feeds.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curo.permission.PAIR</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curo.mini">
+		<id>org.curo.mini</id>
+		<added>2026-12-30</added>
+		<lastupdated>2026-12-30</lastupdated>
+		<name>Mini</name>
+		<summary>Tasks, calendar, notes, habits and files from your Curo server</summary>
+		<desc>The secretary of your Curo on the phone: today's tasks and events, the calendar, quick notes and the journal, habits, and your files.
+
+Needs your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Office,Time</categories>
+		<category>Office</category>
+		<web>https://istorie-petru.github.io/curodesk</web>
+		<source>https://github.com/istorie-petru/curodesk</source>
+		<tracker>https://github.com/istorie-petru/curodesk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>4060000</marketvercode>
+		<package>
+			<version>4.6.0.0</version>
+			<versioncode>4060000</versioncode>
+			<apkname>curo-mini-4.6.0.0.apk</apkname>
+			<hash type="sha256">7eb4d23e0f9c2a999172825eee3965265e93508d1587d59b3561016fca28c0b6</hash>
+			<size>5240916</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,AUTHENTICATE_ACCOUNTS,CAMERA,FOREGROUND_SERVICE,GET_ACCOUNTS,INTERNET,POST_NOTIFICATIONS,READ_CALENDAR,READ_CONTACTS,READ_SYNC_SETTINGS,RECEIVE_BOOT_COMPLETED,SCHEDULE_EXACT_ALARM,USE_EXACT_ALARM,WAKE_LOCK,WRITE_CALENDAR,WRITE_CONTACTS,WRITE_SYNC_SETTINGS,org.curo.mini.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curo.permission.PAIR</permissions>
+			<uses-permission maxSdkVersion="22" name="android.permission.AUTHENTICATE_ACCOUNTS"/>
+			<uses-permission maxSdkVersion="32" name="android.permission.SCHEDULE_EXACT_ALARM"/>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>3.6.0.0</version>
+			<versioncode>3060000</versioncode>
+			<apkname>curo-mini-3.6.0.0.apk</apkname>
+			<hash type="sha256">ca633aef1127119b6b593b1d9782b8e2cf532c079738c906bf808d95e7875b41</hash>
+			<size>5240920</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,AUTHENTICATE_ACCOUNTS,CAMERA,FOREGROUND_SERVICE,GET_ACCOUNTS,INTERNET,POST_NOTIFICATIONS,READ_CALENDAR,READ_CONTACTS,READ_SYNC_SETTINGS,RECEIVE_BOOT_COMPLETED,SCHEDULE_EXACT_ALARM,USE_EXACT_ALARM,WAKE_LOCK,WRITE_CALENDAR,WRITE_CONTACTS,WRITE_SYNC_SETTINGS,org.curo.mini.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curo.permission.PAIR</permissions>
+			<uses-permission maxSdkVersion="22" name="android.permission.AUTHENTICATE_ACCOUNTS"/>
+			<uses-permission maxSdkVersion="32" name="android.permission.SCHEDULE_EXACT_ALARM"/>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curo.purse">
+		<id>org.curo.purse</id>
+		<added>2026-12-30</added>
+		<lastupdated>2026-12-30</lastupdated>
+		<name>Money</name>
+		<summary>Money: add an expense in seconds, even offline</summary>
+		<desc>Add an expense or income in seconds, even offline, and see your accounts, transactions and spending limits from Purse on your Curo.
+
+Needs your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Money</categories>
+		<category>Money</category>
+		<web>https://istorie-petru.github.io/curodesk</web>
+		<source>https://github.com/istorie-petru/curodesk</source>
+		<tracker>https://github.com/istorie-petru/curodesk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>4060000</marketvercode>
+		<package>
+			<version>4.6.0.0</version>
+			<versioncode>4060000</versioncode>
+			<apkname>curo-purse-4.6.0.0.apk</apkname>
+			<hash type="sha256">21bdea8c1fc2513aefcd7cb699bb0ddf59c788b289a6f63f5fba9c38ec7685f9</hash>
+			<size>3354913</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.permission.PAIR,org.curo.purse.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>3.6.0.0</version>
+			<versioncode>3060000</versioncode>
+			<apkname>curo-purse-3.6.0.0.apk</apkname>
+			<hash type="sha256">b7ccffc391567bd8c7acf66732ab1e48a58aa779a38841ef2055e78c37858b6c</hash>
+			<size>3354901</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.permission.PAIR,org.curo.purse.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curo.finn">
+		<id>org.curo.finn</id>
+		<added>2026-12-30</added>
+		<lastupdated>2026-12-30</lastupdated>
+		<name>Movie</name>
+		<summary>Anime, films and series from your Curo, with the player</summary>
+		<desc>Play the anime, films and series in your Curo library, pick up where you stopped, and keep Curotrack up to date with what you watch.
+
+Needs your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Multimedia</categories>
+		<category>Multimedia</category>
+		<web>https://istorie-petru.github.io/curodesk</web>
+		<source>https://github.com/istorie-petru/curodesk</source>
+		<tracker>https://github.com/istorie-petru/curodesk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>4060000</marketvercode>
+		<package>
+			<version>4.6.0.0</version>
+			<versioncode>4060000</versioncode>
+			<apkname>curo-finn-4.6.0.0.apk</apkname>
+			<hash type="sha256">8b938e1dc8700a4fe00d137719313bc9a4d65dfbb4c0c732cb84a88d330e9787</hash>
+			<size>4457801</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.finn.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curo.permission.PAIR</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>3.6.0.0</version>
+			<versioncode>3060000</versioncode>
+			<apkname>curo-finn-3.6.0.0.apk</apkname>
+			<hash type="sha256">2ab1b40541977bdd4817270f56d1a7485cceb1d7c2e1fa5569dcccf71cc32252</hash>
+			<size>4457789</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.finn.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curo.permission.PAIR</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curo.plack">
+		<id>org.curo.plack</id>
+		<added>2026-12-30</added>
+		<lastupdated>2026-12-30</lastupdated>
+		<name>Read</name>
+		<summary>Books, comics and manga from your Curo, with the reader</summary>
+		<desc>Read the books in your Curo library (EPUB, MOBI, AZW3, FB2, PDF and comics), keep your place and highlights, and see what you are reading in Curotrack.
+
+Needs your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Reading</categories>
+		<category>Reading</category>
+		<web>https://istorie-petru.github.io/curodesk</web>
+		<source>https://github.com/istorie-petru/curodesk</source>
+		<tracker>https://github.com/istorie-petru/curodesk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>4060000</marketvercode>
+		<package>
+			<version>4.6.0.0</version>
+			<versioncode>4060000</versioncode>
+			<apkname>curo-plack-4.6.0.0.apk</apkname>
+			<hash type="sha256">355d93c716a6167a9a7ae64dc33214fdaf4ec2cd9aff1a3008833fe9acce664f</hash>
+			<size>4460510</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.permission.PAIR,org.curo.plack.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>3.6.0.0</version>
+			<versioncode>3060000</versioncode>
+			<apkname>curo-plack-3.6.0.0.apk</apkname>
+			<hash type="sha256">2cd2f1ad6bbc8a7ef0a0d9c33340815fbedd83023d451f25ae215df7cfd8ad07</hash>
+			<size>4460506</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.permission.PAIR,org.curo.plack.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curo.sound">
+		<id>org.curo.sound</id>
+		<added>2026-12-30</added>
+		<lastupdated>2026-12-30</lastupdated>
+		<name>Sound</name>
+		<summary>Your music from your Curo, with the player</summary>
+		<desc>Play the music on your Curo: albums, artists, playlists and mixes, downloads for offline listening, and play counts that go back to the server.
+
+Needs your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Multimedia</categories>
+		<category>Multimedia</category>
+		<web>https://istorie-petru.github.io/curodesk</web>
+		<source>https://github.com/istorie-petru/curodesk</source>
+		<tracker>https://github.com/istorie-petru/curodesk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>4060000</marketvercode>
+		<package>
+			<version>4.6.0.0</version>
+			<versioncode>4060000</versioncode>
+			<apkname>curo-sound-4.6.0.0.apk</apkname>
+			<hash type="sha256">a7d8aff062efa0147985b2c9ecdaf94e8442fb9f27b25cf7075d66054e782628</hash>
+			<size>4394891</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,FOREGROUND_SERVICE_MEDIA_PLAYBACK,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.permission.PAIR,org.curo.sound.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>3.6.0.0</version>
+			<versioncode>3060000</versioncode>
+			<apkname>curo-sound-3.6.0.0.apk</apkname>
+			<hash type="sha256">681f93752d734c6862a2cf60ff889d08a1762809615cb2948216947a823fe43e</hash>
+			<size>4394891</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-30</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,FOREGROUND_SERVICE_MEDIA_PLAYBACK,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curo.permission.PAIR,org.curo.sound.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+</fdroid>

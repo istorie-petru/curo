@@ -1,0 +1,1139 @@
+{
+  "repo": {
+    "name": {
+      "en-US": "Curo"
+    },
+    "description": {
+      "en-US": "Every Curo Android app: Mini, Read, Movie, Sound, Curocast, Money and Art. They need your own Curo server, version 6 or newer."
+    },
+    "icon": {
+      "en-US": {
+        "name": "/icons/icon.png",
+        "sha256": "bb15f7afc689d9b78b269f8007fdddbe66005bb62332281db7d3727a4f68d155",
+        "size": 29875
+      }
+    },
+    "address": "https://istorie-petru.github.io/curodesk/fdroid/repo",
+    "timestamp": 1798663608000,
+    "categories": {
+      "Graphics": {
+        "name": {
+          "en-US": "Graphics"
+        }
+      },
+      "Internet": {
+        "name": {
+          "en-US": "Internet"
+        }
+      },
+      "Money": {
+        "name": {
+          "en-US": "Money"
+        }
+      },
+      "Multimedia": {
+        "name": {
+          "en-US": "Multimedia"
+        }
+      },
+      "Office": {
+        "name": {
+          "en-US": "Office"
+        }
+      },
+      "Reading": {
+        "name": {
+          "en-US": "Reading"
+        }
+      },
+      "Time": {
+        "name": {
+          "en-US": "Time"
+        }
+      }
+    }
+  },
+  "packages": {
+    "org.curo.feeds": {
+      "metadata": {
+        "added": 1798663605000,
+        "categories": [
+          "Internet",
+          "Reading"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodesk/issues",
+        "lastUpdated": 1798663605000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodesk",
+        "webSite": "https://istorie-petru.github.io/curodesk",
+        "authorName": "István",
+        "name": {
+          "en-US": "Curocast"
+        },
+        "summary": {
+          "en-US": "Feeds, articles, saved links and podcasts from your Curo"
+        },
+        "description": {
+          "en-US": "Read the articles from the feeds you follow in Curocast, save links for later, and listen to podcasts.\n\nNeeds your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curo.feeds/en-US/icon_LOMPCIIWVPnDjFHRZDJkHjpX61LKulzOQ92WzdSGMKU=.png",
+            "sha256": "2ce30f08821654f9c38c51d16432641e3a57eb52caba5cce43dd96cdd48630a5",
+            "size": 15399
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "0a7dbfae8ed522ba1dabd6ccdd4f751bca805a6efbbb23d8c10a01270348b6a3": {
+          "added": 1798663605000,
+          "file": {
+            "name": "/curo-feeds-4.6.0.0.apk",
+            "sha256": "0a7dbfae8ed522ba1dabd6ccdd4f751bca805a6efbbb23d8c10a01270348b6a3",
+            "size": 3078702
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "4.6.0.0",
+            "versionCode": 4060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.feeds.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "8c8fddf6c1ce82ad95ab725740daa406cfc35ffe6e840d629f34c2b923d7128b": {
+          "added": 1798663605000,
+          "file": {
+            "name": "/curo-feeds-3.6.0.0.apk",
+            "sha256": "8c8fddf6c1ce82ad95ab725740daa406cfc35ffe6e840d629f34c2b923d7128b",
+            "size": 3078698
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "3.6.0.0",
+            "versionCode": 3060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.feeds.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curo.finn": {
+      "metadata": {
+        "added": 1798663605000,
+        "categories": [
+          "Multimedia"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodesk/issues",
+        "lastUpdated": 1798663605000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodesk",
+        "webSite": "https://istorie-petru.github.io/curodesk",
+        "authorName": "István",
+        "name": {
+          "en-US": "Movie"
+        },
+        "summary": {
+          "en-US": "Anime, films and series from your Curo, with the player"
+        },
+        "description": {
+          "en-US": "Play the anime, films and series in your Curo library, pick up where you stopped, and keep Curotrack up to date with what you watch.\n\nNeeds your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curo.finn/en-US/icon_cH0Yfhm_zn2Sl5kwczXOQviQECrZx5d3UemR67MB_3A=.png",
+            "sha256": "707d187e19bfce7d929799307335ce42f890102ad9c7977751e991ebb301ff70",
+            "size": 10393
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "8b938e1dc8700a4fe00d137719313bc9a4d65dfbb4c0c732cb84a88d330e9787": {
+          "added": 1798663605000,
+          "file": {
+            "name": "/curo-finn-4.6.0.0.apk",
+            "sha256": "8b938e1dc8700a4fe00d137719313bc9a4d65dfbb4c0c732cb84a88d330e9787",
+            "size": 4457801
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "4.6.0.0",
+            "versionCode": 4060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.finn.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "2ab1b40541977bdd4817270f56d1a7485cceb1d7c2e1fa5569dcccf71cc32252": {
+          "added": 1798663605000,
+          "file": {
+            "name": "/curo-finn-3.6.0.0.apk",
+            "sha256": "2ab1b40541977bdd4817270f56d1a7485cceb1d7c2e1fa5569dcccf71cc32252",
+            "size": 4457789
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "3.6.0.0",
+            "versionCode": 3060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.finn.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curo.mini": {
+      "metadata": {
+        "added": 1798663606000,
+        "categories": [
+          "Office",
+          "Time"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodesk/issues",
+        "lastUpdated": 1798663606000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodesk",
+        "webSite": "https://istorie-petru.github.io/curodesk",
+        "authorName": "István",
+        "name": {
+          "en-US": "Mini"
+        },
+        "summary": {
+          "en-US": "Tasks, calendar, notes, habits and files from your Curo server"
+        },
+        "description": {
+          "en-US": "The secretary of your Curo on the phone: today's tasks and events, the calendar, quick notes and the journal, habits, and your files.\n\nNeeds your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curo.mini/en-US/icon_n0yRRlmr86vGTcJ8RB26cecaYVeEEVNs4yJAa8LVSlI=.png",
+            "sha256": "9f4c914659abf3abc64dc27c441dba71e71a61578411536ce322406bc2d54a52",
+            "size": 22794
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "7eb4d23e0f9c2a999172825eee3965265e93508d1587d59b3561016fca28c0b6": {
+          "added": 1798663606000,
+          "file": {
+            "name": "/curo-mini-4.6.0.0.apk",
+            "sha256": "7eb4d23e0f9c2a999172825eee3965265e93508d1587d59b3561016fca28c0b6",
+            "size": 5240916
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "4.6.0.0",
+            "versionCode": 4060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.USE_EXACT_ALARM"
+              },
+              {
+                "name": "android.permission.SCHEDULE_EXACT_ALARM",
+                "maxSdkVersion": 32
+              },
+              {
+                "name": "android.permission.READ_CONTACTS"
+              },
+              {
+                "name": "android.permission.WRITE_CONTACTS"
+              },
+              {
+                "name": "android.permission.READ_CALENDAR"
+              },
+              {
+                "name": "android.permission.WRITE_CALENDAR"
+              },
+              {
+                "name": "android.permission.GET_ACCOUNTS"
+              },
+              {
+                "name": "android.permission.READ_SYNC_SETTINGS"
+              },
+              {
+                "name": "android.permission.WRITE_SYNC_SETTINGS"
+              },
+              {
+                "name": "android.permission.AUTHENTICATE_ACCOUNTS",
+                "maxSdkVersion": 22
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.mini.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "ca633aef1127119b6b593b1d9782b8e2cf532c079738c906bf808d95e7875b41": {
+          "added": 1798663606000,
+          "file": {
+            "name": "/curo-mini-3.6.0.0.apk",
+            "sha256": "ca633aef1127119b6b593b1d9782b8e2cf532c079738c906bf808d95e7875b41",
+            "size": 5240920
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "3.6.0.0",
+            "versionCode": 3060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.USE_EXACT_ALARM"
+              },
+              {
+                "name": "android.permission.SCHEDULE_EXACT_ALARM",
+                "maxSdkVersion": 32
+              },
+              {
+                "name": "android.permission.READ_CONTACTS"
+              },
+              {
+                "name": "android.permission.WRITE_CONTACTS"
+              },
+              {
+                "name": "android.permission.READ_CALENDAR"
+              },
+              {
+                "name": "android.permission.WRITE_CALENDAR"
+              },
+              {
+                "name": "android.permission.GET_ACCOUNTS"
+              },
+              {
+                "name": "android.permission.READ_SYNC_SETTINGS"
+              },
+              {
+                "name": "android.permission.WRITE_SYNC_SETTINGS"
+              },
+              {
+                "name": "android.permission.AUTHENTICATE_ACCOUNTS",
+                "maxSdkVersion": 22
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.mini.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curo.pineart": {
+      "metadata": {
+        "added": 1798663606000,
+        "categories": [
+          "Graphics"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodesk/issues",
+        "lastUpdated": 1798663606000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodesk",
+        "webSite": "https://istorie-petru.github.io/curodesk",
+        "authorName": "István",
+        "name": {
+          "en-US": "Art"
+        },
+        "summary": {
+          "en-US": "The pictures you collect, from Pineart on your Curo"
+        },
+        "description": {
+          "en-US": "Browse the pictures you collect in Pineart, with its feed, boards and collections, and add new ones from your phone.\n\nNeeds your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.\n"
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "07bfab6a60e4bdf5190390100d655aca82c64ea6613ad6c7258b903092431a04": {
+          "added": 1798663606000,
+          "file": {
+            "name": "/curo-pineart-4.6.0.0.apk",
+            "sha256": "07bfab6a60e4bdf5190390100d655aca82c64ea6613ad6c7258b903092431a04",
+            "size": 3443007
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "4.6.0.0",
+            "versionCode": 4060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.pineart.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "12026d5a2accc6e06e3d15b1b18ea225407cc35553efb9c5a2192b46c1c858b3": {
+          "added": 1798663606000,
+          "file": {
+            "name": "/curo-pineart-3.6.0.0.apk",
+            "sha256": "12026d5a2accc6e06e3d15b1b18ea225407cc35553efb9c5a2192b46c1c858b3",
+            "size": 3443003
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "3.6.0.0",
+            "versionCode": 3060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.pineart.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curo.plack": {
+      "metadata": {
+        "added": 1798663607000,
+        "categories": [
+          "Reading"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodesk/issues",
+        "lastUpdated": 1798663607000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodesk",
+        "webSite": "https://istorie-petru.github.io/curodesk",
+        "authorName": "István",
+        "name": {
+          "en-US": "Read"
+        },
+        "summary": {
+          "en-US": "Books, comics and manga from your Curo, with the reader"
+        },
+        "description": {
+          "en-US": "Read the books in your Curo library (EPUB, MOBI, AZW3, FB2, PDF and comics), keep your place and highlights, and see what you are reading in Curotrack.\n\nNeeds your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curo.plack/en-US/icon_Rpj66m_erw56f9bsXY59bB6ptyWIXJNDSdOdi0q6vm4=.png",
+            "sha256": "4698faea6fdeaf0e7a7fd6ec5d8e7d6c1ea9b725885c934349d39d8b4ababe6e",
+            "size": 11744
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "355d93c716a6167a9a7ae64dc33214fdaf4ec2cd9aff1a3008833fe9acce664f": {
+          "added": 1798663607000,
+          "file": {
+            "name": "/curo-plack-4.6.0.0.apk",
+            "sha256": "355d93c716a6167a9a7ae64dc33214fdaf4ec2cd9aff1a3008833fe9acce664f",
+            "size": 4460510
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "4.6.0.0",
+            "versionCode": 4060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.plack.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "2cd2f1ad6bbc8a7ef0a0d9c33340815fbedd83023d451f25ae215df7cfd8ad07": {
+          "added": 1798663607000,
+          "file": {
+            "name": "/curo-plack-3.6.0.0.apk",
+            "sha256": "2cd2f1ad6bbc8a7ef0a0d9c33340815fbedd83023d451f25ae215df7cfd8ad07",
+            "size": 4460506
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "3.6.0.0",
+            "versionCode": 3060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.plack.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curo.purse": {
+      "metadata": {
+        "added": 1798663607000,
+        "categories": [
+          "Money"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodesk/issues",
+        "lastUpdated": 1798663607000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodesk",
+        "webSite": "https://istorie-petru.github.io/curodesk",
+        "authorName": "István",
+        "name": {
+          "en-US": "Money"
+        },
+        "summary": {
+          "en-US": "Money: add an expense in seconds, even offline"
+        },
+        "description": {
+          "en-US": "Add an expense or income in seconds, even offline, and see your accounts, transactions and spending limits from Purse on your Curo.\n\nNeeds your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curo.purse/en-US/icon_-sJYGIFXBsCvLO-Vnt-8B6X2XqzlApIJb3x-WrLKeto=.png",
+            "sha256": "fac25818815706c0af2cef959edfbc07a5f65eace50292096f7c7e5ab2ca7ada",
+            "size": 9782
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "21bdea8c1fc2513aefcd7cb699bb0ddf59c788b289a6f63f5fba9c38ec7685f9": {
+          "added": 1798663607000,
+          "file": {
+            "name": "/curo-purse-4.6.0.0.apk",
+            "sha256": "21bdea8c1fc2513aefcd7cb699bb0ddf59c788b289a6f63f5fba9c38ec7685f9",
+            "size": 3354913
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "4.6.0.0",
+            "versionCode": 4060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.purse.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "b7ccffc391567bd8c7acf66732ab1e48a58aa779a38841ef2055e78c37858b6c": {
+          "added": 1798663607000,
+          "file": {
+            "name": "/curo-purse-3.6.0.0.apk",
+            "sha256": "b7ccffc391567bd8c7acf66732ab1e48a58aa779a38841ef2055e78c37858b6c",
+            "size": 3354901
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "3.6.0.0",
+            "versionCode": 3060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curo.purse.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curo.sound": {
+      "metadata": {
+        "added": 1798663608000,
+        "categories": [
+          "Multimedia"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodesk/blob/main/android/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodesk/issues",
+        "lastUpdated": 1798663608000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodesk",
+        "webSite": "https://istorie-petru.github.io/curodesk",
+        "authorName": "István",
+        "name": {
+          "en-US": "Sound"
+        },
+        "summary": {
+          "en-US": "Your music from your Curo, with the player"
+        },
+        "description": {
+          "en-US": "Play the music on your Curo: albums, artists, playlists and mixes, downloads for offline listening, and play counts that go back to the server.\n\nNeeds your own Curo server (https://github.com/istorie-petru/curodesk), version 6 or newer, reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curo.sound/en-US/icon_V3mWr69ssJZMP2URh3LSeUeCdl84agao7DrNYwTTrgQ=.png",
+            "sha256": "577996afaf6cb0964c3f65118772d2794782765f386a06a8ec3acd6304d3ae04",
+            "size": 13367
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "a7d8aff062efa0147985b2c9ecdaf94e8442fb9f27b25cf7075d66054e782628": {
+          "added": 1798663608000,
+          "file": {
+            "name": "/curo-sound-4.6.0.0.apk",
+            "sha256": "a7d8aff062efa0147985b2c9ecdaf94e8442fb9f27b25cf7075d66054e782628",
+            "size": 4394891
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "4.6.0.0",
+            "versionCode": 4060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "org.curo.sound.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "681f93752d734c6862a2cf60ff889d08a1762809615cb2948216947a823fe43e": {
+          "added": 1798663608000,
+          "file": {
+            "name": "/curo-sound-3.6.0.0.apk",
+            "sha256": "681f93752d734c6862a2cf60ff889d08a1762809615cb2948216947a823fe43e",
+            "size": 4394891
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "3.6.0.0",
+            "versionCode": 3060000,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curo.permission.PAIR"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "org.curo.sound.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

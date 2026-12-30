@@ -1,0 +1,42 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Origin: Curo
+Label: Curo
+Suite: stable
+Codename: stable
+Architectures: all amd64 arm64
+Components: main
+Description: Curo for GNOME
+Date: Wed, 30 Dec 2026 20:07:28 UTC
+MD5Sum:
+ d6b507bffb4723b7e0a836b99a32bf3b 2923 main/binary-all/Packages
+ eb6be463de2a561ea7ccf142ad343d1b 1255 main/binary-all/Packages.gz
+ d6b507bffb4723b7e0a836b99a32bf3b 2923 main/binary-amd64/Packages
+ eb6be463de2a561ea7ccf142ad343d1b 1255 main/binary-amd64/Packages.gz
+ d6b507bffb4723b7e0a836b99a32bf3b 2923 main/binary-arm64/Packages
+ eb6be463de2a561ea7ccf142ad343d1b 1255 main/binary-arm64/Packages.gz
+SHA256:
+ f2e4ab7e63df616f78c8b623f6516f754d6d952f34992265f524d867b94c009c 2923 main/binary-all/Packages
+ 9015289b8e6eac0a5a173db4cdc560cebfdac55d85bf2b4965ecd867c5c4c36c 1255 main/binary-all/Packages.gz
+ f2e4ab7e63df616f78c8b623f6516f754d6d952f34992265f524d867b94c009c 2923 main/binary-amd64/Packages
+ 9015289b8e6eac0a5a173db4cdc560cebfdac55d85bf2b4965ecd867c5c4c36c 1255 main/binary-amd64/Packages.gz
+ f2e4ab7e63df616f78c8b623f6516f754d6d952f34992265f524d867b94c009c 2923 main/binary-arm64/Packages
+ 9015289b8e6eac0a5a173db4cdc560cebfdac55d85bf2b4965ecd867c5c4c36c 1255 main/binary-arm64/Packages.gz
+
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEElokK8YRtvEV3kEoM0TY2LEMwJZYFAms1ZI0ACgkQ0TY2LEMw
+JZZG8RAAzpboG/itaHutqu9o8Pj5Obtc7vGVasAMftOvG4g8QNMOrnOXofSr6IGF
+Wfkpuut03yvhAcNIMCPimm/ZI0GalCQ2aFXhmWNZo9tjKY9GodAkMFAL0mWsmIKe
+NxJBT2ooGqSeYq/r62q7TUWrnNVPu1k6WWyYmD0mQW+iwBt9pvhT348cr2a8Xc7O
+c4o/IbqmQk+d/tz1vXy92HFpF4YczsMrYL+YpbLkPMvDe9+gvkXib9bXEl8niX3n
+o6UkmK13Pxh5UaeSCdIiJjqGu26F9ODGDimaQRUne+RpiAOrBfz4sNlbJ2ztFxnG
+/1+iEciIMEmMgRUoFx+oZOJzihl4hjRaMt0RlLKwQexy86L4Xb2leH8HGa/A6rAr
+0YImpNfmRPflhn74qwuJDE/nsg4mc/QlVOCVo/u/mrPA/7b2r7cuVJmpwm1Xzb+3
+6hUCQLi5lVLq4DGYliuiMrtLa8vvqBB3qRHjUZxMGdeASNULr3gIt6lVQdjW6iYL
+9sArf4yfErpJd2ykm1Wle/5sR0jKyoe4oa/64VrwfWfks7U9f1Jft2LBJxLXmBph
+Mb0cqGVRhVNMn1qrdEq+YpJIqfM7ZRC9b6kwXl19kGyvCntyJOiF28tgWsf+4Kn4
+b1e56rW4ogbNGTMd/zq+0ltfSEhUxQi8LmFwXLKJy0dPrLlIXgM=
+=/f8S
+-----END PGP SIGNATURE-----

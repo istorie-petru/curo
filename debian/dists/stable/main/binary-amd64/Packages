@@ -1,0 +1,60 @@
+Package: curo-desktop
+Version: 6.26.1230.1-1
+Architecture: all
+Maintainer: Curo <noreply@curodav.invalid>
+Installed-Size: 2311
+Section: utils
+Priority: optional
+Homepage: https://github.com/istorie-petru/curodesk
+Depends: python3 (>= 3.11), python3-textual, python3-mutagen, python3-cryptography, syncthing, libnotify-bin, python3-gi, gir1.2-ecal-2.0, gir1.2-ebook-1.2, gir1.2-edataserver-1.2, evolution-data-server, gir1.2-gstreamer-1.0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libsecret-tools, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7)
+Suggests: mpv, python3-nautilus
+Description: Curodesk for GNOME: Secretary and Music
+ Secretary: calendar, tasks and contacts from your Curodesk inside GNOME's own apps, volumes and folder sync with the
+ server through Curodesk's own Syncthing, reminders in the notification center. Music: a local-first player over your
+ synced music. Command line and text interface included.
+Filename: pool/main/curo-desktop_6.26.1230.1-1_all.deb
+Size: 553008
+MD5sum: 0b51814eef49f154fe5a7a7f0bc79195
+SHA256: e57e7edd903d57f8dc3c61517cebee4fdfaef7b95bec14e4ac03b44b6eadb702
+
+Package: curo-notes
+Version: 6.26.1230.1-1
+Architecture: all
+Maintainer: Curo <noreply@curodav.invalid>
+Installed-Size: 3
+Section: utils
+Priority: optional
+Homepage: https://github.com/istorie-petru/curodesk
+Depends: curo-desktop (= 6.26.1230.1-1), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7), gir1.2-gtksource-5
+Provides: curo-curodemic, curo-curonote
+Replaces: curo-curodemic, curo-curonote
+Breaks: curo-curodemic, curo-curonote
+Description: Notes for Curodesk
+ Notes, the journal, sources, citations and highlights over your synced Notes folder: every note a plain
+ Markdown file, quick notes from anywhere, a book beside a note to quote it, PDFs built by your Curodesk, and a text
+ window for other Markdown, LaTeX and BibTeX files. Replaces Curodemic and Curonote.
+Filename: pool/main/curo-notes_6.26.1230.1-1_all.deb
+Size: 2196
+MD5sum: 96bad979a96e19995254483a9e108f3f
+SHA256: b25a75cccf351837ed472374e1446de7f3f3330cb10ebec3297e6e512a4d64b3
+
+Package: curo-library
+Version: 6.26.1230.1-1
+Architecture: all
+Maintainer: Curo <noreply@curodav.invalid>
+Installed-Size: 18
+Section: utils
+Priority: optional
+Homepage: https://github.com/istorie-petru/curodesk
+Depends: curo-desktop (= 6.26.1230.1-1), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7)
+Provides: curo-curoread
+Replaces: curo-curoread
+Breaks: curo-curoread
+Description: Library for Curodesk
+ Your Curodesk's books, articles, comics and manga: Browse what has a file, Reading that fills itself, your
+ collections, series opened like albums, books and articles read a chapter at a time and comics page by page,
+ kept on this computer for offline. Replaces Curoread.
+Filename: pool/main/curo-library_6.26.1230.1-1_all.deb
+Size: 4564
+MD5sum: 1e445c6ea8702839b0d09b881a84b56b
+SHA256: 84426a8a9c2147ea2e6fedb23e783598cb63e614679f03590fe2d1d75168a334

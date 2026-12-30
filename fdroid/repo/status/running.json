@@ -1,0 +1,52 @@
+{
+  "antiFeatures": {},
+  "apksigner": "/home/peter/Android/Sdk/build-tools/35.0.0/apksigner",
+  "archivePolicy0": [],
+  "commandLine": [
+    "/home/peter/.cache/curodav-fdroid/venv/bin/fdroid update",
+    "--pretty"
+  ],
+  "disabled": [],
+  "endTimestamp": 1798663610477,
+  "failedBuilds": {},
+  "jarsigner": "/home/peter/Android/jdk-17.0.21.1+2/bin/jarsigner",
+  "keytool": "/home/peter/Android/jdk-17.0.21.1+2/bin/keytool",
+  "needsUpdate": [
+    "org.curo.feeds",
+    "org.curo.finn",
+    "org.curo.mini",
+    "org.curo.pineart",
+    "org.curo.plack",
+    "org.curo.purse",
+    "org.curo.sound"
+  ],
+  "noPackages": [
+    "org.curo.feeds",
+    "org.curo.finn",
+    "org.curo.mini",
+    "org.curo.pineart",
+    "org.curo.plack",
+    "org.curo.purse",
+    "org.curo.sound"
+  ],
+  "noUpdateCheck": [
+    "org.curo.feeds",
+    "org.curo.finn",
+    "org.curo.mini",
+    "org.curo.pineart",
+    "org.curo.plack",
+    "org.curo.purse",
+    "org.curo.sound"
+  ],
+  "stages": {
+    "delete_disabled_builds": 1798663604844,
+    "index.make repo": 1798663608635,
+    "prepare_apps repo": 1798663608490,
+    "process_apks": 1798663604844,
+    "read_added_date_from_all_apks": 1798663608490,
+    "remove_apks": 1798663608489,
+    "scan_repo_files": 1798663608489
+  },
+  "startTimestamp": 1798656404000,
+  "subcommand": "update"
+}
