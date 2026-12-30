@@ -148,7 +148,11 @@
   function cover(item, size) {
     const box = h("span", { class: "plk-cover plk-tint-" + ((item.title || "").length % 4) });
     if (item.cover) {
-      const img = h("img", { src: `/api/v1/media/items/${encodeURIComponent(item.uid)}/cover?size=${size || 360}&v=${encodeURIComponent(item.cover || item.updated_at || "")}`, alt: "", loading: "lazy", decoding: "async" });
+      // A sharp cover on every screen (István 2026-12-30): the smaller copy at the size asked and at twice it for dense screens;
+      // size 0 (the item page) takes the cover as kept, at its best.
+      const at = (n) => `/api/v1/media/items/${encodeURIComponent(item.uid)}/cover?${n ? "size=" + n + "&" : ""}v=${encodeURIComponent(item.cover || item.updated_at || "")}`;
+      const n = size === 0 ? 0 : size || 360;
+      const img = h("img", { src: at(n), srcset: n ? `${at(n)} 1x, ${at(Math.min(n * 2, 1024))} 2x` : null, alt: "", loading: "lazy", decoding: "async" });
       img.addEventListener("error", () => { img.remove(); box.append(h("span", { class: "plk-cover-title" }, item.title)); });
       box.append(img);
     } else box.append(h("span", { class: "plk-cover-title" }, item.title));

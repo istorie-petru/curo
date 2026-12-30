@@ -9439,7 +9439,7 @@
     "type": "object"
    },
    "MediaCareJob": {
-    "description": "The run in the background, or the last one; `message` says how it ended.",
+    "description": "The run in the background, or the last one; `message` says how it ended; `queued`: another run waits its turn.",
     "properties": {
      "done": {
       "title": "Done",
@@ -9456,6 +9456,11 @@
      "note": {
       "title": "Note",
       "type": "string"
+     },
+     "queued": {
+      "default": false,
+      "title": "Queued",
+      "type": "boolean"
      },
      "running": {
       "title": "Running",
@@ -9477,6 +9482,26 @@
     "title": "MediaCareJob",
     "type": "object"
    },
+   "MediaCareLastSkipped": {
+    "description": "What the last run skipped: `at` is when it ran.",
+    "properties": {
+     "at": {
+      "default": "",
+      "title": "At",
+      "type": "string"
+     },
+     "items": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/MediaCareSkippedItem"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "title": "MediaCareLastSkipped",
+    "type": "object"
+   },
    "MediaCareOverview": {
     "description": "Review in one call: the figures, the proposals not skipped, the book files to look at and the run.",
     "properties": {
@@ -9493,6 +9518,13 @@
      },
      "job": {
       "$ref": "#/components/schemas/MediaCareJob"
+     },
+     "last_skipped": {
+      "$ref": "#/components/schemas/MediaCareLastSkipped",
+      "default": {
+       "at": "",
+       "items": []
+      }
      },
      "lookable": {
       "title": "Lookable",
@@ -9696,6 +9728,30 @@
      }
     },
     "title": "MediaCareProposalNow",
+    "type": "object"
+   },
+   "MediaCareSkippedItem": {
+    "description": "An entry the last run could not look up, and why (the source asked to slow down, could not be reached...).",
+    "properties": {
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "title",
+     "why"
+    ],
+    "title": "MediaCareSkippedItem",
     "type": "object"
    },
    "MediaChange": {

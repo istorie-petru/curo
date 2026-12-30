@@ -58,6 +58,7 @@ SCALES = {
     "stars5": ("5 stars", 5, 1.0),
     "stars5half": ("5 stars with halves", 5, 0.5),
     "points10": ("10 points", 10, 1.0),
+    "points10dec": ("10 points with decimals", 10, 0.1),  # AniList's 7.5 kept as 7.5 (2026-12-30)
     "points100": ("100 points", 100, 1.0),
 }
 DEFAULT_SCALE = "stars5"
@@ -201,7 +202,7 @@ def from_scale(value: Any, scale: str) -> float | None:
 def scale_choices(scale: str) -> list[tuple[str, str]]:
     """The values a dropdown offers for one rating in the chosen scale, best first; 100 points is typed instead."""
     _, top, step = SCALES.get(scale, SCALES[DEFAULT_SCALE])
-    if top > 10:
+    if top > 10 or step < 0.5:
         return []
     values, v = [], top
     while v >= step - 1e-9:

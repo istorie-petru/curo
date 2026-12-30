@@ -113,8 +113,13 @@ TOOLS = [
          (), lambda c, a, _t: api_sources.save_source(c, {k: v for k, v in a.items() if k != "ref"}, a.get("ref") or ""), scope="write:notes"),
     Tool("list_plack", "List Tracker", "Tracker, the library of owned books, comics, films and series, alphabetical, with status, progress, rating, series, genres, "
          "collections, whether a file is held and what details it lacks (no author, year, cover or genres). "
-         "To cite, use list_sources: citing a Tracker book by its uid makes its source.",
+         "To cite, use list_sources: citing a Tracker book by its uid makes its source. Narrow it with item_uids, lacks and added_since; "
+         "compact answers only what tracking and care need per item (uid, type, title, authors, year, url, status, progress, dates, rating, genres, lacks).",
          {"q": _s("Words to look for."), "types": {"type": "array", "items": {"type": "string"}, "description": "Citation types."},
+          "item_uids": {"type": "array", "items": {"type": "string"}, "description": "Only these items."},
+          "lacks": {"type": "array", "items": {"type": "string", "enum": ["Author", "Year", "Cover", "Genres"]}, "description": "Only items lacking one of these."},
+          "added_since": _s("Only items added on or after this day or moment (YYYY-MM-DD or ISO time)."),
+          "compact": {"type": "boolean", "description": "A short record per item instead of every detail."},
           "cursor": _CURSOR, "limit": _LIMIT}, (),
          lambda c, a, _t: mcp_more.plack_listing(c, a)),
     Tool("get_plack_item", "Read a Tracker item", "One Tracker item (book, comic, film, series...) with its tracking, ratings, editions and the notes that cite it.",
@@ -271,14 +276,16 @@ TOOLS = [
          ("entry",), lambda c, a, _t: api_library.save_entry(c, **a), scope="write:library"),
     Tool("plack_set_tracking", "Track a Tracker item",
          "Sets the status (planned, current, paused, finished or dropped), progress, season, start and finish dates (YYYY-MM-DD) "
-         "and ratings of one entry. rating and criteria values are in the user's rating scale; criteria go by name.",
+         "and ratings of one entry. rating and criteria values are in the user's rating scale; criteria go by name (such as Story or "
+         "Characters), and a name Tracker has no criterion for yet is added for the entry's type. A date left out stays as it is: a status "
+         "set without dates leaves them empty (pass today's date to date it today). For many items at once, use plack_import.",
          {"uid": _s("The entry's uid."), "status": _s("planned, current, paused, finished or dropped."),
           "progress": {"type": "integer", "minimum": 0, "description": "Pages, chapters or episodes done."},
           "progress_total": {"type": "integer", "minimum": 0, "description": "How many there are."},
           "season": {"type": "integer", "minimum": 0, "description": "Season of a series."},
           "started_on": _s("YYYY-MM-DD."), "finished_on": _s("YYYY-MM-DD."), "rating": {"type": "number", "minimum": 0, "description": "Overall rating in the user's scale."},
-          "criteria": {"type": "object", "description": "Criterion name to rating."}},
-         ("uid",), lambda c, a, _t: api_library.set_tracking(c, **a), scope="write:library"),
+          "criteria": {"type": "object", "description": "Criterion name to rating, such as {\"Story\": 8.5}."}},
+         ("uid",), lambda c, a, _t: api_library.set_tracking(c, **a, fill_dates=False), scope="write:library"),
     Tool("academic_save_semester", "Save a period",
          "Creates a period (a semester, a year or a few weeks), or changes the name and dates of the one with uid. Dates are YYYY-MM-DD; the class end date is the last day of classes.",
          {"name": _s("The period's name, such as Autumn 2026 or 2026–2027."), "start_date": _s("First day."), "end_date": _s("Last day, exams included."),
@@ -393,7 +400,7 @@ _MODULE_OF = {t.name: texign_jobs.MODULE for t in _TEXIGN} | {n: "teaching" for 
 _MODULE_OF |= {n: "finance" for n in ("finance_overview", "list_transactions", "save_transaction", "add_finance_account", "set_spending_limit", "finance_year")}
 _MODULE_OF |= {n: "library" for n in ("list_playlists", "listening_stats", "add_to_playlist", "new_playlist", 
                                       "book_highlights", "list_plack_collections", "add_to_plack_collection",
-                                      "plack_edit_details", "plack_set_genres", "plack_genres", "note_on_plack_item", "save_plack_collection",
+                                      "plack_edit_details", "plack_set_cover", "plack_set_genres", "plack_import", "plack_genres", "note_on_plack_item", "save_plack_collection",
                                       "plack_care", "plack_files", "plack_add_new_books", "plack_tidy_folders", "plack_care_run", "plack_skip", "plack_look_up", "plack_review", "plack_accept", "plack_merge_authors", "plack_undo")}
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 # The University tools were renamed Academic, and the Library's Curotrack (5.9.0); the old names still work for one release and are not listed.

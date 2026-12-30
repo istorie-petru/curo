@@ -537,7 +537,7 @@ class MediaSettings(Model):
 
 # ---- Library care's Review page and its whole-library run (István 2026-12-21)
 class MediaCareJob(Model):
-    """The run in the background, or the last one; `message` says how it ended."""
+    """The run in the background, or the last one; `message` says how it ended; `queued`: another run waits its turn."""
 
     running: bool
     name: str
@@ -545,6 +545,22 @@ class MediaCareJob(Model):
     total: int
     note: str
     message: str
+    queued: bool = False
+
+
+class MediaCareSkippedItem(Model):
+    """An entry the last run could not look up, and why (the source asked to slow down, could not be reached...)."""
+
+    uid: str
+    title: str
+    why: str
+
+
+class MediaCareLastSkipped(Model):
+    """What the last run skipped: `at` is when it ran."""
+
+    at: str = ""
+    items: list[MediaCareSkippedItem] = []
 
 
 class MediaCareProposalNow(Model):
@@ -601,6 +617,7 @@ class MediaCareOverview(Model):
     proposals: list[MediaCareProposal]
     skipped: int
     job: MediaCareJob
+    last_skipped: MediaCareLastSkipped = MediaCareLastSkipped()
 
 
 class MediaSkipped(Model):

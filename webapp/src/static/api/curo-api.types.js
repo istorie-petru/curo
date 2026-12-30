@@ -1635,7 +1635,7 @@
  * @typedef {object} MediaCareFiles
  * @property {Array<MediaCareFile>} items
  */
-/** The run in the background, or the last one; `message` says how it ended.
+/** The run in the background, or the last one; `message` says how it ended; `queued`: another run waits its turn.
  * @typedef {object} MediaCareJob
  * @property {boolean} running
  * @property {string} name
@@ -1643,6 +1643,12 @@
  * @property {number} total
  * @property {string} note
  * @property {string} message
+ * @property {boolean} [queued]
+ */
+/** What the last run skipped: `at` is when it ran.
+ * @typedef {object} MediaCareLastSkipped
+ * @property {string} [at]
+ * @property {Array<MediaCareSkippedItem>} [items]
  */
 /** Review in one call: the figures, the proposals not skipped, the book files to look at and the run.
  * @typedef {object} MediaCareOverview
@@ -1656,6 +1662,7 @@
  * @property {Array<MediaCareProposal>} proposals
  * @property {number} skipped
  * @property {MediaCareJob} job
+ * @property {MediaCareLastSkipped} [last_skipped]
  */
 /** One thing to say yes or no to. `kind` details: found details for one entry (`uid`, `fields`, `now`, `why` it is not sure); authors: spellings of one author (`names`, most used first); duplicate: entries that look doubled (`entries`). `key` skips it.
  * @typedef {object} MediaCareProposal
@@ -1685,6 +1692,12 @@
  * @property {string} [summary]
  * @property {Array<string>} [genres]
  * @property {string} [cover_url]
+ */
+/** An entry the last run could not look up, and why (the source asked to slow down, could not be reached...).
+ * @typedef {object} MediaCareSkippedItem
+ * @property {string} uid
+ * @property {string} title
+ * @property {string} why
  */
 /** A run of Library care. `undoes` is the uid of the change this one took back, or "".
  * @typedef {object} MediaChange

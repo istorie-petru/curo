@@ -149,7 +149,11 @@
   function cover(item, size) {
     const box = h("span", { class: "plk-cover plk-tint-" + ((item.title || "").length % 4) });
     if (item.cover) {
-      const img = h("img", { src: `/api/v1/media/items/${encodeURIComponent(item.uid)}/cover?size=${size || 360}&v=${encodeURIComponent(item.cover || item.updated_at || "")}`, alt: "", loading: "lazy", decoding: "async" });
+      // A sharp cover on every screen (István 2026-12-30): the smaller copy at the size asked and at twice it for dense screens;
+      // size 0 (the item page) takes the cover as kept, at its best.
+      const at = (n) => `/api/v1/media/items/${encodeURIComponent(item.uid)}/cover?${n ? "size=" + n + "&" : ""}v=${encodeURIComponent(item.cover || item.updated_at || "")}`;
+      const n = size === 0 ? 0 : size || 360;
+      const img = h("img", { src: at(n), srcset: n ? `${at(n)} 1x, ${at(Math.min(n * 2, 1024))} 2x` : null, alt: "", loading: "lazy", decoding: "async" });
       img.addEventListener("error", () => { img.remove(); box.append(h("span", { class: "plk-cover-title" }, item.title)); });
       box.append(img);
     } else box.append(h("span", { class: "plk-cover-title" }, item.title));
@@ -1829,7 +1833,7 @@
   }
   function ratingChoices(scale) {
     const { top, step } = scale;
-    const by = top > 10 ? top / 20 : step;
+    const by = top > 10 ? top / 20 : Math.max(step, 0.5);
     const values = [];
     for (let v = top; v >= by - 1e-9; v -= by) values.push(Math.round(v * 100) / 100);
     const label = (v) => (top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + top);
@@ -1868,7 +1872,7 @@
     const p = progress(item);
     const a = TRACKS ? playerLink(item) : action(item);
     const byline = [item.type ? kindName(item.type) : "", item.authors.slice(0, 3).join(", ")].filter(Boolean).join(" · ");
-    const coverBtn = h("button", { type: "button", class: "plk-cover-btn", title: t("Change the cover"), "aria-label": t("Change the cover"), onclick: (e) => coverMenu(e.currentTarget, item) }, cover(item, 360));
+    const coverBtn = h("button", { type: "button", class: "plk-cover-btn", title: t("Change the cover"), "aria-label": t("Change the cover"), onclick: (e) => coverMenu(e.currentTarget, item) }, cover(item, 0));
     const menuBtn = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), "aria-haspopup": "menu", onclick: (e) => moreMenu(e.currentTarget, item) }, icon("more"));
     const editBtn = h("button", { type: "button", class: "icon-btn", title: t("Edit details"), "aria-label": t("Edit details"), onclick: () => detailsWindow(uid) }, icon("pencil"));
     // The way in: Read or Play under the cover, with how far it got; a book without a file says so.

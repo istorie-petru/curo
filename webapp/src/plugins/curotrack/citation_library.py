@@ -83,7 +83,7 @@ def without_file(conn: sqlite3.Connection, uids: list[str]) -> set[str]:
 
 def page_citations(conn: sqlite3.Connection, *, q: str = "", types: list[str] | None = None, authors: list[str] | None = None,
                    year_lo: int | None = None, year_hi: int | None = None, sources: list[str] | None = None, statuses: list[str] | None = None,
-                   spaces: list[str] | None = None,
+                   spaces: list[str] | None = None, uids: list[str] | None = None, added_since: str = "",
                    sort: str = "title", sort2: str = "title",
                    after: str = "", limit: int = PAGE_SIZE, offset: int = 0, by_kind: bool = False) -> dict[str, Any]:
     """One page of rows ordered by (sort, sort2, title, uid), the cursor of the next page or "", and the match count. Pages follow
@@ -107,6 +107,12 @@ def page_citations(conn: sqlite3.Connection, *, q: str = "", types: list[str] | 
     if authors:
         where.append(f"EXISTS (SELECT 1 FROM json_each(authors_json) WHERE ({_AUTHOR_KEY}) IN ({','.join('?' for _ in authors)}))")
         args += authors
+    if uids is not None:
+        where.append(f"citations.uid IN ({','.join('?' for _ in uids) or 'NULL'})")
+        args += list(uids)
+    if added_since:
+        where.append("citations.created_at >= ?")
+        args.append(added_since)
     if spaces:
         where.append(f"lower(citations.space) IN ({','.join('?' for _ in spaces)})")
         args += [x.lower() for x in spaces]

@@ -190,26 +190,72 @@ def _books(q: str, isbn: str, off: frozenset[str], google_key: str) -> list[dict
     return [found for turn in itertools.zip_longest(*lists) for found in turn if found]
 
 
-_ANILIST_QUERY = """query ($q: String, $type: MediaType) { Page(perPage: 8) { media(search: $q, type: $type) {
-  id siteUrl title { romaji english } startDate { year } episodes chapters volumes description(asHtml: false) coverImage { extraLarge large }
-  staff(perPage: 3, sort: RELEVANCE) { edges { role node { name { full } } } } studios(isMain: true) { nodes { name } } } } }"""
+_ANILIST_FIELDS = """id siteUrl format title { romaji english } startDate { year } episodes chapters volumes description(asHtml: false)
+  coverImage { extraLarge large } genres tags { name rank }
+  staff(perPage: 6, sort: RELEVANCE) { edges { role node { name { full } } } } studios(isMain: true) { nodes { name } }"""
+_ANILIST_QUERY = "query ($q: String, $type: MediaType) { Page(perPage: 8) { media(search: $q, type: $type) { " + _ANILIST_FIELDS + " } } }"
+_ANILIST_BY_ID = "query ($id: Int) { Media(id: $id) { " + _ANILIST_FIELDS + " } }"
+_ANILIST_URL = re.compile(r"^https?://(?:www\.)?anilist\.co/(anime|manga)/(\d+)", re.I)
+_ANILIST_PAUSE = 2.1  # AniList answers about 30 asks a minute (its degraded limit) before it says 429: one ask per 2.1 s, shared
+_anilist_lock = __import__("threading").Lock()
+_anilist_last = [0.0]
+
+
+def _anilist_ask(body: bytes) -> Any:
+    """One AniList ask, spaced from the last one (care runs ask from several threads), and asked again after a 429 as long as the
+    service's Retry-After says (up to two minutes), so a long run is slowed, not cut short (2026-12-30)."""
+    def once() -> Any:
+        with _anilist_lock:
+            wait = _anilist_last[0] + _ANILIST_PAUSE - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            _anilist_last[0] = time.monotonic()
+        return _json("https://graphql.anilist.co", body, {"Content-Type": "application/json"})
+
+    return patiently(once, within=120, pause=5)
+
+
+def _anilist_item(m: dict[str, Any], kind: str) -> dict[str, Any]:
+    title = m.get("title") or {}
+    reads = kind != "anime"  # manga, and a light novel kept as a book: the people are its writers
+    people = [e["node"]["name"]["full"] for e in (m.get("staff") or {}).get("edges", []) if reads and "Story" in (e.get("role") or "")]
+    studio = [n["name"] for n in (m.get("studios") or {}).get("nodes", [])]
+    cover = m.get("coverImage") or {}
+    tags = [t["name"] for t in m.get("tags") or [] if isinstance(t, dict) and t.get("name") and (t.get("rank") or 0) >= 60]
+    return _candidate(provider="anilist", id=str(m.get("id", "")), type=kind, title=title.get("english") or title.get("romaji") or "",
+                      subtitle=title.get("romaji") if title.get("english") and title.get("romaji") != title.get("english") else "",
+                      authors=[split_name(p) for p in dict.fromkeys(people)], publisher=", ".join(studio) if kind == "anime" else "",
+                      year=str((m.get("startDate") or {}).get("year") or ""),
+                      total=(m.get("chapters") if reads else m.get("episodes")) or 0, url=m.get("siteUrl", ""),
+                      summary=_text(m.get("description")), cover_url=cover.get("extraLarge") or cover.get("large") or "",
+                      genres=list(m.get("genres") or []) + tags)
 
 
 def _anilist(q: str, kind: str) -> list[dict[str, Any]]:
     body = json.dumps({"query": _ANILIST_QUERY, "variables": {"q": q, "type": "MANGA" if kind == "manga" else "ANIME"}}).encode()
-    data = _json("https://graphql.anilist.co", body, {"Content-Type": "application/json"})
-    out = []
-    for m in ((data.get("data") or {}).get("Page") or {}).get("media", []):
-        title = m.get("title") or {}
-        people = [e["node"]["name"]["full"] for e in (m.get("staff") or {}).get("edges", []) if kind == "manga" and "Story" in (e.get("role") or "")]
-        studio = [n["name"] for n in (m.get("studios") or {}).get("nodes", [])]
-        cover = m.get("coverImage") or {}
-        out.append(_candidate(provider="anilist", id=str(m.get("id", "")), type=kind, title=title.get("english") or title.get("romaji") or "",
-                              subtitle=title.get("romaji") if title.get("english") and title.get("romaji") != title.get("english") else "",
-                              authors=[split_name(p) for p in people], publisher=", ".join(studio), year=str((m.get("startDate") or {}).get("year") or ""),
-                              total=(m.get("chapters") if kind == "manga" else m.get("episodes")) or 0, url=m.get("siteUrl", ""),
-                              summary=_text(m.get("description")), cover_url=cover.get("extraLarge") or cover.get("large") or ""))
-    return out
+    data = _anilist_ask(body)
+    return [_anilist_item(m, kind) for m in ((data.get("data") or {}).get("Page") or {}).get("media", [])]
+
+
+def anilist_id(url: str, external: dict[str, Any] | None = None) -> tuple[str, int] | None:
+    """("anime" or "manga", id) of an entry that names its AniList page (its url, or the id kept when it was added from AniList)."""
+    m = _ANILIST_URL.match((url or "").strip())
+    if m:
+        return m.group(1).lower(), int(m.group(2))
+    got = str((external or {}).get("anilist") or "")
+    return ("", int(got)) if got.isdigit() else None
+
+
+def by_anilist_id(ident: int, kind: str) -> dict[str, Any] | None:
+    """The one AniList work with this id, as a candidate of the entry's own kind (a light novel stays a book); None when AniList has none."""
+    try:
+        data = _anilist_ask(json.dumps({"query": _ANILIST_BY_ID, "variables": {"id": int(ident)}}).encode())
+    except LookupError_ as exc:
+        if exc.status == 404:  # AniList answers an id it does not have with 404
+            return None
+        raise
+    m = (data.get("data") or {}).get("Media") if isinstance(data, dict) else None
+    return _anilist_item(m, kind) if m else None
 
 
 def _tvmaze(q: str) -> list[dict[str, Any]]:
@@ -324,7 +370,7 @@ def cover_allowed(url: str) -> bool:
     return parts.scheme == "https" and (host in COVER_HOSTS or host.endswith(COVER_HOST_SUFFIXES))
 
 
-def to_webp(data: bytes, max_width: int = 900, max_height: int = 1350) -> bytes | None:
+def to_webp(data: bytes, max_width: int = 1200, max_height: int = 1800, quality: int = 92) -> bytes | None:
     """Any image Pillow reads, shrunk to fit and saved as WebP; None for bytes that are not an image."""
     from PIL import Image, UnidentifiedImageError
 
@@ -335,7 +381,7 @@ def to_webp(data: bytes, max_width: int = 900, max_height: int = 1350) -> bytes 
             img = img.convert("RGB") if img.mode not in ("RGB", "RGBA") else img
             img.thumbnail((max_width, max_height))
             out = io.BytesIO()
-            img.save(out, "WEBP", quality=90)
+            img.save(out, "WEBP", quality=quality, method=5)
             return out.getvalue()
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         return None
@@ -352,7 +398,7 @@ def download_cover(url: str, thumbnail: bool = False) -> bytes | None:
         return None
     if len(data) > MAX_COVER_BYTES:
         return None
-    return to_webp(data, 240, 360) if thumbnail else to_webp(data)
+    return to_webp(data, 240, 360, 85) if thumbnail else to_webp(data)
 
 
 FILLABLE = ("title", "subtitle", "year", "container_title", "volume", "issue", "pages", "summary", "url")

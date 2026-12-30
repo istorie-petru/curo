@@ -285,13 +285,32 @@ def db_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     return c
 
 
+COMPACT_MEDIA = ("status", "progress", "progress_total", "season", "started_on", "finished_on", "rating")
+
+
+def _compact(item: dict[str, Any]) -> dict[str, Any]:
+    """The short record of one Tracker item (list_plack compact, plack_care compact): what tracking and care need, nothing else."""
+    authors = [" ".join(x for x in (a.get("given", ""), a.get("family", "")) if x) if isinstance(a, dict) else str(a) for a in item.get("authors") or []]
+    media = item.get("media") or {}
+    return {"uid": item["uid"], "type": item.get("type", ""), "title": item.get("title", ""), "authors": authors, "year": item.get("year") or "",
+            "url": item.get("url") or "", **{k: media.get(k) for k in COMPACT_MEDIA if media.get(k) not in (None, "", 0)},
+            "genres": item.get("genres") or [], "lacks": item.get("lacks") or [], "has_file": item.get("has_file", False)}
+
+
 def plack_listing(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
-    """list_plack: api_service's page with what organising needs beside each item."""
+    """list_plack: api_service's page with what organising needs beside each item; item_uids, lacks and added_since narrow it,
+    compact shortens each item (2026-12-30: a page of 100 full items ran to ~100,000 characters)."""
     from . import db
     from .plugins.curotrack import plack_care
 
-    page = api_service.list_citations(conn, **a)
     lacking = {m["uid"]: m["lacks"] for m in plack_care.missing(conn)}
+    uids = [str(u) for u in a["item_uids"]] if a.get("item_uids") is not None else None
+    if a.get("lacks"):
+        wanted = {str(x).capitalize() for x in a["lacks"]}
+        hit = [u for u, lacks in lacking.items() if wanted & set(lacks)]
+        uids = [u for u in uids if u in set(hit)] if uids is not None else hit
+    page = api_service.list_citations(conn, q=a.get("q", ""), types=a.get("types"), cursor=a.get("cursor", ""), limit=a.get("limit"),
+                                      uids=uids, added_since=str(a.get("added_since") or ""))
     member: dict[str, list[str]] = {}
     for c in db.plack_collections(conn):
         for u in c["entries"]:
@@ -300,7 +319,43 @@ def plack_listing(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]
         raw = db.get_citation_raw(conn, item["uid"]) or {}
         item |= {"series": raw.get("series") or "", "genres": raw.get("genres") or [], "collections": member.get(item["uid"], []),
                  "has_file": not item.get("cited_work"), "lacks": lacking.get(item["uid"], [])}
+    if a.get("compact"):
+        page["items"] = [_compact(i) for i in page["items"]]
     return page
+
+
+def plack_cover(conn: sqlite3.Connection, a: dict[str, Any], token: dict[str, Any]) -> dict[str, Any]:
+    """plack_set_cover: the item's own cover from a public web address or from a picture in Files (which needs read:files)."""
+    from . import link_preview
+    from .plugins.curotrack import plack_web
+
+    _plack_on()
+    db_citation(conn, a["uid"])
+    url, path = str(a.get("url") or "").strip(), str(a.get("path") or "").strip()
+    if bool(url) == bool(path):
+        raise EditError("invalid", "Give either url or path")
+    if url:
+        if not url.lower().startswith("https://"):
+            raise EditError("invalid", "url must be an https address")
+        data = link_preview.fetch_image(url, plack_web.COVER_MOST)
+        if data is None:
+            raise EditError("invalid", "Nothing could be downloaded from that address (it must be a public picture of at most 6 MB)")
+    else:
+        if not access_tokens.has_scope(token or {}, "read:files"):
+            raise EditError("forbidden", "A picture from Files needs the read:files permission")
+        file = api_files.file_path(conn, path)
+        if file.stat().st_size > plack_web.COVER_MOST:
+            raise EditError("invalid", "That picture is larger than 6 MB")
+        data = file.read_bytes()
+    item = _guard(lambda: plack_web.set_cover(conn, a["uid"], data))
+    return {"uid": a["uid"], "title": item.get("title", "") if isinstance(item, dict) else "", "cover": "custom"}
+
+
+def _plack_import(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
+    from .plugins.curotrack import plack_import
+
+    _plack_on()
+    return plack_import.run(conn, a.get("items") or [])
 
 
 def save_collection(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
@@ -311,18 +366,37 @@ def save_collection(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, An
     return _guard(lambda: plack_collections.save(conn, body, a.get("uid") or ""))
 
 
-def care(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
+def care(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     """What Curotrack's Library care sees: counts, what each item lacks, authors spelled more than one way, items that look doubled,
-    found details waiting in Review, and the last changes with their Undo."""
+    found details waiting in Review, the run (live progress, what it skipped and why) and the last changes with their Undo.
+    item_uids, lacks and added_since narrow the lacking list; compact gives it as {uid, title, lacks} and leaves the author and
+    doubles lists out (their counts stay)."""
+    from . import db
     from .plugins.curotrack import plack_care
 
     _plack_on()
     view = plack_care.overview(conn)
+    lacking = plack_care.missing(conn)
+    if a.get("item_uids") is not None:
+        picked = {str(u) for u in a["item_uids"]}
+        lacking = [m for m in lacking if m["uid"] in picked]
+    if a.get("lacks"):
+        wanted = {str(x).capitalize() for x in a["lacks"]}
+        lacking = [m for m in lacking if wanted & set(m["lacks"])]
+    if a.get("added_since"):
+        since = str(a["added_since"])
+        lacking = [m for m in lacking if str((db.get_citation_raw(conn, m["uid"]) or {}).get("created_at") or "") >= since]
+    compact = bool(a.get("compact"))
+    authors = [{"key": p["key"], "names": p["names"], "sure": p["sure"]} for p in view["proposals"] if p["kind"] == "authors"]
+    doubles = [{"key": p["key"], "items": p["entries"]} for p in view["proposals"] if p["kind"] == "duplicate"]
+    skipped = view["last_skipped"]
     return {k: view[k] for k in ("total", "complete", "without_cover", "without_genres", "duplicates")} | {
-        "lacking": plack_care.missing(conn)[:300],
-        "authors_spelled_differently": [{"key": p["key"], "names": p["names"], "sure": p["sure"]} for p in view["proposals"] if p["kind"] == "authors"],
-        "look_doubled": [{"key": p["key"], "items": p["entries"]} for p in view["proposals"] if p["kind"] == "duplicate"],
+        "lacking_count": len(lacking),
+        "lacking": [{"uid": m["uid"], "title": m["title"], "lacks": m["lacks"]} for m in lacking] if compact else lacking[:300],
+        **({"authors_spelled_differently_count": len(authors), "look_doubled_count": len(doubles)} if compact else
+           {"authors_spelled_differently": authors, "look_doubled": doubles}),
         "files": view["files"], "skipped": view["skipped"], "run": view["job"],
+        "last_run_skipped": {"at": skipped.get("at", ""), "count": len(skipped["items"]), "items": skipped["items"][:300]},
         "waiting_in_review": sum(1 for p in view["proposals"] if p["kind"] == "details"),
         "changes": [{"uid": c["uid"], "summary": c.get("summary", ""), "at": c.get("at", ""), "undone": bool(c.get("undone_at"))}
                     for c in plack_care.history(conn)[:20]]}
@@ -565,6 +639,19 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
               "year": s("Year."), "series": s("Series."), "volume": s("Volume or number in the series."), "publisher": s("Publisher."), "isbn": s("ISBN."),
               "summary": s("A summary."), "keywords": arr("Keywords."), "genres": arr("Up to three genres from plack_genres."),
               "started_on": s("YYYY-MM-DD or empty."), "finished_on": s("YYYY-MM-DD or empty.")}, ("uid",), run(plack_details), scope="write:media"),
+        Tool("plack_set_cover", "Set a Tracker item's cover",
+             "Sets one item's own cover by hand, as its ⋯ menu's Change cover does: from url (a public https address of a picture) or from path "
+             "(a picture in Files, such as Home/Covers/orange.jpg; needs read:files). It shows instead of a cover found online, which stays underneath; an earlier hand-set cover is replaced, and plack_undo does not reach covers.",
+             {"uid": s("The Tracker item's uid."), "url": s("A public https address of the picture."), "path": s("A picture's path in Files.")},
+             ("uid",), lambda c, a, t: plack_cover(c, a, t), scope="write:media"),
+        Tool("plack_import", "Import many Tracker items",
+             "Adds or updates up to 200 Tracker items in one call, each with its details and tracking together: {type, title, subtitle, authors, year, "
+             "publisher, series, volume, isbn, url, note (or notes), summary, keywords, genres (from plack_genres), status, progress, progress_total, season, "
+             "started_on, finished_on (YYYY-MM-DD), rating and criteria (name to rating, in the user's scale)}. An item whose url is already on an item, or "
+             "that looks like one already in Tracker, updates that one, so the same import run twice adds nothing; a status given without dates stays "
+             "undated. One Undo for the whole call (plack_undo with change_uid). Answers counts, failed [{index, title, why}] and items [{index, uid, title, action}].",
+             {"items": {"type": "array", "items": {"type": "object"}, "description": "The items, each its details and tracking."}},
+             ("items",), lambda c, a, _t: _plack_import(c, a), scope="write:library"),
         Tool("plack_set_genres", "Set genres on many Tracker items",
              "Sets the genres of many Tracker items in one call (up to 500): each item's list (up to three from plack_genres) replaces its genres, "
              "an empty list leaves it with none. One Undo for the whole call (plack_undo with change_uid). Items the user locked with "
@@ -593,7 +680,11 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
         Tool("plack_care", "Tracker's library care",
              "What needs care in Tracker, as its Library care page shows: what each item lacks (author, year, cover, genres), author names spelled "
              "more than one way, items that look doubled, how many found details wait in Review, and the last care changes with their uids for "
-             "plack_undo. Start here to tidy the library.", {}, (), run(care), scope="read:media"),
+             "plack_undo, and the care run: its progress while it runs, its outcome and the items it skipped with why. Start here to tidy the library. "
+             "item_uids, lacks and added_since narrow the lacking list; compact keeps the answer short.",
+             {"item_uids": arr("Only these items."), "lacks": arr("Only items lacking one of Author, Year, Cover, Genres."),
+              "added_since": s("Only items added on or after this day (YYYY-MM-DD) or moment."), "compact": flag("Short records, counts for the rest.")},
+             (), run(care), scope="read:media"),
         Tool("plack_files", "Tracker's book files",
              "Book files beside the items: new (a book with no item yet), gone (an item whose book file is missing) and moved (a folder not named "
              "Author/Title after the item's details), each with its book id.", {}, (), run(care_files), scope="read:media"),
@@ -604,7 +695,9 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
              "Nothing is deleted.", {"books": arr("Book ids.")}, ("books",), run(care_tidy), scope="write:media"),
         Tool("plack_care_run", "Run Library care",
              "Starts Library care in the background, on the whole library or only on item_uids: sure matches from the online sources are written as one "
-             "change with one Undo, unsure ones wait in Review. Progress and Stop are in the bell; plack_care shows the run.",
+             "change with one Undo, unsure ones wait in Review; an item that names its AniList page is looked up by that page. A run asked while "
+             "another is busy waits its turn. Sources that ask to slow down are waited for; what still could not be looked up is listed with why in "
+             "plack_care's last_run_skipped. Progress and Stop are in the bell; plack_care shows the run.",
              {"item_uids": arr("Only these items; the whole library when left out.")}, (), run(care_run), scope="write:media"),
         Tool("plack_skip", "Skip a care proposal",
              "Hides proposals from plack_care (their keys: authors spelled differently, items that look doubled, or details:<uid>) until shown again; "

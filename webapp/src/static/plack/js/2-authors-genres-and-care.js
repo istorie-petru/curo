@@ -578,7 +578,7 @@
   }
   function ratingChoices(scale) {
     const { top, step } = scale;
-    const by = top > 10 ? top / 20 : step;
+    const by = top > 10 ? top / 20 : Math.max(step, 0.5);
     const values = [];
     for (let v = top; v >= by - 1e-9; v -= by) values.push(Math.round(v * 100) / 100);
     const label = (v) => (top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + top);
@@ -617,7 +617,7 @@
     const p = progress(item);
     const a = TRACKS ? playerLink(item) : action(item);
     const byline = [item.type ? kindName(item.type) : "", item.authors.slice(0, 3).join(", ")].filter(Boolean).join(" · ");
-    const coverBtn = h("button", { type: "button", class: "plk-cover-btn", title: t("Change the cover"), "aria-label": t("Change the cover"), onclick: (e) => coverMenu(e.currentTarget, item) }, cover(item, 360));
+    const coverBtn = h("button", { type: "button", class: "plk-cover-btn", title: t("Change the cover"), "aria-label": t("Change the cover"), onclick: (e) => coverMenu(e.currentTarget, item) }, cover(item, 0));
     const menuBtn = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), "aria-haspopup": "menu", onclick: (e) => moreMenu(e.currentTarget, item) }, icon("more"));
     const editBtn = h("button", { type: "button", class: "icon-btn", title: t("Edit details"), "aria-label": t("Edit details"), onclick: () => detailsWindow(uid) }, icon("pencil"));
     // The way in: Read or Play under the cover, with how far it got; a book without a file says so.

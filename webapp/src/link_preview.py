@@ -60,6 +60,16 @@ def _get(client: httpx.Client, url: str, most: int) -> tuple[bytes, str] | None:
     return None
 
 
+def fetch_image(url: str, most: int = MAX_IMAGE) -> bytes | None:
+    """The bytes at a public web address (a picture the user named, such as a cover), or None; never an address inside the network."""
+    try:
+        with httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0), follow_redirects=False) as client:
+            got = _get(client, url, most)
+            return got[0] if got and len(got[0]) <= most else None
+    except (httpx.HTTPError, ValueError):
+        return None
+
+
 def fetch(url: str) -> bytes | None:
     try:
         with httpx.Client(timeout=httpx.Timeout(8.0, connect=5.0), follow_redirects=False) as client:
