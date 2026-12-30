@@ -8,6 +8,46 @@ Curo counts its own versions from 6, as MAJOR.YY.MMDD (Curo 6, 28 December 2026,
 day adds .1). Every change from Curodav to Curo, with how it was and why it changed, is in
 [docs/decisions.md](docs/decisions.md). The entries below, up to 5.9.1, are Curodav's, kept for the record.
 
+## [6.26.1230] Art collections, Tracker imports
+
+A day after Curodesk: Art sorts its keywords into groups and collections, Tracker imports whole lists through the connector,
+and the desktop fixes Music sync.
+
+## Art
+
+- A keyword belongs to one group, and a group (or a single keyword) to any number of collections. Settings, General has a
+  Collections table and a Groups table, each with its New row at the bottom.
+- Five collections come with Art and stay: Art, Photos (also every photo with camera details), Inspiration, Wallpaper and
+  NSFW. NSFW is a collection now: its keywords are the sensitive ones, and the phone's sensitive switch still works.
+- The keyword graph has one view per collection; its view, Show groups and Clear keyword colors sit in the header bar.
+- The graph rules are gone. The search offers only keywords that share a picture with the ones already picked.
+- Your old categories, sensitive keywords and collection tags are carried over at the first start.
+- The phone's Art 3.6.0.0 calls Categories Groups and shows a group's collections in its row.
+
+## Tracker
+
+- Whole lists import through the connector (`plack_import`, up to 200 items with their tracking, a second run adds nothing,
+  one Undo), so an AniList list comes over in one go.
+- Library care spaces its AniList and iTunes asks and waits out their limits; each run says what it skipped and why.
+- An item with an AniList page is looked up by that page first. Light novels get their writer, cover and summary from AniList,
+  and AniList's genres and tags map onto Tracker's genres.
+- More covers: Open Library for books and manga, Wikimedia Commons for films, Comic Vine for comics; the largest found is kept,
+  and the item page shows it at full size.
+- Started and finished dates can be a year, a month or a day (2024, 2024-05, 2024-05-12).
+- A rating criterion Tracker lacks is added instead of refused, and there is a new 10-point scale with decimals.
+- TMDB takes either its API key or its Read Access Token; a failed lookup says why.
+
+## Desktop
+
+- Music plays reach the server again: they carry the local time zone.
+- A big Music copy shows its progress instead of staying at 0%.
+- The background service restarts itself after an update, once Music is idle.
+
+## Settings
+
+- Connections, Phone apps: one short row per app, extra phones as rows under it.
+- A card inside a settings window keeps its side padding.
+
 ## [6.26.1229] Curodesk
 
 Curo is called Curodesk now, and every part has one plain name, the same in the browser, on the phone and on the desktop.

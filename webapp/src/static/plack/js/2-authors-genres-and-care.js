@@ -578,7 +578,7 @@
   }
   function ratingChoices(scale) {
     const { top, step } = scale;
-    const by = top > 10 ? top / 20 : step;
+    const by = top > 10 ? top / 20 : Math.max(step, 0.5);
     const values = [];
     for (let v = top; v >= by - 1e-9; v -= by) values.push(Math.round(v * 100) / 100);
     const label = (v) => (top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + top);
@@ -596,7 +596,7 @@
     ? h("a", { class: "plk-chip " + cls, href: link(w), onclick: (e) => e.stopPropagation() }, t(w)) : h("span", { class: "plk-chip" }, w)));
   function detailRow(uid, detail, k) {
     const base = { key: k, label: t(FIELDS[k]), value: detail[k], save: async (v) => { const after = await saveDetail(uid, { [k]: v ?? "" }); Object.assign(detail, after); return after[k]; } };
-    if (k === "started_on" || k === "finished_on") return { ...base, edit: "date", empty: t("Add a date"), show: (v) => day(v) };
+    if (k === "started_on" || k === "finished_on") return { ...base, edit: dateEditor, empty: t("Add a date"), show: (v) => v };
     if (k === "authors") return { ...base, edit: "text", split: ";", join: "; ", show: (v) => h("span", { class: "plk-row-links" }, v.map((n) => personLink(n, { onclick: (e) => e.stopPropagation() }))) };
     if (k === "keywords") return { ...base, edit: "text", split: ",", show: (v) => chips(v) };
     if (k === "genres") return { ...base, edit: "choices", max: 3, choices: () => (lib.genres || []).map((g) => [g, t(g)]), show: (v) => chips(v, "is-genre", TRACKS ? null : (g) => "#/genre/" + encodeURIComponent(g)) };
@@ -617,7 +617,7 @@
     const p = progress(item);
     const a = TRACKS ? playerLink(item) : action(item);
     const byline = [item.type ? kindName(item.type) : "", item.authors.slice(0, 3).join(", ")].filter(Boolean).join(" · ");
-    const coverBtn = h("button", { type: "button", class: "plk-cover-btn", title: t("Change the cover"), "aria-label": t("Change the cover"), onclick: (e) => coverMenu(e.currentTarget, item) }, cover(item, 360));
+    const coverBtn = h("button", { type: "button", class: "plk-cover-btn", title: t("Change the cover"), "aria-label": t("Change the cover"), onclick: (e) => coverMenu(e.currentTarget, item) }, cover(item, 0));
     const menuBtn = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), "aria-haspopup": "menu", onclick: (e) => moreMenu(e.currentTarget, item) }, icon("more"));
     const editBtn = h("button", { type: "button", class: "icon-btn", title: t("Edit details"), "aria-label": t("Edit details"), onclick: () => detailsWindow(uid) }, icon("pencil"));
     // The way in: Read or Play under the cover, with how far it got; a book without a file says so.
@@ -843,6 +843,31 @@
     const set = (s) => track(item, { status: s }).then(() => { if (open && open.uid === item.uid) drawItem(item.uid, false); }, failed);
     return STATUSES.map((s) => ({ label: word(item, s), checked: item.status === s, onSelect: () => set(s) }))
       .concat([null, { label: t("No status"), checked: !item.status, onSelect: () => set("") }]);
+  }
+  // A date row takes a year, a month or a day, as yyyy-mm-dd is written (2024, 2024-05, 2024-05-12); the calendar picks a day.
+  function dateEditor(row) {
+    const before = row.value || "";
+    const input = h("input", { class: "vi-input", type: "text", autocomplete: "off", "aria-label": row.opt("label"), placeholder: t("2024, 2024-05 or 2024-05-12") });
+    input.value = before;
+    const finish = (value) => { row.shut(); if (value !== before) row.commit(value || null); };
+    const pick = cd("date-field", { label: row.opt("label"), value: /^\d{4}-\d{2}-\d{2}$/.test(before) ? before : "", onchange: () => { if (pick.value) finish(pick.value); } });
+    pick.hidden = true;
+    const calendar = h("button", { type: "button", class: "icon-btn", "aria-label": t("Pick a day"), title: t("Pick a day"), onclick: () => { pick.hidden = false; input.hidden = calendar.hidden = true; pick.focus(); if (pick.open) pick.open(); } }, cd.icon("calendar"));
+    const box = h("div", { class: "vi-edit plk-date-edit" }, input, calendar, pick);
+    row.v.classList.add("is-editing");
+    row.display.hidden = true;
+    row.v.insertBefore(box, row.display);
+    row.leave = (keep) => {
+      if (!input.isConnected || input.hidden) { row.shut(); return; }
+      const value = typedDate(input.value);
+      if (!keep || input.value.trim() === before) { row.shut(); return; }
+      if (value === null) { row.shut(); cd.toast(t("A date is a year, a month or a day: 2024, 2024-05 or 2024-05-12"), { variant: "error" }); return; }
+      finish(value);
+    };
+    row.away = (e) => { if (!row.v.contains(e.target) && !(e.target.closest && e.target.closest(".dtf-panel, .toast"))) row.leave(true); };
+    document.addEventListener("pointerdown", row.away, true);
+    input.focus();
+    input.select();
   }
   function statusMenu(anchor, item) {
     cd.menu(anchor, statusEntries(item), { label: t("Status") });

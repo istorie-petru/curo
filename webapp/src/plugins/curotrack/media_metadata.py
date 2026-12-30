@@ -24,10 +24,11 @@ log = get_logger("media")
 
 TIMEOUT = 8
 MAX_COVER_BYTES = 6 * 1024 * 1024
-COVER_HOSTS = ("covers.openlibrary.org", "books.google.com", "s4.anilist.co", "static.tvmaze.com", "image.tmdb.org")
+COVER_HOSTS = ("covers.openlibrary.org", "books.google.com", "s4.anilist.co", "static.tvmaze.com", "image.tmdb.org", "commons.wikimedia.org",
+               "upload.wikimedia.org", "comicvine.gamespot.com")
 COVER_HOST_SUFFIXES = (".mzstatic.com", ".steamstatic.com")
 USER_AGENT = "Curodesk library (self-hosted)"
-PROVIDERS = {"openlibrary": "Open Library", "googlebooks": "Google Books", "crossref": "Crossref", "anilist": "AniList", "tvmaze": "TVmaze", "tmdb": "TMDB", "itunes": "iTunes", "musicbrainz": "MusicBrainz", "acoustid": "AcoustID", "mangadex": "MangaDex", "steam": "Steam"}
+PROVIDERS = {"openlibrary": "Open Library", "googlebooks": "Google Books", "crossref": "Crossref", "anilist": "AniList", "tvmaze": "TVmaze", "tmdb": "TMDB", "itunes": "iTunes", "musicbrainz": "MusicBrainz", "acoustid": "AcoustID", "mangadex": "MangaDex", "steam": "Steam", "wikidata": "Wikidata", "comicvine": "Comic Vine"}
 # The sources Settings lists: what each one is used for and whether it asks for a key.
 SOURCES = {
     "openlibrary": {"used_for": "Books and web pages", "keyed": False},
@@ -41,9 +42,11 @@ SOURCES = {
     "acoustid": {"used_for": "Songs recognised by their sound, in Music's Edit song", "keyed": True},  # music_acoustid.py
     "mangadex": {"used_for": "Which volume holds each chapter of a manga added from a folder", "keyed": False},  # manga_folder.py
     "steam": {"used_for": "Games: title, year, studio and cover from the Steam store", "keyed": False},
+    "wikidata": {"used_for": "Film posters from Wikimedia Commons, found by the TMDB id", "keyed": False},
+    "comicvine": {"used_for": "Comics: details and covers, when AniList has no match", "keyed": True},
 }
 # Which app's settings page lists each source (Settings > Plugins, István 2026-12-27); Curotrack's lists them all.
-SOURCE_APPS = {"curoread": ("openlibrary", "googlebooks", "anilist", "mangadex"), "curofinn": ("anilist", "tvmaze", "tmdb", "itunes")}  # Curotrack's lists them all, Steam (games) among them
+SOURCE_APPS = {"curoread": ("openlibrary", "googlebooks", "comicvine", "anilist", "mangadex"), "curofinn": ("anilist", "tvmaze", "tmdb", "itunes", "wikidata")}  # Curotrack's lists them all, Steam (games) among them
 
 
 class LookupError_(Exception):
@@ -190,26 +193,72 @@ def _books(q: str, isbn: str, off: frozenset[str], google_key: str) -> list[dict
     return [found for turn in itertools.zip_longest(*lists) for found in turn if found]
 
 
-_ANILIST_QUERY = """query ($q: String, $type: MediaType) { Page(perPage: 8) { media(search: $q, type: $type) {
-  id siteUrl title { romaji english } startDate { year } episodes chapters volumes description(asHtml: false) coverImage { extraLarge large }
-  staff(perPage: 3, sort: RELEVANCE) { edges { role node { name { full } } } } studios(isMain: true) { nodes { name } } } } }"""
+_ANILIST_FIELDS = """id siteUrl format title { romaji english } startDate { year } episodes chapters volumes description(asHtml: false)
+  coverImage { extraLarge large } genres tags { name rank }
+  staff(perPage: 6, sort: RELEVANCE) { edges { role node { name { full } } } } studios(isMain: true) { nodes { name } }"""
+_ANILIST_QUERY = "query ($q: String, $type: MediaType) { Page(perPage: 8) { media(search: $q, type: $type) { " + _ANILIST_FIELDS + " } } }"
+_ANILIST_BY_ID = "query ($id: Int) { Media(id: $id) { " + _ANILIST_FIELDS + " } }"
+_ANILIST_URL = re.compile(r"^https?://(?:www\.)?anilist\.co/(anime|manga)/(\d+)", re.I)
+_ANILIST_PAUSE = 2.1  # AniList answers about 30 asks a minute (its degraded limit) before it says 429: one ask per 2.1 s, shared
+_anilist_lock = __import__("threading").Lock()
+_anilist_last = [0.0]
+
+
+def _anilist_ask(body: bytes) -> Any:
+    """One AniList ask, spaced from the last one (care runs ask from several threads), and asked again after a 429 as long as the
+    service's Retry-After says (up to two minutes), so a long run is slowed, not cut short (2026-12-30)."""
+    def once() -> Any:
+        with _anilist_lock:
+            wait = _anilist_last[0] + _ANILIST_PAUSE - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            _anilist_last[0] = time.monotonic()
+        return _json("https://graphql.anilist.co", body, {"Content-Type": "application/json"})
+
+    return patiently(once, within=120, pause=5)
+
+
+def _anilist_item(m: dict[str, Any], kind: str) -> dict[str, Any]:
+    title = m.get("title") or {}
+    reads = kind != "anime"  # manga, and a light novel kept as a book: the people are its writers
+    people = [e["node"]["name"]["full"] for e in (m.get("staff") or {}).get("edges", []) if reads and "Story" in (e.get("role") or "")]
+    studio = [n["name"] for n in (m.get("studios") or {}).get("nodes", [])]
+    cover = m.get("coverImage") or {}
+    tags = [t["name"] for t in m.get("tags") or [] if isinstance(t, dict) and t.get("name") and (t.get("rank") or 0) >= 60]
+    return _candidate(provider="anilist", id=str(m.get("id", "")), type=kind, title=title.get("english") or title.get("romaji") or "",
+                      subtitle=title.get("romaji") if title.get("english") and title.get("romaji") != title.get("english") else "",
+                      authors=[split_name(p) for p in dict.fromkeys(people)], publisher=", ".join(studio) if kind == "anime" else "",
+                      year=str((m.get("startDate") or {}).get("year") or ""),
+                      total=(m.get("chapters") if reads else m.get("episodes")) or 0, url=m.get("siteUrl", ""),
+                      summary=_text(m.get("description")), cover_url=cover.get("extraLarge") or cover.get("large") or "",
+                      genres=list(m.get("genres") or []) + tags)
 
 
 def _anilist(q: str, kind: str) -> list[dict[str, Any]]:
     body = json.dumps({"query": _ANILIST_QUERY, "variables": {"q": q, "type": "MANGA" if kind == "manga" else "ANIME"}}).encode()
-    data = _json("https://graphql.anilist.co", body, {"Content-Type": "application/json"})
-    out = []
-    for m in ((data.get("data") or {}).get("Page") or {}).get("media", []):
-        title = m.get("title") or {}
-        people = [e["node"]["name"]["full"] for e in (m.get("staff") or {}).get("edges", []) if kind == "manga" and "Story" in (e.get("role") or "")]
-        studio = [n["name"] for n in (m.get("studios") or {}).get("nodes", [])]
-        cover = m.get("coverImage") or {}
-        out.append(_candidate(provider="anilist", id=str(m.get("id", "")), type=kind, title=title.get("english") or title.get("romaji") or "",
-                              subtitle=title.get("romaji") if title.get("english") and title.get("romaji") != title.get("english") else "",
-                              authors=[split_name(p) for p in people], publisher=", ".join(studio), year=str((m.get("startDate") or {}).get("year") or ""),
-                              total=(m.get("chapters") if kind == "manga" else m.get("episodes")) or 0, url=m.get("siteUrl", ""),
-                              summary=_text(m.get("description")), cover_url=cover.get("extraLarge") or cover.get("large") or ""))
-    return out
+    data = _anilist_ask(body)
+    return [_anilist_item(m, kind) for m in ((data.get("data") or {}).get("Page") or {}).get("media", [])]
+
+
+def anilist_id(url: str, external: dict[str, Any] | None = None) -> tuple[str, int] | None:
+    """("anime" or "manga", id) of an entry that names its AniList page (its url, or the id kept when it was added from AniList)."""
+    m = _ANILIST_URL.match((url or "").strip())
+    if m:
+        return m.group(1).lower(), int(m.group(2))
+    got = str((external or {}).get("anilist") or "")
+    return ("", int(got)) if got.isdigit() else None
+
+
+def by_anilist_id(ident: int, kind: str) -> dict[str, Any] | None:
+    """The one AniList work with this id, as a candidate of the entry's own kind (a light novel stays a book); None when AniList has none."""
+    try:
+        data = _anilist_ask(json.dumps({"query": _ANILIST_BY_ID, "variables": {"id": int(ident)}}).encode())
+    except LookupError_ as exc:
+        if exc.status == 404:  # AniList answers an id it does not have with 404
+            return None
+        raise
+    m = (data.get("data") or {}).get("Media") if isinstance(data, dict) else None
+    return _anilist_item(m, kind) if m else None
 
 
 def _tvmaze(q: str) -> list[dict[str, Any]]:
@@ -231,17 +280,50 @@ def tvmaze_episode_count(show_id: str) -> int:
         return 0
 
 
+def tmdb_get(path: str, key: str, params: dict[str, str] | None = None) -> Any:
+    """One TMDB v3 ask. Either credential from TMDB's API settings works: the short API Key goes in the address, the long API Read
+    Access Token (it starts "eyJ") as a Bearer header (2026-12-30)."""
+    key = key.strip()
+    token = key.startswith("eyJ") and key.count(".") == 2
+    query = urllib.parse.urlencode({**(params or {}), **({} if token else {"api_key": key})})
+    return _json(f"https://api.themoviedb.org/3/{path}" + (f"?{query}" if query else ""), headers={"Authorization": f"Bearer {key}"} if token else None)
+
+
 def _tmdb(q: str, key: str) -> list[dict[str, Any]]:
-    data = _json("https://api.themoviedb.org/3/search/movie?" + urllib.parse.urlencode({"query": q, "api_key": key}))
+    data = tmdb_get("search/movie", key, {"query": q})
     return [_candidate(provider="tmdb", id=str(m.get("id", "")), type="film", title=m.get("title", ""),
                        subtitle=m.get("original_title") if m.get("original_title") != m.get("title") else "", year=(m.get("release_date") or "")[:4],
                        summary=m.get("overview", ""), url=f"https://www.themoviedb.org/movie/{m.get('id')}",
-                       cover_url=f"https://image.tmdb.org/t/p/w780{m['poster_path']}" if m.get("poster_path") else "")
+                       cover_url=f"https://image.tmdb.org/t/p/original{m['poster_path']}" if m.get("poster_path") else "")  # the full poster: kept up to 1200x1800
             for m in data.get("results", [])[:8]]
 
 
+_ITUNES_PAUSE = 3.1  # Apple's search answers about 20 asks a minute, then 403 or 429: one ask per 3.1 s, shared by the care threads
+_itunes_lock = __import__("threading").Lock()
+_itunes_last = [0.0]
+
+
+def _itunes_ask(url: str) -> Any:
+    """One iTunes search, spaced from the last one and asked again while Apple says it is asked too often (2026-12-30: a film
+    lookup of 29 failed every one)."""
+    def once() -> Any:
+        with _itunes_lock:
+            wait = _itunes_last[0] + _ITUNES_PAUSE - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            _itunes_last[0] = time.monotonic()
+        try:
+            return _json(url)
+        except LookupError_ as exc:
+            if exc.status == 403:  # Apple's "too many requests" is often a bare 403
+                raise LookupError_(str(exc), 429, max(exc.retry_after, 20)) from exc
+            raise
+
+    return patiently(once, within=90, pause=10)
+
+
 def _itunes(q: str) -> list[dict[str, Any]]:
-    data = _json("https://itunes.apple.com/search?" + urllib.parse.urlencode({"term": q, "media": "movie", "limit": "8"}))
+    data = _itunes_ask("https://itunes.apple.com/search?" + urllib.parse.urlencode({"term": q, "media": "movie", "entity": "movie", "limit": "8"}))
     return [_candidate(provider="itunes", id=str(m.get("trackId", "")), type="film", title=m.get("trackName", ""),
                        authors=[split_name(m["artistName"])] if m.get("artistName") else [], year=(m.get("releaseDate") or "")[:4],
                        summary=m.get("longDescription", ""), url=m.get("trackViewUrl", ""),
@@ -277,6 +359,76 @@ def _steam(q: str) -> list[dict[str, Any]]:
     return out
 
 
+def _comicvine(q: str, key: str) -> list[dict[str, Any]]:
+    """Comic series (volumes) from Comic Vine, which needs a free key and a User-Agent of its own."""
+    data = _json("https://comicvine.gamespot.com/api/search/?" + urllib.parse.urlencode(
+        {"api_key": key, "format": "json", "resources": "volume", "query": q, "limit": "8",
+         "field_list": "id,name,start_year,publisher,image,deck,description,site_detail_url,count_of_issues"}))
+    out = []
+    for v in (data.get("results") or [])[:8] if isinstance(data, dict) else []:
+        image = v.get("image") or {}
+        out.append(_candidate(provider="comicvine", id=str(v.get("id", "")), type="manga", title=v.get("name", ""), year=str(v.get("start_year") or ""),
+                              publisher=(v.get("publisher") or {}).get("name", ""), summary=_text(v.get("deck") or v.get("description")),
+                              url=v.get("site_detail_url", ""), total=v.get("count_of_issues") or 0,
+                              cover_url=image.get("original_url") or image.get("super_url") or ""))
+    return out
+
+
+def comics(q: str, key: str, off: frozenset[str] = frozenset()) -> list[dict[str, Any]]:
+    """Comic Vine's answer for a comic AniList did not know; [] without a key or with the source off."""
+    return [] if not key or "comicvine" in off else _comicvine(" ".join((q or "").split())[:200], key)
+
+
+def ol_isbn_cover(isbn: str) -> str:
+    """Open Library's cover for an ISBN; the address answers 404 when it has none (default=false), so it is only a candidate."""
+    bare = re.sub(r"[^0-9Xx]", "", isbn or "")
+    return f"https://covers.openlibrary.org/b/isbn/{bare}-L.jpg?default=false" if _ISBN.match(bare) else ""
+
+
+_WIKIDATA = "https://www.wikidata.org/w/api.php?"
+_COVER_CLAIMS = ("P3383", "P18")  # film poster, then image (a book's cover or title page)
+
+
+def wikidata_cover(tmdb_id: str = "") -> str:
+    """A poster on Wikimedia Commons for the film Wikidata knows by its TMDB id (P4947); "" when none. Only an id is used: a
+    title alone is too loose to pick a picture by, and Wikidata keeps ISBNs hyphenated in many ways, so books go by Open Library."""
+    asks = [f"haswbstatement:P4947={int(tmdb_id)}"] if str(tmdb_id or "").isdigit() else []
+    for ask in asks:
+        found = _json(_WIKIDATA + urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": ask, "srlimit": "1", "format": "json"}))
+        hits = ((found or {}).get("query") or {}).get("search") or []
+        if not hits:
+            continue
+        claims = (_json(_WIKIDATA + urllib.parse.urlencode({"action": "wbgetclaims", "entity": hits[0]["title"], "format": "json"})) or {}).get("claims") or {}
+        for prop in _COVER_CLAIMS:
+            for claim in claims.get(prop) or []:
+                name = (((claim.get("mainsnak") or {}).get("datavalue") or {}).get("value"))
+                if isinstance(name, str) and name:
+                    return "https://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(name.replace(" ", "_")) + "?width=1200"
+    return ""
+
+
+def best_cover(urls: list[str], enough: int = 1200) -> bytes | None:
+    """The largest picture among the candidates, as WebP (2026-12-30: covers looked blurry): each is downloaded in turn until one is
+    at least `enough` pixels tall; a missing or broken one is passed over."""
+    from PIL import Image
+
+    best, height = None, 0
+    for url in dict.fromkeys(u for u in urls if u):
+        data = download_cover(url)
+        if not data:
+            continue
+        try:
+            with Image.open(io.BytesIO(data)) as img:
+                h = img.size[1]
+        except Exception:  # noqa: BLE001
+            continue
+        if h > height:
+            best, height = data, h
+        if height >= enough:
+            break
+    return best
+
+
 def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozenset(), google_key: str = "") -> list[dict[str, Any]]:
     """Candidates for an entry of `kind` matching `q` (a title, an ISBN or a DOI). Raises LookupError_ when the service fails."""
     q = " ".join((q or "").split())[:200]
@@ -297,10 +449,29 @@ def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozense
     if kind == "tv":
         return _tvmaze(q)
     if kind == "film":
-        return _tmdb(q, tmdb_key) if provider_for(kind, tmdb_key, off) == "tmdb" else _itunes(q)
+        if provider_for(kind, tmdb_key, off) != "tmdb":
+            return _itunes(q)
+        try:
+            return _tmdb(q, tmdb_key)
+        except LookupError_ as exc:
+            if exc.status not in (401, 403) or "itunes" in off:
+                raise
+            log.warning("TMDB refused the key (%s); films are looked up with iTunes", exc.status)
+            return _itunes(q)  # a key TMDB refuses: Settings shows it; the lookup still answers
     if kind in ("article-journal", "conference-paper", "report"):
         return _crossref(q)
     return []
+
+
+def film_lookup_needs(tmdb_key: str = "", off: frozenset[str] = frozenset()) -> str:
+    """What film lookups use and need, in words, for the connector and a failed lookup's reason."""
+    if tmdb_key and "tmdb" not in off:
+        return "Films are looked up with TMDB, using the key in Tracker's settings (Online sources); if TMDB refuses the key, with iTunes."
+    if "itunes" in off:
+        return ("Films have no source: iTunes is switched off and no TMDB key is set. Switch iTunes on, or add a free TMDB key "
+                "(themoviedb.org, Settings > API) in Tracker's settings, Online sources.")
+    return ("Films are looked up with Apple's iTunes search (no key; about 20 lookups a minute, which Tracker spaces out). "
+            "A free TMDB key (themoviedb.org, Settings > API) in Tracker's settings, Online sources, gives better film matches.")
 
 
 def provider_for(kind: str, tmdb_key: str = "", off: frozenset[str] = frozenset()) -> str:
@@ -324,7 +495,7 @@ def cover_allowed(url: str) -> bool:
     return parts.scheme == "https" and (host in COVER_HOSTS or host.endswith(COVER_HOST_SUFFIXES))
 
 
-def to_webp(data: bytes, max_width: int = 900, max_height: int = 1350) -> bytes | None:
+def to_webp(data: bytes, max_width: int = 1200, max_height: int = 1800, quality: int = 92) -> bytes | None:
     """Any image Pillow reads, shrunk to fit and saved as WebP; None for bytes that are not an image."""
     from PIL import Image, UnidentifiedImageError
 
@@ -335,7 +506,7 @@ def to_webp(data: bytes, max_width: int = 900, max_height: int = 1350) -> bytes 
             img = img.convert("RGB") if img.mode not in ("RGB", "RGBA") else img
             img.thumbnail((max_width, max_height))
             out = io.BytesIO()
-            img.save(out, "WEBP", quality=90)
+            img.save(out, "WEBP", quality=quality, method=5)
             return out.getvalue()
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         return None
@@ -352,7 +523,7 @@ def download_cover(url: str, thumbnail: bool = False) -> bytes | None:
         return None
     if len(data) > MAX_COVER_BYTES:
         return None
-    return to_webp(data, 240, 360) if thumbnail else to_webp(data)
+    return to_webp(data, 240, 360, 85) if thumbnail else to_webp(data)
 
 
 FILLABLE = ("title", "subtitle", "year", "container_title", "volume", "issue", "pages", "summary", "url")

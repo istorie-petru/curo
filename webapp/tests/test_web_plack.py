@@ -236,7 +236,8 @@ def test_details_found_online_wait_for_review_and_fill_only_empty_fields(client,
     found = [{"title": "Ion", "authors": ["Liviu Rebreanu"], "year": "1921", "publisher": "Minerva", "genres": ["Historical fiction"], "provider": "openlibrary"}]
     monkeypatch.setattr(media_metadata, "search", lambda kind, q, *a, **k: found if q.startswith("Ion") else [{"title": "Nightfall"}])
     got = client.post("/api/v1/media/care/find", json={"uids": [uid, other]}, headers=ORIGIN).json()
-    assert got == {"found": 1, "looked": 2, "failed": 0}
+    assert {k: got[k] for k in ("found", "looked", "failed", "failures")} == {"found": 1, "looked": 2, "failed": 0, "failures": []}
+    assert [(x["uid"], x["why"]) for x in got["nothing_found"]] == [(other, "no result of 1 had a close enough title")]  # each one says why
     assert _entry(client, uid)["publisher"] in ("", None)  # nothing written before Review
     proposal = client.get("/api/v1/media/care/review").json()["items"][0]
     assert "year" not in proposal["fields"] and proposal["fields"]["publisher"] == "Minerva" and proposal["fields"]["genres"] == ["History"]

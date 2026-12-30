@@ -240,7 +240,9 @@ def pull(rs: dict[str, Any], kind: str, local: Path, progress: Progress | None =
         if not seen.gone and not seen.coming:
             return {"kind": kind, "copied": 0, "removed": 0, "bytes": seen.total_bytes}
         cmd = _base(rs, kind, local, key)
-        (stream or _stream)(cmd[:1] + ["--info=progress2", "--no-inc-recursive"] + cmd[1:], seen.coming_bytes, progress)
+        # --outbuf=N: rsync's progress lines end in \r, so through a pipe they would wait in its buffer for minutes and the
+        # row would stand at 0% while the files arrive (István, 2026-12-29)
+        (stream or _stream)(cmd[:1] + ["--info=progress2", "--no-inc-recursive", "--outbuf=N"] + cmd[1:], seen.coming_bytes, progress)
     return {"kind": kind, "copied": seen.coming, "removed": len(seen.gone), "bytes": seen.coming_bytes}
 
 

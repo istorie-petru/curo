@@ -121,30 +121,38 @@
     };
   }
 
-  // src/components/categoryModal.ts
+  // Several names to tick from a list (collections, groups, keywords): Curo's dropdown, "None" when nothing is ticked.
+  function namesChoice(label, options, values, onChange2) {
+    const box = cd("choice", { mode: "names", label, empty: window.t("None"), search: options.length > 7 ? "always" : "never" });
+    box.options = options.map((o) => ({ value: o.value, label: o.label, checked: values.includes(o.value) }));
+    if (onChange2) box.addEventListener("change", () => onChange2(box.value));
+    box.make();
+    return { element: box, getValues: () => [].concat(box.value || []), setValues: (on) => { box.value = on; } };
+  }
+  var collectionOptions = () => collectionsList.map((c) => ({ value: c.uid, label: c.name }));
+
+  // A group of keywords (art_categories, "category" in the data): its look, and the collections all its keywords' pictures show in.
   function openCategoryModal(category2, onSaved) {
     const modal = openModal({
       className: "rows-modal-body",
       kind: category2 ? "view" : "new",
       menu: category2 ? deleteEntry(() => remove()) : null,
       maxWidth: category2 ? "380px" : void 0,
-      title: category2 ? "Edit category" : "New category"
+      title: category2 ? window.t("Edit group") : window.t("New group")
     });
-    const nameInput = el("input", { type: "text", name: "name", placeholder: "e.g. Character" });
+    const nameInput = el("input", { type: "text", name: "name", placeholder: window.t("e.g. Characters") });
     nameInput.value = category2?.name ?? "";
     const colorPicker = createColorPicker(category2?.color ?? "#457b9d", void 0, "Color");
     const iconPicker = createIconPicker(DECORATIVE_ICON_KEYS, category2?.icon, void 0, {
       allowNone: true,
       ariaLabel: "Icon"
     });
-    const links = toggleSwitch(category2?.links_enabled ?? false, void 0, "Tags can link out");
-    // Art, Pictures or Inspiration (or a collection of one's own): its pictures show in that collection too. None by default.
-    const sortsSelect = createSelect([{ value: "", label: window.t("None") }, ...collectionsList.map((c) => ({ value: c.uid, label: c.name }))],
-      collectionsList.some((c) => c.uid === category2?.collection) ? category2.collection : "", void 0, { ariaLabel: window.t("Sorts into") });
+    const links = toggleSwitch(category2?.links_enabled ?? false, void 0, window.t("Keywords link out"));
+    const inside = namesChoice(window.t("Collections"), collectionOptions(), category2?.collections ?? []);
     const save = category2 ? el("button", { class: "btn primary" }, window.t("Done")) : createButton("Create");
     const remove = guard(async () => {
           if (!await confirmDialog(
-            `Delete "${category2.name}"? Tags under it become uncategorized \u2014 they are not deleted.`,
+            window.t("Delete the group %(name)s? Its keywords stay, in no group.", { name: category2.name }),
             "Delete"
           )) {
             return;
@@ -153,8 +161,8 @@
           modal.close();
           onSaved();
         });
-    modal.body.append(cd.rows(window.t("Category"), cd.openRow("type", window.t("Name"), nameInput), cd.openRow("palette", window.t("Color"), colorPicker.element), cd.openRow("sparkles", window.t("Icon"), iconPicker.element), cd.openRow("link", window.t("Tags link out"), links.element), cd.openRow("folder", window.t("Sorts into"), sortsSelect.element)),
-      Object.assign(el("p", { class: "hint" }), { textContent: window.t("Pictures with a tag of this category show in that collection.") }));
+    modal.body.append(cd.rows(window.t("Group"), cd.openRow("type", window.t("Name"), nameInput), cd.openRow("folder", window.t("Collections"), inside.element), cd.openRow("link", window.t("Keywords link out"), links.element), cd.openRow("palette", window.t("Color"), colorPicker.element), cd.openRow("sparkles", window.t("Icon"), iconPicker.element)),
+      Object.assign(el("p", { class: "hint" }), { textContent: window.t("Pictures with a keyword of this group show in these collections.") }));
     if (category2) appendDone(modal, save); else appendModalActions(modal, save);
     save.addEventListener(
       "click",
@@ -173,10 +181,10 @@
               color: colorPicker.getValue(),
               links_enabled: links.input.checked,
               icon: chosenIcon,
-              collection: sortsSelect.getValue()
+              collections: inside.getValues()
             });
           } else {
-            await api.createTagCategory(name, colorPicker.getValue(), links.input.checked, chosenIcon, sortsSelect.getValue());
+            await api.createTagCategory(name, colorPicker.getValue(), links.input.checked, chosenIcon, inside.getValues());
           }
           modal.close();
           onSaved();
@@ -186,76 +194,6 @@
       })
     );
     nameInput.focus();
-  }
-
-  // src/components/graphRuleModal.ts
-  function categoryField(labelText, categories, selectedId, fieldName) {
-    const select = createSelect(
-      categories.map((category2) => ({ value: String(category2.id), label: category2.name })),
-      selectedId !== void 0 ? String(selectedId) : String(categories[0]?.id ?? ""),
-      void 0,
-      { ariaLabel: labelText, name: fieldName }
-    );
-    return { row: cd.openRow("folder", labelText, select.element), select };
-  }
-  function openGraphRuleModal(rule2, categories, onSaved) {
-    const modal = openModal({
-      className: "rows-modal-body",
-      kind: rule2 ? "view" : "new",
-      menu: rule2 ? deleteEntry(() => remove()) : null,
-      maxWidth: rule2 ? "420px" : void 0,
-      title: rule2 ? "Edit rule" : "New rule"
-    });
-    const nameInput = el("input", {
-      type: "text",
-      name: "name",
-      placeholder: "e.g. Hide Category\u2192Character"
-    });
-    nameInput.value = rule2 && rule2.name.includes(" \u2715 ") && rule2.name.includes(" via ") ? "" : rule2?.name ?? "";
-    const from = categoryField(window.t("Between"), categories, rule2?.from_category.id, "from_category_id");
-    const to = categoryField(window.t("And"), categories, rule2?.to_category.id, "to_category_id");
-    const via = categoryField(window.t("Through"), categories, rule2?.via_category.id, "via_category_id");
-    const hint = el("p", { class: "hint", style: "margin:10px 0;" });
-    hint.textContent = window.t("Hides the direct edge between the first two categories whenever a tag also connects through the third.");
-    const save = rule2 ? el("button", { class: "btn primary" }, window.t("Done")) : createButton("Create");
-    const remove = guard(async () => {
-          if (!await confirmDialog("Delete this rule?", "Delete")) return;
-          await api.deleteGraphRule(rule2.id);
-          modal.close();
-          onSaved();
-        });
-    modal.body.append(cd.rows(window.t("Rule"), cd.openRow("type", window.t("Name"), nameInput), from.row, to.row, via.row), hint);
-    if (rule2) appendDone(modal, save); else appendModalActions(modal, save);
-    save.addEventListener(
-      "click",
-      guardForm(modal.body, async () => {
-        const fromId = Number(from.select.getValue());
-        const toId = Number(to.select.getValue());
-        const viaId = Number(via.select.getValue());
-        if (fromId === toId || fromId === viaId || toId === viaId) {
-          toast("Pick three different categories", "error");
-          return;
-        }
-        const name = nameInput.value.trim();
-        save.disabled = true;
-        try {
-          if (rule2) {
-            await api.patchGraphRule(rule2.id, {
-              name,
-              from_category_id: fromId,
-              to_category_id: toId,
-              via_category_id: viaId
-            });
-          } else {
-            await api.createGraphRule(fromId, toId, viaId, name);
-          }
-          modal.close();
-          onSaved();
-        } finally {
-          save.disabled = false;
-        }
-      })
-    );
   }
 
   // src/components/force.ts
@@ -599,6 +537,82 @@
     { id: "tags", label: window.t("Tags"), desc: "" },
     { id: "trash", label: window.t("Bin"), desc: "" }
   ];
+  // Settings, General: one row per collection (what puts pictures in it, how many) and one per group (its keywords, its
+  // collections), in Curo's one table look (ui/kit/table.css); a row opens its window, the ⋯ its menu.
+  function tableOf(heads, rows, onAdd, addLabel) {
+    const table = el("table", { class: "cd-table pa-settings-table" });
+    const head = el("tr");
+    heads.forEach((text, i) => head.append(el("th", { class: i === heads.length - 1 ? "is-num" : "" }, text)));
+    head.append(el("th", { class: "col-actions", "aria-label": window.t("Actions") }));
+    const body = el("tbody");
+    for (const r of rows) {
+      const tr = el("tr", { class: "is-link", tabindex: "0" });
+      r.cells.forEach((cell, i) => {
+        const td = el("td", { class: i === r.cells.length - 1 ? "is-num" : "" });
+        if (cell instanceof Node) td.append(cell); else td.textContent = cell;
+        tr.append(td);
+      });
+      const more = el("button", { type: "button", class: "icon-btn cd-table-more", "aria-label": window.t("More") }, icon("kebab", true));
+      more.addEventListener("click", (e) => { e.stopPropagation(); cd.menu(more, r.menu(), { align: "right" }); });
+      const last = el("td", { class: "col-actions" });
+      last.append(more);
+      tr.append(last);
+      tr.addEventListener("click", () => r.open());
+      tr.addEventListener("keydown", (e) => { if (e.key === "Enter") r.open(); });
+      cd.contextMenu(tr, () => r.menu());
+      body.append(tr);
+    }
+    // The add button is the table's last row, as Curo's own tables have it (.task-add-row, István 2026-12-30).
+    const addRow = el("tr", { class: "task-add-row" });
+    const addCell = el("td", { colspan: String(heads.length + 1) });
+    const add = el("a", { href: "#", role: "button" }, `${icon("plus", true)} ${addLabel}`);
+    add.addEventListener("click", (e) => { e.preventDefault(); onAdd(); });
+    addCell.append(add);
+    addRow.append(addCell);
+    body.append(addRow);
+    const thead = el("thead");
+    thead.append(head);
+    table.append(thead, body);
+    const wrap = el("div", { class: "pa-settings-table-wrap" });
+    wrap.append(table);
+    return wrap;
+  }
+  function dotName(name, color) {
+    const span = el("span", { class: "pa-dot-name" });
+    const dot = el("span", { class: "tag-dot" });
+    if (color) dot.style.background = color;
+    span.append(dot, document.createTextNode(name));
+    return span;
+  }
+  async function collectionsTable(repaint) {
+    const counts = await api.collectionCounts();
+    const list = await api.listCollections();
+    const none = window.t("None");
+    return tableOf([window.t("Name"), window.t("Groups"), window.t("Keywords"), window.t("Pictures")], list.map((c) => ({
+      cells: [c.name, c.groups.join(", ") || (c.uid === PHOTOS ? window.t("Your photos") : none),
+        c.keywords.join(", ") || none, String(counts.get(c.uid) ?? 0)],
+      open: () => openCollectionModal(c, repaint),
+      menu: () => collectionMenu(c, repaint)
+    })), () => openCollectionModal(null, repaint), window.t("New collection"));
+  }
+  async function groupsTable(repaint) {
+    const groups = await api.listTagCategories();
+    const words = await api.listTags(true);
+    const names = new Map(collectionsList.map((c) => [c.uid, c.name]));
+    const none = window.t("None");
+    return tableOf([window.t("Name"), window.t("Collections"), window.t("Keywords")], groups.map((g) => ({
+      cells: [dotName(g.name, g.color), g.collections.map((k) => names.get(k)).filter(Boolean).join(", ") || none,
+        String(words.filter((k) => k.category?.name === g.name).length)],
+      open: () => openCategoryModal(g, repaint),
+      menu: () => [{ label: window.t("Edit group…"), icon: "edit", onSelect: () => openCategoryModal(g, repaint) },
+        ...deleteEntry(() => void guard(async () => {
+          if (!await confirmDialog(window.t("Delete the group %(name)s? Its keywords stay, in no group.", { name: g.name }), window.t("Delete group"))) return;
+          await api.deleteTagCategory(g.id);
+          repaint();
+          toast(window.t("Group deleted"));
+        })())]
+    })), () => openCategoryModal(null, repaint), window.t("New group"));
+  }
   function renderSettings(root, activeTab) {
     const section = el("section", { class: "view active settings-view" });
     const shell = el("div", { class: "settings-shell" });
@@ -637,19 +651,14 @@
     let trashIntro = null;
     function buildGeneralPanel(panel) {
       const form = panelHeader(PANELS.find((p) => p.id === "general"));
-      const privacy = el("div", { class: "settings-group" }, `<h4>${window.t("Privacy")}</h4>`);
-      const nsfwRow = toggleRow(
-        window.t("NSFW mode"),
-        Boolean(settings["collection.nsfw_mode"]),
-        async (value) => {
-          await store.saveSettings({ "collection.nsfw_mode": value });
-          await store.loadTags();
-          await store.loadGraph();
-        }
-      );
-      const nsfwHint = el("p", { class: "hint" });
-      nsfwHint.textContent = window.t("Off hides the tags marked NSFW; on shows only them, until this tab closes.");
-      privacy.append(nsfwRow, nsfwHint);
+      // Collections and groups, each a table of its own (István 2026-12-30). NSFW is a collection: open it to see its pictures.
+      const collectionsGroup = el("div", { class: "settings-group" }, `<h4>${window.t("Collections")}</h4>`);
+      const groupsGroup = el("div", { class: "settings-group" }, `<h4>${window.t("Groups")}</h4>`);
+      const paintTables = () => void guard(async () => {
+        collectionsGroup.replaceChildren(collectionsGroup.firstChild, await collectionsTable(paintTables));
+        groupsGroup.replaceChildren(groupsGroup.firstChild, await groupsTable(paintTables));
+      })();
+      paintTables();
       // Feed shows only (István 10:52): the Feed keeps pictures with any of these tags; none = every picture. Collections and Boards
       // are not narrowed by it. Kept on this browser like the other look-and-feel settings.
       const feedGroup = el("div", { class: "settings-group" }, `<h4>${window.t("Feed")}</h4>`);
@@ -697,7 +706,7 @@
       );
       void countUnused();
       cleanup.append(duplicatesRow, unusedRow);
-      form.append(privacy, feedGroup, cleanup);
+      form.append(collectionsGroup, groupsGroup, feedGroup, cleanup);
       panel.append(form);
     }
     async function buildTagsPanel(panel) {
@@ -706,47 +715,27 @@
       heading.textContent = info.label;
       panel.append(heading);
       const canvas = el("div", { id: "tagGraph" });
+      // The side holds only the keyword editor; the graph's own tools (its view, groups shown, clear colors) sit in the
+      // header bar (István 2026-12-30, Curo's header-bar rule: a page's few buttons live in the bar).
       const sidebar = el("div", { class: "tags-sidebar" });
-      const sidebarTabs = el("div", { class: "tags-sidebar-tabs" });
-      const sidebarPanels = /* @__PURE__ */ new Map();
-      const SIDEBAR_TABS = [
-        { id: "edit", label: window.t("Edit tag") },
-        { id: "categories", label: window.t("Categories") },
-      ];
-      for (const tab of SIDEBAR_TABS) {
-        const button = el("button", { type: "button", "data-tab": tab.id });
-        button.textContent = tab.label;
-        button.addEventListener("click", () => activateSidebarTab(tab.id));
-        sidebarTabs.append(button);
-        const sidebarPanel = el("div", { class: "tags-sidebar-panel" });
-        sidebarPanels.set(tab.id, sidebarPanel);
-      }
-      function activateSidebarTab(tabId) {
-        sidebarTabs.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
-        sidebarPanels.forEach((sidebarPanel, id2) => sidebarPanel.classList.toggle("active", id2 === tabId));
-      }
-      const showCategoriesRow = el("div", { class: "field-row" });
-      const showCategoriesLabel = el("span");
-      showCategoriesLabel.textContent = window.t("Show categories in graph");
-      const showCategoriesSwitch = toggleSwitch(showCategoriesFromSettings(), void 0, "Show categories in graph");
-      showCategoriesRow.append(showCategoriesLabel, showCategoriesSwitch.element);
-      showCategoriesSwitch.input.addEventListener(
-        "change",
+      const editPanel = el("div", { class: "tags-sidebar-panel active" });
+      const headerTool = (name, label) => {
+        const b = el("button", { type: "button", class: "icon-btn", title: label, "aria-label": label }, icon(name, true));
+        return b;
+      };
+      const showGroupsBtn = headerTool("layers", window.t("Show groups in the graph"));
+      const paintGroupsBtn = () => showGroupsBtn.setAttribute("aria-pressed", String(showCategoriesFromSettings()));
+      paintGroupsBtn();
+      showGroupsBtn.addEventListener(
+        "click",
         guard(async () => {
-          const showCategories = showCategoriesSwitch.input.checked;
+          const showCategories = !showCategoriesFromSettings();
           await store.saveSettings({ "tagGraph.show_categories": showCategories });
+          paintGroupsBtn();
           await refreshGraph();
-          toast(showCategories ? "Categories shown in graph" : "Categories hidden from graph");
+          toast(showCategories ? window.t("Groups shown in the graph") : window.t("Groups hidden from the graph"));
         })
       );
-      const categoriesHint = el("p", { class: "view-desc", style: "margin-top:0;" });
-      categoriesHint.textContent = "Group tags into supercategories \u2014 Character, Show, Media type, or anything else. A tag's color follows its category unless it has one of its own; board search lists tags under these headings.";
-      const categoryListEl = el("div", { class: "sidebar-list" });
-      const addCategoryBtn = el("button", { class: "btn outlined btn-block" }, `${icon("plus", true)} Add category`);
-      const rulesHint = el("p", { class: "view-desc", style: "margin-top:0;" });
-      rulesHint.textContent = 'Hide a direct edge between two categories when a tag on one side already connects through a third. Example: don\u2019t connect "Category" to "Character" when that character already connects via "Show".';
-      const rulesList = el("div", { class: "sidebar-list" });
-      const addRuleBtn = el("button", { class: "btn outlined btn-block" }, `${icon("plus", true)} Add rule`);
       const editor = el("div");
       editor.hidden = true;
       const nameRow = el("div", { class: "field-col" });
@@ -756,14 +745,14 @@
       nameRow.append(nameLabel, nameInput);
       const categoryRow = el("div", { class: "field-col" });
       const categoryRowLabel = el("label");
-      categoryRowLabel.textContent = window.t("Category");
+      categoryRowLabel.textContent = window.t("Group");
       let handleCategoryChange = () => {
       };
       const categorySelect = createSelect(
         [{ value: "", label: "\u2014 none \u2014" }],
         "",
         (value) => handleCategoryChange(value),
-        { ariaLabel: window.t("Category") }
+        { ariaLabel: window.t("Group") }
       );
       categoryRow.append(categoryRowLabel, categorySelect.element);
       const linkRow = el("div", { class: "field-col" });
@@ -772,14 +761,17 @@
       const linkInput = el("input", { type: "url", placeholder: "https://\u2026" });
       linkRow.append(linkRowLabel, linkInput);
       linkRow.hidden = true;
-      const hideRow = el("div", { class: "field-row" });
-      const hideRowLabel = el("span");
-      hideRowLabel.textContent = window.t("NSFW tag");
-      const hideSwitch = toggleSwitch(false, void 0, "NSFW tag");
-      const hideInput = hideSwitch.input;
-      hideRow.append(hideRowLabel, hideSwitch.element);
-      const hideHint = el("p", { class: "hint", style: "margin-top:-4px;" });
-      hideHint.textContent = "Hidden from the Feed and boards by default \u2014 switch on NSFW mode in Collection settings to see it.";
+      // Its own collections; its group's count too (the hint names them). NSFW is one: its pictures show only there.
+      const hideRow = el("div", { class: "field-col" });
+      const hideRowLabel = el("label");
+      hideRowLabel.textContent = window.t("Collections");
+      const ownCollections = namesChoice(window.t("Collections"), collectionOptions(), [], (values) => void saveOwnCollections(values));
+      hideRow.append(hideRowLabel, ownCollections.element);
+      const hideHint = el("p", { class: "hint", style: "margin-top:4px;" });
+      const groupCollectionsHint = (node) => {
+        const names = (node?.category?.collections ?? []).map((key) => collectionsList.find((c) => c.uid === key)?.name).filter(Boolean);
+        hideHint.textContent = names.length ? window.t("Its group adds: %(names)s", { names: names.join(", ") }) : "";
+      };
       const linkRowWrap = el("div", { class: "field-col", style: "margin-top:10px;" });
       const linkRowLabel2 = el("label");
       linkRowLabel2.textContent = window.t("Link to (existing or new tag)");
@@ -859,20 +851,14 @@
       );
       const emptyHint = el("p", { class: "view-desc", style: "margin-top:0;" });
       emptyHint.textContent = window.t("Click a tag in the graph to edit its name or color, or jump to its filtered collection.");
-      sidebarPanels.get("edit").append(emptyHint, editor);
-      const clearColorsHint = el("p", { class: "view-desc" });
-      clearColorsHint.textContent = "Removes every color assigned directly to a tag. Category colors are untouched \u2014 affected tags fall back to their category's color, or the default palette.";
-      const clearColorsBtn = el(
-        "button",
-        { class: "btn outlined btn-block" },
-        `${icon("palette", true)} Clear all tag colors`
-      );
+      editPanel.append(emptyHint, editor);
+      const clearColorsBtn = headerTool("palette", window.t("Clear keyword colors"));
       clearColorsBtn.addEventListener(
         "click",
         guard(async () => {
           const ok = await confirmDialog(
-            "Remove every color assigned directly to a tag? Category colors are untouched. This cannot be undone.",
-            "Clear colors"
+            window.t("Removes every color given to a keyword itself. Group colors stay; those keywords take their group's color, or the default one."),
+            window.t("Clear colors")
           );
           if (!ok) return;
           const result = await api.clearTagColors();
@@ -885,73 +871,20 @@
           toast(`Cleared color from ${result.cleared} tag(s)`);
         })
       );
-      // Graph rules sit with the categories they join; the physics sliders are gone (István 2026-12-13).
-      sidebarPanels.get("categories").append(
-        categoriesHint,
-        categoryListEl,
-        addCategoryBtn,
-        el("div", { class: "tags-sidebar-divider" }),
-        showCategoriesRow,
-        rulesHint,
-        rulesList,
-        addRuleBtn,
-        el("div", { class: "tags-sidebar-divider" }),
-        clearColorsHint,
-        clearColorsBtn
-      );
-      sidebar.append(sidebarTabs, ...sidebarPanels.values());
-      activateSidebarTab("edit");
+      sidebar.append(editPanel);
+      // One view of the graph per collection (István 2026-12-30): only that collection's pictures draw it. Kept on this browser.
       const graphCol = el("div", { class: "tags-graph-col" });
+      const viewOf = () => collectionsList.some((c) => c.uid === store.settings?.["tagGraph.collection"]) ? store.settings["tagGraph.collection"] : "";
+      const viewSelect = createSelect([{ value: "", label: window.t("Everything") }, ...collectionOptions()], viewOf(),
+        (value) => void guard(async () => { await store.saveSettings({ "tagGraph.collection": value }); await refreshGraph(); })(),
+        { ariaLabel: window.t("Collection") });
+      const toolsSlot = document.querySelector("[data-pa-tools]");
+      if (toolsSlot) toolsSlot.replaceChildren(viewSelect.element, showGroupsBtn, clearColorsBtn);
       graphCol.append(canvas);
       const layout2 = el("div", { class: "tags-layout" });
       layout2.append(graphCol, sidebar);
       panel.append(layout2);
       let categories = [];
-      function renderCategoryList() {
-        categoryListEl.replaceChildren();
-        if (!categories.length) {
-          const hint = el("span", { class: "hint" });
-          hint.textContent = window.t("No categories yet.");
-          categoryListEl.append(hint);
-          return;
-        }
-        for (const category2 of categories) {
-          const row = el("div", { class: "sidebar-list-row" });
-          const name = el("span", { class: "row-name" });
-          const dot = el("span", { class: "tag-dot" });
-          dot.style.background = category2.color;
-          name.append(dot);
-          if (category2.icon) name.insertAdjacentHTML("beforeend", icon(category2.icon, true));
-          name.append(document.createTextNode(category2.name));
-          if (category2.links_enabled) name.insertAdjacentHTML("beforeend", icon("extlink", true));
-          const actions = el("div", { class: "row-actions" });
-          const editBtn = el("button", { type: "button", "aria-label": `Edit ${category2.name}` }, icon("edit", true));
-          editBtn.addEventListener("click", () => {
-            openCategoryModal(category2, guard(async () => {
-              await loadCategories();
-              await refreshGraph();
-            }));
-          });
-          const removeBtn = el("button", { type: "button", "aria-label": `Delete ${category2.name}` }, icon("trash", true));
-          removeBtn.addEventListener(
-            "click",
-            guard(async () => {
-              const ok = await confirmDialog(
-                `Delete "${category2.name}"? Tags under it become uncategorized \u2014 they are not deleted.`,
-                "Delete"
-              );
-              if (!ok) return;
-              await api.deleteTagCategory(category2.id);
-              await loadCategories();
-              await refreshGraph();
-              toast("Category deleted");
-            })
-          );
-          actions.append(editBtn, removeBtn);
-          row.append(name, actions);
-          categoryListEl.append(row);
-        }
-      }
       function refreshCategorySelect(currentId) {
         categorySelect.setOptions(
           [
@@ -961,72 +894,14 @@
           currentId ? String(currentId) : ""
         );
       }
-      async function renderGraphRules() {
-        rulesList.replaceChildren();
-        addRuleBtn.disabled = categories.length < 3;
-        if (categories.length < 3) {
-          const hint = el("span", { class: "hint" });
-          hint.textContent = window.t("Add at least three categories to write a rule.");
-          rulesList.append(hint);
-          return;
-        }
-        const rules = await api.listGraphRules();
-        if (!rules.length) {
-          const hint = el("span", { class: "hint" });
-          hint.textContent = "No rules yet \u2014 every co-occurrence draws an edge.";
-          rulesList.append(hint);
-          return;
-        }
-        for (const rule2 of rules) {
-          const row = el("div", { class: "sidebar-list-row" });
-          const name = el("span", { class: "row-name" });
-          name.textContent = rule2.name;
-          const actions = el("div", { class: "row-actions" });
-          const editBtn = el("button", { type: "button", "aria-label": `Edit ${rule2.name}` }, icon("edit", true));
-          editBtn.addEventListener("click", () => {
-            openGraphRuleModal(rule2, categories, guard(async () => {
-              await renderGraphRules();
-              await refreshGraph();
-            }));
-          });
-          const removeBtn = el("button", { type: "button", "aria-label": `Delete ${rule2.name}` }, icon("trash", true));
-          removeBtn.addEventListener(
-            "click",
-            guard(async () => {
-              if (!await confirmDialog(`Delete the "${rule2.name}" rule?`, "Delete")) return;
-              await api.deleteGraphRule(rule2.id);
-              await renderGraphRules();
-              await refreshGraph();
-              toast("Rule deleted");
-            })
-          );
-          actions.append(editBtn, removeBtn);
-          row.append(name, actions);
-          rulesList.append(row);
-        }
-      }
-      addRuleBtn.addEventListener("click", () => {
-        openGraphRuleModal(null, categories, guard(async () => {
-          await renderGraphRules();
-          await refreshGraph();
-        }));
-      });
-      addCategoryBtn.addEventListener("click", () => {
-        openCategoryModal(null, guard(async () => {
-          await loadCategories();
-          await refreshGraph();
-        }));
-      });
       async function loadCategories() {
         categories = await api.listTagCategories();
-        renderCategoryList();
         if (!editor.hidden) refreshCategorySelect(selectedTag?.category?.id ?? null);
-        await renderGraphRules();
       }
       let selectedTag = null;
       let refreshGraph = async () => {
       };
-      const data2 = await api.tagGraph(true);
+      const data2 = await api.tagGraph(true, viewOf());
       await loadCategories();
       if (!data2.nodes.length) {
         canvas.replaceChildren(
@@ -1046,7 +921,7 @@
         };
       }
       refreshGraph = async () => {
-        const fresh = await api.tagGraph(true);
+        const fresh = await api.tagGraph(true, viewOf());
         graph?.destroy();
         graph = renderTagGraph(canvas, fresh, select, graphForcesFromSettings(), tagGraphOptions());
       };
@@ -1060,7 +935,8 @@
         refreshCategorySelect(node.category?.id ?? null);
         linkRow.hidden = !node.category?.links_enabled;
         linkInput.value = node.link_url ?? "";
-        hideInput.checked = node.nsfw ?? false;
+        ownCollections.setValues(node.collections ?? []);
+        groupCollectionsHint(node);
         tagIconPicker.set(node.icon ?? null);
         const mergeTargets = store.tags.filter((other) => other.id !== node.id);
         mergeSelect.setOptions(
@@ -1097,8 +973,9 @@
         graph?.updateNode(selectedTag.id, { color: updated.color, category: updated.category });
         selectedTag.category = updated.category;
         linkRow.hidden = !updated.category?.links_enabled;
+        groupCollectionsHint(updated);
         await store.loadTags();
-        toast("Category updated");
+        toast(window.t("Group changed"));
       });
       linkInput.addEventListener(
         "change",
@@ -1111,15 +988,16 @@
           toast("Link updated");
         })
       );
-      hideInput.addEventListener(
-        "change",
-        guard(async () => {
-          if (!selectedTag) return;
-          const updated = await api.patchTag(selectedTag.id, { nsfw: hideInput.checked });
+      async function saveOwnCollections(values) {
+        if (!selectedTag) return;
+        await guard(async () => {
+          const updated = await api.patchTag(selectedTag.id, { collections: values });
+          selectedTag.collections = updated.collections;
           selectedTag.nsfw = updated.nsfw;
-          toast(hideInput.checked ? "Marked as NSFW" : "No longer marked as NSFW");
-        })
-      );
+          await store.loadTags();
+          toast(window.t("Collections changed"));
+        })();
+      }
       viewImages.addEventListener("click", () => {
         if (!selectedTag) return;
         const slug = store.tags.find((t) => t.id === selectedTag.id)?.slug ?? selectedTag.name;
@@ -1512,7 +1390,7 @@
     ["boards", "Boards", "boards", "organized"]
   ];
   // The sidebar's Collections: Everything, then each collection; a right click (or long press) renames, changes the tag or deletes.
-  var COLLECTION_ICONS = { art: "palette", pictures: "camera", inspiration: "sparkles" };
+  var COLLECTION_ICONS = { art: "palette", pictures: "camera", inspiration: "sparkles", wallpaper: "monitor", nsfw: "eye-off" };
   const sprite = (name) => `<span class="micon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-${name}"></use></svg></span>`;
   function paintCollections() {
     const nav = document.getElementById("collectionsNav");
@@ -1528,16 +1406,7 @@
     const rows = [];
     for (const c of collectionsList) {
       const b = button(c.uid, c.name, COLLECTION_ICONS[c.uid] || "tag");
-      cd.contextMenu(b, () => [
-        { label: window.t("Edit collection…"), icon: "edit", onSelect: () => openCollectionModal(c) },
-        ...deleteEntry(() => void guard(async () => {
-          if (!await confirmDialog(window.t("Delete the collection %(name)s? Its pictures and the tag %(tag)s stay.", { name: c.name, tag: c.tag }), window.t("Delete collection"))) return;
-          await api.deleteCollection(c.uid);
-          if (inside?.uid === c.uid) pickCollection("");
-          await api.listCollections();
-          toast(window.t("Collection deleted"));
-        })())
-      ]);
+      cd.contextMenu(b, () => collectionMenu(c));
       rows.push(b);
     }
     const add = el("button", { type: "button", class: "pa-collection-add", title: window.t("New collection") });
@@ -1549,27 +1418,46 @@
     document.body.dataset.collection = inside ? inside.uid : "";
     syncNav(current());
   }
-  // A collection's window: its name and the tag it shows. A new one shows the tag of its name unless another is typed.
-  function openCollectionModal(existing) {
+  // A collection's menu, in the sidebar and in Settings, General: edit, and delete for one of the user's own.
+  function collectionMenu(c, onChanged) {
+    return [
+      { label: window.t("Edit collection…"), icon: "edit", onSelect: () => openCollectionModal(c, onChanged) },
+      ...(c.built_in ? [] : deleteEntry(() => void guard(async () => {
+        if (!await confirmDialog(window.t("Delete the collection %(name)s? Its pictures, groups and keywords stay.", { name: c.name }), window.t("Delete collection"))) return;
+        const inside = currentCollection();
+        await api.deleteCollection(c.uid);
+        if (inside?.uid === c.uid) pickCollection("");
+        await api.listCollections();
+        onChanged?.();
+        toast(window.t("Collection deleted"));
+      })()))
+    ];
+  }
+  // A collection's window: its name, the groups whose keywords put pictures in it, and keywords of its own.
+  async function openCollectionModal(existing, onChanged) {
+    const [groups, words] = await Promise.all([api.listTagCategories(), api.listTags(true)]);
     const modal = openModal({ kind: existing ? "view" : "new", maxWidth: "460px", title: existing ? existing.name : window.t("New collection") });
     const nameInput = el("input", { type: "text", autocomplete: "off", maxlength: "100", "aria-label": window.t("Name") });
-    const tagInput = el("input", { type: "text", autocomplete: "off", maxlength: "100", "aria-label": window.t("Tag"), placeholder: window.t("The same as the name") });
     nameInput.value = existing?.name ?? "";
-    tagInput.value = existing && existing.tag !== existing.name ? existing.tag : "";
-    modal.body.append(cd.rows(window.t("Collection"), cd.openRow("type", window.t("Name"), nameInput), cd.openRow("tag", window.t("Shows the tag"), tagInput)),
-      Object.assign(el("p", { class: "hint" }), { textContent: window.t("The feed and the boards show only pictures with this tag, or with a tag of a category that sorts into it. Deleting the collection keeps its pictures.") }));
+    const groupPick = namesChoice(window.t("Groups"), groups.map((g) => ({ value: g.name, label: g.name })), existing?.groups ?? []);
+    const wordPick = namesChoice(window.t("Keywords"), words.map((k) => ({ value: k.name, label: k.name })), existing?.keywords ?? []);
+    const extra = existing?.uid === PHOTOS ? " " + window.t("It also holds your photos with camera details.") : existing?.uid === NSFW ? " " + window.t("Its pictures show only here.") : "";
+    modal.body.append(cd.rows(window.t("Collection"), cd.openRow("type", window.t("Name"), nameInput), cd.openRow("folder", window.t("Groups"), groupPick.element),
+      cd.openRow("tag", window.t("Keywords"), wordPick.element)),
+      Object.assign(el("p", { class: "hint" }), { textContent: window.t("Pictures with a keyword of these groups, or one of these keywords, show in it. Deleting it keeps its pictures.") + extra }));
     const save = guard(async () => {
       const name = nameInput.value.trim();
       if (!name) { nameInput.setAttribute("aria-invalid", "true"); nameInput.setAttribute("aria-label", window.t("A collection needs a name")); nameInput.focus(); return; }
-      const made = await api.saveCollection(existing?.uid, { name, tag: tagInput.value.trim() || name });
+      const made = await api.saveCollection(existing?.uid, { name, groups: groupPick.getValues(), keywords: wordPick.getValues() });
       modal.close();
       await api.listCollections();
-      if (!existing) pickCollection(made.uid);
-      else pickCollection(currentCollection()?.uid ?? "");
+      onChanged?.();
+      if (!existing && !onChanged) pickCollection(made.uid);
+      else onCollections?.();
     });
     const primary = existing ? el("button", { type: "button", class: "btn primary" }, window.t("Done")) : createButton("Create");
     primary.addEventListener("click", save);
-    for (const input of [nameInput, tagInput]) input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+    nameInput.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
     if (existing) appendDone(modal, primary); else appendModalActions(modal, primary);
     setTimeout(() => nameInput.focus(), 0);
   }

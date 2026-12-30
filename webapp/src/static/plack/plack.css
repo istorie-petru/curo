@@ -472,3 +472,7 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-authors{display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:var(--space-3) var(--space-1); max-width:1200px; overflow-x:auto; scrollbar-width:none;}
 .plk-person-name{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .plk-authors .plk-face{width:min(96px, 100%); height:auto; aspect-ratio:1;}
+/* A start or finish date: the typed box (a year, a month or a day) with the calendar beside it. */
+.plk-date-edit{display:flex; align-items:center; gap:var(--space-1);}
+.plk-date-edit input.vi-input{flex:1; width:auto;}
+.plk-date-edit cd-date-field{flex:1;}

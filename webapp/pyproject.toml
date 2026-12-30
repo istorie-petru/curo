@@ -1,6 +1,6 @@
 [project]
 name = "curo-web"
-version = "6.26.1229"
+version = "6.26.1230"
 description = "Curodesk is a self-hosted secretary for one person: tasks, calendar and habits first, with plugins for notes, study, documents, money and what you read, watch and hear. It runs on a server you own and opens in any browser, on Android and on the GNOME desktop; no cloud account and no telemetry."
 requires-python = ">=3.12"
 dependencies = [

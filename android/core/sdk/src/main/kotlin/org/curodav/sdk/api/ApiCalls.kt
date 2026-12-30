@@ -72,9 +72,6 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Add Collection */
     suspend fun artAddCollection(body: ArtCollectionBody): Uid = read(send("POST", "media/art/collections", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
-    /** Add Rule */
-    suspend fun artAddRule(body: ArtRuleBody): Uid = read(send("POST", "media/art/rules", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
-
     /** Add Version */
     suspend fun artAddVersion(uid: String, file: ApiFile, label: String? = null): Uid = read(send("POST", "media/art/items/${uid.encodeURLPathPart()}/versions", content = form("file" to file, "label" to label)))
 
@@ -93,7 +90,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Change Item */
     suspend fun artChangeItem(uid: String, body: ArtItemBody): Uid = read(send("PATCH", "media/art/items/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
-    /** Every picture and board, with the keywords, categories, graph rules, links, profile and bin. Pictures with a keyword marked sensitive are left out unless asked for. */
+    /** Every picture and board, with the keywords, their groups (categories), the collections, links, profile and bin. Pictures with a sensitive keyword (one in the NSFW collection) are left out unless asked for. */
     suspend fun artCollection(sensitive: Boolean? = null, since: String? = null): ArtCollection = read(send("GET", "media/art", listOf("sensitive" to sensitive, "since" to since)))
 
     /** `{box, target?, board?, width?, show?}`: `box` is left, top, right and bottom as fractions; `target` is a new picture (new) or another version of this one (version), which `show` makes the one shown; `width` makes it smaller, in pixels. */
@@ -105,7 +102,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Delete Category */
     suspend fun artDeleteCategory(name: String): EmptyAnswer = read(send("DELETE", "media/art/categories/${name.encodeURLPathPart()}"))
 
-    /** Forgets the collection; its pictures and its tag stay. */
+    /** Forgets a collection of the user's own; its pictures, groups and keywords stay. The five that come with Art are refused. */
     suspend fun artDeleteCollection(uid: String): EmptyAnswer = read(send("DELETE", "media/art/collections/${uid.encodeURLPathPart()}"))
 
     /** Delete Item */
@@ -113,9 +110,6 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
 
     /** Delete Keyword */
     suspend fun artDeleteKeyword(name: String): EmptyAnswer = read(send("DELETE", "media/art/keywords/${name.encodeURLPathPart()}"))
-
-    /** Delete Rule */
-    suspend fun artDeleteRule(uid: String): EmptyAnswer = read(send("DELETE", "media/art/rules/${uid.encodeURLPathPart()}"))
 
     /** Detach Version */
     suspend fun artDetachVersion(uid: String, version: String): Uid = read(send("DELETE", "media/art/items/${uid.encodeURLPathPart()}/versions/${version.encodeURLPathPart()}"))

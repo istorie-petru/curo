@@ -24,7 +24,7 @@ SLOTS: dict[str, tuple[int, int | None]] = {
 KINDS = {"profile": "avatar", "contact": "avatar", "banner": "banner", "cover": "cover", "playlist": "square"}
 
 
-HIDE = " AND uid NOT IN (SELECT item FROM art_item_tags WHERE tag IN (SELECT name FROM art_tags WHERE sensitive = 1))"
+HIDE = f" AND uid NOT IN (SELECT item FROM art_item_tags WHERE tag IN ({art.SENSITIVE}))"
 
 
 def _hide(sensitive: bool) -> str:

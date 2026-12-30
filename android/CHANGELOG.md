@@ -4,6 +4,42 @@ All notable changes to this project are documented here, one entry per tagged re
 
 Every app shares one version, RELEASE.WEB plus a city: 6.5.5.0 Focșani is the sixth release and goes with Curodav web 5.5.0. The city's first letter follows the release number (1 = A), from `release-names.txt`. The releases before 6 were renamed in this scheme; their old numbers are in brackets.
 
+## [3.6.0.0] Callatis
+
+The phone apps for Curodesk 6.26.1230, 30 December 2026. They need a Curodesk 6.26.1230 server, whose Art sorts keywords
+into groups and collections. Install and update them from https://istorie-petru.github.io/curodesk/fdroid/repo (fingerprint
+C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316).
+
+Art:
+
+- Categories are called Groups, as on the web. A group's row shows the collections it belongs to, and its sheet picks them.
+- The graph rules page is gone, with the rules.
+
+## [2.6.0.0] Brașov
+
+The phone apps for Curodesk 6.26.1229, 29 December 2026. Curo is called Curodesk now, and every app has one plain name,
+the same on the phone, in the browser and on the desktop. The app ids stay, so they update in place. They need a Curodesk
+6.26.1229 server: Music and Movies name songs and videos the way it does. Install and update them from
+https://istorie-petru.github.io/curodesk/fdroid/repo (the repository moved with the project's new name; the fingerprint stays
+C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316).
+
+Every app:
+
+- New names: Read is Library, Movie is Movies, Sound is Music and Curocast is Feeds. Mini, Money and Art keep theirs.
+  The year in review follows: Library Marginalia, Music Replay and Art Gallery Night.
+- Curodesk in every visible text: the pairing question, Settings and the header.
+- Connect all reaches Art and Movies too, and the avatar card lists them (Android 11 and later hid them from the other apps).
+- Profile, contacts, notifications, notes and Discover go through the generated client, so a server change shows in the tests.
+
+Music:
+
+- Covers, streams and lyrics load again: songs are named by their uid, as the server names them since 6.26.1229.
+- Android Auto and the media browser show the library as Curodesk.
+
+Movies:
+
+- Films and episodes play, resume and load their subtitles by their uid. Collections are read through the generated client.
+
 ## [1.6.0.0] Apulum
 
 The first release of the phone apps for Curo 6, 28 December 2026. They install beside Curodav's apps and need a Curo 6 server:

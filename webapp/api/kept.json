@@ -4175,6 +4175,12 @@
   "WorksBody": []
  },
  "removed": {
+  "DELETE /api/v1/media/art/rules/{uid}": "the graph rules left Art (D49, Istv\u00e1n 2026-12-30): each collection has its own view of the graph; an older phone's rules page answers 404, its library still loads",
+  "GET /api/v1/media/art from_category": "the graph rules left Art (D49, Istv\u00e1n 2026-12-30): each collection has its own view of the graph; an older phone's rules page answers 404, its library still loads",
+  "GET /api/v1/media/art rules": "the graph rules left Art (D49, Istv\u00e1n 2026-12-30): each collection has its own view of the graph; an older phone's rules page answers 404, its library still loads",
+  "GET /api/v1/media/art tag": "a collection no longer shows one tag of its own (D49, 2026-12-30): its groups and keywords put pictures in it; no phone read it",
+  "GET /api/v1/media/art to_category": "the graph rules left Art (D49, Istv\u00e1n 2026-12-30): each collection has its own view of the graph; an older phone's rules page answers 404, its library still loads",
+  "GET /api/v1/media/art via_category": "the graph rules left Art (D49, Istv\u00e1n 2026-12-30): each collection has its own view of the graph; an older phone's rules page answers 404, its library still loads",
   "GET /api/v1/media/library id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
   "GET /api/v1/media/music/care/albums ids": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
   "GET /api/v1/media/music/care/artists ids": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
@@ -4186,6 +4192,7 @@
   "GET /api/v1/media/music/care/wrong-matches id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
   "GET /api/v1/media/music/library id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
   "GET /api/v1/media/music/tracks id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
+  "POST /api/v1/media/art/rules": "the graph rules left Art (D49, Istv\u00e1n 2026-12-30): each collection has its own view of the graph; an older phone's rules page answers 404, its library still loads",
   "POST /api/v1/media/music/care/incoming id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
   "POST /api/v1/media/music/care/incoming/{waiting} id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid",
   "POST /api/v1/media/music/care/lyrics/{track_id} id": "numeric song and video ids left the API one release after Curo 6 (MG-4, D41): songs and videos are named by uid"

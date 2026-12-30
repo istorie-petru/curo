@@ -111,6 +111,11 @@ def _schema_category_collection(conn) -> None:
 
 
 modules.migration("art", "006_category_collection", _schema_category_collection)
+modules.migration("art", "007_groups_collections", art_collections.schema_groups)
+
+# The sensitive keywords: those in the NSFW collection, on their own or through their group (collections.py).
+SENSITIVE = ("SELECT keyword FROM art_keyword_collections WHERE collection = 'nsfw' UNION "
+             "SELECT t.name FROM art_tags t JOIN art_category_collections c ON c.category = t.category WHERE c.collection = 'nsfw'")
 NEAR = 6  # bits of 64 that may differ for two pictures to count as near-copies (Captures used the same)
 
 
@@ -208,9 +213,6 @@ def add(conn: sqlite3.Connection, data: bytes, *, title: str = "", description: 
                      (uid, digest, stored, title.strip()[:300], description.strip()[:5000], source_url.strip()[:2000], found["width"], found["height"],
                       len(data), found["mime"], found["color"], _now(), _now(), found["taken_at"], found["camera"], found["lat"], found["lon"],
                       found["place"], found["look"], preview))
-        mine = art_collections.photo_tag(conn) if found["camera"] and not source_url.strip() else ""
-        if mine:  # a photo you took lands in Pictures (art_collections.py); plain tags, no new field (István 2026-12-26)
-            tags = [*(tags or []), mine]
     for tag in dict.fromkeys(t.strip()[:100] for t in tags or [] if t.strip()):
         conn.execute("INSERT OR IGNORE INTO art_tags (name) VALUES (?)", (tag,))
         conn.execute("INSERT OR IGNORE INTO art_item_tags (item, tag) VALUES (?, (SELECT name FROM art_tags WHERE name = ?))", (uid, tag))
@@ -320,9 +322,9 @@ def thumbnail(conn: sqlite3.Connection, uid: str, size: int) -> Path:
 
 
 def sensitive_tag_names(conn: sqlite3.Connection) -> list[str]:
-    """Every keyword marked sensitive; none on a server without the picture library."""
+    """Every sensitive keyword (in the NSFW collection); none on a server without the picture library."""
     try:
-        return [r[0] for r in conn.execute("SELECT name FROM art_tags WHERE sensitive = 1")]
+        return [r[0] for r in conn.execute(SENSITIVE)]
     except sqlite3.OperationalError:
         return []
 
@@ -353,7 +355,7 @@ def items(conn: sqlite3.Connection, sensitive: bool = False) -> list[dict[str, A
     tags: dict[str, list[str]] = {}
     for r in conn.execute("SELECT item, tag FROM art_item_tags ORDER BY tag"):
         tags.setdefault(r["item"], []).append(r["tag"])
-    hidden = set() if sensitive else {r["name"].casefold() for r in conn.execute("SELECT name FROM art_tags WHERE sensitive = 1")}
+    hidden = set() if sensitive else {r[0].casefold() for r in conn.execute(SENSITIVE)}
     files = {r["uid"]: r for r in conn.execute("SELECT uid, width, height, hash, filesize, mime, variant_label, version_of, deleted_at FROM art_items ORDER BY added_at, uid")}
     versions: dict[str, list[str]] = {}
     for uid, r in files.items():
@@ -414,17 +416,20 @@ def boards(conn: sqlite3.Connection, shown: list[dict[str, Any]], today: date | 
 
 
 def library(conn: sqlite3.Connection, sensitive: bool = True) -> dict[str, Any]:
-    """Everything around the pictures: keywords and their categories, graph rules, links, the profile and the bin. `sensitive=False`
-    leaves out the NSFW links, for a phone whose NSFW mode is off."""
+    """Everything around the pictures: keywords, their groups (categories) and collections, links, the profile and the bin.
+    `sensitive=False` leaves out the NSFW links, for a phone whose NSFW mode is off."""
     def rows(sql: str) -> list[dict[str, Any]]:
         return [dict(r) for r in conn.execute(sql)]
 
     last = conn.execute("SELECT data FROM art_kept WHERE kind = 'sync' AND key = 'last'").fetchone()
+    hidden = {r[0].casefold() for r in conn.execute(SENSITIVE)}
+    own, by_group = art_collections.of(conn, "keyword"), art_collections.of(conn, "category")
     return {
         "synced": last["data"] if last else "",
-        "keywords": [r | {"sensitive": bool(r["sensitive"])} for r in rows("SELECT name, color, category, sensitive, link_url, icon FROM art_tags ORDER BY name COLLATE NOCASE")],
-        "categories": [r | {"links_enabled": bool(r["links_enabled"])} for r in rows("SELECT name, color, icon, links_enabled, collection FROM art_categories ORDER BY position, name COLLATE NOCASE")],
-        "rules": rows("SELECT uid, name, from_category, to_category, via_category FROM art_rules ORDER BY name, uid"),
+        "keywords": [r | {"sensitive": r["name"].casefold() in hidden, "collections": own.get(r["name"].casefold(), [])}
+                     for r in rows("SELECT name, color, category, link_url, icon FROM art_tags ORDER BY name COLLATE NOCASE")],
+        "categories": [r | {"links_enabled": bool(r["links_enabled"]), "collections": by_group.get(r["name"].casefold(), [])}
+                       for r in rows("SELECT name, color, icon, links_enabled FROM art_categories ORDER BY position, name COLLATE NOCASE")],
         "links": [],  # Pineart's links are Curocast's (D8)
         "collections": art_collections.listed(conn),
         **user_profile.for_art(conn),

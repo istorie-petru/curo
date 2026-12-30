@@ -4,7 +4,6 @@ import org.curodav.design.TestWords
 import org.curodav.pineart.R
 import org.curodav.sdk.api.ArtCollection
 import org.curodav.sdk.api.ArtLink
-import org.curodav.sdk.api.ArtRule as GraphRule
 import org.curodav.sdk.api.ArtKeyword as Keyword
 import org.curodav.sdk.api.ArtItem as Picture
 import org.junit.Assert.assertEquals
@@ -40,13 +39,10 @@ class LogicTest {
         assertEquals(listOf("b", "c"), Logic.related(pictures, pictures[0]).map { it.uid })
     }
 
-    @Test fun aRuleDropsTheEdgeACloserOneExplains() {
+    @Test fun everyPairOnAPictureIsAnEdge() {
         val full = Logic.graph(art, listOf(pictures[0]))
         assertEquals(3, full.edges.size)
-        val ruled = Logic.graph(art.copy(rules = listOf(GraphRule("r", from_category = "Category", to_category = "Character", via_category = "Show"))), listOf(pictures[0]))
-        val names = ruled.edges.map { setOf(ruled.nodes[it.a].name, ruled.nodes[it.b].name) }.toSet()
-        assertEquals(setOf(setOf("Anime", "Haikyu"), setOf("Haikyu", "Hinata")), names)
-        assertEquals(3, Logic.tree(ruled).places.distinct().size)
+        assertEquals(3, Logic.tree(full).places.distinct().size)
     }
 
     @Test fun theTreeHangsKeywordsUnderBroaderOnesWithoutOverlap() {

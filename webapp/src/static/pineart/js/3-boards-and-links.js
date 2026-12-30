@@ -280,29 +280,13 @@
       }).catch(() => this.paintTags(store.tags.map((tag2) => ({ ...tag2, usage_count: 0 }))));
     }
     /**
-     * Graph rules gate one category behind another — e.g. a rule with
-     * to=Character, via=Show means Character tags have nothing to do with the
-     * search until a Show tag is already part of the query, and even then only
-     * the Characters actually connected to *that* Show are worth offering, not
-     * every Character in the collection. Same rule the tag graph visualization
-     * uses to suppress a redundant edge; here it suppresses a premature
-     * suggestion instead.
+     * Once a keyword is in the search, only the keywords that share a picture with every picked one are offered (pick Haikyuu and
+     * its players are left), so a pick never leads to an empty page. This took the place of the graph rules (István 2026-12-30).
      */
     applyGraphGating(matching) {
-      if (!store.graphRules.length) return matching;
       const selectedTags = this.tokens("tag").filter((t) => !t.negated).map((t) => store.tags.find((tag2) => tag2.slug === t.value)).filter((t) => Boolean(t));
-      return matching.filter((tag2) => {
-        const categoryId = tag2.category?.id;
-        if (categoryId == null) return true;
-        const gatingRules = store.graphRules.filter((rule2) => rule2.to_category.id === categoryId);
-        if (!gatingRules.length) return true;
-        const activeRule = gatingRules.find(
-          (rule2) => selectedTags.some((selected) => selected.category?.id === rule2.via_category.id)
-        );
-        if (!activeRule) return false;
-        const viaTagIds = selectedTags.filter((selected) => selected.category?.id === activeRule.via_category.id).map((selected) => selected.id);
-        return viaTagIds.some((viaId) => store.isConnected(viaId, tag2.id));
-      });
+      if (!selectedTags.length) return matching;
+      return matching.filter((tag2) => selectedTags.some((s) => s.id === tag2.id) || selectedTags.every((s) => store.isConnected(s.id, tag2.id)));
     }
     /**
      * Grouped by supercategory (Character, Show, Media type, …) rather than one
@@ -315,7 +299,7 @@
       this.tagList.replaceChildren();
       if (!matching.length) {
         const empty = el("span", { class: "hint" });
-        empty.textContent = !store.tags.length ? window.t("No tags yet.") : rawMatching.length ? "Some tags are hidden until a related tag is selected (e.g. pick a Show to see its Characters)." : "No tags match.";
+        empty.textContent = !store.tags.length ? window.t("No tags yet.") : rawMatching.length ? window.t("No other keyword shares a picture with the ones picked.") : "No tags match.";
         this.tagList.append(empty);
         return;
       }
@@ -323,7 +307,7 @@
       const groups = /* @__PURE__ */ new Map();
       for (const tag2 of matching) {
         const key = tag2.category ? `${tag2.category.position}:${tag2.category.slug}` : UNCATEGORIZED;
-        const label = tag2.category?.name ?? "Uncategorized";
+        const label = tag2.category?.name ?? window.t("No group");
         if (!groups.has(key)) groups.set(key, { label, tags: [] });
         groups.get(key).tags.push(tag2);
       }
@@ -811,6 +795,13 @@
   }
 
   // src/views/boards.ts
+  // Under a collection's name: what puts pictures in it.
+  function collectionLine(c) {
+    const parts = [...c.groups, ...c.keywords];
+    if (c.uid === NSFW) parts.unshift(window.t("Sensitive pictures"));
+    if (c.uid === PHOTOS) parts.unshift(window.t("Your photos"));
+    return parts.length ? parts.join(" \u00b7 ") : window.t("Nothing yet: give it a group or a keyword in Settings, General.");
+  }
   function renderBoardsView(root, sub) {
     const section = el("section", { class: "view active" });
     const header = el("div", { class: "profile-header" });
@@ -839,7 +830,7 @@
     function renderProfile() {
       const settings = store.settings;
       name.textContent = inCollection ? inCollection.name : settings?.["profile.display_name"] || "Art";
-      description.textContent = inCollection ? window.t("Pictures tagged %(tag)s", { tag: inCollection.tag }) : settings?.["profile.description"] || "";
+      description.textContent = inCollection ? collectionLine(inCollection) : settings?.["profile.description"] || "";
       banner.style.background = settings?.["profile.banner_url"] ? `url(${settings["profile.banner_url"]}) center/cover` : "linear-gradient(120deg, #6d597a, #457b9d, #264653)";
       avatar.style.background = settings?.["profile.avatar_url"] ? `url(${settings["profile.avatar_url"]}) center/cover` : "linear-gradient(135deg, #3a5a40, #588157)";
     }
@@ -898,7 +889,7 @@
       // click open the photo instead of selecting it.
       isSelecting: () => bulkMode,
       emptyMessage: currentCollection() && !initialQuery ? window.t("Nothing in %(name)s yet", { name: currentCollection().name }) : (local()["feed.only"] || []).length && !initialQuery ? window.t("No picture has the tags the Feed shows") : window.t("No picture matches"),
-      emptyText: currentCollection() && !initialQuery ? window.t("Pictures tagged %(tag)s show here. Pictures you upload while it is open get that tag.", { tag: currentCollection().tag }) : (local()["feed.only"] || []).length && !initialQuery ? window.t("Settings, Feed shows only: %(tags)s", { tags: local()["feed.only"].join(", ") }) : window.t("Try another word or fewer filters."),
+      emptyText: currentCollection() && !initialQuery ? window.t("Pictures with a keyword of this collection show here. Settings, General lists what it holds.") : (local()["feed.only"] || []).length && !initialQuery ? window.t("Settings, Feed shows only: %(tags)s", { tags: local()["feed.only"].join(", ") }) : window.t("Try another word or fewer filters."),
       // Same action set as the board detail's ⋮ menu (minus "set as this
       // board's cover", which only makes sense inside one) — one menu learned
       // once and found everywhere, rather than the Feed's cards offering fewer

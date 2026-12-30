@@ -2423,9 +2423,21 @@ body > .filter-dropdown {
   flex: none;
   display: flex;
 }
-body:not(:has(#app .search-row)) .pa-hdr-sort,
-body:has(#app .subview:not(.active) .search-row) .pa-hdr-sort {
+body:not(:has(#app .search-row)) .pa-hdr-sort:not(.pa-hdr-tools),
+body:has(#app .subview:not(.active) .search-row) .pa-hdr-sort:not(.pa-hdr-tools) {
   display: none;
+}
+/* The graph's tools show only while Settings, Tags is the open panel; the sort's narrow-screen rule does not hide them. */
+.pa-hdr-sort.pa-hdr-tools {
+  gap: 4px;
+  align-items: center;
+}
+body:not(:has(#app .settings-panel.active .tags-layout)) .pa-hdr-sort.pa-hdr-tools {
+  display: none !important;
+}
+.pa-hdr-tools .icon-btn[aria-pressed=true] {
+  background: var(--hdr-glass-hover);
+  color: var(--hdr-fg);
 }
 .pa-hdr-sort .custom-select {
   width: auto;
@@ -2461,6 +2473,9 @@ body:has(#app .subview:not(.active) .search-row) .pa-hdr-sort {
 @media (max-width: 819px) {
   .pa-hdr-sort {
     display: none;
+  }
+  .pa-hdr-sort.pa-hdr-tools {
+    display: flex;
   }
   .sort-section {
     display: block;
@@ -2811,3 +2826,11 @@ h2.view-title.pa-collection-part:first-of-type { margin-top: 8px; }
 /* Settings > Feed shows only: the tag field takes the row's free width. */
 .field-row.pa-feed-only { align-items: flex-start; gap: 16px; }
 .field-row.pa-feed-only > .tag-input { flex: 1; max-width: 420px; }
+/* Settings > General: the Collections and Groups tables (István 2026-12-30), Curo's one table look (ui/kit/table.css) with
+   only the columns set here; the add button under each, on the left. */
+.pa-settings-table-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.pa-settings-table td:not(:first-child):not(.col-actions) { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-settings-table .col-actions { width: 40px; text-align: right; }
+.pa-dot-name { display: inline-flex; align-items: center; gap: 8px; }
+.pa-dot-name > .tag-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-border); flex-shrink: 0; }
+/* Settings > Tags: the collection the graph is drawn from, above it. */

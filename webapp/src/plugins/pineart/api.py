@@ -42,8 +42,8 @@ def _run(call, *args, **kwargs):
 
 @router.get("", response_model=m.ArtCollection, operation_id="artCollection")
 def collection(sensitive: bool = False, since: str = Query("", description="A cursor from an earlier answer: only what changed since then"), conn=Depends(_ready), token=Read):
-    """Every picture and board, with the keywords, categories, graph rules, links, profile and bin. Pictures with a
-    keyword marked sensitive are left out unless asked for."""
+    """Every picture and board, with the keywords, their groups (categories), the collections, links, profile and bin. Pictures with
+    a sensitive keyword (one in the NSFW collection) are left out unless asked for."""
     shown = art.items(conn, sensitive)
     from ... import list_changes
 
@@ -183,17 +183,6 @@ def delete_category(name: str, conn=Depends(_ready), token=Write):
     return {}
 
 
-@router.post("/rules", status_code=201, response_model=Uid, operation_id="artAddRule")
-def add_rule(body: takes(bodies_media.ArtRuleBody), conn=Depends(_ready), token=Write):
-    return {"uid": _run(art_edit.add_rule, conn, body)}
-
-
-@router.delete("/rules/{uid}", response_model=Nothing, operation_id="artDeleteRule")
-def delete_rule(uid: str, conn=Depends(_ready), token=Write):
-    _run(art_edit.delete_rule, conn, uid)
-    return {}
-
-
 @router.post("/collections", status_code=201, response_model=Uid, operation_id="artAddCollection")
 def add_collection(body: takes(bodies_media.ArtCollectionBody), conn=Depends(_ready), token=Write):
     return {"uid": _run(art_collections.save, conn, "", body)}
@@ -206,7 +195,7 @@ def change_collection(uid: str, body: takes(bodies_media.ArtCollectionBody), con
 
 @router.delete("/collections/{uid}", response_model=Nothing, operation_id="artDeleteCollection")
 def delete_collection(uid: str, conn=Depends(_ready), token=Write):
-    """Forgets the collection; its pictures and its tag stay."""
+    """Forgets a collection of the user's own; its pictures, groups and keywords stay. The five that come with Art are refused."""
     _run(art_collections.delete, conn, uid)
     return {}
 

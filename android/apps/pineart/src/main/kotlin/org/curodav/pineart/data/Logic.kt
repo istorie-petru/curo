@@ -116,7 +116,7 @@ object Logic {
     data class Edge(val a: Int, val b: Int, val weight: Int)
     data class Graph(val nodes: List<Node>, val edges: List<Edge>)
 
-    /** Keywords joined when pictures carry both; rules then drop the edges a closer one already explains. */
+    /** Keywords joined when pictures carry both (the graph rules are gone, István 2026-12-30: each collection has its own view). */
     fun graph(art: ArtCollection, pictures: List<Picture>): Graph {
         val category = art.keywords.associate { it.name.lowercase() to it.category }
         val counts = LinkedHashMap<String, Int>()
@@ -130,16 +130,7 @@ object Logic {
             for (i in mine.indices) for (j in i + 1 until mine.size) weights.merge(mine[i] to mine[j], 1, Int::plus)
         }
         val nodes = keys.map { Node(names.getValue(it), category[it].orEmpty(), counts.getValue(it)) }
-        fun of(i: Int) = nodes[i].category.lowercase()
-        // The whole neighbourhood is read before anything is dropped, so the order of the edges does not matter.
-        val near = HashMap<Int, MutableSet<String>>()
-        weights.keys.forEach { (a, b) -> near.getOrPut(a) { mutableSetOf() }.add(of(b)); near.getOrPut(b) { mutableSetOf() }.add(of(a)) }
-        val edges = weights.entries.filter { (pair, _) ->
-            val (a, b) = pair
-            art.rules.none { r -> listOf(a to b, b to a).any { (to, from) ->
-                of(from) == r.from_category.lowercase() && of(to) == r.to_category.lowercase() && of(from).isNotEmpty() && of(to).isNotEmpty() && r.via_category.lowercase() in near[to].orEmpty()
-            } }
-        }.map { Edge(it.key.first, it.key.second, it.value) }.sortedWith(compareBy({ it.a }, { it.b }))
+        val edges = weights.entries.map { Edge(it.key.first, it.key.second, it.value) }.sortedWith(compareBy({ it.a }, { it.b }))
         return Graph(nodes, edges)
     }
 

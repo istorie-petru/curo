@@ -22,8 +22,8 @@ class MediaDetailsBody(Body):
     summary: Text = None
     keywords: Texts = None
     genres: Texts = None
-    started_on: Text = Field(None, description="YYYY-MM-DD, empty for none")
-    finished_on: Text = Field(None, description="YYYY-MM-DD, empty for none")
+    started_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
+    finished_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
 
 
 Rating = NumberOrText | None
@@ -448,7 +448,8 @@ class ArtKeywordBody(Body):
     category: Text = None
     link_url: Text = None
     icon: Text = None
-    sensitive: bool | int | None = None
+    sensitive: bool | int | None = Field(None, description="puts it in the NSFW collection, or takes it out")
+    collections: Texts = Field(None, description="its own collections' uids, all of them")
 
 
 class ArtMergeBody(Body):
@@ -460,19 +461,13 @@ class ArtCategoryBody(Body):
     color: Text = None
     icon: Text = None
     links_enabled: bool | int | None = None
-    collection: Text = None  # a collection's uid, '' for none
-
-
-class ArtRuleBody(Body):
-    from_category: str
-    to_category: str
-    via_category: str
-    name: Text = None
+    collections: Texts = Field(None, description="the uids of every collection its keywords' pictures show in")
 
 
 class ArtCollectionBody(Body):
     name: Text = Field(None, description="a new collection needs one")
-    tag: Text = Field(None, description="the tag it shows; a new one takes its name when none is given")
+    groups: Texts = Field(None, description="every group (category) whose keywords' pictures show in it")
+    keywords: Texts = Field(None, description="every keyword of its own, besides its groups'")
     position: int | None = Field(None, description="where it goes in the list, from 0")
 
 

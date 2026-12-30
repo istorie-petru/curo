@@ -37,7 +37,6 @@ import org.curodav.sdk.api.ArtItemBody
 import org.curodav.sdk.api.ArtKeywordBody
 import org.curodav.sdk.api.ArtMergeBody
 import org.curodav.sdk.api.ArtProfileBody
-import org.curodav.sdk.api.ArtRuleBody
 import org.curodav.sdk.api.ArtShownBody
 import org.curodav.sdk.api.CurodavApi
 import org.curodav.sdk.api.api
@@ -283,16 +282,14 @@ class ArtViewModel(app: Application) : AndroidViewModel(app) {
         getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("This picture cannot be read")
     }
 
-    // ---- keywords, categories, rules ----
+    // ---- keywords and their groups (categories) ----
 
     fun saveKeyword(name: String, newName: String, category: String, sensitive: Boolean, link: String) =
         change(tr(R.string.saved)) { it.artSaveKeyword(name, ArtKeywordBody(name = newName, category = category, sensitive = sensitive, link_url = link)) }
     fun mergeKeyword(name: String, into: String) = change(tr(R.string.joined_with, into)) { it.artMergeKeyword(name, ArtMergeBody(into)) }
     fun deleteKeywords(names: List<String>) = act(tr(R.string.deleted)) { c -> names.forEach { c.api.artDeleteKeyword(it) } }
-    fun saveCategory(name: String, newName: String, links: Boolean) = change(tr(R.string.saved)) { it.artSaveCategory(name, ArtCategoryBody(name = newName, links_enabled = links)) }
+    fun saveCategory(name: String, newName: String, links: Boolean, collections: List<String>) = change(tr(R.string.saved)) { it.artSaveCategory(name, ArtCategoryBody(name = newName, links_enabled = links, collections = collections)) }
     fun deleteCategory(name: String) = change(tr(R.string.deleted)) { it.artDeleteCategory(name) }
-    fun addRule(name: String, from: String, to: String, via: String) = change(tr(R.string.rule_added)) { it.artAddRule(ArtRuleBody(from_category = from, to_category = to, via_category = via, name = name)) }
-    fun deleteRule(uid: String) = change(tr(R.string.deleted)) { it.artDeleteRule(uid) }
     fun findLookAlikes() = act { c -> val found = c.api.artNearDuplicates().pairs; _state.update { it.copy(lookAlikes = found) } }
 
     // ---- boards, links, profile ----

@@ -214,7 +214,7 @@ data class ArtCategory(
     val color: String = "",
     val icon: String = "",
     val links_enabled: Boolean = false,
-    val collection: String = "",
+    val collections: List<String> = emptyList(),
 )
 
 @Serializable
@@ -223,7 +223,7 @@ data class ArtCategoryBody(
     val color: String? = null,
     val icon: String? = null,
     val links_enabled: Boolean? = null,
-    val collection: String? = null,
+    val collections: List<String>? = null,
 )
 
 /** `synced` is when Pineart was last imported, empty when never. Asked with `since=<cursor>` (feature changes.since), `items` holds only the pictures new or changed since, `removed` the uids of those gone, and `partial` is true; the rest is always whole, and a cursor that cannot be served gets every picture with `partial` false. */
@@ -234,7 +234,6 @@ data class ArtCollection(
     val synced: String = "",
     val keywords: List<ArtKeyword> = emptyList(),
     val categories: List<ArtCategory> = emptyList(),
-    val rules: List<ArtRule> = emptyList(),
     val links: List<ArtLink> = emptyList(),
     val profile: ArtProfile = ArtProfile(),
     val trash: List<ArtBinned> = emptyList(),
@@ -247,16 +246,19 @@ data class ArtCollection(
 @Serializable
 data class ArtCollectionBody(
     val name: String? = null,
-    val tag: String? = null,
+    val groups: List<String>? = null,
+    val keywords: List<String>? = null,
     val position: Long? = null,
 )
 
-/** A collection (art_collections.py): the feed and the boards filtered to `tag`. */
+/** A collection (collections.py): the pictures with a keyword of one of its `groups` or one of its own `keywords`; Photos (`pictures`) also has the photos with camera details, NSFW (`nsfw`) the sensitive pictures. A `built_in` one cannot be deleted. */
 @Serializable
 data class ArtCollectionView(
     val uid: String = "",
     val name: String = "",
-    val tag: String = "",
+    val built_in: Boolean = false,
+    val groups: List<String> = emptyList(),
+    val keywords: List<String> = emptyList(),
 )
 
 @Serializable
@@ -306,6 +308,7 @@ data class ArtKeyword(
     val sensitive: Boolean = false,
     val link_url: String = "",
     val icon: String = "",
+    val collections: List<String> = emptyList(),
 )
 
 @Serializable
@@ -316,6 +319,7 @@ data class ArtKeywordBody(
     val link_url: String? = null,
     val icon: String? = null,
     val sensitive: Boolean? = null,
+    val collections: List<String>? = null,
 )
 
 /** `cover` is the uid of a picture, empty when the link has none. */
@@ -368,24 +372,6 @@ data class ArtProfileBody(
 @Serializable
 data class ArtRelated(
     val items: List<String> = emptyList(),
-)
-
-/** Pictures of two categories are joined in the graph through a third. */
-@Serializable
-data class ArtRule(
-    val uid: String = "",
-    val name: String = "",
-    val from_category: String = "",
-    val to_category: String = "",
-    val via_category: String = "",
-)
-
-@Serializable
-data class ArtRuleBody(
-    val from_category: String,
-    val to_category: String,
-    val via_category: String,
-    val name: String? = null,
 )
 
 /** `new` is false for a picture that was already kept. */
@@ -1866,7 +1852,7 @@ data class MediaCareFiles(
     val items: List<MediaCareFile> = emptyList(),
 )
 
-/** The run in the background, or the last one; `message` says how it ended. */
+/** The run in the background, or the last one; `message` says how it ended; `queued`: another run waits its turn. */
 @Serializable
 data class MediaCareJob(
     val running: Boolean = false,
@@ -1875,6 +1861,14 @@ data class MediaCareJob(
     val total: Long = 0,
     val note: String = "",
     val message: String = "",
+    val queued: Boolean = false,
+)
+
+/** What the last run skipped: `at` is when it ran. */
+@Serializable
+data class MediaCareLastSkipped(
+    val at: String = "",
+    val items: List<MediaCareSkippedItem> = emptyList(),
 )
 
 /** Review in one call: the figures, the proposals not skipped, the book files to look at and the run. */
@@ -1890,6 +1884,7 @@ data class MediaCareOverview(
     val proposals: List<MediaCareProposal> = emptyList(),
     val skipped: Long = 0,
     val job: MediaCareJob = MediaCareJob(),
+    val last_skipped: MediaCareLastSkipped = MediaCareLastSkipped(),
 )
 
 /** One thing to say yes or no to. `kind` details: found details for one entry (`uid`, `fields`, `now`, `why` it is not sure); authors: spellings of one author (`names`, most used first); duplicate: entries that look doubled (`entries`). `key` skips it. `kind`: details, authors, duplicate. */
@@ -1923,6 +1918,14 @@ data class MediaCareProposalNow(
     val summary: String = "",
     val genres: List<String> = emptyList(),
     val cover_url: String = "",
+)
+
+/** An entry the last run could not look up, and why (the source asked to slow down, could not be reached...). */
+@Serializable
+data class MediaCareSkippedItem(
+    val uid: String = "",
+    val title: String = "",
+    val why: String = "",
 )
 
 /** A run of Library care. `undoes` is the uid of the change this one took back, or "". */
@@ -2275,11 +2278,15 @@ data class MediaListPrefsBody(
     val views: Map<String, String>? = null,
 )
 
+/** `failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why; `films`: what film lookups use and need, when films were looked up. */
 @Serializable
 data class MediaLookedUp(
     val found: Long = 0,
     val looked: Long = 0,
     val failed: Long = 0,
+    val failures: List<MediaCareSkippedItem> = emptyList(),
+    val nothing_found: List<MediaCareSkippedItem> = emptyList(),
+    val films: String = "",
 )
 
 @Serializable

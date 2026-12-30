@@ -172,7 +172,7 @@
  * @property {string} color
  * @property {string} icon
  * @property {boolean} links_enabled
- * @property {string} [collection]
+ * @property {Array<string>} [collections]
  */
 /**
  * @typedef {object} ArtCategoryBody
@@ -180,7 +180,7 @@
  * @property {(string|null)} [color]
  * @property {(string|null)} [icon]
  * @property {(boolean|number|null)} [links_enabled]
- * @property {(string|null)} [collection]
+ * @property {(Array<string>|null)} [collections] the uids of every collection its keywords' pictures show in
  */
 /** `synced` is when Pineart was last imported, empty when never. Asked with `since=<cursor>` (feature changes.since), `items` holds only the pictures new or changed since, `removed` the uids of those gone, and `partial` is true; the rest is always whole, and a cursor that cannot be served gets every picture with `partial` false.
  * @typedef {object} ArtCollection
@@ -189,7 +189,6 @@
  * @property {string} synced
  * @property {Array<ArtKeyword>} keywords
  * @property {Array<ArtCategory>} categories
- * @property {Array<ArtRule>} rules
  * @property {Array<ArtLink>} links
  * @property {ArtProfile} profile
  * @property {Array<ArtBinned>} trash
@@ -201,14 +200,17 @@
 /**
  * @typedef {object} ArtCollectionBody
  * @property {(string|null)} [name] a new collection needs one
- * @property {(string|null)} [tag] the tag it shows; a new one takes its name when none is given
+ * @property {(Array<string>|null)} [groups] every group (category) whose keywords' pictures show in it
+ * @property {(Array<string>|null)} [keywords] every keyword of its own, besides its groups'
  * @property {(number|null)} [position] where it goes in the list, from 0
  */
-/** A collection (art_collections.py): the feed and the boards filtered to `tag`.
+/** A collection (collections.py): the pictures with a keyword of one of its `groups` or one of its own `keywords`; Photos (`pictures`) also has the photos with camera details, NSFW (`nsfw`) the sensitive pictures. A `built_in` one cannot be deleted.
  * @typedef {object} ArtCollectionView
  * @property {string} uid
  * @property {string} name
- * @property {string} tag
+ * @property {boolean} [built_in]
+ * @property {Array<string>} [groups]
+ * @property {Array<string>} [keywords]
  */
 /**
  * @typedef {object} ArtCropBody
@@ -253,6 +255,7 @@
  * @property {boolean} sensitive
  * @property {string} link_url
  * @property {string} icon
+ * @property {Array<string>} [collections]
  */
 /**
  * @typedef {object} ArtKeywordBody
@@ -261,7 +264,8 @@
  * @property {(string|null)} [category]
  * @property {(string|null)} [link_url]
  * @property {(string|null)} [icon]
- * @property {(boolean|number|null)} [sensitive]
+ * @property {(boolean|number|null)} [sensitive] puts it in the NSFW collection, or takes it out
+ * @property {(Array<string>|null)} [collections] its own collections' uids, all of them
  */
 /** `cover` is the uid of a picture, empty when the link has none.
  * @typedef {object} ArtLink
@@ -302,21 +306,6 @@
 /** Uids of pictures, the closest first.
  * @typedef {object} ArtRelated
  * @property {Array<string>} items
- */
-/** Pictures of two categories are joined in the graph through a third.
- * @typedef {object} ArtRule
- * @property {string} uid
- * @property {string} name
- * @property {string} from_category
- * @property {string} to_category
- * @property {string} via_category
- */
-/**
- * @typedef {object} ArtRuleBody
- * @property {string} from_category
- * @property {string} to_category
- * @property {string} via_category
- * @property {(string|null)} [name]
  */
 /** `new` is false for a picture that was already kept.
  * @typedef {object} ArtSaved
@@ -1646,7 +1635,7 @@
  * @typedef {object} MediaCareFiles
  * @property {Array<MediaCareFile>} items
  */
-/** The run in the background, or the last one; `message` says how it ended.
+/** The run in the background, or the last one; `message` says how it ended; `queued`: another run waits its turn.
  * @typedef {object} MediaCareJob
  * @property {boolean} running
  * @property {string} name
@@ -1654,6 +1643,12 @@
  * @property {number} total
  * @property {string} note
  * @property {string} message
+ * @property {boolean} [queued]
+ */
+/** What the last run skipped: `at` is when it ran.
+ * @typedef {object} MediaCareLastSkipped
+ * @property {string} [at]
+ * @property {Array<MediaCareSkippedItem>} [items]
  */
 /** Review in one call: the figures, the proposals not skipped, the book files to look at and the run.
  * @typedef {object} MediaCareOverview
@@ -1667,6 +1662,7 @@
  * @property {Array<MediaCareProposal>} proposals
  * @property {number} skipped
  * @property {MediaCareJob} job
+ * @property {MediaCareLastSkipped} [last_skipped]
  */
 /** One thing to say yes or no to. `kind` details: found details for one entry (`uid`, `fields`, `now`, `why` it is not sure); authors: spellings of one author (`names`, most used first); duplicate: entries that look doubled (`entries`). `key` skips it.
  * @typedef {object} MediaCareProposal
@@ -1696,6 +1692,12 @@
  * @property {string} [summary]
  * @property {Array<string>} [genres]
  * @property {string} [cover_url]
+ */
+/** An entry the last run could not look up, and why (the source asked to slow down, could not be reached...).
+ * @typedef {object} MediaCareSkippedItem
+ * @property {string} uid
+ * @property {string} title
+ * @property {string} why
  */
 /** A run of Library care. `undoes` is the uid of the change this one took back, or "".
  * @typedef {object} MediaChange
@@ -1774,8 +1776,8 @@
  * @property {(string|null)} [summary]
  * @property {(Array<string>|null)} [keywords]
  * @property {(Array<string>|null)} [genres]
- * @property {(string|null)} [started_on] YYYY-MM-DD, empty for none
- * @property {(string|null)} [finished_on] YYYY-MM-DD, empty for none
+ * @property {(string|null)} [started_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
+ * @property {(string|null)} [finished_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
  */
 /**
  * @typedef {object} MediaDismissed
@@ -2002,11 +2004,14 @@
  * @property {(Array<string>|null)} [order]
  * @property {(Record<string, string>|null)} [views] kind: list, table or grid
  */
-/**
+/** `failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why; `films`: what film lookups use and need, when films were looked up.
  * @typedef {object} MediaLookedUp
  * @property {number} found
  * @property {number} looked
  * @property {number} failed
+ * @property {Array<MediaCareSkippedItem>} [failures]
+ * @property {Array<MediaCareSkippedItem>} [nothing_found]
+ * @property {string} [films]
  */
 /**
  * @typedef {object} MediaMarkBody

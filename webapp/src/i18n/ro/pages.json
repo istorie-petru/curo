@@ -6,6 +6,7 @@
  "10 minutes": "10 minute",
  "10 minutes before": "cu 10 minute înainte",
  "10 points": "10 puncte",
+ "10 points with decimals": "10 puncte cu zecimale",
  "100 articles": "100 de articole",
  "100 points": "100 de puncte",
  "1000 articles": "1000 de articole",
@@ -641,5 +642,8 @@
   "%(num)s sarcină de azi",
   "%(num)s sarcini de azi",
   "%(num)s de sarcini de azi"
- ]
+ ],
+ "Pick a day": "Alege o zi",
+ "2024, 2024-05 or 2024-05-12": "2024, 2024-05 sau 2024-05-12",
+ "A date is a year, a month or a day: 2024, 2024-05 or 2024-05-12": "O dată e un an, o lună sau o zi: 2024, 2024-05 sau 2024-05-12"
 }

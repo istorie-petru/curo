@@ -146,7 +146,6 @@ import org.curodav.pineart.art.KeywordsPage
 import org.curodav.pineart.art.Label
 import org.curodav.pineart.art.PageTitle
 import org.curodav.pineart.art.ProfileSheet
-import org.curodav.pineart.art.RulesPage
 import org.curodav.pineart.art.TrashPage
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -187,7 +186,6 @@ sealed interface Screen {
     data object Statistics : Screen
     data object Keywords : Screen
     data object Categories : Screen
-    data object Rules : Screen
     data object Cleanup : Screen
     data object Trash : Screen
     data object About : Screen
@@ -407,7 +405,6 @@ fun PineartApp(state: ShellState, model: ShellViewModel, art: ArtViewModel, pict
                     Screen.Statistics -> org.curodav.design.CurodavStatisticsPage("Art Gallery Night ${java.time.LocalDate.now().year}", model::back) { model.show(Screen.Review) }
                     Screen.Keywords -> KeywordsPage(pictures, art, model::back, keyword)
                     Screen.Categories -> CategoriesPage(pictures, art, model::back)
-                    Screen.Rules -> RulesPage(pictures, art, model::back)
                     Screen.Cleanup -> CleanupPage(pictures, art, model::back, ::open)
                     Screen.Trash -> TrashPage(pictures, art, model::back)
                     Screen.About -> AboutScreen(state, model)
@@ -436,7 +433,6 @@ fun SettingsScreen(state: ShellState, model: ShellViewModel, pictures: ArtState,
             CurodavSwitchRow(tr(R.string.lock_nsfw_mode), pictures.locked, { on -> if (on) art.lock(true) else unlock { art.lock(false) } },
                 tr(R.string.turning_it_on_asks_for_the_phones_screen))
             CurodavValueRow(tr(R.string.categories_2), pictures.art.categories.joinToString(", ") { it.name }.ifBlank { tr(R.string.none) }) { model.show(Screen.Categories) }
-            CurodavValueRow(tr(R.string.graph_rules), if (pictures.art.rules.size == 1) tr(R.string.n_1_rule) else tr(R.string.rules, pictures.art.rules.size)) { model.show(Screen.Rules) }
             CurodavValueRow(tr(R.string.cleanup), tr(R.string.unused_keywords_and_look_alike_pictures)) { model.show(Screen.Cleanup) }
         },
         CurodavSettingsPage(tr(R.string.profile), androidx.compose.material.icons.Icons.Outlined.AccountCircle,

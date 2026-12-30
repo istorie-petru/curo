@@ -126,10 +126,11 @@ def cover_image(conn: sqlite3.Connection, uid: str, size: int = 0, cache: Path |
     if not size:
         return path
     size = max(64, min(size, 1024))
+    quality = 82 if size < 400 else 90  # a big copy (an item page, a dense screen's 2x) is looked at closely (István 2026-12-30)
     target = None
     if cache is not None:
         try:
-            target = Path(cache) / f"{path.stem}_{size}_{path.stat().st_mtime_ns}.jpg"
+            target = Path(cache) / f"{path.stem}_{size}q{quality}_{path.stat().st_mtime_ns}.jpg"
             if target.is_file():
                 return target
         except OSError:
@@ -140,7 +141,7 @@ def cover_image(conn: sqlite3.Connection, uid: str, size: int = 0, cache: Path |
             img = ImageOps.exif_transpose(img)
             img.thumbnail((size, size))
             out = io.BytesIO()
-            img.convert("RGB").save(out, format="JPEG", quality=82)
+            img.convert("RGB").save(out, format="JPEG", quality=quality, optimize=True)
             data = out.getvalue()
     except Exception:
         return path
