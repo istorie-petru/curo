@@ -562,13 +562,19 @@
       cd.contextMenu(tr, () => r.menu());
       body.append(tr);
     }
+    // The add button is the table's last row, as Curo's own tables have it (.task-add-row, István 2026-12-30).
+    const addRow = el("tr", { class: "task-add-row" });
+    const addCell = el("td", { colspan: String(heads.length + 1) });
+    const add = el("a", { href: "#", role: "button" }, `${icon("plus", true)} ${addLabel}`);
+    add.addEventListener("click", (e) => { e.preventDefault(); onAdd(); });
+    addCell.append(add);
+    addRow.append(addCell);
+    body.append(addRow);
     const thead = el("thead");
     thead.append(head);
     table.append(thead, body);
-    const add = el("button", { type: "button", class: "btn outlined pa-table-add" }, `${icon("plus", true)} ${addLabel}`);
-    add.addEventListener("click", onAdd);
     const wrap = el("div", { class: "pa-settings-table-wrap" });
-    wrap.append(table, add);
+    wrap.append(table);
     return wrap;
   }
   function dotName(name, color) {
