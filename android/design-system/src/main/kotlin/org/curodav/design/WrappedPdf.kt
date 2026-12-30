@@ -32,7 +32,7 @@ data class Wrapped(
     val numbersTitle: String, val figures: List<WrapFigure>, val moments: List<WrapMoment>, val chartsTitle: String, val charts: List<WrapChart>,
     val signOff: String, val cover: Bitmap? = null,
 ) {
-    val fileName get() = "Curo ${product} $period.pdf"
+    val fileName get() = "Curodesk ${product} $period.pdf"
 }
 
 private const val W = 595

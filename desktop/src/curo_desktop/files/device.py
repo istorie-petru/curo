@@ -56,7 +56,7 @@ def _store(raw: bytes) -> str:
     if _tpm_ok() and _run([*CREDS, "encrypt", "--name=curo-device", "-", str(_tpm_file())], secret) is not None:
         return "tpm2"
     if shutil.which("secret-tool") and not os.environ.get("CURO_NO_KEYRING"):
-        if _run(["secret-tool", "store", "--label=Curo device key", *ATTRS], secret) is not None:
+        if _run(["secret-tool", "store", "--label=Curodesk device key", *ATTRS], secret) is not None:
             return "keyring"
     path = _plain_file()
     path.parent.mkdir(parents=True, exist_ok=True)

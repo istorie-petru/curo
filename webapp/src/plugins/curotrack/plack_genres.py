@@ -111,7 +111,7 @@ def clean(conn: sqlite3.Connection, names: list[str], keep: list[str] | None = N
     for n in names or []:
         g = known.get(str(n).strip().lower())
         if g is None:
-            raise ValueError(f"{n} is not one of Curotrack's genres")
+            raise ValueError(f"{n} is not one of Tracker's genres")
         if g not in out:
             out.append(g)
     if len(out) > MOST:

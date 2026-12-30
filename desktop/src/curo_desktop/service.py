@@ -28,6 +28,17 @@ from .secretary import sync as secretary
 OFFLINE_NOTICE_MIN = 10  # minutes out of reach before the one notification: a short dip says nothing
 
 
+def installed_mark() -> tuple[int, int] | None:
+    """Which copy of Curodesk is installed: an update writes new files, so their inode and time change."""
+    import curo_desktop
+
+    try:
+        st = os.stat(curo_desktop.__file__)
+        return (st.st_ino, st.st_mtime_ns)
+    except OSError:
+        return None
+
+
 def status_file():
     return paths.state_dir() / "status.json"
 
@@ -75,10 +86,10 @@ def set_autostart(on: bool) -> str:
 
     if on:
         if install_unit() == "skipped":
-            return "Curo would start with your session (left alone in a throwaway home)"
-        return "Curo starts with your session"
+            return "Curodesk would start with your session (left alone in a throwaway home)"
+        return "Curodesk starts with your session"
     subprocess.run(["systemctl", "--user", "disable", "--now", "curo-desktop.service"], capture_output=True, timeout=15, check=False)
-    return "Curo no longer starts by itself"
+    return "Curodesk no longer starts by itself"
 
 
 class Service:
@@ -176,7 +187,7 @@ class Service:
                 self._offline_since = self.clock()
             if (cfg.offline_notice and not self._offline_notified
                     and self.clock() - self._offline_since >= OFFLINE_NOTICE_MIN * 60):
-                notify.send("Working offline", "Curo can't reach the server. Everything keeps working and is sent later.",
+                notify.send("Working offline", "Curodesk can't reach the server. Everything keeps working and is sent later.",
                             icon="network-offline-symbolic")
                 self._offline_notified = True
             _write_status(state="offline", message="Server not reachable; working from this computer", waiting=len(self.cache.outbox()))
@@ -184,8 +195,8 @@ class Service:
             from . import connect as connecting
 
             if connecting.removed_on_server():
-                _write_status(state="not_paired", message="Removed in Curo; connect again at home")
-                notify.send("This computer was removed in Curo", "Connect again at home to sync.", icon="dialog-warning")
+                _write_status(state="not_paired", message="Removed in Curodesk; connect again at home")
+                notify.send("This computer was removed in Curodesk", "Connect again at home to sync.", icon="dialog-warning")
                 return
             if not self._auth_said:  # said once, not every round
                 activity.log(f"The server refused this computer's connection ({exc})", "error")
@@ -225,7 +236,7 @@ class Service:
         self.cache.set_meta("disk_warned", day)
         from .files.fuse import size_words
 
-        notify.send("The disk is almost full", f"{size_words(du.free)} free where Curo syncs.", icon="drive-harddisk-symbolic")
+        notify.send("The disk is almost full", f"{size_words(du.free)} free where Curodesk syncs.", icon="drive-harddisk-symbolic")
 
     def sound_round(self, api, cfg, out: dict[str, Any]) -> None:
         """Sound's likes, plays and playlist changes sent, and Curo's likes, playlists and mixes kept for it (Sound never
@@ -331,7 +342,7 @@ class Service:
                     folders.resolve(st, kind, key, server=folders.sealed_or_none(self.cfg))
                     _write_status(folders=folders.status(st))
 
-            notify.send(f"Curo paused {name}", f"{verdict.reason[:1].upper()}{verdict.reason[1:]}. Remove them on the server too, or bring them back?",
+            notify.send(f"Curodesk paused {name}", f"{verdict.reason[:1].upper()}{verdict.reason[1:]}. Remove them on the server too, or bring them back?",
                         actions={"restore": "Restore", "yes": "Yes, remove"}, on_action=answer, urgency="critical", icon="dialog-warning")
         self.server_trips()
         _write_status(folders=folders.status(self.syncthing), server_link=folders.server_link(self.syncthing))
@@ -432,16 +443,16 @@ class Service:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
-            raise SystemExit("Curo's service is already running") from None
+            raise SystemExit("Curodesk's service is already running") from None
         from . import crash
 
         crash.install("desktop-service")
         if crash.started():
-            notify.send("Curo's service keeps stopping", "It started again by itself. curo doctor says what is wrong.",
+            notify.send("Curodesk's service keeps stopping", "It started again by itself. curo doctor says what is wrong.",
                         icon="dialog-warning")
         signal.signal(signal.SIGTERM, lambda *_: self.stop.set())
         signal.signal(signal.SIGINT, lambda *_: self.stop.set())
-        activity.log("Curo's service started")
+        activity.log("Curodesk's service started")
         bus = None
         try:  # GNOME Files and the top bar ask the service over the session bus
             from .dbus import Bus
@@ -460,8 +471,11 @@ class Service:
         self.status_thread = threading.Thread(target=self.watch_folders, name="curo-status", daemon=True)
         self.status_thread.start()
         self.bus = bus
+        self.installed = installed_mark()
         while not self.stop.is_set():
             self.step()
+            if self.updated():
+                break
             self.stop.wait(5)
         self.events.stop()
         if bus:
@@ -471,5 +485,23 @@ class Service:
         if self.syncthing:
             self.syncthing.stop()
         _write_status(state="stopped", message="The service is stopped")
-        activity.log("Curo's service stopped")
+        activity.log("Curodesk's service stopped")
         crash.stopped()
+        if getattr(self, "restart_after_update", False):
+            import sys
+
+            activity.log("Curodesk was updated: its service starts again with the new version")
+            lock.close()
+            os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])  # the same command line, the same process for systemd
+
+    def updated(self) -> bool:
+        """True once an update replaced the installed code (pacman, apt, pip): the service then starts again on its own, so a
+        fix never waits for a log-out (István, 2026-12-29: the rsync fix sat unused until a restart). Never mid-copy: a
+        Music run in progress finishes first."""
+        mark = installed_mark()
+        if not mark or mark == getattr(self, "installed", mark):
+            return False
+        if getattr(self, "_mirroring", None) and self._mirroring.is_alive():
+            return False
+        self.restart_after_update = True
+        return True

@@ -58,5 +58,9 @@
  "Next: %(d)s": "Următorul: %(d)s",
  "No organizations match": "Nicio organizație nu se potrivește",
  "No organizations yet": "Încă nicio organizație",
- "Organizations": "Organizații"
+ "Organizations": "Organizații",
+ "Part of": "Face parte din",
+ "Add a parent organization": "Adaugă organizația din care face parte",
+ "Not part of another": "Nu face parte din alta",
+ "Members": "Membri"
 }

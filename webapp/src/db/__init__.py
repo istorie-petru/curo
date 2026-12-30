@@ -29,7 +29,9 @@ from .core import (
     _row_to_dict,
     annotate_item_colors,
     clear_profile_photo,
+    close_kept,
     connect,
+    kept,
     get_app_meta,
     get_field_hlc,
     get_profile_photo,
@@ -174,9 +176,12 @@ from .events import (
     upsert_holiday,
 )
 from .organisations import (
+    checked_parent,
     ensure_organisation,
     find_organisation,
+    list_member_organisations,
     list_organisation_people,
+    organisation_members,
     make_organisations_from_names,
     organisation_name,
     organisation_summaries,

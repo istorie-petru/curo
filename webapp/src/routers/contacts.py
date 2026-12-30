@@ -456,11 +456,20 @@ def _contact_edit_context(conn, contact: dict | None) -> dict:
 def _contact_links_context(conn, contact: dict) -> dict:
     """What a contact's view shows beside its rows: an organisation's people, and Next and History."""
     now = clock.local_now().isoformat(timespec="minutes")
-    people = []
+    people, members, parent_items, parent = [], [], [], None
     if contact.get("kind") == "org":
         people = db.list_organisation_people(conn, contact["uid"])
+        members = db.list_member_organisations(conn, contact["uid"])
+        parent = db.get_contact(conn, contact["parent_uid"]) if contact.get("parent_uid") else None
+        mine = db.organisation_members(conn, contact["uid"]) | {contact["uid"]}
+        parent_items = [{"uid": o["full_name"], "name": o["full_name"]} for o in db.list_contacts(conn, kind="org") if o["uid"] not in mine]
+        if parent and parent["full_name"] not in [i["name"] for i in parent_items]:  # an archived parent stays picked
+            parent_items.append({"uid": parent["full_name"], "name": parent["full_name"]})
     return {
         "people": people,
+        "members": members,
+        "parent": parent,
+        "parent_items": sorted(parent_items, key=lambda i: i["name"].lower()),
         "timeline": db.split_next_history(db.list_contact_objects(conn, contact["uid"], now), now),
         "organisation_items": _organisation_items(conn, contact.get("org")),
     }
@@ -480,6 +489,12 @@ def _picked_org(org, org_new) -> str:
     return typed or (org if isinstance(org, str) else "")
 
 
+def _picked_parent(conn, parent, parent_new) -> str | None:
+    """The organisation the Part of picker names (a typed new name makes it); db.upsert_contact refuses itself and loops."""
+    name = _clean_optional(_picked_org(parent, parent_new).strip())
+    return db.ensure_organisation(conn, name) if name else None
+
+
 def _clean_optional(value: str) -> str | None:
     """Blank and the literal "None"/"Nothing" a form can echo back become no value."""
     return value if value and value.strip().lower() not in ("none", "nothing") else None
@@ -493,6 +508,9 @@ async def create_contact(
     role: str = Form(""),
     org: str = Form(""),
     org_new: str = Form(""),
+    parent: str = Form(""),
+    parent_new: str = Form(""),
+    parent_field: str = Form(""),
     phone_type: list[str] = Form([]),
     phone_value: list[str] = Form([]),
     email_type: list[str] = Form([]),
@@ -569,6 +587,8 @@ async def create_contact(
         "created_at": now,
         "updated_at": now,
     }
+    if kind == "org" and parent_field == "1":
+        row["parent_uid"] = _picked_parent(conn, parent, parent_new)
     db.upsert_contact(conn, row)
     if item_tags_field == "1":
         tag_store.record(conn, "contact", uid, item_tags[:1])
@@ -650,6 +670,9 @@ async def update_contact(
     role: str = Form(""),
     org: str = Form(""),
     org_new: str = Form(""),
+    parent: str = Form(""),
+    parent_new: str = Form(""),
+    parent_field: str = Form(""),
     phone_type: list[str] = Form([]),
     phone_value: list[str] = Form([]),
     email_type: list[str] = Form([]),
@@ -717,6 +740,8 @@ async def update_contact(
             "updated_at": clock.now().isoformat(),
         }
     )
+    if existing.get("kind") == "org" and parent_field == "1":
+        row["parent_uid"] = _picked_parent(conn, parent, parent_new)
     if remove_photo:
         row["photo_b64"] = None
         row["photo_type"] = None

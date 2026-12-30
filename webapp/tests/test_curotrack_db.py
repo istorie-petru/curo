@@ -84,7 +84,7 @@ def test_the_first_start_moves_every_row_and_drops_the_old_tables(old):
         conn.commit()
     assert not set(curotrack_db.TABLES) & _main_tables(old)
     assert "citations_fts" not in _main_tables(old)
-    assert list(old.parent.glob("curo.sqlite.before-migration-0194-*")), "Curo's database is copied before the move"
+    assert list(old.parent.glob("curo.sqlite.before-migration-0194-*")), "Curodesk's database is copied before the move"
 
 
 def test_moving_twice_moves_nothing_more(old):

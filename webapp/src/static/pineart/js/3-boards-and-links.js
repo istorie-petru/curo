@@ -829,7 +829,7 @@
     }
     function renderProfile() {
       const settings = store.settings;
-      name.textContent = inCollection ? inCollection.name : settings?.["profile.display_name"] || "Pineart";
+      name.textContent = inCollection ? inCollection.name : settings?.["profile.display_name"] || "Art";
       description.textContent = inCollection ? collectionLine(inCollection) : settings?.["profile.description"] || "";
       banner.style.background = settings?.["profile.banner_url"] ? `url(${settings["profile.banner_url"]}) center/cover` : "linear-gradient(120deg, #6d597a, #457b9d, #264653)";
       avatar.style.background = settings?.["profile.avatar_url"] ? `url(${settings["profile.avatar_url"]}) center/cover` : "linear-gradient(135deg, #3a5a40, #588157)";

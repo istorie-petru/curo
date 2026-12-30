@@ -21,9 +21,9 @@ from ..cache import LOCAL_PREFIX, Cache
 from . import ics
 
 SOURCES = {  # kind -> (source uid, display name, EDS extension)
-    "events": ("curo-calendar", "Curo", "Calendar"),
-    "tasks": ("curo-tasks", "Curo", "Task List"),
-    "contacts": ("curo-contacts", "Curo", "Address Book"),
+    "events": ("curo-calendar", "Curodesk", "Calendar"),
+    "tasks": ("curo-tasks", "Curodesk", "Task List"),
+    "contacts": ("curo-contacts", "Curodesk", "Address Book"),
 }
 _TO = {"events": ics.to_vevent, "tasks": ics.to_vtodo, "contacts": ics.to_vcard}
 _FROM = {"events": ics.from_vevent, "tasks": ics.from_vtodo, "contacts": ics.from_vcard}
@@ -98,7 +98,7 @@ class Store:
                 if source is not None:
                     break
                 time.sleep(0.1)
-            activity.log(f"Added the Curo {ext_name.lower()} to GNOME")
+            activity.log(f"Added the Curodesk {ext_name.lower()} to GNOME")
         if kind == "contacts":
             self.client = EBook.BookClient.connect_sync(source, 30, None)
         else:

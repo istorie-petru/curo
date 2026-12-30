@@ -3,7 +3,7 @@
 {% from "_modal.html" import modal %}
 {# The login (István 2026-12-27): the app's action window over an empty outline of Home, as Set up. Deliberately not base.html:
    a signed-out browser gets no app chrome (tabbar, spaces rail, command palette, offline-sync scripts) and no data. #}
-{% block title %}{{ _("Log in — Curo") }}{% endblock %}
+{% block title %}{{ _("Log in — Curodesk") }}{% endblock %}
 {% block window %}
 {% call modal(kind="action", title="Welcome back", form="login-form", save_label="Log in", save_icon="unlock") %}
 {% if error %}<p class="auth-error" role="alert">{{ error }}</p>{% endif %}

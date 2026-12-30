@@ -36,6 +36,14 @@ class MirrorError(RuntimeError):
     pass
 
 
+class NoEntry(MirrorError):
+    """ssh itself failed (rsync's exit 255): the server didn't take this computer's key, or showed another host key than
+    the pinned one. Both happen after a server is set up anew; mirrors_run makes a new key and pins again, once."""
+
+
+SSH_FAILED = 255
+
+
 class Held(MirrorError):
     """The run would remove too much (or the server's side looks empty): nothing was changed, the person decides."""
 
@@ -198,6 +206,8 @@ def look(rs: dict[str, Any], kind: str, local: Path, key: Path, run=_run) -> Loo
 def _refused(done: subprocess.CompletedProcess) -> None:
     if done.returncode == UNAVAILABLE or b"curo: module unavailable" in done.stderr:
         raise Held("The server's folder is missing or empty, so nothing was changed here", [])
+    if done.returncode == SSH_FAILED:
+        raise NoEntry("The server didn't let this computer in (its key or the server's host key changed)")
     if done.returncode not in (0, 24):  # 24: some files vanished on the server while it ran, which is fine
         tail = done.stderr.decode(errors="replace").strip().splitlines()[-1:] or [f"exit {done.returncode}"]
         said = re.sub(r"\[\w+\]\s*", "", re.sub(r"^rsync( error)?:\s*", "", tail[0]))  # rsync names itself and its part
@@ -230,7 +240,9 @@ def pull(rs: dict[str, Any], kind: str, local: Path, progress: Progress | None =
         if not seen.gone and not seen.coming:
             return {"kind": kind, "copied": 0, "removed": 0, "bytes": seen.total_bytes}
         cmd = _base(rs, kind, local, key)
-        (stream or _stream)(cmd[:1] + ["--info=progress2", "--no-inc-recursive"] + cmd[1:], seen.coming_bytes, progress)
+        # --outbuf=N: rsync's progress lines end in \r, so through a pipe they would wait in its buffer for minutes and the
+        # row would stand at 0% while the files arrive (István, 2026-12-29)
+        (stream or _stream)(cmd[:1] + ["--info=progress2", "--no-inc-recursive", "--outbuf=N"] + cmd[1:], seen.coming_bytes, progress)
     return {"kind": kind, "copied": seen.coming, "removed": len(seen.gone), "bytes": seen.coming_bytes}
 
 

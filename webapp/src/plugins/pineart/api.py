@@ -195,7 +195,7 @@ def change_collection(uid: str, body: takes(bodies_media.ArtCollectionBody), con
 
 @router.delete("/collections/{uid}", response_model=Nothing, operation_id="artDeleteCollection")
 def delete_collection(uid: str, conn=Depends(_ready), token=Write):
-    """Forgets a collection of the user's own; its pictures, groups and keywords stay. The five that come with Pineart are refused."""
+    """Forgets a collection of the user's own; its pictures, groups and keywords stay. The five that come with Art are refused."""
     _run(art_collections.delete, conn, uid)
     return {}
 

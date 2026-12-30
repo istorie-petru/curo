@@ -91,16 +91,29 @@ def set_place(kind: str, path: Path | None) -> None:
     _save_state(s)
 
 
+def by_rsync(kind: str, s: dict[str, Any] | None = None) -> bool:
+    """Whether a volume comes by rsync (Music, Books, Films once the server offers it): Syncthing has no folder for it."""
+    from .mirror import KINDS as MIRRORED
+
+    s = state() if s is None else s
+    # a row left by an rsync run counts too: a pre-release setup can keep that row after its rsync answer is gone
+    return kind in MIRRORED and kind not in (s.get("folders") or {}) and bool(s.get("rsync") or kind in (s.get("mirrors") or {}))
+
+
 def pause_folder(st: Syncthing, kind: str, paused: bool) -> str:
-    """Pauses one folder by hand (nothing is sent or received) or lets it go on. Kept across home and away."""
+    """Pauses one folder by hand (nothing is sent or received) or lets it go on. Kept across home and away. A volume that
+    comes by rsync is paused here only: the rounds skip it (files/mirrors_run.py)."""
     s = state()
     held = set(s.get("paused") or [])
     folder_id = (s.get("folders") or {}).get(kind)
-    if not folder_id:
+    if not folder_id and not by_rsync(kind, s):
         raise SyncthingError(f"{label(kind)} doesn't sync here")
     (held.add if paused else held.discard)(kind)
     s["paused"] = sorted(held)
     _save_state(s)
+    if not folder_id:
+        activity.log(f"{label(kind)} {'paused' if paused else 'syncs again'}")
+        return f"{label(kind)} {'is paused' if paused else 'syncs again'}"
     if paused or (kind not in (s.get("trips") or {}) and kind not in (s.get("away_paused") or []) and not s.get("paused_by_hand")):
         st.pause(folder_id, paused)
     activity.log(f"{label(kind)} {'paused' if paused else 'syncs again'}")
@@ -117,18 +130,19 @@ def move_folder(st: Syncthing, kind: str, new: Path, progress=None) -> str:
 
     s = state()
     folder_id = (s.get("folders") or {}).get(kind)
-    if not folder_id:
+    if not folder_id and not by_rsync(kind, s):
         raise SyncthingError(f"{label(kind)} doesn't sync here")
     old, new = local_path(kind), Path(new).expanduser()
     if new.resolve() == old.resolve():
         return f"{label(kind)} is already in {pretty(new)}"
-    others = [local_path(k).resolve() for k in s["folders"] if k != kind]
+    others = [local_path(k).resolve() for k in {*(s.get("folders") or {}), *(s.get("mirrors") or {})} if k != kind]
     if any(new.resolve().is_relative_to(o) or o.is_relative_to(new.resolve()) for o in others) or new.resolve().is_relative_to(old.resolve()):
         raise SyncthingError("Pick a folder that isn't inside another synced folder")
     filled = new.exists() and any(new.iterdir())
     if filled and kind not in MIRRORS:
         raise SyncthingError(f"{pretty(new)} isn't empty: pick an empty folder or a new one")
-    st.pause(folder_id, True)
+    if folder_id:  # a volume by rsync has no Syncthing folder: its next round simply goes to the new place
+        st.pause(folder_id, True)
     note, reused = "", 0
     try:
         new.parent.mkdir(parents=True, exist_ok=True)
@@ -153,10 +167,11 @@ def move_folder(st: Syncthing, kind: str, new: Path, progress=None) -> str:
                                      f"{label(kind)} stays in {pretty(old)}")
             if not relocate.to_trash(old):
                 note = f"; the old copy stays in {pretty(old)}"
-        st.rest("PATCH", "/rest/config/folders/" + __import__("urllib.request").request.quote(folder_id), {"path": str(new)})
-        fuse = Fuse()
-        fuse.mark(folder_id, new)
-        fuse.accept(folder_id, new)
+        if folder_id:
+            st.rest("PATCH", "/rest/config/folders/" + __import__("urllib.request").request.quote(folder_id), {"path": str(new)})
+            fuse = Fuse()
+            fuse.mark(folder_id, new)
+            fuse.accept(folder_id, new)
         s = state()
         if kind in (s.get("volumes") or {}):
             s["volumes"][kind]["path"] = str(new)
@@ -164,12 +179,13 @@ def move_folder(st: Syncthing, kind: str, new: Path, progress=None) -> str:
             s.setdefault("paths", {})[kind] = str(new)
         _save_state(s)
         try:
-            st.scan(folder_id)  # what was already there counts at once, and only the rest comes from the server
+            if folder_id:
+                st.scan(folder_id)  # what was already there counts at once, and only the rest comes from the server
         except (SyncthingError, AttributeError):
             pass
     finally:
         s = state()
-        if kind not in (s.get("paused") or []) and kind not in (s.get("trips") or {}) and not s.get("paused_by_hand"):
+        if folder_id and kind not in (s.get("paused") or []) and kind not in (s.get("trips") or {}) and not s.get("paused_by_hand"):
             st.pause(folder_id, False)
     kept = f" ({reused} files were already there)" if reused else ""
     activity.log(f"{label(kind)} moved to {pretty(new)}{kept}{note}")
@@ -184,14 +200,15 @@ def fill_from(st: Syncthing, kind: str, source: Path, progress=None) -> str:
 
     s = state()
     folder_id = (s.get("folders") or {}).get(kind)
-    if not folder_id:
+    if not folder_id and not by_rsync(kind, s):
         raise SyncthingError(f"{label(kind)} doesn't sync here")
     if kind not in MIRRORS:
         raise SyncthingError(f"Only a copy of the server's can be filled from another folder; {label(kind)} syncs both ways")
     source, target = Path(source).expanduser(), local_path(kind)
     if source.resolve() == target.resolve() or source.resolve().is_relative_to(target.resolve()):
         raise SyncthingError("Pick a folder outside the volume")
-    st.pause(folder_id, True)
+    if folder_id:
+        st.pause(folder_id, True)
     try:
         target.mkdir(parents=True, exist_ok=True)
         plan = relocate.plan(source, target)
@@ -199,12 +216,13 @@ def fill_from(st: Syncthing, kind: str, source: Path, progress=None) -> str:
             progress(0, plan.total, "Starting")
         brought = relocate.bring(plan, move=False, progress=progress)
         try:
-            st.scan(folder_id)
+            if folder_id:
+                st.scan(folder_id)
         except (SyncthingError, AttributeError):
             pass
     finally:
         s = state()
-        if kind not in (s.get("paused") or []) and kind not in (s.get("trips") or {}) and not s.get("paused_by_hand"):
+        if folder_id and kind not in (s.get("paused") or []) and kind not in (s.get("trips") or {}) and not s.get("paused_by_hand"):
             st.pause(folder_id, False)
     said = f"{label(kind)}: {len(plan.files)} files ({size_words(brought)}) copied from {pretty(source)}; only the rest downloads"
     activity.log(said)
@@ -470,7 +488,7 @@ def pair(st: Syncthing, cfg: config.Config, code: str, password: str) -> dict[st
     at = cfg.server
 
     def ask(address: str):
-        return device.pair(address, code, password, cfg.device_name or "Curo for GNOME", mine, sorted([*LABELS, "volumes"]))
+        return device.pair(address, code, password, cfg.device_name or "Curodesk for GNOME", mine, sorted([*LABELS, "volumes"]))
 
     try:
         try:
@@ -487,7 +505,7 @@ def pair(st: Syncthing, cfg: config.Config, code: str, password: str) -> dict[st
 
         tokens.store(answer["token"], cfg.server)
     host = urlparse(at).hostname or "127.0.0.1"  # the home address: Syncthing goes straight there at home
-    st.add_device(answer["server_syncthing_id"], "Curo server", [f"tcp://{host}:{answer.get('sync_port') or 22000}", "dynamic"])
+    st.add_device(answer["server_syncthing_id"], "Curodesk server", [f"tcp://{host}:{answer.get('sync_port') or 22000}", "dynamic"])
     s = state()
     s.update(server_device=answer["server_syncthing_id"], my_device=mine, computer_id=answer["computer_id"], key_kept=where,
              server_host=host, sync_port=int(answer.get("sync_port") or 22000), where="home")
@@ -584,6 +602,16 @@ def apply(api: Api | None, st: Syncthing, cfg: config.Config) -> list[str]:
                 Fuse().forget(shared[kind])
                 del shared[kind]
                 said.append(f"{LABELS.get(kind, kind)} now comes by rsync at home, into {pretty(local_path(kind))}")
+            if mode != "keep" and kind in (s.get("mirrors") or {}):  # turned off: no rounds, no row, no old problem left
+                del s["mirrors"][kind]
+                s["paused"] = [k for k in (s.get("paused") or []) if k != kind]
+                (s.get("paths") or {}).pop(kind, None)
+                said.append(f"{LABELS.get(kind, kind)} no longer syncs; its files stay on this computer")
+            continue
+        if mode != "keep" and kind in (s.get("mirrors") or {}) and kind not in shared:  # an old rsync row, turned off
+            del s["mirrors"][kind]
+            s["paused"] = [k for k in (s.get("paused") or []) if k != kind]
+            said.append(f"{LABELS.get(kind, kind)} no longer syncs; its files stay on this computer")
             continue
         if mode == "keep" and kind not in shared:
             server = server or sealed(cfg)

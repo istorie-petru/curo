@@ -438,19 +438,8 @@ def _scan(conn, root: Path, read: Reader, progress) -> dict:
         stamp = (st.st_size, int(st.st_mtime))
         if known.get(key) == stamp:
             continue
-        tags = read(path)
-        if tags is None:
-            unreadable += 1
-            tags = {}
-        values = {f: tags.get(f) or "" for f in FIELDS}
-        values["genre"] = join_genres(split_genres(values["genre"]))
-        for field, guess in _from_path(root, path).items():
-            if field != "title" and not values[field] and (field != "artist" or not values["albumartist"]):
-                values[field] = guess
-        values["title"] = values["title"] or _from_path(root, path)["title"]
-        values["tracknumber"], values["discnumber"] = _number(values["tracknumber"]), _number(values["discnumber"])
-        values["duration"] = float(values["duration"] or 0)
-        values["has_cover"] = 1 if values["has_cover"] or _folder_cover(path) else 0
+        values, readable = _values(root, path, read)
+        unreadable += not readable
         if key in known:
             conn.execute(f"UPDATE music_tracks SET size=?, mtime=?, {', '.join(f + '=?' for f in FIELDS)} WHERE path=?",
                          (*stamp, *(values[f] for f in FIELDS), key))
@@ -476,6 +465,43 @@ def _scan(conn, root: Path, read: Reader, progress) -> dict:
     conn.executemany("DELETE FROM music_tracks WHERE path = ?", [(p,) for p in gone])
     conn.commit()
     return {"added": added, "changed": changed, "moved": moved, "removed": len(gone), "unreadable": unreadable}
+
+
+def _values(root: Path, path: Path, read: Reader) -> tuple[dict, bool]:
+    """A file's row in the index: its own tags, with what its folders tell for what they leave out."""
+    tags = read(path)
+    readable = tags is not None
+    tags = tags or {}
+    values = {f: tags.get(f) or "" for f in FIELDS}
+    values["genre"] = join_genres(split_genres(values["genre"]))
+    for field, guess in _from_path(root, path).items():
+        if field != "title" and not values[field] and (field != "artist" or not values["albumartist"]):
+            values[field] = guess
+    values["title"] = values["title"] or _from_path(root, path)["title"]
+    values["tracknumber"], values["discnumber"] = _number(values["tracknumber"]), _number(values["discnumber"])
+    values["duration"] = float(values["duration"] or 0)
+    values["has_cover"] = 1 if values["has_cover"] or _folder_cover(path) else 0
+    return values, readable
+
+
+def index_one(conn, root: Path, path: Path, read: Reader) -> int:
+    """Indexes one new file in the music folder without walking the rest of it (an import puts songs in one by one: a whole
+    scan after each made a hundred songs a hundred walks of the library). Answers the song's id. The background work a scan
+    starts (countries, loudness) is left to the caller, once for all of them."""
+    key = str(path)
+    st = path.stat()
+    values, _ = _values(root, path, read)
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with _scanning:
+        if conn.execute("SELECT 1 FROM music_tracks WHERE path = ?", (key,)).fetchone():
+            conn.execute(f"UPDATE music_tracks SET size=?, mtime=?, {', '.join(f + '=?' for f in FIELDS)} WHERE path=?",
+                         (st.st_size, int(st.st_mtime), *(values[f] for f in FIELDS), key))
+        else:
+            conn.execute(f"INSERT INTO music_tracks (path, size, mtime, {', '.join(FIELDS)}, added_at) VALUES (?, ?, ?, {', '.join('?' * len(FIELDS))}, ?)",
+                         (key, st.st_size, int(st.st_mtime), *(values[f] for f in FIELDS), now))
+            conn.execute("DELETE FROM music_moves WHERE old = ?", (_relative(root, key),))
+        conn.commit()
+    return conn.execute("SELECT id FROM music_tracks WHERE path = ?", (key,)).fetchone()[0]
 
 
 def _relative(root: Path, path: str) -> str:
@@ -633,6 +659,34 @@ def _write_atomic(target: Path, data: bytes) -> None:
     part.replace(target)
 
 
+def _cover_key(path: Path) -> str | None:
+    import hashlib
+
+    try:
+        stat, folder_stat = path.stat(), path.parent.stat()  # the folder's time changes when a cover.jpg comes or goes
+    except OSError:
+        return None
+    return hashlib.sha1(f"{path}|{stat.st_mtime_ns}|{stat.st_size}|{folder_stat.st_mtime_ns}".encode()).hexdigest()
+
+
+def _cover_shared(digest: str, size: int) -> Path:
+    return side("cache") / "covers" / digest[:2] / f"{digest}-{size}.jpg"
+
+
+def cover_ready(path: Path, size: int) -> bool:
+    """Whether the song's cover at `size` is made already (or known to be missing), with nothing but two small reads."""
+    key = _cover_key(path)
+    if key is None:
+        return True
+    cache = side("cache") / "covers" / key[:2]
+    if (cache / f"{key}.none").exists():
+        return True
+    try:
+        return _cover_shared((cache / f"{key}.ref").read_text().strip(), max(64, min(size, 1200))).exists()
+    except (OSError, ValueError):
+        return False
+
+
 def cover_scaled(path: Path, size: int) -> bytes | None:
     """The track's cover scaled to `size` as a JPEG, kept in Curosound's cache folder (beside the music folder, never inside
     it, so nothing syncs it). Each version of a file points (key.ref) at its picture's own fingerprint, and the scaled
@@ -641,20 +695,13 @@ def cover_scaled(path: Path, size: int) -> bytes | None:
     import hashlib
 
     size = max(64, min(size, 1200))
-    try:
-        stat, folder_stat = path.stat(), path.parent.stat()  # the folder's time changes when a cover.jpg comes or goes
-    except OSError:
+    key = _cover_key(path)
+    if key is None:
         return None
-    key = hashlib.sha1(f"{path}|{stat.st_mtime_ns}|{stat.st_size}|{folder_stat.st_mtime_ns}".encode()).hexdigest()
-    root = side("cache") / "covers"
-    cache = root / key[:2]
+    cache = side("cache") / "covers" / key[:2]
     old, none, ref = cache / f"{key}-{size}.jpg", cache / f"{key}.none", cache / f"{key}.ref"
-
-    def shared(digest: str) -> Path:
-        return root / digest[:2] / f"{digest}-{size}.jpg"
-
     try:
-        return shared(ref.read_text().strip()).read_bytes()
+        return _cover_shared(ref.read_text().strip(), size).read_bytes()
     except (OSError, ValueError):
         pass
     try:
@@ -677,7 +724,7 @@ def cover_scaled(path: Path, size: int) -> bytes | None:
         except OSError:
             return None
         digest = hashlib.sha1(raw).hexdigest()
-        target = shared(digest)
+        target = _cover_shared(digest, size)
         try:
             data = target.read_bytes()  # another song of the album made it already
         except OSError:
@@ -695,23 +742,27 @@ def cover_scaled(path: Path, size: int) -> bytes | None:
 
 
 WARM_SIZE = 300  # what Sound's album, artist and genre tiles ask for
+WARM_SIZES = (WARM_SIZE, 96)  # and its lists of songs, a row each (2026-12-29: a list of songs made each cover as it was shown)
 _WARMING = threading.Lock()
+_warmed_here = False
 
 
-def warm_covers(conn, size: int = WARM_SIZE) -> threading.Thread | None:
-    """Makes every album's cover at the tiles' size ahead of time, on one thread at the lowest CPU priority, so a first look
-    at the albums reads ready pictures instead of scaling 25 at once (2026-12-23, 0.5-0.7 s a cover on two cores). Albums
-    whose cover is ready cost a small read each. None when the folder is not ready or a warm-up is already running."""
+def warm_covers(conn, size: int | None = None) -> threading.Thread | None:
+    """Makes the covers Sound shows ahead of time, on one thread at the lowest CPU priority, so a first look reads ready pictures
+    instead of scaling them as they are asked for (2026-12-23, 0.5-0.7 s a cover on two cores). Each album's first song first, then
+    every other song: songs of one album share their picture, so the rest costs a read of each file's tags, once. What is made
+    already costs two small reads. None when the folder is not ready or a warm-up is already running."""
     root = folder()
     if root is None or not _WARMING.acquire(blocking=False):
         return None
+    sizes = (size,) if size else WARM_SIZES
     try:
-        rows = conn.execute("SELECT MIN(id) AS id, path FROM music_tracks WHERE has_cover = 1 "
-                            "GROUP BY lower(COALESCE(NULLIF(albumartist, ''), artist, '')), lower(COALESCE(album, ''))").fetchall()
+        rows = conn.execute("SELECT id, path, MIN(id) OVER (PARTITION BY lower(COALESCE(NULLIF(albumartist, ''), artist, '')), "
+                            "lower(COALESCE(album, ''))) AS first FROM music_tracks WHERE has_cover = 1 ORDER BY id").fetchall()
     except Exception:
         _WARMING.release()
         raise
-    paths = [r["path"] for r in rows]
+    work = [r["path"] for r in rows if r["id"] == r["first"]] + [r["path"] for r in rows if r["id"] != r["first"]]
 
     def run() -> None:
         try:
@@ -719,10 +770,12 @@ def warm_covers(conn, size: int = WARM_SIZE) -> threading.Thread | None:
                 os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 19)  # this thread only: pages and songs go first
             except (OSError, AttributeError):
                 pass
-            for rel in paths:
-                path = inside(root, rel)
-                if path is not None:
-                    cover_scaled(path, size)
+            real_root = root.resolve()
+            for rel in work:
+                path = inside(root, rel, real_root)
+                for each in sizes if path is not None else ():
+                    if not cover_ready(path, each):
+                        cover_scaled(path, each)
         except Exception:
             log.exception("Covers could not be made ahead of time")
         finally:
@@ -731,6 +784,18 @@ def warm_covers(conn, size: int = WARM_SIZE) -> threading.Thread | None:
     thread = threading.Thread(target=run, name="cover-warm", daemon=True)
     thread.start()
     return thread
+
+
+def warm_once(conn) -> None:
+    """The warm-up once for each start of the app, at its first cover (a scan starts one too): covers made by an older version,
+    or before the songs' rows were warmed, get done while nobody waits for them."""
+    global _warmed_here
+    if not _warmed_here:
+        _warmed_here = True
+        try:
+            warm_covers(conn)
+        except Exception:
+            log.exception("Covers could not be made ahead of time")
 
 
 def cover_etag(path: Path, size: int) -> str | None:

@@ -171,7 +171,7 @@ def import_json(conn, data: bytes) -> tuple[int, int]:
     """Curo's own media JSON; entries are matched by uid, so importing the same file twice changes nothing."""
     payload = json.loads(data)
     if payload.get("format") != "curodav-media":
-        raise ValueError("This is not a Curo media file")
+        raise ValueError("This is not a Curodesk media file")
     known_kinds = {k["uid"] for k in db.list_media_kinds(conn)}
     for k in payload.get("kinds", []):
         if k.get("uid") and k["uid"] not in known_kinds:

@@ -42,4 +42,4 @@ jobs:
           labels: |
             org.opencontainers.image.title=Curo
             org.opencontainers.image.description=A self-hosted secretary with plugins
-            org.opencontainers.image.source=https://github.com/istorie-petru/curo
+            org.opencontainers.image.source=https://github.com/istorie-petru/curodesk

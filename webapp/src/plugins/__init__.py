@@ -51,28 +51,28 @@ class Plugin:
 
 
 PLUGINS: tuple[Plugin, ...] = (
-    Plugin("curodav", "Curodav", "The secretary: Home, calendar, tasks and Explorer", "calendar-check",
+    Plugin("curodav", "Secretary", "Home, calendar, tasks and Explorer", "calendar-check",
            options=(Option("tasks", "Tasks", "Your tasks, as a list or a board", "check-square"),
                     Option("calendar", "Calendar", "Events, the week plan and time allocations", "calendar"),
                     Option("explorer", "Explorer", "Your files and folders", "folder"),
                     Option("habits", "Habits", "Habits beside your tasks", "repeat"), Option("contacts", "Contacts", "People and organisations", "address-book")),
            default_on=True),
-    Plugin("curonotes", "Curonotes", "Quick notes and the journal", "notebook-pen", modules=("notebook",), default_on=True),
-    Plugin("curodemic", "Curodemic", "Lecture notes, articles, sources, citations and highlights; university and teaching", "graduation-cap",
+    Plugin("curonotes", "Notes", "Quick notes and the journal", "notebook-pen", modules=("notebook",), default_on=True),
+    Plugin("curodemic", "Scholar", "Lecture notes, articles, sources, citations and highlights; university and teaching", "graduation-cap",
            needs=("curonotes",),  # every note is Curonotes' (MG-2): a lecture note opens in Curodemic's full editor
            options=(Option("academic", "Academic", "University and teaching: courses, timetable, school years", "graduation-cap", ("academic", "teaching")),
                     Option("lecture_notes", "Notebook", "Lecture notes and articles in the full editor", "notebook", ("notebook",)),
                     Option("citations", "Citation system", "Sources, entries, citations and highlights", "quote"))),
     Plugin("documents", "Documents", "Documents, worksheets and their PDFs", "file-text", needs=("curonotes",), modules=("notebook", "texign")),
-    Plugin("purse", "Purse", "Accounts, transactions and spending limits", "wallet", modules=("finance",)),
-    Plugin("curotrack", "Curotrack", "The lists of what you read, watch, listen to and play", "list-checks", modules=("library",)),
-    Plugin("curoread", "Curoread", "Books, comics and manga, with the reader", "book-open", needs=("curotrack",)),
-    Plugin("curofinn", "Curofinn", "Anime, films and series, with the player", "film", needs=("curotrack",)),
-    Plugin("curosound", "Curosound", "Your music, with the player", "music", needs=("curotrack",)),
+    Plugin("purse", "Money", "Accounts, transactions and spending limits", "wallet", modules=("finance",)),
+    Plugin("curotrack", "Tracker", "The lists of what you read, watch, listen to and play", "list-checks", modules=("library",)),
+    Plugin("curoread", "Library", "Books, comics and manga, with the reader", "book-open", needs=("curotrack",)),
+    Plugin("curofinn", "Movies", "Anime, films and series, with the player", "film", needs=("curotrack",)),
+    Plugin("curosound", "Music", "Your music, with the player", "music", needs=("curotrack",)),
     # Curogame is gone (István 2026-12-27, D35): games are not played in Curo, only tracked, so they live in Curotrack alone.
-    Plugin("curocast", "Curocast", "Feeds, articles and podcasts", "rss", needs=("curotrack",), modules=("feeds",)),
+    Plugin("curocast", "Feeds", "Feeds, articles and podcasts", "rss", needs=("curotrack",), modules=("feeds",)),
     # Pineart came back as a plugin (István 2026-12-26 16:14, D25): for one person, on Curo's sign-in, with photos and collections.
-    Plugin("pineart", "Pineart", "Pictures you collect and photos you keep: a feed, boards and collections", "image", modules=("pineart",)),
+    Plugin("pineart", "Art", "Pictures you collect and photos you keep: a feed, boards and collections", "image", modules=("pineart",)),
 )
 BY_KEY = {p.key: p for p in PLUGINS}
 # The pages each part owns, by the plugin, option or module that shows them: a browser asking for one while it is hidden gets
@@ -93,12 +93,12 @@ OPTION = {o.key: o for p in PLUGINS for o in p.options}
 # The Plugins page in labelled groups (István 2026-12-26 13:20): a label is a heading, not a switch; under it, the parts and plugins
 # it gathers, each with its own switch. A plugin made of parts (curodav, Curodemic) is on while one of its parts is.
 GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("Curodav", ("tasks", "calendar", "explorer", "habits", "contacts", "curonotes")),
-    ("Curodemic", ("academic", "documents", "lecture_notes", "citations")),
-    ("Curotrack", ("curotrack", "curoread", "curofinn", "curosound", "curocast")),
+    ("Secretary", ("tasks", "calendar", "explorer", "habits", "contacts", "curonotes")),
+    ("Scholar", ("academic", "documents", "lecture_notes", "citations")),
+    ("Tracker", ("curotrack", "curoread", "curofinn", "curosound", "curocast")),
     ("More", ("purse", "pineart")),
 )
-ROW_NAMES = {"curonotes": "Notes", "curotrack": "Curotrack"}  # a plugin's name in its group's list, where the label says the rest
+ROW_NAMES = {"curonotes": "Notes", "curotrack": "Tracker"}  # a plugin's name in its group's list, where the label says the rest
 
 
 class Refused(ValueError):
@@ -313,10 +313,10 @@ def page_visible(path: str) -> bool:
 SETTINGS = {"calendar": (("Calendar", "/settings/calendar"),), "tasks": (("Tasks", "/settings/tasks"),), "curonotes": (("Notebook", "/settings/notebook"),),
             "lecture_notes": (("Notebook", "/settings/notebook"),),
             "academic": (("Academic", "/settings/academic"), ("Teaching", "/settings/teaching")), "documents": (("TeX engine", "/settings/pdf-engine"),),
-            "purse": (("Purse", "/settings/finance"),), "curotrack": (("Curotrack", "/settings/web-apps/plack"),),
-            "curosound": (("Curosound", "/settings/web-apps/sound"),), "curocast": (("Curocast", "/settings/web-apps/curocast"),),
-            "curoread": (("Curoread", "/settings/web-apps/curoread"),), "curofinn": (("Curofinn", "/settings/web-apps/curofinn"),),
-            "pineart": (("Pineart", "/settings/web-apps/pineart"),)}
+            "purse": (("Money", "/settings/finance"),), "curotrack": (("Tracker", "/settings/web-apps/plack"),),
+            "curosound": (("Music", "/settings/web-apps/sound"),), "curocast": (("Feeds", "/settings/web-apps/curocast"),),
+            "curoread": (("Library", "/settings/web-apps/curoread"),), "curofinn": (("Movies", "/settings/web-apps/curofinn"),),
+            "pineart": (("Art", "/settings/web-apps/pineart"),)}
 
 
 def rows() -> list[dict]:

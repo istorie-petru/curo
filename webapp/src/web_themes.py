@@ -7,7 +7,7 @@ from fastapi import Request
 from .deps import THEMES, _cached_app_meta, accent_meta_key, theme_accent
 from .readability import text_for
 
-NAMES = {"fidelity": "Curo"}
+NAMES = {"fidelity": "Curodesk"}
 
 
 def choices(request: Request) -> list[dict[str, str]]:

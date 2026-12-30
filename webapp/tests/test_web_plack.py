@@ -291,7 +291,9 @@ def test_films_and_episodes_go_into_videos_and_one_show_shares_its_entry(client)
     assert first["uid"] == second["uid"] and first["file"] == "Northern Line/Season 2/Northern Line S02E01.mkv"
     film = _new(client, {"title": "Stalker", "year": "1979"}, "film", token=_send(client, "stalker.mp4", b"v")["token"]).json()
     assert film["file"] == "Stalker (1979)/Stalker (1979).mp4" and _entry(client, film["uid"])["type"] == "film"
-    assert _new(client, {"title": "Stalker", "year": "1979"}, "film", token=_send(client, "stalker.mp4", b"v")["token"]).status_code == 422
+    again = _new(client, {"title": "Stalker", "year": "1979"}, "film", token=_send(client, "stalker.mp4", b"v")["token"]).json()
+    assert again["same"] and again["uid"] == film["uid"]  # the very file sent again: nothing added, its entry named (2026-12-29)
+    assert _new(client, {"title": "Stalker", "year": "1979"}, "film", token=_send(client, "stalker.mp4", b"other")["token"]).status_code == 422
     read = _send(client, "Severance.S01E03.1080p.WEB.mkv", b"v")
     assert read["kind"] == "tv" and read["title"] == "Severance" and read["episode"] == 3
 
@@ -697,7 +699,7 @@ def test_curotrack_and_its_players_are_pages_of_their_own(client):
     """Curotrack lists everything; Curoread and Curofinn show their kinds (István 2026-12-25). Plack's old part addresses
     lead to the page that took the part over, an asked entry goes along; games are Curotrack's since Curogame went (D35)."""
     html = {"accept": "text/html"}
-    for path, part, name in (("/curotrack", "track", "Curotrack"), ("/curoread", "read", "Curoread"), ("/curofinn", "finn", "Curofinn")):
+    for path, part, name in (("/curotrack", "track", "Tracker"), ("/curoread", "read", "Library"), ("/curofinn", "finn", "Movies")):
         page = client.get(path, headers=html)
         assert page.status_code == 200 and f'data-part="{part}"' in page.text and name in page.text, path
     for old, new in (("/plack/books", "/curoread"), ("/plack/asiart", "/curoread"), ("/plack/video", "/curofinn"), ("/plack/games", "/curotrack"), ("/curogame", "/curotrack")):

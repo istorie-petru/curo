@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The Curo F-Droid repo, so Droid-ify (or F-Droid, Neo Store) installs and updates every Curo app.
-# It lives in fdroid/ of the `packages` branch of istorie-petru/curo, which the site workflow adds to Curo's GitHub Pages:
-# https://istorie-petru.github.io/curo/fdroid/repo
+# It lives in fdroid/ of the `packages` branch of istorie-petru/curodesk, which the site workflow adds to Curo's GitHub Pages:
+# https://istorie-petru.github.io/curodesk/fdroid/repo
 #   tools/fdroid.sh key       makes the repo key once (István runs it) and prints the address and fingerprint
 #   tools/fdroid.sh build     builds the repo in build/fdroid/pages/fdroid from the APKs of the newest releases
 #   tools/fdroid.sh publish   build, then replace fdroid/ in the packages branch with it (pushes: needs István's go)
@@ -10,7 +10,7 @@
 # tools/release.sh publish runs `tools/fdroid.sh publish` after the GitHub release.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OWNER=istorie-petru; REPO=curo; BRANCH=packages; DIR=fdroid
+OWNER=istorie-petru; REPO=curodesk; BRANCH=packages; DIR=fdroid
 REPO_URL="https://$OWNER.github.io/$REPO/$DIR/repo"
 KEEP=2   # releases offered per app: the newest, and the one before for a downgrade
 KEYDIR=${CURODAV_SIGNING:-$HOME/.curodav-signing}

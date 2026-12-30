@@ -60,7 +60,7 @@ def _watch(path: Path, ident: int, done: threading.Event, pause: float) -> None:
                     for event in list(notifications._stops.values()):
                         event.set()
         except Exception:  # noqa: BLE001  the watcher must never take the job down
-            logger.exception("Curotrack worker: watching job %s", ident)
+            logger.exception("Tracker worker: watching job %s", ident)
 
 
 def run_one(path: Path, pause: float = 1.0) -> bool:
@@ -83,7 +83,7 @@ def run_one(path: Path, pause: float = 1.0) -> bool:
         except notifications.Stopped:
             curotrack_jobs.finish(conn, job["id"], "stopped", notifications.STOPPED)
         except Exception as exc:  # noqa: BLE001  a failed job is reported on its row and in the log, the worker goes on
-            logger.exception("Curotrack job %s (%s) failed", job["id"], job["kind"])
+            logger.exception("Tracker job %s (%s) failed", job["id"], job["kind"])
             curotrack_jobs.finish(conn, job["id"], "failed", str(exc))
         finally:
             done.set()
@@ -99,12 +99,12 @@ def main(pause: float = 1.0) -> None:
             curotrack_jobs.fail_interrupted(conn)
             curotrack_jobs.prune(conn)
     except Exception:
-        logger.exception("Curotrack worker: the jobs cut off by a restart could not be marked failed")
+        logger.exception("Tracker worker: the jobs cut off by a restart could not be marked failed")
     while os.getppid() == parent:
         try:
             busy = run_one(path, pause)
         except Exception:
-            logger.exception("Curotrack worker")
+            logger.exception("Tracker worker")
             busy = False
         if not busy:
             time.sleep(pause)

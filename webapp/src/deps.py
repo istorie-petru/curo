@@ -1299,6 +1299,13 @@ def get_db(request: Request) -> Iterator[sqlite3.Connection]:
             request.state._cc_db = None
 
 
+def picture_db(request: Request) -> Iterator[sqlite3.Connection]:
+    """A connection for a picture request (a cover, an artist's picture): one of a few kept open, since a page asks for a hundred
+    pictures and opening a connection with every plugin's database cost most of each one's time. Nothing of the page's own."""
+    with db.kept(request.app.state.settings.db_path) as conn:
+        yield conn
+
+
 # Async-CRUD dual-mode responses (features/async-crud.md): every mutation
 # endpoint keeps its plain-HTML 303 Redirect default (a form works with no
 # JS at all), but returns JSON when the request carries `X-Requested-With:

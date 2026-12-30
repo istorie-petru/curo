@@ -102,7 +102,7 @@ def save(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> str:
             conn.execute("UPDATE art_collections SET name = ? WHERE uid = ?", (_clean(fields["name"]), uid))
     else:
         if conn.execute("SELECT COUNT(*) FROM art_collections").fetchone()[0] >= MOST:
-            raise ValueError(f"Pineart keeps at most {MOST} collections")
+            raise ValueError(f"Art keeps at most {MOST} collections")
         name, uid = _clean(fields.get("name")), str(uuid.uuid4())
         conn.execute("INSERT INTO art_collections (uid, name, position) VALUES (?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM art_collections))", (uid, name))
     for key, table, column, source in (("groups", "art_category_collections", "category", "art_categories"),
@@ -145,7 +145,7 @@ def of(conn: sqlite3.Connection, kind: str) -> dict[str, list[str]]:
 def delete(conn: sqlite3.Connection, uid: str) -> None:
     """Forgets a collection of the user's own; its pictures, groups and keywords stay."""
     if uid in {u for u, _ in BUILT_IN} and conn.execute("SELECT 1 FROM art_collections WHERE uid = ?", (uid,)).fetchone():
-        raise ValueError("This collection comes with Pineart; it can be renamed, not deleted")
+        raise ValueError("This collection comes with Art; it can be renamed, not deleted")
     if conn.execute("DELETE FROM art_collections WHERE uid = ?", (uid,)).rowcount == 0:
         raise KeyError(uid)
     conn.execute("DELETE FROM art_category_collections WHERE collection = ?", (uid,))

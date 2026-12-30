@@ -24,7 +24,7 @@ def test_copy_all_gives_every_line_with_its_traceback(monkeypatch, tmp_path):
     assert 'id="log-copy-all"' in page.text
     assert resp.status_code == 200 and resp.headers["content-type"].startswith("text/plain")
     text = resp.text
-    assert text.startswith(f"Curo {release.VERSION}, log copied ")
+    assert text.startswith(f"Curodesk {release.VERSION}, log copied ")
     assert "DEBUG  copy_all_test\na quiet detail" in text
     assert "ERROR  copy_all_test\nSomething failed, token=[hidden]" in text
     assert "Traceback (most recent call last)" in text and "ValueError: boom" in text

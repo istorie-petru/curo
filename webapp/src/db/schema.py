@@ -918,7 +918,7 @@ CREATE TABLE IF NOT EXISTS label_aliases (
     created_at TEXT
 );
 
--- Every note's tables live in Curonotes' database (curonotes_db.NOTES_SQL, MG-2).
+-- Every note's tables live in Notes' database (curonotes_db.NOTES_SQL, MG-2).
 """
 
 # The Library's first table, as Curodav made it. Curotrack keeps its tables in its own database now (curotrack_db); this only runs

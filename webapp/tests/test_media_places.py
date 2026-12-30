@@ -164,3 +164,46 @@ def test_pictures_and_photos_become_folders_in_alpha_and_videos_go_to_curofinn(t
     assert (media_places.place(db, "films") / "Phone videos" / "Photos" / "2026" / "VID_1.mp4").read_bytes() == b"video"
     assert not (files / "Pictures").exists() and not (files / "Photos").exists()
     assert media_places.fold_into_alpha(db) == {"files": 0, "videos": 0, "left": 0}  # once
+
+
+def test_songs_stored_by_full_path_follow_the_moved_music(tmp_path, monkeypatch):
+    """Curosound keeps songs, plays, favourites and lyrics by full path: after the move they point at the new folder, and a
+    song a scan already found again at the new path gives way to the old row, which keeps its id."""
+    from src import db as dbm
+
+    db = tmp_path / "curo.sqlite"
+    _quiet(monkeypatch)
+    old = tmp_path / "libraries" / "Music"
+    _fill(old, {"Band/one.flac": b"1", "Band/two.flac": b"2"})
+    new = media_places.place(db, "music")
+    with dbm.connect(db) as conn:
+        for n, name in ((1, "one"), (2, "two")):
+            conn.execute("INSERT INTO music_tracks (id, path, title, added_at) VALUES (?, ?, ?, '2026')", (n, f"{old}/Band/{name}.flac", name))
+        conn.execute("INSERT INTO music_plays (uid, path, at, day) VALUES ('p1', ?, '2026', '2026-01-01')", (f"{old}/Band/one.flac",))
+        conn.execute("INSERT INTO music_favourites (path, at) VALUES (?, '2026')", (f"{old}/Band/one.flac",))
+        conn.execute("INSERT INTO music_lyrics (path, plain, at) VALUES (?, 'la la', '2026')", (f"{old}/Band/one.flac",))
+        conn.execute("INSERT INTO music_tracks (id, path, title, added_at) VALUES (9, ?, 'two again', '2026')", (f"{new}/Band/two.flac",))
+        conn.commit()
+    media_places.move_waiting(db)
+    with dbm.connect(db) as conn:
+        tracks = dict(conn.execute("SELECT id, path FROM music_tracks").fetchall())
+        assert tracks == {1: f"{new}/Band/one.flac", 2: f"{new}/Band/two.flac"}
+        assert conn.execute("SELECT path FROM music_plays").fetchone()[0] == f"{new}/Band/one.flac"
+        assert conn.execute("SELECT path FROM music_favourites").fetchone()[0] == f"{new}/Band/one.flac"
+        assert conn.execute("SELECT plain FROM music_lyrics WHERE path = ?", (f"{new}/Band/one.flac",)).fetchone()[0] == "la la"
+    assert media_places.repoint_rows(db) == 0  # once: nothing is left at the old place
+
+
+def test_rows_left_behind_by_an_earlier_move_are_repointed_at_the_next_start(tmp_path, monkeypatch):
+    from src import db as dbm
+
+    db = tmp_path / "curo.sqlite"
+    _quiet(monkeypatch)
+    new = media_places.place(db, "music")
+    _fill(new, {"a.mp3": b"1"})  # moved already, by a start before this fix
+    with dbm.connect(db) as conn:
+        conn.execute("INSERT INTO music_tracks (path, title, added_at) VALUES (?, 'a', '2026')", (str(tmp_path / "libraries" / "Music" / "a.mp3"),))
+        conn.commit()
+    media_places.move_waiting(db)
+    with dbm.connect(db) as conn:
+        assert conn.execute("SELECT path FROM music_tracks").fetchone()[0] == f"{new}/a.mp3"

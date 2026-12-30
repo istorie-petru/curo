@@ -16,7 +16,7 @@ ARTICLES = (".pdf", ".epub", ".html", ".htm", ".docx", ".doc", ".odt", ".rtf", "
 
 # folder -> (what it is, the app that fills it, what to do instead, what it accepts)
 OWNERS = {
-    "System": ("System", "Curo", "Backups, logs and the vault are managed in Settings", ()),
+    "System": ("System", "Curodesk", "Backups, logs and the vault are managed in Settings", ()),
 }
 
 

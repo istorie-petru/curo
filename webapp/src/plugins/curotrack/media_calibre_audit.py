@@ -20,7 +20,7 @@ KINDS = {
     "dupe": "Entered twice",
     "new": "Only in Calibre",
     "match": "Looks like the same book",
-    "unlinked": "Only in Curo",
+    "unlinked": "Only in Curodesk",
     "gone": "Gone from Calibre",
     "diff": "Details differ",
     "file": "File outside Calibre",
@@ -28,7 +28,7 @@ KINDS = {
 }
 FIXES = {
     "dupe": "Remove the copies",
-    "new": "Add to Curo",
+    "new": "Add to Curodesk",
     "match": "Link them",
     "unlinked": "Write into Calibre",
     "gone": "Unlink",
@@ -141,7 +141,7 @@ def audit(conn: sqlite3.Connection) -> list[dict[str, Any]]:
             row("unlinked", c["uid"], c["title"], by, "Not in the Calibre library")
     for b in new:
         if b["uuid"] not in taken:
-            row("new", b["uuid"], b["title"], _by(b), "Not in Curo")
+            row("new", b["uuid"], b["title"], _by(b), "Not in Curodesk")
 
     for e in linked:
         book = books.get(e["calibre_uuid"])
@@ -175,7 +175,7 @@ def audit(conn: sqlite3.Connection) -> list[dict[str, Any]]:
             row("dup", group[0]["uuid"], group[0]["title"], _by(group[0]), f"{len(group)} Calibre books share this title and author")
 
     for e in mb.legacy_files(conn):
-        row("file", e["uid"], e["title"], "", "Its file is in Curo's own store")
+        row("file", e["uid"], e["title"], "", "Its file is in Curodesk's own store")
     order = list(KINDS)
     rows.sort(key=lambda r: (order.index(r["kind"]), r["title"].lower()))
     return rows
@@ -246,9 +246,9 @@ def fix_all(conn: sqlite3.Connection) -> int:
 JOBS = {
     "check": ("Check for duplicates", "Counts the entries that share one Calibre book, changing nothing", ""),
     "dedupe": ("Remove duplicates", "Deletes extra entries of the same Calibre book and keeps the one you worked on", "Delete the extra entries that share a Calibre book? Entries you have a status, rating or note on stay. Calibre is not touched."),
-    "reimport_list": ("Reimport the list", "Adds the Calibre books Curo does not have, and links the ones that match an entry", ""),
-    "reimport_metadata": ("Reimport metadata", "Reads every book's details from Calibre again; Calibre's values replace Curo's", "Read every book's details from Calibre again? Where they differ, Calibre's values replace the ones in Curo."),
-    "write_metadata": ("Write metadata to Calibre", "Writes every book entry's details into Calibre; Curo's values replace Calibre's", "Write the details of every book entry into Calibre? Where they differ, Curo's values replace Calibre's."),
+    "reimport_list": ("Reimport the list", "Adds the Calibre books Curodesk does not have, and links the ones that match an entry", ""),
+    "reimport_metadata": ("Reimport metadata", "Reads every book's details from Calibre again; Calibre's values replace Curodesk's", "Read every book's details from Calibre again? Where they differ, Calibre's values replace the ones in Curodesk."),
+    "write_metadata": ("Write metadata to Calibre", "Writes every book entry's details into Calibre; Curodesk's values replace Calibre's", "Write the details of every book entry into Calibre? Where they differ, Curodesk's values replace Calibre's."),
     "find_missing": ("Find details", "Looks up online the books and manga with something missing, and keeps what it finds for review", ""),
 }
 BACKGROUND = {"sync_books": "Importing books", "music_scan": "Scanning music"}  # started by Curo itself, after a sync or a scan request

@@ -43,30 +43,15 @@
     } else box.append(h("span", {}, initials(name)));
     return box;
   }
-  let personInput = null;
-  function choosePersonPicture(name, anchor) {
-    if (!personInput) {
-      personInput = h("input", { type: "file", accept: "image/*", hidden: true });
-      document.body.append(personInput);
-      personInput.addEventListener("change", async () => {
-        let file = personInput.files[0];
-        const who = personInput.dataset.name;
-        personInput.value = "";
-        if (!file || !who) return;
-        file = await cd.crop(file, "square");
-        if (!file) return;
-        const form = new FormData();
-        form.append("name", who);
-        form.append("file", file, "picture.png");
-        try {
-          await call("mediaSetPersonPicture", undefined, form);
-          cd.toast(t("Picture saved"), { level: "quiet" });
-          await load();
-        } catch (e) { failed(); }
-      });
-    }
-    personInput.dataset.name = name;
-    cd.picture(personInput, anchor);
+  async function savePersonPicture(name, file) {
+    const form = new FormData();
+    form.append("name", name);
+    form.append("file", file, "picture.png");
+    try {
+      await call("mediaSetPersonPicture", undefined, form);
+      cd.toast(t("Picture saved"), { level: "quiet" });
+      await load();
+    } catch (e) { failed(); }
   }
   async function removePersonPicture(name) {
     const form = new FormData();
@@ -78,8 +63,7 @@
     } catch (e) { failed(); }
   }
   // The person's ⋯ (their page's title) and right click on them anywhere they stand as a circle.
-  const personEntries = (name, anchor) => [{ label: ownPicture(name) ? t("Change picture…") : t("Choose a picture…"), icon: "image", onSelect: () => setTimeout(() => choosePersonPicture(name, anchor)) },
-    ownPicture(name) ? { label: t("Remove picture"), icon: "image-off", onSelect: () => removePersonPicture(name) } : null].filter(Boolean);
+  const personEntries = (name) => pictureEntries("picture", "square", (file) => savePersonPicture(name, file), ownPicture(name) ? () => removePersonPicture(name) : null);
   const tintOf = (name) => "plk-tint-" + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 4);
   function counted(key) {
     const count = new Map();
@@ -88,7 +72,7 @@
   }
   function authors() {
     const every = counted("authors"), all = every.filter(([n]) => hasPage(n));
-    if (!all.length) return [empty(query ? t("Nothing matches.") : every.length ? t("Only people with more than one entry get a page. Curotrack's Settings can give everyone one.") : t("No authors yet. They come with the entries you add."))];
+    if (!all.length) return [empty(query ? t("Nothing matches.") : every.length ? t("Only people with more than one entry get a page. Tracker's Settings can give everyone one.") : t("No authors yet. They come with the entries you add."))];
     return [h("div", { class: "plk-people" }, all.map(([n, c]) => h("a", { class: "plk-person", href: "#/author/" + encodeURIComponent(n) },
       face(n), h("span", { class: "plk-person-name" }, n), h("small", {}, tn("%(num)s entry", "%(num)s entries", c)))))];
   }
@@ -383,7 +367,7 @@
       menu: bulk || rows.some((x) => x.uid) ? (x) => [x.uid ? [t("Open"), () => openItem(x.uid), { icon: "external-link" }] : null, ...(bulk || []).map(([label, name, work]) => [label, () => work([x]), { icon: name }])].filter(Boolean) : undefined });
     const fresh = of("new");
     if (fresh.length) out.push(h("h3", { class: "plk-sub-head" }, t("Books without an entry")),
-      h("p", { class: "plk-note" }, t("Files in Collections/Books that Curotrack does not list yet.")),
+      h("p", { class: "plk-note" }, t("Files in Collections/Books that Tracker does not list yet.")),
       table(fresh, ["Title", "Author", "Folder"], (x) => [x.title, x.authors.join(", "), x.path]),
       h("div", { class: "plk-care-bar" }, h("span", {}, tn("%(num)s book", "%(num)s books", fresh.length)),
         h("button", { type: "button", class: "btn btn-sm primary", onclick: () => careDo("mediaCareFilesAdd", undefined, () => cd.toast(t("Adding the books in the background, it can take a few minutes"))) }, icon("plus"), t("Add them"))));
@@ -492,18 +476,18 @@
       const onePages = cd("switch", { checked: kept.one_entry_pages !== false, label: t("Pages for one-entry people"), onchange: async () => { if (!(await saveSettings({ one_entry_pages: onePages.checked }))) onePages.checked = !onePages.checked; } });
       const sourceRow = (x) => {
         const input = cd("switch", { checked: x.on, label: x.name, onchange: async () => { if (!(await saveSettings({ source: { key: x.key, on: input.checked } }))) input.checked = !input.checked; } });
-        return setRow("search", x.name, t(x.used_for) + (x.needs_key ? " · " + t("Needs a key, set in Curo") : ""), input);
+        return setRow("search", x.name, t(x.used_for) + (x.needs_key ? " · " + t("Needs a key, set in Curodesk") : ""), input);
       };
       body.replaceChildren(
         ...setGroup(t("Library"),
           setLink("tags", t("Genres"), tn("%(num)s genre in the list entries pick from", "%(num)s genres in the list entries pick from", kept.genres.length), null, () => genreWindow(kept)),
-          setRow("star", t("Rating scale"), t("How ratings are given and shown in Curotrack"), scaleBtn),
+          setRow("star", t("Rating scale"), t("How ratings are given and shown in Tracker"), scaleBtn),
           setRow("user", t("Pages for one-entry people"), t("Off: people with only one entry get no page of their own"), onePages),
           setLink("wand-sparkles", t("Library care"), t("Missing details, authors, duplicates, files"), "#/care")),
         ...setGroup(t("Find details"), ...kept.sources.map(sourceRow)),
         ...setGroup(t("More"),
-          setLink("settings", t("Curotrack in Curo's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
-          setLink("palette", t("Theme and mode"), t("Set once in Curo, the same in every app"), "/settings/appearance")));
+          setLink("settings", t("Tracker in Curodesk's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
+          setLink("palette", t("Theme and mode"), t("Set once in Curodesk, the same in every app"), "/settings/appearance")));
     }).catch(() => { if (mark === turn) body.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))); });
     return [heading(t("Settings")), body];
   }
@@ -876,6 +860,7 @@
     entries.push(item.own_details
       ? { label: t("Let lookups fill its details"), icon: "lock-open", onSelect: () => ownDetails(item, false) }
       : { label: t("Keep my own details"), icon: "lock", onSelect: () => ownDetails(item, true) });
+    entries.push(null, ...coverEntries(item));
     const r = route(), here = r.name === "collection" && collections().find((c) => c.uid === r.arg && !c.rules && c.entries.includes(item.uid));
     if (here) entries.push({ label: t("Remove from %(c)s", { c: here.name }), icon: "x", onSelect: () => removeFromCollection(here, item) });
     if (going) entries.push(null, { label: t("Remove reading progress"), icon: "rotate-ccw", onSelect: () => forgetPlace(item) });
@@ -908,34 +893,40 @@
     if (c) return ownEntries(c);
     return null; // an empty place: the browser's own menu (right click is for the thing under the pointer, István 2026-12-22)
   });
-  let coverInput = null;
-  function coverMenu(anchor, item) {
-    if (!coverInput) {
-      coverInput = h("input", { type: "file", accept: "image/*", hidden: true });
-      document.body.append(coverInput);
-      coverInput.addEventListener("change", async () => {
-        let file = coverInput.files[0];
-        const uid = coverInput.dataset.uid;
-        coverInput.value = "";
-        if (!file || !uid) return;
-        file = await cd.crop(file, "cover");
-        if (!file) return;
-        try {
-          await call("mediaSetCover", { uid }, { file });
-          cd.toast(t("Cover changed"), { level: "quiet" });
-          await load();
-        } catch (e) { failed(); }
+  // Pictures are changed from ⋯ menus (István 2026-12-29): Upload, From Pineart and, when there is one, Remove; never by a button
+  // inside a window. One hidden input serves them all; the last menu opened is the one whose choice arrives, cropped to `shape`.
+  let picInput = null, picSave = null, picShape = "square";
+  function pictureEntries(what, shape, save, remove) {
+    if (!picInput) {
+      picInput = h("input", { type: "file", accept: "image/*", hidden: true });
+      document.body.append(picInput);
+      picInput.addEventListener("change", async () => {
+        let file = picInput.files[0];
+        const done = picSave;
+        picInput.value = "";
+        if (!file || !done) return;
+        file = await cd.crop(file, picShape);
+        if (file) done(file);
       });
     }
-    coverInput.dataset.uid = item.uid;
-    const pick = (at) => cd.picture(coverInput, at);
-    if (!item.own_cover) { pick(anchor); return; }
-    cd.menu(anchor, [
-      { label: t("Change the cover"), icon: "image", onSelect: () => setTimeout(() => pick(anchor)) },
-      { label: t("Remove your cover"), icon: "x", onSelect: async () => {
-        try { await call("mediaClearCover", { uid: item.uid }); cd.toast(t("Your cover removed"), { level: "quiet" }); await load(); } catch (e) { failed(); }
-      } }], { label: t("Cover") });
+    picSave = save; picShape = shape;
+    return cd.pictureEntries(picInput, { what, remove });
   }
+  const coverEntries = (item) => pictureEntries("cover", "cover", async (file) => {
+    try { await call("mediaSetCover", { uid: item.uid }, { file }); cd.toast(t("Cover changed"), { level: "quiet" }); await load(); } catch (e) { failed(); }
+  }, item.own_cover ? async () => {
+    try { await call("mediaClearCover", { uid: item.uid }); cd.toast(t("Your cover removed"), { level: "quiet" }); await load(); } catch (e) { failed(); }
+  } : null);
+  const coverMenu = (anchor, item) => cd.menu(anchor, coverEntries(item), { label: t("Cover") });
+  // A collection's cover, saved at once; `after` runs once it is saved.
+  const collectionCoverEntries = (c, after) => {
+    const send = async (file, said) => {
+      const form = new FormData();
+      if (file) form.append("file", file, "picture.png");
+      try { await call("mediaCollectionPicture", { uid: c.uid }, form); cd.toast(said, { level: "quiet" }); await load(); if (after) after(); } catch (e) { failed(); }
+    };
+    return pictureEntries("cover", "square", (file) => send(file, t("Cover changed")), c.picture ? () => send(null, t("Cover removed")) : null);
+  };
   async function findOne(item) {
     try {
       const got = await call("mediaCareFind", undefined, { uids: [item.uid] });

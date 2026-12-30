@@ -312,7 +312,7 @@ def followed(conn: sqlite3.Connection, uid: str, get: feeds.Getter | None = None
                 db.set_cover(conn, track, picture, "fetched")
         sync_track(conn, uid)
     except Exception:  # Curotrack's list is a courtesy; the podcast stays followed
-        logger.exception("Podcast %s could not be listed in Curotrack", uid)
+        logger.exception("Podcast %s could not be listed in Tracker", uid)
 
 
 def sync_track(conn: sqlite3.Connection, uid: str) -> None:
@@ -335,4 +335,4 @@ def unfollowed(conn: sqlite3.Connection, source: dict[str, Any]) -> None:
         try:
             api_library.set_tracking(conn, uid=entry["uid"], status="dropped")
         except Exception:
-            logger.exception("Podcast %s could not be marked dropped in Curotrack", source["uid"])
+            logger.exception("Podcast %s could not be marked dropped in Tracker", source["uid"])

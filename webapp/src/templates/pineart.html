@@ -6,7 +6,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#fafaf8">
-    <title>{{ _("Pineart") }}</title>
+    <title>{{ _("Art") }}</title>
     <link rel="icon" type="image/png" href="{{ static_url('pineart/icon-64.png') }}" sizes="64x64">
     <link rel="manifest" href="{{ static_url('pineart/manifest.webmanifest') }}">
     {# The main app's stylesheets sit in a lower layer, so Pineart's own rules win wherever they speak and the shared
@@ -18,7 +18,7 @@
 </head>
 <body>
 {% include "_icons_sprite.html" %}
-<aside class="sidebar" aria-label="{{ _("Pineart") }}">
+<aside class="sidebar" aria-label="{{ _("Art") }}">
   <nav class="views" id="topNav" aria-label="{{ _("Views") }}">
     <button type="button" data-view="boards" data-sub="unorganized" data-label="{{ _("Feed") }}"></button>
     <button type="button" data-view="boards" data-sub="organized" data-label="{{ _("Boards") }}" class="active"></button>
@@ -34,7 +34,7 @@
 <div class="pa-scrim" data-pa-scrim hidden></div>
 {% call app_header('pineart', side='[data-pa-side]', cls='pa-hdr') %}
   <button type="button" data-pa-side hidden aria-hidden="true" tabindex="-1"></button>
-  {{ header_bar(scope='Pineart', label='Search your collection', live=true, mirror='section.view.active .search-row input[type=search]', filters_attr='data-header-mirror-filters', station=true) }}
+  {{ header_bar(scope='Art', label='Search your collection', live=true, mirror='section.view.active .search-row input[type=search]', filters_attr='data-header-mirror-filters', station=true) }}
   <div class="pa-hdr-sort" data-pa-sort></div>
   {# The keyword graph's view and tools while Settings, Tags is open (filled by pineart.js). #}
   <div class="pa-hdr-sort pa-hdr-tools" data-pa-tools></div>

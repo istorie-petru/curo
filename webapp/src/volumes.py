@@ -131,8 +131,8 @@ def refusal(rel: str, filename: str) -> str:
 
 
 def _player(ext: str) -> str:
-    return ("Sound (Music, Import)" if ext in MUSIC or ext in (".oga", ".m4b", ".wma", ".aif", ".aiff", ".alac", ".ape", ".wv", ".dsf", ".mka")
-            else "Curotrack (Films, Import)")
+    return ("Music (Import)" if ext in MUSIC or ext in (".oga", ".m4b", ".wma", ".aif", ".aiff", ".alac", ".ape", ".wv", ".dsf", ".mka")
+            else "Tracker (Films, Import)")
 
 
 def media_refusal(filename: str) -> str:
@@ -148,7 +148,7 @@ def is_media(filename: str) -> bool:
 
 
 # A file in α that an app keeps: right click, Add to ... moves it there (explorer_files.send_to_app). Kind -> (app, folder).
-SEND = (("Curoread", "Books", BOOKS), ("Curosound", "Music", MUSIC), ("Curofinn", "Videos", VIDEOS))  # books, songs, films go to their players' folders (media_places)
+SEND = (("Library", "Books", BOOKS), ("Music", "Music", MUSIC), ("Movies", "Videos", VIDEOS))  # books, songs, films go to their players' folders (media_places)
 
 
 def send_targets(filename: str) -> list[tuple[str, str]]:

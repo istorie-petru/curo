@@ -715,8 +715,31 @@ goes public when Curo 6 ships, so everything below points at the public address 
   "Add to Photos" is gone.
 - Maps too (István 2026-12-29, "make it an ordinary folder that can be deleted"): what Atlas left in Collections/Maps moves
   into `α/Maps` the same way, and old map figures in notes and documents link there. Collections on disk is α alone now.
+- Fix (2026-12-29, found by a thread testing dev): Curosound keeps songs, plays, favourites, lyrics and its move history by
+  FULL path, so after the music moved every song said "That is no longer here". `media_places.repoint_rows` swaps the old folder
+  for the new one in those rows right after the move, and at every later start while any row still names the old place (a dev
+  build that moved before the fix). A song a scan already found again at the new path gives way to the old row, which keeps its
+  id. Playlists, books (book_store) and films (video_files, video_places) keep paths relative to their folder and need nothing.
 
-## D48. Pineart: keywords, groups and collections; the graph rules go (2026-12-30)
+## D48. Curodesk, and one plain name per part (2026-12-29)
+
+- István: the web plugins kept their Curo-prefixed names (Curonotes, Curotrack, Curoread...) while the phone and desktop apps
+  had plain ones, and those two sets already disagreed (Sound on the phone, Music on the desktop). "Curodav" as the core's
+  name also confused people, since it was the old app's.
+- He settled one name per part, the same on the web, the phone and the desktop: Secretary (curodav), Notes (curonotes),
+  Scholar (curodemic), Documents, Money (purse), Tracker (curotrack), Library (curoread), Movies (curofinn), Music
+  (curosound), Feeds (curocast) and Art (pineart). Mini stays the name of Secretary's phone app. This replaces "Purse
+  everywhere" and the phone names Read, Movie and Sound.
+- The app is called **Curodesk** (his pick, 2026-12-29): curo from curator, kuro (black in Japanese) and a secretary's desk.
+  "Curo" alone had only a dead namesake on GitHub, but Curodesk had none at all; Blackdesk and KuroiDesk were taken.
+- Only what people see changes. Under the hood everything stays `curo`, because it is short: plugin keys, databases and
+  their folders, page and API addresses, `curo-ctl` and `curo-update`, packages, `org.curo.*` app ids, the phone's account,
+  the desktop's sync folder, cookies, user agents, the server's `name` in `/api/v1/server` (the phone contract checks it) and
+  the two-step issuer (an authenticator keeps the name it was given).
+- In Romanian the plain names translate (Muzică, Fluxuri, Bibliotecă, Notițe, Bani, Filme, Artă, Secretariat); Tracker and
+  Scholar stay as they are. The phone launcher names stay English, as before.
+
+## D49. Art (Pineart): keywords, groups and collections; the graph rules go (2026-12-30)
 
 - István: retire the red "Type" and "Categories" keyword groups, keep the keyword graph but give each collection its own view,
   keep the name collections, add a Collections and a Groups table in Settings, General, make NSFW a collection, and start a new
@@ -724,7 +747,7 @@ goes public when Curo 6 ships, so everything below points at the public address 
   thing that never reaches Pineart.
 - A keyword is in at most one group (the art_categories table and the keyword's `category`, named Group on the page). A group,
   and a single keyword besides, is in any number of collections (art_category_collections, art_keyword_collections). A collection
-  no longer shows a tag of its own. Five come with Pineart and can be renamed, not deleted: Art, Photos (also every photo with
+  no longer shows a tag of its own. Five come with Art and can be renamed, not deleted: Art, Photos (also every photo with
   camera details not saved from the web, with no keyword added), Inspiration, Wallpaper and NSFW. No group or keyword is made.
 - NSFW is a collection: its keywords, on their own or through their group, are the sensitive ones (art.SENSITIVE replaces the
   keyword's sensitive flag, which the phone's switch still sets). Opening it on the web is the old NSFW mode, for one tab.

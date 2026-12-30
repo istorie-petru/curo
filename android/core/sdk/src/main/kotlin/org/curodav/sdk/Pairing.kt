@@ -64,7 +64,7 @@ object Pairing {
             PairingLink.Refuse -> Toast.makeText(activity, "Sign out before connecting to another server", Toast.LENGTH_LONG).show()
             is PairingLink.Ask -> AlertDialog.Builder(activity)
                 .setTitle("Connect to this server?")
-                .setMessage("${answer.server}\n\nA link asks to connect this app. Continue only if it came from your own Curo.")
+                .setMessage("${answer.server}\n\nA link asks to connect this app. Continue only if it came from your own Curodesk.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Connect") { _, _ -> read(activity, link)?.let(connect) }
                 .show()

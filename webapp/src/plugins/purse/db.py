@@ -60,6 +60,6 @@ def _tables(conn: sqlite3.Connection) -> None:
     conn.executescript(TABLES_SQL)
 
 
-DB = plugin_db.register(plugin_db.PluginDB("purse", "Purse", TABLES, (
+DB = plugin_db.register(plugin_db.PluginDB("purse", "Money", TABLES, (
     (1, "Purse's tables, as they were when they left Curo's database", _tables),
 )))

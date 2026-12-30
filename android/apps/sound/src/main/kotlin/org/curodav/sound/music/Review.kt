@@ -49,7 +49,7 @@ fun SoundReview(state: MusicState, model: MusicViewModel, close: () -> Unit) {
         value = false to null
         if (stats != null) value = true to soundWrapped(context, covers, stats, state.tracks, state.artistPictures, if (period == "year") "${today.year}" else month)
     }
-    CurodavWrappedScreen("Curosound Replay", listOf("year" to "${today.year}", "month" to month), period, { period = it }, made.second, made.first, close,
+    CurodavWrappedScreen("Music Replay", listOf("year" to "${today.year}", "month" to month), period, { period = it }, made.second, made.first, close,
         problem = if (state.offline && stats == null) tr(R.string.your_replay_needs_a_connection_to_the_server) else null)
 }
 
@@ -87,7 +87,7 @@ private suspend fun soundWrapped(context: Context, covers: Covers?, stats: Liste
         else -> tr(R.string.the_free_spirit) to tr(R.string.no_single_artist_could_pin_you_down_you)
     }
     return Wrapped(
-        product = "Curosound Replay", period = period, color = 0xFF4A2A96.toInt(),
+        product = "Music Replay", period = period, color = 0xFF4A2A96.toInt(),
         headline = WrapFigure(n(minutes), tr(R.string.minutes_with_your_headphones_on)), persona = persona, personaLine = why,
         numbersTitle = tr(R.string.the_soundcheck),
         figures = listOf(

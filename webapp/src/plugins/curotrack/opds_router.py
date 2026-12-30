@@ -26,7 +26,7 @@ router = APIRouter(prefix="/opds", tags=["opds"])
 PAGE = 50
 NAV = "application/atom+xml;profile=opds-catalog;kind=navigation"
 ACQ = "application/atom+xml;profile=opds-catalog;kind=acquisition"
-_REALM = 'Basic realm="Curo library", charset="UTF-8"'
+_REALM = 'Basic realm="Curodesk library", charset="UTF-8"'
 
 
 def _local(request: Request) -> bool:
@@ -66,7 +66,7 @@ def _feed(feed_id: str, title: str, kind: str, entries: list[str], links: list[t
             '<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/" xmlns:opds="http://opds-spec.org/2010/catalog" '
             'xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">',
             f"  <id>urn:curodav:opds:{escape(feed_id)}</id>", f"  <title>{escape(title)}</title>", f"  <updated>{_now()}</updated>",
-            "  <author><name>Curo</name></author>",
+            "  <author><name>Curodesk</name></author>",
             f'  <link rel="start" href="/opds" type="{NAV}"/>',
             f'  <link rel="self" href="/opds/{escape(feed_id)}" type="{kind}"/>',
             '  <link rel="search" href="/opds/search.xml" type="application/opensearchdescription+xml"/>']
@@ -129,7 +129,7 @@ def root(conn=Depends(require_reader)):
                _nav_entry("authors", "Authors", "/opds/authors"),
                _nav_entry("series", "Series", "/opds/series"),
                _nav_entry("tags", i18n.N_("Tags"), "/opds/tags")]
-    return _feed("root", "Curo library", NAV, entries)
+    return _feed("root", "Curodesk library", NAV, entries)
 
 
 @router.get("/recent")
@@ -141,7 +141,7 @@ def recent(page: int = 1, conn=Depends(require_reader)):
 @router.get("/search.xml", include_in_schema=False)
 def search_description(conn=Depends(require_reader)):
     body = ('<?xml version="1.0" encoding="UTF-8"?>\n<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">'
-            "<ShortName>Curo</ShortName><Description>Search the Curo library</Description>"
+            "<ShortName>Curodesk</ShortName><Description>Search the Curodesk library</Description>"
             f'<Url type="{ACQ}" template="/opds/search?q={{searchTerms}}"/></OpenSearchDescription>\n')
     return Response(body, media_type="application/opensearchdescription+xml")
 

@@ -92,9 +92,10 @@ def authenticate(request: Request, conn, scope: str | None = "read") -> dict[str
     return token
 
 
-def require(scope: str):
-    """A dependency that lets a request through when its token holds `scope` ("read" is any reading at all)."""
-    def check(request: Request, conn=Depends(get_db)) -> dict[str, Any]:
+def require(scope: str, database=get_db):
+    """A dependency that lets a request through when its token holds `scope` ("read" is any reading at all). `database` is the
+    connection it reads the token with: the route's own, so the two share one (deps.picture_db for pictures)."""
+    def check(request: Request, conn=Depends(database)) -> dict[str, Any]:
         return authenticate(request, conn, scope)
     return check
 

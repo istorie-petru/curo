@@ -38,16 +38,16 @@ def test_a_new_token_is_shown_once_in_its_window(client):
 def test_connecting_an_app_makes_its_token_and_shows_the_qr_code(client):
     made = client.post("/settings/api-access/apps/plack", headers={"Origin": "http://testserver"})
     window = client.get(made.headers["location"]).text
-    assert 'class="api-qr pair-qr"' in window and "curo://pair?url=" in window and "In Read, choose Scan QR code" in window
+    assert 'class="api-qr pair-qr"' in window and "curo://pair?url=" in window and "In Library, choose Scan QR code" in window
     # The page keeps one row, Connect a phone; every app is in its ⋯ window (István 2026-12-27). Apps go by their Curo 6 names.
     assert "1 of 7 apps connected" in client.get("/settings/connections").text
     page = client.get("/settings/connections/phones").text
-    assert 'settings-field-label">Read\n' in page
-    assert all(f'settings-field-label">{name}\n' in page for name in ("Mini", "Movie", "Sound", "Art", "Money", "Curocast"))
-    assert 'settings-field-label">Curoread' not in page and 'settings-field-label">Purse' not in page
+    assert 'settings-field-label">Library\n' in page
+    assert all(f'settings-field-label">{name}\n' in page for name in ("Mini", "Movies", "Music", "Art", "Money", "Feeds"))
+    assert 'settings-field-label">Read\n' not in page and 'settings-field-label">Purse' not in page
     from markupsafe import Markup
     assert isinstance(access_tokens.label("plack"), Markup)  # an app's name is never translated (Read is not "Citește")
-    assert page.count("Not connected") == 6 and "Connect another phone" in page and "Curo Media" not in page
+    assert page.count("Not connected") == 6 and "Connect another phone" in page and "Curodesk Media" not in page
     assert "Connected · Not used yet" in page and "Reads media" not in page  # one short line; what it may do shows only once changed (rework 2026-12-29)
     with _conn(client) as conn:
         (token,) = [t for t in access_tokens.list_tokens(conn) if access_tokens.app_of(t) == "plack"]
@@ -79,7 +79,7 @@ def test_an_old_media_token_stays_listed_until_removed(client):
     with _conn(client) as conn:
         access_tokens.create_app_token(conn, "media")
     page = client.get("/settings/connections/phones").text
-    assert "Curo Media" in page and page.index("No longer made") < page.index("Curo Media")
+    assert "Curodesk Media" in page and page.index("No longer made") < page.index("Curodesk Media")
     assert "Connect another phone" not in page.split("No longer made", 1)[1]  # an old app is only removed, never connected again
 
 

@@ -462,7 +462,7 @@ async def upload_cover(uid: str, cover: UploadFile | None = File(None), x_reques
     data = await cover.read(_CROPPED_COVER_MAX + 1) if cover is not None else b""
     webp = media_metadata.to_webp(data) if data and len(data) <= _CROPPED_COVER_MAX else None
     if webp is None:
-        return validation_response({"field": "cover", "message": "That file is not an image Curo can read"}, x_requested_with, f"/library/{uid}")
+        return validation_response({"field": "cover", "message": "That file is not an image Curodesk can read"}, x_requested_with, f"/library/{uid}")
     db.set_cover(conn, uid, webp, "custom")
     media_books.push(conn, uid)
     return respond(x_requested_with, f"/library/{uid}")
@@ -537,7 +537,7 @@ def save_find_details(auto_covers: str = Form(""), x_requested_with: str | None 
 @settings_router.get("/maintenance")
 def maintenance_page(request: Request, conn=Depends(get_db)):
     """Where a finished or failed job's notification leads: its outcome, and the jobs that still apply (the Calibre ones left with Calibre, 2026-12-13)."""
-    return _modal_page("settings_library_maintenance.html", request, crumbs=[{"url": SETTINGS, "name": i18n.N_("Curotrack")}],
+    return _modal_page("settings_library_maintenance.html", request, crumbs=[{"url": SETTINGS, "name": i18n.N_("Tracker")}],
                        jobs=[{"key": k, "label": v[0], "hint": v[1], "confirm": v[2]} for k, v in media_calibre_audit.JOBS.items() if k in PLACK_JOBS],
                        job=media_calibre_audit.job_state(conn))
 
@@ -554,7 +554,7 @@ def library_settings_page(request: Request, view: str, conn, **card):
     for c in criteria:
         c["kind_names"] = ", ".join(names.get(k, k) for k in c["kinds"]) or "All kinds"
     return templates.TemplateResponse("settings_library.html", {
-        "request": request, "view": view if view in ("reader", "lookups", "find") else "", "crumbs": [{"url": SETTINGS, "name": i18n.N_("Curotrack")}] if view in ("reader", "lookups", "find") else [{"url": "/settings", "name": "Settings"}], "criteria": criteria, "scale": db.rating_scale(conn),
+        "request": request, "view": view if view in ("reader", "lookups", "find") else "", "crumbs": [{"url": SETTINGS, "name": i18n.N_("Tracker")}] if view in ("reader", "lookups", "find") else [{"url": "/settings", "name": "Settings"}], "criteria": criteria, "scale": db.rating_scale(conn),
         "scales": [{"uid": k, "name": v[0]} for k, v in media.SCALES.items()], "auto_covers": db.auto_covers(conn), "advanced_rating": db.advanced_rating(conn),
         **_book_library_state(conn), "sources": _sources(conn), "fpcalc": music_acoustid.available(), "wiki_url": WIKI_URL, "reader_rows": book_reader.rows(conn), "lookups": book_reader.lookups(conn),
         "jobs": [{"key": k, "label": v[0], "hint": v[1], "confirm": v[2]} for k, v in media_calibre_audit.JOBS.items()], "job": media_calibre_audit.job_state(conn),
@@ -675,7 +675,7 @@ def calibre_page(request: Request, conn=Depends(get_db)):
     issues = media_calibre_audit.audit(conn) if lib else []
     counts = {k: sum(1 for i in issues if i["kind"] == k) for k in media_calibre_audit.KINDS}
     return templates.TemplateResponse("settings_calibre.html", {
-        "request": request, "crumbs": [{"url": SETTINGS, "name": i18n.N_("Curotrack")}], "ready": lib is not None, "path": str(media_books.library_path(conn) or ""), "issues": issues,
+        "request": request, "crumbs": [{"url": SETTINGS, "name": i18n.N_("Tracker")}], "ready": lib is not None, "path": str(media_books.library_path(conn) or ""), "issues": issues,
         "counts": {k: v for k, v in counts.items() if v}, "kinds": media_calibre_audit.KINDS, "auto": media_calibre_audit.auto_on(conn),
         "books": len(lib.books()) if lib else 0, "linked": len(db.calibre_uuids(conn)),
         "fixable": sum(1 for i in issues if i["fix"]), "chosen": request.query_params.get("kind", ""),
@@ -981,7 +981,7 @@ def export_media(what: str, conn=Depends(get_db)):
 async def import_media(file: UploadFile | None = File(None), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
     data = await file.read(20 * 1024 * 1024 + 1) if file is not None and file.filename else b""
     if not data or len(data) > 20 * 1024 * 1024:
-        return validation_response({"field": "file", "message": "Choose a MyAnimeList XML, Letterboxd CSV or Curo JSON file up to 20 MB"}, x_requested_with, DATA_SETTINGS)
+        return validation_response({"field": "file", "message": "Choose a MyAnimeList XML, Letterboxd CSV or Curodesk JSON file up to 20 MB"}, x_requested_with, DATA_SETTINGS)
     try:
         added, updated = media_exchange.import_file(conn, data, file.filename)
     except (ValueError, UnicodeDecodeError, ET.ParseError) as exc:

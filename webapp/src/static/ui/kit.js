@@ -4717,7 +4717,7 @@ try {
 })();
 
 // A view window that is also its object's form (<form data-view-form> with <cd-row form-row>s). Clicking a row
-// shows its inputs in place. A change saves the whole form as it is made (a text box when it is left), so a field never touched
+// shows its inputs in place. Done, or Enter in a text box, saves the whole form as it is, so a field never touched
 // is sent as it was. Esc puts an open row back as it was. Closing a row redraws the window with the saved values.
 // A window that makes something (kind "new") uses the same rows, all open, in a plain form that its Create button sends.
 (function () {
@@ -4967,8 +4967,8 @@ try {
       e.preventDefault();
       e.target.click();
     } else if (e.key === "Enter" && row && e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=file])") && !e.target.closest(".multiselect")) {
-      e.preventDefault(); // Enter saves the box and closes its row
-      settle(form, null);
+      e.preventDefault(); // Enter saves the window as it is and closes the row, as Done would without closing the window
+      save(form).then((ok) => { if (ok) settle(form, null); });
     } else if (e.key === "Escape" && row && row.classList.contains("is-open")) {
       if (window.ccMdField && window.ccMdField.popupOpen(e)) return;
       e.stopPropagation();
@@ -5616,7 +5616,7 @@ try {
 
   // A search field and a grid that fills in as it scrolls; done() runs once a picture is in the input.
   function browser(input, done) {
-    const search = cd("search-field", { label: tr("Search Pineart") }).make();
+    const search = cd("search-field", { label: tr("Search Art") }).make();
     const grid = h("div", { class: "pa-pick-grid pic-deck", role: "list" });
     const note = h("p", { class: "pa-pick-note" }, tr("Loading…"));
     const end = h("div", { class: "pa-pick-end" });
@@ -5637,7 +5637,7 @@ try {
       grid.replaceChildren(end);
       drawn = 0;
       note.hidden = !!shown.length;
-      note.textContent = all.length ? tr("No pictures fit this search") : tr("No pictures in Pineart yet");
+      note.textContent = all.length ? tr("No pictures fit this search") : tr("No pictures in Art yet");
       if (watch) watch.disconnect();
       watch = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) more(); }, { root: grid, rootMargin: "300px" });
       more();
@@ -5645,7 +5645,7 @@ try {
     };
     search.addEventListener("input", draw);
     search.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
-    collection().then((list) => { all = list; draw(); }).catch(() => { note.textContent = tr("Pineart could not be opened"); });
+    collection().then((list) => { all = list; draw(); }).catch(() => { note.textContent = tr("Art could not be opened"); });
     requestAnimationFrame(() => { const box = search.querySelector("input"); if (box) box.focus(); });
     return h("div", { class: "pa-pick" }, search, note, grid);
   }
@@ -5656,8 +5656,8 @@ try {
     const after = o.after || (anchor.closest(".modal-body") && (anchor.closest(".field") || anchor));
     cd.menu(anchor, [
       { label: tr("From this computer"), icon: "upload", onSelect: () => { direct = input; input.click(); direct = null; } },
-      { label: tr("From Pineart"), icon: "image", onSelect: () => {
-        if (!after) { const w = cd.window({ title: tr("From Pineart"), kind: "find", size: "large", cancel: tr("Cancel"), body: [browser(input, () => w.close(true))] }); return; }
+      { label: tr("From Art"), icon: "image", onSelect: () => {
+        if (!after) { const w = cd.window({ title: tr("From Art"), kind: "find", size: "large", cancel: tr("Cancel"), body: [browser(input, () => w.close(true))] }); return; }
         const shown = after.nextElementSibling;
         if (shown && shown.classList.contains("pa-pick-inline")) { shown.remove(); return; }
         const wrap = h("div", { class: "pa-pick-inline" });
@@ -5665,6 +5665,19 @@ try {
         after.after(wrap);
       } },
     ], { label: tr("Picture"), align: "left" });
+  };
+  // The same choices as rows of a ⋯ menu (István 2026-12-29: a picture or a cover is changed from the menu, never by a button in
+  // the window): Upload, From Pineart, and Remove when `remove` is given. `what` is "cover" or "picture", for the words.
+  //   menu: [...entries, null, ...cd.pictureEntries(input, { what: "cover", remove: has ? () => drop() : null })]
+  cd.pictureEntries = function pictureEntries(input, options) {
+    const o = options || {}, cover = o.what === "cover";
+    return [
+      { label: cover ? tr("Upload a cover…") : tr("Upload a picture…"), icon: "upload", onSelect: () => { direct = input; input.click(); direct = null; } },
+      { label: tr("Choose from Art…"), icon: "image", onSelect: () => {
+        const w = cd.window({ title: tr("From Art"), kind: "find", size: "large", cancel: tr("Cancel"), body: [browser(input, () => w.close(true))] });
+      } },
+      o.remove ? { label: cover ? tr("Remove the cover") : tr("Remove the picture"), icon: "x", onSelect: o.remove } : null,
+    ].filter(Boolean);
   };
   document.addEventListener("click", (e) => {
     const zone = e.target.closest && e.target.closest("cd-upload[pineart] [data-upload-zone]");
@@ -5679,12 +5692,12 @@ try {
       const upload = h("div", { "data-picker-upload": "" }, [...this.childNodes]);
       const tab = (name, glyph, label, on) => h("button", { type: "button", class: "btn ghost btn-sm", role: "tab", "aria-selected": String(on), "data-picker-tab": name }, icon(glyph), " ", label);
       this.replaceChildren(
-        h("div", { class: "picker-tabs", role: "tablist", "aria-label": tr("Where the picture comes from") }, tab("upload", "upload", tr("Upload"), true), tab("pineart", "image", tr("Pineart"), false)),
+        h("div", { class: "picker-tabs", role: "tablist", "aria-label": tr("Where the picture comes from") }, tab("upload", "upload", tr("Upload"), true), tab("pineart", "image", tr("Art"), false)),
         upload,
         h("div", { class: "picker", "data-picker": "", hidden: true },
-          h("div", { class: "picker-bar" }, cd("search-field", { label: tr("Search Pineart") }),
+          h("div", { class: "picker-bar" }, cd("search-field", { label: tr("Search Art") }),
             h("button", { type: "button", class: "btn ghost btn-sm", "aria-pressed": "true", "data-picker-fit": "", title: tr("Only pictures that suit this shape") }, icon("crop"), " ", tr("Fits this shape"))),
-          h("div", { class: "picker-grid pic-deck", role: "listbox", "aria-label": tr("Pictures in Pineart") }),
+          h("div", { class: "picker-grid pic-deck", role: "listbox", "aria-label": tr("Pictures in Art") }),
           h("div", { class: "picker-empty", hidden: true }, tr("No pictures here. Try another word, or turn off the shape filter.")),
           h("button", { type: "button", class: "btn ghost", "data-picker-more": "", hidden: true }, tr("Show more"))));
     }
@@ -6568,6 +6581,8 @@ try {
 //   cd.window.upload({ title, label, formats, accept, multiple, folders, max, note, fields, word, files, wanted, send, onDone })
 //       the same window from a script. send(file, { signal, onprogress }) does the sending and may answer a note for its row; onDone(files that arrived) runs on close.
 //   cd.send(url, formData, { method, headers, signal, onprogress })   a fetch that says how much has gone; onprogress(0 to 1)
+//   cd.chooseFiles({ accept, folder })   the device's file chooser; cd.sendAll({ files, title, together, send, finish })   files sent
+//       in the background with one progress toast (no window)
 //
 // Every file is one request to the form's address, with the form's other fields beside it, so what arrived stays. Cancel stops
 // the sending: the files that arrived are ticked, the others stay on the list. A refused file says why and can be tried again.
@@ -6845,6 +6860,51 @@ try {
       else window.location.href = back || this.getAttribute("done-url") || "/";
     }
   });
+
+  // Files picked from the device: the system's chooser, files or a whole folder (an empty list when it is closed).
+  cd.chooseFiles = ({ accept = "", folder = false } = {}) => new Promise((resolve) => {
+    const input = h("input", { type: "file", multiple: true, accept, hidden: true });
+    if (folder) input.webkitdirectory = true;
+    input.addEventListener("change", () => { resolve([...input.files]); input.remove(); });
+    input.addEventListener("cancel", () => { resolve([]); input.remove(); });
+    document.body.append(input);
+    input.click();
+  });
+
+  // Sending in the background (István, 2026-12-29: no window, only a toast with a bar): `together` files at once, one corner
+  // toast with the whole round's progress and Stop. send(file, { signal, onprogress }) answers what the file became;
+  // finish(arrived [{file, value}], failed [{file, why}], stopped) runs while the toast says the files are being put away.
+  cd.sendAll = async ({ files, title, together = 2, send, finish, word }) => {
+    const total = files.reduce((n, f) => n + (f.size || 1), 0), sent = new Map(), arrived = [], failed = [];
+    const stopping = new AbortController();
+    const count = () => tr("%(n)s of %(total)s", { n: arrived.length + failed.length, total: files.length });
+    const bar = () => [...sent.values()].reduce((a, b) => a + b, 0) / total;
+    const toast = cd.toast({ title, message: count(), icon: "upload", progress: 0, persistent: true, actions: [{ label: tr("Stop"), onAction: () => stopping.abort() }] });
+    const paint = () => toast.set({ title, message: count(), icon: "upload", progress: Math.min(1, bar()) });
+    const warn = (e) => e.preventDefault(); // leaving the page would stop what is under way
+    window.addEventListener("beforeunload", warn);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(together, files.length) }, async () => {
+      while (next < files.length && !stopping.signal.aborted) {
+        const file = files[next++], size = file.size || 1;
+        try {
+          const value = await send(file, { signal: stopping.signal, onprogress: (part) => { sent.set(file, size * Math.min(1, part)); paint(); } });
+          arrived.push({ file, value });
+        } catch (err) {
+          if (!stopping.signal.aborted) failed.push({ file, why: (err && err.message) || tr("The upload did not work") });
+        }
+        sent.set(file, size);
+        paint();
+      }
+    }));
+    window.removeEventListener("beforeunload", warn);
+    toast.set({ title, message: word || tr("Saving…"), icon: "upload", progress: null });
+    try {
+      await finish(arrived, failed, stopping.signal.aborted);
+    } finally {
+      toast.dismiss();
+    }
+  };
 
   cd.window.upload = (o) => {
     const id = cd.id("upload-form");

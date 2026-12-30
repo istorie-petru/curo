@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="articles">Articles</string>
-    <string name="feeds">Curocast</string>
+    <string name="feeds">Feeds</string>
     <string name="tab_feeds">Feeds</string>
     <string name="links">Links</string>
     <string name="unread">Unread</string>
@@ -34,11 +34,11 @@
     <string name="digest">Digest</string>
     <string name="one_quiet_notification_in_the_morning_and">One quiet notification in the morning and the evening</string>
     <string name="and_more">and %1$s more</string>
-    <string name="open_curodav_feeds_to_connect">Open Curocast to connect</string>
+    <string name="open_curodav_feeds_to_connect">Open Feeds to connect</string>
     <string name="n_1_unread">1 unread</string>
     <string name="unread_2">%1$s unread</string>
     <string name="all_caught_up">All caught up</string>
-    <string name="feeds_2">Curocast, %1$s</string>
+    <string name="feeds_2">Feeds, %1$s</string>
     <string name="mark_read">Mark read</string>
     <string name="high">High</string>
     <string name="medium">Medium</string>
@@ -73,7 +73,7 @@
     <string name="deleted">Deleted</string>
     <string name="changing_feeds_and_links_needs_the_server">Changing feeds and links needs the server</string>
     <string name="the_server_did_not_accept_the_token">The server did not accept the token</string>
-    <string name="this_token_is_not_for_feeds_make_a_new_code">This token is not for Curocast: make a new code in Curo, Settings, Connections</string>
+    <string name="this_token_is_not_for_feeds_make_a_new_code">This token is not for Feeds: make a new code in Curodesk, Settings, Connections</string>
     <string name="the_server_refused_that">The server refused that</string>
     <string name="the_server_is_older_than_the_app">The server is older than the app</string>
     <string name="not_a_web_address">Not a web address</string>

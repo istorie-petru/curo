@@ -105,3 +105,103 @@ def test_the_round_registers_once_and_pulls_only_at_home(tmp_path, monkeypatch):
     assert mirrors_run.run(cfg) and pulled == ["music"] and folders.state()["mirrors"]["music"]["state"] == "Up to date"
     row = folders.status(type("St", (), {"running": lambda self: False})())[0]
     assert row["kind"] == "music" and row["by"] == "rsync" and row["state"] == "Up to date"
+
+
+def test_a_refused_key_makes_a_new_one_once_and_tries_again(tmp_path, monkeypatch):
+    """A pre-release config: the server no longer takes the kept key, so rsync says "code 255" (István, 2026-12-29)."""
+    monkeypatch.setenv("CURO_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("CURO_NO_TPM", "1")
+    from curo_desktop import config
+    from curo_desktop.files import folders, mirrors_run, pipe
+
+    with pytest.raises(mirror.NoEntry):
+        mirror._refused(subprocess.CompletedProcess([], 255, b"", b"rsync: unexplained error (code 255) at io.c(232)"))
+    folders._save_state({"computer_id": "c1", "rsync": RS, "paths": {"music": str(tmp_path / "M")}})
+    mirror._keep(b"old")
+    mirror.known_hosts().write_text("curo ssh-ed25519 OLD\n")
+    asked, tries = [], []
+
+    class Server:
+        def call(self, method, path, body=None):
+            asked.append(path)
+            return {"rsync": {**RS, "host_key_fingerprint": "SHA256:new"}}
+
+    monkeypatch.setattr(folders, "sealed_or_none", lambda cfg: Server())
+    monkeypatch.setattr(mirror, "new_key", lambda: (mirror._keep(b"new"), "ssh-ed25519 BBBB curo-mirror")[1])
+    monkeypatch.setattr(mirror, "pin_host", lambda host, port, fp: tries.append(("pinned", fp)))
+    monkeypatch.setattr(pipe, "at_home", lambda host, port, timeout=2.0: True)
+
+    def pull(rs, kind, local, progress, allow_removals=False):
+        tries.append(rs["host_key_fingerprint"])
+        if len(asked) == 0:
+            raise mirror.NoEntry("refused")
+        return {"copied": 0, "removed": 0}
+
+    monkeypatch.setattr(mirror, "pull", pull)
+    cfg = config.load()
+    cfg.folders = {"music": "keep"}
+    mirrors_run.run(cfg)
+    assert asked == ["/rsync/key"] and tries == ["SHA256:x", ("pinned", "SHA256:new"), "SHA256:new"]
+    assert folders.state()["mirrors"]["music"]["state"] == "Up to date" and mirror._key_plain().read_bytes() == b"new"
+    # a server that keeps refusing: one new key an hour, not one a round
+    monkeypatch.setattr(mirror, "pull", lambda *a, **k: (_ for _ in ()).throw(mirror.NoEntry("refused")))
+    mirrors_run.run(cfg)
+    assert len(asked) == 1 and folders.state()["mirrors"]["music"]["state"].startswith("Problem: refused")
+
+
+def test_a_volume_by_rsync_can_be_paused_moved_and_stopped(tmp_path, monkeypatch):
+    """Music by rsync has no Syncthing folder: Paused, the folder's place and Stop Syncing must still work on it."""
+    monkeypatch.setenv("CURO_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("CURO_NO_TPM", "1")
+    from curo_desktop import config
+    from curo_desktop.files import folders, mirrors_run, pipe
+
+    old = tmp_path / "M"
+    old.mkdir()
+    (old / "a.flac").write_bytes(b"x")
+    folders._save_state({"computer_id": "c1", "rsync": RS, "paths": {"music": str(old)},
+                         "mirrors": {"music": {"state": "Problem: rsync: unexplained error (code 255)"}}})
+    assert folders.by_rsync("music") and not folders.by_rsync("notes")
+
+    class St:  # any call to Syncthing would be a fault: there is no folder for it there
+        def __getattr__(self, name):
+            raise AssertionError("Syncthing was asked: " + name)
+
+    folders.pause_folder(St(), "music", True)
+    monkeypatch.setattr(pipe, "at_home", lambda host, port, timeout=2.0: True)
+    mirror.known_hosts().write_text("curo ssh-ed25519 AAAA\n")
+    monkeypatch.setattr(mirror, "pull", lambda *a, **k: pytest.fail("a paused volume was pulled"))
+    cfg = config.load()
+    cfg.folders = {"music": "keep"}
+    mirrors_run.run(cfg)
+    assert folders.state()["mirrors"]["music"]["state"] == "Paused"
+    folders.pause_folder(St(), "music", False)
+
+    new = tmp_path / "SSD" / "Music"
+    folders.move_folder(St(), "music", new)
+    assert folders.local_path("music") == new and (new / "a.flac").exists()
+
+    class Running:
+        def running(self):
+            return True
+
+    cfg.folders = {"music": "off"}
+    said = folders.apply(None, Running(), cfg)
+    assert any("no longer syncs" in line for line in said)
+    s = folders.state()
+    assert "music" not in (s.get("mirrors") or {}) and "music" not in (s.get("paths") or {}) and (new / "a.flac").exists()
+
+
+def test_an_old_rsync_row_without_its_answer_can_still_be_paused_and_stopped(tmp_path, monkeypatch):
+    """A pre-release folders.json: Music's rsync row with a problem, but no rsync answer kept (István, 2026-12-29)."""
+    monkeypatch.setenv("CURO_HOME", str(tmp_path / "home"))
+    from curo_desktop import config
+    from curo_desktop.files import folders
+
+    folders._save_state({"computer_id": "c1", "mirrors": {"music": {"state": "Problem: rsync: unexplained error (code 255)"}}})
+    assert folders.by_rsync("music")
+    folders.pause_folder(None, "music", True)
+    cfg = config.load()
+    cfg.folders = {"music": "off"}
+    said = folders.apply(None, type("St", (), {"running": lambda self: True})(), cfg)
+    assert any("no longer syncs" in line for line in said) and "music" not in folders.state()["mirrors"]

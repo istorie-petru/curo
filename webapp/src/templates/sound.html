@@ -7,7 +7,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>{{ _("Curosound") }}</title>
+    <title>{{ _("Music") }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ static_url('sound/favicon.svg') }}">
     <link rel="apple-touch-icon" href="{{ static_url('sound/icon-192.png') }}">
     <link rel="manifest" href="{{ static_url('sound/manifest.webmanifest') }}">
@@ -25,13 +25,13 @@
 {% include "_icons_sprite.html" %}
 {% call app_header('sound', side='[data-drawer]', cls='snd-top') %}
     <button type="button" class="snd-drawer-btn" data-drawer hidden aria-expanded="false" aria-controls="sndSide" aria-label="{{ _("Menu") }}"></button>
-    {{ header_bar(scope='Curosound', label='Search music', live=true, field={'data-search': true}, filters_attr='data-snd-filters', station=true) }}
+    {{ header_bar(scope='Music', label='Search music', live=true, field={'data-search': true}, filters_attr='data-snd-filters', station=true) }}
     <div class="snd-context" data-context></div>
     {# The header's one + (canon 2.2: no text in a header bar). #}
     <button type="button" class="header-add snd-add-btn" data-add-song title="{{ _("Add a song") }}" aria-label="{{ _("Add a song") }}">{{ icon('plus', 'icon-sm') }}</button>
 {% endcall %}
 {# Sound's own sidebar under the Curo header, as Pineart's and Captures' (rule F14): its places, then the playlists. #}
-<aside class="snd-side" id="sndSide" aria-label="{{ _("Sound") }}">
+<aside class="snd-side" id="sndSide" aria-label="{{ _("Music") }}">
     <nav class="snd-nav" aria-label="{{ _("Your music") }}">
         <a href="#/" data-nav="home" title="{{ _("Home") }}">{{ icon('home', 'icon-sm') }}<span>{{ _("Home") }}</span></a>
         <a href="#/songs" data-nav="songs" title="{{ _("Songs") }}">{{ icon('music', 'icon-sm') }}<span>{{ _("Songs") }}</span></a>
@@ -65,7 +65,7 @@
     <div id="side-body"></div>
 </aside>
 {# On a phone: the five places most used, at the foot, under the player. #}
-<nav class="snd-tabs" aria-label="{{ _("Sound") }}">
+<nav class="snd-tabs" aria-label="{{ _("Music") }}">
     <a href="#/" data-nav="home" title="{{ _("Home") }}">{{ icon('home', 'icon-sm') }}<span>{{ _("Home") }}</span></a>
     <a href="#/songs" data-nav="songs" title="{{ _("Songs") }}">{{ icon('music', 'icon-sm') }}<span>{{ _("Songs") }}</span></a>
     <a href="#/albums" data-nav="albums" title="{{ _("Albums") }}">{{ icon('disc', 'icon-sm') }}<span>{{ _("Albums") }}</span></a>
@@ -132,8 +132,7 @@
     <div>
         {% call vi_rows('Playlist') %}
         {% call open_row('type', 'Name') %}{{ text_input({'name': 'name', 'required': true, 'maxlength': 200, 'autocomplete': 'off', 'aria-label': _('Name')}) }}{% endcall %}
-        {% call open_row('align-left', 'About', cls='vf-row-text', attrs='data-more') %}{{ textarea_input({'data-md': '', 'name': 'description', 'rows': 2, 'maxlength': 2000, 'aria-label': _('About')}) }}{% endcall %}
-        {% call open_row('image', 'Picture', attrs='data-more') %}{{ upload_input('picture', accept='image/*', remove_name='remove_picture', attrs={'crop': 'square'}) }}{% endcall %}
+        {% call open_row('align-left', 'Description', cls='vf-row-wide vf-row-text', attrs='data-more') %}{{ textarea_input({'data-md': '', 'name': 'description', 'rows': 2, 'maxlength': 2000, 'aria-label': _('Description')}) }}{% endcall %}
         {% call open_row('wand-sparkles', 'Fill by rules', attrs='data-fills') %}<label class="switch-row">{{ switch_input({'name': 'by_rules', 'aria-label': _('Fill by rules')}) }}</label>{% endcall %}
         {% endcall %}
         <div data-rule>{% call vi_rows('Rules') %}

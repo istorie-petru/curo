@@ -15,7 +15,7 @@ FOLDER_MODES = ("keep", "off")  # "server only" (files fetched when opened) need
 FEATURES = {
     "calendar": "Calendar, tasks and contacts in GNOME's own apps",
     "notifications": "Reminders with Done and Snooze, and sync problems",
-    "files": "Curo in GNOME Files",
+    "files": "Curodesk in GNOME Files",
     "search": "Search from Activities",
 }
 

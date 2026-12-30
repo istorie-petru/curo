@@ -46,13 +46,13 @@ def test_a_player_brings_curotrack_and_goes_with_it(monkeypatch, tmp_path):
     monkeypatch.delenv("CC_MODULES", raising=False)
     with _db(tmp_path) as conn:
         plugins.load(conn)
-        assert plugins.switch(conn, "curoread", True) == "Curotrack is on too: Curoread needs it."
+        assert plugins.switch(conn, "curoread", True) == "Tracker is on too: Library needs it."
         assert plugins.is_on("curotrack") and plugins.is_on("curoread")
         assert plugins.switch(conn, "curosound", True) == ""
-        assert plugins.switch(conn, "curotrack", False) == "Curoread and Curosound are off too: they need Curotrack."
+        assert plugins.switch(conn, "curotrack", False) == "Library and Music are off too: they need Tracker."
         assert not {"curotrack", "curoread", "curosound"} & plugins.on_keys()
         monkeypatch.setenv("CC_PLUGINS", "curosound")
-        with pytest.raises(plugins.Refused, match="Curotrack and Curosound are kept on"):
+        with pytest.raises(plugins.Refused, match="Tracker and Music are kept on"):
             plugins.switch(conn, "curotrack", False)
 
 
@@ -85,9 +85,9 @@ def test_the_plugins_page_switches_and_says_why_it_refused(client, monkeypatch):
     with db.connect(client.app.state.settings.db_path) as conn:
         plugins.load(conn)
     page = client.get("/settings/plugins").text
-    assert "Curotrack" in page and "plugin-curocast-form" in page  # every player has its row in Curotrack's group, on or off
+    assert "Tracker" in page and "plugin-curocast-form" in page  # every player has its row in Curotrack's group, on or off
     both = client.post("/settings/plugins/curocast", data={"enabled": "1"}, follow_redirects=False)
-    assert both.status_code == 303 and "note=Curotrack%20is%20on%20too" in both.headers["location"]
+    assert both.status_code == 303 and "note=Tracker%20is%20on%20too" in both.headers["location"]
     assert plugins.is_on("curocast") and plugins.is_on("curotrack")
     assert "plugin-curocast-form" in client.get("/settings/plugins").text
     assert client.post("/settings/plugins/curocast", data={"enabled": "1"}, follow_redirects=False).headers["location"] == "/settings/plugins"
@@ -133,10 +133,10 @@ def test_the_plugins_page_is_in_labelled_groups():
     from src import plugins
 
     groups = {g["label"]: [r["key"] for r in g["items"]] for g in plugins.rows()}
-    assert list(groups) == ["Curodav", "Curodemic", "Curotrack", "More"]
-    assert groups["Curodav"] == ["tasks", "calendar", "explorer", "habits", "contacts", "curonotes"]
-    assert groups["Curodemic"] == ["academic", "documents", "lecture_notes", "citations"]
-    assert groups["Curotrack"] == ["curotrack", "curoread", "curofinn", "curosound", "curocast"]
+    assert list(groups) == ["Secretary", "Scholar", "Tracker", "More"]
+    assert groups["Secretary"] == ["tasks", "calendar", "explorer", "habits", "contacts", "curonotes"]
+    assert groups["Scholar"] == ["academic", "documents", "lecture_notes", "citations"]
+    assert groups["Tracker"] == ["curotrack", "curoread", "curofinn", "curosound", "curocast"]
     assert groups["More"] == ["purse", "pineart"]
     assert {k for keys in groups.values() for k in keys} >= set(plugins.BY_KEY) - {"curodav", "curodemic"}
 
@@ -228,7 +228,7 @@ def test_a_page_of_a_plugin_that_is_off_says_so(client, tmp_path):
         plugins.switch(conn, "contacts", False)
         page = client.get("/contacts", headers={"accept": "text/html"})
         assert page.status_code == 404 and "Contacts is off" in page.text and 'href="/settings/plugins"' in page.text
-        assert plugins.owner_name("/settings/plugins") == "" and plugins.owner_name("/finance/transactions") == "Purse"
+        assert plugins.owner_name("/settings/plugins") == "" and plugins.owner_name("/finance/transactions") == "Money"
         plugins.switch(conn, "contacts", True)
 
 

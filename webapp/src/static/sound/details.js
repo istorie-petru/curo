@@ -69,12 +69,14 @@
       // The crop editor runs first; only its square picture (marked) is written.
       if (!picker.dataset.ccCropped) return;
       const file = picker.files[0];
-      if (!file) return;
-      const sign = cd.saving(cover.parentNode);
-      try { await write(song, { cover: await C.base64(file) }); cover.replaceChildren(S.art(S.library().tracks.find((x) => x.uid === song.uid) || song, 160)); sign.done(); }
-      catch (e) { sign.failed(); C.failed(e); }
+      if (file) await saveCover(file);
       picker.value = "";
     });
+    async function saveCover(file) {
+      const sign = cd.saving(cover.parentNode);
+      try { await write(song, { cover: await C.base64(file) }); have.cover = true; cover.replaceChildren(S.art(S.library().tracks.find((x) => x.uid === song.uid) || song, 160)); sign.done(); }
+      catch (e) { sign.failed(); C.failed(e); }
+    }
     cover.addEventListener("click", () => S.choosePicture(picker, cover));
     const menu = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), "aria-haspopup": "true" }, icon("more"));
     const shut = h("button", { type: "button", class: "icon-btn", title: t("Close"), "aria-label": t("Close") }, icon("x"));
@@ -150,8 +152,9 @@
       S.openMenu(menu, [
         ["Fill from MusicBrainz", () => fill(false), { icon: "search" }],
         ["Recognise by its sound", () => fill(true), { icon: "audio-lines" }],
-        ["Change the cover", () => S.choosePicture(picker, cover), { icon: "image" }],
-        ...(have.cover ? [["Remove the cover", async () => { try { await write(song, { cover: "" }); have.cover = false; cover.replaceChildren(S.art({}, 160)); toast("Cover removed"); } catch (err) { C.failed(err); } }, { icon: "image-off" }]] : []),
+        null,
+        ...S.pictureRows("cover", (file) => saveCover(file),
+          have.cover ? async () => { try { await write(song, { cover: "" }); have.cover = false; cover.replaceChildren(S.art({}, 160)); toast("Cover removed"); } catch (err) { C.failed(err); } } : null),
         null,
         ["Delete track", () => C.confirm(t("Move %(title)s to the bin?", { title: song.title || t("this song") }), t("Move to bin"), async () => {
           await C.change("musicCareTrash", { ids: [song.uid] });
