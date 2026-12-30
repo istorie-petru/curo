@@ -81,22 +81,20 @@
   };
   const clockTime = (s) => { s = Math.max(0, Math.floor(s || 0)); const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60); return (hh ? hh + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(s % 60).padStart(2, "0"); };
   const minutes = (s) => { const m = Math.round((s || 0) / 60); return m >= 60 ? t("%(h)s h %(m)s min", { h: Math.floor(m / 60), m: m % 60 }) : t("%(m)s min", { m }); };
-  // A started or finished date is as sure as the user is: 2024, May 2024 or 12 May 2024 (István 2026-12-30).
-  const day = (iso) => { const s = String(iso || ""); return /^\d{4}$/.test(s) ? s : /^\d{4}-\d{2}$/.test(s) ? window.cd.dates.fmtMonth(s, { short: true }) : window.cd.dates.fmtShort(s, true) || s; };
-  // What a typed date means: "2024", "May 2024", "05/2024", "2024-05", or a day in any form the hub's date field reads. null: not a date.
-  const MONTHS = [...Array(12).keys()].map((m) => [window.cd.dates.monthName(m), window.cd.dates.fmtMonth(`2000-${String(m + 1).padStart(2, "0")}`, { short: true }).split(" ")[0], ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"][m]].map((w) => w.toLowerCase().replace(/\.$/, "")));
+  const day = (iso) => window.cd.dates.fmtShort(iso, true) || iso; // the hub's dates
+  // A started or finished date is as sure as the user is, written as the app writes dates: 2024, 2024-05 or 2024-05-12 (István 2026-12-30).
+  // typedDate: what a typed one means ("2024", "2024-5", "2024-05-12"); null when it is not a date.
   const typedDate = (text) => {
-    const s = String(text || "").trim().toLowerCase();
+    const s = String(text || "").trim();
     if (!s) return "";
-    if (/^\d{4}$/.test(s)) return s;
-    const month = (y, m) => (m >= 1 && m <= 12 ? `${y}-${String(m).padStart(2, "0")}` : null);
-    let m = /^(\d{4})-(\d{1,2})$/.exec(s);
-    if (m) return month(m[1], +m[2]);
-    m = /^(\d{1,2})[\/.](\d{4})$/.exec(s);
-    if (m) return month(m[2], +m[1]);
-    m = /^([^\d\s.,]+)\.?,?\s+(\d{4})$/.exec(s);
-    if (m) { const i = MONTHS.findIndex((names) => names.some((w) => w && (m[1] === w || (m[1].length >= 3 && w.startsWith(m[1]))))); return i >= 0 ? month(m[2], i + 1) : null; }
-    return window.cd.dates.parseDate(s) || null;
+    const m = /^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/.exec(s);
+    if (!m) return null;
+    if (!m[2]) return m[1];
+    if (+m[2] < 1 || +m[2] > 12) return null;
+    const month = `${m[1]}-${m[2].padStart(2, "0")}`;
+    if (!m[3]) return month;
+    const full = `${month}-${m[3].padStart(2, "0")}`;
+    return window.cd.dates.fmtShort(full, true) ? full : null; // a day the calendar has
   };
   const word = (item, status) => ((lib.words[item.verb] || lib.words.read || {})[status]) || t(NEUTRAL[status] || "No status");
   const kindName = (key) => t((KINDS.find(([k]) => k === key) || [key, key])[1]);
@@ -885,7 +883,7 @@
       return h("tr", { class: "is-link", tabindex: "0", "data-uid": item.uid, onclick: () => openItem(item.uid), onkeydown: (e) => { if (e.key === "Enter") openItem(item.uid); } },
         h("td", { class: "plk-td-cover" }, cover(item, 80)), h("td", { class: "plk-td-title cd-table-main" }, item.title), cell(item.authors.slice(0, 2).join(", ")),
         cell(kindName(item.type)), cell(item.year || ""), h("td", { class: "plk-td-progress" }, p ? [bar(p.value), h("small", {}, p.text)] : ""),
-        h("td", { class: "plk-line-rating" }, stars(rated(item))), cell(item.started_on ? day(item.started_on) : ""), cell(item.finished_on ? day(item.finished_on) : ""), cell(statusPill(item)));
+        h("td", { class: "plk-line-rating" }, stars(rated(item))), cell(item.started_on || ""), cell(item.finished_on || ""), cell(statusPill(item)));
     }));
     const head = h("thead", {}, h("tr", {}, ["", t("Title"), t("Author"), t("Kind"), t("Year"), t("Progress"), t("Rating"), t("Started"), t("Finished"), t("Status")].map((n) => h("th", {}, n))));
     return h("div", { class: "plk-table-box" }, h("table", { class: "cd-table plk-table" }, head, body), h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length)));
@@ -1867,7 +1865,7 @@
     ? h("a", { class: "plk-chip " + cls, href: link(w), onclick: (e) => e.stopPropagation() }, t(w)) : h("span", { class: "plk-chip" }, w)));
   function detailRow(uid, detail, k) {
     const base = { key: k, label: t(FIELDS[k]), value: detail[k], save: async (v) => { const after = await saveDetail(uid, { [k]: v ?? "" }); Object.assign(detail, after); return after[k]; } };
-    if (k === "started_on" || k === "finished_on") return { ...base, edit: dateEditor, empty: t("Add a date"), show: (v) => day(v) };
+    if (k === "started_on" || k === "finished_on") return { ...base, edit: dateEditor, empty: t("Add a date"), show: (v) => v };
     if (k === "authors") return { ...base, edit: "text", split: ";", join: "; ", show: (v) => h("span", { class: "plk-row-links" }, v.map((n) => personLink(n, { onclick: (e) => e.stopPropagation() }))) };
     if (k === "keywords") return { ...base, edit: "text", split: ",", show: (v) => chips(v) };
     if (k === "genres") return { ...base, edit: "choices", max: 3, choices: () => (lib.genres || []).map((g) => [g, t(g)]), show: (v) => chips(v, "is-genre", TRACKS ? null : (g) => "#/genre/" + encodeURIComponent(g)) };
@@ -2115,11 +2113,11 @@
     return STATUSES.map((s) => ({ label: word(item, s), checked: item.status === s, onSelect: () => set(s) }))
       .concat([null, { label: t("No status"), checked: !item.status, onSelect: () => set("") }]);
   }
-  // A date row takes a year, a month or a day: the box reads what is typed ("2024", "May 2024", "12 May 2024"), the calendar picks a day.
+  // A date row takes a year, a month or a day, as yyyy-mm-dd is written (2024, 2024-05, 2024-05-12); the calendar picks a day.
   function dateEditor(row) {
     const before = row.value || "";
-    const input = h("input", { class: "vi-input", type: "text", autocomplete: "off", "aria-label": row.opt("label"), placeholder: t("2024, May 2024 or 12 May 2024") });
-    input.value = before ? day(before) : "";
+    const input = h("input", { class: "vi-input", type: "text", autocomplete: "off", "aria-label": row.opt("label"), placeholder: t("2024, 2024-05 or 2024-05-12") });
+    input.value = before;
     const finish = (value) => { row.shut(); if (value !== before) row.commit(value || null); };
     const pick = cd("date-field", { label: row.opt("label"), value: /^\d{4}-\d{2}-\d{2}$/.test(before) ? before : "", onchange: () => { if (pick.value) finish(pick.value); } });
     pick.hidden = true;
@@ -2131,8 +2129,8 @@
     row.leave = (keep) => {
       if (!input.isConnected || input.hidden) { row.shut(); return; }
       const value = typedDate(input.value);
-      if (!keep || input.value.trim() === (before ? day(before) : "")) { row.shut(); return; }
-      if (value === null) { row.shut(); cd.toast(t("A date is a year, a month or a day, like 2024, May 2024 or 12 May 2024"), { variant: "error" }); return; }
+      if (!keep || input.value.trim() === before) { row.shut(); return; }
+      if (value === null) { row.shut(); cd.toast(t("A date is a year, a month or a day: 2024, 2024-05 or 2024-05-12"), { variant: "error" }); return; }
       finish(value);
     };
     row.away = (e) => { if (!row.v.contains(e.target) && !(e.target.closest && e.target.closest(".dtf-panel, .toast"))) row.leave(true); };
