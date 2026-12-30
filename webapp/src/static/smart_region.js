@@ -158,7 +158,7 @@
       landed.searchParams.delete("note");
       landed.searchParams.delete("error");
       history.replaceState(null, "", landed.pathname + landed.search + window.location.hash);
-      if (!hadNote) cd.toast({ message: window.t("Saved") });
+      if (!hadNote) cd.toast({ message: window.t("Saved"), level: "quiet" });
       document.dispatchEvent(new CustomEvent("cc-region-refreshed"));
     } catch (err) {
       cd.toast({ message: window.t("Not saved. Try again."), variant: "error" });

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from . import collections as art_collections, photos, places
-from ... import modules, user_profile
+from ... import images, modules, user_profile
 
 MODULE_KEY = "pineart"  # its own module since István 2026-12-24 (it was part of the Library)
 MAX_BYTES = 60 * 1024 * 1024
@@ -301,24 +301,31 @@ def own_file(conn: sqlite3.Connection, uid: str) -> tuple[Path, str]:
 
 
 def thumbnail(conn: sqlite3.Connection, uid: str, size: int) -> Path:
-    """A WebP no wider than one of `SIZES`, made once."""
-    from PIL import Image, ImageOps
-
+    """A WebP no wider than one of `SIZES`, made once (at most two at a time, images.scaled_copy); the first one asked for
+    after a start makes the wall's copies of every picture in the background (warm_thumbnails)."""
     path = file_of(conn, uid)[0]
     size = SIZES[0] if size <= SIZES[0] else SIZES[-1]
-    target = folder() / ".thumbs" / f"{path.stem}_{size}.webp"
-    if not target.is_file():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            with Image.open(path) as img:
-                img = ImageOps.exif_transpose(img)
-                img.thumbnail((size, size * 4))
-                part = target.with_suffix(".part")
-                img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB").save(part, format="WEBP", quality=84)
-                part.replace(target)
-        except Exception:
-            return path
-    return target
+    warm_thumbnails(conn)
+    return images.scaled_copy(path, size, folder() / ".thumbs" / f"{path.stem}_{size}.webp", "webp", 84, tall=4) or path
+
+
+def warm_thumbnails(conn: sqlite3.Connection) -> None:
+    """The wall's copy (the smaller of SIZES) of every picture, made ahead once a start of the app, lowest priority
+    (István 2026-12-30: pictures loaded slowly on a first look)."""
+    if images.warmed("art-thumbnails"):
+        return
+    try:
+        rows = [(r[0] or r[1]) for r in conn.execute("SELECT preview, file FROM art_items WHERE deleted_at = '' ORDER BY added_at DESC")]
+    except sqlite3.Error:
+        return
+    root = folder()
+
+    def work():
+        for name in rows:
+            path = root / name
+            yield lambda path=path: path.is_file() and images.scaled_copy(path, SIZES[0], root / ".thumbs" / f"{path.stem}_{SIZES[0]}.webp", "webp", 84, tall=4)
+
+    images.warm("art-thumbnails", work)
 
 
 def sensitive_tag_names(conn: sqlite3.Connection) -> list[str]:

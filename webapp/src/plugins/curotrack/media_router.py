@@ -55,7 +55,7 @@ def decorate(conn, items: list[dict]) -> list[dict]:
         c["status_label"] = media.status_label(c.get("status") or "", kind.verb) if c.get("status") else ""
         c["overall"] = overall.get(c["uid"])
         c["stars"] = media.stars(c["overall"], scale)
-        c["cover"] = db.cover_url(c)
+        c["cover"] = db.cover_url(c, 300)
         c["display_authors"] = db.format_citation_authors(c.get("authors") or [])
     return items
 
@@ -433,11 +433,20 @@ def delete_annotation(uid: str, aid: str, section: int = Form(0), with_quote: st
 
 
 @router.get("/{uid}/cover")
-def cover_image(uid: str, conn=Depends(get_db)):
+def cover_image(request: Request, uid: str, size: int = 0, conn=Depends(get_db)):
+    """The cover as kept, or with `size` the small copy lists and grids show (made once, media_service.cover_image)."""
     path = db.cover_path(conn, uid)
     if path is None:
         raise HTTPException(404)
-    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": "private, max-age=31536000, immutable"})
+    headers = {"Cache-Control": "private, max-age=31536000, immutable"}
+    if size:
+        from . import media_service
+
+        found = media_service.cover_image(conn, uid, size, request.app.state.settings.photo_cache_dir / "media_covers")
+        if isinstance(found, bytes):
+            return Response(found, media_type="image/jpeg", headers=headers)
+        return FileResponse(found, media_type="image/jpeg" if found.suffix == ".jpg" else "image/webp", headers=headers)
+    return FileResponse(path, media_type="image/webp", headers=headers)
 
 
 @router.get("/{uid}/cover/modal")

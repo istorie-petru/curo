@@ -171,16 +171,25 @@
     if (t && t.has_cover) box.append(coverImg(t, size));
     return box;
   }
-  // A cover that did not come (the server busy, the connection dropped) is asked for once more before the icon stays.
+  // A cover that did not come (the server busy, restarting or being updated, the connection dropped) is asked for again, a
+  // little later each time, for about three minutes (István, 2026-12-30: covers stayed blank after a restart); the note shows
+  // meanwhile. When the server answers again, every cover still waiting is asked for at once.
+  const waitingCovers = new Set();
   function coverImg(t, size) {
     const img = h("img", { alt: "", loading: "lazy", decoding: "async", src: cover(t, size) });
-    let tries = 0;
+    let tries = 0, timer = 0;
+    img.addEventListener("load", () => { waitingCovers.delete(img); img.hidden = false; });
     img.addEventListener("error", () => {
-      if (tries++) { img.remove(); return; }
-      setTimeout(() => { if (img.isConnected) img.src = cover(t, size) + "&again=1"; }, 1500);
+      img.hidden = true;  // the box's note shows, never a broken picture
+      if (tries++ >= 7 || !img.isConnected && tries > 1) { waitingCovers.delete(img); return; }
+      waitingCovers.add(img);
+      img.again = () => { clearTimeout(timer); if (img.isConnected) img.src = cover(t, size) + "&again=" + tries; else waitingCovers.delete(img); };
+      timer = setTimeout(img.again, Math.min(1500 * 2 ** (tries - 1), 60000));
     });
     return img;
   }
+  const coversBack = () => { for (const img of [...waitingCovers]) img.again && img.again(); };
+  window.addEventListener("online", coversBack);
   // A mix's cover (István, 2026-12-12): four of its albums' covers in a grid; the Top mixes always, and a mix with fewer
   // than four albums that have a cover, get an abstract picture made from the mix's name: three palette colours blended
   // as soft shapes, one of four layouts, and the mix's icon. Classes only (no inline styles: CSP).
@@ -486,14 +495,14 @@
       await api.musicSetArtistPicture(form);
       await load();
       render();
-      toast("Picture saved");
+      toast("Picture saved", { level: "quiet" });
     }, "The picture could not be saved");
   };
   const removeArtistPicture = (name) => attempt(async () => {
     await api.musicSetArtistPicture({ name });
     await load();
     render();
-    toast("Picture removed");
+    toast("Picture removed", { level: "quiet" });
   }, "The picture could not be removed");
   const playlistTile = (p) => tile(link("playlist", p.uid), picture(p, tracksOf(p.tracks)), p.name, many(p.tracks.length, "song"));
   const newest = (list) => list.reduce((found, t) => (t.last_played > found ? t.last_played : found), "");
@@ -759,6 +768,9 @@
   P.on("change", () => { paint(); paintSide(); });
   P.on("state", paint);
   P.on("broken", () => toast("This song could not be played", { variant: "error" }));
+  let waitSaid = 0;  // said once a minute at most, while the server is away
+  P.on("waiting", () => { if (Date.now() - waitSaid > 60000) { waitSaid = Date.now(); toast("Waiting for the server, the song goes on when it's back"); } });
+  P.on("track", () => { waitSaid = 0; });
   const changed = () => P.changed();
 
   const all = (selector) => document.querySelectorAll(selector);
@@ -1230,11 +1242,14 @@
   // The copy kept from the last visit shows at once; the server's answer follows and is drawn only when it differs.
   // A failed first read is tried again, so the page never stays on "Loading".
   // Only a failed read is tried again; a fault while drawing is reported, not taken for one.
+  // A server that is restarting or being updated can take a minute or two: the read is tried again, a little later each time
+  // (at most every 15 seconds), until it answers; the kept copy shows meanwhile, or a calm line when there is none.
   const fresh = (tries) => load().then((changed) => {
+    if (tries) coversBack();  // the server is back: the covers that didn't come are asked for now
     try { if (!started) start(); else if (changed) render(); } catch (e) { console.error(e); }
   }, () => {
-    if (tries < 3) setTimeout(() => fresh(tries + 1), 1500 * (tries + 1));
-    else if (!started) view.replaceChildren(empty("Your music could not be loaded"));
+    if (!started && tries === 2) view.replaceChildren(empty("Waiting for the server…"));
+    setTimeout(() => fresh(tries + 1), Math.min(1500 * (tries + 1), 15000));
   });
   Promise.all([keptLibrary(), scriptsRan]).then(([kept]) => { if (kept && !started) { take(kept); start(); } }).finally(() => fresh(0));
 })();

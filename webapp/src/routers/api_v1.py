@@ -506,7 +506,7 @@ def recent_files(request: Request, limit: int = 50, conn=Depends(get_db), token=
 @router.get("/files/thumbnail", operation_id="fileThumbnail", **api_contract.binary("image/webp"))
 def file_thumbnail(request: Request, path: str, size: int = 256, conn=Depends(get_db), token=Depends(require("read:files"))):
     _log(conn, token, request)
-    data = _edit(api_files.thumbnail, conn, path, size)
+    data = _edit(api_files.thumbnail, conn, path, size, request.app.state.settings.photo_cache_dir / "file_thumbs")
     return Response(data, media_type="image/png" if data[:4] == b"\x89PNG" else "image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 

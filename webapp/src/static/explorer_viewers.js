@@ -2,7 +2,7 @@
    highlighting and line numbers, Markdown files in the note editor, a picture editor (rotate, flip, crop, resize) and a video player with its controls in
    the footer. Editor settings are kept per browser. */
 (function () {
-    const toast = (message, variant) => { cd.toast({ message, variant }); };
+    const toast = (message, variant, level) => { cd.toast({ message, variant, level }); };
     const footerOf = () => document.getElementById("modal-footer") || document;
     const dialogOf = () => document.getElementById("modal-dialog") || document;
 
@@ -64,7 +64,7 @@
             try {
                 await saveText(box.dataset.path, text);
                 saved = text;
-                toast("Saved");
+                toast("Saved", undefined, "quiet");
                 where();
             } catch (err) { toast(err.message, "error"); }
             saveBtn.disabled = false;
@@ -118,9 +118,9 @@
             clearTimeout(timer);
             if (busy) { again = true; return busy; }
             const text = current();
-            if (text === saved) { if (loud) toast("Saved"); return; }
+            if (text === saved) { if (loud) toast("Saved", undefined, "quiet"); return; }
             if (saveBtn) saveBtn.disabled = true;
-            busy = saveText(box.dataset.path, text).then(() => { saved = text; if (loud) toast("Saved"); })
+            busy = saveText(box.dataset.path, text).then(() => { saved = text; if (loud) toast("Saved", undefined, "quiet"); })
                 .catch((err) => toast(err.message, "error"))
                 .finally(() => { busy = null; if (saveBtn) saveBtn.disabled = false; mark(); if (again) { again = false; save(false); } });
             return busy;
@@ -303,7 +303,7 @@
             const response = await fetch("/explorer/files/save-image", { method: "POST", headers: { "X-Requested-With": "fetch" }, body: form });
             const data = await response.json().catch(() => ({}));
             if (!response.ok) { toast(data.error || "Not saved", "error"); return; }
-            toast(replace ? t("Picture saved") : t("Saved as %(name)s", { name: data.path.split("/").pop() }));
+            toast(replace ? t("Picture saved") : t("Saved as %(name)s", { name: data.path.split("/").pop() }), undefined, replace ? "quiet" : undefined);
             if (typeof explorerNavigate === "function" && document.getElementById("explorer")) explorerNavigate(window.location.href, false);
             else window.location.reload();
         }

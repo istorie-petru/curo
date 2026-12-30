@@ -96,3 +96,9 @@ def test_every_songs_row_cover_is_made_ahead_too(tmp_path, monkeypatch):
     assert all(music.cover_ready(s, n) for s in (song, other) for n in music.WARM_SIZES)
     monkeypatch.setattr(music, "cover", lambda path: (_ for _ in ()).throw(AssertionError("made again")))
     assert music.cover_scaled(other, 96) and music.cover_scaled(song, 300)
+
+
+def test_every_app_asks_for_a_cover_the_server_made_ahead():
+    """The phone asks 120 to 900, the desktop 512, the web's mix grid 150: all land on the sizes kept (2026-12-30)."""
+    assert [music.snap(n) for n in (0, 64, 96, 120, 150, 300, 301, 512, 700, 5000)] == [0, 96, 96, 300, 300, 300, 600, 600, 1200, 1200]
+    assert set(music.WARM_SIZES) <= set(music.SIZES)

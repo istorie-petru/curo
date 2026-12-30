@@ -4,6 +4,16 @@ All notable changes to this project are documented here, one entry per tagged re
 
 Every app shares one version, RELEASE.WEB plus a city: 6.5.5.0 Focșani is the sixth release and goes with Curodav web 5.5.0. The city's first letter follows the release number (1 = A), from `release-names.txt`. The releases before 6 were renamed in this scheme; their old numbers are in brackets.
 
+## [4.6.0.0] Delphi
+
+The phone apps for Curodesk 6.26.1230.1, 30 December 2026. They work with a Curodesk 6.26.1230 server or newer.
+
+Every app:
+
+- Kept pictures are found from a list kept in memory instead of looking through two folders for every cover, so covers
+  show sooner.
+- With a 6.26.1230.1 server, covers are made ahead in a few shared sizes, so the phone's asks find them ready.
+
 ## [3.6.0.0] Callatis
 
 The phone apps for Curodesk 6.26.1230, 30 December 2026. They need a Curodesk 6.26.1230 server, whose Art sorts keywords

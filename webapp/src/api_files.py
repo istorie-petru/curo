@@ -8,6 +8,8 @@ that sync keeps are read-only). Protected areas (Finance, Accounts, System) are 
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import os
 import shutil
 import sqlite3
@@ -442,15 +444,31 @@ def recent(conn: sqlite3.Connection, limit: int = 50) -> dict[str, Any]:
     return {"items": [_row(conn, rel, p) for _, rel, p in files[: max(1, min(limit, 200))]]}
 
 
-def thumbnail(conn: sqlite3.Connection, rel: str, size: int = 256) -> bytes:
-    """A JPEG (or PNG, when the picture has transparency) no larger than `size` on its longer side."""
+def thumbnail(conn: sqlite3.Connection, rel: str, size: int = 256, cache: Path | None = None) -> bytes:
+    """A JPEG (or PNG, when the picture has transparency) no larger than `size` on its longer side.
+    With `cache` it is made once and kept there, named after the file, its size and change time (2026-12-30: every thumbnail
+    was decoded again on each ask)."""
     path = file_path(conn, rel)
-    if path.suffix.lower().lstrip(".") not in IMAGE_EXTS or path.stat().st_size > 40 * 1024 * 1024:
+    stat = path.stat()
+    if path.suffix.lower().lstrip(".") not in IMAGE_EXTS or stat.st_size > 40 * 1024 * 1024:
         raise EditError("invalid", "No thumbnail for this file")
     size = max(64, min(size, 1024))
+    kept = None
+    if cache is not None:
+        key = hashlib.sha1(f"{path}|{stat.st_mtime_ns}|{stat.st_size}|{size}".encode()).hexdigest()
+        kept = Path(cache) / key[:2] / f"{key}.img"
+        with contextlib.suppress(OSError):
+            return kept.read_bytes()
     try:
         with images.open_oriented(path, size * 2) as img:
             images.fit(img, size)
-            return images.encode(img, "png" if images._has_alpha(img) else "jpeg", 80)
+            data = images.encode(img, "png" if images._has_alpha(img) else "jpeg", 80)
     except Exception:
         raise EditError("invalid", "This picture cannot be read") from None
+    if kept is not None:
+        with contextlib.suppress(OSError):
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            part = kept.with_name(f"{kept.name}.{os.getpid()}.part")
+            part.write_bytes(data)
+            part.replace(kept)
+    return data

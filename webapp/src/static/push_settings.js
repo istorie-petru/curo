@@ -41,7 +41,7 @@
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok) throw new Error(data.error || "Couldn't save the notification settings. Try again.");
-        cd.toast({ title: "Notification settings saved" });
+        cd.toast({ title: "Notification settings saved", level: "quiet" });
       } catch (err) {
         cd.toast({ message: err.message, variant: "error" });
       } finally {

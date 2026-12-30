@@ -104,3 +104,6 @@ cd-segmented .seg-btn{display:inline-flex; align-items:center; justify-content:c
 .cd-app-color[data-app="contacts"]{--app-c:#E0862A;} .cd-app-color[data-app="finance"]{--app-c:#2E8B57;} .cd-app-color[data-app="accounts"]{--app-c:#5A5F8C;}
 .cd-app-color[data-app="university"]{--app-c:#3D6FB0;} .cd-app-color[data-app="teaching"]{--app-c:#8A5A2B;}
 [data-narrowed-out]{display:none !important;}
+
+/* A picture asked for again (picture_retry.js): see-through meanwhile, so the box behind shows, never a broken picture. */
+img[data-pic-wait] { opacity: 0; }

@@ -80,16 +80,28 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
     private fun hash(text: String) = MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
     private fun name(url: String, size: Int) = hash(PictureKeys.identity(url)) + "-" + size
 
-    private fun copies(url: String): List<File> {
-        val prefix = hash(PictureKeys.identity(url)) + "-"
-        return listOf(kept, seen).flatMap { dir -> dir.listFiles { f -> f.name.startsWith(prefix) }?.toList().orEmpty() }
+    /**
+     * Which copies are here, by picture: the two folders are listed once, then kept up to date in memory. Before (2026-12-30),
+     * every cover shown listed both folders whole, thousands of files for each row of a long list, so covers came slowly.
+     */
+    private var index: HashMap<String, MutableSet<File>>? = null
+
+    @Synchronized private fun known(): HashMap<String, MutableSet<File>> = index ?: HashMap<String, MutableSet<File>>().also { made ->
+        for (dir in listOf(kept, seen)) dir.listFiles()?.forEach { f -> if (!f.name.endsWith(".part")) made.getOrPut(f.name.substringBeforeLast('-')) { HashSet() }.add(f) }
+        index = made
     }
+
+    @Synchronized private fun noted(file: File) { known().getOrPut(file.name.substringBeforeLast('-')) { HashSet() }.add(file) }
+
+    @Synchronized private fun dropped(file: File) { known()[file.name.substringBeforeLast('-')]?.remove(file) }
+
+    @Synchronized private fun copies(url: String): List<File> = known()[hash(PictureKeys.identity(url))]?.toList().orEmpty()
 
     private fun sizeOf(file: File) = file.name.substringAfterLast('-').toIntOrNull() ?: 0
 
     /** The copy to show for [url], or null; [strict] takes only one at least as big as asked. */
     fun find(url: String, strict: Boolean): File? {
-        val all = copies(url)
+        val all = copies(url).filter { it.exists() }
         val wanted = PictureKeys.size(url)
         val size = PictureKeys.pick(all.map(::sizeOf), wanted) ?: return null
         if (strict && !PictureKeys.enough(size, wanted)) return null
@@ -102,7 +114,7 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
             seen.mkdirs()
             val target = File(seen, name(url, PictureKeys.size(url)))
             if (target.exists() || File(kept, target.name).exists()) return
-            source.copyTo(File(target.path + ".part"), overwrite = true).renameTo(target)
+            if (source.copyTo(File(target.path + ".part"), overwrite = true).renameTo(target)) noted(target)
             trim()
         }
     }
@@ -112,7 +124,7 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
         if (added++ % 40 != 0) return
         val files = seen.listFiles()?.toList() ?: return
         var total = files.sumOf { it.length() }
-        for (f in files.sortedBy { it.lastModified() }) { if (total <= maxSeen) break; total -= f.length(); f.delete() }
+        for (f in files.sortedBy { it.lastModified() }) { if (total <= maxSeen) break; total -= f.length(); if (f.delete()) dropped(f) }
     }
 
     /**
@@ -125,14 +137,14 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
         if (mine.any { PictureKeys.enough(sizeOf(it), wanted) }) return@withContext true
         kept.mkdirs()
         val target = File(kept, name(url, wanted))
-        File(seen, target.name).takeIf { it.exists() }?.let { if (it.renameTo(target)) return@withContext true }
+        File(seen, target.name).takeIf { it.exists() }?.let { if (it.renameTo(target)) { dropped(it); noted(target); return@withContext true } }
         runCatching {
             keepClient.newCall(Request.Builder().url(url).header("Authorization", authorization).build()).execute().use { response ->
                 val type = response.header("Content-Type").orEmpty()
                 if (!response.isSuccessful || !type.startsWith("image/")) return@runCatching false
                 val part = File(target.path + ".part")
                 response.body?.byteStream()?.use { input -> part.outputStream().use { input.copyTo(it) } } ?: return@runCatching false
-                part.renameTo(target)
+                part.renameTo(target).also { if (it) noted(target) }
             }
         }.getOrDefault(false)
     }
@@ -143,7 +155,7 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
     /** Lets go of the kept copy of [url] (the saved thing was removed); it may still stay among the seen ones a while. */
     fun release(url: String) {
         val prefix = hash(PictureKeys.identity(url)) + "-"
-        kept.listFiles { f -> f.name.startsWith(prefix) }?.forEach { f -> seen.mkdirs(); if (!f.renameTo(File(seen, f.name))) f.delete() }
+        kept.listFiles { f -> f.name.startsWith(prefix) }?.forEach { f -> seen.mkdirs(); moveToSeen(f) }
     }
 
     /**
@@ -155,12 +167,18 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
         var gone = 0
         kept.listFiles()?.forEach { f ->
             if (f.name.endsWith(".part") || f.name.substringBeforeLast('-') in wanted) return@forEach
-            seen.mkdirs(); if (!f.renameTo(File(seen, f.name))) f.delete(); gone++
+            seen.mkdirs(); moveToSeen(f); gone++
         }
         return gone
     }
 
-    fun clear() { root.deleteRecursively() }
+    private fun moveToSeen(f: File) {
+        val to = File(seen, f.name)
+        dropped(f)
+        if (f.renameTo(to)) noted(to) else f.delete()
+    }
+
+    @Synchronized fun clear() { root.deleteRecursively(); index = null }
 
     private companion object {
         /** Kept pictures are fetched only from the app's own server, with no redirects anywhere else. */

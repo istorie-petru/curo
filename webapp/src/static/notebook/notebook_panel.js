@@ -19,6 +19,6 @@
     if (!document.body.classList.contains("nb-raw")) chain = chain.focus(null, { scrollIntoView: false });  // so Ctrl+Z takes it back
     chain.insertContentAt(at, { type: "blockquote", content: content }).run();
     if (window.notebookMarkdownView && window.notebookMarkdownView.resync) window.notebookMarkdownView.resync();
-    cd.toast({ message: "Quote added to the note" });
+    cd.toast({ message: "Quote added to the note", level: "quiet" });
   });
 })();

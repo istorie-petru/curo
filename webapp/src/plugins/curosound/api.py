@@ -131,7 +131,7 @@ def artist_picture(request: Request, name: str = "", size: int = 0, conn=Depends
     """An artist's own picture, as the web keeps it, scaled to fit `size` pixels when one is given; 404 when they have none."""
     from . import care as music_care
 
-    name = music_latin.original(conn, name)
+    name, size = music_latin.original(conn, name), music.snap(size)
     etag = music_care.artist_picture_etag(name, size)
     headers = {"Cache-Control": _picture_cache(request), **({"ETag": etag} if etag else {})}
     if etag and request.headers.get("if-none-match") == etag:
@@ -169,7 +169,7 @@ def _cover_answer(conn, path, size: int):
 
 @router.get("/tracks/{track_id}/cover", operation_id="musicCover", **api_contract.binary("image/jpeg", page=True))
 async def cover(request: Request, track_id: PictureTrack, size: int = 0, conn=Depends(_ready_picture), token=ReadPicture):
-    path = _file(conn, track_id)[1]
+    path, size = _file(conn, track_id)[1], music.snap(size)
     etag = music.cover_etag(path, size)
     headers = {"Cache-Control": _picture_cache(request), **({"ETag": etag} if etag else {})}
     if etag and request.headers.get("if-none-match") == etag:  # the phone or page has it: nothing read or scaled

@@ -69,7 +69,7 @@
         try {
             const data = await send("/explorer/books/apply", { changes });
             paintRows(data.rows);
-            toast("Undone");
+            toast("Undone", undefined, { level: "quiet" });
         } catch (err) { undoStack.push(changes); paintUndo(); toast(err.message, "error"); }
     }
 

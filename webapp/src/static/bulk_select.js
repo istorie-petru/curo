@@ -172,7 +172,7 @@
               body: JSON.stringify({ uids }),
             });
             if (!resp.ok) throw new Error("bulk delete failed");
-            cd.toast({ title: "Deleted", message: `${uids.length} ${label}${uids.length === 1 ? "" : "s"}` });
+            cd.toast({ title: "Deleted", message: `${uids.length} ${label}${uids.length === 1 ? "" : "s"}`, level: "quiet" });
             const claimed =
               cfg.changeType && window.ccApi && window.ccApi.dispatchChange
                 ? window.ccApi.dispatchChange({ type: cfg.changeType, action: "delete" })

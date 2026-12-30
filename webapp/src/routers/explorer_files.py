@@ -237,14 +237,14 @@ def bin_purge(trash_id: str, request: Request, conn=Depends(get_db)):
 
 
 @router.get("/thumbnail")
-def thumbnail(path: str = "", size: int = 256, conn=Depends(get_db)):
+def thumbnail(request: Request, path: str = "", size: int = 256, conn=Depends(get_db)):
     from fastapi.responses import Response
 
     from .. import api_files
     from ..api_write import EditError
 
     try:
-        data = api_files.thumbnail(conn, path, size)
+        data = api_files.thumbnail(conn, path, size, request.app.state.settings.photo_cache_dir / "file_thumbs")
     except (EditError, OSError):
         raise HTTPException(404) from None
     return Response(data, media_type="image/png" if data.startswith(b"\x89PNG") else "image/jpeg", headers={"Cache-Control": "private, max-age=3600"})

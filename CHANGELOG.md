@@ -8,6 +8,42 @@ Curo counts its own versions from 6, as MAJOR.YY.MMDD (Curo 6, 28 December 2026,
 day adds .1). Every change from Curodav to Curo, with how it was and why it changed, is in
 [docs/decisions.md](docs/decisions.md). The entries below, up to 5.9.1, are Curodav's, kept for the record.
 
+## [6.26.1230.1] Faster covers, quieter toasts
+
+The same day's second release: covers load faster everywhere, Music on the desktop is tidied up, and toasts keep quiet
+about things that simply worked.
+
+## Covers, in every app
+
+- Covers come in four sizes (96, 300, 600 and 1200 pixels), so the web, the phone and the desktop share the copies made.
+- Tracker covers and Art's wall pictures are made ahead after each start, at the lowest priority.
+- Tracker lists ask for a small cover instead of the whole one, and file thumbnails are kept instead of made every time.
+- A picture that fails while the server restarts is asked for again for a few minutes.
+- The phone apps find their kept pictures faster (Android 4.6.0.0 Delphi).
+
+## Toasts
+
+- Plain confirmations such as Saved, Moved or Deleted go quietly to the bell. Errors, Undo, progress and copies stay in the
+  corner.
+- Library care's "Nothing was sure enough to write" goes to the bell too, and the end of a run shows only on the page that
+  started it.
+
+## Music on the desktop
+
+- Every song once: songs left behind by a moved music folder are removed.
+- Covers stay: they are kept as small pictures, come from Curodesk for songs that only stream, and no longer blink.
+- Mixes, Liked Songs and playlists wear the same pictures as on the web; artists are round, everything else has rounded corners.
+- Playlists: edit the name and description, choose a picture, sort, remove duplicates, delete with Undo, move songs to the
+  top or bottom.
+- Artists: choose or remove their picture, shared with the web and the phone.
+- After a server restart, covers, the library and the song playing come back by themselves; a play the server refuses no
+  longer blocks the others.
+
+## Tracker
+
+- An entry page in a narrow window no longer squeezes its details one word a line.
+- A Browse result page shows the entry as the entry page does, instead of one huge cover.
+
 ## [6.26.1230] Art collections, Tracker imports
 
 A day after Curodesk: Art sorts its keywords into groups and collections, Tracker imports whole lists through the connector,

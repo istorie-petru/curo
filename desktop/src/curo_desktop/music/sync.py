@@ -183,7 +183,7 @@ def save_playlists(items: list[dict[str, Any]]) -> None:
     playlists_file().write_text(json.dumps(items))
 
 
-def change_playlist(uid: str, tracks: list[str] | None = None, name: str | None = None) -> None:
+def change_playlist(uid: str, tracks: list[str] | None = None, name: str | None = None, description: str | None = None) -> None:
     """Changed here at once (the sidebar and its page show it), sent with the next flush."""
     items = playlists()
     for p in items:
@@ -192,10 +192,50 @@ def change_playlist(uid: str, tracks: list[str] | None = None, name: str | None 
                 p["tracks"] = tracks
             if name is not None:
                 p["name"] = name
-            body = {k: v for k, v in (("tracks", p["tracks"] if tracks is not None else None), ("name", name)) if v is not None}
+            if description is not None:
+                p["description"] = description
+            body = {k: v for k, v in (("tracks", p["tracks"] if tracks is not None else None), ("name", name),
+                                      ("description", description)) if v is not None}
             add("playlist", uid=uid, **body)
             break
     save_playlists(items)
+
+
+def note_picture(uid: str, stamp: str) -> None:
+    """A playlist's picture was sent from here: shown at once, and the server's answer is asked for again."""
+    items = playlists()
+    for p in items:
+        if p["uid"] == uid:
+            p["picture"] = stamp
+    save_playlists(items)
+    add("refresh", uid=uid)  # the playlist stays as it is here until the server has the picture
+
+
+def delete_playlist(uid: str) -> dict[str, Any] | None:
+    """Takes the playlist away here at once and sends it to the server's bin (where it can be restored). Answers the
+    playlist as it was, so Undo can make it again."""
+    items = playlists()
+    gone = next((p for p in items if p["uid"] == uid and not p.get("curodav")), None)
+    if gone is None:
+        return None
+    save_playlists([p for p in items if p["uid"] != uid])
+    add("delete_playlist", uid=uid)
+    return gone
+
+
+def restore_playlist(p: dict[str, Any]) -> None:
+    """Undo of a delete: the playlist back as it was (the server takes it out of its bin)."""
+    items = playlists()
+    if any(x["uid"] == p["uid"] for x in items):
+        return
+    items.append(p)
+    save_playlists(items)
+    waiting = _load()
+    if waiting and waiting[-1].get("op") == "delete_playlist" and waiting[-1].get("uid") == p["uid"]:
+        with _lock:  # not sent yet: it simply never goes
+            _save(_load()[:-1])
+        return
+    add("restore_playlist", uid=p["uid"])
 
 
 def new_playlist(name: str, tracks: list[str]) -> str:
@@ -209,6 +249,8 @@ def new_playlist(name: str, tracks: list[str]) -> str:
 
 def flush(api) -> int:
     """Sends what waits, in order; stops at the first thing the server can't take now (offline) and keeps the rest."""
+    from ..api import ApiError, AuthError
+
     with _lock:
         items = _load()
     sent = 0
@@ -216,9 +258,15 @@ def flush(api) -> int:
     rest = [i for i in items if i["op"] != "play"]
     try:
         if plays:
-            api.plays(body={"plays": [{k: (_aware(v) if k == "at" and v else v) for k, v in p.items() if k != "op"}
-                                      for p in plays[:1000]]})
-            sent += len(plays[:1000])
+            batch = plays[:1000]
+            try:
+                api.plays(body={"plays": [{k: (_aware(v) if k == "at" and v else v) for k, v in p.items() if k != "op"}
+                                          for p in batch]})
+            except ApiError as exc:  # plays the server turns down are set aside, so they never hold back what waits after them
+                if isinstance(exc, AuthError) or exc.status >= 500:
+                    raise
+                _refuse({"op": "play", "path": f"{len(batch)} plays"}, str(exc))
+            sent += len(batch)
             plays = plays[1000:]
         while rest:
             i = rest[0]
@@ -227,7 +275,12 @@ def flush(api) -> int:
             elif i["op"] == "new_playlist":
                 api.new_playlist(body={"uid": i["uid"], "name": i["name"], "tracks": i["tracks"]})
             elif i["op"] == "playlist":
-                api.change_playlist(i["uid"], body={k: v for k, v in i.items() if k in ("tracks", "name")})
+                api.change_playlist(i["uid"], body={k: v for k, v in i.items() if k in ("tracks", "name", "description")})
+            elif i["op"] in ("delete_playlist", "restore_playlist"):
+                _gone_ok(lambda: api.delete_playlist(i["uid"]) if i["op"] == "delete_playlist"
+                         else api.t.request("POST", f"/api/v1/media/music/playlists/{i['uid']}/restore", {}))
+            elif i["op"] == "refresh":
+                pass  # only asks the service to take the server's answer again (a picture was sent from Sound)
             elif i["op"] == "song":
                 _send_song(api, i)
             rest.pop(0)
@@ -237,6 +290,19 @@ def flush(api) -> int:
             now = _load()
             _save(plays + rest + now[len(items):])
     return sent
+
+
+def _gone_ok(call) -> None:
+    """A playlist the server no longer has (already deleted, or never sent) is nothing to wait for."""
+    from ..api import ApiError, AuthError
+
+    try:
+        call()
+    except AuthError:
+        raise
+    except ApiError as exc:
+        if exc.status not in (404, 409, 422):
+            raise
 
 
 SONG_EDITS = ("title", "artists", "album", "albumartist", "tracknumber", "discnumber", "date", "genre", "releasecountry", "language",
@@ -328,7 +394,8 @@ def pull(api, every: float = 300) -> bool:
     if not isinstance(songs, dict) or not isinstance(lists, dict):
         return False
     slim = {"songs": [_slim(t) for t in songs.get("items") or [] if isinstance(t, dict) and t.get("path")],
-            "playlists": lists.get("items") or [], "mixes": lists.get("collections") or []}
+            "playlists": lists.get("items") or [], "mixes": lists.get("collections") or [],
+            "artist_pictures": songs.get("artist_pictures") or {}}  # artists with their own picture, by its time
     text = json.dumps(slim, ensure_ascii=False, sort_keys=True)
     f = server_file()
     try:
@@ -354,6 +421,31 @@ def _slim(t: dict[str, Any]) -> dict[str, Any]:
     if latin:
         out["latin"], out["id"] = latin, t.get("id")
     return out
+
+
+_pictures: list = []
+
+
+def artist_pictures() -> dict[str, int]:
+    """The artists that have their own picture on Curo, each with the picture's time (it changes when the picture does)."""
+    try:
+        st = server_file().stat()
+    except OSError:
+        return {}
+    mark = (st.st_mtime_ns, st.st_size)
+    if _pictures and _pictures[0] == mark:
+        return _pictures[1]
+    try:
+        got = json.loads(server_file().read_text(encoding="utf-8")).get("artist_pictures") or {}
+    except (OSError, ValueError, AttributeError):
+        got = {}
+    _pictures[:] = [mark, got if isinstance(got, dict) else {}]
+    return _pictures[1]
+
+
+def pull_soon() -> None:
+    """The next pull asks at once (something was sent that changes what the server answers)."""
+    _pulled[0] = 0.0
 
 
 def latin_dir() -> Path:
@@ -423,6 +515,13 @@ def mixes() -> list[dict[str, Any]]:
         return []
 
 
+def _text(f: Path) -> str:
+    try:
+        return f.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
 def read_curodav(lib, root: Path | None) -> bool:
     """Folds Curo's kept answer into the library: details, likes, playlists and mixes. Answers whether there was one.
     What waits in the outbox wins over it, the server not having it yet. With another folder picked, its playlists and
@@ -442,6 +541,7 @@ def read_curodav(lib, root: Path | None) -> bool:
     except (OSError, ValueError):
         return False
     root = Path(root)
+    before = (lib.signature() if hasattr(lib, "signature") else None, _text(playlists_file()), _text(mixes_file()))
     lib.name_paths(root)
     waiting = _load()
     songs = [t for t in got.get("songs") or [] if isinstance(t, dict) and t.get("path")]
@@ -456,14 +556,15 @@ def read_curodav(lib, root: Path | None) -> bool:
             if i["op"] == "favourite":
                 (liked.add if i["on"] else liked.discard)(i["path"])
         lib.set_likes(root, liked)
-        sent = {i.get("uid") for i in waiting if i["op"] in ("new_playlist", "playlist")}
+        sent = {i.get("uid") for i in waiting if i["op"] in ("new_playlist", "playlist", "delete_playlist", "restore_playlist", "refresh")}
         here = {p["uid"]: p for p in playlists()}
         save_playlists([p for p in got.get("playlists") or [] if p.get("uid") not in sent] + [here[u] for u in here if u in sent])
     else:  # the server's playlists, beside the ones made for this folder
         server_lists = paths.data_dir() / "sound-playlists.json"
         server_lists.write_text(json.dumps(got.get("playlists") or []))
     mixes_file().write_text(json.dumps(got.get("mixes") or []))
-    if hasattr(lib, "bump"):
-        lib.bump()
+    after = (lib.signature() if hasattr(lib, "signature") else None, _text(playlists_file()), _text(mixes_file()))
+    if hasattr(lib, "bump") and (after != before or after[0] is None):
+        lib.bump()  # only when something shown changed: pages aren't made again (and covers don't flicker) for nothing
     _read_marks[id(lib)] = (str(root), st.st_mtime_ns, st.st_size, pending(), local_mode(), getattr(lib, "gen", 0), _latin_on())
     return True

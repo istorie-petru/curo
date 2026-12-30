@@ -214,7 +214,7 @@ def test_covers_are_kept_large_and_served_sharp_for_the_item_page(app_client):
         small = media_service.cover_image(conn, uid, 360)
         big = media_service.cover_image(conn, uid, 720)
         with Image.open(io.BytesIO(small)) as a, Image.open(io.BytesIO(big)) as b:
-            assert max(a.size) == 360 and max(b.size) == 720
+            assert max(a.size) == 600 and max(b.size) == 1200  # sizes snap to images.SIZES, so every app finds the same copies
         assert media_service.cover_image(conn, uid, 0) == db.cover_path(conn, uid)  # the item page: the cover as kept
 
 
@@ -371,3 +371,23 @@ def test_myanimelist_partial_dates_go_both_ways():
 
     assert [mx._mal_date(x) for x in ("2024", "2024-05", "2024-05-02", "")] == ["2024-00-00", "2024-05-00", "2024-05-02", "0000-00-00"]
     assert [mx._date(x) for x in ("2024-00-00", "2024-05-00", "2024-05-02", "0000-00-00", "2024-00-05")] == ["2024", "2024-05", "2024-05-02", "", ""]
+
+
+def test_cover_copies_snap_to_a_few_sizes_are_kept_once_and_made_ahead(app_client, tmp_path):
+    """2026-12-30 (István: "covers load slow"): 160, 200 and 240 are one copy, kept in the cache; the first cover asked for
+    makes every cover's grid copies in the background."""
+    from src import images
+
+    kept = media_metadata.to_webp(_png(900, 1350))
+    cache = tmp_path / "covers"
+    with _conn(app_client) as conn:
+        one, two = _add(conn, type="book", title="One"), _add(conn, type="book", title="Two")
+        db.set_cover(conn, one, kept, "custom")
+        db.set_cover(conn, two, kept, "custom")
+        images._warmed.discard("tracker-covers")
+        first = media_service.cover_image(conn, one, 160, cache)
+        assert media_service.cover_image(conn, one, 240, cache) == first and first.parent == cache  # one copy, read from disk
+        for thread in [t for t in __import__("threading").enumerate() if t.name == "warm-tracker-covers"]:
+            thread.join(10)
+        assert len(list(cache.glob("*_300q82_*.jpg"))) == 2 and len(list(cache.glob("*_600q90_*.jpg"))) == 2
+    assert images.snap(0) == 0 and images.snap(80) == 96 and images.snap(361) == 600 and images.snap(5000) == 1200

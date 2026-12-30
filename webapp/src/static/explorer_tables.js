@@ -206,7 +206,7 @@
 
     /* The windows ------------------------------------------------------------------------------------------------------ */
     const t = (text, vars) => (typeof root.t === "function" ? root.t(text, vars) : text);
-    const toast = (message, variant) => { root.cd.toast({ message, variant }); };
+    const toast = (message, variant, level) => { root.cd.toast({ message, variant, level }); };
     const footerOf = () => document.getElementById("modal-footer") || document;
     const el = (tag, attrs, ...kids) => {
         const node = document.createElement(tag);
@@ -238,7 +238,7 @@
             if (!button || button.disabled || box.hasAttribute("data-readonly")) return;
             button.disabled = true;
             const text = serialize();
-            try { await saveText(box.dataset.path, text); saved = text; toast(t("Saved")); }
+            try { await saveText(box.dataset.path, text); saved = text; toast(t("Saved"), undefined, "quiet"); }
             catch (err) { toast(err.message, "error"); }
             button.disabled = false;
             mark();

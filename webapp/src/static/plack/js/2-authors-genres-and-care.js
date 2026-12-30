@@ -37,7 +37,7 @@
       img.addEventListener("error", () => img.replaceWith(h("span", {}, initials(name))));
       box.append(img);
     } else if (best) {
-      const img = h("img", { src: `/api/v1/media/items/${encodeURIComponent(best.uid)}/cover?size=160&v=${encodeURIComponent(best.cover)}`, alt: "", loading: "lazy", decoding: "async" });
+      const img = h("img", { src: `/api/v1/media/items/${encodeURIComponent(best.uid)}/cover?size=300&v=${encodeURIComponent(best.cover)}`, alt: "", loading: "lazy", decoding: "async" });
       img.addEventListener("error", () => img.replaceWith(h("span", {}, initials(name))));
       box.append(img);
     } else box.append(h("span", {}, initials(name)));
@@ -114,7 +114,7 @@
   const CARE_NAMES = { "": "Review", missing: "Missing details", authors: "Authors", duplicates: "Duplicates", files: "Book files", history: "History" };
   const CARE_OPS = { missing: "mediaCareMissing", authors: "mediaCareAuthors", duplicates: "mediaCareDuplicates", files: "mediaCareFiles", history: "mediaCareHistory" };
   const careKept = new Map();
-  let careJob = null, careFollowing = false;
+  let careJob = null, careFollowing = false, careAskedHere = false;  // careAskedHere: this page started the run it follows
   const careContext = document.querySelector("[data-plk-context]");
   // Kept on this device too (István 2026-12-21: local refresh, fast, caching): a list shows at once as it was last time, the
   // server's answer replaces it quietly when it differs, and a decision changes the row in place.
@@ -196,6 +196,7 @@
       { confirmLabel: whole ? t("Tidy") : t("Look up") });
     if (!ok) return;
     try { careJob = await call("mediaCareRun", undefined, whole ? {} : { uids }); } catch (e) { failed(); return; }
+    careAskedHere = true;
     careFollow();
     if (route().name === "care") render();
   }
@@ -209,12 +210,17 @@
         await new Promise((resolve) => setTimeout(resolve, 1500));
         careJob = await call("mediaCareJob").catch(() => careJob);
       }
-      if (careJob.message && careJob.total !== undefined && careFollowing === true && careJob.name) {
+      // The end of a run is told only to the page that asked for it (István 2026-12-30: "Nothing was sure enough to write"
+      // came on pages where he had asked for nothing; a run started by the connector, an import or another tab ends in the bell's
+      // Processes). Even then it comes to the corner only when it wrote something or something waits; else it is quiet.
+      if (careAskedHere && careJob.message && careJob.total !== undefined && careFollowing === true && careJob.name) {
         const history = await call("mediaCareHistory").catch(() => ({ items: [] }));
         const last = history.items.find((c) => !c.undone_at && !c.undoes);
-        undoToast(careJob.message, last && last.summary.startsWith("Library tidied") ? last.uid : "");
+        const change = last && last.summary.startsWith("Library tidied") && !last.summary.endsWith("nothing written") ? last.uid : "";
+        if (change || /Review|skipped|stopped/.test(careJob.message)) undoToast(careJob.message, change);
+        else cd.toast(careJob.message, { level: "quiet" });
       }
-    } finally { careFollowing = false; }
+    } finally { careFollowing = false; careAskedHere = false; }
     if (route().name === "care") again();
   }
   // While the run goes: one thin line under the header with its count and Stop (the bell has it too).
@@ -231,7 +237,7 @@
   }
 
   // ---- Review: figures, the proposals with their own Skip and Apply, and what else is worth a look
-  const coverSrc = (uid) => { const i = lib.items.find((x) => x.uid === uid); return i && i.cover ? `/api/v1/media/items/${encodeURIComponent(uid)}/cover?size=240&v=${encodeURIComponent(i.cover)}` : ""; };
+  const coverSrc = (uid) => { const i = lib.items.find((x) => x.uid === uid); return i && i.cover ? `/api/v1/media/items/${encodeURIComponent(uid)}/cover?size=300&v=${encodeURIComponent(i.cover)}` : ""; };
   const sourceCover = (url) => (url ? "/api/v1/media/browse/cover?u=" + encodeURIComponent(url) : "");
   const FIELD = { authors: "Authors", year: "Year", publisher: "Publisher", isbn: "ISBN", summary: "Description", genres: "Genres", cover_url: "Cover" };
   const quote = (s) => "“" + s + "”";
@@ -244,12 +250,12 @@
       const use = got.title && fold(got.title) !== fold(title || "")
         ? h("button", { type: "button", class: "btn btn-sm ghost", onclick: async (e) => {
           e.currentTarget.disabled = true;
-          try { await call("mediaDetails", { uid }, { title: got.title }); cd.toast(t("Title changed to %(a)s", { a: quote(got.title) })); load(); } catch (err) { failed(); }
+          try { await call("mediaDetails", { uid }, { title: got.title }); cd.toast(t("Title changed to %(a)s", { a: quote(got.title) }), { level: "quiet" }); load(); } catch (err) { failed(); }
         } }, t("Use %(a)s as the title", { a: quote(got.title) })) : null;
       const author = !hasAuthors && got.authors.length
         ? h("button", { type: "button", class: "btn btn-sm ghost", onclick: async (e) => {
           e.currentTarget.disabled = true;
-          try { await call("mediaDetails", { uid }, { authors: got.authors }); cd.toast(t("Author set to %(a)s", { a: got.authors.join(", ") })); load(); } catch (err) { failed(); }
+          try { await call("mediaDetails", { uid }, { authors: got.authors }); cd.toast(t("Author set to %(a)s", { a: got.authors.join(", ") }), { level: "quiet" }); load(); } catch (err) { failed(); }
         } }, t("Use %(a)s as the author", { a: got.authors.join(", ") })) : null;
       box.replaceChildren(...[h("div", { class: "cr-words-head" }, h("span", {}, got.read_from === "ocr" ? t("From the book (its OCR copy)") : t("From the book")), h("span", { class: "spacer" }), use, author),
         got.words ? h("p", { class: "cr-words" }, got.words + "…") : null].filter(Boolean));
@@ -284,7 +290,7 @@
           const ok = await cd.confirm(t("Delete the other entries? Their files go to the Bin, where you can put them back."), { confirmLabel: t("Keep it, delete the others"), danger: true });
           if (!ok) throw new Error(t("Nothing was deleted"));
           const got = await call("mediaCareMergeDoubles", undefined, { keep, others: p.entries.map((e) => e.uid).filter((u) => u !== keep) });
-          cd.toast(tn("%(num)s double merged into the one kept", "%(num)s doubles merged into the one kept", got.merged));
+          cd.toast(tn("%(num)s double merged into the one kept", "%(num)s doubles merged into the one kept", got.merged), { level: "quiet" });
         },
         skip, skipLabel: t("Not doubles") };
     }
@@ -416,7 +422,7 @@
     if (section === "files") return careFiles(items, none);
     if (!items.length) return none(t("Nothing changed here in the last week."));
     return [h("div", { class: "card plk-proposals" }, items.map((c) => h("div", { class: "settings-field-row plk-hist" }, h("span", { class: "settings-field-label" }, c.summary, h("span", { class: "settings-field-hint" }, day(c.at) + (c.undone_at ? " · " + t("Undone") : ""))), h("span", { class: "spacer" }),
-      !c.undone_at && !c.undoes ? h("button", { type: "button", class: "btn btn-sm", onclick: () => undoCare(c.uid, () => cd.toast(t("Undone"))) }, icon("rotate-ccw"), t("Undo")) : null)))];
+      !c.undone_at && !c.undoes ? h("button", { type: "button", class: "btn btn-sm", onclick: () => undoCare(c.uid, () => cd.toast(t("Undone"), { level: "quiet" })) }, icon("rotate-ccw"), t("Undo")) : null)))];
   }
 
   // ---- Curotrack's own settings (plan step 8), rows as in Curo's Settings: the genre list, the rating scale, the lookup sources ----
@@ -727,7 +733,9 @@
     like.replaceChildren(...moreLikeThis(item, detail));
   }
   // The cover is as tall as what stands beside it (István 2026-12-23): the right column sets the height, the cover keeps 2:3.
-  // On a narrow page only the lead stands beside it (István 2026-12-27), so the lead sets the height there.
+  // On a narrow page only the lead stands beside it (István 2026-12-27), so the lead sets the height there. Narrow is the
+  // entry's own width (the CSS container query, 719px), not the window's.
+  const NARROW_ENTRY = 720;
   let coverFit = null;
   function fitCover(box) {
     if (coverFit) coverFit.disconnect();
@@ -735,24 +743,28 @@
     if (!left || !right || !window.ResizeObserver) return;
     coverFit = new ResizeObserver(() => {
       if (!left.isConnected) { coverFit.disconnect(); return; }
-      const art = left.querySelector(".plk-cover");
-      if (window.matchMedia("(max-width:900px)").matches) {
+      const art = left.querySelector(".plk-cover"), grid = left.parentElement;
+      if (box.clientWidth < NARROW_ENTRY) {
         if (!lead) { left.style.width = ""; if (art) art.style.height = ""; return; }
         // As tall as the lead and 2:3 wide, at most two fifths of the page so the title keeps its room (past that the
         // picture is trimmed). A width change under 2px is left, so the lead, narrower as the cover grows, does not swing.
-        const tall = lead.offsetHeight, grid = left.parentElement;
+        const tall = lead.offsetHeight;
         const want = Math.round(Math.min(grid.clientWidth * 0.4, Math.max(72, tall * 2 / 3)));
         if (Math.abs((parseFloat(left.style.width) || 0) - want) >= 2) left.style.width = want + "px";
         if (art) art.style.height = Math.max(108, tall) + "px";
         return;
       }
-      // The cover's foot meets the column's foot exactly; past 420px wide the picture is trimmed at its sides, not shrunk.
-      const tall = right.offsetHeight;
-      left.style.width = Math.round(Math.min(420, Math.max(160, tall * 2 / 3))) + "px";
-      if (art) art.style.height = Math.max(240, tall) + "px";
+      // The cover's foot meets the column's foot; past 420px wide the picture is trimmed at its sides, not shrunk. The cover
+      // never takes more than 38% of the row (2026-12-30): a wider cover made the column narrower, so taller, so the cover
+      // wider again, until the details stood one word a line. Held there, it stops at 2:3 plus a fifth instead of the foot.
+      const tall = right.offsetHeight, most = Math.min(420, grid.clientWidth * 0.38);
+      const wide = Math.round(Math.min(most, Math.max(160, tall * 2 / 3)));
+      if (Math.abs((parseFloat(left.style.width) || 0) - wide) >= 2) left.style.width = wide + "px";
+      if (art) art.style.height = Math.round(Math.max(240, Math.min(tall, wide * 1.8))) + "px";
     });
     coverFit.observe(right);
     if (lead) coverFit.observe(lead);
+    coverFit.observe(box);
   }
   // Related (István 2026-12-23): the same series first, then the same authors, then shared keywords, from this part of the
   // library; when it holds too few, the sources are asked for the series and the first author.
@@ -825,17 +837,27 @@
     const add = h("button", { type: "button", class: "btn primary", onclick: () => addFound(found, kind, status) }, icon("plus"), t("Add"));
     const source = found.url ? h("a", { class: "btn", href: found.url, target: "_blank", rel: "noopener noreferrer" },
       SOURCE_NAMES[found.provider] || found.provider || t("Open"), icon("external-link")) : null;
-    const rows = cd("inspector").make();
-    if (found.genres && found.genres.length) rows.add({ key: "genres", label: t("Genres"), value: found.genres.join(", ") });
-    if (found.total) rows.add({ key: "total", label: kind === "manga" ? t("Chapters") : t("Episodes"), value: String(found.total) });
-    if (found.publisher) rows.add({ key: "publisher", label: t("Publisher"), value: found.publisher });
+    // Shaped like an entry's page (2026-12-30): the cover on the left, the lead (title, byline, Add) and below it the
+    // description and the details on soft grey rows; on a narrow page the cover stands beside the lead.
+    const facts = [];
+    if (found.genres && found.genres.length) facts.push([t("Genres"), found.genres.join(", ")]);
+    if (found.total) facts.push([kind === "manga" ? t("Chapters") : t("Episodes"), String(found.total)]);
+    if (found.publisher) facts.push([t("Publisher"), found.publisher]);
+    if (found.year) facts.push([t("Year"), String(found.year)]);
+    const summary = String(found.summary || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\n{3,}/g, "\n\n").trim();
     const box = h("div", { class: "plk-entry" },
-      h("div", { class: "plk-entry-head" },
-        h("div", { class: "plk-entry-top" }, h("span", { class: "plk-cover-btn plk-found-cover" }, foundCover(found)),
-          h("div", { class: "plk-entry-heading" }, h("h1", {}, found.title), h("span", { class: "plk-entry-byline" }, byline),
-            h("div", { class: "plk-entry-actions" }, add, statusBtn, source)))),
-      h("div", { class: "plk-entry-body" }, h("div", { class: "plk-entry-main" }, found.summary ? h("p", { class: "plk-entry-text" }, found.summary.replace(/\n{3,}/g, "\n\n").trim()) : h("p", { class: "plk-note" }, t("The source gives no description."))),
-        h("aside", { class: "plk-entry-side" }, rows.childElementCount ? h("div", { class: "plk-facts-head" }, h("h2", {}, t("Details"))) : null, rows)));
+      h("div", { class: "plk-entry-grid" },
+        h("div", { class: "plk-entry-left" }, h("span", { class: "plk-cover-btn plk-found-cover" }, foundCover(found))),
+        h("div", { class: "plk-entry-right" },
+          h("div", { class: "plk-entry-lead" },
+            h("div", { class: "plk-entry-heading" }, h("h1", {}, found.title), h("span", { class: "plk-entry-byline" }, byline)),
+            h("div", { class: "plk-entry-actions" }, add, statusBtn, source)),
+          summary ? h("p", { class: "plk-entry-text" }, summary) : h("p", { class: "plk-note" }, t("The source gives no description.")),
+          facts.length ? h("div", { class: "plk-facts-groups" }, h("section", { class: "plk-facts-group" }, h("h2", { class: "plk-facts-title" }, t("Details")),
+            h("dl", { class: "plk-facts" }, facts.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])))) : null)));
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => fitCover(box));
     return [box];
   }
   // The status pill on a table row: Curo's menu; an entry's page, when it shows this item, follows.
@@ -897,7 +919,7 @@
       await call("mediaCareOwn", undefined, { uids: [item.uid], own: on });
       item.own_details = on;
       careKept.clear();
-      cd.toast(on ? t("Lookups leave this entry alone") : t("Lookups may fill its empty details again"));
+      cd.toast(on ? t("Lookups leave this entry alone") : t("Lookups may fill its empty details again"), { level: "quiet" });
     } catch (e) { failed(); }
   }
   const moreMenu = (anchor, item) => cd.menu(anchor, itemEntries(item), { label: t("More") });
@@ -976,7 +998,7 @@
       await call("mediaDelete", { uid: item.uid });
       open = null;
       if (route().name === "item") { if (history.length > 1) history.back(); else location.hash = "#/"; }
-      cd.toast(t("%(t)s deleted", { t: item.title }));
+      cd.toast(t("%(t)s deleted", { t: item.title }), { level: "quiet" });
       await load();
     } catch (e) { failed(); }
   }

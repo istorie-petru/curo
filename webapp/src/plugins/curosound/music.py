@@ -741,6 +741,18 @@ def cover_scaled(path: Path, size: int) -> bytes | None:
         return data
 
 
+SIZES = (96, 300, 600, 1200)  # every size asked for is made at one of these (snap), so the phone's 120 and the desktop's 512 find ready covers
+
+
+def snap(size: int) -> int:
+    """The size a cover is made at: the smallest of SIZES at least as big as asked (0, the picture as it is, stays 0).
+    Before, every app asked its own sizes (the phone 120 to 900, the desktop 512, the web's mix grid 150) and each was scaled
+    when it was asked, two at a time, so lists filled slowly (István, 2026-12-30)."""
+    if not size or size <= 0:
+        return 0
+    return next((s for s in SIZES if s >= size), SIZES[-1])
+
+
 WARM_SIZE = 300  # what Sound's album, artist and genre tiles ask for
 WARM_SIZES = (WARM_SIZE, 96)  # and its lists of songs, a row each (2026-12-29: a list of songs made each cover as it was shown)
 _WARMING = threading.Lock()

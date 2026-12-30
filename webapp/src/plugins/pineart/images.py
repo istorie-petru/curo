@@ -14,6 +14,7 @@ from typing import Any
 
 from . import art
 from ... import banner_files, clock, db, user_profile
+from ... import images as shared_images
 from ..curosound import listening as music_listening
 
 LADDER = (160, 480, 960, 1600, 2400)
@@ -112,24 +113,13 @@ def _visible(conn: sqlite3.Connection, uid: str, sensitive: bool) -> None:
 
 def rendition(conn: sqlite3.Connection, uid: str, width: int, sensitive: bool = False) -> Path:
     """A WebP of the picture no wider than the nearest step of `LADDER` above `width`, upright and without metadata, made once."""
-    from PIL import Image, ImageOps
-
     _visible(conn, uid, sensitive)
     path = art.file_of(conn, uid)[0]
     size = next((s for s in LADDER if s >= width), LADDER[-1])
-    target = art.folder() / ".thumbs" / f"{path.stem}_{size}.webp"
-    if not target.is_file():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            with Image.open(path) as img:
-                img = ImageOps.exif_transpose(img)
-                img.thumbnail((size, size * 4))
-                part = target.with_suffix(".part")
-                img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB").save(part, format="WEBP", quality=84)
-                part.replace(target)
-        except Exception:
-            raise ValueError("That picture cannot be shown") from None
-    return target
+    made = shared_images.scaled_copy(path, size, art.folder() / ".thumbs" / f"{path.stem}_{size}.webp", "webp", 84, tall=4)
+    if made is None:
+        raise ValueError("That picture cannot be shown")
+    return made
 
 
 def render(conn: sqlite3.Connection, uid: str, slot: str, box: list[float] | None = None) -> bytes:
