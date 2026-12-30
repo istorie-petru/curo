@@ -10,18 +10,14 @@ an older reading place never replaces a newer one, and a highlight sent twice ma
 from __future__ import annotations
 
 import html
-import io
-import os
 import re
 import sqlite3
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageOps
-
-from ... import api_library, clock, db
-from . import citation_formats, book_bookmarks, book_convert, book_reader, book_search, book_stats, media, media_books
+from ... import api_library, clock, db, images
+from . import citation_formats, book_bookmarks, book_convert, book_reader, book_search, book_stats, media, media_books, media_db
 from ..curodemic import book_highlight_notes, book_annotations
 from ...api_write import EditError
 from ...log import get_logger
@@ -118,43 +114,57 @@ def cover_file(conn: sqlite3.Connection, uid: str) -> Path:
     return path
 
 
+WARM_SIZES = (300, 600)  # a grid's cover and the same on a dense screen: what the web and the phones ask for most
+
+
+def _quality(size: int) -> int:
+    return 82 if size < 400 else 90  # a big copy (an item page, a dense screen's 2x) is looked at closely (István 2026-12-30)
+
+
+def _copy(path: Path, size: int, cache: Path) -> Path:
+    return Path(cache) / f"{path.stem}_{size}q{_quality(size)}_{path.stat().st_mtime_ns}.jpg"
+
+
 def cover_image(conn: sqlite3.Connection, uid: str, size: int = 0, cache: Path | None = None) -> bytes | Path:
-    """The cover as stored, or with `size` a JPEG no larger than that on its longer side. With `cache` (a folder that
-    rebuilds itself) the smaller copy is made once and kept there, named after the cover's file, size and change time, so a
-    grid of covers is read from disk instead of being re-encoded on every request."""
+    """The cover as stored, or with `size` a JPEG no larger than that on its longer side, at one of images.SIZES. With `cache` (a
+    folder that rebuilds itself) the smaller copy is made once and kept there, named after the cover's file, size and change
+    time, so a grid of covers is read from disk instead of being re-encoded on every request; the first cover asked for after a
+    start makes every cover's usual copies in the background (warm_covers)."""
     path = cover_file(conn, uid)
     if not size:
         return path
-    size = max(64, min(size, 1024))
-    quality = 82 if size < 400 else 90  # a big copy (an item page, a dense screen's 2x) is looked at closely (István 2026-12-30)
-    target = None
-    if cache is not None:
+    size = images.snap(size)
+    if cache is None:
         try:
-            target = Path(cache) / f"{path.stem}_{size}q{quality}_{path.stat().st_mtime_ns}.jpg"
-            if target.is_file():
-                return target
-        except OSError:
-            target = None
+            return images.render(path, size, "jpeg", _quality(size), draft=True)
+        except Exception:
+            return path
+    warm_covers(conn, cache)
     try:
-        with Image.open(path) as img:
-            img.draft("RGB", (size, size))
-            img = ImageOps.exif_transpose(img)
-            img.thumbnail((size, size))
-            out = io.BytesIO()
-            img.convert("RGB").save(out, format="JPEG", quality=quality, optimize=True)
-            data = out.getvalue()
-    except Exception:
-        return path
-    if target is not None:
-        try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            part = target.with_name(target.name + f".{os.getpid()}.part")
-            part.write_bytes(data)
-            part.replace(target)
-            return target
-        except OSError:
-            pass
-    return data
+        made = images.scaled_copy(path, size, _copy(path, size, cache), "jpeg", _quality(size))
+    except OSError:
+        made = None
+    return made or path
+
+
+def warm_covers(conn: sqlite3.Connection, cache: Path) -> None:
+    """Every cover in use gets its grid copies (WARM_SIZES) made ahead, once a start of the app, lowest priority."""
+    if images.warmed("tracker-covers"):
+        return
+    try:
+        folder = media_db.covers_dir(conn)
+        names = [r[0] for r in conn.execute("SELECT COALESCE(NULLIF(cover_custom, ''), cover_fetched) FROM citations "
+                                            "WHERE COALESCE(NULLIF(cover_custom, ''), cover_fetched, '') != ''")]
+    except (sqlite3.Error, OSError):
+        return
+
+    def work():
+        for name in names:
+            path = folder / name
+            for size in WARM_SIZES:
+                yield lambda path=path, size=size: path.is_file() and images.scaled_copy(path, size, _copy(path, size, cache), "jpeg", _quality(size))
+
+    images.warm("tracker-covers", work)
 
 
 def _plain(text: str) -> str:

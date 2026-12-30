@@ -3,7 +3,7 @@
 (function () {
   const FORM = "notebook-export-form";
 
-  function toast(message, variant) { cd.toast({ message, variant }); }
+  function toast(message, variant, level) { cd.toast({ message, variant, level }); }
 
   // A build queued on the server (the Texign module): wait for it, then download the file it kept in Files.
   // What the checks found before the build (Documents > Builds lists them all); the build goes on regardless.
@@ -61,7 +61,7 @@
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-        toast(t("Exported %(file)s", { file: link.download }));
+        toast(t("Exported %(file)s", { file: link.download }), undefined, "quiet");
       }
       if (done) done();
     } catch (err) {

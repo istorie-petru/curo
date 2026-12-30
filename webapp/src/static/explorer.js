@@ -524,7 +524,7 @@ function explorerBoot() {
         link.remove();
     }
 
-    function toast(message, variant) { cd.toast({ message, variant }); }
+    function toast(message, variant, level) { cd.toast({ message, variant, level }); }
 
     function confirmDelete() {
         const n = targets().length;
@@ -537,7 +537,7 @@ function explorerBoot() {
             try {
                 const done = await post("/explorer/delete", { items: chosen() });
                 if (done.reason) toast(done.reason, "error");
-                if (done.deleted || !done.reason) toast(done.deleted + (done.deleted === 1 ? " item " : " items ") + (binning ? "moved to the bin" : "deleted"));
+                if (done.deleted || !done.reason) toast(done.deleted + (done.deleted === 1 ? " item " : " items ") + (binning ? "moved to the bin" : "deleted"), undefined, "quiet");
                 explorerNavigate(window.location.href, false);
             } catch (err) { toast(err.message, "error"); }
         };
@@ -788,7 +788,7 @@ function explorerBoot() {
         else if (cmd.startsWith("send-") && item) {
             try {
                 const done = await post("/explorer/files/send", { path: pathOf(item), app: cmd.slice(5) });
-                toast(done.message || "Added");
+                toast(done.message || "Added", undefined, "quiet");
                 explorerNavigate(window.location.href, false);
             } catch (err) { toast(err.message, "error"); }
         }
@@ -799,7 +799,7 @@ function explorerBoot() {
             const body = new FormData();
             body.append("pinned", item.dataset.pinned === "1" ? "0" : "1");
             const response = await fetch("/notebook/" + item.dataset.uid + "/pin", { method: "POST", body, headers: { "X-Requested-With": "fetch" } });
-            if (response.ok) { item.dataset.pinned = item.dataset.pinned === "1" ? "0" : "1"; toast(item.dataset.pinned === "1" ? "Pinned" : "Unpinned"); }
+            if (response.ok) { item.dataset.pinned = item.dataset.pinned === "1" ? "0" : "1"; toast(item.dataset.pinned === "1" ? "Pinned" : "Unpinned", undefined, "quiet"); }
             else toast("Could not change the pin", "error");
         }
     }
@@ -846,7 +846,7 @@ function explorerBoot() {
         event.preventDefault();
         try {
             const done = await post("/explorer/move", { items: moving, space: row.dataset.dropSpace, tag: row.dataset.dropTag || "", keep: event.ctrlKey || event.metaKey });
-            toast(done.moved + (done.moved === 1 ? " item moved" : " items moved"));
+            toast(done.moved + (done.moved === 1 ? " item moved" : " items moved"), undefined, "quiet");
             explorerNavigate(window.location.href, false);
         } catch (err) { toast(err.message, "error"); }
     });
@@ -906,7 +906,7 @@ function explorerBoot() {
         event.stopPropagation();
         try {
             const done = await post("/explorer/files/move", { paths, to: path });
-            toast(done.moved + (done.moved === 1 ? " file moved" : " files moved"));
+            toast(done.moved + (done.moved === 1 ? " file moved" : " files moved"), undefined, "quiet");
             explorerNavigate(window.location.href, false);
         } catch (err) { toast(err.message, "error"); }
     });

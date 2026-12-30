@@ -486,14 +486,14 @@
       await api.musicSetArtistPicture(form);
       await load();
       render();
-      toast("Picture saved");
+      toast("Picture saved", { level: "quiet" });
     }, "The picture could not be saved");
   };
   const removeArtistPicture = (name) => attempt(async () => {
     await api.musicSetArtistPicture({ name });
     await load();
     render();
-    toast("Picture removed");
+    toast("Picture removed", { level: "quiet" });
   }, "The picture could not be removed");
   const playlistTile = (p) => tile(link("playlist", p.uid), picture(p, tracksOf(p.tracks)), p.name, many(p.tracks.length, "song"));
   const newest = (list) => list.reduce((found, t) => (t.last_played > found ? t.last_played : found), "");

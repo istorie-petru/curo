@@ -160,14 +160,17 @@
   }
 
   // ---- covers and cards ----
+  const snapSize = (n) => [96, 300, 600, 1200].find((s) => s >= n) || 1200;
   function cover(item, size) {
     const box = h("span", { class: "plk-cover plk-tint-" + ((item.title || "").length % 4) });
     if (item.cover) {
       // A sharp cover on every screen (István 2026-12-30): the smaller copy at the size asked and at twice it for dense screens;
       // size 0 (the item page) takes the cover as kept, at its best.
+      // Sizes snap to the few the server keeps ready (images.SIZES, 2026-12-30), so every list and page shares one copy of
+      // each cover in the browser's cache too; one that does not come is asked again (ui/kit/picture_retry.js).
       const at = (n) => `/api/v1/media/items/${encodeURIComponent(item.uid)}/cover?${n ? "size=" + n + "&" : ""}v=${encodeURIComponent(item.cover || item.updated_at || "")}`;
-      const n = size === 0 ? 0 : size || 360;
-      const img = h("img", { src: at(n), srcset: n ? `${at(n)} 1x, ${at(Math.min(n * 2, 1024))} 2x` : null, alt: "", loading: "lazy", decoding: "async" });
+      const n = size === 0 ? 0 : snapSize(size || 360);
+      const img = h("img", { src: at(n), srcset: n ? `${at(n)} 1x, ${at(snapSize(n * 2))} 2x` : null, alt: "", loading: "lazy", decoding: "async" });
       img.addEventListener("error", () => { img.remove(); box.append(h("span", { class: "plk-cover-title" }, item.title)); });
       box.append(img);
     } else box.append(h("span", { class: "plk-cover-title" }, item.title));
@@ -594,7 +597,7 @@
   async function addFound(found, kind, status) {
     try {
       const made = await call("mediaAdd", undefined, { ...found, type: found.type || kind, status });
-      cd.toast(t("Added %(t)s", { t: found.title }));
+      cd.toast(t("Added %(t)s", { t: found.title }), { level: "quiet" });
       browseKept.clear();
       starterKept = null;
       await load();
@@ -1306,7 +1309,7 @@
       img.addEventListener("error", () => img.replaceWith(h("span", {}, initials(name))));
       box.append(img);
     } else if (best) {
-      const img = h("img", { src: `/api/v1/media/items/${encodeURIComponent(best.uid)}/cover?size=160&v=${encodeURIComponent(best.cover)}`, alt: "", loading: "lazy", decoding: "async" });
+      const img = h("img", { src: `/api/v1/media/items/${encodeURIComponent(best.uid)}/cover?size=300&v=${encodeURIComponent(best.cover)}`, alt: "", loading: "lazy", decoding: "async" });
       img.addEventListener("error", () => img.replaceWith(h("span", {}, initials(name))));
       box.append(img);
     } else box.append(h("span", {}, initials(name)));
@@ -1383,7 +1386,7 @@
   const CARE_NAMES = { "": "Review", missing: "Missing details", authors: "Authors", duplicates: "Duplicates", files: "Book files", history: "History" };
   const CARE_OPS = { missing: "mediaCareMissing", authors: "mediaCareAuthors", duplicates: "mediaCareDuplicates", files: "mediaCareFiles", history: "mediaCareHistory" };
   const careKept = new Map();
-  let careJob = null, careFollowing = false;
+  let careJob = null, careFollowing = false, careAskedHere = false;  // careAskedHere: this page started the run it follows
   const careContext = document.querySelector("[data-plk-context]");
   // Kept on this device too (István 2026-12-21: local refresh, fast, caching): a list shows at once as it was last time, the
   // server's answer replaces it quietly when it differs, and a decision changes the row in place.
@@ -1465,6 +1468,7 @@
       { confirmLabel: whole ? t("Tidy") : t("Look up") });
     if (!ok) return;
     try { careJob = await call("mediaCareRun", undefined, whole ? {} : { uids }); } catch (e) { failed(); return; }
+    careAskedHere = true;
     careFollow();
     if (route().name === "care") render();
   }
@@ -1478,12 +1482,17 @@
         await new Promise((resolve) => setTimeout(resolve, 1500));
         careJob = await call("mediaCareJob").catch(() => careJob);
       }
-      if (careJob.message && careJob.total !== undefined && careFollowing === true && careJob.name) {
+      // The end of a run is told only to the page that asked for it (István 2026-12-30: "Nothing was sure enough to write"
+      // came on pages where he had asked for nothing; a run started by the connector, an import or another tab ends in the bell's
+      // Processes). Even then it comes to the corner only when it wrote something or something waits; else it is quiet.
+      if (careAskedHere && careJob.message && careJob.total !== undefined && careFollowing === true && careJob.name) {
         const history = await call("mediaCareHistory").catch(() => ({ items: [] }));
         const last = history.items.find((c) => !c.undone_at && !c.undoes);
-        undoToast(careJob.message, last && last.summary.startsWith("Library tidied") ? last.uid : "");
+        const change = last && last.summary.startsWith("Library tidied") && !last.summary.endsWith("nothing written") ? last.uid : "";
+        if (change || /Review|skipped|stopped/.test(careJob.message)) undoToast(careJob.message, change);
+        else cd.toast(careJob.message, { level: "quiet" });
       }
-    } finally { careFollowing = false; }
+    } finally { careFollowing = false; careAskedHere = false; }
     if (route().name === "care") again();
   }
   // While the run goes: one thin line under the header with its count and Stop (the bell has it too).
@@ -1500,7 +1509,7 @@
   }
 
   // ---- Review: figures, the proposals with their own Skip and Apply, and what else is worth a look
-  const coverSrc = (uid) => { const i = lib.items.find((x) => x.uid === uid); return i && i.cover ? `/api/v1/media/items/${encodeURIComponent(uid)}/cover?size=240&v=${encodeURIComponent(i.cover)}` : ""; };
+  const coverSrc = (uid) => { const i = lib.items.find((x) => x.uid === uid); return i && i.cover ? `/api/v1/media/items/${encodeURIComponent(uid)}/cover?size=300&v=${encodeURIComponent(i.cover)}` : ""; };
   const sourceCover = (url) => (url ? "/api/v1/media/browse/cover?u=" + encodeURIComponent(url) : "");
   const FIELD = { authors: "Authors", year: "Year", publisher: "Publisher", isbn: "ISBN", summary: "Description", genres: "Genres", cover_url: "Cover" };
   const quote = (s) => "“" + s + "”";
@@ -1513,12 +1522,12 @@
       const use = got.title && fold(got.title) !== fold(title || "")
         ? h("button", { type: "button", class: "btn btn-sm ghost", onclick: async (e) => {
           e.currentTarget.disabled = true;
-          try { await call("mediaDetails", { uid }, { title: got.title }); cd.toast(t("Title changed to %(a)s", { a: quote(got.title) })); load(); } catch (err) { failed(); }
+          try { await call("mediaDetails", { uid }, { title: got.title }); cd.toast(t("Title changed to %(a)s", { a: quote(got.title) }), { level: "quiet" }); load(); } catch (err) { failed(); }
         } }, t("Use %(a)s as the title", { a: quote(got.title) })) : null;
       const author = !hasAuthors && got.authors.length
         ? h("button", { type: "button", class: "btn btn-sm ghost", onclick: async (e) => {
           e.currentTarget.disabled = true;
-          try { await call("mediaDetails", { uid }, { authors: got.authors }); cd.toast(t("Author set to %(a)s", { a: got.authors.join(", ") })); load(); } catch (err) { failed(); }
+          try { await call("mediaDetails", { uid }, { authors: got.authors }); cd.toast(t("Author set to %(a)s", { a: got.authors.join(", ") }), { level: "quiet" }); load(); } catch (err) { failed(); }
         } }, t("Use %(a)s as the author", { a: got.authors.join(", ") })) : null;
       box.replaceChildren(...[h("div", { class: "cr-words-head" }, h("span", {}, got.read_from === "ocr" ? t("From the book (its OCR copy)") : t("From the book")), h("span", { class: "spacer" }), use, author),
         got.words ? h("p", { class: "cr-words" }, got.words + "…") : null].filter(Boolean));
@@ -1553,7 +1562,7 @@
           const ok = await cd.confirm(t("Delete the other entries? Their files go to the Bin, where you can put them back."), { confirmLabel: t("Keep it, delete the others"), danger: true });
           if (!ok) throw new Error(t("Nothing was deleted"));
           const got = await call("mediaCareMergeDoubles", undefined, { keep, others: p.entries.map((e) => e.uid).filter((u) => u !== keep) });
-          cd.toast(tn("%(num)s double merged into the one kept", "%(num)s doubles merged into the one kept", got.merged));
+          cd.toast(tn("%(num)s double merged into the one kept", "%(num)s doubles merged into the one kept", got.merged), { level: "quiet" });
         },
         skip, skipLabel: t("Not doubles") };
     }
@@ -1685,7 +1694,7 @@
     if (section === "files") return careFiles(items, none);
     if (!items.length) return none(t("Nothing changed here in the last week."));
     return [h("div", { class: "card plk-proposals" }, items.map((c) => h("div", { class: "settings-field-row plk-hist" }, h("span", { class: "settings-field-label" }, c.summary, h("span", { class: "settings-field-hint" }, day(c.at) + (c.undone_at ? " · " + t("Undone") : ""))), h("span", { class: "spacer" }),
-      !c.undone_at && !c.undoes ? h("button", { type: "button", class: "btn btn-sm", onclick: () => undoCare(c.uid, () => cd.toast(t("Undone"))) }, icon("rotate-ccw"), t("Undo")) : null)))];
+      !c.undone_at && !c.undoes ? h("button", { type: "button", class: "btn btn-sm", onclick: () => undoCare(c.uid, () => cd.toast(t("Undone"), { level: "quiet" })) }, icon("rotate-ccw"), t("Undo")) : null)))];
   }
 
   // ---- Curotrack's own settings (plan step 8), rows as in Curo's Settings: the genre list, the rating scale, the lookup sources ----
@@ -2166,7 +2175,7 @@
       await call("mediaCareOwn", undefined, { uids: [item.uid], own: on });
       item.own_details = on;
       careKept.clear();
-      cd.toast(on ? t("Lookups leave this entry alone") : t("Lookups may fill its empty details again"));
+      cd.toast(on ? t("Lookups leave this entry alone") : t("Lookups may fill its empty details again"), { level: "quiet" });
     } catch (e) { failed(); }
   }
   const moreMenu = (anchor, item) => cd.menu(anchor, itemEntries(item), { label: t("More") });
@@ -2245,7 +2254,7 @@
       await call("mediaDelete", { uid: item.uid });
       open = null;
       if (route().name === "item") { if (history.length > 1) history.back(); else location.hash = "#/"; }
-      cd.toast(t("%(t)s deleted", { t: item.title }));
+      cd.toast(t("%(t)s deleted", { t: item.title }), { level: "quiet" });
       await load();
     } catch (e) { failed(); }
   }
