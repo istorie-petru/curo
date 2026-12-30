@@ -108,6 +108,12 @@ class Library:
             with self.conn:
                 self.conn.execute("UPDATE tracks SET mtime = 0")
                 self.conn.execute("PRAGMA user_version = 2")
+        if self.conn.execute("PRAGMA user_version").fetchone()[0] < 3:
+            # A file that went (the music folder moved, 2026-12-30: every song showed twice, the old ones greyed) used to keep
+            # its row with an empty path: those rows go. The server's songs are folded in again from its kept answer.
+            with self.conn:
+                self.conn.execute("DELETE FROM tracks WHERE key LIKE 'file:%' AND path = ''")
+                self.conn.execute("PRAGMA user_version = 3")
         self.gen = 0  # goes up whenever the songs change: lists and pages made from an older one are made again
         self._memo: dict[Any, tuple[int, Any]] = {}
         for column, kind in (("plays", "INTEGER NOT NULL DEFAULT 0"), ("gain", "REAL"), ("added", "TEXT NOT NULL DEFAULT ''"),
@@ -161,12 +167,23 @@ class Library:
                         progress(added + changed)
         gone = [p for p in known if p not in seen]
         with self._lock, self.conn:
-            for p in gone:  # a server track keeps its row and only loses the local file
-                self.conn.execute("DELETE FROM tracks WHERE key = ? AND server_id IS NULL", ("file:" + p,))
+            for p in gone:  # the file's row goes; a song the server still has comes back from it (merge_server), as a stream
+                self.conn.execute("DELETE FROM tracks WHERE key = ?", ("file:" + p,))
                 self.conn.execute("UPDATE tracks SET path = '' WHERE path = ?", (p,))
         if added or changed or gone:
             self.bump()
         return {"added": added, "changed": changed, "removed": len(gone)}
+
+    def signature(self) -> str:
+        """A short digest of everything the pages show of the songs: unchanged, nothing needs drawing again."""
+        import hashlib
+
+        h = hashlib.sha1()
+        with self._lock:
+            for row in self.conn.execute("SELECT key, path, server_id, server_path, title, artist, album, albumartist, track, disc, "
+                                         "year, genre, duration, favourite, plays, added FROM tracks ORDER BY key"):
+                h.update(repr(tuple(row)).encode())
+        return h.hexdigest()
 
     def bump(self) -> None:
         self.gen += 1

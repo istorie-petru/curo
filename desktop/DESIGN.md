@@ -79,8 +79,16 @@ Settled with István on 2026-12-24 while trying the app. Every later part follow
     repeat, shuffle, volume).
 28. Covers and lyrics come only from inside the song files (files are hubs: no sidecar files), never looked up online.
 29. Likes, plays and playlist changes (add, remove, reorder by dragging or Move Up/Down, also several picked at once) wait in a
-    small outbox that the background service sends in order; the music files are never changed. Library care, adding songs,
-    editing details and covers, Guess the song and statistics stay on the web.
+    small outbox that the background service sends in order; the music files are never changed. A playlist's ⋯ menu also
+    edits its name and description, sorts it once, removes duplicates and deletes it (with Undo); a playlist's and an artist's
+    picture are chosen there too and sent to Curo at once, so the web, the phone and Sound show the same one (István,
+    2026-12-30). Library care, adding songs, song covers, Guess the song and statistics stay on the web.
+29a. Every picture has one shape whatever the theme (gui/sound_art.py): an artist a circle, everything else a square with
+    the web's corners (8 px, 4 px on rows). A mix shows four album covers or the web's made picture (same hash, colours and
+    layouts as sound.js mixArt); a playlist its own picture, else its first song's cover; an artist's face follows the web's
+    rule (own picture, else the most played song's cover). Covers are kept as small JPEGs; a cover found nowhere is looked
+    for again after six hours, and a server that can't be asked notes nothing. Artist and album under every song are links,
+    underlined on hover.
 
 ## Three standing criteria (István, 2026-12-25)
 
