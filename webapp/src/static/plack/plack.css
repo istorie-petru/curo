@@ -321,7 +321,7 @@ body.plk-playing .toast-stack{z-index:100;}
 
 /* An entry's page, Pineart's logic (István 2026-12-23): the cover large on the left with Read or Play under it; the title,
    one line of tracking (status, stars), the description, calm details and More like this on the right. No inputs on the page. */
-.plk-entry{max-width:1180px;}
+.plk-entry{max-width:1180px; container:plk-entry / inline-size;}
 /* The cover is as tall as the column beside it: a script sets its width from that height (2:3), between 160 and 360px. */
 .plk-entry-grid{display:flex; gap:var(--space-7, 40px); align-items:flex-start;}
 .plk-entry-left{flex:none; width:240px;}
@@ -351,6 +351,7 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-entry-genres:empty, .plk-entry-format:empty{display:none;}
 .plk-entry-genres .plk-row-chips{padding:0;}
 .plk-entry-format{margin:0; color:var(--fg-secondary); font-size:var(--text-sm);}
+.plk-entry-actions{display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2);}
 /* The details in Curo's way (canon: rows on soft grey cards under small group titles). */
 .plk-facts-groups{display:flex; flex-direction:column; gap:var(--space-4); margin-top:var(--space-2);}
 .plk-facts-title{margin:0 0 var(--space-2) var(--space-1); font-size:var(--text-xs); font-weight:inherit; color:var(--fg-secondary);}
@@ -362,8 +363,9 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-facts .plk-row-chips{padding:0;}
 .plk-like-shelf{margin-top:var(--space-6);}
 /* A narrow page (István 2026-12-27): the cover beside the lead (title, tracking, the way in), as tall as it (fitCover sets
-   its width); the description and all below run the full width under both. */
-@media (max-width:900px){
+   its width); the description and all below run the full width under both. Narrow is the room the page has, not the window
+   (2026-12-30): with the sidebar open a 900px window leaves the entry under 700px, where two columns squeezed the details. */
+@container plk-entry (max-width:719px){
   .plk-entry-grid{display:grid; grid-template-columns:auto minmax(0, 1fr); gap:var(--space-4);}
   .plk-entry-right{display:contents;}
   .plk-entry-left{grid-column:1; grid-row:1; width:96px; align-self:start;}
