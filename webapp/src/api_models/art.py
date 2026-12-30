@@ -1,4 +1,4 @@
-"""Pineart: the picture collection with its boards, keywords, graph rules, links and bin. canon: 9. Pineart"""
+"""Pineart: the picture collection with its boards, keywords, groups, collections, links and bin. canon: 9. Pineart"""
 
 from __future__ import annotations
 
@@ -58,9 +58,10 @@ class ArtKeyword(Model):
     name: str
     color: str
     category: str
-    sensitive: bool
+    sensitive: bool  # in the NSFW collection, on its own or through its group
     link_url: str
     icon: str
+    collections: list[str] = []  # its own collections' uids; its group's come on top
 
 
 class ArtCategory(Model):
@@ -68,17 +69,7 @@ class ArtCategory(Model):
     color: str
     icon: str
     links_enabled: bool
-    collection: str = ""  # the uid of the collection its pictures sort into, '' for none
-
-
-class ArtRule(Model):
-    """Pictures of two categories are joined in the graph through a third."""
-
-    uid: str
-    name: str
-    from_category: str
-    to_category: str
-    via_category: str
+    collections: list[str] = []  # the uids of the collections its keywords' pictures show in
 
 
 class ArtLink(Model):
@@ -115,11 +106,14 @@ class ArtBinned(Model):
 
 
 class ArtCollectionView(Model):
-    """A collection (art_collections.py): the feed and the boards filtered to `tag`."""
+    """A collection (collections.py): the pictures with a keyword of one of its `groups` or one of its own `keywords`; Photos
+    (`pictures`) also has the photos with camera details, NSFW (`nsfw`) the sensitive pictures. A `built_in` one cannot be deleted."""
 
     uid: str
     name: str
-    tag: str
+    built_in: bool = False
+    groups: list[str] = []
+    keywords: list[str] = []
 
 
 class ArtCollection(Model):
@@ -132,7 +126,6 @@ class ArtCollection(Model):
     synced: str
     keywords: list[ArtKeyword]
     categories: list[ArtCategory]
-    rules: list[ArtRule]
     links: list[ArtLink]
     profile: ArtProfile
     trash: list[ArtBinned]

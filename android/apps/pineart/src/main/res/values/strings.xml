@@ -47,9 +47,6 @@
     <string name="turning_it_on_asks_for_the_phones_screen">Turning it on asks for the phone\'s screen lock, and it switches off after a minute away</string>
     <string name="categories_2">Categories</string>
     <string name="none">None</string>
-    <string name="graph_rules">Graph rules</string>
-    <string name="n_1_rule">1 rule</string>
-    <string name="rules">%1$s rules</string>
     <string name="cleanup">Cleanup</string>
     <string name="unused_keywords_and_look_alike_pictures">Unused keywords and look-alike pictures</string>
     <string name="profile">Profile</string>
@@ -94,7 +91,6 @@
     <string name="this_picture_cannot_be_read">This picture cannot be read</string>
     <string name="joined_with">Joined with %1$s</string>
     <string name="deleted">Deleted</string>
-    <string name="rule_added">Rule added</string>
     <string name="board_deleted">Board deleted</string>
     <string name="connect_to_your_server_first">Connect to your server first</string>
     <string name="picture_saved">Picture saved</string>
@@ -136,14 +132,6 @@
     <string name="keywords_here_have_links">Keywords here have links</string>
     <string name="such_as_a_creators_page">Such as a creator\'s page</string>
     <string name="delete_its_keywords_stay">Delete; its keywords stay</string>
-    <string name="new_rule">New rule</string>
-    <string name="a_rule_hides_the_line_between_two_keywords">A rule hides the line between two keywords when a third one already explains it.</string>
-    <string name="and">%1$s and %2$s</string>
-    <string name="no_line_from_to_that_has_a">No line from %1$s to %2$s that has a %3$s</string>
-    <string name="delete_the_rule">Delete the rule</string>
-    <string name="no_line_from">No line from</string>
-    <string name="when_the_second_already_connects_to">when the second already connects to</string>
-    <string name="name_optional">Name (optional)</string>
     <string name="add">Add</string>
     <string name="unused_keywords">Unused keywords</string>
     <string name="delete_them">Delete them</string>

@@ -79,7 +79,7 @@ def test_a_phone_photo_keeps_when_where_and_what_and_is_my_photo(client, token):
     mine = item(client, token, saved.json()["uid"])
     assert mine["taken_at"] == "2025-08-14T18:30:05" and mine["camera"] == "Google Pixel 7"
     assert mine["place"].startswith("Bucharest") or mine["place"].startswith("Bucure"), mine["place"]
-    assert mine["tags"] == ["Pictures"]
+    assert mine["tags"] == []  # it lands in Photos by its camera details, with no keyword (collections.py)
 
 
 def test_a_picture_from_the_web_or_a_screenshot_is_not_my_photo(client, token):
@@ -124,7 +124,7 @@ def test_a_raw_photo_shows_its_embedded_preview_and_keeps_the_raw(client, token)
     assert saved.status_code == 201, saved.text
     uid = saved.json()["uid"]
     mine = item(client, token, uid)
-    assert mine["camera"] == "Canon EOS R6" and mine["tags"] == ["Pictures"]
+    assert mine["camera"] == "Canon EOS R6" and mine["tags"] == []
     assert client.get(f"{ART}/items/{uid}/image", headers=auth(token)).headers["content-type"] == "image/jpeg"
     own = client.get(f"{ART}/items/{uid}/image?own=true", headers=auth(token))
     assert own.headers["content-type"] == "image/x-canon-cr2" and own.content == data

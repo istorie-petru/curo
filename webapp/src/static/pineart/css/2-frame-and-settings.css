@@ -1044,3 +1044,13 @@ h2.view-title.pa-collection-part:first-of-type { margin-top: 8px; }
 /* Settings > Feed shows only: the tag field takes the row's free width. */
 .field-row.pa-feed-only { align-items: flex-start; gap: 16px; }
 .field-row.pa-feed-only > .tag-input { flex: 1; max-width: 420px; }
+/* Settings > General: the Collections and Groups tables (István 2026-12-30), Curo's one table look (ui/kit/table.css) with
+   only the columns set here; the add button under each, on the left. */
+.pa-settings-table-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.pa-settings-table td:not(:first-child):not(.col-actions) { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-settings-table .col-actions { width: 40px; text-align: right; }
+.pa-dot-name { display: inline-flex; align-items: center; gap: 8px; }
+.pa-dot-name > .tag-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-border); flex-shrink: 0; }
+/* Settings > Tags: the collection the graph is drawn from, above it. */
+.pa-graph-view { display: flex; justify-content: flex-start; margin-bottom: 10px; }
+.pa-graph-view > .custom-select { width: auto; min-width: 200px; max-width: 280px; }

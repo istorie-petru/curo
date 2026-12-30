@@ -45,9 +45,6 @@
     <string name="turning_it_on_asks_for_the_phones_screen">Pornirea cere deblocarea telefonului, iar modul se oprește după un minut de absență</string>
     <string name="categories_2">Categorii</string>
     <string name="none">Niciunul</string>
-    <string name="graph_rules">Regulile grafului</string>
-    <string name="n_1_rule">1 regulă</string>
-    <string name="rules">Reguli: %1$s</string>
     <string name="cleanup">Curățenie</string>
     <string name="unused_keywords_and_look_alike_pictures">Cuvinte-cheie nefolosite și imagini asemănătoare</string>
     <string name="profile">Profil</string>
@@ -92,7 +89,6 @@
     <string name="this_picture_cannot_be_read">Imaginea nu poate fi citită</string>
     <string name="joined_with">Unit cu %1$s</string>
     <string name="deleted">Șters</string>
-    <string name="rule_added">Regulă adăugată</string>
     <string name="board_deleted">Panou șters</string>
     <string name="connect_to_your_server_first">Conectează-te mai întâi la server</string>
     <string name="picture_saved">Imagine salvată</string>
@@ -134,14 +130,6 @@
     <string name="keywords_here_have_links">Cuvintele-cheie de aici au linkuri</string>
     <string name="such_as_a_creators_page">De exemplu pagina unui autor</string>
     <string name="delete_its_keywords_stay">Șterge; cuvintele-cheie rămân</string>
-    <string name="new_rule">Regulă nouă</string>
-    <string name="a_rule_hides_the_line_between_two_keywords">O regulă ascunde linia dintre două cuvinte-cheie când un al treilea o explică deja.</string>
-    <string name="and">%1$s și %2$s</string>
-    <string name="no_line_from_to_that_has_a">Fără linie de la %1$s la %2$s când există %3$s</string>
-    <string name="delete_the_rule">Șterge regula</string>
-    <string name="no_line_from">Fără linie de la</string>
-    <string name="when_the_second_already_connects_to">când al doilea este deja legat de</string>
-    <string name="name_optional">Nume (opțional)</string>
     <string name="add">Adaugă</string>
     <string name="unused_keywords">Cuvinte-cheie nefolosite</string>
     <string name="delete_them">Șterge-le</string>

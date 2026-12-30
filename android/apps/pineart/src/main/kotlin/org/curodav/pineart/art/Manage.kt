@@ -104,33 +104,6 @@ fun CategoriesPage(state: ArtState, model: ArtViewModel, back: () -> Unit) {
 }
 
 @Composable
-fun RulesPage(state: ArtState, model: ArtViewModel, back: () -> Unit) {
-    var adding by remember { mutableStateOf(false) }
-    Page(tr(R.string.graph_rules), back, { IconButton({ adding = true }, enabled = state.art.categories.size >= 2) { Icon(Icons.Filled.Add, tr(R.string.new_rule)) } }) {
-        Text(tr(R.string.a_rule_hides_the_line_between_two_keywords), Modifier.padding(CurodavSpacing.Lg), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        state.art.rules.forEach { r ->
-            ListItem(headlineContent = { Text(r.name.ifBlank { tr(R.string.and, r.from_category, r.to_category) }) },
-                supportingContent = { Text(tr(R.string.no_line_from_to_that_has_a, r.from_category, r.to_category, r.via_category)) },
-                trailingContent = { IconButton({ model.deleteRule(r.uid) }) { Icon(Icons.Filled.Delete, tr(R.string.delete_the_rule)) } })
-        }
-    }
-    if (adding) {
-        var name by remember { mutableStateOf("") }
-        var from by remember { mutableStateOf("") }
-        var to by remember { mutableStateOf("") }
-        var via by remember { mutableStateOf("") }
-        val options = state.art.categories.map { it.name to it.name }
-        CurodavSheet(tr(R.string.new_rule), { adding = false }) {
-            Choice(tr(R.string.no_line_from), options, from) { from = it }
-            Choice("to", options, to) { to = it }
-            Choice(tr(R.string.when_the_second_already_connects_to), options, via) { via = it }
-            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(tr(R.string.name_optional)) }, singleLine = true)
-            CurodavButton(tr(R.string.add), { model.addRule(name.trim(), from, to, via); adding = false }, Modifier.fillMaxWidth(), enabled = from.isNotEmpty() && to.isNotEmpty() && via.isNotEmpty())
-        }
-    }
-}
-
-@Composable
 fun CleanupPage(state: ArtState, model: ArtViewModel, back: () -> Unit, open: (List<String>, Int) -> Unit) {
     val used = remember(state.art) { (state.art.items.flatMap { it.tags } + state.art.boards.flatMap { it.query + it.sub_tags }).map { it.lowercase() }.toSet() }
     // Keywords of binned pictures count as unused here only when nothing at all holds them.

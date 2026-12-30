@@ -1,5 +1,5 @@
-"""Changes to Pineart's collection, from its web page and the phone: pictures, versions and crops, keywords and their categories,
-graph rules, boards, the profile and the bin.
+"""Changes to Pineart's collection, from its web page and the phone: pictures, versions and crops, keywords, their groups
+(categories) and collections, boards, the profile and the bin.
 
 Every function commits. A missing thing is a KeyError, a refused value a ValueError. What is removed for good is noted in
 `art_seen`, so a later Pineart import does not bring it back.
@@ -13,7 +13,7 @@ import sqlite3
 import uuid
 from typing import Any
 
-from . import art
+from . import art, collections as art_collections
 from ... import user_profile
 from ..curocast import feeds
 
@@ -214,16 +214,22 @@ def near_duplicates(conn: sqlite3.Connection, most: int = 50) -> list[list[str]]
     return [[a, b] for _, a, b in sorted(pairs)[:most]]
 
 
-# --- keywords, categories, rules ---
+# --- keywords and groups (categories) ---
 
 def save_keyword(conn: sqlite3.Connection, name: str, fields: dict[str, Any]) -> str:
-    """Adds or changes a keyword; a new `name` renames it, joining one that already has that name."""
+    """Adds or changes a keyword; a new `name` renames it, joining one that already has that name. `collections` are its own
+    (its group's come on top); `sensitive` puts it in NSFW or takes it out, as the phone app asks."""
     name = _keyword(conn, _name(name))
     for column, most in (("color", 20), ("category", 100), ("link_url", 2000), ("icon", 50)):
         if column in fields:
             conn.execute(f"UPDATE art_tags SET {column} = ? WHERE name = ?", (_text(fields[column], most), name))  # noqa: S608
-    if "sensitive" in fields:
-        conn.execute("UPDATE art_tags SET sensitive = ? WHERE name = ?", (1 if fields["sensitive"] else 0, name))
+    if fields.get("collections") is not None:
+        art_collections.set_for(conn, "keyword", name, list(fields["collections"]))
+    if fields.get("sensitive") is not None:
+        if fields["sensitive"]:
+            conn.execute("INSERT OR IGNORE INTO art_keyword_collections (keyword, collection) VALUES (?, ?)", (name, art_collections.NSFW))
+        else:
+            conn.execute("DELETE FROM art_keyword_collections WHERE keyword = ? AND collection = ?", (name, art_collections.NSFW))
     new = _name(fields["name"]) if "name" in fields else name
     if new != name:
         other = conn.execute("SELECT name FROM art_tags WHERE name = ?", (new,)).fetchone()
@@ -237,10 +243,10 @@ def save_keyword(conn: sqlite3.Connection, name: str, fields: dict[str, Any]) ->
 
 
 def _move_keyword(conn, old: str, new: str) -> None:
-    for table in ("art_item_tags", "art_board_tags"):
-        conn.execute(f"UPDATE OR IGNORE {table} SET tag = ? WHERE tag = ?", (new, old))  # noqa: S608
+    for table, column in (("art_item_tags", "tag"), ("art_board_tags", "tag"), ("art_keyword_collections", "keyword")):
+        conn.execute(f"UPDATE OR IGNORE {table} SET {column} = ? WHERE {column} = ?", (new, old))  # noqa: S608
         if old.casefold() != new.casefold():
-            conn.execute(f"DELETE FROM {table} WHERE tag = ?", (old,))  # noqa: S608
+            conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (old,))  # noqa: S608
     if old.casefold() != new.casefold():
         _forget(conn, "keyword", old.casefold())
         # A Pineart import keeps using the new name.
@@ -265,7 +271,7 @@ def delete_keyword(conn: sqlite3.Connection, name: str) -> None:
     row = conn.execute("SELECT name FROM art_tags WHERE name = ?", (name,)).fetchone()
     if row is None:
         raise KeyError(name)
-    for table, column in (("art_item_tags", "tag"), ("art_board_tags", "tag"), ("art_tags", "name")):
+    for table, column in (("art_item_tags", "tag"), ("art_board_tags", "tag"), ("art_keyword_collections", "keyword"), ("art_tags", "name")):
         conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (row["name"],))  # noqa: S608
     _forget(conn, "keyword", row["name"].casefold())
     conn.commit()
@@ -280,19 +286,15 @@ def save_category(conn: sqlite3.Connection, name: str, fields: dict[str, Any]) -
             conn.execute(f"UPDATE art_categories SET {column} = ? WHERE name = ?", (_text(fields[column], most), name))  # noqa: S608
     if "links_enabled" in fields:
         conn.execute("UPDATE art_categories SET links_enabled = ? WHERE name = ?", (1 if fields["links_enabled"] else 0, name))
-    if fields.get("collection") is not None:  # the collection its pictures sort into (art_collections.py); '' for none
-        key = str(fields["collection"]).strip()
-        if key and not conn.execute("SELECT 1 FROM art_collections WHERE uid = ?", (key,)).fetchone():
-            raise ValueError("That collection is no longer here")
-        conn.execute("UPDATE art_categories SET collection = ? WHERE name = ?", (key, name))
+    if fields.get("collections") is not None:  # every collection its keywords' pictures show in (collections.py)
+        art_collections.set_for(conn, "category", name, list(fields["collections"]))
     new = _name(fields["name"]) if "name" in fields else name
     if new != name:
         if new.casefold() != name.casefold() and conn.execute("SELECT 1 FROM art_categories WHERE name = ?", (new,)).fetchone():
-            raise ValueError("A category with that name exists")
+            raise ValueError("A group with that name exists")
         conn.execute("UPDATE art_categories SET name = ? WHERE name = ?", (new, name))
         conn.execute("UPDATE art_tags SET category = ? WHERE category = ? COLLATE NOCASE", (new, name))
-        for column in ("from_category", "to_category", "via_category"):
-            conn.execute(f"UPDATE art_rules SET {column} = ? WHERE {column} = ? COLLATE NOCASE", (new, name))  # noqa: S608
+        conn.execute("UPDATE art_category_collections SET category = ? WHERE category = ?", (new, name))
         if new.casefold() != name.casefold():
             _forget(conn, "category", name.casefold())
     conn.commit()
@@ -303,27 +305,8 @@ def delete_category(conn: sqlite3.Connection, name: str) -> None:
     if not conn.execute("DELETE FROM art_categories WHERE name = ?", (name,)).rowcount:
         raise KeyError(name)
     conn.execute("UPDATE art_tags SET category = '' WHERE category = ? COLLATE NOCASE", (name,))
-    conn.execute("DELETE FROM art_rules WHERE ? COLLATE NOCASE IN (from_category, to_category, via_category)", (name,))
+    conn.execute("DELETE FROM art_category_collections WHERE category = ?", (name,))
     _forget(conn, "category", name.casefold())
-    conn.commit()
-
-
-def add_rule(conn: sqlite3.Connection, fields: dict[str, Any]) -> str:
-    three = [str(fields.get(k) or "") for k in ("from_category", "to_category", "via_category")]
-    known = {r["name"].casefold(): r["name"] for r in conn.execute("SELECT name FROM art_categories")}
-    if any(t.casefold() not in known for t in three):
-        raise ValueError("A rule names three categories")
-    uid = str(uuid.uuid4())
-    conn.execute("INSERT INTO art_rules (uid, name, from_category, to_category, via_category) VALUES (?, ?, ?, ?, ?)",
-                 (uid, _text(fields.get("name"), 100), *(known[t.casefold()] for t in three)))
-    conn.commit()
-    return uid
-
-
-def delete_rule(conn: sqlite3.Connection, uid: str) -> None:
-    if not conn.execute("DELETE FROM art_rules WHERE uid = ?", (uid,)).rowcount:
-        raise KeyError(uid)
-    _forget(conn, "rule", uid)
     conn.commit()
 
 

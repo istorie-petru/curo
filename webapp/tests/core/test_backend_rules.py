@@ -123,6 +123,7 @@ F_STRING_SQL_FILES = {
     "plugins/curosound/music.py", "plugins/curosound/explorer.py", "files_tree.py", "explorer_files.py",  # reviewed 2026-11-28: fixed table/column lists and code-side WHERE fragments only
     "plugins/curocast/feeds.py",  # reviewed 2026-12-06: column names come from a fixed tuple and WHERE fragments are literals joined in code, every value is bound
     "plugins/pineart/art.py", "plugins/pineart/edit.py", "plugins/pineart/images.py",  # reviewed 2026-12-01: table and column names are the modules' own tuples and dict keys, never request keys
+    "plugins/pineart/collections.py",  # reviewed 2026-12-30: the two link tables and their columns are the module's own tuples; values bound
     "apps/captures/store.py", "apps/captures/timeline.py", "apps/captures/albums.py",  # reviewed 2026-12-07: only "?" placeholder lists and code-side WHERE fragments built from literals; every value is bound
     "apps/captures/search.py", "apps/captures/folders.py",  # reviewed 2026-12-08: code-side WHERE fragments and the shown filter only; every value is bound
     "apps/captures/similar.py",  # reviewed 2026-12-09, again 2026-12-20 with `owner = ?` in every one: every value is bound

@@ -38,7 +38,6 @@
   var Store = class {
     settings = null;
     tags = [];
-    graphRules = [];
     /** Co-occurrence pairs from `/api/tags/graph`, as `"a-b"` keys in both
      * directions for O(1) "have these two tags ever appeared together?"
      * lookups — that's what search-filter gating (see `isConnected`) needs. */
@@ -66,17 +65,9 @@
       this.emit();
       return this.tags;
     }
-    /**
-     * Graph rules and their underlying co-occurrence edges, used to gate one
-     * tag category behind another in the search filter dropdown — e.g. don't
-     * offer every Character tag in the collection, only the ones connected to
-     * whatever Show is already in the query (architecture: same rule the tag
-     * graph visualization uses to suppress redundant edges, applied here to
-     * suppress premature suggestions instead).
-     */
+    /** Which keywords share a picture, so the search offers only the keywords that go with the ones picked. */
     async loadGraph() {
-      const [rules, graph] = await Promise.all([api.listGraphRules(), api.tagGraph()]);
-      this.graphRules = rules;
+      const graph = await api.tagGraph();
       const edges = /* @__PURE__ */ new Set();
       for (const edge of graph.edges) {
         edges.add(`${edge.source}-${edge.target}`);

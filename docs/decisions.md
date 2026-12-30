@@ -715,3 +715,21 @@ goes public when Curo 6 ships, so everything below points at the public address 
   "Add to Photos" is gone.
 - Maps too (István 2026-12-29, "make it an ordinary folder that can be deleted"): what Atlas left in Collections/Maps moves
   into `α/Maps` the same way, and old map figures in notes and documents link there. Collections on disk is α alone now.
+
+## D48. Pineart: keywords, groups and collections; the graph rules go (2026-12-30)
+
+- István: retire the red "Type" and "Categories" keyword groups, keep the keyword graph but give each collection its own view,
+  keep the name collections, add a Collections and a Groups table in Settings, General, make NSFW a collection, and start a new
+  installation with almost nothing ("keep only the ones the user creates"). "Tag" stays "keyword": Curo's own tags are another
+  thing that never reaches Pineart.
+- A keyword is in at most one group (the art_categories table and the keyword's `category`, named Group on the page). A group,
+  and a single keyword besides, is in any number of collections (art_category_collections, art_keyword_collections). A collection
+  no longer shows a tag of its own. Five come with Pineart and can be renamed, not deleted: Art, Photos (also every photo with
+  camera details not saved from the web, with no keyword added), Inspiration, Wallpaper and NSFW. No group or keyword is made.
+- NSFW is a collection: its keywords, on their own or through their group, are the sensitive ones (art.SENSITIVE replaces the
+  keyword's sensitive flag, which the phone's switch still sets). Opening it on the web is the old NSFW mode, for one tab.
+- The graph rules are gone (table, API, web and phone pages). They hid a line between two groups when a third already joined
+  them, and gated the search (Characters only after a Show). Per-collection views and dropping the Anime keyword (on 80% of
+  the pictures) remove the first need; the search now offers only keywords that share a picture with every one picked.
+- Migration art:007 carries over a group's one collection, a sensitive keyword (into NSFW) and a picture with an old collection
+  tag (that keyword into the collection); collection tags on no picture are deleted, Pictures is renamed Photos.

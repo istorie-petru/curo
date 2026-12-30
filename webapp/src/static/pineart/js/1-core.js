@@ -114,27 +114,36 @@
   function uid(n) {
     const found = uids.get(n);
     if (!found) throw new ApiError("That is no longer here.", 404);
-    return found.replace(/^(tag|cat|board|link|rule):/, "");
+    return found.replace(/^(tag|cat|board|link):/, "");
   }
   var tagId = (name) => id(`tag:${name.toLowerCase()}`);
   var catId = (name) => id(`cat:${name.toLowerCase()}`);
   var cache = null;
   var nsfwTags = /* @__PURE__ */ new Set();
-  // Each tag's category's collection (art_categories.collection, István 2026-12-27): a picture with such a tag sorts into it.
-  var sortsInto = /* @__PURE__ */ new Map();
-  // Collections (art_collections.py, István 2026-12-26): the feed and the boards filtered to one tag. The one picked is kept on this
-  // browser; none, or one deleted since, means Feed or Boards (István 10:52: "Everything already exists, it's named Feed"), and the
-  // sidebar highlights one place only.
+  // Each keyword's collections (collections.py, István 2026-12-30): its own and its group's; a picture with such a keyword shows in them.
+  var memberOf = /* @__PURE__ */ new Map();
+  // Collections: the feed, the boards and the graph seen through one. The one picked is kept on this browser; none, or one deleted
+  // since, means Feed or Boards (István 10:52: "Everything already exists, it's named Feed"), and the sidebar highlights one place
+  // only. NSFW is picked in this tab only (NSFW_KEY in sessionStorage), as NSFW mode was: closing the tab leaves it.
   var COLLECTION_KEY = "pineart.collection";
+  var NSFW = "nsfw";
+  var PHOTOS = "pictures";
   var collectionsList = [];
   var onCollections = null;
   function currentCollection() {
     let key = "";
     try { key = localStorage.getItem(COLLECTION_KEY) || ""; } catch {}
-    return collectionsList.find((c) => c.uid === key) || null;
+    if (nsfwOn()) key = NSFW;
+    return collectionsList.find((c) => c.uid === key && (key !== NSFW || nsfwOn())) || null;
   }
   function pickCollection(key) {
-    try { if (key) localStorage.setItem(COLLECTION_KEY, key); else localStorage.removeItem(COLLECTION_KEY); } catch {}
+    try {
+      if (key === NSFW) sessionStorage.setItem(NSFW_KEY, "1");
+      else {
+        sessionStorage.removeItem(NSFW_KEY);
+        if (key) localStorage.setItem(COLLECTION_KEY, key); else localStorage.removeItem(COLLECTION_KEY);
+      }
+    } catch {}
     onCollections?.();
     // On a phone the sidebar is a drawer: picked, it closes (the list was just redrawn, so the sidebar's own click check misses it).
     document.body.classList.remove("pa-drawer-open");
@@ -163,8 +172,8 @@
         }
         kept = raw;
         nsfwTags = new Set(raw.keywords.filter((k) => k.sensitive).map((k) => k.name.toLowerCase()));
-        const kinds = new Map(raw.categories.filter((c) => c.collection).map((c) => [c.name.toLowerCase(), c.collection]));
-        sortsInto = new Map(raw.keywords.filter((k) => kinds.has((k.category || "").toLowerCase())).map((k) => [k.name.toLowerCase(), kinds.get(k.category.toLowerCase())]));
+        const kinds = new Map(raw.categories.map((c) => [c.name.toLowerCase(), c.collections || []]));
+        memberOf = new Map(raw.keywords.map((k) => [k.name.toLowerCase(), new Set([...(k.collections || []), ...(kinds.get((k.category || "").toLowerCase()) || [])])]));
         collectionsList = raw.collections || [];
         onCollections?.();
         raw.items.forEach((i) => {
@@ -208,7 +217,8 @@
     "tagGraph.link_distance": 110,
     "tagGraph.link_strength": 0.2,
     "tagGraph.center_strength": 0.1,
-    "tagGraph.show_categories": false
+    "tagGraph.show_categories": false,
+    "tagGraph.collection": ""
   };
   // NSFW mode lives in this tab only (sessionStorage): closing the tab turns it off, and other tabs never inherit it (István 2026-12-16).
   var NSFW_KEY = "pineart.nsfw";
@@ -232,7 +242,7 @@
     const i = raw.categories.findIndex((c2) => c2.name.toLowerCase() === name.toLowerCase());
     if (i < 0) return null;
     const c = raw.categories[i];
-    return { id: catId(c.name), name: c.name, slug: c.name, color: c.color || "#8d8d8d", position: i, links_enabled: c.links_enabled, icon: c.icon || null, collection: c.collection || "" };
+    return { id: catId(c.name), name: c.name, slug: c.name, color: c.color || "#8d8d8d", position: i, links_enabled: c.links_enabled, icon: c.icon || null, collections: c.collections || [] };
   }
   function tag(raw, name) {
     const k = raw.keywords.find((x) => x.name.toLowerCase() === name.toLowerCase());
@@ -244,6 +254,7 @@
       category: k?.category ? category(raw, k.category) : null,
       link_url: k?.link_url || null,
       nsfw: Boolean(k?.sensitive),
+      collections: k?.collections || [],
       icon: k?.icon || null
     };
   }
@@ -314,9 +325,12 @@
   function shownTag(name) {
     return Boolean(local()["collection.nsfw_mode"]) || !nsfwTags.has(String(name).toLowerCase());
   }
-  // In a collection: the picture has its tag, or a tag of a category that sorts into it.
+  // In a collection: the picture has a keyword in it (on its own or through its group). Photos also holds the photos with camera
+  // details not saved from the web; NSFW every sensitive picture (allowed() keeps only those while it is open).
   function inCollection(r, c) {
-    return r.tags.some((t) => t.toLowerCase() === c.tag.toLowerCase() || sortsInto.get(t.toLowerCase()) === c.uid);
+    if (c.uid === NSFW) return true;
+    if (c.uid === PHOTOS && r.camera && !r.source_url) return true;
+    return r.tags.some((t) => memberOf.get(t.toLowerCase())?.has(c.uid));
   }
   // `inside` null: whatever collection is open.
   function allowed(r, inside = currentCollection()) {
@@ -371,9 +385,6 @@
       cover_item_id: l.cover ? id(l.cover) : null,
       cover_url: l.cover ? imageUrl(l.cover, "", 480) : null
     };
-  }
-  function rule(raw, r) {
-    return { id: id(`rule:${r.uid}`), name: r.name, from_category: category(raw, r.from_category), to_category: category(raw, r.to_category), via_category: category(raw, r.via_category) };
   }
   var seed = 1;
   function ordered(list, sort) {
@@ -477,7 +488,7 @@
       // Both ways (István, 2026-12-27): by the tags they share, then the nearer colour; when this picture lists another, that
       // one lists this one back (ui/related.js). One relation per collection and sensitive mode, as allowed() reads them.
       const apart = (x, y) => [1, 3, 5].reduce((sum, i) => sum + (channel(x || "", i) - channel(y || "", i)) ** 2, 0);
-      const view = JSON.stringify([(currentCollection() || {}).tag || "", !!local()["collection.nsfw_mode"]]);
+      const view = JSON.stringify([(currentCollection() || {}).uid || "", !!local()["collection.nsfw_mode"]]);
       const related = window.ccRelated.cached(raw.items, "like:" + view, { key: (i) => i.uid,
         features: (i) => (allowed(i) ? [...new Set(i.tags.map((x) => x.toLowerCase()))].map((x) => [x, 1]) : []),
         extra: (x, y) => 0.5 * (1 - apart(x.color, y.color) / 195075) });
@@ -575,6 +586,12 @@
     async listCollections() {
       return (await data()).collections || [];
     },
+    // How many pictures each collection shows (NSFW: the sensitive ones; the others leave those out).
+    async collectionCounts() {
+      const raw = await data();
+      const sensitive = (i) => i.tags.some((t) => nsfwTags.has(t.toLowerCase()));
+      return new Map(collectionsList.map((c) => [c.uid, raw.items.filter((i) => inCollection(i, c) && (c.uid === NSFW) === sensitive(i)).length]));
+    },
     async saveCollection(key, body) {
       return key ? send("artChangeCollection", { uid: key }, body) : send("artAddCollection", void 0, body);
     },
@@ -640,9 +657,10 @@
       return { entries, text: "" };
     },
     // ---------------------------------------------------------------- tags
-    async listTags() {
+    // `all`: the sensitive keywords too, for the Settings windows that put keywords in collections.
+    async listTags(all = false) {
       const raw = await data();
-      return raw.keywords.filter((k) => shownTag(k.name)).map((k) => tag(raw, k.name));
+      return raw.keywords.filter((k) => all || shownTag(k.name)).map((k) => tag(raw, k.name));
     },
     async suggestTags(q, limit = 12) {
       const raw = await data();
@@ -665,6 +683,7 @@
       else if (body.category_id !== void 0) change.category = category(raw, uid(body.category_id))?.name ?? "";
       if (body.link_url !== void 0) change.link_url = body.link_url;
       if (body.nsfw !== void 0) change.sensitive = body.nsfw;
+      if (body.collections !== void 0) change.collections = body.collections;
       if (body.icon !== void 0) change.icon = body.icon ?? "";
       await send("artSaveKeyword", { name }, given(change));
       return tag(await data(), body.name ?? name);
@@ -672,24 +691,26 @@
     async deleteTag(n) {
       await send("artDeleteKeyword", { name: tag(await data(), uid(n)).name });
     },
-    async tagGraph(all = false) {
+    // The keyword graph: every picture (`all`, Settings, whatever the NSFW mode), or only one collection's (`collectionKey`, the
+    // switch above the graph in Settings), or what the open collection and the mode allow. Keywords on no picture of a collection
+    // stay out of its view.
+    async tagGraph(all = false, collectionKey = "") {
       const raw = await data();
       const count = usage(raw);
-      const nodes = raw.keywords.filter((k) => all || shownTag(k.name)).map((k) => ({ ...tag(raw, k.name), usage_count: count.get(k.name.toLowerCase()) ?? 0 }));
+      const only = collectionKey ? collectionsList.find((c) => c.uid === collectionKey) : null;
+      const pictures = raw.items.filter((x) => only ? inCollection(x, only) && (only.uid === NSFW) === x.tags.some((t) => nsfwTags.has(t.toLowerCase())) : all || allowed(x, null));
+      const used = new Set(pictures.flatMap((i) => i.tags.map((t) => t.toLowerCase())));
+      const nodes = raw.keywords.filter((k) => only ? used.has(k.name.toLowerCase()) : all || shownTag(k.name)).map((k) => ({ ...tag(raw, k.name), usage_count: count.get(k.name.toLowerCase()) ?? 0 }));
       const weights = /* @__PURE__ */ new Map();
-      // Every collection's pictures, or the lines go with the open one; Settings, Tags (all) also counts every picture whatever the
-      // NSFW mode, as it shows every tag (with the mode on, only the NSFW pictures drew lines there).
-      for (const i of raw.items.filter((x) => all || allowed(x, null))) {
+      for (const i of pictures) {
         const ids = i.tags.map(tagId).sort((a, b) => a - b);
-        if (!all && i.tags.some((t) => !shownTag(t))) continue;
+        if (!all && !only && i.tags.some((t) => !shownTag(t))) continue;
         for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) weights.set(`${ids[a]} ${ids[b]}`, (weights.get(`${ids[a]} ${ids[b]}`) ?? 0) + 1);
       }
-      const kind = new Map(nodes.map((node) => [node.id, node.category?.id]));
-      const hidden = raw.rules.map((r) => [catId(r.from_category), catId(r.to_category)]);
       const edges = [...weights].map(([key, weight]) => {
         const [source, target] = key.split(" ").map(Number);
         return { source, target, weight };
-      }).filter((e) => !hidden.some(([a, b]) => kind.get(e.source) === a && kind.get(e.target) === b || kind.get(e.source) === b && kind.get(e.target) === a));
+      });
       return { nodes, edges };
     },
     async unusedTags() {
@@ -718,13 +739,13 @@
       for (const k of coloured) await send("artSaveKeyword", { name: k.name }, { color: "" });
       return { cleared: coloured.length };
     },
-    // ---------------------------------------------------------------- categories and graph rules
+    // ---------------------------------------------------------------- groups (art_categories)
     async listTagCategories() {
       const raw = await data();
       return raw.categories.map((c) => category(raw, c.name));
     },
-    async createTagCategory(name, color, linksEnabled = false, icon2, collection = "") {
-      await send("artSaveCategory", { name }, given({ color, links_enabled: linksEnabled, icon: icon2 ?? "", collection }));
+    async createTagCategory(name, color, linksEnabled = false, icon2, collections = []) {
+      await send("artSaveCategory", { name }, given({ color, links_enabled: linksEnabled, icon: icon2 ?? "", collections }));
       return category(await data(), name);
     },
     async patchTagCategory(n, body) {
@@ -734,30 +755,6 @@
     },
     async deleteTagCategory(n) {
       await send("artDeleteCategory", { name: category(await data(), uid(n)).name });
-    },
-    async listGraphRules() {
-      const raw = await data();
-      return raw.rules.map((r) => rule(raw, r));
-    },
-    async createGraphRule(from, to, via, name) {
-      const raw = await data();
-      const made = await send("artAddRule", void 0, {
-        name: name ?? "",
-        from_category: category(raw, uid(from)).name,
-        to_category: category(raw, uid(to)).name,
-        via_category: category(raw, uid(via)).name
-      });
-      const after = await data();
-      return rule(after, after.rules.find((r) => r.uid === made.uid));
-    },
-    async patchGraphRule(n, body) {
-      const old = (await api.listGraphRules()).find((r) => r.id === n);
-      const made = await api.createGraphRule(body.from_category_id ?? old.from_category.id, body.to_category_id ?? old.to_category.id, body.via_category_id ?? old.via_category.id, body.name ?? old.name);
-      await api.deleteGraphRule(n);
-      return made;
-    },
-    async deleteGraphRule(n) {
-      await send("artDeleteRule", { uid: uid(n) });
     },
     // ---------------------------------------------------------------- links
     async listLinks() {
@@ -1486,7 +1483,7 @@
     let lookAlike = 0;  // pictures of this upload that look like ones already kept
     const tagInput = new TagInput({ placeholder: window.t("Add tags") });
     const inside = currentCollection();
-    if (inside) tagInput.commit(inside.tag);  // uploaded inside a collection, a picture lands in it (the chip can be taken off)
+    if (inside?.keywords?.length) tagInput.commit(inside.keywords[0]);  // uploaded inside a collection, a picture lands in it (the chip can be taken off)
     const boardSelect = createSelect([{ value: "", label: window.t("None") }], "", void 0, { ariaLabel: window.t("Board") });
     void api.listBoards().then((boards) => {
       boardSelect.addOptions(boards.filter((b) => !b.is_dynamic).map((board2) => ({ value: String(board2.id), label: board2.name })));

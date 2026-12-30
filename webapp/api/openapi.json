@@ -937,10 +937,13 @@
    },
    "ArtCategory": {
     "properties": {
-     "collection": {
-      "default": "",
-      "title": "Collection",
-      "type": "string"
+     "collections": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Collections",
+      "type": "array"
      },
      "color": {
       "title": "Color",
@@ -970,16 +973,20 @@
    },
    "ArtCategoryBody": {
     "properties": {
-     "collection": {
+     "collections": {
       "anyOf": [
        {
-        "type": "string"
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
        },
        {
         "type": "null"
        }
       ],
-      "title": "Collection"
+      "description": "the uids of every collection its keywords' pictures show in",
+      "title": "Collections"
      },
      "color": {
       "anyOf": [
@@ -1099,13 +1106,6 @@
       "title": "Removed",
       "type": "array"
      },
-     "rules": {
-      "items": {
-       "$ref": "#/components/schemas/ArtRule"
-      },
-      "title": "Rules",
-      "type": "array"
-     },
      "synced": {
       "title": "Synced",
       "type": "string"
@@ -1124,7 +1124,6 @@
      "synced",
      "keywords",
      "categories",
-     "rules",
      "links",
      "profile",
      "trash"
@@ -1134,6 +1133,36 @@
    },
    "ArtCollectionBody": {
     "properties": {
+     "groups": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "every group (category) whose keywords' pictures show in it",
+      "title": "Groups"
+     },
+     "keywords": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "every keyword of its own, besides its groups'",
+      "title": "Keywords"
+     },
      "name": {
       "anyOf": [
        {
@@ -1157,32 +1186,37 @@
       ],
       "description": "where it goes in the list, from 0",
       "title": "Position"
-     },
-     "tag": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "the tag it shows; a new one takes its name when none is given",
-      "title": "Tag"
      }
     },
     "title": "ArtCollectionBody",
     "type": "object"
    },
    "ArtCollectionView": {
-    "description": "A collection (art_collections.py): the feed and the boards filtered to `tag`.",
+    "description": "A collection (collections.py): the pictures with a keyword of one of its `groups` or one of its own `keywords`; Photos\n(`pictures`) also has the photos with camera details, NSFW (`nsfw`) the sensitive pictures. A `built_in` one cannot be deleted.",
     "properties": {
+     "built_in": {
+      "default": false,
+      "title": "Built In",
+      "type": "boolean"
+     },
+     "groups": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Groups",
+      "type": "array"
+     },
+     "keywords": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Keywords",
+      "type": "array"
+     },
      "name": {
       "title": "Name",
-      "type": "string"
-     },
-     "tag": {
-      "title": "Tag",
       "type": "string"
      },
      "uid": {
@@ -1192,8 +1226,7 @@
     },
     "required": [
      "uid",
-     "name",
-     "tag"
+     "name"
     ],
     "title": "ArtCollectionView",
     "type": "object"
@@ -1432,6 +1465,14 @@
       "title": "Category",
       "type": "string"
      },
+     "collections": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Collections",
+      "type": "array"
+     },
      "color": {
       "title": "Color",
       "type": "string"
@@ -1476,6 +1517,21 @@
        }
       ],
       "title": "Category"
+     },
+     "collections": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "its own collections' uids, all of them",
+      "title": "Collections"
      },
      "color": {
       "anyOf": [
@@ -1533,6 +1589,7 @@
         "type": "null"
        }
       ],
+      "description": "puts it in the NSFW collection, or takes it out",
       "title": "Sensitive"
      }
     },
@@ -1715,74 +1772,6 @@
      "items"
     ],
     "title": "ArtRelated",
-    "type": "object"
-   },
-   "ArtRule": {
-    "description": "Pictures of two categories are joined in the graph through a third.",
-    "properties": {
-     "from_category": {
-      "title": "From Category",
-      "type": "string"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "to_category": {
-      "title": "To Category",
-      "type": "string"
-     },
-     "uid": {
-      "title": "Uid",
-      "type": "string"
-     },
-     "via_category": {
-      "title": "Via Category",
-      "type": "string"
-     }
-    },
-    "required": [
-     "uid",
-     "name",
-     "from_category",
-     "to_category",
-     "via_category"
-    ],
-    "title": "ArtRule",
-    "type": "object"
-   },
-   "ArtRuleBody": {
-    "properties": {
-     "from_category": {
-      "title": "From Category",
-      "type": "string"
-     },
-     "name": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Name"
-     },
-     "to_category": {
-      "title": "To Category",
-      "type": "string"
-     },
-     "via_category": {
-      "title": "Via Category",
-      "type": "string"
-     }
-    },
-    "required": [
-     "from_category",
-     "to_category",
-     "via_category"
-    ],
-    "title": "ArtRuleBody",
     "type": "object"
    },
    "ArtSaved": {
@@ -29321,7 +29310,7 @@
   },
   "/api/v1/media/art": {
    "get": {
-    "description": "Every picture and board, with the keywords, categories, graph rules, links, profile and bin. Pictures with a\nkeyword marked sensitive are left out unless asked for.",
+    "description": "Every picture and board, with the keywords, their groups (categories), the collections, links, profile and bin. Pictures with\na sensitive keyword (one in the NSFW collection) are left out unless asked for.",
     "operationId": "artCollection",
     "parameters": [
      {
@@ -29736,7 +29725,7 @@
   },
   "/api/v1/media/art/collections/{uid}": {
    "delete": {
-    "description": "Forgets the collection; its pictures and its tag stay.",
+    "description": "Forgets a collection of the user's own; its pictures, groups and keywords stay. The five that come with Pineart are refused.",
     "operationId": "artDeleteCollection",
     "parameters": [
      {
@@ -30539,89 +30528,6 @@
      }
     },
     "summary": "Profile",
-    "tags": [
-     "api-v1"
-    ]
-   }
-  },
-  "/api/v1/media/art/rules": {
-   "post": {
-    "operationId": "artAddRule",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/ArtRuleBody"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "201": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Uid"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Add Rule",
-    "tags": [
-     "api-v1"
-    ]
-   }
-  },
-  "/api/v1/media/art/rules/{uid}": {
-   "delete": {
-    "operationId": "artDeleteRule",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "uid",
-      "required": true,
-      "schema": {
-       "title": "Uid",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/EmptyAnswer"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Delete Rule",
     "tags": [
      "api-v1"
     ]

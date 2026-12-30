@@ -172,7 +172,7 @@
  * @property {string} color
  * @property {string} icon
  * @property {boolean} links_enabled
- * @property {string} [collection]
+ * @property {Array<string>} [collections]
  */
 /**
  * @typedef {object} ArtCategoryBody
@@ -180,7 +180,7 @@
  * @property {(string|null)} [color]
  * @property {(string|null)} [icon]
  * @property {(boolean|number|null)} [links_enabled]
- * @property {(string|null)} [collection]
+ * @property {(Array<string>|null)} [collections] the uids of every collection its keywords' pictures show in
  */
 /** `synced` is when Pineart was last imported, empty when never. Asked with `since=<cursor>` (feature changes.since), `items` holds only the pictures new or changed since, `removed` the uids of those gone, and `partial` is true; the rest is always whole, and a cursor that cannot be served gets every picture with `partial` false.
  * @typedef {object} ArtCollection
@@ -189,7 +189,6 @@
  * @property {string} synced
  * @property {Array<ArtKeyword>} keywords
  * @property {Array<ArtCategory>} categories
- * @property {Array<ArtRule>} rules
  * @property {Array<ArtLink>} links
  * @property {ArtProfile} profile
  * @property {Array<ArtBinned>} trash
@@ -201,14 +200,17 @@
 /**
  * @typedef {object} ArtCollectionBody
  * @property {(string|null)} [name] a new collection needs one
- * @property {(string|null)} [tag] the tag it shows; a new one takes its name when none is given
+ * @property {(Array<string>|null)} [groups] every group (category) whose keywords' pictures show in it
+ * @property {(Array<string>|null)} [keywords] every keyword of its own, besides its groups'
  * @property {(number|null)} [position] where it goes in the list, from 0
  */
-/** A collection (art_collections.py): the feed and the boards filtered to `tag`.
+/** A collection (collections.py): the pictures with a keyword of one of its `groups` or one of its own `keywords`; Photos (`pictures`) also has the photos with camera details, NSFW (`nsfw`) the sensitive pictures. A `built_in` one cannot be deleted.
  * @typedef {object} ArtCollectionView
  * @property {string} uid
  * @property {string} name
- * @property {string} tag
+ * @property {boolean} [built_in]
+ * @property {Array<string>} [groups]
+ * @property {Array<string>} [keywords]
  */
 /**
  * @typedef {object} ArtCropBody
@@ -253,6 +255,7 @@
  * @property {boolean} sensitive
  * @property {string} link_url
  * @property {string} icon
+ * @property {Array<string>} [collections]
  */
 /**
  * @typedef {object} ArtKeywordBody
@@ -261,7 +264,8 @@
  * @property {(string|null)} [category]
  * @property {(string|null)} [link_url]
  * @property {(string|null)} [icon]
- * @property {(boolean|number|null)} [sensitive]
+ * @property {(boolean|number|null)} [sensitive] puts it in the NSFW collection, or takes it out
+ * @property {(Array<string>|null)} [collections] its own collections' uids, all of them
  */
 /** `cover` is the uid of a picture, empty when the link has none.
  * @typedef {object} ArtLink
@@ -302,21 +306,6 @@
 /** Uids of pictures, the closest first.
  * @typedef {object} ArtRelated
  * @property {Array<string>} items
- */
-/** Pictures of two categories are joined in the graph through a third.
- * @typedef {object} ArtRule
- * @property {string} uid
- * @property {string} name
- * @property {string} from_category
- * @property {string} to_category
- * @property {string} via_category
- */
-/**
- * @typedef {object} ArtRuleBody
- * @property {string} from_category
- * @property {string} to_category
- * @property {string} via_category
- * @property {(string|null)} [name]
  */
 /** `new` is false for a picture that was already kept.
  * @typedef {object} ArtSaved

@@ -21,7 +21,7 @@ ALLOWED = {
     "explorer.js": 1,  # a file or folder in the list; the folder's own menu anywhere else on its space (New folder, New file, Upload, Paste)
     "explorer_tables.js": 1,  # a cell, row number or column letter of the table editor (.csv): insert, move, sort, delete rows and columns
     "care/table.js": 1,  # a row of Library care (Sound and Plack)
-    "pineart/pineart.js": 6,  # a board card, a version, the picture shown, a picture card, a collection in the sidebar
+    "pineart/pineart.js": 7,  # a board card, a version, the picture shown, a picture card, a collection in the sidebar, a row of Settings' Collections and Groups tables
     "sound/sound.js": 1,  # a track card
     "sound/menus.js": 1,  # a song line, a queued song, the playing song, a playlist, album or artist link
     "sound/extras.js": 1,  # a song line

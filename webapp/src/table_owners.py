@@ -55,7 +55,8 @@ curodemic_migrations
 """.split()
 
 PINEART = """
-art_items art_boards art_board_items art_board_tags art_categories art_item_tags art_tags art_kept art_links art_profile art_rules art_seen art_collections
+art_items art_boards art_board_items art_board_tags art_categories art_item_tags art_tags art_kept art_links art_profile art_seen art_collections
+art_category_collections art_keyword_collections
 """.split()
 
 # Every note (MG-2, István 2026-12-28: Curonotes holds every note; a lecture note opens in Curodemic's full editor).

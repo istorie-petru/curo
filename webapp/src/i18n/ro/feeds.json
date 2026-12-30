@@ -113,5 +113,10 @@
  "Pick an article or an episode.": "Alege un articol sau un episod.",
  "Play the new episodes in order": "Ascultă episoadele noi pe rând",
  "This collection gathers no feeds or podcasts yet. Add some with ⋯ > Edit.": "Colecția nu adună încă fluxuri sau podcasturi. Adaugă cu ⋯ > Editează.",
- "What it gathers": "Ce adună"
+ "What it gathers": "Ce adună",
+ "No other keyword shares a picture with the ones picked.": "Niciun alt cuvânt-cheie nu apare pe o imagine cu cele alese.",
+ "Nothing yet: give it a group or a keyword in Settings, General.": "Nimic încă: dă-i un grup sau un cuvânt-cheie în Setări, General.",
+ "Pictures with a keyword of this collection show here. Settings, General lists what it holds.": "Aici apar imaginile cu un cuvânt-cheie din această colecție. Setări, General arată ce cuprinde.",
+ "Sensitive pictures": "Imagini sensibile",
+ "Your photos": "Fotografiile tale"
 }
