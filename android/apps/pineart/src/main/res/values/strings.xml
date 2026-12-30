@@ -41,11 +41,11 @@
     <string name="nsfw_mode_is_locked">NSFW mode is locked</string>
     <string name="collection">Collection</string>
     <string name="nsfw_mode">NSFW mode</string>
-    <string name="categories">%1$s categories</string>
+    <string name="categories">%1$s groups</string>
     <string name="on_shows_only_nsfw_off_hides_it">On shows only NSFW; off hides it</string>
     <string name="lock_nsfw_mode">Lock NSFW mode</string>
     <string name="turning_it_on_asks_for_the_phones_screen">Turning it on asks for the phone\'s screen lock, and it switches off after a minute away</string>
-    <string name="categories_2">Categories</string>
+    <string name="categories_2">Groups</string>
     <string name="none">None</string>
     <string name="cleanup">Cleanup</string>
     <string name="unused_keywords_and_look_alike_pictures">Unused keywords and look-alike pictures</string>
@@ -103,7 +103,7 @@
     <string name="your_keywords">Your keywords</string>
     <string name="keywords_describe_pictures_and_find_them">Keywords describe pictures and find them again</string>
     <string name="no_keyword_matches">No keyword matches</string>
-    <string name="no_category">No category</string>
+    <string name="no_category">No group</string>
     <string name="has_a_link">Has a link</string>
     <string name="edit">Edit %1$s</string>
     <string name="keywords_that_pictures_share_show_here">Keywords that pictures share show here</string>
@@ -113,7 +113,7 @@
     <string name="pictures_and_boards_move_to_the_keyword_you">Pictures and boards move to the keyword you pick.</string>
     <string name="join_with">Join with</string>
     <string name="name">Name</string>
-    <string name="category">Category</string>
+    <string name="category">Group</string>
     <string name="its_pictures_show_only_in_nsfw_mode">Its pictures show only in NSFW mode</string>
     <string name="link">Link</string>
     <string name="open_the_link">Open the link</string>
@@ -124,8 +124,8 @@
     <string name="search_these">Search these</string>
     <string name="text_under_the_name">Text under the name</string>
     <string name="this_is_your_curodav_profile_the_same">This is your Curodav profile, the same everywhere. For the avatar or banner, open a picture, choose Crop in its menu and pick what it is used as.</string>
-    <string name="new_category">New category</string>
-    <string name="categories_group_keywords_such_as_character">Categories group keywords, such as Character or Show</string>
+    <string name="new_category">New group</string>
+    <string name="categories_group_keywords_such_as_character">Groups gather keywords, such as Characters or Shows</string>
     <string name="n_1_keyword">1 keyword</string>
     <string name="keywords">%1$s keywords</string>
     <string name="with_links">" · with links"</string>
@@ -347,4 +347,7 @@
     <string name="rd_your_articles">Your articles</string>
     <string name="rd_your_feeds">Your feeds</string>
     <string name="rd_your_links">Your links</string>
+    <string name="collections_title">Collections</string>
+    <string name="in_collections"> · in %1$s</string>
+    <string name="group_collections_hint">Pictures with a keyword of this group show in these collections.</string>
 </resources>

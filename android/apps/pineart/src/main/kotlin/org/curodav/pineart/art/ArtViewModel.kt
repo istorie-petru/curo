@@ -288,7 +288,7 @@ class ArtViewModel(app: Application) : AndroidViewModel(app) {
         change(tr(R.string.saved)) { it.artSaveKeyword(name, ArtKeywordBody(name = newName, category = category, sensitive = sensitive, link_url = link)) }
     fun mergeKeyword(name: String, into: String) = change(tr(R.string.joined_with, into)) { it.artMergeKeyword(name, ArtMergeBody(into)) }
     fun deleteKeywords(names: List<String>) = act(tr(R.string.deleted)) { c -> names.forEach { c.api.artDeleteKeyword(it) } }
-    fun saveCategory(name: String, newName: String, links: Boolean) = change(tr(R.string.saved)) { it.artSaveCategory(name, ArtCategoryBody(name = newName, links_enabled = links)) }
+    fun saveCategory(name: String, newName: String, links: Boolean, collections: List<String>) = change(tr(R.string.saved)) { it.artSaveCategory(name, ArtCategoryBody(name = newName, links_enabled = links, collections = collections)) }
     fun deleteCategory(name: String) = change(tr(R.string.deleted)) { it.artDeleteCategory(name) }
     fun findLookAlikes() = act { c -> val found = c.api.artNearDuplicates().pairs; _state.update { it.copy(lookAlikes = found) } }
 

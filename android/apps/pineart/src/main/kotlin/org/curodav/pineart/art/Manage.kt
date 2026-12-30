@@ -5,6 +5,9 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import org.curodav.design.CurodavSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -81,6 +84,9 @@ fun ProfileSheet(state: ArtState, model: ArtViewModel, close: () -> Unit) {
     }
 }
 
+/** The groups (the API's categories), each in any number of collections (D49, István 2026-12-30): made and changed here as in
+ * the web's Settings, General. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CategoriesPage(state: ArtState, model: ArtViewModel, back: () -> Unit) {
     var editing by remember { mutableStateOf<KeywordCategory?>(null) }
@@ -88,16 +94,23 @@ fun CategoriesPage(state: ArtState, model: ArtViewModel, back: () -> Unit) {
         if (state.art.categories.isEmpty()) CurodavEmpty(Icons.Filled.Category, tr(R.string.categories_group_keywords_such_as_character), action = tr(R.string.new_category)) { editing = KeywordCategory("") }
         state.art.categories.forEach { c ->
             val count = state.art.keywords.count { it.category.equals(c.name, true) }
-            ListItem(headlineContent = { Text(c.name) }, supportingContent = { Text((if (count == 1) tr(R.string.n_1_keyword) else tr(R.string.keywords, count)) + if (c.links_enabled) tr(R.string.with_links) else "") }, modifier = Modifier.clickable { editing = c })
+            val shown = state.art.collections.filter { it.uid in c.collections }.joinToString(", ") { it.name }
+            ListItem(headlineContent = { Text(c.name) }, supportingContent = { Text((if (count == 1) tr(R.string.n_1_keyword) else tr(R.string.keywords, count)) + (if (c.links_enabled) tr(R.string.with_links) else "") + (if (shown.isNotEmpty()) tr(R.string.in_collections, shown) else "")) }, modifier = Modifier.clickable { editing = c })
         }
     }
     editing?.let { c ->
         var name by remember { mutableStateOf(c.name) }
         var links by remember { mutableStateOf(c.links_enabled) }
+        var collections by remember { mutableStateOf(c.collections.toSet()) }
         CurodavSheet(if (c.name.isEmpty()) tr(R.string.new_category) else c.name, { editing = null }) {
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(tr(R.string.name)) }, singleLine = true)
+            Text(tr(R.string.collections_title), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
+                state.art.collections.forEach { k -> FilterChip(k.uid in collections, { collections = if (k.uid in collections) collections - k.uid else collections + k.uid }, { Text(k.name) }) }
+            }
+            Text(tr(R.string.group_collections_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             CurodavSwitchRow(tr(R.string.keywords_here_have_links), links, { links = it }, tr(R.string.such_as_a_creators_page))
-            CurodavButton(tr(R.string.save), { model.saveCategory(c.name.ifEmpty { name.trim() }, name.trim(), links); editing = null }, Modifier.fillMaxWidth(), enabled = name.isNotBlank() && '/' !in name)
+            CurodavButton(tr(R.string.save), { model.saveCategory(c.name.ifEmpty { name.trim() }, name.trim(), links, state.art.collections.map { it.uid }.filter { it in collections }); editing = null }, Modifier.fillMaxWidth(), enabled = name.isNotBlank() && '/' !in name)
             if (c.name.isNotEmpty()) TextButton({ model.deleteCategory(c.name); editing = null }) { Text(tr(R.string.delete_its_keywords_stay), color = MaterialTheme.colorScheme.error) }
         }
     }

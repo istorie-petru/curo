@@ -39,11 +39,11 @@
     <string name="nsfw_mode_is_locked">Modul NSFW este blocat</string>
     <string name="collection">Colecție</string>
     <string name="nsfw_mode">Mod NSFW</string>
-    <string name="categories">Categorii: %1$s</string>
+    <string name="categories">Grupuri: %1$s</string>
     <string name="on_shows_only_nsfw_off_hides_it">Pornit arată doar NSFW; oprit îl ascunde</string>
     <string name="lock_nsfw_mode">Blochează modul NSFW</string>
     <string name="turning_it_on_asks_for_the_phones_screen">Pornirea cere deblocarea telefonului, iar modul se oprește după un minut de absență</string>
-    <string name="categories_2">Categorii</string>
+    <string name="categories_2">Grupuri</string>
     <string name="none">Niciunul</string>
     <string name="cleanup">Curățenie</string>
     <string name="unused_keywords_and_look_alike_pictures">Cuvinte-cheie nefolosite și imagini asemănătoare</string>
@@ -101,7 +101,7 @@
     <string name="your_keywords">Cuvintele tale-cheie</string>
     <string name="keywords_describe_pictures_and_find_them">Cuvintele-cheie descriu imaginile și ajută la găsirea lor</string>
     <string name="no_keyword_matches">Niciun cuvânt-cheie nu se potrivește</string>
-    <string name="no_category">Fără categorie</string>
+    <string name="no_category">Fără grup</string>
     <string name="has_a_link">Are link</string>
     <string name="edit">Editează %1$s</string>
     <string name="keywords_that_pictures_share_show_here">Aici apar cuvintele-cheie comune mai multor imagini</string>
@@ -111,7 +111,7 @@
     <string name="pictures_and_boards_move_to_the_keyword_you">Imaginile și panourile trec la cuvântul-cheie ales.</string>
     <string name="join_with">Unește cu</string>
     <string name="name">Nume</string>
-    <string name="category">Categorie</string>
+    <string name="category">Grup</string>
     <string name="its_pictures_show_only_in_nsfw_mode">Imaginile lui apar doar în modul NSFW</string>
     <string name="link">Link</string>
     <string name="open_the_link">Deschide linkul</string>
@@ -122,8 +122,8 @@
     <string name="search_these">Caută aici</string>
     <string name="text_under_the_name">Textul de sub nume</string>
     <string name="this_is_your_curodav_profile_the_same">Acesta este profilul tău Curodav, același peste tot. Pentru avatar sau banner, deschide o imagine, alege Decupează din meniu și la ce se folosește.</string>
-    <string name="new_category">Categorie nouă</string>
-    <string name="categories_group_keywords_such_as_character">Categoriile grupează cuvintele-cheie, de exemplu Personaj sau Serial</string>
+    <string name="new_category">Grup nou</string>
+    <string name="categories_group_keywords_such_as_character">Grupurile adună cuvintele-cheie, de exemplu Personaje sau Seriale</string>
     <string name="n_1_keyword">1 cuvânt-cheie</string>
     <string name="keywords">Cuvinte-cheie: %1$s</string>
     <string name="with_links">" · cu linkuri"</string>
@@ -348,4 +348,7 @@
     <string name="rd_your_articles">Articolele tale</string>
     <string name="rd_your_feeds">Fluxurile tale</string>
     <string name="rd_your_links">Linkurile tale</string>
+    <string name="collections_title">Colecții</string>
+    <string name="in_collections"> · în %1$s</string>
+    <string name="group_collections_hint">Imaginile cu un cuvânt-cheie din acest grup apar în aceste colecții.</string>
 </resources>
