@@ -280,8 +280,11 @@ def _fields(c: dict[str, Any], hit: dict[str, Any], known: list[str]) -> dict[st
         genres = plack_genres.from_tags(list(hit.get("genres") or []) + list(c.get("keywords") or []), known)
         if genres:
             fields["genres"] = genres
-    if not (c.get("cover_custom") or c.get("cover_fetched")) and hit.get("cover_url"):
-        fields["cover_url"] = hit["cover_url"]
+    if not (c.get("cover_custom") or c.get("cover_fetched")):
+        isbn = str(c.get("isbn") or hit.get("isbn") or "")
+        cover = hit.get("cover_url") or (media_metadata.ol_isbn_cover(isbn) if c["type"] in ("book", "manga") else "")
+        if cover:
+            fields["cover_url"] = cover
     return fields
 
 
@@ -308,7 +311,7 @@ def _why(exc: Exception, source: str = "") -> str:
 def _ask(conn: sqlite3.Connection):
     """The lookup of one entry: by the AniList page it names when it has one (its url, or the id kept when it was added from AniList),
     else a title search. None when the source gave no answer; `one.why` then keeps why, by uid."""
-    key, off = db.tmdb_key(conn), db.sources_off(conn)
+    key, off, comic_key = db.tmdb_key(conn), db.sources_off(conn), db.comicvine_key(conn)
 
     def one(c: dict[str, Any]) -> list[dict[str, Any]] | None:
         q = c["title"] + (" " + _name(c["authors"][0]) if c["authors"] and c["type"] == "book" else "")
@@ -319,7 +322,13 @@ def _ask(conn: sqlite3.Connection):
                 hit = media_metadata.by_anilist_id(known[1], c["type"] if c["type"] in ("manga", "anime") else ("anime" if known[0] == "anime" else c["type"]))
                 if hit:
                     return [{**hit, "by_id": True}]
-            return media_metadata.search(c["type"], q, key, off)
+            results = media_metadata.search(c["type"], q, key, off)
+            if c["type"] == "manga" and comic_key and _judge(c, results)[0] is None:  # a western comic AniList does not know: Comic Vine
+                known = None
+                more = media_metadata.comics(q, comic_key, off)
+                if more:
+                    return more
+            return results
         except Exception as exc:  # unreachable, or an answer the source mangled: no answer
             source = "anilist" if known else media_metadata.provider_for(c["type"], key, off)
             one.why[c["uid"]] = _why(exc, source)
@@ -415,12 +424,29 @@ def _write(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> bool:
         db.set_citation_genres(conn, uid, plack_genres.clean(conn, values["genres"]))
     if "cover_url" in values and db.auto_covers(conn):
         try:
-            data = media_metadata.download_cover(str(values["cover_url"]))
+            data = media_metadata.best_cover(_cover_candidates(conn, uid, str(values["cover_url"])))
         except Exception:
             data = None
         if data:
             db.set_cover(conn, uid, data, "fetched")
     return bool(values)
+
+
+def _cover_candidates(conn: sqlite3.Connection, uid: str, found: str) -> list[str]:
+    """The cover found, then the other free places that may hold a larger one (István 2026-12-30): Open Library by the book's ISBN,
+    Wikimedia Commons by a film's TMDB id. best_cover keeps the largest."""
+    c = db.get_citation(conn, uid) or {}
+    off = db.sources_off(conn)
+    urls = [found]
+    if c.get("type") in ("book", "manga") and c.get("isbn") and "openlibrary" not in off:
+        urls.append(media_metadata.ol_isbn_cover(c["isbn"]))
+    tmdb = str(db.external_ids(c).get("tmdb") or "")
+    if c.get("type") == "film" and tmdb and "wikidata" not in off:
+        try:
+            urls.append(media_metadata.wikidata_cover(tmdb))
+        except Exception:  # noqa: BLE001  Wikidata out of reach: the cover found still counts
+            pass
+    return [u for u in urls if u]
 
 
 def apply(conn: sqlite3.Connection, picks: list[dict[str, Any]]) -> dict[str, Any]:

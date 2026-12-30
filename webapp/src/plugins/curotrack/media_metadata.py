@@ -24,10 +24,11 @@ log = get_logger("media")
 
 TIMEOUT = 8
 MAX_COVER_BYTES = 6 * 1024 * 1024
-COVER_HOSTS = ("covers.openlibrary.org", "books.google.com", "s4.anilist.co", "static.tvmaze.com", "image.tmdb.org")
+COVER_HOSTS = ("covers.openlibrary.org", "books.google.com", "s4.anilist.co", "static.tvmaze.com", "image.tmdb.org", "commons.wikimedia.org",
+               "upload.wikimedia.org", "comicvine.gamespot.com")
 COVER_HOST_SUFFIXES = (".mzstatic.com", ".steamstatic.com")
 USER_AGENT = "Curodesk library (self-hosted)"
-PROVIDERS = {"openlibrary": "Open Library", "googlebooks": "Google Books", "crossref": "Crossref", "anilist": "AniList", "tvmaze": "TVmaze", "tmdb": "TMDB", "itunes": "iTunes", "musicbrainz": "MusicBrainz", "acoustid": "AcoustID", "mangadex": "MangaDex", "steam": "Steam"}
+PROVIDERS = {"openlibrary": "Open Library", "googlebooks": "Google Books", "crossref": "Crossref", "anilist": "AniList", "tvmaze": "TVmaze", "tmdb": "TMDB", "itunes": "iTunes", "musicbrainz": "MusicBrainz", "acoustid": "AcoustID", "mangadex": "MangaDex", "steam": "Steam", "wikidata": "Wikidata", "comicvine": "Comic Vine"}
 # The sources Settings lists: what each one is used for and whether it asks for a key.
 SOURCES = {
     "openlibrary": {"used_for": "Books and web pages", "keyed": False},
@@ -41,9 +42,11 @@ SOURCES = {
     "acoustid": {"used_for": "Songs recognised by their sound, in Music's Edit song", "keyed": True},  # music_acoustid.py
     "mangadex": {"used_for": "Which volume holds each chapter of a manga added from a folder", "keyed": False},  # manga_folder.py
     "steam": {"used_for": "Games: title, year, studio and cover from the Steam store", "keyed": False},
+    "wikidata": {"used_for": "Film posters from Wikimedia Commons, found by the TMDB id", "keyed": False},
+    "comicvine": {"used_for": "Comics: details and covers, when AniList has no match", "keyed": True},
 }
 # Which app's settings page lists each source (Settings > Plugins, István 2026-12-27); Curotrack's lists them all.
-SOURCE_APPS = {"curoread": ("openlibrary", "googlebooks", "anilist", "mangadex"), "curofinn": ("anilist", "tvmaze", "tmdb", "itunes")}  # Curotrack's lists them all, Steam (games) among them
+SOURCE_APPS = {"curoread": ("openlibrary", "googlebooks", "comicvine", "anilist", "mangadex"), "curofinn": ("anilist", "tvmaze", "tmdb", "itunes", "wikidata")}  # Curotrack's lists them all, Steam (games) among them
 
 
 class LookupError_(Exception):
@@ -354,6 +357,76 @@ def _steam(q: str) -> list[dict[str, Any]]:
         out.append(_candidate(provider="steam", id=app_id, type="game", title=g.get("name", ""), url=f"https://store.steampowered.com/app/{app_id}",
                               cover_url=f"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{app_id}/library_600x900.jpg", **found))
     return out
+
+
+def _comicvine(q: str, key: str) -> list[dict[str, Any]]:
+    """Comic series (volumes) from Comic Vine, which needs a free key and a User-Agent of its own."""
+    data = _json("https://comicvine.gamespot.com/api/search/?" + urllib.parse.urlencode(
+        {"api_key": key, "format": "json", "resources": "volume", "query": q, "limit": "8",
+         "field_list": "id,name,start_year,publisher,image,deck,description,site_detail_url,count_of_issues"}))
+    out = []
+    for v in (data.get("results") or [])[:8] if isinstance(data, dict) else []:
+        image = v.get("image") or {}
+        out.append(_candidate(provider="comicvine", id=str(v.get("id", "")), type="manga", title=v.get("name", ""), year=str(v.get("start_year") or ""),
+                              publisher=(v.get("publisher") or {}).get("name", ""), summary=_text(v.get("deck") or v.get("description")),
+                              url=v.get("site_detail_url", ""), total=v.get("count_of_issues") or 0,
+                              cover_url=image.get("original_url") or image.get("super_url") or ""))
+    return out
+
+
+def comics(q: str, key: str, off: frozenset[str] = frozenset()) -> list[dict[str, Any]]:
+    """Comic Vine's answer for a comic AniList did not know; [] without a key or with the source off."""
+    return [] if not key or "comicvine" in off else _comicvine(" ".join((q or "").split())[:200], key)
+
+
+def ol_isbn_cover(isbn: str) -> str:
+    """Open Library's cover for an ISBN; the address answers 404 when it has none (default=false), so it is only a candidate."""
+    bare = re.sub(r"[^0-9Xx]", "", isbn or "")
+    return f"https://covers.openlibrary.org/b/isbn/{bare}-L.jpg?default=false" if _ISBN.match(bare) else ""
+
+
+_WIKIDATA = "https://www.wikidata.org/w/api.php?"
+_COVER_CLAIMS = ("P3383", "P18")  # film poster, then image (a book's cover or title page)
+
+
+def wikidata_cover(tmdb_id: str = "") -> str:
+    """A poster on Wikimedia Commons for the film Wikidata knows by its TMDB id (P4947); "" when none. Only an id is used: a
+    title alone is too loose to pick a picture by, and Wikidata keeps ISBNs hyphenated in many ways, so books go by Open Library."""
+    asks = [f"haswbstatement:P4947={int(tmdb_id)}"] if str(tmdb_id or "").isdigit() else []
+    for ask in asks:
+        found = _json(_WIKIDATA + urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": ask, "srlimit": "1", "format": "json"}))
+        hits = ((found or {}).get("query") or {}).get("search") or []
+        if not hits:
+            continue
+        claims = (_json(_WIKIDATA + urllib.parse.urlencode({"action": "wbgetclaims", "entity": hits[0]["title"], "format": "json"})) or {}).get("claims") or {}
+        for prop in _COVER_CLAIMS:
+            for claim in claims.get(prop) or []:
+                name = (((claim.get("mainsnak") or {}).get("datavalue") or {}).get("value"))
+                if isinstance(name, str) and name:
+                    return "https://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(name.replace(" ", "_")) + "?width=1200"
+    return ""
+
+
+def best_cover(urls: list[str], enough: int = 1200) -> bytes | None:
+    """The largest picture among the candidates, as WebP (2026-12-30: covers looked blurry): each is downloaded in turn until one is
+    at least `enough` pixels tall; a missing or broken one is passed over."""
+    from PIL import Image
+
+    best, height = None, 0
+    for url in dict.fromkeys(u for u in urls if u):
+        data = download_cover(url)
+        if not data:
+            continue
+        try:
+            with Image.open(io.BytesIO(data)) as img:
+                h = img.size[1]
+        except Exception:  # noqa: BLE001
+            continue
+        if h > height:
+            best, height = data, h
+        if height >= enough:
+            break
+    return best
 
 
 def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozenset(), google_key: str = "") -> list[dict[str, Any]]:

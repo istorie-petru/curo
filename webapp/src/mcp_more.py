@@ -633,12 +633,12 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
              {"uid": s("The Tracker item's uid, from list_plack.")}, ("uid",), run(book_marks), scope="read:media"),
         Tool("plack_edit_details", "Edit a Tracker item's details",
              "Changes the details Tracker shows for one item, as its details panel does: title, authors (names such as \"Ursula K. Le Guin\" or {family, given}), "
-             "year, series, volume, publisher, isbn, summary, keywords, genres (up to three from plack_genres), started_on and finished_on (YYYY-MM-DD or empty). "
+             "year, series, volume, publisher, isbn, summary, keywords, genres (up to three from plack_genres), started_on and finished_on (YYYY, YYYY-MM or YYYY-MM-DD, or empty). "
              "Only the details given change; a book's folder follows. Answers the item as the panel shows it.",
              {"uid": s("The Tracker item's uid."), "title": s("Title."), "authors": {"type": "array", "items": {"type": ["string", "object"]}, "description": "Authors."},
               "year": s("Year."), "series": s("Series."), "volume": s("Volume or number in the series."), "publisher": s("Publisher."), "isbn": s("ISBN."),
               "summary": s("A summary."), "keywords": arr("Keywords."), "genres": arr("Up to three genres from plack_genres."),
-              "started_on": s("YYYY-MM-DD or empty."), "finished_on": s("YYYY-MM-DD or empty.")}, ("uid",), run(plack_details), scope="write:media"),
+              "started_on": s("YYYY, YYYY-MM or YYYY-MM-DD, or empty."), "finished_on": s("YYYY, YYYY-MM or YYYY-MM-DD, or empty.")}, ("uid",), run(plack_details), scope="write:media"),
         Tool("plack_set_cover", "Set a Tracker item's cover",
              "Sets one item's own cover by hand, as its ⋯ menu's Change cover does: from url (a public https address of a picture) or from path "
              "(a picture in Files, such as Home/Covers/orange.jpg; needs read:files). It shows instead of a cover found online, which stays underneath; an earlier hand-set cover is replaced, and plack_undo does not reach covers.",
@@ -647,7 +647,7 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
         Tool("plack_import", "Import many Tracker items",
              "Adds or updates up to 200 Tracker items in one call, each with its details and tracking together: {type, title, subtitle, authors, year, "
              "publisher, series, volume, isbn, url, note (or notes), summary, keywords, genres (from plack_genres), status, progress, progress_total, season, "
-             "started_on, finished_on (YYYY-MM-DD), rating and criteria (name to rating, in the user's scale)}. An item whose url is already on an item, or "
+             "started_on, finished_on (YYYY, YYYY-MM or YYYY-MM-DD), rating and criteria (name to rating, in the user's scale)}. An item whose url is already on an item, or "
              "that looks like one already in Tracker, updates that one, so the same import run twice adds nothing; a status given without dates stays "
              "undated. One Undo for the whole call (plack_undo with change_uid). Answers counts, failed [{index, title, why}] and items [{index, uid, title, action}].",
              {"items": {"type": "array", "items": {"type": "object"}, "description": "The items, each its details and tracking."}},

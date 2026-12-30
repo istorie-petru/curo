@@ -642,5 +642,8 @@
   "%(num)s sarcină de azi",
   "%(num)s sarcini de azi",
   "%(num)s de sarcini de azi"
- ]
+ ],
+ "2024, May 2024 or 12 May 2024": "2024, mai 2024 sau 12 mai 2024",
+ "Pick a day": "Alege o zi",
+ "A date is a year, a month or a day, like 2024, May 2024 or 12 May 2024": "O dată e un an, o lună sau o zi, ca 2024, mai 2024 sau 12 mai 2024"
 }

@@ -1776,8 +1776,8 @@
  * @property {(string|null)} [summary]
  * @property {(Array<string>|null)} [keywords]
  * @property {(Array<string>|null)} [genres]
- * @property {(string|null)} [started_on] YYYY-MM-DD, empty for none
- * @property {(string|null)} [finished_on] YYYY-MM-DD, empty for none
+ * @property {(string|null)} [started_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
+ * @property {(string|null)} [finished_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
  */
 /**
  * @typedef {object} MediaDismissed

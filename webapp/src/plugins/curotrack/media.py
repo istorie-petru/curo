@@ -7,6 +7,8 @@ from __future__ import annotations
 from ... import i18n
 
 import math
+import re
+from datetime import date
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -157,6 +159,35 @@ def advance(row: dict[str, Any], step: int, today: str) -> dict[str, Any]:
         out["status"] = "finished"
         out["finished_on"] = out["finished_on"] or today
     return out
+
+
+DATE_FORMS = "a year (2024), a month (2024-05) or a day (2024-05-12)"
+
+
+def track_date(value: Any) -> str:
+    """A started or finished date as sure as the user is of it: 2024, 2024-05 or 2024-05-12 (István 2026-12-30). Raises ValueError."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    m = re.fullmatch(r"(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?", text)
+    if not m:
+        raise ValueError(f"a date is {DATE_FORMS}")
+    year, month, day = m.group(1), m.group(2), m.group(3)
+    if not month:
+        return year
+    if not 1 <= int(month) <= 12:
+        raise ValueError(f"{text} has no such month")
+    if not day:
+        return f"{year}-{int(month):02d}"
+    try:
+        return date(int(year), int(month), int(day)).isoformat()
+    except ValueError:
+        raise ValueError(f"{text} is not a day of the calendar") from None
+
+
+def date_floor(column: str) -> str:
+    """SQL for the first day a stored date can mean, so a year or a month compares against days: 2024 is 2024-01-01."""
+    return f"(CASE length({column}) WHEN 4 THEN {column} || '-01-01' WHEN 7 THEN {column} || '-01' ELSE {column} END)"
 
 
 def on_status_change(old: dict[str, Any], status: str, today: str) -> dict[str, Any]:

@@ -22,8 +22,8 @@ class MediaDetailsBody(Body):
     summary: Text = None
     keywords: Texts = None
     genres: Texts = None
-    started_on: Text = Field(None, description="YYYY-MM-DD, empty for none")
-    finished_on: Text = Field(None, description="YYYY-MM-DD, empty for none")
+    started_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
+    finished_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
 
 
 Rating = NumberOrText | None

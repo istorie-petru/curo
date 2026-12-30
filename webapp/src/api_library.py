@@ -109,6 +109,12 @@ def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = Non
                         ("started_on", started_on), ("finished_on", finished_on)):
         if value is not None:
             row[name] = value
+    for name in ("started_on", "finished_on"):
+        if name in row:
+            try:
+                row[name] = media.track_date(row[name])
+            except ValueError as e:
+                raise EditError("invalid", f"{name}: {e}") from None
     if rating is not None:
         row["score"] = media.from_scale(rating, scale)
     if status is not None:

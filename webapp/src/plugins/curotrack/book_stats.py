@@ -11,6 +11,8 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
+from . import media
+
 MAX_BEAT = 120  # seconds one report may add, so a forgotten tab cannot pile up time
 
 
@@ -69,8 +71,8 @@ def stats(conn: sqlite3.Connection, start: date, end: date, today: date | None =
     books = conn.execute(
         "SELECT t.citation_uid AS uid, c.title AS title, c.type AS type, SUM(t.seconds) AS seconds FROM book_reading_time t "
         "JOIN citations c ON c.uid = t.citation_uid WHERE t.day BETWEEN ? AND ? GROUP BY t.citation_uid ORDER BY seconds DESC LIMIT 10", (lo, hi)).fetchall()
-    finished = conn.execute("SELECT type, count(*) AS n FROM citations WHERE status = 'finished' AND finished_on BETWEEN ? AND ? GROUP BY type", (lo, hi)).fetchall()
-    started = conn.execute("SELECT count(*) FROM citations WHERE started_on BETWEEN ? AND ?", (lo, hi)).fetchone()[0]
+    finished = conn.execute("SELECT type, count(*) AS n FROM citations WHERE status = 'finished' AND " + media.date_floor("finished_on") + " BETWEEN ? AND ? GROUP BY type", (lo, hi)).fetchall()
+    started = conn.execute("SELECT count(*) FROM citations WHERE " + media.date_floor("started_on") + " BETWEEN ? AND ?", (lo, hi)).fetchone()[0]
     books_read = conn.execute("SELECT count(DISTINCT citation_uid) FROM book_reading_time WHERE day BETWEEN ? AND ?", (lo, hi)).fetchone()[0]
     all_days = {r[0] for r in conn.execute("SELECT day FROM book_reading_time UNION SELECT day FROM media_progress_log WHERE delta > 0")}
     total = sum(seconds.values())

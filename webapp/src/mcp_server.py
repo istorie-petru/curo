@@ -275,7 +275,7 @@ TOOLS = [
           "allow_duplicate": {"type": "boolean", "description": "Keep a second entry that looks like an existing one."}},
          ("entry",), lambda c, a, _t: api_library.save_entry(c, **a), scope="write:library"),
     Tool("plack_set_tracking", "Track a Tracker item",
-         "Sets the status (planned, current, paused, finished or dropped), progress, season, start and finish dates (YYYY-MM-DD) "
+         "Sets the status (planned, current, paused, finished or dropped), progress, season, start and finish dates (a year YYYY, a month YYYY-MM or a day YYYY-MM-DD, as sure as the user is) "
          "and ratings of one entry. rating and criteria values are in the user's rating scale; criteria go by name (such as Story or "
          "Characters), and a name Tracker has no criterion for yet is added for the entry's type. A date left out stays as it is: a status "
          "set without dates leaves them empty (pass today's date to date it today). For many items at once, use plack_import.",
@@ -283,7 +283,7 @@ TOOLS = [
           "progress": {"type": "integer", "minimum": 0, "description": "Pages, chapters or episodes done."},
           "progress_total": {"type": "integer", "minimum": 0, "description": "How many there are."},
           "season": {"type": "integer", "minimum": 0, "description": "Season of a series."},
-          "started_on": _s("YYYY-MM-DD."), "finished_on": _s("YYYY-MM-DD."), "rating": {"type": "number", "minimum": 0, "description": "Overall rating in the user's scale."},
+          "started_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "finished_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "rating": {"type": "number", "minimum": 0, "description": "Overall rating in the user's scale."},
           "criteria": {"type": "object", "description": "Criterion name to rating, such as {\"Story\": 8.5}."}},
          ("uid",), lambda c, a, _t: api_library.set_tracking(c, **a, fill_dates=False), scope="write:library"),
     Tool("academic_save_semester", "Save a period",

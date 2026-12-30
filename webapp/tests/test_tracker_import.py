@@ -273,3 +273,101 @@ def test_tmdb_takes_the_api_key_or_the_read_access_token(monkeypatch):
     mm.tmdb_get("search/movie", "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJ4In0.sig", {"query": "Amadeus"})
     assert seen[0] == ("https://api.themoviedb.org/3/search/movie?query=Amadeus&api_key=abc123", None)
     assert seen[1] == ("https://api.themoviedb.org/3/search/movie?query=Amadeus", {"Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJ4In0.sig"})
+
+
+def test_the_largest_free_cover_is_kept(monkeypatch):
+    """István 2026-12-30: Open Library, Wikimedia and Comic Vine as cover sources; of the covers found the largest is kept."""
+    from PIL import Image
+
+    from src.plugins.curotrack import media_metadata as mm
+
+    assert mm.ol_isbn_cover("978-0-14-032872-1") == "https://covers.openlibrary.org/b/isbn/9780140328721-L.jpg?default=false"
+    assert mm.ol_isbn_cover("not an isbn") == ""
+    sizes = {"https://books.google.com/small": (128, 190), "https://covers.openlibrary.org/big": (800, 1200)}
+
+    def picture(url, thumbnail=False):
+        if url not in sizes:
+            return None  # Open Library's 404 for an ISBN it has no cover for
+        out = io.BytesIO()
+        Image.new("RGB", sizes[url]).save(out, "WEBP")
+        return out.getvalue()
+
+    monkeypatch.setattr(mm, "download_cover", picture)
+    best = mm.best_cover(["https://books.google.com/small", "https://covers.openlibrary.org/none", "https://covers.openlibrary.org/big"])
+    with Image.open(io.BytesIO(best)) as img:
+        assert img.size == (800, 1200)
+    assert mm.cover_allowed("https://commons.wikimedia.org/wiki/Special:FilePath/X.jpg") and mm.cover_allowed("https://comicvine.gamespot.com/a/uploads/x.jpg")
+
+
+def test_wikimedia_gives_a_films_poster_by_its_tmdb_id(monkeypatch):
+    from src.plugins.curotrack import media_metadata as mm
+
+    def answer(url, data=None, headers=None, **k):
+        if "list=search" in url:
+            assert "haswbstatement%3AP4947%3D860" in url
+            return {"query": {"search": [{"title": "Q12345"}]}}
+        return {"claims": {"P3383": [{"mainsnak": {"datavalue": {"value": "Amadeus poster.jpg"}}}]}}
+
+    monkeypatch.setattr(mm, "_json", answer)
+    assert mm.wikidata_cover("860") == "https://commons.wikimedia.org/wiki/Special:FilePath/Amadeus_poster.jpg?width=1200"
+    assert mm.wikidata_cover("") == ""
+
+
+def test_comic_vine_answers_for_a_comic_anilist_does_not_know(app_client, monkeypatch, no_waits):
+    from src.plugins.curotrack import media_metadata as mm
+
+    def answer(url, data=None, headers=None, **k):
+        if "anilist" in url:
+            return {"data": {"Page": {"media": []}}}
+        assert "comicvine.gamespot.com/api/search/" in url and "api_key=cv-key" in url
+        return {"results": [{"id": 4050, "name": "Saga", "start_year": "2012", "publisher": {"name": "Image"}, "deck": "Space opera.",
+                             "image": {"original_url": "https://comicvine.gamespot.com/a/uploads/original/saga.jpg"}, "count_of_issues": 66}]}
+
+    monkeypatch.setattr(mm, "_json", answer)
+    with _conn(app_client) as conn:
+        saga = _add(conn, type="manga", title="Saga", year="2012")
+        assert _call(conn, "plack_look_up", {"item_uids": [saga]}, "write:media")["structuredContent"]["found"] == 0  # no key: AniList only
+        db.set_comicvine_key(conn, "cv-key")
+        assert _call(conn, "plack_look_up", {"item_uids": [saga]}, "write:media")["structuredContent"]["found"] == 1
+        proposal = _call(conn, "plack_review", {}, "read:media")["structuredContent"]["items"][0]
+        assert proposal["source"] == "comicvine" and proposal["fields"]["publisher"] == "Image"
+        assert proposal["fields"]["cover_url"].endswith("saga.jpg")
+
+
+def test_a_books_cover_candidates_include_open_library_by_isbn(app_client):
+    with _conn(app_client) as conn:
+        uid = _add(conn, type="book", title="The Witches", isbn="9780140328721")
+        assert plack_care._cover_candidates(conn, uid, "https://books.google.com/x") == [
+            "https://books.google.com/x", "https://covers.openlibrary.org/b/isbn/9780140328721-L.jpg?default=false"]
+
+
+def test_a_date_can_be_a_year_a_month_or_a_day(app_client):
+    """István 2026-12-30: started and finished dates as sure as he is of them."""
+    from src.plugins.curotrack import media
+
+    assert [media.track_date(x) for x in ("2024", "2024-5", "2024-05-02", "", None)] == ["2024", "2024-05", "2024-05-02", "", ""]
+    for wrong in ("2024-13", "2024-02-30", "May 2024", "24"):
+        with pytest.raises(ValueError):
+            media.track_date(wrong)
+    with _conn(app_client) as conn:
+        uid = _add(conn, type="manga", title="Yotsuba")
+        done = _call(conn, "plack_set_tracking", {"uid": uid, "status": "finished", "started_on": "2019", "finished_on": "2021-03"}, "write:library")
+        assert not done.get("isError")
+        row = db.get_citation_raw(conn, uid)
+        assert (row["started_on"], row["finished_on"]) == ("2019", "2021-03")
+        bad = _call(conn, "plack_set_tracking", {"uid": uid, "finished_on": "March 2021"}, "write:library")
+        assert bad.get("isError")
+        # A year or a month still counts in the year's numbers, from its first day.
+        from datetime import date
+
+        from src.plugins.curotrack import book_stats
+
+        stats = book_stats.stats(conn, date(2019, 1, 1), date(2021, 12, 31))
+        assert (stats["finished"]["total"], stats["started"]) == (1, 1)
+
+
+def test_myanimelist_partial_dates_go_both_ways():
+    from src.plugins.curotrack import media_exchange as mx
+
+    assert [mx._mal_date(x) for x in ("2024", "2024-05", "2024-05-02", "")] == ["2024-00-00", "2024-05-00", "2024-05-02", "0000-00-00"]
+    assert [mx._date(x) for x in ("2024-00-00", "2024-05-00", "2024-05-02", "0000-00-00", "2024-00-05")] == ["2024", "2024-05", "2024-05-02", "", ""]
