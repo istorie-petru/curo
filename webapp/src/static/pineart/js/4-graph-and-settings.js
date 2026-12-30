@@ -715,35 +715,23 @@
       heading.textContent = info.label;
       panel.append(heading);
       const canvas = el("div", { id: "tagGraph" });
+      // The side holds only the keyword editor; the graph's own tools (its view, groups shown, clear colors) sit in the
+      // header bar (István 2026-12-30, Curo's header-bar rule: a page's few buttons live in the bar).
       const sidebar = el("div", { class: "tags-sidebar" });
-      const sidebarTabs = el("div", { class: "tags-sidebar-tabs" });
-      const sidebarPanels = /* @__PURE__ */ new Map();
-      const SIDEBAR_TABS = [
-        { id: "edit", label: window.t("Edit keyword") },
-        { id: "graph", label: window.t("Graph") },
-      ];
-      for (const tab of SIDEBAR_TABS) {
-        const button = el("button", { type: "button", "data-tab": tab.id });
-        button.textContent = tab.label;
-        button.addEventListener("click", () => activateSidebarTab(tab.id));
-        sidebarTabs.append(button);
-        const sidebarPanel = el("div", { class: "tags-sidebar-panel" });
-        sidebarPanels.set(tab.id, sidebarPanel);
-      }
-      function activateSidebarTab(tabId) {
-        sidebarTabs.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
-        sidebarPanels.forEach((sidebarPanel, id2) => sidebarPanel.classList.toggle("active", id2 === tabId));
-      }
-      const showCategoriesRow = el("div", { class: "field-row" });
-      const showCategoriesLabel = el("span");
-      showCategoriesLabel.textContent = window.t("Show groups in the graph");
-      const showCategoriesSwitch = toggleSwitch(showCategoriesFromSettings(), void 0, window.t("Show groups in the graph"));
-      showCategoriesRow.append(showCategoriesLabel, showCategoriesSwitch.element);
-      showCategoriesSwitch.input.addEventListener(
-        "change",
+      const editPanel = el("div", { class: "tags-sidebar-panel active" });
+      const headerTool = (name, label) => {
+        const b = el("button", { type: "button", class: "icon-btn", title: label, "aria-label": label }, icon(name, true));
+        return b;
+      };
+      const showGroupsBtn = headerTool("layers", window.t("Show groups in the graph"));
+      const paintGroupsBtn = () => showGroupsBtn.setAttribute("aria-pressed", String(showCategoriesFromSettings()));
+      paintGroupsBtn();
+      showGroupsBtn.addEventListener(
+        "click",
         guard(async () => {
-          const showCategories = showCategoriesSwitch.input.checked;
+          const showCategories = !showCategoriesFromSettings();
           await store.saveSettings({ "tagGraph.show_categories": showCategories });
+          paintGroupsBtn();
           await refreshGraph();
           toast(showCategories ? window.t("Groups shown in the graph") : window.t("Groups hidden from the graph"));
         })
@@ -863,20 +851,14 @@
       );
       const emptyHint = el("p", { class: "view-desc", style: "margin-top:0;" });
       emptyHint.textContent = window.t("Click a tag in the graph to edit its name or color, or jump to its filtered collection.");
-      sidebarPanels.get("edit").append(emptyHint, editor);
-      const clearColorsHint = el("p", { class: "view-desc" });
-      clearColorsHint.textContent = window.t("Removes every color given to a keyword itself. Group colors stay; those keywords take their group's color, or the default one.");
-      const clearColorsBtn = el(
-        "button",
-        { class: "btn outlined btn-block" },
-        `${icon("palette", true)} Clear all tag colors`
-      );
+      editPanel.append(emptyHint, editor);
+      const clearColorsBtn = headerTool("palette", window.t("Clear keyword colors"));
       clearColorsBtn.addEventListener(
         "click",
         guard(async () => {
           const ok = await confirmDialog(
-            "Remove every color assigned directly to a tag? Category colors are untouched. This cannot be undone.",
-            "Clear colors"
+            window.t("Removes every color given to a keyword itself. Group colors stay; those keywords take their group's color, or the default one."),
+            window.t("Clear colors")
           );
           if (!ok) return;
           const result = await api.clearTagColors();
@@ -889,24 +871,16 @@
           toast(`Cleared color from ${result.cleared} tag(s)`);
         })
       );
-      // The groups themselves are a table in Settings, General; the graph rules are gone (István 2026-12-30).
-      sidebarPanels.get("graph").append(
-        showCategoriesRow,
-        el("div", { class: "tags-sidebar-divider" }),
-        clearColorsHint,
-        clearColorsBtn
-      );
-      sidebar.append(sidebarTabs, ...sidebarPanels.values());
-      activateSidebarTab("edit");
+      sidebar.append(editPanel);
       // One view of the graph per collection (István 2026-12-30): only that collection's pictures draw it. Kept on this browser.
       const graphCol = el("div", { class: "tags-graph-col" });
       const viewOf = () => collectionsList.some((c) => c.uid === store.settings?.["tagGraph.collection"]) ? store.settings["tagGraph.collection"] : "";
       const viewSelect = createSelect([{ value: "", label: window.t("Everything") }, ...collectionOptions()], viewOf(),
         (value) => void guard(async () => { await store.saveSettings({ "tagGraph.collection": value }); await refreshGraph(); })(),
         { ariaLabel: window.t("Collection") });
-      const viewRow = el("div", { class: "pa-graph-view" });
-      viewRow.append(viewSelect.element);
-      graphCol.append(viewRow, canvas);
+      const toolsSlot = document.querySelector("[data-pa-tools]");
+      if (toolsSlot) toolsSlot.replaceChildren(viewSelect.element, showGroupsBtn, clearColorsBtn);
+      graphCol.append(canvas);
       const layout2 = el("div", { class: "tags-layout" });
       layout2.append(graphCol, sidebar);
       panel.append(layout2);

@@ -972,5 +972,7 @@
  "Removes every color given to a keyword itself. Group colors stay; those keywords take their group's color, or the default one.": "Șterge fiecare culoare dată direct unui cuvânt-cheie. Culorile grupurilor rămân; acele cuvinte-cheie iau culoarea grupului sau pe cea implicită.",
  "Show groups in the graph": "Arată grupurile în graf",
  "Your photos": "Fotografiile tale",
- "e.g. Characters": "de ex. Personaje"
+ "e.g. Characters": "de ex. Personaje",
+ "Clear colors": "Șterge culorile",
+ "Clear keyword colors": "Șterge culorile cuvintelor-cheie"
 }
