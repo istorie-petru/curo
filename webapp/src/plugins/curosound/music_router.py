@@ -51,7 +51,7 @@ def stream(track_id: int, conn=Depends(get_db)):
 
 @router.get("/track/{track_id}/cover")
 async def cover(request: Request, track_id: int, size: int = 0, conn=Depends(get_db)):
-    path = _file(conn, track_id)
+    path, size = _file(conn, track_id), music.snap(size)
     etag = music.cover_etag(path, size)
     headers = {"Cache-Control": "private, max-age=86400", **({"ETag": etag} if etag else {})}
     if etag and request.headers.get("if-none-match") == etag:

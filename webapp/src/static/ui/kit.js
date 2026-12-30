@@ -1807,7 +1807,7 @@ try {
 // cd.player(options): one music player for every page that plays songs. It owns the audio element, the queue, shuffle and
 // repeat, what happens between songs, the phone's media keys and the saved place; each page paints its own bar from the events.
 //   const p = cd.player({ key, storage: "local" | "session", keep: (p) => object, stream, metadata, stopAfter });
-//   p.on("track" | "change" | "state" | "time" | "broken", fn)
+//   p.on("track" | "change" | "state" | "time" | "broken" | "waiting", fn)   (waiting: the server is away, the song is tried again)
 // <cd-player label="Song"><audio src="..." preload="none"></audio></cd-player>: play, a bar and the time around one sound file.
 (function () {
   "use strict";
@@ -1944,13 +1944,39 @@ try {
     audio.addEventListener("ended", () => p.next(true));
     // A song that cannot be played says so, and the next one starts instead of the queue falling silent; two broken in a row stop it.
     // Told again once the sound really starts: a browser that picks its media session only then (Firefox) takes the details too.
-    audio.addEventListener("playing", () => { broken = 0; describe(p.current()); });
+    audio.addEventListener("playing", () => { broken = 0; away = 0; describe(p.current()); });
+    // A server that is restarting or being updated (István, 2026-12-30: songs did not play for a few minutes after) is not a
+    // broken song: the file is asked for once more (a byte of it); while the server can't give it, the same song is tried
+    // again, at the same place, every few seconds for up to five minutes, instead of the queue skipping through every song.
+    let away = 0, awayTimer = 0;
+    const serverAway = (src) => fetch(src, { headers: { Range: "bytes=0-0" }, cache: "no-store", credentials: "same-origin" })
+      .then((r) => r.status >= 500 || r.status === 404 && /^text\/html/.test(r.headers.get("Content-Type") || ""), () => true);
     audio.addEventListener("error", () => {
-      if (!audio.getAttribute("src")) return;
-      emit("broken", p.current());
-      if (++broken < 2 && wanted && p.index + 1 < p.queue.length) p.next(false);
-      else emit("state");
+      const src = audio.getAttribute("src");
+      if (!src) return;
+      const turn = jumps, at = audio.currentTime || 0, playing = wanted || !audio.paused;
+      serverAway(src).then((gone) => {
+        if (turn !== jumps) return;  // another song was picked meanwhile
+        if (gone && away < 40) {
+          away++;
+          emit("waiting", p.current());
+          clearTimeout(awayTimer);
+          awayTimer = setTimeout(() => {
+            if (turn !== jumps) return;
+            audio.src = src;
+            if (at) audio.addEventListener("loadedmetadata", () => { if (turn === jumps) audio.currentTime = at; }, { once: true });
+            if (playing) audio.play().catch(() => emit("state"));
+          }, Math.min(2000 * away, 8000));
+          return;
+        }
+        away = 0;
+        emit("broken", p.current());
+        if (++broken < 2 && playing && p.index + 1 < p.queue.length) p.next(false);
+        else emit("state");
+      });
     });
+    // Back on line (the computer woke, the network came back): a song that stopped for it goes on.
+    window.addEventListener("online", () => { if (away && audio.getAttribute("src")) { clearTimeout(awayTimer); away = 1; audio.load(); if (wanted) audio.play().catch(() => emit("state")); } });
     window.addEventListener("pagehide", p.save);
     if (navigator.mediaSession) {
       const handlers = {

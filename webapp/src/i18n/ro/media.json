@@ -284,6 +284,8 @@
  "Video": "Video",
  "Video controls": "Controale video",
  "Volume": "Volum",
+ "Waiting for the server, the song goes on when it's back": "Se așteaptă serverul, piesa continuă când revine",
+ "Waiting for the server…": "Se așteaptă serverul…",
  "What counts as a copy": "Ce se consideră copie",
  "Write %(a)s by %(b)s into the %(c)s file%(d)s of this album? The files' current tags are replaced.": "Scrii %(a)s de %(b)s în cele %(c)s fișiere ale acestui album? Etichetele actuale ale fișierelor se înlocuiesc.",
  "Write tags": "Scrie etichetele",
