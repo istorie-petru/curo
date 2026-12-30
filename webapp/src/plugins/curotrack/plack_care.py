@@ -285,18 +285,24 @@ def _fields(c: dict[str, Any], hit: dict[str, Any], known: list[str]) -> dict[st
     return fields
 
 
-def _why(exc: Exception) -> str:
-    """Why a source gave no answer, in words for the run's report."""
+def _why(exc: Exception, source: str = "") -> str:
+    """Why a source gave no answer, in words for the run's report, naming the source and what it said."""
     status = getattr(exc, "status", None)
+    name = media_metadata.PROVIDERS.get(source, source) or "the source"
+    detail = str(exc).strip()[:120]
     if status == 429:
-        return "the source asked to slow down (too many lookups) and did not answer in time"
-    if status and status >= 500:
-        return f"the source had trouble of its own (error {status})"
-    if status:
-        return f"the source refused the lookup (error {status})"
-    if isinstance(exc, media_metadata.LookupError_):
-        return "the source could not be reached"
-    return "the source's answer could not be read"
+        why = f"{name} asked to slow down (too many lookups) and did not answer in time"
+    elif status in (401, 403):
+        why = f"{name} refused the lookup (error {status}: {detail})" + (" - check the TMDB key in Tracker's settings" if source == "tmdb" else "")
+    elif status and status >= 500:
+        why = f"{name} had trouble of its own (error {status})"
+    elif status:
+        why = f"{name} refused the lookup (error {status}: {detail})"
+    elif isinstance(exc, media_metadata.LookupError_):
+        why = f"{name} could not be reached ({detail})" if detail else f"{name} could not be reached"
+    else:
+        why = f"{name}'s answer could not be read ({type(exc).__name__})"
+    return why
 
 
 def _ask(conn: sqlite3.Connection):
@@ -306,6 +312,7 @@ def _ask(conn: sqlite3.Connection):
 
     def one(c: dict[str, Any]) -> list[dict[str, Any]] | None:
         q = c["title"] + (" " + _name(c["authors"][0]) if c["authors"] and c["type"] == "book" else "")
+        known = None
         try:
             known = None if "anilist" in off else media_metadata.anilist_id(c.get("url") or "", db.external_ids(c))
             if known:
@@ -314,7 +321,9 @@ def _ask(conn: sqlite3.Connection):
                     return [{**hit, "by_id": True}]
             return media_metadata.search(c["type"], q, key, off)
         except Exception as exc:  # unreachable, or an answer the source mangled: no answer
-            one.why[c["uid"]] = _why(exc)
+            source = "anilist" if known else media_metadata.provider_for(c["type"], key, off)
+            one.why[c["uid"]] = _why(exc, source)
+            get_logger(__name__).warning("Library care: looking up %s failed: %s", c["uid"], one.why[c["uid"]])
             return None
 
     one.why = {}
@@ -334,19 +343,30 @@ def find(conn: sqlite3.Connection, uids: list[str]) -> dict[str, Any]:
     uids = [u for u in dict.fromkeys(uids) if u not in locked][:FIND_AT_ONCE]
     entries = [c for c in (db.get_citation(conn, u) for u in uids) if c]
     known = plack_genres.genre_list(conn)
+    ask = _ask(conn)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        answers = list(pool.map(_ask(conn), entries))
-    proposals, failed = [], 0
+        answers = list(pool.map(ask, entries))
+    key, off = db.tmdb_key(conn), db.sources_off(conn)
+    proposals, failures, empty = [], [], []
     for c, results in zip(entries, answers):
         if results is None:
-            failed += 1
+            failures.append({"uid": c["uid"], "title": c["title"], "why": ask.why.get(c["uid"], "the source gave no answer")})
             continue
         hit, _, why = _judge(c, results)
         fields = _fields(c, hit, known) if hit else {}
         if fields:
             proposals.append({"uid": c["uid"], "title": c["title"], "source": hit.get("provider", ""), "match": hit.get("title", ""), "why": why, "fields": fields})
+        else:
+            source = media_metadata.provider_for(c["type"], key, off)
+            empty.append({"uid": c["uid"], "title": c["title"], "why": (
+                f"no source looks up {c['type']} items (switched off in Tracker's settings)" if not source and not results else
+                f"{media_metadata.PROVIDERS.get(source, source)} found no work with this title" if not results else
+                f"no result of {len(results)} had a close enough title" if not hit else "the match has nothing this item lacks")})
     _keep_for_review(conn, proposals)
-    return {"found": len(proposals), "looked": len(entries), "failed": failed}
+    out = {"found": len(proposals), "looked": len(entries), "failed": len(failures), "failures": failures, "nothing_found": empty}
+    if any(c["type"] == "film" for c in entries):
+        out["films"] = media_metadata.film_lookup_needs(key, off)
+    return out
 
 
 def suggest_genres(conn: sqlite3.Connection, uids: list[str]) -> dict[str, Any]:

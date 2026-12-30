@@ -2278,11 +2278,15 @@ data class MediaListPrefsBody(
     val views: Map<String, String>? = null,
 )
 
+/** `failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why; `films`: what film lookups use and need, when films were looked up. */
 @Serializable
 data class MediaLookedUp(
     val found: Long = 0,
     val looked: Long = 0,
     val failed: Long = 0,
+    val failures: List<MediaCareSkippedItem> = emptyList(),
+    val nothing_found: List<MediaCareSkippedItem> = emptyList(),
+    val films: String = "",
 )
 
 @Serializable

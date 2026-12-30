@@ -277,17 +277,50 @@ def tvmaze_episode_count(show_id: str) -> int:
         return 0
 
 
+def tmdb_get(path: str, key: str, params: dict[str, str] | None = None) -> Any:
+    """One TMDB v3 ask. Either credential from TMDB's API settings works: the short API Key goes in the address, the long API Read
+    Access Token (it starts "eyJ") as a Bearer header (2026-12-30)."""
+    key = key.strip()
+    token = key.startswith("eyJ") and key.count(".") == 2
+    query = urllib.parse.urlencode({**(params or {}), **({} if token else {"api_key": key})})
+    return _json(f"https://api.themoviedb.org/3/{path}" + (f"?{query}" if query else ""), headers={"Authorization": f"Bearer {key}"} if token else None)
+
+
 def _tmdb(q: str, key: str) -> list[dict[str, Any]]:
-    data = _json("https://api.themoviedb.org/3/search/movie?" + urllib.parse.urlencode({"query": q, "api_key": key}))
+    data = tmdb_get("search/movie", key, {"query": q})
     return [_candidate(provider="tmdb", id=str(m.get("id", "")), type="film", title=m.get("title", ""),
                        subtitle=m.get("original_title") if m.get("original_title") != m.get("title") else "", year=(m.get("release_date") or "")[:4],
                        summary=m.get("overview", ""), url=f"https://www.themoviedb.org/movie/{m.get('id')}",
-                       cover_url=f"https://image.tmdb.org/t/p/w780{m['poster_path']}" if m.get("poster_path") else "")
+                       cover_url=f"https://image.tmdb.org/t/p/original{m['poster_path']}" if m.get("poster_path") else "")  # the full poster: kept up to 1200x1800
             for m in data.get("results", [])[:8]]
 
 
+_ITUNES_PAUSE = 3.1  # Apple's search answers about 20 asks a minute, then 403 or 429: one ask per 3.1 s, shared by the care threads
+_itunes_lock = __import__("threading").Lock()
+_itunes_last = [0.0]
+
+
+def _itunes_ask(url: str) -> Any:
+    """One iTunes search, spaced from the last one and asked again while Apple says it is asked too often (2026-12-30: a film
+    lookup of 29 failed every one)."""
+    def once() -> Any:
+        with _itunes_lock:
+            wait = _itunes_last[0] + _ITUNES_PAUSE - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            _itunes_last[0] = time.monotonic()
+        try:
+            return _json(url)
+        except LookupError_ as exc:
+            if exc.status == 403:  # Apple's "too many requests" is often a bare 403
+                raise LookupError_(str(exc), 429, max(exc.retry_after, 20)) from exc
+            raise
+
+    return patiently(once, within=90, pause=10)
+
+
 def _itunes(q: str) -> list[dict[str, Any]]:
-    data = _json("https://itunes.apple.com/search?" + urllib.parse.urlencode({"term": q, "media": "movie", "limit": "8"}))
+    data = _itunes_ask("https://itunes.apple.com/search?" + urllib.parse.urlencode({"term": q, "media": "movie", "entity": "movie", "limit": "8"}))
     return [_candidate(provider="itunes", id=str(m.get("trackId", "")), type="film", title=m.get("trackName", ""),
                        authors=[split_name(m["artistName"])] if m.get("artistName") else [], year=(m.get("releaseDate") or "")[:4],
                        summary=m.get("longDescription", ""), url=m.get("trackViewUrl", ""),
@@ -343,10 +376,29 @@ def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozense
     if kind == "tv":
         return _tvmaze(q)
     if kind == "film":
-        return _tmdb(q, tmdb_key) if provider_for(kind, tmdb_key, off) == "tmdb" else _itunes(q)
+        if provider_for(kind, tmdb_key, off) != "tmdb":
+            return _itunes(q)
+        try:
+            return _tmdb(q, tmdb_key)
+        except LookupError_ as exc:
+            if exc.status not in (401, 403) or "itunes" in off:
+                raise
+            log.warning("TMDB refused the key (%s); films are looked up with iTunes", exc.status)
+            return _itunes(q)  # a key TMDB refuses: Settings shows it; the lookup still answers
     if kind in ("article-journal", "conference-paper", "report"):
         return _crossref(q)
     return []
+
+
+def film_lookup_needs(tmdb_key: str = "", off: frozenset[str] = frozenset()) -> str:
+    """What film lookups use and need, in words, for the connector and a failed lookup's reason."""
+    if tmdb_key and "tmdb" not in off:
+        return "Films are looked up with TMDB, using the key in Tracker's settings (Online sources); if TMDB refuses the key, with iTunes."
+    if "itunes" in off:
+        return ("Films have no source: iTunes is switched off and no TMDB key is set. Switch iTunes on, or add a free TMDB key "
+                "(themoviedb.org, Settings > API) in Tracker's settings, Online sources.")
+    return ("Films are looked up with Apple's iTunes search (no key; about 20 lookups a minute, which Tracker spaces out). "
+            "A free TMDB key (themoviedb.org, Settings > API) in Tracker's settings, Online sources, gives better film matches.")
 
 
 def provider_for(kind: str, tmdb_key: str = "", off: frozenset[str] = frozenset()) -> str:

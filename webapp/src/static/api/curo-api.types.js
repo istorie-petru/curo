@@ -2004,11 +2004,14 @@
  * @property {(Array<string>|null)} [order]
  * @property {(Record<string, string>|null)} [views] kind: list, table or grid
  */
-/**
+/** `failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why; `films`: what film lookups use and need, when films were looked up.
  * @typedef {object} MediaLookedUp
  * @property {number} found
  * @property {number} looked
  * @property {number} failed
+ * @property {Array<MediaCareSkippedItem>} [failures]
+ * @property {Array<MediaCareSkippedItem>} [nothing_found]
+ * @property {string} [films]
  */
 /**
  * @typedef {object} MediaMarkBody

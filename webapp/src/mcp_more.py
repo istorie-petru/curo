@@ -704,8 +704,11 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
              "skip false with no keys shows every skipped one again.",
              {"keys": arr("Proposal keys."), "skip": flag("true (default) hides, false shows again.")}, (), run(care_skip), scope="write:media"),
         Tool("plack_look_up", "Look items up online",
-             "Looks up to 25 items in the online sources Tracker uses (Open Library, AniList, TMDB...) and keeps what would fill their empty details "
-             "in Review; nothing is written yet. genres_from_keywords also proposes genres from the items' keywords. Then plack_review and plack_accept.",
+             "Looks up to 25 items in the online sources Tracker uses and keeps what would fill their empty details in Review; nothing is written yet. "
+             "Books: Open Library and Google Books; manga and anime: AniList (by the item's AniList page when its url names one); TV series: TVmaze; "
+             "films: TMDB when a TMDB key is set in Tracker's settings (Online sources), otherwise Apple's iTunes search (no key, slow: about 20 a "
+             "minute); articles: Crossref; games: Steam. Answers failures and nothing_found, each [{uid, title, why}], and for films what their "
+             "lookup uses. genres_from_keywords also proposes genres from the items' keywords. Then plack_review and plack_accept.",
              {"item_uids": arr("Item uids, at most 25."), "genres_from_keywords": flag("Also propose genres from keywords.")}, ("item_uids",),
              run(look_up), scope="write:media"),
         Tool("plack_review", "Found details waiting", "The details found online that wait in Review: per item, what the source matched, why, the "

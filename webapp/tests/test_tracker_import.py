@@ -97,7 +97,7 @@ def test_a_run_says_what_it_skipped_and_why(app_client, monkeypatch, no_waits):
         fine = _add(conn, type="book", title="Fine", authors=["Ann Bee"])
         slow = _add(conn, type="book", title="Slow one", authors=["Ann Bee"])
         words = plack_care.tidy(conn, lambda *a, **k: None, [fine, slow])
-        assert "1 skipped (1 because the source asked to slow down" in words
+        assert "1 skipped (1 because Open Library asked to slow down" in words
         skipped = plack_care.last_skipped(conn)
         assert [(x["uid"], x["title"]) for x in skipped["items"]] == [(slow, "Slow one")] and "slow down" in skipped["items"][0]["why"]
         care = _call(conn, "plack_care", {"compact": True}, "read:media")["structuredContent"]
@@ -216,3 +216,60 @@ def test_covers_are_kept_large_and_served_sharp_for_the_item_page(app_client):
         with Image.open(io.BytesIO(small)) as a, Image.open(io.BytesIO(big)) as b:
             assert max(a.size) == 360 and max(b.size) == 720
         assert media_service.cover_image(conn, uid, 0) == db.cover_path(conn, uid)  # the item page: the cover as kept
+
+
+def test_a_film_lookup_says_why_each_one_failed_and_what_films_need(app_client, monkeypatch, no_waits):
+    """2026-12-30: plack_look_up failed for all 29 films (The Truman Show, Amadeus) with no reason; TV series worked."""
+    from src.plugins.curotrack import media_metadata as mm
+
+    clock = [0.0]
+    monkeypatch.setattr(mm.time, "monotonic", lambda: clock.__setitem__(0, clock[0] + 1) or clock[0])  # each look at the clock: a second later
+    asked = []
+
+    def apple(url, data=None, headers=None, **k):
+        asked.append(url)
+        raise mm.LookupError_("HTTP Error 403: Forbidden", 403)
+
+    monkeypatch.setattr(mm, "_json", apple)
+    with _conn(app_client) as conn:
+        films = [_add(conn, type="film", title=t, year=y) for t, y in (("The Truman Show", "1998"), ("Amadeus", "1984"))]
+        got = _call(conn, "plack_look_up", {"item_uids": films}, "write:media")["structuredContent"]
+        assert got["failed"] == 2 and {f["uid"] for f in got["failures"]} == set(films)
+        assert all(f["why"].startswith("iTunes asked to slow down") for f in got["failures"])
+        assert len(asked) > 2  # Apple's 403 was waited out and asked again before giving up
+        assert "iTunes" in got["films"] and "TMDB key" in got["films"]
+
+
+def test_a_refused_tmdb_key_falls_back_to_itunes(monkeypatch, no_waits):
+    from src.plugins.curotrack import media_metadata as mm
+
+    def answer(url, data=None, headers=None, **k):
+        if "themoviedb" in url:
+            raise mm.LookupError_("HTTP Error 401: Unauthorized", 401)
+        return {"results": [{"trackId": 1, "trackName": "Amadeus", "artistName": "Miloš Forman", "releaseDate": "1984-09-19T07:00:00Z"}]}
+
+    monkeypatch.setattr(mm, "_json", answer)
+    assert [(f["provider"], f["title"], f["year"]) for f in mm.search("film", "Amadeus", "bad-key")] == [("itunes", "Amadeus", "1984")]
+    assert "TMDB" in mm.film_lookup_needs("key") and "switched off" in mm.film_lookup_needs("", frozenset({"itunes"}))
+
+
+def test_a_lookup_that_found_nothing_says_so(app_client, monkeypatch, no_waits):
+    monkeypatch.setattr(media_metadata, "search", lambda kind, q, *a, **k: [] if q == "Zzz" else [{"title": "Something else", "provider": "tvmaze"}])
+    with _conn(app_client) as conn:
+        none = _add(conn, type="tv", title="Zzz")
+        other = _add(conn, type="tv", title="Quiet Show")
+        got = _call(conn, "plack_look_up", {"item_uids": [none, other]}, "write:media")["structuredContent"]
+        why = {x["uid"]: x["why"] for x in got["nothing_found"]}
+        assert why[none] == "TVmaze found no work with this title" and why[other] == "no result of 1 had a close enough title"
+        assert "films" not in got
+
+
+def test_tmdb_takes_the_api_key_or_the_read_access_token(monkeypatch):
+    from src.plugins.curotrack import media_metadata as mm
+
+    seen = []
+    monkeypatch.setattr(mm, "_json", lambda url, data=None, headers=None, **k: seen.append((url, headers)) or {"results": []})
+    mm.tmdb_get("search/movie", "abc123", {"query": "Amadeus"})
+    mm.tmdb_get("search/movie", "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJ4In0.sig", {"query": "Amadeus"})
+    assert seen[0] == ("https://api.themoviedb.org/3/search/movie?query=Amadeus&api_key=abc123", None)
+    assert seen[1] == ("https://api.themoviedb.org/3/search/movie?query=Amadeus", {"Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJ4In0.sig"})

@@ -11572,10 +11572,24 @@
     "type": "object"
    },
    "MediaLookedUp": {
+    "description": "`failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why;\n`films`: what film lookups use and need, when films were looked up.",
     "properties": {
      "failed": {
       "title": "Failed",
       "type": "integer"
+     },
+     "failures": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/MediaCareSkippedItem"
+      },
+      "title": "Failures",
+      "type": "array"
+     },
+     "films": {
+      "default": "",
+      "title": "Films",
+      "type": "string"
      },
      "found": {
       "title": "Found",
@@ -11584,6 +11598,14 @@
      "looked": {
       "title": "Looked",
       "type": "integer"
+     },
+     "nothing_found": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/MediaCareSkippedItem"
+      },
+      "title": "Nothing Found",
+      "type": "array"
      }
     },
     "required": [

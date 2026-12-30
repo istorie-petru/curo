@@ -368,10 +368,24 @@ class MediaChanges(Model):
     items: list[MediaChange]
 
 
+class MediaCareSkippedItem(Model):
+    """An entry the last run could not look up, and why (the source asked to slow down, could not be reached...)."""
+
+    uid: str
+    title: str
+    why: str
+
+
 class MediaLookedUp(Model):
+    """`failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why;
+    `films`: what film lookups use and need, when films were looked up."""
+
     found: int
     looked: int
     failed: int
+    failures: list[MediaCareSkippedItem] = []
+    nothing_found: list[MediaCareSkippedItem] = []
+    films: str = ""
 
 
 class MediaApplied(Model):
@@ -546,14 +560,6 @@ class MediaCareJob(Model):
     note: str
     message: str
     queued: bool = False
-
-
-class MediaCareSkippedItem(Model):
-    """An entry the last run could not look up, and why (the source asked to slow down, could not be reached...)."""
-
-    uid: str
-    title: str
-    why: str
 
 
 class MediaCareLastSkipped(Model):

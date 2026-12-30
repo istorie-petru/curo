@@ -184,8 +184,10 @@ def test_care_finds_applies_undoes_and_keeps_its_history(client):
     with _db(client) as conn:
         dune, manga, _ = (db.upsert_citation(conn, {"type": t, "title": n}) for t, n in (("book", "Dune"), ("manga", "Orb"), ("book", "dune")))
         tagged = db.upsert_citation(conn, {"title": "Night", "keywords": ["romance"]})
-    assert _ask(client, "POST", "care/find", json={"uids": [dune, manga]}) == {"found": 1, "looked": 2, "failed": 1}
-    assert _ask(client, "POST", "care/find", json={}) == {"found": 0, "looked": 0, "failed": 0}
+    got = _ask(client, "POST", "care/find", json={"uids": [dune, manga]})
+    assert {k: got[k] for k in ("found", "looked", "failed")} == {"found": 1, "looked": 2, "failed": 1}
+    assert [(x["uid"], x["why"]) for x in got["failures"]] == [(manga, "AniList could not be reached (down)")]
+    assert _ask(client, "POST", "care/find", json={}) == {"found": 0, "looked": 0, "failed": 0, "failures": [], "nothing_found": []}
     assert _ask(client, "POST", "care/suggest-genres", json={"uids": [tagged, "nope"]})["found"] == 1
     fields = {p["uid"]: p["fields"] for p in _ask(client, "GET", "care/review")["items"]}
     assert set(fields[dune]) == {"authors", "year", "publisher", "isbn", "summary", "cover_url"} and set(fields[tagged]) == {"genres"}
