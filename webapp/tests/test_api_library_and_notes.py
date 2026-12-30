@@ -50,19 +50,48 @@ def test_unknown_types_are_refused(conn):
     assert _call(conn, "plack_save_item", entry={"type": "radio", "title": "x"})["isError"]
 
 
-def test_tracking_follows_the_window_rules(conn, frozen_today):
+def test_tracking_through_the_connector_never_invents_dates(conn, frozen_today):
+    """2026-12-30: an AniList import set "finished" without dates and got today's; through the connector a date is only what is given."""
     from datetime import date
 
     frozen_today(date(2026, 11, 2))
     uid = _call(conn, "plack_save_item", entry={"type": "anime", "title": "Frieren"})["structuredContent"]["uid"]
     _call(conn, "plack_set_tracking", uid=uid, status="current", progress=3, progress_total=28, rating=4)
     media = api_service.get_citation(conn, uid)["media"]
-    assert media["status"] == "current" and media["started_on"] == "2026-11-02" and media["progress"] == 3 and media["rating"] == 4.0
+    assert media["status"] == "current" and media["started_on"] is None and media["progress"] == 3 and media["rating"] == 4.0
     _call(conn, "plack_set_tracking", uid=uid, status="finished")
     media = api_service.get_citation(conn, uid)["media"]
-    assert media["finished_on"] == "2026-11-02" and media["progress"] == 28
+    assert media["finished_on"] is None and media["started_on"] is None and media["progress"] == 28
+    _call(conn, "plack_set_tracking", uid=uid, status="finished", started_on="2024-01-05", finished_on="2024-03-01")
+    media = api_service.get_citation(conn, uid)["media"]
+    assert (media["started_on"], media["finished_on"]) == ("2024-01-05", "2024-03-01")
     assert _call(conn, "plack_set_tracking", uid=uid, status="watching")["isError"]
-    assert _call(conn, "plack_set_tracking", uid=uid, criteria={"Story": 5})["isError"]
+
+
+def test_the_web_window_still_dates_a_status_picked_today(conn, frozen_today):
+    from datetime import date
+
+    from src import api_library
+
+    frozen_today(date(2026, 11, 2))
+    uid = _call(conn, "plack_save_item", entry={"type": "anime", "title": "Frieren"})["structuredContent"]["uid"]
+    api_library.set_tracking(conn, uid=uid, status="finished")
+    media = api_service.get_citation(conn, uid)["media"]
+    assert media["finished_on"] == "2026-11-02" and media["started_on"] == "2026-11-02"
+
+
+def test_rating_criteria_named_by_the_connector_are_added_for_the_items_type(conn):
+    """2026-12-30: criteria (Story, Characters) failed with "unknown rating criteria" when Settings had none."""
+    from src.plugins.curotrack import media_db
+
+    manga = _call(conn, "plack_save_item", entry={"type": "manga", "title": "orange"})["structuredContent"]["uid"]
+    anime = _call(conn, "plack_save_item", entry={"type": "anime", "title": "Frieren"})["structuredContent"]["uid"]
+    assert not _call(conn, "plack_set_tracking", uid=manga, criteria={"Story": 5, "Characters": 3}).get("isError")
+    assert api_service.get_citation(conn, manga)["media"]["criteria"] == {"Story": 5.0, "Characters": 3.0}
+    assert {c["name"]: c["kinds"] for c in media_db.list_rating_criteria(conn)} == {"Story": ["manga"], "Characters": ["manga"]}
+    assert not _call(conn, "plack_set_tracking", uid=anime, criteria={"story": 4}).get("isError")  # the same criterion, any case, now for anime too
+    assert {c["name"]: c["kinds"] for c in media_db.list_rating_criteria(conn)}["Story"] == ["anime", "manga"]
+    assert api_service.get_citation(conn, anime)["media"]["criteria"] == {"Story": 4.0}
 
 
 def test_library_edits_need_their_own_permission(conn):

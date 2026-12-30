@@ -562,8 +562,11 @@ try {
       onClose: () => { if (current === self) current = null; if (o.onClose) o.onClose(); },
     });
     current = self;
-    const first = field || panel.querySelector("button:not([hidden]), a[href], input");
+    // The first row takes the focus for the keys, but never a row that opens a submenu: focus opens it (:focus-within), so a right
+    // click whose first row was Status showed two menus at once (István 2026-12-30). With only such rows, the panel takes it.
+    const first = field || [...panel.querySelectorAll(":is(button, a[href], input):not([hidden]):not([aria-haspopup])")].find((el) => !el.closest(".ctx-sub-panel"));
     if (first) first.focus({ preventScroll: true });
+    else if (panel.querySelector(".ctx-sub")) { panel.tabIndex = -1; panel.focus({ preventScroll: true }); }
     return self;
   };
   cd.menu.close = () => { if (current) current.close(); };

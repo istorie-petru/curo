@@ -93,8 +93,11 @@ def _to_editions(conn: sqlite3.Connection, uid: str, changed: dict[str, str]) ->
 
 def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = None, progress: int | None = None,
                  progress_total: int | None = None, season: int | None = None, started_on: str | None = None,
-                 finished_on: str | None = None, rating: float | str | None = None, criteria: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Status, progress, dates and ratings of one entry. Ratings are in the user's own scale; a criterion goes by name."""
+                 finished_on: str | None = None, rating: float | str | None = None, criteria: dict[str, Any] | None = None,
+                 fill_dates: bool = True) -> dict[str, Any]:
+    """Status, progress, dates and ratings of one entry. Ratings are in the user's own scale; a criterion goes by name, and one
+    not in Settings yet is added for the entry's type (or the type joins it), as the AI connector imports scores (2026-12-30).
+    `fill_dates` False keeps a status picked without dates undated: an import must not invent history (the web's buttons fill today)."""
     from .plugins.curotrack import media_db
 
     existing = db.get_citation_raw(conn, uid)
@@ -106,6 +109,12 @@ def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = Non
                         ("started_on", started_on), ("finished_on", finished_on)):
         if value is not None:
             row[name] = value
+    for name in ("started_on", "finished_on"):
+        if name in row:
+            try:
+                row[name] = media.track_date(row[name])
+            except ValueError as e:
+                raise EditError("invalid", f"{name}: {e}") from None
     if rating is not None:
         row["score"] = media.from_scale(rating, scale)
     if status is not None:
@@ -114,16 +123,40 @@ def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = Non
             raise EditError("invalid", f"status must be one of {', '.join(media.STATUS_KEYS)}")
         row["status"] = normal
         if normal != (existing.get("status") or ""):
-            row = {**media.on_status_change({**existing, **row}, normal, clock.today().isoformat()), **row}
-    known = {c["name"].lower(): c["uid"] for c in media_db.list_rating_criteria(conn)}
-    unknown = [k for k in (criteria or {}) if k.lower() not in known]
-    if unknown:
-        raise EditError("invalid", f"unknown rating criteria: {', '.join(unknown)}; known: {', '.join(c for c in known) or 'none'}")
+            follows = media.on_status_change({**existing, **row}, normal, clock.today().isoformat())
+            if not fill_dates:
+                follows = {k: v for k, v in follows.items() if k not in ("started_on", "finished_on")}
+            row = {**follows, **row}
+    picked = _criteria(conn, criteria or {}, existing.get("type") or "")
     db.upsert_citation(conn, {**existing, **row})
-    if criteria:
-        media_db.set_citation_ratings(conn, uid, {known[k.lower()]: media.from_scale(v, scale) for k, v in criteria.items()})
+    if picked:
+        media_db.set_citation_ratings(conn, uid, {c: media.from_scale(v, scale) for c, v in picked.items()})
     media_books_push(conn, uid)
     return {"uid": uid, "entry": api_service.get_citation(conn, uid)}
+
+
+def _criteria(conn: sqlite3.Connection, values: dict[str, Any], type_key: str) -> dict[str, Any]:
+    """Criterion uid to value. A name Settings has no criterion for gets one that applies to this type; a criterion kept for other
+    types gets this one too, so its value shows on the entry."""
+    from .plugins.curotrack import media_db
+
+    if not isinstance(values, dict):
+        raise EditError("invalid", "criteria is an object of criterion name to rating")
+    out: dict[str, Any] = {}
+    for name, value in values.items():
+        name = str(name).strip()
+        if not name:
+            raise EditError("invalid", "a criterion needs a name")
+        rows = {c["name"].lower(): c for c in media_db.list_rating_criteria(conn)}
+        row = rows.get(name.lower())
+        if row is None:
+            uid = media_db.save_rating_criterion(conn, name, 1, [type_key] if type_key else [])
+        else:
+            uid = row["uid"]
+            if row["kinds"] and type_key and type_key not in row["kinds"]:
+                media_db.save_rating_criterion(conn, row["name"], row["weight"], [*row["kinds"], type_key], uid)
+        out[uid] = value
+    return out
 
 
 def media_books_push(conn: sqlite3.Connection, uid: str) -> None:

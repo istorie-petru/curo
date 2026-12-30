@@ -1852,7 +1852,7 @@ data class MediaCareFiles(
     val items: List<MediaCareFile> = emptyList(),
 )
 
-/** The run in the background, or the last one; `message` says how it ended. */
+/** The run in the background, or the last one; `message` says how it ended; `queued`: another run waits its turn. */
 @Serializable
 data class MediaCareJob(
     val running: Boolean = false,
@@ -1861,6 +1861,14 @@ data class MediaCareJob(
     val total: Long = 0,
     val note: String = "",
     val message: String = "",
+    val queued: Boolean = false,
+)
+
+/** What the last run skipped: `at` is when it ran. */
+@Serializable
+data class MediaCareLastSkipped(
+    val at: String = "",
+    val items: List<MediaCareSkippedItem> = emptyList(),
 )
 
 /** Review in one call: the figures, the proposals not skipped, the book files to look at and the run. */
@@ -1876,6 +1884,7 @@ data class MediaCareOverview(
     val proposals: List<MediaCareProposal> = emptyList(),
     val skipped: Long = 0,
     val job: MediaCareJob = MediaCareJob(),
+    val last_skipped: MediaCareLastSkipped = MediaCareLastSkipped(),
 )
 
 /** One thing to say yes or no to. `kind` details: found details for one entry (`uid`, `fields`, `now`, `why` it is not sure); authors: spellings of one author (`names`, most used first); duplicate: entries that look doubled (`entries`). `key` skips it. `kind`: details, authors, duplicate. */
@@ -1909,6 +1918,14 @@ data class MediaCareProposalNow(
     val summary: String = "",
     val genres: List<String> = emptyList(),
     val cover_url: String = "",
+)
+
+/** An entry the last run could not look up, and why (the source asked to slow down, could not be reached...). */
+@Serializable
+data class MediaCareSkippedItem(
+    val uid: String = "",
+    val title: String = "",
+    val why: String = "",
 )
 
 /** A run of Library care. `undoes` is the uid of the change this one took back, or "". */
@@ -2261,11 +2278,15 @@ data class MediaListPrefsBody(
     val views: Map<String, String>? = null,
 )
 
+/** `failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why; `films`: what film lookups use and need, when films were looked up. */
 @Serializable
 data class MediaLookedUp(
     val found: Long = 0,
     val looked: Long = 0,
     val failed: Long = 0,
+    val failures: List<MediaCareSkippedItem> = emptyList(),
+    val nothing_found: List<MediaCareSkippedItem> = emptyList(),
+    val films: String = "",
 )
 
 @Serializable

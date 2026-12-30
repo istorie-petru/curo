@@ -578,7 +578,8 @@ def _needs(conn) -> list[dict]:
 # The sources that take a key: where it is kept, and where to get one.
 _KEYS = {"tmdb": (db.tmdb_key, db.set_tmdb_key, "A free key from themoviedb.org, under Settings, API"),
          "googlebooks": (db.google_books_key, db.set_google_books_key, "Optional, a free key from the Google Cloud console raises the daily limit"),
-         "acoustid": (db.acoustid_key, db.set_acoustid_key, "A free application key from acoustid.org (New application)")}
+         "acoustid": (db.acoustid_key, db.set_acoustid_key, "A free application key from acoustid.org (New application)"),
+         "comicvine": (db.comicvine_key, db.set_comicvine_key, "A free key from comicvine.gamespot.com/api (sign in, then Get your API key)")}
 
 
 def _sources(conn) -> list[dict]:

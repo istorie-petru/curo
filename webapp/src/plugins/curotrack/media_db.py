@@ -22,6 +22,7 @@ AUTO_COVERS_KEY = "media_auto_covers"
 TMDB_KEY = "media_tmdb_key"
 ACOUSTID_KEY = "music_acoustid_key"
 GOOGLE_BOOKS_KEY = "media_google_books_key"
+COMICVINE_KEY = "media_comicvine_key"
 SOURCE_OFF_PREFIX = "media_source_off_"
 ADVANCED_RATING_KEY = "media_advanced_rating"
 
@@ -92,6 +93,21 @@ def set_acoustid_key(conn: sqlite3.Connection, key: str) -> None:
         secret_store.put(conn, ACOUSTID_KEY, key.strip())
     else:
         secret_store.remove(conn, ACOUSTID_KEY)
+
+
+def comicvine_key(conn: sqlite3.Connection) -> str:
+    from ... import secret_store
+
+    return secret_store.get(conn, COMICVINE_KEY) or ""
+
+
+def set_comicvine_key(conn: sqlite3.Connection, key: str) -> None:
+    from ... import secret_store
+
+    if key.strip():
+        secret_store.put(conn, COMICVINE_KEY, key.strip())
+    else:
+        secret_store.remove(conn, COMICVINE_KEY)
 
 
 def sources_off(conn: sqlite3.Connection) -> frozenset[str]:
@@ -336,7 +352,7 @@ def now_sections(conn: sqlite3.Connection, recent_since: str, limit: int = 24) -
         "current": rows("status = 'current'", "updated_at DESC"),
         "paused": rows("status = 'paused'", "updated_at DESC"),
         "planned": rows("status = 'planned'", "updated_at DESC"),
-        "finished": rows("status = 'finished' AND finished_on >= ?", "finished_on DESC, updated_at DESC", (recent_since,)),
+        "finished": rows("status = 'finished' AND " + media.date_floor("finished_on") + " >= ?", "finished_on DESC, updated_at DESC", (recent_since,)),
     }
 
 

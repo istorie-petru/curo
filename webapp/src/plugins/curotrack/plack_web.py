@@ -119,8 +119,8 @@ def edit(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str, 
     if unknown:
         raise ValueError(f"Tracker does not change {', '.join(unknown)} here")
     for name in DATES:
-        if name in body and body[name] and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(body[name])):
-            raise ValueError(f"{name} must be a date like 2026-12-17")
+        if name in body:
+            body[name] = media.track_date(body[name])  # 2026, 2026-12 or 2026-12-17
     current = db.get_citation_raw(conn, uid)
     if current is None:
         raise KeyError(uid)
@@ -227,13 +227,13 @@ def delete(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 
 
 # ---- Curotrack settings (István 2026-12-17, plan step 8): the genre list, the rating scale and the lookup sources, in the app ----
-PLACK_SOURCES = ("openlibrary", "googlebooks", "anilist", "tvmaze", "tmdb", "itunes", "mangadex", "steam")  # Steam: games, since Curogame went (D35)
+PLACK_SOURCES = ("openlibrary", "googlebooks", "comicvine", "anilist", "tvmaze", "tmdb", "itunes", "wikidata", "mangadex", "steam")  # Steam: games, since Curogame went (D35)
 
 
 def settings(conn: sqlite3.Connection) -> dict[str, Any]:
     """What Curotrack's own Settings page shows. Keys for the sources that need one stay in Settings > Web apps > Curotrack."""
     off = db.sources_off(conn)
-    keyed = {"tmdb": bool(db.tmdb_key(conn))}
+    keyed = {"tmdb": bool(db.tmdb_key(conn)), "comicvine": bool(db.comicvine_key(conn))}
     return {"genres": plack_genres.genre_list(conn), "built_in": list(plack_genres.GENRES), "scale": db.rating_scale(conn),
             "scales": [{"key": k, "label": v[0]} for k, v in media.SCALES.items()],
             "sources": [{"key": k, "name": media_metadata.PROVIDERS[k], "used_for": media_metadata.SOURCES[k]["used_for"], "on": k not in off,

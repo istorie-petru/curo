@@ -7,6 +7,8 @@ from __future__ import annotations
 from ... import i18n
 
 import math
+import re
+from datetime import date
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -58,6 +60,7 @@ SCALES = {
     "stars5": ("5 stars", 5, 1.0),
     "stars5half": ("5 stars with halves", 5, 0.5),
     "points10": ("10 points", 10, 1.0),
+    "points10dec": ("10 points with decimals", 10, 0.1),  # AniList's 7.5 kept as 7.5 (2026-12-30)
     "points100": ("100 points", 100, 1.0),
 }
 DEFAULT_SCALE = "stars5"
@@ -158,6 +161,35 @@ def advance(row: dict[str, Any], step: int, today: str) -> dict[str, Any]:
     return out
 
 
+DATE_FORMS = "a year (2024), a month (2024-05) or a day (2024-05-12)"
+
+
+def track_date(value: Any) -> str:
+    """A started or finished date as sure as the user is of it: 2024, 2024-05 or 2024-05-12 (István 2026-12-30). Raises ValueError."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    m = re.fullmatch(r"(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?", text)
+    if not m:
+        raise ValueError(f"a date is {DATE_FORMS}")
+    year, month, day = m.group(1), m.group(2), m.group(3)
+    if not month:
+        return year
+    if not 1 <= int(month) <= 12:
+        raise ValueError(f"{text} has no such month")
+    if not day:
+        return f"{year}-{int(month):02d}"
+    try:
+        return date(int(year), int(month), int(day)).isoformat()
+    except ValueError:
+        raise ValueError(f"{text} is not a day of the calendar") from None
+
+
+def date_floor(column: str) -> str:
+    """SQL for the first day a stored date can mean, so a year or a month compares against days: 2024 is 2024-01-01."""
+    return f"(CASE length({column}) WHEN 4 THEN {column} || '-01-01' WHEN 7 THEN {column} || '-01' ELSE {column} END)"
+
+
 def on_status_change(old: dict[str, Any], status: str, today: str) -> dict[str, Any]:
     """Dates and progress that follow a status picked by hand."""
     out: dict[str, Any] = {}
@@ -201,7 +233,7 @@ def from_scale(value: Any, scale: str) -> float | None:
 def scale_choices(scale: str) -> list[tuple[str, str]]:
     """The values a dropdown offers for one rating in the chosen scale, best first; 100 points is typed instead."""
     _, top, step = SCALES.get(scale, SCALES[DEFAULT_SCALE])
-    if top > 10:
+    if top > 10 or step < 0.5:
         return []
     values, v = [], top
     while v >= step - 1e-9:

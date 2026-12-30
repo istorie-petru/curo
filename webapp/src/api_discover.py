@@ -111,7 +111,7 @@ def _shows() -> list[tuple[str, str, list[dict[str, Any]]]]:
 def _films(key: str) -> list[tuple[str, str, list[dict[str, Any]]]]:
     out = []
     for name, title, path in (("trending", "Trending now", "trending/movie/week"), ("popular", "Popular", "movie/popular"), ("top", "Highest rated", "movie/top_rated")):
-        data = media_metadata._json(f"https://api.themoviedb.org/3/{path}?" + urllib.parse.urlencode({"api_key": key}))
+        data = media_metadata.tmdb_get(path, key)
         out.append((name, title, [media_metadata._candidate(
             provider="tmdb", id=str(m.get("id", "")), type="film", title=m.get("title", ""), year=(m.get("release_date") or "")[:4],
             summary=m.get("overview", ""), url=f"https://www.themoviedb.org/movie/{m.get('id')}",

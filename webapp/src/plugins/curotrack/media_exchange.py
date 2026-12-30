@@ -30,7 +30,8 @@ def _entries(conn, type_key: str) -> list[dict[str, Any]]:
 
 
 def _mal_date(value: str) -> str:
-    return value if value and len(value) == 10 else "0000-00-00"
+    """MyAnimeList writes an unknown day or month as 00: 2024-05-00."""
+    return (value + "-00-00"[: 10 - len(value)]) if value and len(value) in (4, 7, 10) else "0000-00-00"
 
 
 def mal_xml(conn, kind: str) -> bytes:
@@ -117,8 +118,15 @@ def _int(text: str | None) -> int:
 
 
 def _date(text: str | None) -> str:
+    """2024-05-00 is May 2024, 2024-00-00 the year alone; 0000-00-00 none."""
     text = (text or "").strip()
-    return text if len(text) == 10 and not text.startswith("0000") else ""
+    if len(text) != 10 or text.startswith("0000"):
+        return ""
+    text = text.removesuffix("-00").removesuffix("-00")
+    try:
+        return media.track_date(text)
+    except ValueError:
+        return ""
 
 
 def import_mal(conn, data: bytes) -> tuple[int, int]:

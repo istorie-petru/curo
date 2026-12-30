@@ -168,10 +168,10 @@ def _with_tracking(conn: sqlite3.Connection, items: list[dict[str, Any]]) -> lis
 
 
 def list_citations(conn: sqlite3.Connection, *, q: str = "", types: list[str] | None = None, cursor: str = "",
-                   limit: int | None = None) -> dict[str, Any]:
+                   limit: int | None = None, uids: list[str] | None = None, added_since: str = "") -> dict[str, Any]:
     from .plugins.curodemic import citation_handles
 
-    page = page_citations(conn, q=q, types=types or None, after=cursor, limit=_limit(limit))
+    page = page_citations(conn, q=q, types=types or None, after=cursor, limit=_limit(limit), uids=uids, added_since=added_since)
     items = _with_tracking(conn, page["items"])
     handles = citation_handles.handle_map(conn, [c["uid"] for c in items])
     return {"items": [{**c, "handle": handles.get(c["uid"], "")} for c in items], "next": page["next"], "total": page["total"]}

@@ -240,6 +240,8 @@ def _best(c: dict[str, Any], results: list[dict[str, Any]]) -> dict[str, Any] | 
 def _judge(c: dict[str, Any], results: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, bool, str]:
     """The result that is this entry, whether it surely is (the run writes it by itself) and, when not, why: the title is
     nearly the same, and the author, the year or being the only close result settles it."""
+    if len(results) == 1 and results[0].get("by_id"):  # the work the entry's own AniList page names: no title search, no doubt
+        return results[0], True, ""
     want = _same_title(c["title"])
     scored = sorted(((difflib.SequenceMatcher(None, want, _same_title(r.get("title", ""))).ratio(), r) for r in results), key=lambda s: -s[0])
     close = [s for s in scored if s[0] >= 0.85]
@@ -278,23 +280,62 @@ def _fields(c: dict[str, Any], hit: dict[str, Any], known: list[str]) -> dict[st
         genres = plack_genres.from_tags(list(hit.get("genres") or []) + list(c.get("keywords") or []), known)
         if genres:
             fields["genres"] = genres
-    if not (c.get("cover_custom") or c.get("cover_fetched")) and hit.get("cover_url"):
-        fields["cover_url"] = hit["cover_url"]
+    if not (c.get("cover_custom") or c.get("cover_fetched")):
+        isbn = str(c.get("isbn") or hit.get("isbn") or "")
+        cover = hit.get("cover_url") or (media_metadata.ol_isbn_cover(isbn) if c["type"] in ("book", "manga") else "")
+        if cover:
+            fields["cover_url"] = cover
     return fields
 
 
+def _why(exc: Exception, source: str = "") -> str:
+    """Why a source gave no answer, in words for the run's report, naming the source and what it said."""
+    status = getattr(exc, "status", None)
+    name = media_metadata.PROVIDERS.get(source, source) or "the source"
+    detail = str(exc).strip()[:120]
+    if status == 429:
+        why = f"{name} asked to slow down (too many lookups) and did not answer in time"
+    elif status in (401, 403):
+        why = f"{name} refused the lookup (error {status}: {detail})" + (" - check the TMDB key in Tracker's settings" if source == "tmdb" else "")
+    elif status and status >= 500:
+        why = f"{name} had trouble of its own (error {status})"
+    elif status:
+        why = f"{name} refused the lookup (error {status}: {detail})"
+    elif isinstance(exc, media_metadata.LookupError_):
+        why = f"{name} could not be reached ({detail})" if detail else f"{name} could not be reached"
+    else:
+        why = f"{name}'s answer could not be read ({type(exc).__name__})"
+    return why
+
+
 def _ask(conn: sqlite3.Connection):
-    key, off = db.tmdb_key(conn), db.sources_off(conn)
+    """The lookup of one entry: by the AniList page it names when it has one (its url, or the id kept when it was added from AniList),
+    else a title search. None when the source gave no answer; `one.why` then keeps why, by uid."""
+    key, off, comic_key = db.tmdb_key(conn), db.sources_off(conn), db.comicvine_key(conn)
 
     def one(c: dict[str, Any]) -> list[dict[str, Any]] | None:
         q = c["title"] + (" " + _name(c["authors"][0]) if c["authors"] and c["type"] == "book" else "")
+        known = None
         try:
-            return media_metadata.search(c["type"], q, key, off)
-        except media_metadata.LookupError_:
-            return None
-        except Exception:  # an answer the source mangled counts as no answer
+            known = None if "anilist" in off else media_metadata.anilist_id(c.get("url") or "", db.external_ids(c))
+            if known:
+                hit = media_metadata.by_anilist_id(known[1], c["type"] if c["type"] in ("manga", "anime") else ("anime" if known[0] == "anime" else c["type"]))
+                if hit:
+                    return [{**hit, "by_id": True}]
+            results = media_metadata.search(c["type"], q, key, off)
+            if c["type"] == "manga" and comic_key and _judge(c, results)[0] is None:  # a western comic AniList does not know: Comic Vine
+                known = None
+                more = media_metadata.comics(q, comic_key, off)
+                if more:
+                    return more
+            return results
+        except Exception as exc:  # unreachable, or an answer the source mangled: no answer
+            source = "anilist" if known else media_metadata.provider_for(c["type"], key, off)
+            one.why[c["uid"]] = _why(exc, source)
+            get_logger(__name__).warning("Library care: looking up %s failed: %s", c["uid"], one.why[c["uid"]])
             return None
 
+    one.why = {}
     return one
 
 
@@ -311,19 +352,30 @@ def find(conn: sqlite3.Connection, uids: list[str]) -> dict[str, Any]:
     uids = [u for u in dict.fromkeys(uids) if u not in locked][:FIND_AT_ONCE]
     entries = [c for c in (db.get_citation(conn, u) for u in uids) if c]
     known = plack_genres.genre_list(conn)
+    ask = _ask(conn)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        answers = list(pool.map(_ask(conn), entries))
-    proposals, failed = [], 0
+        answers = list(pool.map(ask, entries))
+    key, off = db.tmdb_key(conn), db.sources_off(conn)
+    proposals, failures, empty = [], [], []
     for c, results in zip(entries, answers):
         if results is None:
-            failed += 1
+            failures.append({"uid": c["uid"], "title": c["title"], "why": ask.why.get(c["uid"], "the source gave no answer")})
             continue
         hit, _, why = _judge(c, results)
         fields = _fields(c, hit, known) if hit else {}
         if fields:
             proposals.append({"uid": c["uid"], "title": c["title"], "source": hit.get("provider", ""), "match": hit.get("title", ""), "why": why, "fields": fields})
+        else:
+            source = media_metadata.provider_for(c["type"], key, off)
+            empty.append({"uid": c["uid"], "title": c["title"], "why": (
+                f"no source looks up {c['type']} items (switched off in Tracker's settings)" if not source and not results else
+                f"{media_metadata.PROVIDERS.get(source, source)} found no work with this title" if not results else
+                f"no result of {len(results)} had a close enough title" if not hit else "the match has nothing this item lacks")})
     _keep_for_review(conn, proposals)
-    return {"found": len(proposals), "looked": len(entries), "failed": failed}
+    out = {"found": len(proposals), "looked": len(entries), "failed": len(failures), "failures": failures, "nothing_found": empty}
+    if any(c["type"] == "film" for c in entries):
+        out["films"] = media_metadata.film_lookup_needs(key, off)
+    return out
 
 
 def suggest_genres(conn: sqlite3.Connection, uids: list[str]) -> dict[str, Any]:
@@ -372,12 +424,29 @@ def _write(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> bool:
         db.set_citation_genres(conn, uid, plack_genres.clean(conn, values["genres"]))
     if "cover_url" in values and db.auto_covers(conn):
         try:
-            data = media_metadata.download_cover(str(values["cover_url"]))
+            data = media_metadata.best_cover(_cover_candidates(conn, uid, str(values["cover_url"])))
         except Exception:
             data = None
         if data:
             db.set_cover(conn, uid, data, "fetched")
     return bool(values)
+
+
+def _cover_candidates(conn: sqlite3.Connection, uid: str, found: str) -> list[str]:
+    """The cover found, then the other free places that may hold a larger one (István 2026-12-30): Open Library by the book's ISBN,
+    Wikimedia Commons by a film's TMDB id. best_cover keeps the largest."""
+    c = db.get_citation(conn, uid) or {}
+    off = db.sources_off(conn)
+    urls = [found]
+    if c.get("type") in ("book", "manga") and c.get("isbn") and "openlibrary" not in off:
+        urls.append(media_metadata.ol_isbn_cover(c["isbn"]))
+    tmdb = str(db.external_ids(c).get("tmdb") or "")
+    if c.get("type") == "film" and tmdb and "wikidata" not in off:
+        try:
+            urls.append(media_metadata.wikidata_cover(tmdb))
+        except Exception:  # noqa: BLE001  Wikidata out of reach: the cover found still counts
+            pass
+    return [u for u in urls if u]
 
 
 def apply(conn: sqlite3.Connection, picks: list[dict[str, Any]]) -> dict[str, Any]:
@@ -558,8 +627,10 @@ LOOKED_KEY = "plack_care_looked"  # uid -> [state, when]: "written", "review", "
 LOOK_AGAIN_DAYS = 30  # an entry the sources had nothing for is not asked again sooner by the run, only when picked
 GIVE_UP_AFTER = 8  # sources unanswered this many times in a row: they are out of reach, the run stops asking
 PROCESS = "plack-care"
+SKIPPED_RUN_KEY = "plack_care_last_skipped"  # {at, items: [{uid, title, why}]}: what the last run could not look up, and why
 _job: dict[str, Any] = {"running": False, "name": "", "done": 0, "total": 0, "note": "", "message": ""}
 _job_lock = __import__("threading").Lock()
+_queue: list[list[str] | None] = []  # runs asked while one was busy, in this process (no worker), oldest first
 
 
 def job(conn: sqlite3.Connection | None = None) -> dict[str, Any]:
@@ -567,10 +638,12 @@ def job(conn: sqlite3.Connection | None = None) -> dict[str, Any]:
     from . import jobs as curotrack_jobs
 
     if conn is not None and curotrack_jobs.worker_up():
-        last = curotrack_jobs.latest(conn, "care")
-        if last is not None:
+        open_now = curotrack_jobs.open_jobs(conn, "care")
+        last = next((j for j in open_now if j["state"] == "running"), None) or (open_now[0] if open_now else curotrack_jobs.latest(conn, "care"))
+        if last is not None:  # the run going on, else the next waiting, else the last that ended
             return {"running": last["state"] in curotrack_jobs.OPEN, "name": _run_name(last["args"].get("uids")), "done": last["done"],
-                    "total": last["total"], "note": last["note"], "message": last["message"]}
+                    "total": last["total"], "note": last["note"], "message": last["message"],
+                    "queued": any(j["state"] == "queued" for j in open_now)}
     return dict(_job)
 
 
@@ -660,6 +733,7 @@ def tidy(conn: sqlite3.Connection, progress, uids: list[str] | None = None) -> s
                 and looked.get(m["uid"], [""])[0] != "review"]
     entries = [c for c in (db.get_citation(conn, u) for u in todo if u not in locked) if c]
     total, ask, proposals, streak = len(entries), _ask(conn), [], 0
+    skipped_now: list[dict[str, str]] = []
     progress(0, total, "")
     try:
         with ThreadPoolExecutor(max_workers=4) as pool:
@@ -670,6 +744,7 @@ def tidy(conn: sqlite3.Connection, progress, uids: list[str] | None = None) -> s
                     if results is None:
                         failed += 1
                         streak += 1
+                        skipped_now.append({"uid": c["uid"], "title": c["title"], "why": ask.why.get(c["uid"], "the source gave no answer")})
                         continue
                     streak = 0
                     hit, sure, why = _judge(c, results)
@@ -682,9 +757,10 @@ def tidy(conn: sqlite3.Connection, progress, uids: list[str] | None = None) -> s
                         try:
                             if _write(conn, c["uid"], fields):
                                 written += 1
-                        except Exception:  # one entry that will not take its details does not end the run
+                        except Exception as exc:  # one entry that will not take its details does not end the run
                             get_logger(__name__).exception("Library care could not write %s", c["uid"])
                             failed += 1
+                            skipped_now.append({"uid": c["uid"], "title": c["title"], "why": f"its details could not be written ({exc})"[:160]})
                             continue
                         looked[c["uid"]] = ["written", now.isoformat()]
                     else:
@@ -695,6 +771,12 @@ def tidy(conn: sqlite3.Connection, progress, uids: list[str] | None = None) -> s
                 if streak >= GIVE_UP_AFTER:
                     break
     finally:  # stopped from the bell or not: what was written stays one change with its Undo, and what was found waits in Review
+        if streak >= GIVE_UP_AFTER:  # the ones the run stopped before were not asked at all
+            stamp = now.isoformat()
+            answered = {u for u, v in looked.items() if isinstance(v, list) and len(v) > 1 and v[1] == stamp} | {x["uid"] for x in skipped_now}
+            skipped_now += [{"uid": c["uid"], "title": c["title"], "why": "not looked up: the run stopped after the sources gave no answer many times in a row"}
+                            for c in entries if c["uid"] not in answered]
+        db.set_app_meta(conn, SKIPPED_RUN_KEY, json.dumps({"at": now.isoformat(), "items": skipped_now}, ensure_ascii=False))
         db.set_app_meta(conn, LOOKED_KEY, json.dumps(looked))
         _keep_for_review(conn, proposals)
         done = [f"{written} entr{'y' if written == 1 else 'ies'} filled in"] if written else []
@@ -707,10 +789,27 @@ def tidy(conn: sqlite3.Connection, progress, uids: list[str] | None = None) -> s
     if waiting:
         words += f"; {waiting} wait for you in Review"
     if streak >= GIVE_UP_AFTER:
-        words += ". The sources could not be reached, so the run stopped early"
-    elif failed:
-        words += f"; {failed} could not be looked up"
+        words += f". The sources gave no answer many times in a row ({_reasons(skipped_now)}), so the run stopped early; {len(skipped_now)} were skipped. Run it again later on those"
+    elif skipped_now:
+        words += f"; {len(skipped_now)} skipped ({_reasons(skipped_now)})"
     return words
+
+
+def _reasons(items: list[dict[str, str]]) -> str:
+    """The reasons of the skipped entries, most frequent first: "12 because the source asked to slow down…"."""
+    count: dict[str, int] = {}
+    for x in items:
+        count[x["why"]] = count.get(x["why"], 0) + 1
+    return "; ".join(f"{n} because {why}" for why, n in sorted(count.items(), key=lambda kv: -kv[1])[:3])
+
+
+def last_skipped(conn: sqlite3.Connection) -> dict[str, Any]:
+    """The entries the last run skipped, each with why: {at, items: [{uid, title, why}]}."""
+    try:
+        got = json.loads(db.get_app_meta(conn, SKIPPED_RUN_KEY) or "{}")
+    except ValueError:
+        got = {}
+    return got if isinstance(got, dict) and isinstance(got.get("items"), list) else {"at": "", "items": []}
 
 
 def _run_name(uids: list[str] | None) -> str:
@@ -751,7 +850,8 @@ def run(conn: sqlite3.Connection, uids: list[str] | None, on_progress: Any = Non
 
 
 def start(db_path, uids: list[str] | None = None) -> dict[str, Any]:
-    """Starts the run in the background: in Curotrack's worker when it runs, otherwise in a thread of the app."""
+    """Starts the run in the background: in Curotrack's worker when it runs, otherwise in a thread of the app. A run asked while
+    another is busy waits its turn (2026-12-30: a second batch was refused before), unless the same run already waits."""
     import threading
     from pathlib import Path
 
@@ -759,18 +859,28 @@ def start(db_path, uids: list[str] | None = None) -> dict[str, Any]:
 
     if curotrack_jobs.worker_up():
         with db.connect(Path(db_path), reuse_schema=True) as conn:
-            if curotrack_jobs.open_jobs(conn, "care"):
-                raise ValueError("Library care is busy already")
-            curotrack_jobs.enqueue(conn, "care", {"uids": uids})
-        return {"running": True, "name": _run_name(uids), "done": 0, "total": 0, "note": "", "message": ""}
+            waiting = [j for j in curotrack_jobs.open_jobs(conn, "care") if j["state"] == "queued"]
+            if not any(j["args"].get("uids") == uids for j in waiting):
+                curotrack_jobs.enqueue(conn, "care", {"uids": uids})
+            busy = len(curotrack_jobs.open_jobs(conn, "care")) > 1
+            return job(conn) | ({"queued": True, "message": "Waits for the run before it"} if busy else {"running": True, "name": _run_name(uids)})
     with _job_lock:
         if _job["running"]:
-            raise ValueError("Library care is busy already")
+            if uids not in _queue:
+                _queue.append(uids)
+            return dict(_job) | {"queued": True}
         _job.update(running=True, name=_run_name(uids), done=0, total=0, note="", message="")
 
     def work() -> None:
+        todo: list[str] | None = uids
         with db.connect(Path(db_path), reuse_schema=True) as c:
-            run(c, uids)
+            while True:
+                run(c, todo)
+                with _job_lock:
+                    if not _queue:
+                        return
+                    todo = _queue.pop(0)
+                    _job.update(running=True, name=_run_name(todo), done=0, total=0, note="", message="")
 
     threading.Thread(target=work, daemon=True).start()
     return job()
@@ -838,7 +948,8 @@ def overview(conn: sqlite3.Connection) -> dict[str, Any]:
         "files": {k: sum(1 for f in files_now if f["kind"] == k) for k in ("new", "gone", "moved")},
         "proposals": proposals,
         "skipped": sum(1 for k in gone if k.split(":")[0] in ("details", "authors", "dup")),
-        "job": job(),
+        "job": job(conn),
+        "last_skipped": last_skipped(conn),
     }
 
 

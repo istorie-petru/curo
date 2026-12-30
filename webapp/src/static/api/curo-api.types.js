@@ -1635,7 +1635,7 @@
  * @typedef {object} MediaCareFiles
  * @property {Array<MediaCareFile>} items
  */
-/** The run in the background, or the last one; `message` says how it ended.
+/** The run in the background, or the last one; `message` says how it ended; `queued`: another run waits its turn.
  * @typedef {object} MediaCareJob
  * @property {boolean} running
  * @property {string} name
@@ -1643,6 +1643,12 @@
  * @property {number} total
  * @property {string} note
  * @property {string} message
+ * @property {boolean} [queued]
+ */
+/** What the last run skipped: `at` is when it ran.
+ * @typedef {object} MediaCareLastSkipped
+ * @property {string} [at]
+ * @property {Array<MediaCareSkippedItem>} [items]
  */
 /** Review in one call: the figures, the proposals not skipped, the book files to look at and the run.
  * @typedef {object} MediaCareOverview
@@ -1656,6 +1662,7 @@
  * @property {Array<MediaCareProposal>} proposals
  * @property {number} skipped
  * @property {MediaCareJob} job
+ * @property {MediaCareLastSkipped} [last_skipped]
  */
 /** One thing to say yes or no to. `kind` details: found details for one entry (`uid`, `fields`, `now`, `why` it is not sure); authors: spellings of one author (`names`, most used first); duplicate: entries that look doubled (`entries`). `key` skips it.
  * @typedef {object} MediaCareProposal
@@ -1685,6 +1692,12 @@
  * @property {string} [summary]
  * @property {Array<string>} [genres]
  * @property {string} [cover_url]
+ */
+/** An entry the last run could not look up, and why (the source asked to slow down, could not be reached...).
+ * @typedef {object} MediaCareSkippedItem
+ * @property {string} uid
+ * @property {string} title
+ * @property {string} why
  */
 /** A run of Library care. `undoes` is the uid of the change this one took back, or "".
  * @typedef {object} MediaChange
@@ -1763,8 +1776,8 @@
  * @property {(string|null)} [summary]
  * @property {(Array<string>|null)} [keywords]
  * @property {(Array<string>|null)} [genres]
- * @property {(string|null)} [started_on] YYYY-MM-DD, empty for none
- * @property {(string|null)} [finished_on] YYYY-MM-DD, empty for none
+ * @property {(string|null)} [started_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
+ * @property {(string|null)} [finished_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
  */
 /**
  * @typedef {object} MediaDismissed
@@ -1991,11 +2004,14 @@
  * @property {(Array<string>|null)} [order]
  * @property {(Record<string, string>|null)} [views] kind: list, table or grid
  */
-/**
+/** `failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why; `films`: what film lookups use and need, when films were looked up.
  * @typedef {object} MediaLookedUp
  * @property {number} found
  * @property {number} looked
  * @property {number} failed
+ * @property {Array<MediaCareSkippedItem>} [failures]
+ * @property {Array<MediaCareSkippedItem>} [nothing_found]
+ * @property {string} [films]
  */
 /**
  * @typedef {object} MediaMarkBody

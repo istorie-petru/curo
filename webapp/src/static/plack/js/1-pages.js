@@ -81,6 +81,20 @@
   const clockTime = (s) => { s = Math.max(0, Math.floor(s || 0)); const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60); return (hh ? hh + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(s % 60).padStart(2, "0"); };
   const minutes = (s) => { const m = Math.round((s || 0) / 60); return m >= 60 ? t("%(h)s h %(m)s min", { h: Math.floor(m / 60), m: m % 60 }) : t("%(m)s min", { m }); };
   const day = (iso) => window.cd.dates.fmtShort(iso, true) || iso; // the hub's dates
+  // A started or finished date is as sure as the user is, written as the app writes dates: 2024, 2024-05 or 2024-05-12 (István 2026-12-30).
+  // typedDate: what a typed one means ("2024", "2024-5", "2024-05-12"); null when it is not a date.
+  const typedDate = (text) => {
+    const s = String(text || "").trim();
+    if (!s) return "";
+    const m = /^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/.exec(s);
+    if (!m) return null;
+    if (!m[2]) return m[1];
+    if (+m[2] < 1 || +m[2] > 12) return null;
+    const month = `${m[1]}-${m[2].padStart(2, "0")}`;
+    if (!m[3]) return month;
+    const full = `${month}-${m[3].padStart(2, "0")}`;
+    return window.cd.dates.fmtShort(full, true) ? full : null; // a day the calendar has
+  };
   const word = (item, status) => ((lib.words[item.verb] || lib.words.read || {})[status]) || t(NEUTRAL[status] || "No status");
   const kindName = (key) => t((KINDS.find(([k]) => k === key) || [key, key])[1]);
   const number = (v) => (Math.round(v * 10) / 10).toString();
@@ -148,7 +162,11 @@
   function cover(item, size) {
     const box = h("span", { class: "plk-cover plk-tint-" + ((item.title || "").length % 4) });
     if (item.cover) {
-      const img = h("img", { src: `/api/v1/media/items/${encodeURIComponent(item.uid)}/cover?size=${size || 360}&v=${encodeURIComponent(item.cover || item.updated_at || "")}`, alt: "", loading: "lazy", decoding: "async" });
+      // A sharp cover on every screen (István 2026-12-30): the smaller copy at the size asked and at twice it for dense screens;
+      // size 0 (the item page) takes the cover as kept, at its best.
+      const at = (n) => `/api/v1/media/items/${encodeURIComponent(item.uid)}/cover?${n ? "size=" + n + "&" : ""}v=${encodeURIComponent(item.cover || item.updated_at || "")}`;
+      const n = size === 0 ? 0 : size || 360;
+      const img = h("img", { src: at(n), srcset: n ? `${at(n)} 1x, ${at(Math.min(n * 2, 1024))} 2x` : null, alt: "", loading: "lazy", decoding: "async" });
       img.addEventListener("error", () => { img.remove(); box.append(h("span", { class: "plk-cover-title" }, item.title)); });
       box.append(img);
     } else box.append(h("span", { class: "plk-cover-title" }, item.title));
@@ -328,7 +346,7 @@
   const STARTED = { read: "Started reading %(t)s", watch: "Started watching %(t)s", play: "Started playing %(t)s", listen: "Started listening to %(t)s" };
   const FINISHED = { read: "Finished reading %(t)s", watch: "Finished watching %(t)s", play: "Finished playing %(t)s", listen: "Finished listening to %(t)s" };
   const ago = (iso) => {
-    const then = new Date(String(iso).length === 10 ? iso + "T12:00:00" : iso), days = Math.round((Date.now() - then) / 86400000);
+    const s = String(iso), then = new Date(s.length === 4 ? s + "-07-01T12:00:00" : s.length === 7 ? s + "-15T12:00:00" : s.length === 10 ? s + "T12:00:00" : s), days = Math.round((Date.now() - then) / 86400000);
     const rtf = new Intl.RelativeTimeFormat(document.documentElement.lang || "en", { numeric: "auto" });
     if (Math.abs(days) < 1) return rtf.format(0, "day");
     if (days < 30) return rtf.format(-days, "day");
@@ -864,7 +882,7 @@
       return h("tr", { class: "is-link", tabindex: "0", "data-uid": item.uid, onclick: () => openItem(item.uid), onkeydown: (e) => { if (e.key === "Enter") openItem(item.uid); } },
         h("td", { class: "plk-td-cover" }, cover(item, 80)), h("td", { class: "plk-td-title cd-table-main" }, item.title), cell(item.authors.slice(0, 2).join(", ")),
         cell(kindName(item.type)), cell(item.year || ""), h("td", { class: "plk-td-progress" }, p ? [bar(p.value), h("small", {}, p.text)] : ""),
-        h("td", { class: "plk-line-rating" }, stars(rated(item))), cell(item.started_on ? day(item.started_on) : ""), cell(item.finished_on ? day(item.finished_on) : ""), cell(statusPill(item)));
+        h("td", { class: "plk-line-rating" }, stars(rated(item))), cell(item.started_on || ""), cell(item.finished_on || ""), cell(statusPill(item)));
     }));
     const head = h("thead", {}, h("tr", {}, ["", t("Title"), t("Author"), t("Kind"), t("Year"), t("Progress"), t("Rating"), t("Started"), t("Finished"), t("Status")].map((n) => h("th", {}, n))));
     return h("div", { class: "plk-table-box" }, h("table", { class: "cd-table plk-table" }, head, body), h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length)));
