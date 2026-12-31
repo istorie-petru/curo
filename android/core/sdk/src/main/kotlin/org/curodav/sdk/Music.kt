@@ -1,6 +1,8 @@
 package org.curodav.sdk
 
+import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
+import io.ktor.http.HttpHeaders
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.utils.io.jvm.javaio.toInputStream
 import java.io.File
@@ -131,12 +133,20 @@ fun CurodavClient.playlistPictureUrl(playlist: Playlist) = url("media/music/play
 
 /** Streams a track into [target] through a part file; the generated `musicStream` would hold the whole song in memory. */
 suspend fun CurodavClient.downloadTrack(track: Track, target: File) {
-    http.prepareGet(streamUrl(track)) { authorize(this) }.execute { response ->
+    // The part file carries the song's version, so a download cut off goes on from where it stopped (a Range ask), and a song
+    // changed on the server meanwhile starts over (2026-12-31: on a bad connection every retry began again at zero).
+    val part = File(target.path + ".${track.version}.part")
+    withContext(Dispatchers.IO) {
+        target.parentFile?.mkdirs()
+        target.parentFile?.listFiles { f -> f.name.startsWith(target.name + ".") && f.name.endsWith(".part") && f != part }?.forEach { it.delete() }
+    }
+    val have = part.length()
+    http.prepareGet(streamUrl(track)) { authorize(this); if (have > 0) header(HttpHeaders.Range, "bytes=$have-") }.execute { response ->
+        if (have > 0 && response.status.value == 416) { withContext(Dispatchers.IO) { part.delete() }; throw java.io.IOException("The kept part no longer fits") }
         check(response)
+        val append = have > 0 && response.status.value == 206
         withContext(Dispatchers.IO) {
-            target.parentFile?.mkdirs()
-            val part = File(target.path + ".part")
-            response.bodyAsChannel().toInputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+            response.bodyAsChannel().toInputStream().use { input -> java.io.FileOutputStream(part, append).use { input.copyTo(it) } }
             if (!part.renameTo(target)) throw java.io.IOException("Could not keep the track")
         }
     }
