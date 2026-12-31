@@ -32,17 +32,17 @@ def _minutes(clock_text: str) -> int:
 def when(day: str | None, today: date) -> str:
     """A date as short as it can be said: "today", "tomorrow", "in 6 days", then "3 Nov"."""
     if not day:
-        return "No date"
+        return i18n.gettext("No date")
     d = date.fromisoformat(day[:10])
     n = (d - today).days
     if n < 0:
-        return "overdue"
+        return i18n.gettext("overdue")
     if n == 0:
-        return "today"
+        return i18n.gettext("today")
     if n == 1:
-        return "tomorrow"
+        return i18n.gettext("tomorrow")
     if n <= 14:
-        return f"in {n} days"
+        return i18n.ngettext("in %(num)s day", "in %(num)s days", n)
     return f"{d.day} {i18n.strftime(d, '%b')}" + ("" if d.year == today.year else f" {d.year}")
 
 
@@ -132,7 +132,7 @@ def summary(conn, semester: dict, today: date) -> dict:
         weeks = -(-((end - start).days + 1) // 7)
         out["weeks"] = weeks
         if today < start:
-            out["left"] = f"starts {when(start.isoformat(), today)}"
+            out["left"] = i18n.gettext("starts %(when)s", when=when(start.isoformat(), today))
             out["percent"] = 0
         elif today > end:
             out["left"] = "over"
@@ -216,7 +216,7 @@ def timeline(exam_rows: list[dict], work_rows: list[dict], today: date, lessons:
     items.sort(key=lambda i: (not i["day"], i["day"], i.get("start") or "", i["title"]))
     for i in items:
         i["past"] = bool(i["day"]) and i["day"] < iso
-        i["when"] = when(i["day"], today) if i["day"] else "No date"
+        i["when"] = when(i["day"], today)
     return items
 
 
@@ -236,9 +236,7 @@ def semester_timeline(semester: dict, items: list[dict], today: date, alerts: li
     shown = list(alerts or [])[:ALERT_ROWS]
     soon = shown + soon[:AHEAD_ROWS - len(shown)]
     for i in far:
-        days = (date.fromisoformat(i["day"][:10]) - today).days
-        weeks = round(days / 7)
-        i["away"] = f"in {weeks} weeks" if weeks < 9 else f"in {round(days / 30)} months"
+        i["away"] = _far((date.fromisoformat(i["day"][:10]) - today).days)
     return {"rows": far[:AHEAD_ROWS], "soon": soon, "undated": [i for i in items if not i["day"] and i["kind"] != "Reading"], "count": len(far)}
 
 
@@ -290,8 +288,15 @@ def _away(day: str, today: date) -> str:
     days = (date.fromisoformat(day[:10]) - today).days
     if days <= 14:
         return when(day, today)
+    return _far(days)
+
+
+def _far(days: int) -> str:
+    """Weeks up to two months, then months, in the reader's language (sweep 2026-12-31: Romanian pages said "in 4 weeks")."""
     weeks = round(days / 7)
-    return f"in {weeks} weeks" if weeks < 9 else f"in {round(days / 30)} months"
+    if weeks < 9:
+        return i18n.ngettext("in %(num)s week", "in %(num)s weeks", weeks)
+    return i18n.ngettext("in %(num)s month", "in %(num)s months", round(days / 30))
 
 
 def rail(conn, semester: dict, also: list[dict], today: date) -> dict:
