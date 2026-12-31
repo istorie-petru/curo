@@ -130,6 +130,10 @@ def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = Non
             row = {**follows, **row}
     picked = _criteria(conn, criteria or {}, existing.get("type") or "")
     db.upsert_citation(conn, {**existing, **row})
+    if "progress" in row and media.BUILTIN.get(existing.get("type") or "", media.BUILTIN["book"]).verb == "read":
+        # Pages and chapters read by hand count in the reading stats as the reader's do (an import's counts are not a day's reading).
+        if fill_dates:
+            media_db.log_progress(conn, uid, clock.today().isoformat(), int(existing.get("progress") or 0), int(row["progress"] or 0))
     if picked:
         media_db.set_citation_ratings(conn, uid, {c: _score(v, scale, rating_out_of, "criteria") for c, v in picked.items()})
     _show_with_seasons(conn, uid, status if status is not None and "status" in row else None, (row["score"] is not None) if rating is not None else None,

@@ -2279,6 +2279,8 @@ data class MediaLibraryEntry(
     val read_at: String? = null,
     val readable: Boolean = false,
     val screen: MediaScreen? = null,
+    val progress: Long = 0,
+    val progress_total: Long = 0,
     val season_now: MediaSeasonNow? = null,
 )
 
@@ -2315,12 +2317,17 @@ data class MediaMarkBody(
     val status: String? = null,
     val rating: Double? = null,
     val criteria: Map<String, Double?>? = null,
+    val progress: Long? = null,
+    val progress_total: Long? = null,
 )
 
 @Serializable
 data class MediaMarked(
     val uid: String = "",
     val rating: MediaRating = MediaRating(),
+    val status: String = "",
+    val progress: Long = 0,
+    val progress_total: Long = 0,
 )
 
 @Serializable
@@ -2526,6 +2533,7 @@ data class MediaSeasonGroup(
 @Serializable
 data class MediaSeasonGroups(
     val groups: List<MediaSeasonGroup> = emptyList(),
+    val checking: Boolean = false,
 )
 
 /** The season a show tracked by season is on (watching, else the first not finished, else its last), and how many it has. */

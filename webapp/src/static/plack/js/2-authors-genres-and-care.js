@@ -609,6 +609,8 @@
   async function track(item, body) {
     const got = await call("mediaMark", { uid: item.uid }, body).catch(() => { throw new Error(t("That did not work. Please try again.")); });
     if ("status" in body) item.status = body.status;
+    // The server may move the status on a count (done of all = finished, a first one = current) and says what it keeps.
+    if (got) ["status", "progress", "progress_total"].forEach((k) => { if (got[k] != null) item[k] = got[k]; });
     if (got && got.rating) item.score = got.rating.overall == null ? null : (got.rating.overall * 100) / lib.scale.top;
     refresh(item.uid);
     return got;
@@ -665,6 +667,7 @@
     const statusBtn = h("button", { type: "button", class: "plk-status-pill" + (item.status ? "" : " is-empty"), "aria-haspopup": "menu", onclick: (e) => statusMenu(e.currentTarget, item) },
       h("span", {}, item.status ? word(item, item.status) : t("Add to tracking")), icon("chevron-down"));
     const starsBox = h("span", { class: "plk-stars", role: "group", "aria-label": t("Rating") });
+    const countBox = h("span", { class: "plk-count", role: "group", "aria-label": t("Progress") });
     const text = h("div", { class: "plk-entry-text-box" });
     const facts = h("div", { class: "plk-facts-groups" });
     const subtitle = h("span", { class: "plk-entry-subtitle", hidden: true });
@@ -680,7 +683,7 @@
         h("div", { class: "plk-entry-right" },
           h("div", { class: "plk-entry-lead" },
             h("div", { class: "plk-entry-titlebar" }, h("div", { class: "plk-entry-heading" }, panelHeading, subtitle, h("span", { class: "plk-entry-byline" }, byline)), editBtn, menuBtn),
-            h("div", { class: "plk-entry-track" }, statusBtn, starsBox), way),
+            h("div", { class: "plk-entry-track" }, statusBtn, starsBox, countBox), way),
           text, genresLine, formatLine, facts, more)),
       like);
     if (fresh) window.scrollTo(0, 0);
@@ -702,6 +705,27 @@
       }
     };
     paintStars();
+    // Pages, chapters or episodes done, counted by hand (audit 2026-12-31): the count opens a window to type it and how many there
+    // are; + adds one. A show tracked by season counts in its seasons' table instead, and a film counts nothing.
+    const paintCount = () => {
+      const bySeason = (detail.seasons || []).some((x) => x.kind !== "film");
+      if (!item.unit || item.unit === "none" || bySeason) { countBox.replaceChildren(); return; }
+      const label = item.progress || item.progress_total ? countText(item) : t("Add progress");
+      const pill = h("button", { type: "button", class: "plk-status-pill" + (item.progress || item.progress_total ? "" : " is-empty"), onclick: () => countWindow(item, paintAfter) },
+        h("span", {}, label), icon("chevron-down"));
+      const full = item.progress_total && item.progress >= item.progress_total;
+      const plus = full ? null : h("button", { type: "button", class: "icon-btn plk-count-plus", title: t("One more"), "aria-label": t("One more"),
+        onclick: async () => { try { paintAfter(await track(item, { progress: (item.progress || 0) + 1 })); } catch (e) { failed(); } } }, icon("plus"));
+      countBox.replaceChildren(pill, ...(plus ? [plus] : []));
+    };
+    const paintAfter = (got) => {
+      if (!got) return;
+      ["status", "progress", "progress_total"].forEach((k) => { if (k in got) item[k] = got[k]; });
+      statusBtn.firstChild.textContent = item.status ? word(item, item.status) : t("Add to tracking");
+      statusBtn.classList.toggle("is-empty", !item.status);
+      paintCount();
+    };
+    paintCount();
     // A long description shows its first lines and More; opened, the cover keeps the size it had.
     if (filled(detail.summary)) {
       const para = h("p", { class: "plk-entry-text is-clamped" }, String(detail.summary).replace(/\n{3,}/g, "\n\n").trim());
@@ -810,7 +834,9 @@
       return h("div", { class: "plk-season-row" + (s.status === "finished" ? " is-done" : "") + (film ? " is-film" : ""), role: "row" },
         h("button", { type: "button", class: "plk-season-name", role: "cell", onclick: open }, s.label, film && s.year ? h("small", {}, s.year) : null),
         pick("plk-season-status", t("Status"), s.status || "", [...STATUSES.map((x) => [x, word(item, x)]), ["", "—"]], (v) => change(s, "status", v)),
-        h("button", { type: "button", class: "plk-season-eps", role: "cell", onclick: open }, eps),
+        h("span", { class: "plk-season-eps", role: "cell" }, h("button", { type: "button", class: "plk-season-count", onclick: open }, eps),
+          film || (s.episodes && s.progress >= s.episodes) ? null : h("button", { type: "button", class: "plk-season-one", title: t("One more"), "aria-label": t("One more"),
+            onclick: () => change(s, "progress", (s.progress || 0) + 1) }, "+1")),
         pick("plk-season-rating", t("Rating"), s.rating || 0, ratingChoices(scale).map(([v]) => [v, v ? short(v) : "—"]), (v) => change(s, "rating", Number(v) || 0)));
     };
     const paint = () => {
@@ -838,6 +864,21 @@
     box.addFilm = () => add("film");
     paint();
     return box;
+  }
+  // How far an entry got, counted by hand: done and of how many, changed in place (the kit's view window).
+  function countWindow(item, done) {
+    const words = { pages: [t("Pages read"), t("Pages")], chapters: [t("Chapters read"), t("Chapters")], episodes: [t("Episodes watched"), t("Episodes")],
+      hours: [t("Hours played"), t("Hours")], volumes: [t("Volumes read"), t("Volumes")] }[item.unit] || [t("Done"), t("Of")];
+    const save = async (field, value) => {
+      const got = await track(item, { [field]: Number(value) || 0 }).catch(() => { throw new Error(t("That did not work. Please try again.")); });
+      done(got);
+      rows.set("progress", item.progress); rows.set("progress_total", item.progress_total || "");
+      return field === "progress" ? item.progress : item.progress_total;
+    };
+    const rows = cd("inspector").make();
+    rows.add({ key: "progress", label: words[0], value: item.progress || 0, edit: "number", save: (v) => save("progress", v) });
+    rows.add({ key: "progress_total", label: words[1], value: item.progress_total || "", empty: t("Add how many"), edit: "number", save: (v) => save("progress_total", v) });
+    cd.window({ title: item.title, kind: "view", className: "plk-count-window", cancel: false, body: [rows] });
   }
   // One season, its rows changed in place as an entry's details are (the kit's view window).
   function seasonWindow(item, detail, season, done) {

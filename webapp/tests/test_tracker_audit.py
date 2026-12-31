@@ -154,3 +154,37 @@ def test_a_dropped_season_with_the_next_only_planned_is_a_dropped_show(app_clien
         seasons.save(conn, uid, {"episodes": 12, "progress": 4, "status": "dropped"})
         seasons.save(conn, uid, {"episodes": 12, "status": "planned"})
         assert db.get_citation_raw(conn, uid)["status"] == "dropped"
+
+
+def test_counting_by_hand_moves_the_status_and_the_reading_log(app_client):
+    """Gap 5: the web counts pages, chapters and episodes; the last one finishes, a first one starts, and reading by hand is logged."""
+    from src.plugins.curotrack import plack_web
+    with _conn(app_client) as conn:
+        uid = _add(conn, type="manga", title="Vinland Saga")
+        got = plack_web.track(conn, uid, {"progress_total": 3})
+        assert got["status"] == "" and got["progress_total"] == 3
+        got = plack_web.track(conn, uid, {"progress": 1})
+        assert (got["status"], got["progress"]) == ("current", 1)
+        assert media_db.progress_log(conn, uid)[0]["delta"] == 1
+        got = plack_web.track(conn, uid, {"progress": 3})
+        assert got["status"] == "finished"
+        assert sum(r["delta"] for r in media_db.progress_log(conn, uid)) == 3
+        # A status picked with the count wins; a paused entry is not restarted by a count.
+        plack_web.track(conn, uid, {"status": "paused", "progress": 1})
+        assert plack_web.track(conn, uid, {"progress": 2})["status"] == "paused"
+        with pytest.raises(ValueError):
+            plack_web.track(conn, uid, {"title": "x"})
+        item = next(x for x in plack_web.library(conn)["items"] if x["uid"] == uid)
+        assert (item["progress"], item["progress_total"], item["unit"]) == (2, 3, "chapters")
+
+
+def test_a_season_counted_by_hand_moves_its_status(app_client):
+    with _conn(app_client) as conn:
+        show = _add(conn, type="anime", title="Mob Psycho 100")
+        s = seasons.save(conn, show, {"episodes": 2})["uid"]
+        assert seasons.save(conn, show, {"progress": 1}, s)["seasons"][0]["status"] == "current"
+        assert seasons.save(conn, show, {"progress": 2}, s)["seasons"][0]["status"] == "finished"
+        # An import that says the status keeps it.
+        s2 = seasons.save(conn, show, {"episodes": 12, "status": "planned"})["uid"]
+        row = next(x for x in seasons.save(conn, show, {"progress": 3, "status": "planned"}, s2)["seasons"] if x["uid"] == s2)
+        assert row["status"] == "planned"

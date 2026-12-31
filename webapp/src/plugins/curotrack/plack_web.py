@@ -17,7 +17,7 @@ import re
 from ... import api_library, api_service, db, log
 from . import media_service as api_media, seasons, book_convert, book_reader, citation_formats, media, media_books, media_metadata, plack_care, plack_people, plack_collections, plack_genres, video, video_library
 
-EDITABLE = ("status", "rating", "criteria")  # the tracking changed by track()
+EDITABLE = ("status", "rating", "criteria", "progress", "progress_total")  # the tracking changed by track()
 # The details Curotrack edits in its inspector since it stands on its own like Sound (István 2026-12-17). Counts stay out.
 DETAILS = ("title", "authors", "year", "series", "volume", "publisher", "isbn", "summary", "keywords")
 GENRES = ("genres",)  # up to three from plack_genres' list
@@ -54,11 +54,10 @@ def library(conn: sqlite3.Connection) -> dict[str, Any]:
                                        "duration": nxt["duration"]} if nxt else None}
         else:
             item["screen"] = None
-        # Counts typed by hand (or filled in by a lookup) stay out: they are not what the server holds. A podcast's are: Curocast
-        # counts the episodes heard of those it keeps (podcasts.sync_track).
-        if item["type"] != "podcast":
-            for name in ("progress", "progress_total"):
-                item.pop(name, None)
+        # Counts typed by hand (or brought by an import) are kept with the entry and shown where the server holds nothing finer: most
+        # of an AniList import has no file, and its episodes and chapters are counted by hand (audit 2026-12-31).
+        item["progress"] = int(item.get("progress") or 0)
+        item["progress_total"] = int(item.get("progress_total") or 0)
     scale = db.rating_scale(conn)
     label, top, step = media.SCALES.get(scale, media.SCALES[media.DEFAULT_SCALE])
     words = {verb: dict(media.status_options(verb)) for verb in media.VERBS}
@@ -97,14 +96,29 @@ def item(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 
 
 def track(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str, Any]:
-    """Status, rating and criteria only; anything else is refused."""
+    """Status, rating, criteria, and pages, chapters or episodes done of how many; anything else is refused. A count changed without
+    a status moves the status as the user would: the last one done finishes the entry, a first one starts it (audit 2026-12-31)."""
     unknown = [k for k in body if k not in EDITABLE]
     if unknown:
-        raise ValueError(f"Tracker changes only status and rating, not {', '.join(unknown)}")
-    if db.get_citation_raw(conn, uid) is None:
+        raise ValueError(f"Tracker changes only status, rating and progress, not {', '.join(unknown)}")
+    c = db.get_citation_raw(conn, uid)
+    if c is None:
         raise KeyError(uid)
+    body = dict(body)
+    for k in ("progress", "progress_total"):
+        if k in body and (isinstance(body[k], bool) or not isinstance(body[k], int) or body[k] < 0):
+            raise ValueError(f"{k} is a whole number, 0 or more")
+    if ("progress" in body or "progress_total" in body) and "status" not in body:
+        done = int(body.get("progress", c.get("progress") or 0) or 0)
+        total = int(body.get("progress_total", c.get("progress_total") or 0) or 0)
+        if total and done >= total and c.get("status") != "finished":
+            body["status"] = "finished"
+        elif done > 0 and (c.get("status") or "") in ("", "planned") and not (total and done >= total):
+            body["status"] = "current"
     api_media.track(conn, uid, body)
-    return {"uid": uid, "rating": api_media.rating(conn, uid)}
+    now = db.get_citation_raw(conn, uid) or {}
+    return {"uid": uid, "rating": api_media.rating(conn, uid), "status": now.get("status") or "", "progress": int(now.get("progress") or 0),
+            "progress_total": int(now.get("progress_total") or 0)}
 
 
 # ---- a show's seasons (seasons.py)

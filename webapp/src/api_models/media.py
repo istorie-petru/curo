@@ -128,6 +128,8 @@ class MediaLibraryEntry(Model):
     read_at: str | None
     readable: bool
     screen: MediaScreen | None
+    progress: int = 0  # pages, chapters or episodes done as counted by hand or brought by an import (audit 2026-12-31)
+    progress_total: int = 0
     season_now: MediaSeasonNow | None = None
 
 
@@ -309,6 +311,9 @@ class MediaEntry(Model):
 class MediaMarked(Model):
     uid: str
     rating: MediaRating
+    status: str = ""
+    progress: int = 0
+    progress_total: int = 0
 
 
 class MediaDeleted(Model):

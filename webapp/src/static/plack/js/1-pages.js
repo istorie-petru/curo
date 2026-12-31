@@ -190,7 +190,17 @@
     const s = item.screen;
     if (s && s.count > 1) return { value: s.watched / s.count, text: t("%(a)s of %(b)s watched", { a: s.watched, b: s.count }) };
     if (s && s.count === 1 && s.next && s.next.position > 0) return { value: s.next.duration ? s.next.position / s.next.duration : 0, text: t("Stopped at %(m)s", { m: clockTime(s.next.position) }) };
+    // Counted by hand or brought by an import (audit 2026-12-31): pages, chapters or episodes done of how many.
+    if (item.progress > 0 && !item.season_now && item.status !== "finished") return { value: item.progress_total ? item.progress / item.progress_total : 0, text: countText(item) };
     return null;
+  }
+  // "40 of 121 episodes", "22 chapters", by what the kind counts.
+  const UNIT_WORDS = { pages: ["%(num)s page", "%(num)s pages"], chapters: ["%(num)s chapter", "%(num)s chapters"], episodes: ["%(num)s episode", "%(num)s episodes"],
+    hours: ["%(num)s hour", "%(num)s hours"], volumes: ["%(num)s volume", "%(num)s volumes"] };
+  function countText(item, done, total) {
+    const d = done ?? item.progress ?? 0, all = total ?? item.progress_total ?? 0;
+    const words = UNIT_WORDS[item.unit] || UNIT_WORDS.pages;
+    return all ? t("%(n)s of %(m)s", { n: d, m: tn(words[0], words[1], all) }) : tn(words[0], words[1], d);
   }
   function bar(value) {
     const fill = h("i");

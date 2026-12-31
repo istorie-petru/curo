@@ -2006,6 +2006,8 @@
  * @property {(string|null)} read_at
  * @property {boolean} readable
  * @property {(MediaScreen|null)} screen
+ * @property {number} [progress]
+ * @property {number} [progress_total]
  * @property {(MediaSeasonNow|null)} [season_now]
  */
 /** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view.
@@ -2036,11 +2038,16 @@
  * @property {(string|null)} [status]
  * @property {((string|number)|null)} [rating] in the library's own scale
  * @property {(Record<string, ((string|number)|null)>|null)} [criteria]
+ * @property {(number|null)} [progress] pages, chapters or episodes done, counted by hand
+ * @property {(number|null)} [progress_total] how many there are
  */
 /**
  * @typedef {object} MediaMarked
  * @property {string} uid
  * @property {MediaRating} rating
+ * @property {string} [status]
+ * @property {number} [progress]
+ * @property {number} [progress_total]
  */
 /**
  * @typedef {object} MediaMerged
@@ -2214,6 +2221,7 @@
 /**
  * @typedef {object} MediaSeasonGroups
  * @property {Array<MediaSeasonGroup>} groups
+ * @property {boolean} [checking]
  */
 /** The season a show tracked by season is on (watching, else the first not finished, else its last), and how many it has.
  * @typedef {object} MediaSeasonNow
@@ -2298,8 +2306,8 @@
  * @property {(string|null)} [status]
  * @property {((string|number)|null)} [rating] in the library's own scale
  * @property {(Record<string, ((string|number)|null)>|null)} [criteria]
- * @property {(number|null)} [progress]
- * @property {(number|null)} [progress_total]
+ * @property {(number|null)} [progress] pages, chapters or episodes done, counted by hand
+ * @property {(number|null)} [progress_total] how many there are
  * @property {(number|null)} [season]
  * @property {(string|null)} [started_on]
  * @property {(string|null)} [finished_on]

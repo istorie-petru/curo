@@ -11408,6 +11408,16 @@
       "title": "Kind Name",
       "type": "string"
      },
+     "progress": {
+      "default": 0,
+      "title": "Progress",
+      "type": "integer"
+     },
+     "progress_total": {
+      "default": 0,
+      "title": "Progress Total",
+      "type": "integer"
+     },
      "read_at": {
       "anyOf": [
        {
@@ -11745,6 +11755,32 @@
       ],
       "title": "Criteria"
      },
+     "progress": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "pages, chapters or episodes done, counted by hand",
+      "title": "Progress"
+     },
+     "progress_total": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "how many there are",
+      "title": "Progress Total"
+     },
      "rating": {
       "anyOf": [
        {
@@ -11785,8 +11821,23 @@
    },
    "MediaMarked": {
     "properties": {
+     "progress": {
+      "default": 0,
+      "title": "Progress",
+      "type": "integer"
+     },
+     "progress_total": {
+      "default": 0,
+      "title": "Progress Total",
+      "type": "integer"
+     },
      "rating": {
       "$ref": "#/components/schemas/MediaRating"
+     },
+     "status": {
+      "default": "",
+      "title": "Status",
+      "type": "string"
      },
      "uid": {
       "title": "Uid",
@@ -13009,6 +13060,11 @@
    },
    "MediaSeasonGroups": {
     "properties": {
+     "checking": {
+      "default": false,
+      "title": "Checking",
+      "type": "boolean"
+     },
      "groups": {
       "items": {
        "$ref": "#/components/schemas/MediaSeasonGroup"
@@ -13450,23 +13506,27 @@
      "progress": {
       "anyOf": [
        {
+        "minimum": 0,
         "type": "integer"
        },
        {
         "type": "null"
        }
       ],
+      "description": "pages, chapters or episodes done, counted by hand",
       "title": "Progress"
      },
      "progress_total": {
       "anyOf": [
        {
+        "minimum": 0,
         "type": "integer"
        },
        {
         "type": "null"
        }
       ],
+      "description": "how many there are",
       "title": "Progress Total"
      },
      "rating": {

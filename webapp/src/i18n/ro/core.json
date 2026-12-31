@@ -1025,5 +1025,12 @@
   "%(num)s intrări unite în serial",
   "%(num)s de intrări unite în serial"
  ],
- "Asking AniList which anime are seasons of one show…": "Întreb AniList care anime sunt sezoane ale aceluiași serial…"
+ "Asking AniList which anime are seasons of one show…": "Întreb AniList care anime sunt sezoane ale aceluiași serial…",
+ "Add progress": "Adaugă progresul",
+ "Chapters read": "Capitole citite",
+ "Hours played": "Ore jucate",
+ "Of": "Din",
+ "One more": "Încă unul",
+ "Pages read": "Pagini citite",
+ "Volumes read": "Volume citite"
 }

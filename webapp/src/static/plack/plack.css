@@ -154,7 +154,11 @@
 .plk-season-row.is-head{min-height:30px; color:var(--fg-tertiary); font-size:var(--text-xs);}
 .plk-season-row.is-head span:last-child{text-align:right;}
 .plk-season-row:not(.is-film) + .plk-season-row.is-film{border-top:1px solid var(--separator);}
-.plk-season-name, .plk-season-eps{min-width:0; padding:8px 0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.plk-season-eps{display:flex; align-items:center; gap:var(--space-1); min-width:0;}
+.plk-season-one{flex:none; padding:2px 6px; border:1px solid var(--separator); border-radius:999px; background:none; color:var(--fg-secondary); font:inherit; font-size:var(--text-xs); cursor:pointer; opacity:0; transition:opacity .12s;}
+.plk-season-row:hover .plk-season-one, .plk-season-one:focus-visible{opacity:1;}
+@media (hover:none){.plk-season-one{opacity:1;}}
+.plk-season-name, .plk-season-count{min-width:0; padding:8px 0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .plk-season-name:hover{text-decoration:underline; text-underline-offset:3px;}
 .plk-season-name small{margin-left:var(--space-2); color:var(--fg-secondary); font-size:inherit;}
 .plk-season-eps{color:var(--fg-secondary); font-variant-numeric:tabular-nums;}
@@ -162,7 +166,7 @@
 .plk-cell-pick:hover, .plk-cell-pick:focus-visible{background:var(--row-hover); color:var(--fg-primary);}
 .plk-season-rating{text-align:right; text-align-last:right; margin:0 -6px 0 0;}
 .plk-season-add{display:inline-flex; align-items:center; gap:6px; margin:var(--space-2) 0 0;}
-@media (max-width:560px){.plk-season-row{grid-template-columns:minmax(0,1fr) 104px 64px;} .plk-season-eps, .plk-season-row.is-head span:nth-child(3){display:none;}}
+@media (max-width:560px){.plk-season-row{grid-template-columns:minmax(0,1fr) 76px 88px 62px; column-gap:var(--space-2);} .plk-season-eps{gap:4px;}}
 .plk-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:var(--space-3);}
 .plk-tag{padding:2px 10px; border-radius:var(--radius-pill); background:var(--bg-secondary); color:var(--fg-secondary); font-size:var(--text-xs); text-decoration:none;}
 .plk-tag:hover{color:var(--fg-primary); text-decoration:none;}
@@ -359,6 +363,8 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-entry-heading h1{margin:0; font-size:clamp(24px, 3vw, 32px); line-height:1.15;}
 .plk-entry-byline{color:var(--fg-secondary);}
 .plk-entry-track{display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-3);}
+.plk-count{display:inline-flex; align-items:center; gap:var(--space-1);}
+.plk-count:empty{display:none;}
 .plk-status-pill{display:inline-flex; align-items:center; gap:2px; min-height:30px; margin-left:-8px; padding:4px 6px 4px 8px; border:0; border-radius:var(--radius-sm); background:none; color:var(--fg-secondary); font:inherit; font-size:var(--text-sm); cursor:pointer;}
 .plk-status-pill .icon{opacity:.6;}
 .plk-status-pill:hover{background:var(--bg-hover, var(--surface-1)); color:var(--fg-primary);}

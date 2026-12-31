@@ -33,6 +33,8 @@ class MediaMarkBody(Body):
     status: Text = None
     rating: Rating = Field(None, description="in the library's own scale")
     criteria: dict[str, Rating] | None = None
+    progress: Whole = Field(None, ge=0, description="pages, chapters or episodes done, counted by hand")
+    progress_total: Whole = Field(None, ge=0, description="how many there are")
 
 
 class MediaSeasonBody(Body):
@@ -55,8 +57,6 @@ class MediaJoinBody(Body):
 
 
 class MediaTrackingBody(MediaMarkBody):
-    progress: Whole = None
-    progress_total: Whole = None
     season: Whole = None
     started_on: Text = None
     finished_on: Text = None

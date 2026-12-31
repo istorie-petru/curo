@@ -130,6 +130,8 @@ def save(conn: sqlite3.Connection, uid: str, body: dict[str, Any], season_uid: s
         if found is None:
             raise EditError("not_found", "No such season")
         old = dict(found)
+    if body.get("progress") is not None and body.get("status") is None and old:
+        body = {**body, **_status_for_count(old, body)}  # a count moves the status as the entry's does (audit 2026-12-31)
     row: dict[str, Any] = {}
     if body.get("kind") is not None:
         if body["kind"] not in KINDS:
@@ -184,6 +186,17 @@ def save(conn: sqlite3.Connection, uid: str, body: dict[str, Any], season_uid: s
         conn.execute(f"INSERT INTO track_seasons ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})", list(row.values()))
     rollup(conn, uid)
     return {"uid": season_uid, "seasons": shown(conn, uid)}
+
+
+def _status_for_count(old: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """The last episode watched finishes the season; a first one, on a season not started, starts it."""
+    done = _count(body["progress"], "progress")
+    episodes = _count(body["episodes"], "episodes") if body.get("episodes") is not None else (old.get("episodes") or 0)
+    if episodes and done >= episodes and old.get("status") != "finished":
+        return {"status": "finished"}
+    if done > 0 and (old.get("status") or "") in ("", "planned") and not (episodes and done >= episodes):
+        return {"status": "current"}
+    return {}
 
 
 def remove(conn: sqlite3.Connection, uid: str, season_uid: str) -> dict[str, Any]:
