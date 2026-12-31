@@ -199,4 +199,4 @@ def test_the_audio_comes_through_curo_with_ranges_and_private_hosts_refused(web,
 
 def test_the_page_offers_podcasts_and_the_player(web):
     page = web.get("/curocast").text
-    assert 'href="#/podcasts"' in page and 'data-count="podcasts"' in page and "later" not in page
+    assert 'href="#/"' in page and 'data-count="home"' in page and 'href="#/feeds"' in page and "later" not in page, "new episodes live on Home (István 2026-12-31)"
