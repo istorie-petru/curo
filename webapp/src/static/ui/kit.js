@@ -1907,6 +1907,13 @@ try {
       else emit("state");
     };
     p.previous = () => { if (audio.currentTime > 3 || p.index === 0) audio.currentTime = 0; else p.jump(p.index - 1, 0, true); };
+    // The queue holds this list, in any order (so a shuffled one too): a list's big Play then shows Pause and pauses or goes on,
+    // never starting the list again from its first song (sweep 2026-12-31).
+    p.holds = (list) => {
+      if (!list || !list.length || p.queue.length !== list.length) return false;
+      const keys = new Set(list.map((t) => t.path || t.id));
+      return p.queue.every((t) => keys.has(t.path || t.id));
+    };
     p.toggle = () => { if (!p.queue.length) return; if (audio.paused) audio.play().catch(() => emit("state")); else audio.pause(); };
     p.seek = (fraction) => { if (audio.duration) audio.currentTime = Math.min(1, Math.max(0, fraction)) * audio.duration; };
     p.skip = (seconds) => { if (audio.duration) audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + seconds)); };

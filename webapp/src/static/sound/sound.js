@@ -312,8 +312,13 @@
         columnHead("Date added", "snd-added", "added", extra), h("span", {}), columnHead("Time", "snd-len", "duration", extra), h("span", {}))), list, (t, i) => songLine(t, i, list, extra));
   };
   const albumSongs = (list) => { const box = songs(list); box.classList.add("snd-table-album"); return box; };
+  // The big Play of a list is its Pause while the queue holds that list (P.holds); paint() keeps its icon and label in step.
+  const bigPlay = (list) => { const b = h("button", { type: "button", class: "snd-big-play", title: window.t("Play"), "aria-label": "Play", onclick: () => (P.holds(list) ? toggle() : play(list, 0, false)) }, icon("play"));
+    b._list = list; paintBigPlay(b); return b; };
+  function paintBigPlay(b) { const on = P.holds(b._list) && !audio.paused, name = on ? "Pause" : "Play";
+    if (b.getAttribute("aria-label") === name) return; b.setAttribute("aria-label", name); b.title = window.t(name); b.replaceChildren(icon(on ? "pause" : "play")); }
   const playActions = (list, ...more) => h("div", { class: "snd-actions" },
-    h("button", { type: "button", class: "snd-big-play", title: window.t("Play"), "aria-label": "Play", onclick: () => play(list, 0, false) }, icon("play")),
+    bigPlay(list),
     iconButton("Shuffle play", "shuffle", () => play(list, Math.floor(Math.random() * list.length), true)), ...more);
   const hero = (pictureEl, kind, name, ...facts) => h("div", { class: "snd-head" }, pictureEl,
     h("div", {}, h("div", { class: "snd-kind" }, kind), name, h("div", { class: "snd-sub" }, ...facts)));
@@ -787,6 +792,7 @@
     const t = P.queue[P.index];
     bar.hidden = !t;
     all("[data-path]").forEach((el) => el.classList.toggle("playing", !!t && el.dataset.path === t.path));
+    all(".snd-big-play").forEach((b) => { if (b._list) paintBigPlay(b); });
     paintPressed();
     if (!t) { closeFull(); return; }
     if (shownPath !== t.path) {
