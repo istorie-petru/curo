@@ -537,7 +537,7 @@
       const names = Object.fromEntries((r.choices[key] || []).map(([v, n]) => [v, t(n)]));
       const b = pick(label[key], (r.choices[key] || []).map((c) => c[0]), r.values[key], (v) => names[v] || v);
       b.addEventListener("change", async () => {
-        r.values[key] = b.value();
+        r.values[key] = b.picked();
         readerLook(box, r.values);
         try { Object.assign(r, await call("POST", "/curocast/data/reader", { [key]: r.values[key] })); } catch (err) { fail(err); }
       });
@@ -666,7 +666,7 @@
     cd.window({ title: t("List in Tracker"), kind: "view", done: t("List it"),
       body: [cd.rows(t("Tracker entry"), cd.openRow("book-image", t("Kind"), kind), cd.openRow("type", t("Name"), name))],  // an entry of that name is taken up, else made
       submit: async () => {
-        const got = await call("PUT", "/curocast/data/feeds/" + encodeURIComponent(f.uid) + "/track", { kind: kind.value(), title: name.value.trim() });
+        const got = await call("PUT", "/curocast/data/feeds/" + encodeURIComponent(f.uid) + "/track", { kind: kind.picked(), title: name.value.trim() });
         cd.toast(t("Listed in Tracker as %(name)s. Each episode you read counts one chapter.", { name: got.track_title }), { level: "quiet" });
         await loadSide();
         render();
@@ -856,14 +856,13 @@
   }
 
   // One window for a feed's details: its name, its collections, how important it is and how many articles it keeps.
+  // A quick choice in a view window or a settings row: the kit's own dropdown (<cd-choice> single, rules M13), as the Keyword row.
+  // picked() gives the choice in its own type (a number stays a number); a pick sends `change`.
   function pick(label, choices, value, paint) {
-    let current = value;
-    const text = h("span", {}, paint(current));
-    const b = h("button", { type: "button", class: "btn cst-select", "aria-haspopup": "true", "aria-label": label }, text, icon("chevron-down"));
-    b.addEventListener("click", () => cd.menu(b, choices.map((c) => ({ label: paint(c), checked: c === current, onSelect: () => { current = c; text.textContent = paint(c); b.dispatchEvent(new Event("change")); } })), { label }));
-    // A button has a value of its own (text): this one is an own property, so value() gives the choice (Details saved nothing before).
-    Object.defineProperty(b, "value", { value: () => current });
-    return b;
+    const c = cd("choice", { mode: "single", label, options: choices.map((v) => ({ value: String(v), label: paint(v), checked: v === value })) });
+    c.make();
+    c.picked = () => { const v = c.value; return choices.find((x) => String(x) === v) ?? value; };
+    return c;
   }
   const importanceName = (v) => ({ high: t("High"), medium: t("Medium"), low: t("Low") }[v] || v);
   const keepName = (n) => t("%(num)s articles", { num: n });
@@ -874,7 +873,7 @@
   function pictureButton(f) {
     const paint = () => b.replaceChildren(f.kind === "podcast" ? cover(f.has_image ? f.uid : "", f.title, "is-line") : tile(f.uid, f.title || host(f.url), "is-line"),
       h("span", {}, OWN_PICTURE.has(f.uid) ? t("Change") : t("Choose")));
-    const b = h("button", { type: "button", class: "btn ghost cst-picture-pick", "aria-label": t("Picture") });
+    const b = h("button", { type: "button", class: "cst-picture-pick", "aria-label": t("Picture") });
     b.addEventListener("click", () => pictureWindow(f, paint));
     paint();
     return b;
@@ -929,7 +928,7 @@
         cd.openRow("rss", t("Address"), h("span", { class: "cst-line-sub" }, f.url))),
         inCollections ? h("div", { class: "cst-group" }, t("Collections")) : null, inCollections],
       submit: async () => {
-        await call("PATCH", "/curocast/data/feeds/" + encodeURIComponent(f.uid), { title: name.value.trim(), keyword: String(keyword.value || "").trim(), importance: importance.value(), keep_limit: keep.value(), every_pick: every.value(), ...(f.kind === "podcast" ? {} : { shape_pick: shownAs.value() }) });
+        await call("PATCH", "/curocast/data/feeds/" + encodeURIComponent(f.uid), { title: name.value.trim(), keyword: String(keyword.value || "").trim(), importance: importance.picked(), keep_limit: keep.picked(), every_pick: every.picked(), ...(f.kind === "podcast" ? {} : { shape_pick: shownAs.picked() }) });
         if (inCollections) await fileSource(f.uid, inCollections.value());
         await loadSide();
         render();
@@ -1211,9 +1210,9 @@
     if (mark !== turn) return;
     const save = async (fields) => { try { kept.new = (await call("POST", "/curocast/data/settings", fields)).new; cd.toast(t("Saved"), { level: "quiet" }); } catch (e) { fail(e); } };
     const importance = pick(t("Importance"), kept.importance, kept.new.importance, importanceName);
-    importance.addEventListener("change", () => save({ importance: importance.value() }));
+    importance.addEventListener("change", () => save({ importance: importance.picked() }));
     const keep = pick(t("Articles kept"), kept.keep, kept.new.keep_limit, keepName);
-    keep.addEventListener("change", () => save({ keep_limit: keep.value() }));
+    keep.addEventListener("change", () => save({ keep_limit: keep.picked() }));
     view.replaceChildren(h("div", { class: "cst-head" }, h("h1", {}, t("Settings"))), h("div", { class: "cst-settings settings-stack" },
       ...setGroup(t("New feeds"),
         setRow("flag", t("Importance"), t("What a feed you follow starts with"), importance),
