@@ -1,6 +1,6 @@
 /* Curocast, a page of its own (István 2026-12-26), as Curosound's and Curotrack's: its sidebar (Unread, Saved, Links, the feeds by
    keyword, All feeds, Settings), the list of articles and, beside it, the article (plugins/curocast/router.py serves the JSON).
-   The place is the hash (#/, #/all, #/saved, #/kw/<keyword>, #/feed/<uid>, #/col/<uid>, #/col/<uid>/edit, #/collections, #/links, #/feeds, #/settings), so Back and a reload keep
+   The place is the hash (#/, #/all, #/saved, #/kw/<keyword>, #/feed/<uid>, #/col/<uid>, #/collections, #/links, #/feeds, #/settings), so Back and a reload keep
    it. Opening an article marks it read; its own page opens in a new tab. Nothing here is ever shared without an account. */
 (function () {
   "use strict";
@@ -67,7 +67,7 @@
     const name = old[first] || first || "unread";
     if (name === "kw") return { name: "kw", keyword: rest.join("/") };
     if (name === "feed") return { name: "feed", uid: rest.join("/") };
-    if (name === "col") return rest[rest.length - 1] === "edit" ? { name: "coledit", uid: rest.slice(0, -1).join("/") } : { name: "col", uid: rest.join("/") };
+    if (name === "col") return { name: "col", uid: (rest[rest.length - 1] === "edit" ? rest.slice(0, -1) : rest).join("/") };
     if (name === "podcast") return { name: "podcast", uid: rest.join("/") };
     if (name === "track") return { name: "track", uid: rest.join("/") };  // from Curotrack: the show its entry lists
     return ["unread", "all", "saved", "links", "feeds", "settings", "podcasts", "collections"].includes(name) ? { name } : { name: "unread" };
@@ -75,8 +75,7 @@
   const isList = () => ["unread", "all", "saved", "kw", "feed", "col"].includes(place.name);
 
   function markNav() {
-    const here = place.name === "kw" ? "kw/" + place.keyword : ["feed", "podcast", "col"].includes(place.name) ? place.name + "/" + place.uid
-      : place.name === "coledit" ? "col/" + place.uid : place.name;
+    const here = place.name === "kw" ? "kw/" + place.keyword : ["feed", "podcast", "col"].includes(place.name) ? place.name + "/" + place.uid : place.name;
     document.querySelectorAll("[data-nav]").forEach((a) => {
       const on = a.dataset.nav === here || (a.dataset.nav === "unread" && here === "all") || (a.dataset.nav === "podcasts" && place.name === "podcast" && !!a.closest(".cst-tabbar"));
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -161,7 +160,7 @@
     }
     if (place.name === "col") {
       const c = collectionOf(place.uid);
-      if (c) tools.push(iconBtn("pencil", t("Edit"), () => { location.hash = "#/col/" + encodeURIComponent(c.uid) + "/edit"; }),
+      if (c) tools.push(iconBtn("pencil", t("Edit"), () => { collectionWindow(c); }),
         iconBtn("ellipsis", t("More"), (e) => cd.menu(e.currentTarget, collectionItems(c), { label: c.name })));
     }
     const n = listCount();
@@ -333,23 +332,24 @@
     let kept = { importance: ["high", "medium", "low"], keep: [50, 100, 200, 500, 1000] };
     try { kept = await call("GET", "/curocast/data/settings"); } catch (e) { /* the usual choices */ }
     const name = h("input", { type: "text", autocomplete: "off", value: f.title || "" });
-    const keyword = h("input", { type: "text", autocomplete: "off", value: f.keyword || "", placeholder: t("None"), list: "cst-keywords" });
-    const keywordList = h("datalist", { id: "cst-keywords" }, [...new Set([...side.feeds, ...side.shows].map((x) => (x.keyword || "").trim()).filter(Boolean))].map((k) => h("option", { value: k })));
+    const keyword = cd("choice", { mode: "single", label: t("Keyword"), empty: t("None"), "allow-new": true, search: "always",
+      options: [{ value: "", label: t("None"), checked: !f.keyword }, ...[...new Set([f.keyword || "", ...knownKeywords()])].filter(Boolean).map((k) => ({ value: k, label: k, checked: k === (f.keyword || "") }))] });
+    keyword.make();
     const inCollections = (side.collections || []).length ? ticks(collectionChoices(), collectionsOfSource(f.uid)) : null;
     const importance = pick(t("Importance"), kept.importance, f.importance, importanceName);
     const keep = pick(t("Articles kept"), [...new Set([...kept.keep, f.keep_limit])].sort((a, b) => a - b), f.keep_limit, keepName);
-    const w = cd.window({ title: f.title || host(f.url), kind: "view", className: "cst-feed-window", done: t("Done"),
+    const w = cd.window({ title: f.title || host(f.url), kind: "view", className: "cst-feed-window", done: t("Done"), cancel: false,
       menu: [{ label: t("Look for new articles"), icon: "refresh-cw", onSelect: () => refreshFeed(f) },
         { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => { w.close(true); unfollow(f); } }],
       body: [cd.rows(null,
         cd.openRow("type", t("Name"), name),
-        cd.openRow("hash", t("Keyword"), h("span", {}, keyword, keywordList)),
+        cd.openRow("hash", t("Keyword"), keyword),
         cd.openRow("flag", t("Importance"), importance),
         cd.openRow("archive", t("Articles kept"), keep),
         cd.openRow("rss", t("Address"), h("span", { class: "cst-line-sub" }, f.url))),
         inCollections ? h("div", { class: "cst-group" }, t("Collections")) : null, inCollections],
       submit: async () => {
-        await call("PATCH", "/curocast/data/feeds/" + encodeURIComponent(f.uid), { title: name.value.trim(), keyword: keyword.value.trim(), importance: importance.value(), keep_limit: keep.value() });
+        await call("PATCH", "/curocast/data/feeds/" + encodeURIComponent(f.uid), { title: name.value.trim(), keyword: String(keyword.value || "").trim(), importance: importance.value(), keep_limit: keep.value() });
         if (inCollections) await fileSource(f.uid, inCollections.value());
         await loadSide();
         render();
@@ -383,11 +383,11 @@
   }
 
   const collectionItems = (c) => [
-    { label: t("Edit"), icon: "pencil", onSelect: () => { location.hash = "#/col/" + encodeURIComponent(c.uid) + "/edit"; } },
+    { label: t("Edit"), icon: "pencil", onSelect: () => { collectionWindow(c); } },
     { label: t("Delete the collection"), icon: "trash", danger: true, onSelect: () => deleteCollection(c) }];
   async function deleteCollection(c) {
     if (!(await cd.confirm(t("Delete %(name)s? Its feeds and podcasts stay followed.", { name: c.name }), { confirmLabel: t("Delete"), danger: true }))) return;
-    try { await call("DELETE", "/curocast/data/collections/" + encodeURIComponent(c.uid)); cd.toast(t("Deleted"), { level: "quiet" }); await loadSide(); if (["col", "coledit"].includes(place.name) && place.uid === c.uid) location.hash = "#/collections"; else render(); } catch (e) { fail(e); }
+    try { await call("DELETE", "/curocast/data/collections/" + encodeURIComponent(c.uid)); cd.toast(t("Deleted"), { level: "quiet" }); await loadSide(); if (place.name === "col" && place.uid === c.uid) location.hash = "#/collections"; else render(); } catch (e) { fail(e); }
   }
   // A list of ticks: the feeds and podcasts a collection gathers, or the collections a feed or podcast sits in.
   function ticks(choices, chosen) {
@@ -400,22 +400,23 @@
     ...side.shows.map((s) => ({ uid: s.uid, name: s.title, sub: t("Podcast"), picture: cover(s.has_image ? s.uid : "", s.title, "is-side") })),
     ...side.feeds.map((f) => ({ uid: f.uid, name: f.title || host(f.url), sub: t("Feed"), picture: tile(f.uid, f.title || host(f.url)) }))]
     .sort((a, b) => a.name.localeCompare(b.name));
-  // A new collection asks only its name; its own page (below) then picks its icon, keywords and sources. From a feed's or a
+  // A new collection asks only its name; its View window then picks its icon, keywords and sources. From a feed's or a
   // podcast's page it starts with that one in it.
   function collectionWindow(withSource) {
-    const name = h("input", { type: "text", autocomplete: "off", placeholder: t("Morning news") });
+    const name = h("input", { type: "text", autocomplete: "off" });
     const from = typeof withSource === "string" ? [withSource] : place.name === "feed" || place.name === "podcast" ? [place.uid] : [];
     cd.window({ title: t("New collection"), kind: "new", done: t("Make"), className: "cst-collection-window",
-      body: [cd.rows(null, cd.openRow("type", t("Name"), name))],
+      body: [cd.rows(t("Collection"), cd.openRow("type", t("Name"), name))],
       submit: async () => {
         const made = await call("POST", "/curocast/data/collections", { name: name.value.trim(), sources: from });
         await loadSide();
-        location.hash = "#/col/" + encodeURIComponent(made.uid) + "/edit";
+        location.hash = "#/col/" + encodeURIComponent(made.uid);
+        setTimeout(() => { const c = collectionOf(made.uid); if (c) collectionWindow(c); }, 0);
         return true;
       } });
   }
 
-  // ---- All collections, and a collection's own page (István 2026-12-31: "a page like any other", not a small window) ----
+  // ---- All collections, a list page like All feeds (István 2026-12-31: "a page like any other") ----
   const sourceName = (uid) => { const x = sourceOf(uid); return x ? x.title || host(x.url) : ""; };
   function collectionSub(c) {
     const n = gathered(c).length;
@@ -428,7 +429,7 @@
     if (!all.length) out.push(emptyLine(query ? t("No collections match.") : t("No collections yet. Make one with the + above.")));
     out.push(h("ul", { class: "cst-lines" }, all.map((c) => {
       const more = iconBtn("ellipsis", t("More"), (e) => { e.stopPropagation(); cd.menu(more, collectionItems(c), { label: c.name }); });
-      const edit = iconBtn("pencil", t("Edit"), (e) => { e.stopPropagation(); location.hash = "#/col/" + encodeURIComponent(c.uid) + "/edit"; });
+      const edit = iconBtn("pencil", t("Edit"), (e) => { e.stopPropagation(); collectionWindow(c); });
       const row = h("li", { class: "cst-line cst-line-col", tabindex: "0", "data-collection": c.uid }, h("span", { class: "cst-col-icon" }, icon(collectionIcon(c))),
         h("div", {}, h("div", { class: "cst-line-title" }, c.name), h("div", { class: "cst-line-sub" }, collectionSub(c))),
         h("span", { class: "cst-line-n" }, c.new ? t("%(num)s new", { num: c.new }) : ""), edit, more);
@@ -446,93 +447,81 @@
     "flag", "building", "briefcase", "chart-line", "coins", "cpu", "code", "rocket", "atom", "flask-conical", "brain", "book-open", "library",
     "graduation-cap", "scroll", "feather", "pen-tool", "palette", "camera", "film", "music", "gamepad-2", "trophy", "heart", "leaf", "mountain",
     "sun", "coffee", "utensils", "plane", "map", "hourglass", "star", "bookmark", "zap", "shield", "church", "castle"];
-  const KINDS = () => [["all", t("Everything")], ["feeds", t("Feeds")], ["podcasts", t("Podcasts")]];
-  const SHOWN = () => [["all", t("All")], ["in", t("In it")], ["out", t("Not in it")]];
-  let editFilter = { kind: "all", shown: "all" };
-  function collectionEditPage() {
-    const c = collectionOf(place.uid);
-    if (!c) { view.className = "cst-main is-wide"; view.replaceChildren(emptyLine(t("This collection is not here any more."))); return; }
-    const patch = async (body, quietly) => {
-      try {
-        const got = await call("PATCH", "/curocast/data/collections/" + encodeURIComponent(c.uid), body);
-        Object.assign(c, got);
-        if (!quietly) cd.toast(t("Saved"), { level: "quiet" });
-        paintSide();
-        return got;
-      } catch (e) { fail(e); return null; }
-    };
-    // Always editable (canon: no edit mode): each row saves as it is changed.
-    const name = h("input", { type: "text", autocomplete: "off", value: c.name, "aria-label": t("Name") });
-    name.addEventListener("change", async () => { if (name.value.trim() && name.value.trim() !== c.name) { await patch({ name: name.value.trim() }); title.textContent = c.name; } else name.value = c.name; });
-    name.addEventListener("keydown", (e) => { if (e.key === "Enter") name.blur(); });
-    const look = cd("look", { label: t("Icon"), icon: c.icon || "", icons: COLLECTION_ICONS.join(","), "default-icon": "layers", "none-icon": t("Default"), class: "cst-look" });
+  // A collection is shown and changed in one View window (rules M2, M13): its rows on a soft card, what it gathers as a list with
+  // an Add line, Done saves it all. Feeds and podcasts are picked in a Find window over it: the kind at the left, the search and
+  // the ticks at the right.
+  const sourcesNow = () => [...side.shows.map((x) => ({ ...x, podcast: true })), ...side.feeds.map((x) => ({ ...x, podcast: false }))]
+    .map((x) => ({ ...x, name: x.title || host(x.url) })).sort((a, b) => a.name.localeCompare(b.name));
+  const sourcePicture = (x) => (x.podcast ? cover(x.has_image ? x.uid : "", x.name, "is-side") : tile(x.uid, x.name));
+  const knownKeywords = () => [...new Set([...side.feeds, ...side.shows].map((x) => (x.keyword || "").trim().toLowerCase()).filter(Boolean))].sort();
+  function collectionWindow(c) {
+    let picked = c.sources.slice(), words = (c.keywords || []).slice(), glyph = c.icon || "";
+    const name = h("input", { type: "text", autocomplete: "off", value: c.name });
+    const look = cd("look", { label: t("Icon"), icon: glyph, icons: COLLECTION_ICONS.join(","), "default-icon": "layers", "none-icon": t("Default") });
     look.make();
-    look.addEventListener("change", async () => { await patch({ icon: (look.value && look.value.icon) || "" }); badge.replaceChildren(icon(collectionIcon(c))); });
-    // Keywords: every feed or podcast filed under one of them joins by itself, now and when followed later.
-    const known = () => [...new Set([...side.feeds, ...side.shows].map((x) => (x.keyword || "").trim().toLowerCase()).filter(Boolean))].sort();
+    look.addEventListener("change", () => { glyph = (look.value && look.value.icon) || ""; });
     const keywords = cd("choice", { mode: "names", label: t("Keywords"), empty: t("None"), "allow-new": true, search: "always" });
-    const fillKeywords = () => { keywords.options = [...new Set([...(c.keywords || []), ...known()])].map((k) => ({ value: k, label: k, checked: (c.keywords || []).includes(k) })); keywords.summary = (c.keywords || []).join(", ") || t("None"); };
-    let wordsTimer = 0;
-    keywords.addEventListener("change", () => {
-      keywords.summary = keywords.value.join(", ") || t("None");
-      clearTimeout(wordsTimer);
-      wordsTimer = setTimeout(async () => { if (await patch({ keywords: keywords.value })) paintSources(); }, 400);
-    });
+    const fillKeywords = () => { keywords.options = [...new Set([...words, ...knownKeywords()])].map((k) => ({ value: k, label: k, checked: words.includes(k) })); keywords.summary = words.join(", ") || t("None"); };
+    keywords.addEventListener("change", () => { words = keywords.value.map((k) => k.trim().toLowerCase()).filter(Boolean); keywords.summary = words.join(", ") || t("None"); paintGathered(); });
     keywords.addEventListener("cd-open", fillKeywords);
     keywords.make();
     fillKeywords();
-    const badge = h("span", { class: "cst-col-icon is-big" }, icon(collectionIcon(c)));
-    const title = h("h1", {}, c.name);
-    const head = h("div", { class: "cst-head cst-col-head" }, badge, h("div", { class: "cst-col-title" }, h("span", { class: "cst-line-sub" }, t("Collection")), title),
-      h("a", { class: "btn btn-sm", href: "#/col/" + encodeURIComponent(c.uid) }, icon("layers"), t("Open")),
-      iconBtn("ellipsis", t("More"), (e) => cd.menu(e.currentTarget, [collectionItems(c)[1]], { label: c.name })));
-    const rows = cd.rows(null,
-      cd.openRow("type", t("Name"), name),
-      cd.openRow("smile", t("Icon"), look),
-      cd.openRow("hash", t("Keywords"), keywords));
-    const hint = h("p", { class: "cst-line-sub cst-col-hint" }, t("A feed or podcast whose keyword is one of these joins by itself, now and when you follow it later. Set a feed's keyword in its Details."));
-
-    // What it gathers: a search, two filters, and every feed and podcast with a tick.
-    const search = h("input", { type: "search", class: "cst-col-search-input", autocomplete: "off", placeholder: t("Search feeds and podcasts"), "aria-label": t("Search feeds and podcasts"), value: query });
-    search.addEventListener("input", () => { query = search.value.trim(); if (field) field.value = query; cd.searchKeep.write(query); paintSources(); });
-    const seg = (label, choices, key) => {
-      const el = cd("segmented", { label, value: editFilter[key], choices: choices() }).make();
-      el.addEventListener("change", () => { editFilter[key] = el.value; paintSources(); });
-      return el;
-    };
-    const tools = h("div", { class: "cst-col-tools" }, h("span", { class: "search-field cst-col-search" }, icon("search"), search),
-      seg(t("Kind"), KINDS, "kind"), seg(t("Show"), SHOWN, "shown"));
-    const count = h("span", {});
-    const list = h("ul", { class: "cst-lines cst-col-sources" });
-    function paintSources() {
-      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-      const all = [...side.shows.map((x) => ({ ...x, podcast: true })), ...side.feeds.map((x) => ({ ...x, podcast: false }))]
-        .map((x) => ({ ...x, name: x.title || host(x.url), picked: c.sources.includes(x.uid), brought: (c.by_keyword || []).includes(x.uid) }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-      count.textContent = t("%(num)s of %(all)s", { num: all.filter((x) => x.picked || x.brought).length, all: all.length });
-      const shown = all.filter((x) => (editFilter.kind === "all" || (editFilter.kind === "podcasts") === x.podcast)
-        && (editFilter.shown === "all" || (editFilter.shown === "in") === (x.picked || x.brought))
-        && words.every((w) => [x.name, x.url, x.keyword].join(" ").toLowerCase().includes(w)));
-      if (!all.length) { list.replaceChildren(emptyLine(t("Follow a feed or a podcast first, with the + above."))); return; }
-      if (!shown.length) { list.replaceChildren(emptyLine(t("Nothing matches."))); return; }
-      list.replaceChildren(...shown.map((x) => {
-        const box = h("input", { type: "checkbox", class: "row-select", checked: x.picked || x.brought, disabled: x.brought && !x.picked, "aria-label": x.name });
-        const sub = [x.podcast ? t("Podcast") : t("Feed"), x.keyword ? "#" + x.keyword : "", x.brought ? t("joined by its keyword") : ""].filter(Boolean).join(" · ");
-        const row = h("li", { class: "cst-line cst-line-pick" + (x.picked || x.brought ? " is-in" : ""), "data-source": x.uid },
-          x.podcast ? cover(x.has_image ? x.uid : "", x.name, "is-side") : tile(x.uid, x.name),
-          h("div", {}, h("div", { class: "cst-line-title" }, x.name), h("div", { class: "cst-line-sub" }, sub)), box);
-        const flip = async () => {
-          if (box.disabled) { cd.toast(t("%(name)s joins by its keyword %(word)s. Take the keyword out to leave it out.", { name: x.name, word: x.keyword })); return; }
-          const into = !x.picked;
-          if (await patch(into ? { add: [x.uid] } : { leave: [x.uid] }, true)) { cd.toast(into ? t("Added to %(c)s", { c: c.name }) : t("Taken out of %(c)s", { c: c.name }), { level: "quiet" }); paintSources(); }
-        };
-        row.addEventListener("click", (e) => { e.preventDefault(); flip(); });
-        return row;
-      }));
+    // What it gathers: the ones picked by hand (each with its X), then those its keywords bring (they leave with the keyword).
+    const gatheredRows = h("div", { class: "vi-rows" });
+    const brought = () => sourcesNow().filter((x) => !picked.includes(x.uid) && words.includes((x.keyword || "").trim().toLowerCase()));
+    function paintGathered() {
+      const all = sourcesNow();
+      const mine = all.filter((x) => picked.includes(x.uid));
+      const rows = [...mine.map((x) => h("div", { class: "vi-row cst-gathered" }, h("span", { class: "vi-k" }, sourcePicture(x), h("span", { class: "cst-gathered-name" }, x.name)),
+        h("span", { class: "cst-gathered-end" }, h("span", { class: "cst-gathered-sub" }, x.podcast ? t("Podcast") : t("Feed")),
+          iconBtn("x", t("Take out"), () => { picked = picked.filter((u) => u !== x.uid); paintGathered(); })))),
+        ...brought().map((x) => h("div", { class: "vi-row cst-gathered" }, h("span", { class: "vi-k" }, sourcePicture(x), h("span", { class: "cst-gathered-name" }, x.name)),
+          h("span", { class: "cst-gathered-end" }, h("span", { class: "cst-gathered-sub" }, t("By keyword %(word)s", { word: x.keyword })))))];
+      const add = h("div", { class: "vf-add-detail" }, h("button", { type: "button", class: "action-menu-trigger vf-add-detail-btn" }, icon("plus"), h("span", {}, t("Add feeds and podcasts"))));
+      add.firstChild.addEventListener("click", () => findSources(picked, brought().map((x) => x.uid), (chosen) => { picked = chosen; paintGathered(); }));
+      gatheredRows.replaceChildren(...rows, add);
     }
-    paintSources();
-    view.className = "cst-main is-wide";
-    view.replaceChildren(head, rows, hint, h("div", { class: "cst-group cst-col-group" }, h("span", {}, t("What it gathers")), count), tools, list);
+    paintGathered();
+    const gathered = h("div", { class: "vi-group" }, h("div", { class: "settings-window-title", role: "heading", "aria-level": "2" }, t("What it gathers")), gatheredRows);
+    cd.window({ title: c.name, kind: "view", done: t("Done"), cancel: false, className: "cst-collection-window",
+      menu: [{ label: t("Open"), icon: "layers", onSelect: () => { location.hash = "#/col/" + encodeURIComponent(c.uid); } },
+        { label: t("Delete the collection"), icon: "trash", danger: true, onSelect: () => deleteCollection(c) }],
+      body: [cd.rows(t("Collection"), cd.openRow("type", t("Name"), name), cd.openRow("smile", t("Icon"), look), cd.openRow("hash", t("Keywords"), keywords)), gathered],
+      submit: async () => {
+        if (!name.value.trim()) { cd.toast(t("Give the collection a name"), { variant: "error" }); return false; }
+        await call("PATCH", "/curocast/data/collections/" + encodeURIComponent(c.uid), { name: name.value.trim(), icon: glyph, keywords: words, sources: picked });
+        await loadSide();
+        render();
+        return true;
+      } });
+  }
+  const KINDS = () => [["all", t("Everything")], ["feeds", t("Feeds")], ["podcasts", t("Podcasts")]];
+  function findSources(picked, brought, choose) {
+    let kind = "all";
+    const chosen = new Set(picked);
+    const search = cd("search-field", { label: t("Search feeds and podcasts") }).make();
+    const kinds = cd("segmented", { label: t("Kind"), value: kind, choices: KINDS() }).make();
+    const list = h("div", { class: "find-list", role: "list" });
+    const paint = () => {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const shown = sourcesNow().filter((x) => (kind === "all" || (kind === "podcasts") === x.podcast) && words.every((w) => [x.name, x.url, x.keyword].join(" ").toLowerCase().includes(w)));
+      if (!shown.length) { list.replaceChildren(emptyLine(sourcesNow().length ? t("Nothing matches.") : t("Follow a feed or a podcast first, with the + above."))); return; }
+      list.replaceChildren(...shown.map((x) => {
+        const byKeyword = brought.includes(x.uid);
+        const box = h("input", { type: "checkbox", checked: byKeyword || chosen.has(x.uid), disabled: byKeyword, "aria-label": x.name });
+        box.addEventListener("change", () => { if (box.checked) chosen.add(x.uid); else chosen.delete(x.uid); });
+        const sub = [x.podcast ? t("Podcast") : t("Feed"), byKeyword ? t("By keyword %(word)s", { word: x.keyword }) : x.keyword ? "#" + x.keyword : ""].filter(Boolean).join(" · ");
+        return h("label", { class: "find-hit" + (byKeyword ? " is-off" : ""), role: "listitem" }, box, sourcePicture(x),
+          h("span", { class: "find-hit-text" }, h("span", { class: "find-hit-title" }, x.name), h("span", { class: "find-hit-sub" }, sub)), icon("check"));
+      }));
+    };
+    search.addEventListener("input", paint);
+    kinds.addEventListener("change", () => { kind = kinds.value; paint(); });
+    paint();
+    cd.window({ title: t("Add feeds and podcasts"), kind: "find", size: "large", done: t("Choose"),
+      body: [h("div", { class: "find-cols" }, h("div", { class: "find-side" }, cd.field(t("Kind"), kinds)), h("div", { class: "find-search" }, search, list))],
+      submit: () => { choose([...chosen]); return true; } });
+    setTimeout(() => search.focus(), 50);
   }
   const collectionChoices = () => (side.collections || []).map((c) => ({ uid: c.uid, name: c.name, picture: icon("layers") }));
   const collectionsOfSource = (uid) => (side.collections || []).filter((c) => c.sources.includes(uid)).map((c) => c.uid);
@@ -1071,7 +1060,6 @@
     if (isList()) { if (items.length) paintList(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…"))); return loadItems(); }
     if (place.name === "feeds") return feedsPage();
     if (place.name === "collections") return collectionsPage();
-    if (place.name === "coledit") return collectionEditPage();
     if (place.name === "links") return linksPage();
     if (place.name === "settings") return settingsPage();
     if (isEpisodes()) { if (episodesHere.length) paintEpisodes(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…"))); return loadEpisodes(); }
@@ -1102,7 +1090,7 @@
       { key: "link", label: t("Save a link"), icon: "link", onSelect: () => addWindow(false) },
       { key: "collection", label: t("New collection"), icon: "layers", onSelect: () => collectionWindow() },
       { key: "opml", label: t("Import OPML"), icon: "download", onSelect: importOpml }];
-    const first = amongPodcasts() ? "podcast" : place.name === "links" ? "link" : ["collections", "col", "coledit"].includes(place.name) ? "collection" : "feed";
+    const first = amongPodcasts() ? "podcast" : place.name === "links" ? "link" : ["collections", "col"].includes(place.name) ? "collection" : "feed";
     items.sort((a, b) => (b.key === first) - (a.key === first));
     cd.menu(anchor, items.map(({ key, ...item }) => item), { label: t("Add") });
   }

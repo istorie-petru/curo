@@ -722,6 +722,7 @@ main.settings-page #connections-sync > .card{margin-bottom:var(--space-5, 24px);
 .vf-row .vf-inline :is(.dtf-btn, .filter-caret), .vf-chev{display:inline-flex !important; align-items:center; justify-content:center; position:static !important; transform:none !important; width:16px !important; height:16px !important; margin:0 0 0 4px !important; padding:0 !important; border:0 !important; background:none !important; color:var(--fg-tertiary) !important; opacity:1 !important; flex:none; vertical-align:-3px;}
 .vf-row .vf-inline :is(.dtf-btn, .filter-caret) .icon, .vf-chev .icon{width:16px; height:16px; transform:none !important;}
 .vf-row .vf-inline .multiselect-trigger{gap:0 !important;}
+.vf-row .vf-inline .look-trigger .look-preview{margin-right:var(--space-2);} /* the icon never touches its name */
 .vf-row > .vf-v > .vf-display:has(> .vf-chev){display:flex; align-items:center; flex-wrap:wrap; min-width:0;}
 .vf-display:has(> .vf-chev) > .cell-tag + .cell-tag{margin-left:4px;}
 /* An empty open input: its quiet words in the muted colour, the same for a day, a choice and a text. */
