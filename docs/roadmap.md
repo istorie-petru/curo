@@ -29,6 +29,7 @@ roadmap's areas; Curo 7 adds WS (website), UP (adding and uploading), BK (backup
 | SM-6 | #151 | Contrast |
 | SM-7 | #149 | Romanian words still in English |
 | TR-1 | #154 | Tracker speed: every page and view on a large library, slow ones fail CI |
+| TR-2 | #156 | Covers show fast in every grid, Tracker first |
 | FD-1 | #152 | Feeds: picture rows, phone Home cards, empty states |
 | PL-3 | #114 | Turning a plugin off turns off its API and MCP tools |
 | BK-1 | #113 | Encrypt normal backups |
