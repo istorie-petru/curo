@@ -2834,3 +2834,6 @@ h2.view-title.pa-collection-part:first-of-type { margin-top: 8px; }
 .pa-dot-name { display: inline-flex; align-items: center; gap: 8px; }
 .pa-dot-name > .tag-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-border); flex-shrink: 0; }
 /* Settings > Tags: the collection the graph is drawn from, above it. */
+/* The graph's own settings in the Keywords page's right panel (no keyword picked). */
+.pa-graph-settings { display: flex; flex-direction: column; gap: 10px; }
+.pa-force input[type=range] { width: 100%; accent-color: var(--accent); }

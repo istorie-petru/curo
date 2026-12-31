@@ -39,7 +39,7 @@
     settings = null;
     tags = [];
     /** Co-occurrence pairs from `/api/tags/graph`, as `"a-b"` keys in both
-     * directions for O(1) "have these two tags ever appeared together?"
+     * directions for O(1) "have these two keywords ever appeared together?"
      * lookups — that's what search-filter gating (see `isConnected`) needs. */
     graphEdges = /* @__PURE__ */ new Set();
     listeners = /* @__PURE__ */ new Set();
@@ -676,7 +676,7 @@
         const usable = options.excludeDynamic ? boards.filter((b) => !b.is_dynamic) : boards;
         if (!usable.length) {
           const empty = el("p", { class: "hint" });
-          empty.textContent = options.excludeDynamic ? window.t("No manual boards yet. Dynamic boards fill themselves from their tags, so items cannot be added to them by hand.") : "No boards yet.";
+          empty.textContent = options.excludeDynamic ? window.t("No manual boards yet. Dynamic boards fill themselves from their keywords, so items cannot be added to them by hand.") : "No boards yet.";
           list.append(empty);
           return;
         }
@@ -706,7 +706,7 @@
         }
       });
       const label = el("label");
-      label.textContent = window.t("Tags");
+      label.textContent = window.t("Keywords");
       const tagInput = new TagInput({ placeholder: "Start typing \u2014 suggestions appear as you go" });
       const submit = el("button", { class: "btn primary" });
       submit.append(cd.icon("check"), " " + window.t("Apply"));
@@ -724,14 +724,14 @@
     });
   }
   function openTagsEditorModal(item2, onChanged) {
-    const modal = openModal({ kind: "view", title: window.t("Tags") });
+    const modal = openModal({ kind: "view", title: window.t("Keywords") });
     const chipRow = el("div", { style: "margin: 12px 0;" });
     const runTagEditSerially = serialize();
     function renderChips(target) {
       chipRow.replaceChildren();
       if (!target.tags.length) {
         const empty = el("span", { class: "hint" });
-        empty.textContent = window.t("No tags yet.");
+        empty.textContent = window.t("No keywords yet.");
         chipRow.append(empty);
       }
       for (const tag2 of target.tags) {
@@ -759,10 +759,10 @@
       }
     }
     const label = el("label");
-    label.textContent = window.t("Add a tag");
+    label.textContent = window.t("Add a keyword");
     const tagInput = new TagInput({
       chips: false,
-      placeholder: "tag name",
+      placeholder: "keyword name",
       onPick: guard(
         (name) => runTagEditSerially(async () => {
           const updated = await api.patchItem(item2.id, {
@@ -1064,7 +1064,7 @@
       rows.add({ key: "boards", icon: "layout-grid", label: window.t("Boards"), value: true, show: () => boardsBox });
       const tagBox = el("span", { class: "pin-chips" });
       renderTags(tagBox, next);
-      rows.add({ key: "tags", icon: "tag", label: window.t("Tags"), value: true, show: () => tagBox });
+      rows.add({ key: "tags", icon: "tag", label: window.t("Keywords"), value: true, show: () => tagBox });
       const describe = () => ({ key: "description", icon: "align-left", label: window.t("Description"), value: next.description, edit: "long", save: patch("description") });
       const sourceRow = () => ({ key: "source", icon: "link", label: window.t("Source"), value: next.source_url, edit: "text", save: patch("source_url"),
         show: (v) => { const a = el("a", { href: /^https?:\/\//i.test(v) ? v : "#", target: "_blank", rel: "noopener noreferrer" }); a.textContent = v.replace(/^https?:\/\/(www\.)?/i, ""); a.title = v; return a; } });
@@ -1121,7 +1121,7 @@
       api.recommendations(next.id).then((recommended) => {
         if (current2.id !== next.id) return;
         if (!recommended.length) {
-          recGrid.replaceChildren(Object.assign(el("p", { class: "vi-empty" }), { textContent: window.t("Nothing related yet: tag a few more pictures and they show up here.") }));
+          recGrid.replaceChildren(Object.assign(el("p", { class: "vi-empty" }), { textContent: window.t("Nothing related yet: give a few more pictures keywords and they show up here.") }));
           return;
         }
         for (const rec of recommended) {
@@ -1168,11 +1168,11 @@
         chip.append(removeBtn);
         container.append(chip);
       }
-      const addTag = el("button", { type: "button", class: "chip pin-add-tag", "aria-label": window.t("Add a tag"), title: window.t("Add a tag") }, `${icon("plus", true)}`);
+      const addTag = el("button", { type: "button", class: "chip pin-add-tag", "aria-label": window.t("Add a keyword"), title: window.t("Add a keyword") }, `${icon("plus", true)}`);
       addTag.addEventListener("click", () => {
         const tagInput = new TagInput({
           chips: false,
-          placeholder: "tag name",
+          placeholder: "keyword name",
           onPick: guard(
             (name) => runTagEditSerially(async () => {
               const updated = await api.patchItem(target.id, {

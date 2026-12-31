@@ -118,5 +118,18 @@
  "Nothing yet: give it a group or a keyword in Settings, General.": "Nimic încă: dă-i un grup sau un cuvânt-cheie în Setări, General.",
  "Pictures with a keyword of this collection show here. Settings, General lists what it holds.": "Aici apar imaginile cu un cuvânt-cheie din această colecție. Setări, General arată ce cuprinde.",
  "Sensitive pictures": "Imagini sensibile",
- "Your photos": "Fotografiile tale"
+ "Your photos": "Fotografiile tale",
+ "A saved-search board has no fixed contents: it always shows every picture carrying the keywords you pick, and updates itself as you add keywords.": "Un panou de căutare salvată nu are conținut fix: arată mereu toate imaginile cu cuvintele-cheie alese și se actualizează singur pe măsură ce adaugi cuvinte-cheie.",
+ "Activate a keyword as a subboard": "Activează un cuvânt-cheie ca subpanou",
+ "Activating a keyword adds a tab that filters this board down to items carrying it.": "Activarea unui cuvânt-cheie adaugă o filă care restrânge panoul la imaginile care îl au.",
+ "All of these keywords (AND)": "Toate aceste cuvinte-cheie (ȘI)",
+ "Any of these keywords (OR)": "Oricare dintre aceste cuvinte-cheie (SAU)",
+ "Edit keywords": "Editează cuvintele-cheie",
+ "Every picture has a keyword": "Toate imaginile au un cuvânt-cheie",
+ "Keywords added": "Cuvinte-cheie adăugate",
+ "No keywords on this board's items yet.": "Imaginile acestui panou nu au încă cuvinte-cheie.",
+ "No keywords yet.": "Încă niciun cuvânt-cheie.",
+ "No picture has the keywords the Feed shows": "Nicio imagine nu are cuvintele-cheie arătate de flux",
+ "Pick at least one keyword — a saved-search board with no keywords matches nothing": "Alege cel puțin un cuvânt-cheie: un panou de căutare salvată fără cuvinte-cheie nu găsește nimic",
+ "Subboard keywords": "Cuvinte-cheie de subpanou"
 }

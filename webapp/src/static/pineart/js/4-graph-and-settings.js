@@ -518,9 +518,10 @@
   }
 
   // src/views/settings.ts
+  // The graph's forces are the user's again (István 2026-12-31: "where can we edit the gravity"), set in the Keywords page's
+  // right panel while no keyword is picked.
   function graphForcesFromSettings() {
-    const settings = store.settings;
-    return DEFAULT_GRAPH_FORCES;
+    const settings = store.settings ?? {};
     return {
       chargeStrength: settings["tagGraph.charge_strength"] ?? DEFAULT_GRAPH_FORCES.chargeStrength,
       linkDistance: settings["tagGraph.link_distance"] ?? DEFAULT_GRAPH_FORCES.linkDistance,
@@ -534,7 +535,7 @@
   var PANELS = [
     // Only what matters (István 2026-12-13): the profile and the look are Curodav's own, the browsing knobs are gone.
     { id: "general", label: window.t("General"), desc: "" },
-    { id: "tags", label: window.t("Tags"), desc: "" },
+    { id: "tags", label: window.t("Keywords"), desc: "" },
     { id: "trash", label: window.t("Bin"), desc: "" }
   ];
   // Settings, General: one row per collection (what puts pictures in it, how many) and one per group (its keywords, its
@@ -672,7 +673,7 @@
       feedLabel.textContent = window.t("Feed shows only");
       feedRow.append(feedLabel, feedOnly.element);
       const feedHint = el("p", { class: "hint" });
-      feedHint.textContent = window.t("Pictures with any of these tags. Empty shows every picture. Collections and Boards are not filtered by it.");
+      feedHint.textContent = window.t("Pictures with any of these keywords. Empty shows every picture. Collections and Boards are not filtered by it.");
       feedGroup.append(feedRow, feedHint);
       const cleanup = el("div", { class: "settings-group" }, `<h4>${window.t("Cleanup")}</h4>`);
       const duplicatesRow = el("div", { class: "field-row" });
@@ -690,28 +691,23 @@
       let unused = [];
       async function countUnused() {
         unused = await api.unusedTags();
-        unusedLabel.textContent = unused.length ? window.tn("%(num)s tag is on no picture", "%(num)s tags are on no picture", unused.length) : window.t("Every tag is on a picture");
+        unusedLabel.textContent = unused.length ? window.tn("%(num)s keyword is on no picture", "%(num)s keywords are on no picture", unused.length) : window.t("Every keyword is on a picture");
         unusedBtn.hidden = !unused.length;
       }
       unusedBtn.addEventListener(
         "click",
         guard(async () => {
-          const ok = await confirmDialog(`${window.t("Delete the tags on no picture?")} ${unused.map((t) => t.name).join(", ")}`, window.t("Delete unused tags"));
+          const ok = await confirmDialog(`${window.t("Delete the keywords on no picture?")} ${unused.map((t) => t.name).join(", ")}`, window.t("Delete unused keywords"));
           if (!ok) return;
           for (const tag2 of unused) await api.deleteTag(tag2.id);
           await store.loadTags();
           await countUnused();
-          toast(window.t("Unused tags deleted"));
+          toast(window.t("Unused keywords deleted"));
         })
       );
       void countUnused();
       cleanup.append(duplicatesRow, unusedRow);
-      // The keyword graph as a tree: each keyword joined only to its broader one (István 2026-12-31, after the rules went).
-      const graphGroup = el("div", { class: "settings-group" }, `<h4>${window.t("Graph")}</h4>`);
-      const treeHint = el("p", { class: "hint" });
-      treeHint.textContent = window.t("Each keyword keeps one line, to the broader keyword it shares most pictures with (a show above its characters). Off, every two keywords on one picture are joined.");
-      graphGroup.append(toggleRow(window.t("Draw the graph as a tree"), Boolean(settings["tagGraph.tree"]), (on) => store.saveSettings({ "tagGraph.tree": on })), treeHint);
-      form.append(collectionsGroup, groupsGroup, graphGroup, feedGroup, cleanup);
+      form.append(collectionsGroup, groupsGroup, feedGroup, cleanup);
       panel.append(form);
     }
     async function buildTagsPanel(panel) {
@@ -779,10 +775,10 @@
       };
       const linkRowWrap = el("div", { class: "field-col", style: "margin-top:10px;" });
       const linkRowLabel2 = el("label");
-      linkRowLabel2.textContent = window.t("Link to (existing or new tag)");
+      linkRowLabel2.textContent = window.t("Link to (existing or new keyword)");
       const linkToInput = new TagInput({
         chips: false,
-        placeholder: "tag name",
+        placeholder: "keyword name",
         onPick: guard(async (name) => {
           if (!selectedTag) return;
           const result = await api.linkTag(selectedTag.id, name);
@@ -819,7 +815,7 @@
           const updated = await api.patchTag(selectedTag.id, { icon: key });
           selectedTag.icon = updated.icon;
           await store.loadTags();
-          toast(key ? "Tag icon updated" : "Tag icon cleared");
+          toast(key ? "Keyword icon updated" : "Keyword icon cleared");
         }),
         { allowNone: true, ariaLabel: window.t("Icon") }
       );
@@ -854,8 +850,46 @@
         viewImages,
         deleteTagBtn
       );
-      const emptyHint = el("p", { class: "view-desc", style: "margin-top:0;" });
-      emptyHint.textContent = window.t("Click a tag in the graph to edit its name or color, or jump to its filtered collection.");
+      // With no keyword picked the panel holds the graph's own settings; picking one shows its editor, Close brings them back.
+      const emptyHint = el("div", { class: "pa-graph-settings" });
+      const graphHint = el("p", { class: "view-desc", style: "margin-top:0;" });
+      graphHint.textContent = window.t("Click a keyword in the graph to edit it. Until then these shape the graph.");
+      const treeRow = toggleRow(window.t("Draw the graph as a tree"), Boolean(store.settings?.["tagGraph.tree"]), async (on) => {
+        await store.saveSettings({ "tagGraph.tree": on });
+        await refreshGraph();
+      });
+      const treeHint = el("p", { class: "hint" });
+      treeHint.textContent = window.t("Each keyword keeps one line, to the broader keyword it shares most pictures with (a show above its characters). Off, every two keywords on one picture are joined.");
+      const FORCES = [
+        { key: "tagGraph.charge_strength", force: "chargeStrength", label: window.t("Spread"), min: 50, max: 1500, step: 10, flip: true },
+        { key: "tagGraph.link_distance", force: "linkDistance", label: window.t("Line length"), min: 20, max: 400, step: 5 },
+        { key: "tagGraph.link_strength", force: "linkStrength", label: window.t("Line pull"), min: 0.01, max: 1, step: 0.01 },
+        { key: "tagGraph.center_strength", force: "centerStrength", label: window.t("Gravity"), min: 0, max: 0.5, step: 0.01 }
+      ];
+      const sliders = FORCES.map((f) => {
+        const row = el("div", { class: "field-col pa-force" });
+        const label = el("label");
+        label.textContent = f.label;
+        const value = () => { const v = graphForcesFromSettings()[f.force]; return f.flip ? -v : v; };
+        const input = el("input", { type: "range", min: String(f.min), max: String(f.max), step: String(f.step), value: String(value()), "aria-label": f.label });
+        input.addEventListener("change", guard(async () => {
+          const v = Number(input.value);
+          await store.saveSettings({ [f.key]: f.flip ? -v : v });
+          await refreshGraph();
+        }));
+        row.append(label, input);
+        return { row, input, value };
+      });
+      const resetForces = el("button", { type: "button", class: "btn outlined btn-block" }, `${icon("restore", true)} ${window.t("Default forces")}`);
+      resetForces.addEventListener("click", guard(async () => {
+        await store.saveSettings(Object.fromEntries(FORCES.map((f) => [f.key, DEFAULT_GRAPH_FORCES[f.force]])));
+        sliders.forEach((sl) => { sl.input.value = String(sl.value()); });
+        await refreshGraph();
+      }));
+      emptyHint.append(graphHint, treeRow, treeHint, el("div", { class: "tags-sidebar-divider" }), ...sliders.map((sl) => sl.row), resetForces);
+      const closeEditor = el("button", { type: "button", class: "btn outlined btn-block" }, `${icon("close", true)} ${window.t("Close")}`);
+      closeEditor.addEventListener("click", () => { selectedTag = null; editor.hidden = true; emptyHint.hidden = false; });
+      editor.append(closeEditor);
       editPanel.append(emptyHint, editor);
       const clearColorsBtn = headerTool("palette", window.t("Clear keyword colors"));
       clearColorsBtn.addEventListener(
@@ -873,7 +907,7 @@
             colorPicker.setValue("#457b9d");
           }
           await refreshGraph();
-          toast(`Cleared color from ${result.cleared} tag(s)`);
+          toast(`Cleared color from ${result.cleared} keyword(s)`);
         })
       );
       sidebar.append(editPanel);
@@ -910,7 +944,7 @@
       await loadCategories();
       if (!data2.nodes.length) {
         canvas.replaceChildren(
-          emptyStateMessage(window.t("No tags yet"), window.t("Tag a few pictures and the graph fills in."), "tag")
+          emptyStateMessage(window.t("No keywords yet"), window.t("Give a few pictures keywords and the graph fills in."), "tag")
         );
         return;
       }
@@ -934,7 +968,6 @@
         selectedTag = node;
         editor.hidden = false;
         emptyHint.hidden = true;
-        activateSidebarTab("edit");
         nameInput.value = node.name;
         colorPicker.setValue(node.color ?? "#457b9d");
         refreshCategorySelect(node.category?.id ?? null);
@@ -958,7 +991,7 @@
           graph?.updateNode(selectedTag.id, { name: updated.name });
           selectedTag.name = updated.name;
           await store.loadTags();
-          toast("Tag renamed");
+          toast("Keyword renamed");
         })
       );
       handleColorChange = guard(async (hex) => {
@@ -967,7 +1000,7 @@
         graph?.updateNode(selectedTag.id, { color: updated.color ?? void 0 });
         selectedTag.color = updated.color;
         await store.loadTags();
-        toast("Tag color updated");
+        toast("Keyword color updated");
       });
       handleCategoryChange = guard(async (value) => {
         if (!selectedTag) return;
@@ -1015,13 +1048,13 @@
           if (!selectedTag) return;
           const targetId = Number(mergeSelect.getValue());
           if (!targetId) {
-            toast("Add another tag first \u2014 there's nothing to merge into yet");
+            toast("Add another keyword first \u2014 there's nothing to merge into yet");
             return;
           }
-          const targetName = mergeSelect.getLabel() || "that tag";
+          const targetName = mergeSelect.getLabel() || "that keyword";
           const ok = await confirmDialog(
             `Merge "${selectedTag.name}" into "${targetName}"? Every item carrying "${selectedTag.name}" will carry "${targetName}" instead, and "${selectedTag.name}" is deleted. This cannot be undone.`,
-            "Merge tag"
+            "Merge keyword"
           );
           if (!ok) return;
           const result = await api.mergeTag(selectedTag.id, targetId);
@@ -1038,8 +1071,8 @@
         guard(async () => {
           if (!selectedTag) return;
           const ok = await confirmDialog(
-            `Permanently delete the "${selectedTag.name}" tag? It is removed from every item that carries it. This cannot be undone.`,
-            "Delete tag"
+            `Permanently delete the "${selectedTag.name}" keyword? It is removed from every item that carries it. This cannot be undone.`,
+            "Delete keyword"
           );
           if (!ok) return;
           await api.deleteTag(selectedTag.id);
@@ -1048,7 +1081,7 @@
           emptyHint.hidden = false;
           await store.loadTags();
           await refreshGraph();
-          toast("Tag deleted");
+          toast("Keyword deleted");
         })
       );
     }

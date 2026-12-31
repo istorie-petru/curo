@@ -1290,7 +1290,7 @@
       this.chipRow = el("div", { class: "tag-input-chips" });
       this.input = el("input", {
         type: "text",
-        placeholder: options.placeholder ?? "Add a tag\u2026",
+        placeholder: options.placeholder ?? "Add a keyword\u2026",
         autocomplete: "off",
         role: "combobox",
         "aria-expanded": "false"
@@ -1497,7 +1497,7 @@
   // The Upload window, with the tags and the board every picture on the list gets.
   function openUploadWindow(files, skipped, onDone) {
     let lookAlike = 0;  // pictures of this upload that look like ones already kept
-    const tagInput = new TagInput({ placeholder: window.t("Add tags") });
+    const tagInput = new TagInput({ placeholder: window.t("Add keywords") });
     const inside = currentCollection();
     if (inside?.keywords?.length) tagInput.commit(inside.keywords[0]);  // uploaded inside a collection, a picture lands in it (the chip can be taken off)
     const boardSelect = createSelect([{ value: "", label: window.t("None") }], "", void 0, { ariaLabel: window.t("Board") });
@@ -1514,7 +1514,7 @@
       wanted: isPicture,
       files,
       skipped,
-      fields: cd.rows(window.t("For every picture"), cd.openRow("tag", window.t("Tags"), tagInput.element), cd.openRow("layout-dashboard", window.t("Board"), boardSelect.element)),
+      fields: cd.rows(window.t("For every picture"), cd.openRow("tag", window.t("Keywords"), tagInput.element), cd.openRow("layout-dashboard", window.t("Board"), boardSelect.element)),
       send: async (file, how) => {
         const tags = [...tagInput.values, tagInput.pending].filter(Boolean).join(",");
         const boardId = boardSelect.getValue() ? Number(boardSelect.getValue()) : void 0;
