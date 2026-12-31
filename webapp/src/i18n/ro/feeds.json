@@ -138,12 +138,10 @@
   "%(num)s de episoade necitite în Fluxuri"
  ],
  "%(num)s pages": "%(num)s pagini",
- "An entry of that name is taken up, else a new one is made. Each episode you read counts one chapter there.": "Se folosește intrarea cu acest nume, altfel se face una nouă. Fiecare episod citit numără acolo un capitol.",
  "Back to the feed": "Înapoi la flux",
  "List in Tracker": "Pune în Tracker",
  "List in Tracker…": "Pune în Tracker…",
  "List it": "Pune-l",
- "Listed in Tracker as %(name)s": "Pus în Tracker ca %(name)s",
  "Look here": "Privește aici",
  "No longer listed in Tracker. The entry stays.": "Nu mai e în Tracker. Intrarea rămâne.",
  "Page %(num)s": "Pagina %(num)s",
@@ -159,7 +157,8 @@
  "This episode is no longer kept.": "Episodul nu mai este păstrat.",
  "the next episode": "episodul următor",
  "Brightness": "Luminozitate",
- "The Library's reader reads with these too.": "Cititorul din Bibliotecă le folosește și el.",
  "Zoom": "Zoom",
- "Fit": "Potrivire"
+ "Fit": "Potrivire",
+ "Listed in Tracker as %(name)s. Each episode you read counts one chapter.": "Pus în Tracker ca %(name)s. Fiecare episod citit numără un capitol.",
+ "Tracker entry": "Intrare în Tracker"
 }

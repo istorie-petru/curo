@@ -244,5 +244,6 @@ html[data-cst-bars-away] .cst-reading .cst-comic-bar{top:0; transform:translateY
 html[data-cst-fullscreen] .cst-top, html[data-cst-fullscreen] .cst-side, html[data-cst-fullscreen] .cst-tabbar{display:none;}
 html[data-cst-fullscreen] .cst-main.cst-reading{margin-left:0;}
 html[data-cst-fullscreen] .cst-reading .cst-comic-bar{top:0;}
-.cst-window-note{margin:var(--space-3) 2px 0; font-size:var(--text-sm); color:var(--fg-tertiary); line-height:1.45;}
 html[data-cst-bars-away]:has(.cst-reading) .cst-side{top:0; transition:top .2s ease;}
+/* The reader has its own bar (back, episodes): the phone tabbar leaves while an episode is read */
+body.cst:has(.cst-main.cst-reading) .cst-tabbar{display:none;}

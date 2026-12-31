@@ -323,7 +323,7 @@
       });
       rows.push(cd.openRow(glyph[key], label[key], b));
     });
-    cd.window({ title: t("Reading"), kind: "view", done: t("Done"), body: [cd.rows(null, ...rows), h("p", { class: "cst-window-note" }, t("The Library's reader reads with these too."))] });
+    cd.window({ title: t("Reading"), kind: "view", done: t("Done"), cancel: false, body: [cd.rows(t("Pages"), ...rows)] });  // the Library reader's own settings: a change here is the Library's too
   }
   // Zoom: + and - step through the Zoom choices, 0 goes back to 100% (Ctrl with them stays the browser's own); kept as the Library's.
   function stepZoom(dir) {
@@ -435,11 +435,10 @@
     const kind = pick(t("Kind"), ["manga", "comic"], "manga", (k) => KIND_NAMES[k]);
     const name = h("input", { type: "text", autocomplete: "off", value: f.title || "" });
     cd.window({ title: t("List in Tracker"), kind: "view", done: t("List it"),
-      body: [cd.rows(null, cd.openRow("book-image", t("Kind"), kind), cd.openRow("type", t("Name"), name)),
-        h("p", { class: "cst-window-note" }, t("An entry of that name is taken up, else a new one is made. Each episode you read counts one chapter there."))],
+      body: [cd.rows(t("Tracker entry"), cd.openRow("book-image", t("Kind"), kind), cd.openRow("type", t("Name"), name))],  // an entry of that name is taken up, else made
       submit: async () => {
         const got = await call("PUT", "/curocast/data/feeds/" + encodeURIComponent(f.uid) + "/track", { kind: kind.value(), title: name.value.trim() });
-        cd.toast(t("Listed in Tracker as %(name)s", { name: got.track_title }), { level: "quiet" });
+        cd.toast(t("Listed in Tracker as %(name)s. Each episode you read counts one chapter.", { name: got.track_title }), { level: "quiet" });
         await loadSide();
         render();
         return true;
