@@ -20,6 +20,7 @@ roadmap's areas; Curo 7 adds WS (website), UP (adding and uploading), BK (backup
 | FR-4 | #144 | The header search opens the search page |
 | FR-5 | #138 | Keyboard: N for new, / for search, ? for the keys |
 | DL-4 | #137 | Row actions on hover, right click and the row menu |
+| DL-5 | #155 | One view menu on every page, with a default view per category |
 | UP-1 | #139 | The + opens a window straight away, built like the task and event window |
 | UP-2 | #140 | One progress row for uploads, with Retry |
 | UP-3 | #143 | Drop files on a page to upload them |
