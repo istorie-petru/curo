@@ -832,7 +832,7 @@ export class CurodavApi extends Client {
   mediaCollectionPicture(params, body, options) { return this.call("mediaCollectionPicture", params, body, options); }
   /** The picture of a collection; `picture` in the list is its address, new with every change. @param {{uid: string}} params @returns {Promise<Blob>} */
   mediaCollectionPictureFile(params, options) { return this.call("mediaCollectionPictureFile", params, undefined, options); }
-  /** The cover; `size` asks for a smaller JPEG for grids. @param {{uid: string, size?: number}} params @returns {Promise<Blob>} */
+  /** The cover; `size` asks for a smaller JPEG for grids. Read through a kept connection (deps.picture_db), as Music's covers are: a grid asks for a hundred at once (Curo 7, TR-2). @param {{uid: string, size?: number}} params @returns {Promise<Blob>} */
   mediaCover(params, options) { return this.call("mediaCover", params, undefined, options); }
   /** Criteria @returns {Promise<import('./curo-api.types.js').MediaCriteria>} */
   mediaCriteria(options) { return this.call("mediaCriteria", undefined, undefined, options); }
