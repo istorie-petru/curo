@@ -110,3 +110,28 @@ def test_a_feed_or_show_is_pinned_to_the_sidebar(web):  # noqa: F811
     side = web.get("/curocast/data/side").json()
     assert [f["pinned"] for f in side["feeds"]] == [True] and side["shows"][0]["pinned"] is False
     assert web.patch(f"/curocast/data/feeds/{tech['uid']}", json={"title": "Tech"}, headers=ORIGIN).json()["pinned"] is True, "other changes keep the pin"
+
+
+def test_home_counts_the_week_the_listening_and_the_busiest_feed():
+    from datetime import datetime
+
+    from src.plugins.curocast import db as curocast_db, feeds
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    for _n, _what, step in curocast_db.DB.migrations:
+        step(conn)
+    conn.execute("INSERT INTO feed_sources (uid, url, title, kind, created_at) VALUES ('a', 'https://a.example/f', 'Aeon', 'articles', '2026-12-01'), "
+                 "('b', 'https://b.example/f', 'Bellingcat', 'articles', '2026-12-01'), ('p', 'https://p.example/f', 'History Hour', 'podcast', '2026-12-01')")
+    rows = [("a1", "a", "2026-12-31T08:00:00Z", "", 0, 0, 0, ""), ("a2", "a", "2026-12-30T08:00:00Z", "", 0, 0, 0, ""), ("b1", "b", "2026-12-28T08:00:00Z", "", 0, 0, 0, ""),
+            ("old", "b", "2026-12-01T08:00:00Z", "", 0, 0, 0, ""),
+            ("e1", "p", "2026-12-30T08:00:00Z", "https://p.example/1.mp3", 1800, 600, 0, ""),  # 20 min left
+            ("e2", "p", "2026-12-29T08:00:00Z", "https://p.example/2.mp3", 1200, 1200, 1, "2026-12-30T09:00:00Z")]  # heard this week
+    for uid, src, at, audio, dur, pos, played, heard in rows:
+        conn.execute("INSERT INTO feed_items (uid, source_uid, guid, fetched_at, published, audio_url, duration, position, played, heard_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     (uid, src, uid, at, at, audio, dur, pos, played, heard))
+    st = feeds.home_stats(conn, now=datetime(2026, 12, 31, 12, 0))
+    assert [d["articles"] for d in st["days"]] == [0, 0, 0, 1, 0, 1, 1] and st["days"][-1]["day"] == "2026-12-31"
+    assert (st["today"], st["week"]) == (1, 3), "the article from the first of the month is not this week's"
+    assert (st["episodes_waiting"], st["seconds_left"], st["seconds_heard_week"]) == (1, 1200, 1200)
+    assert st["busiest"] == {"uid": "a", "title": "Aeon", "articles": 2}

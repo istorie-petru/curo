@@ -466,6 +466,24 @@ def counts(conn: sqlite3.Connection) -> dict[str, int]:
     return {"unread": unread, "saved": saved, "podcasts": episodes, "links": len(list_links(conn, sensitive=False))}
 
 
+def home_stats(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, Any]:
+    """The figures on Curocast's Home (István 2026-12-31, "rather add some statistics"): articles that came in each of the last seven
+    days, the listening still waiting and done this week, and the feed that wrote most this week. `now` is given by tests."""
+    now = now or _now()
+    today = now.replace(hour=0, minute=0, second=0)
+    days = [today - timedelta(days=n) for n in range(6, -1, -1)]
+    week_ago = _stamp(days[0])
+    live = "FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE s.deleted_at = ''"
+    came = dict(conn.execute(f"SELECT substr(i.fetched_at, 1, 10), COUNT(*) {live} AND s.kind = 'articles' AND i.fetched_at >= ? GROUP BY 1", (week_ago,)).fetchall())  # noqa: S608
+    waiting, left = conn.execute(f"SELECT COUNT(*), COALESCE(SUM(MAX(i.duration - i.position, 0)), 0) {live} AND s.kind = 'podcast' AND i.played = 0 AND i.is_read = 0 AND i.audio_url != ''").fetchone()  # noqa: S608
+    heard = conn.execute(f"SELECT COALESCE(SUM(CASE WHEN i.played = 1 THEN i.duration ELSE i.position END), 0) {live} AND s.kind = 'podcast' AND i.heard_at >= ?", (week_ago,)).fetchone()[0]  # noqa: S608
+    busiest = conn.execute(f"SELECT s.uid, s.title, s.url, COUNT(*) AS n {live} AND s.kind = 'articles' AND i.fetched_at >= ? GROUP BY s.uid ORDER BY n DESC, s.title LIMIT 1", (week_ago,)).fetchone()  # noqa: S608
+    return {"days": [{"day": d.strftime("%Y-%m-%d"), "articles": came.get(d.strftime("%Y-%m-%d"), 0)} for d in days],
+            "today": came.get(today.strftime("%Y-%m-%d"), 0), "week": sum(came.values()),
+            "episodes_waiting": waiting, "seconds_left": left, "seconds_heard_week": heard,
+            "busiest": {"uid": busiest["uid"], "title": busiest["title"] or busiest["url"], "articles": busiest["n"]} if busiest else None}
+
+
 def mark_item(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
     was = conn.execute("SELECT is_read FROM feed_items WHERE uid = ?", (uid,)).fetchone()
     if was is None:

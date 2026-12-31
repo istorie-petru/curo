@@ -199,5 +199,4 @@ def test_the_audio_comes_through_curo_with_ranges_and_private_hosts_refused(web,
 
 def test_the_page_offers_podcasts_and_the_player(web):
     page = web.get("/curocast").text
-    # Since Feeds' Home (István 2026-12-31) the new episodes sit on Home; the shows keep their own group with its + (Follow a podcast).
-    assert "data-side-shows" in page and "data-cst-follow-podcast" in page and "later" not in page
+    assert 'href="#/"' in page and 'data-count="home"' in page and 'href="#/feeds"' in page and "later" not in page, "new episodes live on Home (István 2026-12-31)"
