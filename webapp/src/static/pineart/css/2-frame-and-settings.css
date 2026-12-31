@@ -668,10 +668,6 @@ body:has(#app .subview:not(.active) .search-row) .pa-hdr-sort:not(.pa-hdr-tools)
 body:not(:has(#app .settings-panel.active .tags-layout)) .pa-hdr-sort.pa-hdr-tools {
   display: none !important;
 }
-.pa-hdr-tools .icon-btn[aria-pressed=true] {
-  background: var(--hdr-glass-hover);
-  color: var(--hdr-fg);
-}
 .pa-hdr-sort .custom-select {
   width: auto;
   min-width: 140px;

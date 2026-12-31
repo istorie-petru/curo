@@ -716,27 +716,14 @@
       heading.textContent = info.label;
       panel.append(heading);
       const canvas = el("div", { id: "tagGraph" });
-      // The side holds only the keyword editor; the graph's own tools (its view, groups shown, clear colors) sit in the
-      // header bar (István 2026-12-30, Curo's header-bar rule: a page's few buttons live in the bar).
+      // The right panel holds the graph's settings, or the picked keyword's editor; only the graph's view sits in the header
+      // bar (István 2026-12-31: no toggle buttons in the bar).
       const sidebar = el("div", { class: "tags-sidebar" });
       const editPanel = el("div", { class: "tags-sidebar-panel active" });
-      const headerTool = (name, label) => {
-        const b = el("button", { type: "button", class: "icon-btn", title: label, "aria-label": label }, icon(name, true));
-        return b;
-      };
-      const showGroupsBtn = headerTool("layers", window.t("Show groups in the graph"));
-      const paintGroupsBtn = () => showGroupsBtn.setAttribute("aria-pressed", String(showCategoriesFromSettings()));
-      paintGroupsBtn();
-      showGroupsBtn.addEventListener(
-        "click",
-        guard(async () => {
-          const showCategories = !showCategoriesFromSettings();
-          await store.saveSettings({ "tagGraph.show_categories": showCategories });
-          paintGroupsBtn();
-          await refreshGraph();
-          toast(showCategories ? window.t("Groups shown in the graph") : window.t("Groups hidden from the graph"));
-        })
-      );
+      const showGroupsRow = toggleRow(window.t("Show groups in the graph"), showCategoriesFromSettings(), async (on) => {
+        await store.saveSettings({ "tagGraph.show_categories": on });
+        await refreshGraph();
+      });
       const editor = el("div");
       editor.hidden = true;
       const nameRow = el("div", { class: "field-col" });
@@ -886,12 +873,12 @@
         sliders.forEach((sl) => { sl.input.value = String(sl.value()); });
         await refreshGraph();
       }));
-      emptyHint.append(graphHint, treeRow, treeHint, el("div", { class: "tags-sidebar-divider" }), ...sliders.map((sl) => sl.row), resetForces);
+      emptyHint.append(graphHint, treeRow, treeHint, showGroupsRow, el("div", { class: "tags-sidebar-divider" }), ...sliders.map((sl) => sl.row), resetForces);
       const closeEditor = el("button", { type: "button", class: "btn outlined btn-block" }, `${icon("close", true)} ${window.t("Close")}`);
       closeEditor.addEventListener("click", () => { selectedTag = null; editor.hidden = true; emptyHint.hidden = false; });
       editor.append(closeEditor);
       editPanel.append(emptyHint, editor);
-      const clearColorsBtn = headerTool("palette", window.t("Clear keyword colors"));
+      const clearColorsBtn = el("button", { type: "button", class: "btn outlined btn-block" }, `${icon("palette", true)} ${window.t("Clear keyword colors")}`);
       clearColorsBtn.addEventListener(
         "click",
         guard(async () => {
@@ -910,6 +897,7 @@
           toast(`Cleared color from ${result.cleared} keyword(s)`);
         })
       );
+      emptyHint.append(clearColorsBtn);
       sidebar.append(editPanel);
       // One view of the graph per collection (István 2026-12-30): only that collection's pictures draw it. Kept on this browser.
       const graphCol = el("div", { class: "tags-graph-col" });
@@ -918,7 +906,7 @@
         (value) => void guard(async () => { await store.saveSettings({ "tagGraph.collection": value }); await refreshGraph(); })(),
         { ariaLabel: window.t("Collection") });
       const toolsSlot = document.querySelector("[data-pa-tools]");
-      if (toolsSlot) toolsSlot.replaceChildren(viewSelect.element, showGroupsBtn, clearColorsBtn);
+      if (toolsSlot) toolsSlot.replaceChildren(viewSelect.element);
       graphCol.append(canvas);
       const layout2 = el("div", { class: "tags-layout" });
       layout2.append(graphCol, sidebar);
