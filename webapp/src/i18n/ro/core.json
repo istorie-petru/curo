@@ -1172,5 +1172,15 @@
  "The server did not answer. Check that Curodesk is running, then try again.": "Serverul nu a răspuns. Verifică dacă Curodesk merge, apoi încearcă din nou.",
  "Retry": "Reîncearcă",
  "Loading…": "Se încarcă…",
- "The library could not be read": "Biblioteca nu a putut fi citită"
+ "The library could not be read": "Biblioteca nu a putut fi citită",
+ "%(num)s hours": "%(num)s ore",
+ "%(num)s minutes": "%(num)s minute",
+ "1 day": "o zi",
+ "By itself": "Singur",
+ "By itself (now every %(time)s)": "Singur (acum la fiecare %(time)s)",
+ "Drop a picture here, or click to choose": "Trage o imagine aici sau apasă ca să alegi",
+ "Every %(time)s": "La fiecare %(time)s",
+ "JPEG, PNG, WebP or GIF, up to 5 MB": "JPEG, PNG, WebP sau GIF, până la 5 MB",
+ "Look for new": "Caută noutăți",
+ "Picture of %(name)s": "Imaginea pentru %(name)s"
 }

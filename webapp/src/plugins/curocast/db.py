@@ -87,7 +87,10 @@ _PODCAST_COLUMNS["feed_sources"] += (
     # Migration 7 too: a source's shape, guessed (kinds.shape_of) and picked in its Details (kinds.py).
     ("shape", "TEXT NOT NULL DEFAULT ''"), ("shape_pick", "TEXT NOT NULL DEFAULT ''"),
     # migration 5's pin (collections.own_columns), here too so Curo's migration 195 makes the same table before it moves
-    ("pinned", "INTEGER NOT NULL DEFAULT 0"))
+    ("pinned", "INTEGER NOT NULL DEFAULT 0"),
+    # Curocast's migration 8 (István 2026-12-31): a picture of its own picked in its Details (podcasts.set_picture), and how often it is
+    # fetched when picked there (minutes; 0 = by itself, feed_parse.interval_minutes).
+    ("own_picture", "INTEGER NOT NULL DEFAULT 0"), ("every_pick", "INTEGER NOT NULL DEFAULT 0"))
 
 
 def podcast_columns(conn: sqlite3.Connection) -> None:
@@ -142,4 +145,5 @@ DB = plugin_db.register(plugin_db.PluginDB("curocast", "Feeds", TABLES, (
     (5, "A collection has an icon of its own and keywords that bring their feeds and podcasts by themselves; a source can be pinned", _collection_looks),
     (6, "An article keeps its pictures, and a feed listed in Tracker counts each episode read once", _podcasts),
     (7, "A feed is shown as what it is (articles, pictures, episodes, videos or posts), and an article keeps its whole text", _shapes),
+    (8, "A feed or podcast can have a picture of its own and a fetch time picked by hand", _podcasts),
 )))

@@ -111,12 +111,12 @@ def _source(row: sqlite3.Row, unread: int = 0, pictured: tuple[int, int] = (0, 0
     cards = shape == "pictures" or (shape == "episodes" and bool(pictured[1]) and pictured[1] * 2 >= pictured[0])
     return {"shape": shape, "shape_pick": row["shape_pick"], "pictures": cards, "uid": row["uid"], "url": row["url"], "site_url": row["site_url"], "title": row["title"], "keyword": row["keyword"], "importance": row["importance"],
             "keep_limit": row["keep_limit"], "last_fetch": row["last_fetch"], "failures": row["failures"], "last_error": row["last_error"], "unread": unread,
-            "kind": row["kind"], "author": row["author"], "about": row["about"], "track_uid": row["track_uid"], "has_image": bool(row["image_url"]),
-            "pinned": bool(row["pinned"])}
+            "kind": row["kind"], "author": row["author"], "about": row["about"], "track_uid": row["track_uid"], "has_image": bool(row["image_url"] or row["own_picture"]),
+            "own_picture": bool(row["own_picture"]), "every_pick": row["every_pick"], "interval_min": row["interval_min"], "pinned": bool(row["pinned"])}
 
 
 # What a source tells beyond /api/v1's FeedSource (the phones' typed model): left out there until the phone apps play podcasts.
-PODCAST_KEYS = ("kind", "author", "about", "track_uid", "has_image", "pictures", "pinned", "shape", "shape_pick")
+PODCAST_KEYS = ("kind", "author", "about", "track_uid", "has_image", "pictures", "pinned", "shape", "shape_pick", "own_picture", "every_pick", "interval_min")
 
 
 def for_api(source: dict[str, Any]) -> dict[str, Any]:
@@ -161,6 +161,10 @@ def _options(fields: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
         if fields["shape_pick"] not in ("", *kinds.SHAPES):
             raise FeedsError("invalid", "shape_pick is empty (guessed) or one of " + ", ".join(kinds.SHAPES))
         out["shape_pick"] = fields["shape_pick"]
+    if "every_pick" in fields:
+        if fields["every_pick"] not in EVERY or isinstance(fields["every_pick"], bool):
+            raise FeedsError("invalid", "every_pick is one of " + ", ".join(map(str, EVERY)) + " minutes (0 = by itself)")
+        out["every_pick"] = fields["every_pick"]
     if "keep_limit" in fields:
         limit = fields["keep_limit"]
         if not isinstance(limit, int) or isinstance(limit, bool) or not 10 <= limit <= 5000:
@@ -169,6 +173,7 @@ def _options(fields: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+EVERY = (0, 15, 60, 180, 720, 1440)  # how often a feed may be fetched when picked in its Details, minutes; 0 = by itself
 NEW_KEY = "feeds_new_defaults"  # app_meta: what a newly followed feed starts with (Settings > Core > Feeds)
 NEW_DEFAULTS = {"importance": "medium", "keep_limit": 200}
 KEEP_CHOICES = (50, 100, 200, 500, 1000)
@@ -217,8 +222,11 @@ def add_source(conn: sqlite3.Connection, url: str, fields: dict[str, Any], get: 
 def change_source(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
     current = get_source(conn, uid)
     new = _options(fields, current)
-    conn.execute("UPDATE feed_sources SET title = ?, keyword = ?, importance = ?, keep_limit = ?, pinned = ?, shape_pick = ? WHERE uid = ?",
-                 (new["title"], new["keyword"], new["importance"], new["keep_limit"], int(new["pinned"]), new["shape_pick"], uid))
+    conn.execute("UPDATE feed_sources SET title = ?, keyword = ?, importance = ?, keep_limit = ?, pinned = ?, shape_pick = ?, every_pick = ? WHERE uid = ?",
+                 (new["title"], new["keyword"], new["importance"], new["keep_limit"], int(new["pinned"]), new["shape_pick"], new["every_pick"], uid))
+    if new["every_pick"] and new["every_pick"] != current["every_pick"]:  # a new pace starts from the last fetch, not from the old wait
+        since = datetime.fromisoformat(current["last_fetch"]) if current["last_fetch"] else _now()
+        conn.execute("UPDATE feed_sources SET next_fetch = ? WHERE uid = ?", (_stamp(since + timedelta(minutes=new["every_pick"])), uid))
     conn.commit()
     _trim(conn, uid)
     return get_source(conn, uid)
@@ -324,6 +332,8 @@ def refresh_source(conn: sqlite3.Connection, uid: str, get: Getter | None = None
         error, etag, modified, failures = str(exc) or exc.__class__.__name__, row["etag"], row["last_modified"], row["failures"] + 1
     recent = [r[0] for r in conn.execute("SELECT published FROM feed_items WHERE source_uid = ? ORDER BY published DESC LIMIT 12", (uid,))]
     wait = feed_parse.interval_minutes(recent, failures, now)
+    if row["every_pick"]:  # picked in its Details; a feed that fails still waits longer each time
+        wait = min(row["every_pick"] * 2 ** min(failures, 6), 2880)
     conn.execute("UPDATE feed_sources SET last_fetch = ?, next_fetch = ?, interval_min = ?, failures = ?, last_error = ?, etag = ?, last_modified = ? WHERE uid = ?",
                  (_stamp(now), _stamp(now + timedelta(minutes=wait)), wait, failures, error, etag, modified, uid))
     conn.commit()

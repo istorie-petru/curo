@@ -155,3 +155,35 @@ def test_posts_come_whole_and_videos_never_fetch_a_page(web):
     back = web.patch(f"/curocast/data/feeds/{videos['uid']}", json={"shape_pick": ""}, headers=ORIGIN).json()
     assert back["shape"] == "videos"
 
+
+
+def test_a_feed_takes_a_picture_and_a_pace_of_its_own(web):
+    """Details (István 2026-12-31): a picture picked by hand wins over the letter and stays until removed; how often it is fetched can be picked."""
+    import io
+
+    from PIL import Image
+
+    feed = _follow(web, "https://slow.example/feed")
+    assert feed["own_picture"] is False and feed["every_pick"] == 0 and feed["interval_min"] >= 15
+    url = f"/curocast/data/feeds/{feed['uid']}/picture"
+    assert web.get(url).status_code == 404
+    assert web.put(url, content=b"not a picture", headers=ORIGIN).status_code == 400
+    png = io.BytesIO()
+    Image.new("RGB", (900, 500), (200, 40, 40)).save(png, "PNG")
+    got = web.put(url, content=png.getvalue(), headers={**ORIGIN, "Content-Type": "image/png"}).json()
+    assert got["own_picture"] is True and got["has_image"] is True
+    shown = web.get(url)
+    assert shown.status_code == 200 and shown.headers["content-type"] == "image/webp"
+    assert Image.open(io.BytesIO(shown.content)).size == (600, 333), "kept no larger than 600"
+    side = web.get("/curocast/data/side").json()
+    assert next(f for f in side["feeds"] if f["uid"] == feed["uid"])["own_picture"] is True
+    web.post(f"/curocast/data/feeds/{feed['uid']}/refresh", headers=ORIGIN)
+    assert web.get(url).status_code == 200, "a fetch never takes the picture away"
+    assert web.delete(url, headers=ORIGIN).json()["own_picture"] is False and web.get(url).status_code == 404
+
+    hourly = web.patch(f"/curocast/data/feeds/{feed['uid']}", json={"every_pick": 60}, headers=ORIGIN).json()
+    assert hourly["every_pick"] == 60
+    for wrong in (7, "60", True):
+        assert web.patch(f"/curocast/data/feeds/{feed['uid']}", json={"every_pick": wrong}, headers=ORIGIN).status_code == 400
+    web.post(f"/curocast/data/feeds/{feed['uid']}/refresh", headers=ORIGIN)
+    assert web.get("/curocast/data/side").json()["feeds"][0]["interval_min"] == 60, "the next fetch keeps the picked pace"

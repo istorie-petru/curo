@@ -82,7 +82,7 @@ def follow_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 def edit_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     from .plugins.curocast import feeds
 
-    return _guard(lambda: feeds.change_source(conn, a["uid"], {k: a[k] for k in ("title", "keyword", "importance", "keep_limit", "pinned", "shape_pick") if k in a}))
+    return _guard(lambda: feeds.change_source(conn, a["uid"], {k: a[k] for k in ("title", "keyword", "importance", "keep_limit", "pinned", "shape_pick", "every_pick") if k in a}))
 
 
 def feed_collections(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
@@ -644,10 +644,12 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
         Tool("edit_feed", "Change a feed",
              "Changes a followed feed or podcast: its name, its keyword (a collection with that keyword gathers it by itself), importance "
              "how many articles it keeps (10 to 5000), whether it is pinned to the sidebar (only pinned ones stay there), or how its page shows it "
-             "(shape_pick: articles, pictures, episodes, videos or posts; empty to let Feeds guess). Feeds cannot be unfollowed here.",
+             "(shape_pick: articles, pictures, episodes, videos or posts; empty to let Feeds guess), or how often it is fetched "
+             "(every_pick: 0 by itself from how often it publishes, or 15, 60, 180, 720 or 1440 minutes). Feeds cannot be unfollowed here.",
              {"uid": s("The feed or podcast (list_feeds)."), "title": s("A name of your own."), "keyword": s("One keyword; empty files it under none."),
               "importance": s("high, medium or low."), "keep_limit": num("Articles kept."), "pinned": flag("Pinned to the sidebar."),
-              "shape_pick": s("articles, pictures, episodes, videos or posts; empty: guessed.")}, ("uid",), run(edit_feed), scope="write:feeds"),
+              "shape_pick": s("articles, pictures, episodes, videos or posts; empty: guessed."),
+              "every_pick": num("Minutes between fetches: 0 (by itself), 15, 60, 180, 720 or 1440.")}, ("uid",), run(edit_feed), scope="write:feeds"),
         Tool("list_feed_collections", "List feed collections",
              "The Feeds collections (one stream from several feeds and podcasts): name, icon, keywords, the sources picked by hand, the "
              "sources its keywords bring by themselves (by_keyword) and how many articles or episodes are new.",

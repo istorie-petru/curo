@@ -28,7 +28,19 @@
   const safeUrl = (url) => (/^https?:\/\//i.test(url || "") ? url : "");
   const fail = (e) => cd.toast(e && e.message ? e.message : t("Something went wrong"), { variant: "error" });
   const tint = (key) => { let n = 0; for (const ch of String(key || "")) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return TINTS[n % TINTS.length]; };
-  const tile = (key, title, cls) => { const el = h("span", { class: "cst-tile" + (cls ? " " + cls : ""), "aria-hidden": "true" }, ((title || "").replace(/^[^\p{L}\p{N}]+/u, "") || "?").charAt(0).toUpperCase()); el.style.background = tint(key); return el; };
+  // A feed's tile: its first letter on its tint, or the picture picked in its Details (OWN_PICTURE: the feeds that have one, from the side).
+  const OWN_PICTURE = new Map();
+  const pictureOf = (uid) => "/curocast/data/feeds/" + encodeURIComponent(uid) + "/picture?v=" + (OWN_PICTURE.get(uid) || "");
+  const tile = (key, title, cls) => {
+    const el = h("span", { class: "cst-tile" + (cls ? " " + cls : ""), "aria-hidden": "true" }, ((title || "").replace(/^[^\p{L}\p{N}]+/u, "") || "?").charAt(0).toUpperCase());
+    el.style.background = tint(key);
+    if (OWN_PICTURE.has(key)) {
+      const url = pictureOf(key), probe = new Image();
+      probe.onload = () => { el.style.background = `center / cover no-repeat url("${url}")`; el.classList.add("has-picture"); };
+      probe.src = url;
+    }
+    return el;
+  };
   const keywordName = (k) => (k ? k.charAt(0).toUpperCase() + k.slice(1) : t("Not filed"));
   const iconBtn = (name, label, onclick, extra) => h("button", { type: "button", class: "icon-btn", title: label, "aria-label": label, onclick, ...(extra || {}) }, icon(name));
 
@@ -89,6 +101,7 @@
   let sideState = "loading";
   async function loadSide() {
     try { side = await call("GET", "/curocast/data/side"); sideState = "ok"; } catch (e) { if (sideState !== "ok") sideState = "failed"; return; }
+    for (const f of [...side.feeds, ...side.shows]) { if (f.own_picture) { if (!OWN_PICTURE.has(f.uid)) OWN_PICTURE.set(f.uid, Date.now()); } else OWN_PICTURE.delete(f.uid); }
     paintSide();
   }
   async function retrySide() {
@@ -854,6 +867,38 @@
   }
   const importanceName = (v) => ({ high: t("High"), medium: t("Medium"), low: t("Low") }[v] || v);
   const keepName = (n) => t("%(num)s articles", { num: n });
+  const EVERY = [0, 15, 60, 180, 720, 1440];  // feeds.EVERY: minutes between fetches picked by hand; 0 = by itself
+  const span = (m) => (m < 60 ? t("%(num)s minutes", { num: m }) : m < 1440 ? (m === 60 ? t("1 hour") : t("%(num)s hours", { num: Math.round(m / 60) })) : t("1 day"));
+  const everyName = (f) => (m) => (m ? t("Every %(time)s", { time: span(m) }) : f.interval_min ? t("By itself (now every %(time)s)", { time: span(f.interval_min) }) : t("By itself"));
+  // The Image row of a feed's or podcast's Details (rules M9): the picture it shows, opening the upload window (crop, current picture, Remove in ⋯).
+  function pictureButton(f) {
+    const paint = () => b.replaceChildren(f.kind === "podcast" ? cover(f.has_image ? f.uid : "", f.title, "is-line") : tile(f.uid, f.title || host(f.url), "is-line"),
+      h("span", {}, OWN_PICTURE.has(f.uid) ? t("Change") : t("Choose")));
+    const b = h("button", { type: "button", class: "btn ghost cst-picture-pick", "aria-label": t("Picture") });
+    b.addEventListener("click", () => pictureWindow(f, paint));
+    paint();
+    return b;
+  }
+  function pictureWindow(f, painted) {
+    const url = "/curocast/data/feeds/" + encodeURIComponent(f.uid) + "/picture", id = cd.id("cst-picture");
+    const done = async (own) => { if (own) OWN_PICTURE.set(f.uid, Date.now()); else OWN_PICTURE.delete(f.uid); painted(); await loadSide(); render(); };
+    const picker = cd("uploads", { label: t("Drop a picture here, or click to choose"), formats: t("JPEG, PNG, WebP or GIF, up to 5 MB"), accept: "image/*",
+      crop: "square", once: true, ...(OWN_PICTURE.has(f.uid) ? { current: pictureOf(f.uid) } : {}) }).make();
+    picker.send = async (file, how) => {
+      const r = await cd.send(url, file, { method: "PUT", headers: { "X-Requested-With": "fetch", "Content-Type": file.type || "application/octet-stream" }, ...how });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error((d.detail && d.detail.message) || t("Something went wrong")); }
+      return "";
+    };
+    const w = cd.window({ title: t("Picture of %(name)s", { name: f.title || host(f.url) }), kind: "upload",
+      menu: OWN_PICTURE.has(f.uid) ? [{ label: t("Remove the picture"), icon: "trash", danger: true, onSelect: async () => {
+        try { await call("DELETE", url); w.close(true); await done(false); } catch (e) { fail(e); } } }] : undefined,
+      body: h("form", { id }, picker),
+      canClose: () => cd.window.stopUpload(w.dialog),
+      onClose: () => { if (picker.arrived && picker.arrived.length) done(true); },
+      footer: [h("button", { type: "button", class: "btn ghost", onclick: () => w.close() }, t("Cancel")), h("span", { class: "spacer" }),
+        h("button", { type: "submit", form: id, class: "btn primary", disabled: true }, icon("upload"), " ", t("Upload"))] });
+    picker.onFinish = () => w.close(true);
+  }
   const SHAPES = ["articles", "pictures", "episodes", "videos", "posts"];
   const SHAPE_NAMES = { articles: t("Articles"), pictures: t("Pictures"), episodes: t("Episodes"), videos: t("Videos"), posts: t("Posts") };
   async function feedWindow(f) {
@@ -866,6 +911,7 @@
     const inCollections = (side.collections || []).length ? ticks(collectionChoices(), collectionsOfSource(f.uid)) : null;
     const importance = pick(t("Importance"), kept.importance, f.importance, importanceName);
     const keep = pick(t("Articles kept"), [...new Set([...kept.keep, f.keep_limit])].sort((a, b) => a - b), f.keep_limit, keepName);
+    const every = pick(t("Look for new"), EVERY, f.every_pick || 0, everyName(f));
     // How the page shows it (plugins/curocast/kinds.py): guessed from the address and what the feed holds, unless picked here.
     const guessed = f.shape_pick ? "" : f.shape;
     const shownAs = pick(t("Shown as"), ["", ...SHAPES], f.shape_pick || "", (v) => (v ? SHAPE_NAMES[v] : guessed ? t("Guessed: %(shape)s", { shape: SHAPE_NAMES[guessed] || guessed }) : t("Guessed")));
@@ -873,15 +919,17 @@
       menu: [{ label: t("Look for new articles"), icon: "refresh-cw", onSelect: () => refreshFeed(f) },
         { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => { w.close(true); unfollow(f); } }],
       body: [cd.rows(null,
+        cd.openRow("image", t("Picture"), pictureButton(f)),
         cd.openRow("type", t("Name"), name),
         cd.openRow("hash", t("Keyword"), keyword),
         cd.openRow("flag", t("Importance"), importance),
         f.kind === "podcast" ? null : cd.openRow("layout-grid", t("Shown as"), shownAs),
         cd.openRow("archive", t("Articles kept"), keep),
+        cd.openRow("refresh-cw", t("Look for new"), every),
         cd.openRow("rss", t("Address"), h("span", { class: "cst-line-sub" }, f.url))),
         inCollections ? h("div", { class: "cst-group" }, t("Collections")) : null, inCollections],
       submit: async () => {
-        await call("PATCH", "/curocast/data/feeds/" + encodeURIComponent(f.uid), { title: name.value.trim(), keyword: String(keyword.value || "").trim(), importance: importance.value(), keep_limit: keep.value(), ...(f.kind === "podcast" ? {} : { shape_pick: shownAs.value() }) });
+        await call("PATCH", "/curocast/data/feeds/" + encodeURIComponent(f.uid), { title: name.value.trim(), keyword: String(keyword.value || "").trim(), importance: importance.value(), keep_limit: keep.value(), every_pick: every.value(), ...(f.kind === "podcast" ? {} : { shape_pick: shownAs.value() }) });
         if (inCollections) await fileSource(f.uid, inCollections.value());
         await loadSide();
         render();
@@ -1186,9 +1234,9 @@
   const LAST = "curocast-last-episode", SPEED = "curocast-speed";
   let resume = null, episodesHere = [], episodesNext = "", showHere = null;
   const cover = (show, title, cls) => {
-    const fallback = () => tile(show, title, cls);
+    const fallback = () => { const el = tile(show, title, cls); el.classList.remove("has-picture"); return el; };
     if (!show) return fallback();
-    const img = h("img", { class: "cst-cover" + (cls ? " " + cls : ""), src: "/curocast/data/podcasts/" + encodeURIComponent(show) + "/cover", alt: "", loading: "lazy", decoding: "async" });
+    const img = h("img", { class: "cst-cover" + (cls ? " " + cls : ""), src: "/curocast/data/podcasts/" + encodeURIComponent(show) + "/cover" + (OWN_PICTURE.has(show) ? "?v=" + OWN_PICTURE.get(show) : ""), alt: "", loading: "lazy", decoding: "async" });
     img.addEventListener("error", () => img.replaceWith(fallback()), { once: true });
     return img;
   };

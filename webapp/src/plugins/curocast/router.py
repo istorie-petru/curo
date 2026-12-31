@@ -38,7 +38,7 @@ def page(request: Request):
 @router.get("/curocast/data/side")
 def side(conn=Depends(get_db)) -> dict[str, Any]:
     """The sidebar's counts, the feeds followed (grouped by the page from their keyword) and, in a group of their own, the shows."""
-    shows = [{k: s[k] for k in ("uid", "title", "new", "has_image", "track_uid", "keyword", "pinned")} for s in podcasts.shows(conn)]
+    shows = [{k: s[k] for k in ("uid", "title", "new", "has_image", "own_picture", "track_uid", "keyword", "pinned")} for s in podcasts.shows(conn)]
     return {**feeds.counts(conn), "feeds": feeds.list_sources(conn, "articles"), "shows": shows, "collections": feeds_collections.list_all(conn)}
 
 
@@ -119,7 +119,23 @@ def follow(body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, 
 
 @router.patch("/curocast/data/feeds/{uid}")
 def change(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
-    return _run(feeds.change_source, conn, uid, {k: v for k, v in body.items() if k in ("title", "keyword", "importance", "keep_limit", "pinned", "shape_pick")})
+    return _run(feeds.change_source, conn, uid, {k: v for k, v in body.items() if k in ("title", "keyword", "importance", "keep_limit", "pinned", "shape_pick", "every_pick")})
+
+
+# A picture of its own for a feed or podcast (its Details): the file itself as the body; GET serves whichever picture it shows.
+@router.get("/curocast/data/feeds/{uid}/picture")
+def feed_picture(uid: str, conn=Depends(get_db)):
+    return podcast_cover(uid, conn)
+
+
+@router.put("/curocast/data/feeds/{uid}/picture")
+async def set_feed_picture(uid: str, request: Request, conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(podcasts.set_picture, conn, uid, await request.body())
+
+
+@router.delete("/curocast/data/feeds/{uid}/picture")
+def drop_feed_picture(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(podcasts.drop_picture, conn, uid)
 
 
 @router.post("/curocast/data/feeds/{uid}/refresh")
