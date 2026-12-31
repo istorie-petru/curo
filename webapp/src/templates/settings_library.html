@@ -82,18 +82,10 @@
     {{ link_row(base ~ '?view=reader', 'Reader', 'Text, spacing, theme and voice for reading books', icon_name='book-open') }}
     {{ link_row(base ~ '?view=lookups', 'Word lookups', (lookups|selectattr('on')|list|length) ~ ' of ' ~ (lookups|length) ~ ' dictionaries on', icon_name='book-a') }}
 </div>
-{% call section_row('', id='ratings', collapsed=true) %}{{ _("Ratings") }}{% endcall %}
+{% call section_row('', id='ratings') %}{{ _("Ratings") }}{% endcall %}
 <div class="card">
-    {{ select_row('/settings/library/scale', 'rating-scale-form', 'scale', 'Rating scale', '', scales, scale, icon_name='star') }}
-    {{ switch_row('/settings/library/rating', 'rating-advanced-form', 'advanced', 'Advanced rating', 'Several criteria, each with its weight', advanced_rating, icon_name='sliders-horizontal') }}
-    {% if advanced_rating %}
-    {% for cr in criteria %}
-    {% call item_row(cr.name, (cr.weight|round(1)|string|replace('.0', '')) ~ ' · ' ~ cr.kind_names, 'list-checks') %}
-    <a href="/settings/library/criteria/{{ cr.uid }}/edit" data-modal class="icon-btn" title="{{ _("Edit %(a)s", a=(cr.name)) }}" aria-label="{{ _("Edit %(a)s", a=(cr.name)) }}">{{ icon('edit', 'icon-sm') }}</a>
-    {% endcall %}
-    {% endfor %}
-    {{ link_row('/settings/library/criteria/new', 'Add a criterion', '', modal=true, icon_name='plus') }}
-    {% endif %}
+    {# The scale and the criteria moved into Tracker's own Settings (audit 2026-12-31), beside the Rate window that grades them. #}
+    {{ link_row('/curotrack#/settings', 'Ratings', 'The scale and the criteria are in Tracker\'s own Settings', icon_name='star') }}
 </div>
 
 {% endif %}

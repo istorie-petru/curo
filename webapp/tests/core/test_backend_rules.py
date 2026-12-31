@@ -112,6 +112,7 @@ SRC = Path(__file__).resolve().parents[2] / "src"
 # without the same review.
 F_STRING_SQL_FILES = {
     "curodav_import.py",  # table and column names read from sqlite_master, quoted; values bound
+    "plugins/curotrack/seasons.py",  # reviewed 2026-12-31: column names from the code's own season fields, a placeholder list; values bound
     "plugins/curotrack/db.py", "plugins/curotrack/move.py",  # reviewed 2026-12-26: the schema name and Curotrack's fixed table list, column names read by PRAGMA; values bound
     "plugin_db.py",  # reviewed 2026-12-26: schema names and table lists of the plugins' own code, column names read by PRAGMA; values bound
     "media_places.py",  # reviewed 2026-12-29: table and column names from its own PATH_ROWS; values bound

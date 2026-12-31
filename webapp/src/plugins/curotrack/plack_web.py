@@ -15,9 +15,9 @@ from typing import Any
 import re
 
 from ... import api_library, api_service, db, log
-from . import media_service as api_media, book_convert, book_reader, citation_formats, media, media_books, media_metadata, plack_care, plack_people, plack_collections, plack_genres, video, video_library
+from . import media_service as api_media, seasons, book_convert, book_reader, citation_formats, media, media_books, media_metadata, plack_care, plack_people, plack_collections, plack_genres, video, video_library
 
-EDITABLE = ("status", "rating", "criteria")  # the tracking changed by track()
+EDITABLE = ("status", "rating", "criteria", "automatic", "progress", "progress_total")  # the tracking changed by track()
 # The details Curotrack edits in its inspector since it stands on its own like Sound (István 2026-12-17). Counts stay out.
 DETAILS = ("title", "authors", "year", "series", "volume", "publisher", "isbn", "summary", "keywords")
 GENRES = ("genres",)  # up to three from plack_genres' list
@@ -38,11 +38,15 @@ def library(conn: sqlite3.Connection) -> dict[str, Any]:
     # What the reader opens (paged_source): its own formats, and what Calibre converts when the server has it.
     readable = set(book_reader.PAGED_FORMATS) | (set(book_convert.CONVERTIBLE) if book_convert.tools_available() else set())
     by_entry: dict[str, list[dict[str, Any]]] = {}
+    season_now = seasons.now_all(conn)
+    season_list = seasons.brief_all(conn)
     for v in _videos(conn):
         if v["entry"]:
             by_entry.setdefault(v["entry"], []).append(v)
     for item in items:
         item["readable"] = any(f["format"].lower() in readable for f in item["files"])
+        item["season_now"] = season_now.get(item["uid"])
+        item["seasons"] = season_list.get(item["uid"], [])
         found = by_entry.get(item["uid"], [])
         if found:
             nxt = next((v for v in found if not v["watched"]), None)
@@ -52,11 +56,10 @@ def library(conn: sqlite3.Connection) -> dict[str, Any]:
                                        "duration": nxt["duration"]} if nxt else None}
         else:
             item["screen"] = None
-        # Counts typed by hand (or filled in by a lookup) stay out: they are not what the server holds. A podcast's are: Curocast
-        # counts the episodes heard of those it keeps (podcasts.sync_track).
-        if item["type"] != "podcast":
-            for name in ("progress", "progress_total"):
-                item.pop(name, None)
+        # Counts typed by hand (or brought by an import) are kept with the entry and shown where the server holds nothing finer: most
+        # of an AniList import has no file, and its episodes and chapters are counted by hand (audit 2026-12-31).
+        item["progress"] = int(item.get("progress") or 0)
+        item["progress_total"] = int(item.get("progress_total") or 0)
     scale = db.rating_scale(conn)
     label, top, step = media.SCALES.get(scale, media.SCALES[media.DEFAULT_SCALE])
     words = {verb: dict(media.status_options(verb)) for verb in media.VERBS}
@@ -87,7 +90,7 @@ def item(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
             "volume": c.get("volume") or "", "isbn": full.get("isbn") or "", "keywords": c.get("keywords") or [], "genres": c.get("genres") or [],
             "url": c.get("url") or "", "started_on": c.get("started_on") or "", "finished_on": c.get("finished_on") or "",
             "rating": api_media.rating(conn, uid), "videos": videos, "reference": citation_formats.bibliography(c), "own_cover": bool(c.get("cover_custom")),
-            "own_details": uid in plack_care.own(conn),
+            "own_details": uid in plack_care.own(conn), "seasons": seasons.shown(conn, uid) if (c.get("type") or "") in seasons.SHOW_TYPES else [],
             # The rest of what the entry holds, shown as text on its page (István 2026-12-23, as Goodreads shows a book).
             "subtitle": c.get("subtitle") or "", "edition": full.get("edition") or "", "pages": c.get("pages") or "", "place": full.get("place") or "",
             "container_title": c.get("container_title") or "", "issue": c.get("issue") or "", "doi": full.get("doi") or "", "editors": c.get("editors") or "",
@@ -95,14 +98,94 @@ def item(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 
 
 def track(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str, Any]:
-    """Status, rating and criteria only; anything else is refused."""
+    """Status, rating, criteria, and pages, chapters or episodes done of how many; anything else is refused. A count changed without
+    a status moves the status as the user would: the last one done finishes the entry, a first one starts it (audit 2026-12-31)."""
     unknown = [k for k in body if k not in EDITABLE]
     if unknown:
-        raise ValueError(f"Tracker changes only status and rating, not {', '.join(unknown)}")
-    if db.get_citation_raw(conn, uid) is None:
+        raise ValueError(f"Tracker changes only status, rating and progress, not {', '.join(unknown)}")
+    c = db.get_citation_raw(conn, uid)
+    if c is None:
         raise KeyError(uid)
+    body = dict(body)
+    for k in ("progress", "progress_total"):
+        if k in body and (isinstance(body[k], bool) or not isinstance(body[k], int) or body[k] < 0):
+            raise ValueError(f"{k} is a whole number, 0 or more")
+    if ("progress" in body or "progress_total" in body) and "status" not in body:
+        done = int(body.get("progress", c.get("progress") or 0) or 0)
+        total = int(body.get("progress_total", c.get("progress_total") or 0) or 0)
+        if total and done >= total and c.get("status") != "finished":
+            body["status"] = "finished"
+        elif done > 0 and (c.get("status") or "") in ("", "planned") and not (total and done >= total):
+            body["status"] = "current"
     api_media.track(conn, uid, body)
-    return {"uid": uid, "rating": api_media.rating(conn, uid)}
+    now = db.get_citation_raw(conn, uid) or {}
+    return {"uid": uid, "rating": api_media.rating(conn, uid), "status": now.get("status") or "", "progress": int(now.get("progress") or 0),
+            "progress_total": int(now.get("progress_total") or 0)}
+
+
+# ---- rating criteria (ratings.py, audit 2026-12-31): kept per kind in Tracker's own Settings; graded in an entry's Rate window
+def criteria(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Every criterion with its weight and the kinds it is for (none: every kind), and how many grades each holds."""
+    used = dict(conn.execute("SELECT criterion_uid, count(*) FROM citation_ratings GROUP BY criterion_uid").fetchall())
+    kinds = [{"key": k.key, "name": k.name} for k in media.BUILTIN.values() if k.key != "podcast"]
+    return {"criteria": [{"uid": c["uid"], "name": c["name"], "weight": c["weight"], "kinds": c["kinds"], "graded": used.get(c["uid"], 0)}
+                         for c in db.list_rating_criteria(conn)], "kinds": kinds}
+
+
+def save_criterion(conn: sqlite3.Connection, body: dict[str, Any], uid: str = "") -> dict[str, Any]:
+    """{"name", "weight" (0.1 to 10), "kinds" ([] for every kind)}; what is left out keeps its value. Grades already given move the
+    overall of the entries that hold them (a weight changed)."""
+    unknown = [k for k in body if k not in ("name", "weight", "kinds")]
+    if unknown:
+        raise ValueError(f"A criterion has only name, weight and kinds, not {', '.join(unknown)}")
+    held = next((c for c in db.list_rating_criteria(conn) if c["uid"] == uid), None) if uid else None
+    if uid and held is None:
+        raise KeyError(uid)
+    name = str(body.get("name", held["name"] if held else "") or "").strip()
+    if not name:
+        raise ValueError("A criterion needs a name")
+    if any(c["name"].lower() == name.lower() and c["uid"] != uid for c in db.list_rating_criteria(conn)):
+        raise ValueError(f"There is a criterion called {name} already")
+    kinds = body.get("kinds", held["kinds"] if held else [])
+    if not isinstance(kinds, list) or any(not isinstance(k, str) for k in kinds):
+        raise ValueError("kinds is a list of kind keys")
+    db.save_rating_criterion(conn, name, body.get("weight", held["weight"] if held else 1), kinds, uid)  # moves the overall of its entries
+    return criteria(conn)
+
+
+def remove_criterion(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
+    """Takes a criterion away with its grades (asked from the web only); the entries that held them work their overall out again."""
+    if not any(c["uid"] == uid for c in db.list_rating_criteria(conn)):
+        raise KeyError(uid)
+    db.delete_rating_criterion(conn, uid)  # its entries work their overall out again
+    return criteria(conn)
+
+
+# ---- a show's seasons (seasons.py)
+def _seasons_answer(conn: sqlite3.Connection, uid: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    c = db.get_citation_raw(conn, uid) or {}
+    return {"uid": uid, "seasons": seasons.shown(conn, uid), "status": c.get("status") or "", "progress": int(c.get("progress") or 0),
+            "progress_total": int(c.get("progress_total") or 0), "rating": api_media.rating(conn, uid), **(extra or {})}
+
+
+def add_season(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str, Any]:
+    seasons.save(conn, uid, body)
+    return _seasons_answer(conn, uid)
+
+
+def change_season(conn: sqlite3.Connection, uid: str, season: str, body: dict[str, Any]) -> dict[str, Any]:
+    seasons.save(conn, uid, body, season)
+    return _seasons_answer(conn, uid)
+
+
+def remove_season(conn: sqlite3.Connection, uid: str, season: str) -> dict[str, Any]:
+    gone = seasons.remove(conn, uid, season)
+    return _seasons_answer(conn, uid, {"change": gone["change"]})
+
+
+def join_seasons(conn: sqlite3.Connection, uid: str, others: list[str]) -> dict[str, Any]:
+    got = seasons.join(conn, uid, others)
+    return _seasons_answer(conn, uid, {"joined": got["joined"], "binned": got["binned"], "change": got["change"]})
 
 
 def year(conn: sqlite3.Connection) -> dict[str, Any]:
@@ -266,7 +349,7 @@ def save_settings(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, A
 
 
 # ---- Add (István 2026-12-17): one entry for every kind Curotrack holds, with its one file when the kind keeps files ----
-ADD_KINDS = ("book", "manga", "film", "tv", "anime")
+ADD_KINDS = ("book", "manga", "comic", "film", "tv", "anime")
 # Curotrack's parts (István 2026-12-23), each at /plack/<part>: which part an entry's kind lives in; anything else is Books.
 PART_OF = {"manga": "asiart", "anime": "asiart", "film": "video", "tv": "video", "game": "games"}
 
@@ -524,7 +607,7 @@ def read_file(stream: Any, filename: str) -> dict[str, Any]:
         names = []
     if comic.get("writers"):
         names = [a.strip() for a in comic["writers"].split(" & ") if a.strip()]
-    kind = "manga" if PurePath(filename).suffix.lower() in comic_info.COMICS else "book"
+    kind = ("comic" if comic.get("western") else "manga") if PurePath(filename).suffix.lower() in comic_info.COMICS else "book"
     return {"title": title, "authors": names, "year": str(comic.get("year") or inside.get("year") or "")[:4], "kind": kind}
 
 

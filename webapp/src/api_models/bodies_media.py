@@ -31,13 +31,33 @@ Rating = NumberOrText | None
 
 class MediaMarkBody(Body):
     status: Text = None
-    rating: Rating = Field(None, description="in the library's own scale")
-    criteria: dict[str, Rating] | None = None
+    rating: Rating = Field(None, description="the overall, in the library's own scale or written with its own: 8/10, 85%, 4½★; 0 takes it away")
+    criteria: dict[str, Rating] | None = Field(None, description="criterion name to grade, written as rating is")
+    automatic: bool | None = Field(None, description="true: the overall follows the criteria (or seasons) again instead of the one given by hand")
+    progress: Whole = Field(None, ge=0, description="pages, chapters or episodes done, counted by hand")
+    progress_total: Whole = Field(None, ge=0, description="how many there are")
+
+
+class MediaSeasonBody(Body):
+    """One season of a series or an anime; what is left out keeps its value (a new season gets the next number)."""
+
+    kind: Text = Field(None, description="season (the default) or film: one of the show's films, with its own status and rating")
+    number: Whole = None
+    name: Text = Field(None, description="its own name, such as To the Top; empty reads Season N")
+    episodes: Whole = Field(None, description="how many episodes it has")
+    progress: Whole = Field(None, description="episodes watched")
+    status: Text = None
+    rating: Rating = Field(None, description="in the library's own scale; 0 takes it away")
+    started_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
+    finished_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
+    year: Year = None
+
+
+class MediaJoinBody(Body):
+    uids: Texts = Field(None, description="the entries that become seasons of this show")
 
 
 class MediaTrackingBody(MediaMarkBody):
-    progress: Whole = None
-    progress_total: Whole = None
     season: Whole = None
     started_on: Text = None
     finished_on: Text = None
@@ -235,6 +255,14 @@ class MediaListPrefsBody(Body):
     pinned: Texts = None
     order: Texts = None
     views: dict[str, str] | None = Field(None, description="kind: list, table or grid")
+
+
+class MediaCriterionBody(Body):
+    """A rating criterion: what is left out keeps its value."""
+
+    name: Text = None
+    weight: Number | None = Field(None, description="how heavy it is against the others, 0.1 to 10 (1 is even)")
+    kinds: Texts = Field(None, description="the kinds it is graded for (book, manga, comic, film, tv, anime, game...); [] for every kind")
 
 
 class MediaSettingsBody(Body):

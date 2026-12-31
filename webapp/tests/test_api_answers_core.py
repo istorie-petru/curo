@@ -277,7 +277,7 @@ def test_the_library_on_the_phone(client, conn):
     reading = _get(client, f"{made}/reading")
     assert reading["highlights"][0]["note"] == "mine" and reading["bookmarks"][0]["label"] == "p. 3"
     assert _ask(client, "PATCH", f"{made}/tracking", json={"rating": 4, "criteria": {"Style": 3}}) == {"uid": "full"}
-    assert _get(client, f"{made}/rating")["criteria"] == [{"name": "Style", "value": 3}] and _get(client, "/media/items/bare/rating")["overall"] is None
+    assert [(c["name"], c["value"]) for c in _get(client, f"{made}/rating")["criteria"]] == [("Style", 3)] and _get(client, "/media/items/bare/rating")["overall"] is None
     edition = conn.execute("SELECT uid FROM citation_editions").fetchone()[0]
     for uid, asked in (("full", ""), ("full", edition), ("bare", "")):
         assert _get(client, f"/media/items/{uid}/citation", edition=asked)["chapter_prefix"]
@@ -290,7 +290,7 @@ def test_finding_something_to_add(client, conn, monkeypatch):
     found = [media_metadata._candidate(provider="openlibrary", id="1", type="book", title="Critique", authors=[{"family": "Kant", "given": "Immanuel"}], year="1781"),
              {**media_metadata._candidate(provider="tvmaze", id="2", title="Show", total=12), "genres": ["Drama"]}]
     monkeypatch.setattr(api_discover, "_lists", lambda *a: [("top", "Highest rated", found), ("none", "Empty", [])])
-    monkeypatch.setattr(media_metadata, "search", lambda *a: found)
+    monkeypatch.setattr(media_metadata, "search", lambda *a, **k: found)
     monkeypatch.setattr(media_metadata, "tvmaze_episode_count", lambda _id: 0)
     lists = _get(client, "/media/browse", kind="manga", genre="Drama")
     assert len(lists["sections"]) == 1 and "Drama" in lists["genres"]
@@ -298,7 +298,7 @@ def test_finding_something_to_add(client, conn, monkeypatch):
     assert [i["type"] for i in _get(client, "/media/search", kind="book", q="x")["items"]] == ["book", "book"]
     assert _ask(client, "POST", "/media/items", 201, json={"type": "tv", "title": "Show", "status": "planned", "stars": 4})["uid"]
 
-    def silent(*_a):
+    def silent(*_a, **_k):
         raise media_metadata.LookupError_("no answer")
 
     monkeypatch.setattr(media_metadata, "search", silent)

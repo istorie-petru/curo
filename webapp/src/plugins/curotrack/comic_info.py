@@ -36,7 +36,7 @@ def from_name(filename: str) -> dict[str, str]:
 
 
 def read(data: bytes | BinaryIO) -> dict[str, str]:
-    """series, volume, writers (joined with " & "), year, publisher and language from ComicInfo.xml; {} without one.
+    """series, volume, writers (joined with " & "), year, publisher, language and western (a comic, not manga) from ComicInfo.xml; {} without one.
     A stream is left where it started."""
     stream = io.BytesIO(data) if isinstance(data, bytes) else data
     start = stream.tell()
@@ -67,7 +67,9 @@ def read(data: bytes | BinaryIO) -> dict[str, str]:
     year = text("Year")
     found = {"series": series, "volume": volume if series else "",
              "writers": " & ".join(w.strip() for w in text("Writer").split(",") if w.strip()),
-             "year": year if year.isdigit() and len(year) == 4 else "", "publisher": text("Publisher"), "language": text("LanguageISO")}
+             "year": year if year.isdigit() and len(year) == 4 else "", "publisher": text("Publisher"), "language": text("LanguageISO"),
+             # <Manga>No</Manga> is a western comic (a kind of its own since the audit of 2026-12-31); Yes or nothing stays manga.
+             "western": "yes" if text("Manga").lower() == "no" else ""}
     return {k: v for k, v in found.items() if v}
 
 

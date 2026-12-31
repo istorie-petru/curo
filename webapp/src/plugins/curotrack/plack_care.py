@@ -282,7 +282,7 @@ def _fields(c: dict[str, Any], hit: dict[str, Any], known: list[str]) -> dict[st
             fields["genres"] = genres
     if not (c.get("cover_custom") or c.get("cover_fetched")):
         isbn = str(c.get("isbn") or hit.get("isbn") or "")
-        cover = hit.get("cover_url") or (media_metadata.ol_isbn_cover(isbn) if c["type"] in ("book", "manga") else "")
+        cover = hit.get("cover_url") or (media_metadata.ol_isbn_cover(isbn) if c["type"] in ("book", "manga", "comic") else "")
         if cover:
             fields["cover_url"] = cover
     return fields
@@ -322,7 +322,7 @@ def _ask(conn: sqlite3.Connection):
                 hit = media_metadata.by_anilist_id(known[1], c["type"] if c["type"] in ("manga", "anime") else ("anime" if known[0] == "anime" else c["type"]))
                 if hit:
                     return [{**hit, "by_id": True}]
-            results = media_metadata.search(c["type"], q, key, off)
+            results = media_metadata.search(c["type"], q, key, off, comic_key=comic_key)
             if c["type"] == "manga" and comic_key and _judge(c, results)[0] is None:  # a western comic AniList does not know: Comic Vine
                 known = None
                 more = media_metadata.comics(q, comic_key, off)
@@ -330,7 +330,7 @@ def _ask(conn: sqlite3.Connection):
                     return more
             return results
         except Exception as exc:  # unreachable, or an answer the source mangled: no answer
-            source = "anilist" if known else media_metadata.provider_for(c["type"], key, off)
+            source = "anilist" if known else media_metadata.provider_for(c["type"], key, off, comic_key)
             one.why[c["uid"]] = _why(exc, source)
             get_logger(__name__).warning("Library care: looking up %s failed: %s", c["uid"], one.why[c["uid"]])
             return None
@@ -438,7 +438,7 @@ def _cover_candidates(conn: sqlite3.Connection, uid: str, found: str) -> list[st
     c = db.get_citation(conn, uid) or {}
     off = db.sources_off(conn)
     urls = [found]
-    if c.get("type") in ("book", "manga") and c.get("isbn") and "openlibrary" not in off:
+    if c.get("type") in ("book", "manga", "comic") and c.get("isbn") and "openlibrary" not in off:
         urls.append(media_metadata.ol_isbn_cover(c["isbn"]))
     tmdb = str(db.external_ids(c).get("tmdb") or "")
     if c.get("type") == "film" and tmdb and "wikidata" not in off:

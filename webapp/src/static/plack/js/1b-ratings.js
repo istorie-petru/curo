@@ -1,0 +1,115 @@
+
+  // ---- Ratings (audit 2026-12-31): one rating, shown in the scale picked in Settings, given in a Rate window ----
+  // The server keeps one 0 to 100 value per entry and works it out from the criteria graded (or a show's seasons) unless it was
+  // given by hand; the scale only changes how it is shown and picked. The window opens from the rating on an entry's page
+  // (István picked it 10:13). Any rating can be typed as people write it ("8/10", "85%", "4½★"); the server reads it.
+  const FACES = { 1: ["face-slightly-frowning", "Sad"], 2: ["face-neutral", "So-so"], 3: ["face-slightly-smiling", "Happy"] };
+  const moodOf = (v) => FACES[Math.max(1, Math.min(3, Math.round(v)))];
+  // A rating as an element: stars, a face, or a number with its top.
+  function ratingMark(v, scale) {
+    const { top } = scale || lib.scale;
+    if (v == null || v === "" || !Number(v)) return h("span", { class: "plk-rating-mark is-empty" }, t("Not rated"));
+    if (top === 3) { const [name, word] = moodOf(v); return h("span", { class: "plk-rating-mark is-face", title: t(word) }, icon(name, ""), h("span", { class: "sr-only" }, t(word))); }
+    if (top === 5) return h("span", { class: "plk-rating-mark is-stars", title: t("%(n)s of 5", { n: number(v) }) }, "★".repeat(Math.floor(v)) + (v % 1 ? "½" : ""));
+    return h("span", { class: "plk-rating-mark" }, number(v), h("small", {}, " / " + top));
+  }
+  // The Rate window (István 2026-12-31, after a first look: "like the view-edit modal"): the kit's view window, one row per rating,
+  // each picked from a dropdown in the scale (10.0 and 100 points are typed, and any row takes "8/10" or "85%" typed the same).
+  // Rows: the rating, how it is worked out, then each criterion of the entry's kind. ⋯ holds Back to automatic and Add a criterion.
+  function rateWindow(item, rating, after) {
+    const s = rating.scale;
+    const typed = s.top > 10 || s.step < 0.5;
+    const shown = (v) => (v == null || v === "" || !Number(v) ? "" : s.top === 3 ? t(moodOf(v)[1]) : s.top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + s.top);
+    const editor = typed ? { edit: "text" } : { edit: "choice", choices: ratingChoices(s).map(([v, label]) => [v ? v : "", v ? label : t("Not rated")]) };
+    // One word (István 11:07, "more simple"): Automatic while the criteria or the seasons work it out, By hand once it is given;
+    // picking Automatic again brings their result back.
+    const mode = () => (rating.by_hand ? "hand" : "auto");
+    const repaint = () => {
+      rows.set("overall", rating.overall ?? "");
+      if (rows.row("from")) rows.set("from", mode());
+      rating.criteria.forEach((c) => { if (rows.row("c:" + c.uid)) rows.set("c:" + c.uid, c.value ?? ""); });
+      paintMenu();
+    };
+    const save = async (change, read) => {
+      const got = await track(item, change).catch((e) => { throw new Error((e && e.message) || t("That did not work. Please try again.")); });
+      if (got && got.rating) Object.assign(rating, got.rating);
+      after(rating);
+      setTimeout(repaint, 0);
+      return read();
+    };
+    const value = (v) => (v === "" || v == null ? 0 : v);
+    const rows = cd("inspector").make();
+    rows.add({ key: "overall", label: t("Rating"), value: rating.overall ?? "", empty: t("Rate"), ...editor, show: shown,
+      save: (v) => save({ rating: value(v) }, () => rating.overall ?? "") });
+    if (rating.source || rating.automatic != null) rows.add({ key: "from", label: t("How"), value: mode(), edit: "choice", choices: [["auto", t("Automatic")], ["hand", t("By hand")]],
+      show: (v) => (v === "hand" ? t("By hand") : t("Automatic")),
+      save: (v) => (v === "auto" && rating.by_hand ? save({ automatic: true }, mode) : Promise.resolve(mode())) });
+    rating.criteria.forEach((c) => rows.add({ key: "c:" + c.uid, label: c.weight !== 1 ? c.name + " ×" + number(c.weight) : c.name, value: c.value ?? "", empty: t("Rate"), ...editor, show: shown,
+      save: (v) => save({ criteria: { [c.name]: value(v) } }, () => (rating.criteria.find((x) => x.uid === c.uid) || {}).value ?? "") }));
+    const reopen = async () => {
+      const got = await call("mediaItem", { uid: item.uid });
+      Object.assign(rating, got.rating);
+      if (w && w.close) w.close();
+      rateWindow(item, rating, after);
+    };
+    const menu = () => [
+      { label: rating.criteria.length ? t("Add a criterion") : t("Grade by criteria, such as Story or Art"), icon: "plus", onSelect: async () => {
+        const held = await call("mediaCriteria");
+        criterionWindow(null, held, () => {}, [item.type], reopen);
+      } },
+      { label: t("Criteria for %(k)s in Settings", { k: kindName(typeOf(item.type)) }), icon: "sliders-horizontal", onSelect: () => { if (w && w.close) w.close(); location.hash = "#/settings"; } },
+    ];
+    let w = null;
+    const entries = menu();  // the window reads its ⋯ entries when it is opened, so they change in place
+    const paintMenu = () => entries.splice(0, entries.length, ...menu());
+    w = cd.window({ title: item.title, kind: "view", className: "plk-rate-window", cancel: false, body: [rows], menu: entries });
+    return w;
+  }
+
+  // ---- Rating criteria in Tracker's Settings: each for the kinds it is graded for, with how heavy it is ----
+  const WEIGHTS = [[0.5, "Half as heavy"], [1, "Even"], [2, "Twice as heavy"], [3, "Three times as heavy"]];
+  const weightWord = (w) => t((WEIGHTS.find(([x]) => x === w) || [w, "×" + number(w)])[1]);
+  function criteriaWindow(done) {
+    const list = h("div", { class: "plk-criteria" });
+    let held = null;
+    const kindsText = (c) => (c.kinds.length ? c.kinds.map((k) => t((held.kinds.find((x) => x.key === k) || { name: k }).name)).join(", ") : t("Every kind"));
+    const paint = () => {
+      list.replaceChildren(...(held.criteria.length ? held.criteria.map((c) => h("button", { type: "button", class: "plk-criterion-row", onclick: () => criterionWindow(c, held, reload) },
+        h("span", { class: "plk-criterion-name" }, c.name),
+        h("span", { class: "plk-card-sub" }, [kindsText(c), c.weight !== 1 ? weightWord(c.weight) : "", c.graded ? tn("%(num)s graded", "%(num)s graded", c.graded) : ""].filter(Boolean).join(" · ")),
+        icon("chevron-right"))) : [h("p", { class: "plk-note" }, t("No criteria yet. A criterion, such as Story or Art, is graded on its own; the rating is worked out from the grades."))]),
+        h("button", { type: "button", class: "btn plk-criterion-add", onclick: () => criterionWindow(null, held, reload) }, icon("plus"), t("Add a criterion")));
+    };
+    const reload = async (got) => { held = got || await call("mediaCriteria"); paint(); if (done) done(held); };
+    reload().catch(() => list.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))));
+    cd.window({ title: t("Rating criteria"), kind: "view", className: "plk-criteria-window", cancel: false, body: [h("p", { class: "plk-note" }, t("Graded in an entry's Rate window, from its rating. The rating is their weighted mean, unless you give it by hand.")), list] });
+  }
+  function criterionWindow(c, held, after, kinds, closed) {
+    let uid = c ? c.uid : "";
+    const now = c ? { ...c } : { name: "", weight: 1, kinds: kinds || [] };
+    const save = async (field, value) => {
+      const body = { [field]: value };
+      if (!uid && field !== "name") throw new Error(t("Give it a name first"));
+      const got = uid ? await call("mediaChangeCriterion", { uid }, body) : await call("mediaAddCriterion", undefined, { ...body, kinds: now.kinds, weight: now.weight });
+      if (!uid) uid = (got.criteria.find((x) => x.name.toLowerCase() === String(value).toLowerCase()) || {}).uid || "";
+      Object.assign(now, got.criteria.find((x) => x.uid === uid) || {});
+      after(got);
+      return now[field];
+    };
+    const rows = cd("inspector").make();
+    rows.add({ key: "name", label: t("Name"), value: now.name, empty: t("Story, Art, Characters…"), edit: "text", save: (v) => save("name", v) });
+    rows.add({ key: "weight", label: t("Weight"), value: now.weight, edit: "choice", choices: WEIGHTS.map(([x, word]) => [x, t(word)]), show: (v) => weightWord(Number(v)),
+      save: (v) => save("weight", Number(v)) });
+    rows.add({ key: "kinds", label: t("Graded for"), value: now.kinds, empty: t("Every kind"), edit: "choices", max: held.kinds.length,
+      choices: held.kinds.map((k) => [k.key, t(k.name)]), show: (v) => (v && v.length ? v.map((k) => t((held.kinds.find((x) => x.key === k) || { name: k }).name)).join(", ") : t("Every kind")),
+      save: (v) => save("kinds", v || []) });
+    const w = cd.window({ title: c ? c.name : t("New criterion"), kind: "view", className: "plk-criterion-window", cancel: false, body: [rows],
+      onClose: closed ? () => { if (uid) closed(); } : undefined,
+      menu: [{ label: t("Remove this criterion"), icon: "trash-2", danger: true, onSelect: async () => {
+        if (!uid) { if (w && w.close) w.close(); return; }
+        const graded = now.graded ? tn("Its grades on %(num)s entry go too.", "Its grades on %(num)s entries go too.", now.graded) : "";
+        if (!(await cd.confirm([t("Remove %(s)s?", { s: now.name }), graded].filter(Boolean).join(" "), { confirmLabel: t("Remove"), danger: true }))) return;
+        try { after(await call("mediaRemoveCriterion", { uid })); if (w && w.close) w.close(); } catch (e) { failed(); }
+      } }] });
+    if (!c) setTimeout(() => { const v = w && w.querySelector && w.querySelector('[data-key="name"] .vf-v, cd-row'); if (v && v.click) v.click(); }, 50);
+  }

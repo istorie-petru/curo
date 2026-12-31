@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import BackgroundTasks, Depends, File, Form, HTTPException, Request, Response, UploadFile
 
 from ... import api_contract, api_discover, db, modules, stable_ids
-from . import plack_care, plack_collections, plack_people, plack_web, video
+from . import plack_care, plack_collections, plack_people, plack_web, seasons, video
 from ...api_answers import etagged
 from ...api_auth import require
 from ...api_contract import takes
@@ -90,6 +90,38 @@ def delete(uid: str, conn=Depends(_ready), token=Write):
 def mark(uid: str, body: takes(bodies_media.MediaMarkBody), conn=Depends(_ready), token=Write):
     """{"status"}, {"rating"} or {"criteria": {name: value}}, in the library's own scale; answers the rating as it is now."""
     return _run(plack_web.track, conn, uid, body)
+
+
+# ---- a series' or an anime's seasons (2026-12-31)
+@router.post("/items/{uid}/seasons", status_code=201, response_model=m.MediaSeasons, operation_id="mediaAddSeason")
+def add_season(uid: str, body: takes(bodies_media.MediaSeasonBody), conn=Depends(_ready), token=Write):
+    """Adds a season (the next number unless one is given); answers the seasons and the show's line as they made it."""
+    return _run(plack_web.add_season, conn, uid, body)
+
+
+@router.patch("/items/{uid}/seasons/{season}", response_model=m.MediaSeasons, operation_id="mediaChangeSeason")
+def change_season(uid: str, season: str, body: takes(bodies_media.MediaSeasonBody), conn=Depends(_ready), token=Write):
+    """Status, episodes watched of how many, rating, dates or name of one season; a status brings its dates, as an entry's does."""
+    return _run(plack_web.change_season, conn, uid, season, body)
+
+
+@router.delete("/items/{uid}/seasons/{season}", response_model=m.MediaSeasons, operation_id="mediaRemoveSeason")
+def remove_season(uid: str, season: str, conn=Depends(_ready), token=Write):
+    return _run(plack_web.remove_season, conn, uid, season)
+
+
+@router.post("/items/{uid}/join", response_model=m.MediaJoined, operation_id="mediaJoinSeasons")
+def join_seasons(uid: str, body: takes(bodies_media.MediaJoinBody), conn=Depends(_ready), token=Write):
+    """Makes the entries `uids` seasons of this show, oldest first; they are then merged into it as doubles are (files to the Bin)."""
+    return _run(plack_web.join_seasons, conn, uid, _uids(body))
+
+
+@router.get("/seasons/joinable", response_model=m.MediaSeasonGroups, operation_id="mediaJoinableSeasons")
+def joinable_seasons(conn=Depends(_ready), token=Read):
+    """Entries that look like seasons of one show (AniList keeps each season apart), one group per show; skipped ones left out."""
+    from . import seasons_links
+
+    return {"groups": _run(seasons.suggestions, conn), "checking": seasons_links.ask_soon(conn)}
 
 
 @router.put("/items/{uid}/cover", response_model=m.MediaEntry, operation_id="mediaSetCover")
@@ -374,6 +406,29 @@ def incoming(file: UploadFile = File(...), part: bool = False, conn=Depends(_rea
 @router.delete("/incoming/{waiting}", response_model=m.MediaIncomingDropped, operation_id="mediaIncomingDrop")
 def incoming_drop(waiting: str, conn=Depends(_ready), token=Write):
     return _run(plack_web.drop_waiting, conn, waiting)
+
+
+# ---- rating criteria (audit 2026-12-31)
+@router.get("/criteria", response_model=m.MediaCriteria, operation_id="mediaCriteria")
+def criteria(conn=Depends(_ready), token=Read):
+    return plack_web.criteria(conn)
+
+
+@router.post("/criteria", status_code=201, response_model=m.MediaCriteria, operation_id="mediaAddCriterion")
+def add_criterion(body: takes(bodies_media.MediaCriterionBody), conn=Depends(_ready), token=Write):
+    return _run(plack_web.save_criterion, conn, body)
+
+
+@router.patch("/criteria/{uid}", response_model=m.MediaCriteria, operation_id="mediaChangeCriterion")
+def change_criterion(uid: str, body: takes(bodies_media.MediaCriterionBody), conn=Depends(_ready), token=Write):
+    """A weight changed moves the overall of the entries graded by it."""
+    return _run(plack_web.save_criterion, conn, body, uid)
+
+
+@router.delete("/criteria/{uid}", response_model=m.MediaCriteria, operation_id="mediaRemoveCriterion")
+def remove_criterion(uid: str, conn=Depends(_ready), token=Write):
+    """Takes the criterion away with its grades; their entries work their overall out again."""
+    return _run(plack_web.remove_criterion, conn, uid)
 
 
 # ---- Curotrack's own settings

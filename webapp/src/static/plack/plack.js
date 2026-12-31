@@ -22,8 +22,8 @@
   // only tracked, in Curotrack (Curogame went, István 2026-12-27, D35).
   // `kinds` are what a part holds, `find` what Search asks the sources for. The body's data-parts names the parts that are switched on.
   const PARTS = {
-    track: { kinds: ["book", "comic", "manga", "article", "anime", "film", "tv", "game", "podcast"], find: ["book", "manga", "anime", "tv", "film", "game"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") },
-    read: { kinds: ["book", "comic", "manga"], find: ["book", "manga"], headings: { current: t("Reading"), planned: t("To read") }, plan: t("Plan to read"), going: t("Reading now"), none: t("No books yet"), drop: t("Books, comics and manga"),
+    track: { kinds: ["book", "comic", "manga", "article", "anime", "film", "tv", "game", "podcast"], find: ["book", "manga", "comic", "anime", "tv", "film", "game"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") },
+    read: { kinds: ["book", "comic", "manga"], find: ["book", "manga", "comic"], headings: { current: t("Reading"), planned: t("To read") }, plan: t("Plan to read"), going: t("Reading now"), none: t("No books yet"), drop: t("Books, comics and manga"),
       add: { title: t("Add a book"), label: t("Drop books, comics or manga here, or choose them"), done: t("Added to Library") } },
     finn: { kinds: ["anime", "film", "tv"], find: ["anime", "film", "tv"], headings: { current: t("Watching"), planned: t("To watch") }, plan: t("Plan to watch"), going: t("Watching now"), none: t("No anime, films or series yet"), drop: t("Films and episodes"),
       add: { title: t("Add a film or series"), label: t("Drop films or episodes here, or choose them"), done: t("Added to Movies") } },
@@ -44,7 +44,7 @@
   // Curotrack's built-in collections, one per kind (István 2026-12-26, "like AniList"): made from the kind, not stored; the
   // server keeps which are hidden, shown while empty, their order and each one's view (lib.lists).
   const LIST_ICON = { book: "book", manga: "book-open", comic: "book-image", article: "file-text", anime: "clapperboard", tv: "tv", film: "film", game: "gamepad-2", podcast: "mic" };
-  const FIND_KINDS = [["book", "Books"], ["manga", "Manga"], ["anime", "Anime"], ["tv", "Series"], ["film", "Films"], ["game", "Games"]].filter(([k]) => PART.find.includes(k));
+  const FIND_KINDS = [["book", "Books"], ["manga", "Manga"], ["comic", "Comics"], ["anime", "Anime"], ["tv", "Series"], ["film", "Films"], ["game", "Games"]].filter(([k]) => PART.find.includes(k));
   const ORDERS = [["recent", "Last opened"], ["added", "Newest added"], ["title", "Title"], ["author", "Author"], ["year", "Year"], ["rating", "Rating"], ["started", "Started"], ["finished", "Finished"]];
   // Tracking and Library show as a list, a table or a grid, picked in the header's View, sort and filter panel (István 2026-12-17).
   const LAYOUTS = [["list", "List"], ["table", "Table"], ["grid", "Grid"]];
@@ -102,6 +102,7 @@
   const stars = (v) => {
     if (v == null || v === "") return "";
     const { top } = lib.scale;
+    if (top === 3) return t(FACES[Math.max(1, Math.min(3, Math.round(v)))][1]);  // 3 faces (2026-12-31): their words where only text fits
     return top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") : number(v) + " / " + top;
   };
   const rated = (item) => (item.score == null ? null : (item.score * lib.scale.top) / 100);
@@ -191,7 +192,17 @@
     const s = item.screen;
     if (s && s.count > 1) return { value: s.watched / s.count, text: t("%(a)s of %(b)s watched", { a: s.watched, b: s.count }) };
     if (s && s.count === 1 && s.next && s.next.position > 0) return { value: s.next.duration ? s.next.position / s.next.duration : 0, text: t("Stopped at %(m)s", { m: clockTime(s.next.position) }) };
+    // Counted by hand or brought by an import (audit 2026-12-31): pages, chapters or episodes done of how many.
+    if (item.progress > 0 && !item.season_now && item.status !== "finished") return { value: item.progress_total ? item.progress / item.progress_total : 0, text: countText(item) };
     return null;
+  }
+  // "40 of 121 episodes", "22 chapters", by what the kind counts.
+  const UNIT_WORDS = { pages: ["%(num)s page", "%(num)s pages"], chapters: ["%(num)s chapter", "%(num)s chapters"], episodes: ["%(num)s episode", "%(num)s episodes"],
+    hours: ["%(num)s hour", "%(num)s hours"], volumes: ["%(num)s volume", "%(num)s volumes"], issues: ["%(num)s issue", "%(num)s issues"] };
+  function countText(item, done, total) {
+    const d = done ?? item.progress ?? 0, all = total ?? item.progress_total ?? 0;
+    const words = UNIT_WORDS[item.unit] || UNIT_WORDS.pages;
+    return all ? t("%(n)s of %(m)s", { n: d, m: tn(words[0], words[1], all) }) : tn(words[0], words[1], d);
   }
   function bar(value) {
     const fill = h("i");
@@ -201,6 +212,8 @@
   function sub(item) {
     const p = progress(item);
     if (p) return p.text;
+    const s = item.season_now;  // a show tracked by season: the season it is on (2026-12-31)
+    if (s) return [s.label, s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : ""].filter(Boolean).join(" · ");
     return [kindName(item.type), item.year].filter(Boolean).join(" · ");
   }
   function card(item, opts) {
@@ -218,7 +231,7 @@
       onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); addFound(found, kind, "planned"); } } }, icon("plus"));
     const art = h("span", { class: "plk-card-art" }, foundCover(found), owned && owned.status ? h("span", { class: "plk-pill" }, word(owned, owned.status)) : owned ? h("span", { class: "plk-pill" }, t("In your library")) : null, add);
     return h("button", { type: "button", class: "plk-card", onclick: () => (owned ? openItem(owned.uid) : openFound(found, kind)) },
-      art, h("span", { class: "plk-card-title" }, found.title), h("span", { class: "plk-card-sub" }, [found.year, found.total ? (kind === "manga" ? t("%(n)s ch.", { n: found.total }) : kind === "book" ? "" : t("%(n)s ep.", { n: found.total })) : ""].filter(Boolean).join(" · ")));
+      art, h("span", { class: "plk-card-title" }, found.title), h("span", { class: "plk-card-sub" }, [found.year, found.total ? (kind === "manga" ? t("%(n)s ch.", { n: found.total }) : kind === "comic" ? tn("%(num)s issue", "%(num)s issues", found.total) : kind === "book" ? "" : t("%(n)s ep.", { n: found.total })) : ""].filter(Boolean).join(" · ")));
   }
   const grid = (items, make) => h("div", { class: "plk-grid" }, items.map(make));
   const shelf = (title, items, more) => (items.length ? h("section", { class: "plk-shelf" },
@@ -345,7 +358,6 @@
   const done = (i) => (i.readable && i.read_fraction >= 0.995) || (i.status === "finished" && !(i.readable && i.read_fraction > 0 && i.read_fraction < 0.995));
   // Curotrack's Home (István 2026-12-26, "take some notes from AniList"): each block once, hidden without data. Figures, what is
   // in progress, the genres, what happened lately, the favourites. Only what the server holds: no made-up counts.
-  const MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
   const TONES = ["blue", "green", "orange", "purple", "red", "teal"];
   const STARTED = { read: "Started reading %(t)s", watch: "Started watching %(t)s", play: "Started playing %(t)s", listen: "Started listening to %(t)s" };
   const FINISHED = { read: "Finished reading %(t)s", watch: "Finished watching %(t)s", play: "Finished playing %(t)s", listen: "Finished listening to %(t)s" };
@@ -362,22 +374,31 @@
   const styled = (el, css) => { Object.assign(el.style, css); return el; };
   function trackHome(items) {
     const parts = [];
-    // 1. A card per kind: how many, how many finished, the mean score; time read for books and episodes watched where the
-    //    server knows them; a thin bar to the next round number.
+    // 1. A card per kind: how many, how many finished, the mean score; time read for books and episodes watched or chapters read
+    //    by hand. A show tracked by season counts each season and film as one, as before they were joined, so a join changes
+    //    no figure (audit 2026-12-31). The bar under them is what is finished and in progress of all, never a goal.
     const kinds = shownLists().filter((k) => kindCount(k));
     if (kinds.length) {
       const band = h("section", { class: "plk-stats", "aria-label": t("Figures") }, kinds.map((k) => {
-        const mine = items.filter((i) => typeOf(i.type) === k), rated = mine.filter((i) => i.score != null);
-        const mean = rated.length ? rated.reduce((n, i) => n + (i.score * lib.scale.top) / 100, 0) / rated.length : null;
-        const next = MILESTONES.find((m) => m > mine.length) || mine.length;
-        const figs = [[String(mine.length), t("Total")], [String(mine.filter((i) => i.status === "finished").length), t("Finished")]];
+        const mine = items.filter((i) => typeOf(i.type) === k);
+        const units = mine.flatMap((i) => (i.seasons && i.seasons.length ? i.seasons : [i]));
+        const rated = units.filter((u) => u.score != null);
+        const mean = rated.length ? rated.reduce((n, u) => n + (u.score * lib.scale.top) / 100, 0) / rated.length : null;
+        const finished = units.filter((u) => u.status === "finished").length, going = units.filter((u) => u.status === "current").length;
+        const figs = [[String(units.length), t("Total")], [String(finished), t("Finished")]];
         if (mean != null) figs.push([number(mean), t("Mean score")]);
-        const eps = mine.reduce((n, i) => n + ((i.screen && i.screen.watched) || 0), 0);
-        if (SCREEN.has(k) && eps) figs.push([String(eps), t("Episodes watched")]);
+        const counted = mine.reduce((n, i) => n + Math.max((i.screen && i.screen.watched) || 0, i.progress || 0), 0);
+        const unit = (mine.find((i) => i.unit && i.unit !== "none") || {}).unit;
+        const COUNTED = { episodes: t("Episodes watched"), chapters: t("Chapters read"), volumes: t("Volumes read"), issues: t("Issues read"), hours: t("Hours played") };
+        if (counted && COUNTED[unit]) figs.push([String(counted), COUNTED[unit]]);
+        const share = (n) => (units.length ? (n / units.length) * 100 : 0) + "%";
+        const bar = h("span", { class: "plk-stat-bar", role: "img", "aria-label": t("%(a)s finished, %(b)s in progress, of %(n)s", { a: finished, b: going, n: units.length }),
+          title: t("%(a)s finished, %(b)s in progress, of %(n)s", { a: finished, b: going, n: units.length }) },
+          styled(h("span", { class: "is-done" }), { width: share(finished) }), styled(h("span", { class: "is-going" }), { width: share(going) }));
         const card = h("a", { class: "plk-stat", href: "#/list/" + k },
           h("span", { class: "plk-stat-head" }, icon(LIST_ICON[k]), h("span", {}, kindName(k))),
           h("span", { class: "plk-stat-figs" }, figs.map(([v, l]) => h("span", { class: "plk-stat-fig" }, h("strong", {}, v), h("small", {}, l)))),
-          h("span", { class: "plk-stat-bar", title: t("%(n)s of %(m)s", { n: mine.length, m: next }) }, styled(h("span"), { width: Math.round((mine.length / next) * 100) + "%" })));
+          bar);
         if (k === "book") call("mediaStats", { range: "all" }).then((st) => {
           if (st.seconds >= 3600) card.querySelector(".plk-stat-figs").append(h("span", { class: "plk-stat-fig" }, h("strong", {}, String(Math.round(st.seconds / 3600))), h("small", {}, t("Hours read"))));
         }).catch(() => {});
@@ -410,8 +431,12 @@
     const events = [];
     items.forEach((i) => {
       if (i.added_at) events.push([i.added_at, i, t("Added %(t)s", { t: i.title })]);
-      if (i.started_on) events.push([i.started_on, i, t(STARTED[i.verb] || STARTED.read, { t: i.title })]);
-      if (i.finished_on) events.push([i.finished_on, i, t(FINISHED[i.verb] || FINISHED.read, { t: i.title })]);
+      // A show tracked by season: each season's and film's own start and finish (audit 2026-12-31), not the show's span.
+      const dated = i.seasons && i.seasons.length ? i.seasons.map((x) => ({ ...x, name: i.title + " · " + x.label })) : [{ ...i, name: i.title }];
+      dated.forEach((x) => {
+        if (x.started_on) events.push([x.started_on, i, t(STARTED[i.verb] || STARTED.read, { t: x.name })]);
+        if (x.finished_on) events.push([x.finished_on, i, t(FINISHED[i.verb] || FINISHED.read, { t: x.name })]);
+      });
     });
     events.sort((x, y) => String(y[0]).localeCompare(String(x[0])));
     if (events.length) {
@@ -611,9 +636,9 @@
   // "Add without a file" tracks a work that has none. ----
   // This part's kinds first (an entry of another kind is added there and its page opens).
   // The kinds Add makes: a player's own only (Curoread books and comics, Curofinn films, series and anime); Curotrack all of them.
-  const ADD_ALL = [["book", "Book"], ["manga", "Comic"], ["film", "Film"], ["tv", "Series"], ["anime", "Anime"]];
+  const ADD_ALL = [["book", "Book"], ["manga", "Manga"], ["comic", "Comic"], ["film", "Film"], ["tv", "Series"], ["anime", "Anime"]];
   const ADD_KINDS = PART.add && ADD_ALL.some(([k]) => PART.kinds.includes(k)) ? ADD_ALL.filter(([k]) => PART.kinds.includes(k)) : ADD_ALL.sort((a, b) => Number(!PART.kinds.includes(a[0])) - Number(!PART.kinds.includes(b[0])));
-  const BOOK_KINDS = new Set(["book", "manga"]);
+  const BOOK_KINDS = new Set(["book", "manga", "comic"]);
   const personName = (a) => (typeof a === "string" ? a : [a.given, a.family].filter(Boolean).join(" "));
   const SOURCE_KEEP = ["provider", "id", "cover_url", "summary", "publisher", "isbn", "total", "url", "subtitle"];
   // One manga from a folder (István 2026-12-17): its chapter files, details.json and cover share one page and become one
@@ -1271,6 +1296,121 @@
       grid(items, (i) => card(i, { sub: (x) => (progress(x) ? progress(x).text : x.volume ? t("Volume %(n)s", { n: x.volume }) : x.year) }))];
   }
 
+  // ---- Ratings (audit 2026-12-31): one rating, shown in the scale picked in Settings, given in a Rate window ----
+  // The server keeps one 0 to 100 value per entry and works it out from the criteria graded (or a show's seasons) unless it was
+  // given by hand; the scale only changes how it is shown and picked. The window opens from the rating on an entry's page
+  // (István picked it 10:13). Any rating can be typed as people write it ("8/10", "85%", "4½★"); the server reads it.
+  const FACES = { 1: ["face-slightly-frowning", "Sad"], 2: ["face-neutral", "So-so"], 3: ["face-slightly-smiling", "Happy"] };
+  const moodOf = (v) => FACES[Math.max(1, Math.min(3, Math.round(v)))];
+  // A rating as an element: stars, a face, or a number with its top.
+  function ratingMark(v, scale) {
+    const { top } = scale || lib.scale;
+    if (v == null || v === "" || !Number(v)) return h("span", { class: "plk-rating-mark is-empty" }, t("Not rated"));
+    if (top === 3) { const [name, word] = moodOf(v); return h("span", { class: "plk-rating-mark is-face", title: t(word) }, icon(name, ""), h("span", { class: "sr-only" }, t(word))); }
+    if (top === 5) return h("span", { class: "plk-rating-mark is-stars", title: t("%(n)s of 5", { n: number(v) }) }, "★".repeat(Math.floor(v)) + (v % 1 ? "½" : ""));
+    return h("span", { class: "plk-rating-mark" }, number(v), h("small", {}, " / " + top));
+  }
+  // The Rate window (István 2026-12-31, after a first look: "like the view-edit modal"): the kit's view window, one row per rating,
+  // each picked from a dropdown in the scale (10.0 and 100 points are typed, and any row takes "8/10" or "85%" typed the same).
+  // Rows: the rating, how it is worked out, then each criterion of the entry's kind. ⋯ holds Back to automatic and Add a criterion.
+  function rateWindow(item, rating, after) {
+    const s = rating.scale;
+    const typed = s.top > 10 || s.step < 0.5;
+    const shown = (v) => (v == null || v === "" || !Number(v) ? "" : s.top === 3 ? t(moodOf(v)[1]) : s.top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + s.top);
+    const editor = typed ? { edit: "text" } : { edit: "choice", choices: ratingChoices(s).map(([v, label]) => [v ? v : "", v ? label : t("Not rated")]) };
+    // One word (István 11:07, "more simple"): Automatic while the criteria or the seasons work it out, By hand once it is given;
+    // picking Automatic again brings their result back.
+    const mode = () => (rating.by_hand ? "hand" : "auto");
+    const repaint = () => {
+      rows.set("overall", rating.overall ?? "");
+      if (rows.row("from")) rows.set("from", mode());
+      rating.criteria.forEach((c) => { if (rows.row("c:" + c.uid)) rows.set("c:" + c.uid, c.value ?? ""); });
+      paintMenu();
+    };
+    const save = async (change, read) => {
+      const got = await track(item, change).catch((e) => { throw new Error((e && e.message) || t("That did not work. Please try again.")); });
+      if (got && got.rating) Object.assign(rating, got.rating);
+      after(rating);
+      setTimeout(repaint, 0);
+      return read();
+    };
+    const value = (v) => (v === "" || v == null ? 0 : v);
+    const rows = cd("inspector").make();
+    rows.add({ key: "overall", label: t("Rating"), value: rating.overall ?? "", empty: t("Rate"), ...editor, show: shown,
+      save: (v) => save({ rating: value(v) }, () => rating.overall ?? "") });
+    if (rating.source || rating.automatic != null) rows.add({ key: "from", label: t("How"), value: mode(), edit: "choice", choices: [["auto", t("Automatic")], ["hand", t("By hand")]],
+      show: (v) => (v === "hand" ? t("By hand") : t("Automatic")),
+      save: (v) => (v === "auto" && rating.by_hand ? save({ automatic: true }, mode) : Promise.resolve(mode())) });
+    rating.criteria.forEach((c) => rows.add({ key: "c:" + c.uid, label: c.weight !== 1 ? c.name + " ×" + number(c.weight) : c.name, value: c.value ?? "", empty: t("Rate"), ...editor, show: shown,
+      save: (v) => save({ criteria: { [c.name]: value(v) } }, () => (rating.criteria.find((x) => x.uid === c.uid) || {}).value ?? "") }));
+    const reopen = async () => {
+      const got = await call("mediaItem", { uid: item.uid });
+      Object.assign(rating, got.rating);
+      if (w && w.close) w.close();
+      rateWindow(item, rating, after);
+    };
+    const menu = () => [
+      { label: rating.criteria.length ? t("Add a criterion") : t("Grade by criteria, such as Story or Art"), icon: "plus", onSelect: async () => {
+        const held = await call("mediaCriteria");
+        criterionWindow(null, held, () => {}, [item.type], reopen);
+      } },
+      { label: t("Criteria for %(k)s in Settings", { k: kindName(typeOf(item.type)) }), icon: "sliders-horizontal", onSelect: () => { if (w && w.close) w.close(); location.hash = "#/settings"; } },
+    ];
+    let w = null;
+    const entries = menu();  // the window reads its ⋯ entries when it is opened, so they change in place
+    const paintMenu = () => entries.splice(0, entries.length, ...menu());
+    w = cd.window({ title: item.title, kind: "view", className: "plk-rate-window", cancel: false, body: [rows], menu: entries });
+    return w;
+  }
+
+  // ---- Rating criteria in Tracker's Settings: each for the kinds it is graded for, with how heavy it is ----
+  const WEIGHTS = [[0.5, "Half as heavy"], [1, "Even"], [2, "Twice as heavy"], [3, "Three times as heavy"]];
+  const weightWord = (w) => t((WEIGHTS.find(([x]) => x === w) || [w, "×" + number(w)])[1]);
+  function criteriaWindow(done) {
+    const list = h("div", { class: "plk-criteria" });
+    let held = null;
+    const kindsText = (c) => (c.kinds.length ? c.kinds.map((k) => t((held.kinds.find((x) => x.key === k) || { name: k }).name)).join(", ") : t("Every kind"));
+    const paint = () => {
+      list.replaceChildren(...(held.criteria.length ? held.criteria.map((c) => h("button", { type: "button", class: "plk-criterion-row", onclick: () => criterionWindow(c, held, reload) },
+        h("span", { class: "plk-criterion-name" }, c.name),
+        h("span", { class: "plk-card-sub" }, [kindsText(c), c.weight !== 1 ? weightWord(c.weight) : "", c.graded ? tn("%(num)s graded", "%(num)s graded", c.graded) : ""].filter(Boolean).join(" · ")),
+        icon("chevron-right"))) : [h("p", { class: "plk-note" }, t("No criteria yet. A criterion, such as Story or Art, is graded on its own; the rating is worked out from the grades."))]),
+        h("button", { type: "button", class: "btn plk-criterion-add", onclick: () => criterionWindow(null, held, reload) }, icon("plus"), t("Add a criterion")));
+    };
+    const reload = async (got) => { held = got || await call("mediaCriteria"); paint(); if (done) done(held); };
+    reload().catch(() => list.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))));
+    cd.window({ title: t("Rating criteria"), kind: "view", className: "plk-criteria-window", cancel: false, body: [h("p", { class: "plk-note" }, t("Graded in an entry's Rate window, from its rating. The rating is their weighted mean, unless you give it by hand.")), list] });
+  }
+  function criterionWindow(c, held, after, kinds, closed) {
+    let uid = c ? c.uid : "";
+    const now = c ? { ...c } : { name: "", weight: 1, kinds: kinds || [] };
+    const save = async (field, value) => {
+      const body = { [field]: value };
+      if (!uid && field !== "name") throw new Error(t("Give it a name first"));
+      const got = uid ? await call("mediaChangeCriterion", { uid }, body) : await call("mediaAddCriterion", undefined, { ...body, kinds: now.kinds, weight: now.weight });
+      if (!uid) uid = (got.criteria.find((x) => x.name.toLowerCase() === String(value).toLowerCase()) || {}).uid || "";
+      Object.assign(now, got.criteria.find((x) => x.uid === uid) || {});
+      after(got);
+      return now[field];
+    };
+    const rows = cd("inspector").make();
+    rows.add({ key: "name", label: t("Name"), value: now.name, empty: t("Story, Art, Characters…"), edit: "text", save: (v) => save("name", v) });
+    rows.add({ key: "weight", label: t("Weight"), value: now.weight, edit: "choice", choices: WEIGHTS.map(([x, word]) => [x, t(word)]), show: (v) => weightWord(Number(v)),
+      save: (v) => save("weight", Number(v)) });
+    rows.add({ key: "kinds", label: t("Graded for"), value: now.kinds, empty: t("Every kind"), edit: "choices", max: held.kinds.length,
+      choices: held.kinds.map((k) => [k.key, t(k.name)]), show: (v) => (v && v.length ? v.map((k) => t((held.kinds.find((x) => x.key === k) || { name: k }).name)).join(", ") : t("Every kind")),
+      save: (v) => save("kinds", v || []) });
+    const w = cd.window({ title: c ? c.name : t("New criterion"), kind: "view", className: "plk-criterion-window", cancel: false, body: [rows],
+      onClose: closed ? () => { if (uid) closed(); } : undefined,
+      menu: [{ label: t("Remove this criterion"), icon: "trash-2", danger: true, onSelect: async () => {
+        if (!uid) { if (w && w.close) w.close(); return; }
+        const graded = now.graded ? tn("Its grades on %(num)s entry go too.", "Its grades on %(num)s entries go too.", now.graded) : "";
+        if (!(await cd.confirm([t("Remove %(s)s?", { s: now.name }), graded].filter(Boolean).join(" "), { confirmLabel: t("Remove"), danger: true }))) return;
+        try { after(await call("mediaRemoveCriterion", { uid })); if (w && w.close) w.close(); } catch (e) { failed(); }
+      } }] });
+    if (!c) setTimeout(() => { const v = w && w.querySelector && w.querySelector('[data-key="name"] .vf-v, cd-row'); if (v && v.click) v.click(); }, 50);
+  }
+
   // ---- Authors and Genres: pages of their own, as Sound's Artists and Genres (István 2026-12-17) ----
   const initial = (name) => (name.trim()[0] || "?").toUpperCase();
   // A person is a circle, as an artist is in Curosound (István 2026-12-26): the server keeps no picture of a person, so the circle
@@ -1382,9 +1522,9 @@
   // ---- Library care, as Sound's (István 2026-12-21): Review, Details, Files and History in the header; Review gathers what
   // waits for a yes, the whole-library run writes what is sure by itself (one Undo) and keeps the rest here; static/care/review.js
   // goes through the proposals one at a time.
-  const CARE_TABS = [["Review", [""]], ["Details", ["missing", "authors"]], ["Files", ["duplicates", "files"]], ["History", ["history"]]];
-  const CARE_NAMES = { "": "Review", missing: "Missing details", authors: "Authors", duplicates: "Duplicates", files: "Book files", history: "History" };
-  const CARE_OPS = { missing: "mediaCareMissing", authors: "mediaCareAuthors", duplicates: "mediaCareDuplicates", files: "mediaCareFiles", history: "mediaCareHistory" };
+  const CARE_TABS = [["Review", [""]], ["Details", ["missing", "authors"]], ["Files", ["duplicates", "seasons", "files"]], ["History", ["history"]]];
+  const CARE_NAMES = { "": "Review", missing: "Missing details", authors: "Authors", duplicates: "Duplicates", seasons: "Seasons to join", files: "Book files", history: "History" };
+  const CARE_OPS = { missing: "mediaCareMissing", authors: "mediaCareAuthors", duplicates: "mediaCareDuplicates", seasons: "mediaJoinableSeasons", files: "mediaCareFiles", history: "mediaCareHistory" };
   const careKept = new Map();
   let careJob = null, careFollowing = false, careAskedHere = false;  // careAskedHere: this page started the run it follows
   const careContext = document.querySelector("[data-plk-context]");
@@ -1393,8 +1533,11 @@
   const CARE_STORE = "plk-care:";
   const careCached = (section) => { if (careKept.has(section)) return careKept.get(section); try { const v = JSON.parse(localStorage.getItem(CARE_STORE + section) || "null"); if (v) careKept.set(section, v); return v; } catch (e) { return null; } };
   const careKeep = (section, value) => { careKept.set(section, value); try { localStorage.setItem(CARE_STORE + section, JSON.stringify(value)); } catch (e) { /* full or blocked */ } };
+  let seasonsChecking = false;  // AniList is being asked which entries are seasons of one show (seasons_links); the list comes again
   async function careList(section) {
-    const got = section ? (await call(CARE_OPS[section])).items : await call("mediaCareOverview");
+    const answer = section ? await call(CARE_OPS[section]) : null;
+    const got = section ? (section === "seasons" ? answer.groups : answer.items) : await call("mediaCareOverview");
+    if (section === "seasons") seasonsChecking = !!answer.checking;
     careKeep(section, got);
     return got;
   }
@@ -1405,7 +1548,7 @@
     if (!careContext) return;
     if (key === null) { careContext.replaceChildren(); return; }
     const go = (k) => { location.hash = k ? "#/care/" + k : "#/care"; };
-    const ICONS = { "": "eye", missing: "file-question-mark", authors: "user", duplicates: "copy", files: "folder-tree", history: "rotate-ccw" };
+    const ICONS = { "": "eye", missing: "file-question-mark", authors: "user", duplicates: "copy", seasons: "tv", files: "folder-tree", history: "rotate-ccw" };
     const entries = (list) => list.map((k) => ({ label: t(CARE_NAMES[k]), onSelect: () => go(k), icon: ICONS[k], checked: k === key }));
     const picker = (cls, list) => {
       const b = h("button", { type: "button", class: "btn ghost btn-sm plk-care-pick " + cls, "aria-haspopup": "true", "aria-label": t("View: %(n)s", { n: t(CARE_NAMES[key]) }),
@@ -1547,6 +1690,27 @@
         applyLabel: t("Merge"),
         apply: async (_, typed) => { const into = (typed && typed.into) || keep; const got = await call("mediaCareMerge", undefined, { names: all, into }); undoToast(t("Merged into %(a)s", { a: into }), got.change); }, skip };
     }
+    if (p.kind === "seasons") {
+      const picked = new Set(p.seasons.map((x) => x.uid));
+      const films = p.seasons.filter((x) => x.kind === "film").length, later = p.seasons.length - films;
+      return { key: p.key, icon: "tv", title: p.show.title,
+        sub: [later ? tn("%(num)s entry looks like a later season", "%(num)s entries look like later seasons", later) : "",
+          films ? tn("%(num)s film of this show", "%(num)s films of this show", films) : ""].filter(Boolean).join(" · "),
+        why: t("Each one becomes a season of this show, or one of its films, with its status, episodes, rating and dates; its collections and notes follow, and the entry itself goes."),
+        short: { thumb: coverSrc(p.show.uid), title: p.show.title, sub: p.seasons.map((x) => x.title).join(", "),
+          adds: [tn("%(num)s season", "%(num)s seasons", later + 1), films ? tn("%(num)s film", "%(num)s films", films) : ""].filter(Boolean) },
+        body: () => h("div", { class: "cr-choices" }, p.seasons.map((x) => h("label", { class: "cr-choice" },
+          h("input", { type: "checkbox", checked: true, onchange: (e) => { if (e.target.checked) picked.add(x.uid); else picked.delete(x.uid); } }),
+          h("span", {}, h("span", {}, x.title), h("small", {}, [x.kind === "film" ? t("Film") : "", x.year, x.kind !== "film" && x.episodes ? tn("%(num)s episode", "%(num)s episodes", x.episodes) : "",
+            x.status ? t(NEUTRAL[x.status] || x.status) : t("No status")].filter(Boolean).join(" · ")))))),
+        applyLabel: t("Join"),
+        apply: async () => {
+          if (!picked.size) throw new Error(t("Pick at least one entry"));
+          const got = await call("mediaJoinSeasons", { uid: p.show.uid }, { uids: [...picked] });
+          seasonsJoined(p.show.uid, [...picked], got);
+        },
+        skip, skipLabel: t("Not its seasons") };
+    }
     if (p.kind === "duplicate") {
       const e0 = p.entries[0], group = "keep-" + Math.random().toString(36).slice(2);
       let keep = (p.entries.find((e) => e.files) || e0).uid;
@@ -1613,7 +1777,7 @@
       return row;
     }));
   }
-  const careKey = (section, g) => (section === "authors" ? "authors:" + g.names.map((n) => n.name).sort().join("|") : "dup:" + g.entries.map((e) => e.uid).sort().join(","));
+  const careKey = (section, g) => (section === "seasons" ? g.key : section === "authors" ? "authors:" + g.names.map((n) => n.name).sort().join("|") : "dup:" + g.entries.map((e) => e.uid).sort().join(","));
   // Review, kept calm (István 2026-12-21, "too crowded"): one line of where things stand, then the proposals as plain rows.
   function careReview(o) {
     // Only this part's entries wait here; the figures stay the whole library's.
@@ -1683,6 +1847,13 @@
         menu: (x) => [[t("Open"), () => openItem(x.uid), { icon: "external-link" }],
           x.own ? null : [t("Look up online"), () => careRun([x.uid]), { icon: "wand-sparkles" }], null,
           [x.own ? t("Let lookups fill its details") : t("Keep my own details"), async () => { await ownDetails(x, !x.own); again(); }, { icon: x.own ? "lock-open" : "lock" }]].filter((e, i, all) => e || (i && all[i - 1])) })];
+    }
+    if (section === "seasons") {
+      const list = items.filter((g) => words(g.show.title, ...g.seasons.map((x) => x.title))).map((g) => careItem({ ...g, kind: "seasons" }));
+      const asking = seasonsChecking ? h("p", { class: "plk-note" }, t("Asking AniList which anime are seasons of one show…")) : null;
+      if (seasonsChecking) setTimeout(() => { if (route().name === "care") again(); }, 6000);
+      if (!list.length) return asking ? [asking] : none(t("No show has its seasons as entries of their own."));
+      return [asking, quietList(list, t(CARE_NAMES[section]), section)].filter(Boolean);
     }
     if (section === "authors" || section === "duplicates") {
       const kind = section === "authors" ? "authors" : "duplicate";
@@ -1759,12 +1930,13 @@
       body.replaceChildren(
         ...setGroup(t("Library"),
           setLink("tags", t("Genres"), tn("%(num)s genre in the list entries pick from", "%(num)s genres in the list entries pick from", kept.genres.length), null, () => genreWindow(kept)),
-          setRow("star", t("Rating scale"), t("How ratings are given and shown in Tracker"), scaleBtn),
+          setRow("star", t("Rating scale"), t("How ratings are shown and picked; any rating can still be typed as 8/10 or 85%"), scaleBtn),
+          setLink("sliders-horizontal", t("Rating criteria"), t("Story, Art and the rest, for each kind, with how heavy each is"), null, () => criteriaWindow()),
           setRow("user", t("Pages for one-entry people"), t("Off: people with only one entry get no page of their own"), onePages),
           setLink("wand-sparkles", t("Library care"), t("Missing details, authors, duplicates, files"), "#/care")),
         ...setGroup(t("Find details"), ...kept.sources.map(sourceRow)),
         ...setGroup(t("More"),
-          setLink("settings", t("Tracker in Curodesk's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
+          setLink("settings", t("Tracker in Curodesk's settings"), t("Address, keys for the sources, the reader, word look-ups"), "/settings/web-apps/plack"),
           setLink("palette", t("Theme and mode"), t("Set once in Curodesk, the same in every app"), "/settings/appearance")));
     }).catch(() => { if (mark === turn) body.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))); });
     return [heading(t("Settings")), body];
@@ -1850,6 +2022,8 @@
   async function track(item, body) {
     const got = await call("mediaMark", { uid: item.uid }, body).catch(() => { throw new Error(t("That did not work. Please try again.")); });
     if ("status" in body) item.status = body.status;
+    // The server may move the status on a count (done of all = finished, a first one = current) and says what it keeps.
+    if (got) ["status", "progress", "progress_total"].forEach((k) => { if (got[k] != null) item[k] = got[k]; });
     if (got && got.rating) item.score = got.rating.overall == null ? null : (got.rating.overall * 100) / lib.scale.top;
     refresh(item.uid);
     return got;
@@ -1859,7 +2033,7 @@
     const by = top > 10 ? top / 20 : Math.max(step, 0.5);
     const values = [];
     for (let v = top; v >= by - 1e-9; v -= by) values.push(Math.round(v * 100) / 100);
-    const label = (v) => (top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + top);
+    const label = (v) => (top === 3 ? t(FACES[v][1]) : top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + top);
     return values.map((v) => [v, label(v)]).concat([[0, t("Not rated")]]);
   }
   // A long list of chips shows its first ones and "+n", which shows the rest in place.
@@ -1906,6 +2080,7 @@
     const statusBtn = h("button", { type: "button", class: "plk-status-pill" + (item.status ? "" : " is-empty"), "aria-haspopup": "menu", onclick: (e) => statusMenu(e.currentTarget, item) },
       h("span", {}, item.status ? word(item, item.status) : t("Add to tracking")), icon("chevron-down"));
     const starsBox = h("span", { class: "plk-stars", role: "group", "aria-label": t("Rating") });
+    const countBox = h("span", { class: "plk-count", role: "group", "aria-label": t("Progress") });
     const text = h("div", { class: "plk-entry-text-box" });
     const facts = h("div", { class: "plk-facts-groups" });
     const subtitle = h("span", { class: "plk-entry-subtitle", hidden: true });
@@ -1921,7 +2096,7 @@
         h("div", { class: "plk-entry-right" },
           h("div", { class: "plk-entry-lead" },
             h("div", { class: "plk-entry-titlebar" }, h("div", { class: "plk-entry-heading" }, panelHeading, subtitle, h("span", { class: "plk-entry-byline" }, byline)), editBtn, menuBtn),
-            h("div", { class: "plk-entry-track" }, statusBtn, starsBox), way),
+            h("div", { class: "plk-entry-track" }, statusBtn, starsBox, countBox), way),
           text, genresLine, formatLine, facts, more)),
       like);
     if (fresh) window.scrollTo(0, 0);
@@ -1929,20 +2104,38 @@
     let detail = null;
     try { detail = await call("mediaItem", { uid }); } catch (e) { return; }
     if (!open || open.uid !== uid) return;
-    // The stars: a click rates, a click on the same star takes the rating away. Other scales keep a small menu.
-    const rating = detail.rating, top = rating.scale.top;
+    // The rating, shown in the scale picked in Settings; a click opens the Rate window: the overall, and the criteria of the
+    // entry's kind (István's pick 2026-12-31). "auto" under it says the criteria or the seasons work it out.
+    const rating = detail.rating;
     const paintStars = () => {
       const v = rating.overall || 0;
-      if (top === 5) starsBox.replaceChildren(...[1, 2, 3, 4, 5].map((n) => h("button", { type: "button", class: "plk-star" + (n <= v ? " is-on" : ""), "aria-label": t("%(n)s of 5", { n }),
-        onclick: async () => { try { const got = await track(item, { rating: n === v ? 0 : n }); Object.assign(rating, got.rating || {}); paintStars(); } catch (x) { failed(); } } }, "★")));
-      else {
-        const b = h("button", { type: "button", class: "plk-status-pill" + (v ? "" : " is-empty"), "aria-haspopup": "menu" }, h("span", {}, v ? stars(v) : t("Rate")), icon("chevron-down"));
-        b.addEventListener("click", () => cd.menu(b, ratingChoices(rating.scale).map(([x, label]) => ({ label, checked: v === x,
-          onSelect: async () => { try { const got = await track(item, { rating: x }); Object.assign(rating, got.rating || {}); paintStars(); } catch (e) { failed(); } } })), { label: t("Rating") }));
-        starsBox.replaceChildren(b);
-      }
+      const b = h("button", { type: "button", class: "plk-status-pill plk-rating-pill" + (v ? "" : " is-empty"), "aria-haspopup": "dialog", title: t("Rate"),
+        onclick: () => rateWindow(item, rating, () => { paintStars(); refresh(item.uid); }) },
+        v ? ratingMark(v, rating.scale) : h("span", {}, t("Rate")), icon("chevron-down"));
+      starsBox.replaceChildren(b);
     };
     paintStars();
+    // Pages, chapters or episodes done, counted by hand (audit 2026-12-31): the count opens a window to type it and how many there
+    // are; + adds one. A show tracked by season counts in its seasons' table instead, and a film counts nothing.
+    const paintCount = () => {
+      const bySeason = (detail.seasons || []).some((x) => x.kind !== "film");
+      if (!item.unit || item.unit === "none" || bySeason) { countBox.replaceChildren(); return; }
+      const label = item.progress || item.progress_total ? countText(item) : t("Add progress");
+      const pill = h("button", { type: "button", class: "plk-status-pill" + (item.progress || item.progress_total ? "" : " is-empty"), onclick: () => countWindow(item, paintAfter) },
+        h("span", {}, label), icon("chevron-down"));
+      const full = item.progress_total && item.progress >= item.progress_total;
+      const plus = full ? null : h("button", { type: "button", class: "icon-btn plk-count-plus", title: t("One more"), "aria-label": t("One more"),
+        onclick: async () => { try { paintAfter(await track(item, { progress: (item.progress || 0) + 1 })); } catch (e) { failed(); } } }, icon("plus"));
+      countBox.replaceChildren(pill, ...(plus ? [plus] : []));
+    };
+    const paintAfter = (got) => {
+      if (!got) return;
+      ["status", "progress", "progress_total"].forEach((k) => { if (k in got) item[k] = got[k]; });
+      statusBtn.firstChild.textContent = item.status ? word(item, item.status) : t("Add to tracking");
+      statusBtn.classList.toggle("is-empty", !item.status);
+      paintCount();
+    };
+    paintCount();
     // A long description shows its first lines and More; opened, the cover keeps the size it had.
     if (filled(detail.summary)) {
       const para = h("p", { class: "plk-entry-text is-clamped" }, String(detail.summary).replace(/\n{3,}/g, "\n\n").trim());
@@ -1993,6 +2186,7 @@
     item.own_details = detail.own_details;
     // A book whose details are thin (no author, or a title like a file name): its first words, and the title they suggest.
     if (["book", "manga", "comic"].includes(item.type) && (!filled(detail.authors) || /[_]|\d{3,}|\.(pdf|epub)$/i.test(detail.title || ""))) more.append(firstWords(uid, detail.title, filled(detail.authors)));
+    if (SHOWS.has(item.type)) more.append(seasonsBox(item, detail, (got) => { Object.assign(rating, got.rating || {}); paintStars(); statusBtn.firstChild.textContent = item.status ? word(item, item.status) : t("Add to tracking"); statusBtn.classList.toggle("is-empty", !item.status); }));
     if (detail.videos.length > 1) {
       more.append(h("h3", { class: "plk-sub-head" }, t("Episodes")));
       detail.videos.forEach((v) => {
@@ -2003,6 +2197,158 @@
       });
     }
     like.replaceChildren(...moreLikeThis(item, detail));
+  }
+  // ---- a series' or an anime's seasons (István 2026-12-31): each its own status, episodes and rating; the show's line follows.
+  const SHOWS = new Set(["tv", "anime"]);
+  // What a season's answer changes in memory: the show's status, episodes and rating as its seasons made them.
+  function seasonsAnswered(item, got) {
+    item.status = got.status;
+    item.progress = got.progress;
+    item.progress_total = got.progress_total;
+    if (got.rating) item.score = got.rating.overall == null ? null : (got.rating.overall * 100) / lib.scale.top;
+    refresh(item.uid);
+  }
+  // After a join the library is asked again, so the joined entries leave every list and count; the toast's Undo brings them back.
+  function seasonsJoined(uid, gone, got) {
+    const item = byUid.get(uid);
+    if (item && got) seasonsAnswered(item, got);
+    undoToast(tn("%(num)s entry joined into the show", "%(num)s entries joined into the show", got ? got.joined : gone.length), got && got.change);
+    load().then(() => render());
+  }
+  function seasonLine(item, s) {
+    if (s.kind === "film") return [s.status ? word(item, s.status) : t("No status"), s.year].filter(Boolean).join(" · ");
+    const eps = s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : s.progress ? tn("%(num)s episode", "%(num)s episodes", s.progress) : "";
+    return [s.status ? word(item, s.status) : t("No status"), eps].filter(Boolean).join(" · ");
+  }
+  // A show's seasons, then its films, in one compact table (István 2026-12-31): Status and Rating change in the row; a click on a
+  // name (or on the episodes) opens the season with the rest. The + in the head adds a season; a film is added from the ⋯ menu.
+  function seasonsBox(item, detail, after) {
+    const box = h("section", { class: "plk-facts-group plk-seasons" });
+    const top = lib.scale.top;
+    const scale = (detail.rating && detail.rating.scale) || { top, step: 1 };
+    const short = (v) => (top === 3 ? t(moodOf(v)[1]) : top === 5 ? "★ " + number(v) : number(v) + " / " + top);
+    const change = async (s, field, value) => {
+      try { done(await call("mediaChangeSeason", { uid: item.uid, season: s.uid }, { [field]: value })); } catch (e) { failed(); paint(); }
+    };
+    const pick = (cls, label, value, choices, onpick) => {
+      const sel = h("select", { class: "plk-cell-pick " + cls, "aria-label": label, onchange: (e) => onpick(e.target.value) },
+        choices.map(([v, text]) => h("option", { value: String(v) }, text)));
+      sel.value = String(value);
+      if (sel.selectedIndex < 0) sel.value = choices[choices.length - 1][0] === 0 ? "0" : "";
+      return sel;
+    };
+    const row = (s) => {
+      const film = s.kind === "film";
+      const open = () => seasonWindow(item, detail, s, done);
+      const eps = film ? t("%(n)s of %(m)s", { n: Math.min(s.progress, 1), m: 1 }) : s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : s.progress ? String(s.progress) : "—";
+      return h("div", { class: "plk-season-row" + (s.status === "finished" ? " is-done" : "") + (film ? " is-film" : ""), role: "row" },
+        h("button", { type: "button", class: "plk-season-name", role: "cell", onclick: open }, s.label, film && s.year ? h("small", {}, s.year) : null),
+        pick("plk-season-status", t("Status"), s.status || "", [...STATUSES.map((x) => [x, word(item, x)]), ["", "—"]], (v) => change(s, "status", v)),
+        h("span", { class: "plk-season-eps", role: "cell" }, h("button", { type: "button", class: "plk-season-count", onclick: open }, eps),
+          film || (s.episodes && s.progress >= s.episodes) ? null : h("button", { type: "button", class: "plk-season-one", title: t("One more"), "aria-label": t("One more"),
+            onclick: () => change(s, "progress", (s.progress || 0) + 1) }, "+1")),
+        pick("plk-season-rating", t("Rating"), s.rating || 0, ratingChoices(scale).map(([v]) => [v, v ? short(v) : "—"]), (v) => change(s, "rating", Number(v) || 0)));
+    };
+    const paint = () => {
+      const all = detail.seasons || [];
+      if (!all.length) {
+        box.replaceChildren(h("button", { type: "button", class: "plk-quiet-link plk-season-add", onclick: () => add("season") }, icon("plus"), t("Track it by season")));
+        return;
+      }
+      box.replaceChildren(
+        h("div", { class: "plk-season-head" }, h("h2", { class: "plk-facts-title" }, t("Seasons")),
+          h("button", { type: "button", class: "icon-btn plk-season-plus", title: t("Add a season"), "aria-label": t("Add a season"), onclick: () => add("season") }, icon("plus"))),
+        h("div", { class: "plk-season-table", role: "table" },
+          h("div", { class: "plk-season-row is-head", role: "row" }, ...[t("Name"), t("Status"), t("Episodes"), t("Rating")].map((x) => h("span", { role: "columnheader" }, x))),
+          ...all.map(row)));
+    };
+    const done = (got) => { detail.seasons = got.seasons; seasonsAnswered(item, got); paint(); after(got); };
+    const add = async (kind) => {
+      try {
+        const had = new Set((detail.seasons || []).map((x) => x.uid));
+        const got = await call("mediaAddSeason", { uid: item.uid }, kind === "film" ? { kind } : {});
+        done(got);
+        seasonWindow(item, detail, got.seasons.find((x) => !had.has(x.uid)) || got.seasons[got.seasons.length - 1], done);
+      } catch (e) { failed(); }
+    };
+    box.addFilm = () => add("film");
+    paint();
+    return box;
+  }
+  // How far an entry got, counted by hand: done and of how many, changed in place (the kit's view window).
+  function countWindow(item, done) {
+    const words = { pages: [t("Pages read"), t("Pages")], chapters: [t("Chapters read"), t("Chapters")], episodes: [t("Episodes watched"), t("Episodes")],
+      hours: [t("Hours played"), t("Hours")], volumes: [t("Volumes read"), t("Volumes")], issues: [t("Issues read"), t("Issues")] }[item.unit] || [t("Done"), t("Of")];
+    const save = async (field, value) => {
+      const got = await track(item, { [field]: Number(value) || 0 }).catch(() => { throw new Error(t("That did not work. Please try again.")); });
+      done(got);
+      rows.set("progress", item.progress); rows.set("progress_total", item.progress_total || "");
+      return field === "progress" ? item.progress : item.progress_total;
+    };
+    const rows = cd("inspector").make();
+    rows.add({ key: "progress", label: words[0], value: item.progress || 0, edit: "number", save: (v) => save("progress", v) });
+    rows.add({ key: "progress_total", label: words[1], value: item.progress_total || "", empty: t("Add how many"), edit: "number", save: (v) => save("progress_total", v) });
+    cd.window({ title: item.title, kind: "view", className: "plk-count-window", cancel: false, body: [rows] });
+  }
+  // One season, its rows changed in place as an entry's details are (the kit's view window).
+  function seasonWindow(item, detail, season, done) {
+    const save = async (field, value) => {
+      const got = await call("mediaChangeSeason", { uid: item.uid, season: season.uid }, { [field]: value ?? "" }).catch(() => { throw new Error(t("That did not work. Please try again.")); });
+      done(got);
+      const now = got.seasons.find((x) => x.uid === season.uid);
+      if (now) Object.assign(season, now);
+      ["status", "progress", "started_on", "finished_on", "rating"].forEach((k) => { if (rows.row(k)) rows.set(k, season[k]); });
+      return field === "rating" ? season.rating : season[field];
+    };
+    const scale = (detail.rating && detail.rating.scale) || { top: lib.scale.top, step: 1 };
+    const film = season.kind === "film";
+    const rows = cd("inspector").make();
+    rows.add({ key: "name", label: t("Name"), value: season.name, empty: film ? t("Film") : t("Season %(n)s", { n: season.number }), edit: "text", save: (v) => save("name", v) });
+    rows.add({ key: "status", label: t("Status"), value: season.status, edit: "choice", choices: [["", t("No status")], ...STATUSES.map((x) => [x, word(item, x)])],
+      show: (v) => (v ? word(item, v) : t("No status")), save: (v) => save("status", v) });
+    if (!film) rows.add({ key: "progress", label: t("Watched"), value: season.progress, edit: "number", show: (v) => tn("%(num)s episode", "%(num)s episodes", Number(v) || 0), save: (v) => save("progress", v || 0) });
+    if (!film) rows.add({ key: "episodes", label: t("Episodes"), value: season.episodes || "", empty: t("Add how many"), edit: "number", save: (v) => save("episodes", v || 0) });
+    rows.add({ key: "rating", label: t("Rating"), value: season.rating || "", empty: t("Rate"), edit: "choice", choices: ratingChoices(scale).map(([v, label]) => [v, label]),
+      show: (v) => (v ? stars(Number(v)) : t("Not rated")), save: (v) => save("rating", v || 0) });
+    rows.add({ key: "started_on", label: t("Started"), value: season.started_on, edit: dateEditor, empty: t("Add a date"), show: (v) => v, save: (v) => save("started_on", v) });
+    rows.add({ key: "finished_on", label: t("Finished"), value: season.finished_on, edit: dateEditor, empty: t("Add a date"), show: (v) => v, save: (v) => save("finished_on", v) });
+    const w = cd.window({ title: season.label, kind: "view", className: "plk-season-window", cancel: false, body: [rows],
+      // No question first: the toast's Undo brings it back as it was, numbers and all (audit 2026-12-31).
+      menu: [{ label: film ? t("Remove this film") : t("Remove this season"), icon: "trash-2", danger: true, onSelect: async () => {
+        try {
+          const got = await call("mediaRemoveSeason", { uid: item.uid, season: season.uid });
+          done(got);
+          if (w && w.close) w.close();
+          undoToast(t("%(s)s removed from %(t)s", { s: season.label, t: item.title }), got.change);
+        } catch (e) { failed(); }
+      } }] });
+  }
+  // Join seasons or films (the ⋯ menu of a series or an anime): other entries of its kind become its seasons, films its films, those whose titles go on
+  // from its title ticked already; the rest are found by typing.
+  async function joinWindow(item) {
+    let groups = [];
+    try { groups = (await call("mediaJoinableSeasons")).groups; } catch (e) { /* the list still works without the suggestion */ }
+    const group = (groups.find((g) => g.show.uid === item.uid) || { seasons: [] }).seasons;
+    const fit = group.map((x) => x.uid), films = new Set(group.filter((x) => x.kind === "film").map((x) => x.uid));
+    const picked = new Set(fit);
+    const others = (lib.items || []).filter((i) => i.uid !== item.uid && (i.type === item.type || i.type === "film"));
+    others.sort((a, b) => (fit.includes(b.uid) - fit.includes(a.uid)) || String(a.title).localeCompare(String(b.title)));
+    const list = h("div", { class: "cr-choices plk-join-list" });
+    const q = h("input", { class: "input", type: "search", placeholder: t("Find an entry"), "aria-label": t("Find an entry") });
+    const paint = () => list.replaceChildren(...others.filter((i) => picked.has(i.uid) || matches(i, q.value)).slice(0, 60).map((i) => h("label", { class: "cr-choice" },
+      h("input", { type: "checkbox", checked: picked.has(i.uid), onchange: (e) => { if (e.target.checked) picked.add(i.uid); else picked.delete(i.uid); } }),
+      h("span", {}, h("span", {}, i.title), h("small", {}, [i.type === "film" || films.has(i.uid) ? t("Film") : "", i.year, i.status ? word(i, i.status) : t("No status")].filter(Boolean).join(" · "))))));
+    q.addEventListener("input", paint);
+    paint();
+    cd.window({ title: t("Join into %(t)s", { t: item.title }), kind: "new", className: "plk-join-window",
+      body: [h("p", { class: "plk-note" }, t("Each entry ticked becomes a season, oldest first, and a film one of the show's films, with its status, episodes, rating and dates. Its collections and notes follow, and the entry itself goes.")), q, list],
+      done: t("Join"), submit: async () => {
+        if (!picked.size) throw new Error(t("Pick at least one entry"));
+        const got = await call("mediaJoinSeasons", { uid: item.uid }, { uids: [...picked] });
+        seasonsJoined(item.uid, [...picked], got);
+        if (route().name === "item" && route().arg === item.uid) render();
+        return true;
+      } });
   }
   // The cover is as tall as what stands beside it (István 2026-12-23): the right column sets the height, the cover keeps 2:3.
   // On a narrow page only the lead stands beside it (István 2026-12-27), so the lead sets the height there. Narrow is the
@@ -2113,7 +2459,7 @@
     // description and the details on soft grey rows; on a narrow page the cover stands beside the lead.
     const facts = [];
     if (found.genres && found.genres.length) facts.push([t("Genres"), found.genres.join(", ")]);
-    if (found.total) facts.push([kind === "manga" ? t("Chapters") : t("Episodes"), String(found.total)]);
+    if (found.total) facts.push([kind === "manga" ? t("Chapters") : kind === "comic" ? t("Issues") : t("Episodes"), String(found.total)]);
     if (found.publisher) facts.push([t("Publisher"), found.publisher]);
     if (found.year) facts.push([t("Year"), String(found.year)]);
     const summary = String(found.summary || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "")
@@ -2176,6 +2522,9 @@
     const going = (item.read_fraction > 0) || (item.screen && item.screen.next && item.screen.next.position > 0);
     entries.push({ label: t("Add to collection"), icon: "layers", items: collectionEntries(item) });
     entries.push({ label: t("Find details online"), icon: "search", onSelect: () => findOne(item) });
+    if (SHOWS.has(item.type)) entries.push({ label: t("Join seasons or films…"), icon: "tv", onSelect: () => joinWindow(item) });
+    const seasonsHere = SHOWS.has(item.type) && route().name === "item" && route().arg === item.uid && document.querySelector(".plk-seasons");
+    if (seasonsHere && seasonsHere.addFilm) entries.push({ label: t("Add a film"), icon: "film", onSelect: () => seasonsHere.addFilm() });
     entries.push(item.own_details
       ? { label: t("Let lookups fill its details"), icon: "lock-open", onSelect: () => ownDetails(item, false) }
       : { label: t("Keep my own details"), icon: "lock", onSelect: () => ownDetails(item, true) });

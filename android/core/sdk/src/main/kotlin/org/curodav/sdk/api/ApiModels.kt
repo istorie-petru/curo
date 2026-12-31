@@ -1992,10 +1992,37 @@ data class MediaCollectionRules(
     val limit: Long = 0,
 )
 
+/** The rating criteria (`kinds` empty: graded for every kind) and the kinds they can be for. */
+@Serializable
+data class MediaCriteria(
+    val criteria: List<MediaCriterionHeld> = emptyList(),
+    val kinds: List<MediaKindName> = emptyList(),
+)
+
+/** One criterion of the entry's kind and its grade in the library's scale (null: not graded). */
 @Serializable
 data class MediaCriterion(
+    val uid: String = "",
     val name: String = "",
+    val weight: Double = 0.0,
     val value: Double? = null,
+)
+
+/** A rating criterion: what is left out keeps its value. */
+@Serializable
+data class MediaCriterionBody(
+    val name: String? = null,
+    val weight: Double? = null,
+    val kinds: List<String>? = null,
+)
+
+@Serializable
+data class MediaCriterionHeld(
+    val uid: String = "",
+    val name: String = "",
+    val weight: Double = 0.0,
+    val kinds: List<String> = emptyList(),
+    val graded: Long = 0,
 )
 
 @Serializable
@@ -2085,6 +2112,7 @@ data class MediaEntry(
     val reference: String = "",
     val own_cover: Boolean = false,
     val own_details: Boolean = false,
+    val seasons: List<MediaSeason> = emptyList(),
     val subtitle: String = "",
     val edition: String = "",
     val pages: String = "",
@@ -2209,6 +2237,31 @@ data class MediaIncomingDropped(
 )
 
 @Serializable
+data class MediaJoinBody(
+    val uids: List<String>? = null,
+)
+
+/** `change` undoes the join (Library care's Undo): the entries come back with their tracking, the show as it was. */
+@Serializable
+data class MediaJoined(
+    val uid: String = "",
+    val seasons: List<MediaSeason> = emptyList(),
+    val status: String = "",
+    val progress: Long = 0,
+    val progress_total: Long = 0,
+    val rating: MediaRating = MediaRating(),
+    val change: String = "",
+    val joined: Long = 0,
+    val binned: Long = 0,
+)
+
+@Serializable
+data class MediaKindName(
+    val key: String = "",
+    val name: String = "",
+)
+
+@Serializable
 data class MediaLacking(
     val uid: String = "",
     val title: String = "",
@@ -2259,6 +2312,10 @@ data class MediaLibraryEntry(
     val read_at: String? = null,
     val readable: Boolean = false,
     val screen: MediaScreen? = null,
+    val progress: Long = 0,
+    val progress_total: Long = 0,
+    val season_now: MediaSeasonNow? = null,
+    val seasons: List<MediaSeasonBrief> = emptyList(),
 )
 
 /** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view. */
@@ -2294,12 +2351,18 @@ data class MediaMarkBody(
     val status: String? = null,
     val rating: Double? = null,
     val criteria: Map<String, Double?>? = null,
+    val automatic: Boolean? = null,
+    val progress: Long? = null,
+    val progress_total: Long? = null,
 )
 
 @Serializable
 data class MediaMarked(
     val uid: String = "",
     val rating: MediaRating = MediaRating(),
+    val status: String = "",
+    val progress: Long = 0,
+    val progress_total: Long = 0,
 )
 
 @Serializable
@@ -2397,12 +2460,15 @@ data class MediaProposedFields(
     val cover_url: String = "",
 )
 
-/** `rating` is the one set by hand, `overall` what the criteria add up to (or the one set by hand). */
+/** `overall` (also `rating`) is the entry's one rating in the library's scale. It follows the criteria graded (their weighted mean), else a show's rated seasons, unless `by_hand`; `automatic` is what they work out to and `source` says from what: criteria, seasons, hand or "". */
 @Serializable
 data class MediaRating(
     val scale: MediaScale = MediaScale(),
     val rating: Double? = null,
     val overall: Double? = null,
+    val by_hand: Boolean = false,
+    val automatic: Double? = null,
+    val source: String = "",
     val criteria: List<MediaCriterion> = emptyList(),
 )
 
@@ -2448,6 +2514,99 @@ data class MediaScreen(
     val watched: Long = 0,
     val played_at: String = "",
     val next: MediaNextVideo? = null,
+)
+
+/** One season of a series or an anime, or (`kind` film) one of its films: `label` is its name or "Season N" ("Film"), `rating` in the library's scale. A film keeps its own status and rating, out of the show's line. */
+@Serializable
+data class MediaSeason(
+    val uid: String = "",
+    val kind: String = "",
+    val number: Long = 0,
+    val name: String = "",
+    val label: String = "",
+    val episodes: Long = 0,
+    val progress: Long = 0,
+    val status: String = "",
+    val rating: Double? = null,
+    val started_on: String = "",
+    val finished_on: String = "",
+    val year: String = "",
+    val url: String = "",
+)
+
+/** One season of a series or an anime; what is left out keeps its value (a new season gets the next number). */
+@Serializable
+data class MediaSeasonBody(
+    val kind: String? = null,
+    val number: Long? = null,
+    val name: String? = null,
+    val episodes: Long? = null,
+    val progress: Long? = null,
+    val status: String? = null,
+    val rating: Double? = null,
+    val started_on: String? = null,
+    val finished_on: String? = null,
+    val year: Long? = null,
+)
+
+/** One season or film of a show as Home counts it; `score` is 0 to 100. */
+@Serializable
+data class MediaSeasonBrief(
+    val kind: String = "",
+    val label: String = "",
+    val status: String = "",
+    val progress: Long = 0,
+    val episodes: Long = 0,
+    val score: Double? = null,
+    val started_on: String = "",
+    val finished_on: String = "",
+)
+
+/** `kind` film: joined, it becomes one of the show's films. */
+@Serializable
+data class MediaSeasonEntry(
+    val uid: String = "",
+    val kind: String = "",
+    val title: String = "",
+    val year: String = "",
+    val status: String = "",
+    val episodes: Long = 0,
+)
+
+/** Entries that look like seasons of one show: `key` skips it in Library care. */
+@Serializable
+data class MediaSeasonGroup(
+    val key: String = "",
+    val show: MediaSeasonEntry = MediaSeasonEntry(),
+    val seasons: List<MediaSeasonEntry> = emptyList(),
+)
+
+@Serializable
+data class MediaSeasonGroups(
+    val groups: List<MediaSeasonGroup> = emptyList(),
+    val checking: Boolean = false,
+)
+
+/** The season a show tracked by season is on (watching, else the first not finished, else its last), and how many it has. */
+@Serializable
+data class MediaSeasonNow(
+    val count: Long = 0,
+    val number: Long = 0,
+    val label: String = "",
+    val progress: Long = 0,
+    val episodes: Long = 0,
+)
+
+/** A show's seasons after a change, with the show's own line as they made it. */
+@Serializable
+data class MediaSeasons(
+    val uid: String = "",
+    val seasons: List<MediaSeason> = emptyList(),
+    val status: String = "",
+    val progress: Long = 0,
+    val progress_total: Long = 0,
+    val rating: MediaRating = MediaRating(),
+    val change: String = "",
 )
 
 @Serializable
@@ -2528,6 +2687,7 @@ data class MediaTrackingBody(
     val status: String? = null,
     val rating: Double? = null,
     val criteria: Map<String, Double?>? = null,
+    val automatic: Boolean? = null,
     val progress: Long? = null,
     val progress_total: Long? = null,
     val season: Long? = null,

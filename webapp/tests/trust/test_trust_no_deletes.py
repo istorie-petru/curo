@@ -35,6 +35,8 @@ ALLOWED = {
     ("DELETE", "/api/v1/media/items/{uid}/bookmarks/{bookmark}"): "a bookmark in a book",
     ("DELETE", "/api/v1/media/items/{uid}/highlights/{highlight}"): "a highlight in a book",
     ("DELETE", "/api/v1/media/items/{uid}/cover"): "a cover chosen by hand",
+    ("DELETE", "/api/v1/media/items/{uid}/seasons/{season}"): "one season taken off a series or an anime, asked from its page",
+    ("DELETE", "/api/v1/media/criteria/{uid}"): "one rating criterion and its grades, asked in Tracker's Settings after a question",
     ("DELETE", "/api/v1/media/items/{uid}/position"): "the place where a book or film was left",
     ("DELETE", "/api/v1/media/incoming/{waiting}"): "a file waiting to be added to Plack",
     ("DELETE", "/api/v1/media/collections/{uid}"): "a collection; its items stay",
