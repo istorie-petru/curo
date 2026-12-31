@@ -113,7 +113,15 @@ fun Play.body() = MusicPlayBody(uid, path, at, day, seconds.toDouble())
 
 fun CurodavClient.streamUrl(track: Track) = url("media/music/tracks/${track.ref}/stream") + "?v=${track.version}"
 
-fun CurodavClient.trackCoverUrl(track: Track, size: Int = 400) = url("media/music/tracks/${track.ref}/cover") + "?size=$size&v=${track.version}"
+/**
+ * A track's cover at the size the server makes nearest above [size] (96, 300, 600 or 1200, as webapp curosound music.SIZES): a list's
+ * 120 and a tile's 300 are one picture to fetch and keep, not two (2026-12-31).
+ */
+fun CurodavClient.trackCoverUrl(track: Track, size: Int = 400) =
+    url("media/music/tracks/${track.ref}/cover") + "?size=${coverStep(size)}&v=${track.version}"
+
+/** The smallest of the server's music cover sizes at least [size]; 0, the picture as it is, stays 0. */
+fun coverStep(size: Int): Int = if (size <= 0) 0 else intArrayOf(96, 300, 600, 1200).firstOrNull { it >= size } ?: 1200
 
 /** An artist's own picture; `version` is the time from [TrackList.artist_pictures], so a changed picture is fetched again. */
 fun CurodavClient.artistPictureUrl(name: String, version: Long) =

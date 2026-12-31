@@ -15,6 +15,8 @@ import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -23,13 +25,36 @@ import okhttp3.Request
  * redirect elsewhere), and pictures are kept in [cache] on the phone so walls show without a connection. Every picture of the server
  * that was shown is also kept once in [KeptPictures] whatever size it was asked at, so a cover seen small in a list still shows in
  * the player while the server is away, and the covers of saved things ([KeptPictures.keep]) are never trimmed.
+ *
+ * One loader per server and cache for the whole app (2026-12-31): before, every window made its own, and Sound's widget one at each
+ * redraw, so several disk caches wrote the same folder at once (Coil allows one), each with its memory cache empty, and covers
+ * came again from the server instead of from the phone.
  */
 fun curodavImageLoader(context: Context, server: String, authorization: () -> String, cache: String = "covers", maxBytes: Long = 256L * 1024 * 1024,
                        disk: Boolean = true): ImageLoader {
-    val http = OkHttpClient.Builder().addInterceptor { chain ->
+    // `disk = false` keeps pictures in memory only, for those that must leave no trace on the phone (Pineart's NSFW mode): never shared.
+    if (!disk) return makeLoader(context, server, Token(authorization), cache, maxBytes, false)
+    val key = "$server|$cache|$maxBytes"
+    synchronized(loaders) {
+        loaders[key]?.let { (loader, token) -> token.get = authorization; return loader }
+        val token = Token(authorization)
+        return makeLoader(context, server, token, cache, maxBytes, true).also { loaders[key] = it to token }
+    }
+}
+
+/** The token a shared loader sends: the newest one an app gave, so a phone paired again goes on with its new token. */
+private class Token(@Volatile var get: () -> String)
+
+private val loaders = HashMap<String, Pair<ImageLoader, Token>>()
+
+private fun makeLoader(context: Context, server: String, token: Token, cache: String, maxBytes: Long, disk: Boolean): ImageLoader {
+    // OkHttp asks at most 5 things of one server at a time by default, so a wall of 40 covers came five by five; the server makes
+    // covers on threads of their own and the tunnel carries many at once.
+    val dispatcher = Dispatcher().apply { maxRequests = 48; maxRequestsPerHost = 16 }
+    val http = OkHttpClient.Builder().dispatcher(dispatcher).addInterceptor { chain ->
         val request = chain.request()
         val own = request.url.toString().startsWith("$server/")
-        chain.proceed(if (own) request.newBuilder().header("Authorization", authorization()).build() else request)
+        chain.proceed(if (own) request.newBuilder().header("Authorization", token.get()).build() else request)
     }.followRedirects(false).build()
     val kept = if (disk) KeptPictures(context, cache, maxBytes / 2) else null
     var loader: ImageLoader? = null
@@ -38,7 +63,6 @@ fun curodavImageLoader(context: Context, server: String, authorization: () -> St
             add(OkHttpNetworkFetcherFactory(callFactory = { http }))
             if (kept != null) add(KeptFirst(kept, server) { loader?.diskCache })
         }
-        // `disk = false` keeps pictures in memory only, for those that must leave no trace on the phone (Pineart's NSFW mode).
         .diskCache { if (disk) DiskCache.Builder().directory(context.cacheDir.resolve(cache)).maxSizeBytes(maxBytes).build() else null }
         // Covers fade in briefly instead of popping in while a wall scrolls.
         .crossfade(CurodavMotion.Medium)
@@ -65,47 +89,65 @@ object PictureKeys {
 
     /** Whether a kept size can stand for [wanted] while the server is there (anything smaller is fetched again, sharper). */
     fun enough(kept: Int, wanted: Int) = (if (kept == 0) Int.MAX_VALUE else kept) >= (if (wanted == 0) Int.MAX_VALUE else wanted)
+
+    /**
+     * The size of picture the server really sends for [size] at [url]: a music cover asked at 120 is the 300 one, so a cover kept from
+     * a list stands for an album tile too, and the copies kept before the phone asked those sizes still count for what they hold.
+     */
+    fun made(url: String, size: Int): Int = if ("/media/music/tracks/" in url) org.curodav.sdk.coverStep(size) else size
 }
 
 /**
  * Pictures of the server kept in the app's own files (not its cache, which Android may empty): `seen` holds what was shown, trimmed to
  * [maxSeen] by last use, `kept` what belongs to something saved on the phone (a kept song, a downloaded book, a saved picture), which
- * stays until the app is signed out or the item is removed.
+ * stays until the app is signed out or the item is removed. Every KeptPictures of one folder shares one list of what is there
+ * ([Shelf]): before (2026-12-31) the loader, the downloads and the player each listed the folders once and kept their own list, so a
+ * cover moved to `kept` by a download was missing from the loader's list and the phone asked the server for it again, or showed
+ * nothing while it was away.
  */
 class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 128L * 1024 * 1024) {
-    private val root = File(context.filesDir, "pictures/$cache")
+    private val root = File(context.applicationContext.filesDir, "pictures/$cache")
     private val seen = File(root, "seen")
     private val kept = File(root, "kept")
+    private val shelf: Shelf = synchronized(shelves) { shelves.getOrPut(root.path) { Shelf() } }
+
+    /** Which copies are here, by picture: the two folders are listed once for the whole app, then kept up to date in memory. */
+    private class Shelf {
+        var index: HashMap<String, MutableSet<File>>? = null
+        var added = 0
+    }
 
     private fun hash(text: String) = MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
     private fun name(url: String, size: Int) = hash(PictureKeys.identity(url)) + "-" + size
 
-    /**
-     * Which copies are here, by picture: the two folders are listed once, then kept up to date in memory. Before (2026-12-30),
-     * every cover shown listed both folders whole, thousands of files for each row of a long list, so covers came slowly.
-     */
-    private var index: HashMap<String, MutableSet<File>>? = null
-
-    @Synchronized private fun known(): HashMap<String, MutableSet<File>> = index ?: HashMap<String, MutableSet<File>>().also { made ->
-        for (dir in listOf(kept, seen)) dir.listFiles()?.forEach { f -> if (!f.name.endsWith(".part")) made.getOrPut(f.name.substringBeforeLast('-')) { HashSet() }.add(f) }
-        index = made
+    private fun known(): HashMap<String, MutableSet<File>> = synchronized(shelf) {
+        shelf.index ?: HashMap<String, MutableSet<File>>().also { made ->
+            for (dir in listOf(kept, seen)) dir.listFiles()?.forEach { f -> if (!f.name.endsWith(".part")) made.getOrPut(f.name.substringBeforeLast('-')) { HashSet() }.add(f) }
+            shelf.index = made
+        }
     }
 
-    @Synchronized private fun noted(file: File) { known().getOrPut(file.name.substringBeforeLast('-')) { HashSet() }.add(file) }
+    private fun noted(file: File) = synchronized(shelf) { known().getOrPut(file.name.substringBeforeLast('-')) { HashSet() }.add(file) }
 
-    @Synchronized private fun dropped(file: File) { known()[file.name.substringBeforeLast('-')]?.remove(file) }
+    private fun dropped(file: File) = synchronized(shelf) { known()[file.name.substringBeforeLast('-')]?.remove(file) }
 
-    @Synchronized private fun copies(url: String): List<File> = known()[hash(PictureKeys.identity(url))]?.toList().orEmpty()
+    private fun copies(url: String): List<File> = synchronized(shelf) { known()[hash(PictureKeys.identity(url))]?.toList().orEmpty() }
 
-    private fun sizeOf(file: File) = file.name.substringAfterLast('-').toIntOrNull() ?: 0
+    private fun sizeOf(url: String, file: File) = PictureKeys.made(url, file.name.substringAfterLast('-').toIntOrNull() ?: 0)
 
     /** The copy to show for [url], or null; [strict] takes only one at least as big as asked. */
     fun find(url: String, strict: Boolean): File? {
         val all = copies(url).filter { it.exists() }
-        val wanted = PictureKeys.size(url)
-        val size = PictureKeys.pick(all.map(::sizeOf), wanted) ?: return null
+        val wanted = PictureKeys.made(url, PictureKeys.size(url))
+        val size = PictureKeys.pick(all.map { sizeOf(url, it) }, wanted) ?: return null
         if (strict && !PictureKeys.enough(size, wanted)) return null
-        return all.firstOrNull { sizeOf(it) == size }?.also { it.setLastModified(System.currentTimeMillis()) }
+        return all.firstOrNull { sizeOf(url, it) == size }?.also { touch(it) }
+    }
+
+    /** Marks a copy as used, for the trim; once an hour at most, so a list scrolled up and down writes nothing to the disk. */
+    private fun touch(file: File) {
+        val now = System.currentTimeMillis()
+        if (file.parentFile == seen && now - file.lastModified() > 3_600_000L) file.setLastModified(now)
     }
 
     /** Keeps the picture just fetched for [url] from [source] (a file of the loader's own cache). */
@@ -119,10 +161,9 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
         }
     }
 
-    private var added = 0
-    @Synchronized private fun trim() {
-        if (added++ % 40 != 0) return
-        val files = seen.listFiles()?.toList() ?: return
+    private fun trim() {
+        synchronized(shelf) { if (shelf.added++ % 40 != 0) return }
+        val files = seen.listFiles()?.filter { !it.name.endsWith(".part") } ?: return
         var total = files.sumOf { it.length() }
         for (f in files.sortedBy { it.lastModified() }) { if (total <= maxSeen) break; total -= f.length(); if (f.delete()) dropped(f) }
     }
@@ -132,12 +173,14 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
      * token. Returns whether the phone now has it; a server that is away leaves it for the next try.
      */
     suspend fun keep(url: String, authorization: String): Boolean = withContext(Dispatchers.IO) {
+        if (isKept(url)) return@withContext true
         val wanted = PictureKeys.size(url)
-        val mine = kept.listFiles { f -> f.name.startsWith(hash(PictureKeys.identity(url)) + "-") }?.toList().orEmpty()
-        if (mine.any { PictureKeys.enough(sizeOf(it), wanted) }) return@withContext true
         kept.mkdirs()
         val target = File(kept, name(url, wanted))
-        File(seen, target.name).takeIf { it.exists() }?.let { if (it.renameTo(target)) { dropped(it); noted(target); return@withContext true } }
+        // A copy seen at least as big moves over as it is.
+        copies(url).filter { it.parentFile == seen && it.exists() && PictureKeys.enough(sizeOf(url, it), PictureKeys.made(url, wanted)) }
+            .minByOrNull { sizeOf(url, it).let { s -> if (s == 0) Int.MAX_VALUE else s } }
+            ?.let { from -> val to = File(kept, from.name); if (from.renameTo(to)) { dropped(from); noted(to); return@withContext true } }
         runCatching {
             keepClient.newCall(Request.Builder().url(url).header("Authorization", authorization).build()).execute().use { response ->
                 val type = response.header("Content-Type").orEmpty()
@@ -149,13 +192,15 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
         }.getOrDefault(false)
     }
 
-    /** Whether [url] is kept for good at exactly its size (one look, no listing): for checking many saved things at once. */
-    fun isKept(url: String) = File(kept, name(url, PictureKeys.size(url))).exists()
+    /** Whether [url] is kept for good at its size or bigger (looked up in memory): for checking many saved things at once. */
+    fun isKept(url: String): Boolean {
+        val wanted = PictureKeys.made(url, PictureKeys.size(url))
+        return copies(url).any { it.parentFile == kept && PictureKeys.enough(sizeOf(url, it), wanted) && it.exists() }
+    }
 
     /** Lets go of the kept copy of [url] (the saved thing was removed); it may still stay among the seen ones a while. */
     fun release(url: String) {
-        val prefix = hash(PictureKeys.identity(url)) + "-"
-        kept.listFiles { f -> f.name.startsWith(prefix) }?.forEach { f -> seen.mkdirs(); moveToSeen(f) }
+        copies(url).filter { it.parentFile == kept }.forEach { f -> seen.mkdirs(); moveToSeen(f) }
     }
 
     /**
@@ -178,9 +223,12 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
         if (f.renameTo(to)) noted(to) else f.delete()
     }
 
-    @Synchronized fun clear() { root.deleteRecursively(); index = null }
+    fun clear() = synchronized(shelf) { root.deleteRecursively(); shelf.index = null }
 
     private companion object {
+        /** One [Shelf] per folder, for the whole app. */
+        val shelves = HashMap<String, Shelf>()
+
         /** Kept pictures are fetched only from the app's own server, with no redirects anywhere else. */
         val keepClient: OkHttpClient by lazy { OkHttpClient.Builder().followRedirects(false).build() }
     }
@@ -188,26 +236,29 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
 
 /**
  * Shows a kept copy first when it is big enough (a picture's address changes when the picture does, so a copy never goes stale), and
- * any kept size of the same picture when the server cannot give it; every picture fetched from the server is kept once.
+ * any kept size of the same picture when the server cannot give it; every picture fetched from the server is kept once. When only a
+ * smaller copy is here, the server gets [WAIT] to send the bigger one, and the smaller one shows if it is slow (2026-12-31: on a bad
+ * connection a cover stayed a grey square until the server's answer timed out, though the phone had it).
  */
 private class KeptFirst(private val kept: KeptPictures, private val server: String, private val disk: () -> DiskCache?) : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val url = chain.request.data as? String ?: return chain.proceed()
         if (!url.startsWith("$server/")) return chain.proceed()
+        fun from(file: File) = chain.withRequest(chain.request.newBuilder().data(file).build())
         withContext(Dispatchers.IO) { kept.find(url, strict = true) }?.let { file ->
-            val shown = chain.withRequest(chain.request.newBuilder().data(file).build()).proceed()
+            val shown = from(file).proceed()
             if (shown is SuccessResult) return shown
         }
-        val result = chain.proceed()
+        val smaller = withContext(Dispatchers.IO) { kept.find(url, strict = false) }
+        val result = (if (smaller != null) withTimeoutOrNull(WAIT) { chain.proceed() } else chain.proceed())
+            ?: return from(smaller!!).proceed()
         if (result is SuccessResult && result.dataSource == DataSource.NETWORK) {
             val key = result.diskCacheKey ?: url
             withContext(Dispatchers.IO) { disk()?.openSnapshot(key)?.use { snap -> kept.saw(url, snap.data.toFile()) } }
         }
-        if (result is ErrorResult) {
-            withContext(Dispatchers.IO) { kept.find(url, strict = false) }?.let { file ->
-                return chain.withRequest(chain.request.newBuilder().data(file).build()).proceed()
-            }
-        }
+        if (result is ErrorResult && smaller != null) return from(smaller).proceed()
         return result
     }
+
+    private companion object { const val WAIT = 2_500L }
 }
