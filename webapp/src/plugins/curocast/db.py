@@ -106,9 +106,16 @@ def _collections(conn: sqlite3.Connection) -> None:
     tables(conn)
 
 
+def _collection_looks(conn: sqlite3.Connection) -> None:
+    from .collections import own_columns
+
+    own_columns(conn)
+
+
 DB = plugin_db.register(plugin_db.PluginDB("curocast", "Feeds", TABLES, (
     (1, "Curocast's tables, as they were when they left Curo's database", _tables),
     (2, "Feeds and episodes gain the podcast columns where migration 1 left them out", _podcasts),
     (3, "An article or episode opened is seen: quiet, yet not read", _podcasts),
     (4, "Collections: one stream from several sources; each keyword in use becomes one", _collections),
+    (5, "A collection has an icon of its own and keywords that bring their feeds and podcasts by themselves", _collection_looks),
 )))

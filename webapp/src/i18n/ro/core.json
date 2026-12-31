@@ -1119,5 +1119,18 @@
  "Nothing related yet: give a few more pictures keywords and they show up here.": "Încă nimic asemănător: dă cuvinte-cheie câtorva imagini în plus și vor apărea aici.",
  "Pictures with any of these keywords. Empty shows every picture. Collections and Boards are not filtered by it.": "Imaginile cu oricare dintre aceste cuvinte-cheie. Gol arată toate imaginile. Colecțiile și panourile nu sunt filtrate.",
  "Spread": "Răspândire",
- "Unused keywords deleted": "Cuvintele-cheie nefolosite au fost șterse"
+ "Unused keywords deleted": "Cuvintele-cheie nefolosite au fost șterse",
+ "%(name)s joins by its keyword %(word)s. Take the keyword out to leave it out.": "%(name)s intră prin cuvântul-cheie %(word)s. Scoate cuvântul-cheie ca să-l lași afară.",
+ "%(num)s of %(all)s": "%(num)s din %(all)s",
+ "%(num)s sources": "%(num)s surse",
+ "A feed or podcast whose keyword is one of these joins by itself, now and when you follow it later. Set a feed's keyword in its Details.": "Un flux sau un podcast al cărui cuvânt-cheie e unul dintre acestea intră singur, acum și când îl urmărești mai târziu. Cuvântul-cheie al unui flux se pune în Detaliile lui.",
+ "Gathers nothing yet": "Nu adună nimic încă",
+ "In it": "În ea",
+ "No collections match.": "Nicio colecție nu se potrivește.",
+ "No collections yet. Make one with the + above.": "Nicio colecție încă. Fă una cu + de sus.",
+ "Not in it": "În afara ei",
+ "Search feeds and podcasts": "Caută fluxuri și podcasturi",
+ "Taken out of %(c)s": "Scos din %(c)s",
+ "joined by its keyword": "intrat prin cuvântul-cheie",
+ "keywords: %(words)s": "cuvinte-cheie: %(words)s"
 }

@@ -68,3 +68,35 @@ def test_each_keyword_becomes_a_collection_once():
     rows = conn.execute("SELECT c.name, GROUP_CONCAT(cs.source_uid) FROM feed_collections c JOIN feed_collection_sources cs ON cs.collection_uid = c.uid "
                         "GROUP BY c.uid ORDER BY c.name").fetchall()
     assert [(r[0], sorted(r[1].split(","))) for r in rows] == [("History", ["d"]), ("News", ["a", "b"])]
+
+
+def test_keywords_bring_feeds_by_themselves_and_an_icon_is_kept(web):  # noqa: F811
+    """István 2026-12-31: a collection's keywords gather every feed or podcast filed under them, now and when followed later."""
+    show, tech = _two(web)
+    assert web.patch(f"/curocast/data/feeds/{tech['uid']}", json={"keyword": "Tech"}, headers=ORIGIN).status_code == 200
+    made = web.post("/curocast/data/collections", json={"name": "Tech", "icon": "cpu", "keywords": [" TECH ", "tech", "science"]}, headers=ORIGIN).json()
+    assert (made["icon"], made["keywords"], made["sources"], made["by_keyword"]) == ("cpu", ["tech", "science"], [], [tech["uid"]])
+    assert made["new"] > 0
+    got = web.get(f"/curocast/data/collections/{made['uid']}/items").json()["items"]
+    assert got and {i["source"] for i in got} == {tech["uid"]}
+    # Picked by hand as well: listed once, among the picked ones.
+    both = web.patch(f"/curocast/data/collections/{made['uid']}", json={"add": [tech["uid"], show["uid"]]}, headers=ORIGIN).json()
+    assert (sorted(both["sources"]), both["by_keyword"]) == (sorted([tech["uid"], show["uid"]]), [])
+    left = web.patch(f"/curocast/data/collections/{made['uid']}", json={"leave": [tech["uid"], show["uid"]], "icon": ""}, headers=ORIGIN).json()
+    assert (left["sources"], left["by_keyword"], left["icon"]) == ([], [tech["uid"]], ""), "a keyword's feed stays while its keyword fits"
+    assert web.post(f"/curocast/data/collections/{made['uid']}/read-all", headers=ORIGIN).json()["marked"] > 0
+    assert web.get("/curocast/data/side").json()["collections"][0]["new"] == 0
+    assert web.patch(f"/curocast/data/collections/{made['uid']}", json={"icon": "<svg>"}, headers=ORIGIN).status_code == 400
+    assert web.patch(f"/curocast/data/collections/{made['uid']}", json={"keywords": [f"w{n}" for n in range(21)]}, headers=ORIGIN).status_code == 400
+    gone = web.patch(f"/curocast/data/collections/{made['uid']}", json={"keywords": "science, history"}, headers=ORIGIN).json()
+    assert (gone["keywords"], gone["by_keyword"]) == (["science", "history"], [])
+
+
+def test_the_icon_and_keyword_columns_come_with_migration_five():
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute("CREATE TABLE feed_sources (uid TEXT PRIMARY KEY, keyword TEXT, deleted_at TEXT DEFAULT '', created_at TEXT DEFAULT '')")
+    feeds_collections.tables(conn)
+    feeds_collections.own_columns(conn)
+    feeds_collections.own_columns(conn)
+    assert {"icon", "keywords"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_collections)")}

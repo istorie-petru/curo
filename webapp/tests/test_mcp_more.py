@@ -22,7 +22,7 @@ def test_each_area_shows_its_tools_only_with_its_scope(app_client):
         plain = _names(conn, "read:notes")
         assert not {"list_transactions", "list_articles", "list_habits", "list_folder", "list_pictures", "save_transaction"} & plain
         assert {"finance_overview", "list_transactions", "save_transaction"} <= _names(conn, "write:finance")
-        assert {"list_articles", "mark_article", "follow_feed", "save_link"} <= _names(conn, "write:feeds")
+        assert {"list_articles", "mark_article", "follow_feed", "save_link", "edit_feed", "list_feed_collections", "save_feed_collection"} <= _names(conn, "write:feeds")
         assert {"list_habits", "log_habit"} <= _names(conn, "write:calendar")
         assert {"list_folder", "read_text_file"} <= _names(conn, "read:files")
         assert not any("delete" in n for n in _names(conn, "write:finance write:feeds write:calendar write:media write:files"))
@@ -52,6 +52,24 @@ def test_links_are_saved_and_found_and_feeds_errors_read_as_tool_errors(app_clie
         assert _call(conn, "list_articles", {}, "read:feeds")["structuredContent"]["items"] == []
         assert [h["kind"] for h in api_service.search(conn, "atlas", api_service.kinds_for({"scopes": "read:feeds"}))] == ["link"]
         assert feeds.list_links(conn)[0]["keywords"] == ["history"]
+
+
+def test_feed_collections_are_made_and_changed_with_keywords_and_icons(app_client):
+    with _conn(app_client) as conn:
+        conn.executemany("INSERT INTO feed_sources (uid, url, title, created_at) VALUES (?, ?, ?, '2026-12-31T10:00:00Z')",
+                         [("f1", "https://a.example/feed", "Aeon"), ("f2", "https://b.example/feed", "Bellingcat")])
+        conn.commit()
+        assert _call(conn, "edit_feed", {"uid": "f2", "keyword": "osint"}, "write:feeds")["structuredContent"]["keyword"] == "osint"
+        assert _call(conn, "edit_feed", {"uid": "nope", "keyword": "x"}, "write:feeds")["isError"]
+        made = _call(conn, "save_feed_collection", {"name": "Long reads", "icon": "newspaper", "keywords": ["OSINT"], "add": ["f1"]}, "write:feeds")["structuredContent"]
+        assert (made["icon"], made["keywords"], made["sources"], made["by_keyword"]) == ("newspaper", ["osint"], ["f1"], ["f2"])
+        changed = _call(conn, "save_feed_collection", {"uid": made["uid"], "leave": ["f1"], "keywords": []}, "write:feeds")["structuredContent"]
+        assert (changed["sources"], changed["by_keyword"], changed["name"]) == ([], [], "Long reads")
+        assert _call(conn, "save_feed_collection", {"icon": "newspaper"}, "write:feeds")["isError"], "a new one needs a name"
+        assert _call(conn, "save_feed_collection", {"uid": made["uid"], "icon": "../x"}, "write:feeds")["isError"]
+        _call(conn, "save_feed_collection", {"uid": made["uid"], "sources": ["f1", "f2"]}, "write:feeds")
+        listed = _call(conn, "list_feed_collections", {}, "read:feeds")["structuredContent"]["items"]
+        assert [s["title"] for s in listed[0]["sources"]] == ["Aeon", "Bellingcat"]
 
 
 def test_a_habit_day_is_logged_for_today(app_client):
