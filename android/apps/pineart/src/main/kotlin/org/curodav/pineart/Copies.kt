@@ -57,12 +57,9 @@ class CopiesWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
             val pictures = Logic.keepable(client.api.artCollection(sensitive = false)).items
             val store = KeptPictures(applicationContext, "covers")
             val missing = withContext(Dispatchers.IO) { pictures.map { client.pictureUrl(it, PINNED_SIZE) }.filter { !store.isKept(it) } }
-            var copied = 0; var failed = 0
-            for (url in missing.take(Copies.BATCH)) {
-                // Signed out meanwhile: nothing more is written.
-                if (isStopped || ConnectionStore(applicationContext).load() != connection) return Result.success()
-                if (store.keep(url, client.authorization)) copied++ else if (++failed == 5) break
-            }
+            // Four at a time; signed out meanwhile, nothing more is written.
+            val (copied, failed) = store.keepAll(missing.take(Copies.BATCH), client.authorization) { !isStopped && ConnectionStore(applicationContext).load() == connection }
+            if (isStopped || ConnectionStore(applicationContext).load() != connection) return Result.success()
             if (copied > 0) refreshWidgets(applicationContext)
             // More to copy: again after the rest. A few that cannot be copied wait for the next half day.
             if (copied > 0 && missing.size > copied + failed || failed == 5 && runAttemptCount < 5) Result.retry() else Result.success()

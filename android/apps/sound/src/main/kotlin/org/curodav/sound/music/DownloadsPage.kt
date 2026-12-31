@@ -94,6 +94,7 @@ private fun QueueRow(track: Track?, song: QueuedSong, actions: @Composable () ->
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(when (song.status) {
                 Status.Downloading -> tr(R.string.downloading_2)
+                Status.InLine -> tr(R.string.in_line)
                 Status.WaitingForWifi -> tr(R.string.waiting_for_wi_fi)
                 Status.WaitingForConnection -> tr(R.string.waiting_for_a_connection)
                 Status.Failed -> tr(R.string.could_not_download_2)

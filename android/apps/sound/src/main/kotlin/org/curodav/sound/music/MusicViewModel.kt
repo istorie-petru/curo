@@ -293,7 +293,8 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                 val left = infos.size - finished.size
                 val works = infos.mapNotNull { info ->
                     val path = info.tags.firstOrNull { it.startsWith(PATH_TAG) }?.removePrefix(PATH_TAG) ?: return@mapNotNull null
-                    DownloadQueue.Work(path, info.state, WIFI_TAG in info.tags || info.constraints.requiredNetworkType == NetworkType.UNMETERED)
+                    DownloadQueue.Work(path, info.state, WIFI_TAG in info.tags || info.constraints.requiredNetworkType == NetworkType.UNMETERED,
+                        info.progress.getBoolean(org.curodav.sound.TrackWorker.TURN, true))
                 }
                 val (queue, lost) = DownloadQueue.rows(works)
                 withContext(Dispatchers.IO) { store.rescanKept() }
