@@ -757,6 +757,19 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - Migration art:007 carries over a group's one collection, a sensitive keyword (into NSFW) and a picture with an old collection
   tag (that keyword into the collection); collection tags on no picture are deleted, Pictures is renamed Photos.
 
+## D50. Every app opens by its name today, with or without # (2026-12-31)
+
+- István: "allow for multiple entrances to the subwebapps... curocast is not even the current name, it's feed". Each app keeps
+  its one page (/curocast, /curotrack...) and gets more ways in (plugins.ADDRESSES, routers/app_addresses.py, mounted last so a
+  page of its own always wins): its name today and the names it had. /secretary, /notes, /scholar, /money (/purse),
+  /tracker (/plack), /library, /movies (/films), /music, /feeds (/podcasts opens Podcasts), /art (/pictures).
+- The # question: for all, never needed. The one-page apps (Tracker, Library, Movies, Music, Feeds, Art) keep their views
+  after # so moving inside them never reloads, but every one of their addresses also takes the view as a path:
+  /feeds/links, /curocast/links and /curocast#/links all open the same view. Path pages (Money, Notes...) pass the rest on:
+  /money/accounts opens /finance/accounts. A name of an app that is off answers "not found", like its page.
+- /library alone is the Library part now (/curoread); an old Library address with a query (?open=, ?layout=) still lands in
+  Tracker, as in 5.9.0.
+
 ## D51. Feeds: a Home, Following at the foot, pins, and collections that are pages of their own (2026-12-31)
 
 - Before: collections were a small window; the sidebar listed every feed and podcast, which does not hold at ~50 sources; New
