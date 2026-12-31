@@ -247,6 +247,20 @@ def comic_picture(uid: str, n: int, conn=Depends(get_db)):
     return Response(got.body, media_type=got.kind, headers={"Cache-Control": "private, max-age=604800", "X-Content-Type-Options": "nosniff"})
 
 
+@router.post("/curocast/data/items/{uid}/place")
+def comic_place(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, float]:
+    """The reader reports how far down the episode it is (while scrolling, at most every few seconds, and when the page closes)."""
+    return _run(comics.set_place, conn, uid, body.get("fraction"))
+
+
+@router.post("/curocast/data/reader")
+def reader_settings(body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
+    """The reader's theme, brightness and margins: the Library reader's own settings, so both read alike."""
+    from ..curotrack import interface
+
+    return interface.save_reader_settings(conn, body)
+
+
 @router.put("/curocast/data/feeds/{uid}/track")
 def track_feed(uid: str, body: dict[str, Any] = Body(default={}), conn=Depends(get_db)) -> dict[str, Any]:
     """Lists the feed in Tracker as a Manga or Comic entry; each episode read counts one chapter there."""

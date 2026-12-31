@@ -179,8 +179,21 @@ def episode(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
                           f"ORDER BY {order.format('DESC')} LIMIT 1", (row["source_uid"], row["published"], row["published"], uid)).fetchone()
     after = conn.execute("SELECT uid FROM feed_items i WHERE source_uid = ? AND (published > ? OR (published = ? AND uid > ?)) "
                          f"ORDER BY {order.format('ASC')} LIMIT 1", (row["source_uid"], row["published"], row["published"], uid)).fetchone()
-    out.update({"previous": before[0] if before else "", "next": after[0] if after else "", "track_uid": _tracked(conn, row["track_uid"])})
+    from ..curotrack import interface
+
+    out.update({"previous": before[0] if before else "", "next": after[0] if after else "", "track_uid": _tracked(conn, row["track_uid"]),
+                "place": row["place"] or 0.0, "reader": interface.reader_settings(conn)})
     return out
+
+
+def set_place(conn: sqlite3.Connection, uid: str, fraction: Any) -> dict[str, float]:
+    """Where the reader was left in an episode, as the share scrolled (0 to 1), as the Library's reader keeps a book's place."""
+    _row(conn, uid)
+    if isinstance(fraction, bool) or not isinstance(fraction, (int, float)) or not 0 <= fraction <= 1:
+        raise feeds.FeedsError("invalid", "fraction is a number from 0 to 1")
+    conn.execute("UPDATE feed_items SET place = ? WHERE uid = ?", (round(float(fraction), 4), uid))
+    conn.commit()
+    return {"place": round(float(fraction), 4)}
 
 
 def _tracked(conn: sqlite3.Connection, track_uid: str) -> str:
