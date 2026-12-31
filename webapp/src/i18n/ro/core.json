@@ -1179,5 +1179,8 @@
  "By itself": "Singur",
  "By itself (now every %(time)s)": "Singur (acum la fiecare %(time)s)",
  "Every %(time)s": "La fiecare %(time)s",
- "Look for new": "Caută noutăți"
+ "Look for new": "Caută noutăți",
+ "Delete keyword": "Șterge cuvântul-cheie",
+ "Merge keyword": "Unește cuvântul-cheie",
+ "View pictures": "Vezi imaginile"
 }
