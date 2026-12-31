@@ -131,8 +131,23 @@ def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = Non
     db.upsert_citation(conn, {**existing, **row})
     if picked:
         media_db.set_citation_ratings(conn, uid, {c: media.from_scale(v, scale) for c, v in picked.items()})
+    _show_with_seasons(conn, uid, status if status is not None and "status" in row else None, rating)
     media_books_push(conn, uid)
     return {"uid": uid, "entry": api_service.get_citation(conn, uid)}
+
+
+def _show_with_seasons(conn: sqlite3.Connection, uid: str, status: str | None, rating: Any) -> None:
+    """A show that holds seasons (seasons.py): a rating given to the show itself is kept as set by hand, and taking it away gives the
+    seasons' mean again; Finished picked for the show finishes its seasons."""
+    from .plugins.curotrack import media_db, seasons
+
+    if not seasons.rows(conn, uid):
+        return
+    if rating is not None:
+        seasons.set_by_hand(conn, uid, media.from_scale(rating, media_db.rating_scale(conn)) is not None)
+        seasons.rollup(conn, uid)
+    if status:
+        seasons.show_status_picked(conn, uid, media.normal_status(status))
 
 
 def _criteria(conn: sqlite3.Connection, values: dict[str, Any], type_key: str) -> dict[str, Any]:

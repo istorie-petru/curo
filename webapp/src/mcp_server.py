@@ -70,6 +70,26 @@ _SEM = {"type": "string", "description": "A period uid; the current one when lef
 _LIMIT = {"type": "integer", "minimum": 1, "maximum": api_service.MAX_LIMIT, "description": "Page size."}
 _CURSOR = _s("The `next` value of the previous page.")
 
+
+def _plack_item(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
+    """get_plack_item: the entry, with a series' or an anime's seasons."""
+    from .plugins.curotrack import seasons
+
+    out = api_service.get_citation(conn, uid)
+    if (out.get("type") or "") in seasons.SHOW_TYPES:
+        out["seasons"] = seasons.shown(conn, uid)
+    return out
+
+
+def _set_season(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
+    from .plugins.curotrack import seasons
+
+    body = {k: v for k, v in a.items() if k not in ("uid", "season_uid") and v is not None}
+    season = a.get("season_uid") or ""
+    if not season and body.get("number") is not None:
+        season = next((s["uid"] for s in seasons.rows(conn, a["uid"]) if s["number"] == int(body["number"])), "")
+    return seasons.save(conn, a["uid"], body, season or None, fill_dates=False)
+
 TOOLS = [
     Tool("search", "Search everything",
          "Search over notes, entries, the library, tasks and events (full text, words match by prefix), and, with their scopes, contacts, files, songs, articles, saved links, and transactions (by name). Best match first.",
@@ -123,7 +143,7 @@ TOOLS = [
           "cursor": _CURSOR, "limit": _LIMIT}, (),
          lambda c, a, _t: mcp_more.plack_listing(c, a)),
     Tool("get_plack_item", "Read a Tracker item", "One Tracker item (book, comic, film, series...) with its tracking, ratings, editions and the notes that cite it.",
-         {"uid": _s("The item's uid, from list_plack.")}, ("uid",), lambda c, a, _t: api_service.get_citation(c, a["uid"])),
+         {"uid": _s("The item's uid, from list_plack.")}, ("uid",), lambda c, a, _t: _plack_item(c, a["uid"])),
     Tool("search_book", "Search inside a book",
          "Finds where words, a phrase or a pattern occur in the book file of a Tracker entry (uid from list_plack, or plack_uid from list_sources), without sending the book: "
          "each hit has a location (chapter, or page for a PDF) and a short snippet with the match in [brackets]. mode: words (every word, any order, "
@@ -286,6 +306,19 @@ TOOLS = [
           "started_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "finished_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "rating": {"type": "number", "minimum": 0, "description": "Overall rating in the user's scale."},
           "criteria": {"type": "object", "description": "Criterion name to rating, such as {\"Story\": 8.5}."}},
          ("uid",), lambda c, a, _t: api_library.set_tracking(c, **a, fill_dates=False), scope="write:library"),
+    Tool("plack_set_season", "Track a season",
+         "Adds a season to a series or an anime in Tracker, or changes one (by season_uid or number): its status (planned, current, paused, finished "
+         "or dropped), episodes watched (progress) of how many (episodes), rating in the user's scale, start and finish dates (YYYY, YYYY-MM or "
+         "YYYY-MM-DD) and name (empty reads Season N). The show's own status, episodes, dates and rating (the mean of rated seasons, unless its "
+         "rating was set by hand) follow from its seasons. A status without dates leaves them empty. get_plack_item lists the seasons.",
+         {"uid": _s("The show's uid."), "season_uid": _s("The season to change; left out, number finds it or a new one is added."),
+          "number": {"type": "integer", "minimum": 0, "description": "Its number; a new season without one gets the next."},
+          "name": _s("Its own name, such as To the Top; empty reads Season N."), "status": _s("planned, current, paused, finished or dropped."),
+          "episodes": {"type": "integer", "minimum": 0, "description": "How many episodes it has."},
+          "progress": {"type": "integer", "minimum": 0, "description": "Episodes watched."},
+          "rating": {"type": "number", "minimum": 0, "description": "In the user's scale; 0 takes it away."},
+          "started_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "finished_on": _s("YYYY, YYYY-MM or YYYY-MM-DD.")},
+         ("uid",), lambda c, a, _t: _set_season(c, a), scope="write:library"),
     Tool("academic_save_semester", "Save a period",
          "Creates a period (a semester, a year or a few weeks), or changes the name and dates of the one with uid. Dates are YYYY-MM-DD; the class end date is the last day of classes.",
          {"name": _s("The period's name, such as Autumn 2026 or 2026–2027."), "start_date": _s("First day."), "end_date": _s("Last day, exams included."),
@@ -400,7 +433,7 @@ _MODULE_OF = {t.name: texign_jobs.MODULE for t in _TEXIGN} | {n: "teaching" for 
 _MODULE_OF |= {n: "finance" for n in ("finance_overview", "list_transactions", "save_transaction", "add_finance_account", "set_spending_limit", "finance_year")}
 _MODULE_OF |= {n: "library" for n in ("list_playlists", "listening_stats", "add_to_playlist", "new_playlist", 
                                       "book_highlights", "list_plack_collections", "add_to_plack_collection",
-                                      "plack_edit_details", "plack_set_cover", "plack_set_genres", "plack_import", "plack_genres", "note_on_plack_item", "save_plack_collection",
+                                      "plack_edit_details", "plack_set_cover", "plack_set_genres", "plack_import", "plack_set_season", "plack_genres", "note_on_plack_item", "save_plack_collection",
                                       "plack_care", "plack_files", "plack_add_new_books", "plack_tidy_folders", "plack_care_run", "plack_skip", "plack_look_up", "plack_review", "plack_accept", "plack_merge_authors", "plack_undo")}
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 # The University tools were renamed Academic, and the Library's Curotrack (5.9.0); the old names still work for one release and are not listed.

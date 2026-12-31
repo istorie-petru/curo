@@ -35,6 +35,24 @@ class MediaMarkBody(Body):
     criteria: dict[str, Rating] | None = None
 
 
+class MediaSeasonBody(Body):
+    """One season of a series or an anime; what is left out keeps its value (a new season gets the next number)."""
+
+    number: Whole = None
+    name: Text = Field(None, description="its own name, such as To the Top; empty reads Season N")
+    episodes: Whole = Field(None, description="how many episodes it has")
+    progress: Whole = Field(None, description="episodes watched")
+    status: Text = None
+    rating: Rating = Field(None, description="in the library's own scale; 0 takes it away")
+    started_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
+    finished_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
+    year: Year = None
+
+
+class MediaJoinBody(Body):
+    uids: Texts = Field(None, description="the entries that become seasons of this show")
+
+
 class MediaTrackingBody(MediaMarkBody):
     progress: Whole = None
     progress_total: Whole = None

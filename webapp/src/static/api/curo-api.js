@@ -127,6 +127,7 @@ const OPERATIONS = {
   mediaAddBookmark: ["POST", "/media/items/{uid}/bookmarks", "json", "json"],
   mediaAddEntry: ["POST", "/media/add", "json", "json"],
   mediaAddHighlight: ["POST", "/media/items/{uid}/highlights", "json", "json"],
+  mediaAddSeason: ["POST", "/media/items/{uid}/seasons", "json", "json"],
   mediaAddToCollection: ["POST", "/media/collections/{uid}/add", "json", "json"],
   mediaAuthor: ["GET", "/media/author", "", "json"],
   mediaBrowse: ["GET", "/media/browse", "", "json"],
@@ -156,6 +157,7 @@ const OPERATIONS = {
   mediaCareUndo: ["POST", "/media/care/undo/{change}", "", "json"],
   mediaChangeCollection: ["PATCH", "/media/collections/{uid}", "json", "json"],
   mediaChangeHighlight: ["PATCH", "/media/items/{uid}/highlights/{highlight}", "json", "json"],
+  mediaChangeSeason: ["PATCH", "/media/items/{uid}/seasons/{season}", "json", "json"],
   mediaCitation: ["GET", "/media/items/{uid}/citation", "", "json"],
   mediaClearCover: ["DELETE", "/media/items/{uid}/cover", "", "json"],
   mediaCollectionPicture: ["PUT", "/media/collections/{uid}/picture", "form", "json"],
@@ -171,6 +173,8 @@ const OPERATIONS = {
   mediaIncomingDrop: ["DELETE", "/media/incoming/{waiting}", "", "json"],
   mediaItem: ["GET", "/media/items/{uid}", "", "json"],
   mediaItems: ["GET", "/media/items", "", "json"],
+  mediaJoinSeasons: ["POST", "/media/items/{uid}/join", "json", "json"],
+  mediaJoinableSeasons: ["GET", "/media/seasons/joinable", "", "json"],
   mediaLibrary: ["GET", "/media/library", "", "json"],
   mediaLookups: ["GET", "/media/lookups", "", "json"],
   mediaMark: ["PUT", "/media/items/{uid}/mark", "json", "json"],
@@ -185,6 +189,7 @@ const OPERATIONS = {
   mediaRemoveBookmark: ["DELETE", "/media/items/{uid}/bookmarks/{bookmark}", "", "none"],
   mediaRemoveFromCollection: ["POST", "/media/collections/{uid}/remove", "json", "json"],
   mediaRemoveHighlight: ["DELETE", "/media/items/{uid}/highlights/{highlight}", "", "none"],
+  mediaRemoveSeason: ["DELETE", "/media/items/{uid}/seasons/{season}", "", "json"],
   mediaSaveSettings: ["PUT", "/media/settings", "json", "json"],
   mediaSearch: ["GET", "/media/search", "", "json"],
   mediaSearchKinds: ["GET", "/media/search/kinds", "", "json"],
@@ -749,6 +754,8 @@ export class CurodavApi extends Client {
   mediaAddEntry(body, options) { return this.call("mediaAddEntry", undefined, body, options); }
   /** Media Add Highlight @param {{uid: string}} params @param {import('./curo-api.types.js').HighlightBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaAddHighlight(params, body, options) { return this.call("mediaAddHighlight", params, body, options); }
+  /** Adds a season (the next number unless one is given); answers the seasons and the show's line as they made it. @param {{uid: string}} params @param {import('./curo-api.types.js').MediaSeasonBody} body @returns {Promise<import('./curo-api.types.js').MediaSeasons>} */
+  mediaAddSeason(params, body, options) { return this.call("mediaAddSeason", params, body, options); }
   /** Add To Collection @param {{uid: string}} params @param {import('./curo-api.types.js').EntriesBody} body @returns {Promise<import('./curo-api.types.js').MediaCollectionAdded>} */
   mediaAddToCollection(params, body, options) { return this.call("mediaAddToCollection", params, body, options); }
   /** Other works by an author, from the sources. @param {{name: string}} params @returns {Promise<import('./curo-api.types.js').MediaFoundList>} */
@@ -807,6 +814,8 @@ export class CurodavApi extends Client {
   mediaChangeCollection(params, body, options) { return this.call("mediaChangeCollection", params, body, options); }
   /** Media Change Highlight @param {{uid: string, highlight: string}} params @param {import('./curo-api.types.js').HighlightChangeBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaChangeHighlight(params, body, options) { return this.call("mediaChangeHighlight", params, body, options); }
+  /** Status, episodes watched of how many, rating, dates or name of one season; a status brings its dates, as an entry's does. @param {{uid: string, season: string}} params @param {import('./curo-api.types.js').MediaSeasonBody} body @returns {Promise<import('./curo-api.types.js').MediaSeasons>} */
+  mediaChangeSeason(params, body, options) { return this.call("mediaChangeSeason", params, body, options); }
   /** Media Citation @param {{uid: string, edition?: string}} params @returns {Promise<import('./curo-api.types.js').CitationForms>} */
   mediaCitation(params, options) { return this.call("mediaCitation", params, undefined, options); }
   /** Takes the entry's own cover off; one found online shows again. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').MediaEntry>} */
@@ -837,6 +846,10 @@ export class CurodavApi extends Client {
   mediaItem(params, options) { return this.call("mediaItem", params, undefined, options); }
   /** Media Items @param {{since?: string}} [params] @returns {Promise<import('./curo-api.types.js').Catalogue>} */
   mediaItems(params, options) { return this.call("mediaItems", params, undefined, options); }
+  /** Makes the entries `uids` seasons of this show, oldest first; they are then merged into it as doubles are (files to the Bin). @param {{uid: string}} params @param {import('./curo-api.types.js').MediaJoinBody} body @returns {Promise<import('./curo-api.types.js').MediaJoined>} */
+  mediaJoinSeasons(params, body, options) { return this.call("mediaJoinSeasons", params, body, options); }
+  /** Entries that look like seasons of one show (AniList keeps each season apart), one group per show; skipped ones left out. @returns {Promise<import('./curo-api.types.js').MediaSeasonGroups>} */
+  mediaJoinableSeasons(options) { return this.call("mediaJoinableSeasons", undefined, undefined, options); }
   /** Every entry with what a cover or a row shows, the collections, the genre list, the rating scale and the status words. Sent with an ETag: asked again with If-None-Match, an unchanged library is a short 304. @returns {Promise<import('./curo-api.types.js').MediaLibrary>} */
   mediaLibrary(options) { return this.call("mediaLibrary", undefined, undefined, options); }
   /** Media Lookups @returns {Promise<import('./curo-api.types.js').LookupSources>} */
@@ -865,6 +878,8 @@ export class CurodavApi extends Client {
   mediaRemoveFromCollection(params, body, options) { return this.call("mediaRemoveFromCollection", params, body, options); }
   /** Media Remove Highlight @param {{uid: string, highlight: string}} params @returns {Promise<null>} */
   mediaRemoveHighlight(params, options) { return this.call("mediaRemoveHighlight", params, undefined, options); }
+  /** Remove Season @param {{uid: string, season: string}} params @returns {Promise<import('./curo-api.types.js').MediaSeasons>} */
+  mediaRemoveSeason(params, options) { return this.call("mediaRemoveSeason", params, undefined, options); }
   /** {"genres": [...] or null, "scale": key, "source": {"key", "on"}}. @param {import('./curo-api.types.js').MediaSettingsBody} body @returns {Promise<import('./curo-api.types.js').MediaSettings>} */
   mediaSaveSettings(body, options) { return this.call("mediaSaveSettings", undefined, body, options); }
   /** Media Search @param {{kind: string, q: string}} params @returns {Promise<import('./curo-api.types.js').MediaFoundList>} */

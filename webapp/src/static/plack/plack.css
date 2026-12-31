@@ -143,6 +143,16 @@
 .plk-ep:hover{background:var(--row-hover);}
 .plk-ep.is-watched{color:var(--fg-tertiary);}
 .plk-ep-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+/* A show's seasons (2026-12-31): name, status and episodes, a thin bar, the rating; a click opens the season. */
+.plk-seasons{margin-top:var(--space-2);}
+.plk-season{display:grid; grid-template-columns:minmax(90px,1fr) minmax(0,1.4fr) 72px 56px; align-items:center; gap:var(--space-3); width:100%; min-height:40px; padding:0 8px; border:0; border-radius:var(--radius-control); background:none; color:var(--fg-primary); font:inherit; font-size:var(--text-sm); text-align:left; cursor:pointer;}
+.plk-season:hover{background:var(--row-hover);}
+.plk-season-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.plk-season .plk-bar{position:static; width:100%;}
+.plk-season-rating{text-align:right; color:var(--fg-secondary); white-space:nowrap;}
+.plk-season-add{display:inline-flex; align-items:center; gap:6px; margin:var(--space-2) 8px 0;}
+.plk-join-list{max-height:min(50vh,420px); overflow:auto; margin-top:var(--space-2);}
+@media (max-width:560px){.plk-season{grid-template-columns:minmax(0,1fr) auto; row-gap:2px; padding:6px 8px;} .plk-season .plk-bar{grid-column:1 / -1; order:5;} .plk-season-rating{grid-row:1; grid-column:2;}}
 .plk-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:var(--space-3);}
 .plk-tag{padding:2px 10px; border-radius:var(--radius-pill); background:var(--bg-secondary); color:var(--fg-secondary); font-size:var(--text-xs); text-decoration:none;}
 .plk-tag:hover{color:var(--fg-primary); text-decoration:none;}

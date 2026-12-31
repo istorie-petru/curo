@@ -980,5 +980,36 @@
  "Art": "Artă",
  "Money": "Bani",
  "Movies": "Filme",
- "Secretary": "Secretariat"
+ "Secretary": "Secretariat",
+ "%(num)s entry joined as a season": [
+  "%(num)s intrare unită ca sezon",
+  "%(num)s intrări unite ca sezoane",
+  "%(num)s de intrări unite ca sezoane"
+ ],
+ "%(num)s entry looks like a later season": [
+  "%(num)s intrare pare un sezon următor",
+  "%(num)s intrări par sezoane următoare",
+  "%(num)s de intrări par sezoane următoare"
+ ],
+ "%(num)s season": [
+  "%(num)s sezon",
+  "%(num)s sezoane",
+  "%(num)s de sezoane"
+ ],
+ "Add a season": "Adaugă un sezon",
+ "Add how many": "Adaugă câte sunt",
+ "Each entry ticked becomes a season, oldest first, with its status, episodes, rating and dates. Its collections and notes follow, and the entry itself goes.": "Fiecare intrare bifată devine un sezon, de la cea mai veche, cu starea, episoadele, nota și datele ei. Colecțiile și notițele o urmează, iar intrarea însăși dispare.",
+ "Each one becomes a season of this show, with its status, episodes, rating and dates; its collections and notes follow, and the entry itself goes.": "Fiecare devine un sezon al acestui serial, cu starea, episoadele, nota și datele ei; colecțiile și notițele o urmează, iar intrarea însăși dispare.",
+ "Find an entry": "Caută o intrare",
+ "Join as seasons": "Unește ca sezoane",
+ "Join as seasons of %(t)s": "Unește ca sezoane ale %(t)s",
+ "Join as seasons…": "Unește ca sezoane…",
+ "No show has its seasons as entries of their own.": "Niciun serial nu are sezoanele ca intrări separate.",
+ "Not its seasons": "Nu sunt sezoanele lui",
+ "Pick at least one entry": "Alege cel puțin o intrare",
+ "Remove %(s)s from %(t)s?": "Scoți %(s)s din %(t)s?",
+ "Remove this season": "Scoate acest sezon",
+ "Seasons": "Sezoane",
+ "Track it by season": "Urmărește-l pe sezoane",
+ "Seasons to join": "Sezoane de unit"
 }

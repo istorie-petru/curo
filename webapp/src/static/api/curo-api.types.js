@@ -1835,6 +1835,7 @@
  * @property {string} reference
  * @property {boolean} own_cover
  * @property {boolean} [own_details]
+ * @property {Array<MediaSeason>} [seasons]
  * @property {string} [subtitle]
  * @property {string} [edition]
  * @property {string} [pages]
@@ -1940,6 +1941,21 @@
 /**
  * @typedef {object} MediaIncomingDropped
  * @property {string} token
+ */
+/**
+ * @typedef {object} MediaJoinBody
+ * @property {(Array<string>|null)} [uids] the entries that become seasons of this show
+ */
+/**
+ * @typedef {object} MediaJoined
+ * @property {string} uid
+ * @property {Array<MediaSeason>} seasons
+ * @property {string} status
+ * @property {number} progress
+ * @property {number} progress_total
+ * @property {MediaRating} rating
+ * @property {number} joined
+ * @property {number} binned
  */
 /**
  * @typedef {object} MediaLacking
@@ -2148,6 +2164,60 @@
  * @property {number} watched
  * @property {string} played_at
  * @property {(MediaNextVideo|null)} next
+ */
+/** One season of a series or an anime: `label` is its name or "Season N", `rating` in the library's scale.
+ * @typedef {object} MediaSeason
+ * @property {string} uid
+ * @property {number} number
+ * @property {string} name
+ * @property {string} label
+ * @property {number} episodes
+ * @property {number} progress
+ * @property {string} status
+ * @property {((number)|null)} rating
+ * @property {string} started_on
+ * @property {string} finished_on
+ * @property {string} year
+ * @property {string} url
+ */
+/** One season of a series or an anime; what is left out keeps its value (a new season gets the next number).
+ * @typedef {object} MediaSeasonBody
+ * @property {(number|null)} [number]
+ * @property {(string|null)} [name] its own name, such as To the Top; empty reads Season N
+ * @property {(number|null)} [episodes] how many episodes it has
+ * @property {(number|null)} [progress] episodes watched
+ * @property {(string|null)} [status]
+ * @property {((string|number)|null)} [rating] in the library's own scale; 0 takes it away
+ * @property {(string|null)} [started_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
+ * @property {(string|null)} [finished_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
+ * @property {((string|number)|null)} [year]
+ */
+/**
+ * @typedef {object} MediaSeasonEntry
+ * @property {string} uid
+ * @property {string} title
+ * @property {string} year
+ * @property {string} status
+ * @property {number} episodes
+ */
+/** Entries that look like seasons of one show: `key` skips it in Library care.
+ * @typedef {object} MediaSeasonGroup
+ * @property {string} key
+ * @property {MediaSeasonEntry} show
+ * @property {Array<MediaSeasonEntry>} seasons
+ */
+/**
+ * @typedef {object} MediaSeasonGroups
+ * @property {Array<MediaSeasonGroup>} groups
+ */
+/** A show's seasons after a change, with the show's own line as they made it.
+ * @typedef {object} MediaSeasons
+ * @property {string} uid
+ * @property {Array<MediaSeason>} seasons
+ * @property {string} status
+ * @property {number} progress
+ * @property {number} progress_total
+ * @property {MediaRating} rating
  */
 /**
  * @typedef {object} MediaSettings

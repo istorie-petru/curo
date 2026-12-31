@@ -1,0 +1,357 @@
+"""Seasons of a series or an anime (István 2026-12-31: "per season grading and per season watch status").
+
+A show (type tv or anime) may hold seasons, each with its own status, episodes watched of how many, rating and dates. While it
+holds any, the show's own line is worked out from them (`rollup`): the episodes add up, the status says Watching while a season is
+in progress and Finished when every one is, the dates run from the first start to the last finish, and the rating is the mean of
+the rated seasons, unless the show's rating was set by hand (track_shows.score_by_hand). A show without seasons tracks as before.
+
+AniList keeps each season as an entry of its own, so an import brings Haikyu!! as six entries: `join` makes them one show, each
+entry a season of it (István picked this on 2026-12-31), and `suggestions` finds the entries that look like seasons of one show by
+their titles ("Haikyu!!", "Haikyu!! 2nd Season", ...). A film (one episode) is left out of a suggestion: it stays an entry.
+"""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+import uuid
+from datetime import datetime, timezone
+from typing import Any
+
+from ... import clock, db
+from ...api_write import EditError
+from . import media, media_db
+
+SHOW_TYPES = ("tv", "anime")
+SKIP_PREFIX = "seasons:"  # a suggestion skipped in Library care, by its show's uid
+_RANK = {"current": 5, "paused": 4, "planned": 3, "dropped": 2, "finished": 1}
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def label(season: dict[str, Any]) -> str:
+    """What a season is called: its own name ("To the Top", "Cour 2"), else "Season N"."""
+    return (season.get("name") or "").strip() or f"Season {season.get('number') or 1}"
+
+
+def rows(conn: sqlite3.Connection, uid: str) -> list[dict[str, Any]]:
+    return [dict(r) for r in conn.execute("SELECT * FROM track_seasons WHERE citation_uid = ? ORDER BY number, created_at", (uid,))]
+
+
+def counts(conn: sqlite3.Connection) -> dict[str, int]:
+    """How many seasons each show holds, for the library's cards."""
+    return {r[0]: r[1] for r in conn.execute("SELECT citation_uid, count(*) FROM track_seasons GROUP BY citation_uid")}
+
+
+def shown(conn: sqlite3.Connection, uid: str) -> list[dict[str, Any]]:
+    """The seasons as the API gives them, the rating in the user's own scale."""
+    scale = media_db.rating_scale(conn)
+    return [{"uid": s["uid"], "number": s["number"], "name": s["name"], "label": label(s), "episodes": s["episodes"], "progress": s["progress"],
+             "status": s["status"], "rating": media.to_scale(s["score"], scale), "started_on": s["started_on"], "finished_on": s["finished_on"],
+             "year": s["year"], "url": s["url"]} for s in rows(conn, uid)]
+
+
+def by_hand(conn: sqlite3.Connection, uid: str) -> bool:
+    row = conn.execute("SELECT score_by_hand FROM track_shows WHERE citation_uid = ?", (uid,)).fetchone()
+    return bool(row and row[0])
+
+
+def set_by_hand(conn: sqlite3.Connection, uid: str, on: bool) -> None:
+    conn.execute("INSERT INTO track_shows (citation_uid, score_by_hand) VALUES (?, ?) ON CONFLICT(citation_uid) DO UPDATE SET score_by_hand = excluded.score_by_hand",
+                 (uid, 1 if on else 0))
+
+
+def _show(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
+    show = db.get_citation_raw(conn, uid)
+    if show is None:
+        raise EditError("not_found", f"No Tracker entry with uid {uid}")
+    if (show.get("type") or "") not in SHOW_TYPES:
+        raise EditError("invalid", "Only a series or an anime has seasons")
+    return show
+
+
+def _count(value: Any, name: str) -> int:
+    try:
+        n = int(str(value).strip() or 0)
+    except ValueError:
+        raise EditError("invalid", f"{name} must be a whole number") from None
+    if n < 0:
+        raise EditError("invalid", f"{name} cannot be below 0")
+    return n
+
+
+FIELDS = ("number", "name", "episodes", "progress", "status", "rating", "started_on", "finished_on", "year", "url")
+
+
+def save(conn: sqlite3.Connection, uid: str, body: dict[str, Any], season_uid: str | None = None, *, fill_dates: bool = True) -> dict[str, Any]:
+    """Adds a season to the show (the next number unless one is given), or changes the one with `season_uid`. A status picked brings
+    its dates as the show's does (Finished fills the episodes and today), unless `fill_dates` is False: an import invents no history."""
+    unknown = [k for k in body if k not in FIELDS]
+    if unknown:
+        raise EditError("invalid", f"unknown fields: {', '.join(unknown)}")
+    _show(conn, uid)
+    old: dict[str, Any] = {}
+    if season_uid:
+        found = conn.execute("SELECT * FROM track_seasons WHERE uid = ? AND citation_uid = ?", (season_uid, uid)).fetchone()
+        if found is None:
+            raise EditError("not_found", "No such season")
+        old = dict(found)
+    row: dict[str, Any] = {}
+    for name in ("number", "episodes", "progress"):
+        if body.get(name) is not None:
+            row[name] = _count(body[name], name)
+    for name in ("name", "year", "url"):
+        if body.get(name) is not None:
+            row[name] = str(body[name]).strip()[:200]
+    for name in ("started_on", "finished_on"):
+        if body.get(name) is not None:
+            try:
+                row[name] = media.track_date(body[name])
+            except ValueError as e:
+                raise EditError("invalid", f"{name}: {e}") from None
+    if body.get("rating") is not None:
+        row["score"] = media.from_scale(body["rating"], media_db.rating_scale(conn))
+    if body.get("status") is not None:
+        status = media.normal_status(str(body["status"]))
+        if body["status"] and not status:
+            raise EditError("invalid", f"status must be one of {', '.join(media.STATUS_KEYS)}")
+        row["status"] = status
+        if status != (old.get("status") or ""):
+            merged = {**old, **row, "progress_total": row.get("episodes", old.get("episodes") or 0)}
+            follows = media.on_status_change(merged, status, clock.today().isoformat())
+            if not fill_dates:
+                follows = {k: v for k, v in follows.items() if k not in ("started_on", "finished_on")}
+            row = {**{k: v for k, v in follows.items() if k != "progress"}, **row}
+            if "progress" in follows and "progress" not in body:
+                row["progress"] = follows["progress"]
+    episodes = row.get("episodes", old.get("episodes") or 0)
+    if episodes and row.get("progress", old.get("progress") or 0) > episodes:
+        row["progress"] = episodes
+    now = _now()
+    if old:
+        if row:
+            conn.execute(f"UPDATE track_seasons SET {', '.join(f'{k} = ?' for k in row)}, updated_at = ? WHERE uid = ?", [*row.values(), now, season_uid])
+    else:
+        if "number" not in row:
+            row["number"] = (conn.execute("SELECT coalesce(max(number), 0) FROM track_seasons WHERE citation_uid = ?", (uid,)).fetchone()[0] or 0) + 1
+        season_uid = str(body.get("uid") or "") or uuid.uuid4().hex
+        row = {"uid": season_uid, "citation_uid": uid, **row, "created_at": now, "updated_at": now}
+        conn.execute(f"INSERT INTO track_seasons ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})", list(row.values()))
+    rollup(conn, uid)
+    return {"uid": season_uid, "seasons": shown(conn, uid)}
+
+
+def remove(conn: sqlite3.Connection, uid: str, season_uid: str) -> dict[str, Any]:
+    """Takes one season off the show (asked from the web only; the AI connector deletes nothing). The show keeps the line the
+    seasons last gave it."""
+    _show(conn, uid)
+    conn.execute("DELETE FROM track_seasons WHERE uid = ? AND citation_uid = ?", (season_uid, uid))
+    rollup(conn, uid)
+    return {"uid": season_uid, "seasons": shown(conn, uid)}
+
+
+def _status(statuses: list[str]) -> str:
+    """The show's status from its seasons': Watching while one is; Finished when all are; else the furthest along that still waits."""
+    known = [s for s in statuses if s]
+    if not known:
+        return ""
+    if "current" in known:
+        return "current"
+    if all(s == "finished" for s in known):
+        return "finished"
+    if all(s == "planned" for s in known):
+        return "planned"
+    if all(s in ("finished", "dropped") for s in known):
+        return "dropped"
+    return "paused"  # some seen, some still to see: on hold until the next season is started
+
+
+def rollup(conn: sqlite3.Connection, uid: str) -> None:
+    """The show's status, episodes, current season, dates and (unless set by hand) rating, worked out from its seasons."""
+    seasons = rows(conn, uid)
+    if not seasons:
+        conn.commit()
+        return
+    status = _status([s["status"] for s in seasons])
+    started = sorted(d for d in (s["started_on"] for s in seasons) if d)
+    finished = sorted(d for d in (s["finished_on"] for s in seasons) if d)
+    on = next((s for s in seasons if s["status"] == "current"), None) or next((s for s in seasons if s["status"] not in ("finished", "dropped")), None) or seasons[-1]
+    fields: dict[str, Any] = {"status": status, "progress": sum(s["progress"] for s in seasons),
+                              "progress_total": sum(s["episodes"] for s in seasons) if all(s["episodes"] for s in seasons) else 0,
+                              "season": on["number"], "started_on": started[0] if started else "",
+                              "finished_on": finished[-1] if finished and status == "finished" else ""}
+    rated = [s["score"] for s in seasons if s["score"] is not None]
+    if rated and not by_hand(conn, uid):
+        fields["score"] = round(sum(rated) / len(rated), 2)
+    media_db.set_tracking(conn, uid, fields)  # commits
+
+
+def show_status_picked(conn: sqlite3.Connection, uid: str, status: str) -> None:
+    """The show's status picked by hand while it holds seasons: Finished finishes every season not finished or dropped (with its
+    episodes and today); any other status stands for the show until a season changes."""
+    if status != "finished":
+        return
+    for s in rows(conn, uid):
+        if s["status"] not in ("finished", "dropped"):
+            save(conn, uid, {"status": "finished"}, s["uid"])
+
+
+def by_url(conn: sqlite3.Connection, url: str) -> tuple[str, str]:
+    """The show and season that came from this page (an AniList season joined into its show); ("", "") when none."""
+    url = (url or "").strip().rstrip("/")
+    if not url:
+        return "", ""
+    row = conn.execute("SELECT citation_uid, uid FROM track_seasons WHERE rtrim(url, '/') = ? LIMIT 1", (url,)).fetchone()
+    return (row[0], row[1]) if row else ("", "")
+
+
+def from_tracking(item: dict[str, Any]) -> dict[str, Any]:
+    """An entry's tracking (plack_import's item) as a season's: progress_total is its episodes."""
+    out = {k: item[k] for k in ("status", "progress", "started_on", "finished_on", "rating") if item.get(k) is not None}
+    if item.get("progress_total") is not None:
+        out["episodes"] = item["progress_total"]
+    return out
+
+
+def save_many(conn: sqlite3.Connection, uid: str, items: list[dict[str, Any]], *, fill_dates: bool = False) -> int:
+    """Seasons given with a show (plack_import): each matched by its number, else by its page, else added."""
+    if not isinstance(items, list):
+        raise EditError("invalid", "seasons is a list of {number, name, episodes, progress, status, rating, started_on, finished_on}")
+    have = rows(conn, uid)
+    done = 0
+    for item in items:
+        if not isinstance(item, dict):
+            raise EditError("invalid", "a season is an object")
+        body = {k: item[k] for k in FIELDS if item.get(k) is not None}
+        same = next((s for s in have if body.get("number") and s["number"] == _count(body["number"], "number")), None) \
+            or next((s for s in have if body.get("url") and s["url"].rstrip("/") == str(body["url"]).strip().rstrip("/")), None)
+        save(conn, uid, body, same["uid"] if same else None, fill_dates=fill_dates)
+        have = rows(conn, uid)
+        done += 1
+    return done
+
+
+# ---- AniList's season entries made one show
+
+def _anilist_id(url: str) -> int:
+    m = re.search(r"anilist\.co/anime/(\d+)", url or "")
+    return int(m.group(1)) if m else 10**9
+
+
+def _order(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Oldest first: by year, then AniList's number (later seasons get later numbers), then the shorter title."""
+    return sorted(entries, key=lambda c: (str(c.get("year") or "9999")[:4], _anilist_id(c.get("url") or ""), len(c.get("title") or "")))
+
+
+_PLAIN_SEASON = re.compile(r"^(?:(?:season|s)\s*(\d+)|(\d+)(?:st|nd|rd|th)?\s*season|(\d+))$", re.I)
+
+
+def season_name(show_title: str, title: str, number: int) -> str:
+    """A joined entry's name as a season: what its title says past the show's ("To the Top Part 2"); none when that only says its
+    number ("2nd Season", "Season 2", "2"), so it reads "Season N"."""
+    rest = title
+    if title.casefold().startswith(show_title.casefold()):
+        rest = title[len(show_title):]
+    rest = rest.strip(" :-–—·,.")
+    if not rest:
+        return ""
+    plain = _PLAIN_SEASON.match(rest)
+    if plain and int(next(g for g in plain.groups() if g)) == number:
+        return ""
+    return rest[:200]
+
+
+def _as_seasons(entry: dict[str, Any], own: list[dict[str, Any]], show_title: str, start: int) -> list[dict[str, Any]]:
+    """What one entry brings to the show: its own seasons when it holds some, else itself as one season."""
+    if own:
+        return [{**{k: s[k] for k in ("name", "episodes", "progress", "status", "score", "started_on", "finished_on", "year", "url")},
+                 } for s in own]
+    return [{"name": season_name(show_title, entry.get("title") or "", start), "episodes": entry.get("progress_total") or 0,
+             "progress": entry.get("progress") or 0, "status": entry.get("status") or "", "score": entry.get("score"),
+             "started_on": entry.get("started_on") or "", "finished_on": entry.get("finished_on") or "",
+             "year": str(entry.get("year") or ""), "url": entry.get("url") or ""}]
+
+
+def join(conn: sqlite3.Connection, show_uid: str, others: list[str]) -> dict[str, Any]:
+    """Makes the entries `others` seasons of the show `show_uid`, oldest first, the show itself among them when it holds no seasons
+    yet. Each brings its status, episodes, rating and dates; then the others go as merged doubles do (Library care): their
+    collections, notes citing them and any cover or detail the show lacks come along, and the entries are deleted."""
+    from . import plack_care
+
+    show = _show(conn, show_uid)
+    others = [u for u in dict.fromkeys(str(u) for u in others) if u and u != show_uid]
+    if not others:
+        raise EditError("invalid", "Pick at least one other entry to join")
+    entries = []
+    for u in others:
+        c = db.get_citation_raw(conn, u)
+        if c is None:
+            raise EditError("not_found", f"No Tracker entry with uid {u}")
+        if (c.get("type") or "") not in SHOW_TYPES:
+            raise EditError("invalid", f"{c.get('title') or u} is not a series or an anime")
+        entries.append(c)
+    held = {c["uid"]: rows(conn, c["uid"]) for c in [show, *entries]}
+    had = held[show_uid]
+    title = show.get("title") or ""
+    made: list[dict[str, Any]] = []
+    for c in _order(entries if had else [show, *entries]):
+        made.extend(_as_seasons(c, held[c["uid"]], title, len(had) + len(made) + 1))
+    now = _now()
+    number = max([s["number"] for s in had] or [0])
+    if not had:
+        conn.execute("DELETE FROM track_seasons WHERE citation_uid = ?", (show_uid,))
+    for s in made:
+        number += 1
+        conn.execute("INSERT INTO track_seasons (uid, citation_uid, number, name, episodes, progress, status, score, started_on, finished_on, year, url, "
+                     "created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (uuid.uuid4().hex, show_uid, number, s["name"], s["episodes"], s["progress"], s["status"], s["score"], s["started_on"],
+                      s["finished_on"], s["year"], s["url"], now, now))
+    conn.execute("DELETE FROM track_seasons WHERE citation_uid IN (%s)" % ",".join("?" * len(others)), others)
+    conn.commit()
+    merged = plack_care.merge_doubles(conn, show_uid, others)
+    rollup(conn, show_uid)
+    return {"uid": show_uid, "joined": len(others), "binned": merged["binned"], "seasons": shown(conn, show_uid)}
+
+
+def _bounded(base: str, title: str) -> bool:
+    """`title` goes on from `base` as a later season's does: past a space, a colon or a dash, or straight into a number ("Rotten2")."""
+    b, t = base.casefold(), title.casefold()
+    if len(b) < 3 or len(t) <= len(b) or not t.startswith(b):
+        return False
+    return t[len(b)] in " :-–—" or t[len(b)].isdigit()
+
+
+def suggestions(conn: sqlite3.Connection, entries: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Shows whose seasons came in as entries of their own: one group per show, its first entry the show (the shortest title), the
+    rest the entries whose titles go on from it, of the same type, films (one episode) left out. Skipped groups stay hidden."""
+    from . import plack_care
+
+    if entries is None:
+        entries = [dict(r) for r in conn.execute("SELECT uid, type, title, year, url, status, progress, progress_total FROM citations WHERE type IN ('tv', 'anime')")]
+    shows = [c for c in entries if (c.get("type") or "") in SHOW_TYPES and (c.get("progress_total") or 0) != 1 and (c.get("title") or "").strip()]
+    shows.sort(key=lambda c: (len(c["title"]), c["title"].casefold()))
+    root: dict[str, str] = {}
+    for i, c in enumerate(shows):
+        base = next((b for b in shows[:i] if b["type"] == c["type"] and _bounded(b["title"], c["title"])), None)
+        if base is not None:
+            root[c["uid"]] = root.get(base["uid"], base["uid"])
+    skipped = plack_care.skipped(conn)
+    by_uid = {c["uid"]: c for c in shows}
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for u, r in root.items():
+        groups.setdefault(r, []).append(by_uid[u])
+    out = []
+    for r, rest in groups.items():
+        if SKIP_PREFIX + r in skipped:
+            continue
+        show = by_uid[r]
+        out.append({"key": SKIP_PREFIX + r, "show": _brief(show), "seasons": [_brief(c) for c in _order(rest)]})
+    out.sort(key=lambda g: g["show"]["title"].casefold())
+    return out
+
+
+def _brief(c: dict[str, Any]) -> dict[str, Any]:
+    return {"uid": c["uid"], "title": c.get("title") or "", "year": str(c.get("year") or ""), "status": c.get("status") or "",
+            "episodes": c.get("progress_total") or 0}

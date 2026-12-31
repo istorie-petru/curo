@@ -15,7 +15,7 @@ from typing import Any
 import re
 
 from ... import api_library, api_service, db, log
-from . import media_service as api_media, book_convert, book_reader, citation_formats, media, media_books, media_metadata, plack_care, plack_people, plack_collections, plack_genres, video, video_library
+from . import media_service as api_media, seasons, book_convert, book_reader, citation_formats, media, media_books, media_metadata, plack_care, plack_people, plack_collections, plack_genres, video, video_library
 
 EDITABLE = ("status", "rating", "criteria")  # the tracking changed by track()
 # The details Curotrack edits in its inspector since it stands on its own like Sound (István 2026-12-17). Counts stay out.
@@ -87,7 +87,7 @@ def item(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
             "volume": c.get("volume") or "", "isbn": full.get("isbn") or "", "keywords": c.get("keywords") or [], "genres": c.get("genres") or [],
             "url": c.get("url") or "", "started_on": c.get("started_on") or "", "finished_on": c.get("finished_on") or "",
             "rating": api_media.rating(conn, uid), "videos": videos, "reference": citation_formats.bibliography(c), "own_cover": bool(c.get("cover_custom")),
-            "own_details": uid in plack_care.own(conn),
+            "own_details": uid in plack_care.own(conn), "seasons": seasons.shown(conn, uid) if (c.get("type") or "") in seasons.SHOW_TYPES else [],
             # The rest of what the entry holds, shown as text on its page (István 2026-12-23, as Goodreads shows a book).
             "subtitle": c.get("subtitle") or "", "edition": full.get("edition") or "", "pages": c.get("pages") or "", "place": full.get("place") or "",
             "container_title": c.get("container_title") or "", "issue": c.get("issue") or "", "doi": full.get("doi") or "", "editors": c.get("editors") or "",
@@ -103,6 +103,33 @@ def track(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str,
         raise KeyError(uid)
     api_media.track(conn, uid, body)
     return {"uid": uid, "rating": api_media.rating(conn, uid)}
+
+
+# ---- a show's seasons (seasons.py)
+def _seasons_answer(conn: sqlite3.Connection, uid: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    c = db.get_citation_raw(conn, uid) or {}
+    return {"uid": uid, "seasons": seasons.shown(conn, uid), "status": c.get("status") or "", "progress": int(c.get("progress") or 0),
+            "progress_total": int(c.get("progress_total") or 0), "rating": api_media.rating(conn, uid), **(extra or {})}
+
+
+def add_season(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str, Any]:
+    seasons.save(conn, uid, body)
+    return _seasons_answer(conn, uid)
+
+
+def change_season(conn: sqlite3.Connection, uid: str, season: str, body: dict[str, Any]) -> dict[str, Any]:
+    seasons.save(conn, uid, body, season)
+    return _seasons_answer(conn, uid)
+
+
+def remove_season(conn: sqlite3.Connection, uid: str, season: str) -> dict[str, Any]:
+    seasons.remove(conn, uid, season)
+    return _seasons_answer(conn, uid)
+
+
+def join_seasons(conn: sqlite3.Connection, uid: str, others: list[str]) -> dict[str, Any]:
+    got = seasons.join(conn, uid, others)
+    return _seasons_answer(conn, uid, {"joined": got["joined"], "binned": got["binned"]})
 
 
 def year(conn: sqlite3.Connection) -> dict[str, Any]:

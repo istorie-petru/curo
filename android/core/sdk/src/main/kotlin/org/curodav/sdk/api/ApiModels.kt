@@ -2085,6 +2085,7 @@ data class MediaEntry(
     val reference: String = "",
     val own_cover: Boolean = false,
     val own_details: Boolean = false,
+    val seasons: List<MediaSeason> = emptyList(),
     val subtitle: String = "",
     val edition: String = "",
     val pages: String = "",
@@ -2206,6 +2207,23 @@ data class MediaIncoming(
 @Serializable
 data class MediaIncomingDropped(
     val token: String = "",
+)
+
+@Serializable
+data class MediaJoinBody(
+    val uids: List<String>? = null,
+)
+
+@Serializable
+data class MediaJoined(
+    val uid: String = "",
+    val seasons: List<MediaSeason> = emptyList(),
+    val status: String = "",
+    val progress: Long = 0,
+    val progress_total: Long = 0,
+    val rating: MediaRating = MediaRating(),
+    val joined: Long = 0,
+    val binned: Long = 0,
 )
 
 @Serializable
@@ -2448,6 +2466,70 @@ data class MediaScreen(
     val watched: Long = 0,
     val played_at: String = "",
     val next: MediaNextVideo? = null,
+)
+
+/** One season of a series or an anime: `label` is its name or "Season N", `rating` in the library's scale. */
+@Serializable
+data class MediaSeason(
+    val uid: String = "",
+    val number: Long = 0,
+    val name: String = "",
+    val label: String = "",
+    val episodes: Long = 0,
+    val progress: Long = 0,
+    val status: String = "",
+    val rating: Double? = null,
+    val started_on: String = "",
+    val finished_on: String = "",
+    val year: String = "",
+    val url: String = "",
+)
+
+/** One season of a series or an anime; what is left out keeps its value (a new season gets the next number). */
+@Serializable
+data class MediaSeasonBody(
+    val number: Long? = null,
+    val name: String? = null,
+    val episodes: Long? = null,
+    val progress: Long? = null,
+    val status: String? = null,
+    val rating: Double? = null,
+    val started_on: String? = null,
+    val finished_on: String? = null,
+    val year: Long? = null,
+)
+
+@Serializable
+data class MediaSeasonEntry(
+    val uid: String = "",
+    val title: String = "",
+    val year: String = "",
+    val status: String = "",
+    val episodes: Long = 0,
+)
+
+/** Entries that look like seasons of one show: `key` skips it in Library care. */
+@Serializable
+data class MediaSeasonGroup(
+    val key: String = "",
+    val show: MediaSeasonEntry = MediaSeasonEntry(),
+    val seasons: List<MediaSeasonEntry> = emptyList(),
+)
+
+@Serializable
+data class MediaSeasonGroups(
+    val groups: List<MediaSeasonGroup> = emptyList(),
+)
+
+/** A show's seasons after a change, with the show's own line as they made it. */
+@Serializable
+data class MediaSeasons(
+    val uid: String = "",
+    val seasons: List<MediaSeason> = emptyList(),
+    val status: String = "",
+    val progress: Long = 0,
+    val progress_total: Long = 0,
+    val rating: MediaRating = MediaRating(),
 )
 
 @Serializable

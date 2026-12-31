@@ -197,6 +197,59 @@ class MediaRating(Model):
     criteria: list[MediaCriterion]
 
 
+class MediaSeason(Model):
+    """One season of a series or an anime: `label` is its name or "Season N", `rating` in the library's scale."""
+
+    uid: str
+    number: int
+    name: str
+    label: str
+    episodes: int
+    progress: int
+    status: str
+    rating: Number | None
+    started_on: str
+    finished_on: str
+    year: str
+    url: str
+
+
+class MediaSeasons(Model):
+    """A show's seasons after a change, with the show's own line as they made it."""
+
+    uid: str
+    seasons: list[MediaSeason]
+    status: str
+    progress: int
+    progress_total: int
+    rating: MediaRating
+
+
+class MediaJoined(MediaSeasons):
+    joined: int
+    binned: int
+
+
+class MediaSeasonEntry(Model):
+    uid: str
+    title: str
+    year: str
+    status: str
+    episodes: int
+
+
+class MediaSeasonGroup(Model):
+    """Entries that look like seasons of one show: `key` skips it in Library care."""
+
+    key: str
+    show: MediaSeasonEntry
+    seasons: list[MediaSeasonEntry]
+
+
+class MediaSeasonGroups(Model):
+    groups: list[MediaSeasonGroup]
+
+
 class MediaEntry(Model):
     """`reference` is HTML."""
 
@@ -219,6 +272,7 @@ class MediaEntry(Model):
     reference: str
     own_cover: bool
     own_details: bool = False
+    seasons: list[MediaSeason] = []  # a series' or an anime's (2026-12-31)
     # What the entry's page shows as text besides (2026-12-23); empty when not known.
     subtitle: str = ""
     edition: str = ""

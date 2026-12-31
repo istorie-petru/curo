@@ -647,7 +647,8 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
         Tool("plack_import", "Import many Tracker items",
              "Adds or updates up to 200 Tracker items in one call, each with its details and tracking together: {type, title, subtitle, authors, year, "
              "publisher, series, volume, isbn, url, note (or notes), summary, keywords, genres (from plack_genres), status, progress, progress_total, season, "
-             "started_on, finished_on (YYYY, YYYY-MM or YYYY-MM-DD), rating and criteria (name to rating, in the user's scale)}. An item whose url is already on an item, or "
+             "started_on, finished_on (YYYY, YYYY-MM or YYYY-MM-DD), rating and criteria (name to rating, in the user's scale), and for a series or an anime seasons [{number, name, episodes, progress, status, rating, started_on, finished_on, url}] (matched by number)}. "
+             "An item whose url names a season already joined into its show tracks that season. An item whose url is already on an item, or "
              "that looks like one already in Tracker, updates that one, so the same import run twice adds nothing; a status given without dates stays "
              "undated. One Undo for the whole call (plack_undo with change_uid). Answers counts, failed [{index, title, why}] and items [{index, uid, title, action}].",
              {"items": {"type": "array", "items": {"type": "object"}, "description": "The items, each its details and tracking."}},

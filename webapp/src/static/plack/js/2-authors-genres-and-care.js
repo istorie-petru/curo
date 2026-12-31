@@ -110,9 +110,9 @@
   // ---- Library care, as Sound's (István 2026-12-21): Review, Details, Files and History in the header; Review gathers what
   // waits for a yes, the whole-library run writes what is sure by itself (one Undo) and keeps the rest here; static/care/review.js
   // goes through the proposals one at a time.
-  const CARE_TABS = [["Review", [""]], ["Details", ["missing", "authors"]], ["Files", ["duplicates", "files"]], ["History", ["history"]]];
-  const CARE_NAMES = { "": "Review", missing: "Missing details", authors: "Authors", duplicates: "Duplicates", files: "Book files", history: "History" };
-  const CARE_OPS = { missing: "mediaCareMissing", authors: "mediaCareAuthors", duplicates: "mediaCareDuplicates", files: "mediaCareFiles", history: "mediaCareHistory" };
+  const CARE_TABS = [["Review", [""]], ["Details", ["missing", "authors"]], ["Files", ["duplicates", "seasons", "files"]], ["History", ["history"]]];
+  const CARE_NAMES = { "": "Review", missing: "Missing details", authors: "Authors", duplicates: "Duplicates", seasons: "Seasons to join", files: "Book files", history: "History" };
+  const CARE_OPS = { missing: "mediaCareMissing", authors: "mediaCareAuthors", duplicates: "mediaCareDuplicates", seasons: "mediaJoinableSeasons", files: "mediaCareFiles", history: "mediaCareHistory" };
   const careKept = new Map();
   let careJob = null, careFollowing = false, careAskedHere = false;  // careAskedHere: this page started the run it follows
   const careContext = document.querySelector("[data-plk-context]");
@@ -122,7 +122,8 @@
   const careCached = (section) => { if (careKept.has(section)) return careKept.get(section); try { const v = JSON.parse(localStorage.getItem(CARE_STORE + section) || "null"); if (v) careKept.set(section, v); return v; } catch (e) { return null; } };
   const careKeep = (section, value) => { careKept.set(section, value); try { localStorage.setItem(CARE_STORE + section, JSON.stringify(value)); } catch (e) { /* full or blocked */ } };
   async function careList(section) {
-    const got = section ? (await call(CARE_OPS[section])).items : await call("mediaCareOverview");
+    const answer = section ? await call(CARE_OPS[section]) : null;
+    const got = section ? (section === "seasons" ? answer.groups : answer.items) : await call("mediaCareOverview");
     careKeep(section, got);
     return got;
   }
@@ -133,7 +134,7 @@
     if (!careContext) return;
     if (key === null) { careContext.replaceChildren(); return; }
     const go = (k) => { location.hash = k ? "#/care/" + k : "#/care"; };
-    const ICONS = { "": "eye", missing: "file-question-mark", authors: "user", duplicates: "copy", files: "folder-tree", history: "rotate-ccw" };
+    const ICONS = { "": "eye", missing: "file-question-mark", authors: "user", duplicates: "copy", seasons: "tv", files: "folder-tree", history: "rotate-ccw" };
     const entries = (list) => list.map((k) => ({ label: t(CARE_NAMES[k]), onSelect: () => go(k), icon: ICONS[k], checked: k === key }));
     const picker = (cls, list) => {
       const b = h("button", { type: "button", class: "btn ghost btn-sm plk-care-pick " + cls, "aria-haspopup": "true", "aria-label": t("View: %(n)s", { n: t(CARE_NAMES[key]) }),
@@ -275,6 +276,23 @@
         applyLabel: t("Merge"),
         apply: async (_, typed) => { const into = (typed && typed.into) || keep; const got = await call("mediaCareMerge", undefined, { names: all, into }); undoToast(t("Merged into %(a)s", { a: into }), got.change); }, skip };
     }
+    if (p.kind === "seasons") {
+      const picked = new Set(p.seasons.map((x) => x.uid));
+      return { key: p.key, icon: "tv", title: p.show.title,
+        sub: tn("%(num)s entry looks like a later season", "%(num)s entries look like later seasons", p.seasons.length),
+        why: t("Each one becomes a season of this show, with its status, episodes, rating and dates; its collections and notes follow, and the entry itself goes."),
+        short: { thumb: coverSrc(p.show.uid), title: p.show.title, sub: p.seasons.map((x) => x.title).join(", "), adds: [tn("%(num)s season", "%(num)s seasons", p.seasons.length + 1)] },
+        body: () => h("div", { class: "cr-choices" }, p.seasons.map((x) => h("label", { class: "cr-choice" },
+          h("input", { type: "checkbox", checked: true, onchange: (e) => { if (e.target.checked) picked.add(x.uid); else picked.delete(x.uid); } }),
+          h("span", {}, h("span", {}, x.title), h("small", {}, [x.year, x.episodes ? tn("%(num)s episode", "%(num)s episodes", x.episodes) : "", x.status ? t(NEUTRAL[x.status] || x.status) : t("No status")].filter(Boolean).join(" · ")))))),
+        applyLabel: t("Join as seasons"),
+        apply: async () => {
+          if (!picked.size) throw new Error(t("Pick at least one entry"));
+          const got = await call("mediaJoinSeasons", { uid: p.show.uid }, { uids: [...picked] });
+          seasonsJoined(p.show.uid, [...picked], got);
+        },
+        skip, skipLabel: t("Not its seasons") };
+    }
     if (p.kind === "duplicate") {
       const e0 = p.entries[0], group = "keep-" + Math.random().toString(36).slice(2);
       let keep = (p.entries.find((e) => e.files) || e0).uid;
@@ -341,7 +359,7 @@
       return row;
     }));
   }
-  const careKey = (section, g) => (section === "authors" ? "authors:" + g.names.map((n) => n.name).sort().join("|") : "dup:" + g.entries.map((e) => e.uid).sort().join(","));
+  const careKey = (section, g) => (section === "seasons" ? g.key : section === "authors" ? "authors:" + g.names.map((n) => n.name).sort().join("|") : "dup:" + g.entries.map((e) => e.uid).sort().join(","));
   // Review, kept calm (István 2026-12-21, "too crowded"): one line of where things stand, then the proposals as plain rows.
   function careReview(o) {
     // Only this part's entries wait here; the figures stay the whole library's.
@@ -411,6 +429,11 @@
         menu: (x) => [[t("Open"), () => openItem(x.uid), { icon: "external-link" }],
           x.own ? null : [t("Look up online"), () => careRun([x.uid]), { icon: "wand-sparkles" }], null,
           [x.own ? t("Let lookups fill its details") : t("Keep my own details"), async () => { await ownDetails(x, !x.own); again(); }, { icon: x.own ? "lock-open" : "lock" }]].filter((e, i, all) => e || (i && all[i - 1])) })];
+    }
+    if (section === "seasons") {
+      const list = items.filter((g) => words(g.show.title, ...g.seasons.map((x) => x.title))).map((g) => careItem({ ...g, kind: "seasons" }));
+      if (!list.length) return none(t("No show has its seasons as entries of their own."));
+      return [quietList(list, t(CARE_NAMES[section]), section)];
     }
     if (section === "authors" || section === "duplicates") {
       const kind = section === "authors" ? "authors" : "duplicate";
@@ -721,6 +744,7 @@
     item.own_details = detail.own_details;
     // A book whose details are thin (no author, or a title like a file name): its first words, and the title they suggest.
     if (["book", "manga", "comic"].includes(item.type) && (!filled(detail.authors) || /[_]|\d{3,}|\.(pdf|epub)$/i.test(detail.title || ""))) more.append(firstWords(uid, detail.title, filled(detail.authors)));
+    if (SHOWS.has(item.type)) more.append(seasonsBox(item, detail, (got) => { Object.assign(rating, got.rating || {}); paintStars(); statusBtn.firstChild.textContent = item.status ? word(item, item.status) : t("Add to tracking"); statusBtn.classList.toggle("is-empty", !item.status); }));
     if (detail.videos.length > 1) {
       more.append(h("h3", { class: "plk-sub-head" }, t("Episodes")));
       detail.videos.forEach((v) => {
@@ -731,6 +755,105 @@
       });
     }
     like.replaceChildren(...moreLikeThis(item, detail));
+  }
+  // ---- a series' or an anime's seasons (István 2026-12-31): each its own status, episodes and rating; the show's line follows.
+  const SHOWS = new Set(["tv", "anime"]);
+  // What a season's answer changes in memory: the show's status, episodes and rating as its seasons made them.
+  function seasonsAnswered(item, got) {
+    item.status = got.status;
+    item.progress = got.progress;
+    item.progress_total = got.progress_total;
+    if (got.rating) item.score = got.rating.overall == null ? null : (got.rating.overall * 100) / lib.scale.top;
+    refresh(item.uid);
+  }
+  function seasonsJoined(uid, gone, got) {
+    gone.forEach((u) => { byUid.delete(u); allByUid.delete(u); });
+    if (lib.items) lib.items = lib.items.filter((i) => !gone.includes(i.uid));
+    const item = byUid.get(uid);
+    if (item && got) seasonsAnswered(item, got);
+    cd.toast(tn("%(num)s entry joined as a season", "%(num)s entries joined as seasons", got ? got.joined : gone.length), { level: "quiet" });
+  }
+  function seasonLine(item, s) {
+    const eps = s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : s.progress ? tn("%(num)s episode", "%(num)s episodes", s.progress) : "";
+    return [s.status ? word(item, s.status) : t("No status"), eps].filter(Boolean).join(" · ");
+  }
+  // The Seasons list on a show's page: a row per season (a click opens it), "Add a season" under it.
+  function seasonsBox(item, detail, after) {
+    const box = h("section", { class: "plk-seasons" });
+    const paint = () => {
+      const list = detail.seasons || [];
+      const top = lib.scale.top;
+      box.replaceChildren(h("h3", { class: "plk-sub-head" }, t("Seasons")),
+        ...list.map((s) => h("button", { type: "button", class: "plk-season" + (s.status === "finished" ? " is-done" : ""), onclick: () => seasonWindow(item, detail, s, done) },
+          h("span", { class: "plk-season-name" }, s.label),
+          h("span", { class: "plk-card-sub" }, seasonLine(item, s)),
+          s.episodes && s.progress ? bar(Math.min(1, s.progress / s.episodes)) : h("span"),
+          h("span", { class: "plk-season-rating" }, s.rating ? (top === 5 ? "★ " + number(s.rating) : number(s.rating) + " / " + top) : ""))),
+        h("button", { type: "button", class: "plk-quiet-link plk-season-add", onclick: add }, icon("plus"), list.length ? t("Add a season") : t("Track it by season")));
+    };
+    const done = (got) => { detail.seasons = got.seasons; seasonsAnswered(item, got); paint(); after(got); };
+    const add = async () => {
+      try {
+        const got = await call("mediaAddSeason", { uid: item.uid }, {});
+        done(got);
+        seasonWindow(item, detail, got.seasons[got.seasons.length - 1], done);
+      } catch (e) { failed(); }
+    };
+    paint();
+    return box;
+  }
+  // One season, its rows changed in place as an entry's details are (the kit's view window).
+  function seasonWindow(item, detail, season, done) {
+    const save = async (field, value) => {
+      const got = await call("mediaChangeSeason", { uid: item.uid, season: season.uid }, { [field]: value ?? "" }).catch(() => { throw new Error(t("That did not work. Please try again.")); });
+      done(got);
+      const now = got.seasons.find((x) => x.uid === season.uid);
+      if (now) Object.assign(season, now);
+      ["status", "progress", "started_on", "finished_on", "rating"].forEach((k) => { if (rows.row(k)) rows.set(k, season[k]); });
+      return field === "rating" ? season.rating : season[field];
+    };
+    const scale = (detail.rating && detail.rating.scale) || { top: lib.scale.top, step: 1 };
+    const rows = cd("inspector").make();
+    rows.add({ key: "name", label: t("Name"), value: season.name, empty: t("Season %(n)s", { n: season.number }), edit: "text", save: (v) => save("name", v) });
+    rows.add({ key: "status", label: t("Status"), value: season.status, edit: "choice", choices: [["", t("No status")], ...STATUSES.map((x) => [x, word(item, x)])],
+      show: (v) => (v ? word(item, v) : t("No status")), save: (v) => save("status", v) });
+    rows.add({ key: "progress", label: t("Watched"), value: season.progress, edit: "number", show: (v) => tn("%(num)s episode", "%(num)s episodes", Number(v) || 0), save: (v) => save("progress", v || 0) });
+    rows.add({ key: "episodes", label: t("Episodes"), value: season.episodes || "", empty: t("Add how many"), edit: "number", save: (v) => save("episodes", v || 0) });
+    rows.add({ key: "rating", label: t("Rating"), value: season.rating || "", empty: t("Rate"), edit: "choice", choices: ratingChoices(scale).map(([v, label]) => [v, label]),
+      show: (v) => (v ? stars(Number(v)) : t("Not rated")), save: (v) => save("rating", v || 0) });
+    rows.add({ key: "started_on", label: t("Started"), value: season.started_on, edit: dateEditor, empty: t("Add a date"), show: (v) => v, save: (v) => save("started_on", v) });
+    rows.add({ key: "finished_on", label: t("Finished"), value: season.finished_on, edit: dateEditor, empty: t("Add a date"), show: (v) => v, save: (v) => save("finished_on", v) });
+    const w = cd.window({ title: season.label, kind: "view", className: "plk-season-window", cancel: false, body: [rows],
+      menu: [{ label: t("Remove this season"), icon: "trash-2", danger: true, onSelect: async () => {
+        if (!(await cd.confirm(t("Remove %(s)s from %(t)s?", { s: season.label, t: item.title }), { confirmLabel: t("Remove"), danger: true }))) return;
+        try { done(await call("mediaRemoveSeason", { uid: item.uid, season: season.uid })); if (w && w.close) w.close(); } catch (e) { failed(); }
+      } }] });
+  }
+  // Join as seasons (the ⋯ menu of a series or an anime): other entries of its kind become its seasons, those whose titles go on
+  // from its title ticked already; the rest are found by typing.
+  async function joinWindow(item) {
+    let groups = [];
+    try { groups = (await call("mediaJoinableSeasons")).groups; } catch (e) { /* the list still works without the suggestion */ }
+    const fit = (groups.find((g) => g.show.uid === item.uid) || { seasons: [] }).seasons.map((x) => x.uid);
+    const picked = new Set(fit);
+    const others = (lib.items || []).filter((i) => i.uid !== item.uid && i.type === item.type);
+    others.sort((a, b) => (fit.includes(b.uid) - fit.includes(a.uid)) || String(a.title).localeCompare(String(b.title)));
+    const list = h("div", { class: "cr-choices plk-join-list" });
+    const q = h("input", { class: "input", type: "search", placeholder: t("Find an entry"), "aria-label": t("Find an entry") });
+    const paint = () => list.replaceChildren(...others.filter((i) => picked.has(i.uid) || matches(i, q.value)).slice(0, 60).map((i) => h("label", { class: "cr-choice" },
+      h("input", { type: "checkbox", checked: picked.has(i.uid), onchange: (e) => { if (e.target.checked) picked.add(i.uid); else picked.delete(i.uid); } }),
+      h("span", {}, h("span", {}, i.title), h("small", {}, [i.year, i.status ? word(i, i.status) : t("No status")].filter(Boolean).join(" · "))))));
+    q.addEventListener("input", paint);
+    paint();
+    cd.window({ title: t("Join as seasons of %(t)s", { t: item.title }), kind: "new", className: "plk-join-window",
+      body: [h("p", { class: "plk-note" }, t("Each entry ticked becomes a season, oldest first, with its status, episodes, rating and dates. Its collections and notes follow, and the entry itself goes.")), q, list],
+      done: t("Join"), submit: async () => {
+        if (!picked.size) throw new Error(t("Pick at least one entry"));
+        const got = await call("mediaJoinSeasons", { uid: item.uid }, { uids: [...picked] });
+        seasonsJoined(item.uid, [...picked], got);
+        if (route().name === "item" && route().arg === item.uid) render();
+        return true;
+      } });
   }
   // The cover is as tall as what stands beside it (István 2026-12-23): the right column sets the height, the cover keeps 2:3.
   // On a narrow page only the lead stands beside it (István 2026-12-27), so the lead sets the height there. Narrow is the
@@ -904,6 +1027,7 @@
     const going = (item.read_fraction > 0) || (item.screen && item.screen.next && item.screen.next.position > 0);
     entries.push({ label: t("Add to collection"), icon: "layers", items: collectionEntries(item) });
     entries.push({ label: t("Find details online"), icon: "search", onSelect: () => findOne(item) });
+    if (SHOWS.has(item.type)) entries.push({ label: t("Join as seasons…"), icon: "tv", onSelect: () => joinWindow(item) });
     entries.push(item.own_details
       ? { label: t("Let lookups fill its details"), icon: "lock-open", onSelect: () => ownDetails(item, false) }
       : { label: t("Keep my own details"), icon: "lock", onSelect: () => ownDetails(item, true) });

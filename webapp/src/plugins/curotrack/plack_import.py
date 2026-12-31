@@ -14,7 +14,7 @@ from typing import Any
 
 from ... import api_history, api_library, db
 from ...api_write import EditError
-from . import media, plack_care, plack_genres
+from . import media, plack_care, plack_genres, seasons
 
 MOST = 200  # items in one call
 TRACKING = ("status", "progress", "progress_total", "season", "started_on", "finished_on", "rating", "criteria")
@@ -33,8 +33,9 @@ def _by_url(conn: sqlite3.Connection, url: str) -> str:
 
 
 def _target(conn: sqlite3.Connection, entry: dict[str, Any]) -> str:
-    """The item this one is already in Tracker as: the one naming its page, else one that looks the same; "" for a new one."""
-    uid = _by_url(conn, str(entry.get("url") or ""))
+    """The item this one is already in Tracker as: the one naming its page (or holding it as a season), else one that looks the
+    same; "" for a new one."""
+    uid = _by_url(conn, str(entry.get("url") or "")) or seasons.by_url(conn, str(entry.get("url") or ""))[0]
     if not uid:
         twin = db.find_duplicate(conn, {**entry, "authors": api_library._authors(entry.get("authors")), "type": entry.get("type") or "book"}, "")
         uid = twin["uid"] if twin else ""
@@ -54,10 +55,16 @@ def _entry(item: dict[str, Any]) -> dict[str, Any]:
 
 
 def _save(conn: sqlite3.Connection, item: dict[str, Any], entry: dict[str, Any], uid: str) -> str:
+    show, season = seasons.by_url(conn, str(entry.get("url") or ""))
+    if show and season and not _by_url(conn, str(entry.get("url") or "")):  # an AniList season joined into its show (seasons.join): its tracking goes to that season
+        seasons.save(conn, show, seasons.from_tracking(item), season, fill_dates=False)
+        return show
     uid = api_library.save_entry(conn, entry=entry, uid=uid, allow_duplicate=True)["uid"]
     tracking = {k: item[k] for k in TRACKING if k in item and item[k] is not None}
     if tracking:
         api_library.set_tracking(conn, uid=uid, fill_dates=False, **tracking)
+    if item.get("seasons"):
+        seasons.save_many(conn, uid, item["seasons"])
     if "genres" in item:
         current = db.get_citation_raw(conn, uid) or {}
         db.set_citation_genres(conn, uid, plack_genres.clean(conn, [str(g) for g in item.get("genres") or []], keep=current.get("genres") or []))

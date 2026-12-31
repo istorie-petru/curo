@@ -10510,6 +10510,14 @@
       "title": "Reference",
       "type": "string"
      },
+     "seasons": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/MediaSeason"
+      },
+      "title": "Seasons",
+      "type": "array"
+     },
      "series": {
       "title": "Series",
       "type": "string"
@@ -11161,6 +11169,77 @@
      "token"
     ],
     "title": "MediaIncomingDropped",
+    "type": "object"
+   },
+   "MediaJoinBody": {
+    "properties": {
+     "uids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the entries that become seasons of this show",
+      "title": "Uids"
+     }
+    },
+    "title": "MediaJoinBody",
+    "type": "object"
+   },
+   "MediaJoined": {
+    "properties": {
+     "binned": {
+      "title": "Binned",
+      "type": "integer"
+     },
+     "joined": {
+      "title": "Joined",
+      "type": "integer"
+     },
+     "progress": {
+      "title": "Progress",
+      "type": "integer"
+     },
+     "progress_total": {
+      "title": "Progress Total",
+      "type": "integer"
+     },
+     "rating": {
+      "$ref": "#/components/schemas/MediaRating"
+     },
+     "seasons": {
+      "items": {
+       "$ref": "#/components/schemas/MediaSeason"
+      },
+      "title": "Seasons",
+      "type": "array"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "seasons",
+     "status",
+     "progress",
+     "progress_total",
+     "rating",
+     "joined",
+     "binned"
+    ],
+    "title": "MediaJoined",
     "type": "object"
    },
    "MediaLacking": {
@@ -12613,6 +12692,337 @@
      "next"
     ],
     "title": "MediaScreen",
+    "type": "object"
+   },
+   "MediaSeason": {
+    "description": "One season of a series or an anime: `label` is its name or \"Season N\", `rating` in the library's scale.",
+    "properties": {
+     "episodes": {
+      "title": "Episodes",
+      "type": "integer"
+     },
+     "finished_on": {
+      "title": "Finished On",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "progress": {
+      "title": "Progress",
+      "type": "integer"
+     },
+     "rating": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "description": "a number, whole or not"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rating"
+     },
+     "started_on": {
+      "title": "Started On",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "number",
+     "name",
+     "label",
+     "episodes",
+     "progress",
+     "status",
+     "rating",
+     "started_on",
+     "finished_on",
+     "year",
+     "url"
+    ],
+    "title": "MediaSeason",
+    "type": "object"
+   },
+   "MediaSeasonBody": {
+    "description": "One season of a series or an anime; what is left out keeps its value (a new season gets the next number).",
+    "properties": {
+     "episodes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "how many episodes it has",
+      "title": "Episodes"
+     },
+     "finished_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "YYYY, YYYY-MM or YYYY-MM-DD, empty for none",
+      "title": "Finished On"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "its own name, such as To the Top; empty reads Season N",
+      "title": "Name"
+     },
+     "number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Number"
+     },
+     "progress": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "episodes watched",
+      "title": "Progress"
+     },
+     "rating": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "x-sent-as": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "in the library's own scale; 0 takes it away",
+      "title": "Rating"
+     },
+     "started_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "YYYY, YYYY-MM or YYYY-MM-DD, empty for none",
+      "title": "Started On"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "x-sent-as": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "title": "MediaSeasonBody",
+    "type": "object"
+   },
+   "MediaSeasonEntry": {
+    "properties": {
+     "episodes": {
+      "title": "Episodes",
+      "type": "integer"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "title",
+     "year",
+     "status",
+     "episodes"
+    ],
+    "title": "MediaSeasonEntry",
+    "type": "object"
+   },
+   "MediaSeasonGroup": {
+    "description": "Entries that look like seasons of one show: `key` skips it in Library care.",
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "seasons": {
+      "items": {
+       "$ref": "#/components/schemas/MediaSeasonEntry"
+      },
+      "title": "Seasons",
+      "type": "array"
+     },
+     "show": {
+      "$ref": "#/components/schemas/MediaSeasonEntry"
+     }
+    },
+    "required": [
+     "key",
+     "show",
+     "seasons"
+    ],
+    "title": "MediaSeasonGroup",
+    "type": "object"
+   },
+   "MediaSeasonGroups": {
+    "properties": {
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/MediaSeasonGroup"
+      },
+      "title": "Groups",
+      "type": "array"
+     }
+    },
+    "required": [
+     "groups"
+    ],
+    "title": "MediaSeasonGroups",
+    "type": "object"
+   },
+   "MediaSeasons": {
+    "description": "A show's seasons after a change, with the show's own line as they made it.",
+    "properties": {
+     "progress": {
+      "title": "Progress",
+      "type": "integer"
+     },
+     "progress_total": {
+      "title": "Progress Total",
+      "type": "integer"
+     },
+     "rating": {
+      "$ref": "#/components/schemas/MediaRating"
+     },
+     "seasons": {
+      "items": {
+       "$ref": "#/components/schemas/MediaSeason"
+      },
+      "title": "Seasons",
+      "type": "array"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "seasons",
+     "status",
+     "progress",
+     "progress_total",
+     "rating"
+    ],
+    "title": "MediaSeasons",
     "type": "object"
    },
    "MediaSettings": {
@@ -32827,6 +33237,59 @@
     ]
    }
   },
+  "/api/v1/media/items/{uid}/join": {
+   "post": {
+    "description": "Makes the entries `uids` seasons of this show, oldest first; they are then merged into it as doubles are (files to the Bin).",
+    "operationId": "mediaJoinSeasons",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MediaJoinBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaJoined"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Join Seasons",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
   "/api/v1/media/items/{uid}/mark": {
    "put": {
     "description": "{\"status\"}, {\"rating\"} or {\"criteria\": {name: value}}, in the library's own scale; answers the rating as it is now.",
@@ -33096,6 +33559,170 @@
      }
     },
     "summary": "Media Reading",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/items/{uid}/seasons": {
+   "post": {
+    "description": "Adds a season (the next number unless one is given); answers the seasons and the show's line as they made it.",
+    "operationId": "mediaAddSeason",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MediaSeasonBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaSeasons"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Season",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/items/{uid}/seasons/{season}": {
+   "delete": {
+    "operationId": "mediaRemoveSeason",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "season",
+      "required": true,
+      "schema": {
+       "title": "Season",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaSeasons"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Season",
+    "tags": [
+     "api-v1"
+    ]
+   },
+   "patch": {
+    "description": "Status, episodes watched of how many, rating, dates or name of one season; a status brings its dates, as an entry's does.",
+    "operationId": "mediaChangeSeason",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "season",
+      "required": true,
+      "schema": {
+       "title": "Season",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MediaSeasonBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaSeasons"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Season",
     "tags": [
      "api-v1"
     ]
@@ -36441,6 +37068,28 @@
      }
     },
     "summary": "Search Kinds",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/seasons/joinable": {
+   "get": {
+    "description": "Entries that look like seasons of one show (AniList keeps each season apart), one group per show; skipped ones left out.",
+    "operationId": "mediaJoinableSeasons",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaSeasonGroups"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Joinable Seasons",
     "tags": [
      "api-v1"
     ]

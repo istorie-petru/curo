@@ -429,6 +429,9 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Media Add Highlight */
     suspend fun mediaAddHighlight(uid: String, body: HighlightBody): Uid = read(send("POST", "media/items/${uid.encodeURLPathPart()}/highlights", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
+    /** Adds a season (the next number unless one is given); answers the seasons and the show's line as they made it. */
+    suspend fun mediaAddSeason(uid: String, body: MediaSeasonBody): MediaSeasons = read(send("POST", "media/items/${uid.encodeURLPathPart()}/seasons", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
     /** Add To Collection */
     suspend fun mediaAddToCollection(uid: String, body: EntriesBody): MediaCollectionAdded = read(send("POST", "media/collections/${uid.encodeURLPathPart()}/add", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
@@ -516,6 +519,9 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Media Change Highlight */
     suspend fun mediaChangeHighlight(uid: String, highlight: String, body: HighlightChangeBody): Uid = read(send("PATCH", "media/items/${uid.encodeURLPathPart()}/highlights/${highlight.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
+    /** Status, episodes watched of how many, rating, dates or name of one season; a status brings its dates, as an entry's does. */
+    suspend fun mediaChangeSeason(uid: String, season: String, body: MediaSeasonBody): MediaSeasons = read(send("PATCH", "media/items/${uid.encodeURLPathPart()}/seasons/${season.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
     /** Media Citation */
     suspend fun mediaCitation(uid: String, edition: String? = null): CitationForms = read(send("GET", "media/items/${uid.encodeURLPathPart()}/citation", listOf("edition" to edition)))
 
@@ -561,6 +567,12 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Media Items */
     suspend fun mediaItems(since: String? = null): Catalogue = read(send("GET", "media/items", listOf("since" to since)))
 
+    /** Makes the entries `uids` seasons of this show, oldest first; they are then merged into it as doubles are (files to the Bin). */
+    suspend fun mediaJoinSeasons(uid: String, body: MediaJoinBody): MediaJoined = read(send("POST", "media/items/${uid.encodeURLPathPart()}/join", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Entries that look like seasons of one show (AniList keeps each season apart), one group per show; skipped ones left out. */
+    suspend fun mediaJoinableSeasons(): MediaSeasonGroups = read(send("GET", "media/seasons/joinable"))
+
     /** Every entry with what a cover or a row shows, the collections, the genre list, the rating scale and the status words. Sent with an ETag: asked again with If-None-Match, an unchanged library is a short 304. */
     suspend fun mediaLibrary(): MediaLibrary = read(send("GET", "media/library"))
 
@@ -602,6 +614,9 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
 
     /** Media Remove Highlight */
     suspend fun mediaRemoveHighlight(uid: String, highlight: String) { send("DELETE", "media/items/${uid.encodeURLPathPart()}/highlights/${highlight.encodeURLPathPart()}") }
+
+    /** Remove Season */
+    suspend fun mediaRemoveSeason(uid: String, season: String): MediaSeasons = read(send("DELETE", "media/items/${uid.encodeURLPathPart()}/seasons/${season.encodeURLPathPart()}"))
 
     /** {"genres": [...] or null, "scale": key, "source": {"key", "on"}}. */
     suspend fun mediaSaveSettings(body: MediaSettingsBody): MediaSettings = read(send("PUT", "media/settings", content = JSON.encodeToString(body), kind = ContentType.Application.Json))

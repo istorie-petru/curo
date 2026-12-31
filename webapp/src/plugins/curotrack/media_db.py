@@ -255,6 +255,11 @@ def delete_citation_media(conn: sqlite3.Connection, citation_uid: str) -> None:
                 (covers_dir(conn) / name).unlink(missing_ok=True)
     conn.execute("DELETE FROM citation_ratings WHERE citation_uid = ?", (citation_uid,))
     conn.execute("DELETE FROM media_progress_log WHERE citation_uid = ?", (citation_uid,))
+    for table in ("track_seasons", "track_shows"):  # a show's seasons go with it
+        try:
+            conn.execute(f"DELETE FROM {table} WHERE citation_uid = ?", (citation_uid,))
+        except sqlite3.OperationalError:  # before Curotrack's migration 4
+            pass
     try:
         conn.execute("DELETE FROM plack_collection_entries WHERE citation_uid = ?", (citation_uid,))  # it leaves its collections
     except sqlite3.OperationalError:  # before migration 178
