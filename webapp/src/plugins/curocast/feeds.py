@@ -11,6 +11,7 @@ episodes, kept apart from the articles; podcasts.py plays them, remembers how fa
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 import uuid
@@ -20,7 +21,7 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
-from . import feed_parse
+from . import feed_parse, fulltext, kinds
 from ... import link_preview
 from ...log import get_logger
 
@@ -103,14 +104,19 @@ def find_feed(url: str, get: Getter | None = None) -> tuple[str, feed_parse.Feed
 
 # ---- Sources ----
 
-def _source(row: sqlite3.Row, unread: int = 0) -> dict[str, Any]:
-    return {"uid": row["uid"], "url": row["url"], "site_url": row["site_url"], "title": row["title"], "keyword": row["keyword"], "importance": row["importance"],
+def _source(row: sqlite3.Row, unread: int = 0, pictured: tuple[int, int] = (0, 0)) -> dict[str, Any]:
+    # `shape`: how its page shows it (kinds.py: articles, pictures, episodes, videos, posts; a podcast is "podcast"), `shape_pick` the one
+    # picked in its Details ("" = guessed). `pictures`: its page shows cards (a picture feed, or episodes that carry their pages).
+    shape = kinds.shape(row)
+    cards = shape == "pictures" or (shape == "episodes" and bool(pictured[1]) and pictured[1] * 2 >= pictured[0])
+    return {"shape": shape, "shape_pick": row["shape_pick"], "pictures": cards, "uid": row["uid"], "url": row["url"], "site_url": row["site_url"], "title": row["title"], "keyword": row["keyword"], "importance": row["importance"],
             "keep_limit": row["keep_limit"], "last_fetch": row["last_fetch"], "failures": row["failures"], "last_error": row["last_error"], "unread": unread,
-            "kind": row["kind"], "author": row["author"], "about": row["about"], "track_uid": row["track_uid"], "has_image": bool(row["image_url"])}
+            "kind": row["kind"], "author": row["author"], "about": row["about"], "track_uid": row["track_uid"], "has_image": bool(row["image_url"]),
+            "pinned": bool(row["pinned"])}
 
 
 # What a source tells beyond /api/v1's FeedSource (the phones' typed model): left out there until the phone apps play podcasts.
-PODCAST_KEYS = ("kind", "author", "about", "track_uid", "has_image")
+PODCAST_KEYS = ("kind", "author", "about", "track_uid", "has_image", "pictures", "pinned", "shape", "shape_pick")
 
 
 def for_api(source: dict[str, Any]) -> dict[str, Any]:
@@ -124,14 +130,16 @@ def list_sources(conn: sqlite3.Connection, kind: str = "") -> list[dict[str, Any
     if kind:
         where, args = "deleted_at = '' AND kind = ?", (kind,)
     rows = conn.execute(f"SELECT * FROM feed_sources WHERE {where} ORDER BY LOWER(keyword), LOWER(title)", args).fetchall()  # noqa: S608 (this function's own)
-    return [_source(r, counts.get(r["uid"], 0)) for r in rows]
+    pictured = {r[0]: (r[1], r[2]) for r in conn.execute("SELECT source_uid, COUNT(*), COALESCE(SUM(images != '[]'), 0) FROM feed_items GROUP BY source_uid")}
+    return [_source(r, counts.get(r["uid"], 0), pictured.get(r["uid"], (0, 0))) for r in rows]
 
 
 def get_source(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     row = conn.execute("SELECT * FROM feed_sources WHERE uid = ? AND deleted_at = ''", (uid,)).fetchone()
     if row is None:
         raise FeedsError("not_found", f"No feed with uid {uid}")
-    return _source(row, conn.execute("SELECT COUNT(*) FROM feed_items WHERE source_uid = ? AND is_read = 0 AND seen = 0", (uid,)).fetchone()[0])
+    pictured = conn.execute("SELECT COUNT(*), COALESCE(SUM(images != '[]'), 0) FROM feed_items WHERE source_uid = ?", (uid,)).fetchone()
+    return _source(row, conn.execute("SELECT COUNT(*) FROM feed_items WHERE source_uid = ? AND is_read = 0 AND seen = 0", (uid,)).fetchone()[0], tuple(pictured))
 
 
 def _options(fields: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
@@ -145,6 +153,14 @@ def _options(fields: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
         if fields["importance"] not in IMPORTANCE:
             raise FeedsError("invalid", "importance is high, medium or low")
         out["importance"] = fields["importance"]
+    if "pinned" in fields:
+        if not isinstance(fields["pinned"], bool):
+            raise FeedsError("invalid", "pinned is true or false")
+        out["pinned"] = fields["pinned"]
+    if "shape_pick" in fields:
+        if fields["shape_pick"] not in ("", *kinds.SHAPES):
+            raise FeedsError("invalid", "shape_pick is empty (guessed) or one of " + ", ".join(kinds.SHAPES))
+        out["shape_pick"] = fields["shape_pick"]
     if "keep_limit" in fields:
         limit = fields["keep_limit"]
         if not isinstance(limit, int) or isinstance(limit, bool) or not 10 <= limit <= 5000:
@@ -180,15 +196,15 @@ def set_new_defaults(conn: sqlite3.Connection, fields: dict[str, Any]) -> dict[s
 
 
 def add_source(conn: sqlite3.Connection, url: str, fields: dict[str, Any], get: Getter | None = None) -> dict[str, Any]:
-    address, feed = find_feed(url, get)
+    address, feed = find_feed(kinds.shortcut(url), get)
     if conn.execute("SELECT 1 FROM feed_sources WHERE url = ? AND deleted_at = ''", (address,)).fetchone():
         raise FeedsError("conflict", "That feed is already followed")
     options = _options(fields, {"title": feed.title or urlparse(address).hostname or address, "keyword": "", **new_defaults(conn)})
     uid = str(uuid.uuid4())
-    conn.execute("INSERT INTO feed_sources (uid, url, site_url, title, keyword, importance, keep_limit, created_at, kind, image_url, author, about) "
-                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    conn.execute("INSERT INTO feed_sources (uid, url, site_url, title, keyword, importance, keep_limit, created_at, kind, image_url, author, about, "
+                 "shape) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                  (uid, address, feed.site_url, options["title"], options["keyword"], options["importance"], options["keep_limit"], _stamp(_now()),
-                  "podcast" if feed.podcast else "articles", feed.image, feed.author, feed.about))
+                  "podcast" if feed.podcast else "articles", feed.image, feed.author, feed.about, kinds.shape_of(address, feed.site_url, feed.items)))
     conn.commit()
     _store(conn, uid, feed, quiet=True)
     if feed.podcast:
@@ -201,8 +217,8 @@ def add_source(conn: sqlite3.Connection, url: str, fields: dict[str, Any], get: 
 def change_source(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
     current = get_source(conn, uid)
     new = _options(fields, current)
-    conn.execute("UPDATE feed_sources SET title = ?, keyword = ?, importance = ?, keep_limit = ? WHERE uid = ?",
-                 (new["title"], new["keyword"], new["importance"], new["keep_limit"], uid))
+    conn.execute("UPDATE feed_sources SET title = ?, keyword = ?, importance = ?, keep_limit = ?, pinned = ?, shape_pick = ? WHERE uid = ?",
+                 (new["title"], new["keyword"], new["importance"], new["keep_limit"], int(new["pinned"]), new["shape_pick"], uid))
     conn.commit()
     _trim(conn, uid)
     return get_source(conn, uid)
@@ -227,16 +243,26 @@ def _store(conn: sqlite3.Connection, uid: str, feed: feed_parse.Feed, quiet: boo
     (a podcast brings its newest three episodes as new). An episode already kept takes the audio address the feed gives now, since
     podcast hosts change them."""
     now = _stamp(_now())
+    base = conn.execute("SELECT url FROM feed_sources WHERE uid = ?", (uid,)).fetchone()
+    base = base[0] if base else ""
     first = conn.execute("SELECT COUNT(*) FROM feed_items WHERE source_uid = ?", (uid,)).fetchone()[0] == 0
     newest = {i.guid for i in sorted(feed.items, key=lambda i: i.published, reverse=True)[:3 if feed.podcast else 5]}
     added = 0
     for item in feed.items:
         if not item.guid:
             continue
+        found = list(item.images)
+        text = _text_of(item, base, found)
+        if text:  # the list's lines come from the cleaned text (a subreddit's "submitted by" line is gone there too)
+            item.summary = feed_parse.plain(fulltext.flat(json.loads(text)), feed_parse.SUMMARY) or item.summary
+        pictures = json.dumps(found)
         done = conn.execute("INSERT OR IGNORE INTO feed_items (uid, source_uid, guid, title, link, author, published, summary, is_read, fetched_at, "
-                            "audio_url, audio_type, audio_bytes, duration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            "audio_url, audio_type, audio_bytes, duration, images, content, content_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                             (str(uuid.uuid4()), uid, item.guid, item.title, item.link, item.author, item.published or now, item.summary,
-                             1 if first and item.guid not in newest else 0, now, item.audio_url, item.audio_type, item.audio_bytes, item.duration))
+                             1 if first and item.guid not in newest else 0, now, item.audio_url, item.audio_type, item.audio_bytes, item.duration, pictures,
+                             text, "feed" if text else ""))
+        if not done.rowcount and item.images:  # an episode whose pages came later (or a feed fetched before migration 6)
+            conn.execute("UPDATE feed_items SET images = ? WHERE source_uid = ? AND guid = ? AND images != ?", (pictures, uid, item.guid, pictures))
         if not done.rowcount and item.audio_url:
             conn.execute("UPDATE feed_items SET audio_url = ?, audio_type = ?, audio_bytes = ?, duration = CASE WHEN ? > 0 THEN ? ELSE duration END "
                          "WHERE source_uid = ? AND guid = ?", (item.audio_url, item.audio_type, item.audio_bytes, item.duration, item.duration, uid, item.guid))
@@ -244,6 +270,18 @@ def _store(conn: sqlite3.Connection, uid: str, feed: feed_parse.Feed, quiet: boo
     conn.commit()
     _trim(conn, uid)
     return added
+
+
+def _text_of(item: feed_parse.Item, base: str, pictures: list[str]) -> str:
+    """The item's whole text as fulltext's safe tree (JSON), "" when it sends none. A subreddit's posts lose Reddit's own
+    "submitted by ... [link] [comments]" line."""
+    markup = item.body
+    if not markup:
+        return ""
+    if kinds.by_address(base) == "posts" and "reddit.com" in fulltext.host(base):
+        markup = re.split(r"(?:&#32;|\s)*submitted by", markup, maxsplit=1)[0]
+    tree = fulltext.clean(markup, item.link or base, pictures)
+    return json.dumps(tree, ensure_ascii=False, separators=(",", ":")) if tree else ""
 
 
 def _trim(conn: sqlite3.Connection, uid: str) -> None:
@@ -276,6 +314,7 @@ def refresh_source(conn: sqlite3.Connection, uid: str, get: Getter | None = None
             if feed.podcast or row["kind"] == "podcast":
                 conn.execute("UPDATE feed_sources SET image_url = ?, author = ?, about = ? WHERE uid = ?",
                              (feed.image or row["image_url"], feed.author or row["author"], feed.about or row["about"], uid))
+            conn.execute("UPDATE feed_sources SET shape = ? WHERE uid = ?", (kinds.shape_of(row["url"], feed.site_url or row["site_url"], feed.items), uid))
             added = _store(conn, uid, feed)
             error, etag, modified = "", response.get("etag", ""), response.get("last-modified", "")
         else:
@@ -300,10 +339,91 @@ def refresh_due(conn: sqlite3.Connection, get: Getter | None = None) -> int:
     return sum(refresh_source(conn, r[0], get) for r in due)
 
 
+def pictures_of(row: sqlite3.Row) -> list[str]:
+    try:
+        found = json.loads(row["images"] or "[]")
+    except (ValueError, IndexError, KeyError):
+        return []
+    return [u for u in found if isinstance(u, str)] if isinstance(found, list) else []
+
+
 def _item(row: sqlite3.Row) -> dict[str, Any]:
-    return {"uid": row["uid"], "source": row["source_uid"], "source_title": row["source_title"], "keyword": row["keyword"], "importance": row["importance"],
+    # `pictures` counts them; the browser asks each through Curo (comics.picture), as the page allows pictures from Curo only.
+    return {"pictures": len(pictures_of(row)), "uid": row["uid"], "source": row["source_uid"], "source_title": row["source_title"], "keyword": row["keyword"], "importance": row["importance"],
             "title": row["title"], "link": row["link"], "author": row["author"], "published": row["published"], "summary": row["summary"],
-            "read": bool(row["is_read"]), "seen": bool(row["seen"]), "starred": bool(row["starred"])}
+            "read": bool(row["is_read"]), "seen": bool(row["seen"]), "starred": bool(row["starred"]),
+            # the source's shape (kinds.py), so a mixed list (Home, a collection, a keyword) shows each item as what it is
+            "shape": kinds.shape(row) if "shape_pick" in row.keys() else "articles", "has_text": bool(row["content"]), **_post_text(row)}
+
+
+def _post_text(row: sqlite3.Row) -> dict[str, Any]:
+    """A post (kinds.py) comes with its whole text, as a timeline shows it whole; a long one is left to the reader."""
+    if "shape_pick" not in row.keys() or kinds.shape(row) != "posts" or not row["content"] or len(row["content"]) > 12_000:
+        return {}
+    try:
+        return {"blocks": json.loads(row["content"])}
+    except ValueError:
+        return {}
+
+
+item_of = _item
+
+PAGE_WANTED = 1500  # an article whose feed text is shorter than this is an excerpt: its page is fetched for the reader
+_EXCERPT_END = re.compile(r"(?:…|\.\.\.|\[…\]|\[\.\.\.\]|read more|continue reading|keep reading|read the full|citește mai mult)\W*$", re.IGNORECASE)
+
+
+def article_text(conn: sqlite3.Connection, uid: str, get: Getter | None = None) -> dict[str, Any]:
+    """The whole text of an article for the quiet reader, as fulltext's safe tree: the feed's own when it sends the whole text; the page,
+    fetched once and kept, when the feed sends only an excerpt (an article or a text episode, never a post or a video). `from` says
+    which ("feed", "page"; "" when there is only the summary)."""
+    row = conn.execute("SELECT i.*, s.kind, s.shape, s.shape_pick, s.url AS source_url FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid "
+                       "WHERE i.uid = ?", (uid,)).fetchone()
+    if row is None:
+        raise FeedsError("not_found", f"No article with uid {uid}")
+    shape = kinds.shape(row)
+    try:
+        tree = json.loads(row["content"]) if row["content"] else []
+    except ValueError:
+        tree = []
+    origin = row["content_from"] if tree else ""
+    short = fulltext.text_length(tree) < PAGE_WANTED or bool(_EXCERPT_END.search(feed_parse.plain(row["summary"], 100_000)))
+    if shape in ("articles", "episodes") and short and row["content_from"] in ("", "feed") and row["link"].startswith(("http://", "https://")):
+        pictures = pictures_of(row)
+        page = _page_text(row["link"], pictures, get)
+        if page and fulltext.text_length(page) > max(fulltext.text_length(tree) * 1.3, 300):
+            tree, origin = page, "page"
+            conn.execute("UPDATE feed_items SET content = ?, content_from = 'page', images = ? WHERE uid = ?",
+                         (json.dumps(tree, ensure_ascii=False, separators=(",", ":")), json.dumps(pictures), uid))
+        else:  # the page gave no more: the feed's text is what there is, and the page is not asked again
+            conn.execute("UPDATE feed_items SET content_from = 'kept' WHERE uid = ?", (uid,))
+        conn.commit()
+    if not tree and row["summary"]:
+        tree = [["p", {}, [row["summary"]]]]
+    return {"uid": uid, "shape": shape, "from": "feed" if origin == "kept" else origin, "blocks": tree, "words": _words(tree)}
+
+
+def _words(tree: list[Any]) -> int:
+    total = 0
+    for n in tree:
+        total += len(n.split()) if isinstance(n, str) else _words(n[2])
+    return total
+
+
+def _page_text(url: str, pictures: list[str], get: Getter | None = None) -> list[Any]:
+    """The article on its page, or [] when the page cannot be read."""
+    try:
+        status, body, headers, final = (get or http_get)(url, {"Accept": "text/html,application/xhtml+xml"})
+    except (FeedsError, httpx.HTTPError) as exc:
+        logger.info("The page of an article did not answer (%s): %s", urlparse(url).hostname, type(exc).__name__)
+        return []
+    if status != 200 or "html" not in (headers.get("content-type") or "text/html"):
+        return []
+    charset = re.search(r"charset=([\w-]+)", headers.get("content-type") or "")
+    try:
+        page = body.decode(charset.group(1) if charset else "utf-8", "replace")
+    except LookupError:
+        page = body.decode("utf-8", "replace")
+    return fulltext.extract(page, final, pictures)[1]
 
 
 def list_items(conn: sqlite3.Connection, *, source: str = "", state: str = "all", q: str = "", before: str = "", importance: str = "", keyword: str = "", limit: int = 50,
@@ -331,8 +451,8 @@ def list_items(conn: sqlite3.Connection, *, source: str = "", state: str = "all"
         moment, _, last = before.partition("|")
         where.append("(i.published < ? OR (i.published = ? AND i.uid < ?))"); args += [moment, moment, last]
     rows = conn.execute(
-        "SELECT i.*, s.title AS source_title, s.keyword AS keyword, s.importance AS importance FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid "
-        f"WHERE {' AND '.join(where)} ORDER BY i.published DESC, i.uid DESC LIMIT ?", (*args, limit + 1)).fetchall()
+        "SELECT i.*, s.title AS source_title, s.keyword AS keyword, s.importance AS importance, s.kind, s.shape, s.shape_pick FROM feed_items i "
+        f"JOIN feed_sources s ON s.uid = i.source_uid WHERE {' AND '.join(where)} ORDER BY i.published DESC, i.uid DESC LIMIT ?", (*args, limit + 1)).fetchall()
     page = rows[:limit]
     return {"items": [_item(r) for r in page], "next": f"{page[-1]['published']}|{page[-1]['uid']}" if len(rows) > limit else ""}
 
@@ -346,8 +466,27 @@ def counts(conn: sqlite3.Connection) -> dict[str, int]:
     return {"unread": unread, "saved": saved, "podcasts": episodes, "links": len(list_links(conn, sensitive=False))}
 
 
+def home_stats(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, Any]:
+    """The figures on Curocast's Home (István 2026-12-31, "rather add some statistics"): articles that came in each of the last seven
+    days, the listening still waiting and done this week, and the feed that wrote most this week. `now` is given by tests."""
+    now = now or _now()
+    today = now.replace(hour=0, minute=0, second=0)
+    days = [today - timedelta(days=n) for n in range(6, -1, -1)]
+    week_ago = _stamp(days[0])
+    live = "FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE s.deleted_at = ''"
+    came = dict(conn.execute(f"SELECT substr(i.fetched_at, 1, 10), COUNT(*) {live} AND s.kind = 'articles' AND i.fetched_at >= ? GROUP BY 1", (week_ago,)).fetchall())  # noqa: S608
+    waiting, left = conn.execute(f"SELECT COUNT(*), COALESCE(SUM(MAX(i.duration - i.position, 0)), 0) {live} AND s.kind = 'podcast' AND i.played = 0 AND i.is_read = 0 AND i.audio_url != ''").fetchone()  # noqa: S608
+    heard = conn.execute(f"SELECT COALESCE(SUM(CASE WHEN i.played = 1 THEN i.duration ELSE i.position END), 0) {live} AND s.kind = 'podcast' AND i.heard_at >= ?", (week_ago,)).fetchone()[0]  # noqa: S608
+    busiest = conn.execute(f"SELECT s.uid, s.title, s.url, COUNT(*) AS n {live} AND s.kind = 'articles' AND i.fetched_at >= ? GROUP BY s.uid ORDER BY n DESC, s.title LIMIT 1", (week_ago,)).fetchone()  # noqa: S608
+    return {"days": [{"day": d.strftime("%Y-%m-%d"), "articles": came.get(d.strftime("%Y-%m-%d"), 0)} for d in days],
+            "today": came.get(today.strftime("%Y-%m-%d"), 0), "week": sum(came.values()),
+            "episodes_waiting": waiting, "seconds_left": left, "seconds_heard_week": heard,
+            "busiest": {"uid": busiest["uid"], "title": busiest["title"] or busiest["url"], "articles": busiest["n"]} if busiest else None}
+
+
 def mark_item(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
-    if not conn.execute("SELECT 1 FROM feed_items WHERE uid = ?", (uid,)).fetchone():
+    was = conn.execute("SELECT is_read FROM feed_items WHERE uid = ?", (uid,)).fetchone()
+    if was is None:
         raise FeedsError("not_found", f"No article with uid {uid}")
     for key, column in (("read", "is_read"), ("seen", "seen"), ("starred", "starred")):
         if key in fields:
@@ -357,7 +496,11 @@ def mark_item(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dic
     if fields.get("read") is False:  # marked unread by hand: it calls for attention again
         conn.execute("UPDATE feed_items SET seen = 0 WHERE uid = ?", (uid,))
     conn.commit()
-    row = conn.execute("SELECT i.*, s.title AS source_title, s.keyword AS keyword, s.importance AS importance FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE i.uid = ?", (uid,)).fetchone()
+    if fields.get("read") is True and not was["is_read"]:  # a webcomic episode read moves its Tracker entry on (comics.py)
+        from . import comics
+
+        comics.read(conn, uid)
+    row = conn.execute("SELECT i.*, s.title AS source_title, s.keyword AS keyword, s.importance AS importance, s.kind, s.shape, s.shape_pick FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE i.uid = ?", (uid,)).fetchone()
     return _item(row)
 
 
@@ -487,7 +630,7 @@ def delete_link(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
 
 def follow_or_save(conn: sqlite3.Connection, url: str, get: Getter | None = None) -> dict[str, Any]:
     """Curocast's one + : a feed (or a site that has one) is followed; any other page is kept as a saved link."""
-    address = url.strip()
+    address = kinds.shortcut(url.strip())
     if address and not urlparse(address).scheme:
         address = "https://" + address
     try:

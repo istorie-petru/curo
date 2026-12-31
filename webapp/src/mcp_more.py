@@ -79,6 +79,33 @@ def follow_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     return _guard(lambda: feeds.add_source(conn, a["url"], {k: a[k] for k in ("title", "keyword", "importance") if k in a}))
 
 
+def edit_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
+    from .plugins.curocast import feeds
+
+    return _guard(lambda: feeds.change_source(conn, a["uid"], {k: a[k] for k in ("title", "keyword", "importance", "keep_limit", "pinned", "shape_pick") if k in a}))
+
+
+def feed_collections(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
+    """The collections with the names of what they gather, so the AI needs no second call to read them."""
+    from .plugins.curocast import collections as feeds_collections, feeds
+
+    names = {f["uid"]: f["title"] for f in feeds.list_sources(conn)}
+    return {"items": [{**c, "sources": [{"uid": u, "title": names.get(u, "")} for u in c["sources"]],
+                       "by_keyword": [{"uid": u, "title": names.get(u, "")} for u in c["by_keyword"]]} for c in feeds_collections.list_all(conn)]}
+
+
+def save_feed_collection(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
+    from .plugins.curocast import collections as feeds_collections
+
+    body = {k: a[k] for k in ("name", "icon", "keywords", "sources", "add", "leave") if k in a}
+    if a.get("uid"):
+        return _guard(lambda: feeds_collections.change(conn, a["uid"], body))
+    if body.keys() & {"add", "leave"}:
+        body["sources"] = list(dict.fromkeys([*body.get("sources", []), *body.pop("add", [])]))
+        body.pop("leave", None)
+    return _guard(lambda: feeds_collections.create(conn, body))
+
+
 def links(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     from .plugins.curocast import feeds
 
@@ -610,9 +637,29 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
               "cursor": s("The `next` value of the previous page."), "limit": num("Page size, up to 100.")}, (), run(articles), scope="read:feeds"),
         Tool("mark_article", "Mark an article", "Marks one article read or unread, starred or not.",
              {"uid": s("The article."), "read": flag("Read."), "starred": flag("Starred.")}, ("uid",), run(mark_article), scope="write:feeds"),
-        Tool("follow_feed", "Follow a feed", "Follows a feed from a site or feed address; the server finds the feed and reads it.",
+        Tool("follow_feed", "Follow a feed", "Follows a feed from a site or feed address; the server finds the feed and reads it. Also takes a Mastodon account "
+             "(@name@instance), a Bluesky profile, a subreddit (r/name), a Lemmy community (!name@instance) or a YouTube channel or playlist page.",
              {"url": s("A site or feed address."), "title": s("A name of your own."), "keyword": s("A keyword to group it."),
               "importance": s("high, medium or low.")}, ("url",), run(follow_feed), scope="write:feeds"),
+        Tool("edit_feed", "Change a feed",
+             "Changes a followed feed or podcast: its name, its keyword (a collection with that keyword gathers it by itself), importance "
+             "how many articles it keeps (10 to 5000), whether it is pinned to the sidebar (only pinned ones stay there), or how its page shows it "
+             "(shape_pick: articles, pictures, episodes, videos or posts; empty to let Feeds guess). Feeds cannot be unfollowed here.",
+             {"uid": s("The feed or podcast (list_feeds)."), "title": s("A name of your own."), "keyword": s("One keyword; empty files it under none."),
+              "importance": s("high, medium or low."), "keep_limit": num("Articles kept."), "pinned": flag("Pinned to the sidebar."),
+              "shape_pick": s("articles, pictures, episodes, videos or posts; empty: guessed.")}, ("uid",), run(edit_feed), scope="write:feeds"),
+        Tool("list_feed_collections", "List feed collections",
+             "The Feeds collections (one stream from several feeds and podcasts): name, icon, keywords, the sources picked by hand, the "
+             "sources its keywords bring by themselves (by_keyword) and how many articles or episodes are new.",
+             {}, (), run(feed_collections), scope="read:feeds"),
+        Tool("save_feed_collection", "Make or change a feed collection",
+             "Makes a Feeds collection, or changes the one with uid. icon is a Lucide icon name (newspaper, landmark, mic...). keywords fill it by "
+             "themselves: every feed or podcast whose keyword is one of them joins it, now and when followed later. sources replaces the "
+             "hand-picked feeds and podcasts; add and leave put some in or take some out. Collections cannot be deleted here.",
+             {"uid": s("The collection to change; left out, a new one is made."), "name": s("Its name (needed for a new one)."),
+              "icon": s("A Lucide icon name; empty for the default."), "keywords": arr("Keywords that bring feeds by themselves (all of them; [] for none)."),
+              "sources": arr("Feed and podcast uids picked by hand (all of them)."), "add": arr("Feed and podcast uids to put in."),
+              "leave": arr("Feed and podcast uids to take out.")}, (), run(save_feed_collection), scope="write:feeds"),
         Tool("list_links", "List saved links", "Saved links, newest first, with title, keywords and note.",
              {"q": s("Words to look for."), "keyword": s("One keyword."), "limit": num("At most this many.")}, (), run(links), scope="read:feeds"),
         Tool("save_link", "Save a link", "Saves a web address, or changes the saved link with uid. Links cannot be deleted here.",

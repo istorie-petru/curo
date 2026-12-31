@@ -63,3 +63,23 @@ def old_handles(conn: sqlite3.Connection) -> list[tuple[str, str, str]]:
     before it ask."""
     return [(r[0], r[1], r[2]) for r in conn.execute("SELECT citation_uid, edition_uid, handle FROM citation_handles")]
 
+
+
+# The reader's own settings (Library > Reader: theme, brightness, margins...), so that a reader elsewhere (Feeds' webcomic
+# episodes, István 2026-12-31) reads with the same ones, and a change made there is the Library's too.
+READER_KEYS = ("theme", "brightness", "margin", "zoom")
+
+
+def reader_settings(conn: sqlite3.Connection) -> dict[str, Any]:
+    """The values, and each one's choices as (value, name) pairs."""
+    from .book_reader import SETTINGS, settings
+
+    now = settings(conn)
+    return {"values": {k: now[k] for k in READER_KEYS}, "choices": {k: SETTINGS[k][2] for k in READER_KEYS}}
+
+
+def save_reader_settings(conn: sqlite3.Connection, values: dict[str, Any]) -> dict[str, Any]:
+    from .book_reader import save_settings
+
+    save_settings(conn, {k: str(v) for k, v in values.items() if k in READER_KEYS})
+    return reader_settings(conn)

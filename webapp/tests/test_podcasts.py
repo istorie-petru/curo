@@ -67,7 +67,7 @@ def test_a_curocast_database_made_without_the_podcast_columns_gets_them(tmp_path
     conn.execute(f"INSERT INTO {curocast_db.DB.series_table} VALUES (1, 'tables', '2026-12-26')")
     conn.commit()
     conn.close()
-    assert plugin_db.migrate(curocast_db.DB, path) == [2, 3, 4]
+    assert plugin_db.migrate(curocast_db.DB, path) == [2, 3, 4, 5, 6, 7]
     conn = sqlite3.connect(path)
     assert {"kind", "track_uid"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_sources)")}
     assert {"audio_url", "position", "played", "seen"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_items)")}
@@ -199,4 +199,4 @@ def test_the_audio_comes_through_curo_with_ranges_and_private_hosts_refused(web,
 
 def test_the_page_offers_podcasts_and_the_player(web):
     page = web.get("/curocast").text
-    assert 'href="#/podcasts"' in page and 'data-count="podcasts"' in page and "later" not in page
+    assert 'href="#/"' in page and 'data-count="home"' in page and 'href="#/feeds"' in page and "later" not in page, "new episodes live on Home (István 2026-12-31)"

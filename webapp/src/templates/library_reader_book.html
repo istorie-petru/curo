@@ -61,6 +61,10 @@
                 {% endif %}
                 <div class="reader-row"><span class="reader-row-label">{{ reader_labels['pdf_zoom'] }}</span>
                     <span class="segmented">{% for v, n in reader_choices['pdf_zoom'] %}<button type="button" class="seg-btn" data-set="pdf_zoom" data-val="{{ v }}">{{ n }}</button>{% endfor %}</span></div>
+                <div class="reader-row"><span class="reader-row-label">{{ reader_labels['zoom'] }}</span>
+                    <span class="reader-stepper"><button type="button" class="icon-btn" data-step="zoom" data-dir="-1" title="{{ _("Zoom out") }} (-)" aria-label="{{ _("Zoom out") }}">{{ icon('zoom-out', 'icon-sm') }}</button>
+                    <span class="reader-step-value" data-value-of="zoom"></span>
+                    <button type="button" class="icon-btn" data-step="zoom" data-dir="1" title="{{ _("Zoom in") }} (+)" aria-label="{{ _("Zoom in") }}">{{ icon('zoom-in', 'icon-sm') }}</button></span></div>
                 {% endif %}
                 <div class="reader-row"><span class="reader-row-label">{{ reader_labels['brightness'] }}</span>
                     <span class="reader-stepper"><button type="button" class="icon-btn" data-step="brightness" data-dir="-1" aria-label="{{ _("Dimmer") }}">{{ icon('minus', 'icon-sm') }}</button>
