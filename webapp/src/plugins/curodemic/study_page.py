@@ -107,7 +107,7 @@ def schedule(conn, semester: dict, group: str, editing: bool = False, also: list
         layout_day(blocks, start_min, total_min)
         cells = [{"top": round((h - first_h) * grid_layout.PX_PER_HOUR, 1), "url": f"/settings/academic/slot/new?weekday={wd}&start={h:02d}:00",
                   "label": f"Add a class on {up.WEEKDAYS[wd]} at {h:02d}:00"} for h in range(first_h, last_h)] if editing else []
-        days.append({"label": up.WEEKDAYS[wd][:3], "blocks": blocks, "cells": cells})
+        days.append({"label": i18n.day(wd, short=True), "blocks": blocks, "cells": cells})  # in the region's language (SM-7)
     hours = [{"hour": h, "top": round((h - first_h) * grid_layout.PX_PER_HOUR, 1)} for h in range(first_h, last_h)]
     return {"days": days, "hours": hours, "height": (last_h - first_h) * grid_layout.PX_PER_HOUR, "cell_height": grid_layout.PX_PER_HOUR,
             "has_parity": any(s["weeks"] != "all" for s in slots), "empty": not slots}

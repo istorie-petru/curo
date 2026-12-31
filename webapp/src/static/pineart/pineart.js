@@ -3921,7 +3921,7 @@
         organized.hidden = boardsTitle.hidden = feedTitle.hidden = !any;
         return;
       }
-      const add = el("button", { class: "new-board-card" }, `${icon("plus")}<span>New board</span>`);
+      const add = el("button", { class: "new-board-card" }, `${icon("plus")}<span>${window.t("New board")}</span>`);
       add.addEventListener("click", () => openBoardCreateModal(() => renderBoards()));
       boardsGrid.append(add);
     });

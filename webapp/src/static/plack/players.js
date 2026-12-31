@@ -9,10 +9,11 @@
   window.ccPlackPlayer = function (k) {
     const { h, icon, t, tn, cd } = k;
     const KEY = k.PART_KEY;
-    // What each player calls the things it holds.
+    // What each player calls the things it holds. Getters: the words are looked up when drawn, after the page's language has
+    // come (built at once, a Romanian page showed "Reading" and "Watching", SM-7).
     const WORDS = {
-      read: { reading: t("Reading"), readingIcon: "book-open", none: t("Nothing to read here yet"), noneNote: t("Add a book, a comic or a manga with its file, or find one in Tracker."), volume: t("Volume %(n)s"), series: t("Series"), go: t("Read"), next: t("Read next"), going: t("Continue reading") },
-      finn: { reading: t("Watching"), readingIcon: "tv", none: t("Nothing to watch here yet"), noneNote: t("Add a film or the episodes of a series with their files, or find one in Tracker."), volume: t("Part %(n)s"), series: t("Film series"), go: t("Play"), next: t("Play next"), going: t("Continue watching") },
+      read: { get reading() { return t("Reading"); }, readingIcon: "book-open", get none() { return t("Nothing to read here yet"); }, get noneNote() { return t("Add a book, a comic or a manga with its file, or find one in Tracker."); }, get volume() { return t("Volume %(n)s"); }, get series() { return t("Series"); }, get go() { return t("Read"); }, get next() { return t("Read next"); }, get going() { return t("Continue reading"); } },
+      finn: { get reading() { return t("Watching"); }, readingIcon: "tv", get none() { return t("Nothing to watch here yet"); }, get noneNote() { return t("Add a film or the episodes of a series with their files, or find one in Tracker."); }, get volume() { return t("Part %(n)s"); }, get series() { return t("Film series"); }, get go() { return t("Play"); }, get next() { return t("Play next"); }, get going() { return t("Continue watching"); } },
     }[KEY];
     const lib = () => k.lib(), byUid = () => k.byUid();
     const fold = (s) => (s || "").normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();

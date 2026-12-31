@@ -21,7 +21,7 @@
 {% call section_row('', id='needs') %}{{ _("Needs a look") }}{% endcall %}
 <div class="card">
     {% for n in needs %}
-    {{ menu_row(n.label, n.count ~ (' book' if n.count == 1 else ' books'),
+    {{ menu_row(n.label, ngettext('%(num)s book', '%(num)s books', n.count),
                 [{'label': _('Show them'), 'icon': 'list', 'href': base ~ '/needs/' ~ n.key, 'modal': true},
                  {'label': _('Library care'), 'icon': 'sparkles', 'href': '/plack#/care/missing'}],
                 n.label, icon_name={'filename': 'file-question', 'author': 'user-x', 'cover': 'image-off', 'year': 'calendar-x'}[n.key]) }}
@@ -31,7 +31,7 @@
 {% call section_row('', id='books') %}{{ _("Books") }}{% endcall %}
 <div class="card">
     {# Books are plain folders in Collections/Books (book_store); the Calibre library and its audit are gone from Curotrack (István 2026-12-13). #}
-    {{ menu_row('Books', calibre_linked ~ ' books in Collections/Books' ~ ((' · ' ~ calibre_new ~ ' without an entry') if calibre_new else ''),
+    {{ menu_row('Books', ngettext('%(num)s book in Collections/Books', '%(num)s books in Collections/Books', calibre_linked) ~ ((' · ' ~ ngettext('%(num)s without an entry', '%(num)s without an entry', calibre_new)) if calibre_new else ''),
                 ([{'label': _('Add ') ~ calibre_new ~ ' books without an entry', 'icon': 'download', 'form_action': '/settings/library/books/import'}] if calibre_new else [])
                 + [{'label': _('Open in the explorer'), 'icon': 'folder', 'href': '/explorer?folder=files:Collections/Books'}], 'Book library actions') }}
     {{ link_row(base ~ '?view=find', 'Online sources', 'Where Library care and Sources find details', icon_name='globe') }}

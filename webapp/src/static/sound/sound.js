@@ -309,7 +309,7 @@
       h("div", { class: "snd-line snd-line-head cd-table-head" }, h("span", { class: "snd-lead" },
         h("button", { type: "button", class: "snd-pick", role: "checkbox", "aria-checked": "false", "aria-label": "Select all", title: window.t("Select all"), "data-pick-all": true }, icon("check")),
         h("span", { class: "snd-num" }, "#")), columnHead("Title", "", "title", extra), columnHead("Album", "snd-album", "album", extra),
-        columnHead("Date added", "snd-added", "added", extra), h("span", {}), columnHead("Time", "snd-len", "duration", extra), h("span", {}))), list, (t, i) => songLine(t, i, list, extra));
+        columnHead("Date added", "snd-added", "added", extra), h("span", {}), columnHead("Length", "snd-len", "duration", extra), h("span", {}))), list, (t, i) => songLine(t, i, list, extra));
   };
   const albumSongs = (list) => { const box = songs(list); box.classList.add("snd-table-album"); return box; };
   // The big Play of a list is its Pause while the queue holds that list (P.holds); paint() keeps its icon and label in step.

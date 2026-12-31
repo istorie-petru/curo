@@ -1182,5 +1182,43 @@
  "Look for new": "Caută noutăți",
  "Delete keyword": "Șterge cuvântul-cheie",
  "Merge keyword": "Unește cuvântul-cheie",
- "View pictures": "Vezi imaginile"
+ "View pictures": "Vezi imaginile",
+ "%(num)s day clean": [
+  "%(num)s zi fără recădere",
+  "%(num)s zile fără recădere",
+  "%(num)s de zile fără recădere"
+ ],
+ "%(num)s day streak": [
+  "%(num)s zi la rând",
+  "%(num)s zile la rând",
+  "%(num)s de zile la rând"
+ ],
+ "%(num)s day strong": [
+  "%(num)s zi fără pauză",
+  "%(num)s zile fără pauză",
+  "%(num)s de zile fără pauză"
+ ],
+ "%(num)s month streak": [
+  "%(num)s lună la rând",
+  "%(num)s luni la rând",
+  "%(num)s de luni la rând"
+ ],
+ "%(num)s week streak": [
+  "%(num)s săptămână la rând",
+  "%(num)s săptămâni la rând",
+  "%(num)s de săptămâni la rând"
+ ],
+ "%(num)s week strong": [
+  "%(num)s săptămână fără pauză",
+  "%(num)s săptămâni fără pauză",
+  "%(num)s de săptămâni fără pauză"
+ ],
+ "Consistent for %(num)s month": [
+  "Constant de %(num)s lună",
+  "Constant de %(num)s luni",
+  "Constant de %(num)s de luni"
+ ],
+ "Let's get started": "Hai să începem",
+ "No streak yet": "Încă nicio serie",
+ "This week has been full": "Săptămâna aceasta a fost plină"
 }

@@ -662,5 +662,20 @@
  "Unknown action": "Acțiune necunoscută",
  "This server": "Acest server",
  "No longer made": "Nu se mai fac",
- "Phone %(n)s": "Telefonul %(n)s"
+ "Phone %(n)s": "Telefonul %(n)s",
+ "%(num)s book in Collections/Books": [
+  "%(num)s carte în Colecții/Cărți",
+  "%(num)s cărți în Colecții/Cărți",
+  "%(num)s de cărți în Colecții/Cărți"
+ ],
+ "%(num)s feed": [
+  "%(num)s flux",
+  "%(num)s fluxuri",
+  "%(num)s de fluxuri"
+ ],
+ "%(num)s without an entry": [
+  "%(num)s fără intrare",
+  "%(num)s fără intrare",
+  "%(num)s fără intrare"
+ ]
 }
