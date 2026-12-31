@@ -1,6 +1,9 @@
 /* Curocast: the Curo header, Curocast's own sidebar (a drawer on a phone), the list of articles and the reading pane.
    Colours and controls are the main app's, as Curosound's and Curotrack's. */
-.cst{--cst-side:232px; --cst-top:56px; --cst-list:420px; min-height:100vh; margin:0; padding:0; background:var(--bg-elevated);}
+.cst{--cst-side:232px; --cst-top:56px; --cst-list:420px; height:auto; min-height:100vh; margin:0; padding:0; background:var(--bg-elevated);}
+/* Scrolling (István 2026-12-31, "very bad"): the page scrolls as one, so the body grows with it (style.css gives it the window's
+   height, and the sticky header then left with the first screen); the reading pane scrolls by itself and never hands its wheel on to
+   the list; a row brought into sight by j/k or a return stops below the header and the list's own bar. */
 .page-header-region.app-header-region.cst-top{position:sticky; top:0; z-index:30;}
 .cst-drawer-btn{display:none;}
 
@@ -31,7 +34,7 @@
 .cst-list-head h1 small{margin-left:6px; font-size:var(--text-sm); color:var(--fg-tertiary);}
 .cst-day{padding:var(--space-3) var(--space-4) 4px; font-size:var(--text-2xs); letter-spacing:.06em; text-transform:uppercase; color:var(--fg-tertiary);}
 .cst-rows{list-style:none; margin:0; padding:0 var(--space-2);}
-.cst-row{position:relative; display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 10px; padding:10px 10px 10px 22px; border-radius:var(--radius-md, 8px); cursor:pointer;}
+.cst-row{position:relative; scroll-margin:calc(var(--cst-top) + 52px + 8px) 0 8px; display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:2px 10px; padding:10px 10px 10px 22px; border-radius:var(--radius-md, 8px); cursor:pointer;}
 .cst-row:hover{background:var(--row-hover);}
 .cst-row.is-open{background:var(--accent-neutral-subtle-strong);}
 .cst-row::before{content:""; position:absolute; left:9px; top:17px; width:6px; height:6px; border-radius:50%; background:var(--accent);}
@@ -46,7 +49,7 @@
 .cst-row-saved{display:inline-flex; color:var(--fg-tertiary);}
 
 /* The article */
-.cst-read{position:sticky; top:var(--cst-top); height:calc(100vh - var(--cst-top)); overflow-y:auto; min-width:0; display:flex; flex-direction:column;}
+.cst-read{position:sticky; top:var(--cst-top); height:calc(100vh - var(--cst-top)); overflow-y:auto; overscroll-behavior:contain; min-width:0; display:flex; flex-direction:column;}
 .cst-read-bar{position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:4px; height:52px; padding:0 var(--space-4); background:var(--bg-elevated); border-bottom:1px solid var(--separator);}
 .cst-read-bar .cst-grow{flex:1;}
 .cst-article{box-sizing:border-box; width:100%; max-width:720px; margin:0 auto; padding:var(--space-6) var(--space-5) var(--space-8);}

@@ -162,6 +162,7 @@
     return STATES[place.name] || "unread";
   }
 
+  let paged = false;  // more pages were brought in: a return to the tab then leaves the list as it is (a fresh first page would cut it)
   async function loadItems(append) {
     const mark = ++turn;
     const params = { state: stateNow(), q: query, before: append ? next : "" };
@@ -173,6 +174,7 @@
       if (mark !== turn) return;
       items = append ? items.concat(got.items) : got.items;
       next = got.next;
+      paged = !!append;
       paintList();
       if (openSoon) { const a = items.find((x) => x.uid === openSoon); openSoon = ""; if (a) openArticle(a); }
     } catch (e) { if (mark === turn) { if (append || items.length) fail(e); else unreadable(); } }
@@ -250,11 +252,54 @@
       if (label !== day) { day = label; list.append(h("div", { class: "cst-day" }, label)); ul = h("ul", { class: "cst-rows" }); list.append(ul); }
       ul.append(a.kind === "episode" ? episodeRow(a) : articleRow(a));
     });
-    if (next) list.append(h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: () => loadItems(true) }, t("Show more"))));
+    if (next) list.append(moreFoot(() => loadItems(true)));
     const open = items.find((a) => a.uid === openUid);
     view.className = "cst-main" + (open ? " is-reading" : "");
     const empty = place.name === "col" ? t("Pick an article or an episode.") : t("Pick an article to read it here.");
-    view.replaceChildren(list, open ? (open.kind === "episode" ? episodePane(open) : reader(open)) : h("div", { class: "cst-read" }, emptyPane(place.name === "col" ? "layers" : "rss", empty)));
+    const pane = open ? keptPane(open, () => (open.kind === "episode" ? episodePane(open) : reader(open))) : h("div", { class: "cst-read" }, emptyPane(place.name === "col" ? "layers" : "rss", empty));
+    keepingPlace(() => view.replaceChildren(list, pane));
+  }
+
+  // ---- scrolling (István 2026-12-31: "very bad, not up to par") ----
+  // A list drawn again (an article seen, saved or marked, new ones on a return to the tab) keeps the row you were looking at where it
+  // was: the rows are new elements, so the browser's own anchoring has nothing to hold on to.
+  function keepingPlace(paint) {
+    const top = document.querySelector(".cst-top"), below = top ? top.getBoundingClientRect().bottom + 52 : 108;
+    const was = [...view.querySelectorAll(".cst-list [data-uid], .cst-list [data-episode]")].find((r) => r.getBoundingClientRect().bottom > below);
+    const key = was && (was.dataset.uid ? '[data-uid="' + CSS.escape(was.dataset.uid) + '"]' : '[data-episode="' + CSS.escape(was.dataset.episode) + '"]');
+    const at = was ? was.getBoundingClientRect().top : 0;
+    const pane = view.querySelector(".cst-read[data-open]"), paneTop = pane ? pane.scrollTop : 0;
+    paint();
+    if (pane && pane.isConnected && paneTop) pane.scrollTop = paneTop;  // a kept pane, moved back in, starts at its top again otherwise
+    if (!was || window.scrollY === 0 && at > below) return;
+    const now = view.querySelector(".cst-list " + key);
+    if (now && now.offsetParent) { const by = now.getBoundingClientRect().top - at; if (Math.abs(by) > 1) window.scrollBy(0, by); }
+  }
+  // The article open before is kept as it is, scrolled where you were, when the list is drawn again around it: only its bar (Save,
+  // Mark as read) and its foot are new. A new pane would start at the top and, on a phone, shorten the page while its text comes.
+  function keptPane(open, make) {
+    const old = view.querySelector(".cst-read[data-open]");
+    const made = make();
+    made.dataset.open = open.uid;
+    if (!old || old.dataset.open !== open.uid) return made;
+    for (const part of [".cst-read-bar", ".cst-article-foot"]) {
+      const was = old.querySelector(part), now = made.querySelector(part);
+      if (was && now) was.replaceWith(now);
+    }
+    return old;
+  }
+  // The next page comes by itself as the list's end nears, as Pineart's feed; the button stays for a keyboard and a failed load.
+  function moreFoot(load) {
+    const button = h("button", { type: "button", class: "btn ghost" }, t("Show more"));
+    const foot = h("div", { class: "cst-more" }, button);
+    let busy = false;
+    const go = async () => { if (busy) return; busy = true; button.disabled = true; try { await load(); } finally { busy = false; if (foot.isConnected) button.disabled = false; } };
+    button.addEventListener("click", go);
+    if ("IntersectionObserver" in window) {
+      const seen = new IntersectionObserver((hits) => { if (!foot.isConnected) { seen.disconnect(); return; } if (hits.some((x) => x.isIntersecting)) { seen.disconnect(); go(); } }, { rootMargin: "0px 0px 900px 0px" });
+      requestAnimationFrame(() => { if (foot.isConnected) seen.observe(foot); });
+    }
+    return foot;
   }
 
   // Curocast's one rule (István 2026-12-26): opening is not reading. What was opened is seen: it stops calling (no dot, not counted)
@@ -437,8 +482,8 @@
   function paintVideos() {
     const body = items.length ? h("div", { class: "cst-videos" }, items.map(videoCard)) : emptyLine(query ? t("No videos match.") : stateNow() === "unread" ? t("No new videos. You are up to date.") : t("No videos yet."));
     view.className = "cst-main is-wide cst-pictures";
-    view.replaceChildren(h("section", { class: "cst-list", "aria-label": t("Videos") }, listHead(), body,
-      next ? h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: () => loadItems(true) }, t("Show more"))) : null));
+    keepingPlace(() => view.replaceChildren(h("section", { class: "cst-list", "aria-label": t("Videos") }, listHead(), body,
+      next ? moreFoot(() => loadItems(true)) : null)));
   }
 
   // ---- posts (Mastodon, Bluesky, a subreddit, a Lemmy community): a timeline of whole posts with their pictures, never their comments ----
@@ -464,8 +509,8 @@
   function paintPosts() {
     const body = items.length ? h("div", { class: "cst-posts" }, items.map(postOf)) : emptyLine(query ? t("No posts match.") : stateNow() === "unread" ? t("No new posts. You are up to date.") : t("No posts yet."));
     view.className = "cst-main is-wide cst-timeline";
-    view.replaceChildren(h("section", { class: "cst-list", "aria-label": t("Posts") }, listHead(), body,
-      next ? h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: () => loadItems(true) }, t("Show more"))) : null));
+    keepingPlace(() => view.replaceChildren(h("section", { class: "cst-list", "aria-label": t("Posts") }, listHead(), body,
+      next ? moreFoot(() => loadItems(true)) : null)));
     // A post read on the screen for a moment is seen: it stops calling, as an opened article does (read stays by hand).
     if ("IntersectionObserver" in window) {
       const looked = new IntersectionObserver((entries) => entries.forEach((x) => {
@@ -500,8 +545,8 @@
     const body = items.length ? h("div", { class: "cst-cards" }, items.map(cardOf)) : emptyLine(query ? t("No articles match.") : stateNow() === "unread" ? t("Nothing new here. You are up to date.") : t("No articles yet."));
     const tracked = f && f.track_uid ? h("a", { class: "btn btn-sm", href: "/curotrack#/item/" + encodeURIComponent(f.track_uid) }, icon("list-checks"), t("Open in Tracker")) : null;
     view.className = "cst-main is-wide cst-pictures" + (f && f.shape === "pictures" ? " is-art" : "");
-    view.replaceChildren(h("section", { class: "cst-list", "aria-label": t("Articles") }, listHead(), tracked ? h("div", { class: "cst-cards-tools" }, tracked) : null, body,
-      next ? h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: () => loadItems(true) }, t("Show more"))) : null));
+    keepingPlace(() => view.replaceChildren(h("section", { class: "cst-list", "aria-label": t("Articles") }, listHead(), tracked ? h("div", { class: "cst-cards-tools" }, tracked) : null, body,
+      next ? moreFoot(() => loadItems(true)) : null)));
   }
   // The reader: the pages one under the other, as wide as they may be (a webtoon's slices join into one strip). Reaching the end
   // reads the episode, as hearing an episode past three quarters does: in a feed listed in Tracker that counts one chapter.
@@ -683,7 +728,12 @@
     if (phoneOpen) history.pushState({ ...(history.state || {}), cstRead: a.uid }, "");
     paintList();
     const pane = view.querySelector(".cst-read");
-    if (PHONE.matches) window.scrollTo(0, 0); else if (pane) pane.scrollTop = 0;
+    if (PHONE.matches) window.scrollTo(0, 0);
+    else {
+      if (pane) pane.scrollTop = 0;
+      const row = view.querySelector('.cst-list [data-uid="' + CSS.escape(a.uid) + '"]');
+      if (row) row.scrollIntoView({ block: "nearest" });  // j, k and Next episode bring their row into sight, below the bars
+    }
     if (!quiet(a)) { try { await setItem(a, { seen: true }); paintList(); } catch (e) { fail(e); } }
   }
   function closeArticle() {
@@ -1333,10 +1383,10 @@
       if (label !== day) { day = label; list.append(h("div", { class: "cst-day" }, label)); ul = h("ul", { class: "cst-rows" }); list.append(ul); }
       ul.append(episodeRow(e));
     });
-    if (episodesNext) list.append(h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: () => loadEpisodes(true) }, t("Show more"))));
+    if (episodesNext) list.append(moreFoot(() => loadEpisodes(true)));
     const open = episodesHere.find((e) => e.uid === openUid) || (resume && resume.uid === openUid ? resume : null);
     view.className = "cst-main" + (open ? " is-reading" : "");
-    view.replaceChildren(list, open ? episodePane(open) : place.name === "podcast" && showHere ? showPane(showHere) : restPane());
+    keepingPlace(() => view.replaceChildren(list, open ? keptPane(open, () => episodePane(open)) : place.name === "podcast" && showHere ? showPane(showHere) : restPane()));
   }
   // The button that plays: Play, Go on where it stopped, Pause while it plays, Play again once heard.
   function playButton(e) {
@@ -1740,7 +1790,7 @@
     render();
     if (cd.searchKeep.traverse()) cd.searchKeep.restore(); else window.scrollTo(0, 0);
   });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadSide().then(() => { if (isList() && !openUid) loadItems(); }); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadSide().then(() => { if (isList() && !openUid && !paged) loadItems(); }); });
 
   // Right click and long press: the feed's ⋯ menu on a feed, an article's few actions on an article (rules/components.md).
   cd.contextMenu(view, (el) => {

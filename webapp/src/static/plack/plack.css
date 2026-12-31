@@ -1,6 +1,6 @@
 /* Curotrack (Books, Asiart, Video and Games share it): the Curo header, Plack's own sidebar (a drawer on a phone)
    and the page; an entry is a page too. Colours and controls are the main app's; covers are 2:3. */
-.plk{--plk-side:232px; --plk-top:56px; min-height:100vh; margin:0; padding:0; background:var(--bg-elevated);}
+.plk{--plk-side:232px; --plk-top:56px; height:auto; min-height:100vh; margin:0; padding:0; background:var(--bg-elevated);}
 .page-header-region.app-header-region.plk-top{position:sticky; top:0; z-index:30;}
 .plk-drawer-btn{display:none;}
 .plk-top .header-filters-btn[aria-expanded="true"]{background:var(--hdr-glass-hover);}
