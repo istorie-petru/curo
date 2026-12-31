@@ -100,3 +100,13 @@ def test_the_icon_and_keyword_columns_come_with_migration_five():
     feeds_collections.own_columns(conn)
     feeds_collections.own_columns(conn)
     assert {"icon", "keywords"} <= {r[1] for r in conn.execute("PRAGMA table_info(feed_collections)")}
+
+
+def test_a_feed_or_show_is_pinned_to_the_sidebar(web):  # noqa: F811
+    """István 2026-12-31: with ~50 sources only the pinned favourites stay in the sidebar."""
+    show, tech = _two(web)
+    assert web.patch(f"/curocast/data/feeds/{tech['uid']}", json={"pinned": True}, headers=ORIGIN).json()["pinned"] is True
+    assert web.patch(f"/curocast/data/feeds/{show['uid']}", json={"pinned": "yes"}, headers=ORIGIN).status_code == 400
+    side = web.get("/curocast/data/side").json()
+    assert [f["pinned"] for f in side["feeds"]] == [True] and side["shows"][0]["pinned"] is False
+    assert web.patch(f"/curocast/data/feeds/{tech['uid']}", json={"title": "Tech"}, headers=ORIGIN).json()["pinned"] is True, "other changes keep the pin"

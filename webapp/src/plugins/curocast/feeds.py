@@ -106,11 +106,12 @@ def find_feed(url: str, get: Getter | None = None) -> tuple[str, feed_parse.Feed
 def _source(row: sqlite3.Row, unread: int = 0) -> dict[str, Any]:
     return {"uid": row["uid"], "url": row["url"], "site_url": row["site_url"], "title": row["title"], "keyword": row["keyword"], "importance": row["importance"],
             "keep_limit": row["keep_limit"], "last_fetch": row["last_fetch"], "failures": row["failures"], "last_error": row["last_error"], "unread": unread,
-            "kind": row["kind"], "author": row["author"], "about": row["about"], "track_uid": row["track_uid"], "has_image": bool(row["image_url"])}
+            "kind": row["kind"], "author": row["author"], "about": row["about"], "track_uid": row["track_uid"], "has_image": bool(row["image_url"]),
+            "pinned": bool(row["pinned"])}
 
 
 # What a source tells beyond /api/v1's FeedSource (the phones' typed model): left out there until the phone apps play podcasts.
-PODCAST_KEYS = ("kind", "author", "about", "track_uid", "has_image")
+PODCAST_KEYS = ("kind", "author", "about", "track_uid", "has_image", "pinned")
 
 
 def for_api(source: dict[str, Any]) -> dict[str, Any]:
@@ -145,6 +146,10 @@ def _options(fields: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
         if fields["importance"] not in IMPORTANCE:
             raise FeedsError("invalid", "importance is high, medium or low")
         out["importance"] = fields["importance"]
+    if "pinned" in fields:
+        if not isinstance(fields["pinned"], bool):
+            raise FeedsError("invalid", "pinned is true or false")
+        out["pinned"] = fields["pinned"]
     if "keep_limit" in fields:
         limit = fields["keep_limit"]
         if not isinstance(limit, int) or isinstance(limit, bool) or not 10 <= limit <= 5000:
@@ -201,8 +206,8 @@ def add_source(conn: sqlite3.Connection, url: str, fields: dict[str, Any], get: 
 def change_source(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
     current = get_source(conn, uid)
     new = _options(fields, current)
-    conn.execute("UPDATE feed_sources SET title = ?, keyword = ?, importance = ?, keep_limit = ? WHERE uid = ?",
-                 (new["title"], new["keyword"], new["importance"], new["keep_limit"], uid))
+    conn.execute("UPDATE feed_sources SET title = ?, keyword = ?, importance = ?, keep_limit = ?, pinned = ? WHERE uid = ?",
+                 (new["title"], new["keyword"], new["importance"], new["keep_limit"], int(new["pinned"]), uid))
     conn.commit()
     _trim(conn, uid)
     return get_source(conn, uid)

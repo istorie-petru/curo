@@ -89,17 +89,21 @@
   }
   function paintSide() {
     const count = (name, n) => { const el = document.querySelector('[data-count="' + name + '"]'); if (el) el.textContent = n ? String(n) : ""; };
-    count("unread", side.unread); count("saved", side.saved); count("links", side.links); count("feeds", side.feeds.length); count("podcasts", side.podcasts);
+    count("unread", side.unread); count("saved", side.saved); count("links", side.links); count("feeds", side.feeds.length + side.shows.length); count("podcasts", side.podcasts);
     // The collections took the keyword folders' place (István 2026-12-26): the feeds stand one by one, the collections above.
     // Each with its own icon (István 2026-12-31), then All collections, the page that lists and edits them.
     if (sideCollections) sideCollections.replaceChildren(...(side.collections || []).map((c) => h("a", { href: "#/col/" + encodeURIComponent(c.uid), "data-nav": "col/" + c.uid, "data-collection": c.uid, title: c.name },
       icon(collectionIcon(c)), h("span", {}, c.name), h("em", {}, String(c.new || "")))),
       h("a", { href: "#/collections", "data-nav": "collections", title: t("All collections") }, icon("list"), h("span", {}, t("All collections")), h("em", {}, String((side.collections || []).length || ""))));
     const links = [];
-    side.feeds.slice().sort((a, b) => (a.title || host(a.url)).localeCompare(b.title || host(b.url))).forEach((f) => links.push(h("a", { href: "#/feed/" + encodeURIComponent(f.uid), "data-nav": "feed/" + f.uid, title: f.title || host(f.url), class: f.failures >= 3 ? "is-failing" : null },
+    // With ~50 sources (István 2026-12-31) the sidebar keeps only the pinned favourites, and the one open; the rest are on All
+    // feeds. While none of a kind is pinned, those with something new stand there instead, so the group is never empty for nothing.
+    const here = (uid) => ["feed", "podcast"].includes(place.name) && place.uid === uid;
+    const kept = (list, fresh) => { const pins = list.some((x) => x.pinned); return list.filter((x) => here(x.uid) || (pins ? x.pinned : fresh(x))); };
+    kept(side.feeds, (f) => f.unread || f.failures >= 3).sort((a, b) => (a.title || host(a.url)).localeCompare(b.title || host(b.url))).forEach((f) => links.push(h("a", { href: "#/feed/" + encodeURIComponent(f.uid), "data-nav": "feed/" + f.uid, title: f.title || host(f.url), class: f.failures >= 3 ? "is-failing" : null },
       tile(f.uid, f.title || host(f.url)), h("span", {}, f.title || host(f.url)), h("em", {}, String(f.unread || "")))));
     sideFeeds.replaceChildren(...links);
-    if (sideShows) sideShows.replaceChildren(...(side.shows || []).map((s) => h("a", { href: "#/podcast/" + encodeURIComponent(s.uid), "data-nav": "podcast/" + s.uid, "data-show": s.uid, title: s.title },
+    if (sideShows) sideShows.replaceChildren(...kept(side.shows || [], (s) => s.new).map((s) => h("a", { href: "#/podcast/" + encodeURIComponent(s.uid), "data-nav": "podcast/" + s.uid, "data-show": s.uid, title: s.title },
       cover(s.has_image ? s.uid : "", s.title, "is-side"), h("span", {}, s.title), h("em", {}, String(s.new || "")))));
     markNav();
   }
@@ -286,7 +290,19 @@
     { label: t("Look for new articles"), icon: "refresh-cw", onSelect: () => refreshFeed(f) },
     { label: t("Details"), icon: "settings-2", onSelect: () => feedWindow(f) },
     { label: t("Collections"), icon: "layers", onSelect: () => sourceCollectionsWindow(f) },
+    pinItem(f),
     { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => unfollow(f) }];
+  // Pinned to the sidebar: only the favourites stay there (István 2026-12-31).
+  function pinItem(src) {
+    return { label: src.pinned ? t("Unpin from the sidebar") : t("Pin to the sidebar"), icon: src.pinned ? "pin-off" : "pin", onSelect: async () => {
+      try {
+        await call("PATCH", "/curocast/data/feeds/" + encodeURIComponent(src.uid), { pinned: !src.pinned });
+        cd.toast(src.pinned ? t("Unpinned") : t("Pinned to the sidebar"), { level: "quiet" });
+        await loadSide();
+        if (place.name === "feeds") render();
+      } catch (e) { fail(e); }
+    } };
+  }
   function feedMenu(f, anchor) { cd.menu(anchor, feedItems(f), { label: f.title }); }
   async function refreshFeed(f) {
     try { const r = await call("POST", "/curocast/data/feeds/" + encodeURIComponent(f.uid) + "/refresh"); cd.toast(t("%(num)s new", { num: r.new })); await loadSide(); render(); } catch (e) { fail(e); }
@@ -300,6 +316,7 @@
     const feeds = side.feeds.filter((f) => words.every((w) => [f.title, f.url, f.keyword].join(" ").toLowerCase().includes(w)));
     const head = h("div", { class: "cst-head" }, h("h1", {}, t("All feeds")));
     const out = [head];
+    const shows = side.shows.filter((x) => words.every((w) => [x.title, x.keyword].join(" ").toLowerCase().includes(w)));
     if (!feeds.length) out.push(emptyLine(query ? t("No feeds match.") : t("You follow no feeds yet. Follow one with the + above.")));
     {
       feeds.sort((a, b) => (a.title || host(a.url)).localeCompare(b.title || host(b.url)));
@@ -310,6 +327,19 @@
           h("span", { class: "cst-line-n" }, f.unread ? t("%(num)s unread", { num: f.unread }) : ""), more);
         row.addEventListener("click", () => { location.hash = "#/feed/" + encodeURIComponent(f.uid); });
         row.addEventListener("keydown", (e) => { if (e.key === "Enter") location.hash = "#/feed/" + encodeURIComponent(f.uid); });
+        return row;
+      })));
+    }
+    // The podcasts followed, so a show with nothing new is still one click away.
+    if (shows.length) {
+      out.push(h("div", { class: "cst-group" }, t("Podcasts")), h("ul", { class: "cst-lines" }, shows.slice().sort((a, b) => a.title.localeCompare(b.title)).map((x) => {
+        const more = iconBtn("ellipsis", t("More"), (e) => { e.stopPropagation(); cd.menu(more, showItems(x), { label: x.title }); });
+        const row = h("li", { class: "cst-line", tabindex: "0", "data-show": x.uid }, cover(x.has_image ? x.uid : "", x.title, "is-line"),
+          h("div", {}, h("div", { class: "cst-line-title" }, x.title), h("div", { class: "cst-line-sub" }, x.author || host(x.url))),
+          h("span", { class: "cst-line-n" }, x.new ? t("%(num)s new", { num: x.new }) : ""), more);
+        const go = () => { location.hash = "#/podcast/" + encodeURIComponent(x.uid); };
+        row.addEventListener("click", go);
+        row.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
         return row;
       })));
     }
@@ -468,15 +498,24 @@
     fillKeywords();
     // What it gathers: the ones picked by hand (each with its X), then those its keywords bring (they leave with the keyword).
     const gatheredRows = h("div", { class: "vi-rows" });
+    let showAllMine = false;
     const brought = () => sourcesNow().filter((x) => !picked.includes(x.uid) && words.includes((x.keyword || "").trim().toLowerCase()));
     function paintGathered() {
       const all = sourcesNow();
       const mine = all.filter((x) => picked.includes(x.uid));
-      const rows = [...mine.map((x) => h("div", { class: "vi-row cst-gathered" }, h("span", { class: "vi-k" }, sourcePicture(x), h("span", { class: "cst-gathered-name" }, x.name)),
+      const SHOWN = 8;
+      const mineShown = showAllMine || mine.length <= SHOWN + 1 ? mine : mine.slice(0, SHOWN);
+      const byWord = {};
+      brought().forEach((x) => { const k = (x.keyword || "").trim().toLowerCase(); (byWord[k] = byWord[k] || []).push(x); });
+      const rows = [...mineShown.map((x) => h("div", { class: "vi-row cst-gathered" }, h("span", { class: "vi-k" }, sourcePicture(x), h("span", { class: "cst-gathered-name" }, x.name)),
         h("span", { class: "cst-gathered-end" }, h("span", { class: "cst-gathered-sub" }, x.podcast ? t("Podcast") : t("Feed")),
           iconBtn("x", t("Take out"), () => { picked = picked.filter((u) => u !== x.uid); paintGathered(); })))),
-        ...brought().map((x) => h("div", { class: "vi-row cst-gathered" }, h("span", { class: "vi-k" }, sourcePicture(x), h("span", { class: "cst-gathered-name" }, x.name)),
-          h("span", { class: "cst-gathered-end" }, h("span", { class: "cst-gathered-sub" }, t("By keyword %(word)s", { word: x.keyword })))))];
+        mineShown.length < mine.length ? h("div", { class: "vf-add-detail" }, h("button", { type: "button", class: "action-menu-trigger vf-add-detail-btn", onclick: () => { showAllMine = true; paintGathered(); } },
+          icon("chevron-down"), h("span", {}, t("Show all %(num)s", { num: mine.length })))) : null,
+        // Those a keyword brings fold into one row each: the keyword, how many, and their names.
+        ...Object.keys(byWord).sort().map((k) => h("div", { class: "vi-row cst-gathered" }, h("span", { class: "vi-k" }, h("span", { class: "cst-col-icon" }, icon("hash")),
+          h("span", { class: "cst-gathered-name" }, k, h("span", { class: "cst-gathered-sub" }, " · " + byWord[k].map((x) => x.name).join(", ")))),
+          h("span", { class: "cst-gathered-end" }, h("span", { class: "cst-gathered-sub" }, t("%(num)s by keyword", { num: byWord[k].length })))))].filter(Boolean);
       const add = h("div", { class: "vf-add-detail" }, h("button", { type: "button", class: "action-menu-trigger vf-add-detail-btn" }, icon("plus"), h("span", {}, t("Add feeds and podcasts"))));
       add.firstChild.addEventListener("click", () => findSources(picked, brought().map((x) => x.uid), (chosen) => { picked = chosen; paintGathered(); }));
       gatheredRows.replaceChildren(...rows, add);
@@ -828,6 +867,7 @@
     { label: t("Look for new episodes"), icon: "refresh-cw", onSelect: async () => { try { const r = await call("POST", "/curocast/data/feeds/" + encodeURIComponent(s.uid) + "/refresh"); cd.toast(t("%(num)s new", { num: r.new })); await loadSide(); render(); } catch (e) { fail(e); } } },
     { label: t("No episode stays new"), icon: "check-check", onSelect: () => seen(s.uid) },
     { label: t("Collections"), icon: "layers", onSelect: () => sourceCollectionsWindow(s) },
+    pinItem(s),
     s.track_uid ? { label: t("Open in Tracker"), icon: "list-checks", onSelect: () => { location.href = "/curotrack#/item/" + encodeURIComponent(s.track_uid); } } : null,
     { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => unfollowShow(s) }].filter(Boolean);
   async function unfollowShow(s) {

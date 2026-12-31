@@ -45,7 +45,7 @@ def _show(row: sqlite3.Row) -> dict[str, Any]:
     return {"uid": row["uid"], "title": row["title"], "author": row["author"], "about": row["about"], "url": row["url"], "site_url": row["site_url"],
             "keyword": row["keyword"], "has_image": bool(row["image_url"]), "track_uid": row["track_uid"], "failures": row["failures"],
             "last_error": row["last_error"], "episodes": row["episodes"] or 0, "new": row["new"] or 0, "heard": row["heard"] or 0,
-            "latest": row["latest"] or ""}
+            "latest": row["latest"] or "", "pinned": bool(row["pinned"])}
 
 
 _SHOWS = ("SELECT s.*, COUNT(i.uid) AS episodes, COALESCE(SUM(i.is_read = 0 AND i.seen = 0), 0) AS new, COALESCE(SUM(i.played = 1), 0) AS heard, "

@@ -61,6 +61,7 @@ def test_feed_collections_are_made_and_changed_with_keywords_and_icons(app_clien
         conn.commit()
         assert _call(conn, "edit_feed", {"uid": "f2", "keyword": "osint"}, "write:feeds")["structuredContent"]["keyword"] == "osint"
         assert _call(conn, "edit_feed", {"uid": "nope", "keyword": "x"}, "write:feeds")["isError"]
+        assert _call(conn, "edit_feed", {"uid": "f1", "pinned": True}, "write:feeds")["structuredContent"]["pinned"] is True
         made = _call(conn, "save_feed_collection", {"name": "Long reads", "icon": "newspaper", "keywords": ["OSINT"], "add": ["f1"]}, "write:feeds")["structuredContent"]
         assert (made["icon"], made["keywords"], made["sources"], made["by_keyword"]) == ("newspaper", ["osint"], ["f1"], ["f2"])
         changed = _call(conn, "save_feed_collection", {"uid": made["uid"], "leave": ["f1"], "keywords": []}, "write:feeds")["structuredContent"]

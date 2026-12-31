@@ -1129,5 +1129,11 @@
  "Add feeds and podcasts": "Adaugă fluxuri și podcasturi",
  "By keyword %(word)s": "Prin cuvântul-cheie %(word)s",
  "Give the collection a name": "Dă un nume colecției",
- "Take out": "Scoate"
+ "Take out": "Scoate",
+ "%(num)s by keyword": "%(num)s prin cuvânt-cheie",
+ "Pin to the sidebar": "Fixează în bara laterală",
+ "Pinned to the sidebar": "Fixat în bara laterală",
+ "Show all %(num)s": "Arată toate %(num)s",
+ "Unpin from the sidebar": "Scoate din bara laterală",
+ "Unpinned": "Nu mai e fixat"
 }
