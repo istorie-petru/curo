@@ -35,7 +35,7 @@
   async function call(method, url, body, raw) {
     const resp = await fetch(url, { method, credentials: "same-origin", headers: body && !raw ? { "Content-Type": "application/json" } : {}, body: raw ? body : body ? JSON.stringify(body) : undefined });
     const data = await resp.json().catch(() => ({}));
-    if (!resp.ok) throw new Error((data.detail && data.detail.message) || t("Something went wrong"));
+    if (!resp.ok) throw Object.assign(new Error((data.detail && data.detail.message) || t("Something went wrong")), { status: resp.status });
     return data;
   }
 
@@ -84,10 +84,20 @@
   }
 
   // ---- the sidebar: counts and the feeds by keyword ----
+  // What the sidebar knows decides most pages: until it came they wait (Loading), and if it never came they say so with Retry,
+  // never "You follow nothing yet" (István 2026-12-31, loading audit). A later failure keeps what was read before.
+  let sideState = "loading";
   async function loadSide() {
-    try { side = await call("GET", "/curocast/data/side"); } catch (e) { return; }
+    try { side = await call("GET", "/curocast/data/side"); sideState = "ok"; } catch (e) { if (sideState !== "ok") sideState = "failed"; return; }
     paintSide();
   }
+  async function retrySide() {
+    sideState = "loading";
+    view.replaceChildren(cd.loading());
+    await loadSide();
+    render();
+  }
+  const unreadable = (retry) => view.replaceChildren(cd.unreadable(retry || (() => render())));
   function paintSide() {
     const count = (name, n) => { const el = document.querySelector('[data-count="' + name + '"]'); if (el) el.textContent = n ? String(n) : ""; };
     count("home", side.unread + side.podcasts); count("saved", side.saved); count("links", side.links); count("feeds", side.feeds.length + side.shows.length); count("podcasts", side.podcasts);
@@ -152,7 +162,7 @@
       next = got.next;
       paintList();
       if (openSoon) { const a = items.find((x) => x.uid === openSoon); openSoon = ""; if (a) openArticle(a); }
-    } catch (e) { if (mark === turn) fail(e); }
+    } catch (e) { if (mark === turn) { if (append || items.length) fail(e); else unreadable(); } }
   }
 
   function listHead() {
@@ -567,9 +577,9 @@
     const uid = place.uid, mark = ++turn;
     if (reading && reading.uid !== uid) sendPlace(false);
     view.className = "cst-main is-wide cst-reading";
-    view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…")));
+    view.replaceChildren(cd.loading());
     let e;
-    try { e = await call("GET", "/curocast/data/items/" + encodeURIComponent(uid) + "/episode"); } catch (err) { if (mark === turn) { fail(err); view.replaceChildren(emptyPane("image-off", t("This episode is no longer kept."))); } return; }
+    try { e = await call("GET", "/curocast/data/items/" + encodeURIComponent(uid) + "/episode"); } catch (err) { if (mark === turn) { if (err.status === 404) view.replaceChildren(emptyPane("image-off", t("This episode is no longer kept."))); else unreadable(); } return; }
     if (mark !== turn) return;
     reading = e; userMoved = false; barsAway(false);
     const go = (to) => { if (to) location.hash = "#/read/" + encodeURIComponent(to); };
@@ -697,7 +707,7 @@
   let homeData = null;
   async function homePage() {
     view.className = "cst-main is-wide cst-home-main";
-    if (homeData) paintHome(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…")));
+    if (homeData) paintHome(); else view.replaceChildren(cd.loading());
     const mark = ++turn;
     try {
       const [arts, eps, pods, stats] = await Promise.all([call("GET", "/curocast/data/items?" + new URLSearchParams({ state: "unread" })),
@@ -707,7 +717,7 @@
       episodesHere = eps.items;
       resume = pods.resume;
       paintHome();
-    } catch (e) { if (mark === turn) fail(e); }
+    } catch (e) { if (mark === turn) { if (homeData) fail(e); else unreadable(); } }
   }
   const sec = (title, n, href) => h("div", { class: "cst-sec" }, h("h2", {}, title, n ? h("small", {}, String(n)) : null), href ? h("a", { class: "cst-sec-all", href }, t("See all")) : null);
   function episodeCard(e) {
@@ -1101,7 +1111,7 @@
   async function linksPage() {
     const mark = ++turn;
     let links = [];
-    try { links = (await call("GET", "/curocast/data/links?q=" + encodeURIComponent(query))).items; } catch (e) { fail(e); }
+    try { links = (await call("GET", "/curocast/data/links?q=" + encodeURIComponent(query))).items; } catch (e) { if (mark === turn) unreadable(); return; }
     if (mark !== turn) return;
     const head = h("div", { class: "cst-head" }, h("h1", {}, t("Links")));
     const rows = links.map((l) => {
@@ -1132,7 +1142,7 @@
     const mark = ++turn;
     view.className = "cst-main is-wide";
     let kept;
-    try { kept = await call("GET", "/curocast/data/settings"); } catch (e) { fail(e); return; }
+    try { kept = await call("GET", "/curocast/data/settings"); } catch (e) { if (mark === turn) unreadable(); return; }
     if (mark !== turn) return;
     const save = async (fields) => { try { kept.new = (await call("POST", "/curocast/data/settings", fields)).new; cd.toast(t("Saved"), { level: "quiet" }); } catch (e) { fail(e); } };
     const importance = pick(t("Importance"), kept.importance, kept.new.importance, importanceName);
@@ -1206,8 +1216,7 @@
       paintEpisodes();
     } catch (e) {
       if (mark !== turn) return;
-      fail(e);
-      if (place.name === "podcast") location.hash = "#/podcasts";
+      if (e.status === 404 && place.name === "podcast") { fail(e); location.hash = "#/podcasts"; } else if (append || episodesHere.length) fail(e); else unreadable();
     }
   }
   function episodesTitle() {
@@ -1575,13 +1584,18 @@
     closeFilters();
     paintFilters();
     document.body.classList.toggle("cst-on-list", isList() || isEpisodes());
-    if (isList()) { if (items.length) paintList(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…"))); return loadItems(); }
+    if (sideState !== "ok" && place.name !== "settings") {
+      view.className = "cst-main is-wide";
+      if (sideState === "failed") unreadable(retrySide); else view.replaceChildren(cd.loading());
+      return;
+    }
+    if (isList()) { if (items.length) paintList(); else view.replaceChildren(cd.loading()); return loadItems(); }
     if (place.name === "home") return homePage();
     if (place.name === "feeds") return feedsPage();
     if (place.name === "collections") return collectionsPage();
     if (place.name === "links") return linksPage();
     if (place.name === "settings") return settingsPage();
-    if (isEpisodes()) { if (episodesHere.length) paintEpisodes(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…"))); return loadEpisodes(); }
+    if (isEpisodes()) { if (episodesHere.length) paintEpisodes(); else view.replaceChildren(cd.loading()); return loadEpisodes(); }
     if (place.name === "track") return fromCurotrack();
     if (place.name === "read") return readerPage();
   }
@@ -1693,7 +1707,7 @@
   query = cd.searchKeep.read();  // a reload or Back from another page keeps the search
   if (field) field.value = query;
   if (location.hash && !location.hash.startsWith("#/")) history.replaceState(null, "", "#/" + (place.name === "home" ? "" : place.name));
-  view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…")));
+  view.replaceChildren(cd.loading());
   loadSide().then(() => { render(); if (cd.searchKeep.traverse()) cd.searchKeep.restore(); });
   restorePlayer();
 })();

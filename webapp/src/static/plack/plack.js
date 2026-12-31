@@ -130,7 +130,7 @@
     try {
       fresh = await call("mediaLibrary");
     } catch (e) {
-      if (!loaded) view.replaceChildren(empty(t("The library could not be read. Please reload the page.")));
+      if (!loaded) view.replaceChildren(cd.unreadable(() => { view.replaceChildren(); load(); }, t("The library could not be read")));
       return;
     }
     const text = JSON.stringify(fresh);
