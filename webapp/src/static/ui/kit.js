@@ -5016,7 +5016,7 @@ try {
     } else if (e.key === "Enter" && row && e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=file])") && !e.target.closest(".multiselect")) {
       e.preventDefault(); // Enter saves the window as it is and closes the row, as Done would without closing the window
       save(form).then((ok) => { if (ok) settle(form, null); });
-    } else if (e.key === "Escape" && row && row.classList.contains("is-open")) {
+    } else if (e.key === "Escape" && row && row.classList.contains("is-open") && !row.hasAttribute("data-always")) {
       if (window.ccMdField && window.ccMdField.popupOpen(e)) return;
       e.stopPropagation();
       revert(row);
@@ -5025,9 +5025,11 @@ try {
   }, true);
 
   // Esc with the focus outside the form (after a click on a row's plus, say) still closes the open row before the window.
+  // A row that is always open (a switch alone, such as All day) is not one: Escape then goes on to the window (sweep 2026-12-31:
+  // an event's window never closed with Escape).
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || formOf(e.target) || (e.target.closest && e.target.closest(FLOATING))) return;
-    const row = document.querySelector("#modal-overlay form[data-view-form] [data-vf-row].is-open");
+    const row = document.querySelector("#modal-overlay form[data-view-form] [data-vf-row].is-open:not([data-always])");
     if (!row) return;
     e.stopPropagation();
     revert(row);
