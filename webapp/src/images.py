@@ -70,13 +70,31 @@ def snap(size: int, sizes: tuple[int, ...] = SIZES) -> int:
     return next((s for s in sizes if s >= size), sizes[-1])
 
 
+_makers: dict[Path, threading.Lock] = {}
+_makers_lock = threading.Lock()
+
+
+@contextlib.contextmanager
+def _one_maker(target: Path):
+    """One maker at a time for one copy; the lock is dropped once nobody waits for it."""
+    with _makers_lock:
+        lock = _makers.setdefault(target, threading.Lock())
+    try:
+        with lock:
+            yield
+    finally:
+        with _makers_lock:
+            if not lock.locked():
+                _makers.pop(target, None)
+
+
 def scaled_copy(source: Path, size: int, target: Path, fmt: str = "jpeg", quality: int = 84, tall: int = 1) -> Path | None:
     """`target`, made from `source` when it is not there yet: upright, no larger than `size` (`size` x `tall` for walls of
     tall pictures), without metadata, written whole or not at all. At most two are made at once; one that another request
     made meanwhile is not made again. None when the picture cannot be read or the copy cannot be written."""
     if target.is_file():
         return target
-    with _MAKING:
+    with _one_maker(target), _MAKING:  # the semaphore lets two run: without its own lock one copy could be written twice, its ETag changing
         if target.is_file():
             return target
         try:
