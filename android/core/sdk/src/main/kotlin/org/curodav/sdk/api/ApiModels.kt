@@ -1992,10 +1992,37 @@ data class MediaCollectionRules(
     val limit: Long = 0,
 )
 
+/** The rating criteria (`kinds` empty: graded for every kind) and the kinds they can be for. */
+@Serializable
+data class MediaCriteria(
+    val criteria: List<MediaCriterionHeld> = emptyList(),
+    val kinds: List<MediaKindName> = emptyList(),
+)
+
+/** One criterion of the entry's kind and its grade in the library's scale (null: not graded). */
 @Serializable
 data class MediaCriterion(
+    val uid: String = "",
     val name: String = "",
+    val weight: Double = 0.0,
     val value: Double? = null,
+)
+
+/** A rating criterion: what is left out keeps its value. */
+@Serializable
+data class MediaCriterionBody(
+    val name: String? = null,
+    val weight: Double? = null,
+    val kinds: List<String>? = null,
+)
+
+@Serializable
+data class MediaCriterionHeld(
+    val uid: String = "",
+    val name: String = "",
+    val weight: Double = 0.0,
+    val kinds: List<String> = emptyList(),
+    val graded: Long = 0,
 )
 
 @Serializable
@@ -2229,6 +2256,12 @@ data class MediaJoined(
 )
 
 @Serializable
+data class MediaKindName(
+    val key: String = "",
+    val name: String = "",
+)
+
+@Serializable
 data class MediaLacking(
     val uid: String = "",
     val title: String = "",
@@ -2318,6 +2351,7 @@ data class MediaMarkBody(
     val status: String? = null,
     val rating: Double? = null,
     val criteria: Map<String, Double?>? = null,
+    val automatic: Boolean? = null,
     val progress: Long? = null,
     val progress_total: Long? = null,
 )
@@ -2426,12 +2460,15 @@ data class MediaProposedFields(
     val cover_url: String = "",
 )
 
-/** `rating` is the one set by hand, `overall` what the criteria add up to (or the one set by hand). */
+/** `overall` (also `rating`) is the entry's one rating in the library's scale. It follows the criteria graded (their weighted mean), else a show's rated seasons, unless `by_hand`; `automatic` is what they work out to and `source` says from what: criteria, seasons, hand or "". */
 @Serializable
 data class MediaRating(
     val scale: MediaScale = MediaScale(),
     val rating: Double? = null,
     val overall: Double? = null,
+    val by_hand: Boolean = false,
+    val automatic: Double? = null,
+    val source: String = "",
     val criteria: List<MediaCriterion> = emptyList(),
 )
 
@@ -2650,6 +2687,7 @@ data class MediaTrackingBody(
     val status: String? = null,
     val rating: Double? = null,
     val criteria: Map<String, Double?>? = null,
+    val automatic: Boolean? = null,
     val progress: Long? = null,
     val progress_total: Long? = null,
     val season: Long? = null,

@@ -296,21 +296,25 @@ TOOLS = [
          ("entry",), lambda c, a, _t: api_library.save_entry(c, **a), scope="write:library"),
     Tool("plack_set_tracking", "Track a Tracker item",
          "Sets the status (planned, current, paused, finished or dropped), progress, season, start and finish dates (a year YYYY, a month YYYY-MM or a day YYYY-MM-DD, as sure as the user is) "
-         "and ratings of one entry. rating and criteria values are in the user's rating scale (server_info says which) unless rating_out_of names another, such as 10; a value above the top is refused; criteria go by name (such as Story or "
+         "and ratings of one entry. rating is the overall; when criteria are graded (or a show's seasons rated) the overall is worked out from them "
+         "(their weighted mean) unless a rating is given, which then stays as given until automatic: true. rating and criteria values are in the user's rating scale "
+         "(server_info says which) unless rating_out_of names another, such as 10, or a value is written with its own scale as a string (\"8/10\", \"85%\", \"4½★\"); "
+         "a value above the top is refused; criteria go by name (such as Story or "
          "Characters), and a name Tracker has no criterion for yet is added for the entry's type. A date left out stays as it is: a status "
          "set without dates leaves them empty (pass today's date to date it today). For many items at once, use plack_import.",
          {"uid": _s("The entry's uid."), "status": _s("planned, current, paused, finished or dropped."),
           "progress": {"type": "integer", "minimum": 0, "description": "Pages, chapters or episodes done."},
           "progress_total": {"type": "integer", "minimum": 0, "description": "How many there are."},
           "season": {"type": "integer", "minimum": 0, "description": "Season of a series."},
-          "started_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "finished_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "rating": {"type": "number", "minimum": 0, "description": "Overall rating in the user's scale."},
-          "criteria": {"type": "object", "description": "Criterion name to rating, such as {\"Story\": 8.5}."},
+          "started_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "finished_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "rating": {"type": ["number", "string"], "description": "The overall rating in the user's scale, or written with its own (\"8/10\", \"85%\"); 0 takes it away."},
+          "criteria": {"type": "object", "description": "Criterion name to grade, such as {\"Story\": 8.5} or {\"Story\": \"9/10\"}."},
+          "automatic": {"type": "boolean", "description": "true: the overall follows the criteria (or the seasons) again instead of the rating given by hand."},
           "rating_out_of": {"type": "number", "minimum": 0, "description": "The scale rating and criteria are given on, such as 10 for AniList or 100; left out, the user's own scale (server_info rating_scale). A value above the top is refused."},},
          ("uid",), lambda c, a, _t: api_library.set_tracking(c, **a, fill_dates=False), scope="write:library"),
     Tool("plack_set_season", "Track a season",
          "Adds a season to a series or an anime in Tracker, or changes one (by season_uid or number): its status (planned, current, paused, finished "
          "or dropped), episodes watched (progress) of how many (episodes), rating in the user's scale, start and finish dates (YYYY, YYYY-MM or "
-         "YYYY-MM-DD) and name (empty reads Season N). The show's own status, episodes, dates and rating (the mean of rated seasons, unless its "
+         "YYYY-MM-DD) and name (empty reads Season N). The show's own status, episodes, dates and rating (the criteria graded for the show, else the mean of rated seasons, unless its "
          "rating was set by hand) follow from its seasons; kind film adds one of the show's films instead. A status without dates leaves them empty. get_plack_item lists the seasons.",
          {"uid": _s("The show's uid."), "season_uid": _s("The season to change; left out, number finds it or a new one is added."),
           "kind": {"type": "string", "enum": ["season", "film"], "description": "film adds one of the show's films (its own status and rating, out of the show's line); left out, season."},
@@ -318,7 +322,7 @@ TOOLS = [
           "name": _s("Its own name, such as To the Top; empty reads Season N."), "status": _s("planned, current, paused, finished or dropped."),
           "episodes": {"type": "integer", "minimum": 0, "description": "How many episodes it has."},
           "progress": {"type": "integer", "minimum": 0, "description": "Episodes watched."},
-          "rating": {"type": "number", "minimum": 0, "description": "In the user's scale unless rating_out_of names another; 0 takes it away."},
+          "rating": {"type": ["number", "string"], "description": "In the user's scale unless rating_out_of names another or it is written with its own (\"8/10\", \"85%\"); 0 takes it away."},
           "rating_out_of": {"type": "number", "minimum": 0, "description": "The scale rating is given on, such as 10 for AniList or 100; left out, the user's own scale (server_info rating_scale). A value above the top is refused."},
           "started_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "finished_on": _s("YYYY, YYYY-MM or YYYY-MM-DD.")},
          ("uid",), lambda c, a, _t: _set_season(c, a), scope="write:library"),
@@ -455,15 +459,15 @@ def _check_args(tool: Tool, args: Any) -> str | None:
         spec = tool.properties.get(name)
         if spec is None:
             return f"unknown argument: {name}"
-        kind = spec["type"]
+        kinds = spec["type"] if isinstance(spec["type"], list) else [spec["type"]]  # ["number", "string"]: either
         item = (spec.get("items") or {}).get("type", "string")
         items = tuple({"object": dict, "integer": int}.get(i, str) for i in ([item] if isinstance(item, str) else item))
         ok = {"string": isinstance(value, str), "integer": isinstance(value, int) and not isinstance(value, bool),
               "boolean": isinstance(value, bool), "object": isinstance(value, dict),
               "number": isinstance(value, (int, float)) and not isinstance(value, bool),
-              "array": isinstance(value, list) and all(isinstance(v, items) and not isinstance(v, bool) for v in value)}[kind]
-        if not ok:
-            return f"{name} must be a {kind}"
+              "array": isinstance(value, list) and all(isinstance(v, items) and not isinstance(v, bool) for v in value)}
+        if not any(ok[k] for k in kinds):
+            return f"{name} must be a {' or a '.join(kinds)}"
     return None
 
 

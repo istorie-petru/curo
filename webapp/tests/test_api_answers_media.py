@@ -104,15 +104,15 @@ def test_a_full_library_answers(shelf, client, path):
     _ask(client, "GET", path)
 
 
-@pytest.mark.parametrize("scale", ["stars5", "stars5half", "points10", "points100"])
+@pytest.mark.parametrize("scale", ["stars5", "stars5half", "points10", "points100", "faces3"])
 def test_every_kind_of_entry_answers_in_every_scale(shelf, client, scale):
     assert _ask(client, "PUT", "settings", json={"scale": scale})["scale"] == scale
     for uid in shelf.values():
         _ask(client, "GET", f"items/{uid}")
     assert [c["value"] is None for c in _ask(client, "GET", f"items/{shelf['dune']}")["rating"]["criteria"]] == [False]
     assert _ask(client, "GET", "library")["scale"]["key"] == scale
-    assert _ask(client, "PUT", f"items/{shelf['bare']}/mark", json={"rating": 3.5})["rating"]["rating"]
-    assert _ask(client, "PUT", f"items/{shelf['bare']}/mark", json={"rating": None})["rating"]["criteria"] == [{"name": "Story", "value": None}]
+    assert _ask(client, "PUT", f"items/{shelf['bare']}/mark", json={"rating": "70%"})["rating"]["rating"]
+    assert [(c["name"], c["value"]) for c in _ask(client, "PUT", f"items/{shelf['bare']}/mark", json={"rating": None})["rating"]["criteria"]][0:1] == [("Story", None)]
 
 
 def test_videos_watched_in_part_and_whole(shelf, client):

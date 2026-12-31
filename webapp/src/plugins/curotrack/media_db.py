@@ -213,13 +213,23 @@ def save_rating_criterion(conn: sqlite3.Connection, name: str, weight: Any, kind
         conn.execute("INSERT INTO rating_criteria (uid, name, weight, kinds_json, position, created_at) VALUES (?, ?, ?, ?, ?, ?)",
                      (uid, *values, position, _now()))
     conn.commit()
+    _resettle(conn, [r[0] for r in conn.execute("SELECT citation_uid FROM citation_ratings WHERE criterion_uid = ?", (uid,))])  # a weight or kinds changed
     return uid
 
 
+def _resettle(conn: sqlite3.Connection, entries: list[str]) -> None:
+    from . import ratings
+
+    for entry in entries:
+        ratings.settle(conn, entry)
+
+
 def delete_rating_criterion(conn: sqlite3.Connection, uid: str) -> None:
+    holders = [r[0] for r in conn.execute("SELECT citation_uid FROM citation_ratings WHERE criterion_uid = ?", (uid,))]
     conn.execute("DELETE FROM citation_ratings WHERE criterion_uid = ?", (uid,))
     conn.execute("DELETE FROM rating_criteria WHERE uid = ?", (uid,))
     conn.commit()
+    _resettle(conn, holders)
 
 
 def citation_ratings(conn: sqlite3.Connection, citation_uid: str) -> dict[str, float]:
@@ -227,23 +237,21 @@ def citation_ratings(conn: sqlite3.Connection, citation_uid: str) -> dict[str, f
 
 
 def set_citation_ratings(conn: sqlite3.Connection, citation_uid: str, values: dict[str, float | None]) -> None:
-    """Replaces the criteria values named in `values`; None clears one."""
+    """Replaces the criteria values named in `values`; None clears one. The entry's overall follows them (ratings.settle)."""
+    from . import ratings
+
     for criterion, value in values.items():
         conn.execute("DELETE FROM citation_ratings WHERE citation_uid = ? AND criterion_uid = ?", (citation_uid, criterion))
         if value is not None:
             conn.execute("INSERT INTO citation_ratings (citation_uid, criterion_uid, value) VALUES (?, ?, ?)", (citation_uid, criterion, value))
     conn.commit()
+    ratings.settle(conn, citation_uid)
 
 
 def overall_ratings(conn: sqlite3.Connection, items: list[dict[str, Any]]) -> dict[str, float | None]:
-    """The overall rating of each entry of a page, read in one query for the criteria values."""
-    uids = [c["uid"] for c in items]
-    values: dict[str, dict[str, float]] = {u: {} for u in uids}
-    if uids:
-        for r in conn.execute(f"SELECT citation_uid, criterion_uid, value FROM citation_ratings WHERE citation_uid IN ({','.join('?' for _ in uids)})", uids):
-            values[r[0]][r[1]] = r[2]
-    criteria = list_rating_criteria(conn)
-    return {c["uid"]: media.overall(c.get("score"), media.criteria_for(criteria, c.get("type") or ""), values[c["uid"]]) for c in items}
+    """The overall rating of each entry of a page: its stored score, which follows its criteria since the audit of 2026-12-31
+    (ratings.py)."""
+    return {c["uid"]: c.get("score") for c in items}
 
 
 def delete_citation_media(conn: sqlite3.Connection, citation_uid: str) -> None:

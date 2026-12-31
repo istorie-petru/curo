@@ -335,14 +335,9 @@ def add_reading_time(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -
 
 def rating(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     """One entry's rating in the user's scale: the one set by hand, the criteria that apply to its kind and what they add up to."""
-    entry = _entry(conn, uid)
-    scale = db.rating_scale(conn)
-    label, top, step = media.SCALES[scale]
-    criteria = media.criteria_for(db.list_rating_criteria(conn), entry.get("type") or "")
-    values = db.citation_ratings(conn, uid)
-    return {"scale": {"key": scale, "label": label, "top": top, "step": step},
-            "rating": media.to_scale(entry.get("score"), scale), "overall": media.to_scale(media.overall(entry.get("score"), criteria, values), scale),
-            "criteria": [{"name": c["name"], "value": media.to_scale(values.get(c["uid"]), scale)} for c in criteria]}
+    from . import ratings
+
+    return ratings.describe(conn, uid, _entry(conn, uid))
 
 
 def lookups(conn: sqlite3.Connection) -> dict[str, Any]:
@@ -352,7 +347,7 @@ def lookups(conn: sqlite3.Connection) -> dict[str, Any]:
 
 def track(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str, Any]:
     """Status, progress, dates and rating, by the same rules as the library window."""
-    allowed = ("status", "progress", "progress_total", "season", "started_on", "finished_on", "rating", "criteria")
+    allowed = ("status", "progress", "progress_total", "season", "started_on", "finished_on", "rating", "criteria", "automatic")
     unknown = [k for k in body if k not in allowed]
     if unknown:
         raise EditError("invalid", f"unknown fields: {', '.join(unknown)}")

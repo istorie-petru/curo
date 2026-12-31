@@ -125,6 +125,7 @@ const OPERATIONS = {
   markFeedsRead: ["POST", "/feeds/items/read", "json", "json"],
   mediaAdd: ["POST", "/media/items", "json", "json"],
   mediaAddBookmark: ["POST", "/media/items/{uid}/bookmarks", "json", "json"],
+  mediaAddCriterion: ["POST", "/media/criteria", "json", "json"],
   mediaAddEntry: ["POST", "/media/add", "json", "json"],
   mediaAddHighlight: ["POST", "/media/items/{uid}/highlights", "json", "json"],
   mediaAddSeason: ["POST", "/media/items/{uid}/seasons", "json", "json"],
@@ -156,6 +157,7 @@ const OPERATIONS = {
   mediaCareSuggest: ["POST", "/media/care/suggest-genres", "json", "json"],
   mediaCareUndo: ["POST", "/media/care/undo/{change}", "", "json"],
   mediaChangeCollection: ["PATCH", "/media/collections/{uid}", "json", "json"],
+  mediaChangeCriterion: ["PATCH", "/media/criteria/{uid}", "json", "json"],
   mediaChangeHighlight: ["PATCH", "/media/items/{uid}/highlights/{highlight}", "json", "json"],
   mediaChangeSeason: ["PATCH", "/media/items/{uid}/seasons/{season}", "json", "json"],
   mediaCitation: ["GET", "/media/items/{uid}/citation", "", "json"],
@@ -163,6 +165,7 @@ const OPERATIONS = {
   mediaCollectionPicture: ["PUT", "/media/collections/{uid}/picture", "form", "json"],
   mediaCollectionPictureFile: ["GET", "/media/collections/{uid}/picture", "", "file"],
   mediaCover: ["GET", "/media/items/{uid}/cover", "", "file"],
+  mediaCriteria: ["GET", "/media/criteria", "", "json"],
   mediaDefine: ["GET", "/media/define", "", "json"],
   mediaDelete: ["DELETE", "/media/items/{uid}", "", "json"],
   mediaDeleteCollection: ["DELETE", "/media/collections/{uid}", "", "json"],
@@ -187,6 +190,7 @@ const OPERATIONS = {
   mediaRating: ["GET", "/media/items/{uid}/rating", "", "json"],
   mediaReading: ["GET", "/media/items/{uid}/reading", "", "json"],
   mediaRemoveBookmark: ["DELETE", "/media/items/{uid}/bookmarks/{bookmark}", "", "none"],
+  mediaRemoveCriterion: ["DELETE", "/media/criteria/{uid}", "", "json"],
   mediaRemoveFromCollection: ["POST", "/media/collections/{uid}/remove", "json", "json"],
   mediaRemoveHighlight: ["DELETE", "/media/items/{uid}/highlights/{highlight}", "", "none"],
   mediaRemoveSeason: ["DELETE", "/media/items/{uid}/seasons/{season}", "", "json"],
@@ -750,6 +754,8 @@ export class CurodavApi extends Client {
   mediaAdd(body, options) { return this.call("mediaAdd", undefined, body, options); }
   /** Media Add Bookmark @param {{uid: string}} params @param {import('./curo-api.types.js').BookmarkBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaAddBookmark(params, body, options) { return this.call("mediaAddBookmark", params, body, options); }
+  /** Add Criterion @param {import('./curo-api.types.js').MediaCriterionBody} body @returns {Promise<import('./curo-api.types.js').MediaCriteria>} */
+  mediaAddCriterion(body, options) { return this.call("mediaAddCriterion", undefined, body, options); }
   /** The Add window: {"chosen", "kind", "status", "token"}; the token names a file sent to /media/incoming before. A manga folder comes as "folder" (plack_web.add_manga) instead of a token. @param {import('./curo-api.types.js').MediaAddBody} body @returns {Promise<import('./curo-api.types.js').MediaAdded>} */
   mediaAddEntry(body, options) { return this.call("mediaAddEntry", undefined, body, options); }
   /** Media Add Highlight @param {{uid: string}} params @param {import('./curo-api.types.js').HighlightBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
@@ -812,6 +818,8 @@ export class CurodavApi extends Client {
   mediaCareUndo(params, options) { return this.call("mediaCareUndo", params, undefined, options); }
   /** Change Collection @param {{uid: string}} params @param {import('./curo-api.types.js').MediaCollectionBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaChangeCollection(params, body, options) { return this.call("mediaChangeCollection", params, body, options); }
+  /** A weight changed moves the overall of the entries graded by it. @param {{uid: string}} params @param {import('./curo-api.types.js').MediaCriterionBody} body @returns {Promise<import('./curo-api.types.js').MediaCriteria>} */
+  mediaChangeCriterion(params, body, options) { return this.call("mediaChangeCriterion", params, body, options); }
   /** Media Change Highlight @param {{uid: string, highlight: string}} params @param {import('./curo-api.types.js').HighlightChangeBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaChangeHighlight(params, body, options) { return this.call("mediaChangeHighlight", params, body, options); }
   /** Status, episodes watched of how many, rating, dates or name of one season; a status brings its dates, as an entry's does. @param {{uid: string, season: string}} params @param {import('./curo-api.types.js').MediaSeasonBody} body @returns {Promise<import('./curo-api.types.js').MediaSeasons>} */
@@ -826,6 +834,8 @@ export class CurodavApi extends Client {
   mediaCollectionPictureFile(params, options) { return this.call("mediaCollectionPictureFile", params, undefined, options); }
   /** The cover; `size` asks for a smaller JPEG for grids. @param {{uid: string, size?: number}} params @returns {Promise<Blob>} */
   mediaCover(params, options) { return this.call("mediaCover", params, undefined, options); }
+  /** Criteria @returns {Promise<import('./curo-api.types.js').MediaCriteria>} */
+  mediaCriteria(options) { return this.call("mediaCriteria", undefined, undefined, options); }
   /** The dictionary the web reader shows for selected words. @param {{q?: string, lang?: string}} [params] @returns {Promise<import('./curo-api.types.js').WordDefinition>} */
   mediaDefine(params, options) { return this.call("mediaDefine", params, undefined, options); }
   /** Deletes the entry; its files go to the Explorer's Bin, `binned` of them. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').MediaDeleted>} */
@@ -874,6 +884,8 @@ export class CurodavApi extends Client {
   mediaReading(params, options) { return this.call("mediaReading", params, undefined, options); }
   /** Media Remove Bookmark @param {{uid: string, bookmark: string}} params @returns {Promise<null>} */
   mediaRemoveBookmark(params, options) { return this.call("mediaRemoveBookmark", params, undefined, options); }
+  /** Takes the criterion away with its grades; their entries work their overall out again. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').MediaCriteria>} */
+  mediaRemoveCriterion(params, options) { return this.call("mediaRemoveCriterion", params, undefined, options); }
   /** Remove From Collection @param {{uid: string}} params @param {import('./curo-api.types.js').EntriesBody} body @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaRemoveFromCollection(params, body, options) { return this.call("mediaRemoveFromCollection", params, body, options); }
   /** Media Remove Highlight @param {{uid: string, highlight: string}} params @returns {Promise<null>} */

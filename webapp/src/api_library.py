@@ -94,12 +94,14 @@ def _to_editions(conn: sqlite3.Connection, uid: str, changed: dict[str, str]) ->
 def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = None, progress: int | None = None,
                  progress_total: int | None = None, season: int | None = None, started_on: str | None = None,
                  finished_on: str | None = None, rating: float | str | None = None, criteria: dict[str, Any] | None = None,
-                 rating_out_of: float | None = None, fill_dates: bool = True) -> dict[str, Any]:
+                 rating_out_of: float | None = None, fill_dates: bool = True, automatic: bool = False) -> dict[str, Any]:
     """Status, progress, dates and ratings of one entry. Ratings are in the user's own scale; a criterion goes by name, and one
     not in Settings yet is added for the entry's type (or the type joins it), as the AI connector imports scores (2026-12-30).
     `fill_dates` False keeps a status picked without dates undated: an import must not invent history (the web's buttons fill today).
-    `rating_out_of` reads rating and criteria on that scale (10 for AniList); a value above the scale's top is refused, never cut."""
-    from .plugins.curotrack import media_db
+    `rating_out_of` reads rating and criteria on that scale (10 for AniList); a value above the scale's top is refused, never cut.
+    The rating is the overall (plugins/curotrack/ratings.py): given while criteria or seasons could work it out, it stays as given
+    until `automatic` brings their result back."""
+    from .plugins.curotrack import media_db, ratings
 
     existing = db.get_citation_raw(conn, uid)
     if existing is None:
@@ -116,8 +118,7 @@ def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = Non
                 row[name] = media.track_date(row[name])
             except ValueError as e:
                 raise EditError("invalid", f"{name}: {e}") from None
-    if rating is not None:
-        row["score"] = _score(rating, scale, rating_out_of, "rating")
+    given = _score(rating, scale, rating_out_of, "rating") if rating is not None else None
     if status is not None:
         normal = media.normal_status(status)
         if status and not normal:
@@ -136,22 +137,23 @@ def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = Non
             media_db.log_progress(conn, uid, clock.today().isoformat(), int(existing.get("progress") or 0), int(row["progress"] or 0))
     if picked:
         media_db.set_citation_ratings(conn, uid, {c: _score(v, scale, rating_out_of, "criteria") for c, v in picked.items()})
-    _show_with_seasons(conn, uid, status if status is not None and "status" in row else None, (row["score"] is not None) if rating is not None else None,
-                       fill_dates)
+    if rating is not None:
+        ratings.give(conn, uid, given)
+    elif automatic:
+        ratings.back_to_automatic(conn, uid)
+    elif picked:
+        ratings.settle(conn, uid)
+    _show_with_seasons(conn, uid, status if status is not None and "status" in row else None, fill_dates)
     media_books_push(conn, uid)
     return {"uid": uid, "entry": api_service.get_citation(conn, uid)}
 
 
-def _show_with_seasons(conn: sqlite3.Connection, uid: str, status: str | None, rated: bool | None, fill_dates: bool = True) -> None:
-    """A show that holds seasons (seasons.py): a rating given to the show itself is kept as set by hand, and taking it away gives the
-    seasons' mean again; Finished picked for the show finishes its seasons."""
-    from .plugins.curotrack import media_db, seasons
+def _show_with_seasons(conn: sqlite3.Connection, uid: str, status: str | None, fill_dates: bool = True) -> None:
+    """A show that holds seasons (seasons.py): Finished picked for the show finishes its seasons (its rating is ratings.py's)."""
+    from .plugins.curotrack import seasons
 
     if not seasons.rows(conn, uid, "season"):
         return
-    if rated is not None:  # a rating given (True) or taken away (False)
-        seasons.set_by_hand(conn, uid, rated)
-        seasons.rollup(conn, uid)
     if status:
         seasons.show_status_picked(conn, uid, media.normal_status(status), fill_dates=fill_dates)
 

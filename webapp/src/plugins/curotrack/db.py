@@ -170,6 +170,13 @@ def _comics(conn: sqlite3.Connection) -> None:
     conn.execute("UPDATE citations SET type = 'comic' WHERE type = 'manga' AND (url LIKE '%comicvine.gamespot.com%' OR external_json LIKE '%\"comicvine\"%')")
 
 
+def _overall(conn: sqlite3.Connection) -> None:
+    """The overall rating is stored (ratings.py, audit 2026-12-31): an entry graded by criteria keeps what they add up to as its score."""
+    from . import ratings
+
+    ratings.migrate(conn)
+
+
 # (number, what it does, apply). Numbers only grow; a database that knows a number this code does not is refused.
 MIGRATIONS: tuple[tuple[int, str, Callable[[sqlite3.Connection], None]], ...] = (
     (1, "Curotrack's tables, as they were when they left Curo's database", _tables),
@@ -178,6 +185,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[sqlite3.Connection], None]], ...] = 
     (4, "Seasons of a series or an anime, each tracked and rated on its own", _seasons),
     (5, "AniList's links between anime, so a show's seasons are found by them", _anilist_links),
     (6, "Comics as a kind of their own: what came from Comic Vine stops being manga", _comics),
+    (7, "The overall rating stored: an entry graded by criteria keeps what they add up to", _overall),
 )
 
 

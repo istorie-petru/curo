@@ -101,6 +101,7 @@
   const stars = (v) => {
     if (v == null || v === "") return "";
     const { top } = lib.scale;
+    if (top === 3) return t(FACES[Math.max(1, Math.min(3, Math.round(v)))][1]);  // 3 faces (2026-12-31): their words where only text fits
     return top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") : number(v) + " / " + top;
   };
   const rated = (item) => (item.score == null ? null : (item.score * lib.scale.top) / 100);

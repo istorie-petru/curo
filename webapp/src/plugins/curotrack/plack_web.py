@@ -17,7 +17,7 @@ import re
 from ... import api_library, api_service, db, log
 from . import media_service as api_media, seasons, book_convert, book_reader, citation_formats, media, media_books, media_metadata, plack_care, plack_people, plack_collections, plack_genres, video, video_library
 
-EDITABLE = ("status", "rating", "criteria", "progress", "progress_total")  # the tracking changed by track()
+EDITABLE = ("status", "rating", "criteria", "automatic", "progress", "progress_total")  # the tracking changed by track()
 # The details Curotrack edits in its inspector since it stands on its own like Sound (István 2026-12-17). Counts stay out.
 DETAILS = ("title", "authors", "year", "series", "volume", "publisher", "isbn", "summary", "keywords")
 GENRES = ("genres",)  # up to three from plack_genres' list
@@ -121,6 +121,44 @@ def track(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str,
     now = db.get_citation_raw(conn, uid) or {}
     return {"uid": uid, "rating": api_media.rating(conn, uid), "status": now.get("status") or "", "progress": int(now.get("progress") or 0),
             "progress_total": int(now.get("progress_total") or 0)}
+
+
+# ---- rating criteria (ratings.py, audit 2026-12-31): kept per kind in Tracker's own Settings; graded in an entry's Rate window
+def criteria(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Every criterion with its weight and the kinds it is for (none: every kind), and how many grades each holds."""
+    used = dict(conn.execute("SELECT criterion_uid, count(*) FROM citation_ratings GROUP BY criterion_uid").fetchall())
+    kinds = [{"key": k.key, "name": k.name} for k in media.BUILTIN.values() if k.key != "podcast"]
+    return {"criteria": [{"uid": c["uid"], "name": c["name"], "weight": c["weight"], "kinds": c["kinds"], "graded": used.get(c["uid"], 0)}
+                         for c in db.list_rating_criteria(conn)], "kinds": kinds}
+
+
+def save_criterion(conn: sqlite3.Connection, body: dict[str, Any], uid: str = "") -> dict[str, Any]:
+    """{"name", "weight" (0.1 to 10), "kinds" ([] for every kind)}; what is left out keeps its value. Grades already given move the
+    overall of the entries that hold them (a weight changed)."""
+    unknown = [k for k in body if k not in ("name", "weight", "kinds")]
+    if unknown:
+        raise ValueError(f"A criterion has only name, weight and kinds, not {', '.join(unknown)}")
+    held = next((c for c in db.list_rating_criteria(conn) if c["uid"] == uid), None) if uid else None
+    if uid and held is None:
+        raise KeyError(uid)
+    name = str(body.get("name", held["name"] if held else "") or "").strip()
+    if not name:
+        raise ValueError("A criterion needs a name")
+    if any(c["name"].lower() == name.lower() and c["uid"] != uid for c in db.list_rating_criteria(conn)):
+        raise ValueError(f"There is a criterion called {name} already")
+    kinds = body.get("kinds", held["kinds"] if held else [])
+    if not isinstance(kinds, list) or any(not isinstance(k, str) for k in kinds):
+        raise ValueError("kinds is a list of kind keys")
+    db.save_rating_criterion(conn, name, body.get("weight", held["weight"] if held else 1), kinds, uid)  # moves the overall of its entries
+    return criteria(conn)
+
+
+def remove_criterion(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
+    """Takes a criterion away with its grades (asked from the web only); the entries that held them work their overall out again."""
+    if not any(c["uid"] == uid for c in db.list_rating_criteria(conn)):
+        raise KeyError(uid)
+    db.delete_rating_criterion(conn, uid)  # its entries work their overall out again
+    return criteria(conn)
 
 
 # ---- a show's seasons (seasons.py)

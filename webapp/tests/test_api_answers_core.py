@@ -277,7 +277,7 @@ def test_the_library_on_the_phone(client, conn):
     reading = _get(client, f"{made}/reading")
     assert reading["highlights"][0]["note"] == "mine" and reading["bookmarks"][0]["label"] == "p. 3"
     assert _ask(client, "PATCH", f"{made}/tracking", json={"rating": 4, "criteria": {"Style": 3}}) == {"uid": "full"}
-    assert _get(client, f"{made}/rating")["criteria"] == [{"name": "Style", "value": 3}] and _get(client, "/media/items/bare/rating")["overall"] is None
+    assert [(c["name"], c["value"]) for c in _get(client, f"{made}/rating")["criteria"]] == [("Style", 3)] and _get(client, "/media/items/bare/rating")["overall"] is None
     edition = conn.execute("SELECT uid FROM citation_editions").fetchone()[0]
     for uid, asked in (("full", ""), ("full", edition), ("bare", "")):
         assert _get(client, f"/media/items/{uid}/citation", edition=asked)["chapter_prefix"]

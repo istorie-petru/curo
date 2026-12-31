@@ -408,6 +408,29 @@ def incoming_drop(waiting: str, conn=Depends(_ready), token=Write):
     return _run(plack_web.drop_waiting, conn, waiting)
 
 
+# ---- rating criteria (audit 2026-12-31)
+@router.get("/criteria", response_model=m.MediaCriteria, operation_id="mediaCriteria")
+def criteria(conn=Depends(_ready), token=Read):
+    return plack_web.criteria(conn)
+
+
+@router.post("/criteria", status_code=201, response_model=m.MediaCriteria, operation_id="mediaAddCriterion")
+def add_criterion(body: takes(bodies_media.MediaCriterionBody), conn=Depends(_ready), token=Write):
+    return _run(plack_web.save_criterion, conn, body)
+
+
+@router.patch("/criteria/{uid}", response_model=m.MediaCriteria, operation_id="mediaChangeCriterion")
+def change_criterion(uid: str, body: takes(bodies_media.MediaCriterionBody), conn=Depends(_ready), token=Write):
+    """A weight changed moves the overall of the entries graded by it."""
+    return _run(plack_web.save_criterion, conn, body, uid)
+
+
+@router.delete("/criteria/{uid}", response_model=m.MediaCriteria, operation_id="mediaRemoveCriterion")
+def remove_criterion(uid: str, conn=Depends(_ready), token=Write):
+    """Takes the criterion away with its grades; their entries work their overall out again."""
+    return _run(plack_web.remove_criterion, conn, uid)
+
+
 # ---- Curotrack's own settings
 @router.get("/settings", response_model=m.MediaSettings, operation_id="mediaSettings")
 def settings(conn=Depends(_ready), token=Read):

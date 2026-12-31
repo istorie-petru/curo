@@ -97,13 +97,15 @@ def brief_all(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
 
 
 def by_hand(conn: sqlite3.Connection, uid: str) -> bool:
-    row = conn.execute("SELECT score_by_hand FROM track_shows WHERE citation_uid = ?", (uid,)).fetchone()
-    return bool(row and row[0])
+    from . import ratings
+
+    return ratings.by_hand(conn, uid)
 
 
 def set_by_hand(conn: sqlite3.Connection, uid: str, on: bool) -> None:
-    conn.execute("INSERT INTO track_shows (citation_uid, score_by_hand) VALUES (?, ?) ON CONFLICT(citation_uid) DO UPDATE SET score_by_hand = excluded.score_by_hand",
-                 (uid, 1 if on else 0))
+    from . import ratings
+
+    ratings.set_by_hand(conn, uid, on)
 
 
 def _show(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
@@ -275,10 +277,10 @@ def rollup(conn: sqlite3.Connection, uid: str) -> None:
                               "progress_total": sum(s["episodes"] for s in seasons) if all(s["episodes"] for s in seasons) else 0,
                               "season": on["number"], "started_on": started[0] if started else "",
                               "finished_on": finished[-1] if finished and status == "finished" else ""}
-    rated = [s["score"] for s in seasons if s["score"] is not None]
-    if rated and not by_hand(conn, uid):
-        fields["score"] = round(sum(rated) / len(rated), 2)
     media_db.set_tracking(conn, uid, fields)  # commits
+    from . import ratings
+
+    ratings.settle(conn, uid)  # the rating: the criteria graded for the show, else its seasons' mean, unless set by hand
 
 
 def episode_watched(conn: sqlite3.Connection, uid: str, number: int, episode: int) -> None:

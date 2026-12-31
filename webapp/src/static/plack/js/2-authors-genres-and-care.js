@@ -518,12 +518,13 @@
       body.replaceChildren(
         ...setGroup(t("Library"),
           setLink("tags", t("Genres"), tn("%(num)s genre in the list entries pick from", "%(num)s genres in the list entries pick from", kept.genres.length), null, () => genreWindow(kept)),
-          setRow("star", t("Rating scale"), t("How ratings are given and shown in Tracker"), scaleBtn),
+          setRow("star", t("Rating scale"), t("How ratings are shown and picked; any rating can still be typed as 8/10 or 85%"), scaleBtn),
+          setLink("sliders-horizontal", t("Rating criteria"), t("Story, Art and the rest, for each kind, with how heavy each is"), null, () => criteriaWindow()),
           setRow("user", t("Pages for one-entry people"), t("Off: people with only one entry get no page of their own"), onePages),
           setLink("wand-sparkles", t("Library care"), t("Missing details, authors, duplicates, files"), "#/care")),
         ...setGroup(t("Find details"), ...kept.sources.map(sourceRow)),
         ...setGroup(t("More"),
-          setLink("settings", t("Tracker in Curodesk's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
+          setLink("settings", t("Tracker in Curodesk's settings"), t("Address, keys for the sources, the reader, word look-ups"), "/settings/web-apps/plack"),
           setLink("palette", t("Theme and mode"), t("Set once in Curodesk, the same in every app"), "/settings/appearance")));
     }).catch(() => { if (mark === turn) body.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))); });
     return [heading(t("Settings")), body];
@@ -620,7 +621,7 @@
     const by = top > 10 ? top / 20 : Math.max(step, 0.5);
     const values = [];
     for (let v = top; v >= by - 1e-9; v -= by) values.push(Math.round(v * 100) / 100);
-    const label = (v) => (top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + top);
+    const label = (v) => (top === 3 ? t(FACES[v][1]) : top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + top);
     return values.map((v) => [v, label(v)]).concat([[0, t("Not rated")]]);
   }
   // A long list of chips shows its first ones and "+n", which shows the rest in place.
@@ -691,18 +692,15 @@
     let detail = null;
     try { detail = await call("mediaItem", { uid }); } catch (e) { return; }
     if (!open || open.uid !== uid) return;
-    // The stars: a click rates, a click on the same star takes the rating away. Other scales keep a small menu.
-    const rating = detail.rating, top = rating.scale.top;
+    // The rating, shown in the scale picked in Settings; a click opens the Rate window: the overall, and the criteria of the
+    // entry's kind (István's pick 2026-12-31). "auto" under it says the criteria or the seasons work it out.
+    const rating = detail.rating;
     const paintStars = () => {
       const v = rating.overall || 0;
-      if (top === 5) starsBox.replaceChildren(...[1, 2, 3, 4, 5].map((n) => h("button", { type: "button", class: "plk-star" + (n <= v ? " is-on" : ""), "aria-label": t("%(n)s of 5", { n }),
-        onclick: async () => { try { const got = await track(item, { rating: n === v ? 0 : n }); Object.assign(rating, got.rating || {}); paintStars(); } catch (x) { failed(); } } }, "★")));
-      else {
-        const b = h("button", { type: "button", class: "plk-status-pill" + (v ? "" : " is-empty"), "aria-haspopup": "menu" }, h("span", {}, v ? stars(v) : t("Rate")), icon("chevron-down"));
-        b.addEventListener("click", () => cd.menu(b, ratingChoices(rating.scale).map(([x, label]) => ({ label, checked: v === x,
-          onSelect: async () => { try { const got = await track(item, { rating: x }); Object.assign(rating, got.rating || {}); paintStars(); } catch (e) { failed(); } } })), { label: t("Rating") }));
-        starsBox.replaceChildren(b);
-      }
+      const b = h("button", { type: "button", class: "plk-status-pill plk-rating-pill" + (v ? "" : " is-empty"), "aria-haspopup": "dialog", title: t("Rate"),
+        onclick: () => rateWindow(item, rating, () => { paintStars(); refresh(item.uid); }) },
+        v ? ratingMark(v, rating.scale) : h("span", {}, t("Rate")), icon("chevron-down"));
+      starsBox.replaceChildren(b);
     };
     paintStars();
     // Pages, chapters or episodes done, counted by hand (audit 2026-12-31): the count opens a window to type it and how many there
@@ -816,7 +814,7 @@
     const box = h("section", { class: "plk-facts-group plk-seasons" });
     const top = lib.scale.top;
     const scale = (detail.rating && detail.rating.scale) || { top, step: 1 };
-    const short = (v) => (top === 5 ? "★ " + number(v) : number(v) + " / " + top);
+    const short = (v) => (top === 3 ? t(moodOf(v)[1]) : top === 5 ? "★ " + number(v) : number(v) + " / " + top);
     const change = async (s, field, value) => {
       try { done(await call("mediaChangeSeason", { uid: item.uid, season: s.uid }, { [field]: value })); } catch (e) { failed(); paint(); }
     };

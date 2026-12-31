@@ -64,8 +64,10 @@ SCALES = {
     "points10": ("10 points", 10, 1.0),
     "points10dec": ("10 points with decimals", 10, 0.1),  # AniList's 7.5 kept as 7.5 (2026-12-30)
     "points100": ("100 points", 100, 1.0),
+    "faces3": ("3 faces", 3, 1.0),  # sad, so-so, happy (audit 2026-12-31): the same 0 to 100 value, shown in thirds
 }
 DEFAULT_SCALE = "stars5"
+FACE_WORDS = {1: "Sad", 2: "So-so", 3: "Happy"}
 
 
 # The details an entry of each type has: only these are shown for it, in the Library table, the information pane and its window.
@@ -221,10 +223,47 @@ def to_scale(value: float | None, scale: str) -> float | None:
     return round(math.floor(raw / step + 0.5 + 1e-9) * step, 2)
 
 
+_FACES = {":(": 1, ":|": 2, ":)": 3, "☹": 1, "😞": 1, "😐": 2, "🙂": 3, "😊": 3, "sad": 1, "so-so": 2, "happy": 3}
+_OUT_OF = re.compile(r"^\s*(\d+(?:[.,]\d+)?)\s*(?:/|out of|din)\s*(\d+(?:[.,]\d+)?)\s*$", re.I)
+_STARRED = re.compile(r"^\s*(\d+(?:[.,]\d+)?)?\s*(½)?\s*(★+|☆|\*|stars?|stele)?\s*(½)?\s*$", re.I)
+
+
+def read_rating(value: Any) -> tuple[float, float | None] | None:
+    """A rating as people write it, read the same in every scale (audit 2026-12-31): "8/10" or "8 out of 10", "85%", "4½★",
+    "★★★★", "4.5 stars", a face (":)"). Answers (number, out of), out of None for a bare number in the user's own scale; None
+    when it is none of these."""
+    text = str(value if value is not None else "").strip()
+    if not text:
+        return None
+    if text.lower() in _FACES:
+        return float(_FACES[text.lower()]), 3.0
+    m = _OUT_OF.match(text)
+    if m:
+        return float(m.group(1).replace(",", ".")), float(m.group(2).replace(",", "."))
+    if text.endswith("%"):
+        try:
+            return float(text[:-1].replace(",", ".").strip()), 100.0
+        except ValueError:
+            return None
+    m = _STARRED.match(text)
+    if m and (m.group(1) or m.group(3)) and (m.group(3) or m.group(2) or m.group(4)):
+        stars = m.group(3) or ""
+        number = float(m.group(1).replace(",", ".")) if m.group(1) else float(len(stars)) if stars.startswith("★") else 0.0
+        return number + (0.5 if (m.group(2) or m.group(4)) else 0.0), 5.0
+    try:
+        return float(text.replace(",", ".")), None
+    except ValueError:
+        return None
+
+
 def from_scale(value: Any, scale: str, *, out_of: Any = None, strict: bool = False) -> float | None:
     """A value typed or picked in the chosen scale, stored as 0 to 100; blank or 0 is no rating. `out_of` reads the value on another
-    scale instead (an AniList 8.5 out of 10 while Tracker shows 5 stars). `strict` refuses a value above the top with ValueError: an
-    import must never cut 9.4 down to 5 stars without a word (audit 2026-12-31); the web's own pickers stay lenient."""
+    scale instead (an AniList 8.5 out of 10 while Tracker shows 5 stars), and so does a value written with its own scale ("8/10",
+    "85%", "4½★"; read_rating). `strict` refuses a value above the top with ValueError: an import must never cut 9.4 down to 5 stars
+    without a word (audit 2026-12-31); the web's own pickers stay lenient."""
+    read = read_rating(value) if isinstance(value, str) else None
+    if read is not None and read[1] is not None:
+        value, out_of = read
     try:
         number = float(str(value).replace(",", ".").strip())
     except (TypeError, ValueError):
@@ -299,6 +338,8 @@ def stars(value: float | None, scale: str) -> str:
     if shown is None:
         return ""
     _, top, _ = SCALES.get(scale, SCALES[DEFAULT_SCALE])
+    if top == 3:
+        return FACE_WORDS[max(1, min(3, int(shown)))]
     if top == 5:
         full = int(shown)
         return "★" * full + ("½" if shown - full >= 0.5 else "")

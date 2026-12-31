@@ -211,17 +211,46 @@ class MediaLibrary(Model):
 # ---- one entry
 
 class MediaCriterion(Model):
+    """One criterion of the entry's kind and its grade in the library's scale (null: not graded)."""
+
+    uid: str = ""
     name: str
+    weight: Number = 1
     value: Number | None
 
 
 class MediaRating(Model):
-    """`rating` is the one set by hand, `overall` what the criteria add up to (or the one set by hand)."""
+    """`overall` (also `rating`) is the entry's one rating in the library's scale. It follows the criteria graded (their weighted
+    mean), else a show's rated seasons, unless `by_hand`; `automatic` is what they work out to and `source` says from what:
+    criteria, seasons, hand or ""."""
 
     scale: MediaScale
     rating: Number | None
     overall: Number | None
+    by_hand: bool = False
+    automatic: Number | None = None
+    source: str = ""
     criteria: list[MediaCriterion]
+
+
+class MediaCriterionHeld(Model):
+    uid: str
+    name: str
+    weight: Number
+    kinds: list[str]
+    graded: int
+
+
+class MediaKindName(Model):
+    key: str
+    name: str
+
+
+class MediaCriteria(Model):
+    """The rating criteria (`kinds` empty: graded for every kind) and the kinds they can be for."""
+
+    criteria: list[MediaCriterionHeld]
+    kinds: list[MediaKindName]
 
 
 class MediaSeason(Model):

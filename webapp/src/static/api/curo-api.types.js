@@ -1754,10 +1754,31 @@
  * @property {string} [order]
  * @property {number} [limit]
  */
-/**
+/** The rating criteria (`kinds` empty: graded for every kind) and the kinds they can be for.
+ * @typedef {object} MediaCriteria
+ * @property {Array<MediaCriterionHeld>} criteria
+ * @property {Array<MediaKindName>} kinds
+ */
+/** One criterion of the entry's kind and its grade in the library's scale (null: not graded).
  * @typedef {object} MediaCriterion
+ * @property {string} [uid]
  * @property {string} name
+ * @property {(number)} [weight] a number, whole or not
  * @property {((number)|null)} value
+ */
+/** A rating criterion: what is left out keeps its value.
+ * @typedef {object} MediaCriterionBody
+ * @property {(string|null)} [name]
+ * @property {((number)|null)} [weight] how heavy it is against the others, 0.1 to 10 (1 is even)
+ * @property {(Array<string>|null)} [kinds] the kinds it is graded for (book, manga, comic, film, tv, anime, game...); [] for every kind
+ */
+/**
+ * @typedef {object} MediaCriterionHeld
+ * @property {string} uid
+ * @property {string} name
+ * @property {(number)} weight a number, whole or not
+ * @property {Array<string>} kinds
+ * @property {number} graded
  */
 /**
  * @typedef {object} MediaDeleted
@@ -1959,6 +1980,11 @@
  * @property {number} binned
  */
 /**
+ * @typedef {object} MediaKindName
+ * @property {string} key
+ * @property {string} name
+ */
+/**
  * @typedef {object} MediaLacking
  * @property {string} uid
  * @property {string} title
@@ -2037,8 +2063,9 @@
 /**
  * @typedef {object} MediaMarkBody
  * @property {(string|null)} [status]
- * @property {((string|number)|null)} [rating] in the library's own scale
- * @property {(Record<string, ((string|number)|null)>|null)} [criteria]
+ * @property {((string|number)|null)} [rating] the overall, in the library's own scale or written with its own: 8/10, 85%, 4½★; 0 takes it away
+ * @property {(Record<string, ((string|number)|null)>|null)} [criteria] criterion name to grade, written as rating is
+ * @property {(boolean|null)} [automatic] true: the overall follows the criteria (or seasons) again instead of the one given by hand
  * @property {(number|null)} [progress] pages, chapters or episodes done, counted by hand
  * @property {(number|null)} [progress_total] how many there are
  */
@@ -2131,11 +2158,14 @@
  * @property {Array<string>} [genres]
  * @property {string} [cover_url]
  */
-/** `rating` is the one set by hand, `overall` what the criteria add up to (or the one set by hand).
+/** `overall` (also `rating`) is the entry's one rating in the library's scale. It follows the criteria graded (their weighted mean), else a show's rated seasons, unless `by_hand`; `automatic` is what they work out to and `source` says from what: criteria, seasons, hand or "".
  * @typedef {object} MediaRating
  * @property {MediaScale} scale
  * @property {((number)|null)} rating
  * @property {((number)|null)} overall
+ * @property {boolean} [by_hand]
+ * @property {((number)|null)} [automatic]
+ * @property {string} [source]
  * @property {Array<MediaCriterion>} criteria
  */
 /**
@@ -2317,8 +2347,9 @@
 /**
  * @typedef {object} MediaTrackingBody
  * @property {(string|null)} [status]
- * @property {((string|number)|null)} [rating] in the library's own scale
- * @property {(Record<string, ((string|number)|null)>|null)} [criteria]
+ * @property {((string|number)|null)} [rating] the overall, in the library's own scale or written with its own: 8/10, 85%, 4½★; 0 takes it away
+ * @property {(Record<string, ((string|number)|null)>|null)} [criteria] criterion name to grade, written as rating is
+ * @property {(boolean|null)} [automatic] true: the overall follows the criteria (or seasons) again instead of the one given by hand
  * @property {(number|null)} [progress] pages, chapters or episodes done, counted by hand
  * @property {(number|null)} [progress_total] how many there are
  * @property {(number|null)} [season]
