@@ -188,6 +188,22 @@ def rollup(conn: sqlite3.Connection, uid: str) -> None:
     media_db.set_tracking(conn, uid, fields)  # commits
 
 
+def episode_watched(conn: sqlite3.Connection, uid: str, number: int, episode: int) -> None:
+    """An episode file of the show played to its end (video_library): its season (by number, made when the show lacks it) counts
+    it watched, never moving back; Watching, or Finished at its last episode."""
+    found = next((s for s in rows(conn, uid) if s["number"] == number), None)
+    if found is None:
+        save(conn, uid, {"number": number, "progress": episode, "status": "current"})
+        return
+    if episode <= found["progress"]:
+        return
+    done = bool(found["episodes"]) and episode >= found["episodes"]
+    body: dict[str, Any] = {"progress": episode}
+    if found["status"] not in ("finished", "dropped"):
+        body["status"] = "finished" if done else "current"
+    save(conn, uid, body, found["uid"])
+
+
 def show_status_picked(conn: sqlite3.Connection, uid: str, status: str) -> None:
     """The show's status picked by hand while it holds seasons: Finished finishes every season not finished or dropped (with its
     episodes and today); any other status stands for the show until a season changes."""

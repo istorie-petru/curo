@@ -75,3 +75,23 @@ def test_the_original_file_is_sent_for_players_that_open_any_container(shelf):
     (item,) = client.get(API, params={"entry": film}, headers=h).json()["items"]
     part = client.get(f"{API}/{item['uid']}/file", params={"original": "true"}, headers={**h, "Range": "bytes=0-3"})
     assert part.status_code == 206 and part.content == b"xxxx"
+
+
+def test_an_episode_of_a_show_tracked_by_season_moves_its_season_on(shelf):
+    """With seasons (2026-12-31) the file's season counts the episode, and the show's line follows its seasons."""
+    from src.plugins.curotrack import seasons
+
+    client, h, _, show = shelf
+    with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
+        seasons.save(conn, show, {"episodes": 2, "status": "planned"})
+        seasons.save(conn, show, {"episodes": 10, "status": "planned"})
+    first, second = client.get(API, params={"entry": show}, headers=h).json()["items"]
+    client.put(f"{API}/{first['uid']}/place", json={"watched": True}, headers=h)
+    with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
+        assert [(s["number"], s["progress"], s["status"]) for s in seasons.shown(conn, show)] == [(1, 1, "current"), (2, 0, "planned")]
+    client.put(f"{API}/{second['uid']}/place", json={"watched": True}, headers=h)
+    client.put(f"{API}/{first['uid']}/place", json={"watched": True}, headers=h)  # never moves back
+    with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
+        assert [(s["progress"], s["status"]) for s in seasons.shown(conn, show)] == [(2, "finished"), (0, "planned")]
+    entry = _entry(client, show)
+    assert (entry["status"], entry["progress"], entry["progress_total"], entry["season"]) == ("paused", 2, 12, 2)
