@@ -1374,12 +1374,13 @@
       list.replaceChildren(...(held.criteria.length ? held.criteria.map((c) => h("button", { type: "button", class: "plk-criterion-row", onclick: () => criterionWindow(c, held, reload) },
         h("span", { class: "plk-criterion-name" }, c.name),
         h("span", { class: "plk-card-sub" }, [kindsText(c), c.weight !== 1 ? weightWord(c.weight) : "", c.graded ? tn("%(num)s graded", "%(num)s graded", c.graded) : ""].filter(Boolean).join(" · ")),
-        icon("chevron-right"))) : [h("p", { class: "plk-note" }, t("No criteria yet. A criterion, such as Story or Art, is graded on its own; the rating is worked out from the grades."))]),
-        h("button", { type: "button", class: "btn plk-criterion-add", onclick: () => criterionWindow(null, held, reload) }, icon("plus"), t("Add a criterion")));
+        icon("chevron-right"))) : [h("p", { class: "plk-note" }, t("No criteria yet. A criterion, such as Story or Art, is graded on its own; the rating is worked out from the grades."))]));
     };
     const reload = async (got) => { held = got || await call("mediaCriteria"); paint(); if (done) done(held); };
     reload().catch(() => list.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))));
-    cd.window({ title: t("Rating criteria"), kind: "view", className: "plk-criteria-window", cancel: false, body: [h("p", { class: "plk-note" }, t("Graded in an entry's Rate window, from its rating. The rating is their weighted mean, unless you give it by hand.")), list] });
+    // Add a criterion is an item of its ⋯, as every action of a View (rules M13: no buttons in a window's body).
+    cd.window({ title: t("Rating criteria"), kind: "view", className: "plk-criteria-window", cancel: false,
+      menu: [{ label: t("Add a criterion"), icon: "plus", onSelect: () => criterionWindow(null, held, reload) }], body: [h("p", { class: "plk-note" }, t("Graded in an entry's Rate window, from its rating. The rating is their weighted mean, unless you give it by hand.")), list] });
   }
   function criterionWindow(c, held, after, kinds, closed) {
     let uid = c ? c.uid : "";
