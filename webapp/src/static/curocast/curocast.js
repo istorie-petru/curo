@@ -202,9 +202,9 @@
       a.summary && a.title ? h("div", { class: "cst-row-text" }, a.summary) : null,
       a.pictures ? h("img", { class: "cst-row-pic", src: pictureUrl(a, 0), alt: "", loading: "lazy", decoding: "async" }) : null);
     if (a.pictures) row.classList.add("has-pic");
-    if (a.shape === "videos") row.classList.add("is-video");
-    row.addEventListener("click", () => openArticle(a));
-    row.addEventListener("keydown", (e) => { if (e.key === "Enter") openArticle(a); });
+    const go = () => (a.shape === "videos" ? watch(a) : openArticle(a));  // a video opens its site: Curo has no player
+    row.addEventListener("click", go);
+    row.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
     return row;
   }
 
@@ -563,7 +563,7 @@
   // ---- the feeds ----
   function feedSub(f) {
     if (f.failures >= 3) return h("div", { class: "cst-line-sub is-bad" }, t("Could not be read %(num)s times in a row", { num: f.failures }) + (f.last_error ? " · " + f.last_error : ""));
-    return h("div", { class: "cst-line-sub" }, [host(f.site_url || f.url), f.last_fetch ? t("checked %(when)s", { when: ago(f.last_fetch) }) : ""].filter(Boolean).join(" · "));
+    return h("div", { class: "cst-line-sub" }, [SHAPE_NAMES[f.shape], host(f.site_url || f.url), f.last_fetch ? t("checked %(when)s", { when: ago(f.last_fetch) }) : ""].filter(Boolean).join(" · "));
   }
   const feedItems = (f) => [
     { label: t("Look for new articles"), icon: "refresh-cw", onSelect: () => refreshFeed(f) },
@@ -627,9 +627,12 @@
     const row = h("li", { class: "cst-row", tabindex: "0", "data-uid": a.uid },
       h("div", { class: "cst-row-src" }, tile(a.source, a.source_title), h("span", {}, a.source_title || host(a.link))),
       h("div", { class: "cst-row-time" }, ago(a.published)),
-      h("div", { class: "cst-row-title" }, a.title || host(a.link)),
-      a.summary ? h("div", { class: "cst-row-text" }, a.summary) : null);
-    const go = () => { openSoon = a.uid; location.hash = "#/unread"; };
+      h("div", { class: "cst-row-title" + (a.title ? "" : " is-post") }, a.title || a.summary || host(a.link)),  // a post's words are its title
+      a.summary && a.title ? h("div", { class: "cst-row-text" }, a.summary) : null,
+      a.pictures ? h("img", { class: "cst-row-pic", src: pictureUrl(a, 0), alt: "", loading: "lazy", decoding: "async" }) : null);
+    if (a.pictures) row.classList.add("has-pic");
+    // A video opens its site and a picture the viewer, wherever they are listed; the rest open in the reader.
+    const go = () => { if (a.shape === "videos") return watch(a); if (a.shape === "pictures" && a.pictures) return viewer(picturesOf(a), 0); openSoon = a.uid; location.hash = "#/unread"; };
     row.addEventListener("click", go);
     row.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
     return row;
