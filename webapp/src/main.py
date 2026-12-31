@@ -410,6 +410,9 @@ def create_app() -> FastAPI:
     app.include_router(settings_web_apps.router)
     app.include_router(settings.router)
     app.include_router(export.router)
+    from .routers import app_addresses
+
+    app.include_router(app_addresses.router())  # last: every page and route of its own comes first
     return app
 
 

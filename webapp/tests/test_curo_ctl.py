@@ -229,6 +229,13 @@ def test_tls_check_reports_days_left_and_old_versions(tmp_path):
     assert "ends in 5 days" in _tls(tmp_path, 5, ())
 
 
+def test_tls_check_survives_s_client_writing_after_x509_stopped_reading(tmp_path):
+    """x509 leaves once it has the certificate; s_client writing on into the closed pipe (SIGPIPE) must not end curo-ctl."""
+    stub = ('openssl() { case "$*" in *x509*) read -r _; echo "notAfter=$(LC_ALL=C date -u -d "+60 days 12 hours" "+%b %d %H:%M:%S %Y GMT")" ;; '
+            '*-tls1*) false ;; *) yes cert | head -c 300000 ;; esac; }; timeout() { shift; "$@"; }; ')
+    assert "good for 60 days" in _helpers(tmp_path, stub + "tls_check app.example.org")
+
+
 BACKUP_STUBS = 'require_root() { :; }; restic_python() { echo "restic_python $*"; }; install() { shift 5; mkdir -p "$1"; }; restic() { :; }; '
 
 

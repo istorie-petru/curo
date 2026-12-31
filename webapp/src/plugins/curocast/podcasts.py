@@ -43,9 +43,9 @@ def _now() -> str:
 
 def _show(row: sqlite3.Row) -> dict[str, Any]:
     return {"uid": row["uid"], "title": row["title"], "author": row["author"], "about": row["about"], "url": row["url"], "site_url": row["site_url"],
-            "keyword": row["keyword"], "has_image": bool(row["image_url"]), "track_uid": row["track_uid"], "failures": row["failures"],
+            "keyword": row["keyword"], "has_image": bool(row["image_url"] or row["own_picture"]), "track_uid": row["track_uid"], "failures": row["failures"],
             "last_error": row["last_error"], "episodes": row["episodes"] or 0, "new": row["new"] or 0, "heard": row["heard"] or 0,
-            "latest": row["latest"] or ""}
+            "latest": row["latest"] or "", "pinned": bool(row["pinned"]), "own_picture": bool(row["own_picture"])}
 
 
 _SHOWS = ("SELECT s.*, COUNT(i.uid) AS episodes, COALESCE(SUM(i.is_read = 0 AND i.seen = 0), 0) AS new, COALESCE(SUM(i.played = 1), 0) AS heard, "
@@ -247,12 +247,43 @@ def _folder(conn: sqlite3.Connection) -> Path:
 
 
 def cover_path(conn: sqlite3.Connection, uid: str) -> Path | None:
-    path = _folder(conn) / f"{uid}.webp"
-    return path if path.is_file() else None
+    """A feed's or podcast's picture: the one picked in its Details first, else the one its feed names (podcasts)."""
+    for name in (f"{uid}.own.webp", f"{uid}.webp"):
+        path = _folder(conn) / name
+        if path.is_file():
+            return path
+    return None
+
+
+def set_picture(conn: sqlite3.Connection, uid: str, data: bytes) -> dict[str, Any]:
+    """A picture of its own for a feed or podcast (its Details): kept beside the fetched covers, it wins over them and a fetch never replaces it."""
+    from ... import image_convert  # the shell's: a plugin reaches no other plugin's inside (L1, tests/test_plugin_imports.py)
+
+    feeds.get_source(conn, uid)
+    if not data or len(data) > COVER_BYTES:
+        raise feeds.FeedsError("invalid", "Choose a picture up to 5 MB")
+    webp = image_convert.to_webp(data, max_dimension=600)
+    if not webp:
+        raise feeds.FeedsError("invalid", "This file is not a picture")
+    folder = _folder(conn)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{uid}.own.webp").write_bytes(webp)
+    conn.execute("UPDATE feed_sources SET own_picture = 1 WHERE uid = ?", (uid,))
+    conn.commit()
+    return feeds.get_source(conn, uid)
+
+
+def drop_picture(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
+    """Back to the feed's own picture (a podcast's cover) or the letter."""
+    feeds.get_source(conn, uid)
+    (_folder(conn) / f"{uid}.own.webp").unlink(missing_ok=True)
+    conn.execute("UPDATE feed_sources SET own_picture = 0 WHERE uid = ?", (uid,))
+    conn.commit()
+    return feeds.get_source(conn, uid)
 
 
 def _fetch_cover(conn: sqlite3.Connection, uid: str, url: str, get: feeds.Getter | None = None) -> bytes | None:
-    from ..curotrack import media_metadata
+    from ... import image_convert  # the shell's: a plugin reaches no other plugin's inside (L1, tests/test_plugin_imports.py)
 
     try:
         status, body, _, _ = (get or feeds.http_get)(url, {"Accept": "image/*"})
@@ -261,7 +292,7 @@ def _fetch_cover(conn: sqlite3.Connection, uid: str, url: str, get: feeds.Getter
         return None
     if status != 200 or not body or len(body) > COVER_BYTES:
         return None
-    data = media_metadata.to_webp(body, 600, 600)
+    data = image_convert.to_webp(body, max_dimension=600)
     if data:
         folder = _folder(conn)
         folder.mkdir(parents=True, exist_ok=True)

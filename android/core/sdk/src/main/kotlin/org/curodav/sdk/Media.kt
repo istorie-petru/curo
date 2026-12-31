@@ -72,18 +72,9 @@ data class Reading(val position: ReadingPlace? = null, val highlights: List<High
 @Serializable
 data class PositionResult(val saved: Boolean = false, val position: ReadingPlace = ReadingPlace())
 
-/** Streams one book file into `target`; the file appears only when it arrived whole. */
-suspend fun CurodavClient.downloadBook(uid: String, file: BookFile, target: File) {
-    http.prepareGet(url("media/items/$uid/file")) { authorize(this); parameter("edition", file.edition); parameter("format", file.format) }.execute { response ->
-        check(response)
-        withContext(Dispatchers.IO) {
-            target.parentFile?.mkdirs()
-            val part = File(target.path + ".part")
-            response.bodyAsChannel().toInputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
-            if (!part.renameTo(target)) throw java.io.IOException("Could not keep the book file")
-        }
-    }
-}
+/** Streams one book file (or film, or episode) into `target`; the file appears only when it arrived whole, and a broken download goes on from where it stopped. */
+suspend fun CurodavClient.downloadBook(uid: String, file: BookFile, target: File) =
+    fetchResumable(url("media/items/$uid/file"), target) { parameter("edition", file.edition); parameter("format", file.format) }
 
 /** An entry's reference and footnote in the user's citation style; the templates hold `{page}` and `{locator}`. */
 @Serializable

@@ -2,7 +2,10 @@
 
 All notable changes to this project are documented here, one entry per tagged release.
 
-Every app shares one version, RELEASE.WEB plus a city: 6.5.5.0 Focșani is the sixth release and goes with Curodav web 5.5.0. The city's first letter follows the release number (1 = A), from `release-names.txt`. The releases before 6 were renamed in this scheme; their old numbers are in brackets.
+Each app has its own version and is released only when it changed (D52): RELEASE.WEB plus a city, counted per app, so Music 5.6.0.0
+Ephesus is Music's fifth release and goes with Curo 6.0.0 while Mini can stay at 4.6.0.0 Delphi. An app's release is headed
+`## [Music 5.6.0.0] Ephesus`. The releases up to [4.6.0.0] Delphi held every app at one shared version. The city's first letter follows
+the release number (1 = A), from `release-names.txt`.
 
 ## [4.6.0.0] Delphi
 

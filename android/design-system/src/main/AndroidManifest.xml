@@ -3,7 +3,9 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application>
-        <!-- The release this app belongs to (filled from release.properties by the root build), read by CurodavRelease. -->
+        <!-- This app's own release (filled per app from release.properties by the root build), read by CurodavRelease.
+             org.curodav.app is the app's key, the one in its APK's name (curo-<key>-<version>.apk). -->
+        <meta-data android:name="org.curodav.app" android:value="${curodavApp}" />
         <meta-data android:name="org.curodav.release" android:value="${curodavRelease}" />
         <meta-data android:name="org.curodav.codename" android:value="${curodavCodeName}" />
         <meta-data android:name="org.curodav.web" android:value="${curodavWeb}" />

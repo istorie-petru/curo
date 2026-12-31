@@ -1248,7 +1248,7 @@
     if (tries) coversBack();  // the server is back: the covers that didn't come are asked for now
     try { if (!started) start(); else if (changed) render(); } catch (e) { console.error(e); }
   }, () => {
-    if (!started && tries === 2) view.replaceChildren(empty("Waiting for the server…"));
+    if (!started && tries === 0) view.replaceChildren(empty("Waiting for the server…"));  // at the first failure, not a blank page meanwhile
     setTimeout(() => fresh(tries + 1), Math.min(1500 * (tries + 1), 15000));
   });
   Promise.all([keptLibrary(), scriptsRan]).then(([kept]) => { if (kept && !started) { take(kept); start(); } }).finally(() => fresh(0));

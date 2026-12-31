@@ -12,9 +12,10 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 
-from . import feeds, collections as feeds_collections, podcasts
+from . import comics, feeds, collections as feeds_collections, podcasts
+from ... import plugins
 from ...deps import get_db, templates
 
 router = APIRouter(tags=["curocast"])
@@ -30,14 +31,21 @@ def _run(run, *args, **kwargs):
 
 @router.get("/curocast")
 def page(request: Request):
-    return templates.TemplateResponse("curocast.html", {"request": request})
+    # Art on: a picture can be saved there (through /api/v1, as Art's own page does; Curocast never imports Art).
+    return templates.TemplateResponse("curocast.html", {"request": request, "art_on": plugins.is_on("pineart")})
 
 
 @router.get("/curocast/data/side")
 def side(conn=Depends(get_db)) -> dict[str, Any]:
     """The sidebar's counts, the feeds followed (grouped by the page from their keyword) and, in a group of their own, the shows."""
-    shows = [{k: s[k] for k in ("uid", "title", "new", "has_image", "track_uid")} for s in podcasts.shows(conn)]
+    shows = [{k: s[k] for k in ("uid", "title", "new", "has_image", "own_picture", "track_uid", "keyword", "pinned")} for s in podcasts.shows(conn)]
     return {**feeds.counts(conn), "feeds": feeds.list_sources(conn, "articles"), "shows": shows, "collections": feeds_collections.list_all(conn)}
+
+
+@router.get("/curocast/data/stats")
+def stats(conn=Depends(get_db)) -> dict[str, Any]:
+    """Home's figures (feeds.home_stats)."""
+    return feeds.home_stats(conn)
 
 
 @router.get("/curocast/data/items")
@@ -54,7 +62,7 @@ def new_collection(body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> di
 
 @router.patch("/curocast/data/collections/{uid}")
 def change_collection(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
-    return _run(feeds_collections.change, conn, uid, {k: v for k, v in body.items() if k in ("name", "sources")})
+    return _run(feeds_collections.change, conn, uid, {k: v for k, v in body.items() if k in ("name", "icon", "keywords", "sources", "add", "leave")})
 
 
 @router.delete("/curocast/data/collections/{uid}")
@@ -111,7 +119,23 @@ def follow(body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, 
 
 @router.patch("/curocast/data/feeds/{uid}")
 def change(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
-    return _run(feeds.change_source, conn, uid, {k: v for k, v in body.items() if k in ("title", "keyword", "importance", "keep_limit")})
+    return _run(feeds.change_source, conn, uid, {k: v for k, v in body.items() if k in ("title", "keyword", "importance", "keep_limit", "pinned", "shape_pick", "every_pick")})
+
+
+# A picture of its own for a feed or podcast (its Details): the file itself as the body; GET serves whichever picture it shows.
+@router.get("/curocast/data/feeds/{uid}/picture")
+def feed_picture(uid: str, conn=Depends(get_db)):
+    return podcast_cover(uid, conn)
+
+
+@router.put("/curocast/data/feeds/{uid}/picture")
+async def set_feed_picture(uid: str, request: Request, conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(podcasts.set_picture, conn, uid, await request.body())
+
+
+@router.delete("/curocast/data/feeds/{uid}/picture")
+def drop_feed_picture(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(podcasts.drop_picture, conn, uid)
 
 
 @router.post("/curocast/data/feeds/{uid}/refresh")
@@ -214,6 +238,60 @@ def episode_audio(uid: str, request: Request, conn=Depends(get_db)):
     """The episode's audio, fetched from its host as the player asks for it (Range passed on, so seeking works)."""
     opened = _run(podcasts.stream, conn, uid, request.headers.get("range", ""))
     return StreamingResponse(opened.chunks(), status_code=opened.status, headers={**opened.headers, "Cache-Control": "no-store"})
+
+
+# ---- Picture feeds and webcomics (comics.py): the pictures through Curo, the reader, the feed listed in Tracker ----
+
+@router.get("/curocast/data/items/{uid}/text")
+def article_text(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    """The whole text of an article for the reader (fulltext.py's safe tree): the feed's, or its page's when the feed sends an excerpt."""
+    return _run(feeds.article_text, conn, uid)
+
+
+@router.get("/curocast/data/items/{uid}/episode")
+def comic_episode(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    """The episode for the reader; its pages start coming into Curo at once, so they are there when the reader asks."""
+    found = _run(comics.episode, conn, uid)
+    comics.fetch_ahead(conn, uid)
+    return found
+
+
+@router.get("/curocast/data/items/{uid}/pictures/{n}")
+def comic_picture(uid: str, n: int, conn=Depends(get_db)):
+    """The nth picture of an article, fetched from its site now; the browser keeps it a week."""
+    got = _run(comics.picture, conn, uid, n)
+    return Response(got.body, media_type=got.kind, headers={"Cache-Control": "private, max-age=604800", "X-Content-Type-Options": "nosniff"})
+
+
+@router.post("/curocast/data/items/{uid}/place")
+def comic_place(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, float]:
+    """The reader reports how far down the episode it is (while scrolling, at most every few seconds, and when the page closes)."""
+    return _run(comics.set_place, conn, uid, body.get("fraction"))
+
+
+@router.post("/curocast/data/reader")
+def reader_settings(body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
+    """The reader's theme, brightness and margins: the Library reader's own settings, so both read alike."""
+    from ..curotrack import interface
+
+    return interface.save_reader_settings(conn, body)
+
+
+@router.put("/curocast/data/feeds/{uid}/track")
+def track_feed(uid: str, body: dict[str, Any] = Body(default={}), conn=Depends(get_db)) -> dict[str, Any]:
+    """Lists the feed in Tracker as a Manga or Comic entry; each episode read counts one chapter there."""
+    return _run(comics.track, conn, uid, str(body.get("kind") or "manga"), str(body.get("title") or ""))
+
+
+@router.delete("/curocast/data/feeds/{uid}/track")
+def untrack_feed(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(comics.untrack, conn, uid)
+
+
+@router.get("/curocast/data/tracked/{track_uid}")
+def tracked_feed(track_uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    """For Tracker's entry page: the feed listed under that entry and the episode to read next."""
+    return _run(comics.tracked, conn, track_uid)
 
 
 _OLD_TABS = {"all": "#/all", "starred": "#/saved", "links": "#/links"}
