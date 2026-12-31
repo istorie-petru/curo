@@ -1122,7 +1122,7 @@
     const picked = ticks(collectionChoices(), collectionsOfSource(src.uid));
     let w = null;
     // New collection is an item of its ⋯, as every action of a View (rules M13: no buttons in a window's body).
-    w = cd.window({ title: t("Collections of %(name)s", { name: title }), kind: "view", done: t("Done"), className: "cst-collection-window",
+    w = cd.window({ title: t("Collections of %(name)s", { name: title }), kind: "view", done: t("Done"), cancel: false, className: "cst-collection-window",
       menu: [{ label: t("New collection"), icon: "plus", onSelect: () => { w.close(true); newCollectionWindow(src.uid); } }],
       body: [picked],
       submit: async () => { await fileSource(src.uid, picked.value()); await loadSide(); render(); return true; } });

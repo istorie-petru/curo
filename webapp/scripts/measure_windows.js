@@ -8,6 +8,7 @@
 //            borderless rows (M5, M13: a choice is <cd-choice>, a yes or no <cd-switch>, a day <cd-date-field>, words a plain input)
 //   picture  a picture or cover inside a View: a Picture row, a cover or picture button, a file input or an upload zone; pictures are
 //            set from the window's ⋯ menu (cd.pictureEntries, István 2026-12-29), never from its body
+//            (kit also names a Cancel in a View's footer: a View has Done alone, M1)
 //   ./run.sh preview 8190                     (seeds Feeds, Tracker and Music too: scripts/seed_preview_plugins.py)
 //   [PLAYWRIGHT=/path/to/node_modules/playwright] [CHROME=/path/to/chrome] node scripts/measure_windows.js http://127.0.0.1:8190
 //   ONLY=plugins (or pages) opens only those; PICK=Feeds only the plugin windows whose name holds it; LANGS=en one language. In the cloud, require("playwright") finds the browser by itself.
@@ -94,6 +95,8 @@ const measure = function(only){
   }
   for(const e of body.querySelectorAll('cd-picture,cd-upload,cd-uploads,cd-page-drop,[data-upload-zone],.drop-zone')){if(vis(e))out.picture.push('UPLOAD '+label(e)+': '+what(e))}
   for(const k of body.querySelectorAll('.vi-k')){if(vis(k)&&PICWORDS.test(k.innerText))out.picture.push('ROW '+txt(k).slice(0,24))}
+  // A View has Done alone in its footer (M1, M13): Cancel beside it is the footer of a form.
+  const cancelWord=(window.t?window.t('Cancel'):'Cancel');for(const e of m.querySelectorAll('.modal-footer button, .modal-footer a')){if(vis(e)&&!e.matches('.modal-done')&&e.innerText.trim()===cancelWord){out.kit.push('FOOTER Cancel beside Done');break}}
  }
  for(const k of ['over','wrap','kit','picture'])out[k]=[...new Set(out[k])];return out;};
 
