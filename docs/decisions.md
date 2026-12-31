@@ -757,7 +757,7 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - Migration art:007 carries over a group's one collection, a sensitive keyword (into NSFW) and a picture with an old collection
   tag (that keyword into the collection); collection tags on no picture are deleted, Pictures is renamed Photos.
 
-## D50. Feeds: a Home, Following at the foot, pins, and collections that are pages of their own (2026-12-31)
+## D51. Feeds: a Home, Following at the foot, pins, and collections that are pages of their own (2026-12-31)
 
 - Before: collections were a small window; the sidebar listed every feed and podcast, which does not hold at ~50 sources; New
   episodes and Unread were two places of their own.
