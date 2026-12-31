@@ -379,6 +379,26 @@
   "queries": 17,
   "best_ms": 4.0
  },
+ "large Tracker: GET /api/v1/media/care/overview": {
+  "queries": 36,
+  "best_ms": 153.0
+ },
+ "large Tracker: GET /api/v1/media/criteria": {
+  "queries": 15,
+  "best_ms": 4.0
+ },
+ "large Tracker: GET /api/v1/media/library": {
+  "queries": 36,
+  "best_ms": 317.0
+ },
+ "large Tracker: GET /api/v1/media/year": {
+  "queries": 20,
+  "best_ms": 6.0
+ },
+ "large Tracker: page /curotrack": {
+  "queries": 42,
+  "best_ms": 14.3
+ },
  "page /": {
   "queries": 59,
   "best_ms": 13.4

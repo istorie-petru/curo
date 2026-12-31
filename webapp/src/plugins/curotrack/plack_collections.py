@@ -111,18 +111,30 @@ def _year(item: dict[str, Any]) -> int:
     return int(text) if text.isdigit() else 0
 
 
-def matching(items: list[dict[str, Any]], rules: dict[str, Any]) -> list[str]:
+def _folded(items: list[dict[str, Any]]) -> dict[int, tuple[set[str], set[str]]]:
+    """Each item's genres, and its tags with its genres, casefolded once for all the smart collections of one listing."""
+    fold = str.casefold
+    out = {}
+    for i in items:
+        genres = {fold(g) for g in i.get("genres") or []}
+        out[id(i)] = (genres, genres | {fold(t) for t in i.get("tags") or []})
+    return out
+
+
+def matching(items: list[dict[str, Any]], rules: dict[str, Any], folded: dict[int, tuple[set[str], set[str]]] | None = None) -> list[str]:
     """The uids a smart collection's rules pick from the library items (plack_web.library), in its order."""
     fold = str.casefold
+    if folded is None and (rules.get("genre") or rules.get("tag")):
+        folded = _folded(items)
     found = []
     for i in items:
         if rules.get("view") and not VIEWS[rules["view"]](i.get("type") or ""):
             continue
         if rules.get("kinds") and kind_of(i.get("type") or "") not in rules["kinds"]:
             continue
-        if rules.get("genre") and fold(rules["genre"]) not in {fold(g) for g in i.get("genres") or []}:
+        if rules.get("genre") and fold(rules["genre"]) not in folded[id(i)][0]:
             continue
-        if rules.get("tag") and fold(rules["tag"]) not in {fold(g) for g in (i.get("tags") or []) + (i.get("genres") or [])}:
+        if rules.get("tag") and fold(rules["tag"]) not in folded[id(i)][1]:
             continue
         if rules.get("score_from") and (i.get("score") is None or i["score"] < rules["score_from"]):
             continue
@@ -146,10 +158,13 @@ def matching(items: list[dict[str, Any]], rules: dict[str, Any]) -> list[str]:
 def listing(conn: sqlite3.Connection, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Every collection with its entries' uids, worked out now for smart ones; uids no longer in the library left out."""
     known = {i["uid"] for i in items}
+    folded = None
     out = []
     for c in db.plack_collections(conn):
         rules = json.loads(c["rules_json"]) if c["rules_json"] else None
-        entries = matching(items, rules) if rules else [u for u in c["entries"] if u in known]
+        if rules and folded is None:
+            folded = _folded(items)
+        entries = matching(items, rules, folded) if rules else [u for u in c["entries"] if u in known]
         out.append({"uid": c["uid"], "name": c["name"], "description": c["description"], "icon": c.get("icon") or "", "part": "" if c.get("part") in GONE_PARTS else c.get("part") or "", "rules": rules, "entries": entries,
                     "created_at": c.get("created_at") or "",  # the sidebar shows the five newest
                     "picture": f"/api/v1/media/collections/{c['uid']}/picture?v={c['picture_at']}" if c["has_picture"] else ""})

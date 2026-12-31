@@ -54,10 +54,11 @@ def number(conn: sqlite3.Connection, table: str, ref: object, column: str = "uid
 def outward(answer: object) -> object:
     """An answer as the API sends it: a row that has its `uid` loses the integer `id` (and `uids` the `ids`) kept inside."""
     if isinstance(answer, list):
-        return [outward(v) for v in answer]
+        return [outward(v) if isinstance(v, (list, dict)) else v for v in answer]
     if not isinstance(answer, dict):
         return answer
-    out = {key: outward(v) for key, v in answer.items()}
+    # Plain values are kept as they are without a call each: a library of thousands holds hundreds of thousands (TR-1).
+    out = {key: outward(v) if isinstance(v, (list, dict)) else v for key, v in answer.items()}
     if "uid" in out and (out.get("id") is None or isinstance(out.get("id"), int)) and not isinstance(out.get("id"), bool):
         out.pop("id", None)
     if "uids" in out:
