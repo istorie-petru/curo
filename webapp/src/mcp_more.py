@@ -657,7 +657,7 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
              "started_on, finished_on (YYYY, YYYY-MM or YYYY-MM-DD), rating and criteria (name to rating, in the user's scale from server_info unless rating_out_of gives the scale they come on, such as 10 for AniList; a value above the top fails that item), and for a series or an anime seasons [{number, name, episodes, progress, status, rating, started_on, finished_on, url}] (matched by number)}. "
              "An item whose url names a season already joined into its show tracks that season. An item whose url is already on an item, or "
              "that looks like one already in Tracker, updates that one, so the same import run twice adds nothing; a status given without dates stays "
-             "undated. One Undo for the whole call (plack_undo with change_uid). Answers counts, failed [{index, title, why}] and items [{index, uid, title, action}].",
+             "undated. An item the user marked \"Keep my own details\" keeps its details and genres; only its tracking changes (details_kept on its answer). One Undo for the whole call (plack_undo with change_uid). Answers counts, failed [{index, title, why}] and items [{index, uid, title, action, details_kept}].",
              {"items": {"type": "array", "items": {"type": "object"}, "description": "The items, each its details and tracking."}},
              ("items",), lambda c, a, _t: _plack_import(c, a), scope="write:library"),
         Tool("plack_set_genres", "Set genres on many Tracker items",

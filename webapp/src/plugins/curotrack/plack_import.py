@@ -54,7 +54,7 @@ def _entry(item: dict[str, Any]) -> dict[str, Any]:
     return entry
 
 
-def _save(conn: sqlite3.Connection, item: dict[str, Any], entry: dict[str, Any], uid: str) -> str:
+def _save(conn: sqlite3.Connection, item: dict[str, Any], entry: dict[str, Any], uid: str, own: set[str] | frozenset[str] = frozenset()) -> str:
     show, season = seasons.by_url(conn, str(entry.get("url") or ""))
     if show and season and (not uid or uid == show) and not item.get("seasons"):
         # An AniList season joined into its show (seasons.join): its tracking goes to that season. The show keeps its first season's
@@ -62,14 +62,16 @@ def _save(conn: sqlite3.Connection, item: dict[str, Any], entry: dict[str, Any],
         # item that brings its seasons is the show itself.
         seasons.save(conn, show, seasons.from_tracking(item), season, fill_dates=False)
         return show
-    uid = api_library.save_entry(conn, entry=entry, uid=uid, allow_duplicate=True)["uid"]
+    kept = bool(uid) and uid in own  # "Keep my own details" (audit 2026-12-31): an import, like a lookup, leaves them alone
+    if not kept:
+        uid = api_library.save_entry(conn, entry=entry, uid=uid, allow_duplicate=True)["uid"]
     tracking = {k: item[k] for k in TRACKING if k in item and item[k] is not None}
     if tracking:
         api_library.set_tracking(conn, uid=uid, fill_dates=False, **tracking)
     if item.get("seasons"):
         seasons.save_many(conn, uid, [{"rating_out_of": item["rating_out_of"], **s} if isinstance(s, dict) and item.get("rating_out_of") is not None else s
                                       for s in item["seasons"]])
-    if "genres" in item:
+    if "genres" in item and not kept:
         current = db.get_citation_raw(conn, uid) or {}
         db.set_citation_genres(conn, uid, plack_genres.clean(conn, [str(g) for g in item.get("genres") or []], keep=current.get("genres") or []))
     return uid
@@ -84,6 +86,7 @@ def run(conn: sqlite3.Connection, items: list[dict[str, Any]]) -> dict[str, Any]
     before: dict[str, Any] = {}
     done, failed = [], []
     added = updated = 0
+    own = plack_care.own(conn)
     for i, item in enumerate(items):
         if not isinstance(item, dict):
             failed.append({"index": i, "title": "", "why": "an item is an object"})
@@ -95,14 +98,14 @@ def run(conn: sqlite3.Connection, items: list[dict[str, Any]]) -> dict[str, Any]
             if uid and uid not in before:
                 before[uid] = api_history.SNAPSHOTS["library"](conn, uid)
             action = "updated" if uid else "added"
-            uid = _save(conn, item, entry, uid)
+            uid = _save(conn, item, entry, uid, own)
         except (EditError, ValueError) as exc:
             failed.append({"index": i, "title": title, "why": str(exc)})
             continue
         before.setdefault(uid, None)  # added by this call: its Undo takes it away again
         added += action == "added"
         updated += action == "updated"
-        done.append({"index": i, "uid": uid, "title": title, "action": action})
+        done.append({"index": i, "uid": uid, "title": title, "action": action, **({"details_kept": True} if action == "updated" and uid in own else {})})
     uids = list(dict.fromkeys(d["uid"] for d in done))
     change_uid = api_history.record(conn, tool=plack_care.TOOL, summary=f"Imported {len(uids)} {'item' if len(uids) == 1 else 'items'}", kind="library_many",
                                     key=uids, before={u: before[u] for u in uids}, after=plack_care._many(conn, uids), source="plack") if uids else ""

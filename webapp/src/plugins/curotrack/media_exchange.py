@@ -105,6 +105,9 @@ def _save(conn, type_key: str, title: str, fields: dict[str, Any], external: tup
     if current:
         row.update({"uid": current["uid"], "authors": current["authors"], "year": fields.get("year") or current["year"],
                     "container_title": current["container_title"]})
+        from . import plack_care
+        if current["uid"] in plack_care.own(conn):  # "Keep my own details": the file brings its tracking only (audit 2026-12-31)
+            row.update({"title": current["title"], "year": current["year"]})
     uid = db.upsert_citation(conn, row)
     if external and external[1] not in ("", "0"):
         ids = db.external_ids(current or {})

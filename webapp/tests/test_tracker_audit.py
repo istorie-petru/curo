@@ -228,3 +228,23 @@ def test_comics_are_a_kind_of_their_own(app_client, monkeypatch):
         manga = _add(conn, type="manga", title="Berserk", url="https://anilist.co/manga/30002")
         track_db._comics(conn)
         assert db.get_citation_raw(conn, old)["type"] == "comic" and db.get_citation_raw(conn, manga)["type"] == "manga"
+
+
+def test_an_import_keeps_my_own_details(app_client):
+    """Gap 9: "Keep my own details" held lookups off but a re-import wrote over the title, year and genres."""
+    from src.plugins.curotrack import plack_care
+    with _conn(app_client) as conn:
+        first = plack_import.run(conn, [{"type": "anime", "title": "Shingeki no Kyojin", "year": "2013", "url": "https://anilist.co/anime/16498"}])
+        uid = first["items"][0]["uid"]
+        api_library.save_entry(conn, entry={"type": "anime", "title": "Attack on Titan", "year": "2013", "url": "https://anilist.co/anime/16498"}, uid=uid)
+        plack_care.set_own(conn, [uid], True)
+        got = plack_import.run(conn, [{"type": "anime", "title": "Shingeki no Kyojin", "year": "2014", "url": "https://anilist.co/anime/16498",
+                                       "genres": ["Action"], "status": "finished", "progress": 25}])
+        assert got["items"][0] == {"index": 0, "uid": uid, "title": "Shingeki no Kyojin", "action": "updated", "details_kept": True}
+        row = db.get_citation_raw(conn, uid)
+        assert (row["title"], row["year"], row["status"], row["progress"]) == ("Attack on Titan", "2013", "finished", 25)
+        assert not row.get("genres")
+        # Without the lock the import writes them as before.
+        plack_care.set_own(conn, [uid], False)
+        plack_import.run(conn, [{"type": "anime", "title": "Shingeki no Kyojin", "url": "https://anilist.co/anime/16498"}])
+        assert db.get_citation_raw(conn, uid)["title"] == "Shingeki no Kyojin"
