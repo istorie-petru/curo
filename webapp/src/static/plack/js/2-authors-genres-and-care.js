@@ -778,36 +778,60 @@
     load().then(() => render());
   }
   function seasonLine(item, s) {
-    if (s.kind === "film") return [t("Film"), s.year, s.status ? word(item, s.status) : t("No status")].filter(Boolean).join(" · ");
+    if (s.kind === "film") return [s.status ? word(item, s.status) : t("No status"), s.year].filter(Boolean).join(" · ");
     const eps = s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : s.progress ? tn("%(num)s episode", "%(num)s episodes", s.progress) : "";
     return [s.status ? word(item, s.status) : t("No status"), eps].filter(Boolean).join(" · ");
   }
-  // The Seasons list on a show's page: a row per season (a click opens it), "Add a season" under it.
+  // A show's seasons, then its films, in one compact table (István 2026-12-31): Status and Rating change in the row; a click on a
+  // name (or on the episodes) opens the season with the rest. The + in the head adds a season; a film is added from the ⋯ menu.
   function seasonsBox(item, detail, after) {
-    const box = h("section", { class: "plk-seasons" });
+    const box = h("section", { class: "plk-facts-group plk-seasons" });
+    const top = lib.scale.top;
+    const scale = (detail.rating && detail.rating.scale) || { top, step: 1 };
+    const short = (v) => (top === 5 ? "★ " + number(v) : number(v) + " / " + top);
+    const change = async (s, field, value) => {
+      try { done(await call("mediaChangeSeason", { uid: item.uid, season: s.uid }, { [field]: value })); } catch (e) { failed(); paint(); }
+    };
+    const pick = (cls, label, value, choices, onpick) => {
+      const sel = h("select", { class: "plk-cell-pick " + cls, "aria-label": label, onchange: (e) => onpick(e.target.value) },
+        choices.map(([v, text]) => h("option", { value: String(v) }, text)));
+      sel.value = String(value);
+      if (sel.selectedIndex < 0) sel.value = choices[choices.length - 1][0] === 0 ? "0" : "";
+      return sel;
+    };
+    const row = (s) => {
+      const film = s.kind === "film";
+      const open = () => seasonWindow(item, detail, s, done);
+      const eps = film ? t("Film") : s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : s.progress ? String(s.progress) : "—";
+      return h("div", { class: "plk-season-row" + (s.status === "finished" ? " is-done" : "") + (film ? " is-film" : ""), role: "row" },
+        h("button", { type: "button", class: "plk-season-name", role: "cell", onclick: open }, s.label, film && s.year ? h("small", {}, s.year) : null),
+        pick("plk-season-status", t("Status"), s.status || "", [...STATUSES.map((x) => [x, word(item, x)]), ["", "—"]], (v) => change(s, "status", v)),
+        h("button", { type: "button", class: "plk-season-eps", role: "cell", onclick: open }, eps),
+        pick("plk-season-rating", t("Rating"), s.rating || 0, ratingChoices(scale).map(([v]) => [v, v ? short(v) : "—"]), (v) => change(s, "rating", Number(v) || 0)));
+    };
     const paint = () => {
-      const list = detail.seasons || [];
-      const top = lib.scale.top;
-      const seasons = list.filter((s) => s.kind !== "film").length;
-      box.replaceChildren(h("h3", { class: "plk-sub-head" }, seasons < list.length ? t("Seasons and films") : t("Seasons")),
-        ...list.map((s) => h("button", { type: "button", class: "plk-season" + (s.status === "finished" ? " is-done" : ""), onclick: () => seasonWindow(item, detail, s, done) },
-          h("span", { class: "plk-season-name" }, s.label),
-          h("span", { class: "plk-card-sub" }, seasonLine(item, s)),
-          s.kind !== "film" && s.episodes && s.progress ? bar(Math.min(1, s.progress / s.episodes)) : h("span"),
-          h("span", { class: "plk-season-rating" }, s.rating ? (top === 5 ? "★ " + number(s.rating) : number(s.rating) + " / " + top) : ""))),
-        h("div", { class: "plk-season-adds" },
-          h("button", { type: "button", class: "plk-quiet-link plk-season-add", onclick: () => add({}) }, icon("plus"), seasons ? t("Add a season") : t("Track it by season")),
-          h("button", { type: "button", class: "plk-quiet-link plk-season-add", onclick: () => add({ kind: "film" }) }, icon("film"), t("Add a film"))));
+      const all = detail.seasons || [];
+      if (!all.length) {
+        box.replaceChildren(h("button", { type: "button", class: "plk-quiet-link plk-season-add", onclick: () => add("season") }, icon("plus"), t("Track it by season")));
+        return;
+      }
+      box.replaceChildren(
+        h("div", { class: "plk-season-head" }, h("h2", { class: "plk-facts-title" }, t("Seasons")),
+          h("button", { type: "button", class: "icon-btn plk-season-plus", title: t("Add a season"), "aria-label": t("Add a season"), onclick: () => add("season") }, icon("plus"))),
+        h("div", { class: "plk-season-table", role: "table" },
+          h("div", { class: "plk-season-row is-head", role: "row" }, ...[t("Name"), t("Status"), t("Episodes"), t("Rating")].map((x) => h("span", { role: "columnheader" }, x))),
+          ...all.map(row)));
     };
     const done = (got) => { detail.seasons = got.seasons; seasonsAnswered(item, got); paint(); after(got); };
-    const add = async (body) => {
+    const add = async (kind) => {
       try {
         const had = new Set((detail.seasons || []).map((x) => x.uid));
-        const got = await call("mediaAddSeason", { uid: item.uid }, body);
+        const got = await call("mediaAddSeason", { uid: item.uid }, kind === "film" ? { kind } : {});
         done(got);
         seasonWindow(item, detail, got.seasons.find((x) => !had.has(x.uid)) || got.seasons[got.seasons.length - 1], done);
       } catch (e) { failed(); }
     };
+    box.addFilm = () => add("film");
     paint();
     return box;
   }
@@ -1039,6 +1063,8 @@
     entries.push({ label: t("Add to collection"), icon: "layers", items: collectionEntries(item) });
     entries.push({ label: t("Find details online"), icon: "search", onSelect: () => findOne(item) });
     if (SHOWS.has(item.type)) entries.push({ label: t("Join seasons or films…"), icon: "tv", onSelect: () => joinWindow(item) });
+    const seasonsHere = SHOWS.has(item.type) && route().name === "item" && route().arg === item.uid && document.querySelector(".plk-seasons");
+    if (seasonsHere && seasonsHere.addFilm) entries.push({ label: t("Add a film"), icon: "film", onSelect: () => seasonsHere.addFilm() });
     entries.push(item.own_details
       ? { label: t("Let lookups fill its details"), icon: "lock-open", onSelect: () => ownDetails(item, false) }
       : { label: t("Keep my own details"), icon: "lock", onSelect: () => ownDetails(item, true) });

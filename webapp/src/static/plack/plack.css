@@ -144,16 +144,25 @@
 .plk-ep.is-watched{color:var(--fg-tertiary);}
 .plk-ep-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 /* A show's seasons (2026-12-31): name, status and episodes, a thin bar, the rating; a click opens the season. */
-.plk-seasons{margin-top:var(--space-2);}
-.plk-season{display:grid; grid-template-columns:minmax(90px,1fr) minmax(0,1.4fr) 72px 56px; align-items:center; gap:var(--space-3); width:100%; min-height:40px; padding:0 8px; border:0; border-radius:var(--radius-control); background:none; color:var(--fg-primary); font:inherit; font-size:var(--text-sm); text-align:left; cursor:pointer;}
-.plk-season:hover{background:var(--row-hover);}
-.plk-season-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-.plk-season .plk-bar{position:static; width:100%;}
-.plk-season-rating{text-align:right; color:var(--fg-secondary); white-space:nowrap;}
-.plk-season-adds{display:flex; flex-wrap:wrap; gap:var(--space-2);}
-.plk-season-add{display:inline-flex; align-items:center; gap:6px; margin:var(--space-2) 8px 0;}
-.plk-join-list{max-height:min(50vh,420px); overflow:auto; margin-top:var(--space-2);}
-@media (max-width:560px){.plk-season{grid-template-columns:minmax(0,1fr) auto; row-gap:2px; padding:6px 8px;} .plk-season .plk-bar{grid-column:1 / -1; order:5;} .plk-season-rating{grid-row:1; grid-column:2;}}
+.plk-seasons{margin-top:var(--space-4);}
+.plk-season-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--space-1);}
+.plk-season-head .plk-facts-title{margin-bottom:0;}
+.plk-season-plus{width:28px; height:28px; color:var(--fg-secondary);}
+.plk-season-table{padding:var(--space-1) var(--space-4); border-radius:var(--radius-md, 10px); background:var(--bg-secondary, var(--surface-1)); font-size:var(--text-sm);}
+.plk-season-row{display:grid; grid-template-columns:minmax(0,1fr) 128px 92px 76px; align-items:center; column-gap:var(--space-3); min-height:40px; border-bottom:1px solid var(--separator);}
+.plk-season-row:last-child{border-bottom:0;}
+.plk-season-row.is-head{min-height:30px; color:var(--fg-tertiary); font-size:var(--text-xs);}
+.plk-season-row.is-head span:last-child{text-align:right;}
+.plk-season-row:not(.is-film) + .plk-season-row.is-film{border-top:1px solid var(--separator);}
+.plk-season-name, .plk-season-eps{min-width:0; padding:8px 0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.plk-season-name:hover{text-decoration:underline; text-underline-offset:3px;}
+.plk-season-name small{margin-left:var(--space-2); color:var(--fg-secondary); font-size:inherit;}
+.plk-season-eps{color:var(--fg-secondary); font-variant-numeric:tabular-nums;}
+.plk-cell-pick{appearance:none; -webkit-appearance:none; width:100%; padding:5px 6px; margin-left:-6px; border:0; border-radius:var(--radius-control); background:none; color:var(--fg-secondary); font:inherit; cursor:pointer;}
+.plk-cell-pick:hover, .plk-cell-pick:focus-visible{background:var(--row-hover); color:var(--fg-primary);}
+.plk-season-rating{text-align:right; text-align-last:right; margin:0 -6px 0 0;}
+.plk-season-add{display:inline-flex; align-items:center; gap:6px; margin:var(--space-2) 0 0;}
+@media (max-width:560px){.plk-season-row{grid-template-columns:minmax(0,1fr) 104px 64px;} .plk-season-eps, .plk-season-row.is-head span:nth-child(3){display:none;}}
 .plk-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:var(--space-3);}
 .plk-tag{padding:2px 10px; border-radius:var(--radius-pill); background:var(--bg-secondary); color:var(--fg-secondary); font-size:var(--text-xs); text-decoration:none;}
 .plk-tag:hover{color:var(--fg-primary); text-decoration:none;}
