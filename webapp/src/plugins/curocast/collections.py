@@ -251,7 +251,7 @@ def stream(conn: sqlite3.Connection, uid: str, *, state: str = "unread", only: s
         moment, _, last = before.partition("|")
         where.append("(i.published < ? OR (i.published = ? AND i.uid < ?))"); args += [moment, moment, last]
     rows = conn.execute(
-        "SELECT i.*, s.title AS source_title, s.title AS show_title, s.keyword AS keyword, s.importance AS importance, s.kind AS source_kind "
+        "SELECT i.*, s.title AS source_title, s.title AS show_title, s.keyword AS keyword, s.importance AS importance, s.kind AS source_kind, s.kind, s.shape, s.shape_pick "
         f"FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE {' AND '.join(where)} ORDER BY {order} LIMIT ?",  # noqa: S608 (this module's own clauses)
         (*args, limit + 1)).fetchall()
     page = rows[:limit]

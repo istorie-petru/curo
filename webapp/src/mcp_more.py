@@ -82,7 +82,7 @@ def follow_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 def edit_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     from .plugins.curocast import feeds
 
-    return _guard(lambda: feeds.change_source(conn, a["uid"], {k: a[k] for k in ("title", "keyword", "importance", "keep_limit", "pinned") if k in a}))
+    return _guard(lambda: feeds.change_source(conn, a["uid"], {k: a[k] for k in ("title", "keyword", "importance", "keep_limit", "pinned", "shape_pick") if k in a}))
 
 
 def feed_collections(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
@@ -637,14 +637,17 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
               "cursor": s("The `next` value of the previous page."), "limit": num("Page size, up to 100.")}, (), run(articles), scope="read:feeds"),
         Tool("mark_article", "Mark an article", "Marks one article read or unread, starred or not.",
              {"uid": s("The article."), "read": flag("Read."), "starred": flag("Starred.")}, ("uid",), run(mark_article), scope="write:feeds"),
-        Tool("follow_feed", "Follow a feed", "Follows a feed from a site or feed address; the server finds the feed and reads it.",
+        Tool("follow_feed", "Follow a feed", "Follows a feed from a site or feed address; the server finds the feed and reads it. Also takes a Mastodon account "
+             "(@name@instance), a Bluesky profile, a subreddit (r/name), a Lemmy community (!name@instance) or a YouTube channel or playlist page.",
              {"url": s("A site or feed address."), "title": s("A name of your own."), "keyword": s("A keyword to group it."),
               "importance": s("high, medium or low.")}, ("url",), run(follow_feed), scope="write:feeds"),
         Tool("edit_feed", "Change a feed",
              "Changes a followed feed or podcast: its name, its keyword (a collection with that keyword gathers it by itself), importance "
-             "how many articles it keeps (10 to 5000), or whether it is pinned to the sidebar (only pinned ones stay there). Feeds cannot be unfollowed here.",
+             "how many articles it keeps (10 to 5000), whether it is pinned to the sidebar (only pinned ones stay there), or how its page shows it "
+             "(shape_pick: articles, pictures, episodes, videos or posts; empty to let Feeds guess). Feeds cannot be unfollowed here.",
              {"uid": s("The feed or podcast (list_feeds)."), "title": s("A name of your own."), "keyword": s("One keyword; empty files it under none."),
-              "importance": s("high, medium or low."), "keep_limit": num("Articles kept."), "pinned": flag("Pinned to the sidebar.")}, ("uid",), run(edit_feed), scope="write:feeds"),
+              "importance": s("high, medium or low."), "keep_limit": num("Articles kept."), "pinned": flag("Pinned to the sidebar."),
+              "shape_pick": s("articles, pictures, episodes, videos or posts; empty: guessed.")}, ("uid",), run(edit_feed), scope="write:feeds"),
         Tool("list_feed_collections", "List feed collections",
              "The Feeds collections (one stream from several feeds and podcasts): name, icon, keywords, the sources picked by hand, the "
              "sources its keywords bring by themselves (by_keyword) and how many articles or episodes are new.",

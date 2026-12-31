@@ -28,7 +28,7 @@
   const safeUrl = (url) => (/^https?:\/\//i.test(url || "") ? url : "");
   const fail = (e) => cd.toast(e && e.message ? e.message : t("Something went wrong"), { variant: "error" });
   const tint = (key) => { let n = 0; for (const ch of String(key || "")) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return TINTS[n % TINTS.length]; };
-  const tile = (key, title, cls) => { const el = h("span", { class: "cst-tile" + (cls ? " " + cls : ""), "aria-hidden": "true" }, (title || "?").trim().charAt(0).toUpperCase()); el.style.background = tint(key); return el; };
+  const tile = (key, title, cls) => { const el = h("span", { class: "cst-tile" + (cls ? " " + cls : ""), "aria-hidden": "true" }, ((title || "").replace(/^[^\p{L}\p{N}]+/u, "") || "?").charAt(0).toUpperCase()); el.style.background = tint(key); return el; };
   const keywordName = (k) => (k ? k.charAt(0).toUpperCase() + k.slice(1) : t("Not filed"));
   const iconBtn = (name, label, onclick, extra) => h("button", { type: "button", class: "icon-btn", title: label, "aria-label": label, onclick, ...(extra || {}) }, icon(name));
 
@@ -198,18 +198,21 @@
     const row = h("li", { class: "cst-row" + (quiet(a) ? " is-read" : "") + (a.uid === openUid ? " is-open" : ""), tabindex: "0", "data-uid": a.uid },
       h("div", { class: "cst-row-src" }, tile(a.source, a.source_title), h("span", {}, a.source_title || host(a.link))),
       h("div", { class: "cst-row-time" }, a.starred ? h("span", { class: "cst-row-saved", title: t("Saved") }, icon("bookmark-check")) : null, ago(a.published)),
-      h("div", { class: "cst-row-title" }, a.title || host(a.link)),
-      a.summary ? h("div", { class: "cst-row-text" }, a.summary) : null,
+      h("div", { class: "cst-row-title" + (a.title ? "" : " is-post") }, a.title || a.summary || host(a.link)),  // a post has no title: its words are it
+      a.summary && a.title ? h("div", { class: "cst-row-text" }, a.summary) : null,
       a.pictures ? h("img", { class: "cst-row-pic", src: pictureUrl(a, 0), alt: "", loading: "lazy", decoding: "async" }) : null);
     if (a.pictures) row.classList.add("has-pic");
+    if (a.shape === "videos") row.classList.add("is-video");
     row.addEventListener("click", () => openArticle(a));
     row.addEventListener("keydown", (e) => { if (e.key === "Enter") openArticle(a); });
     return row;
   }
 
   function paintList() {
-    const pictured = place.name === "feed" && (feedOf(place.uid) || {}).pictures;
-    if (pictured) return paintCards();
+    const here = place.name === "feed" ? feedOf(place.uid) || {} : {};
+    if (here.shape === "videos") return paintVideos();
+    if (here.shape === "posts" && !openUid) return paintPosts();
+    if (here.pictures) return paintCards();
     const list = h("section", { class: "cst-list", "aria-label": t("Articles") }, listHead());
     if (!items.length) {
       const none = query ? t("No articles match.") : place.name === "col" && !gathered(collectionOf(place.uid) || { sources: [1] }).length
@@ -243,6 +246,7 @@
   }
 
   function reader(a) {
+    if (a.shape === "videos") return videoPane(a);
     const link = safeUrl(a.link);
     const save = iconBtn(a.starred ? "bookmark-check" : "bookmark", a.starred ? t("Saved") : t("Save"), () => toggleSave(a), { "aria-pressed": String(!!a.starred) });
     const bar = h("div", { class: "cst-read-bar" },
@@ -254,14 +258,193 @@
     const article = h("div", { class: "cst-article" },
       h("div", { class: "cst-article-src" }, tile(a.source, a.source_title), h("span", {}, [a.source_title, when].filter(Boolean).join(" · "))),
       h("h2", {}, a.title || host(a.link)),
-      a.author ? h("div", { class: "cst-article-by" }, a.author) : null,
-      a.pictures ? h("button", { type: "button", class: "cst-article-pic", onclick: () => readHere(a) }, h("img", { src: pictureUrl(a, 0), alt: "", decoding: "async" })) : null,
-      h("div", { class: "cst-article-body" }, a.summary || (a.pictures ? "" : t("This feed sends no text with its articles."))),
-      h("div", { class: "cst-article-foot" },
-        a.pictures ? h("button", { type: "button", class: "btn primary", onclick: () => readHere(a) }, icon("book-open"), " ", a.pictures > 1 ? t("Read here (%(num)s pages)", { num: a.pictures }) : t("Look here")) : null,
-        link ? h("a", { class: a.pictures ? "btn" : "btn primary", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external-link"), " ", t("Read on the site")) : null,
-        h("button", { type: "button", class: "btn ghost", onclick: () => toggleSave(a) }, icon(a.starred ? "bookmark-check" : "bookmark"), " ", a.starred ? t("Saved") : t("Save"))));
+      a.author ? h("div", { class: "cst-article-by" }, a.author) : null);
+    // An episode that carries its pages reads in the scroll reader; any other picture opens in the viewer.
+    const comic = a.shape === "episodes" && a.pictures > 2;
+    const lead = a.pictures ? h("button", { type: "button", class: "cst-article-pic", onclick: () => (comic ? readHere(a) : viewer(picturesOf(a), 0)) }, h("img", { src: pictureUrl(a, 0), alt: "", decoding: "async" })) : null;
+    const body = h("div", { class: "cst-article-body cst-prose" }, a.summary ? h("p", {}, a.summary) : null);
+    const newer = a.shape === "episodes" ? items[items.indexOf(a) - 1] : null;  // the list is newest first: the next episode is the one above
+    const foot = h("div", { class: "cst-article-foot" },
+      comic ? h("button", { type: "button", class: "btn primary", onclick: () => readHere(a) }, icon("book-open"), " ", t("Read here (%(num)s pages)", { num: a.pictures })) : null,
+      newer ? h("button", { type: "button", class: "btn primary", onclick: () => openArticle(newer) }, t("Next episode"), " ", icon("chevron-right")) : null,
+      link ? h("a", { class: comic || newer ? "btn" : "btn primary", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external-link"), " ", a.shape === "posts" ? t("Open the post") : t("Read on the site")) : null,
+      h("button", { type: "button", class: "btn ghost", onclick: () => toggleSave(a) }, icon(a.starred ? "bookmark-check" : "bookmark"), " ", a.starred ? t("Saved") : t("Save")));
+    article.append(lead || "", body, foot);
+    if (!comic) {
+      body.classList.add("is-waiting");
+      textOf(a).then((got) => {
+        if (!body.isConnected) return;
+        body.classList.remove("is-waiting");
+        const shots = [];
+        const made = prose(a, got.blocks || [], shots);
+        if (shots.length && lead) lead.remove();  // the text shows its pictures where they belong
+        body.replaceChildren(...(made.length ? made : [h("p", { class: "cst-line-sub" }, a.pictures ? "" : t("This feed sends no text with its articles."))]));
+        const minutes = Math.round((got.words || 0) / 230);
+        if (minutes >= 2) article.querySelector(".cst-article-src span").append(" · " + t("%(m)s min", { m: minutes }));
+      }).catch(() => { body.classList.remove("is-waiting"); });
+    }
     return h("article", { class: "cst-read", "aria-live": "polite" }, bar, article);
+  }
+
+  // ---- the whole text (István 2026-12-31): the feed's own, or the page's when the feed sends an excerpt (plugins/curocast/fulltext.py) ----
+  // The server sends a tree of plain parts, never markup: each is made here element by element, from the few tags a text needs.
+  const texts = new Map();
+  function textOf(a) {
+    if (!texts.has(a.uid)) texts.set(a.uid, call("GET", "/curocast/data/items/" + encodeURIComponent(a.uid) + "/text").catch((e) => { texts.delete(a.uid); throw e; }));
+    return texts.get(a.uid);
+  }
+  const PROSE_TAGS = new Set(["p", "h2", "h3", "h4", "blockquote", "ul", "ol", "li", "pre", "code", "em", "strong", "br", "hr", "figure", "figcaption",
+    "sup", "sub", "s", "table", "thead", "tbody", "tr", "td", "th", "dl", "dt", "dd"]);
+  function prose(a, blocks, shots) {
+    const build = (n) => {
+      if (typeof n === "string") return n;
+      if (!Array.isArray(n)) return null;
+      const [tag, at, kids] = n;
+      const inner = (kids || []).map(build);
+      if (tag === "img") {
+        shots.push(at.n);
+        const i = shots.length - 1;
+        return h("button", { type: "button", class: "cst-text-pic", "aria-label": at.alt || t("Look at the picture"), onclick: () => viewer(shots.map((m) => ({ a, n: m })), i) },
+          h("img", { src: pictureUrl(a, at.n), alt: at.alt || "", loading: "lazy", decoding: "async" }));
+      }
+      if (tag === "a") { const href = safeUrl(at.href); return href ? h("a", { href, target: "_blank", rel: "noopener noreferrer" }, inner) : h("span", {}, inner); }
+      if (!PROSE_TAGS.has(tag)) return h("span", {}, inner);
+      const el = h(tag, at && at.colspan ? { colspan: String(at.colspan) } : {}, inner);
+      return tag === "table" ? h("div", { class: "cst-table" }, el) : el;
+    };
+    return blocks.map(build).filter(Boolean);
+  }
+  const picturesOf = (a) => Array.from({ length: a.pictures || 0 }, (_, n) => ({ a, n }));
+
+  // ---- the picture viewer: one picture as large as the screen allows, the others of the feed beside it ----
+  // ← and → move, Escape or Back closes, a click on the picture shows it at its own size. Save to Art keeps it in Art when Art is on.
+  const ART = !!document.querySelector('meta[name="cst-art"]');
+  const art = ART && window.CurodavApi ? window.CurodavApi.open("pineart") : null;
+  function viewer(list, start) {
+    if (!list.length) return;
+    let at = Math.max(0, Math.min(start, list.length - 1));
+    const img = h("img", { class: "cst-viewer-img", alt: "", decoding: "async" });
+    const stage = h("div", { class: "cst-viewer-stage" }, img);
+    const title = h("span", { class: "cst-viewer-title" }), sub = h("span", { class: "cst-viewer-sub" });
+    const open = h("a", { class: "icon-btn", target: "_blank", rel: "noopener noreferrer", title: t("Open the page"), "aria-label": t("Open the page") }, icon("external-link"));
+    const prev = iconBtn("chevron-left", t("Previous picture"), () => go(-1), { class: "icon-btn cst-viewer-prev" });
+    const nextBtn = iconBtn("chevron-right", t("Next picture"), () => go(1), { class: "icon-btn cst-viewer-next" });
+    const save = art ? iconBtn("image-plus", t("Save to Art"), () => saveToArt(list[at])) : null;
+    const box = h("div", { class: "cst-viewer", role: "dialog", "aria-modal": "true", "aria-label": t("Picture") },
+      h("div", { class: "cst-viewer-bar" }, h("div", { class: "cst-viewer-names" }, title, sub), save, open, iconBtn("x", t("Close"), () => close())),
+      stage, prev, nextBtn);
+    const paint = () => {
+      const { a, n } = list[at];
+      img.classList.remove("is-full");
+      img.src = pictureUrl(a, n);
+      img.alt = a.title || "";
+      title.textContent = a.title || a.source_title || host(a.link);
+      sub.textContent = [a.source_title, list.length > 1 ? t("%(n)s of %(all)s", { n: at + 1, all: list.length }) : ""].filter(Boolean).join(" · ");
+      const link = safeUrl(a.link);
+      open.hidden = !link; if (link) open.href = link;
+      prev.disabled = at === 0; nextBtn.disabled = at === list.length - 1;
+      if (!quiet(a)) setItem(a, { seen: true }).catch(() => {});
+    };
+    const go = (by) => { const to = at + by; if (to >= 0 && to < list.length) { at = to; paint(); } };
+    const keys = (e) => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); } else if (e.key === "ArrowRight") { e.preventDefault(); go(1); } else if (e.key === "Escape") { e.preventDefault(); close(); }
+    };
+    let closed = false;
+    const shut = () => { if (closed) return; closed = true; document.removeEventListener("keydown", keys, true); window.removeEventListener("popstate", shut); box.remove(); document.body.classList.remove("cst-viewing"); };
+    const close = () => { if (history.state && history.state.cstView) history.back(); else shut(); };
+    img.addEventListener("click", () => img.classList.toggle("is-full"));
+    stage.addEventListener("click", (e) => { if (e.target === stage) close(); });
+    let x0 = null;  // a swipe moves on a phone
+    stage.addEventListener("touchstart", (e) => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+    stage.addEventListener("touchend", (e) => { if (x0 == null || img.classList.contains("is-full")) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); x0 = null; });
+    history.pushState({ ...(history.state || {}), cstView: 1 }, "");
+    window.addEventListener("popstate", shut);
+    document.addEventListener("keydown", keys, true);
+    document.body.classList.add("cst-viewing");
+    document.body.append(box);
+    paint();
+    box.querySelector(".cst-viewer-bar .icon-btn:last-child").focus();
+  }
+  async function saveToArt({ a, n }) {
+    try {
+      const got = await fetch(pictureUrl(a, n), { credentials: "same-origin" });
+      if (!got.ok) throw new Error(t("The picture did not come"));
+      const blob = await got.blob();
+      const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+      const made = await art.call("artSave", undefined, { file: new File([blob], "picture." + ext, { type: blob.type }), title: a.title || "", source_url: safeUrl(a.link) });
+      cd.toast(made && made.new === false ? t("Already in Art") : t("Saved to Art"), { level: "quiet" });
+    } catch (e) { fail(e); }
+  }
+
+  // ---- videos (István 2026-12-17: no player in Curo): new videos as thumbnails, a click opens the site ----
+  function watch(a) {
+    const link = safeUrl(a.link);
+    if (link) window.open(link, "_blank", "noopener,noreferrer");
+    if (!quiet(a)) setItem(a, { seen: true }).then(() => { const card = view.querySelector('[data-uid="' + CSS.escape(a.uid) + '"]'); if (card) card.classList.add("is-read"); }).catch(() => {});
+  }
+  function videoCard(a) {
+    const link = safeUrl(a.link);
+    const card = h("a", { class: "cst-video" + (quiet(a) ? " is-read" : ""), "data-uid": a.uid, href: link || "#", target: "_blank", rel: "noopener noreferrer" },
+      h("span", { class: "cst-video-art" }, a.pictures ? h("img", { src: pictureUrl(a, 0), alt: "", loading: "lazy", decoding: "async" }) : tile(a.source, a.source_title),
+        h("span", { class: "cst-video-go" }, icon("external-link"))),
+      h("span", { class: "cst-video-title" }, a.title || host(a.link)),
+      h("span", { class: "cst-video-sub" }, [place.name === "feed" ? "" : a.source_title, ago(a.published)].filter(Boolean).join(" · ")));
+    card.addEventListener("click", (e) => { e.preventDefault(); watch(a); });
+    return card;
+  }
+  function videoPane(a) {  // a video picked in a mixed list: its picture and the way to the site
+    const link = safeUrl(a.link);
+    return h("article", { class: "cst-read", "aria-live": "polite" },
+      h("div", { class: "cst-read-bar" }, iconBtn("arrow-left", t("Back to the list"), closeArticle), h("span", { class: "cst-grow" })),
+      h("div", { class: "cst-article" },
+        h("div", { class: "cst-article-src" }, tile(a.source, a.source_title), h("span", {}, [a.source_title, ago(a.published)].filter(Boolean).join(" · "))),
+        h("h2", {}, a.title || host(a.link)),
+        a.pictures ? h("button", { type: "button", class: "cst-article-pic is-video", onclick: () => watch(a) }, h("img", { src: pictureUrl(a, 0), alt: "", decoding: "async" }), h("span", { class: "cst-video-go" }, icon("external-link"))) : null,
+        h("div", { class: "cst-article-foot" }, link ? h("button", { type: "button", class: "btn primary", onclick: () => watch(a) }, icon("external-link"), " ", t("Watch on the site")) : null,
+          h("button", { type: "button", class: "btn ghost", onclick: () => toggleSave(a) }, icon(a.starred ? "bookmark-check" : "bookmark"), " ", a.starred ? t("Saved") : t("Save")))));
+  }
+  function paintVideos() {
+    const body = items.length ? h("div", { class: "cst-videos" }, items.map(videoCard)) : emptyLine(query ? t("No videos match.") : stateNow() === "unread" ? t("No new videos. You are up to date.") : t("No videos yet."));
+    view.className = "cst-main is-wide cst-pictures";
+    view.replaceChildren(h("section", { class: "cst-list", "aria-label": t("Videos") }, listHead(), body,
+      next ? h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: () => loadItems(true) }, t("Show more"))) : null));
+  }
+
+  // ---- posts (Mastodon, Bluesky, a subreddit, a Lemmy community): a timeline of whole posts with their pictures, never their comments ----
+  function postOf(a) {
+    const link = safeUrl(a.link);
+    const shots = [];
+    const text = a.blocks ? prose(a, a.blocks, shots) : a.summary ? [h("p", {}, a.summary)] : [];
+    const extra = [];  // pictures the text does not show (a Mastodon post's attachments come as Media RSS)
+    for (let n = 0; n < (a.pictures || 0) && extra.length < 4; n++) if (!shots.includes(n)) extra.push(n);
+    const all = shots.concat(extra);
+    const grid = extra.length ? h("div", { class: "cst-post-pics is-" + Math.min(extra.length, 4) }, extra.map((n) => h("button", { type: "button", class: "cst-text-pic", "aria-label": t("Look at the picture"),
+      onclick: () => viewer(all.map((m) => ({ a, n: m })), all.indexOf(n)) }, h("img", { src: pictureUrl(a, n), alt: "", loading: "lazy", decoding: "async" })))) : null;
+    const post = h("article", { class: "cst-post" + (quiet(a) ? " is-read" : ""), "data-uid": a.uid },
+      h("div", { class: "cst-post-head" }, tile(a.source, a.author || a.source_title),
+        h("div", { class: "cst-post-who" }, h("span", {}, a.author || a.source_title), place.name === "feed" || !a.author ? null : h("small", {}, a.source_title)),
+        h("span", { class: "cst-post-time" }, ago(a.published)),
+        iconBtn(a.starred ? "bookmark-check" : "bookmark", a.starred ? t("Saved") : t("Save"), () => toggleSave(a), { "aria-pressed": String(!!a.starred) }),
+        link ? h("a", { class: "icon-btn", href: link, target: "_blank", rel: "noopener noreferrer", title: t("Open the post"), "aria-label": t("Open the post") }, icon("external-link")) : null),
+      a.title ? h("h3", { class: "cst-post-title" }, a.title) : null,
+      text.length ? h("div", { class: "cst-post-text cst-prose" }, text) : null, grid);
+    return post;
+  }
+  function paintPosts() {
+    const body = items.length ? h("div", { class: "cst-posts" }, items.map(postOf)) : emptyLine(query ? t("No posts match.") : stateNow() === "unread" ? t("No new posts. You are up to date.") : t("No posts yet."));
+    view.className = "cst-main is-wide cst-timeline";
+    view.replaceChildren(h("section", { class: "cst-list", "aria-label": t("Posts") }, listHead(), body,
+      next ? h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: () => loadItems(true) }, t("Show more"))) : null));
+    // A post read on the screen for a moment is seen: it stops calling, as an opened article does (read stays by hand).
+    if ("IntersectionObserver" in window) {
+      const looked = new IntersectionObserver((entries) => entries.forEach((x) => {
+        if (!x.isIntersecting) return;
+        looked.unobserve(x.target);
+        const a = items.find((i) => i.uid === x.target.dataset.uid);
+        if (a && !quiet(a)) setTimeout(() => { if (x.target.isConnected) setItem(a, { seen: true }).then(() => x.target.classList.add("is-read")).catch(() => {}); }, 1500);
+      }), { threshold: 0.6 });
+      view.querySelectorAll(".cst-post:not(.is-read)").forEach((el) => looked.observe(el));
+    }
   }
   async function toggleSave(a) {
     try { await setItem(a, { starred: !a.starred }); cd.toast(a.starred ? t("Saved") : t("No longer saved"), { level: "quiet" }); paintList(); } catch (e) { fail(e); }
@@ -272,7 +455,9 @@
   const pictureUrl = (a, n) => "/curocast/data/items/" + encodeURIComponent(a.uid) + "/pictures/" + n;
   const readHere = (a) => { location.hash = "#/read/" + encodeURIComponent(a.uid); };
   function cardOf(a) {
-    const card = h("button", { type: "button", class: "cst-card" + (quiet(a) ? " is-read" : ""), "data-uid": a.uid, onclick: () => (a.pictures ? readHere(a) : openArticle(a)) },
+    // An episode with its pages reads in the scroll reader; a picture of a picture feed opens in the viewer, with the feed's others beside it.
+    const look = () => { const all = items.filter((i) => i.pictures).map((i) => ({ a: i, n: 0 })); viewer(all, all.findIndex((x) => x.a === a)); };
+    const card = h("button", { type: "button", class: "cst-card" + (quiet(a) ? " is-read" : ""), "data-uid": a.uid, onclick: () => (!a.pictures ? openArticle(a) : a.shape === "pictures" ? look() : readHere(a)) },
       h("span", { class: "cst-card-art" }, a.pictures ? h("img", { src: pictureUrl(a, 0), alt: "", loading: "lazy", decoding: "async" }) : tile(a.source, a.title),
         a.pictures > 1 ? h("span", { class: "cst-card-pages" }, t("%(num)s pages", { num: a.pictures })) : null),
       h("span", { class: "cst-card-title" }, a.title || host(a.link)),
@@ -283,7 +468,7 @@
     const f = feedOf(place.uid);
     const body = items.length ? h("div", { class: "cst-cards" }, items.map(cardOf)) : emptyLine(query ? t("No articles match.") : stateNow() === "unread" ? t("Nothing new here. You are up to date.") : t("No articles yet."));
     const tracked = f && f.track_uid ? h("a", { class: "btn btn-sm", href: "/curotrack#/item/" + encodeURIComponent(f.track_uid) }, icon("list-checks"), t("Open in Tracker")) : null;
-    view.className = "cst-main is-wide cst-pictures";
+    view.className = "cst-main is-wide cst-pictures" + (f && f.shape === "pictures" ? " is-art" : "");
     view.replaceChildren(h("section", { class: "cst-list", "aria-label": t("Articles") }, listHead(), tracked ? h("div", { class: "cst-cards-tools" }, tracked) : null, body,
       next ? h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: () => loadItems(true) }, t("Show more"))) : null));
   }
@@ -386,7 +571,7 @@
     { label: t("Collections"), icon: "layers", onSelect: () => sourceCollectionsWindow(f) },
     ...(f.track_uid ? [{ label: t("Open in Tracker"), icon: "list-checks", onSelect: () => { location.href = "/curotrack#/item/" + encodeURIComponent(f.track_uid); } },
       { label: t("Stop listing in Tracker"), icon: "list-x", onSelect: () => untrack(f) }]
-      : [{ label: t("List in Tracker…"), icon: "list-plus", onSelect: () => trackWindow(f) }]),
+      : f.shape === "episodes" ? [{ label: t("List in Tracker…"), icon: "list-plus", onSelect: () => trackWindow(f) }] : []),
     pinItem(f),
     { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => unfollow(f) }];
   // Pinned to the sidebar: only the favourites stay there (István 2026-12-31).
@@ -519,6 +704,8 @@
   }
   const importanceName = (v) => ({ high: t("High"), medium: t("Medium"), low: t("Low") }[v] || v);
   const keepName = (n) => t("%(num)s articles", { num: n });
+  const SHAPES = ["articles", "pictures", "episodes", "videos", "posts"];
+  const SHAPE_NAMES = { articles: t("Articles"), pictures: t("Pictures"), episodes: t("Episodes"), videos: t("Videos"), posts: t("Posts") };
   async function feedWindow(f) {
     let kept = { importance: ["high", "medium", "low"], keep: [50, 100, 200, 500, 1000] };
     try { kept = await call("GET", "/curocast/data/settings"); } catch (e) { /* the usual choices */ }
@@ -529,6 +716,9 @@
     const inCollections = (side.collections || []).length ? ticks(collectionChoices(), collectionsOfSource(f.uid)) : null;
     const importance = pick(t("Importance"), kept.importance, f.importance, importanceName);
     const keep = pick(t("Articles kept"), [...new Set([...kept.keep, f.keep_limit])].sort((a, b) => a - b), f.keep_limit, keepName);
+    // How the page shows it (plugins/curocast/kinds.py): guessed from the address and what the feed holds, unless picked here.
+    const guessed = f.shape_pick ? "" : f.shape;
+    const shownAs = pick(t("Shown as"), ["", ...SHAPES], f.shape_pick || "", (v) => (v ? SHAPE_NAMES[v] : guessed ? t("Guessed: %(shape)s", { shape: SHAPE_NAMES[guessed] || guessed }) : t("Guessed")));
     const w = cd.window({ title: f.title || host(f.url), kind: "view", className: "cst-feed-window", done: t("Done"), cancel: false,
       menu: [{ label: t("Look for new articles"), icon: "refresh-cw", onSelect: () => refreshFeed(f) },
         { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => { w.close(true); unfollow(f); } }],
@@ -536,11 +726,12 @@
         cd.openRow("type", t("Name"), name),
         cd.openRow("hash", t("Keyword"), keyword),
         cd.openRow("flag", t("Importance"), importance),
+        f.kind === "podcast" ? null : cd.openRow("layout-grid", t("Shown as"), shownAs),
         cd.openRow("archive", t("Articles kept"), keep),
         cd.openRow("rss", t("Address"), h("span", { class: "cst-line-sub" }, f.url))),
         inCollections ? h("div", { class: "cst-group" }, t("Collections")) : null, inCollections],
       submit: async () => {
-        await call("PATCH", "/curocast/data/feeds/" + encodeURIComponent(f.uid), { title: name.value.trim(), keyword: String(keyword.value || "").trim(), importance: importance.value(), keep_limit: keep.value() });
+        await call("PATCH", "/curocast/data/feeds/" + encodeURIComponent(f.uid), { title: name.value.trim(), keyword: String(keyword.value || "").trim(), importance: importance.value(), keep_limit: keep.value(), ...(f.kind === "podcast" ? {} : { shape_pick: shownAs.value() }) });
         if (inCollections) await fileSource(f.uid, inCollections.value());
         await loadSide();
         render();
@@ -1364,11 +1555,13 @@
     const a = row && items.find((x) => x.uid === row.dataset.uid);
     if (!a) return null;
     const link = safeUrl(a.link);
-    return [{ label: t("Read"), icon: "book-open", onSelect: () => openArticle(a) },
+    return [a.shape === "videos" ? { label: t("Watch on the site"), icon: "external-link", onSelect: () => watch(a) }
+      : a.shape === "pictures" && a.pictures ? { label: t("Look at the picture"), icon: "image", onSelect: () => viewer(picturesOf(a), 0) }
+      : { label: t("Read"), icon: "book-open", onSelect: () => openArticle(a) },
       { label: a.starred ? t("No longer saved") : t("Save"), icon: a.starred ? "bookmark-x" : "bookmark", onSelect: () => toggleSave(a) },
       a.read ? null : { label: t("Mark as read"), icon: "check", onSelect: async () => { try { await setItem(a, { read: true }); paintList(); } catch (e) { fail(e); } } },
       quiet(a) ? { label: t("Mark unread"), icon: "circle-dot", onSelect: async () => { try { await setItem(a, { read: false }); paintList(); } catch (e) { fail(e); } } } : null,
-      link ? { label: t("Open the page"), icon: "external-link", onSelect: () => window.open(link, "_blank", "noopener,noreferrer") } : null].filter(Boolean);
+      link && a.shape !== "videos" ? { label: t("Open the page"), icon: "external-link", onSelect: () => window.open(link, "_blank", "noopener,noreferrer") } : null].filter(Boolean);
   });
 
   if (sideCollections) cd.contextMenu(sideCollections, (el) => { const a = el.closest("[data-collection]"); const c = a && collectionOf(a.dataset.collection); return c ? collectionItems(c) : null; });

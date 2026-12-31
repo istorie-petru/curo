@@ -36,6 +36,8 @@ class Item:
     audio_bytes: int = 0
     duration: int = 0  # seconds, 0 when the feed does not say
     images: list[str] = field(default_factory=list)  # the item's pictures in order: a webcomic episode's pages, an art feed's picture
+    body: str = ""  # the item's own markup, whole (content:encoded, Atom content, else the description): fulltext.clean makes it safe
+    video: bool = False  # the item is a video (YouTube, PeerTube, Vimeo...): kinds.shape_of shows the feed as videos
 
 
 @dataclass
@@ -207,6 +209,45 @@ def images(node: ET.Element, base: str) -> list[str]:
     return out
 
 
+MOST_BODY = 400_000
+_VIDEO_HOSTS = ("youtube.com", "youtu.be", "vimeo.com", "dailymotion.com", "odysee.com", "rumble.com", "nebula.tv")
+_VIDEO_PATH = re.compile(r"/(?:w|videos/watch|watch)/[\w-]{6,}", re.IGNORECASE)
+
+
+def body(node: ET.Element) -> str:
+    """The item's richest markup: content:encoded, the Atom content (its xhtml elements written back as markup), else the description
+    or summary. Raw: fulltext.clean keeps only what is safe to show."""
+    for name in _BODIES:
+        for child in _children(node, name):
+            if child.get("url"):
+                continue  # media:content is a picture or a video, not text
+            if len(child):
+                markup = "".join(ET.tostring(el, encoding="unicode", method="html") for el in child)
+                markup = re.sub(r"<(/?)[\w.-]+:", r"<\1", markup)  # the namespace prefixes ElementTree writes
+                text = (child.text or "") + markup
+            else:
+                text = child.text or ""
+            if text.strip():
+                return text[:MOST_BODY]
+    return ""
+
+
+def is_video(node: ET.Element, link: str) -> bool:
+    """A video: YouTube's yt:videoId, a Media RSS or enclosure video, a link to a video site, or a PeerTube watch page."""
+    host = (urlparse(link).hostname or "").lower()
+    if any(host == h or host.endswith("." + h) for h in _VIDEO_HOSTS):
+        return True
+    if link and _VIDEO_PATH.search(urlparse(link).path or ""):
+        return True
+    for el in node.iter():
+        name = _name(el.tag)
+        if name == "videoid":
+            return True
+        if name in ("content", "enclosure") and ((el.get("type") or "").lower().startswith("video/") or (el.get("medium") or "").lower() == "video"):
+            return True
+    return False
+
+
 def _atom_link(node: ET.Element) -> str:
     links = _children(node, "link")
     for link in links:
@@ -232,7 +273,7 @@ def parse(data: bytes, base: str = "") -> Feed:
             audio, kind, size = _audio(entry, base)
             feed.items.append(Item(_text(entry, "id") or link, plain(_text(entry, "title"), 300), link, author,
                                    when(_text(entry, "published", "updated")), plain(_text(entry, "summary", "content")),
-                                   audio, kind, size, duration(_text(entry, "duration")), images(entry, link or base)))
+                                   audio, kind, size, duration(_text(entry, "duration")), images(entry, link or base), body(entry), is_video(entry, link)))
         feed.image = _image(root, base)
         feed.author = plain(next((_text(a, "name") for a in _children(root, "author")), ""), 200)
         feed.about = plain(_text(root, "subtitle"), 1000)
@@ -248,7 +289,7 @@ def parse(data: bytes, base: str = "") -> Feed:
                 guid = _text(item, "guid") or link or audio or _text(item, "title")
                 feed.items.append(Item(guid, plain(_text(item, "title"), 300), link, plain(_text(item, "creator", "author"), 100),
                                        when(_text(item, "pubdate", "date", "published")), plain(_text(item, "description", "encoded", "summary")),
-                                       audio, kind, size, duration(_text(item, "duration")), images(item, link or base)))
+                                       audio, kind, size, duration(_text(item, "duration")), images(item, link or base), body(item), is_video(item, link)))
         feed.image = _image(channel, base)
         feed.author = plain(_text(channel, "author", "creator"), 200)
         feed.about = plain(_text(channel, "description", "summary", "subtitle"), 1000)

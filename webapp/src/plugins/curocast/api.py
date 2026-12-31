@@ -23,7 +23,7 @@ logger = get_logger(__name__)
 
 def _bare(item: dict[str, Any]) -> dict[str, Any]:
     """An article as /api/v1's FeedItem has it: the count of its pictures stays the web page's until the phones read webcomics."""
-    return {k: v for k, v in item.items() if k != "pictures"}
+    return {k: v for k, v in item.items() if k not in ("pictures", "shape", "has_text", "blocks")}
 
 router = api_contract.router("/api/v1")
 _STATUS = {"conflict": 409, "not_found": 404, "invalid": 422, "not_a_feed": 422}

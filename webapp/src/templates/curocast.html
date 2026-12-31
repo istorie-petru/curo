@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="{{ static_url('curocast/curocast.css') }}">
     <style nonce="{{ csp_nonce() }}">:root{--accent:{{ accent_color_hex(request) }};--fg-on-accent:{{ accent_text_color(request) }};}</style>
     <script src="{{ static_url('ui/theme.js') }}"></script>
+    {% if art_on %}<meta name="cst-art" content="on">{% endif %}
 </head>
 <body class="cst">
 {% include "_icons_sprite.html" %}
@@ -62,6 +63,7 @@
 <script src="{{ static_url('phrases.js') }}"></script>
 <script src="{{ static_url('ui/kit.js') }}" data-categories-src="{{ static_url('icons/lucide-categories.json') }}"></script>
 <script src="{{ static_url('ui/motion.js') }}"></script>
+{% if art_on %}<script src="{{ static_url('api/connect.js') }}" data-client="{{ static_url('api/curo-api.js') }}"></script>{% endif %}
 <script src="{{ static_url('curocast/curocast.js') }}"></script>
 </body>
 </html>

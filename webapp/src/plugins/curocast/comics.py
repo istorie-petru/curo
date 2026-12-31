@@ -46,7 +46,7 @@ class Picture:
 
 
 def _row(conn: sqlite3.Connection, uid: str) -> sqlite3.Row:
-    row = conn.execute("SELECT i.*, s.title AS source_title, s.keyword AS keyword, s.importance AS importance, s.site_url AS site_url, s.track_uid AS track_uid, "
+    row = conn.execute("SELECT i.*, s.kind, s.shape, s.shape_pick, s.title AS source_title, s.keyword AS keyword, s.importance AS importance, s.site_url AS site_url, s.track_uid AS track_uid, "
                        "s.kind AS source_kind FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE i.uid = ?", (uid,)).fetchone()
     if row is None:
         raise feeds.FeedsError("not_found", f"No article with uid {uid}")

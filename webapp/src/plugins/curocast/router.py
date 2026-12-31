@@ -15,6 +15,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 
 from . import comics, feeds, collections as feeds_collections, podcasts
+from ... import plugins
 from ...deps import get_db, templates
 
 router = APIRouter(tags=["curocast"])
@@ -30,7 +31,8 @@ def _run(run, *args, **kwargs):
 
 @router.get("/curocast")
 def page(request: Request):
-    return templates.TemplateResponse("curocast.html", {"request": request})
+    # Art on: a picture can be saved there (through /api/v1, as Art's own page does; Curocast never imports Art).
+    return templates.TemplateResponse("curocast.html", {"request": request, "art_on": plugins.is_on("pineart")})
 
 
 @router.get("/curocast/data/side")
@@ -111,7 +113,7 @@ def follow(body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, 
 
 @router.patch("/curocast/data/feeds/{uid}")
 def change(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
-    return _run(feeds.change_source, conn, uid, {k: v for k, v in body.items() if k in ("title", "keyword", "importance", "keep_limit", "pinned")})
+    return _run(feeds.change_source, conn, uid, {k: v for k, v in body.items() if k in ("title", "keyword", "importance", "keep_limit", "pinned", "shape_pick")})
 
 
 @router.post("/curocast/data/feeds/{uid}/refresh")
@@ -217,6 +219,12 @@ def episode_audio(uid: str, request: Request, conn=Depends(get_db)):
 
 
 # ---- Picture feeds and webcomics (comics.py): the pictures through Curo, the reader, the feed listed in Tracker ----
+
+@router.get("/curocast/data/items/{uid}/text")
+def article_text(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    """The whole text of an article for the reader (fulltext.py's safe tree): the feed's, or its page's when the feed sends an excerpt."""
+    return _run(feeds.article_text, conn, uid)
+
 
 @router.get("/curocast/data/items/{uid}/episode")
 def comic_episode(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
