@@ -77,7 +77,8 @@ _PODCAST_COLUMNS = {
                    ("seen", "INTEGER NOT NULL DEFAULT 0"),
                    # Curocast's migration 6 (István 2026-12-31, webtoons in the feed): an article keeps its pictures (a JSON list of
                    # addresses, a webcomic episode's pages) and whether reading it already counted a chapter in Tracker (comics.py).
-                   ("images", "TEXT NOT NULL DEFAULT '[]'"), ("counted", "INTEGER NOT NULL DEFAULT 0")),
+                   ("images", "TEXT NOT NULL DEFAULT '[]'"), ("counted", "INTEGER NOT NULL DEFAULT 0"),
+                   ("place", "REAL NOT NULL DEFAULT 0")),  # how far down the episode the reader was left, 0 to 1
 }
 
 

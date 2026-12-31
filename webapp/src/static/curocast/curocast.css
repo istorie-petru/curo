@@ -221,13 +221,13 @@ body.cst.modal-open .cst-player{z-index:1;}
 .cst-card:not(.is-read) .cst-card-title::before{content:""; display:inline-block; width:6px; height:6px; margin:0 6px 2px 0; border-radius:50%; background:var(--accent);}
 .cst-card-sub{font-size:var(--text-xs); color:var(--fg-tertiary);}
 .cst-card:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:var(--radius-lg, 10px);}
-.cst-main.cst-reading{padding:0;}
-.cst-comic{display:flex; flex-direction:column; align-items:center; min-height:100%;}
-.cst-comic-bar{position:sticky; top:var(--cst-top); z-index:3; box-sizing:border-box; display:flex; align-items:center; gap:var(--space-2); width:100%; height:52px; padding:0 var(--space-3); background:var(--bg-elevated); border-bottom:1px solid var(--separator);}
+.cst-main.cst-reading{padding:0; background:var(--cst-comic-bg, var(--bg-elevated));}
+.cst-comic{display:flex; flex-direction:column; align-items:center; min-height:100%; color:var(--cst-comic-fg, var(--fg-primary)); background:var(--cst-comic-bg, var(--bg-elevated));}
+.cst-comic-bar{position:sticky; top:var(--cst-top); z-index:3; transition:transform .2s ease, top .2s ease; box-sizing:border-box; display:flex; align-items:center; gap:var(--space-2); width:100%; height:52px; padding:0 var(--space-3); color:var(--cst-comic-fg, var(--fg-primary)); background:var(--cst-comic-bg, var(--bg-elevated)); border-bottom:1px solid var(--separator);}
 .cst-comic-names{flex:1; display:flex; flex-direction:column; min-width:0;}
-.cst-comic-names .cst-comic-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--fg-primary);}
+.cst-comic-names .cst-comic-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:inherit;}
 .cst-comic-names span + span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--text-xs); color:var(--fg-tertiary);}
-.cst-comic-pages{display:flex; flex-direction:column; width:100%; max-width:800px; line-height:0;}
+.cst-comic-pages{display:flex; flex-direction:column; width:100%; max-width:var(--cst-comic-width, 800px); line-height:0; filter:var(--cst-comic-bright, none); cursor:pointer;}
 .cst-comic-pages img{display:block; width:100%; height:auto;}
 .cst-comic-pages img.is-waiting{min-height:480px; background:var(--bg-sunken, var(--separator));}  /* a page not come yet holds room, so the lazy ones below wait their turn */
 .cst-comic-missing{display:flex; align-items:center; justify-content:center; gap:8px; height:160px; line-height:normal; font-size:var(--text-sm); color:var(--fg-tertiary); background:var(--bg-sunken, var(--separator));}
@@ -236,4 +236,12 @@ body.cst.modal-open .cst-player{z-index:1;}
   .cst-cards{grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:var(--space-3); padding:var(--space-3);}
   .cst-comic-pages{max-width:none;}
 }
+/* While reading down the bars leave (a tap on the pages or a step up brings them back); full screen hides the rest, as the Library reader */
+html[data-cst-bars-away] .cst-top:has(~ .cst-main.cst-reading){transform:translateY(-100%);}
+.cst-top{transition:transform .2s ease;}
+html[data-cst-bars-away] .cst-reading .cst-comic-bar{top:0; transform:translateY(-100%);}
+html[data-cst-fullscreen] .cst-top, html[data-cst-fullscreen] .cst-side, html[data-cst-fullscreen] .cst-tabbar{display:none;}
+html[data-cst-fullscreen] .cst-main.cst-reading{margin-left:0;}
+html[data-cst-fullscreen] .cst-reading .cst-comic-bar{top:0;}
 .cst-window-note{margin:var(--space-3) 2px 0; font-size:var(--text-sm); color:var(--fg-tertiary); line-height:1.45;}
+html[data-cst-bars-away]:has(.cst-reading) .cst-side{top:0; transition:top .2s ease;}

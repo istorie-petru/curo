@@ -286,30 +286,102 @@
   // The reader: the pages one under the other, as wide as they may be (a webtoon's slices join into one strip). Reaching the end
   // reads the episode, as hearing an episode past three quarters does: in a feed listed in Tracker that counts one chapter.
   let reading = null;
+  // The Library reader's own settings (theme, brightness, margins), so both read alike; a change here is the Library's too.
+  const THEMES = { light: ["#1d1d1f", "#ffffff"], sepia: ["#4a3b27", "#f4ecd8"], dark: ["#e6e6e6", "#1f1f1f"] };
+  const WIDTHS = { 0: "100%", 3: "960px", 6: "800px", 10: "680px", 15: "560px" };  // a margin choice, as the page's width
+  function readerLook(box, values) {
+    const theme = values.theme === "app" || !THEMES[values.theme] ? null : THEMES[values.theme];
+    box.style.setProperty("--cst-comic-fg", theme ? theme[0] : "var(--fg-primary)");
+    box.style.setProperty("--cst-comic-bg", theme ? theme[1] : "var(--bg-elevated)");
+    box.style.setProperty("--cst-comic-width", WIDTHS[values.margin] || WIDTHS[6]);
+    box.style.setProperty("--cst-comic-bright", values.brightness && values.brightness !== "100" ? `brightness(${Number(values.brightness) / 100})` : "none");
+  }
+  function readerSettings(e, box) {
+    const r = e.reader, rows = [];
+    const label = { theme: t("Theme"), brightness: t("Brightness"), margin: t("Margins") };
+    const glyph = { theme: "palette", brightness: "sun", margin: "move-horizontal" };
+    Object.keys(label).forEach((key) => {
+      const names = Object.fromEntries((r.choices[key] || []).map(([v, n]) => [v, t(n)]));
+      const b = pick(label[key], (r.choices[key] || []).map((c) => c[0]), r.values[key], (v) => names[v] || v);
+      b.addEventListener("change", async () => {
+        r.values[key] = b.value();
+        readerLook(box, r.values);
+        try { Object.assign(r, await call("POST", "/curocast/data/reader", { [key]: r.values[key] })); } catch (err) { fail(err); }
+      });
+      rows.push(cd.openRow(glyph[key], label[key], b));
+    });
+    cd.window({ title: t("Reading"), kind: "view", done: t("Done"), body: [cd.rows(null, ...rows), h("p", { class: "cst-window-note" }, t("The Library's reader reads with these too."))] });
+  }
+  // Full screen and quiet bars, as the Library reader: the bars leave while you read down, and come back on a tap or a step up.
+  function setFullscreen(on) {
+    document.documentElement.toggleAttribute("data-cst-fullscreen", on);
+    if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) document.documentElement.removeAttribute("data-cst-fullscreen"); });
+  const barsAway = (on) => document.documentElement.toggleAttribute("data-cst-bars-away", on);
+  let lastY = 0;
+  window.addEventListener("scroll", () => {
+    if (place.name !== "read") return;
+    const y = window.scrollY;
+    if (Math.abs(y - lastY) > 24) { barsAway(y > lastY && y > 120); lastY = y; }
+    keepPlace();
+  }, { passive: true });
+  // The place in an episode: the share scrolled, sent at most every three seconds and when the page closes.
+  let placeTimer = 0, userMoved = false;
+  const shareScrolled = () => { const most = document.documentElement.scrollHeight - window.innerHeight; return most > 0 ? Math.min(1, Math.max(0, window.scrollY / most)) : 0; };
+  function sendPlace(keepalive) {
+    clearTimeout(placeTimer); placeTimer = 0;
+    if (!reading || !userMoved) return;
+    reading.place = shareScrolled();
+    fetch("/curocast/data/items/" + encodeURIComponent(reading.uid) + "/place", { method: "POST", credentials: "same-origin", keepalive: !!keepalive,
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fraction: Math.round(reading.place * 10000) / 10000 }) }).catch(() => {});
+  }
+  function keepPlace() { if (userMoved && !placeTimer) placeTimer = setTimeout(() => sendPlace(false), 3000); }
+  ["wheel", "touchmove", "keydown", "pointerdown"].forEach((n) => window.addEventListener(n, () => { if (place.name === "read") userMoved = true; }, { passive: true }));
+  window.addEventListener("pagehide", () => sendPlace(true));
+  document.addEventListener("keydown", (ev) => {
+    if (place.name !== "read" || !reading || ev.altKey || ev.ctrlKey || ev.metaKey || document.querySelector(".modal-overlay.is-open, [role=dialog][open]")) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target && ev.target.tagName) || "") || (ev.target && ev.target.isContentEditable)) return;
+    const go = (to) => { if (to) { ev.preventDefault(); sendPlace(false); location.hash = "#/read/" + encodeURIComponent(to); } };
+    if (ev.key === "ArrowRight" || ev.key === "n") go(reading.next);
+    else if (ev.key === "ArrowLeft" || ev.key === "p") go(reading.previous);
+    else if (ev.key === "f") { ev.preventDefault(); setFullscreen(!document.documentElement.hasAttribute("data-cst-fullscreen")); }
+    else if (ev.key === "Escape" && document.documentElement.hasAttribute("data-cst-fullscreen") && !document.fullscreenElement) setFullscreen(false);
+  });
+  window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#/read/")) { sendPlace(false); barsAway(false); if (document.documentElement.hasAttribute("data-cst-fullscreen")) setFullscreen(false); } });
   async function readerPage() {
     const uid = place.uid, mark = ++turn;
+    if (reading && reading.uid !== uid) sendPlace(false);
     view.className = "cst-main is-wide cst-reading";
     view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…")));
     let e;
     try { e = await call("GET", "/curocast/data/items/" + encodeURIComponent(uid) + "/episode"); } catch (err) { if (mark === turn) { fail(err); view.replaceChildren(emptyPane("image-off", t("This episode is no longer kept."))); } return; }
     if (mark !== turn) return;
-    reading = e;
-    const go = (to) => { if (to) history.replaceState(null, "", "#/read/" + encodeURIComponent(to)); place = readPlace(); readerPage(); window.scrollTo(0, 0); };
+    reading = e; userMoved = false; barsAway(false);
+    const go = (to) => { if (to) location.hash = "#/read/" + encodeURIComponent(to); };
     const back = () => { location.hash = "#/feed/" + encodeURIComponent(e.source); };
     const link = safeUrl(e.link);
     const readBtn = iconBtn(e.read ? "circle-dot" : "check", e.read ? t("Mark unread") : t("Mark as read"), async () => {
       try { await setItem(e, { read: !e.read }); readerPage(); } catch (err) { fail(err); } });
+    const box = h("article", { class: "cst-comic", "aria-label": e.title });
+    const fullBtn = iconBtn("maximize", t("Full screen"), () => setFullscreen(!document.documentElement.hasAttribute("data-cst-fullscreen")));
     const bar = h("div", { class: "cst-comic-bar" },
       iconBtn("arrow-left", t("Back to the feed"), back),
       h("div", { class: "cst-comic-names" }, h("span", { class: "cst-comic-title" }, e.title || host(e.link)), h("span", {}, e.source_title)),
       iconBtn("chevron-left", t("Previous episode"), () => go(e.previous), { disabled: !e.previous }),
       iconBtn("chevron-right", t("Next episode"), () => go(e.next), { disabled: !e.next }),
       readBtn,
+      iconBtn("a-large-small", t("Reading"), () => readerSettings(e, box)),
+      fullBtn,
       link ? h("a", { class: "icon-btn", href: link, target: "_blank", rel: "noopener noreferrer", title: t("Open the page"), "aria-label": t("Open the page") }, icon("external-link")) : null);
     const pages = h("div", { class: "cst-comic-pages" });
+    pages.addEventListener("click", () => barsAway(!document.documentElement.hasAttribute("data-cst-bars-away")));
+    // Back where it was left: the place is put again as the pages above it come, until you move yourself.
+    const restore = () => { if (!userMoved && e.place > 0 && reading === e) window.scrollTo(0, e.place * (document.documentElement.scrollHeight - window.innerHeight)); };
     for (let n = 0; n < e.pictures; n++) {
-      const img = h("img", { class: "is-waiting", src: pictureUrl(e, n), alt: t("Page %(num)s", { num: n + 1 }), loading: n < 3 ? "eager" : "lazy", decoding: "async" });
-      img.addEventListener("load", () => img.classList.remove("is-waiting"), { once: true });
+      const img = h("img", { class: "is-waiting", src: pictureUrl(e, n), alt: t("Page %(num)s", { num: n + 1 }), loading: n < 3 || e.place > 0 ? "eager" : "lazy", decoding: "async" });
+      img.addEventListener("load", () => { img.classList.remove("is-waiting"); restore(); }, { once: true });
       img.addEventListener("error", () => { img.replaceWith(h("div", { class: "cst-comic-missing" }, icon("image-off"), t("Page %(num)s did not come", { num: n + 1 }))); }, { once: true });
       pages.append(img);
     }
@@ -317,11 +389,15 @@
       e.next ? h("button", { type: "button", class: "btn primary", onclick: () => go(e.next) }, t("Next episode"), " ", icon("chevron-right"))
         : h("p", { class: "cst-line-sub" }, t("That is the newest episode.")),
       link && !e.pictures ? h("a", { class: "btn", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external-link"), " ", t("Read on the site")) : null);
-    view.replaceChildren(h("article", { class: "cst-comic", "aria-label": e.title }, bar, e.pictures ? pages : emptyPane("image-off", t("This episode came without pages. Read it on the site.")), end));
+    box.append(bar, e.pictures ? pages : emptyPane("image-off", t("This episode came without pages. Read it on the site.")), end);
+    readerLook(box, e.reader.values);
+    view.replaceChildren(box);
+    window.scrollTo(0, 0); lastY = 0;
+    restore();
     if (!quiet(e)) { try { await setItem(e, { seen: true }); } catch (err) { /* opening only quiets */ } }
     if (!e.read && e.pictures && "IntersectionObserver" in window) {
       const seenEnd = new IntersectionObserver(async (entries) => {
-        if (!entries.some((x) => x.isIntersecting) || reading !== e || e.read) return;
+        if (!entries.some((x) => x.isIntersecting) || reading !== e || e.read || !userMoved) return;
         seenEnd.disconnect();
         try { await setItem(e, { read: true }); readBtn.replaceWith(iconBtn("circle-dot", t("Mark unread"), async () => { try { await setItem(e, { read: false }); readerPage(); } catch (err) { fail(err); } }));
           cd.toast(e.track_uid ? t("Read, counted in Tracker") : t("Read"), { level: "quiet" }); } catch (err) { fail(err); }
