@@ -6,7 +6,7 @@ What is still to do is tracked on GitHub, on three boards, [Curo web](https://gi
 
 Curo 7 is a consolidation release: fixes, polish, checks and maintenance of what exists, no new parts. Its items are the
 [Curo 7 milestone](https://github.com/istorie-petru/curodesk/milestone/1), each issue titled by its ID. IDs keep the
-roadmap's areas; Curo 7 adds WS (website), UP (adding and uploading), BK (backups) and FD (Feeds).
+roadmap's areas; Curo 7 adds WS (website), UP (adding and uploading), BK (backups), TR (Tracker) and FD (Feeds).
 
 | ID | Issue | Item |
 | --- | --- | --- |
@@ -27,6 +27,7 @@ roadmap's areas; Curo 7 adds WS (website), UP (adding and uploading), BK (backup
 | SM-5 | #148 | Phone: tap targets and cut layouts |
 | SM-6 | #151 | Contrast |
 | SM-7 | #149 | Romanian words still in English |
+| TR-1 | #154 | Tracker speed: every page and view on a large library, slow ones fail CI |
 | FD-1 | #152 | Feeds: picture rows, phone Home cards, empty states |
 | PL-3 | #114 | Turning a plugin off turns off its API and MCP tools |
 | BK-1 | #113 | Encrypt normal backups |
@@ -34,5 +35,5 @@ roadmap's areas; Curo 7 adds WS (website), UP (adding and uploading), BK (backup
 | MG-8 | #97 | Remove redundant backup copies once incremental backups work |
 | SW-3 | #56 | Test the phone and desktop apps against a real server |
 
-Order: checks (CQ) first, then WS, FR and DL, then UP, then the rest; the release gate is a green suite and checks, an
+Order: checks (CQ) and TR-1's speed budget first, then WS, FR and DL, then UP, then the rest; the release gate is a green suite and checks, an
 audit against Curo 6 screenshots and SW-3.
