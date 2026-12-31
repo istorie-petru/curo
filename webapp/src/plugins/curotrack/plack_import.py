@@ -14,10 +14,10 @@ from typing import Any
 
 from ... import api_history, api_library, db
 from ...api_write import EditError
-from . import media, plack_care, plack_genres, seasons
+from . import media, plack_care, plack_genres, seasons, seasons_links
 
 MOST = 200  # items in one call
-TRACKING = ("status", "progress", "progress_total", "season", "started_on", "finished_on", "rating", "criteria")
+TRACKING = ("status", "progress", "progress_total", "season", "started_on", "finished_on", "rating", "criteria", "rating_out_of")
 DETAILS = ("type", "title", "subtitle", "authors", "year", "container_title", "publisher", "place", "edition", "series", "volume", "issue",
            "pages", "doi", "isbn", "issn", "url", "note", "summary", "keywords")
 
@@ -56,7 +56,10 @@ def _entry(item: dict[str, Any]) -> dict[str, Any]:
 
 def _save(conn: sqlite3.Connection, item: dict[str, Any], entry: dict[str, Any], uid: str) -> str:
     show, season = seasons.by_url(conn, str(entry.get("url") or ""))
-    if show and season and not _by_url(conn, str(entry.get("url") or "")):  # an AniList season joined into its show (seasons.join): its tracking goes to that season
+    if show and season and (not uid or uid == show) and not item.get("seasons"):
+        # An AniList season joined into its show (seasons.join): its tracking goes to that season. The show keeps its first season's
+        # page as its own, so that row's "finished" must not land on the whole show and finish every season (audit 2026-12-31). An
+        # item that brings its seasons is the show itself.
         seasons.save(conn, show, seasons.from_tracking(item), season, fill_dates=False)
         return show
     uid = api_library.save_entry(conn, entry=entry, uid=uid, allow_duplicate=True)["uid"]
@@ -64,7 +67,8 @@ def _save(conn: sqlite3.Connection, item: dict[str, Any], entry: dict[str, Any],
     if tracking:
         api_library.set_tracking(conn, uid=uid, fill_dates=False, **tracking)
     if item.get("seasons"):
-        seasons.save_many(conn, uid, item["seasons"])
+        seasons.save_many(conn, uid, [{"rating_out_of": item["rating_out_of"], **s} if isinstance(s, dict) and item.get("rating_out_of") is not None else s
+                                      for s in item["seasons"]])
     if "genres" in item:
         current = db.get_citation_raw(conn, uid) or {}
         db.set_citation_genres(conn, uid, plack_genres.clean(conn, [str(g) for g in item.get("genres") or []], keep=current.get("genres") or []))
@@ -102,4 +106,5 @@ def run(conn: sqlite3.Connection, items: list[dict[str, Any]]) -> dict[str, Any]
     uids = list(dict.fromkeys(d["uid"] for d in done))
     change_uid = api_history.record(conn, tool=plack_care.TOOL, summary=f"Imported {len(uids)} {'item' if len(uids) == 1 else 'items'}", kind="library_many",
                                     key=uids, before={u: before[u] for u in uids}, after=plack_care._many(conn, uids), source="plack") if uids else ""
+    seasons_links.ask_soon(conn)  # AniList's links for the new anime, so Seasons to join finds their seasons by them
     return {"added": added, "updated": updated, "failed": failed, "items": done, "change_uid": change_uid}

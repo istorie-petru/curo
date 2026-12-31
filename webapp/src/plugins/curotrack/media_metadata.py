@@ -249,6 +249,28 @@ def anilist_id(url: str, external: dict[str, Any] | None = None) -> tuple[str, i
     return ("", int(got)) if got.isdigit() else None
 
 
+_ANILIST_LINKS = ("query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id "
+                  "relations { edges { relationType node { id type } } } } } }")
+
+
+def anilist_links(ids: list[int]) -> dict[int, list[tuple[int, str]]]:
+    """Each AniList anime's links to other anime (SEQUEL, PREQUEL, SIDE_STORY, PARENT...), up to 50 asked at once: what tells a show's
+    later seasons and films from works that only share the start of a title (audit 2026-12-31: Lost is not Lost in Space). An id
+    AniList does not answer gets an empty list."""
+    out: dict[int, list[tuple[int, str]]] = {}
+    for at in range(0, len(ids), 50):
+        part = [int(i) for i in ids[at:at + 50]]
+        data = _anilist_ask(json.dumps({"query": _ANILIST_LINKS, "variables": {"ids": part}}).encode())
+        found = ((data.get("data") or {}).get("Page") or {}).get("media") or [] if isinstance(data, dict) else []
+        for i in part:
+            out[i] = []
+        for m in found:
+            edges = ((m.get("relations") or {}).get("edges")) or []
+            out[int(m["id"])] = [(int(e["node"]["id"]), str(e.get("relationType") or "")) for e in edges
+                                 if (e.get("node") or {}).get("type") == "ANIME" and (e.get("node") or {}).get("id")]
+    return out
+
+
 def by_anilist_id(ident: int, kind: str) -> dict[str, Any] | None:
     """The one AniList work with this id, as a candidate of the entry's own kind (a light novel stays a book); None when AniList has none."""
     try:

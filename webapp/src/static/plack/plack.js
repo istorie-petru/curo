@@ -1395,9 +1395,11 @@
   const CARE_STORE = "plk-care:";
   const careCached = (section) => { if (careKept.has(section)) return careKept.get(section); try { const v = JSON.parse(localStorage.getItem(CARE_STORE + section) || "null"); if (v) careKept.set(section, v); return v; } catch (e) { return null; } };
   const careKeep = (section, value) => { careKept.set(section, value); try { localStorage.setItem(CARE_STORE + section, JSON.stringify(value)); } catch (e) { /* full or blocked */ } };
+  let seasonsChecking = false;  // AniList is being asked which entries are seasons of one show (seasons_links); the list comes again
   async function careList(section) {
     const answer = section ? await call(CARE_OPS[section]) : null;
     const got = section ? (section === "seasons" ? answer.groups : answer.items) : await call("mediaCareOverview");
+    if (section === "seasons") seasonsChecking = !!answer.checking;
     careKeep(section, got);
     return got;
   }
@@ -1710,8 +1712,10 @@
     }
     if (section === "seasons") {
       const list = items.filter((g) => words(g.show.title, ...g.seasons.map((x) => x.title))).map((g) => careItem({ ...g, kind: "seasons" }));
-      if (!list.length) return none(t("No show has its seasons as entries of their own."));
-      return [quietList(list, t(CARE_NAMES[section]), section)];
+      const asking = seasonsChecking ? h("p", { class: "plk-note" }, t("Asking AniList which anime are seasons of one show…")) : null;
+      if (seasonsChecking) setTimeout(() => { if (route().name === "care") again(); }, 6000);
+      if (!list.length) return asking ? [asking] : none(t("No show has its seasons as entries of their own."));
+      return [asking, quietList(list, t(CARE_NAMES[section]), section)].filter(Boolean);
     }
     if (section === "authors" || section === "duplicates") {
       const kind = section === "authors" ? "authors" : "duplicate";

@@ -119,7 +119,9 @@ def join_seasons(uid: str, body: takes(bodies_media.MediaJoinBody), conn=Depends
 @router.get("/seasons/joinable", response_model=m.MediaSeasonGroups, operation_id="mediaJoinableSeasons")
 def joinable_seasons(conn=Depends(_ready), token=Read):
     """Entries that look like seasons of one show (AniList keeps each season apart), one group per show; skipped ones left out."""
-    return {"groups": _run(seasons.suggestions, conn)}
+    from . import seasons_links
+
+    return {"groups": _run(seasons.suggestions, conn), "checking": seasons_links.ask_soon(conn)}
 
 
 @router.put("/items/{uid}/cover", response_model=m.MediaEntry, operation_id="mediaSetCover")

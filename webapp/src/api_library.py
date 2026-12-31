@@ -94,10 +94,11 @@ def _to_editions(conn: sqlite3.Connection, uid: str, changed: dict[str, str]) ->
 def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = None, progress: int | None = None,
                  progress_total: int | None = None, season: int | None = None, started_on: str | None = None,
                  finished_on: str | None = None, rating: float | str | None = None, criteria: dict[str, Any] | None = None,
-                 fill_dates: bool = True) -> dict[str, Any]:
+                 rating_out_of: float | None = None, fill_dates: bool = True) -> dict[str, Any]:
     """Status, progress, dates and ratings of one entry. Ratings are in the user's own scale; a criterion goes by name, and one
     not in Settings yet is added for the entry's type (or the type joins it), as the AI connector imports scores (2026-12-30).
-    `fill_dates` False keeps a status picked without dates undated: an import must not invent history (the web's buttons fill today)."""
+    `fill_dates` False keeps a status picked without dates undated: an import must not invent history (the web's buttons fill today).
+    `rating_out_of` reads rating and criteria on that scale (10 for AniList); a value above the scale's top is refused, never cut."""
     from .plugins.curotrack import media_db
 
     existing = db.get_citation_raw(conn, uid)
@@ -116,7 +117,7 @@ def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = Non
             except ValueError as e:
                 raise EditError("invalid", f"{name}: {e}") from None
     if rating is not None:
-        row["score"] = media.from_scale(rating, scale)
+        row["score"] = _score(rating, scale, rating_out_of, "rating")
     if status is not None:
         normal = media.normal_status(status)
         if status and not normal:
@@ -130,24 +131,33 @@ def set_tracking(conn: sqlite3.Connection, *, uid: str, status: str | None = Non
     picked = _criteria(conn, criteria or {}, existing.get("type") or "")
     db.upsert_citation(conn, {**existing, **row})
     if picked:
-        media_db.set_citation_ratings(conn, uid, {c: media.from_scale(v, scale) for c, v in picked.items()})
-    _show_with_seasons(conn, uid, status if status is not None and "status" in row else None, rating)
+        media_db.set_citation_ratings(conn, uid, {c: _score(v, scale, rating_out_of, "criteria") for c, v in picked.items()})
+    _show_with_seasons(conn, uid, status if status is not None and "status" in row else None, (row["score"] is not None) if rating is not None else None,
+                       fill_dates)
     media_books_push(conn, uid)
     return {"uid": uid, "entry": api_service.get_citation(conn, uid)}
 
 
-def _show_with_seasons(conn: sqlite3.Connection, uid: str, status: str | None, rating: Any) -> None:
+def _show_with_seasons(conn: sqlite3.Connection, uid: str, status: str | None, rated: bool | None, fill_dates: bool = True) -> None:
     """A show that holds seasons (seasons.py): a rating given to the show itself is kept as set by hand, and taking it away gives the
     seasons' mean again; Finished picked for the show finishes its seasons."""
     from .plugins.curotrack import media_db, seasons
 
     if not seasons.rows(conn, uid, "season"):
         return
-    if rating is not None:
-        seasons.set_by_hand(conn, uid, media.from_scale(rating, media_db.rating_scale(conn)) is not None)
+    if rated is not None:  # a rating given (True) or taken away (False)
+        seasons.set_by_hand(conn, uid, rated)
         seasons.rollup(conn, uid)
     if status:
-        seasons.show_status_picked(conn, uid, media.normal_status(status))
+        seasons.show_status_picked(conn, uid, media.normal_status(status), fill_dates=fill_dates)
+
+
+def _score(value: Any, scale: str, out_of: Any, name: str) -> float | None:
+    """A rating given through the API, stored 0 to 100; above the scale's top is refused (never cut down)."""
+    try:
+        return media.from_scale(value, scale, out_of=out_of, strict=True)
+    except ValueError as e:
+        raise EditError("invalid", f"{name}: {e}") from None
 
 
 def _criteria(conn: sqlite3.Connection, values: dict[str, Any], type_key: str) -> dict[str, Any]:

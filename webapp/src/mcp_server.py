@@ -296,7 +296,7 @@ TOOLS = [
          ("entry",), lambda c, a, _t: api_library.save_entry(c, **a), scope="write:library"),
     Tool("plack_set_tracking", "Track a Tracker item",
          "Sets the status (planned, current, paused, finished or dropped), progress, season, start and finish dates (a year YYYY, a month YYYY-MM or a day YYYY-MM-DD, as sure as the user is) "
-         "and ratings of one entry. rating and criteria values are in the user's rating scale; criteria go by name (such as Story or "
+         "and ratings of one entry. rating and criteria values are in the user's rating scale (server_info says which) unless rating_out_of names another, such as 10; a value above the top is refused; criteria go by name (such as Story or "
          "Characters), and a name Tracker has no criterion for yet is added for the entry's type. A date left out stays as it is: a status "
          "set without dates leaves them empty (pass today's date to date it today). For many items at once, use plack_import.",
          {"uid": _s("The entry's uid."), "status": _s("planned, current, paused, finished or dropped."),
@@ -304,7 +304,8 @@ TOOLS = [
           "progress_total": {"type": "integer", "minimum": 0, "description": "How many there are."},
           "season": {"type": "integer", "minimum": 0, "description": "Season of a series."},
           "started_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "finished_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "rating": {"type": "number", "minimum": 0, "description": "Overall rating in the user's scale."},
-          "criteria": {"type": "object", "description": "Criterion name to rating, such as {\"Story\": 8.5}."}},
+          "criteria": {"type": "object", "description": "Criterion name to rating, such as {\"Story\": 8.5}."},
+          "rating_out_of": {"type": "number", "minimum": 0, "description": "The scale rating and criteria are given on, such as 10 for AniList or 100; left out, the user's own scale (server_info rating_scale). A value above the top is refused."},},
          ("uid",), lambda c, a, _t: api_library.set_tracking(c, **a, fill_dates=False), scope="write:library"),
     Tool("plack_set_season", "Track a season",
          "Adds a season to a series or an anime in Tracker, or changes one (by season_uid or number): its status (planned, current, paused, finished "
@@ -317,7 +318,8 @@ TOOLS = [
           "name": _s("Its own name, such as To the Top; empty reads Season N."), "status": _s("planned, current, paused, finished or dropped."),
           "episodes": {"type": "integer", "minimum": 0, "description": "How many episodes it has."},
           "progress": {"type": "integer", "minimum": 0, "description": "Episodes watched."},
-          "rating": {"type": "number", "minimum": 0, "description": "In the user's scale; 0 takes it away."},
+          "rating": {"type": "number", "minimum": 0, "description": "In the user's scale unless rating_out_of names another; 0 takes it away."},
+          "rating_out_of": {"type": "number", "minimum": 0, "description": "The scale rating is given on, such as 10 for AniList or 100; left out, the user's own scale (server_info rating_scale). A value above the top is refused."},
           "started_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "finished_on": _s("YYYY, YYYY-MM or YYYY-MM-DD.")},
          ("uid",), lambda c, a, _t: _set_season(c, a), scope="write:library"),
     Tool("academic_save_semester", "Save a period",

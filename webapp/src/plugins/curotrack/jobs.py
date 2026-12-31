@@ -8,6 +8,7 @@ Kinds and what runs them (curotrack_worker.HANDLERS):
 - library   {"job": name}       a Library job of Settings (Calibre checks and imports, Find details, a music scan): media_calibre_audit
 - care      {"uids": [...]|null} Library care, the whole library or the picked entries: plack_care
 - pull      {"force": bool}      reading a changed Calibre library: media_books
+- links     {}                   AniList's links between held anime, for Seasons to join: seasons_links
 
 While the worker is not running (tests, scripts, a Curo started without it), callers do the work in their own process as before.
 """

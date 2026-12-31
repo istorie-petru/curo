@@ -218,16 +218,42 @@ def to_scale(value: float | None, scale: str) -> float | None:
     return round(math.floor(raw / step + 0.5 + 1e-9) * step, 2)
 
 
-def from_scale(value: Any, scale: str) -> float | None:
-    """A value typed or picked in the chosen scale, stored as 0 to 100; blank or 0 is no rating."""
+def from_scale(value: Any, scale: str, *, out_of: Any = None, strict: bool = False) -> float | None:
+    """A value typed or picked in the chosen scale, stored as 0 to 100; blank or 0 is no rating. `out_of` reads the value on another
+    scale instead (an AniList 8.5 out of 10 while Tracker shows 5 stars). `strict` refuses a value above the top with ValueError: an
+    import must never cut 9.4 down to 5 stars without a word (audit 2026-12-31); the web's own pickers stay lenient."""
     try:
         number = float(str(value).replace(",", ".").strip())
     except (TypeError, ValueError):
+        if strict and str(value or "").strip():
+            raise ValueError(f"{value!r} is not a number") from None
         return None
-    _, top, _ = SCALES.get(scale, SCALES[DEFAULT_SCALE])
+    top = scale_top(scale, out_of)
     if number <= 0:
         return None
+    if strict and number > top + 1e-9:
+        raise ValueError(f"{number:g} is above {top:g}, the top of {'that scale' if out_of else 'the rating scale ' + SCALES.get(scale, SCALES[DEFAULT_SCALE])[0]}; give rating_out_of")
     return round(min(number, top) * 100 / top, 4)
+
+
+def scale_top(scale: str, out_of: Any = None) -> float:
+    """The top of the user's scale, or of `out_of` when given (5, 10, 100...)."""
+    if out_of not in (None, ""):
+        try:
+            top = float(out_of)
+        except (TypeError, ValueError):
+            raise ValueError("rating_out_of must be a number such as 5, 10 or 100") from None
+        if top <= 0:
+            raise ValueError("rating_out_of must be above 0")
+        return top
+    return float(SCALES.get(scale, SCALES[DEFAULT_SCALE])[1])
+
+
+def scale_info(scale: str) -> dict[str, Any]:
+    """The rating scale as the connector tells it: key, name, top and step."""
+    key = scale if scale in SCALES else DEFAULT_SCALE
+    name, top, step = SCALES[key]
+    return {"key": key, "name": name, "top": top, "step": step}
 
 
 def scale_choices(scale: str) -> list[tuple[str, str]]:

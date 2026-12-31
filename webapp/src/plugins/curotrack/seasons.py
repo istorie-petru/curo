@@ -7,7 +7,7 @@ the rated seasons, unless the show's rating was set by hand (track_shows.score_b
 
 AniList keeps each season as an entry of its own, so an import brings Haikyu!! as six entries: `join` makes them one show, each
 entry a season of it (István picked this on 2026-12-31), and `suggestions` finds the entries that look like seasons of one show by
-their titles ("Haikyu!!", "Haikyu!! 2nd Season", ...). A film (one episode) is left out of a suggestion: it stays an entry.
+AniList's links (seasons_links.py), or else by titles that read as a later season ("Haikyu!!", "Haikyu!! 2nd Season", ...).
 """
 
 from __future__ import annotations
@@ -113,7 +113,7 @@ def _count(value: Any, name: str) -> int:
     return n
 
 
-FIELDS = ("kind", "number", "name", "episodes", "progress", "status", "rating", "started_on", "finished_on", "year", "url")
+FIELDS = ("kind", "number", "name", "episodes", "progress", "status", "rating", "rating_out_of", "started_on", "finished_on", "year", "url")
 
 
 def save(conn: sqlite3.Connection, uid: str, body: dict[str, Any], season_uid: str | None = None, *, fill_dates: bool = True) -> dict[str, Any]:
@@ -152,7 +152,10 @@ def save(conn: sqlite3.Connection, uid: str, body: dict[str, Any], season_uid: s
             except ValueError as e:
                 raise EditError("invalid", f"{name}: {e}") from None
     if body.get("rating") is not None:
-        row["score"] = media.from_scale(body["rating"], media_db.rating_scale(conn))
+        try:  # above the scale's top is refused, never cut down (audit 2026-12-31)
+            row["score"] = media.from_scale(body["rating"], media_db.rating_scale(conn), out_of=body.get("rating_out_of"), strict=True)
+        except ValueError as e:
+            raise EditError("invalid", f"rating: {e}") from None
     if body.get("status") is not None:
         status = media.normal_status(str(body["status"]))
         if body["status"] and not status:
@@ -193,22 +196,24 @@ def remove(conn: sqlite3.Connection, uid: str, season_uid: str) -> dict[str, Any
 
 
 def _status(statuses: list[str]) -> str:
-    """The show's status from its seasons': Watching while one is, and between seasons (one seen, the next still to see); Finished
-    when all are; On hold when a season is."""
+    """The show's status from its seasons' statuses, first season to last: Watching while one is; On hold while one is; else the
+    furthest season reached decides: Finished there with a later one still to see is Watching (between seasons, István
+    2026-12-31), Finished with none left is Finished, Dropped there is Dropped (audit 2026-12-31: Season 1 dropped and Season 2 only
+    planned read Watching). All planned is Planned."""
     known = [s for s in statuses if s]
     if not known:
         return ""
     if "current" in known:
         return "current"
-    if all(s == "finished" for s in known):
-        return "finished"
-    if all(s == "planned" for s in known):
-        return "planned"
-    if all(s in ("finished", "dropped") for s in known):
-        return "dropped"
     if "paused" in known:
         return "paused"
-    return "current"  # some seen, some still to see: still following the show (István 2026-12-31, not On hold)
+    reached = [i for i, s in enumerate(statuses) if s in ("finished", "dropped")]
+    if not reached:
+        return "planned"
+    last = reached[-1]
+    if statuses[last] == "dropped":
+        return "dropped"
+    return "current" if any(s == "planned" for s in statuses[last + 1:]) else "finished"
 
 
 def rollup(conn: sqlite3.Connection, uid: str) -> None:
@@ -248,14 +253,15 @@ def episode_watched(conn: sqlite3.Connection, uid: str, number: int, episode: in
     save(conn, uid, body, found["uid"])
 
 
-def show_status_picked(conn: sqlite3.Connection, uid: str, status: str) -> None:
+def show_status_picked(conn: sqlite3.Connection, uid: str, status: str, *, fill_dates: bool = True) -> None:
     """The show's status picked by hand while it holds seasons: Finished finishes every season not finished or dropped (with its
-    episodes and today); any other status stands for the show until a season changes."""
+    episodes, and today unless `fill_dates` is False: the connector invents no history); any other status stands for the show until a
+    season changes."""
     if status != "finished":
         return
     for s in rows(conn, uid, "season"):
         if s["status"] not in ("finished", "dropped"):
-            save(conn, uid, {"status": "finished"}, s["uid"])
+            save(conn, uid, {"status": "finished"}, s["uid"], fill_dates=fill_dates)
 
 
 def by_url(conn: sqlite3.Connection, url: str) -> tuple[str, str]:
@@ -269,7 +275,7 @@ def by_url(conn: sqlite3.Connection, url: str) -> tuple[str, str]:
 
 def from_tracking(item: dict[str, Any]) -> dict[str, Any]:
     """An entry's tracking (plack_import's item) as a season's: progress_total is its episodes."""
-    out = {k: item[k] for k in ("status", "progress", "started_on", "finished_on", "rating") if item.get(k) is not None}
+    out = {k: item[k] for k in ("status", "progress", "started_on", "finished_on", "rating", "rating_out_of") if item.get(k) is not None}
     if item.get("progress_total") is not None:
         out["episodes"] = item["progress_total"]
     return out
@@ -384,7 +390,7 @@ def join(conn: sqlite3.Connection, show_uid: str, others: list[str]) -> dict[str
     had = held[show_uid]
     title = show.get("title") or ""
     made: list[dict[str, Any]] = []
-    for c in _order(entries if had else [show, *entries]):
+    for c in ordered(conn, entries if had else [show, *entries]):
         made.extend(_as_seasons(c, held[c["uid"]], title, len(_seasons_only(had)) + len(_seasons_only(made)) + 1))
     now = _now()
     number = max([s["number"] for s in _seasons_only(had)] or [0])
@@ -408,48 +414,95 @@ def join(conn: sqlite3.Connection, show_uid: str, others: list[str]) -> dict[str
     return {"uid": show_uid, "joined": n, "binned": merged["binned"], "seasons": shown(conn, show_uid), "change": change}
 
 
+_MARKER = re.compile(r"^(?:(?:season|s|part|cour|series)\s*\d+(?:\s*part\s*\d+)?|\d+(?:st|nd|rd|th)?(?:\s*(?:season|part|cour|series))?"
+                     r"|(?:ii|iii|iv|v|vi|vii|viii|ix|x)|final\s+season|the\s+final\s+season)\b.*$", re.I)
+_FILM_WORDS = re.compile(r"\b(?:movie|film|gekijouban|gekijōban)\b", re.I)
+
+
 def _bounded(base: str, title: str) -> bool:
-    """`title` goes on from `base` as a later season's does: past a space, a colon or a dash, or straight into a number ("Rotten2")."""
+    """`title` starts with `base` and goes on past a space, a colon, a dash or straight into a number ("Rotten2")."""
     b, t = base.casefold(), title.casefold()
     if len(b) < 3 or len(t) <= len(b) or not t.startswith(b):
         return False
     return t[len(b)] in " :-–—" or t[len(b)].isdigit()
 
 
+def continues(base: str, title: str, film: bool = False) -> bool:
+    """`title` reads as a later season of the show `base` (or, with `film`, as one of its films) by its words alone: what follows
+    the show's title is a season mark ("2nd Season", "Season 2", "Part 2", "II", "2"), or a subtitle set off by a colon or a dash
+    ("Attack on Titan: The Final Season"), or for a film the word Movie or Film. "Lost in Space", "House of Gucci" and "Friends with
+    Benefits" only share the start of a title (audit 2026-12-31)."""
+    if not _bounded(base, title):
+        return False
+    rest = title[len(base):]
+    if rest[:1].isdigit():
+        return not film
+    if rest.lstrip()[:1] in (":", "-", "–", "—"):
+        return True
+    rest = rest.strip(" :-–—·,.")
+    if film:
+        return bool(_FILM_WORDS.search(rest))
+    return bool(_MARKER.match(rest))
+
+
 def suggestions(conn: sqlite3.Connection, entries: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-    """Shows whose seasons came in as entries of their own: one group per show, its first entry the show (the shortest title), the
-    rest the entries whose titles go on from it, of the same type, and the films whose titles do (kind film). Skipped groups stay hidden."""
-    from . import plack_care
+    """Shows whose seasons came in as entries of their own, one group per show: its first entry the show, then its later seasons and
+    its films. An anime AniList has answered about is grouped by AniList's links alone (its SEQUEL and PREQUEL seasons; a film by
+    any link to the show), in AniList's order; the rest only when their titles read as a later season or a film of a show
+    (`continues`). Skipped groups stay hidden."""
+    from . import plack_care, seasons_links
 
     if entries is None:
         entries = [dict(r) for r in conn.execute("SELECT uid, type, title, year, url, status, progress, progress_total FROM citations "
                                                  "WHERE type IN ('tv', 'anime', 'film')")]
     named = [c for c in entries if (c.get("title") or "").strip()]
-    shows = [c for c in named if (c.get("type") or "") in SHOW_TYPES and not is_film(c)]
+    by_uid = {c["uid"]: c for c in named}
+    films = {c["uid"] for c in named if is_film(c)}
+    # 1. AniList's links: the entries joined by them, each group one show, in AniList's order
+    groups: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
+    grouped: set[str] = set()
+    for members in seasons_links.groups(conn, set(by_uid), films):
+        groups.append((by_uid[members[0]], [by_uid[u] for u in members[1:]]))
+        grouped.update(members)
+    answered = seasons_links.answered(conn)
+    # 2. By title, for what AniList has not answered about
+    loose = [c for c in named if c["uid"] not in grouped and c["uid"] not in answered]
+    shows = [c for c in loose if (c.get("type") or "") in SHOW_TYPES and c["uid"] not in films]
     shows.sort(key=lambda c: (len(c["title"]), c["title"].casefold()))
     root: dict[str, str] = {}
     for i, c in enumerate(shows):
-        base = next((b for b in shows[:i] if b["type"] == c["type"] and _bounded(b["title"], c["title"])), None)
+        base = next((b for b in shows[:i] if b["type"] == c["type"] and continues(b["title"], c["title"])), None)
         if base is not None:
             root[c["uid"]] = root.get(base["uid"], base["uid"])
-    skipped = plack_care.skipped(conn)
-    by_uid = {c["uid"]: c for c in shows}
-    groups: dict[str, list[dict[str, Any]]] = {}
+    titled: dict[str, list[dict[str, Any]]] = {}
     for u, r in root.items():
-        groups.setdefault(r, []).append(by_uid[u])
-    bases = [c for c in shows if c["uid"] not in root]
-    for f in (c for c in named if is_film(c)):  # a film goes to the longest show title it goes on from
-        base = max((b for b in bases if _bounded(b["title"], f["title"])), key=lambda b: len(b["title"]), default=None)
-        if base is not None:
-            groups.setdefault(base["uid"], []).append(f)
-    out = []
-    for r, rest in groups.items():
-        if SKIP_PREFIX + r in skipped:
+        titled.setdefault(r, []).append(by_uid[u])
+    heads = {g[0]["uid"]: g for g in groups}  # a film AniList does not know (TMDB) may still be one of a linked show's
+    bases = [c for c in shows if c["uid"] not in root] + [g[0] for g in groups]
+    for f in (c for c in loose if c["uid"] in films):  # a film goes to the longest show title it reads as a film of
+        base = max((b for b in bases if continues(b["title"], f["title"], film=True)), key=lambda b: len(b["title"]), default=None)
+        if base is None:
             continue
-        show = by_uid[r]
-        out.append({"key": SKIP_PREFIX + r, "show": _brief(show), "seasons": [_brief(c) for c in _order(rest)]})
+        if base["uid"] in heads:
+            rest = heads[base["uid"]][1]
+            rest.append(f)
+            rest.sort(key=lambda c: (c["uid"] in films, 0 if c["uid"] not in films else int(str(c.get("year") or "9999")[:4] or 9999)))
+        else:
+            titled.setdefault(base["uid"], []).append(f)
+    for r, rest in titled.items():
+        groups.append((by_uid[r], [c for c in _order(rest) if c["uid"] not in films] + _order([c for c in rest if c["uid"] in films])))
+    skipped = plack_care.skipped(conn)
+    out = [{"key": SKIP_PREFIX + show["uid"], "show": _brief(show), "seasons": [_brief(c) for c in rest]}
+           for show, rest in groups if SKIP_PREFIX + show["uid"] not in skipped]
     out.sort(key=lambda g: g["show"]["title"].casefold())
     return out
+
+
+def ordered(conn: sqlite3.Connection, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Entries to join in the order they become seasons: oldest first, in AniList's story order where its links know them."""
+    from . import seasons_links
+
+    return seasons_links.story_order(conn, _order(entries))
 
 
 def _brief(c: dict[str, Any]) -> dict[str, Any]:

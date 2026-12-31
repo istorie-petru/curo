@@ -159,12 +159,19 @@ def _seasons(conn: sqlite3.Connection) -> None:
     """)
 
 
+def _anilist_links(conn: sqlite3.Connection) -> None:
+    """AniList's links between anime (seasons_links.py): which entry is a sequel, a prequel or a film of which, asked once per id, so
+    Seasons to join groups a show's seasons by them instead of by the start of their titles (audit 2026-12-31)."""
+    conn.execute("CREATE TABLE IF NOT EXISTS track_anilist_links (anilist_id INTEGER PRIMARY KEY, links_json TEXT NOT NULL DEFAULT '[]', checked_at TEXT NOT NULL)")
+
+
 # (number, what it does, apply). Numbers only grow; a database that knows a number this code does not is refused.
 MIGRATIONS: tuple[tuple[int, str, Callable[[sqlite3.Connection], None]], ...] = (
     (1, "Curotrack's tables, as they were when they left Curo's database", _tables),
     (2, "The worker's queue of jobs", _jobs),
     (3, "People with a picture of their own: authors, studios, directors and every other creator", _people),
     (4, "Seasons of a series or an anime, each tracked and rated on its own", _seasons),
+    (5, "AniList's links between anime, so a show's seasons are found by them", _anilist_links),
 )
 
 

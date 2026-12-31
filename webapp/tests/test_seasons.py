@@ -13,6 +13,15 @@ def _add(conn, **entry):
     return api_library.save_entry(conn, entry=entry, allow_duplicate=True)["uid"]
 
 
+def _links(conn, links):
+    """AniList's answer about links, as the worker keeps it (seasons_links.check)."""
+    import json
+
+    conn.executemany("INSERT OR REPLACE INTO track_anilist_links (anilist_id, links_json, checked_at) VALUES (?, ?, '2026-12-31')",
+                     [(i, json.dumps(v)) for i, v in links.items()])
+    conn.commit()
+
+
 def _show(conn, uid):
     return db.get_citation_raw(conn, uid)
 
@@ -82,21 +91,25 @@ def test_anilist_seasons_join_into_one_show_oldest_first(app_client):
         api_library.set_tracking(conn, uid=top, status="current", progress=5, progress_total=13, fill_dates=False)
         film = _add(conn, type="anime", title="Haikyu!! The Dumpster Battle", year="2024", url="https://anilist.co/anime/153658")
         api_library.set_tracking(conn, uid=film, status="finished", progress_total=1, rating=3, fill_dates=False)
-        movie = _add(conn, type="film", title="Haikyu!! Battle of Concepts", year="2017")
+        movie = _add(conn, type="film", title="Haikyu!! The Movie: Battle of Concepts", year="2017")
         other = _add(conn, type="anime", title="Haikyuu fan cut", year="2020")
+        # AniList's links (seasons_links): 2nd Season follows the first; To the Top follows Karasuno (not held) and Part 2 follows it;
+        # the Dumpster Battle is a sequel of Part 2. "To the Top" and the film share no season mark, so only the links group them.
+        _links(conn, {20464: [(20992, "SEQUEL")], 20992: [(20464, "PREQUEL"), (21698, "SEQUEL")], 106625: [(21698, "PREQUEL"), (113538, "SEQUEL")],
+                      113538: [(106625, "PREQUEL"), (153658, "SEQUEL")], 153658: [(113538, "PREQUEL")]})
 
         db.set_cover(conn, second, b"RIFF0000WEBPVP8 cover", "custom")
         groups = seasons.suggestions(conn)
         assert [g["show"]["uid"] for g in groups] == [first]
         # The films come as films (István 2026-12-31: inside the show, as specials); the other title is left out.
         assert [(s["uid"], s["kind"]) for s in groups[0]["seasons"]] == [
-            (second, "season"), (movie, "film"), (top, "season"), (top2, "season"), (film, "film")]
+            (second, "season"), (top, "season"), (top2, "season"), (movie, "film"), (film, "film")]
 
         got = seasons.join(conn, first, [top2, top, second, film, movie])
         assert got["joined"] == 5
         assert [(s["kind"], s["number"], s["label"], s["status"], s["rating"]) for s in got["seasons"]] == [
             ("season", 1, "Season 1", "finished", 4), ("season", 2, "Season 2", "finished", 5), ("season", 3, "To the Top", "current", None),
-            ("season", 4, "To the Top Part 2", "", None), ("film", 0, "Battle of Concepts", "", None), ("film", 0, "The Dumpster Battle", "finished", 3)]
+            ("season", 4, "To the Top Part 2", "", None), ("film", 0, "The Movie: Battle of Concepts", "", None), ("film", 0, "The Dumpster Battle", "finished", 3)]
         for gone in (top2, top, second, film, movie):
             assert _show(conn, gone) is None
         assert _show(conn, other)

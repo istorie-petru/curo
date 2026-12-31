@@ -267,6 +267,7 @@ class MediaSeasonGroup(Model):
 
 class MediaSeasonGroups(Model):
     groups: list[MediaSeasonGroup]
+    checking: bool = False  # AniList is being asked about links between held anime; ask again shortly
 
 
 class MediaEntry(Model):
