@@ -980,5 +980,7 @@
  "Art": "Artă",
  "Money": "Bani",
  "Movies": "Filme",
- "Secretary": "Secretariat"
+ "Secretary": "Secretariat",
+ "Draw the graph as a tree": "Desenează graful ca arbore",
+ "Each keyword keeps one line, to the broader keyword it shares most pictures with (a show above its characters). Off, every two keywords on one picture are joined.": "Fiecare cuvânt-cheie păstrează o singură linie, spre cuvântul-cheie mai larg cu care are cele mai multe imagini comune (un serial deasupra personajelor lui). Oprit, oricare două cuvinte-cheie de pe aceeași imagine sunt legate."
 }

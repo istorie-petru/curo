@@ -219,7 +219,8 @@
     "tagGraph.link_strength": 0.2,
     "tagGraph.center_strength": 0.1,
     "tagGraph.show_categories": false,
-    "tagGraph.collection": ""
+    "tagGraph.collection": "",
+    "tagGraph.tree": false
   };
   // NSFW mode lives in this tab only (sessionStorage): closing the tab turns it off, and other tabs never inherit it (István 2026-12-16).
   var NSFW_KEY = "pineart.nsfw";
@@ -708,10 +709,11 @@
         if (!all && !only && i.tags.some((t) => !shownTag(t))) continue;
         for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) weights.set(`${ids[a]} ${ids[b]}`, (weights.get(`${ids[a]} ${ids[b]}`) ?? 0) + 1);
       }
-      const edges = [...weights].map(([key, weight]) => {
+      let edges = [...weights].map(([key, weight]) => {
         const [source, target] = key.split(" ").map(Number);
         return { source, target, weight };
       });
+      if (store.settings?.["tagGraph.tree"]) edges = treeEdges(nodes, edges);
       return { nodes, edges };
     },
     async unusedTags() {
@@ -826,6 +828,20 @@
       return found.pairs.filter(([a, b]) => by.has(a) && by.has(b)).map(([a, b]) => ({ a: item(raw, by.get(a)), b: item(raw, by.get(b)), distance: 0 }));
     }
   };
+  // The graph as a tree (Settings, General, István 2026-12-31), the phone's rule (Logic.tree): a keyword keeps one line, to the
+  // keyword on more pictures than itself that it shares most pictures with; on a tie the one closest to it in number. So Anime,
+  // Haikyuu and Tōru Oikawa on one picture give Anime > Haikyuu > Tōru Oikawa, not a line from Anime to every character.
+  function treeEdges(nodes, edges) {
+    const uses = new Map(nodes.map((n) => [n.id, n.usage_count]));
+    const broader = (a, b) => uses.get(a) > uses.get(b) || uses.get(a) === uses.get(b) && a < b;
+    const best = new Map();
+    for (const e of edges) {
+      const [up, down] = broader(e.source, e.target) ? [e.source, e.target] : [e.target, e.source];
+      const had = best.get(down);
+      if (!had || e.weight > had.weight || e.weight === had.weight && uses.get(up) < uses.get(had.up)) best.set(down, { up, weight: e.weight, edge: e });
+    }
+    return [...best.values()].map((b) => b.edge);
+  }
   function usage(raw) {
     const count = /* @__PURE__ */ new Map();
     for (const i of raw.items) for (const t of i.tags) count.set(t.toLowerCase(), (count.get(t.toLowerCase()) ?? 0) + 1);
@@ -4799,7 +4815,12 @@
       );
       void countUnused();
       cleanup.append(duplicatesRow, unusedRow);
-      form.append(collectionsGroup, groupsGroup, feedGroup, cleanup);
+      // The keyword graph as a tree: each keyword joined only to its broader one (István 2026-12-31, after the rules went).
+      const graphGroup = el("div", { class: "settings-group" }, `<h4>${window.t("Graph")}</h4>`);
+      const treeHint = el("p", { class: "hint" });
+      treeHint.textContent = window.t("Each keyword keeps one line, to the broader keyword it shares most pictures with (a show above its characters). Off, every two keywords on one picture are joined.");
+      graphGroup.append(toggleRow(window.t("Draw the graph as a tree"), Boolean(settings["tagGraph.tree"]), (on) => store.saveSettings({ "tagGraph.tree": on })), treeHint);
+      form.append(collectionsGroup, groupsGroup, graphGroup, feedGroup, cleanup);
       panel.append(form);
     }
     async function buildTagsPanel(panel) {

@@ -634,5 +634,7 @@
  "Your photos": "Fotografiile tale",
  "e.g. Characters": "de ex. Personaje",
  "Clear colors": "Șterge culorile",
- "Clear keyword colors": "Șterge culorile cuvintelor-cheie"
+ "Clear keyword colors": "Șterge culorile cuvintelor-cheie",
+ "Draw the graph as a tree": "Desenează graful ca arbore",
+ "Each keyword keeps one line, to the broader keyword it shares most pictures with (a show above its characters). Off, every two keywords on one picture are joined.": "Fiecare cuvânt-cheie păstrează o singură linie, spre cuvântul-cheie mai larg cu care are cele mai multe imagini comune (un serial deasupra personajelor lui). Oprit, oricare două cuvinte-cheie de pe aceeași imagine sunt legate."
 }

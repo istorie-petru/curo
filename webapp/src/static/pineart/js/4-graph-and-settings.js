@@ -706,7 +706,12 @@
       );
       void countUnused();
       cleanup.append(duplicatesRow, unusedRow);
-      form.append(collectionsGroup, groupsGroup, feedGroup, cleanup);
+      // The keyword graph as a tree: each keyword joined only to its broader one (István 2026-12-31, after the rules went).
+      const graphGroup = el("div", { class: "settings-group" }, `<h4>${window.t("Graph")}</h4>`);
+      const treeHint = el("p", { class: "hint" });
+      treeHint.textContent = window.t("Each keyword keeps one line, to the broader keyword it shares most pictures with (a show above its characters). Off, every two keywords on one picture are joined.");
+      graphGroup.append(toggleRow(window.t("Draw the graph as a tree"), Boolean(settings["tagGraph.tree"]), (on) => store.saveSettings({ "tagGraph.tree": on })), treeHint);
+      form.append(collectionsGroup, groupsGroup, graphGroup, feedGroup, cleanup);
       panel.append(form);
     }
     async function buildTagsPanel(panel) {
