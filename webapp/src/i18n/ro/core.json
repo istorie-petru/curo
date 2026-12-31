@@ -1135,5 +1135,11 @@
  "Pinned to the sidebar": "Fixat în bara laterală",
  "Show all %(num)s": "Arată toate %(num)s",
  "Unpin from the sidebar": "Scoate din bara laterală",
- "Unpinned": "Nu mai e fixat"
+ "Unpinned": "Nu mai e fixat",
+ "Following": "Urmărite",
+ "Go on listening": "Continuă ascultarea",
+ "No podcasts match.": "Niciun podcast nu se potrivește.",
+ "Nothing new. You are up to date.": "Nimic nou. Ești la zi.",
+ "You follow no podcasts yet. Follow one with the + above.": "Nu urmărești încă niciun podcast. Urmărește unul cu + de sus.",
+ "You follow nothing yet. Follow a feed or a podcast with the + above.": "Nu urmărești încă nimic. Urmărește un flux sau un podcast cu + de sus."
 }

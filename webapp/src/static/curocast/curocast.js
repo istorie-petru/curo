@@ -21,7 +21,7 @@
   // Curo's one empty state (<cd-empty>, as on Tasks and Notes): a quiet line in a list, an icon and a title in the reading pane.
   const emptyLine = (text) => cd("empty", { title: text, size: "compact" });
   const emptyPane = (glyph, text) => cd("empty", { title: text, icon: glyph });
-  let place = { name: "unread" }, items = [], next = "", query = "", openUid = "", turn = 0;
+  let place = { name: "home" }, items = [], next = "", query = "", openUid = "", turn = 0, openSoon = "";
 
   // ---- small helpers ----
   const host = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return url || ""; } };
@@ -64,20 +64,20 @@
     const raw = decodeURIComponent(location.hash.split("?")[0].replace(/^#\/?/, ""));  // ?q= is the search (cd.searchKeep)
     const [first, ...rest] = raw.split("/");
     const old = { starred: "saved" };
-    const name = old[first] || first || "unread";
+    const name = old[first] || first || "home";
     if (name === "kw") return { name: "kw", keyword: rest.join("/") };
     if (name === "feed") return { name: "feed", uid: rest.join("/") };
     if (name === "col") return { name: "col", uid: (rest[rest.length - 1] === "edit" ? rest.slice(0, -1) : rest).join("/") };
     if (name === "podcast") return { name: "podcast", uid: rest.join("/") };
     if (name === "track") return { name: "track", uid: rest.join("/") };  // from Curotrack: the show its entry lists
-    return ["unread", "all", "saved", "links", "feeds", "settings", "podcasts", "collections"].includes(name) ? { name } : { name: "unread" };
+    return ["home", "unread", "all", "saved", "links", "feeds", "settings", "podcasts", "collections"].includes(name) ? { name } : { name: "home" };
   }
   const isList = () => ["unread", "all", "saved", "kw", "feed", "col"].includes(place.name);
 
   function markNav() {
     const here = place.name === "kw" ? "kw/" + place.keyword : ["feed", "podcast", "col"].includes(place.name) ? place.name + "/" + place.uid : place.name;
     document.querySelectorAll("[data-nav]").forEach((a) => {
-      const on = a.dataset.nav === here || (a.dataset.nav === "unread" && here === "all") || (a.dataset.nav === "podcasts" && place.name === "podcast" && !!a.closest(".cst-tabbar"));
+      const on = a.dataset.nav === here || (a.dataset.nav === "home" && ["unread", "all", "podcasts"].includes(here));
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
   }
@@ -89,7 +89,7 @@
   }
   function paintSide() {
     const count = (name, n) => { const el = document.querySelector('[data-count="' + name + '"]'); if (el) el.textContent = n ? String(n) : ""; };
-    count("unread", side.unread); count("saved", side.saved); count("links", side.links); count("feeds", side.feeds.length + side.shows.length); count("podcasts", side.podcasts);
+    count("home", side.unread + side.podcasts); count("saved", side.saved); count("links", side.links); count("feeds", side.feeds.length + side.shows.length); count("podcasts", side.podcasts);
     // The collections took the keyword folders' place (István 2026-12-26): the feeds stand one by one, the collections above.
     // Each with its own icon (István 2026-12-31), then All collections, the page that lists and edits them.
     if (sideCollections) sideCollections.replaceChildren(...(side.collections || []).map((c) => h("a", { href: "#/col/" + encodeURIComponent(c.uid), "data-nav": "col/" + c.uid, "data-collection": c.uid, title: c.name },
@@ -150,6 +150,7 @@
       items = append ? items.concat(got.items) : got.items;
       next = got.next;
       paintList();
+      if (openSoon) { const a = items.find((x) => x.uid === openSoon); openSoon = ""; if (a) openArticle(a); }
     } catch (e) { if (mark === turn) fail(e); }
   }
 
@@ -171,7 +172,7 @@
     return h("div", { class: "cst-list-head" }, h("h1", {}, listTitle(), n ? h("small", {}, String(n)) : null), ...tools);
   }
   function show(all) {
-    if (place.name === "unread" || place.name === "all") { location.hash = all ? "#/all" : "#/"; return; }
+    if (place.name === "unread" || place.name === "all") { location.hash = all ? "#/all" : "#/unread"; return; }
     try { localStorage.setItem(SHOW, all ? "1" : ""); } catch (e) { /* storage blocked */ }
     loadItems();
   }
@@ -311,14 +312,76 @@
     if (!(await cd.confirm(t("Stop following %(name)s? Its saved articles stay.", { name: f.title || host(f.url) }), { confirmLabel: t("Stop following"), danger: true }))) return;
     try { await call("DELETE", "/curocast/data/feeds/" + encodeURIComponent(f.uid)); cd.toast(t("No longer followed"), { level: "quiet" }); await loadSide(); if (place.name === "feed") location.hash = "#/feeds"; else render(); } catch (e) { fail(e); }
   }
+  // ---- Home (István 2026-12-31): what is new, articles and episodes together, in the shape of Tracker's, Library's and Music's
+  // homes: the episode in hand first, then shelves (new episodes, the collections, unread articles), each with See all. ----
+  let homeData = null;
+  async function homePage() {
+    view.className = "cst-main is-wide cst-home-main";
+    if (homeData) paintHome(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…")));
+    const mark = ++turn;
+    try {
+      const [arts, eps, pods] = await Promise.all([call("GET", "/curocast/data/items?" + new URLSearchParams({ state: "unread" })),
+        call("GET", "/curocast/data/episodes?" + new URLSearchParams({ state: "new" })), call("GET", "/curocast/data/podcasts")]);
+      if (mark !== turn || place.name !== "home") return;
+      homeData = { arts: arts.items, eps: eps.items, resume: pods.resume };
+      episodesHere = eps.items;
+      resume = pods.resume;
+      paintHome();
+    } catch (e) { if (mark === turn) fail(e); }
+  }
+  const sec = (title, n, href) => h("div", { class: "cst-sec" }, h("h2", {}, title, n ? h("small", {}, String(n)) : null), href ? h("a", { class: "cst-sec-all", href }, t("See all")) : null);
+  function episodeCard(e) {
+    const btn = h("button", { type: "button", class: "cst-card-play", "aria-label": t("Play"), title: t("Play"), "data-ep-play": e.uid, disabled: !e.has_audio,
+      onclick: (ev) => { ev.stopPropagation(); if (playingNow(e)) audio.pause(); else play(e); } }, icon(playingNow(e) ? "pause" : "play"));
+    const card = h("div", { class: "cst-card", role: "button", tabindex: "0", "data-episode": e.uid },
+      h("span", { class: "cst-card-art" }, coverOf(e.show, e.show_title, "is-card"), btn),
+      h("span", { class: "cst-card-title" }, e.title || t("Untitled episode")),
+      h("span", { class: "cst-card-sub" }, [e.show_title, ago(e.published)].filter(Boolean).join(" · ")));
+    const go = () => { location.hash = "#/podcast/" + encodeURIComponent(e.show); };
+    card.addEventListener("click", go);
+    card.addEventListener("keydown", (ev) => { if (ev.key === "Enter") go(); });
+    return card;
+  }
+  function articleLine(a) {
+    const row = h("li", { class: "cst-row", tabindex: "0", "data-uid": a.uid },
+      h("div", { class: "cst-row-src" }, tile(a.source, a.source_title), h("span", {}, a.source_title || host(a.link))),
+      h("div", { class: "cst-row-time" }, ago(a.published)),
+      h("div", { class: "cst-row-title" }, a.title || host(a.link)),
+      a.summary ? h("div", { class: "cst-row-text" }, a.summary) : null);
+    const go = () => { openSoon = a.uid; location.hash = "#/unread"; };
+    row.addEventListener("click", go);
+    row.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+    return row;
+  }
+  function paintHome() {
+    const { arts, eps, resume: inHand } = homeData;
+    const out = [];
+    if (inHand && !inHand.played) {
+      out.push(h("section", { class: "cst-hero" }, h("button", { type: "button", class: "cst-hero-art", "aria-label": inHand.show_title, onclick: () => { location.hash = "#/podcast/" + encodeURIComponent(inHand.show); } }, coverOf(inHand.show, inHand.show_title, "is-hero")),
+        h("div", { class: "cst-hero-text" }, h("span", { class: "cst-hero-label" }, t("Go on listening")), h("h2", {}, inHand.title), h("span", { class: "cst-line-sub" }, [inHand.show_title, episodeState(inHand)].filter(Boolean).join(" · ")),
+          h("div", { class: "cst-hero-actions" }, playButton(inHand)))));
+    }
+    const newEps = eps.filter((e) => !inHand || e.uid !== inHand.uid);
+    if (newEps.length) out.push(h("section", { class: "cst-shelf" }, sec(t("New episodes"), side.podcasts, "#/podcasts"), h("div", { class: "cst-cards" }, newEps.slice(0, 16).map(episodeCard))));
+    const cols = (side.collections || []).filter((c) => c.new);
+    if (cols.length) out.push(h("section", { class: "cst-shelf" }, sec(t("Collections"), 0, "#/collections"),
+      h("div", { class: "cst-chips" }, cols.map((c) => h("a", { class: "cst-chip", href: "#/col/" + encodeURIComponent(c.uid) }, icon(collectionIcon(c)), h("span", {}, c.name), h("small", {}, String(c.new)))))));
+    if (arts.length) out.push(h("section", { class: "cst-shelf" }, sec(t("Unread"), side.unread, "#/unread"), h("ul", { class: "cst-rows cst-home-rows" }, arts.slice(0, 12).map(articleLine))));
+    if (!out.length) out.push(emptyPane("inbox", t("Nothing new. You are up to date.")));
+    view.className = "cst-main is-wide cst-home-main";
+    view.replaceChildren(...out);
+  }
+
   function feedsPage() {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    const feeds = side.feeds.filter((f) => words.every((w) => [f.title, f.url, f.keyword].join(" ").toLowerCase().includes(w)));
-    const head = h("div", { class: "cst-head" }, h("h1", {}, t("All feeds")));
+    const feeds = followKind === "podcasts" ? [] : side.feeds.filter((f) => words.every((w) => [f.title, f.url, f.keyword].join(" ").toLowerCase().includes(w)));
+    const head = h("div", { class: "cst-head" }, h("h1", {}, t("Following")));
     const out = [head];
-    const shows = side.shows.filter((x) => words.every((w) => [x.title, x.keyword].join(" ").toLowerCase().includes(w)));
-    if (!feeds.length) out.push(emptyLine(query ? t("No feeds match.") : t("You follow no feeds yet. Follow one with the + above.")));
-    {
+    const shows = followKind === "feeds" ? [] : side.shows.filter((x) => words.every((w) => [x.title, x.keyword].join(" ").toLowerCase().includes(w)));
+    if (followKind !== "podcasts" && (feeds.length || followKind === "feeds")) out.push(h("div", { class: "cst-group" }, t("Feeds")));
+    if (!feeds.length && followKind === "feeds") out.push(emptyLine(query ? t("No feeds match.") : t("You follow no feeds yet. Follow one with the + above.")));
+    if (!feeds.length && !shows.length && followKind === "all") out.push(emptyLine(query ? t("Nothing matches.") : t("You follow nothing yet. Follow a feed or a podcast with the + above.")));
+    if (feeds.length) {
       feeds.sort((a, b) => (a.title || host(a.url)).localeCompare(b.title || host(b.url)));
       out.push(h("ul", { class: "cst-lines" }, feeds.map((f) => {
         const more = iconBtn("ellipsis", t("More"), (e) => { e.stopPropagation(); feedMenu(f, more); });
@@ -331,6 +394,7 @@
       })));
     }
     // The podcasts followed, so a show with nothing new is still one click away.
+    if (!shows.length && followKind === "podcasts") out.push(emptyLine(query ? t("No podcasts match.") : t("You follow no podcasts yet. Follow one with the + above.")));
     if (shows.length) {
       out.push(h("div", { class: "cst-group" }, t("Podcasts")), h("ul", { class: "cst-lines" }, shows.slice().sort((a, b) => a.title.localeCompare(b.title)).map((x) => {
         const more = iconBtn("ellipsis", t("More"), (e) => { e.stopPropagation(); cd.menu(more, showItems(x), { label: x.title }); });
@@ -812,6 +876,7 @@
   function paintPlayButton(b, e) {
     const on = playingNow(e);
     const words = on ? t("Pause") : e.played ? t("Play again") : e.position ? t("Go on") : t("Play");
+    if (b.classList.contains("cst-card-play")) { b.classList.toggle("is-on", on); b.replaceChildren(icon(on ? "pause" : "play")); b.title = words; b.setAttribute("aria-label", words); return; }
     b.replaceChildren(icon(on ? "pause" : "play"), " ", words);
   }
   function episodePane(e) {
@@ -903,7 +968,7 @@
   }
   function repaintEpisodes() { if (isEpisodes()) paintEpisodes(); else if (place.name === "col") paintList(); }
   // The episodes the page lists now: a podcast place's, or those in a collection's stream.
-  const listedEpisodes = () => (isEpisodes() ? episodesHere : place.name === "col" ? items.filter((x) => x.kind === "episode") : []);
+  const listedEpisodes = () => (isEpisodes() || place.name === "home" ? episodesHere : place.name === "col" ? items.filter((x) => x.kind === "episode") : []);
 
   // The player at the foot: one <audio>, the episode's picture and names, back 15 s, play, ahead 30 s, where it is, the speed.
   const audio = new Audio();
@@ -1041,7 +1106,10 @@
   const EPWORDS = () => ({ new: t("New episodes"), progress: t("In progress"), saved: t("Saved episodes"), all: t("All episodes") });
   const pickEpisodes = (k) => { epState = k; try { localStorage.setItem(EPSTATE, k); } catch (e) { /* storage blocked */ } openUid = ""; loadEpisodes(); };
   // The one choice of the place: unread or all articles, or which episodes; Saved and a show have none.
+  // Following holds every kind followed; the header's Filters keeps one (feeds, podcasts, and any kind to come).
+  let followKind = "all";
   function filterNow() {
+    if (place.name === "feeds") return { label: t("Show"), value: followKind, options: [["all", t("Everything")], ["feeds", t("Feeds")], ["podcasts", t("Podcasts")]], pick: (v) => { followKind = v; feedsPage(); }, plain: "all" };
     if (isList() && place.name !== "saved") return { label: t("Show"), value: stateNow(), options: [["unread", t("Unread articles")], ["all", t("All articles")]], pick: (v) => show(v === "all"), plain: "unread" };
     if (place.name === "podcasts") return { label: t("Show"), value: epState, options: EPSTATES.map((k) => [k, EPWORDS()[k]]), pick: pickEpisodes, plain: "new" };
     return null;
@@ -1098,6 +1166,7 @@
     paintFilters();
     document.body.classList.toggle("cst-on-list", isList() || isEpisodes());
     if (isList()) { if (items.length) paintList(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…"))); return loadItems(); }
+    if (place.name === "home") return homePage();
     if (place.name === "feeds") return feedsPage();
     if (place.name === "collections") return collectionsPage();
     if (place.name === "links") return linksPage();
@@ -1117,7 +1186,7 @@
   // The header's search looks in what the page shows: articles, links, feeds or episodes.
   if (field) {
     let timer = 0;
-    field.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { query = field.value.trim(); if (place.name === "settings") location.hash = "#/all"; else { cd.searchKeep.write(query); render(); } }, 250); });
+    field.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { query = field.value.trim(); if (place.name === "settings" || place.name === "home") location.hash = "#/all"; else { cd.searchKeep.write(query); render(); } }, 250); });
     field.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); query = field.value.trim(); cd.searchKeep.write(query); render(); } });
   }
   // Among the podcasts the header's + follows a podcast (István 2026-12-26: on a phone it is the only way, no buttons under the header).
@@ -1210,7 +1279,7 @@
   place = readPlace();
   query = cd.searchKeep.read();  // a reload or Back from another page keeps the search
   if (field) field.value = query;
-  if (location.hash && !location.hash.startsWith("#/")) history.replaceState(null, "", "#/" + (place.name === "unread" ? "" : place.name));
+  if (location.hash && !location.hash.startsWith("#/")) history.replaceState(null, "", "#/" + (place.name === "home" ? "" : place.name));
   view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…")));
   loadSide().then(() => { render(); if (cd.searchKeep.traverse()) cd.searchKeep.restore(); });
   restorePlayer();
