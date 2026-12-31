@@ -91,6 +91,16 @@ class MediaScreen(Model):
     next: MediaNextVideo | None
 
 
+class MediaSeasonNow(Model):
+    """The season a show tracked by season is on (watching, else the first not finished, else its last), and how many it has."""
+
+    count: int
+    number: int
+    label: str
+    progress: int
+    episodes: int
+
+
 class MediaLibraryEntry(Model):
     """`score` is 0 to 100 whatever the scale. `screen` is null without videos on the server. `read_fraction` is 0 to 1."""
 
@@ -118,6 +128,7 @@ class MediaLibraryEntry(Model):
     read_at: str | None
     readable: bool
     screen: MediaScreen | None
+    season_now: MediaSeasonNow | None = None
 
 
 class MediaWords(Model):
@@ -226,8 +237,11 @@ class MediaSeasons(Model):
 
 
 class MediaJoined(MediaSeasons):
+    """`change` undoes the join (Library care's Undo): the entries come back with their tracking, the show as it was."""
+
     joined: int
     binned: int
+    change: str = ""
 
 
 class MediaSeasonEntry(Model):

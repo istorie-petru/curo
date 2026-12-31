@@ -2214,6 +2214,7 @@ data class MediaJoinBody(
     val uids: List<String>? = null,
 )
 
+/** `change` undoes the join (Library care's Undo): the entries come back with their tracking, the show as it was. */
 @Serializable
 data class MediaJoined(
     val uid: String = "",
@@ -2224,6 +2225,7 @@ data class MediaJoined(
     val rating: MediaRating = MediaRating(),
     val joined: Long = 0,
     val binned: Long = 0,
+    val change: String = "",
 )
 
 @Serializable
@@ -2277,6 +2279,7 @@ data class MediaLibraryEntry(
     val read_at: String? = null,
     val readable: Boolean = false,
     val screen: MediaScreen? = null,
+    val season_now: MediaSeasonNow? = null,
 )
 
 /** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view. */
@@ -2519,6 +2522,16 @@ data class MediaSeasonGroup(
 @Serializable
 data class MediaSeasonGroups(
     val groups: List<MediaSeasonGroup> = emptyList(),
+)
+
+/** The season a show tracked by season is on (watching, else the first not finished, else its last), and how many it has. */
+@Serializable
+data class MediaSeasonNow(
+    val count: Long = 0,
+    val number: Long = 0,
+    val label: String = "",
+    val progress: Long = 0,
+    val episodes: Long = 0,
 )
 
 /** A show's seasons after a change, with the show's own line as they made it. */

@@ -18,7 +18,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from ... import clock, db
+from ... import api_history, clock, db
 from ...api_write import EditError
 from . import media, media_db
 
@@ -51,6 +51,22 @@ def shown(conn: sqlite3.Connection, uid: str) -> list[dict[str, Any]]:
     return [{"uid": s["uid"], "number": s["number"], "name": s["name"], "label": label(s), "episodes": s["episodes"], "progress": s["progress"],
              "status": s["status"], "rating": media.to_scale(s["score"], scale), "started_on": s["started_on"], "finished_on": s["finished_on"],
              "year": s["year"], "url": s["url"]} for s in rows(conn, uid)]
+
+
+def _on(seasons: list[dict[str, Any]]) -> dict[str, Any]:
+    return next((s for s in seasons if s["status"] == "current"), None) or next((s for s in seasons if s["status"] not in ("finished", "dropped")), None) or seasons[-1]
+
+
+def now_all(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
+    """For the library's cards: per show tracked by season, the season it is on and how many it has."""
+    held: dict[str, list[dict[str, Any]]] = {}
+    for r in conn.execute("SELECT * FROM track_seasons ORDER BY citation_uid, number, created_at"):
+        held.setdefault(r["citation_uid"], []).append(dict(r))
+    out = {}
+    for uid, seasons in held.items():
+        on = _on(seasons)
+        out[uid] = {"count": len(seasons), "number": on["number"], "label": label(on), "progress": on["progress"], "episodes": on["episodes"]}
+    return out
 
 
 def by_hand(conn: sqlite3.Connection, uid: str) -> bool:
@@ -153,7 +169,8 @@ def remove(conn: sqlite3.Connection, uid: str, season_uid: str) -> dict[str, Any
 
 
 def _status(statuses: list[str]) -> str:
-    """The show's status from its seasons': Watching while one is; Finished when all are; else the furthest along that still waits."""
+    """The show's status from its seasons': Watching while one is, and between seasons (one seen, the next still to see); Finished
+    when all are; On hold when a season is."""
     known = [s for s in statuses if s]
     if not known:
         return ""
@@ -165,7 +182,9 @@ def _status(statuses: list[str]) -> str:
         return "planned"
     if all(s in ("finished", "dropped") for s in known):
         return "dropped"
-    return "paused"  # some seen, some still to see: on hold until the next season is started
+    if "paused" in known:
+        return "paused"
+    return "current"  # some seen, some still to see: still following the show (István 2026-12-31, not On hold)
 
 
 def rollup(conn: sqlite3.Connection, uid: str) -> None:
@@ -177,7 +196,7 @@ def rollup(conn: sqlite3.Connection, uid: str) -> None:
     status = _status([s["status"] for s in seasons])
     started = sorted(d for d in (s["started_on"] for s in seasons) if d)
     finished = sorted(d for d in (s["finished_on"] for s in seasons) if d)
-    on = next((s for s in seasons if s["status"] == "current"), None) or next((s for s in seasons if s["status"] not in ("finished", "dropped")), None) or seasons[-1]
+    on = _on(seasons)
     fields: dict[str, Any] = {"status": status, "progress": sum(s["progress"] for s in seasons),
                               "progress_total": sum(s["episodes"] for s in seasons) if all(s["episodes"] for s in seasons) else 0,
                               "season": on["number"], "started_on": started[0] if started else "",
@@ -293,7 +312,8 @@ def _as_seasons(entry: dict[str, Any], own: list[dict[str, Any]], show_title: st
 def join(conn: sqlite3.Connection, show_uid: str, others: list[str]) -> dict[str, Any]:
     """Makes the entries `others` seasons of the show `show_uid`, oldest first, the show itself among them when it holds no seasons
     yet. Each brings its status, episodes, rating and dates; then the others go as merged doubles do (Library care): their
-    collections, notes citing them and any cover or detail the show lacks come along, and the entries are deleted."""
+    collections, notes citing them and any cover or detail the show lacks come along, and the entries are deleted. One Undo (Library
+    care) puts the entries back with their tracking, details and covers, and the show as it was; collections and notes stay on the show."""
     from . import plack_care
 
     show = _show(conn, show_uid)
@@ -308,6 +328,18 @@ def join(conn: sqlite3.Connection, show_uid: str, others: list[str]) -> dict[str
         if (c.get("type") or "") not in SHOW_TYPES:
             raise EditError("invalid", f"{c.get('title') or u} is not a series or an anime")
         entries.append(c)
+    keys = [show_uid, *others]
+    api_history.ensure_schema(conn)
+    before = plack_care._many(conn, keys)
+    # The joined entries' cover files stay for an Undo: the show takes the first one when it has none, and the rows forget theirs
+    # before the merge deletes the entries (which would delete the files).
+    if not (show.get("cover_custom") or show.get("cover_fetched")):
+        for c in entries:
+            path = media_db.cover_path(conn, c["uid"])
+            if path is not None:
+                db.set_cover(conn, show_uid, path.read_bytes(), "custom" if c.get("cover_custom") else "fetched")
+                break
+    conn.execute("UPDATE citations SET cover_fetched = '', cover_custom = '' WHERE uid IN (%s)" % ",".join("?" * len(others)), others)
     held = {c["uid"]: rows(conn, c["uid"]) for c in [show, *entries]}
     had = held[show_uid]
     title = show.get("title") or ""
@@ -328,7 +360,10 @@ def join(conn: sqlite3.Connection, show_uid: str, others: list[str]) -> dict[str
     conn.commit()
     merged = plack_care.merge_doubles(conn, show_uid, others)
     rollup(conn, show_uid)
-    return {"uid": show_uid, "joined": len(others), "binned": merged["binned"], "seasons": shown(conn, show_uid)}
+    n = len(others)
+    change = api_history.record(conn, tool=plack_care.TOOL, summary=f"Joined {n} {'entry' if n == 1 else 'entries'} into {title} as seasons",
+                                kind="library_many", key=keys, before=before, after=plack_care._many(conn, keys), source="plack")
+    return {"uid": show_uid, "joined": n, "binned": merged["binned"], "seasons": shown(conn, show_uid), "change": change}
 
 
 def _bounded(base: str, title: str) -> bool:

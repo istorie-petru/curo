@@ -766,12 +766,12 @@
     if (got.rating) item.score = got.rating.overall == null ? null : (got.rating.overall * 100) / lib.scale.top;
     refresh(item.uid);
   }
+  // After a join the library is asked again, so the joined entries leave every list and count; the toast's Undo brings them back.
   function seasonsJoined(uid, gone, got) {
-    gone.forEach((u) => { byUid.delete(u); allByUid.delete(u); });
-    if (lib.items) lib.items = lib.items.filter((i) => !gone.includes(i.uid));
     const item = byUid.get(uid);
     if (item && got) seasonsAnswered(item, got);
-    cd.toast(tn("%(num)s entry joined as a season", "%(num)s entries joined as seasons", got ? got.joined : gone.length), { level: "quiet" });
+    undoToast(tn("%(num)s entry joined as a season", "%(num)s entries joined as seasons", got ? got.joined : gone.length), got && got.change);
+    load().then(() => render());
   }
   function seasonLine(item, s) {
     const eps = s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : s.progress ? tn("%(num)s episode", "%(num)s episodes", s.progress) : "";

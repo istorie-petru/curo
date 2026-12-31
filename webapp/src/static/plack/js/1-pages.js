@@ -200,6 +200,8 @@
   function sub(item) {
     const p = progress(item);
     if (p) return p.text;
+    const s = item.season_now;  // a show tracked by season: the season it is on (2026-12-31)
+    if (s) return [s.label, s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : ""].filter(Boolean).join(" · ");
     return [kindName(item.type), item.year].filter(Boolean).join(" · ");
   }
   function card(item, opts) {

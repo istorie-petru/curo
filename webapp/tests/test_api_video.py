@@ -94,4 +94,4 @@ def test_an_episode_of_a_show_tracked_by_season_moves_its_season_on(shelf):
     with db.connect(client.app.state.settings.db_path, reuse_schema=True) as conn:
         assert [(s["progress"], s["status"]) for s in seasons.shown(conn, show)] == [(2, "finished"), (0, "planned")]
     entry = _entry(client, show)
-    assert (entry["status"], entry["progress"], entry["progress_total"], entry["season"]) == ("paused", 2, 12, 2)
+    assert (entry["status"], entry["progress"], entry["progress_total"], entry["season"]) == ("current", 2, 12, 2)

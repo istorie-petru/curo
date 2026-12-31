@@ -11193,10 +11193,16 @@
     "type": "object"
    },
    "MediaJoined": {
+    "description": "`change` undoes the join (Library care's Undo): the entries come back with their tracking, the show as it was.",
     "properties": {
      "binned": {
       "title": "Binned",
       "type": "integer"
+     },
+     "change": {
+      "default": "",
+      "title": "Change",
+      "type": "string"
      },
      "joined": {
       "title": "Joined",
@@ -11459,6 +11465,16 @@
       "anyOf": [
        {
         "$ref": "#/components/schemas/MediaScreen"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "season_now": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MediaSeasonNow"
        },
        {
         "type": "null"
@@ -12982,6 +12998,40 @@
      "groups"
     ],
     "title": "MediaSeasonGroups",
+    "type": "object"
+   },
+   "MediaSeasonNow": {
+    "description": "The season a show tracked by season is on (watching, else the first not finished, else its last), and how many it has.",
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "episodes": {
+      "title": "Episodes",
+      "type": "integer"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "progress": {
+      "title": "Progress",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "count",
+     "number",
+     "label",
+     "progress",
+     "episodes"
+    ],
+    "title": "MediaSeasonNow",
     "type": "object"
    },
    "MediaSeasons": {

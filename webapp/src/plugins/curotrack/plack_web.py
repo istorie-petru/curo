@@ -38,11 +38,13 @@ def library(conn: sqlite3.Connection) -> dict[str, Any]:
     # What the reader opens (paged_source): its own formats, and what Calibre converts when the server has it.
     readable = set(book_reader.PAGED_FORMATS) | (set(book_convert.CONVERTIBLE) if book_convert.tools_available() else set())
     by_entry: dict[str, list[dict[str, Any]]] = {}
+    season_now = seasons.now_all(conn)
     for v in _videos(conn):
         if v["entry"]:
             by_entry.setdefault(v["entry"], []).append(v)
     for item in items:
         item["readable"] = any(f["format"].lower() in readable for f in item["files"])
+        item["season_now"] = season_now.get(item["uid"])
         found = by_entry.get(item["uid"], [])
         if found:
             nxt = next((v for v in found if not v["watched"]), None)
@@ -129,7 +131,7 @@ def remove_season(conn: sqlite3.Connection, uid: str, season: str) -> dict[str, 
 
 def join_seasons(conn: sqlite3.Connection, uid: str, others: list[str]) -> dict[str, Any]:
     got = seasons.join(conn, uid, others)
-    return _seasons_answer(conn, uid, {"joined": got["joined"], "binned": got["binned"]})
+    return _seasons_answer(conn, uid, {"joined": got["joined"], "binned": got["binned"], "change": got["change"]})
 
 
 def year(conn: sqlite3.Connection) -> dict[str, Any]:

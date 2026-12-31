@@ -1946,7 +1946,7 @@
  * @typedef {object} MediaJoinBody
  * @property {(Array<string>|null)} [uids] the entries that become seasons of this show
  */
-/**
+/** `change` undoes the join (Library care's Undo): the entries come back with their tracking, the show as it was.
  * @typedef {object} MediaJoined
  * @property {string} uid
  * @property {Array<MediaSeason>} seasons
@@ -1956,6 +1956,7 @@
  * @property {MediaRating} rating
  * @property {number} joined
  * @property {number} binned
+ * @property {string} [change]
  */
 /**
  * @typedef {object} MediaLacking
@@ -2005,6 +2006,7 @@
  * @property {(string|null)} read_at
  * @property {boolean} readable
  * @property {(MediaScreen|null)} screen
+ * @property {(MediaSeasonNow|null)} [season_now]
  */
 /** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view.
  * @typedef {object} MediaListPrefs
@@ -2209,6 +2211,14 @@
 /**
  * @typedef {object} MediaSeasonGroups
  * @property {Array<MediaSeasonGroup>} groups
+ */
+/** The season a show tracked by season is on (watching, else the first not finished, else its last), and how many it has.
+ * @typedef {object} MediaSeasonNow
+ * @property {number} count
+ * @property {number} number
+ * @property {string} label
+ * @property {number} progress
+ * @property {number} episodes
  */
 /** A show's seasons after a change, with the show's own line as they made it.
  * @typedef {object} MediaSeasons

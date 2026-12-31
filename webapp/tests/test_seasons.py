@@ -4,7 +4,7 @@ them, AniList's season entries joined into one show, the API, the connector and 
 from __future__ import annotations
 
 from src import api_library, db
-from src.plugins.curotrack import plack_import, seasons
+from src.plugins.curotrack import media_db, plack_care, plack_import, seasons
 from tests.test_api_access import _bearer, _conn, _personal_token, app_client  # noqa: F401
 from tests.test_mcp_secretary_and_more import _call
 
@@ -32,8 +32,10 @@ def test_the_shows_line_follows_its_seasons(app_client):
         seasons.save(conn, uid, {"status": "finished", "finished_on": "2025-01-02"}, got[1]["uid"])
         show = _show(conn, uid)
         assert (show["status"], show["progress"], show["finished_on"]) == ("finished", 24, "2025-01-02")
-        # A season seen and one still to see: on hold, not watching.
+        # A season seen and one still to see: still watching the show (István 2026-12-31); a season on hold puts it on hold.
         seasons.save(conn, uid, {"status": "planned", "progress": 0}, got[1]["uid"])
+        assert _show(conn, uid)["status"] == "current"
+        seasons.save(conn, uid, {"status": "paused"}, got[1]["uid"])
         assert _show(conn, uid)["status"] == "paused"
         assert seasons.remove(conn, uid, one)["seasons"][0]["number"] == 2
 
@@ -82,6 +84,7 @@ def test_anilist_seasons_join_into_one_show_oldest_first(app_client):
         api_library.set_tracking(conn, uid=film, progress_total=1, fill_dates=False)
         other = _add(conn, type="anime", title="Haikyuu fan cut", year="2020")
 
+        db.set_cover(conn, second, b"RIFF0000WEBPVP8 cover", "custom")
         groups = seasons.suggestions(conn)
         assert [g["show"]["uid"] for g in groups] == [first]
         assert [s["uid"] for s in groups[0]["seasons"]] == [second, top, top2]  # the film and the other title are left out
@@ -96,6 +99,17 @@ def test_anilist_seasons_join_into_one_show_oldest_first(app_client):
         show = _show(conn, first)
         assert (show["status"], show["progress"], show["season"], show["score"]) == ("current", 55, 3, 90)
         assert seasons.suggestions(conn) == []
+        assert seasons.now_all(conn)[first] == {"count": 4, "number": 3, "label": "To the Top", "progress": 5, "episodes": 13}
+
+        # One Undo puts the entries back with their tracking, and the show as it was.
+        plack_care.undo(conn, got["change"])
+        assert seasons.rows(conn, first) == []
+        back = _show(conn, second)
+        assert (back["title"], back["status"], back["progress_total"], back["score"]) == ("Haikyu!! 2nd Season", "finished", 25, 100)
+        assert _show(conn, top)["progress"] == 5 and _show(conn, top2) is not None
+        assert media_db.cover_path(conn, second) is not None  # its cover file was kept for the Undo
+        assert (_show(conn, first)["status"], _show(conn, first)["score"]) == ("finished", 80)
+        assert [g["show"]["uid"] for g in seasons.suggestions(conn)] == [first]
 
 
 def test_an_import_of_a_joined_season_tracks_that_season(app_client):
