@@ -868,7 +868,7 @@
   // How far an entry got, counted by hand: done and of how many, changed in place (the kit's view window).
   function countWindow(item, done) {
     const words = { pages: [t("Pages read"), t("Pages")], chapters: [t("Chapters read"), t("Chapters")], episodes: [t("Episodes watched"), t("Episodes")],
-      hours: [t("Hours played"), t("Hours")], volumes: [t("Volumes read"), t("Volumes")] }[item.unit] || [t("Done"), t("Of")];
+      hours: [t("Hours played"), t("Hours")], volumes: [t("Volumes read"), t("Volumes")], issues: [t("Issues read"), t("Issues")] }[item.unit] || [t("Done"), t("Of")];
     const save = async (field, value) => {
       const got = await track(item, { [field]: Number(value) || 0 }).catch(() => { throw new Error(t("That did not work. Please try again.")); });
       done(got);
@@ -1044,7 +1044,7 @@
     // description and the details on soft grey rows; on a narrow page the cover stands beside the lead.
     const facts = [];
     if (found.genres && found.genres.length) facts.push([t("Genres"), found.genres.join(", ")]);
-    if (found.total) facts.push([kind === "manga" ? t("Chapters") : t("Episodes"), String(found.total)]);
+    if (found.total) facts.push([kind === "manga" ? t("Chapters") : kind === "comic" ? t("Issues") : t("Episodes"), String(found.total)]);
     if (found.publisher) facts.push([t("Publisher"), found.publisher]);
     if (found.year) facts.push([t("Year"), String(found.year)]);
     const summary = String(found.summary || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "")

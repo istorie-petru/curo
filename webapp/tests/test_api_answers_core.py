@@ -290,7 +290,7 @@ def test_finding_something_to_add(client, conn, monkeypatch):
     found = [media_metadata._candidate(provider="openlibrary", id="1", type="book", title="Critique", authors=[{"family": "Kant", "given": "Immanuel"}], year="1781"),
              {**media_metadata._candidate(provider="tvmaze", id="2", title="Show", total=12), "genres": ["Drama"]}]
     monkeypatch.setattr(api_discover, "_lists", lambda *a: [("top", "Highest rated", found), ("none", "Empty", [])])
-    monkeypatch.setattr(media_metadata, "search", lambda *a: found)
+    monkeypatch.setattr(media_metadata, "search", lambda *a, **k: found)
     monkeypatch.setattr(media_metadata, "tvmaze_episode_count", lambda _id: 0)
     lists = _get(client, "/media/browse", kind="manga", genre="Drama")
     assert len(lists["sections"]) == 1 and "Drama" in lists["genres"]
@@ -298,7 +298,7 @@ def test_finding_something_to_add(client, conn, monkeypatch):
     assert [i["type"] for i in _get(client, "/media/search", kind="book", q="x")["items"]] == ["book", "book"]
     assert _ask(client, "POST", "/media/items", 201, json={"type": "tv", "title": "Show", "status": "planned", "stars": 4})["uid"]
 
-    def silent(*_a):
+    def silent(*_a, **_k):
         raise media_metadata.LookupError_("no answer")
 
     monkeypatch.setattr(media_metadata, "search", silent)

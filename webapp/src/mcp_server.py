@@ -121,7 +121,7 @@ TOOLS = [
          {"ref": _s("The source's ref (from list_sources) or its handle.")}, ("ref",), lambda c, a, _t: api_sources.get_source(c, a["ref"])),
     Tool("save_source", "Add or change a source",
          "Adds a work to Notebook Sources (no ref) or changes the details given of one (ref or handle); a detail left out keeps its value. "
-         "Give title, type (book, article-journal, chapter, webpage, thesis, report, conference-paper, film, tv, anime, game, manga, other), "
+         "Give title, type (book, article-journal, chapter, webpage, thesis, report, conference-paper, film, tv, anime, game, manga, comic, other), "
          "authors as [{family, given}], year, and the details its citation needs (container_title for a journal, book or website; publisher, place, "
          "pages, doi, url, accessed...). The handle is proposed from the first author and year unless given. Sources cannot be deleted here.",
          {"ref": _s("The source to change; leave out to add one."), "title": _s("The title."), "type": _s("The type."),
@@ -192,7 +192,7 @@ TOOLS = [
     Tool("get_event", "Read an event", "One calendar event.", {"uid": _s("The event's uid.")}, ("uid",),
          lambda c, a, _t: api_service.get_event(c, a["uid"])),
     Tool("media_now", "What I'm reading and watching",
-         "Books, manga, articles, films, series and anime in progress, on hold, planned, and finished recently, with progress and rating.",
+         "Books, manga, comics, articles, films, series and anime in progress, on hold, planned, and finished recently, with progress and rating.",
          {"finished_days": {"type": "integer", "minimum": 0, "maximum": 3650, "description": "How far back finished entries go."}}, (),
          lambda c, a, _t: api_service.media_now(c, **a)),
     Tool("academic_overview", "Academic period",
@@ -287,7 +287,7 @@ TOOLS = [
     Tool("plack_item_types", "List Tracker item types", "The types a Tracker item can have, key to name.",
          {}, (), lambda c, a, _t: {"types": api_library.entry_types(c)}),
     Tool("plack_save_item", "Save a Tracker item",
-         "Adds an item to Tracker (only for something the user owns or tracks; a work that is only cited goes in Sources with save_source) (book, manga, article, film, series, anime or another type from plack_item_types), or changes the "
+         "Adds an item to Tracker (only for something the user owns or tracks; a work that is only cited goes in Sources with save_source) (book, manga, comic, article, film, series, anime or another type from plack_item_types), or changes the "
          "one with uid; fields left out keep their value. entry: {type, title, subtitle, authors (names or {family, given}), year, "
          "container_title, publisher, place, edition, volume, issue, pages, doi, isbn, issn, url, note, summary, keywords}. An item "
          "that looks like one already in Tracker is refused unless allow_duplicate is true. Files and covers are added in the app.",

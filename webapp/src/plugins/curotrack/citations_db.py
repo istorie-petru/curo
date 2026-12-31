@@ -23,6 +23,7 @@ from ...db.core import get_app_meta, set_app_meta
 CITATION_TYPES = [
     ("book", "Book"),
     ("manga", "Manga"),
+    ("comic", "Comic"),
     ("article-journal", "Journal article"),
     ("chapter", "Book chapter"),
     ("webpage", "Web page"),

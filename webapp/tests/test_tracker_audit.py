@@ -204,3 +204,27 @@ def test_the_library_lists_a_shows_seasons_for_home(app_client):
         assert item["seasons"][0]["finished_on"] == "2024-05-01" and item["seasons"][0]["score"] == 80
         alone = _add(conn, type="anime", title="Mushishi")
         assert next(x for x in plack_web.library(conn)["items"] if x["uid"] == alone)["seasons"] == []
+
+
+def test_comics_are_a_kind_of_their_own(app_client, monkeypatch):
+    """Gap 8: Comic Vine's series were saved as manga and the connector refused "comic"."""
+    from src import api_discover
+    from src.plugins.curotrack import db as track_db, plack_web
+    with _conn(app_client) as conn:
+        got = _call(conn, "plack_save_item", {"entry": {"type": "comic", "title": "Saga"}}, "write:library")
+        assert not got.get("isError"), got
+        item = next(x for x in plack_web.library(conn)["items"] if x["title"] == "Saga")
+        assert (item["type"], item["unit"], item["kind_name"]) == ("comic", "issues", "Comic")
+        assert media.kind_for("comic", {}).uploads
+        # Comic Vine answers with comics, with its key; without one, Open Library is asked.
+        assert media_metadata.provider_for("comic", comic_key="k") == "comicvine"
+        assert media_metadata.provider_for("comic") == "openlibrary"
+        monkeypatch.setattr(media_metadata, "_json", lambda url, *a, **k: {"results": [{"id": 1, "name": "Saga", "start_year": 2012, "count_of_issues": 66}]})
+        found = media_metadata.search("comic", "Saga", comic_key="k")
+        assert found[0]["type"] == "comic" and found[0]["total"] == 66
+        assert "no lists" in api_discover.browse(conn, "comic")["note"]
+        # What came from Comic Vine before is moved over once.
+        old = _add(conn, type="manga", title="Hellboy", url="https://comicvine.gamespot.com/hellboy/4050-1/")
+        manga = _add(conn, type="manga", title="Berserk", url="https://anilist.co/manga/30002")
+        track_db._comics(conn)
+        assert db.get_citation_raw(conn, old)["type"] == "comic" and db.get_citation_raw(conn, manga)["type"] == "manga"

@@ -311,7 +311,7 @@ def save_settings(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, A
 
 
 # ---- Add (István 2026-12-17): one entry for every kind Curotrack holds, with its one file when the kind keeps files ----
-ADD_KINDS = ("book", "manga", "film", "tv", "anime")
+ADD_KINDS = ("book", "manga", "comic", "film", "tv", "anime")
 # Curotrack's parts (István 2026-12-23), each at /plack/<part>: which part an entry's kind lives in; anything else is Books.
 PART_OF = {"manga": "asiart", "anime": "asiart", "film": "video", "tv": "video", "game": "games"}
 
@@ -569,7 +569,7 @@ def read_file(stream: Any, filename: str) -> dict[str, Any]:
         names = []
     if comic.get("writers"):
         names = [a.strip() for a in comic["writers"].split(" & ") if a.strip()]
-    kind = "manga" if PurePath(filename).suffix.lower() in comic_info.COMICS else "book"
+    kind = ("comic" if comic.get("western") else "manga") if PurePath(filename).suffix.lower() in comic_info.COMICS else "book"
     return {"title": title, "authors": names, "year": str(comic.get("year") or inside.get("year") or "")[:4], "kind": kind}
 
 

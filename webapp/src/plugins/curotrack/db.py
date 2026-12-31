@@ -165,6 +165,11 @@ def _anilist_links(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE TABLE IF NOT EXISTS track_anilist_links (anilist_id INTEGER PRIMARY KEY, links_json TEXT NOT NULL DEFAULT '[]', checked_at TEXT NOT NULL)")
 
 
+def _comics(conn: sqlite3.Connection) -> None:
+    """Comics became a kind of their own (audit 2026-12-31): what came from Comic Vine, saved as manga until now, is a comic."""
+    conn.execute("UPDATE citations SET type = 'comic' WHERE type = 'manga' AND (url LIKE '%comicvine.gamespot.com%' OR external_json LIKE '%\"comicvine\"%')")
+
+
 # (number, what it does, apply). Numbers only grow; a database that knows a number this code does not is refused.
 MIGRATIONS: tuple[tuple[int, str, Callable[[sqlite3.Connection], None]], ...] = (
     (1, "Curotrack's tables, as they were when they left Curo's database", _tables),
@@ -172,6 +177,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[sqlite3.Connection], None]], ...] = 
     (3, "People with a picture of their own: authors, studios, directors and every other creator", _people),
     (4, "Seasons of a series or an anime, each tracked and rated on its own", _seasons),
     (5, "AniList's links between anime, so a show's seasons are found by them", _anilist_links),
+    (6, "Comics as a kind of their own: what came from Comic Vine stops being manga", _comics),
 )
 
 

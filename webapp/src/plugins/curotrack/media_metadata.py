@@ -389,7 +389,7 @@ def _comicvine(q: str, key: str) -> list[dict[str, Any]]:
     out = []
     for v in (data.get("results") or [])[:8] if isinstance(data, dict) else []:
         image = v.get("image") or {}
-        out.append(_candidate(provider="comicvine", id=str(v.get("id", "")), type="manga", title=v.get("name", ""), year=str(v.get("start_year") or ""),
+        out.append(_candidate(provider="comicvine", id=str(v.get("id", "")), type="comic", title=v.get("name", ""), year=str(v.get("start_year") or ""),
                               publisher=(v.get("publisher") or {}).get("name", ""), summary=_text(v.get("deck") or v.get("description")),
                               url=v.get("site_detail_url", ""), total=v.get("count_of_issues") or 0,
                               cover_url=image.get("original_url") or image.get("super_url") or ""))
@@ -451,7 +451,7 @@ def best_cover(urls: list[str], enough: int = 1200) -> bytes | None:
     return best
 
 
-def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozenset(), google_key: str = "") -> list[dict[str, Any]]:
+def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozenset(), google_key: str = "", comic_key: str = "") -> list[dict[str, Any]]:
     """Candidates for an entry of `kind` matching `q` (a title, an ISBN or a DOI). Raises LookupError_ when the service fails."""
     q = " ".join((q or "").split())[:200]
     if not q:
@@ -461,7 +461,9 @@ def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozense
     bare = q.replace("-", "").replace(" ", "")
     if _DOI.match(q.removeprefix("https://doi.org/")):
         return [] if "crossref" in off else _crossref("", q.removeprefix("https://doi.org/"))
-    provider = provider_for(kind, tmdb_key, off)
+    provider = provider_for(kind, tmdb_key, off, comic_key)
+    if provider == "comicvine":
+        return _comicvine(q, comic_key)
     if provider == "openlibrary":
         return _books(q, bare if _ISBN.match(bare) else "", off, google_key)
     if provider in ("", *off):
@@ -496,8 +498,10 @@ def film_lookup_needs(tmdb_key: str = "", off: frozenset[str] = frozenset()) -> 
             "A free TMDB key (themoviedb.org, Settings > API) in Tracker's settings, Online sources, gives better film matches.")
 
 
-def provider_for(kind: str, tmdb_key: str = "", off: frozenset[str] = frozenset()) -> str:
-    """The source that answers for a kind; "" when its source is switched off."""
+def provider_for(kind: str, tmdb_key: str = "", off: frozenset[str] = frozenset(), comic_key: str = "") -> str:
+    """The source that answers for a kind; "" when its source is switched off. Comics ask Comic Vine with its key, else Open Library."""
+    if kind == "comic" and comic_key and "comicvine" not in off:
+        return "comicvine"
     if kind == "game":
         return "" if "steam" in off else "steam"
     if kind in ("manga", "anime"):

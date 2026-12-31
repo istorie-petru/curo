@@ -24,7 +24,7 @@ from ...log import get_logger
 
 logger = get_logger(__name__)
 
-BOOK_TYPES = ("book", "manga")
+BOOK_TYPES = ("book", "manga", "comic")
 
 
 def _files(conn: sqlite3.Connection, edition: dict[str, Any], books: dict[str, dict[str, Any]] | None = None) -> list[dict[str, Any]]:

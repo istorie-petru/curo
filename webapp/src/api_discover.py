@@ -24,7 +24,7 @@ from .plugins.curotrack import media, media_metadata, plack_genres
 from .plugins.curotrack import media_db
 from .api_write import EditError
 
-KINDS = ("anime", "manga", "book", "tv", "film", "game")  # games from the Steam store (István 2026-12-27: Curotrack tracks them, D35)
+KINDS = ("anime", "manga", "comic", "book", "tv", "film", "game")  # games from the Steam store (István 2026-12-27: Curotrack tracks them, D35)
 KEPT_FOR = 3600
 SHOWN = 18
 GENRES = ("Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Thriller")
@@ -186,10 +186,12 @@ def browse(conn: sqlite3.Connection, kind: str, genre: str = "", year: int = 0) 
     year = year if kind in ("anime", "manga") and 1900 <= year <= 2100 else 0
     genre = genre if kind in ("anime", "manga") else ""
     key, off = db.tmdb_key(conn), db.sources_off(conn)
-    source = media_metadata.provider_for(kind, key, off)
+    source = media_metadata.provider_for(kind, key, off, db.comicvine_key(conn))
     answer: dict[str, Any] = {"sections": [], "note": "", "genres": list(GENRES) if kind in ("anime", "manga") else []}
     if not source or source in off:
         return {**answer, "note": "The source for this kind is switched off in Settings, Tracker, Online sources."}
+    if kind == "comic":  # Comic Vine keeps no lists to look through
+        return {**answer, "note": "Comics have no lists to browse. Search finds them" + ("." if source == "comicvine" else "; a free Comic Vine key in Settings, Tracker finds them better.")}
     if kind == "film" and source != "tmdb":
         return {**answer, "note": "Add a TMDB key in Settings, Tracker to browse films. Search works without it."}
     try:
@@ -204,13 +206,13 @@ def search(conn: sqlite3.Connection, kind: str, q: str) -> dict[str, Any]:
     _check(kind)
     key, off = db.tmdb_key(conn), db.sources_off(conn)
     try:
-        results = media_metadata.search(kind, q, key, off)
+        results = media_metadata.search(kind, q, key, off, comic_key=db.comicvine_key(conn))
     except media_metadata.LookupError_:
         return {"items": [], "note": "The source could not be reached. Try again in a moment."}
     return {"items": _marked(conn, [{**r, "type": r["type"] or kind} for r in results]), "note": ""}
 
 
-NAMES = {"book": "Books", "manga": "Manga", "anime": "Anime", "tv": "Series", "film": "Films", "game": "Games"}
+NAMES = {"book": "Books", "manga": "Manga", "comic": "Comics", "anime": "Anime", "tv": "Series", "film": "Films", "game": "Games"}
 
 
 def search_many(conn: sqlite3.Connection, kinds: list[str], q: str) -> dict[str, Any]:
@@ -218,11 +220,11 @@ def search_many(conn: sqlite3.Connection, kinds: list[str], q: str) -> dict[str,
     Answers a section per kind that found something, in the order asked; `failed` the kinds whose source did not answer."""
     for kind in kinds:
         _check(kind)
-    key, off = db.tmdb_key(conn), db.sources_off(conn)
+    key, off, comic_key = db.tmdb_key(conn), db.sources_off(conn), db.comicvine_key(conn)
 
     def one(kind: str) -> list[dict[str, Any]] | None:
         try:
-            return media_metadata.search(kind, q, key, off)
+            return media_metadata.search(kind, q, key, off, comic_key=comic_key)
         except media_metadata.LookupError_:
             return None
 
@@ -296,7 +298,7 @@ def _starter_make(conn: sqlite3.Connection, path: Path) -> dict[str, Any]:
 
     def one(kind: str) -> tuple[str, list[dict[str, Any]]] | None:
         source = media_metadata.provider_for(kind, key, off)
-        if not source or source in off or (kind == "film" and source != "tmdb"):
+        if kind == "comic" or not source or source in off or (kind == "film" and source != "tmdb"):  # comics have no lists
             return None
         try:
             lists = _lists(kind, key)

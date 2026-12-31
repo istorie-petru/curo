@@ -34,12 +34,14 @@ VERBS = {
     "play": ("To play", "Playing", "Played"),
     "listen": ("To listen", "Listening", "Listened"),
 }
-UNITS = {"pages": "Pages", "chapters": "Chapters", "volumes": "Volumes", "episodes": "Episodes", "hours": i18n.N_("Hours"), "none": i18n.N_("None")}
-ICONS = ("book-open", "book", "film", "tv", "monitor", "gamepad-2", "music", "headphones", "mic", "newspaper", "star", "folder")
+UNITS = {"pages": "Pages", "chapters": "Chapters", "volumes": "Volumes", "issues": i18n.N_("Issues"), "episodes": "Episodes", "hours": i18n.N_("Hours"), "none": i18n.N_("None")}
+ICONS = ("book-open", "book", "book-image", "film", "tv", "monitor", "gamepad-2", "music", "headphones", "mic", "newspaper", "star", "folder")
 
 BUILTIN = {
     "book": Kind("book", "Book", "book-open", "read", "pages", uploads=True),
     "manga": Kind("manga", "Manga", "book", "read", "chapters", uploads=True),
+    # Western comics (audit 2026-12-31): Comic Vine's series, counted in issues; a CBZ is read as manga's are.
+    "comic": Kind("comic", "Comic", "book-image", "read", "issues", uploads=True),
     "article-journal": Kind("article-journal", "Article", "newspaper", "read", "pages"),
     "film": Kind("film", "Film", "film", "watch", "none", screen=True),
     "tv": Kind("tv", "TV series", "tv", "watch", "episodes", screen=True),
@@ -71,6 +73,7 @@ DEFAULT_SCALE = "stars5"
 FIELDS: dict[str, tuple[str, ...]] = {
     "book": ("author", "subtitle", "year", "publisher", "series", "volume", "language", "isbn", "file"),
     "manga": ("author", "year", "publisher", "series", "volume", "language", "isbn", "file"),
+    "comic": ("author", "year", "publisher", "series", "volume", "language", "isbn", "url", "file"),
     "article-journal": ("author", "subtitle", "year", "container_title", "volume", "issue", "pages", "doi", "url"),
     "chapter": ("author", "subtitle", "year", "container_title", "editors", "pages", "publisher"),
     "film": ("author", "year", "url"), "tv": ("author", "year", "url"), "anime": ("author", "year", "url"), "game": ("author", "year", "url"),
@@ -83,7 +86,7 @@ FIELDS: dict[str, tuple[str, ...]] = {
 CUSTOM_FIELDS = ("author", "year", "url")
 AUTHOR_LABELS = {"film": "Director", "tv": "Creator", "anime": "Studio", "game": "Developer"}
 CONTAINER_LABELS = {"article-journal": "Journal", "chapter": "Book title", "webpage": "Website", "conference-paper": "Proceedings"}
-DETAIL = {"book": "publisher", "manga": "publisher", "chapter": "publisher", "other": "publisher", "article-journal": "container_title", "webpage": "container_title",
+DETAIL = {"book": "publisher", "manga": "publisher", "comic": "publisher", "chapter": "publisher", "other": "publisher", "article-journal": "container_title", "webpage": "container_title",
           "conference-paper": "container_title", "thesis": "institution", "report": "institution"}  # the one more detail the table shows
 DETAIL_LABELS = {"publisher": "Publisher", "container_title": "Source", "institution": "Institution"}
 

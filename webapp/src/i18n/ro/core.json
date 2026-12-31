@@ -1033,5 +1033,12 @@
  "One more": "Încă unul",
  "Pages read": "Pagini citite",
  "Volumes read": "Volume citite",
- "%(a)s finished, %(b)s in progress, of %(n)s": "%(a)s terminate, %(b)s în curs, din %(n)s"
+ "%(a)s finished, %(b)s in progress, of %(n)s": "%(a)s terminate, %(b)s în curs, din %(n)s",
+ "%(num)s issue": [
+  "%(num)s număr",
+  "%(num)s numere",
+  "%(num)s de numere"
+ ],
+ "Issues": "Numere",
+ "Issues read": "Numere citite"
 }

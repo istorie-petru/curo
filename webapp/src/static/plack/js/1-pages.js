@@ -21,8 +21,8 @@
   // only tracked, in Curotrack (Curogame went, István 2026-12-27, D35).
   // `kinds` are what a part holds, `find` what Search asks the sources for. The body's data-parts names the parts that are switched on.
   const PARTS = {
-    track: { kinds: ["book", "comic", "manga", "article", "anime", "film", "tv", "game", "podcast"], find: ["book", "manga", "anime", "tv", "film", "game"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") },
-    read: { kinds: ["book", "comic", "manga"], find: ["book", "manga"], headings: { current: t("Reading"), planned: t("To read") }, plan: t("Plan to read"), going: t("Reading now"), none: t("No books yet"), drop: t("Books, comics and manga"),
+    track: { kinds: ["book", "comic", "manga", "article", "anime", "film", "tv", "game", "podcast"], find: ["book", "manga", "comic", "anime", "tv", "film", "game"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") },
+    read: { kinds: ["book", "comic", "manga"], find: ["book", "manga", "comic"], headings: { current: t("Reading"), planned: t("To read") }, plan: t("Plan to read"), going: t("Reading now"), none: t("No books yet"), drop: t("Books, comics and manga"),
       add: { title: t("Add a book"), label: t("Drop books, comics or manga here, or choose them"), done: t("Added to Library") } },
     finn: { kinds: ["anime", "film", "tv"], find: ["anime", "film", "tv"], headings: { current: t("Watching"), planned: t("To watch") }, plan: t("Plan to watch"), going: t("Watching now"), none: t("No anime, films or series yet"), drop: t("Films and episodes"),
       add: { title: t("Add a film or series"), label: t("Drop films or episodes here, or choose them"), done: t("Added to Movies") } },
@@ -43,7 +43,7 @@
   // Curotrack's built-in collections, one per kind (István 2026-12-26, "like AniList"): made from the kind, not stored; the
   // server keeps which are hidden, shown while empty, their order and each one's view (lib.lists).
   const LIST_ICON = { book: "book", manga: "book-open", comic: "book-image", article: "file-text", anime: "clapperboard", tv: "tv", film: "film", game: "gamepad-2", podcast: "mic" };
-  const FIND_KINDS = [["book", "Books"], ["manga", "Manga"], ["anime", "Anime"], ["tv", "Series"], ["film", "Films"], ["game", "Games"]].filter(([k]) => PART.find.includes(k));
+  const FIND_KINDS = [["book", "Books"], ["manga", "Manga"], ["comic", "Comics"], ["anime", "Anime"], ["tv", "Series"], ["film", "Films"], ["game", "Games"]].filter(([k]) => PART.find.includes(k));
   const ORDERS = [["recent", "Last opened"], ["added", "Newest added"], ["title", "Title"], ["author", "Author"], ["year", "Year"], ["rating", "Rating"], ["started", "Started"], ["finished", "Finished"]];
   // Tracking and Library show as a list, a table or a grid, picked in the header's View, sort and filter panel (István 2026-12-17).
   const LAYOUTS = [["list", "List"], ["table", "Table"], ["grid", "Grid"]];
@@ -196,7 +196,7 @@
   }
   // "40 of 121 episodes", "22 chapters", by what the kind counts.
   const UNIT_WORDS = { pages: ["%(num)s page", "%(num)s pages"], chapters: ["%(num)s chapter", "%(num)s chapters"], episodes: ["%(num)s episode", "%(num)s episodes"],
-    hours: ["%(num)s hour", "%(num)s hours"], volumes: ["%(num)s volume", "%(num)s volumes"] };
+    hours: ["%(num)s hour", "%(num)s hours"], volumes: ["%(num)s volume", "%(num)s volumes"], issues: ["%(num)s issue", "%(num)s issues"] };
   function countText(item, done, total) {
     const d = done ?? item.progress ?? 0, all = total ?? item.progress_total ?? 0;
     const words = UNIT_WORDS[item.unit] || UNIT_WORDS.pages;
@@ -229,7 +229,7 @@
       onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); addFound(found, kind, "planned"); } } }, icon("plus"));
     const art = h("span", { class: "plk-card-art" }, foundCover(found), owned && owned.status ? h("span", { class: "plk-pill" }, word(owned, owned.status)) : owned ? h("span", { class: "plk-pill" }, t("In your library")) : null, add);
     return h("button", { type: "button", class: "plk-card", onclick: () => (owned ? openItem(owned.uid) : openFound(found, kind)) },
-      art, h("span", { class: "plk-card-title" }, found.title), h("span", { class: "plk-card-sub" }, [found.year, found.total ? (kind === "manga" ? t("%(n)s ch.", { n: found.total }) : kind === "book" ? "" : t("%(n)s ep.", { n: found.total })) : ""].filter(Boolean).join(" · ")));
+      art, h("span", { class: "plk-card-title" }, found.title), h("span", { class: "plk-card-sub" }, [found.year, found.total ? (kind === "manga" ? t("%(n)s ch.", { n: found.total }) : kind === "comic" ? tn("%(num)s issue", "%(num)s issues", found.total) : kind === "book" ? "" : t("%(n)s ep.", { n: found.total })) : ""].filter(Boolean).join(" · ")));
   }
   const grid = (items, make) => h("div", { class: "plk-grid" }, items.map(make));
   const shelf = (title, items, more) => (items.length ? h("section", { class: "plk-shelf" },
@@ -387,7 +387,7 @@
         if (mean != null) figs.push([number(mean), t("Mean score")]);
         const counted = mine.reduce((n, i) => n + Math.max((i.screen && i.screen.watched) || 0, i.progress || 0), 0);
         const unit = (mine.find((i) => i.unit && i.unit !== "none") || {}).unit;
-        const COUNTED = { episodes: t("Episodes watched"), chapters: t("Chapters read"), volumes: t("Volumes read"), hours: t("Hours played") };
+        const COUNTED = { episodes: t("Episodes watched"), chapters: t("Chapters read"), volumes: t("Volumes read"), issues: t("Issues read"), hours: t("Hours played") };
         if (counted && COUNTED[unit]) figs.push([String(counted), COUNTED[unit]]);
         const share = (n) => (units.length ? (n / units.length) * 100 : 0) + "%";
         const bar = h("span", { class: "plk-stat-bar", role: "img", "aria-label": t("%(a)s finished, %(b)s in progress, of %(n)s", { a: finished, b: going, n: units.length }),
@@ -634,9 +634,9 @@
   // "Add without a file" tracks a work that has none. ----
   // This part's kinds first (an entry of another kind is added there and its page opens).
   // The kinds Add makes: a player's own only (Curoread books and comics, Curofinn films, series and anime); Curotrack all of them.
-  const ADD_ALL = [["book", "Book"], ["manga", "Comic"], ["film", "Film"], ["tv", "Series"], ["anime", "Anime"]];
+  const ADD_ALL = [["book", "Book"], ["manga", "Manga"], ["comic", "Comic"], ["film", "Film"], ["tv", "Series"], ["anime", "Anime"]];
   const ADD_KINDS = PART.add && ADD_ALL.some(([k]) => PART.kinds.includes(k)) ? ADD_ALL.filter(([k]) => PART.kinds.includes(k)) : ADD_ALL.sort((a, b) => Number(!PART.kinds.includes(a[0])) - Number(!PART.kinds.includes(b[0])));
-  const BOOK_KINDS = new Set(["book", "manga"]);
+  const BOOK_KINDS = new Set(["book", "manga", "comic"]);
   const personName = (a) => (typeof a === "string" ? a : [a.given, a.family].filter(Boolean).join(" "));
   const SOURCE_KEEP = ["provider", "id", "cover_url", "summary", "publisher", "isbn", "total", "url", "subtitle"];
   // One manga from a folder (István 2026-12-17): its chapter files, details.json and cover share one page and become one
