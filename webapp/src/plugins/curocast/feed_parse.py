@@ -35,6 +35,7 @@ class Item:
     audio_type: str = ""
     audio_bytes: int = 0
     duration: int = 0  # seconds, 0 when the feed does not say
+    images: list[str] = field(default_factory=list)  # the item's pictures in order: a webcomic episode's pages, an art feed's picture
 
 
 @dataclass
@@ -146,6 +147,66 @@ def _image(node: ET.Element, base: str) -> str:
     return urljoin(base, found) if found else ""
 
 
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif")
+MOST_IMAGES = 300  # a long webtoon episode is sliced in 50 to 150 pictures
+_IMG = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
+_SMALL = re.compile(r"(?:feeds\.feedburner|pixel\.|/pixel|tracking|/1x1|spacer\.|emoji|gravatar\.com/avatar)", re.IGNORECASE)
+
+
+def _is_image(url: str, kind: str = "", medium: str = "") -> bool:
+    if medium:
+        return medium.lower() == "image"
+    if kind:
+        return kind.lower().startswith("image/")
+    return urlparse(url).path.lower().endswith(IMAGE_EXTENSIONS)
+
+
+def _img_tags(markup: str) -> list[str]:
+    """The pictures an item's HTML shows, in order: each <img>'s src (or data-src, as lazy pages give it), never a 1-pixel tracker."""
+    out = []
+    for tag in _IMG.finditer(markup or ""):
+        attrs = {m.group(1).lower(): m.group(2) if m.group(2) is not None else m.group(3) for m in _ATTR.finditer(tag.group(0))}
+        src = (attrs.get("data-src") or attrs.get("src") or "").strip()
+        if not src or src.startswith("data:") or attrs.get("width") in ("0", "1") or attrs.get("height") in ("0", "1"):
+            continue
+        out.append(html.unescape(src))
+    return out
+
+
+_BODIES = ("encoded", "content", "description", "summary")
+
+
+def images(node: ET.Element, base: str) -> list[str]:
+    """An item's pictures (István 2026-12-31: webtoons and picture feeds), in order and each once: the pictures its HTML shows
+    (content:encoded, the Atom content, the description), then Media RSS (media:content, media:group, media:thumbnail) and
+    image enclosures. A feed that sends the whole episode carries every page here; one that only links sends its thumbnail."""
+    found: list[str] = []
+    bodies = sorted((c for c in node if _name(c.tag) in _BODIES and not c.get("url")), key=lambda c: _BODIES.index(_name(c.tag)))
+    for body in bodies:
+        if len(body):  # Atom's type="xhtml": the markup is elements, not text
+            found += [el.get("src", "") for el in body.iter() if _name(el.tag) == "img"]
+        found += _img_tags(body.text or "")
+        if found:
+            break  # the first body that shows pictures is the episode; the others repeat it shorter
+    media = []
+    for el in node.iter():
+        name = _name(el.tag)
+        if name == "content" and el.get("url") and _is_image(el.get("url", ""), el.get("type", ""), el.get("medium", "")):
+            media.append(el.get("url", ""))
+        elif name == "thumbnail" and el.get("url"):
+            media.append(el.get("url", ""))
+        elif (name == "enclosure" or (name == "link" and el.get("rel") == "enclosure")) and _is_image(el.get("url") or el.get("href") or "", el.get("type", "")):
+            media.append(el.get("url") or el.get("href") or "")
+    out: list[str] = []
+    for url in found + media:
+        url = urljoin(base, url.strip())
+        if url.startswith(("http://", "https://")) and url not in out and not _SMALL.search(url):
+            out.append(url)
+        if len(out) >= MOST_IMAGES:
+            break
+    return out
+
+
 def _atom_link(node: ET.Element) -> str:
     links = _children(node, "link")
     for link in links:
@@ -171,7 +232,7 @@ def parse(data: bytes, base: str = "") -> Feed:
             audio, kind, size = _audio(entry, base)
             feed.items.append(Item(_text(entry, "id") or link, plain(_text(entry, "title"), 300), link, author,
                                    when(_text(entry, "published", "updated")), plain(_text(entry, "summary", "content")),
-                                   audio, kind, size, duration(_text(entry, "duration"))))
+                                   audio, kind, size, duration(_text(entry, "duration")), images(entry, link or base)))
         feed.image = _image(root, base)
         feed.author = plain(next((_text(a, "name") for a in _children(root, "author")), ""), 200)
         feed.about = plain(_text(root, "subtitle"), 1000)
@@ -187,7 +248,7 @@ def parse(data: bytes, base: str = "") -> Feed:
                 guid = _text(item, "guid") or link or audio or _text(item, "title")
                 feed.items.append(Item(guid, plain(_text(item, "title"), 300), link, plain(_text(item, "creator", "author"), 100),
                                        when(_text(item, "pubdate", "date", "published")), plain(_text(item, "description", "encoded", "summary")),
-                                       audio, kind, size, duration(_text(item, "duration"))))
+                                       audio, kind, size, duration(_text(item, "duration")), images(item, link or base)))
         feed.image = _image(channel, base)
         feed.author = plain(_text(channel, "author", "creator"), 200)
         feed.about = plain(_text(channel, "description", "summary", "subtitle"), 1000)

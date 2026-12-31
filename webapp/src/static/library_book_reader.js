@@ -38,10 +38,26 @@ if (root) {
 
   // ---- Appearance ----
   const FONTS = { serif: "Georgia, 'Times New Roman', serif", sans: "system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif", mono: "ui-monospace, 'DejaVu Sans Mono', Menlo, monospace" };
+  // Light and Dark are the colour theme's own (Redpine's dark is Redpine's, not a grey of its own; István 2026-12-31), read from
+  // the theme's tokens, light or dark whichever the app shows now; Sepia is the reader's own paper.
   const THEMES = { light: ["#1d1d1f", "#ffffff"], sepia: ["#4a3b27", "#f4ecd8"], dark: ["#e6e6e6", "#2b2b2b"] };
+  function themeInk(mode) {
+    const html = document.documentElement, now = html.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    const read = (el) => { const cs = getComputedStyle(el); return [cs.getPropertyValue("--fg-primary").trim(), cs.getPropertyValue("--bg-elevated").trim()]; };
+    const shown = read(html);
+    if (mode === now) return shown[1] ? shown : THEMES[mode];
+    const probe = document.createElement("div");
+    probe.hidden = true;
+    probe.setAttribute("data-palette", html.getAttribute("data-palette") || "fidelity");
+    probe.setAttribute("data-theme", mode);
+    document.body.append(probe);
+    const other = read(probe);
+    probe.remove();
+    return other[1] && other[1] !== shown[1] ? other : THEMES[mode];  // a theme with no tokens of that mode keeps the reader's own
+  }
   function palette() {
     const t = settings.theme === "app" ? (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light") : settings.theme;
-    return THEMES[t] || THEMES.light;
+    return t === "sepia" ? THEMES.sepia : themeInk(t === "dark" ? "dark" : "light");
   }
   function styles() {
     const [fg, bg] = palette();
@@ -67,6 +83,7 @@ if (root) {
     root.querySelector(".reader-stage").style.filter = settings.brightness && settings.brightness !== "100" ? `brightness(${Number(settings.brightness) / 100})` : "";
     if (isFixed) {
       r.setAttribute("zoom", settings.pdf_zoom || "fit-page");
+      r.setAttribute("scale", String(Number(settings.zoom || 100) / 100)); // Zoom, times the fit; past the screen it scrolls both ways
       root.querySelector(".reader-stage").style.background = "var(--bg-secondary)";
       return;
     }
@@ -708,8 +725,22 @@ if (root) {
   }
 
   // ---- Turning pages: keys, buttons, touch ----
+  // Zoom for comics and PDFs: + and - step through the Zoom choices, 0 goes back to 100%; Ctrl with them stays the browser's own.
+  const zoomed = () => isFixed && Number(settings.zoom || 100) > 100;
+  function stepZoom(dir) {
+    const opts = (choices.zoom || []).map((c) => c[0]);
+    const at = opts.indexOf(settings.zoom || "100");
+    settings.zoom = dir === 0 ? "100" : opts[Math.max(0, Math.min(opts.length - 1, (at < 0 ? opts.indexOf("100") : at) + dir))];
+    applySettings();
+    persist();
+  }
   function navigate(ev) {
     if (ev.target.closest && ev.target.closest("input, textarea, select")) return;
+    if (isFixed && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ["+", "=", "-", "0"].includes(ev.key)) {
+      stepZoom(ev.key === "0" ? 0 : ev.key === "-" ? -1 : 1);
+      ev.preventDefault();
+      return;
+    }
     if (ev.key === "ArrowRight" || ev.key === "PageDown") { view.next(); ev.preventDefault(); }
     else if (ev.key === "ArrowLeft" || ev.key === "PageUp") { view.prev(); ev.preventDefault(); }
     else if (ev.key === "Escape" && root.classList.contains("is-fullscreen") && !document.fullscreenElement) setFullscreen(false);
@@ -721,7 +752,7 @@ if (root) {
       start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
     }, { passive: true });
     doc.addEventListener("touchend", (e) => {
-      if (!start || settings.layout === "scrolled") return;
+      if (!start || settings.layout === "scrolled" || zoomed()) return; // zoomed in, a swipe moves round the page
       const t = e.changedTouches[0];
       const dx = t.clientX - start.x;
       const dy = t.clientY - start.y;

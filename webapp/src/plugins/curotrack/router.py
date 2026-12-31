@@ -32,7 +32,8 @@ def _part(request: Request, part: str):
 
     on = [k for k, (_, _, plugin) in PARTS.items() if plugins.is_on(plugin)]
     return templates.TemplateResponse("plack.html", {"request": request, "add_accept": plack_web.add_accept(part), "part": part,
-                                                     "part_name": PARTS[part][1], "parts_on": ",".join(on)})
+                                                     "part_name": PARTS[part][1], "parts_on": ",".join(on),
+                                                     "feeds_on": plugins.is_on("curocast")})  # a webcomic followed in Feeds is read there
 
 
 @pages.get("/curotrack")
