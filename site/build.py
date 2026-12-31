@@ -64,15 +64,24 @@ def bullets(body, n=6):
 
 RELEASES = load_releases()
 WEB = sorted([r for r in RELEASES if vkey(r) >= (6, 0, 0) and not any(a["name"].endswith(".apk") for a in r["assets"])], key=vkey, reverse=True)
-PHONE = sorted([r for r in RELEASES if any(a["name"].endswith(".apk") for a in r["assets"])], key=vkey, reverse=True)
+# Phone releases: each app's own (android-sound-v5.6.0.0, D52) and the shared ones before it (android-v4.6.0.0), newest first.
+PHONE = sorted([r for r in RELEASES if any(a["name"].endswith(".apk") for a in r["assets"])], key=lambda r: r.get("published_at") or "", reverse=True)
+
+def apk_version(name, tokens):
+    """The version in a signed APK's name when it is one of these apps' (curo-<app>-<version>.apk), else None."""
+    m = re.fullmatch(r"curo-(%s)-(\d+(?:\.\d+){3})\.apk" % "|".join(map(re.escape, tokens)), name)
+    return tuple(int(x) for x in m.group(2).split(".")) if m else None
 
 def apk(tokens):
-    """A phone release holds one APK per app, with the app's short name in the file name (curo-<app>-<version>.apk)."""
+    """An app's newest APK, whichever release carries it: each app has its own version (D52), so the newest phone release
+    may hold another app. Returns (version text, day, download link), or None."""
+    best = None
     for r in PHONE:
         for a in r["assets"]:
-            if a["name"].endswith(".apk") and re.search(r"-(%s)-" % "|".join(tokens), a["name"]):
-                return r, a["browser_download_url"]
-    return None, None
+            v = apk_version(a["name"], tokens)
+            if v and (best is None or v > best[0]):
+                best = (v, day(r), a["browser_download_url"])
+    return (".".join(map(str, best[0])), best[1], best[2]) if best else None
 
 
 # ------------------------------------------------------------------ the frame every page shares
@@ -220,9 +229,9 @@ def apps():
              ("palette", "Art", ("pineart", "art"), "The pictures you collect, with boards and collections")]
     cards = ""
     for key, name, tokens, what in table:
-        r, url = apk(tokens)
-        state = f'<span class="small">Download {E(ver(r))}, {day(r)}</span>' if r else '<span class="small">Comes with Curo 6</span>'
-        cards += f'<a class="card" href="{E(url or GH + "/releases")}"><span class="ic">{icon(key)}</span><h3>{name}</h3><p>{what}</p>{state}</a>'
+        got = apk(tokens)
+        state = f'<span class="small">Download {E(got[0])}, {got[1]}</span>' if got else '<span class="small">Comes with Curo 6</span>'
+        cards += f'<a class="card" href="{E(got[2] if got else GH + "/releases")}"><span class="ic">{icon(key)}</span><h3>{name}</h3><p>{what}</p>{state}</a>'
     body = head("Curodesk on every device", "The web app does everything. The phone apps do the everyday things fast, and keep working when the connection drops.") + f'''
 <div class="wrap" style="padding-bottom:40px"><h2 style="font-size:22px;margin:0 0 14px">Android</h2><div class="grid3">{cards}</div>
 <p class="lead" style="font-size:16px;margin-top:20px">Install and update them from Curodesk's F-Droid repository with Droid-ify, F-Droid or Neo Store: add <code>https://istorie-petru.github.io/curodesk/fdroid/repo</code>, fingerprint <code style="word-break:break-all">C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316</code>. Then pair them all at once: open Settings, Connections in Curodesk and scan one code. The apps need your server and keep only a cache on the phone.</p></div>
@@ -297,9 +306,11 @@ def releases():
     if not rows:
         rows = '<div class="empty">Curo 6, the first stable release, is on its way. Until then you can <a href="install.html#try">try it on your own computer</a>.</div>'
     phone = ""
-    for r in PHONE[:4]:
+    for r in PHONE[:8]:
         names = ", ".join(E(a["name"]) for a in r["assets"] if a["name"].endswith(".apk"))
-        phone += f'<div class="rel"><div><div class="v">{E(ver(r))}</div><div class="d">{day(r)}</div></div><div><h3>{E(rtitle(r) or "Phone apps")}</h3><p class="d">{names}</p><a href="{E(r["html_url"])}">Downloads</a></div></div>'
+        shown = r["tag_name"].removeprefix("android-").lstrip("v")
+        shown = re.sub(r"^[a-z]+-v", "", shown)
+        phone += f'<div class="rel"><div><div class="v">{E(shown)}</div><div class="d">{day(r)}</div></div><div><h3>{E(r.get("name") or "Phone apps")}</h3><p class="d">{names}</p><a href="{E(r["html_url"])}">Downloads</a></div></div>'
     body = head("Releases", "Every Curodesk release, newest first. Curodesk counts its versions from 6.") + f'''
 <div class="wrap" style="padding-bottom:60px">{rows}
 <h2 style="font-size:22px;margin:48px 0 0">Phone apps</h2>{phone or '<p class="lead" style="font-size:16px;margin-top:12px">The phone apps come with Curo 6.</p>'}

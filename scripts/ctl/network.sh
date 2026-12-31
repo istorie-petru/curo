@@ -147,7 +147,7 @@ tls_check() {
   local host="$1" end now days old="" v
   if ! command -v openssl >/dev/null 2>&1; then row tls "?" "openssl is not installed"; return 0; fi
   end="$(timeout 10 openssl s_client -connect "${host}:443" -servername "$host" </dev/null 2>/dev/null \
-    | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
+    | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)" || true  # x509 stops reading at the certificate's end: s_client may then die of SIGPIPE, which pipefail would make fatal
   if [ -z "$end" ]; then row tls problem "no certificate answered on ${host}:443"; return 0; fi
   now="$(date +%s)"
   # OpenSSL writes the date in English ("Jan 01 …"); a server set to another language must still read it.

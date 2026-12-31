@@ -79,6 +79,33 @@ def follow_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     return _guard(lambda: feeds.add_source(conn, a["url"], {k: a[k] for k in ("title", "keyword", "importance") if k in a}))
 
 
+def edit_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
+    from .plugins.curocast import feeds
+
+    return _guard(lambda: feeds.change_source(conn, a["uid"], {k: a[k] for k in ("title", "keyword", "importance", "keep_limit", "pinned", "shape_pick", "every_pick") if k in a}))
+
+
+def feed_collections(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
+    """The collections with the names of what they gather, so the AI needs no second call to read them."""
+    from .plugins.curocast import collections as feeds_collections, feeds
+
+    names = {f["uid"]: f["title"] for f in feeds.list_sources(conn)}
+    return {"items": [{**c, "sources": [{"uid": u, "title": names.get(u, "")} for u in c["sources"]],
+                       "by_keyword": [{"uid": u, "title": names.get(u, "")} for u in c["by_keyword"]]} for c in feeds_collections.list_all(conn)]}
+
+
+def save_feed_collection(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
+    from .plugins.curocast import collections as feeds_collections
+
+    body = {k: a[k] for k in ("name", "icon", "keywords", "sources", "add", "leave") if k in a}
+    if a.get("uid"):
+        return _guard(lambda: feeds_collections.change(conn, a["uid"], body))
+    if body.keys() & {"add", "leave"}:
+        body["sources"] = list(dict.fromkeys([*body.get("sources", []), *body.pop("add", [])]))
+        body.pop("leave", None)
+    return _guard(lambda: feeds_collections.create(conn, body))
+
+
 def links(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     from .plugins.curocast import feeds
 
@@ -529,6 +556,13 @@ def backups(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
             "problems": [{"title": w["title"], "detail": w["body"]} for w in watch["warnings"]], "running": watch["running"]}
 
 
+def _rating_scale(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Tracker's rating scale, so ratings sent through the connector mean what they say (audit 2026-12-31)."""
+    from .plugins.curotrack import media, media_db
+
+    return {"rating_scale": media.scale_info(media_db.rating_scale(conn))}
+
+
 def server(conn: sqlite3.Connection, token: dict[str, Any]) -> dict[str, Any]:
     from . import release
     from .mcp_server import visible_tools
@@ -537,7 +571,7 @@ def server(conn: sqlite3.Connection, token: dict[str, Any]) -> dict[str, Any]:
     return {"name": "Curo", "version": release.VERSION, "title": getattr(release, "TITLE", ""),
             "apps_on": [{"key": m.key, "title": m.title} for m in modules.MODULES.values() if modules.is_enabled(m.key)],
             "scopes": [s for s in access_tokens.SCOPES if access_tokens.has_scope(token or {"scopes": "read"}, s)] if held else [],
-            "tools": len(visible_tools(token)), "today": clock.today().isoformat(),
+            "tools": len(visible_tools(token)), "today": clock.today().isoformat(), **_rating_scale(conn),
             "rules": ["Nothing is deleted through these tools (notes, entries, tasks, events, sources, transactions, items).",
                       "Nothing is ever shared with people without an account."]}
 
@@ -603,9 +637,31 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
               "cursor": s("The `next` value of the previous page."), "limit": num("Page size, up to 100.")}, (), run(articles), scope="read:feeds"),
         Tool("mark_article", "Mark an article", "Marks one article read or unread, starred or not.",
              {"uid": s("The article."), "read": flag("Read."), "starred": flag("Starred.")}, ("uid",), run(mark_article), scope="write:feeds"),
-        Tool("follow_feed", "Follow a feed", "Follows a feed from a site or feed address; the server finds the feed and reads it.",
+        Tool("follow_feed", "Follow a feed", "Follows a feed from a site or feed address; the server finds the feed and reads it. Also takes a Mastodon account "
+             "(@name@instance), a Bluesky profile, a subreddit (r/name), a Lemmy community (!name@instance) or a YouTube channel or playlist page.",
              {"url": s("A site or feed address."), "title": s("A name of your own."), "keyword": s("A keyword to group it."),
               "importance": s("high, medium or low.")}, ("url",), run(follow_feed), scope="write:feeds"),
+        Tool("edit_feed", "Change a feed",
+             "Changes a followed feed or podcast: its name, its keyword (a collection with that keyword gathers it by itself), importance "
+             "how many articles it keeps (10 to 5000), whether it is pinned to the sidebar (only pinned ones stay there), or how its page shows it "
+             "(shape_pick: articles, pictures, episodes, videos or posts; empty to let Feeds guess), or how often it is fetched "
+             "(every_pick: 0 by itself from how often it publishes, or 15, 60, 180, 720 or 1440 minutes). Feeds cannot be unfollowed here.",
+             {"uid": s("The feed or podcast (list_feeds)."), "title": s("A name of your own."), "keyword": s("One keyword; empty files it under none."),
+              "importance": s("high, medium or low."), "keep_limit": num("Articles kept."), "pinned": flag("Pinned to the sidebar."),
+              "shape_pick": s("articles, pictures, episodes, videos or posts; empty: guessed."),
+              "every_pick": num("Minutes between fetches: 0 (by itself), 15, 60, 180, 720 or 1440.")}, ("uid",), run(edit_feed), scope="write:feeds"),
+        Tool("list_feed_collections", "List feed collections",
+             "The Feeds collections (one stream from several feeds and podcasts): name, icon, keywords, the sources picked by hand, the "
+             "sources its keywords bring by themselves (by_keyword) and how many articles or episodes are new.",
+             {}, (), run(feed_collections), scope="read:feeds"),
+        Tool("save_feed_collection", "Make or change a feed collection",
+             "Makes a Feeds collection, or changes the one with uid. icon is a Lucide icon name (newspaper, landmark, mic...). keywords fill it by "
+             "themselves: every feed or podcast whose keyword is one of them joins it, now and when followed later. sources replaces the "
+             "hand-picked feeds and podcasts; add and leave put some in or take some out. Collections cannot be deleted here.",
+             {"uid": s("The collection to change; left out, a new one is made."), "name": s("Its name (needed for a new one)."),
+              "icon": s("A Lucide icon name; empty for the default."), "keywords": arr("Keywords that bring feeds by themselves (all of them; [] for none)."),
+              "sources": arr("Feed and podcast uids picked by hand (all of them)."), "add": arr("Feed and podcast uids to put in."),
+              "leave": arr("Feed and podcast uids to take out.")}, (), run(save_feed_collection), scope="write:feeds"),
         Tool("list_links", "List saved links", "Saved links, newest first, with title, keywords and note.",
              {"q": s("Words to look for."), "keyword": s("One keyword."), "limit": num("At most this many.")}, (), run(links), scope="read:feeds"),
         Tool("save_link", "Save a link", "Saves a web address, or changes the saved link with uid. Links cannot be deleted here.",
@@ -647,9 +703,10 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
         Tool("plack_import", "Import many Tracker items",
              "Adds or updates up to 200 Tracker items in one call, each with its details and tracking together: {type, title, subtitle, authors, year, "
              "publisher, series, volume, isbn, url, note (or notes), summary, keywords, genres (from plack_genres), status, progress, progress_total, season, "
-             "started_on, finished_on (YYYY, YYYY-MM or YYYY-MM-DD), rating and criteria (name to rating, in the user's scale)}. An item whose url is already on an item, or "
+             "started_on, finished_on (YYYY, YYYY-MM or YYYY-MM-DD), rating and criteria (name to rating, in the user's scale from server_info unless rating_out_of gives the scale they come on, such as 10 for AniList; a value above the top fails that item), and for a series or an anime seasons [{number, name, episodes, progress, status, rating, started_on, finished_on, url}] (matched by number)}. "
+             "An item whose url names a season already joined into its show tracks that season. An item whose url is already on an item, or "
              "that looks like one already in Tracker, updates that one, so the same import run twice adds nothing; a status given without dates stays "
-             "undated. One Undo for the whole call (plack_undo with change_uid). Answers counts, failed [{index, title, why}] and items [{index, uid, title, action}].",
+             "undated. An item the user marked \"Keep my own details\" keeps its details and genres; only its tracking changes (details_kept on its answer). One Undo for the whole call (plack_undo with change_uid). Answers counts, failed [{index, title, why}] and items [{index, uid, title, action, details_kept}].",
              {"items": {"type": "array", "items": {"type": "object"}, "description": "The items, each its details and tracking."}},
              ("items",), lambda c, a, _t: _plack_import(c, a), scope="write:library"),
         Tool("plack_set_genres", "Set genres on many Tracker items",
@@ -705,7 +762,7 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
              {"keys": arr("Proposal keys."), "skip": flag("true (default) hides, false shows again.")}, (), run(care_skip), scope="write:media"),
         Tool("plack_look_up", "Look items up online",
              "Looks up to 25 items in the online sources Tracker uses and keeps what would fill their empty details in Review; nothing is written yet. "
-             "Books: Open Library and Google Books; manga and anime: AniList (by the item's AniList page when its url names one); TV series: TVmaze; "
+             "Books: Open Library and Google Books; manga and anime: AniList (by the item's AniList page when its url names one); comics: Comic Vine with its key in Tracker's settings, otherwise Open Library; TV series: TVmaze; "
              "films: TMDB when a TMDB key is set in Tracker's settings (Online sources), otherwise Apple's iTunes search (no key, slow: about 20 a "
              "minute); articles: Crossref; games: Steam. Answers failures and nothing_found, each [{uid, title, why}], and for films what their "
              "lookup uses. genres_from_keywords also proposes genres from the items' keywords. Then plack_review and plack_accept.",

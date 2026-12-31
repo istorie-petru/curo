@@ -75,7 +75,7 @@
       this.tagFilter = el("input", {
         type: "text",
         class: "dropdown-search",
-        placeholder: "Filter tags\u2026"
+        placeholder: "Filter keywords\u2026"
       });
       this.tagList = el("div", { class: "dropdown-tags" });
       const swatchRow = el("div", { class: "swatch-row" });
@@ -299,7 +299,7 @@
       this.tagList.replaceChildren();
       if (!matching.length) {
         const empty = el("span", { class: "hint" });
-        empty.textContent = !store.tags.length ? window.t("No tags yet.") : rawMatching.length ? window.t("No other keyword shares a picture with the ones picked.") : "No tags match.";
+        empty.textContent = !store.tags.length ? window.t("No keywords yet.") : rawMatching.length ? window.t("No other keyword shares a picture with the ones picked.") : "No keywords match.";
         this.tagList.append(empty);
         return;
       }
@@ -329,9 +329,9 @@
     }
   };
 
-  // Several tags to pick from: Curodav's dropdown with "Tags (2)" on its button.
+  // Several tags to pick from: Curodav's dropdown with "Keywords (2)" on its button.
   function createTagsCheckboxDropdown(items, values, onChange2, opts = {}) {
-    const box = cd("choice", { mode: "filter", count: true, label: window.t("Tags"), search: "always" });
+    const box = cd("choice", { mode: "filter", count: true, label: window.t("Keywords"), search: "always" });
     const fill = (list, on) => { box.options = list.map((tag2) => ({ value: String(tag2.id), label: tag2.name, checked: on.includes(tag2.id) })); };
     const ids = () => box.value.map(Number);
     fill(items, [...values]);
@@ -364,7 +364,7 @@
     const subboardTabs = el("div", { class: "subboard-tabs" });
     const bulkBar = el("div", { class: "bulk-toolbar" });
     const bulkCount = el("span");
-    const bulkTag = el("button", {}, "Add tag");
+    const bulkTag = el("button", {}, "Add keyword");
     const bulkBoard = el("button", {}, "Add to board");
     const bulkDelete = el("button", {}, "Delete");
     const bulkClear = el("button", {}, "Clear");
@@ -408,7 +408,7 @@
         { action: "avatar", label: window.t("Set as avatar") },
         { action: "banner", label: window.t("Set as banner") },
         { action: "board_cover", label: window.t("Set as this board's cover") },
-        { action: "tags", label: window.t("Edit tags"), icon: "tag", dividerBefore: true },
+        { action: "tags", label: window.t("Edit keywords"), icon: "tag", dividerBefore: true },
         { action: "add_to_board", label: window.t("Add to board"), icon: "square-plus" },
         { action: "delete", label: window.t("Delete photo"), icon: "trash", danger: true }
       ],
@@ -480,13 +480,13 @@
     bulkTag.addEventListener(
       "click",
       guard(async () => {
-        const tags = await promptTags("Tag selected items");
+        const tags = await promptTags("Add keywords to the selected pictures");
         if (!tags) return;
         await api.bulk({ item_ids: [...selected], action: "tag", tags });
         await store.loadTags();
         clearSelection();
         await grid.reload();
-        toast("Tags added");
+        toast("Keywords added");
       })
     );
     bulkBoard.addEventListener(
@@ -547,8 +547,8 @@
       const add = el("span", {
         class: "chip",
         style: "opacity:.6;",
-        title: window.t("Activate a tag as a subboard"),
-        "aria-label": "Activate a tag as a subboard"
+        title: window.t("Activate a keyword as a subboard"),
+        "aria-label": "Activate a keyword as a subboard"
       });
       add.textContent = "+";
       add.addEventListener("click", () => openSubboardPicker());
@@ -627,9 +627,9 @@
     };
   }
   function openTagToggleModal(tags, active, onToggle) {
-    const modal = openModal({ kind: "view", title: window.t("Subboard tags") });
+    const modal = openModal({ kind: "view", title: window.t("Subboard keywords") });
     const hint = el("p", { class: "hint" });
-    hint.textContent = window.t("Activating a tag adds a tab that filters this board down to items carrying it.");
+    hint.textContent = window.t("Activating a keyword adds a tab that filters this board down to items carrying it.");
     const list = el("div", { class: "checkbox-list", style: "margin-top:12px;" });
     for (const tag2 of tags) {
       const row = el("div", { style: "display:flex; align-items:center; gap:8px;" });
@@ -642,7 +642,7 @@
     }
     if (!tags.length) {
       const empty = el("p", { class: "hint" });
-      empty.textContent = window.t("No tags on this board's items yet.");
+      empty.textContent = window.t("No keywords on this board's items yet.");
       list.append(empty);
     }
     modal.body.append(hint, list);
@@ -675,12 +675,12 @@
         store.tags.map((tag2) => ({ id: tag2.id, name: tag2.name })),
         [...checkedIds],
         () => void saveQuery(),
-        { emptyMessage: "No tags exist yet." }
+        { emptyMessage: "No keywords exist yet." }
       );
       const saveQuery = guard(async () => {
         const tagIds = tagsDropdown.getValues();
         if (!tagIds.length) {
-          toast("Pick at least one tag \u2014 a saved-search board with no tags matches nothing", "error");
+          toast("Pick at least one keyword \u2014 a saved-search board with no keywords matches nothing", "error");
           return;
         }
         const matchMode = modeSelect.getValue();
@@ -692,14 +692,14 @@
       });
       const modeSelect = createSelect(
         [
-          { value: "any", label: window.t("Any of these tags (OR)") },
-          { value: "all", label: window.t("All of these tags (AND)") }
+          { value: "any", label: window.t("Any of these keywords (OR)") },
+          { value: "all", label: window.t("All of these keywords (AND)") }
         ],
         board2.match_mode,
         () => void saveQuery(),
         { ariaLabel: window.t("Match") }
       );
-      queryBlock = cd.rows(window.t("Saved-search filters"), cd.openRow("filter", window.t("Match"), modeSelect.element), cd.openRow("tag", window.t("Tags"), tagsDropdown.element));
+      queryBlock = cd.rows(window.t("Saved-search filters"), cd.openRow("filter", window.t("Match"), modeSelect.element), cd.openRow("tag", window.t("Keywords"), tagsDropdown.element));
       void store.loadTags().then(() => {
         tagsDropdown.setItems(store.tags.map((tag2) => ({ id: tag2.id, name: tag2.name })));
       });
@@ -731,11 +731,11 @@
     const dynamicToggle = dynamicSwitch.input;
     const modal = openModal({ kind: "new", className: "rows-modal-body", title: window.t("New board") });
     const dynamicHint = el("p", { class: "hint" });
-    dynamicHint.textContent = window.t("A saved-search board has no fixed contents: it always shows every item carrying the tags you pick, and updates itself as you tag things.");
+    dynamicHint.textContent = window.t("A saved-search board has no fixed contents: it always shows every picture carrying the keywords you pick, and updates itself as you add keywords.");
     const modeSelect = createSelect(
       [
-        { value: "any", label: window.t("Any of these tags (OR)") },
-        { value: "all", label: window.t("All of these tags (AND)") }
+        { value: "any", label: window.t("Any of these keywords (OR)") },
+        { value: "all", label: window.t("All of these keywords (AND)") }
       ],
       "any",
       void 0,
@@ -745,9 +745,9 @@
       store.tags.map((tag2) => ({ id: tag2.id, name: tag2.name })),
       [],
       void 0,
-      { emptyMessage: "No tags exist yet, so a saved-search board would be empty." }
+      { emptyMessage: "No keywords exist yet, so a saved-search board would be empty." }
     );
-    const queryBlock = cd.rows(window.t("Rules"), cd.openRow("list-checks", window.t("Match"), modeSelect.element), cd.openRow("tag", window.t("Tags"), tagsDropdown.element));
+    const queryBlock = cd.rows(window.t("Rules"), cd.openRow("list-checks", window.t("Match"), modeSelect.element), cd.openRow("tag", window.t("Keywords"), tagsDropdown.element));
     queryBlock.append(dynamicHint);
     queryBlock.hidden = true;
     dynamicToggle.addEventListener("change", () => {
@@ -773,7 +773,7 @@
         const isDynamic = dynamicToggle.checked;
         const tagIds = tagsDropdown.getValues();
         if (isDynamic && !tagIds.length) {
-          toast("Pick at least one tag \u2014 a saved-search board with no tags matches nothing", "error");
+          toast("Pick at least one keyword \u2014 a saved-search board with no keywords matches nothing", "error");
           return;
         }
         create.disabled = true;
@@ -852,7 +852,7 @@
     });
     const bulkBar = el("div", { class: "bulk-toolbar" });
     const bulkCount = el("span");
-    const bulkTag = el("button", {}, "Add tag");
+    const bulkTag = el("button", {}, "Add keyword");
     const bulkBoard = el("button", {}, "Add to board");
     const bulkDelete = el("button", {}, "Delete");
     const bulkClear = el("button", {}, "Clear");
@@ -888,7 +888,7 @@
       // after a refresh, before anything is re-selected) would let a plain
       // click open the photo instead of selecting it.
       isSelecting: () => bulkMode,
-      emptyMessage: currentCollection() && !initialQuery ? window.t("Nothing in %(name)s yet", { name: currentCollection().name }) : (local()["feed.only"] || []).length && !initialQuery ? window.t("No picture has the tags the Feed shows") : window.t("No picture matches"),
+      emptyMessage: currentCollection() && !initialQuery ? window.t("Nothing in %(name)s yet", { name: currentCollection().name }) : (local()["feed.only"] || []).length && !initialQuery ? window.t("No picture has the keywords the Feed shows") : window.t("No picture matches"),
       emptyText: currentCollection() && !initialQuery ? window.t("Pictures with a keyword of this collection show here. Settings, General lists what it holds.") : (local()["feed.only"] || []).length && !initialQuery ? window.t("Settings, Feed shows only: %(tags)s", { tags: local()["feed.only"].join(", ") }) : window.t("Try another word or fewer filters."),
       // Same action set as the board detail's ⋮ menu (minus "set as this
       // board's cover", which only makes sense inside one) — one menu learned
@@ -897,7 +897,7 @@
       menuActions: [
         { action: "avatar", label: window.t("Set as avatar") },
         { action: "banner", label: window.t("Set as banner") },
-        { action: "tags", label: window.t("Edit tags"), icon: "tag", dividerBefore: true },
+        { action: "tags", label: window.t("Edit keywords"), icon: "tag", dividerBefore: true },
         { action: "add_to_board", label: window.t("Add to board"), icon: "square-plus" },
         { action: "delete", label: window.t("Delete photo"), icon: "trash", danger: true }
       ],
@@ -967,13 +967,13 @@
     bulkTag.addEventListener(
       "click",
       guard(async () => {
-        const tags = await promptTags("Tag selected items");
+        const tags = await promptTags("Add keywords to the selected pictures");
         if (!tags) return;
         await api.bulk({ item_ids: [...selected], action: "tag", tags });
         await store.loadTags();
         clearSelection();
         await grid.reload();
-        toast("Tags added");
+        toast("Keywords added");
       })
     );
     bulkBoard.addEventListener(
@@ -1022,9 +1022,9 @@
     const untaggedGrid = new Grid({
       minColumnWidth: 190,
       infiniteScroll: true,
-      emptyMessage: window.t("Every picture has a tag"),
+      emptyMessage: window.t("Every picture has a keyword"),
       menuActions: [
-        { action: "tags", label: window.t("Edit tags"), icon: "tag" },
+        { action: "tags", label: window.t("Edit keywords"), icon: "tag" },
         { action: "add_to_board", label: window.t("Add to board"), icon: "square-plus" },
         { action: "delete", label: window.t("Delete photo"), icon: "trash", danger: true }
       ],

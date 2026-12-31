@@ -58,7 +58,7 @@ def test_the_library_shows_only_what_the_server_holds(client):
     found = client.get("/api/v1/media/library").json()
     assert found["words"]["watch"]["current"] == "Watching" and found["scale"]["top"] == 5
     series = _item(client, show)
-    assert "progress" not in series and "progress_total" not in series
+    assert isinstance(series["progress"], int) and isinstance(series["progress_total"], int)  # counted by hand on the web since the audit of 2026-12-31
     assert series["screen"]["count"] == 2 and series["screen"]["watched"] == 0 and series["screen"]["next"]["episode"] == 1
     assert _item(client, film)["screen"] is None and _item(client, film)["readable"] is False
 
@@ -69,14 +69,18 @@ def test_an_unchanged_library_answers_304_to_its_etag(client):
     assert again.status_code == 304
 
 
-def test_status_and_rating_change_but_counts_are_refused(client):
+def test_status_rating_and_counts_change_but_details_are_refused(client):
     uid = _add(client, type="book", title="SPQR")
     assert client.put(f"/api/v1/media/items/{uid}/mark", json={"status": "current"}, headers=ORIGIN).status_code == 200
     rated = client.put(f"/api/v1/media/items/{uid}/mark", json={"rating": 4}, headers=ORIGIN).json()
     assert rated["rating"]["rating"] == 4
     entry = _entry(client, uid)
     assert entry["status"] == "current" and entry["started_on"]
-    assert client.put(f"/api/v1/media/items/{uid}/mark", json={"progress": 30}, headers=ORIGIN).status_code == 422
+    counted = client.put(f"/api/v1/media/items/{uid}/mark", json={"progress": 30, "progress_total": 300}, headers=ORIGIN).json()
+    assert (counted["status"], counted["progress"], counted["progress_total"]) == ("current", 30, 300)
+    assert _item(client, uid)["progress"] == 30
+    assert client.put(f"/api/v1/media/items/{uid}/mark", json={"title": "x"}, headers=ORIGIN).status_code == 422
+    assert client.put(f"/api/v1/media/items/{uid}/mark", json={"progress": -1}, headers=ORIGIN).status_code == 422
     assert client.put("/api/v1/media/items/nope/mark", json={"status": "current"}, headers=ORIGIN).status_code == 404
 
 

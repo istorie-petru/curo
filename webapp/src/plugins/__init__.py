@@ -89,6 +89,38 @@ PAGES: tuple[tuple[str, str], ...] = (
     ("/curocast", "curocast"), ("/feeds", "curocast"), ("/pineart", "pineart"),
 )
 OPTIONS = {o.key: p.key for p in PLUGINS for o in p.options}  # option key -> its plugin
+
+
+@dataclass(frozen=True)
+class Address:
+    """An app's other ways in (István 2026-12-31: "multiple entrances"): its part's name today (/feeds), the names it had (/plack),
+    each leading to the one page it opens on. A name may carry a view of its own after # ("/podcasts#/podcasts").
+
+    `hashed` apps are one-page apps: their own views live after # (/curocast#/links), and every one of their addresses also takes
+    the view without it, as a path (/feeds/links and /curocast/links open /curocast#/links): the # is never needed, never wrong.
+    The others are ordinary pages: /money/accounts opens `base` + /accounts."""
+    page: str
+    names: tuple[str, ...]
+    hashed: bool = True
+    base: str = ""  # where a path app's /<name>/<rest> leads; its page when empty
+
+
+ADDRESSES: tuple[Address, ...] = (
+    Address("/", ("/secretary", "/curodav"), hashed=False, base="/"),
+    Address("/notebook", ("/notes", "/curonotes"), hashed=False),
+    Address("/academic", ("/scholar", "/curodemic"), hashed=False),
+    Address("/finance/transactions", ("/money", "/purse"), hashed=False, base="/finance"),
+    Address("/curotrack", ("/tracker", "/plack")),
+    Address("/curoread", ("/library", "/read", "/books")),
+    Address("/curofinn", ("/movies", "/films", "/curonime")),
+    Address("/sound", ("/music", "/curosound")),
+    Address("/curocast", ("/feeds", "/podcasts#/podcasts")),
+    Address("/pineart", ("/art", "/pictures")),
+)
+# Every other name is shown by what shows its app: a name of a part that is off answers "not found" too.
+PAGES += tuple((name.split("#")[0], key) for a in ADDRESSES for name in a.names
+               if (key := next((k for prefix, k in PAGES if a.page == prefix or a.page.startswith(prefix + "/")), None))
+               and not any(name.split("#")[0] == prefix for prefix, _ in PAGES))
 OPTION = {o.key: o for p in PLUGINS for o in p.options}
 # The Plugins page in labelled groups (István 2026-12-26 13:20): a label is a heading, not a switch; under it, the parts and plugins
 # it gathers, each with its own switch. A plugin made of parts (curodav, Curodemic) is on while one of its parts is.

@@ -32,7 +32,7 @@ Rules shared by the Android apps (`curodav-android/`, `android/` in the one repo
 
 ## N5 Versions and releases
 
-- One version for everything: the calendar version of the one repository, `YEAR.MONTH.FIX` (G3). Android reads it from `android/release.properties` and turns it into its version code (year × 10000 + month × 100 + fix). The desktop reads it from `gnome/pyproject.toml`. `git-push.sh` writes all of them.
+- Android: each app has its own version, out of step with the others and with the server (D52, G3): RELEASE.WEB plus a city per app in `android/release.properties`, released by `android/tools/release.sh` only for the apps that changed, each with its minimum server. About offers an update only when that app's own APK is newer. The desktop reads the server's version from `gnome/pyproject.toml`, which the release script writes.
 - Phones install from Curodav's F-Droid repository or the APKs on the release. The desktop installs from Curodav's Arch and Debian repositories as two packages, `curodav` and `curodav-sound` (SV-18, FS-17). An app never installs itself; it only says a new version exists.
 - Signing keys live outside the repository (`keystore.properties`, `~/.curodav-signing`) and are never committed.
 

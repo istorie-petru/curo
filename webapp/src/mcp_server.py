@@ -70,6 +70,26 @@ _SEM = {"type": "string", "description": "A period uid; the current one when lef
 _LIMIT = {"type": "integer", "minimum": 1, "maximum": api_service.MAX_LIMIT, "description": "Page size."}
 _CURSOR = _s("The `next` value of the previous page.")
 
+
+def _plack_item(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
+    """get_plack_item: the entry, with a series' or an anime's seasons."""
+    from .plugins.curotrack import seasons
+
+    out = api_service.get_citation(conn, uid)
+    if (out.get("type") or "") in seasons.SHOW_TYPES:
+        out["seasons"] = seasons.shown(conn, uid)
+    return out
+
+
+def _set_season(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
+    from .plugins.curotrack import seasons
+
+    body = {k: v for k, v in a.items() if k not in ("uid", "season_uid") and v is not None}
+    season = a.get("season_uid") or ""
+    if not season and body.get("number") is not None:
+        season = next((s["uid"] for s in seasons.rows(conn, a["uid"], "season") if s["number"] == int(body["number"])), "")
+    return seasons.save(conn, a["uid"], body, season or None, fill_dates=False)
+
 TOOLS = [
     Tool("search", "Search everything",
          "Search over notes, entries, the library, tasks and events (full text, words match by prefix), and, with their scopes, contacts, files, songs, articles, saved links, and transactions (by name). Best match first.",
@@ -101,7 +121,7 @@ TOOLS = [
          {"ref": _s("The source's ref (from list_sources) or its handle.")}, ("ref",), lambda c, a, _t: api_sources.get_source(c, a["ref"])),
     Tool("save_source", "Add or change a source",
          "Adds a work to Notebook Sources (no ref) or changes the details given of one (ref or handle); a detail left out keeps its value. "
-         "Give title, type (book, article-journal, chapter, webpage, thesis, report, conference-paper, film, tv, anime, game, manga, other), "
+         "Give title, type (book, article-journal, chapter, webpage, thesis, report, conference-paper, film, tv, anime, game, manga, comic, other), "
          "authors as [{family, given}], year, and the details its citation needs (container_title for a journal, book or website; publisher, place, "
          "pages, doi, url, accessed...). The handle is proposed from the first author and year unless given. Sources cannot be deleted here.",
          {"ref": _s("The source to change; leave out to add one."), "title": _s("The title."), "type": _s("The type."),
@@ -123,7 +143,7 @@ TOOLS = [
           "cursor": _CURSOR, "limit": _LIMIT}, (),
          lambda c, a, _t: mcp_more.plack_listing(c, a)),
     Tool("get_plack_item", "Read a Tracker item", "One Tracker item (book, comic, film, series...) with its tracking, ratings, editions and the notes that cite it.",
-         {"uid": _s("The item's uid, from list_plack.")}, ("uid",), lambda c, a, _t: api_service.get_citation(c, a["uid"])),
+         {"uid": _s("The item's uid, from list_plack.")}, ("uid",), lambda c, a, _t: _plack_item(c, a["uid"])),
     Tool("search_book", "Search inside a book",
          "Finds where words, a phrase or a pattern occur in the book file of a Tracker entry (uid from list_plack, or plack_uid from list_sources), without sending the book: "
          "each hit has a location (chapter, or page for a PDF) and a short snippet with the match in [brackets]. mode: words (every word, any order, "
@@ -172,7 +192,7 @@ TOOLS = [
     Tool("get_event", "Read an event", "One calendar event.", {"uid": _s("The event's uid.")}, ("uid",),
          lambda c, a, _t: api_service.get_event(c, a["uid"])),
     Tool("media_now", "What I'm reading and watching",
-         "Books, manga, articles, films, series and anime in progress, on hold, planned, and finished recently, with progress and rating.",
+         "Books, manga, comics, articles, films, series and anime in progress, on hold, planned, and finished recently, with progress and rating.",
          {"finished_days": {"type": "integer", "minimum": 0, "maximum": 3650, "description": "How far back finished entries go."}}, (),
          lambda c, a, _t: api_service.media_now(c, **a)),
     Tool("academic_overview", "Academic period",
@@ -267,7 +287,7 @@ TOOLS = [
     Tool("plack_item_types", "List Tracker item types", "The types a Tracker item can have, key to name.",
          {}, (), lambda c, a, _t: {"types": api_library.entry_types(c)}),
     Tool("plack_save_item", "Save a Tracker item",
-         "Adds an item to Tracker (only for something the user owns or tracks; a work that is only cited goes in Sources with save_source) (book, manga, article, film, series, anime or another type from plack_item_types), or changes the "
+         "Adds an item to Tracker (only for something the user owns or tracks; a work that is only cited goes in Sources with save_source) (book, manga, comic, article, film, series, anime or another type from plack_item_types), or changes the "
          "one with uid; fields left out keep their value. entry: {type, title, subtitle, authors (names or {family, given}), year, "
          "container_title, publisher, place, edition, volume, issue, pages, doi, isbn, issn, url, note, summary, keywords}. An item "
          "that looks like one already in Tracker is refused unless allow_duplicate is true. Files and covers are added in the app.",
@@ -276,16 +296,36 @@ TOOLS = [
          ("entry",), lambda c, a, _t: api_library.save_entry(c, **a), scope="write:library"),
     Tool("plack_set_tracking", "Track a Tracker item",
          "Sets the status (planned, current, paused, finished or dropped), progress, season, start and finish dates (a year YYYY, a month YYYY-MM or a day YYYY-MM-DD, as sure as the user is) "
-         "and ratings of one entry. rating and criteria values are in the user's rating scale; criteria go by name (such as Story or "
+         "and ratings of one entry. rating is the overall; when criteria are graded (or a show's seasons rated) the overall is worked out from them "
+         "(their weighted mean) unless a rating is given, which then stays as given until automatic: true. rating and criteria values are in the user's rating scale "
+         "(server_info says which) unless rating_out_of names another, such as 10, or a value is written with its own scale as a string (\"8/10\", \"85%\", \"4½★\"); "
+         "a value above the top is refused; criteria go by name (such as Story or "
          "Characters), and a name Tracker has no criterion for yet is added for the entry's type. A date left out stays as it is: a status "
          "set without dates leaves them empty (pass today's date to date it today). For many items at once, use plack_import.",
          {"uid": _s("The entry's uid."), "status": _s("planned, current, paused, finished or dropped."),
           "progress": {"type": "integer", "minimum": 0, "description": "Pages, chapters or episodes done."},
           "progress_total": {"type": "integer", "minimum": 0, "description": "How many there are."},
           "season": {"type": "integer", "minimum": 0, "description": "Season of a series."},
-          "started_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "finished_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "rating": {"type": "number", "minimum": 0, "description": "Overall rating in the user's scale."},
-          "criteria": {"type": "object", "description": "Criterion name to rating, such as {\"Story\": 8.5}."}},
+          "started_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "finished_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "rating": {"type": ["number", "string"], "description": "The overall rating in the user's scale, or written with its own (\"8/10\", \"85%\"); 0 takes it away."},
+          "criteria": {"type": "object", "description": "Criterion name to grade, such as {\"Story\": 8.5} or {\"Story\": \"9/10\"}."},
+          "automatic": {"type": "boolean", "description": "true: the overall follows the criteria (or the seasons) again instead of the rating given by hand."},
+          "rating_out_of": {"type": "number", "minimum": 0, "description": "The scale rating and criteria are given on, such as 10 for AniList or 100; left out, the user's own scale (server_info rating_scale). A value above the top is refused."},},
          ("uid",), lambda c, a, _t: api_library.set_tracking(c, **a, fill_dates=False), scope="write:library"),
+    Tool("plack_set_season", "Track a season",
+         "Adds a season to a series or an anime in Tracker, or changes one (by season_uid or number): its status (planned, current, paused, finished "
+         "or dropped), episodes watched (progress) of how many (episodes), rating in the user's scale, start and finish dates (YYYY, YYYY-MM or "
+         "YYYY-MM-DD) and name (empty reads Season N). The show's own status, episodes, dates and rating (the criteria graded for the show, else the mean of rated seasons, unless its "
+         "rating was set by hand) follow from its seasons; kind film adds one of the show's films instead. A status without dates leaves them empty. get_plack_item lists the seasons.",
+         {"uid": _s("The show's uid."), "season_uid": _s("The season to change; left out, number finds it or a new one is added."),
+          "kind": {"type": "string", "enum": ["season", "film"], "description": "film adds one of the show's films (its own status and rating, out of the show's line); left out, season."},
+          "number": {"type": "integer", "minimum": 0, "description": "Its number; a new season without one gets the next."},
+          "name": _s("Its own name, such as To the Top; empty reads Season N."), "status": _s("planned, current, paused, finished or dropped."),
+          "episodes": {"type": "integer", "minimum": 0, "description": "How many episodes it has."},
+          "progress": {"type": "integer", "minimum": 0, "description": "Episodes watched."},
+          "rating": {"type": ["number", "string"], "description": "In the user's scale unless rating_out_of names another or it is written with its own (\"8/10\", \"85%\"); 0 takes it away."},
+          "rating_out_of": {"type": "number", "minimum": 0, "description": "The scale rating is given on, such as 10 for AniList or 100; left out, the user's own scale (server_info rating_scale). A value above the top is refused."},
+          "started_on": _s("YYYY, YYYY-MM or YYYY-MM-DD."), "finished_on": _s("YYYY, YYYY-MM or YYYY-MM-DD.")},
+         ("uid",), lambda c, a, _t: _set_season(c, a), scope="write:library"),
     Tool("academic_save_semester", "Save a period",
          "Creates a period (a semester, a year or a few weeks), or changes the name and dates of the one with uid. Dates are YYYY-MM-DD; the class end date is the last day of classes.",
          {"name": _s("The period's name, such as Autumn 2026 or 2026–2027."), "start_date": _s("First day."), "end_date": _s("Last day, exams included."),
@@ -400,7 +440,7 @@ _MODULE_OF = {t.name: texign_jobs.MODULE for t in _TEXIGN} | {n: "teaching" for 
 _MODULE_OF |= {n: "finance" for n in ("finance_overview", "list_transactions", "save_transaction", "add_finance_account", "set_spending_limit", "finance_year")}
 _MODULE_OF |= {n: "library" for n in ("list_playlists", "listening_stats", "add_to_playlist", "new_playlist", 
                                       "book_highlights", "list_plack_collections", "add_to_plack_collection",
-                                      "plack_edit_details", "plack_set_cover", "plack_set_genres", "plack_import", "plack_genres", "note_on_plack_item", "save_plack_collection",
+                                      "plack_edit_details", "plack_set_cover", "plack_set_genres", "plack_import", "plack_set_season", "plack_genres", "note_on_plack_item", "save_plack_collection",
                                       "plack_care", "plack_files", "plack_add_new_books", "plack_tidy_folders", "plack_care_run", "plack_skip", "plack_look_up", "plack_review", "plack_accept", "plack_merge_authors", "plack_undo")}
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 # The University tools were renamed Academic, and the Library's Curotrack (5.9.0); the old names still work for one release and are not listed.
@@ -419,15 +459,15 @@ def _check_args(tool: Tool, args: Any) -> str | None:
         spec = tool.properties.get(name)
         if spec is None:
             return f"unknown argument: {name}"
-        kind = spec["type"]
+        kinds = spec["type"] if isinstance(spec["type"], list) else [spec["type"]]  # ["number", "string"]: either
         item = (spec.get("items") or {}).get("type", "string")
         items = tuple({"object": dict, "integer": int}.get(i, str) for i in ([item] if isinstance(item, str) else item))
         ok = {"string": isinstance(value, str), "integer": isinstance(value, int) and not isinstance(value, bool),
               "boolean": isinstance(value, bool), "object": isinstance(value, dict),
               "number": isinstance(value, (int, float)) and not isinstance(value, bool),
-              "array": isinstance(value, list) and all(isinstance(v, items) and not isinstance(v, bool) for v in value)}[kind]
-        if not ok:
-            return f"{name} must be a {kind}"
+              "array": isinstance(value, list) and all(isinstance(v, items) and not isinstance(v, bool) for v in value)}
+        if not any(ok[k] for k in kinds):
+            return f"{name} must be a {' or a '.join(kinds)}"
     return None
 
 

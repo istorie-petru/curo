@@ -8,6 +8,73 @@ Curo counts its own versions from 6, as MAJOR.YY.MMDD (Curo 6, 28 December 2026,
 day adds .1). Every change from Curodav to Curo, with how it was and why it changed, is in
 [docs/decisions.md](docs/decisions.md). The entries below, up to 5.9.1, are Curodav's, kept for the record.
 
+## [6.26.1231] Seasons, ratings and feeds
+
+The last release of 2026: Tracker keeps each season of a show and rates with criteria, Feeds becomes a full reader with a
+Home, collections and webcomics, and every app opens by its plain name.
+
+## Tracker
+
+- Series and anime hold seasons, each with its own status, episodes, rating and dates. The show follows them: episodes add
+  up, it is Watching while a season is, Finished when all are. A show's films sit inside it as specials.
+- Join as seasons (the show's ⋯ menu, and Library care, Seasons to join) makes AniList's season entries one show, in
+  AniList's order. One Undo brings the joined entries back.
+- A show's page lists its seasons and films in one compact table; status and rating change in the row, +1 counts an episode.
+- Count pages, chapters and episodes by hand on the web: the entry's count and its +, a season's +1. The last one finishes,
+  the first one starts.
+- One rating, on any scale, typed as you write it (8/10, 85%, 4½★). The Rate window grades by criteria and works the rating
+  out by itself, or takes it by hand. A new scale of three faces.
+- Comics are a kind of their own, counted in issues; Comic Vine answers for them.
+- An import keeps "Keep my own details": a locked entry keeps its title, year and genres.
+- Fixed: a rating above the scale is refused instead of cut to the top; a re-import no longer finishes every season; a
+  dropped season decides the show's status; Lost no longer joins Lost in Space.
+
+## Feeds
+
+- A Home like the other apps': this week's figures, new episodes as cards, and Unread as a table. Following, at the foot of
+  the sidebar, lists every feed and podcast.
+- Pin favourite feeds and podcasts from their menu; the sidebar keeps only the pinned ones.
+- Collections are pages of their own, with an icon and keywords: every feed or podcast filed under a keyword joins by itself.
+  A collection is changed in its window: name, icon, keywords, and what it gathers.
+- Webtoons and picture feeds: an episode that carries its pages opens in a scroll reader with the Library reader's theme,
+  brightness and margins, keeps your place and moves on with ← and →. A feed can be listed in Tracker as Manga or Comic, and
+  each episode read counts one chapter.
+- Each kind of feed is shown its own way: articles, pictures, episodes, videos or posts, guessed from the address and what
+  the feed holds, and picked in its Details (Shown as).
+- Articles read whole in the quiet reader: the feed's own text, or the page fetched once when the feed sends only an excerpt.
+- Pictures open in a viewer (arrows, swipe, zoom), with Save to Art when Art is on.
+- Videos (YouTube, PeerTube, Vimeo) show their pictures and open their site.
+- Posts from Mastodon, Bluesky, Reddit and Lemmy are a timeline of whole posts with their pictures. Follow takes
+  @name@instance, r/name, !name@instance, a Bluesky profile and a YouTube channel or playlist.
+- A feed or podcast takes a picture of its own (from its ⋯ menu: upload, or choose from Art) and a pace of its own in its
+  Details (by itself, or every 15 minutes to once a day). A fetch never replaces the picture you picked.
+- When a part does not come, the reader says so: an article whose whole text failed offers Try again beside Read on the
+  site, and a webtoon page that did not come has Try again, with the episode's Read on the site below.
+- Comics, PDFs and feed episodes zoom from 50% to 300%.
+
+## Art
+
+- The keyword graph can be drawn as a tree, each keyword joined only to the broader one it shares most pictures with. Its
+  settings sit in the Keywords page's right panel while no keyword is picked.
+
+## Phones
+
+- Each Android app now has its own version and is released only when it changed. Covers load faster and stay on the
+  phone, and downloads wait in a queue; they come with each app's next release.
+
+## Server
+
+- `curo-ctl network status` no longer stops halfway at random while it reads the certificate.
+
+## Everywhere
+
+- Pages say when their data did not come. Feeds waits with Loading and, if the server does not answer, shows "Could not be
+  read" with Retry, never "You follow nothing yet". Tracker, Library and Movies offer Retry; Music says it is waiting for
+  the server at once.
+
+- Every app opens by its plain name, with or without #: /feeds, /tracker, /library, /movies, /music, /money, /notes,
+  /scholar, /art, and the names they had before. /feeds/links and /curocast#/links open the same page.
+
 ## [6.26.1230.1] Faster covers, quieter toasts
 
 The same day's second release: covers load faster everywhere, Music on the desktop is tidied up, and toasts keep quiet

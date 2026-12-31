@@ -110,9 +110,9 @@
   // ---- Library care, as Sound's (István 2026-12-21): Review, Details, Files and History in the header; Review gathers what
   // waits for a yes, the whole-library run writes what is sure by itself (one Undo) and keeps the rest here; static/care/review.js
   // goes through the proposals one at a time.
-  const CARE_TABS = [["Review", [""]], ["Details", ["missing", "authors"]], ["Files", ["duplicates", "files"]], ["History", ["history"]]];
-  const CARE_NAMES = { "": "Review", missing: "Missing details", authors: "Authors", duplicates: "Duplicates", files: "Book files", history: "History" };
-  const CARE_OPS = { missing: "mediaCareMissing", authors: "mediaCareAuthors", duplicates: "mediaCareDuplicates", files: "mediaCareFiles", history: "mediaCareHistory" };
+  const CARE_TABS = [["Review", [""]], ["Details", ["missing", "authors"]], ["Files", ["duplicates", "seasons", "files"]], ["History", ["history"]]];
+  const CARE_NAMES = { "": "Review", missing: "Missing details", authors: "Authors", duplicates: "Duplicates", seasons: "Seasons to join", files: "Book files", history: "History" };
+  const CARE_OPS = { missing: "mediaCareMissing", authors: "mediaCareAuthors", duplicates: "mediaCareDuplicates", seasons: "mediaJoinableSeasons", files: "mediaCareFiles", history: "mediaCareHistory" };
   const careKept = new Map();
   let careJob = null, careFollowing = false, careAskedHere = false;  // careAskedHere: this page started the run it follows
   const careContext = document.querySelector("[data-plk-context]");
@@ -121,8 +121,11 @@
   const CARE_STORE = "plk-care:";
   const careCached = (section) => { if (careKept.has(section)) return careKept.get(section); try { const v = JSON.parse(localStorage.getItem(CARE_STORE + section) || "null"); if (v) careKept.set(section, v); return v; } catch (e) { return null; } };
   const careKeep = (section, value) => { careKept.set(section, value); try { localStorage.setItem(CARE_STORE + section, JSON.stringify(value)); } catch (e) { /* full or blocked */ } };
+  let seasonsChecking = false;  // AniList is being asked which entries are seasons of one show (seasons_links); the list comes again
   async function careList(section) {
-    const got = section ? (await call(CARE_OPS[section])).items : await call("mediaCareOverview");
+    const answer = section ? await call(CARE_OPS[section]) : null;
+    const got = section ? (section === "seasons" ? answer.groups : answer.items) : await call("mediaCareOverview");
+    if (section === "seasons") seasonsChecking = !!answer.checking;
     careKeep(section, got);
     return got;
   }
@@ -133,7 +136,7 @@
     if (!careContext) return;
     if (key === null) { careContext.replaceChildren(); return; }
     const go = (k) => { location.hash = k ? "#/care/" + k : "#/care"; };
-    const ICONS = { "": "eye", missing: "file-question-mark", authors: "user", duplicates: "copy", files: "folder-tree", history: "rotate-ccw" };
+    const ICONS = { "": "eye", missing: "file-question-mark", authors: "user", duplicates: "copy", seasons: "tv", files: "folder-tree", history: "rotate-ccw" };
     const entries = (list) => list.map((k) => ({ label: t(CARE_NAMES[k]), onSelect: () => go(k), icon: ICONS[k], checked: k === key }));
     const picker = (cls, list) => {
       const b = h("button", { type: "button", class: "btn ghost btn-sm plk-care-pick " + cls, "aria-haspopup": "true", "aria-label": t("View: %(n)s", { n: t(CARE_NAMES[key]) }),
@@ -275,6 +278,27 @@
         applyLabel: t("Merge"),
         apply: async (_, typed) => { const into = (typed && typed.into) || keep; const got = await call("mediaCareMerge", undefined, { names: all, into }); undoToast(t("Merged into %(a)s", { a: into }), got.change); }, skip };
     }
+    if (p.kind === "seasons") {
+      const picked = new Set(p.seasons.map((x) => x.uid));
+      const films = p.seasons.filter((x) => x.kind === "film").length, later = p.seasons.length - films;
+      return { key: p.key, icon: "tv", title: p.show.title,
+        sub: [later ? tn("%(num)s entry looks like a later season", "%(num)s entries look like later seasons", later) : "",
+          films ? tn("%(num)s film of this show", "%(num)s films of this show", films) : ""].filter(Boolean).join(" · "),
+        why: t("Each one becomes a season of this show, or one of its films, with its status, episodes, rating and dates; its collections and notes follow, and the entry itself goes."),
+        short: { thumb: coverSrc(p.show.uid), title: p.show.title, sub: p.seasons.map((x) => x.title).join(", "),
+          adds: [tn("%(num)s season", "%(num)s seasons", later + 1), films ? tn("%(num)s film", "%(num)s films", films) : ""].filter(Boolean) },
+        body: () => h("div", { class: "cr-choices" }, p.seasons.map((x) => h("label", { class: "cr-choice" },
+          h("input", { type: "checkbox", checked: true, onchange: (e) => { if (e.target.checked) picked.add(x.uid); else picked.delete(x.uid); } }),
+          h("span", {}, h("span", {}, x.title), h("small", {}, [x.kind === "film" ? t("Film") : "", x.year, x.kind !== "film" && x.episodes ? tn("%(num)s episode", "%(num)s episodes", x.episodes) : "",
+            x.status ? t(NEUTRAL[x.status] || x.status) : t("No status")].filter(Boolean).join(" · ")))))),
+        applyLabel: t("Join"),
+        apply: async () => {
+          if (!picked.size) throw new Error(t("Pick at least one entry"));
+          const got = await call("mediaJoinSeasons", { uid: p.show.uid }, { uids: [...picked] });
+          seasonsJoined(p.show.uid, [...picked], got);
+        },
+        skip, skipLabel: t("Not its seasons") };
+    }
     if (p.kind === "duplicate") {
       const e0 = p.entries[0], group = "keep-" + Math.random().toString(36).slice(2);
       let keep = (p.entries.find((e) => e.files) || e0).uid;
@@ -341,7 +365,7 @@
       return row;
     }));
   }
-  const careKey = (section, g) => (section === "authors" ? "authors:" + g.names.map((n) => n.name).sort().join("|") : "dup:" + g.entries.map((e) => e.uid).sort().join(","));
+  const careKey = (section, g) => (section === "seasons" ? g.key : section === "authors" ? "authors:" + g.names.map((n) => n.name).sort().join("|") : "dup:" + g.entries.map((e) => e.uid).sort().join(","));
   // Review, kept calm (István 2026-12-21, "too crowded"): one line of where things stand, then the proposals as plain rows.
   function careReview(o) {
     // Only this part's entries wait here; the figures stay the whole library's.
@@ -411,6 +435,13 @@
         menu: (x) => [[t("Open"), () => openItem(x.uid), { icon: "external-link" }],
           x.own ? null : [t("Look up online"), () => careRun([x.uid]), { icon: "wand-sparkles" }], null,
           [x.own ? t("Let lookups fill its details") : t("Keep my own details"), async () => { await ownDetails(x, !x.own); again(); }, { icon: x.own ? "lock-open" : "lock" }]].filter((e, i, all) => e || (i && all[i - 1])) })];
+    }
+    if (section === "seasons") {
+      const list = items.filter((g) => words(g.show.title, ...g.seasons.map((x) => x.title))).map((g) => careItem({ ...g, kind: "seasons" }));
+      const asking = seasonsChecking ? h("p", { class: "plk-note" }, t("Asking AniList which anime are seasons of one show…")) : null;
+      if (seasonsChecking) setTimeout(() => { if (route().name === "care") again(); }, 6000);
+      if (!list.length) return asking ? [asking] : none(t("No show has its seasons as entries of their own."));
+      return [asking, quietList(list, t(CARE_NAMES[section]), section)].filter(Boolean);
     }
     if (section === "authors" || section === "duplicates") {
       const kind = section === "authors" ? "authors" : "duplicate";
@@ -487,12 +518,13 @@
       body.replaceChildren(
         ...setGroup(t("Library"),
           setLink("tags", t("Genres"), tn("%(num)s genre in the list entries pick from", "%(num)s genres in the list entries pick from", kept.genres.length), null, () => genreWindow(kept)),
-          setRow("star", t("Rating scale"), t("How ratings are given and shown in Tracker"), scaleBtn),
+          setRow("star", t("Rating scale"), t("How ratings are shown and picked; any rating can still be typed as 8/10 or 85%"), scaleBtn),
+          setLink("sliders-horizontal", t("Rating criteria"), t("Story, Art and the rest, for each kind, with how heavy each is"), null, () => criteriaWindow()),
           setRow("user", t("Pages for one-entry people"), t("Off: people with only one entry get no page of their own"), onePages),
           setLink("wand-sparkles", t("Library care"), t("Missing details, authors, duplicates, files"), "#/care")),
         ...setGroup(t("Find details"), ...kept.sources.map(sourceRow)),
         ...setGroup(t("More"),
-          setLink("settings", t("Tracker in Curodesk's settings"), t("Address, keys for the sources, the reader, word look-ups, rating criteria"), "/settings/web-apps/plack"),
+          setLink("settings", t("Tracker in Curodesk's settings"), t("Address, keys for the sources, the reader, word look-ups"), "/settings/web-apps/plack"),
           setLink("palette", t("Theme and mode"), t("Set once in Curodesk, the same in every app"), "/settings/appearance")));
     }).catch(() => { if (mark === turn) body.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))); });
     return [heading(t("Settings")), body];
@@ -578,6 +610,8 @@
   async function track(item, body) {
     const got = await call("mediaMark", { uid: item.uid }, body).catch(() => { throw new Error(t("That did not work. Please try again.")); });
     if ("status" in body) item.status = body.status;
+    // The server may move the status on a count (done of all = finished, a first one = current) and says what it keeps.
+    if (got) ["status", "progress", "progress_total"].forEach((k) => { if (got[k] != null) item[k] = got[k]; });
     if (got && got.rating) item.score = got.rating.overall == null ? null : (got.rating.overall * 100) / lib.scale.top;
     refresh(item.uid);
     return got;
@@ -587,7 +621,7 @@
     const by = top > 10 ? top / 20 : Math.max(step, 0.5);
     const values = [];
     for (let v = top; v >= by - 1e-9; v -= by) values.push(Math.round(v * 100) / 100);
-    const label = (v) => (top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + top);
+    const label = (v) => (top === 3 ? t(FACES[v][1]) : top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + top);
     return values.map((v) => [v, label(v)]).concat([[0, t("Not rated")]]);
   }
   // A long list of chips shows its first ones and "+n", which shows the rest in place.
@@ -612,6 +646,25 @@
     return { ...base, edit: "text" };
   }
   let panelHeading = null;
+  // A webcomic still coming out is followed in Feeds and read there, page under page (István 2026-12-31): the entry its feed is
+  // listed under gets a way to its next episode (plugins/curocast/comics.py). The episodes stay in Feeds, as a podcast's do.
+  async function feedWay(item, way, first) {
+    if (document.body.dataset.feeds !== "on") return;
+    let found;
+    try {
+      const r = await fetch("/curocast/data/tracked/" + encodeURIComponent(item.uid), { credentials: "same-origin" });
+      if (!r.ok) return;
+      found = await r.json();
+    } catch (e) { return; }
+    const ep = found.next || found.newest;
+    if (!ep || !way.isConnected) return;
+    const label = found.next ? t("Read %(title)s", { title: ep.title || t("the next episode") }) : t("Read the newest episode");
+    const go = h("a", { class: "btn" + (first ? " primary" : "") + " plk-entry-go", href: "/curocast#/read/" + encodeURIComponent(ep.uid) }, icon("scroll-text"), label);
+    const note = found.unread > 1 ? h("span", { class: "plk-card-sub" }, tn("%(num)s episode not read in Feeds", "%(num)s episodes not read in Feeds", found.unread)) : null;
+    const empty = way.querySelector(".plk-note");
+    if (empty) empty.replaceWith(go); else way.prepend(go);
+    if (note) go.after(note);
+  }
   // An entry's page, Pineart's logic (István 2026-12-23): the cover large on the left with the way to read or watch under
   // it; on the right the title, one line of tracking (status and the stars, a click changes them), the description, calm
   // details as text, then More like this. The data changes only in Edit details; collections and the rest are in ⋯.
@@ -630,10 +683,12 @@
     const way = h("div", { class: "plk-entry-way" },
       a ? h("button", { type: "button", class: "btn primary plk-entry-go", onclick: a.run }, icon(a.icon), a.label) : h("p", { class: "plk-note" }, !TRACKS && item.readable === false && !SCREEN.has(item.type) ? t("No file to read yet.") : ""),
       p ? h("div", { class: "plk-entry-progress" }, h("span", { class: "plk-card-sub" }, p.text), bar(p.value)) : null);
+    if (["manga", "comic"].includes(item.type)) feedWay(item, way, !a);
     panelHeading = h("h1", {}, item.title);
     const statusBtn = h("button", { type: "button", class: "plk-status-pill" + (item.status ? "" : " is-empty"), "aria-haspopup": "menu", onclick: (e) => statusMenu(e.currentTarget, item) },
       h("span", {}, item.status ? word(item, item.status) : t("Add to tracking")), icon("chevron-down"));
     const starsBox = h("span", { class: "plk-stars", role: "group", "aria-label": t("Rating") });
+    const countBox = h("span", { class: "plk-count", role: "group", "aria-label": t("Progress") });
     const text = h("div", { class: "plk-entry-text-box" });
     const facts = h("div", { class: "plk-facts-groups" });
     const subtitle = h("span", { class: "plk-entry-subtitle", hidden: true });
@@ -649,7 +704,7 @@
         h("div", { class: "plk-entry-right" },
           h("div", { class: "plk-entry-lead" },
             h("div", { class: "plk-entry-titlebar" }, h("div", { class: "plk-entry-heading" }, panelHeading, subtitle, h("span", { class: "plk-entry-byline" }, byline)), editBtn, menuBtn),
-            h("div", { class: "plk-entry-track" }, statusBtn, starsBox), way),
+            h("div", { class: "plk-entry-track" }, statusBtn, starsBox, countBox), way),
           text, genresLine, formatLine, facts, more)),
       like);
     if (fresh) window.scrollTo(0, 0);
@@ -657,20 +712,38 @@
     let detail = null;
     try { detail = await call("mediaItem", { uid }); } catch (e) { return; }
     if (!open || open.uid !== uid) return;
-    // The stars: a click rates, a click on the same star takes the rating away. Other scales keep a small menu.
-    const rating = detail.rating, top = rating.scale.top;
+    // The rating, shown in the scale picked in Settings; a click opens the Rate window: the overall, and the criteria of the
+    // entry's kind (István's pick 2026-12-31). "auto" under it says the criteria or the seasons work it out.
+    const rating = detail.rating;
     const paintStars = () => {
       const v = rating.overall || 0;
-      if (top === 5) starsBox.replaceChildren(...[1, 2, 3, 4, 5].map((n) => h("button", { type: "button", class: "plk-star" + (n <= v ? " is-on" : ""), "aria-label": t("%(n)s of 5", { n }),
-        onclick: async () => { try { const got = await track(item, { rating: n === v ? 0 : n }); Object.assign(rating, got.rating || {}); paintStars(); } catch (x) { failed(); } } }, "★")));
-      else {
-        const b = h("button", { type: "button", class: "plk-status-pill" + (v ? "" : " is-empty"), "aria-haspopup": "menu" }, h("span", {}, v ? stars(v) : t("Rate")), icon("chevron-down"));
-        b.addEventListener("click", () => cd.menu(b, ratingChoices(rating.scale).map(([x, label]) => ({ label, checked: v === x,
-          onSelect: async () => { try { const got = await track(item, { rating: x }); Object.assign(rating, got.rating || {}); paintStars(); } catch (e) { failed(); } } })), { label: t("Rating") }));
-        starsBox.replaceChildren(b);
-      }
+      const b = h("button", { type: "button", class: "plk-status-pill plk-rating-pill" + (v ? "" : " is-empty"), "aria-haspopup": "dialog", title: t("Rate"),
+        onclick: () => rateWindow(item, rating, () => { paintStars(); refresh(item.uid); }) },
+        v ? ratingMark(v, rating.scale) : h("span", {}, t("Rate")), icon("chevron-down"));
+      starsBox.replaceChildren(b);
     };
     paintStars();
+    // Pages, chapters or episodes done, counted by hand (audit 2026-12-31): the count opens a window to type it and how many there
+    // are; + adds one. A show tracked by season counts in its seasons' table instead, and a film counts nothing.
+    const paintCount = () => {
+      const bySeason = (detail.seasons || []).some((x) => x.kind !== "film");
+      if (!item.unit || item.unit === "none" || bySeason) { countBox.replaceChildren(); return; }
+      const label = item.progress || item.progress_total ? countText(item) : t("Add progress");
+      const pill = h("button", { type: "button", class: "plk-status-pill" + (item.progress || item.progress_total ? "" : " is-empty"), onclick: () => countWindow(item, paintAfter) },
+        h("span", {}, label), icon("chevron-down"));
+      const full = item.progress_total && item.progress >= item.progress_total;
+      const plus = full ? null : h("button", { type: "button", class: "icon-btn plk-count-plus", title: t("One more"), "aria-label": t("One more"),
+        onclick: async () => { try { paintAfter(await track(item, { progress: (item.progress || 0) + 1 })); } catch (e) { failed(); } } }, icon("plus"));
+      countBox.replaceChildren(pill, ...(plus ? [plus] : []));
+    };
+    const paintAfter = (got) => {
+      if (!got) return;
+      ["status", "progress", "progress_total"].forEach((k) => { if (k in got) item[k] = got[k]; });
+      statusBtn.firstChild.textContent = item.status ? word(item, item.status) : t("Add to tracking");
+      statusBtn.classList.toggle("is-empty", !item.status);
+      paintCount();
+    };
+    paintCount();
     // A long description shows its first lines and More; opened, the cover keeps the size it had.
     if (filled(detail.summary)) {
       const para = h("p", { class: "plk-entry-text is-clamped" }, String(detail.summary).replace(/\n{3,}/g, "\n\n").trim());
@@ -721,6 +794,7 @@
     item.own_details = detail.own_details;
     // A book whose details are thin (no author, or a title like a file name): its first words, and the title they suggest.
     if (["book", "manga", "comic"].includes(item.type) && (!filled(detail.authors) || /[_]|\d{3,}|\.(pdf|epub)$/i.test(detail.title || ""))) more.append(firstWords(uid, detail.title, filled(detail.authors)));
+    if (SHOWS.has(item.type)) more.append(seasonsBox(item, detail, (got) => { Object.assign(rating, got.rating || {}); paintStars(); statusBtn.firstChild.textContent = item.status ? word(item, item.status) : t("Add to tracking"); statusBtn.classList.toggle("is-empty", !item.status); }));
     if (detail.videos.length > 1) {
       more.append(h("h3", { class: "plk-sub-head" }, t("Episodes")));
       detail.videos.forEach((v) => {
@@ -731,6 +805,158 @@
       });
     }
     like.replaceChildren(...moreLikeThis(item, detail));
+  }
+  // ---- a series' or an anime's seasons (István 2026-12-31): each its own status, episodes and rating; the show's line follows.
+  const SHOWS = new Set(["tv", "anime"]);
+  // What a season's answer changes in memory: the show's status, episodes and rating as its seasons made them.
+  function seasonsAnswered(item, got) {
+    item.status = got.status;
+    item.progress = got.progress;
+    item.progress_total = got.progress_total;
+    if (got.rating) item.score = got.rating.overall == null ? null : (got.rating.overall * 100) / lib.scale.top;
+    refresh(item.uid);
+  }
+  // After a join the library is asked again, so the joined entries leave every list and count; the toast's Undo brings them back.
+  function seasonsJoined(uid, gone, got) {
+    const item = byUid.get(uid);
+    if (item && got) seasonsAnswered(item, got);
+    undoToast(tn("%(num)s entry joined into the show", "%(num)s entries joined into the show", got ? got.joined : gone.length), got && got.change);
+    load().then(() => render());
+  }
+  function seasonLine(item, s) {
+    if (s.kind === "film") return [s.status ? word(item, s.status) : t("No status"), s.year].filter(Boolean).join(" · ");
+    const eps = s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : s.progress ? tn("%(num)s episode", "%(num)s episodes", s.progress) : "";
+    return [s.status ? word(item, s.status) : t("No status"), eps].filter(Boolean).join(" · ");
+  }
+  // A show's seasons, then its films, in one compact table (István 2026-12-31): Status and Rating change in the row; a click on a
+  // name (or on the episodes) opens the season with the rest. The + in the head adds a season; a film is added from the ⋯ menu.
+  function seasonsBox(item, detail, after) {
+    const box = h("section", { class: "plk-facts-group plk-seasons" });
+    const top = lib.scale.top;
+    const scale = (detail.rating && detail.rating.scale) || { top, step: 1 };
+    const short = (v) => (top === 3 ? t(moodOf(v)[1]) : top === 5 ? "★ " + number(v) : number(v) + " / " + top);
+    const change = async (s, field, value) => {
+      try { done(await call("mediaChangeSeason", { uid: item.uid, season: s.uid }, { [field]: value })); } catch (e) { failed(); paint(); }
+    };
+    const pick = (cls, label, value, choices, onpick) => {
+      const sel = h("select", { class: "plk-cell-pick " + cls, "aria-label": label, onchange: (e) => onpick(e.target.value) },
+        choices.map(([v, text]) => h("option", { value: String(v) }, text)));
+      sel.value = String(value);
+      if (sel.selectedIndex < 0) sel.value = choices[choices.length - 1][0] === 0 ? "0" : "";
+      return sel;
+    };
+    const row = (s) => {
+      const film = s.kind === "film";
+      const open = () => seasonWindow(item, detail, s, done);
+      const eps = film ? t("%(n)s of %(m)s", { n: Math.min(s.progress, 1), m: 1 }) : s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : s.progress ? String(s.progress) : "—";
+      return h("div", { class: "plk-season-row" + (s.status === "finished" ? " is-done" : "") + (film ? " is-film" : ""), role: "row" },
+        h("button", { type: "button", class: "plk-season-name", role: "cell", onclick: open }, s.label, film && s.year ? h("small", {}, s.year) : null),
+        pick("plk-season-status", t("Status"), s.status || "", [...STATUSES.map((x) => [x, word(item, x)]), ["", "—"]], (v) => change(s, "status", v)),
+        h("span", { class: "plk-season-eps", role: "cell" }, h("button", { type: "button", class: "plk-season-count", onclick: open }, eps),
+          film || (s.episodes && s.progress >= s.episodes) ? null : h("button", { type: "button", class: "plk-season-one", title: t("One more"), "aria-label": t("One more"),
+            onclick: () => change(s, "progress", (s.progress || 0) + 1) }, "+1")),
+        pick("plk-season-rating", t("Rating"), s.rating || 0, ratingChoices(scale).map(([v]) => [v, v ? short(v) : "—"]), (v) => change(s, "rating", Number(v) || 0)));
+    };
+    const paint = () => {
+      const all = detail.seasons || [];
+      if (!all.length) {
+        box.replaceChildren(h("button", { type: "button", class: "plk-quiet-link plk-season-add", onclick: () => add("season") }, icon("plus"), t("Track it by season")));
+        return;
+      }
+      box.replaceChildren(
+        h("div", { class: "plk-season-head" }, h("h2", { class: "plk-facts-title" }, t("Seasons")),
+          h("button", { type: "button", class: "icon-btn plk-season-plus", title: t("Add a season"), "aria-label": t("Add a season"), onclick: () => add("season") }, icon("plus"))),
+        h("div", { class: "plk-season-table", role: "table" },
+          h("div", { class: "plk-season-row is-head", role: "row" }, ...[t("Name"), t("Status"), t("Episodes"), t("Rating")].map((x) => h("span", { role: "columnheader" }, x))),
+          ...all.map(row)));
+    };
+    const done = (got) => { detail.seasons = got.seasons; seasonsAnswered(item, got); paint(); after(got); };
+    const add = async (kind) => {
+      try {
+        const had = new Set((detail.seasons || []).map((x) => x.uid));
+        const got = await call("mediaAddSeason", { uid: item.uid }, kind === "film" ? { kind } : {});
+        done(got);
+        seasonWindow(item, detail, got.seasons.find((x) => !had.has(x.uid)) || got.seasons[got.seasons.length - 1], done);
+      } catch (e) { failed(); }
+    };
+    box.addFilm = () => add("film");
+    paint();
+    return box;
+  }
+  // How far an entry got, counted by hand: done and of how many, changed in place (the kit's view window).
+  function countWindow(item, done) {
+    const words = { pages: [t("Pages read"), t("Pages")], chapters: [t("Chapters read"), t("Chapters")], episodes: [t("Episodes watched"), t("Episodes")],
+      hours: [t("Hours played"), t("Hours")], volumes: [t("Volumes read"), t("Volumes")], issues: [t("Issues read"), t("Issues")] }[item.unit] || [t("Done"), t("Of")];
+    const save = async (field, value) => {
+      const got = await track(item, { [field]: Number(value) || 0 }).catch(() => { throw new Error(t("That did not work. Please try again.")); });
+      done(got);
+      rows.set("progress", item.progress); rows.set("progress_total", item.progress_total || "");
+      return field === "progress" ? item.progress : item.progress_total;
+    };
+    const rows = cd("inspector").make();
+    rows.add({ key: "progress", label: words[0], value: item.progress || 0, edit: "number", save: (v) => save("progress", v) });
+    rows.add({ key: "progress_total", label: words[1], value: item.progress_total || "", empty: t("Add how many"), edit: "number", save: (v) => save("progress_total", v) });
+    cd.window({ title: item.title, kind: "view", className: "plk-count-window", cancel: false, body: [rows] });
+  }
+  // One season, its rows changed in place as an entry's details are (the kit's view window).
+  function seasonWindow(item, detail, season, done) {
+    const save = async (field, value) => {
+      const got = await call("mediaChangeSeason", { uid: item.uid, season: season.uid }, { [field]: value ?? "" }).catch(() => { throw new Error(t("That did not work. Please try again.")); });
+      done(got);
+      const now = got.seasons.find((x) => x.uid === season.uid);
+      if (now) Object.assign(season, now);
+      ["status", "progress", "started_on", "finished_on", "rating"].forEach((k) => { if (rows.row(k)) rows.set(k, season[k]); });
+      return field === "rating" ? season.rating : season[field];
+    };
+    const scale = (detail.rating && detail.rating.scale) || { top: lib.scale.top, step: 1 };
+    const film = season.kind === "film";
+    const rows = cd("inspector").make();
+    rows.add({ key: "name", label: t("Name"), value: season.name, empty: film ? t("Film") : t("Season %(n)s", { n: season.number }), edit: "text", save: (v) => save("name", v) });
+    rows.add({ key: "status", label: t("Status"), value: season.status, edit: "choice", choices: [["", t("No status")], ...STATUSES.map((x) => [x, word(item, x)])],
+      show: (v) => (v ? word(item, v) : t("No status")), save: (v) => save("status", v) });
+    if (!film) rows.add({ key: "progress", label: t("Watched"), value: season.progress, edit: "number", show: (v) => tn("%(num)s episode", "%(num)s episodes", Number(v) || 0), save: (v) => save("progress", v || 0) });
+    if (!film) rows.add({ key: "episodes", label: t("Episodes"), value: season.episodes || "", empty: t("Add how many"), edit: "number", save: (v) => save("episodes", v || 0) });
+    rows.add({ key: "rating", label: t("Rating"), value: season.rating || "", empty: t("Rate"), edit: "choice", choices: ratingChoices(scale).map(([v, label]) => [v, label]),
+      show: (v) => (v ? stars(Number(v)) : t("Not rated")), save: (v) => save("rating", v || 0) });
+    rows.add({ key: "started_on", label: t("Started"), value: season.started_on, edit: dateEditor, empty: t("Add a date"), show: (v) => v, save: (v) => save("started_on", v) });
+    rows.add({ key: "finished_on", label: t("Finished"), value: season.finished_on, edit: dateEditor, empty: t("Add a date"), show: (v) => v, save: (v) => save("finished_on", v) });
+    const w = cd.window({ title: season.label, kind: "view", className: "plk-season-window", cancel: false, body: [rows],
+      // No question first: the toast's Undo brings it back as it was, numbers and all (audit 2026-12-31).
+      menu: [{ label: film ? t("Remove this film") : t("Remove this season"), icon: "trash-2", danger: true, onSelect: async () => {
+        try {
+          const got = await call("mediaRemoveSeason", { uid: item.uid, season: season.uid });
+          done(got);
+          if (w && w.close) w.close();
+          undoToast(t("%(s)s removed from %(t)s", { s: season.label, t: item.title }), got.change);
+        } catch (e) { failed(); }
+      } }] });
+  }
+  // Join seasons or films (the ⋯ menu of a series or an anime): other entries of its kind become its seasons, films its films, those whose titles go on
+  // from its title ticked already; the rest are found by typing.
+  async function joinWindow(item) {
+    let groups = [];
+    try { groups = (await call("mediaJoinableSeasons")).groups; } catch (e) { /* the list still works without the suggestion */ }
+    const group = (groups.find((g) => g.show.uid === item.uid) || { seasons: [] }).seasons;
+    const fit = group.map((x) => x.uid), films = new Set(group.filter((x) => x.kind === "film").map((x) => x.uid));
+    const picked = new Set(fit);
+    const others = (lib.items || []).filter((i) => i.uid !== item.uid && (i.type === item.type || i.type === "film"));
+    others.sort((a, b) => (fit.includes(b.uid) - fit.includes(a.uid)) || String(a.title).localeCompare(String(b.title)));
+    const list = h("div", { class: "cr-choices plk-join-list" });
+    const q = h("input", { class: "input", type: "search", placeholder: t("Find an entry"), "aria-label": t("Find an entry") });
+    const paint = () => list.replaceChildren(...others.filter((i) => picked.has(i.uid) || matches(i, q.value)).slice(0, 60).map((i) => h("label", { class: "cr-choice" },
+      h("input", { type: "checkbox", checked: picked.has(i.uid), onchange: (e) => { if (e.target.checked) picked.add(i.uid); else picked.delete(i.uid); } }),
+      h("span", {}, h("span", {}, i.title), h("small", {}, [i.type === "film" || films.has(i.uid) ? t("Film") : "", i.year, i.status ? word(i, i.status) : t("No status")].filter(Boolean).join(" · "))))));
+    q.addEventListener("input", paint);
+    paint();
+    cd.window({ title: t("Join into %(t)s", { t: item.title }), kind: "new", className: "plk-join-window",
+      body: [h("p", { class: "plk-note" }, t("Each entry ticked becomes a season, oldest first, and a film one of the show's films, with its status, episodes, rating and dates. Its collections and notes follow, and the entry itself goes.")), q, list],
+      done: t("Join"), submit: async () => {
+        if (!picked.size) throw new Error(t("Pick at least one entry"));
+        const got = await call("mediaJoinSeasons", { uid: item.uid }, { uids: [...picked] });
+        seasonsJoined(item.uid, [...picked], got);
+        if (route().name === "item" && route().arg === item.uid) render();
+        return true;
+      } });
   }
   // The cover is as tall as what stands beside it (István 2026-12-23): the right column sets the height, the cover keeps 2:3.
   // On a narrow page only the lead stands beside it (István 2026-12-27), so the lead sets the height there. Narrow is the
@@ -841,7 +1067,7 @@
     // description and the details on soft grey rows; on a narrow page the cover stands beside the lead.
     const facts = [];
     if (found.genres && found.genres.length) facts.push([t("Genres"), found.genres.join(", ")]);
-    if (found.total) facts.push([kind === "manga" ? t("Chapters") : t("Episodes"), String(found.total)]);
+    if (found.total) facts.push([kind === "manga" ? t("Chapters") : kind === "comic" ? t("Issues") : t("Episodes"), String(found.total)]);
     if (found.publisher) facts.push([t("Publisher"), found.publisher]);
     if (found.year) facts.push([t("Year"), String(found.year)]);
     const summary = String(found.summary || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "")
@@ -904,6 +1130,9 @@
     const going = (item.read_fraction > 0) || (item.screen && item.screen.next && item.screen.next.position > 0);
     entries.push({ label: t("Add to collection"), icon: "layers", items: collectionEntries(item) });
     entries.push({ label: t("Find details online"), icon: "search", onSelect: () => findOne(item) });
+    if (SHOWS.has(item.type)) entries.push({ label: t("Join seasons or films…"), icon: "tv", onSelect: () => joinWindow(item) });
+    const seasonsHere = SHOWS.has(item.type) && route().name === "item" && route().arg === item.uid && document.querySelector(".plk-seasons");
+    if (seasonsHere && seasonsHere.addFilm) entries.push({ label: t("Add a film"), icon: "film", onSelect: () => seasonsHere.addFilm() });
     entries.push(item.own_details
       ? { label: t("Let lookups fill its details"), icon: "lock-open", onSelect: () => ownDetails(item, false) }
       : { label: t("Keep my own details"), icon: "lock", onSelect: () => ownDetails(item, true) });

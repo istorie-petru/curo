@@ -1,6 +1,8 @@
 package org.curodav.sdk
 
+import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
+import io.ktor.http.HttpHeaders
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.utils.io.jvm.javaio.toInputStream
 import java.io.File
@@ -113,7 +115,15 @@ fun Play.body() = MusicPlayBody(uid, path, at, day, seconds.toDouble())
 
 fun CurodavClient.streamUrl(track: Track) = url("media/music/tracks/${track.ref}/stream") + "?v=${track.version}"
 
-fun CurodavClient.trackCoverUrl(track: Track, size: Int = 400) = url("media/music/tracks/${track.ref}/cover") + "?size=$size&v=${track.version}"
+/**
+ * A track's cover at the size the server makes nearest above [size] (96, 300, 600 or 1200, as webapp curosound music.SIZES): a list's
+ * 120 and a tile's 300 are one picture to fetch and keep, not two (2026-12-31).
+ */
+fun CurodavClient.trackCoverUrl(track: Track, size: Int = 400) =
+    url("media/music/tracks/${track.ref}/cover") + "?size=${coverStep(size)}&v=${track.version}"
+
+/** The smallest of the server's music cover sizes at least [size]; 0, the picture as it is, stays 0. */
+fun coverStep(size: Int): Int = if (size <= 0) 0 else intArrayOf(96, 300, 600, 1200).firstOrNull { it >= size } ?: 1200
 
 /** An artist's own picture; `version` is the time from [TrackList.artist_pictures], so a changed picture is fetched again. */
 fun CurodavClient.artistPictureUrl(name: String, version: Long) =
@@ -123,12 +133,20 @@ fun CurodavClient.playlistPictureUrl(playlist: Playlist) = url("media/music/play
 
 /** Streams a track into [target] through a part file; the generated `musicStream` would hold the whole song in memory. */
 suspend fun CurodavClient.downloadTrack(track: Track, target: File) {
-    http.prepareGet(streamUrl(track)) { authorize(this) }.execute { response ->
+    // The part file carries the song's version, so a download cut off goes on from where it stopped (a Range ask), and a song
+    // changed on the server meanwhile starts over (2026-12-31: on a bad connection every retry began again at zero).
+    val part = File(target.path + ".${track.version}.part")
+    withContext(Dispatchers.IO) {
+        target.parentFile?.mkdirs()
+        target.parentFile?.listFiles { f -> f.name.startsWith(target.name + ".") && f.name.endsWith(".part") && f != part }?.forEach { it.delete() }
+    }
+    val have = part.length()
+    http.prepareGet(streamUrl(track)) { authorize(this); if (have > 0) header(HttpHeaders.Range, "bytes=$have-") }.execute { response ->
+        if (have > 0 && response.status.value == 416) { withContext(Dispatchers.IO) { part.delete() }; throw java.io.IOException("The kept part no longer fits") }
         check(response)
+        val append = have > 0 && response.status.value == 206
         withContext(Dispatchers.IO) {
-            target.parentFile?.mkdirs()
-            val part = File(target.path + ".part")
-            response.bodyAsChannel().toInputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+            response.bodyAsChannel().toInputStream().use { input -> java.io.FileOutputStream(part, append).use { input.copyTo(it) } }
             if (!part.renameTo(target)) throw java.io.IOException("Could not keep the track")
         }
     }

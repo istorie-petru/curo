@@ -219,7 +219,8 @@
     "tagGraph.link_strength": 0.2,
     "tagGraph.center_strength": 0.1,
     "tagGraph.show_categories": false,
-    "tagGraph.collection": ""
+    "tagGraph.collection": "",
+    "tagGraph.tree": false
   };
   // NSFW mode lives in this tab only (sessionStorage): closing the tab turns it off, and other tabs never inherit it (István 2026-12-16).
   var NSFW_KEY = "pineart.nsfw";
@@ -708,10 +709,11 @@
         if (!all && !only && i.tags.some((t) => !shownTag(t))) continue;
         for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) weights.set(`${ids[a]} ${ids[b]}`, (weights.get(`${ids[a]} ${ids[b]}`) ?? 0) + 1);
       }
-      const edges = [...weights].map(([key, weight]) => {
+      let edges = [...weights].map(([key, weight]) => {
         const [source, target] = key.split(" ").map(Number);
         return { source, target, weight };
       });
+      if (store.settings?.["tagGraph.tree"]) edges = treeEdges(nodes, edges);
       return { nodes, edges };
     },
     async unusedTags() {
@@ -826,6 +828,20 @@
       return found.pairs.filter(([a, b]) => by.has(a) && by.has(b)).map(([a, b]) => ({ a: item(raw, by.get(a)), b: item(raw, by.get(b)), distance: 0 }));
     }
   };
+  // The graph as a tree (Settings, General, István 2026-12-31), the phone's rule (Logic.tree): a keyword keeps one line, to the
+  // keyword on more pictures than itself that it shares most pictures with; on a tie the one closest to it in number. So Anime,
+  // Haikyuu and Tōru Oikawa on one picture give Anime > Haikyuu > Tōru Oikawa, not a line from Anime to every character.
+  function treeEdges(nodes, edges) {
+    const uses = new Map(nodes.map((n) => [n.id, n.usage_count]));
+    const broader = (a, b) => uses.get(a) > uses.get(b) || uses.get(a) === uses.get(b) && a < b;
+    const best = new Map();
+    for (const e of edges) {
+      const [up, down] = broader(e.source, e.target) ? [e.source, e.target] : [e.target, e.source];
+      const had = best.get(down);
+      if (!had || e.weight > had.weight || e.weight === had.weight && uses.get(up) < uses.get(had.up)) best.set(down, { up, weight: e.weight, edge: e });
+    }
+    return [...best.values()].map((b) => b.edge);
+  }
   function usage(raw) {
     const count = /* @__PURE__ */ new Map();
     for (const i of raw.items) for (const t of i.tags) count.set(t.toLowerCase(), (count.get(t.toLowerCase()) ?? 0) + 1);
@@ -1275,7 +1291,7 @@
       this.chipRow = el("div", { class: "tag-input-chips" });
       this.input = el("input", {
         type: "text",
-        placeholder: options.placeholder ?? "Add a tag\u2026",
+        placeholder: options.placeholder ?? "Add a keyword\u2026",
         autocomplete: "off",
         role: "combobox",
         "aria-expanded": "false"
@@ -1482,7 +1498,7 @@
   // The Upload window, with the tags and the board every picture on the list gets.
   function openUploadWindow(files, skipped, onDone) {
     let lookAlike = 0;  // pictures of this upload that look like ones already kept
-    const tagInput = new TagInput({ placeholder: window.t("Add tags") });
+    const tagInput = new TagInput({ placeholder: window.t("Add keywords") });
     const inside = currentCollection();
     if (inside?.keywords?.length) tagInput.commit(inside.keywords[0]);  // uploaded inside a collection, a picture lands in it (the chip can be taken off)
     const boardSelect = createSelect([{ value: "", label: window.t("None") }], "", void 0, { ariaLabel: window.t("Board") });
@@ -1499,7 +1515,7 @@
       wanted: isPicture,
       files,
       skipped,
-      fields: cd.rows(window.t("For every picture"), cd.openRow("tag", window.t("Tags"), tagInput.element), cd.openRow("layout-dashboard", window.t("Board"), boardSelect.element)),
+      fields: cd.rows(window.t("For every picture"), cd.openRow("tag", window.t("Keywords"), tagInput.element), cd.openRow("layout-dashboard", window.t("Board"), boardSelect.element)),
       send: async (file, how) => {
         const tags = [...tagInput.values, tagInput.pending].filter(Boolean).join(",");
         const boardId = boardSelect.getValue() ? Number(boardSelect.getValue()) : void 0;
@@ -1561,7 +1577,7 @@
     settings = null;
     tags = [];
     /** Co-occurrence pairs from `/api/tags/graph`, as `"a-b"` keys in both
-     * directions for O(1) "have these two tags ever appeared together?"
+     * directions for O(1) "have these two keywords ever appeared together?"
      * lookups — that's what search-filter gating (see `isConnected`) needs. */
     graphEdges = /* @__PURE__ */ new Set();
     listeners = /* @__PURE__ */ new Set();
@@ -2198,7 +2214,7 @@
         const usable = options.excludeDynamic ? boards.filter((b) => !b.is_dynamic) : boards;
         if (!usable.length) {
           const empty = el("p", { class: "hint" });
-          empty.textContent = options.excludeDynamic ? window.t("No manual boards yet. Dynamic boards fill themselves from their tags, so items cannot be added to them by hand.") : "No boards yet.";
+          empty.textContent = options.excludeDynamic ? window.t("No manual boards yet. Dynamic boards fill themselves from their keywords, so items cannot be added to them by hand.") : "No boards yet.";
           list.append(empty);
           return;
         }
@@ -2228,7 +2244,7 @@
         }
       });
       const label = el("label");
-      label.textContent = window.t("Tags");
+      label.textContent = window.t("Keywords");
       const tagInput = new TagInput({ placeholder: "Start typing \u2014 suggestions appear as you go" });
       const submit = el("button", { class: "btn primary" });
       submit.append(cd.icon("check"), " " + window.t("Apply"));
@@ -2246,14 +2262,14 @@
     });
   }
   function openTagsEditorModal(item2, onChanged) {
-    const modal = openModal({ kind: "view", title: window.t("Tags") });
+    const modal = openModal({ kind: "view", title: window.t("Keywords") });
     const chipRow = el("div", { style: "margin: 12px 0;" });
     const runTagEditSerially = serialize();
     function renderChips(target) {
       chipRow.replaceChildren();
       if (!target.tags.length) {
         const empty = el("span", { class: "hint" });
-        empty.textContent = window.t("No tags yet.");
+        empty.textContent = window.t("No keywords yet.");
         chipRow.append(empty);
       }
       for (const tag2 of target.tags) {
@@ -2281,10 +2297,10 @@
       }
     }
     const label = el("label");
-    label.textContent = window.t("Add a tag");
+    label.textContent = window.t("Add a keyword");
     const tagInput = new TagInput({
       chips: false,
-      placeholder: "tag name",
+      placeholder: "keyword name",
       onPick: guard(
         (name) => runTagEditSerially(async () => {
           const updated = await api.patchItem(item2.id, {
@@ -2586,7 +2602,7 @@
       rows.add({ key: "boards", icon: "layout-grid", label: window.t("Boards"), value: true, show: () => boardsBox });
       const tagBox = el("span", { class: "pin-chips" });
       renderTags(tagBox, next);
-      rows.add({ key: "tags", icon: "tag", label: window.t("Tags"), value: true, show: () => tagBox });
+      rows.add({ key: "tags", icon: "tag", label: window.t("Keywords"), value: true, show: () => tagBox });
       const describe = () => ({ key: "description", icon: "align-left", label: window.t("Description"), value: next.description, edit: "long", save: patch("description") });
       const sourceRow = () => ({ key: "source", icon: "link", label: window.t("Source"), value: next.source_url, edit: "text", save: patch("source_url"),
         show: (v) => { const a = el("a", { href: /^https?:\/\//i.test(v) ? v : "#", target: "_blank", rel: "noopener noreferrer" }); a.textContent = v.replace(/^https?:\/\/(www\.)?/i, ""); a.title = v; return a; } });
@@ -2643,7 +2659,7 @@
       api.recommendations(next.id).then((recommended) => {
         if (current2.id !== next.id) return;
         if (!recommended.length) {
-          recGrid.replaceChildren(Object.assign(el("p", { class: "vi-empty" }), { textContent: window.t("Nothing related yet: tag a few more pictures and they show up here.") }));
+          recGrid.replaceChildren(Object.assign(el("p", { class: "vi-empty" }), { textContent: window.t("Nothing related yet: give a few more pictures keywords and they show up here.") }));
           return;
         }
         for (const rec of recommended) {
@@ -2690,11 +2706,11 @@
         chip.append(removeBtn);
         container.append(chip);
       }
-      const addTag = el("button", { type: "button", class: "chip pin-add-tag", "aria-label": window.t("Add a tag"), title: window.t("Add a tag") }, `${icon("plus", true)}`);
+      const addTag = el("button", { type: "button", class: "chip pin-add-tag", "aria-label": window.t("Add a keyword"), title: window.t("Add a keyword") }, `${icon("plus", true)}`);
       addTag.addEventListener("click", () => {
         const tagInput = new TagInput({
           chips: false,
-          placeholder: "tag name",
+          placeholder: "keyword name",
           onPick: guard(
             (name) => runTagEditSerially(async () => {
               const updated = await api.patchItem(target.id, {
@@ -2874,7 +2890,7 @@
       this.tagFilter = el("input", {
         type: "text",
         class: "dropdown-search",
-        placeholder: "Filter tags\u2026"
+        placeholder: "Filter keywords\u2026"
       });
       this.tagList = el("div", { class: "dropdown-tags" });
       const swatchRow = el("div", { class: "swatch-row" });
@@ -3098,7 +3114,7 @@
       this.tagList.replaceChildren();
       if (!matching.length) {
         const empty = el("span", { class: "hint" });
-        empty.textContent = !store.tags.length ? window.t("No tags yet.") : rawMatching.length ? window.t("No other keyword shares a picture with the ones picked.") : "No tags match.";
+        empty.textContent = !store.tags.length ? window.t("No keywords yet.") : rawMatching.length ? window.t("No other keyword shares a picture with the ones picked.") : "No keywords match.";
         this.tagList.append(empty);
         return;
       }
@@ -3128,9 +3144,9 @@
     }
   };
 
-  // Several tags to pick from: Curodav's dropdown with "Tags (2)" on its button.
+  // Several tags to pick from: Curodav's dropdown with "Keywords (2)" on its button.
   function createTagsCheckboxDropdown(items, values, onChange2, opts = {}) {
-    const box = cd("choice", { mode: "filter", count: true, label: window.t("Tags"), search: "always" });
+    const box = cd("choice", { mode: "filter", count: true, label: window.t("Keywords"), search: "always" });
     const fill = (list, on) => { box.options = list.map((tag2) => ({ value: String(tag2.id), label: tag2.name, checked: on.includes(tag2.id) })); };
     const ids = () => box.value.map(Number);
     fill(items, [...values]);
@@ -3163,7 +3179,7 @@
     const subboardTabs = el("div", { class: "subboard-tabs" });
     const bulkBar = el("div", { class: "bulk-toolbar" });
     const bulkCount = el("span");
-    const bulkTag = el("button", {}, "Add tag");
+    const bulkTag = el("button", {}, "Add keyword");
     const bulkBoard = el("button", {}, "Add to board");
     const bulkDelete = el("button", {}, "Delete");
     const bulkClear = el("button", {}, "Clear");
@@ -3207,7 +3223,7 @@
         { action: "avatar", label: window.t("Set as avatar") },
         { action: "banner", label: window.t("Set as banner") },
         { action: "board_cover", label: window.t("Set as this board's cover") },
-        { action: "tags", label: window.t("Edit tags"), icon: "tag", dividerBefore: true },
+        { action: "tags", label: window.t("Edit keywords"), icon: "tag", dividerBefore: true },
         { action: "add_to_board", label: window.t("Add to board"), icon: "square-plus" },
         { action: "delete", label: window.t("Delete photo"), icon: "trash", danger: true }
       ],
@@ -3279,13 +3295,13 @@
     bulkTag.addEventListener(
       "click",
       guard(async () => {
-        const tags = await promptTags("Tag selected items");
+        const tags = await promptTags("Add keywords to the selected pictures");
         if (!tags) return;
         await api.bulk({ item_ids: [...selected], action: "tag", tags });
         await store.loadTags();
         clearSelection();
         await grid.reload();
-        toast("Tags added");
+        toast("Keywords added");
       })
     );
     bulkBoard.addEventListener(
@@ -3346,8 +3362,8 @@
       const add = el("span", {
         class: "chip",
         style: "opacity:.6;",
-        title: window.t("Activate a tag as a subboard"),
-        "aria-label": "Activate a tag as a subboard"
+        title: window.t("Activate a keyword as a subboard"),
+        "aria-label": "Activate a keyword as a subboard"
       });
       add.textContent = "+";
       add.addEventListener("click", () => openSubboardPicker());
@@ -3426,9 +3442,9 @@
     };
   }
   function openTagToggleModal(tags, active, onToggle) {
-    const modal = openModal({ kind: "view", title: window.t("Subboard tags") });
+    const modal = openModal({ kind: "view", title: window.t("Subboard keywords") });
     const hint = el("p", { class: "hint" });
-    hint.textContent = window.t("Activating a tag adds a tab that filters this board down to items carrying it.");
+    hint.textContent = window.t("Activating a keyword adds a tab that filters this board down to items carrying it.");
     const list = el("div", { class: "checkbox-list", style: "margin-top:12px;" });
     for (const tag2 of tags) {
       const row = el("div", { style: "display:flex; align-items:center; gap:8px;" });
@@ -3441,7 +3457,7 @@
     }
     if (!tags.length) {
       const empty = el("p", { class: "hint" });
-      empty.textContent = window.t("No tags on this board's items yet.");
+      empty.textContent = window.t("No keywords on this board's items yet.");
       list.append(empty);
     }
     modal.body.append(hint, list);
@@ -3474,12 +3490,12 @@
         store.tags.map((tag2) => ({ id: tag2.id, name: tag2.name })),
         [...checkedIds],
         () => void saveQuery(),
-        { emptyMessage: "No tags exist yet." }
+        { emptyMessage: "No keywords exist yet." }
       );
       const saveQuery = guard(async () => {
         const tagIds = tagsDropdown.getValues();
         if (!tagIds.length) {
-          toast("Pick at least one tag \u2014 a saved-search board with no tags matches nothing", "error");
+          toast("Pick at least one keyword \u2014 a saved-search board with no keywords matches nothing", "error");
           return;
         }
         const matchMode = modeSelect.getValue();
@@ -3491,14 +3507,14 @@
       });
       const modeSelect = createSelect(
         [
-          { value: "any", label: window.t("Any of these tags (OR)") },
-          { value: "all", label: window.t("All of these tags (AND)") }
+          { value: "any", label: window.t("Any of these keywords (OR)") },
+          { value: "all", label: window.t("All of these keywords (AND)") }
         ],
         board2.match_mode,
         () => void saveQuery(),
         { ariaLabel: window.t("Match") }
       );
-      queryBlock = cd.rows(window.t("Saved-search filters"), cd.openRow("filter", window.t("Match"), modeSelect.element), cd.openRow("tag", window.t("Tags"), tagsDropdown.element));
+      queryBlock = cd.rows(window.t("Saved-search filters"), cd.openRow("filter", window.t("Match"), modeSelect.element), cd.openRow("tag", window.t("Keywords"), tagsDropdown.element));
       void store.loadTags().then(() => {
         tagsDropdown.setItems(store.tags.map((tag2) => ({ id: tag2.id, name: tag2.name })));
       });
@@ -3530,11 +3546,11 @@
     const dynamicToggle = dynamicSwitch.input;
     const modal = openModal({ kind: "new", className: "rows-modal-body", title: window.t("New board") });
     const dynamicHint = el("p", { class: "hint" });
-    dynamicHint.textContent = window.t("A saved-search board has no fixed contents: it always shows every item carrying the tags you pick, and updates itself as you tag things.");
+    dynamicHint.textContent = window.t("A saved-search board has no fixed contents: it always shows every picture carrying the keywords you pick, and updates itself as you add keywords.");
     const modeSelect = createSelect(
       [
-        { value: "any", label: window.t("Any of these tags (OR)") },
-        { value: "all", label: window.t("All of these tags (AND)") }
+        { value: "any", label: window.t("Any of these keywords (OR)") },
+        { value: "all", label: window.t("All of these keywords (AND)") }
       ],
       "any",
       void 0,
@@ -3544,9 +3560,9 @@
       store.tags.map((tag2) => ({ id: tag2.id, name: tag2.name })),
       [],
       void 0,
-      { emptyMessage: "No tags exist yet, so a saved-search board would be empty." }
+      { emptyMessage: "No keywords exist yet, so a saved-search board would be empty." }
     );
-    const queryBlock = cd.rows(window.t("Rules"), cd.openRow("list-checks", window.t("Match"), modeSelect.element), cd.openRow("tag", window.t("Tags"), tagsDropdown.element));
+    const queryBlock = cd.rows(window.t("Rules"), cd.openRow("list-checks", window.t("Match"), modeSelect.element), cd.openRow("tag", window.t("Keywords"), tagsDropdown.element));
     queryBlock.append(dynamicHint);
     queryBlock.hidden = true;
     dynamicToggle.addEventListener("change", () => {
@@ -3572,7 +3588,7 @@
         const isDynamic = dynamicToggle.checked;
         const tagIds = tagsDropdown.getValues();
         if (isDynamic && !tagIds.length) {
-          toast("Pick at least one tag \u2014 a saved-search board with no tags matches nothing", "error");
+          toast("Pick at least one keyword \u2014 a saved-search board with no keywords matches nothing", "error");
           return;
         }
         create.disabled = true;
@@ -3651,7 +3667,7 @@
     });
     const bulkBar = el("div", { class: "bulk-toolbar" });
     const bulkCount = el("span");
-    const bulkTag = el("button", {}, "Add tag");
+    const bulkTag = el("button", {}, "Add keyword");
     const bulkBoard = el("button", {}, "Add to board");
     const bulkDelete = el("button", {}, "Delete");
     const bulkClear = el("button", {}, "Clear");
@@ -3687,7 +3703,7 @@
       // after a refresh, before anything is re-selected) would let a plain
       // click open the photo instead of selecting it.
       isSelecting: () => bulkMode,
-      emptyMessage: currentCollection() && !initialQuery ? window.t("Nothing in %(name)s yet", { name: currentCollection().name }) : (local()["feed.only"] || []).length && !initialQuery ? window.t("No picture has the tags the Feed shows") : window.t("No picture matches"),
+      emptyMessage: currentCollection() && !initialQuery ? window.t("Nothing in %(name)s yet", { name: currentCollection().name }) : (local()["feed.only"] || []).length && !initialQuery ? window.t("No picture has the keywords the Feed shows") : window.t("No picture matches"),
       emptyText: currentCollection() && !initialQuery ? window.t("Pictures with a keyword of this collection show here. Settings, General lists what it holds.") : (local()["feed.only"] || []).length && !initialQuery ? window.t("Settings, Feed shows only: %(tags)s", { tags: local()["feed.only"].join(", ") }) : window.t("Try another word or fewer filters."),
       // Same action set as the board detail's ⋮ menu (minus "set as this
       // board's cover", which only makes sense inside one) — one menu learned
@@ -3696,7 +3712,7 @@
       menuActions: [
         { action: "avatar", label: window.t("Set as avatar") },
         { action: "banner", label: window.t("Set as banner") },
-        { action: "tags", label: window.t("Edit tags"), icon: "tag", dividerBefore: true },
+        { action: "tags", label: window.t("Edit keywords"), icon: "tag", dividerBefore: true },
         { action: "add_to_board", label: window.t("Add to board"), icon: "square-plus" },
         { action: "delete", label: window.t("Delete photo"), icon: "trash", danger: true }
       ],
@@ -3766,13 +3782,13 @@
     bulkTag.addEventListener(
       "click",
       guard(async () => {
-        const tags = await promptTags("Tag selected items");
+        const tags = await promptTags("Add keywords to the selected pictures");
         if (!tags) return;
         await api.bulk({ item_ids: [...selected], action: "tag", tags });
         await store.loadTags();
         clearSelection();
         await grid.reload();
-        toast("Tags added");
+        toast("Keywords added");
       })
     );
     bulkBoard.addEventListener(
@@ -3821,9 +3837,9 @@
     const untaggedGrid = new Grid({
       minColumnWidth: 190,
       infiniteScroll: true,
-      emptyMessage: window.t("Every picture has a tag"),
+      emptyMessage: window.t("Every picture has a keyword"),
       menuActions: [
-        { action: "tags", label: window.t("Edit tags"), icon: "tag" },
+        { action: "tags", label: window.t("Edit keywords"), icon: "tag" },
         { action: "add_to_board", label: window.t("Add to board"), icon: "square-plus" },
         { action: "delete", label: window.t("Delete photo"), icon: "trash", danger: true }
       ],
@@ -4611,9 +4627,10 @@
   }
 
   // src/views/settings.ts
+  // The graph's forces are the user's again (István 2026-12-31: "where can we edit the gravity"), set in the Keywords page's
+  // right panel while no keyword is picked.
   function graphForcesFromSettings() {
-    const settings = store.settings;
-    return DEFAULT_GRAPH_FORCES;
+    const settings = store.settings ?? {};
     return {
       chargeStrength: settings["tagGraph.charge_strength"] ?? DEFAULT_GRAPH_FORCES.chargeStrength,
       linkDistance: settings["tagGraph.link_distance"] ?? DEFAULT_GRAPH_FORCES.linkDistance,
@@ -4627,7 +4644,7 @@
   var PANELS = [
     // Only what matters (István 2026-12-13): the profile and the look are Curodav's own, the browsing knobs are gone.
     { id: "general", label: window.t("General"), desc: "" },
-    { id: "tags", label: window.t("Tags"), desc: "" },
+    { id: "tags", label: window.t("Keywords"), desc: "" },
     { id: "trash", label: window.t("Bin"), desc: "" }
   ];
   // Settings, General: one row per collection (what puts pictures in it, how many) and one per group (its keywords, its
@@ -4765,7 +4782,7 @@
       feedLabel.textContent = window.t("Feed shows only");
       feedRow.append(feedLabel, feedOnly.element);
       const feedHint = el("p", { class: "hint" });
-      feedHint.textContent = window.t("Pictures with any of these tags. Empty shows every picture. Collections and Boards are not filtered by it.");
+      feedHint.textContent = window.t("Pictures with any of these keywords. Empty shows every picture. Collections and Boards are not filtered by it.");
       feedGroup.append(feedRow, feedHint);
       const cleanup = el("div", { class: "settings-group" }, `<h4>${window.t("Cleanup")}</h4>`);
       const duplicatesRow = el("div", { class: "field-row" });
@@ -4783,18 +4800,18 @@
       let unused = [];
       async function countUnused() {
         unused = await api.unusedTags();
-        unusedLabel.textContent = unused.length ? window.tn("%(num)s tag is on no picture", "%(num)s tags are on no picture", unused.length) : window.t("Every tag is on a picture");
+        unusedLabel.textContent = unused.length ? window.tn("%(num)s keyword is on no picture", "%(num)s keywords are on no picture", unused.length) : window.t("Every keyword is on a picture");
         unusedBtn.hidden = !unused.length;
       }
       unusedBtn.addEventListener(
         "click",
         guard(async () => {
-          const ok = await confirmDialog(`${window.t("Delete the tags on no picture?")} ${unused.map((t) => t.name).join(", ")}`, window.t("Delete unused tags"));
+          const ok = await confirmDialog(`${window.t("Delete the keywords on no picture?")} ${unused.map((t) => t.name).join(", ")}`, window.t("Delete unused keywords"));
           if (!ok) return;
           for (const tag2 of unused) await api.deleteTag(tag2.id);
           await store.loadTags();
           await countUnused();
-          toast(window.t("Unused tags deleted"));
+          toast(window.t("Unused keywords deleted"));
         })
       );
       void countUnused();
@@ -4867,10 +4884,10 @@
       };
       const linkRowWrap = el("div", { class: "field-col", style: "margin-top:10px;" });
       const linkRowLabel2 = el("label");
-      linkRowLabel2.textContent = window.t("Link to (existing or new tag)");
+      linkRowLabel2.textContent = window.t("Link to (existing or new keyword)");
       const linkToInput = new TagInput({
         chips: false,
-        placeholder: "tag name",
+        placeholder: "keyword name",
         onPick: guard(async (name) => {
           if (!selectedTag) return;
           const result = await api.linkTag(selectedTag.id, name);
@@ -4907,7 +4924,7 @@
           const updated = await api.patchTag(selectedTag.id, { icon: key });
           selectedTag.icon = updated.icon;
           await store.loadTags();
-          toast(key ? "Tag icon updated" : "Tag icon cleared");
+          toast(key ? "Keyword icon updated" : "Keyword icon cleared");
         }),
         { allowNone: true, ariaLabel: window.t("Icon") }
       );
@@ -4942,8 +4959,46 @@
         viewImages,
         deleteTagBtn
       );
-      const emptyHint = el("p", { class: "view-desc", style: "margin-top:0;" });
-      emptyHint.textContent = window.t("Click a tag in the graph to edit its name or color, or jump to its filtered collection.");
+      // With no keyword picked the panel holds the graph's own settings; picking one shows its editor, Close brings them back.
+      const emptyHint = el("div", { class: "pa-graph-settings" });
+      const graphHint = el("p", { class: "view-desc", style: "margin-top:0;" });
+      graphHint.textContent = window.t("Click a keyword in the graph to edit it. Until then these shape the graph.");
+      const treeRow = toggleRow(window.t("Draw the graph as a tree"), Boolean(store.settings?.["tagGraph.tree"]), async (on) => {
+        await store.saveSettings({ "tagGraph.tree": on });
+        await refreshGraph();
+      });
+      const treeHint = el("p", { class: "hint" });
+      treeHint.textContent = window.t("Each keyword keeps one line, to the broader keyword it shares most pictures with (a show above its characters). Off, every two keywords on one picture are joined.");
+      const FORCES = [
+        { key: "tagGraph.charge_strength", force: "chargeStrength", label: window.t("Spread"), min: 50, max: 1500, step: 10, flip: true },
+        { key: "tagGraph.link_distance", force: "linkDistance", label: window.t("Line length"), min: 20, max: 400, step: 5 },
+        { key: "tagGraph.link_strength", force: "linkStrength", label: window.t("Line pull"), min: 0.01, max: 1, step: 0.01 },
+        { key: "tagGraph.center_strength", force: "centerStrength", label: window.t("Gravity"), min: 0, max: 0.5, step: 0.01 }
+      ];
+      const sliders = FORCES.map((f) => {
+        const row = el("div", { class: "field-col pa-force" });
+        const label = el("label");
+        label.textContent = f.label;
+        const value = () => { const v = graphForcesFromSettings()[f.force]; return f.flip ? -v : v; };
+        const input = el("input", { type: "range", min: String(f.min), max: String(f.max), step: String(f.step), value: String(value()), "aria-label": f.label });
+        input.addEventListener("change", guard(async () => {
+          const v = Number(input.value);
+          await store.saveSettings({ [f.key]: f.flip ? -v : v });
+          await refreshGraph();
+        }));
+        row.append(label, input);
+        return { row, input, value };
+      });
+      const resetForces = el("button", { type: "button", class: "btn outlined btn-block" }, `${icon("restore", true)} ${window.t("Default forces")}`);
+      resetForces.addEventListener("click", guard(async () => {
+        await store.saveSettings(Object.fromEntries(FORCES.map((f) => [f.key, DEFAULT_GRAPH_FORCES[f.force]])));
+        sliders.forEach((sl) => { sl.input.value = String(sl.value()); });
+        await refreshGraph();
+      }));
+      emptyHint.append(graphHint, treeRow, treeHint, el("div", { class: "tags-sidebar-divider" }), ...sliders.map((sl) => sl.row), resetForces);
+      const closeEditor = el("button", { type: "button", class: "btn outlined btn-block" }, `${icon("close", true)} ${window.t("Close")}`);
+      closeEditor.addEventListener("click", () => { selectedTag = null; editor.hidden = true; emptyHint.hidden = false; });
+      editor.append(closeEditor);
       editPanel.append(emptyHint, editor);
       const clearColorsBtn = headerTool("palette", window.t("Clear keyword colors"));
       clearColorsBtn.addEventListener(
@@ -4961,7 +5016,7 @@
             colorPicker.setValue("#457b9d");
           }
           await refreshGraph();
-          toast(`Cleared color from ${result.cleared} tag(s)`);
+          toast(`Cleared color from ${result.cleared} keyword(s)`);
         })
       );
       sidebar.append(editPanel);
@@ -4998,7 +5053,7 @@
       await loadCategories();
       if (!data2.nodes.length) {
         canvas.replaceChildren(
-          emptyStateMessage(window.t("No tags yet"), window.t("Tag a few pictures and the graph fills in."), "tag")
+          emptyStateMessage(window.t("No keywords yet"), window.t("Give a few pictures keywords and the graph fills in."), "tag")
         );
         return;
       }
@@ -5022,7 +5077,6 @@
         selectedTag = node;
         editor.hidden = false;
         emptyHint.hidden = true;
-        activateSidebarTab("edit");
         nameInput.value = node.name;
         colorPicker.setValue(node.color ?? "#457b9d");
         refreshCategorySelect(node.category?.id ?? null);
@@ -5046,7 +5100,7 @@
           graph?.updateNode(selectedTag.id, { name: updated.name });
           selectedTag.name = updated.name;
           await store.loadTags();
-          toast("Tag renamed");
+          toast("Keyword renamed");
         })
       );
       handleColorChange = guard(async (hex) => {
@@ -5055,7 +5109,7 @@
         graph?.updateNode(selectedTag.id, { color: updated.color ?? void 0 });
         selectedTag.color = updated.color;
         await store.loadTags();
-        toast("Tag color updated");
+        toast("Keyword color updated");
       });
       handleCategoryChange = guard(async (value) => {
         if (!selectedTag) return;
@@ -5103,13 +5157,13 @@
           if (!selectedTag) return;
           const targetId = Number(mergeSelect.getValue());
           if (!targetId) {
-            toast("Add another tag first \u2014 there's nothing to merge into yet");
+            toast("Add another keyword first \u2014 there's nothing to merge into yet");
             return;
           }
-          const targetName = mergeSelect.getLabel() || "that tag";
+          const targetName = mergeSelect.getLabel() || "that keyword";
           const ok = await confirmDialog(
             `Merge "${selectedTag.name}" into "${targetName}"? Every item carrying "${selectedTag.name}" will carry "${targetName}" instead, and "${selectedTag.name}" is deleted. This cannot be undone.`,
-            "Merge tag"
+            "Merge keyword"
           );
           if (!ok) return;
           const result = await api.mergeTag(selectedTag.id, targetId);
@@ -5126,8 +5180,8 @@
         guard(async () => {
           if (!selectedTag) return;
           const ok = await confirmDialog(
-            `Permanently delete the "${selectedTag.name}" tag? It is removed from every item that carries it. This cannot be undone.`,
-            "Delete tag"
+            `Permanently delete the "${selectedTag.name}" keyword? It is removed from every item that carries it. This cannot be undone.`,
+            "Delete keyword"
           );
           if (!ok) return;
           await api.deleteTag(selectedTag.id);
@@ -5136,7 +5190,7 @@
           emptyHint.hidden = false;
           await store.loadTags();
           await refreshGraph();
-          toast("Tag deleted");
+          toast("Keyword deleted");
         })
       );
     }

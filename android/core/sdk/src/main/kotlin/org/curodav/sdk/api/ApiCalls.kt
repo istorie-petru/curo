@@ -423,11 +423,17 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Media Add Bookmark */
     suspend fun mediaAddBookmark(uid: String, body: BookmarkBody): Uid = read(send("POST", "media/items/${uid.encodeURLPathPart()}/bookmarks", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
+    /** Add Criterion */
+    suspend fun mediaAddCriterion(body: MediaCriterionBody): MediaCriteria = read(send("POST", "media/criteria", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
     /** The Add window: {"chosen", "kind", "status", "token"}; the token names a file sent to /media/incoming before. A manga folder comes as "folder" (plack_web.add_manga) instead of a token. */
     suspend fun mediaAddEntry(body: MediaAddBody): MediaAdded = read(send("POST", "media/add", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
     /** Media Add Highlight */
     suspend fun mediaAddHighlight(uid: String, body: HighlightBody): Uid = read(send("POST", "media/items/${uid.encodeURLPathPart()}/highlights", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Adds a season (the next number unless one is given); answers the seasons and the show's line as they made it. */
+    suspend fun mediaAddSeason(uid: String, body: MediaSeasonBody): MediaSeasons = read(send("POST", "media/items/${uid.encodeURLPathPart()}/seasons", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
     /** Add To Collection */
     suspend fun mediaAddToCollection(uid: String, body: EntriesBody): MediaCollectionAdded = read(send("POST", "media/collections/${uid.encodeURLPathPart()}/add", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
@@ -513,8 +519,14 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Change Collection */
     suspend fun mediaChangeCollection(uid: String, body: MediaCollectionBody): Uid = read(send("PATCH", "media/collections/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
+    /** A weight changed moves the overall of the entries graded by it. */
+    suspend fun mediaChangeCriterion(uid: String, body: MediaCriterionBody): MediaCriteria = read(send("PATCH", "media/criteria/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
     /** Media Change Highlight */
     suspend fun mediaChangeHighlight(uid: String, highlight: String, body: HighlightChangeBody): Uid = read(send("PATCH", "media/items/${uid.encodeURLPathPart()}/highlights/${highlight.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Status, episodes watched of how many, rating, dates or name of one season; a status brings its dates, as an entry's does. */
+    suspend fun mediaChangeSeason(uid: String, season: String, body: MediaSeasonBody): MediaSeasons = read(send("PATCH", "media/items/${uid.encodeURLPathPart()}/seasons/${season.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
     /** Media Citation */
     suspend fun mediaCitation(uid: String, edition: String? = null): CitationForms = read(send("GET", "media/items/${uid.encodeURLPathPart()}/citation", listOf("edition" to edition)))
@@ -530,6 +542,9 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
 
     /** The cover; `size` asks for a smaller JPEG for grids. */
     suspend fun mediaCover(uid: String, size: Long? = null): ByteArray = send("GET", "media/items/${uid.encodeURLPathPart()}/cover", listOf("size" to size)).body()
+
+    /** Criteria */
+    suspend fun mediaCriteria(): MediaCriteria = read(send("GET", "media/criteria"))
 
     /** The dictionary the web reader shows for selected words. */
     suspend fun mediaDefine(q: String? = null, lang: String? = null): WordDefinition = read(send("GET", "media/define", listOf("q" to q, "lang" to lang)))
@@ -560,6 +575,12 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
 
     /** Media Items */
     suspend fun mediaItems(since: String? = null): Catalogue = read(send("GET", "media/items", listOf("since" to since)))
+
+    /** Makes the entries `uids` seasons of this show, oldest first; they are then merged into it as doubles are (files to the Bin). */
+    suspend fun mediaJoinSeasons(uid: String, body: MediaJoinBody): MediaJoined = read(send("POST", "media/items/${uid.encodeURLPathPart()}/join", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
+    /** Entries that look like seasons of one show (AniList keeps each season apart), one group per show; skipped ones left out. */
+    suspend fun mediaJoinableSeasons(): MediaSeasonGroups = read(send("GET", "media/seasons/joinable"))
 
     /** Every entry with what a cover or a row shows, the collections, the genre list, the rating scale and the status words. Sent with an ETag: asked again with If-None-Match, an unchanged library is a short 304. */
     suspend fun mediaLibrary(): MediaLibrary = read(send("GET", "media/library"))
@@ -597,11 +618,17 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Media Remove Bookmark */
     suspend fun mediaRemoveBookmark(uid: String, bookmark: String) { send("DELETE", "media/items/${uid.encodeURLPathPart()}/bookmarks/${bookmark.encodeURLPathPart()}") }
 
+    /** Takes the criterion away with its grades; their entries work their overall out again. */
+    suspend fun mediaRemoveCriterion(uid: String): MediaCriteria = read(send("DELETE", "media/criteria/${uid.encodeURLPathPart()}"))
+
     /** Remove From Collection */
     suspend fun mediaRemoveFromCollection(uid: String, body: EntriesBody): Uid = read(send("POST", "media/collections/${uid.encodeURLPathPart()}/remove", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
     /** Media Remove Highlight */
     suspend fun mediaRemoveHighlight(uid: String, highlight: String) { send("DELETE", "media/items/${uid.encodeURLPathPart()}/highlights/${highlight.encodeURLPathPart()}") }
+
+    /** Remove Season */
+    suspend fun mediaRemoveSeason(uid: String, season: String): MediaSeasons = read(send("DELETE", "media/items/${uid.encodeURLPathPart()}/seasons/${season.encodeURLPathPart()}"))
 
     /** {"genres": [...] or null, "scale": key, "source": {"key", "on"}}. */
     suspend fun mediaSaveSettings(body: MediaSettingsBody): MediaSettings = read(send("PUT", "media/settings", content = JSON.encodeToString(body), kind = ContentType.Application.Json))

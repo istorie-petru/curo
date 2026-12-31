@@ -29,7 +29,7 @@ WHAT = {
     "academic_save_homework": "Homework",
     "search_book": "Searched in a book", "book_contents": "Book chapters", "read_book": "Read a book passage",
     "list_plack": "List Tracker", "get_plack_item": "Read Tracker item", "plack_item_types": "Tracker types", "plack_save_item": "Save Tracker item",
-    "plack_set_tracking": "Track Tracker item", "today": "Today", "server_info": "About the server", "list_time_allocations": "Time allocations",
+    "plack_set_tracking": "Track Tracker item", "plack_set_season": "Track a season", "today": "Today", "server_info": "About the server", "list_time_allocations": "Time allocations",
     "add_time_allocation": "Set time aside", "backup_status": "Backup status", "add_finance_account": "Add money account",
     "set_spending_limit": "Monthly limit", "finance_year": "A year of money", "new_playlist": "Make playlist", "book_highlights": "Book highlights",
     "list_plack_collections": "Tracker collections", "add_to_plack_collection": "Add to collection",

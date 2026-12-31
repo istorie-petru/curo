@@ -1754,10 +1754,31 @@
  * @property {string} [order]
  * @property {number} [limit]
  */
-/**
+/** The rating criteria (`kinds` empty: graded for every kind) and the kinds they can be for.
+ * @typedef {object} MediaCriteria
+ * @property {Array<MediaCriterionHeld>} criteria
+ * @property {Array<MediaKindName>} kinds
+ */
+/** One criterion of the entry's kind and its grade in the library's scale (null: not graded).
  * @typedef {object} MediaCriterion
+ * @property {string} [uid]
  * @property {string} name
+ * @property {(number)} [weight] a number, whole or not
  * @property {((number)|null)} value
+ */
+/** A rating criterion: what is left out keeps its value.
+ * @typedef {object} MediaCriterionBody
+ * @property {(string|null)} [name]
+ * @property {((number)|null)} [weight] how heavy it is against the others, 0.1 to 10 (1 is even)
+ * @property {(Array<string>|null)} [kinds] the kinds it is graded for (book, manga, comic, film, tv, anime, game...); [] for every kind
+ */
+/**
+ * @typedef {object} MediaCriterionHeld
+ * @property {string} uid
+ * @property {string} name
+ * @property {(number)} weight a number, whole or not
+ * @property {Array<string>} kinds
+ * @property {number} graded
  */
 /**
  * @typedef {object} MediaDeleted
@@ -1835,6 +1856,7 @@
  * @property {string} reference
  * @property {boolean} own_cover
  * @property {boolean} [own_details]
+ * @property {Array<MediaSeason>} [seasons]
  * @property {string} [subtitle]
  * @property {string} [edition]
  * @property {string} [pages]
@@ -1942,6 +1964,27 @@
  * @property {string} token
  */
 /**
+ * @typedef {object} MediaJoinBody
+ * @property {(Array<string>|null)} [uids] the entries that become seasons of this show
+ */
+/** `change` undoes the join (Library care's Undo): the entries come back with their tracking, the show as it was.
+ * @typedef {object} MediaJoined
+ * @property {string} uid
+ * @property {Array<MediaSeason>} seasons
+ * @property {string} status
+ * @property {number} progress
+ * @property {number} progress_total
+ * @property {MediaRating} rating
+ * @property {string} [change]
+ * @property {number} joined
+ * @property {number} binned
+ */
+/**
+ * @typedef {object} MediaKindName
+ * @property {string} key
+ * @property {string} name
+ */
+/**
  * @typedef {object} MediaLacking
  * @property {string} uid
  * @property {string} title
@@ -1989,6 +2032,10 @@
  * @property {(string|null)} read_at
  * @property {boolean} readable
  * @property {(MediaScreen|null)} screen
+ * @property {number} [progress]
+ * @property {number} [progress_total]
+ * @property {(MediaSeasonNow|null)} [season_now]
+ * @property {Array<MediaSeasonBrief>} [seasons]
  */
 /** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view.
  * @typedef {object} MediaListPrefs
@@ -2016,13 +2063,19 @@
 /**
  * @typedef {object} MediaMarkBody
  * @property {(string|null)} [status]
- * @property {((string|number)|null)} [rating] in the library's own scale
- * @property {(Record<string, ((string|number)|null)>|null)} [criteria]
+ * @property {((string|number)|null)} [rating] the overall, in the library's own scale or written with its own: 8/10, 85%, 4½★; 0 takes it away
+ * @property {(Record<string, ((string|number)|null)>|null)} [criteria] criterion name to grade, written as rating is
+ * @property {(boolean|null)} [automatic] true: the overall follows the criteria (or seasons) again instead of the one given by hand
+ * @property {(number|null)} [progress] pages, chapters or episodes done, counted by hand
+ * @property {(number|null)} [progress_total] how many there are
  */
 /**
  * @typedef {object} MediaMarked
  * @property {string} uid
  * @property {MediaRating} rating
+ * @property {string} [status]
+ * @property {number} [progress]
+ * @property {number} [progress_total]
  */
 /**
  * @typedef {object} MediaMerged
@@ -2105,11 +2158,14 @@
  * @property {Array<string>} [genres]
  * @property {string} [cover_url]
  */
-/** `rating` is the one set by hand, `overall` what the criteria add up to (or the one set by hand).
+/** `overall` (also `rating`) is the entry's one rating in the library's scale. It follows the criteria graded (their weighted mean), else a show's rated seasons, unless `by_hand`; `automatic` is what they work out to and `source` says from what: criteria, seasons, hand or "".
  * @typedef {object} MediaRating
  * @property {MediaScale} scale
  * @property {((number)|null)} rating
  * @property {((number)|null)} overall
+ * @property {boolean} [by_hand]
+ * @property {((number)|null)} [automatic]
+ * @property {string} [source]
  * @property {Array<MediaCriterion>} criteria
  */
 /**
@@ -2148,6 +2204,84 @@
  * @property {number} watched
  * @property {string} played_at
  * @property {(MediaNextVideo|null)} next
+ */
+/** One season of a series or an anime, or (`kind` film) one of its films: `label` is its name or "Season N" ("Film"), `rating` in the library's scale. A film keeps its own status and rating, out of the show's line.
+ * @typedef {object} MediaSeason
+ * @property {string} uid
+ * @property {string} [kind]
+ * @property {number} number
+ * @property {string} name
+ * @property {string} label
+ * @property {number} episodes
+ * @property {number} progress
+ * @property {string} status
+ * @property {((number)|null)} rating
+ * @property {string} started_on
+ * @property {string} finished_on
+ * @property {string} year
+ * @property {string} url
+ */
+/** One season of a series or an anime; what is left out keeps its value (a new season gets the next number).
+ * @typedef {object} MediaSeasonBody
+ * @property {(string|null)} [kind] season (the default) or film: one of the show's films, with its own status and rating
+ * @property {(number|null)} [number]
+ * @property {(string|null)} [name] its own name, such as To the Top; empty reads Season N
+ * @property {(number|null)} [episodes] how many episodes it has
+ * @property {(number|null)} [progress] episodes watched
+ * @property {(string|null)} [status]
+ * @property {((string|number)|null)} [rating] in the library's own scale; 0 takes it away
+ * @property {(string|null)} [started_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
+ * @property {(string|null)} [finished_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
+ * @property {((string|number)|null)} [year]
+ */
+/** One season or film of a show as Home counts it; `score` is 0 to 100.
+ * @typedef {object} MediaSeasonBrief
+ * @property {string} kind
+ * @property {string} label
+ * @property {string} status
+ * @property {number} progress
+ * @property {number} episodes
+ * @property {((number)|null)} score
+ * @property {string} started_on
+ * @property {string} finished_on
+ */
+/** `kind` film: joined, it becomes one of the show's films.
+ * @typedef {object} MediaSeasonEntry
+ * @property {string} uid
+ * @property {string} [kind]
+ * @property {string} title
+ * @property {string} year
+ * @property {string} status
+ * @property {number} episodes
+ */
+/** Entries that look like seasons of one show: `key` skips it in Library care.
+ * @typedef {object} MediaSeasonGroup
+ * @property {string} key
+ * @property {MediaSeasonEntry} show
+ * @property {Array<MediaSeasonEntry>} seasons
+ */
+/**
+ * @typedef {object} MediaSeasonGroups
+ * @property {Array<MediaSeasonGroup>} groups
+ * @property {boolean} [checking]
+ */
+/** The season a show tracked by season is on (watching, else the first not finished, else its last), and how many it has.
+ * @typedef {object} MediaSeasonNow
+ * @property {number} count
+ * @property {number} number
+ * @property {string} label
+ * @property {number} progress
+ * @property {number} episodes
+ */
+/** A show's seasons after a change, with the show's own line as they made it.
+ * @typedef {object} MediaSeasons
+ * @property {string} uid
+ * @property {Array<MediaSeason>} seasons
+ * @property {string} status
+ * @property {number} progress
+ * @property {number} progress_total
+ * @property {MediaRating} rating
+ * @property {string} [change]
  */
 /**
  * @typedef {object} MediaSettings
@@ -2213,10 +2347,11 @@
 /**
  * @typedef {object} MediaTrackingBody
  * @property {(string|null)} [status]
- * @property {((string|number)|null)} [rating] in the library's own scale
- * @property {(Record<string, ((string|number)|null)>|null)} [criteria]
- * @property {(number|null)} [progress]
- * @property {(number|null)} [progress_total]
+ * @property {((string|number)|null)} [rating] the overall, in the library's own scale or written with its own: 8/10, 85%, 4½★; 0 takes it away
+ * @property {(Record<string, ((string|number)|null)>|null)} [criteria] criterion name to grade, written as rating is
+ * @property {(boolean|null)} [automatic] true: the overall follows the criteria (or seasons) again instead of the one given by hand
+ * @property {(number|null)} [progress] pages, chapters or episodes done, counted by hand
+ * @property {(number|null)} [progress_total] how many there are
  * @property {(number|null)} [season]
  * @property {(string|null)} [started_on]
  * @property {(string|null)} [finished_on]
