@@ -71,7 +71,7 @@ def _mark_entry(conn: sqlite3.Connection, item: dict[str, Any]) -> None:
             api_library.set_tracking(conn, uid=uid, status="finished")
         return
     season, episode = int(item.get("season") or 0), int(item.get("episode") or 0)
-    if seasons.rows(conn, uid):  # a show tracked by season: the file's season moves on, and the show follows it
+    if seasons.rows(conn, uid, "season"):  # a show tracked by season: the file's season moves on, and the show follows it
         seasons.episode_watched(conn, uid, season or 1, episode)
         return
     current = int(entry.get("season") or 0)

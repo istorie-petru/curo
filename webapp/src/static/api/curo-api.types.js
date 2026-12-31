@@ -2167,9 +2167,10 @@
  * @property {string} played_at
  * @property {(MediaNextVideo|null)} next
  */
-/** One season of a series or an anime: `label` is its name or "Season N", `rating` in the library's scale.
+/** One season of a series or an anime, or (`kind` film) one of its films: `label` is its name or "Season N" ("Film"), `rating` in the library's scale. A film keeps its own status and rating, out of the show's line.
  * @typedef {object} MediaSeason
  * @property {string} uid
+ * @property {string} [kind]
  * @property {number} number
  * @property {string} name
  * @property {string} label
@@ -2184,6 +2185,7 @@
  */
 /** One season of a series or an anime; what is left out keeps its value (a new season gets the next number).
  * @typedef {object} MediaSeasonBody
+ * @property {(string|null)} [kind] season (the default) or film: one of the show's films, with its own status and rating
  * @property {(number|null)} [number]
  * @property {(string|null)} [name] its own name, such as To the Top; empty reads Season N
  * @property {(number|null)} [episodes] how many episodes it has
@@ -2194,9 +2196,10 @@
  * @property {(string|null)} [finished_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
  * @property {((string|number)|null)} [year]
  */
-/**
+/** `kind` film: joined, it becomes one of the show's films.
  * @typedef {object} MediaSeasonEntry
  * @property {string} uid
+ * @property {string} [kind]
  * @property {string} title
  * @property {string} year
  * @property {string} status

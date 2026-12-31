@@ -12711,7 +12711,7 @@
     "type": "object"
    },
    "MediaSeason": {
-    "description": "One season of a series or an anime: `label` is its name or \"Season N\", `rating` in the library's scale.",
+    "description": "One season of a series or an anime, or (`kind` film) one of its films: `label` is its name or \"Season N\" (\"Film\"), `rating` in\nthe library's scale. A film keeps its own status and rating, out of the show's line.",
     "properties": {
      "episodes": {
       "title": "Episodes",
@@ -12719,6 +12719,11 @@
      },
      "finished_on": {
       "title": "Finished On",
+      "type": "string"
+     },
+     "kind": {
+      "default": "season",
+      "title": "Kind",
       "type": "string"
      },
      "label": {
@@ -12820,6 +12825,18 @@
       ],
       "description": "YYYY, YYYY-MM or YYYY-MM-DD, empty for none",
       "title": "Finished On"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "season (the default) or film: one of the show's films, with its own status and rating",
+      "title": "Kind"
      },
      "name": {
       "anyOf": [
@@ -12926,10 +12943,16 @@
     "type": "object"
    },
    "MediaSeasonEntry": {
+    "description": "`kind` film: joined, it becomes one of the show's films.",
     "properties": {
      "episodes": {
       "title": "Episodes",
       "type": "integer"
+     },
+     "kind": {
+      "default": "season",
+      "title": "Kind",
+      "type": "string"
      },
      "status": {
       "title": "Status",

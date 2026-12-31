@@ -1552,14 +1552,18 @@
     }
     if (p.kind === "seasons") {
       const picked = new Set(p.seasons.map((x) => x.uid));
+      const films = p.seasons.filter((x) => x.kind === "film").length, later = p.seasons.length - films;
       return { key: p.key, icon: "tv", title: p.show.title,
-        sub: tn("%(num)s entry looks like a later season", "%(num)s entries look like later seasons", p.seasons.length),
-        why: t("Each one becomes a season of this show, with its status, episodes, rating and dates; its collections and notes follow, and the entry itself goes."),
-        short: { thumb: coverSrc(p.show.uid), title: p.show.title, sub: p.seasons.map((x) => x.title).join(", "), adds: [tn("%(num)s season", "%(num)s seasons", p.seasons.length + 1)] },
+        sub: [later ? tn("%(num)s entry looks like a later season", "%(num)s entries look like later seasons", later) : "",
+          films ? tn("%(num)s film of this show", "%(num)s films of this show", films) : ""].filter(Boolean).join(" · "),
+        why: t("Each one becomes a season of this show, or one of its films, with its status, episodes, rating and dates; its collections and notes follow, and the entry itself goes."),
+        short: { thumb: coverSrc(p.show.uid), title: p.show.title, sub: p.seasons.map((x) => x.title).join(", "),
+          adds: [tn("%(num)s season", "%(num)s seasons", later + 1), films ? tn("%(num)s film", "%(num)s films", films) : ""].filter(Boolean) },
         body: () => h("div", { class: "cr-choices" }, p.seasons.map((x) => h("label", { class: "cr-choice" },
           h("input", { type: "checkbox", checked: true, onchange: (e) => { if (e.target.checked) picked.add(x.uid); else picked.delete(x.uid); } }),
-          h("span", {}, h("span", {}, x.title), h("small", {}, [x.year, x.episodes ? tn("%(num)s episode", "%(num)s episodes", x.episodes) : "", x.status ? t(NEUTRAL[x.status] || x.status) : t("No status")].filter(Boolean).join(" · ")))))),
-        applyLabel: t("Join as seasons"),
+          h("span", {}, h("span", {}, x.title), h("small", {}, [x.kind === "film" ? t("Film") : "", x.year, x.kind !== "film" && x.episodes ? tn("%(num)s episode", "%(num)s episodes", x.episodes) : "",
+            x.status ? t(NEUTRAL[x.status] || x.status) : t("No status")].filter(Boolean).join(" · ")))))),
+        applyLabel: t("Join"),
         apply: async () => {
           if (!picked.size) throw new Error(t("Pick at least one entry"));
           const got = await call("mediaJoinSeasons", { uid: p.show.uid }, { uids: [...picked] });
@@ -2044,10 +2048,11 @@
   function seasonsJoined(uid, gone, got) {
     const item = byUid.get(uid);
     if (item && got) seasonsAnswered(item, got);
-    undoToast(tn("%(num)s entry joined as a season", "%(num)s entries joined as seasons", got ? got.joined : gone.length), got && got.change);
+    undoToast(tn("%(num)s entry joined into the show", "%(num)s entries joined into the show", got ? got.joined : gone.length), got && got.change);
     load().then(() => render());
   }
   function seasonLine(item, s) {
+    if (s.kind === "film") return [t("Film"), s.year, s.status ? word(item, s.status) : t("No status")].filter(Boolean).join(" · ");
     const eps = s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : s.progress ? tn("%(num)s episode", "%(num)s episodes", s.progress) : "";
     return [s.status ? word(item, s.status) : t("No status"), eps].filter(Boolean).join(" · ");
   }
@@ -2057,20 +2062,24 @@
     const paint = () => {
       const list = detail.seasons || [];
       const top = lib.scale.top;
-      box.replaceChildren(h("h3", { class: "plk-sub-head" }, t("Seasons")),
+      const seasons = list.filter((s) => s.kind !== "film").length;
+      box.replaceChildren(h("h3", { class: "plk-sub-head" }, seasons < list.length ? t("Seasons and films") : t("Seasons")),
         ...list.map((s) => h("button", { type: "button", class: "plk-season" + (s.status === "finished" ? " is-done" : ""), onclick: () => seasonWindow(item, detail, s, done) },
           h("span", { class: "plk-season-name" }, s.label),
           h("span", { class: "plk-card-sub" }, seasonLine(item, s)),
-          s.episodes && s.progress ? bar(Math.min(1, s.progress / s.episodes)) : h("span"),
+          s.kind !== "film" && s.episodes && s.progress ? bar(Math.min(1, s.progress / s.episodes)) : h("span"),
           h("span", { class: "plk-season-rating" }, s.rating ? (top === 5 ? "★ " + number(s.rating) : number(s.rating) + " / " + top) : ""))),
-        h("button", { type: "button", class: "plk-quiet-link plk-season-add", onclick: add }, icon("plus"), list.length ? t("Add a season") : t("Track it by season")));
+        h("div", { class: "plk-season-adds" },
+          h("button", { type: "button", class: "plk-quiet-link plk-season-add", onclick: () => add({}) }, icon("plus"), seasons ? t("Add a season") : t("Track it by season")),
+          h("button", { type: "button", class: "plk-quiet-link plk-season-add", onclick: () => add({ kind: "film" }) }, icon("film"), t("Add a film"))));
     };
     const done = (got) => { detail.seasons = got.seasons; seasonsAnswered(item, got); paint(); after(got); };
-    const add = async () => {
+    const add = async (body) => {
       try {
-        const got = await call("mediaAddSeason", { uid: item.uid }, {});
+        const had = new Set((detail.seasons || []).map((x) => x.uid));
+        const got = await call("mediaAddSeason", { uid: item.uid }, body);
         done(got);
-        seasonWindow(item, detail, got.seasons[got.seasons.length - 1], done);
+        seasonWindow(item, detail, got.seasons.find((x) => !had.has(x.uid)) || got.seasons[got.seasons.length - 1], done);
       } catch (e) { failed(); }
     };
     paint();
@@ -2087,40 +2096,42 @@
       return field === "rating" ? season.rating : season[field];
     };
     const scale = (detail.rating && detail.rating.scale) || { top: lib.scale.top, step: 1 };
+    const film = season.kind === "film";
     const rows = cd("inspector").make();
-    rows.add({ key: "name", label: t("Name"), value: season.name, empty: t("Season %(n)s", { n: season.number }), edit: "text", save: (v) => save("name", v) });
+    rows.add({ key: "name", label: t("Name"), value: season.name, empty: film ? t("Film") : t("Season %(n)s", { n: season.number }), edit: "text", save: (v) => save("name", v) });
     rows.add({ key: "status", label: t("Status"), value: season.status, edit: "choice", choices: [["", t("No status")], ...STATUSES.map((x) => [x, word(item, x)])],
       show: (v) => (v ? word(item, v) : t("No status")), save: (v) => save("status", v) });
-    rows.add({ key: "progress", label: t("Watched"), value: season.progress, edit: "number", show: (v) => tn("%(num)s episode", "%(num)s episodes", Number(v) || 0), save: (v) => save("progress", v || 0) });
-    rows.add({ key: "episodes", label: t("Episodes"), value: season.episodes || "", empty: t("Add how many"), edit: "number", save: (v) => save("episodes", v || 0) });
+    if (!film) rows.add({ key: "progress", label: t("Watched"), value: season.progress, edit: "number", show: (v) => tn("%(num)s episode", "%(num)s episodes", Number(v) || 0), save: (v) => save("progress", v || 0) });
+    if (!film) rows.add({ key: "episodes", label: t("Episodes"), value: season.episodes || "", empty: t("Add how many"), edit: "number", save: (v) => save("episodes", v || 0) });
     rows.add({ key: "rating", label: t("Rating"), value: season.rating || "", empty: t("Rate"), edit: "choice", choices: ratingChoices(scale).map(([v, label]) => [v, label]),
       show: (v) => (v ? stars(Number(v)) : t("Not rated")), save: (v) => save("rating", v || 0) });
     rows.add({ key: "started_on", label: t("Started"), value: season.started_on, edit: dateEditor, empty: t("Add a date"), show: (v) => v, save: (v) => save("started_on", v) });
     rows.add({ key: "finished_on", label: t("Finished"), value: season.finished_on, edit: dateEditor, empty: t("Add a date"), show: (v) => v, save: (v) => save("finished_on", v) });
     const w = cd.window({ title: season.label, kind: "view", className: "plk-season-window", cancel: false, body: [rows],
-      menu: [{ label: t("Remove this season"), icon: "trash-2", danger: true, onSelect: async () => {
+      menu: [{ label: film ? t("Remove this film") : t("Remove this season"), icon: "trash-2", danger: true, onSelect: async () => {
         if (!(await cd.confirm(t("Remove %(s)s from %(t)s?", { s: season.label, t: item.title }), { confirmLabel: t("Remove"), danger: true }))) return;
         try { done(await call("mediaRemoveSeason", { uid: item.uid, season: season.uid })); if (w && w.close) w.close(); } catch (e) { failed(); }
       } }] });
   }
-  // Join as seasons (the ⋯ menu of a series or an anime): other entries of its kind become its seasons, those whose titles go on
+  // Join seasons or films (the ⋯ menu of a series or an anime): other entries of its kind become its seasons, films its films, those whose titles go on
   // from its title ticked already; the rest are found by typing.
   async function joinWindow(item) {
     let groups = [];
     try { groups = (await call("mediaJoinableSeasons")).groups; } catch (e) { /* the list still works without the suggestion */ }
-    const fit = (groups.find((g) => g.show.uid === item.uid) || { seasons: [] }).seasons.map((x) => x.uid);
+    const group = (groups.find((g) => g.show.uid === item.uid) || { seasons: [] }).seasons;
+    const fit = group.map((x) => x.uid), films = new Set(group.filter((x) => x.kind === "film").map((x) => x.uid));
     const picked = new Set(fit);
-    const others = (lib.items || []).filter((i) => i.uid !== item.uid && i.type === item.type);
+    const others = (lib.items || []).filter((i) => i.uid !== item.uid && (i.type === item.type || i.type === "film"));
     others.sort((a, b) => (fit.includes(b.uid) - fit.includes(a.uid)) || String(a.title).localeCompare(String(b.title)));
     const list = h("div", { class: "cr-choices plk-join-list" });
     const q = h("input", { class: "input", type: "search", placeholder: t("Find an entry"), "aria-label": t("Find an entry") });
     const paint = () => list.replaceChildren(...others.filter((i) => picked.has(i.uid) || matches(i, q.value)).slice(0, 60).map((i) => h("label", { class: "cr-choice" },
       h("input", { type: "checkbox", checked: picked.has(i.uid), onchange: (e) => { if (e.target.checked) picked.add(i.uid); else picked.delete(i.uid); } }),
-      h("span", {}, h("span", {}, i.title), h("small", {}, [i.year, i.status ? word(i, i.status) : t("No status")].filter(Boolean).join(" · "))))));
+      h("span", {}, h("span", {}, i.title), h("small", {}, [i.type === "film" || films.has(i.uid) ? t("Film") : "", i.year, i.status ? word(i, i.status) : t("No status")].filter(Boolean).join(" · "))))));
     q.addEventListener("input", paint);
     paint();
-    cd.window({ title: t("Join as seasons of %(t)s", { t: item.title }), kind: "new", className: "plk-join-window",
-      body: [h("p", { class: "plk-note" }, t("Each entry ticked becomes a season, oldest first, with its status, episodes, rating and dates. Its collections and notes follow, and the entry itself goes.")), q, list],
+    cd.window({ title: t("Join into %(t)s", { t: item.title }), kind: "new", className: "plk-join-window",
+      body: [h("p", { class: "plk-note" }, t("Each entry ticked becomes a season, oldest first, and a film one of the show's films, with its status, episodes, rating and dates. Its collections and notes follow, and the entry itself goes.")), q, list],
       done: t("Join"), submit: async () => {
         if (!picked.size) throw new Error(t("Pick at least one entry"));
         const got = await call("mediaJoinSeasons", { uid: item.uid }, { uids: [...picked] });
@@ -2301,7 +2312,7 @@
     const going = (item.read_fraction > 0) || (item.screen && item.screen.next && item.screen.next.position > 0);
     entries.push({ label: t("Add to collection"), icon: "layers", items: collectionEntries(item) });
     entries.push({ label: t("Find details online"), icon: "search", onSelect: () => findOne(item) });
-    if (SHOWS.has(item.type)) entries.push({ label: t("Join as seasons…"), icon: "tv", onSelect: () => joinWindow(item) });
+    if (SHOWS.has(item.type)) entries.push({ label: t("Join seasons or films…"), icon: "tv", onSelect: () => joinWindow(item) });
     entries.push(item.own_details
       ? { label: t("Let lookups fill its details"), icon: "lock-open", onSelect: () => ownDetails(item, false) }
       : { label: t("Keep my own details"), icon: "lock", onSelect: () => ownDetails(item, true) });

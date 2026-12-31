@@ -87,7 +87,7 @@ def _set_season(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     body = {k: v for k, v in a.items() if k not in ("uid", "season_uid") and v is not None}
     season = a.get("season_uid") or ""
     if not season and body.get("number") is not None:
-        season = next((s["uid"] for s in seasons.rows(conn, a["uid"]) if s["number"] == int(body["number"])), "")
+        season = next((s["uid"] for s in seasons.rows(conn, a["uid"], "season") if s["number"] == int(body["number"])), "")
     return seasons.save(conn, a["uid"], body, season or None, fill_dates=False)
 
 TOOLS = [
@@ -310,8 +310,9 @@ TOOLS = [
          "Adds a season to a series or an anime in Tracker, or changes one (by season_uid or number): its status (planned, current, paused, finished "
          "or dropped), episodes watched (progress) of how many (episodes), rating in the user's scale, start and finish dates (YYYY, YYYY-MM or "
          "YYYY-MM-DD) and name (empty reads Season N). The show's own status, episodes, dates and rating (the mean of rated seasons, unless its "
-         "rating was set by hand) follow from its seasons. A status without dates leaves them empty. get_plack_item lists the seasons.",
+         "rating was set by hand) follow from its seasons; kind film adds one of the show's films instead. A status without dates leaves them empty. get_plack_item lists the seasons.",
          {"uid": _s("The show's uid."), "season_uid": _s("The season to change; left out, number finds it or a new one is added."),
+          "kind": {"type": "string", "enum": ["season", "film"], "description": "film adds one of the show's films (its own status and rating, out of the show's line); left out, season."},
           "number": {"type": "integer", "minimum": 0, "description": "Its number; a new season without one gets the next."},
           "name": _s("Its own name, such as To the Top; empty reads Season N."), "status": _s("planned, current, paused, finished or dropped."),
           "episodes": {"type": "integer", "minimum": 0, "description": "How many episodes it has."},

@@ -209,9 +209,11 @@ class MediaRating(Model):
 
 
 class MediaSeason(Model):
-    """One season of a series or an anime: `label` is its name or "Season N", `rating` in the library's scale."""
+    """One season of a series or an anime, or (`kind` film) one of its films: `label` is its name or "Season N" ("Film"), `rating` in
+    the library's scale. A film keeps its own status and rating, out of the show's line."""
 
     uid: str
+    kind: str = "season"
     number: int
     name: str
     label: str
@@ -245,7 +247,10 @@ class MediaJoined(MediaSeasons):
 
 
 class MediaSeasonEntry(Model):
+    """`kind` film: joined, it becomes one of the show's films."""
+
     uid: str
+    kind: str = "season"
     title: str
     year: str
     status: str

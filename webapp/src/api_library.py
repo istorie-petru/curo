@@ -141,7 +141,7 @@ def _show_with_seasons(conn: sqlite3.Connection, uid: str, status: str | None, r
     seasons' mean again; Finished picked for the show finishes its seasons."""
     from .plugins.curotrack import media_db, seasons
 
-    if not seasons.rows(conn, uid):
+    if not seasons.rows(conn, uid, "season"):
         return
     if rating is not None:
         seasons.set_by_hand(conn, uid, media.from_scale(rating, media_db.rating_scale(conn)) is not None)

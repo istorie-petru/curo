@@ -23,6 +23,12 @@ from ...api_write import EditError
 from . import media, media_db
 
 SHOW_TYPES = ("tv", "anime")
+KINDS = ("season", "film")
+
+
+def is_film(entry: dict[str, Any]) -> bool:
+    """A film of a show: an entry of type film, or a series' or an anime's entry with one episode (AniList's movies)."""
+    return (entry.get("type") or "") == "film" or ((entry.get("type") or "") in SHOW_TYPES and (entry.get("progress_total") or 0) == 1)
 SKIP_PREFIX = "seasons:"  # a suggestion skipped in Library care, by its show's uid
 _RANK = {"current": 5, "paused": 4, "planned": 3, "dropped": 2, "finished": 1}
 
@@ -33,22 +39,31 @@ def _now() -> str:
 
 def label(season: dict[str, Any]) -> str:
     """What a season is called: its own name ("To the Top", "Cour 2"), else "Season N"."""
+    if (season.get("kind") or "season") == "film":
+        return (season.get("name") or "").strip() or "Film"
     return (season.get("name") or "").strip() or f"Season {season.get('number') or 1}"
 
 
-def rows(conn: sqlite3.Connection, uid: str) -> list[dict[str, Any]]:
-    return [dict(r) for r in conn.execute("SELECT * FROM track_seasons WHERE citation_uid = ? ORDER BY number, created_at", (uid,))]
+def _seasons_only(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [s for s in found if (s.get("kind") or "season") == "season"]
+
+
+def rows(conn: sqlite3.Connection, uid: str, kind: str | None = None) -> list[dict[str, Any]]:
+    """A show's rows, seasons by number, then its films oldest first; `kind` keeps one kind."""
+    found = [dict(r) for r in conn.execute("SELECT * FROM track_seasons WHERE citation_uid = ? ORDER BY number, created_at", (uid,))]
+    found = _seasons_only(found) + sorted((s for s in found if s.get("kind") == "film"), key=lambda s: ((s["year"] or "9999")[:4], s["created_at"]))
+    return [s for s in found if kind is None or (s.get("kind") or "season") == kind]
 
 
 def counts(conn: sqlite3.Connection) -> dict[str, int]:
     """How many seasons each show holds, for the library's cards."""
-    return {r[0]: r[1] for r in conn.execute("SELECT citation_uid, count(*) FROM track_seasons GROUP BY citation_uid")}
+    return {r[0]: r[1] for r in conn.execute("SELECT citation_uid, count(*) FROM track_seasons WHERE kind = 'season' GROUP BY citation_uid")}
 
 
 def shown(conn: sqlite3.Connection, uid: str) -> list[dict[str, Any]]:
     """The seasons as the API gives them, the rating in the user's own scale."""
     scale = media_db.rating_scale(conn)
-    return [{"uid": s["uid"], "number": s["number"], "name": s["name"], "label": label(s), "episodes": s["episodes"], "progress": s["progress"],
+    return [{"uid": s["uid"], "kind": s.get("kind") or "season", "number": s["number"], "name": s["name"], "label": label(s), "episodes": s["episodes"], "progress": s["progress"],
              "status": s["status"], "rating": media.to_scale(s["score"], scale), "started_on": s["started_on"], "finished_on": s["finished_on"],
              "year": s["year"], "url": s["url"]} for s in rows(conn, uid)]
 
@@ -60,7 +75,7 @@ def _on(seasons: list[dict[str, Any]]) -> dict[str, Any]:
 def now_all(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     """For the library's cards: per show tracked by season, the season it is on and how many it has."""
     held: dict[str, list[dict[str, Any]]] = {}
-    for r in conn.execute("SELECT * FROM track_seasons ORDER BY citation_uid, number, created_at"):
+    for r in conn.execute("SELECT * FROM track_seasons WHERE kind = 'season' ORDER BY citation_uid, number, created_at"):
         held.setdefault(r["citation_uid"], []).append(dict(r))
     out = {}
     for uid, seasons in held.items():
@@ -98,12 +113,13 @@ def _count(value: Any, name: str) -> int:
     return n
 
 
-FIELDS = ("number", "name", "episodes", "progress", "status", "rating", "started_on", "finished_on", "year", "url")
+FIELDS = ("kind", "number", "name", "episodes", "progress", "status", "rating", "started_on", "finished_on", "year", "url")
 
 
 def save(conn: sqlite3.Connection, uid: str, body: dict[str, Any], season_uid: str | None = None, *, fill_dates: bool = True) -> dict[str, Any]:
-    """Adds a season to the show (the next number unless one is given), or changes the one with `season_uid`. A status picked brings
-    its dates as the show's does (Finished fills the episodes and today), unless `fill_dates` is False: an import invents no history."""
+    """Adds a season to the show (the next number unless one is given), or a film (kind film: number 0, one episode), or changes the
+    one with `season_uid`. A status picked brings its dates as the show's does (Finished fills the episodes and today), unless
+    `fill_dates` is False: an import invents no history."""
     unknown = [k for k in body if k not in FIELDS]
     if unknown:
         raise EditError("invalid", f"unknown fields: {', '.join(unknown)}")
@@ -115,6 +131,14 @@ def save(conn: sqlite3.Connection, uid: str, body: dict[str, Any], season_uid: s
             raise EditError("not_found", "No such season")
         old = dict(found)
     row: dict[str, Any] = {}
+    if body.get("kind") is not None:
+        if body["kind"] not in KINDS:
+            raise EditError("invalid", "kind is season or film")
+        row["kind"] = body["kind"]
+    film = row.get("kind", old.get("kind") or "season") == "film"
+    if film and not old:
+        row.setdefault("number", 0)
+        row.setdefault("episodes", 1)
     for name in ("number", "episodes", "progress"):
         if body.get(name) is not None:
             row[name] = _count(body[name], name)
@@ -151,7 +175,7 @@ def save(conn: sqlite3.Connection, uid: str, body: dict[str, Any], season_uid: s
             conn.execute(f"UPDATE track_seasons SET {', '.join(f'{k} = ?' for k in row)}, updated_at = ? WHERE uid = ?", [*row.values(), now, season_uid])
     else:
         if "number" not in row:
-            row["number"] = (conn.execute("SELECT coalesce(max(number), 0) FROM track_seasons WHERE citation_uid = ?", (uid,)).fetchone()[0] or 0) + 1
+            row["number"] = (conn.execute("SELECT coalesce(max(number), 0) FROM track_seasons WHERE citation_uid = ? AND kind = 'season'", (uid,)).fetchone()[0] or 0) + 1
         season_uid = str(body.get("uid") or "") or uuid.uuid4().hex
         row = {"uid": season_uid, "citation_uid": uid, **row, "created_at": now, "updated_at": now}
         conn.execute(f"INSERT INTO track_seasons ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})", list(row.values()))
@@ -188,8 +212,9 @@ def _status(statuses: list[str]) -> str:
 
 
 def rollup(conn: sqlite3.Connection, uid: str) -> None:
-    """The show's status, episodes, current season, dates and (unless set by hand) rating, worked out from its seasons."""
-    seasons = rows(conn, uid)
+    """The show's status, episodes, current season, dates and (unless set by hand) rating, worked out from its seasons (its films
+    keep their own)."""
+    seasons = rows(conn, uid, "season")
     if not seasons:
         conn.commit()
         return
@@ -210,7 +235,7 @@ def rollup(conn: sqlite3.Connection, uid: str) -> None:
 def episode_watched(conn: sqlite3.Connection, uid: str, number: int, episode: int) -> None:
     """An episode file of the show played to its end (video_library): its season (by number, made when the show lacks it) counts
     it watched, never moving back; Watching, or Finished at its last episode."""
-    found = next((s for s in rows(conn, uid) if s["number"] == number), None)
+    found = next((s for s in rows(conn, uid, "season") if s["number"] == number), None)
     if found is None:
         save(conn, uid, {"number": number, "progress": episode, "status": "current"})
         return
@@ -228,7 +253,7 @@ def show_status_picked(conn: sqlite3.Connection, uid: str, status: str) -> None:
     episodes and today); any other status stands for the show until a season changes."""
     if status != "finished":
         return
-    for s in rows(conn, uid):
+    for s in rows(conn, uid, "season"):
         if s["status"] not in ("finished", "dropped"):
             save(conn, uid, {"status": "finished"}, s["uid"])
 
@@ -298,12 +323,27 @@ def season_name(show_title: str, title: str, number: int) -> str:
     return rest[:200]
 
 
+def film_name(show_title: str, title: str) -> str:
+    """A film's name in its show: its title past the show's ("Haikyu!! The Dumpster Battle" in Haikyu!! reads "The Dumpster
+    Battle"), else its whole title."""
+    t, s = title.strip(), show_title.strip()
+    if s and t.casefold().startswith(s.casefold()):
+        rest = t[len(s):].lstrip(" :-–—").strip()
+        if rest:
+            return rest
+    return t
+
+
 def _as_seasons(entry: dict[str, Any], own: list[dict[str, Any]], show_title: str, start: int) -> list[dict[str, Any]]:
-    """What one entry brings to the show: its own seasons when it holds some, else itself as one season."""
+    """What one entry brings to the show: its own seasons (and films) when it holds some, else itself as one season, or as a film."""
     if own:
-        return [{**{k: s[k] for k in ("name", "episodes", "progress", "status", "score", "started_on", "finished_on", "year", "url")},
-                 } for s in own]
-    return [{"name": season_name(show_title, entry.get("title") or "", start), "episodes": entry.get("progress_total") or 0,
+        return [{k: s.get(k) or ("season" if k == "kind" else s.get(k)) for k in ("kind", "name", "episodes", "progress", "status", "score",
+                                                                                 "started_on", "finished_on", "year", "url")} for s in own]
+    if is_film(entry):
+        return [{"kind": "film", "name": film_name(show_title, entry.get("title") or ""), "episodes": 1, "progress": entry.get("progress") or 0,
+                 "status": entry.get("status") or "", "score": entry.get("score"), "started_on": entry.get("started_on") or "",
+                 "finished_on": entry.get("finished_on") or "", "year": str(entry.get("year") or ""), "url": entry.get("url") or ""}]
+    return [{"kind": "season", "name": season_name(show_title, entry.get("title") or "", start), "episodes": entry.get("progress_total") or 0,
              "progress": entry.get("progress") or 0, "status": entry.get("status") or "", "score": entry.get("score"),
              "started_on": entry.get("started_on") or "", "finished_on": entry.get("finished_on") or "",
              "year": str(entry.get("year") or ""), "url": entry.get("url") or ""}]
@@ -311,7 +351,7 @@ def _as_seasons(entry: dict[str, Any], own: list[dict[str, Any]], show_title: st
 
 def join(conn: sqlite3.Connection, show_uid: str, others: list[str]) -> dict[str, Any]:
     """Makes the entries `others` seasons of the show `show_uid`, oldest first, the show itself among them when it holds no seasons
-    yet. Each brings its status, episodes, rating and dates; then the others go as merged doubles do (Library care): their
+    yet; a film (is_film) becomes one of the show's films. Each brings its status, episodes, rating and dates; then the others go as merged doubles do (Library care): their
     collections, notes citing them and any cover or detail the show lacks come along, and the entries are deleted. One Undo (Library
     care) puts the entries back with their tracking, details and covers, and the show as it was; collections and notes stay on the show."""
     from . import plack_care
@@ -325,8 +365,8 @@ def join(conn: sqlite3.Connection, show_uid: str, others: list[str]) -> dict[str
         c = db.get_citation_raw(conn, u)
         if c is None:
             raise EditError("not_found", f"No Tracker entry with uid {u}")
-        if (c.get("type") or "") not in SHOW_TYPES:
-            raise EditError("invalid", f"{c.get('title') or u} is not a series or an anime")
+        if (c.get("type") or "") not in SHOW_TYPES and not is_film(c):
+            raise EditError("invalid", f"{c.get('title') or u} is not a series, an anime or a film")
         entries.append(c)
     keys = [show_uid, *others]
     api_history.ensure_schema(conn)
@@ -345,23 +385,25 @@ def join(conn: sqlite3.Connection, show_uid: str, others: list[str]) -> dict[str
     title = show.get("title") or ""
     made: list[dict[str, Any]] = []
     for c in _order(entries if had else [show, *entries]):
-        made.extend(_as_seasons(c, held[c["uid"]], title, len(had) + len(made) + 1))
+        made.extend(_as_seasons(c, held[c["uid"]], title, len(_seasons_only(had)) + len(_seasons_only(made)) + 1))
     now = _now()
-    number = max([s["number"] for s in had] or [0])
+    number = max([s["number"] for s in _seasons_only(had)] or [0])
     if not had:
         conn.execute("DELETE FROM track_seasons WHERE citation_uid = ?", (show_uid,))
     for s in made:
-        number += 1
-        conn.execute("INSERT INTO track_seasons (uid, citation_uid, number, name, episodes, progress, status, score, started_on, finished_on, year, url, "
-                     "created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                     (uuid.uuid4().hex, show_uid, number, s["name"], s["episodes"], s["progress"], s["status"], s["score"], s["started_on"],
-                      s["finished_on"], s["year"], s["url"], now, now))
+        film = s["kind"] == "film"
+        if not film:
+            number += 1
+        conn.execute("INSERT INTO track_seasons (uid, citation_uid, kind, number, name, episodes, progress, status, score, started_on, finished_on, year, "
+                     "url, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (uuid.uuid4().hex, show_uid, s["kind"], 0 if film else number, s["name"], s["episodes"], s["progress"], s["status"], s["score"],
+                      s["started_on"], s["finished_on"], s["year"], s["url"], now, now))
     conn.execute("DELETE FROM track_seasons WHERE citation_uid IN (%s)" % ",".join("?" * len(others)), others)
     conn.commit()
     merged = plack_care.merge_doubles(conn, show_uid, others)
     rollup(conn, show_uid)
     n = len(others)
-    change = api_history.record(conn, tool=plack_care.TOOL, summary=f"Joined {n} {'entry' if n == 1 else 'entries'} into {title} as seasons",
+    change = api_history.record(conn, tool=plack_care.TOOL, summary=f"Joined {n} {'entry' if n == 1 else 'entries'} into {title}",
                                 kind="library_many", key=keys, before=before, after=plack_care._many(conn, keys), source="plack")
     return {"uid": show_uid, "joined": n, "binned": merged["binned"], "seasons": shown(conn, show_uid), "change": change}
 
@@ -376,12 +418,14 @@ def _bounded(base: str, title: str) -> bool:
 
 def suggestions(conn: sqlite3.Connection, entries: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Shows whose seasons came in as entries of their own: one group per show, its first entry the show (the shortest title), the
-    rest the entries whose titles go on from it, of the same type, films (one episode) left out. Skipped groups stay hidden."""
+    rest the entries whose titles go on from it, of the same type, and the films whose titles do (kind film). Skipped groups stay hidden."""
     from . import plack_care
 
     if entries is None:
-        entries = [dict(r) for r in conn.execute("SELECT uid, type, title, year, url, status, progress, progress_total FROM citations WHERE type IN ('tv', 'anime')")]
-    shows = [c for c in entries if (c.get("type") or "") in SHOW_TYPES and (c.get("progress_total") or 0) != 1 and (c.get("title") or "").strip()]
+        entries = [dict(r) for r in conn.execute("SELECT uid, type, title, year, url, status, progress, progress_total FROM citations "
+                                                 "WHERE type IN ('tv', 'anime', 'film')")]
+    named = [c for c in entries if (c.get("title") or "").strip()]
+    shows = [c for c in named if (c.get("type") or "") in SHOW_TYPES and not is_film(c)]
     shows.sort(key=lambda c: (len(c["title"]), c["title"].casefold()))
     root: dict[str, str] = {}
     for i, c in enumerate(shows):
@@ -393,6 +437,11 @@ def suggestions(conn: sqlite3.Connection, entries: list[dict[str, Any]] | None =
     groups: dict[str, list[dict[str, Any]]] = {}
     for u, r in root.items():
         groups.setdefault(r, []).append(by_uid[u])
+    bases = [c for c in shows if c["uid"] not in root]
+    for f in (c for c in named if is_film(c)):  # a film goes to the longest show title it goes on from
+        base = max((b for b in bases if _bounded(b["title"], f["title"])), key=lambda b: len(b["title"]), default=None)
+        if base is not None:
+            groups.setdefault(base["uid"], []).append(f)
     out = []
     for r, rest in groups.items():
         if SKIP_PREFIX + r in skipped:
@@ -404,5 +453,5 @@ def suggestions(conn: sqlite3.Connection, entries: list[dict[str, Any]] | None =
 
 
 def _brief(c: dict[str, Any]) -> dict[str, Any]:
-    return {"uid": c["uid"], "title": c.get("title") or "", "year": str(c.get("year") or ""), "status": c.get("status") or "",
-            "episodes": c.get("progress_total") or 0}
+    return {"uid": c["uid"], "kind": "film" if is_film(c) else "season", "title": c.get("title") or "", "year": str(c.get("year") or ""),
+            "status": c.get("status") or "", "episodes": c.get("progress_total") or 0}

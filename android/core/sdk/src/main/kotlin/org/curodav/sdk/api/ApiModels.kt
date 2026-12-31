@@ -2471,10 +2471,11 @@ data class MediaScreen(
     val next: MediaNextVideo? = null,
 )
 
-/** One season of a series or an anime: `label` is its name or "Season N", `rating` in the library's scale. */
+/** One season of a series or an anime, or (`kind` film) one of its films: `label` is its name or "Season N" ("Film"), `rating` in the library's scale. A film keeps its own status and rating, out of the show's line. */
 @Serializable
 data class MediaSeason(
     val uid: String = "",
+    val kind: String = "",
     val number: Long = 0,
     val name: String = "",
     val label: String = "",
@@ -2491,6 +2492,7 @@ data class MediaSeason(
 /** One season of a series or an anime; what is left out keeps its value (a new season gets the next number). */
 @Serializable
 data class MediaSeasonBody(
+    val kind: String? = null,
     val number: Long? = null,
     val name: String? = null,
     val episodes: Long? = null,
@@ -2502,9 +2504,11 @@ data class MediaSeasonBody(
     val year: Long? = null,
 )
 
+/** `kind` film: joined, it becomes one of the show's films. */
 @Serializable
 data class MediaSeasonEntry(
     val uid: String = "",
+    val kind: String = "",
     val title: String = "",
     val year: String = "",
     val status: String = "",

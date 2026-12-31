@@ -38,6 +38,7 @@ class MediaMarkBody(Body):
 class MediaSeasonBody(Body):
     """One season of a series or an anime; what is left out keeps its value (a new season gets the next number)."""
 
+    kind: Text = Field(None, description="season (the default) or film: one of the show's films, with its own status and rating")
     number: Whole = None
     name: Text = Field(None, description="its own name, such as To the Top; empty reads Season N")
     episodes: Whole = Field(None, description="how many episodes it has")

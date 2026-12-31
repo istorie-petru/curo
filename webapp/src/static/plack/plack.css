@@ -150,6 +150,7 @@
 .plk-season-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .plk-season .plk-bar{position:static; width:100%;}
 .plk-season-rating{text-align:right; color:var(--fg-secondary); white-space:nowrap;}
+.plk-season-adds{display:flex; flex-wrap:wrap; gap:var(--space-2);}
 .plk-season-add{display:inline-flex; align-items:center; gap:6px; margin:var(--space-2) 8px 0;}
 .plk-join-list{max-height:min(50vh,420px); overflow:auto; margin-top:var(--space-2);}
 @media (max-width:560px){.plk-season{grid-template-columns:minmax(0,1fr) auto; row-gap:2px; padding:6px 8px;} .plk-season .plk-bar{grid-column:1 / -1; order:5;} .plk-season-rating{grid-row:1; grid-column:2;}}

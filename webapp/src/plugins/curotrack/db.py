@@ -147,12 +147,13 @@ def _people(conn: sqlite3.Connection) -> None:
 
 def _seasons(conn: sqlite3.Connection) -> None:
     """A series' or an anime's seasons (seasons.py, István 2026-12-31): each with its own status, episodes watched, rating and dates;
-    the show's own line is worked out from them. track_shows says the show's rating was set by hand, so the seasons leave it."""
+    the show's own line is worked out from the seasons. A row of kind 'film' is one of the show's films (István 2026-12-31: inside
+    the show, as specials), with its own status and rating, left out of the show's line. track_shows says the show's rating was set by hand, so the seasons leave it."""
     conn.executescript("""
         CREATE TABLE IF NOT EXISTS track_seasons (uid TEXT PRIMARY KEY, citation_uid TEXT NOT NULL, number INTEGER NOT NULL DEFAULT 1,
             name TEXT NOT NULL DEFAULT '', episodes INTEGER NOT NULL DEFAULT 0, progress INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT '',
             score REAL, started_on TEXT NOT NULL DEFAULT '', finished_on TEXT NOT NULL DEFAULT '', year TEXT NOT NULL DEFAULT '',
-            url TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+            url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'season', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS idx_track_seasons_citation ON track_seasons(citation_uid, number);
         CREATE TABLE IF NOT EXISTS track_shows (citation_uid TEXT PRIMARY KEY, score_by_hand INTEGER NOT NULL DEFAULT 0);
     """)

@@ -981,11 +981,6 @@
  "Money": "Bani",
  "Movies": "Filme",
  "Secretary": "Secretariat",
- "%(num)s entry joined as a season": [
-  "%(num)s intrare unită ca sezon",
-  "%(num)s intrări unite ca sezoane",
-  "%(num)s de intrări unite ca sezoane"
- ],
  "%(num)s entry looks like a later season": [
   "%(num)s intrare pare un sezon următor",
   "%(num)s intrări par sezoane următoare",
@@ -998,12 +993,7 @@
  ],
  "Add a season": "Adaugă un sezon",
  "Add how many": "Adaugă câte sunt",
- "Each entry ticked becomes a season, oldest first, with its status, episodes, rating and dates. Its collections and notes follow, and the entry itself goes.": "Fiecare intrare bifată devine un sezon, de la cea mai veche, cu starea, episoadele, nota și datele ei. Colecțiile și notițele o urmează, iar intrarea însăși dispare.",
- "Each one becomes a season of this show, with its status, episodes, rating and dates; its collections and notes follow, and the entry itself goes.": "Fiecare devine un sezon al acestui serial, cu starea, episoadele, nota și datele ei; colecțiile și notițele o urmează, iar intrarea însăși dispare.",
  "Find an entry": "Caută o intrare",
- "Join as seasons": "Unește ca sezoane",
- "Join as seasons of %(t)s": "Unește ca sezoane ale %(t)s",
- "Join as seasons…": "Unește ca sezoane…",
  "No show has its seasons as entries of their own.": "Niciun serial nu are sezoanele ca intrări separate.",
  "Not its seasons": "Nu sunt sezoanele lui",
  "Pick at least one entry": "Alege cel puțin o intrare",
@@ -1011,5 +1001,29 @@
  "Remove this season": "Scoate acest sezon",
  "Seasons": "Sezoane",
  "Track it by season": "Urmărește-l pe sezoane",
- "Seasons to join": "Sezoane de unit"
+ "Seasons to join": "Sezoane de unit",
+ "Film": "Film",
+ "Join": "Unește",
+ "Add a film": "Adaugă un film",
+ "Seasons and films": "Sezoane și filme",
+ "Remove this film": "Scoate acest film",
+ "Join seasons or films…": "Unește sezoane sau filme…",
+ "Join into %(t)s": "Unește în %(t)s",
+ "%(num)s film": [
+  "%(num)s film",
+  "%(num)s filme",
+  "%(num)s de filme"
+ ],
+ "%(num)s film of this show": [
+  "%(num)s film al acestui serial",
+  "%(num)s filme ale acestui serial",
+  "%(num)s de filme ale acestui serial"
+ ],
+ "Each entry ticked becomes a season, oldest first, and a film one of the show's films, with its status, episodes, rating and dates. Its collections and notes follow, and the entry itself goes.": "Fiecare intrare bifată devine un sezon, de la cea mai veche, iar un film devine unul dintre filmele serialului, cu starea, episoadele, nota și datele ei. Colecțiile și notițele o urmează, iar intrarea însăși dispare.",
+ "Each one becomes a season of this show, or one of its films, with its status, episodes, rating and dates; its collections and notes follow, and the entry itself goes.": "Fiecare devine un sezon al acestui serial sau unul dintre filmele lui, cu starea, episoadele, nota și datele ei; colecțiile și notițele o urmează, iar intrarea însăși dispare.",
+ "%(num)s entry joined into the show": [
+  "%(num)s intrare unită în serial",
+  "%(num)s intrări unite în serial",
+  "%(num)s de intrări unite în serial"
+ ]
 }
