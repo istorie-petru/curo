@@ -38,10 +38,26 @@ if (root) {
 
   // ---- Appearance ----
   const FONTS = { serif: "Georgia, 'Times New Roman', serif", sans: "system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif", mono: "ui-monospace, 'DejaVu Sans Mono', Menlo, monospace" };
+  // Light and Dark are the colour theme's own (Redpine's dark is Redpine's, not a grey of its own; István 2026-12-31), read from
+  // the theme's tokens, light or dark whichever the app shows now; Sepia is the reader's own paper.
   const THEMES = { light: ["#1d1d1f", "#ffffff"], sepia: ["#4a3b27", "#f4ecd8"], dark: ["#e6e6e6", "#2b2b2b"] };
+  function themeInk(mode) {
+    const html = document.documentElement, now = html.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    const read = (el) => { const cs = getComputedStyle(el); return [cs.getPropertyValue("--fg-primary").trim(), cs.getPropertyValue("--bg-elevated").trim()]; };
+    const shown = read(html);
+    if (mode === now) return shown[1] ? shown : THEMES[mode];
+    const probe = document.createElement("div");
+    probe.hidden = true;
+    probe.setAttribute("data-palette", html.getAttribute("data-palette") || "fidelity");
+    probe.setAttribute("data-theme", mode);
+    document.body.append(probe);
+    const other = read(probe);
+    probe.remove();
+    return other[1] && other[1] !== shown[1] ? other : THEMES[mode];  // a theme with no tokens of that mode keeps the reader's own
+  }
   function palette() {
     const t = settings.theme === "app" ? (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light") : settings.theme;
-    return THEMES[t] || THEMES.light;
+    return t === "sepia" ? THEMES.sepia : themeInk(t === "dark" ? "dark" : "light");
   }
   function styles() {
     const [fg, bg] = palette();

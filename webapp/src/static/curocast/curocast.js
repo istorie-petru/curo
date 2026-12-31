@@ -289,8 +289,20 @@
   // The Library reader's own settings (theme, brightness, margins), so both read alike; a change here is the Library's too.
   const THEMES = { light: ["#1d1d1f", "#ffffff"], sepia: ["#4a3b27", "#f4ecd8"], dark: ["#e6e6e6", "#1f1f1f"] };
   const WIDTHS = { 0: "100%", 3: "960px", 6: "800px", 10: "680px", 15: "560px" };  // a margin choice, as the page's width
+  // Light and Dark are the colour theme's own (Redpine's dark is Redpine's), as in the Library reader; Sepia is the reader's paper.
+  function themeInk(mode) {
+    const html = document.documentElement, now = html.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    const read = (el) => { const cs = getComputedStyle(el); return [cs.getPropertyValue("--fg-primary").trim(), cs.getPropertyValue("--bg-elevated").trim()]; };
+    const shown = read(html);
+    if (mode === now) return shown[1] ? shown : THEMES[mode];
+    const probe = h("div", { hidden: true, "data-palette": html.getAttribute("data-palette") || "fidelity", "data-theme": mode });
+    document.body.append(probe);
+    const other = read(probe);
+    probe.remove();
+    return other[1] && other[1] !== shown[1] ? other : THEMES[mode];
+  }
   function readerLook(box, values) {
-    const theme = values.theme === "app" || !THEMES[values.theme] ? null : THEMES[values.theme];
+    const theme = values.theme === "sepia" ? THEMES.sepia : values.theme === "light" || values.theme === "dark" ? themeInk(values.theme) : null;
     box.style.setProperty("--cst-comic-fg", theme ? theme[0] : "var(--fg-primary)");
     box.style.setProperty("--cst-comic-bg", theme ? theme[1] : "var(--bg-elevated)");
     box.style.setProperty("--cst-comic-width", WIDTHS[values.margin] || WIDTHS[6]);
