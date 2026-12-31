@@ -42,11 +42,14 @@ ICON_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")  # a Lucide icon's name
 
 
 def own_columns(conn: sqlite3.Connection) -> None:
-    """Curocast migration 5: a collection's icon and the keywords that fill it by themselves. Idempotent."""
+    """Curocast migration 5: a collection's icon and the keywords that fill it by themselves, and a feed or podcast pinned to the
+    sidebar (István 2026-12-31: with ~50 sources only the favourites stay there). Idempotent."""
     have = {r[1] for r in conn.execute("PRAGMA table_info(feed_collections)")}
     for name in ("icon", "keywords"):
         if name not in have:
             conn.execute(f"ALTER TABLE feed_collections ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")  # noqa: S608 (this module's own names)
+    if "pinned" not in {r[1] for r in conn.execute("PRAGMA table_info(feed_sources)")}:
+        conn.execute("ALTER TABLE feed_sources ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
 
 
 def tables(conn: sqlite3.Connection) -> None:

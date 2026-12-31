@@ -183,25 +183,46 @@ body.cst.modal-open .cst-player{z-index:1;}
 .cst-ticks small{color:var(--fg-secondary);}
 .cst-collection-window .btn.ghost{margin-top:var(--space-3);}
 .cst-read > cd-empty{margin:auto 0;}
-/* All collections and a collection's own page (István 2026-12-31) */
+/* All collections (István 2026-12-31) and what a collection gathers, in its View window */
 .cst-line-col{grid-template-columns:28px minmax(0, 1fr) auto auto auto;}
 .cst-col-icon{display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; background:var(--accent-neutral-subtle-strong); color:var(--fg-secondary);}
-.cst-col-icon .icon{width:16px; height:16px;}
-.cst-col-icon.is-big{width:48px; height:48px; border-radius:12px; color:var(--accent);}
-.cst-col-icon.is-big .icon{width:24px; height:24px;}
-.cst-col-head h1{font-size:22px;}
-.cst-col-title{flex:1; min-width:0; display:flex; flex-direction:column;}
-.cst-col-hint{white-space:normal; margin:var(--space-2) 0 0; max-width:640px;}
-.cst-col-group{display:flex; justify-content:space-between; align-items:baseline; gap:var(--space-3);}
-.cst-col-group > span:last-child{text-transform:none; letter-spacing:0;}
-.cst-col-tools{display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin:var(--space-2) 0 var(--space-3);}
-.cst-col-search{flex:1 1 240px; min-width:200px;}
-.cst-col-search input{width:100%;}
-.cst-line-pick{grid-template-columns:28px minmax(0, 1fr) auto; min-height:48px;}
-.cst-line-pick .cst-cover.is-side{width:28px; height:28px;}
-.cst-line-pick input[disabled]{opacity:.6;}
-@media (max-width:720px){ .cst-col-tools cd-segmented.segmented{flex:1 1 100%; display:flex; flex-direction:row; flex-wrap:nowrap; gap:1px; padding:3px; background:var(--bg-secondary); border-radius:20px; width:auto;} .cst-col-tools cd-segmented .seg-btn{flex:1 1 0; width:auto; min-width:0; border:0; text-align:center; padding:6px 8px;} .cst-col-tools cd-segmented .seg-btn:not(.active){background:transparent;} .cst-col-head .btn{display:none;} }
-
+.cst-gathered .vi-k{display:flex; align-items:center; gap:var(--space-3); min-width:0; color:var(--fg-primary);}
+.cst-gathered .cst-tile, .cst-gathered .cst-cover, .find-hit .cst-tile, .find-hit .cst-cover{flex:none; width:24px; height:24px; border-radius:6px; font-size:12px;}
+.cst-gathered-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.cst-gathered-end{display:flex; align-items:center; gap:var(--space-2); margin-left:auto; flex:none;}
+.cst-gathered-sub{color:var(--fg-tertiary); font-size:var(--text-sm);}
+.vi-row.cst-gathered{grid-template-columns:minmax(0, 1fr) auto;}
+.cst-cover.is-line{width:28px; height:28px; border-radius:8px;}
+/* Home (István 2026-12-31): the episode in hand, then shelves, as Tracker's, Library's and Music's homes */
+.cst-home-main{display:block;}
+.cst-hero{display:flex; gap:var(--space-5); align-items:center; padding:var(--space-4); margin:0 0 var(--space-5); border-radius:var(--radius-lg, 16px); background:var(--bg-secondary);}
+.cst-hero-art{flex:none; padding:0; border:0; background:none; cursor:pointer;}
+.cst-cover.is-hero, .cst-tile.is-hero{width:140px; height:140px; border-radius:12px; font-size:48px;}
+.cst-hero-text{display:flex; flex-direction:column; gap:var(--space-1); min-width:0;}
+.cst-hero-label{font-size:var(--text-xs); color:var(--fg-tertiary); text-transform:uppercase; letter-spacing:.06em;}
+.cst-hero-text h2{margin:0; font-size:20px; font-weight:var(--font-weight-regular);}
+.cst-hero-actions{margin-top:var(--space-3); display:flex; gap:var(--space-2);}
+.cst-shelf{margin:0 0 var(--space-6, 32px);}
+.cst-sec{display:flex; align-items:baseline; gap:var(--space-3); margin:0 0 var(--space-3);}
+.cst-sec h2{flex:1; margin:0; font-size:17px; font-weight:var(--font-weight-regular);}
+.cst-sec h2 small{margin-left:var(--space-2); font-size:var(--text-sm); color:var(--fg-tertiary);}
+.cst-sec-all{font-size:var(--text-sm); color:var(--fg-secondary); text-decoration:none;}
+.cst-sec-all:hover{color:var(--fg-primary);}
+.cst-cards{display:grid; grid-auto-flow:column; grid-auto-columns:156px; gap:var(--space-4); overflow-x:auto; padding-bottom:var(--space-2); scrollbar-width:thin;}
+.cst-card{display:flex; flex-direction:column; gap:4px; min-width:0; cursor:pointer;}
+.cst-card-art{position:relative; display:block;}
+.cst-cover.is-card, .cst-tile.is-card{width:156px; height:156px; border-radius:12px; font-size:40px; display:flex; align-items:center; justify-content:center;}
+.cst-card-play{position:absolute; right:8px; bottom:8px; width:40px; height:40px; border-radius:50%; border:0; display:flex; align-items:center; justify-content:center; background:var(--accent); color:var(--fg-on-accent); box-shadow:var(--elevation-1); opacity:0; transition:opacity 120ms;}
+.cst-card:hover .cst-card-play, .cst-card:focus-within .cst-card-play, .cst-card-play.is-on{opacity:1;}
+@media (hover:none){ .cst-card-play{opacity:1;} }
+.cst-card-title{font-size:var(--text-sm); color:var(--fg-primary); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+.cst-card-sub{font-size:var(--text-xs); color:var(--fg-tertiary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.cst-chips{display:flex; flex-wrap:wrap; gap:var(--space-2);}
+.cst-chip{display:inline-flex; align-items:center; gap:var(--space-2); min-height:40px; padding:0 var(--space-4); border-radius:20px; background:var(--bg-secondary); color:var(--fg-primary); text-decoration:none;}
+.cst-chip:hover{background:var(--row-hover);}
+.cst-chip small{color:var(--fg-tertiary);}
+.cst-home-rows{max-width:760px;}
+@media (max-width:900px){ .cst-tabbar{grid-template-columns:repeat(4, 1fr);} .cst-hero{gap:var(--space-4); padding:var(--space-3);} .cst-cover.is-hero, .cst-tile.is-hero{width:96px; height:96px; font-size:34px;} .cst-hero-text h2{font-size:17px;} }
 /* Picture feeds and webcomics (István 2026-12-31): a row's picture, the cards of a picture feed, the scroll reader */
 .cst-row.has-pic{grid-template-columns:minmax(0, 1fr) auto 64px;}
 .cst-row-pic{grid-column:3; grid-row:1 / span 3; width:64px; height:64px; object-fit:cover; border-radius:var(--radius-md, 8px); background:var(--bg-sunken, var(--separator));}
@@ -210,17 +231,17 @@ body.cst.modal-open .cst-player{z-index:1;}
 .cst-main.cst-pictures{padding:0;}
 .cst-pictures .cst-list{border-right:0;}
 .cst-cards-tools{display:flex; gap:var(--space-2); padding:var(--space-3) var(--space-4) 0;}
-.cst-cards{display:grid; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr)); gap:var(--space-4); padding:var(--space-4);}
-.cst-card{display:flex; flex-direction:column; gap:4px; min-width:0; padding:0; border:0; background:none; color:inherit; text-align:left; cursor:pointer; font:inherit;}
-.cst-card-art{position:relative; display:block; aspect-ratio:3 / 4; overflow:hidden; border-radius:var(--radius-lg, 10px); background:var(--bg-sunken, var(--separator));}
-.cst-card-art img{width:100%; height:100%; object-fit:cover; transition:transform .2s ease;}
-.cst-card:hover .cst-card-art img{transform:scale(1.03);}
-.cst-card-art .cst-tile{width:100%; height:100%; font-size:40px; border-radius:0;}
-.cst-card-pages{position:absolute; right:6px; bottom:6px; padding:2px 7px; border-radius:999px; font-size:var(--text-2xs); color:#fff; background:rgb(0 0 0 / .55);}
-.cst-card-title{overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:var(--text-sm); color:var(--fg-primary);}
-.cst-card:not(.is-read) .cst-card-title::before{content:""; display:inline-block; width:6px; height:6px; margin:0 6px 2px 0; border-radius:50%; background:var(--accent);}
-.cst-card-sub{font-size:var(--text-xs); color:var(--fg-tertiary);}
-.cst-card:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:var(--radius-lg, 10px);}
+.cst-pictures .cst-cards{display:grid; grid-auto-flow:row; grid-auto-columns:auto; overflow:visible; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr)); gap:var(--space-4); padding:var(--space-4);}
+.cst-pictures .cst-card{display:flex; flex-direction:column; gap:4px; min-width:0; padding:0; border:0; background:none; color:inherit; text-align:left; cursor:pointer; font:inherit;}
+.cst-pictures .cst-card-art{position:relative; display:block; aspect-ratio:3 / 4; overflow:hidden; border-radius:var(--radius-lg, 10px); background:var(--bg-sunken, var(--separator));}
+.cst-pictures .cst-card-art img{width:100%; height:100%; object-fit:cover; transition:transform .2s ease;}
+.cst-pictures .cst-card:hover .cst-card-art img{transform:scale(1.03);}
+.cst-pictures .cst-card-art .cst-tile{width:100%; height:100%; font-size:40px; border-radius:0;}
+.cst-pictures .cst-card-pages{position:absolute; right:6px; bottom:6px; padding:2px 7px; border-radius:999px; font-size:var(--text-2xs); color:#fff; background:rgb(0 0 0 / .55);}
+.cst-pictures .cst-card-title{overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:var(--text-sm); color:var(--fg-primary);}
+.cst-pictures .cst-card:not(.is-read) .cst-card-title::before{content:""; display:inline-block; width:6px; height:6px; margin:0 6px 2px 0; border-radius:50%; background:var(--accent);}
+.cst-pictures .cst-card-sub{font-size:var(--text-xs); color:var(--fg-tertiary);}
+.cst-pictures .cst-card:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:var(--radius-lg, 10px);}
 .cst-main.cst-reading{padding:0;}
 .cst-comic{display:flex; flex-direction:column; align-items:center; min-height:100%;}
 .cst-comic-bar{position:sticky; top:var(--cst-top); z-index:3; box-sizing:border-box; display:flex; align-items:center; gap:var(--space-2); width:100%; height:52px; padding:0 var(--space-3); background:var(--bg-elevated); border-bottom:1px solid var(--separator);}
@@ -233,7 +254,7 @@ body.cst.modal-open .cst-player{z-index:1;}
 .cst-comic-missing{display:flex; align-items:center; justify-content:center; gap:8px; height:160px; line-height:normal; font-size:var(--text-sm); color:var(--fg-tertiary); background:var(--bg-sunken, var(--separator));}
 .cst-comic-end{display:flex; flex-direction:column; align-items:center; gap:var(--space-3); padding:var(--space-6) var(--space-4) var(--space-8);}
 @media (max-width:900px){
-  .cst-cards{grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:var(--space-3); padding:var(--space-3);}
+  .cst-pictures .cst-cards{grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:var(--space-3); padding:var(--space-3);}
   .cst-comic-pages{max-width:none;}
 }
 .cst-window-note{margin:var(--space-3) 2px 0; font-size:var(--text-sm); color:var(--fg-tertiary); line-height:1.45;}

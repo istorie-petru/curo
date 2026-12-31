@@ -82,7 +82,7 @@ def follow_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 def edit_feed(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
     from .plugins.curocast import feeds
 
-    return _guard(lambda: feeds.change_source(conn, a["uid"], {k: a[k] for k in ("title", "keyword", "importance", "keep_limit") if k in a}))
+    return _guard(lambda: feeds.change_source(conn, a["uid"], {k: a[k] for k in ("title", "keyword", "importance", "keep_limit", "pinned") if k in a}))
 
 
 def feed_collections(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
@@ -642,9 +642,9 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
               "importance": s("high, medium or low.")}, ("url",), run(follow_feed), scope="write:feeds"),
         Tool("edit_feed", "Change a feed",
              "Changes a followed feed or podcast: its name, its keyword (a collection with that keyword gathers it by itself), importance "
-             "or how many articles it keeps (10 to 5000). Feeds cannot be unfollowed here.",
+             "how many articles it keeps (10 to 5000), or whether it is pinned to the sidebar (only pinned ones stay there). Feeds cannot be unfollowed here.",
              {"uid": s("The feed or podcast (list_feeds)."), "title": s("A name of your own."), "keyword": s("One keyword; empty files it under none."),
-              "importance": s("high, medium or low."), "keep_limit": num("Articles kept.")}, ("uid",), run(edit_feed), scope="write:feeds"),
+              "importance": s("high, medium or low."), "keep_limit": num("Articles kept."), "pinned": flag("Pinned to the sidebar.")}, ("uid",), run(edit_feed), scope="write:feeds"),
         Tool("list_feed_collections", "List feed collections",
              "The Feeds collections (one stream from several feeds and podcasts): name, icon, keywords, the sources picked by hand, the "
              "sources its keywords bring by themselves (by_keyword) and how many articles or episodes are new.",
