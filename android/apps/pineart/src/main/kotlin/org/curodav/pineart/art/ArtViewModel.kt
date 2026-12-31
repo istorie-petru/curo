@@ -152,7 +152,7 @@ class ArtViewModel(app: Application) : AndroidViewModel(app) {
         store.retain(urls)
         val missing = urls.filter { !store.isKept(it) }
         if (missing.isNotEmpty()) org.curodav.pineart.Copies.rest(getApplication())
-        missing.take(300).forEach { if (!store.keep(it, c.authorization)) return }
+        store.keepAll(missing.take(300), c.authorization)
     }
 
     /** Reads again only when what is shown is a few minutes old, so moving between pages costs nothing. */

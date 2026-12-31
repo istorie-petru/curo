@@ -14,6 +14,7 @@ import coil3.request.crossfade
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Dispatcher
@@ -190,6 +191,28 @@ class KeptPictures(context: Context, cache: String, private val maxSeen: Long = 
                 part.renameTo(target).also { if (it) noted(target) }
             }
         }.getOrDefault(false)
+    }
+
+    /**
+     * Keeps many pictures for good, [atOnce] at a time instead of one after another (2026-12-31: Art's hundreds of saved pictures
+     * came one by one). Stops once [carryOn] says no or after [maxFailures] that could not be fetched (the server is away). Returns
+     * how many arrived and how many failed.
+     */
+    suspend fun keepAll(urls: List<String>, authorization: String, atOnce: Int = 4, maxFailures: Int = 5, carryOn: () -> Boolean = { true }): Pair<Int, Int> {
+        val copied = java.util.concurrent.atomic.AtomicInteger()
+        val failed = java.util.concurrent.atomic.AtomicInteger()
+        val turns = kotlinx.coroutines.sync.Semaphore(atOnce)
+        kotlinx.coroutines.coroutineScope {
+            urls.forEach { url ->
+                launch {
+                    turns.acquire()
+                    try {
+                        if (failed.get() < maxFailures && carryOn()) { if (keep(url, authorization)) copied.incrementAndGet() else failed.incrementAndGet() }
+                    } finally { turns.release() }
+                }
+            }
+        }
+        return copied.get() to failed.get()
     }
 
     /** Whether [url] is kept for good at its size or bigger (looked up in memory): for checking many saved things at once. */
