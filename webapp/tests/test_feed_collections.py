@@ -110,3 +110,12 @@ def test_a_feed_or_show_is_pinned_to_the_sidebar(web):  # noqa: F811
     side = web.get("/curocast/data/side").json()
     assert [f["pinned"] for f in side["feeds"]] == [True] and side["shows"][0]["pinned"] is False
     assert web.patch(f"/curocast/data/feeds/{tech['uid']}", json={"title": "Tech"}, headers=ORIGIN).json()["pinned"] is True, "other changes keep the pin"
+
+
+def test_home_counts_the_week_the_listening_and_the_busiest_feed(web):  # noqa: F811
+    _two(web)
+    st = web.get("/curocast/data/stats").json()
+    assert len(st["days"]) == 7 and st["days"][-1]["articles"] == st["today"]
+    assert st["week"] == sum(d["articles"] for d in st["days"]) and st["week"] >= 1
+    assert st["episodes_waiting"] == 3 and st["seconds_heard_week"] == 0
+    assert st["busiest"]["title"] and st["busiest"]["articles"] >= 1

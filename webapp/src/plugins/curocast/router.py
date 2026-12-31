@@ -40,6 +40,12 @@ def side(conn=Depends(get_db)) -> dict[str, Any]:
     return {**feeds.counts(conn), "feeds": feeds.list_sources(conn, "articles"), "shows": shows, "collections": feeds_collections.list_all(conn)}
 
 
+@router.get("/curocast/data/stats")
+def stats(conn=Depends(get_db)) -> dict[str, Any]:
+    """Home's figures (feeds.home_stats)."""
+    return feeds.home_stats(conn)
+
+
 @router.get("/curocast/data/items")
 def items(state: str = "unread", source: str = "", keyword: str = "", q: str = "", before: str = "", conn=Depends(get_db)) -> dict[str, Any]:
     return _run(feeds.list_items, conn, source=source, keyword=keyword, state=state, q=q, before=before, limit=40)

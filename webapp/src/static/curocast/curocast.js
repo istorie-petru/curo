@@ -320,10 +320,10 @@
     if (homeData) paintHome(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…")));
     const mark = ++turn;
     try {
-      const [arts, eps, pods] = await Promise.all([call("GET", "/curocast/data/items?" + new URLSearchParams({ state: "unread" })),
-        call("GET", "/curocast/data/episodes?" + new URLSearchParams({ state: "new" })), call("GET", "/curocast/data/podcasts")]);
+      const [arts, eps, pods, stats] = await Promise.all([call("GET", "/curocast/data/items?" + new URLSearchParams({ state: "unread" })),
+        call("GET", "/curocast/data/episodes?" + new URLSearchParams({ state: "new" })), call("GET", "/curocast/data/podcasts"), call("GET", "/curocast/data/stats")]);
       if (mark !== turn || place.name !== "home") return;
-      homeData = { arts: arts.items, eps: eps.items, resume: pods.resume };
+      homeData = { arts: arts.items, eps: eps.items, resume: pods.resume, stats };
       episodesHere = eps.items;
       resume = pods.resume;
       paintHome();
@@ -342,31 +342,46 @@
     card.addEventListener("keydown", (ev) => { if (ev.key === "Enter") go(); });
     return card;
   }
-  function articleLine(a) {
-    const row = h("li", { class: "cst-row", tabindex: "0", "data-uid": a.uid },
-      h("div", { class: "cst-row-src" }, tile(a.source, a.source_title), h("span", {}, a.source_title || host(a.link))),
-      h("div", { class: "cst-row-time" }, ago(a.published)),
-      h("div", { class: "cst-row-title" }, a.title || host(a.link)),
-      a.summary ? h("div", { class: "cst-row-text" }, a.summary) : null);
-    const go = () => { openSoon = a.uid; location.hash = "#/unread"; };
-    row.addEventListener("click", go);
-    row.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-    return row;
+  // Unread on Home is a table (István 2026-12-31, "transform the unread into a table like"; rules K14): title, feed, when.
+  function unreadTable(arts) {
+    const head = h("div", { class: "cd-table-head" }, h("span", {}, t("Title")), h("span", {}, t("Feed")), h("span", { class: "is-num" }, t("When")));
+    return h("div", { class: "cd-table cst-unread-table", role: "table" }, head, arts.map((a) => {
+      const row = h("div", { class: "cd-table-row", role: "row", tabindex: "0", "data-uid": a.uid },
+        h("span", { class: "cd-table-main", title: a.summary || "" }, a.title || host(a.link)),
+        h("span", { class: "cst-unread-src" }, tile(a.source, a.source_title), h("span", {}, a.source_title || host(a.link))),
+        h("span", { class: "is-num" }, ago(a.published)));
+      const go = () => { openSoon = a.uid; location.hash = "#/unread"; };
+      row.addEventListener("click", go);
+      row.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+      return row;
+    }));
+  }
+  // Home's figures, cards like Tracker's home: what came in (with the last seven days), the listening, what is followed.
+  function statsBand(st) {
+    const fig = (v, l) => h("span", { class: "cst-stat-fig" }, h("span", { class: "cst-stat-num" }, String(v)), h("small", {}, l));
+    const card = (ic, title, href, figs, more) => h("a", { class: "cst-stat", href }, h("span", { class: "cst-stat-head" }, icon(ic), h("span", {}, title)), h("span", { class: "cst-stat-figs" }, figs), more || null);
+    const top = Math.max(1, ...st.days.map((d) => d.articles));
+    const fmt = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { weekday: "short" });
+    const week = h("span", { class: "cst-week", role: "img", "aria-label": t("Articles each day this week") }, st.days.map((d) =>
+      h("span", { class: "cst-week-day", title: d.articles + " · " + fmt.format(new Date(d.day + "T12:00:00")) }, (() => { const bar = h("span", { class: "cst-week-bar" }); bar.style.height = Math.max(4, Math.round((d.articles / top) * 100)) + "%"; return bar; })(), h("small", {}, fmt.format(new Date(d.day + "T12:00:00")).slice(0, 2)))));
+    const busy = st.busiest ? h("span", { class: "cst-stat-note" }, t("Busiest this week: %(name)s, %(num)s articles", { name: st.busiest.title, num: st.busiest.articles })) : null;
+    return h("section", { class: "cst-stats", "aria-label": t("Figures") },
+      card("newspaper", t("Articles"), "#/unread", [fig(side.unread, t("Unread")), fig(st.today, t("Today")), fig(st.week, t("This week"))], week),
+      card("headphones", t("Listening"), "#/podcasts", [fig(st.episodes_waiting, t("New episodes")), fig(length(st.seconds_left) || "0", t("Left to hear")), fig(length(st.seconds_heard_week) || "0", t("Heard this week"))]),
+      card("library", t("Following"), "#/feeds", [fig(side.feeds.length, t("Feeds")), fig(side.shows.length, t("Podcasts"))], busy));
   }
   function paintHome() {
-    const { arts, eps, resume: inHand } = homeData;
+    const { arts, eps, resume: inHand, stats } = homeData;
     const out = [];
     if (inHand && !inHand.played) {
       out.push(h("section", { class: "cst-hero" }, h("button", { type: "button", class: "cst-hero-art", "aria-label": inHand.show_title, onclick: () => { location.hash = "#/podcast/" + encodeURIComponent(inHand.show); } }, coverOf(inHand.show, inHand.show_title, "is-hero")),
         h("div", { class: "cst-hero-text" }, h("span", { class: "cst-hero-label" }, t("Go on listening")), h("h2", {}, inHand.title), h("span", { class: "cst-line-sub" }, [inHand.show_title, episodeState(inHand)].filter(Boolean).join(" · ")),
           h("div", { class: "cst-hero-actions" }, playButton(inHand)))));
     }
+    if (stats) out.push(statsBand(stats));
     const newEps = eps.filter((e) => !inHand || e.uid !== inHand.uid);
     if (newEps.length) out.push(h("section", { class: "cst-shelf" }, sec(t("New episodes"), side.podcasts, "#/podcasts"), h("div", { class: "cst-cards" }, newEps.slice(0, 16).map(episodeCard))));
-    const cols = (side.collections || []).filter((c) => c.new);
-    if (cols.length) out.push(h("section", { class: "cst-shelf" }, sec(t("Collections"), 0, "#/collections"),
-      h("div", { class: "cst-chips" }, cols.map((c) => h("a", { class: "cst-chip", href: "#/col/" + encodeURIComponent(c.uid) }, icon(collectionIcon(c)), h("span", {}, c.name), h("small", {}, String(c.new)))))));
-    if (arts.length) out.push(h("section", { class: "cst-shelf" }, sec(t("Unread"), side.unread, "#/unread"), h("ul", { class: "cst-rows cst-home-rows" }, arts.slice(0, 12).map(articleLine))));
+    if (arts.length) out.push(h("section", { class: "cst-shelf" }, sec(t("Unread"), side.unread, "#/unread"), unreadTable(arts.slice(0, 15))));
     if (!out.length) out.push(emptyPane("inbox", t("Nothing new. You are up to date.")));
     view.className = "cst-main is-wide cst-home-main";
     view.replaceChildren(...out);
