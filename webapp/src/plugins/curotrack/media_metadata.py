@@ -249,6 +249,28 @@ def anilist_id(url: str, external: dict[str, Any] | None = None) -> tuple[str, i
     return ("", int(got)) if got.isdigit() else None
 
 
+_ANILIST_LINKS = ("query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id "
+                  "relations { edges { relationType node { id type } } } } } }")
+
+
+def anilist_links(ids: list[int]) -> dict[int, list[tuple[int, str]]]:
+    """Each AniList anime's links to other anime (SEQUEL, PREQUEL, SIDE_STORY, PARENT...), up to 50 asked at once: what tells a show's
+    later seasons and films from works that only share the start of a title (audit 2026-12-31: Lost is not Lost in Space). An id
+    AniList does not answer gets an empty list."""
+    out: dict[int, list[tuple[int, str]]] = {}
+    for at in range(0, len(ids), 50):
+        part = [int(i) for i in ids[at:at + 50]]
+        data = _anilist_ask(json.dumps({"query": _ANILIST_LINKS, "variables": {"ids": part}}).encode())
+        found = ((data.get("data") or {}).get("Page") or {}).get("media") or [] if isinstance(data, dict) else []
+        for i in part:
+            out[i] = []
+        for m in found:
+            edges = ((m.get("relations") or {}).get("edges")) or []
+            out[int(m["id"])] = [(int(e["node"]["id"]), str(e.get("relationType") or "")) for e in edges
+                                 if (e.get("node") or {}).get("type") == "ANIME" and (e.get("node") or {}).get("id")]
+    return out
+
+
 def by_anilist_id(ident: int, kind: str) -> dict[str, Any] | None:
     """The one AniList work with this id, as a candidate of the entry's own kind (a light novel stays a book); None when AniList has none."""
     try:
@@ -367,7 +389,7 @@ def _comicvine(q: str, key: str) -> list[dict[str, Any]]:
     out = []
     for v in (data.get("results") or [])[:8] if isinstance(data, dict) else []:
         image = v.get("image") or {}
-        out.append(_candidate(provider="comicvine", id=str(v.get("id", "")), type="manga", title=v.get("name", ""), year=str(v.get("start_year") or ""),
+        out.append(_candidate(provider="comicvine", id=str(v.get("id", "")), type="comic", title=v.get("name", ""), year=str(v.get("start_year") or ""),
                               publisher=(v.get("publisher") or {}).get("name", ""), summary=_text(v.get("deck") or v.get("description")),
                               url=v.get("site_detail_url", ""), total=v.get("count_of_issues") or 0,
                               cover_url=image.get("original_url") or image.get("super_url") or ""))
@@ -429,7 +451,7 @@ def best_cover(urls: list[str], enough: int = 1200) -> bytes | None:
     return best
 
 
-def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozenset(), google_key: str = "") -> list[dict[str, Any]]:
+def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozenset(), google_key: str = "", comic_key: str = "") -> list[dict[str, Any]]:
     """Candidates for an entry of `kind` matching `q` (a title, an ISBN or a DOI). Raises LookupError_ when the service fails."""
     q = " ".join((q or "").split())[:200]
     if not q:
@@ -439,7 +461,9 @@ def search(kind: str, q: str, tmdb_key: str = "", off: frozenset[str] = frozense
     bare = q.replace("-", "").replace(" ", "")
     if _DOI.match(q.removeprefix("https://doi.org/")):
         return [] if "crossref" in off else _crossref("", q.removeprefix("https://doi.org/"))
-    provider = provider_for(kind, tmdb_key, off)
+    provider = provider_for(kind, tmdb_key, off, comic_key)
+    if provider == "comicvine":
+        return _comicvine(q, comic_key)
     if provider == "openlibrary":
         return _books(q, bare if _ISBN.match(bare) else "", off, google_key)
     if provider in ("", *off):
@@ -474,8 +498,10 @@ def film_lookup_needs(tmdb_key: str = "", off: frozenset[str] = frozenset()) -> 
             "A free TMDB key (themoviedb.org, Settings > API) in Tracker's settings, Online sources, gives better film matches.")
 
 
-def provider_for(kind: str, tmdb_key: str = "", off: frozenset[str] = frozenset()) -> str:
-    """The source that answers for a kind; "" when its source is switched off."""
+def provider_for(kind: str, tmdb_key: str = "", off: frozenset[str] = frozenset(), comic_key: str = "") -> str:
+    """The source that answers for a kind; "" when its source is switched off. Comics ask Comic Vine with its key, else Open Library."""
+    if kind == "comic" and comic_key and "comicvine" not in off:
+        return "comicvine"
     if kind == "game":
         return "" if "steam" in off else "steam"
     if kind in ("manga", "anime"):

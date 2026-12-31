@@ -91,6 +91,29 @@ class MediaScreen(Model):
     next: MediaNextVideo | None
 
 
+class MediaSeasonNow(Model):
+    """The season a show tracked by season is on (watching, else the first not finished, else its last), and how many it has."""
+
+    count: int
+    number: int
+    label: str
+    progress: int
+    episodes: int
+
+
+class MediaSeasonBrief(Model):
+    """One season or film of a show as Home counts it; `score` is 0 to 100."""
+
+    kind: str
+    label: str
+    status: str
+    progress: int
+    episodes: int
+    score: Number | None
+    started_on: str
+    finished_on: str
+
+
 class MediaLibraryEntry(Model):
     """`score` is 0 to 100 whatever the scale. `screen` is null without videos on the server. `read_fraction` is 0 to 1."""
 
@@ -118,6 +141,10 @@ class MediaLibraryEntry(Model):
     read_at: str | None
     readable: bool
     screen: MediaScreen | None
+    progress: int = 0  # pages, chapters or episodes done as counted by hand or brought by an import (audit 2026-12-31)
+    progress_total: int = 0
+    season_now: MediaSeasonNow | None = None
+    seasons: list[MediaSeasonBrief] = []  # a show's seasons then films, each counted as one on Home (audit 2026-12-31)
 
 
 class MediaWords(Model):
@@ -184,17 +211,109 @@ class MediaLibrary(Model):
 # ---- one entry
 
 class MediaCriterion(Model):
+    """One criterion of the entry's kind and its grade in the library's scale (null: not graded)."""
+
+    uid: str = ""
     name: str
+    weight: Number = 1
     value: Number | None
 
 
 class MediaRating(Model):
-    """`rating` is the one set by hand, `overall` what the criteria add up to (or the one set by hand)."""
+    """`overall` (also `rating`) is the entry's one rating in the library's scale. It follows the criteria graded (their weighted
+    mean), else a show's rated seasons, unless `by_hand`; `automatic` is what they work out to and `source` says from what:
+    criteria, seasons, hand or ""."""
 
     scale: MediaScale
     rating: Number | None
     overall: Number | None
+    by_hand: bool = False
+    automatic: Number | None = None
+    source: str = ""
     criteria: list[MediaCriterion]
+
+
+class MediaCriterionHeld(Model):
+    uid: str
+    name: str
+    weight: Number
+    kinds: list[str]
+    graded: int
+
+
+class MediaKindName(Model):
+    key: str
+    name: str
+
+
+class MediaCriteria(Model):
+    """The rating criteria (`kinds` empty: graded for every kind) and the kinds they can be for."""
+
+    criteria: list[MediaCriterionHeld]
+    kinds: list[MediaKindName]
+
+
+class MediaSeason(Model):
+    """One season of a series or an anime, or (`kind` film) one of its films: `label` is its name or "Season N" ("Film"), `rating` in
+    the library's scale. A film keeps its own status and rating, out of the show's line."""
+
+    uid: str
+    kind: str = "season"
+    number: int
+    name: str
+    label: str
+    episodes: int
+    progress: int
+    status: str
+    rating: Number | None
+    started_on: str
+    finished_on: str
+    year: str
+    url: str
+
+
+class MediaSeasons(Model):
+    """A show's seasons after a change, with the show's own line as they made it."""
+
+    uid: str
+    seasons: list[MediaSeason]
+    status: str
+    progress: int
+    progress_total: int
+    rating: MediaRating
+    change: str = ""  # after a removal: Library care's Undo brings the season back (audit 2026-12-31)
+
+
+class MediaJoined(MediaSeasons):
+    """`change` undoes the join (Library care's Undo): the entries come back with their tracking, the show as it was."""
+
+    joined: int
+    binned: int
+    change: str = ""
+
+
+class MediaSeasonEntry(Model):
+    """`kind` film: joined, it becomes one of the show's films."""
+
+    uid: str
+    kind: str = "season"
+    title: str
+    year: str
+    status: str
+    episodes: int
+
+
+class MediaSeasonGroup(Model):
+    """Entries that look like seasons of one show: `key` skips it in Library care."""
+
+    key: str
+    show: MediaSeasonEntry
+    seasons: list[MediaSeasonEntry]
+
+
+class MediaSeasonGroups(Model):
+    groups: list[MediaSeasonGroup]
+    checking: bool = False  # AniList is being asked about links between held anime; ask again shortly
 
 
 class MediaEntry(Model):
@@ -219,6 +338,7 @@ class MediaEntry(Model):
     reference: str
     own_cover: bool
     own_details: bool = False
+    seasons: list[MediaSeason] = []  # a series' or an anime's (2026-12-31)
     # What the entry's page shows as text besides (2026-12-23); empty when not known.
     subtitle: str = ""
     edition: str = ""
@@ -235,6 +355,9 @@ class MediaEntry(Model):
 class MediaMarked(Model):
     uid: str
     rating: MediaRating
+    status: str = ""
+    progress: int = 0
+    progress_total: int = 0
 
 
 class MediaDeleted(Model):

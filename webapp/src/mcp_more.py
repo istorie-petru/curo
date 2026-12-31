@@ -529,6 +529,13 @@ def backups(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
             "problems": [{"title": w["title"], "detail": w["body"]} for w in watch["warnings"]], "running": watch["running"]}
 
 
+def _rating_scale(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Tracker's rating scale, so ratings sent through the connector mean what they say (audit 2026-12-31)."""
+    from .plugins.curotrack import media, media_db
+
+    return {"rating_scale": media.scale_info(media_db.rating_scale(conn))}
+
+
 def server(conn: sqlite3.Connection, token: dict[str, Any]) -> dict[str, Any]:
     from . import release
     from .mcp_server import visible_tools
@@ -537,7 +544,7 @@ def server(conn: sqlite3.Connection, token: dict[str, Any]) -> dict[str, Any]:
     return {"name": "Curo", "version": release.VERSION, "title": getattr(release, "TITLE", ""),
             "apps_on": [{"key": m.key, "title": m.title} for m in modules.MODULES.values() if modules.is_enabled(m.key)],
             "scopes": [s for s in access_tokens.SCOPES if access_tokens.has_scope(token or {"scopes": "read"}, s)] if held else [],
-            "tools": len(visible_tools(token)), "today": clock.today().isoformat(),
+            "tools": len(visible_tools(token)), "today": clock.today().isoformat(), **_rating_scale(conn),
             "rules": ["Nothing is deleted through these tools (notes, entries, tasks, events, sources, transactions, items).",
                       "Nothing is ever shared with people without an account."]}
 
@@ -647,9 +654,10 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
         Tool("plack_import", "Import many Tracker items",
              "Adds or updates up to 200 Tracker items in one call, each with its details and tracking together: {type, title, subtitle, authors, year, "
              "publisher, series, volume, isbn, url, note (or notes), summary, keywords, genres (from plack_genres), status, progress, progress_total, season, "
-             "started_on, finished_on (YYYY, YYYY-MM or YYYY-MM-DD), rating and criteria (name to rating, in the user's scale)}. An item whose url is already on an item, or "
+             "started_on, finished_on (YYYY, YYYY-MM or YYYY-MM-DD), rating and criteria (name to rating, in the user's scale from server_info unless rating_out_of gives the scale they come on, such as 10 for AniList; a value above the top fails that item), and for a series or an anime seasons [{number, name, episodes, progress, status, rating, started_on, finished_on, url}] (matched by number)}. "
+             "An item whose url names a season already joined into its show tracks that season. An item whose url is already on an item, or "
              "that looks like one already in Tracker, updates that one, so the same import run twice adds nothing; a status given without dates stays "
-             "undated. One Undo for the whole call (plack_undo with change_uid). Answers counts, failed [{index, title, why}] and items [{index, uid, title, action}].",
+             "undated. An item the user marked \"Keep my own details\" keeps its details and genres; only its tracking changes (details_kept on its answer). One Undo for the whole call (plack_undo with change_uid). Answers counts, failed [{index, title, why}] and items [{index, uid, title, action, details_kept}].",
              {"items": {"type": "array", "items": {"type": "object"}, "description": "The items, each its details and tracking."}},
              ("items",), lambda c, a, _t: _plack_import(c, a), scope="write:library"),
         Tool("plack_set_genres", "Set genres on many Tracker items",
@@ -705,7 +713,7 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
              {"keys": arr("Proposal keys."), "skip": flag("true (default) hides, false shows again.")}, (), run(care_skip), scope="write:media"),
         Tool("plack_look_up", "Look items up online",
              "Looks up to 25 items in the online sources Tracker uses and keeps what would fill their empty details in Review; nothing is written yet. "
-             "Books: Open Library and Google Books; manga and anime: AniList (by the item's AniList page when its url names one); TV series: TVmaze; "
+             "Books: Open Library and Google Books; manga and anime: AniList (by the item's AniList page when its url names one); comics: Comic Vine with its key in Tracker's settings, otherwise Open Library; TV series: TVmaze; "
              "films: TMDB when a TMDB key is set in Tracker's settings (Online sources), otherwise Apple's iTunes search (no key, slow: about 20 a "
              "minute); articles: Crossref; games: Steam. Answers failures and nothing_found, each [{uid, title, why}], and for films what their "
              "lookup uses. genres_from_keywords also proposes genres from the items' keywords. Then plack_review and plack_accept.",

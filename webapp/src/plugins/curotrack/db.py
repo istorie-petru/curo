@@ -145,11 +145,47 @@ def _people(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE TABLE IF NOT EXISTS track_people (name TEXT PRIMARY KEY COLLATE NOCASE, picture BLOB NOT NULL, picture_at TEXT NOT NULL)")
 
 
+def _seasons(conn: sqlite3.Connection) -> None:
+    """A series' or an anime's seasons (seasons.py, István 2026-12-31): each with its own status, episodes watched, rating and dates;
+    the show's own line is worked out from the seasons. A row of kind 'film' is one of the show's films (István 2026-12-31: inside
+    the show, as specials), with its own status and rating, left out of the show's line. track_shows says the show's rating was set by hand, so the seasons leave it."""
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS track_seasons (uid TEXT PRIMARY KEY, citation_uid TEXT NOT NULL, number INTEGER NOT NULL DEFAULT 1,
+            name TEXT NOT NULL DEFAULT '', episodes INTEGER NOT NULL DEFAULT 0, progress INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT '',
+            score REAL, started_on TEXT NOT NULL DEFAULT '', finished_on TEXT NOT NULL DEFAULT '', year TEXT NOT NULL DEFAULT '',
+            url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'season', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS idx_track_seasons_citation ON track_seasons(citation_uid, number);
+        CREATE TABLE IF NOT EXISTS track_shows (citation_uid TEXT PRIMARY KEY, score_by_hand INTEGER NOT NULL DEFAULT 0);
+    """)
+
+
+def _anilist_links(conn: sqlite3.Connection) -> None:
+    """AniList's links between anime (seasons_links.py): which entry is a sequel, a prequel or a film of which, asked once per id, so
+    Seasons to join groups a show's seasons by them instead of by the start of their titles (audit 2026-12-31)."""
+    conn.execute("CREATE TABLE IF NOT EXISTS track_anilist_links (anilist_id INTEGER PRIMARY KEY, links_json TEXT NOT NULL DEFAULT '[]', checked_at TEXT NOT NULL)")
+
+
+def _comics(conn: sqlite3.Connection) -> None:
+    """Comics became a kind of their own (audit 2026-12-31): what came from Comic Vine, saved as manga until now, is a comic."""
+    conn.execute("UPDATE citations SET type = 'comic' WHERE type = 'manga' AND (url LIKE '%comicvine.gamespot.com%' OR external_json LIKE '%\"comicvine\"%')")
+
+
+def _overall(conn: sqlite3.Connection) -> None:
+    """The overall rating is stored (ratings.py, audit 2026-12-31): an entry graded by criteria keeps what they add up to as its score."""
+    from . import ratings
+
+    ratings.migrate(conn)
+
+
 # (number, what it does, apply). Numbers only grow; a database that knows a number this code does not is refused.
 MIGRATIONS: tuple[tuple[int, str, Callable[[sqlite3.Connection], None]], ...] = (
     (1, "Curotrack's tables, as they were when they left Curo's database", _tables),
     (2, "The worker's queue of jobs", _jobs),
     (3, "People with a picture of their own: authors, studios, directors and every other creator", _people),
+    (4, "Seasons of a series or an anime, each tracked and rated on its own", _seasons),
+    (5, "AniList's links between anime, so a show's seasons are found by them", _anilist_links),
+    (6, "Comics as a kind of their own: what came from Comic Vine stops being manga", _comics),
+    (7, "The overall rating stored: an entry graded by criteria keeps what they add up to", _overall),
 )
 
 

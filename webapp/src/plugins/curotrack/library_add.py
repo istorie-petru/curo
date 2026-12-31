@@ -15,7 +15,7 @@ from ... import db
 from . import media, media_books, media_metadata
 
 KINDS = [("", "Any"), ("book", "Book"), ("film", "Film"), ("tv", "Series"), ("game", "Game"), ("article-journal", "Article")]
-KIND_TYPES = {"book": ("book", "manga", "chapter"), "film": ("film",), "tv": ("tv", "anime"), "game": ("game",),
+KIND_TYPES = {"book": ("book", "manga", "comic", "chapter"), "film": ("film",), "tv": ("tv", "anime"), "game": ("game",),
               "article-journal": ("article-journal", "conference-paper", "report", "thesis", "webpage")}
 _ALL = ("book", "film", "tv")
 _URL = re.compile(r"^https?://\S+$", re.I)

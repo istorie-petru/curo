@@ -43,7 +43,13 @@ def _pull(conn, job: dict[str, Any]) -> str:
     return ""
 
 
-HANDLERS: dict[str, Callable[[Any, dict[str, Any]], str]] = {"library": _library, "care": _care, "pull": _pull}
+def _links(conn, job: dict[str, Any]) -> str:
+    from . import seasons_links
+
+    return seasons_links.check(conn, lambda done, total, note="": curotrack_jobs.progress(conn, job["id"], done, total, note))
+
+
+HANDLERS: dict[str, Callable[[Any, dict[str, Any]], str]] = {"library": _library, "care": _care, "pull": _pull, "links": _links}
 
 
 def _watch(path: Path, ident: int, done: threading.Event, pause: float) -> None:

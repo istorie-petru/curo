@@ -34,12 +34,14 @@ VERBS = {
     "play": ("To play", "Playing", "Played"),
     "listen": ("To listen", "Listening", "Listened"),
 }
-UNITS = {"pages": "Pages", "chapters": "Chapters", "volumes": "Volumes", "episodes": "Episodes", "hours": i18n.N_("Hours"), "none": i18n.N_("None")}
-ICONS = ("book-open", "book", "film", "tv", "monitor", "gamepad-2", "music", "headphones", "mic", "newspaper", "star", "folder")
+UNITS = {"pages": "Pages", "chapters": "Chapters", "volumes": "Volumes", "issues": i18n.N_("Issues"), "episodes": "Episodes", "hours": i18n.N_("Hours"), "none": i18n.N_("None")}
+ICONS = ("book-open", "book", "book-image", "film", "tv", "monitor", "gamepad-2", "music", "headphones", "mic", "newspaper", "star", "folder")
 
 BUILTIN = {
     "book": Kind("book", "Book", "book-open", "read", "pages", uploads=True),
     "manga": Kind("manga", "Manga", "book", "read", "chapters", uploads=True),
+    # Western comics (audit 2026-12-31): Comic Vine's series, counted in issues; a CBZ is read as manga's are.
+    "comic": Kind("comic", "Comic", "book-image", "read", "issues", uploads=True),
     "article-journal": Kind("article-journal", "Article", "newspaper", "read", "pages"),
     "film": Kind("film", "Film", "film", "watch", "none", screen=True),
     "tv": Kind("tv", "TV series", "tv", "watch", "episodes", screen=True),
@@ -62,8 +64,10 @@ SCALES = {
     "points10": ("10 points", 10, 1.0),
     "points10dec": ("10 points with decimals", 10, 0.1),  # AniList's 7.5 kept as 7.5 (2026-12-30)
     "points100": ("100 points", 100, 1.0),
+    "faces3": ("3 faces", 3, 1.0),  # sad, so-so, happy (audit 2026-12-31): the same 0 to 100 value, shown in thirds
 }
 DEFAULT_SCALE = "stars5"
+FACE_WORDS = {1: "Sad", 2: "So-so", 3: "Happy"}
 
 
 # The details an entry of each type has: only these are shown for it, in the Library table, the information pane and its window.
@@ -71,6 +75,7 @@ DEFAULT_SCALE = "stars5"
 FIELDS: dict[str, tuple[str, ...]] = {
     "book": ("author", "subtitle", "year", "publisher", "series", "volume", "language", "isbn", "file"),
     "manga": ("author", "year", "publisher", "series", "volume", "language", "isbn", "file"),
+    "comic": ("author", "year", "publisher", "series", "volume", "language", "isbn", "url", "file"),
     "article-journal": ("author", "subtitle", "year", "container_title", "volume", "issue", "pages", "doi", "url"),
     "chapter": ("author", "subtitle", "year", "container_title", "editors", "pages", "publisher"),
     "film": ("author", "year", "url"), "tv": ("author", "year", "url"), "anime": ("author", "year", "url"), "game": ("author", "year", "url"),
@@ -83,7 +88,7 @@ FIELDS: dict[str, tuple[str, ...]] = {
 CUSTOM_FIELDS = ("author", "year", "url")
 AUTHOR_LABELS = {"film": "Director", "tv": "Creator", "anime": "Studio", "game": "Developer"}
 CONTAINER_LABELS = {"article-journal": "Journal", "chapter": "Book title", "webpage": "Website", "conference-paper": "Proceedings"}
-DETAIL = {"book": "publisher", "manga": "publisher", "chapter": "publisher", "other": "publisher", "article-journal": "container_title", "webpage": "container_title",
+DETAIL = {"book": "publisher", "manga": "publisher", "comic": "publisher", "chapter": "publisher", "other": "publisher", "article-journal": "container_title", "webpage": "container_title",
           "conference-paper": "container_title", "thesis": "institution", "report": "institution"}  # the one more detail the table shows
 DETAIL_LABELS = {"publisher": "Publisher", "container_title": "Source", "institution": "Institution"}
 
@@ -218,16 +223,79 @@ def to_scale(value: float | None, scale: str) -> float | None:
     return round(math.floor(raw / step + 0.5 + 1e-9) * step, 2)
 
 
-def from_scale(value: Any, scale: str) -> float | None:
-    """A value typed or picked in the chosen scale, stored as 0 to 100; blank or 0 is no rating."""
+_FACES = {":(": 1, ":|": 2, ":)": 3, "☹": 1, "😞": 1, "😐": 2, "🙂": 3, "😊": 3, "sad": 1, "so-so": 2, "happy": 3}
+_OUT_OF = re.compile(r"^\s*(\d+(?:[.,]\d+)?)\s*(?:/|out of|din)\s*(\d+(?:[.,]\d+)?)\s*$", re.I)
+_STARRED = re.compile(r"^\s*(\d+(?:[.,]\d+)?)?\s*(½)?\s*(★+|☆|\*|stars?|stele)?\s*(½)?\s*$", re.I)
+
+
+def read_rating(value: Any) -> tuple[float, float | None] | None:
+    """A rating as people write it, read the same in every scale (audit 2026-12-31): "8/10" or "8 out of 10", "85%", "4½★",
+    "★★★★", "4.5 stars", a face (":)"). Answers (number, out of), out of None for a bare number in the user's own scale; None
+    when it is none of these."""
+    text = str(value if value is not None else "").strip()
+    if not text:
+        return None
+    if text.lower() in _FACES:
+        return float(_FACES[text.lower()]), 3.0
+    m = _OUT_OF.match(text)
+    if m:
+        return float(m.group(1).replace(",", ".")), float(m.group(2).replace(",", "."))
+    if text.endswith("%"):
+        try:
+            return float(text[:-1].replace(",", ".").strip()), 100.0
+        except ValueError:
+            return None
+    m = _STARRED.match(text)
+    if m and (m.group(1) or m.group(3)) and (m.group(3) or m.group(2) or m.group(4)):
+        stars = m.group(3) or ""
+        number = float(m.group(1).replace(",", ".")) if m.group(1) else float(len(stars)) if stars.startswith("★") else 0.0
+        return number + (0.5 if (m.group(2) or m.group(4)) else 0.0), 5.0
+    try:
+        return float(text.replace(",", ".")), None
+    except ValueError:
+        return None
+
+
+def from_scale(value: Any, scale: str, *, out_of: Any = None, strict: bool = False) -> float | None:
+    """A value typed or picked in the chosen scale, stored as 0 to 100; blank or 0 is no rating. `out_of` reads the value on another
+    scale instead (an AniList 8.5 out of 10 while Tracker shows 5 stars), and so does a value written with its own scale ("8/10",
+    "85%", "4½★"; read_rating). `strict` refuses a value above the top with ValueError: an import must never cut 9.4 down to 5 stars
+    without a word (audit 2026-12-31); the web's own pickers stay lenient."""
+    read = read_rating(value) if isinstance(value, str) else None
+    if read is not None and read[1] is not None:
+        value, out_of = read
     try:
         number = float(str(value).replace(",", ".").strip())
     except (TypeError, ValueError):
+        if strict and str(value or "").strip():
+            raise ValueError(f"{value!r} is not a number") from None
         return None
-    _, top, _ = SCALES.get(scale, SCALES[DEFAULT_SCALE])
+    top = scale_top(scale, out_of)
     if number <= 0:
         return None
+    if strict and number > top + 1e-9:
+        raise ValueError(f"{number:g} is above {top:g}, the top of {'that scale' if out_of else 'the rating scale ' + SCALES.get(scale, SCALES[DEFAULT_SCALE])[0]}; give rating_out_of")
     return round(min(number, top) * 100 / top, 4)
+
+
+def scale_top(scale: str, out_of: Any = None) -> float:
+    """The top of the user's scale, or of `out_of` when given (5, 10, 100...)."""
+    if out_of not in (None, ""):
+        try:
+            top = float(out_of)
+        except (TypeError, ValueError):
+            raise ValueError("rating_out_of must be a number such as 5, 10 or 100") from None
+        if top <= 0:
+            raise ValueError("rating_out_of must be above 0")
+        return top
+    return float(SCALES.get(scale, SCALES[DEFAULT_SCALE])[1])
+
+
+def scale_info(scale: str) -> dict[str, Any]:
+    """The rating scale as the connector tells it: key, name, top and step."""
+    key = scale if scale in SCALES else DEFAULT_SCALE
+    name, top, step = SCALES[key]
+    return {"key": key, "name": name, "top": top, "step": step}
 
 
 def scale_choices(scale: str) -> list[tuple[str, str]]:
@@ -270,6 +338,8 @@ def stars(value: float | None, scale: str) -> str:
     if shown is None:
         return ""
     _, top, _ = SCALES.get(scale, SCALES[DEFAULT_SCALE])
+    if top == 3:
+        return FACE_WORDS[max(1, min(3, int(shown)))]
     if top == 5:
         full = int(shown)
         return "★" * full + ("½" if shown - full >= 0.5 else "")

@@ -145,7 +145,7 @@ def undo(conn: sqlite3.Connection, change_uid: str, *, force: bool = False, sour
 _LABELS = {
     "edit_note": "Edited note", "rename_note": "Renamed note", "set_note_tag": "Changed the tag of", "set_note_properties": "Changed the properties of",
     "restore_note_version": "Restored an earlier version of", "create_note": "Created note", "save_entry": "Saved entry", "library_save_entry": "Saved library entry",
-    "library_set_tracking": "Changed tracking of", "plack_save_item": "Saved Tracker item", "plack_set_tracking": "Changed tracking of", "plack_edit_details": "Changed details of", "academic_save_semester": "Saved semester", "academic_save_discipline": "Saved discipline",
+    "library_set_tracking": "Changed tracking of", "plack_save_item": "Saved Tracker item", "plack_set_tracking": "Changed tracking of", "plack_set_season": "Changed a season of", "plack_edit_details": "Changed details of", "academic_save_semester": "Saved semester", "academic_save_discipline": "Saved discipline",
     "academic_set_course_sheet": "Filled the course sheet of", "academic_set_teachers": "Set the teachers of",
     "academic_save_class_slot": "Changed the timetable of", "academic_save_evaluation": "Changed the evaluation of",
     "academic_save_reading": "Saved a reading of", "academic_save_homework": "Saved homework of",
@@ -176,7 +176,7 @@ def scope_for(conn: sqlite3.Connection, tool: str, args: dict[str, Any]) -> dict
             t = db.get_glossary_term(conn, uid)
             return {"kind": "entry", "key": uid, "summary": f"{label} {t['term']}"} if t else None
         return {"kind": "entry", "key": None, "summary": f"{label} {args.get('name') or ''}".strip(), "key_after": lambda r: r["uid"]}
-    if tool in ("plack_save_item", "plack_set_tracking", "plack_edit_details", "library_save_entry", "library_set_tracking"):
+    if tool in ("plack_save_item", "plack_set_tracking", "plack_set_season", "plack_edit_details", "library_save_entry", "library_set_tracking"):
         uid = args.get("uid")
         if uid:
             c = db.get_citation_raw(conn, uid)

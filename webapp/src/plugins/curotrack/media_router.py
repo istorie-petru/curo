@@ -525,13 +525,6 @@ def _modal_page(name: str, request: Request, **ctx):
     return templates.TemplateResponse(name, {"request": request, **ctx})
 
 
-@settings_router.post("/ratings")
-def save_ratings(scale: str = Form(media.DEFAULT_SCALE), advanced: str = Form(""), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
-    db.set_rating_scale(conn, scale)
-    db.set_advanced_rating(conn, bool(advanced))
-    return respond(x_requested_with, SETTINGS)
-
-
 @settings_router.get("/find")
 def find_details_redirect():
     return RedirectResponse(SETTINGS, status_code=303)
@@ -767,18 +760,6 @@ def save_reader_switch(key: str = Form(""), on: str = Form(""), x_requested_with
     return respond(x_requested_with, SETTINGS)
 
 
-@settings_router.post("/scale")
-def save_rating_scale(scale: str = Form(media.DEFAULT_SCALE), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
-    db.set_rating_scale(conn, scale)
-    return respond(x_requested_with, SETTINGS)
-
-
-@settings_router.post("/rating")
-def save_rating_mode(advanced: str = Form(""), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
-    db.set_advanced_rating(conn, bool(advanced))
-    return respond(x_requested_with, SETTINGS)
-
-
 @settings_router.post("")
 def save_library_settings(scale: str = Form(media.DEFAULT_SCALE), auto_covers: str = Form(""),
                           x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
@@ -787,36 +768,7 @@ def save_library_settings(scale: str = Form(media.DEFAULT_SCALE), auto_covers: s
     return respond(x_requested_with, SETTINGS)
 
 
-def _kind_choices(conn) -> list[dict[str, str]]:
-    return [{"uid": k, "name": v} for k, v in db.type_options(conn, db.CITATION_TYPES)]
-
-
-@settings_router.get("/criteria/new")
-@settings_router.get("/criteria/{uid}/edit")
-def criterion_modal(request: Request, uid: str = "", conn=Depends(get_db)):
-    criterion = next((c for c in db.list_rating_criteria(conn) if c["uid"] == uid), None) if uid else None
-    return templates.TemplateResponse("media_criterion_modal.html", {
-        "request": request, "criterion": criterion, "kind_items": _kind_choices(conn),
-        "weights": [{"uid": w, "name": w} for w in ("0.5", "1", "1.5", "2", "3", "4", "5")],
-    })
-
-
-@settings_router.post("/criteria")
-def save_criterion(name: str = Form(...), weight: str = Form("1"), kinds: list[str] = Form([]),
-                   uid: str = Form(""), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
-    if not name.strip():
-        return validation_response({"field": "name", "message": "The criterion needs a name"}, x_requested_with, SETTINGS)
-    picked = kinds if isinstance(kinds, list) else []
-    valid = {k["uid"] for k in _kind_choices(conn)}
-    uid = db.save_rating_criterion(conn, name, weight, [k for k in picked if k in valid], uid)
-    return respond(x_requested_with, SETTINGS, uid=uid, save_url="/settings/library/criteria", view_url=f"/settings/library/criteria/{uid}/edit",
-                   form_values={"uid": uid})
-
-
-@settings_router.post("/criteria/{uid}/delete")
-def delete_criterion(uid: str, x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
-    db.delete_rating_criterion(conn, uid)
-    return respond(x_requested_with, SETTINGS)
+# Rating criteria and the scale are kept in Tracker's own Settings since the audit of 2026-12-31 (plack_web.criteria, the Rate window).
 
 
 def form_context(conn, c: dict | None) -> dict:
