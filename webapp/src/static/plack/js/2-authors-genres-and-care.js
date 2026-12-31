@@ -802,7 +802,7 @@
     const row = (s) => {
       const film = s.kind === "film";
       const open = () => seasonWindow(item, detail, s, done);
-      const eps = film ? t("Film") : s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : s.progress ? String(s.progress) : "—";
+      const eps = film ? t("%(n)s of %(m)s", { n: Math.min(s.progress, 1), m: 1 }) : s.episodes ? t("%(n)s of %(m)s", { n: s.progress, m: s.episodes }) : s.progress ? String(s.progress) : "—";
       return h("div", { class: "plk-season-row" + (s.status === "finished" ? " is-done" : "") + (film ? " is-film" : ""), role: "row" },
         h("button", { type: "button", class: "plk-season-name", role: "cell", onclick: open }, s.label, film && s.year ? h("small", {}, s.year) : null),
         pick("plk-season-status", t("Status"), s.status || "", [...STATUSES.map((x) => [x, word(item, x)]), ["", "—"]], (v) => change(s, "status", v)),
