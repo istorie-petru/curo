@@ -1318,16 +1318,12 @@
     const typed = s.top > 10 || s.step < 0.5;
     const shown = (v) => (v == null || v === "" || !Number(v) ? "" : s.top === 3 ? t(moodOf(v)[1]) : s.top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + s.top);
     const editor = typed ? { edit: "text" } : { edit: "choice", choices: ratingChoices(s).map(([v, label]) => [v ? v : "", v ? label : t("Not rated")]) };
-    const fromText = () => {
-      const n = rating.criteria.filter((c) => c.value != null).length;
-      if (rating.by_hand) return t("Given by hand") + (rating.automatic != null ? " · " + t("worked out: %(v)s", { v: shown(rating.automatic).trim() }) : "");
-      if (rating.source === "criteria") return tn("Worked out from %(num)s criterion", "Worked out from %(num)s criteria", n);
-      if (rating.source === "seasons") return t("Worked out from its seasons");
-      return t("Given by hand");
-    };
+    // One word (István 11:07, "more simple"): Automatic while the criteria or the seasons work it out, By hand once it is given;
+    // picking Automatic again brings their result back.
+    const mode = () => (rating.by_hand ? "hand" : "auto");
     const repaint = () => {
       rows.set("overall", rating.overall ?? "");
-      if (rows.row("from")) rows.set("from", fromText());
+      if (rows.row("from")) rows.set("from", mode());
       rating.criteria.forEach((c) => { if (rows.row("c:" + c.uid)) rows.set("c:" + c.uid, c.value ?? ""); });
       paintMenu();
     };
@@ -1342,7 +1338,9 @@
     const rows = cd("inspector").make();
     rows.add({ key: "overall", label: t("Rating"), value: rating.overall ?? "", empty: t("Rate"), ...editor, show: shown,
       save: (v) => save({ rating: value(v) }, () => rating.overall ?? "") });
-    rows.add({ key: "from", label: t("How"), value: fromText(), show: (v) => v });
+    if (rating.source || rating.automatic != null) rows.add({ key: "from", label: t("How"), value: mode(), edit: "choice", choices: [["auto", t("Automatic")], ["hand", t("By hand")]],
+      show: (v) => (v === "hand" ? t("By hand") : t("Automatic")),
+      save: (v) => (v === "auto" && rating.by_hand ? save({ automatic: true }, mode) : Promise.resolve(mode())) });
     rating.criteria.forEach((c) => rows.add({ key: "c:" + c.uid, label: c.weight !== 1 ? c.name + " ×" + number(c.weight) : c.name, value: c.value ?? "", empty: t("Rate"), ...editor, show: shown,
       save: (v) => save({ criteria: { [c.name]: value(v) } }, () => (rating.criteria.find((x) => x.uid === c.uid) || {}).value ?? "") }));
     const reopen = async () => {
@@ -1352,7 +1350,6 @@
       rateWindow(item, rating, after);
     };
     const menu = () => [
-      ...(rating.by_hand && rating.automatic != null ? [{ label: t("Back to automatic"), icon: "rotate-ccw", onSelect: () => save({ automatic: true }, () => rating.overall).catch(failed) }] : []),
       { label: rating.criteria.length ? t("Add a criterion") : t("Grade by criteria, such as Story or Art"), icon: "plus", onSelect: async () => {
         const held = await call("mediaCriteria");
         criterionWindow(null, held, () => {}, [item.type], reopen);

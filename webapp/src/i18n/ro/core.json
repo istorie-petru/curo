@@ -1094,5 +1094,7 @@
  "The scale and the criteria are in Tracker's own Settings": "Scara și criteriile sunt în Setările Tracker",
  "8/10, 85%": "8/10, 85%",
  "How": "Cum",
- "worked out: %(v)s": "calculată: %(v)s"
+ "worked out: %(v)s": "calculată: %(v)s",
+ "Automatic": "Automată",
+ "By hand": "De mână"
 }
