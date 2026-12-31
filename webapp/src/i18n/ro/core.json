@@ -1220,5 +1220,15 @@
  ],
  "Let's get started": "Hai să începem",
  "No streak yet": "Încă nicio serie",
- "This week has been full": "Săptămâna aceasta a fost plină"
+ "This week has been full": "Săptămâna aceasta a fost plină",
+ "%(num)s week": [
+  "%(num)s săptămână",
+  "%(num)s săptămâni",
+  "%(num)s de săptămâni"
+ ],
+ "%(num)s month": [
+  "%(num)s lună",
+  "%(num)s luni",
+  "%(num)s de luni"
+ ]
 }

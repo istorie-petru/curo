@@ -1540,7 +1540,9 @@
     try { if (localStorage.getItem("pineart.sideFolded") === "1" || localStorage.getItem("pineart.sideHidden") === "1") document.body.classList.add("app-rail"); } catch {}
     for (const [view, label, iconName, sub] of NAV_ITEMS) {
       const button = el("button", sub ? { "data-view": view, "data-sub": sub } : { "data-view": view });
-      button.innerHTML = `${icon(iconName)}<span>${label}</span>`;
+      // The phone's tab bar takes the words the page wrote in its language (data-label), as the top bar does (SM-7).
+      const said = document.querySelector(sub ? `#topNav [data-view="${view}"][data-sub="${sub}"]` : `#topNav [data-view="${view}"]`);
+      button.innerHTML = `${icon(iconName)}<span>${(said && said.dataset.label) || window.t(label)}</span>`;
       bottomTabbar.append(button);
     }
     document.querySelectorAll("[data-view]").forEach((button) => {

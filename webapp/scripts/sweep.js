@@ -97,7 +97,10 @@ const look = function ({ phone, lang }) {
   if (!pageScrolls) for (const e of texts) { const r = e.getBoundingClientRect(); if (r.top < H + 2) continue;
     let a = e.parentElement, ok = false; while (a && a !== document.documentElement) { const s = getComputedStyle(a); if (/(auto|scroll)/.test(s.overflowY) && a.scrollHeight > a.clientHeight + 1) { ok = true; break; } if (s.position === "fixed" || s.position === "sticky") { ok = true; break; } a = a.parentElement; }
     if (!ok) add("trapped", `${name(e)} "${own(e).slice(0, 30)}" at y ${Math.round(r.top)} of ${H}`); }
-  const lum = (c) => { const m = c.match(/[\d.]+/g); if (!m) return null; const k = c.startsWith("color(") ? 1 : 255; const [r, g, b] = m.slice(0, 3).map((v) => { v = v / k; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  // Any CSS colour (oklab(), color-mix() results...) to rgb by painting one pixel: reading the numbers of oklab() as rgb said 2.0:1 for 5:1.
+  const pixel = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgbOf = (c) => { if (/^rgba?\(/.test(c)) return c; pixel.clearRect(0, 0, 1, 1); pixel.fillStyle = "#000"; pixel.fillStyle = c; pixel.fillRect(0, 0, 1, 1); const [r, g, b] = pixel.getImageData(0, 0, 1, 1).data; return `rgb(${r}, ${g}, ${b})`; };
+  const lum = (raw) => { const c = rgbOf(raw); const m = c.match(/[\d.]+/g); if (!m) return null; const k = c.startsWith("color(") ? 1 : 255; const [r, g, b] = m.slice(0, 3).map((v) => { v = v / k; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const alpha = (c) => { const m = c.replace(/^color\(\w+/, "").match(/[\d.]+/g); return m && m.length > 3 ? +m[3] : 1; };
   const behind = (e) => { let a = e; while (a) { const s = getComputedStyle(a); if (s.backgroundImage !== "none") return null; if (alpha(s.backgroundColor) > 0.9) return s.backgroundColor; a = a.parentElement; } return "rgb(255,255,255)"; };
   for (const e of texts) {
