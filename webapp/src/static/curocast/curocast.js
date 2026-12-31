@@ -707,6 +707,7 @@
   const feedItems = (f) => [
     { label: t("Look for new articles"), icon: "refresh-cw", onSelect: () => refreshFeed(f) },
     { label: t("Details"), icon: "settings-2", onSelect: () => feedWindow(f) },
+    ...pictureEntries(f),
     { label: t("Collections"), icon: "layers", onSelect: () => sourceCollectionsWindow(f) },
     ...(f.track_uid ? [{ label: t("Open in Tracker"), icon: "list-checks", onSelect: () => { location.href = "/curotrack#/item/" + encodeURIComponent(f.track_uid); } },
       { label: t("Stop listing in Tracker"), icon: "list-x", onSelect: () => untrack(f) }]
@@ -869,34 +870,33 @@
   const EVERY = [0, 15, 60, 180, 720, 1440];  // feeds.EVERY: minutes between fetches picked by hand; 0 = by itself
   const span = (m) => (m < 60 ? t("%(num)s minutes", { num: m }) : m < 1440 ? (m === 60 ? t("1 hour") : t("%(num)s hours", { num: Math.round(m / 60) })) : t("1 day"));
   const everyName = (f) => (m) => (m ? t("Every %(time)s", { time: span(m) }) : f.interval_min ? t("By itself (now every %(time)s)", { time: span(f.interval_min) }) : t("By itself"));
-  // The Image row of a feed's or podcast's Details (rules M9): the picture it shows, opening the upload window (crop, current picture, Remove in ⋯).
-  function pictureButton(f) {
-    const paint = () => b.replaceChildren(f.kind === "podcast" ? cover(f.has_image ? f.uid : "", f.title, "is-line") : tile(f.uid, f.title || host(f.url), "is-line"),
-      h("span", {}, OWN_PICTURE.has(f.uid) ? t("Change") : t("Choose")));
-    const b = h("button", { type: "button", class: "cst-picture-pick", "aria-label": t("Picture") });
-    b.addEventListener("click", () => pictureWindow(f, paint));
-    paint();
-    return b;
+  // A feed's or podcast's own picture is changed from its ⋯ menus (the feed's and its Details window's), saved at once, never by a
+  // button in the window (István 2026-12-29, cd.pictureEntries): Upload (cropped square), Choose from Art, Remove.
+  let pictureInput = null, pictureFor = null;
+  function pictureEntries(f) {
+    if (!pictureInput) {
+      pictureInput = h("input", { type: "file", accept: "image/*", hidden: true, "aria-label": t("Picture") });
+      pictureInput.addEventListener("change", async () => {
+        const file = pictureInput.files[0], src = pictureFor;
+        pictureInput.value = "";
+        if (!file || !src) return;
+        const cropped = await cd.crop(file, "square");
+        if (cropped) savePicture(src, cropped);  // Cancel in the crop editor keeps what was there
+      });
+      document.body.append(pictureInput);
+    }
+    const url = "/curocast/data/feeds/" + encodeURIComponent(f.uid) + "/picture";
+    return cd.pictureEntries(pictureInput, { what: "picture", remove: OWN_PICTURE.has(f.uid) ? async () => {
+      try { await call("DELETE", url); OWN_PICTURE.delete(f.uid); cd.toast(t("Picture removed"), { level: "quiet" }); await loadSide(); render(); } catch (e) { fail(e); } } : null })
+      .map((e) => ({ ...e, onSelect: () => { pictureFor = f; e.onSelect(); } }));
   }
-  function pictureWindow(f, painted) {
-    const url = "/curocast/data/feeds/" + encodeURIComponent(f.uid) + "/picture", id = cd.id("cst-picture");
-    const done = async (own) => { if (own) OWN_PICTURE.set(f.uid, Date.now()); else OWN_PICTURE.delete(f.uid); painted(); await loadSide(); render(); };
-    const picker = cd("uploads", { label: t("Drop a picture here, or click to choose"), formats: t("JPEG, PNG, WebP or GIF, up to 5 MB"), accept: "image/*",
-      crop: "square", once: true, ...(OWN_PICTURE.has(f.uid) ? { current: pictureOf(f.uid) } : {}) }).make();
-    picker.send = async (file, how) => {
-      const r = await cd.send(url, file, { method: "PUT", headers: { "X-Requested-With": "fetch", "Content-Type": file.type || "application/octet-stream" }, ...how });
-      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error((d.detail && d.detail.message) || t("Something went wrong")); }
-      return "";
-    };
-    const w = cd.window({ title: t("Picture of %(name)s", { name: f.title || host(f.url) }), kind: "upload",
-      menu: OWN_PICTURE.has(f.uid) ? [{ label: t("Remove the picture"), icon: "trash", danger: true, onSelect: async () => {
-        try { await call("DELETE", url); w.close(true); await done(false); } catch (e) { fail(e); } } }] : undefined,
-      body: h("form", { id }, picker),
-      canClose: () => cd.window.stopUpload(w.dialog),
-      onClose: () => { if (picker.arrived && picker.arrived.length) done(true); },
-      footer: [h("button", { type: "button", class: "btn ghost", onclick: () => w.close() }, t("Cancel")), h("span", { class: "spacer" }),
-        h("button", { type: "submit", form: id, class: "btn primary", disabled: true }, icon("upload"), " ", t("Upload"))] });
-    picker.onFinish = () => w.close(true);
+  async function savePicture(f, file) {
+    try {
+      await call("PUT", "/curocast/data/feeds/" + encodeURIComponent(f.uid) + "/picture", file, true);
+      OWN_PICTURE.set(f.uid, Date.now());
+      cd.toast(t("Picture saved"), { level: "quiet" });
+      await loadSide(); render();
+    } catch (e) { fail(e); }
   }
   const SHAPES = ["articles", "pictures", "episodes", "videos", "posts"];
   const SHAPE_NAMES = { articles: t("Articles"), pictures: t("Pictures"), episodes: t("Episodes"), videos: t("Videos"), posts: t("Posts") };
@@ -915,10 +915,9 @@
     const guessed = f.shape_pick ? "" : f.shape;
     const shownAs = pick(t("Shown as"), ["", ...SHAPES], f.shape_pick || "", (v) => (v ? SHAPE_NAMES[v] : guessed ? t("Guessed: %(shape)s", { shape: SHAPE_NAMES[guessed] || guessed }) : t("Guessed")));
     const w = cd.window({ title: f.title || host(f.url), kind: "view", className: "cst-feed-window", done: t("Done"), cancel: false,
-      menu: [{ label: t("Look for new articles"), icon: "refresh-cw", onSelect: () => refreshFeed(f) },
+      menu: [{ label: t("Look for new articles"), icon: "refresh-cw", onSelect: () => refreshFeed(f) }, null, ...pictureEntries(f), null,
         { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => { w.close(true); unfollow(f); } }],
       body: [cd.rows(null,
-        cd.openRow("image", t("Picture"), pictureButton(f)),
         cd.openRow("type", t("Name"), name),
         cd.openRow("hash", t("Keyword"), keyword),
         cd.openRow("flag", t("Importance"), importance),

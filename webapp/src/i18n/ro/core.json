@@ -1178,9 +1178,6 @@
  "1 day": "o zi",
  "By itself": "Singur",
  "By itself (now every %(time)s)": "Singur (acum la fiecare %(time)s)",
- "Drop a picture here, or click to choose": "Trage o imagine aici sau apasă ca să alegi",
  "Every %(time)s": "La fiecare %(time)s",
- "JPEG, PNG, WebP or GIF, up to 5 MB": "JPEG, PNG, WebP sau GIF, până la 5 MB",
- "Look for new": "Caută noutăți",
- "Picture of %(name)s": "Imaginea pentru %(name)s"
+ "Look for new": "Caută noutăți"
 }

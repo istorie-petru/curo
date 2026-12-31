@@ -116,7 +116,7 @@
 @media (hover:none){ .cst-line .icon-btn{opacity:1;} }
 .cst-line-link{grid-template-columns:28px minmax(0, 1fr) auto;}
 .cst-settings{max-width:720px;}
-.cst-picture-pick{display:inline-flex; align-items:center; gap:8px; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer;}
+
 .cst-feed-window .settings-field-row input{width:100%;}
 .cst-article-body{white-space:pre-line;}
 .cst-read-bar .icon-btn[aria-pressed="true"]{color:var(--accent);}
