@@ -160,5 +160,7 @@
  "Zoom": "Zoom",
  "Fit": "Potrivire",
  "Listed in Tracker as %(name)s. Each episode you read counts one chapter.": "Pus în Tracker ca %(name)s. Fiecare episod citit numără un capitol.",
- "Tracker entry": "Intrare în Tracker"
+ "Tracker entry": "Intrare în Tracker",
+ "The whole text did not come.": "Textul întreg nu a venit.",
+ "Try again": "Încearcă din nou"
 }

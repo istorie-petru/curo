@@ -273,6 +273,8 @@ body.cst.modal-open .cst-player{z-index:1;}
 .cst-comic-pages img{display:block; width:100%; height:auto;}
 .cst-comic-pages img.is-waiting{min-height:480px; background:var(--bg-sunken, var(--separator));}  /* a page not come yet holds room, so the lazy ones below wait their turn */
 .cst-comic-missing{display:flex; align-items:center; justify-content:center; gap:8px; height:160px; line-height:normal; font-size:var(--text-sm); color:var(--fg-tertiary); background:var(--bg-sunken, var(--separator));}
+.cst-comic-missing .btn{margin-left:var(--space-2);}
+.cst-text-missing{display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; margin-top:var(--space-4); padding:var(--space-3); border-radius:var(--radius-md, 8px); font-size:var(--text-sm); color:var(--fg-secondary); background:var(--bg-sunken, var(--separator));}
 .cst-comic-end{display:flex; flex-direction:column; align-items:center; gap:var(--space-3); padding:var(--space-6) var(--space-4) var(--space-8);}
 @media (max-width:900px){
   .cst-pictures .cst-cards{grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:var(--space-3); padding:var(--space-3);}

@@ -291,7 +291,15 @@
         body.replaceChildren(...(made.length ? made : [h("p", { class: "cst-line-sub" }, a.pictures ? "" : t("This feed sends no text with its articles."))]));
         const minutes = Math.round((got.words || 0) / 230);
         if (minutes >= 2) article.querySelector(".cst-article-src span").append(" · " + t("%(m)s min", { m: minutes }));
-      }).catch(() => { body.classList.remove("is-waiting"); });
+      }).catch(() => {
+        // The excerpt stays; the reader says the rest did not come and offers it again, or the page itself (the foot's Read on the site).
+        if (!body.isConnected) return;
+        body.classList.remove("is-waiting");
+        const again = h("button", { type: "button", class: "btn ghost" }, icon("rotate-cw"), " ", t("Try again"));
+        const note = h("div", { class: "cst-text-missing", role: "status" }, icon("cloud-off"), h("span", {}, t("The whole text did not come.")), again);
+        again.addEventListener("click", () => { if (article.closest(".cst-read")) article.closest(".cst-read").replaceWith(reader(a)); });
+        body.append(note);
+      });
     }
     return h("article", { class: "cst-read", "aria-live": "polite" }, bar, article);
   }
@@ -599,19 +607,28 @@
       fullBtn,
       link ? h("a", { class: "icon-btn", href: link, target: "_blank", rel: "noopener noreferrer", title: t("Open the page"), "aria-label": t("Open the page") }, icon("external-link")) : null);
     const pages = h("div", { class: "cst-comic-pages" });
+    const siteBtn = link ? h("a", { class: "btn", href: link, target: "_blank", rel: "noopener noreferrer", hidden: !!e.pictures }, icon("external-link"), " ", t("Read on the site")) : null;
     pages.addEventListener("click", () => barsAway(!document.documentElement.hasAttribute("data-cst-bars-away")));
     // Back where it was left: the place is put again as the pages above it come, until you move yourself.
     const restore = () => { if (!userMoved && e.place > 0 && reading === e) window.scrollTo(0, e.place * (document.documentElement.scrollHeight - window.innerHeight)); };
     for (let n = 0; n < e.pictures; n++) {
       const img = h("img", { class: "is-waiting", src: pictureUrl(e, n), alt: t("Page %(num)s", { num: n + 1 }), loading: n < 3 || e.place > 0 ? "eager" : "lazy", decoding: "async" });
       img.addEventListener("load", () => { img.classList.remove("is-waiting"); restore(); }, { once: true });
-      img.addEventListener("error", () => { img.replaceWith(h("div", { class: "cst-comic-missing" }, icon("image-off"), t("Page %(num)s did not come", { num: n + 1 }))); }, { once: true });
+      img.addEventListener("error", () => {
+        // A page that did not come can be asked again, and once any is missing the end offers the episode on its site.
+        const again = h("button", { type: "button", class: "btn ghost" }, t("Try again"));
+        const miss = h("div", { class: "cst-comic-missing" }, icon("image-off"), h("span", {}, t("Page %(num)s did not come", { num: n + 1 })), again);
+        again.addEventListener("click", () => { const fresh = img.cloneNode(); fresh.src = pictureUrl(e, n) + (pictureUrl(e, n).includes("?") ? "&" : "?") + "again=" + Date.now();
+          fresh.addEventListener("load", () => fresh.classList.remove("is-waiting"), { once: true }); fresh.addEventListener("error", () => fresh.replaceWith(miss), { once: true }); miss.replaceWith(fresh); });
+        img.replaceWith(miss);
+        if (siteBtn) siteBtn.hidden = false;
+      }, { once: true });
       pages.append(img);
     }
     const end = h("div", { class: "cst-comic-end" },
       e.next ? h("button", { type: "button", class: "btn primary", onclick: () => go(e.next) }, t("Next episode"), " ", icon("chevron-right"))
         : h("p", { class: "cst-line-sub" }, t("That is the newest episode.")),
-      link && !e.pictures ? h("a", { class: "btn", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external-link"), " ", t("Read on the site")) : null);
+      siteBtn);
     box.append(bar, e.pictures ? h("div", { class: "cst-comic-scroll" }, pages) : emptyPane("image-off", t("This episode came without pages. Read it on the site.")), end);
     readerLook(box, e.reader.values);
     view.replaceChildren(box);
