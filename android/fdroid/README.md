@@ -12,10 +12,11 @@ Curo's GitHub Pages next to the website (and, later, the desktop's `arch/` and `
 - The repo key is `~/.curodav-signing/fdroid-repo.jks` with `fdroid-repo.properties` (never in git; back them up: a new key
   means re-adding the repo on every phone). It signs only the index; the APKs keep their own key
   (`~/.curodav-signing/curodav-release.jks`, named in `android/keystore.properties`), the same one as Curodav's apps.
-- `tools/release.sh build` builds the release APKs into `apk/<version>-<date>/` (`curo-<app>-<version>.apk`).
-- `tools/fdroid.sh build` puts the APKs of the two newest releases (tags `android-v*`, plus the version in
-  `release.properties`) into `build/fdroid/pages/fdroid` and runs `fdroid update` (fdroidserver is installed once in
+- `tools/release.sh build [app...]` builds the release APKs of the apps in development into `apk/<version>-<date>/`
+  (`curo-<app>-<version>.apk`; each app has its own version, D52).
+- `tools/fdroid.sh build` puts each app's APKs of its two newest releases (its tags `android-<app>-v*` and the shared
+  `android-v*` from before, plus its version in `release.properties`) into `build/fdroid/pages/fdroid` and runs `fdroid update` (fdroidserver is installed once in
   `~/.cache/curodav-fdroid/venv`; apksigner comes from the SDK's build-tools).
 - `tools/fdroid.sh publish` builds, replaces `fdroid/` in the `packages` branch (one commit, so APKs never pile up in
-  history) and starts the Site workflow. `tools/release.sh publish --yes` runs it after the GitHub release. Both push:
+  history) and starts the Site workflow. `tools/release.sh publish --yes` runs it after the apps' GitHub releases. Both push:
   only with István's go.

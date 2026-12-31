@@ -12,7 +12,7 @@
 # What changes in the release commit only (dev keeps its own): VERSION, release.py's VERSION and TITLE, the version in the
 # three pyproject.toml files (the desktop apps carry the Curo release number too), their uv.lock files and the desktop
 # PKGBUILD, the update branch (curo-ctl and curo-update follow main), the deploy guide's clone line and
-# CHANGELOG.md. The Android apps keep their own release number (android/release.properties); their builds are a step apart.
+# CHANGELOG.md. Each Android app keeps its own version (android/release.properties, D52) and is released apart with android/tools/release.sh.
 set -euo pipefail
 
 version="${1:-}" title="${2:-}" check=0
