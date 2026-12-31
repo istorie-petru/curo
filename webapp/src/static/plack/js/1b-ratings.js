@@ -2,8 +2,7 @@
   // ---- Ratings (audit 2026-12-31): one rating, shown in the scale picked in Settings, given in a Rate window ----
   // The server keeps one 0 to 100 value per entry and works it out from the criteria graded (or a show's seasons) unless it was
   // given by hand; the scale only changes how it is shown and picked. The window opens from the rating on an entry's page
-  // (István picked it 10:13): the overall on top, then each criterion of the entry's kind. Any rating can be typed as people
-  // write it ("8/10", "85%", "4½★"); the server reads it.
+  // (István picked it 10:13). Any rating can be typed as people write it ("8/10", "85%", "4½★"); the server reads it.
   const FACES = { 1: ["face-slightly-frowning", "Sad"], 2: ["face-neutral", "So-so"], 3: ["face-slightly-smiling", "Happy"] };
   const moodOf = (v) => FACES[Math.max(1, Math.min(3, Math.round(v)))];
   // A rating as an element: stars, a face, or a number with its top.
@@ -14,97 +13,59 @@
     if (top === 5) return h("span", { class: "plk-rating-mark is-stars", title: t("%(n)s of 5", { n: number(v) }) }, "★".repeat(Math.floor(v)) + (v % 1 ? "½" : ""));
     return h("span", { class: "plk-rating-mark" }, number(v), h("small", {}, " / " + top));
   }
-  // What a rating is picked with, in a scale: five stars (halves on the left half of a star), three faces, ten numbers, or a box
-  // for 10.0 and 100 points. A click on what is already picked takes it away (0).
-  function scalePicker(scale, value, pick, label, hint) {
-    const { top, step } = scale;
-    const v = Number(value) || 0;
-    const box = h("span", { class: "plk-pick", role: "group", "aria-label": label || t("Rating") });
-    const choose = (n) => pick(n === v ? 0 : n);
-    if (top === 5) {
-      [1, 2, 3, 4, 5].forEach((n) => box.append(h("button", { type: "button", class: "plk-pick-star" + (n <= v ? " is-on" : n - 0.5 === v ? " is-half" : ""), "aria-label": t("%(n)s of 5", { n }),
-        "aria-pressed": String(n <= v), onclick: (e) => {
-          const half = step < 1 && e.offsetX < e.currentTarget.clientWidth / 2;
-          choose(half ? n - 0.5 : n);
-        } }, "★")));
-    } else if (top === 3) {
-      [1, 2, 3].forEach((n) => box.append(h("button", { type: "button", class: "plk-pick-face" + (Math.round(v) === n ? " is-on" : ""), "aria-label": t(FACES[n][1]), title: t(FACES[n][1]),
-        "aria-pressed": String(Math.round(v) === n), onclick: () => choose(n) }, icon(FACES[n][0], ""))));
-    } else if (top === 10 && step >= 1) {
-      for (let n = 1; n <= 10; n++) box.append(h("button", { type: "button", class: "plk-pick-num" + (n === v ? " is-on" : ""), "aria-pressed": String(n === v), onclick: () => choose(n) }, String(n)));
-    } else {
-      box.append(typedRating(v ? number(v) : "", (typed) => pick(typed), label, hint || "—"));
-    }
-    return box;
-  }
-  // A box a rating is typed in, as people write one; Enter or leaving it saves, empty takes it away.
-  function typedRating(now, save, label, hint) {
-    const input = h("input", { type: "text", class: "plk-typed", inputmode: "decimal", autocomplete: "off", "data-no-autofocus": "", value: now, placeholder: hint || t("8/10, 85%, 4½★"), "aria-label": label || t("Rating") });
-    let sent = now;
-    const send = () => { const text = input.value.trim(); if (text === sent) return; sent = text; save(text === "" ? 0 : text); };
-    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } });
-    input.addEventListener("change", send);
-    return input;
-  }
-  // The Rate window: the overall and where it comes from, the criteria of the entry's kind, a criterion added in place.
+  // The Rate window (István 2026-12-31, after a first look: "like the view-edit modal"): the kit's view window, one row per rating,
+  // each picked from a dropdown in the scale (10.0 and 100 points are typed, and any row takes "8/10" or "85%" typed the same).
+  // Rows: the rating, how it is worked out, then each criterion of the entry's kind. ⋯ holds Back to automatic and Add a criterion.
   function rateWindow(item, rating, after) {
-    const body = h("div", { class: "plk-rate" });
-    const save = async (change) => {
-      try {
-        const got = await track(item, change);
-        if (got && got.rating) Object.assign(rating, got.rating);
-        paint();
-        after(rating);
-      } catch (e) { cd.toast(t("That did not work: %(why)s", { why: (e && e.message) || t("please try again") }), { variant: "error" }); paint(); }
-    };
-    const from = () => {
+    const s = rating.scale;
+    const typed = s.top > 10 || s.step < 0.5;
+    const shown = (v) => (v == null || v === "" || !Number(v) ? "" : s.top === 3 ? t(moodOf(v)[1]) : s.top === 5 ? "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "  " + number(v) : number(v) + " / " + s.top);
+    const editor = typed ? { edit: "text" } : { edit: "choice", choices: ratingChoices(s).map(([v, label]) => [v ? v : "", v ? label : t("Not rated")]) };
+    const fromText = () => {
       const n = rating.criteria.filter((c) => c.value != null).length;
-      if (rating.by_hand) return [t("Given by hand"), rating.automatic != null ? h("button", { type: "button", class: "plk-quiet-link", onclick: () => save({ automatic: true }) },
-        t("Back to automatic (%(v)s)", { v: rating.scale.top === 3 ? t(moodOf(rating.automatic)[1]) : number(rating.automatic) })) : null];
-      if (rating.source === "criteria") return [tn("Worked out from %(num)s criterion", "Worked out from %(num)s criteria", n)];
-      if (rating.source === "seasons") return [t("Worked out from its seasons")];
-      return [];
+      if (rating.by_hand) return t("Given by hand") + (rating.automatic != null ? " · " + t("worked out: %(v)s", { v: shown(rating.automatic).trim() }) : "");
+      if (rating.source === "criteria") return tn("Worked out from %(num)s criterion", "Worked out from %(num)s criteria", n);
+      if (rating.source === "seasons") return t("Worked out from its seasons");
+      return t("Given by hand");
     };
-    const addRow = () => {
-      const name = h("input", { type: "text", class: "plk-typed plk-rate-new", placeholder: t("Story, Art, Characters…"), "aria-label": t("New criterion"), autocomplete: "off" });
-      const make = async () => {
-        const text = name.value.trim();
-        if (!text) return;
-        try {
-          await call("mediaAddCriterion", undefined, { name: text, kinds: [item.type] });
-          const got = await call("mediaItem", { uid: item.uid });
-          Object.assign(rating, got.rating);
-          paint();
-          const rows = body.querySelectorAll(".plk-rate-row.is-criterion");
-          const last = rows[rows.length - 1];
-          if (last) last.querySelector("button, input")?.focus();
-        } catch (e) { cd.toast((e && e.message) || t("That did not work. Please try again."), { variant: "error" }); }
-      };
-      name.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); make(); } if (e.key === "Escape") { e.stopPropagation(); paint(); } });
-      name.addEventListener("blur", () => { if (name.value.trim()) make(); });
-      return h("div", { class: "plk-rate-row is-adding" }, name);
+    const repaint = () => {
+      rows.set("overall", rating.overall ?? "");
+      if (rows.row("from")) rows.set("from", fromText());
+      rating.criteria.forEach((c) => { if (rows.row("c:" + c.uid)) rows.set("c:" + c.uid, c.value ?? ""); });
+      paintMenu();
     };
-    const paint = () => {
-      const s = rating.scale;
-      const head = h("div", { class: "plk-rate-head" },
-        h("div", { class: "plk-rate-big" }, ratingMark(rating.overall, s)),
-        h("div", { class: "plk-rate-from" }, ...from().filter(Boolean).map((x) => (typeof x === "string" ? h("span", {}, x) : x))));
-      const overall = h("div", { class: "plk-rate-row is-overall" },
-        h("span", { class: "plk-rate-name" }, t("Overall")),
-        scalePicker(s, rating.overall, (v) => save({ rating: v }), t("Overall"), t("8.5, 8/10, 85%")),
-        s.top <= 10 && !(s.top === 10 && s.step < 1) ? typedRating("", (v) => save({ rating: v }), t("Type a rating"), t("8/10, 85%")) : null);
-      const named = rating.criteria.map((c) => h("div", { class: "plk-rate-row is-criterion" },
-        h("span", { class: "plk-rate-name" }, c.name, c.weight !== 1 ? h("small", { title: t("How heavy it is against the others") }, "×" + number(c.weight)) : null),
-        scalePicker(s, c.value, (v) => save({ criteria: { [c.name]: v } }), c.name)));
-      const kindWords = kindName(typeOf(item.type));
-      const foot = h("div", { class: "plk-rate-foot" },
-        h("button", { type: "button", class: "plk-quiet-link", onclick: (e) => { e.currentTarget.parentElement.replaceWith(addRow()); body.querySelector(".plk-rate-new").focus(); } },
-          icon("plus"), rating.criteria.length ? t("Add a criterion") : t("Grade by criteria, such as Story or Art")),
-        h("a", { class: "plk-quiet-link", href: "#/settings", onclick: () => w && w.close && w.close() }, t("Criteria for %(k)s in Settings", { k: kindWords })));
-      body.replaceChildren(head, overall, ...(named.length ? [h("h3", { class: "plk-rate-sub" }, t("By criteria"))] : []), ...named, foot);
+    const save = async (change, read) => {
+      const got = await track(item, change).catch((e) => { throw new Error((e && e.message) || t("That did not work. Please try again.")); });
+      if (got && got.rating) Object.assign(rating, got.rating);
+      after(rating);
+      setTimeout(repaint, 0);
+      return read();
     };
-    paint();
-    const w = cd.window({ title: item.title, kind: "view", className: "plk-rate-window", cancel: false, body: [body] });
+    const value = (v) => (v === "" || v == null ? 0 : v);
+    const rows = cd("inspector").make();
+    rows.add({ key: "overall", label: t("Rating"), value: rating.overall ?? "", empty: t("Rate"), ...editor, show: shown,
+      save: (v) => save({ rating: value(v) }, () => rating.overall ?? "") });
+    rows.add({ key: "from", label: t("How"), value: fromText(), show: (v) => v });
+    rating.criteria.forEach((c) => rows.add({ key: "c:" + c.uid, label: c.weight !== 1 ? c.name + " ×" + number(c.weight) : c.name, value: c.value ?? "", empty: t("Rate"), ...editor, show: shown,
+      save: (v) => save({ criteria: { [c.name]: value(v) } }, () => (rating.criteria.find((x) => x.uid === c.uid) || {}).value ?? "") }));
+    const reopen = async () => {
+      const got = await call("mediaItem", { uid: item.uid });
+      Object.assign(rating, got.rating);
+      if (w && w.close) w.close();
+      rateWindow(item, rating, after);
+    };
+    const menu = () => [
+      ...(rating.by_hand && rating.automatic != null ? [{ label: t("Back to automatic"), icon: "rotate-ccw", onSelect: () => save({ automatic: true }, () => rating.overall).catch(failed) }] : []),
+      { label: rating.criteria.length ? t("Add a criterion") : t("Grade by criteria, such as Story or Art"), icon: "plus", onSelect: async () => {
+        const held = await call("mediaCriteria");
+        criterionWindow(null, held, () => {}, [item.type], reopen);
+      } },
+      { label: t("Criteria for %(k)s in Settings", { k: kindName(typeOf(item.type)) }), icon: "sliders-horizontal", onSelect: () => { if (w && w.close) w.close(); location.hash = "#/settings"; } },
+    ];
+    let w = null;
+    const entries = menu();  // the window reads its ⋯ entries when it is opened, so they change in place
+    const paintMenu = () => entries.splice(0, entries.length, ...menu());
+    w = cd.window({ title: item.title, kind: "view", className: "plk-rate-window", cancel: false, body: [rows], menu: entries });
     return w;
   }
 
@@ -126,9 +87,9 @@
     reload().catch(() => list.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))));
     cd.window({ title: t("Rating criteria"), kind: "view", className: "plk-criteria-window", cancel: false, body: [h("p", { class: "plk-note" }, t("Graded in an entry's Rate window, from its rating. The rating is their weighted mean, unless you give it by hand.")), list] });
   }
-  function criterionWindow(c, held, after) {
+  function criterionWindow(c, held, after, kinds, closed) {
     let uid = c ? c.uid : "";
-    const now = c ? { ...c } : { name: "", weight: 1, kinds: [] };
+    const now = c ? { ...c } : { name: "", weight: 1, kinds: kinds || [] };
     const save = async (field, value) => {
       const body = { [field]: value };
       if (!uid && field !== "name") throw new Error(t("Give it a name first"));
@@ -146,6 +107,7 @@
       choices: held.kinds.map((k) => [k.key, t(k.name)]), show: (v) => (v && v.length ? v.map((k) => t((held.kinds.find((x) => x.key === k) || { name: k }).name)).join(", ") : t("Every kind")),
       save: (v) => save("kinds", v || []) });
     const w = cd.window({ title: c ? c.name : t("New criterion"), kind: "view", className: "plk-criterion-window", cancel: false, body: [rows],
+      onClose: closed ? () => { if (uid) closed(); } : undefined,
       menu: [{ label: t("Remove this criterion"), icon: "trash-2", danger: true, onSelect: async () => {
         if (!uid) { if (w && w.close) w.close(); return; }
         const graded = now.graded ? tn("Its grades on %(num)s entry go too.", "Its grades on %(num)s entries go too.", now.graded) : "";
