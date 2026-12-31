@@ -1,6 +1,6 @@
 /* Curocast, a page of its own (István 2026-12-26), as Curosound's and Curotrack's: its sidebar (Unread, Saved, Links, the feeds by
    keyword, All feeds, Settings), the list of articles and, beside it, the article (plugins/curocast/router.py serves the JSON).
-   The place is the hash (#/, #/all, #/saved, #/kw/<keyword>, #/feed/<uid>, #/col/<uid>, #/col/<uid>/edit, #/collections, #/links, #/feeds, #/settings), so Back and a reload keep
+   The place is the hash (#/read/<article uid> is the scroll reader of a webcomic episode; #/, #/all, #/saved, #/kw/<keyword>, #/feed/<uid>, #/col/<uid>, #/col/<uid>/edit, #/collections, #/links, #/feeds, #/settings), so Back and a reload keep
    it. Opening an article marks it read; its own page opens in a new tab. Nothing here is ever shared without an account. */
 (function () {
   "use strict";
@@ -70,6 +70,7 @@
     if (name === "col") return rest[rest.length - 1] === "edit" ? { name: "coledit", uid: rest.slice(0, -1).join("/") } : { name: "col", uid: rest.join("/") };
     if (name === "podcast") return { name: "podcast", uid: rest.join("/") };
     if (name === "track") return { name: "track", uid: rest.join("/") };  // from Curotrack: the show its entry lists
+    if (name === "read") return { name: "read", uid: rest.join("/") };  // a webcomic episode in the scroll reader
     return ["unread", "all", "saved", "links", "feeds", "settings", "podcasts", "collections"].includes(name) ? { name } : { name: "unread" };
   }
   const isList = () => ["unread", "all", "saved", "kw", "feed", "col"].includes(place.name);
@@ -194,13 +195,17 @@
       h("div", { class: "cst-row-src" }, tile(a.source, a.source_title), h("span", {}, a.source_title || host(a.link))),
       h("div", { class: "cst-row-time" }, a.starred ? h("span", { class: "cst-row-saved", title: t("Saved") }, icon("bookmark-check")) : null, ago(a.published)),
       h("div", { class: "cst-row-title" }, a.title || host(a.link)),
-      a.summary ? h("div", { class: "cst-row-text" }, a.summary) : null);
+      a.summary ? h("div", { class: "cst-row-text" }, a.summary) : null,
+      a.pictures ? h("img", { class: "cst-row-pic", src: pictureUrl(a, 0), alt: "", loading: "lazy", decoding: "async" }) : null);
+    if (a.pictures) row.classList.add("has-pic");
     row.addEventListener("click", () => openArticle(a));
     row.addEventListener("keydown", (e) => { if (e.key === "Enter") openArticle(a); });
     return row;
   }
 
   function paintList() {
+    const pictured = place.name === "feed" && (feedOf(place.uid) || {}).pictures;
+    if (pictured) return paintCards();
     const list = h("section", { class: "cst-list", "aria-label": t("Articles") }, listHead());
     if (!items.length) {
       const none = query ? t("No articles match.") : place.name === "col" && !gathered(collectionOf(place.uid) || { sources: [1] }).length
@@ -246,14 +251,102 @@
       h("div", { class: "cst-article-src" }, tile(a.source, a.source_title), h("span", {}, [a.source_title, when].filter(Boolean).join(" · "))),
       h("h2", {}, a.title || host(a.link)),
       a.author ? h("div", { class: "cst-article-by" }, a.author) : null,
-      h("div", { class: "cst-article-body" }, a.summary || t("This feed sends no text with its articles.")),
+      a.pictures ? h("button", { type: "button", class: "cst-article-pic", onclick: () => readHere(a) }, h("img", { src: pictureUrl(a, 0), alt: "", decoding: "async" })) : null,
+      h("div", { class: "cst-article-body" }, a.summary || (a.pictures ? "" : t("This feed sends no text with its articles."))),
       h("div", { class: "cst-article-foot" },
-        link ? h("a", { class: "btn primary", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external-link"), " ", t("Read on the site")) : null,
+        a.pictures ? h("button", { type: "button", class: "btn primary", onclick: () => readHere(a) }, icon("book-open"), " ", a.pictures > 1 ? t("Read here (%(num)s pages)", { num: a.pictures }) : t("Look here")) : null,
+        link ? h("a", { class: a.pictures ? "btn" : "btn primary", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external-link"), " ", t("Read on the site")) : null,
         h("button", { type: "button", class: "btn ghost", onclick: () => toggleSave(a) }, icon(a.starred ? "bookmark-check" : "bookmark"), " ", a.starred ? t("Saved") : t("Save"))));
     return h("article", { class: "cst-read", "aria-live": "polite" }, bar, article);
   }
   async function toggleSave(a) {
     try { await setItem(a, { starred: !a.starred }); cd.toast(a.starred ? t("Saved") : t("No longer saved"), { level: "quiet" }); paintList(); } catch (e) { fail(e); }
+  }
+
+  // ---- picture feeds and webcomics (István 2026-12-31): cards, and an episode read top to bottom (plugins/curocast/comics.py) ----
+  // The pictures come through Curo; the site never sees the browser. A feed whose articles mostly carry pictures shows cards.
+  const pictureUrl = (a, n) => "/curocast/data/items/" + encodeURIComponent(a.uid) + "/pictures/" + n;
+  const readHere = (a) => { location.hash = "#/read/" + encodeURIComponent(a.uid); };
+  function cardOf(a) {
+    const card = h("button", { type: "button", class: "cst-card" + (quiet(a) ? " is-read" : ""), "data-uid": a.uid, onclick: () => (a.pictures ? readHere(a) : openArticle(a)) },
+      h("span", { class: "cst-card-art" }, a.pictures ? h("img", { src: pictureUrl(a, 0), alt: "", loading: "lazy", decoding: "async" }) : tile(a.source, a.title),
+        a.pictures > 1 ? h("span", { class: "cst-card-pages" }, t("%(num)s pages", { num: a.pictures })) : null),
+      h("span", { class: "cst-card-title" }, a.title || host(a.link)),
+      h("span", { class: "cst-card-sub" }, [a.read ? t("Read") : "", ago(a.published)].filter(Boolean).join(" · ")));
+    return card;
+  }
+  function paintCards() {
+    const f = feedOf(place.uid);
+    const body = items.length ? h("div", { class: "cst-cards" }, items.map(cardOf)) : emptyLine(query ? t("No articles match.") : stateNow() === "unread" ? t("Nothing new here. You are up to date.") : t("No articles yet."));
+    const tracked = f && f.track_uid ? h("a", { class: "btn btn-sm", href: "/curotrack#/item/" + encodeURIComponent(f.track_uid) }, icon("list-checks"), t("Open in Tracker")) : null;
+    view.className = "cst-main is-wide cst-pictures";
+    view.replaceChildren(h("section", { class: "cst-list", "aria-label": t("Articles") }, listHead(), tracked ? h("div", { class: "cst-cards-tools" }, tracked) : null, body,
+      next ? h("div", { class: "cst-more" }, h("button", { type: "button", class: "btn ghost", onclick: () => loadItems(true) }, t("Show more"))) : null));
+  }
+  // The reader: the pages one under the other, as wide as they may be (a webtoon's slices join into one strip). Reaching the end
+  // reads the episode, as hearing an episode past three quarters does: in a feed listed in Tracker that counts one chapter.
+  let reading = null;
+  async function readerPage() {
+    const uid = place.uid, mark = ++turn;
+    view.className = "cst-main is-wide cst-reading";
+    view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…")));
+    let e;
+    try { e = await call("GET", "/curocast/data/items/" + encodeURIComponent(uid) + "/episode"); } catch (err) { if (mark === turn) { fail(err); view.replaceChildren(emptyPane("image-off", t("This episode is no longer kept."))); } return; }
+    if (mark !== turn) return;
+    reading = e;
+    const go = (to) => { if (to) history.replaceState(null, "", "#/read/" + encodeURIComponent(to)); place = readPlace(); readerPage(); window.scrollTo(0, 0); };
+    const back = () => { location.hash = "#/feed/" + encodeURIComponent(e.source); };
+    const link = safeUrl(e.link);
+    const readBtn = iconBtn(e.read ? "circle-dot" : "check", e.read ? t("Mark unread") : t("Mark as read"), async () => {
+      try { await setItem(e, { read: !e.read }); readerPage(); } catch (err) { fail(err); } });
+    const bar = h("div", { class: "cst-comic-bar" },
+      iconBtn("arrow-left", t("Back to the feed"), back),
+      h("div", { class: "cst-comic-names" }, h("span", { class: "cst-comic-title" }, e.title || host(e.link)), h("span", {}, e.source_title)),
+      iconBtn("chevron-left", t("Previous episode"), () => go(e.previous), { disabled: !e.previous }),
+      iconBtn("chevron-right", t("Next episode"), () => go(e.next), { disabled: !e.next }),
+      readBtn,
+      link ? h("a", { class: "icon-btn", href: link, target: "_blank", rel: "noopener noreferrer", title: t("Open the page"), "aria-label": t("Open the page") }, icon("external-link")) : null);
+    const pages = h("div", { class: "cst-comic-pages" });
+    for (let n = 0; n < e.pictures; n++) {
+      const img = h("img", { class: "is-waiting", src: pictureUrl(e, n), alt: t("Page %(num)s", { num: n + 1 }), loading: n < 3 ? "eager" : "lazy", decoding: "async" });
+      img.addEventListener("load", () => img.classList.remove("is-waiting"), { once: true });
+      img.addEventListener("error", () => { img.replaceWith(h("div", { class: "cst-comic-missing" }, icon("image-off"), t("Page %(num)s did not come", { num: n + 1 }))); }, { once: true });
+      pages.append(img);
+    }
+    const end = h("div", { class: "cst-comic-end" },
+      e.next ? h("button", { type: "button", class: "btn primary", onclick: () => go(e.next) }, t("Next episode"), " ", icon("chevron-right"))
+        : h("p", { class: "cst-line-sub" }, t("That is the newest episode.")),
+      link && !e.pictures ? h("a", { class: "btn", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external-link"), " ", t("Read on the site")) : null);
+    view.replaceChildren(h("article", { class: "cst-comic", "aria-label": e.title }, bar, e.pictures ? pages : emptyPane("image-off", t("This episode came without pages. Read it on the site.")), end));
+    if (!quiet(e)) { try { await setItem(e, { seen: true }); } catch (err) { /* opening only quiets */ } }
+    if (!e.read && e.pictures && "IntersectionObserver" in window) {
+      const seenEnd = new IntersectionObserver(async (entries) => {
+        if (!entries.some((x) => x.isIntersecting) || reading !== e || e.read) return;
+        seenEnd.disconnect();
+        try { await setItem(e, { read: true }); readBtn.replaceWith(iconBtn("circle-dot", t("Mark unread"), async () => { try { await setItem(e, { read: false }); readerPage(); } catch (err) { fail(err); } }));
+          cd.toast(e.track_uid ? t("Read, counted in Tracker") : t("Read"), { level: "quiet" }); } catch (err) { fail(err); }
+      }, { rootMargin: "0px 0px 200px 0px" });
+      seenEnd.observe(end);
+    }
+  }
+  // A feed listed in Tracker (as podcasts are): a Manga or Comic entry, found by its name or made; each episode read counts once.
+  const KIND_NAMES = { manga: t("Manga"), comic: t("Comic") };
+  function trackWindow(f) {
+    const kind = pick(t("Kind"), ["manga", "comic"], "manga", (k) => KIND_NAMES[k]);
+    const name = h("input", { type: "text", autocomplete: "off", value: f.title || "" });
+    cd.window({ title: t("List in Tracker"), kind: "view", done: t("List it"),
+      body: [cd.rows(null, cd.openRow("book-image", t("Kind"), kind), cd.openRow("type", t("Name"), name)),
+        h("p", { class: "cst-window-note" }, t("An entry of that name is taken up, else a new one is made. Each episode you read counts one chapter there."))],
+      submit: async () => {
+        const got = await call("PUT", "/curocast/data/feeds/" + encodeURIComponent(f.uid) + "/track", { kind: kind.value(), title: name.value.trim() });
+        cd.toast(t("Listed in Tracker as %(name)s", { name: got.track_title }), { level: "quiet" });
+        await loadSide();
+        render();
+        return true;
+      } });
+  }
+  async function untrack(f) {
+    try { await call("DELETE", "/curocast/data/feeds/" + encodeURIComponent(f.uid) + "/track"); cd.toast(t("No longer listed in Tracker. The entry stays."), { level: "quiet" }); await loadSide(); render(); } catch (e) { fail(e); }
   }
 
   async function openArticle(a) {
@@ -287,6 +380,9 @@
     { label: t("Look for new articles"), icon: "refresh-cw", onSelect: () => refreshFeed(f) },
     { label: t("Details"), icon: "settings-2", onSelect: () => feedWindow(f) },
     { label: t("Collections"), icon: "layers", onSelect: () => sourceCollectionsWindow(f) },
+    ...(f.track_uid ? [{ label: t("Open in Tracker"), icon: "list-checks", onSelect: () => { location.href = "/curotrack#/item/" + encodeURIComponent(f.track_uid); } },
+      { label: t("Stop listing in Tracker"), icon: "list-x", onSelect: () => untrack(f) }]
+      : [{ label: t("List in Tracker…"), icon: "list-plus", onSelect: () => trackWindow(f) }]),
     { label: t("Stop following"), icon: "trash", danger: true, onSelect: () => unfollow(f) }];
   function feedMenu(f, anchor) { cd.menu(anchor, feedItems(f), { label: f.title }); }
   async function refreshFeed(f) {
@@ -324,7 +420,8 @@
     const text = h("span", {}, paint(current));
     const b = h("button", { type: "button", class: "btn cst-select", "aria-haspopup": "true", "aria-label": label }, text, icon("chevron-down"));
     b.addEventListener("click", () => cd.menu(b, choices.map((c) => ({ label: paint(c), checked: c === current, onSelect: () => { current = c; text.textContent = paint(c); b.dispatchEvent(new Event("change")); } })), { label }));
-    b.value = () => current;
+    // A button has a value of its own (text): this one is an own property, so value() gives the choice (Details saved nothing before).
+    Object.defineProperty(b, "value", { value: () => current });
     return b;
   }
   const importanceName = (v) => ({ high: t("High"), medium: t("Medium"), low: t("Low") }[v] || v);
@@ -1076,6 +1173,7 @@
     if (place.name === "settings") return settingsPage();
     if (isEpisodes()) { if (episodesHere.length) paintEpisodes(); else view.replaceChildren(h("p", { class: "cst-none" }, t("Loading…"))); return loadEpisodes(); }
     if (place.name === "track") return fromCurotrack();
+    if (place.name === "read") return readerPage();
   }
   async function fromCurotrack() {
     let found = null;

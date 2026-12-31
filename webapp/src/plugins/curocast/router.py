@@ -12,9 +12,9 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 
-from . import feeds, collections as feeds_collections, podcasts
+from . import comics, feeds, collections as feeds_collections, podcasts
 from ...deps import get_db, templates
 
 router = APIRouter(tags=["curocast"])
@@ -214,6 +214,40 @@ def episode_audio(uid: str, request: Request, conn=Depends(get_db)):
     """The episode's audio, fetched from its host as the player asks for it (Range passed on, so seeking works)."""
     opened = _run(podcasts.stream, conn, uid, request.headers.get("range", ""))
     return StreamingResponse(opened.chunks(), status_code=opened.status, headers={**opened.headers, "Cache-Control": "no-store"})
+
+
+# ---- Picture feeds and webcomics (comics.py): the pictures through Curo, the reader, the feed listed in Tracker ----
+
+@router.get("/curocast/data/items/{uid}/episode")
+def comic_episode(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    """The episode for the reader; its pages start coming into Curo at once, so they are there when the reader asks."""
+    found = _run(comics.episode, conn, uid)
+    comics.fetch_ahead(conn, uid)
+    return found
+
+
+@router.get("/curocast/data/items/{uid}/pictures/{n}")
+def comic_picture(uid: str, n: int, conn=Depends(get_db)):
+    """The nth picture of an article, fetched from its site now; the browser keeps it a week."""
+    got = _run(comics.picture, conn, uid, n)
+    return Response(got.body, media_type=got.kind, headers={"Cache-Control": "private, max-age=604800", "X-Content-Type-Options": "nosniff"})
+
+
+@router.put("/curocast/data/feeds/{uid}/track")
+def track_feed(uid: str, body: dict[str, Any] = Body(default={}), conn=Depends(get_db)) -> dict[str, Any]:
+    """Lists the feed in Tracker as a Manga or Comic entry; each episode read counts one chapter there."""
+    return _run(comics.track, conn, uid, str(body.get("kind") or "manga"), str(body.get("title") or ""))
+
+
+@router.delete("/curocast/data/feeds/{uid}/track")
+def untrack_feed(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    return _run(comics.untrack, conn, uid)
+
+
+@router.get("/curocast/data/tracked/{track_uid}")
+def tracked_feed(track_uid: str, conn=Depends(get_db)) -> dict[str, Any]:
+    """For Tracker's entry page: the feed listed under that entry and the episode to read next."""
+    return _run(comics.tracked, conn, track_uid)
 
 
 _OLD_TABS = {"all": "#/all", "starred": "#/saved", "links": "#/links"}

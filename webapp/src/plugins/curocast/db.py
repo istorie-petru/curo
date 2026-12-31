@@ -74,7 +74,10 @@ _PODCAST_COLUMNS = {
                    ("duration", "INTEGER NOT NULL DEFAULT 0"), ("position", "INTEGER NOT NULL DEFAULT 0"), ("played", "INTEGER NOT NULL DEFAULT 0"),
                    ("heard_at", "TEXT NOT NULL DEFAULT ''"),
                    # Opened or played: it no longer calls for attention, yet it is not read (István 2026-12-26, Curocast's one rule).
-                   ("seen", "INTEGER NOT NULL DEFAULT 0")),
+                   ("seen", "INTEGER NOT NULL DEFAULT 0"),
+                   # Curocast's migration 6 (István 2026-12-31, webtoons in the feed): an article keeps its pictures (a JSON list of
+                   # addresses, a webcomic episode's pages) and whether reading it already counted a chapter in Tracker (comics.py).
+                   ("images", "TEXT NOT NULL DEFAULT '[]'"), ("counted", "INTEGER NOT NULL DEFAULT 0")),
 }
 
 
@@ -118,4 +121,5 @@ DB = plugin_db.register(plugin_db.PluginDB("curocast", "Feeds", TABLES, (
     (3, "An article or episode opened is seen: quiet, yet not read", _podcasts),
     (4, "Collections: one stream from several sources; each keyword in use becomes one", _collections),
     (5, "A collection has an icon of its own and keywords that bring their feeds and podcasts by themselves", _collection_looks),
+    (6, "An article keeps its pictures, and a feed listed in Tracker counts each episode read once", _podcasts),
 )))

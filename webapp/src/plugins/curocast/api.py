@@ -19,6 +19,12 @@ from ...api_models import feeds as m
 from ...deps import get_db
 
 logger = get_logger(__name__)
+
+
+def _bare(item: dict[str, Any]) -> dict[str, Any]:
+    """An article as /api/v1's FeedItem has it: the count of its pictures stays the web page's until the phones read webcomics."""
+    return {k: v for k, v in item.items() if k != "pictures"}
+
 router = api_contract.router("/api/v1")
 _STATUS = {"conflict": 409, "not_found": 404, "invalid": 422, "not_a_feed": 422}
 Limit = Annotated[int, Query(ge=1, le=200)]
@@ -52,7 +58,9 @@ def add_feed(request: Request, body: takes(bodies.NewFeedBody), conn=Depends(get
 def list_items(request: Request, source: str = "", state: str = "all", q: str = "", before: str = "", importance: str = "", limit: Limit = 50,
                conn=Depends(get_db), token=Depends(require("read:feeds"))):
     _log(conn, token, request)
-    return _run(feeds.list_items, conn, source=source, state=state, q=q, before=before, importance=importance, limit=limit)
+    found = _run(feeds.list_items, conn, source=source, state=state, q=q, before=before, importance=importance, limit=limit)
+    found["items"] = [_bare(i) for i in found["items"]]
+    return found
 
 
 @router.post("/feeds/items/read", response_model=m.FeedMarked, operation_id="markFeedsRead")
@@ -64,7 +72,7 @@ def mark_all_read(request: Request, body: takes(bodies.FeedReadBody), conn=Depen
 @router.patch("/feeds/items/{uid}", response_model=m.FeedItem, operation_id="markFeedItem")
 def mark_item(request: Request, uid: str, body: takes(bodies.FeedItemBody), conn=Depends(get_db), token=Depends(require("write:feeds"))):
     _log(conn, token, request)
-    return _run(feeds.mark_item, conn, uid, body)
+    return _bare(_run(feeds.mark_item, conn, uid, body))
 
 
 @router.get("/feeds/opml", operation_id="exportOpml", **api_contract.binary("text/x-opml"))

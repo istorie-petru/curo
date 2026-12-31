@@ -201,3 +201,39 @@ body.cst.modal-open .cst-player{z-index:1;}
 .cst-line-pick .cst-cover.is-side{width:28px; height:28px;}
 .cst-line-pick input[disabled]{opacity:.6;}
 @media (max-width:720px){ .cst-col-tools cd-segmented.segmented{flex:1 1 100%; display:flex; flex-direction:row; flex-wrap:nowrap; gap:1px; padding:3px; background:var(--bg-secondary); border-radius:20px; width:auto;} .cst-col-tools cd-segmented .seg-btn{flex:1 1 0; width:auto; min-width:0; border:0; text-align:center; padding:6px 8px;} .cst-col-tools cd-segmented .seg-btn:not(.active){background:transparent;} .cst-col-head .btn{display:none;} }
+
+/* Picture feeds and webcomics (István 2026-12-31): a row's picture, the cards of a picture feed, the scroll reader */
+.cst-row.has-pic{grid-template-columns:minmax(0, 1fr) auto 64px;}
+.cst-row-pic{grid-column:3; grid-row:1 / span 3; width:64px; height:64px; object-fit:cover; border-radius:var(--radius-md, 8px); background:var(--bg-sunken, var(--separator));}
+.cst-article-pic{display:block; width:100%; margin:var(--space-4) 0; padding:0; border:0; background:none; cursor:zoom-in;}
+.cst-article-pic img{display:block; width:100%; max-height:70vh; object-fit:contain; border-radius:var(--radius-md, 8px);}
+.cst-main.cst-pictures{padding:0;}
+.cst-pictures .cst-list{border-right:0;}
+.cst-cards-tools{display:flex; gap:var(--space-2); padding:var(--space-3) var(--space-4) 0;}
+.cst-cards{display:grid; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr)); gap:var(--space-4); padding:var(--space-4);}
+.cst-card{display:flex; flex-direction:column; gap:4px; min-width:0; padding:0; border:0; background:none; color:inherit; text-align:left; cursor:pointer; font:inherit;}
+.cst-card-art{position:relative; display:block; aspect-ratio:3 / 4; overflow:hidden; border-radius:var(--radius-lg, 10px); background:var(--bg-sunken, var(--separator));}
+.cst-card-art img{width:100%; height:100%; object-fit:cover; transition:transform .2s ease;}
+.cst-card:hover .cst-card-art img{transform:scale(1.03);}
+.cst-card-art .cst-tile{width:100%; height:100%; font-size:40px; border-radius:0;}
+.cst-card-pages{position:absolute; right:6px; bottom:6px; padding:2px 7px; border-radius:999px; font-size:var(--text-2xs); color:#fff; background:rgb(0 0 0 / .55);}
+.cst-card-title{overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:var(--text-sm); color:var(--fg-primary);}
+.cst-card:not(.is-read) .cst-card-title::before{content:""; display:inline-block; width:6px; height:6px; margin:0 6px 2px 0; border-radius:50%; background:var(--accent);}
+.cst-card-sub{font-size:var(--text-xs); color:var(--fg-tertiary);}
+.cst-card:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:var(--radius-lg, 10px);}
+.cst-main.cst-reading{padding:0;}
+.cst-comic{display:flex; flex-direction:column; align-items:center; min-height:100%;}
+.cst-comic-bar{position:sticky; top:var(--cst-top); z-index:3; box-sizing:border-box; display:flex; align-items:center; gap:var(--space-2); width:100%; height:52px; padding:0 var(--space-3); background:var(--bg-elevated); border-bottom:1px solid var(--separator);}
+.cst-comic-names{flex:1; display:flex; flex-direction:column; min-width:0;}
+.cst-comic-names .cst-comic-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--fg-primary);}
+.cst-comic-names span + span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--text-xs); color:var(--fg-tertiary);}
+.cst-comic-pages{display:flex; flex-direction:column; width:100%; max-width:800px; line-height:0;}
+.cst-comic-pages img{display:block; width:100%; height:auto;}
+.cst-comic-pages img.is-waiting{min-height:480px; background:var(--bg-sunken, var(--separator));}  /* a page not come yet holds room, so the lazy ones below wait their turn */
+.cst-comic-missing{display:flex; align-items:center; justify-content:center; gap:8px; height:160px; line-height:normal; font-size:var(--text-sm); color:var(--fg-tertiary); background:var(--bg-sunken, var(--separator));}
+.cst-comic-end{display:flex; flex-direction:column; align-items:center; gap:var(--space-3); padding:var(--space-6) var(--space-4) var(--space-8);}
+@media (max-width:900px){
+  .cst-cards{grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:var(--space-3); padding:var(--space-3);}
+  .cst-comic-pages{max-width:none;}
+}
+.cst-window-note{margin:var(--space-3) 2px 0; font-size:var(--text-sm); color:var(--fg-tertiary); line-height:1.45;}

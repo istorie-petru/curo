@@ -646,6 +646,25 @@
     return { ...base, edit: "text" };
   }
   let panelHeading = null;
+  // A webcomic still coming out is followed in Feeds and read there, page under page (István 2026-12-31): the entry its feed is
+  // listed under gets a way to its next episode (plugins/curocast/comics.py). The episodes stay in Feeds, as a podcast's do.
+  async function feedWay(item, way, first) {
+    if (document.body.dataset.feeds !== "on") return;
+    let found;
+    try {
+      const r = await fetch("/curocast/data/tracked/" + encodeURIComponent(item.uid), { credentials: "same-origin" });
+      if (!r.ok) return;
+      found = await r.json();
+    } catch (e) { return; }
+    const ep = found.next || found.newest;
+    if (!ep || !way.isConnected) return;
+    const label = found.next ? t("Read %(title)s", { title: ep.title || t("the next episode") }) : t("Read the newest episode");
+    const go = h("a", { class: "btn" + (first ? " primary" : "") + " plk-entry-go", href: "/curocast#/read/" + encodeURIComponent(ep.uid) }, icon("scroll-text"), label);
+    const note = found.unread > 1 ? h("span", { class: "plk-card-sub" }, tn("%(num)s episode not read in Feeds", "%(num)s episodes not read in Feeds", found.unread)) : null;
+    const empty = way.querySelector(".plk-note");
+    if (empty) empty.replaceWith(go); else way.prepend(go);
+    if (note) go.after(note);
+  }
   // An entry's page, Pineart's logic (István 2026-12-23): the cover large on the left with the way to read or watch under
   // it; on the right the title, one line of tracking (status and the stars, a click changes them), the description, calm
   // details as text, then More like this. The data changes only in Edit details; collections and the rest are in ⋯.
@@ -664,6 +683,7 @@
     const way = h("div", { class: "plk-entry-way" },
       a ? h("button", { type: "button", class: "btn primary plk-entry-go", onclick: a.run }, icon(a.icon), a.label) : h("p", { class: "plk-note" }, !TRACKS && item.readable === false && !SCREEN.has(item.type) ? t("No file to read yet.") : ""),
       p ? h("div", { class: "plk-entry-progress" }, h("span", { class: "plk-card-sub" }, p.text), bar(p.value)) : null);
+    if (["manga", "comic"].includes(item.type)) feedWay(item, way, !a);
     panelHeading = h("h1", {}, item.title);
     const statusBtn = h("button", { type: "button", class: "plk-status-pill" + (item.status ? "" : " is-empty"), "aria-haspopup": "menu", onclick: (e) => statusMenu(e.currentTarget, item) },
       h("span", {}, item.status ? word(item, item.status) : t("Add to tracking")), icon("chevron-down"));
