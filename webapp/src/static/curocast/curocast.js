@@ -1122,7 +1122,8 @@
     const picked = ticks(collectionChoices(), collectionsOfSource(src.uid));
     let w = null;
     w = cd.window({ title: t("Collections of %(name)s", { name: title }), kind: "view", done: t("Done"), className: "cst-collection-window",
-      body: [picked, h("button", { type: "button", class: "btn ghost", onclick: () => { w.close(true); newCollectionWindow(src.uid); } }, icon("plus"), " ", t("New collection"))],
+      // The kit's quiet add line, as "Add a detail", not a button in a View's body (CQ-9).
+      body: [picked, h("div", { class: "vf-add-detail" }, h("button", { type: "button", class: "vf-add-detail-btn", onclick: () => { w.close(true); newCollectionWindow(src.uid); } }, icon("plus"), h("span", {}, t("New collection"))))],
       submit: async () => { await fileSource(src.uid, picked.value()); await loadSide(); render(); return true; } });
   }
   document.querySelectorAll("[data-cst-new-collection]").forEach((b) => b.addEventListener("click", () => newCollectionWindow(null)));

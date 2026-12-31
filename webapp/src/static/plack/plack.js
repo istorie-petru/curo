@@ -1375,7 +1375,8 @@
         h("span", { class: "plk-criterion-name" }, c.name),
         h("span", { class: "plk-card-sub" }, [kindsText(c), c.weight !== 1 ? weightWord(c.weight) : "", c.graded ? tn("%(num)s graded", "%(num)s graded", c.graded) : ""].filter(Boolean).join(" · ")),
         icon("chevron-right"))) : [h("p", { class: "plk-note" }, t("No criteria yet. A criterion, such as Story or Art, is graded on its own; the rating is worked out from the grades."))]),
-        h("button", { type: "button", class: "btn plk-criterion-add", onclick: () => criterionWindow(null, held, reload) }, icon("plus"), t("Add a criterion")));
+        // The kit's quiet add line, like "Add a detail", not a bordered button in a View (CQ-9).
+        h("div", { class: "vf-add-detail plk-criterion-add" }, h("button", { type: "button", class: "vf-add-detail-btn", onclick: () => criterionWindow(null, held, reload) }, icon("plus"), h("span", {}, t("Add a criterion")))));
     };
     const reload = async (got) => { held = got || await call("mediaCriteria"); paint(); if (done) done(held); };
     reload().catch(() => list.replaceChildren(h("p", { class: "plk-note" }, t("That did not work. Please try again."))));
