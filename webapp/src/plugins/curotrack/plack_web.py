@@ -141,8 +141,8 @@ def change_season(conn: sqlite3.Connection, uid: str, season: str, body: dict[st
 
 
 def remove_season(conn: sqlite3.Connection, uid: str, season: str) -> dict[str, Any]:
-    seasons.remove(conn, uid, season)
-    return _seasons_answer(conn, uid)
+    gone = seasons.remove(conn, uid, season)
+    return _seasons_answer(conn, uid, {"change": gone["change"]})
 
 
 def join_seasons(conn: sqlite3.Connection, uid: str, others: list[str]) -> dict[str, Any]:

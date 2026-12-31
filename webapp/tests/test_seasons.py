@@ -46,7 +46,7 @@ def test_the_shows_line_follows_its_seasons(app_client):
         assert _show(conn, uid)["status"] == "current"
         seasons.save(conn, uid, {"status": "paused"}, got[1]["uid"])
         assert _show(conn, uid)["status"] == "paused"
-        assert seasons.remove(conn, uid, one)["seasons"][0]["number"] == 2
+        assert seasons.remove(conn, uid, one)["seasons"][0]["number"] == 1  # the seasons after it move up (audit 2026-12-31)
 
 
 def test_a_rating_given_to_the_show_stays_until_taken_away(app_client):

@@ -252,6 +252,7 @@ class MediaSeasons(Model):
     progress: int
     progress_total: int
     rating: MediaRating
+    change: str = ""  # after a removal: Library care's Undo brings the season back (audit 2026-12-31)
 
 
 class MediaJoined(MediaSeasons):

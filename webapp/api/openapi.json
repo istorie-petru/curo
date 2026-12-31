@@ -13188,6 +13188,11 @@
    "MediaSeasons": {
     "description": "A show's seasons after a change, with the show's own line as they made it.",
     "properties": {
+     "change": {
+      "default": "",
+      "title": "Change",
+      "type": "string"
+     },
      "progress": {
       "title": "Progress",
       "type": "integer"

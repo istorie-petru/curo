@@ -1954,9 +1954,9 @@
  * @property {number} progress
  * @property {number} progress_total
  * @property {MediaRating} rating
+ * @property {string} [change]
  * @property {number} joined
  * @property {number} binned
- * @property {string} [change]
  */
 /**
  * @typedef {object} MediaLacking
@@ -2251,6 +2251,7 @@
  * @property {number} progress
  * @property {number} progress_total
  * @property {MediaRating} rating
+ * @property {string} [change]
  */
 /**
  * @typedef {object} MediaSettings

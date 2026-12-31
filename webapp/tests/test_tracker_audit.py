@@ -248,3 +248,24 @@ def test_an_import_keeps_my_own_details(app_client):
         plack_care.set_own(conn, [uid], False)
         plack_import.run(conn, [{"type": "anime", "title": "Shingeki no Kyojin", "url": "https://anilist.co/anime/16498"}])
         assert db.get_citation_raw(conn, uid)["title"] == "Shingeki no Kyojin"
+
+
+def test_removing_a_season_renumbers_and_undoes(app_client):
+    """Gap 10: a removed season had a question but no Undo, and the seasons after it kept their numbers (1, 2, 4)."""
+    from src.plugins.curotrack import plack_care, plack_web
+    with _conn(app_client) as conn:
+        show = _add(conn, type="tv", title="Lost")
+        made = [seasons.save(conn, show, {"episodes": 10, "status": "finished"})["uid"] for _ in range(3)]
+        seasons.save(conn, show, {"kind": "film", "name": "The Movie"})
+        seasons.save(conn, show, {"name": "The Final Season"}, made[2])
+        got = plack_web.remove_season(conn, show, made[1])
+        assert got["change"]
+        assert [(s["number"], s["label"]) for s in got["seasons"] if s["kind"] == "season"] == [(1, "Season 1"), (2, "The Final Season")]
+        assert [s["label"] for s in got["seasons"] if s["kind"] == "film"] == ["The Movie"]
+        assert db.get_citation_raw(conn, show)["progress"] == 20
+        plack_care.undo(conn, got["change"])
+        back = seasons.shown(conn, show)
+        assert [(s["number"], s["label"]) for s in back if s["kind"] == "season"] == [(1, "Season 1"), (2, "Season 2"), (3, "The Final Season")]
+        assert db.get_citation_raw(conn, show)["progress"] == 30
+        with pytest.raises(EditError):
+            seasons.remove(conn, show, "nope")

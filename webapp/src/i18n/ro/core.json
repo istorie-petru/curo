@@ -1040,5 +1040,6 @@
   "%(num)s de numere"
  ],
  "Issues": "Numere",
- "Issues read": "Numere citite"
+ "Issues read": "Numere citite",
+ "%(s)s removed from %(t)s": "%(s)s a fost scos din %(t)s"
 }

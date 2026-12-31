@@ -212,12 +212,31 @@ def _status_for_count(old: dict[str, Any], body: dict[str, Any]) -> dict[str, An
 
 
 def remove(conn: sqlite3.Connection, uid: str, season_uid: str) -> dict[str, Any]:
-    """Takes one season off the show (asked from the web only; the AI connector deletes nothing). The show keeps the line the
-    seasons last gave it."""
-    _show(conn, uid)
-    conn.execute("DELETE FROM track_seasons WHERE uid = ? AND citation_uid = ?", (season_uid, uid))
+    """Takes one season off the show (asked from the web only; the AI connector deletes nothing). The seasons after it move up a
+    number, so they read 1 to n again, and the show keeps the line the seasons now give it. `change` brings it back as it was
+    (Library care's Undo, offered on the toast instead of a question; audit 2026-12-31)."""
+    from . import plack_care
+
+    show = _show(conn, uid)
+    found = conn.execute("SELECT * FROM track_seasons WHERE uid = ? AND citation_uid = ?", (season_uid, uid)).fetchone()
+    if found is None:
+        raise EditError("not_found", "No such season")
+    api_history.ensure_schema(conn)
+    before = plack_care._many(conn, [uid])
+    conn.execute("DELETE FROM track_seasons WHERE uid = ?", (season_uid,))
+    renumber(conn, uid)
     rollup(conn, uid)
-    return {"uid": season_uid, "seasons": shown(conn, uid)}
+    change = api_history.record(conn, tool=plack_care.TOOL, summary=f"Removed {label(dict(found))} from {show.get('title') or ''}",
+                                kind="library_many", key=[uid], before=before, after=plack_care._many(conn, [uid]), source="plack")
+    return {"uid": season_uid, "seasons": shown(conn, uid), "change": change}
+
+
+def renumber(conn: sqlite3.Connection, uid: str) -> None:
+    """The show's seasons numbered 1 to n in their order; films keep 0. A season named only by its number reads its new one."""
+    held = conn.execute("SELECT uid, number FROM track_seasons WHERE citation_uid = ? AND kind = 'season' ORDER BY number, created_at", (uid,)).fetchall()
+    for n, (s_uid, number) in enumerate(held, start=1):
+        if number != n:
+            conn.execute("UPDATE track_seasons SET number = ?, updated_at = ? WHERE uid = ?", (n, _now(), s_uid))
 
 
 def _status(statuses: list[str]) -> str:

@@ -903,9 +903,14 @@
     rows.add({ key: "started_on", label: t("Started"), value: season.started_on, edit: dateEditor, empty: t("Add a date"), show: (v) => v, save: (v) => save("started_on", v) });
     rows.add({ key: "finished_on", label: t("Finished"), value: season.finished_on, edit: dateEditor, empty: t("Add a date"), show: (v) => v, save: (v) => save("finished_on", v) });
     const w = cd.window({ title: season.label, kind: "view", className: "plk-season-window", cancel: false, body: [rows],
+      // No question first: the toast's Undo brings it back as it was, numbers and all (audit 2026-12-31).
       menu: [{ label: film ? t("Remove this film") : t("Remove this season"), icon: "trash-2", danger: true, onSelect: async () => {
-        if (!(await cd.confirm(t("Remove %(s)s from %(t)s?", { s: season.label, t: item.title }), { confirmLabel: t("Remove"), danger: true }))) return;
-        try { done(await call("mediaRemoveSeason", { uid: item.uid, season: season.uid })); if (w && w.close) w.close(); } catch (e) { failed(); }
+        try {
+          const got = await call("mediaRemoveSeason", { uid: item.uid, season: season.uid });
+          done(got);
+          if (w && w.close) w.close();
+          undoToast(t("%(s)s removed from %(t)s", { s: season.label, t: item.title }), got.change);
+        } catch (e) { failed(); }
       } }] });
   }
   // Join seasons or films (the ⋯ menu of a series or an anime): other entries of its kind become its seasons, films its films, those whose titles go on

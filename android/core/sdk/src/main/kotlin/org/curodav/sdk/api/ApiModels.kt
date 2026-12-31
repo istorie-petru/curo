@@ -2223,9 +2223,9 @@ data class MediaJoined(
     val progress: Long = 0,
     val progress_total: Long = 0,
     val rating: MediaRating = MediaRating(),
+    val change: String = "",
     val joined: Long = 0,
     val binned: Long = 0,
-    val change: String = "",
 )
 
 @Serializable
@@ -2569,6 +2569,7 @@ data class MediaSeasons(
     val progress: Long = 0,
     val progress_total: Long = 0,
     val rating: MediaRating = MediaRating(),
+    val change: String = "",
 )
 
 @Serializable
