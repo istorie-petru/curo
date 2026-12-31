@@ -1076,4 +1076,9 @@ h2.view-title.pa-collection-part:first-of-type { margin-top: 8px; }
   .tags-layout:has(.tags-sidebar.cd-side) .tags-graph-col, .tags-layout:has(.tags-sidebar.cd-side) #tagGraph { flex: 1; }
 }
 @media (max-width: 1150px) { .tags-sidebar.cd-side > .rsb-handle { display: none; } }
+/* Settings' pages as header tabs (István 2026-12-31); the left column of pages stays only on a phone, as a row on top. */
+.pa-settings-tabs > .header-view { border: 0; font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.pa-settings-tabs > .header-view:not(.active):not(:hover) { background: none; }
+@media (min-width: 641px) { .settings-view .settings-nav { display: none; } .settings-view .settings-shell { gap: 0; } }
+@media (max-width: 640px) { .pa-settings-tabs { display: none; } }
 

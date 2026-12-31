@@ -624,12 +624,21 @@
     root.replaceChildren(section);
     const navButtons = /* @__PURE__ */ new Map();
     const panelEls = /* @__PURE__ */ new Map();
+    // Settings' pages are header tabs (István 2026-12-31; canon: views are header tabs, no page has a second left column).
+    // A phone, whose header has no room for them, keeps them as a row at the top of the page (the old nav, CSS).
+    document.querySelector(".pa-settings-tabs")?.remove();
+    const headerTabs = el("nav", { class: "header-views pa-settings-tabs", "aria-label": window.t("Settings") });
+    document.querySelector(".pa-hdr [data-pineart-import]")?.before(headerTabs);
     for (const { id: id2, label } of PANELS) {
       const button = el("button", { type: "button", class: "settings-nav-item", "data-tab": id2 });
       button.textContent = label;
       button.addEventListener("click", () => navigate({ view: "settings", tab: id2 }));
       nav.append(button);
-      navButtons.set(id2, button);
+      const tab = el("button", { type: "button", class: "header-view", "data-tab": id2 });
+      tab.textContent = label;
+      tab.addEventListener("click", () => navigate({ view: "settings", tab: id2 }));
+      headerTabs.append(tab);
+      navButtons.set(id2, [button, tab]);
       const panel = el("div", { class: "subview settings-panel" });
       content.append(panel);
       panelEls.set(id2, panel);
@@ -642,9 +651,7 @@
     const settings = loadedSettings;
     function panelHeader(panelInfo) {
       const form = el("div", { class: "settings-form" });
-      const heading = el("h2", { class: "view-title" });
-      heading.textContent = panelInfo.label;
-      form.append(heading);
+      // The page's name is its lit header tab; no heading repeats it.
       return form;
     }
     let graph = null;
@@ -711,10 +718,6 @@
       panel.append(form);
     }
     async function buildTagsPanel(panel) {
-      const info = PANELS.find((p) => p.id === "tags");
-      const heading = el("h2", { class: "view-title" });
-      heading.textContent = info.label;
-      panel.append(heading);
       const canvas = el("div", { id: "tagGraph" });
       // The right panel holds the graph's settings, or the picked keyword's editor; only the graph's view sits in the header
       // bar (István 2026-12-31: no toggle buttons in the bar).
@@ -1098,15 +1101,13 @@
       );
     }
     async function buildTrashPanel(panel) {
-      const info = PANELS.find((p) => p.id === "trash");
-      const heading = el("h2", { class: "view-title" });
-      heading.textContent = info.label;
       const retention = store.settings?.["storage.trash_retention_days"] ?? 30;
-      trashIntro = el("p", { class: "view-desc" });
+      trashIntro = el("p", { class: "view-desc", style: "margin:0;" });
       trashIntro.textContent = window.t("Deleted pictures stay here for %(n)s days.", { n: retention });
       const headRow = el("div", { class: "bin-head" });
       const purgeAll = el("button", { type: "button", class: "icon-btn", "aria-label": window.t("More"), title: window.t("More") }, icon("kebab", true));
-      headRow.append(heading, purgeAll);
+      // The page's name is its lit header tab: the row holds the bin's note and its ⋯.
+      headRow.append(trashIntro, purgeAll);
       trashGrid = new Grid({
         minColumnWidth: 190,
         emptyMessage: window.t("The bin is empty"),
@@ -1162,7 +1163,7 @@
           }
         });
       });
-      panel.append(headRow, trashIntro, trashGrid.element);
+      panel.append(headRow, trashGrid.element);
       await trashGrid.reload();
       trashGrid.gridElement.querySelectorAll(".card").forEach((card) => card.classList.add("trash-card"));
     }
@@ -1193,7 +1194,10 @@
     function setTab(tab) {
       const resolved = SETTINGS_TABS.includes(tab) ? tab : "general";
       for (const { id: id2 } of PANELS) {
-        navButtons.get(id2).classList.toggle("active", id2 === resolved);
+        for (const b of navButtons.get(id2)) {
+          b.classList.toggle("active", id2 === resolved);
+          if (b.classList.contains("header-view")) b.setAttribute("aria-current", id2 === resolved ? "page" : "false");
+        }
         panelEls.get(id2).classList.toggle("active", id2 === resolved);
       }
       shell.classList.toggle("settings-shell--wide", resolved === "tags" || resolved === "trash");
@@ -1202,6 +1206,7 @@
     setTab(activeTab);
     return {
       destroy: () => {
+        headerTabs.remove();
         graph?.destroy();
         trashGrid?.destroy();
       },
