@@ -1,239 +1,9 @@
 [
  {
-  "tag_name": "v6.26.1231",
-  "name": "6.26.1231: Seasons, ratings and feeds",
-  "body": "\nThe last release of 2026: Tracker keeps each season of a show and rates with criteria, Feeds becomes a full reader with a\nHome, collections and webcomics, and every app opens by its plain name.\n\n## Tracker\n\n- Series and anime hold seasons, each with its own status, episodes, rating and dates. The show follows them: episodes add\n  up, it is Watching while a season is, Finished when all are. A show's films sit inside it as specials.\n- Join as seasons (the show's \u22ef menu, and Library care, Seasons to join) makes AniList's season entries one show, in\n  AniList's order. One Undo brings the joined entries back.\n- A show's page lists its seasons and films in one compact table; status and rating change in the row, +1 counts an episode.\n- Count pages, chapters and episodes by hand on the web: the entry's count and its +, a season's +1. The last one finishes,\n  the first one starts.\n- One rating, on any scale, typed as you write it (8/10, 85%, 4\u00bd\u2605). The Rate window grades by criteria and works the rating\n  out by itself, or takes it by hand. A new scale of three faces.\n- Comics are a kind of their own, counted in issues; Comic Vine answers for them.\n- An import keeps \"Keep my own details\": a locked entry keeps its title, year and genres.\n- Fixed: a rating above the scale is refused instead of cut to the top; a re-import no longer finishes every season; a\n  dropped season decides the show's status; Lost no longer joins Lost in Space.\n\n## Feeds\n\n- A Home like the other apps': this week's figures, new episodes as cards, and Unread as a table. Following, at the foot of\n  the sidebar, lists every feed and podcast.\n- Pin favourite feeds and podcasts from their menu; the sidebar keeps only the pinned ones.\n- Collections are pages of their own, with an icon and keywords: every feed or podcast filed under a keyword joins by itself.\n  A collection is changed in its window: name, icon, keywords, and what it gathers.\n- Webtoons and picture feeds: an episode that carries its pages opens in a scroll reader with the Library reader's theme,\n  brightness and margins, keeps your place and moves on with \u2190 and \u2192. A feed can be listed in Tracker as Manga or Comic, and\n  each episode read counts one chapter.\n- Each kind of feed is shown its own way: articles, pictures, episodes, videos or posts, guessed from the address and what\n  the feed holds, and picked in its Details (Shown as).\n- Articles read whole in the quiet reader: the feed's own text, or the page fetched once when the feed sends only an excerpt.\n- Pictures open in a viewer (arrows, swipe, zoom), with Save to Art when Art is on.\n- Videos (YouTube, PeerTube, Vimeo) show their pictures and open their site.\n- Posts from Mastodon, Bluesky, Reddit and Lemmy are a timeline of whole posts with their pictures. Follow takes\n  @name@instance, r/name, !name@instance, a Bluesky profile and a YouTube channel or playlist.\n- A feed or podcast takes a picture of its own (from its \u22ef menu: upload, or choose from Art) and a pace of its own in its\n  Details (by itself, or every 15 minutes to once a day). A fetch never replaces the picture you picked.\n- When a part does not come, the reader says so: an article whose whole text failed offers Try again beside Read on the\n  site, and a webtoon page that did not come has Try again, with the episode's Read on the site below.\n- Comics, PDFs and feed episodes zoom from 50% to 300%.\n\n## Art\n\n- The keyword graph can be drawn as a tree, each keyword joined only to the broader one it shares most pictures with. Its\n  settings sit in the Keywords page's right panel while no keyword is picked.\n\n## Phones\n\n- Each Android app now has its own version and is released only when it changed. Covers load faster and stay on the\n  phone, and downloads wait in a queue; they come with each app's next release.\n\n## Server\n\n- `curo-ctl network status` no longer stops halfway at random while it reads the certificate.\n\n## Everywhere\n\n- Pages say when their data did not come. Feeds waits with Loading and, if the server does not answer, shows \"Could not be\n  read\" with Retry, never \"You follow nothing yet\". Tracker, Library and Movies offer Retry; Music says it is waiting for\n  the server at once.\n\n- Every app opens by its plain name, with or without #: /feeds, /tracker, /library, /movies, /music, /money, /notes,\n  /scholar, /art, and the names they had before. /feeds/links and /curocast#/links open the same page.\n",
-  "html_url": "https://github.com/istorie-petru/curodesk/releases/tag/v6.26.1231",
-  "published_at": "2026-12-31T19:50:44Z",
-  "assets": []
- },
- {
-  "tag_name": "v6.26.1230.1",
-  "name": "6.26.1230.1: Faster covers, quieter toasts",
-  "body": "# Faster covers, quieter toasts\n\nThe same day's second release: covers load faster everywhere, Music on the desktop is tidied up, and toasts keep quiet\nabout things that simply worked.\n\n## Covers, in every app\n\n- Covers come in four sizes (96, 300, 600 and 1200 pixels), so the web, the phone and the desktop share the copies made.\n- Tracker covers and Art's wall pictures are made ahead after each start, at the lowest priority.\n- Tracker lists ask for a small cover instead of the whole one, and file thumbnails are kept instead of made every time.\n- A picture that fails while the server restarts is asked for again for a few minutes.\n- The phone apps find their kept pictures faster (Android 4.6.0.0 Delphi).\n\n## Toasts\n\n- Plain confirmations such as Saved, Moved or Deleted go quietly to the bell. Errors, Undo, progress and copies stay in the\n  corner.\n- Library care's \"Nothing was sure enough to write\" goes to the bell too, and the end of a run shows only on the page that\n  started it.\n\n## Music on the desktop\n\n- Every song once: songs left behind by a moved music folder are removed.\n- Covers stay: they are kept as small pictures, come from Curodesk for songs that only stream, and no longer blink.\n- Mixes, Liked Songs and playlists wear the same pictures as on the web; artists are round, everything else has rounded corners.\n- Playlists: edit the name and description, choose a picture, sort, remove duplicates, delete with Undo, move songs to the\n  top or bottom.\n- Artists: choose or remove their picture, shared with the web and the phone.\n- After a server restart, covers, the library and the song playing come back by themselves; a play the server refuses no\n  longer blocks the others.\n\n## Tracker\n\n- An entry page in a narrow window no longer squeezes its details one word a line.\n- A Browse result page shows the entry as the entry page does, instead of one huge cover.\n",
-  "html_url": "https://github.com/istorie-petru/curodesk/releases/tag/v6.26.1230.1",
-  "published_at": "2026-12-30T20:47:29Z",
-  "assets": [
-   {
-    "name": "curo-desktop-6.26.1230.1-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230.1/curo-desktop-6.26.1230.1-1-any.pkg.tar.zst"
-   },
-   {
-    "name": "curo-desktop_6.26.1230.1-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230.1/curo-desktop_6.26.1230.1-1_all.deb"
-   },
-   {
-    "name": "curo-library-6.26.1230.1-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230.1/curo-library-6.26.1230.1-1-any.pkg.tar.zst"
-   },
-   {
-    "name": "curo-library_6.26.1230.1-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230.1/curo-library_6.26.1230.1-1_all.deb"
-   },
-   {
-    "name": "curo-notes-6.26.1230.1-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230.1/curo-notes-6.26.1230.1-1-any.pkg.tar.zst"
-   },
-   {
-    "name": "curo-notes_6.26.1230.1-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230.1/curo-notes_6.26.1230.1-1_all.deb"
-   },
-   {
-    "name": "curo-packages.asc",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230.1/curo-packages.asc"
-   }
-  ]
- },
- {
-  "tag_name": "v6.26.1230",
-  "name": "6.26.1230: Art collections, Tracker imports",
-  "body": "# Art collections, Tracker imports\n\nA day after Curodesk: Art sorts its keywords into groups and collections, Tracker imports whole lists through the connector,\nand the desktop fixes Music sync.\n\n## Art\n\n- A keyword belongs to one group, and a group (or a single keyword) to any number of collections. Settings, General has a\n  Collections table and a Groups table, each with its New row at the bottom.\n- Five collections come with Art and stay: Art, Photos (also every photo with camera details), Inspiration, Wallpaper and\n  NSFW. NSFW is a collection now: its keywords are the sensitive ones, and the phone's sensitive switch still works.\n- The keyword graph has one view per collection; its view, Show groups and Clear keyword colors sit in the header bar.\n- The graph rules are gone. The search offers only keywords that share a picture with the ones already picked.\n- Your old categories, sensitive keywords and collection tags are carried over at the first start.\n- The phone's Art 3.6.0.0 calls Categories Groups and shows a group's collections in its row.\n\n## Tracker\n\n- Whole lists import through the connector (`plack_import`, up to 200 items with their tracking, a second run adds nothing,\n  one Undo), so an AniList list comes over in one go.\n- Library care spaces its AniList and iTunes asks and waits out their limits; each run says what it skipped and why.\n- An item with an AniList page is looked up by that page first. Light novels get their writer, cover and summary from AniList,\n  and AniList's genres and tags map onto Tracker's genres.\n- More covers: Open Library for books and manga, Wikimedia Commons for films, Comic Vine for comics; the largest found is kept,\n  and the item page shows it at full size.\n- Started and finished dates can be a year, a month or a day (2024, 2024-05, 2024-05-12).\n- A rating criterion Tracker lacks is added instead of refused, and there is a new 10-point scale with decimals.\n- TMDB takes either its API key or its Read Access Token; a failed lookup says why.\n\n## Desktop\n\n- Music plays reach the server again: they carry the local time zone.\n- A big Music copy shows its progress instead of staying at 0%.\n- The background service restarts itself after an update, once Music is idle.\n\n## Settings\n\n- Connections, Phone apps: one short row per app, extra phones as rows under it.\n- A card inside a settings window keeps its side padding.\n",
-  "html_url": "https://github.com/istorie-petru/curodesk/releases/tag/v6.26.1230",
-  "published_at": "2026-12-30T18:17:38Z",
-  "assets": [
-   {
-    "name": "curo-desktop-6.26.1230-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230/curo-desktop-6.26.1230-1-any.pkg.tar.zst"
-   },
-   {
-    "name": "curo-desktop_6.26.1230-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230/curo-desktop_6.26.1230-1_all.deb"
-   },
-   {
-    "name": "curo-library-6.26.1230-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230/curo-library-6.26.1230-1-any.pkg.tar.zst"
-   },
-   {
-    "name": "curo-library_6.26.1230-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230/curo-library_6.26.1230-1_all.deb"
-   },
-   {
-    "name": "curo-notes-6.26.1230-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230/curo-notes-6.26.1230-1-any.pkg.tar.zst"
-   },
-   {
-    "name": "curo-notes_6.26.1230-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230/curo-notes_6.26.1230-1_all.deb"
-   },
-   {
-    "name": "curo-packages.asc",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1230/curo-packages.asc"
-   }
-  ]
- },
- {
-  "tag_name": "android-v4.6.0.0",
-  "name": "4.6.0.0 Delphi",
-  "body": "\nThe phone apps for Curodesk 6.26.1230.1, 30 December 2026. They work with a Curodesk 6.26.1230 server or newer.\n\nEvery app:\n\n- Kept pictures are found from a list kept in memory instead of looking through two folders for every cover, so covers\n  show sooner.\n- With a 6.26.1230.1 server, covers are made ahead in a few shared sizes, so the phone's asks find them ready.\n\n",
-  "html_url": "https://github.com/istorie-petru/curodesk/releases/tag/android-v4.6.0.0",
-  "published_at": "2026-12-30T20:46:43Z",
-  "assets": [
-   {
-    "name": "curo-feeds-4.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v4.6.0.0/curo-feeds-4.6.0.0.apk"
-   },
-   {
-    "name": "curo-finn-4.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v4.6.0.0/curo-finn-4.6.0.0.apk"
-   },
-   {
-    "name": "curo-mini-4.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v4.6.0.0/curo-mini-4.6.0.0.apk"
-   },
-   {
-    "name": "curo-pineart-4.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v4.6.0.0/curo-pineart-4.6.0.0.apk"
-   },
-   {
-    "name": "curo-plack-4.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v4.6.0.0/curo-plack-4.6.0.0.apk"
-   },
-   {
-    "name": "curo-purse-4.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v4.6.0.0/curo-purse-4.6.0.0.apk"
-   },
-   {
-    "name": "curo-sound-4.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v4.6.0.0/curo-sound-4.6.0.0.apk"
-   }
-  ]
- },
- {
-  "tag_name": "android-v3.6.0.0",
-  "name": "3.6.0.0 Callatis",
-  "body": "\nThe phone apps for Curodesk 6.26.1230, 30 December 2026. They need a Curodesk 6.26.1230 server, whose Art sorts keywords\ninto groups and collections. Install and update them from https://istorie-petru.github.io/curodesk/fdroid/repo (fingerprint\nC28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316).\n\nArt:\n\n- Categories are called Groups, as on the web. A group's row shows the collections it belongs to, and its sheet picks them.\n- The graph rules page is gone, with the rules.\n\n",
-  "html_url": "https://github.com/istorie-petru/curodesk/releases/tag/android-v3.6.0.0",
-  "published_at": "2026-12-30T18:16:46Z",
-  "assets": [
-   {
-    "name": "curo-feeds-3.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v3.6.0.0/curo-feeds-3.6.0.0.apk"
-   },
-   {
-    "name": "curo-finn-3.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v3.6.0.0/curo-finn-3.6.0.0.apk"
-   },
-   {
-    "name": "curo-mini-3.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v3.6.0.0/curo-mini-3.6.0.0.apk"
-   },
-   {
-    "name": "curo-pineart-3.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v3.6.0.0/curo-pineart-3.6.0.0.apk"
-   },
-   {
-    "name": "curo-plack-3.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v3.6.0.0/curo-plack-3.6.0.0.apk"
-   },
-   {
-    "name": "curo-purse-3.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v3.6.0.0/curo-purse-3.6.0.0.apk"
-   },
-   {
-    "name": "curo-sound-3.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v3.6.0.0/curo-sound-3.6.0.0.apk"
-   }
-  ]
- },
- {
-  "tag_name": "v6.26.1229",
-  "name": "6.26.1229: Curodesk",
-  "body": "# Curodesk\n\nCuro is called Curodesk now, and every part has one plain name, the same in the browser, on the phone and on the desktop.\nUnder the hood nothing is renamed: `curo-ctl`, `curo-update`, the packages, the app ids and your data stay where they are.\n\n## New names\n\n- Secretary (was Curodav), Notes (Curonotes), Scholar (Curodemic), Documents, Money (Purse), Tracker (Curotrack),\n  Library (Curoread), Movies (Curofinn), Music (Curosound), Feeds (Curocast) and Art (Pineart).\n- The phone apps are Mini, Library, Movies, Music, Feeds, Art and Money. In Romanian the names are translated.\n- The project lives at github.com/istorie-petru/curodesk, and its site, F-Droid repository and package repositories at\n  istorie-petru.github.io/curodesk. Add the new F-Droid address in Droid-ify (same fingerprint) and change `/curo/` to\n  `/curodesk/` in your pacman or apt source line.\n\n## Each plugin keeps its own things\n\n- Every plugin's code, database and files now live in its own folder. Books, music and films move into their players'\n  folders at the first start; `sudo curo-update --dry-run` shows what would move before you update.\n- The Explorer shows only your own files. Pictures, Photos and Maps become ordinary folders in \u03b1.\n- Every note belongs to Notes; entries, the glossary and citations belong to Scholar.\n\n## Better to use\n\n- Adding music and books imports the files first, in the background, with a toast that shows the progress; details are\n  changed afterwards in Library care.\n- Covers and pictures are set from the \u22ef menus. Music shows covers at once instead of one after another.\n- Contacts: an organisation can be part of another, and Enter saves a window's text box.\n- Settings, Connections lists each phone app on one short row, with extra phones under it. Connect all reaches Art and\n  Movies too.\n- Secretary on the desktop can pause, move and stop Music, Books and Films synced by rsync.\n\n## Fixes\n\n- A phone in use is never signed out: its token ends only after 400 days unused.\n- A sign-in at the same moment as a token renewal no longer fails.\n- Behind Cloudflare Access, songs could be uploaded but not added; now they are.\n- Servers update from `main`, the releases; `curo-ctl update --channel=dev` follows the work in progress.\n\nA database older than Curodav 5.9.0 is now refused; update it with Curodav 5.9.0 first.\n",
-  "html_url": "https://github.com/istorie-petru/curodesk/releases/tag/v6.26.1229",
-  "published_at": "2026-12-29T21:27:19Z",
-  "assets": [
-   {
-    "name": "curo-desktop-6.26.1229-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1229/curo-desktop-6.26.1229-1-any.pkg.tar.zst"
-   },
-   {
-    "name": "curo-desktop_6.26.1229-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1229/curo-desktop_6.26.1229-1_all.deb"
-   },
-   {
-    "name": "curo-library-6.26.1229-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1229/curo-library-6.26.1229-1-any.pkg.tar.zst"
-   },
-   {
-    "name": "curo-library_6.26.1229-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1229/curo-library_6.26.1229-1_all.deb"
-   },
-   {
-    "name": "curo-notes-6.26.1229-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1229/curo-notes-6.26.1229-1-any.pkg.tar.zst"
-   },
-   {
-    "name": "curo-notes_6.26.1229-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1229/curo-notes_6.26.1229-1_all.deb"
-   },
-   {
-    "name": "curo-packages.asc",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1229/curo-packages.asc"
-   }
-  ]
- },
- {
-  "tag_name": "android-v2.6.0.0",
-  "name": "2.6.0.0 Bra\u0219ov",
-  "body": "\nThe phone apps for Curodesk 6.26.1229, 29 December 2026. Curo is called Curodesk now, and every app has one plain name,\nthe same on the phone, in the browser and on the desktop. The app ids stay, so they update in place. They need a Curodesk\n6.26.1229 server: Music and Movies name songs and videos the way it does. Install and update them from\nhttps://istorie-petru.github.io/curodesk/fdroid/repo (the repository moved with the project's new name; the fingerprint stays\nC28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316).\n\nEvery app:\n\n- New names: Read is Library, Movie is Movies, Sound is Music and Curocast is Feeds. Mini, Money and Art keep theirs.\n  The year in review follows: Library Marginalia, Music Replay and Art Gallery Night.\n- Curodesk in every visible text: the pairing question, Settings and the header.\n- Connect all reaches Art and Movies too, and the avatar card lists them (Android 11 and later hid them from the other apps).\n- Profile, contacts, notifications, notes and Discover go through the generated client, so a server change shows in the tests.\n\nMusic:\n\n- Covers, streams and lyrics load again: songs are named by their uid, as the server names them since 6.26.1229.\n- Android Auto and the media browser show the library as Curodesk.\n\nMovies:\n\n- Films and episodes play, resume and load their subtitles by their uid. Collections are read through the generated client.\n\n",
-  "html_url": "https://github.com/istorie-petru/curodesk/releases/tag/android-v2.6.0.0",
-  "published_at": "2026-12-29T21:53:03Z",
-  "assets": [
-   {
-    "name": "curo-feeds-2.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v2.6.0.0/curo-feeds-2.6.0.0.apk"
-   },
-   {
-    "name": "curo-finn-2.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v2.6.0.0/curo-finn-2.6.0.0.apk"
-   },
-   {
-    "name": "curo-mini-2.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v2.6.0.0/curo-mini-2.6.0.0.apk"
-   },
-   {
-    "name": "curo-pineart-2.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v2.6.0.0/curo-pineart-2.6.0.0.apk"
-   },
-   {
-    "name": "curo-plack-2.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v2.6.0.0/curo-plack-2.6.0.0.apk"
-   },
-   {
-    "name": "curo-purse-2.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v2.6.0.0/curo-purse-2.6.0.0.apk"
-   },
-   {
-    "name": "curo-sound-2.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v2.6.0.0/curo-sound-2.6.0.0.apk"
-   }
-  ]
- },
- {
   "tag_name": "v6.26.1228.1",
   "name": "Curo 6, Docker image (6.26.1228.1)",
   "body": "\nThe same Curo 6, with the Docker image published. Its arm64 build needed a compiler for one dependency (mojimoji), so the\nimage for 6.26.1228 was never made. Nothing else changed; servers installed with `curo-ctl` gain nothing from updating.\n\n- `docker compose up -d` with deploy/docker/docker-compose.yml now pulls `ghcr.io/istorie-petru/curo:latest`\n  (or `:6.26.1228.1`), for amd64 and arm64.\n",
-  "html_url": "https://github.com/istorie-petru/curodesk/releases/tag/v6.26.1228.1",
+  "html_url": "https://github.com/istorie-petru/curo/releases/tag/v6.26.1228.1",
   "published_at": "2026-12-27T23:03:16Z",
   "assets": []
  },
@@ -241,36 +11,36 @@
   "tag_name": "v6.26.1228",
   "name": "Curo 6 (6.26.1228)",
   "body": "\nThe first release of Curo, the rebuild of Curodav. Curo is a self-hosted secretary for one person: Curo itself is a shell (sign-in,\nspaces and tags, search, notifications, the API and the AI connector, backups), and everything you use in it is a plugin you can\nswitch off in Settings, Plugins. Switching a plugin off hides its pages, sidebar entry and search results; its data stays, and the\nAPI and the AI connector keep answering. Curo counts its versions from 6 because it takes over from Curodav 5.9; releases are named\nby date from now on.\n\nComing from Curodav:\n\n- Curo is installed beside Curodav and never touches it: its own folder (`/srv/curo`), user, port 8300, nginx on 8380, its own\n  sign-in cookie (signing in to Curo never signs you out of Curodav) and its own `curo-ctl`.\n- `sudo curo-ctl import --from /srv/curodav --dry-run` shows what would come over, what stays behind, how big it is and whether it\n  fits; without `--dry-run` it copies. Curodav's database is only read, while it keeps running. The book library is copied (or\n  shared with `--library=share`, or left out with `skip`), and modules Curodav's settings kept on stay on in Curo.\n- `curo-ctl network setup` gives Curo its own address on Curodav's tunnel (for example `curo.` in front of your domain) and adds\n  nothing else; `network remove` takes only that route away. `curo-ctl takeover` hands Curodav's addresses to Curo when you switch (`--check` reads only, `--undo` gives them back).\n- Left behind on purpose: Curodav's backups (Curo makes its own), the Vault, Captures, Curodav's Syncthing identity and phone push\n  subscriptions (both belong to Curodav's address; allow notifications again on Curo's).\n- The step-by-step guide is docs/DEPLOY.md; every change from Curodav, how it was and why it changed, is in docs/decisions.md.\n\nNew installs:\n\n- One line on Debian 13 or Ubuntu 24.04 and newer:\n  `curl -fsSL https://raw.githubusercontent.com/istorie-petru/curo/HEAD/scripts/install.sh | sudo bash`. It asks three questions,\n  makes the sign-in before Curo listens, turns on the system's security updates and prints the address. On Windows, macOS or a NAS:\n  Docker, with deploy/docker/docker-compose.yml. docs/INSTALL.md is written for someone who has never run a server.\n- Calibre and LibreOffice come only with `curo-ctl library install`, so a small machine does not wait for them.\n\nThe plugins:\n\n- Curodav: the secretary. Home, calendar, tasks, time allocations and Explorer; Habits and Contacts can each be off. Spaces are\n  views of Home, chosen from its header.\n- Curonotes: quick notes and the journal.\n- Curodemic: the notebook (lecture notes, articles), sources, citations and highlights, and Academic, one page for the courses you\n  study and the ones you teach. Readers always highlight; the highlights note and citing come with Curodemic.\n- Documents: documents, worksheets and their PDFs.\n- Purse: accounts, transactions and spending limits.\n- Curotrack: the lists of what you read, watch, listen to and play, with its own database and worker. Its players need it, and\n  turning it off takes them along: Curoread (books, comics and manga, with the reader), Curofinn (anime, films and series, with the\n  player) and Curosound (your music, with the player). Games are tracked in Curotrack itself; there is no Curogame (D35).\n- Curocast: feeds, articles, saved links and podcasts. A feed with audio is a podcast, a player at the foot of the page keeps where\n  you stopped, and Curotrack lists the shows you follow.\n- Pineart: pictures you collect and photos you keep, for one person on Curo's sign-in. HEIC and camera RAW are kept as they came,\n  with when, with what camera and where a photo was taken (worked out on the server), near-copies found on upload, and collections.\n\nUnder the hood:\n\n- Each plugin keeps its tables in its own database file (`plugins/<key>/<key>.sqlite`), moved there at the first start with both\n  files copied first and every row checked; backups fold them back into one file.\n- The API contract starts again as Curo 6's, and the API and the AI connector name Curo and its plugins.\n\nApps:\n\n- Android: Mini (the secretary), Read, Movie, Sound, Curocast, Money and Art, with their own app ids (`org.curo.*`) and pairing\n  link (`curo://`), so they install beside Curodav's apps and never replace them. They need a Curo 6 server. They are released\n  as Android 1.6.0.0 Apulum and install from Curo's F-Droid repository, https://istorie-petru.github.io/curo/fdroid/repo\n  (fingerprint `C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316`).\n- GNOME desktop: Secretary, Notes, Library and Music, in three packages (`curo-desktop`, `curo-notes`, `curo-library`) from Curo's\n  signed Arch and Debian repositories on https://istorie-petru.github.io/curo/ (key `96890AF1846DBC4577904A0CD136362C43302596`).\n  They have their own folders, keyring entries and Syncthing, so they run beside Curodav's desktop app. The README shows the\n  commands.\n",
-  "html_url": "https://github.com/istorie-petru/curodesk/releases/tag/v6.26.1228",
+  "html_url": "https://github.com/istorie-petru/curo/releases/tag/v6.26.1228",
   "published_at": "2026-12-27T22:46:00Z",
   "assets": [
    {
     "name": "curo-desktop-6.26.1228-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1228/curo-desktop-6.26.1228-1-any.pkg.tar.zst"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-desktop-6.26.1228-1-any.pkg.tar.zst"
    },
    {
     "name": "curo-desktop_6.26.1228-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1228/curo-desktop_6.26.1228-1_all.deb"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-desktop_6.26.1228-1_all.deb"
    },
    {
     "name": "curo-library-6.26.1228-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1228/curo-library-6.26.1228-1-any.pkg.tar.zst"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-library-6.26.1228-1-any.pkg.tar.zst"
    },
    {
     "name": "curo-library_6.26.1228-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1228/curo-library_6.26.1228-1_all.deb"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-library_6.26.1228-1_all.deb"
    },
    {
     "name": "curo-notes-6.26.1228-1-any.pkg.tar.zst",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1228/curo-notes-6.26.1228-1-any.pkg.tar.zst"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-notes-6.26.1228-1-any.pkg.tar.zst"
    },
    {
     "name": "curo-notes_6.26.1228-1_all.deb",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1228/curo-notes_6.26.1228-1_all.deb"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-notes_6.26.1228-1_all.deb"
    },
    {
     "name": "curo-packages.asc",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/v6.26.1228/curo-packages.asc"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/v6.26.1228/curo-packages.asc"
    }
   ]
  },
@@ -278,36 +48,36 @@
   "tag_name": "android-v1.6.0.0",
   "name": "1.6.0.0 Apulum",
   "body": "\nThe first release of the phone apps for Curo 6, 28 December 2026. They install beside Curodav's apps and need a Curo 6 server:\nMini (the secretary), Read, Movie, Sound, Curocast, Money and Art. Install them from Curo's F-Droid repository,\nhttps://istorie-petru.github.io/curo/fdroid/repo (fingerprint C28B2B16E66533BABC5320FBE7902DCF7A9935174780BCA2B34DF8CC656EF316).\n\nEvery app:\n\n- Pairs with a curo:// code from Curo's Settings, Connections; one code connects every installed Curo app.\n- Hides what Curo's Settings, Plugins hides. The data stays and keeps syncing, and it shows again when the plugin is back on.\n- The calls for Pineart, Captures and Pictures are gone: Curo no longer has them.\n\nCurodav Mini:\n\n- Files opens \u03b1, Curo's place for your own notes and files. Curo has no Home folder. New folders, uploads and shared files go to \u03b1,\n  Templates or a device's volume.\n- Sources made on the phone are saved again (Curo refused their authors).\n- Notes, Habits, Contacts and the Academic card follow Curonotes or Curodemic, Habits, Contacts and Academic.\n\nCuroread:\n\n- Anime, films and series show only while Curofinn is on. Games no longer show: they are only tracked, in Curotrack on the web.\n- The year in review is now Curoread Marginalia. Curosound's is Curosound Replay.\n\n",
-  "html_url": "https://github.com/istorie-petru/curodesk/releases/tag/android-v1.6.0.0",
+  "html_url": "https://github.com/istorie-petru/curo/releases/tag/android-v1.6.0.0",
   "published_at": "2026-12-27T22:46:15Z",
   "assets": [
    {
     "name": "curo-feeds-1.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v1.6.0.0/curo-feeds-1.6.0.0.apk"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-feeds-1.6.0.0.apk"
    },
    {
     "name": "curo-finn-1.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v1.6.0.0/curo-finn-1.6.0.0.apk"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-finn-1.6.0.0.apk"
    },
    {
     "name": "curo-mini-1.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v1.6.0.0/curo-mini-1.6.0.0.apk"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-mini-1.6.0.0.apk"
    },
    {
     "name": "curo-pineart-1.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v1.6.0.0/curo-pineart-1.6.0.0.apk"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-pineart-1.6.0.0.apk"
    },
    {
     "name": "curo-plack-1.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v1.6.0.0/curo-plack-1.6.0.0.apk"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-plack-1.6.0.0.apk"
    },
    {
     "name": "curo-purse-1.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v1.6.0.0/curo-purse-1.6.0.0.apk"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-purse-1.6.0.0.apk"
    },
    {
     "name": "curo-sound-1.6.0.0.apk",
-    "browser_download_url": "https://github.com/istorie-petru/curodesk/releases/download/android-v1.6.0.0/curo-sound-1.6.0.0.apk"
+    "browser_download_url": "https://github.com/istorie-petru/curo/releases/download/android-v1.6.0.0/curo-sound-1.6.0.0.apk"
    }
   ]
  }
