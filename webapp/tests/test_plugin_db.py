@@ -339,6 +339,10 @@ def test_highlights_leave_curotracks_database_for_curodemics(tmp_path):
         assert not plugin_db.holds(_spec("curotrack"), conn, "book_annotations")
 
 
+# Columns a plugin's own later migration gives a table it brought from Curo's database: the plugin owns its file, so Curo's never gets them.
+LATER_COLUMNS = {"feed_sources": {"pinned"}}  # Curocast's migration 5 (pins, 2026-12-31)
+
+
 def test_each_plugins_first_migration_makes_what_curos_migrations_make(tmp_path, monkeypatch):
     """A plugin's migration 1 is its tables as they leave Curo's database: the same columns, indexes and triggers. A Curo migration
     that reshapes a plugin's table before it moves (195 gave Curocast's podcasts their columns) must be followed here too."""
@@ -359,7 +363,8 @@ def test_each_plugins_first_migration_makes_what_curos_migrations_make(tmp_path,
                 continue
             if table == "note_template_files":  # Curo made it when first needed, never in a migration
                 continue
-            cols = [sorted((r[1], r[2].upper(), r[3], r[4], r[5]) for r in c.execute(f"PRAGMA table_info({table})")) for c in (main, own)]
+            later = LATER_COLUMNS.get(table, set())  # added by the plugin's own later migrations, after the move
+            cols = [sorted((r[1], r[2].upper(), r[3], r[4], r[5]) for r in c.execute(f"PRAGMA table_info({table})") if r[1] not in later) for c in (main, own)]
             idx = [sorted(r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type IN ('index', 'trigger') AND tbl_name = ? "
                                                     "AND name NOT LIKE 'sqlite_%'", (table,))) for c in (main, own)]
             if cols[0] != cols[1] or idx[0] != idx[1]:

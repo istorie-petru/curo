@@ -121,6 +121,6 @@ DB = plugin_db.register(plugin_db.PluginDB("curocast", "Feeds", TABLES, (
     (2, "Feeds and episodes gain the podcast columns where migration 1 left them out", _podcasts),
     (3, "An article or episode opened is seen: quiet, yet not read", _podcasts),
     (4, "Collections: one stream from several sources; each keyword in use becomes one", _collections),
-    (5, "A collection has an icon of its own and keywords that bring their feeds and podcasts by themselves", _collection_looks),
+    (5, "A collection has an icon of its own and keywords that bring their feeds and podcasts by themselves; a source can be pinned", _collection_looks),
     (6, "An article keeps its pictures, and a feed listed in Tracker counts each episode read once", _podcasts),
 )))

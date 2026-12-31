@@ -37,7 +37,8 @@ def db():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     from src.plugins.curocast import db as curocast_db
-    curocast_db._tables(conn)
+    for _number, _what, run in curocast_db.DB.migrations:
+        run(conn)
     return conn
 
 

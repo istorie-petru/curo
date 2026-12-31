@@ -107,11 +107,12 @@ def _source(row: sqlite3.Row, unread: int = 0, pictured: tuple[int, int] = (0, 0
     # `pictures`: most of what it keeps carries pictures (a webcomic, an art feed), so its page shows cards (István 2026-12-31).
     return {"pictures": bool(pictured[1]) and pictured[1] * 2 >= pictured[0], "uid": row["uid"], "url": row["url"], "site_url": row["site_url"], "title": row["title"], "keyword": row["keyword"], "importance": row["importance"],
             "keep_limit": row["keep_limit"], "last_fetch": row["last_fetch"], "failures": row["failures"], "last_error": row["last_error"], "unread": unread,
-            "kind": row["kind"], "author": row["author"], "about": row["about"], "track_uid": row["track_uid"], "has_image": bool(row["image_url"])}
+            "kind": row["kind"], "author": row["author"], "about": row["about"], "track_uid": row["track_uid"], "has_image": bool(row["image_url"]),
+            "pinned": bool(row["pinned"])}
 
 
 # What a source tells beyond /api/v1's FeedSource (the phones' typed model): left out there until the phone apps play podcasts.
-PODCAST_KEYS = ("kind", "author", "about", "track_uid", "has_image", "pictures")
+PODCAST_KEYS = ("kind", "author", "about", "track_uid", "has_image", "pinned", "pictures")
 
 
 def for_api(source: dict[str, Any]) -> dict[str, Any]:
@@ -148,6 +149,10 @@ def _options(fields: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
         if fields["importance"] not in IMPORTANCE:
             raise FeedsError("invalid", "importance is high, medium or low")
         out["importance"] = fields["importance"]
+    if "pinned" in fields:
+        if not isinstance(fields["pinned"], bool):
+            raise FeedsError("invalid", "pinned is true or false")
+        out["pinned"] = fields["pinned"]
     if "keep_limit" in fields:
         limit = fields["keep_limit"]
         if not isinstance(limit, int) or isinstance(limit, bool) or not 10 <= limit <= 5000:
@@ -204,8 +209,8 @@ def add_source(conn: sqlite3.Connection, url: str, fields: dict[str, Any], get: 
 def change_source(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
     current = get_source(conn, uid)
     new = _options(fields, current)
-    conn.execute("UPDATE feed_sources SET title = ?, keyword = ?, importance = ?, keep_limit = ? WHERE uid = ?",
-                 (new["title"], new["keyword"], new["importance"], new["keep_limit"], uid))
+    conn.execute("UPDATE feed_sources SET title = ?, keyword = ?, importance = ?, keep_limit = ?, pinned = ? WHERE uid = ?",
+                 (new["title"], new["keyword"], new["importance"], new["keep_limit"], int(new["pinned"]), uid))
     conn.commit()
     _trim(conn, uid)
     return get_source(conn, uid)
@@ -362,6 +367,24 @@ def counts(conn: sqlite3.Connection) -> dict[str, int]:
         "SELECT COALESCE(SUM(i.is_read = 0 AND i.seen = 0 AND s.kind = 'articles'), 0), COALESCE(SUM(i.starred = 1 AND s.kind = 'articles'), 0), "
         "COALESCE(SUM(i.is_read = 0 AND i.seen = 0 AND s.kind = 'podcast'), 0) FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE s.deleted_at = ''").fetchone()
     return {"unread": unread, "saved": saved, "podcasts": episodes, "links": len(list_links(conn, sensitive=False))}
+
+
+def home_stats(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, Any]:
+    """The figures on Curocast's Home (István 2026-12-31, "rather add some statistics"): articles that came in each of the last seven
+    days, the listening still waiting and done this week, and the feed that wrote most this week. `now` is given by tests."""
+    now = now or _now()
+    today = now.replace(hour=0, minute=0, second=0)
+    days = [today - timedelta(days=n) for n in range(6, -1, -1)]
+    week_ago = _stamp(days[0])
+    live = "FROM feed_items i JOIN feed_sources s ON s.uid = i.source_uid WHERE s.deleted_at = ''"
+    came = dict(conn.execute(f"SELECT substr(i.fetched_at, 1, 10), COUNT(*) {live} AND s.kind = 'articles' AND i.fetched_at >= ? GROUP BY 1", (week_ago,)).fetchall())  # noqa: S608
+    waiting, left = conn.execute(f"SELECT COUNT(*), COALESCE(SUM(MAX(i.duration - i.position, 0)), 0) {live} AND s.kind = 'podcast' AND i.played = 0 AND i.is_read = 0 AND i.audio_url != ''").fetchone()  # noqa: S608
+    heard = conn.execute(f"SELECT COALESCE(SUM(CASE WHEN i.played = 1 THEN i.duration ELSE i.position END), 0) {live} AND s.kind = 'podcast' AND i.heard_at >= ?", (week_ago,)).fetchone()[0]  # noqa: S608
+    busiest = conn.execute(f"SELECT s.uid, s.title, s.url, COUNT(*) AS n {live} AND s.kind = 'articles' AND i.fetched_at >= ? GROUP BY s.uid ORDER BY n DESC, s.title LIMIT 1", (week_ago,)).fetchone()  # noqa: S608
+    return {"days": [{"day": d.strftime("%Y-%m-%d"), "articles": came.get(d.strftime("%Y-%m-%d"), 0)} for d in days],
+            "today": came.get(today.strftime("%Y-%m-%d"), 0), "week": sum(came.values()),
+            "episodes_waiting": waiting, "seconds_left": left, "seconds_heard_week": heard,
+            "busiest": {"uid": busiest["uid"], "title": busiest["title"] or busiest["url"], "articles": busiest["n"]} if busiest else None}
 
 
 def mark_item(conn: sqlite3.Connection, uid: str, fields: dict[str, Any]) -> dict[str, Any]:
