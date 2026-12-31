@@ -101,6 +101,19 @@ class MediaSeasonNow(Model):
     episodes: int
 
 
+class MediaSeasonBrief(Model):
+    """One season or film of a show as Home counts it; `score` is 0 to 100."""
+
+    kind: str
+    label: str
+    status: str
+    progress: int
+    episodes: int
+    score: Number | None
+    started_on: str
+    finished_on: str
+
+
 class MediaLibraryEntry(Model):
     """`score` is 0 to 100 whatever the scale. `screen` is null without videos on the server. `read_fraction` is 0 to 1."""
 
@@ -131,6 +144,7 @@ class MediaLibraryEntry(Model):
     progress: int = 0  # pages, chapters or episodes done as counted by hand or brought by an import (audit 2026-12-31)
     progress_total: int = 0
     season_now: MediaSeasonNow | None = None
+    seasons: list[MediaSeasonBrief] = []  # a show's seasons then films, each counted as one on Home (audit 2026-12-31)
 
 
 class MediaWords(Model):

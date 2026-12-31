@@ -11491,6 +11491,14 @@
        }
       ]
      },
+     "seasons": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/MediaSeasonBrief"
+      },
+      "title": "Seasons",
+      "type": "array"
+     },
      "series": {
       "title": "Series",
       "type": "string"
@@ -12991,6 +12999,70 @@
      }
     },
     "title": "MediaSeasonBody",
+    "type": "object"
+   },
+   "MediaSeasonBrief": {
+    "description": "One season or film of a show as Home counts it; `score` is 0 to 100.",
+    "properties": {
+     "episodes": {
+      "title": "Episodes",
+      "type": "integer"
+     },
+     "finished_on": {
+      "title": "Finished On",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "progress": {
+      "title": "Progress",
+      "type": "integer"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "description": "a number, whole or not"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "started_on": {
+      "title": "Started On",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "label",
+     "status",
+     "progress",
+     "episodes",
+     "score",
+     "started_on",
+     "finished_on"
+    ],
+    "title": "MediaSeasonBrief",
     "type": "object"
    },
    "MediaSeasonEntry": {

@@ -357,7 +357,6 @@
   const done = (i) => (i.readable && i.read_fraction >= 0.995) || (i.status === "finished" && !(i.readable && i.read_fraction > 0 && i.read_fraction < 0.995));
   // Curotrack's Home (István 2026-12-26, "take some notes from AniList"): each block once, hidden without data. Figures, what is
   // in progress, the genres, what happened lately, the favourites. Only what the server holds: no made-up counts.
-  const MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
   const TONES = ["blue", "green", "orange", "purple", "red", "teal"];
   const STARTED = { read: "Started reading %(t)s", watch: "Started watching %(t)s", play: "Started playing %(t)s", listen: "Started listening to %(t)s" };
   const FINISHED = { read: "Finished reading %(t)s", watch: "Finished watching %(t)s", play: "Finished playing %(t)s", listen: "Finished listening to %(t)s" };
@@ -374,22 +373,31 @@
   const styled = (el, css) => { Object.assign(el.style, css); return el; };
   function trackHome(items) {
     const parts = [];
-    // 1. A card per kind: how many, how many finished, the mean score; time read for books and episodes watched where the
-    //    server knows them; a thin bar to the next round number.
+    // 1. A card per kind: how many, how many finished, the mean score; time read for books and episodes watched or chapters read
+    //    by hand. A show tracked by season counts each season and film as one, as before they were joined, so a join changes
+    //    no figure (audit 2026-12-31). The bar under them is what is finished and in progress of all, never a goal.
     const kinds = shownLists().filter((k) => kindCount(k));
     if (kinds.length) {
       const band = h("section", { class: "plk-stats", "aria-label": t("Figures") }, kinds.map((k) => {
-        const mine = items.filter((i) => typeOf(i.type) === k), rated = mine.filter((i) => i.score != null);
-        const mean = rated.length ? rated.reduce((n, i) => n + (i.score * lib.scale.top) / 100, 0) / rated.length : null;
-        const next = MILESTONES.find((m) => m > mine.length) || mine.length;
-        const figs = [[String(mine.length), t("Total")], [String(mine.filter((i) => i.status === "finished").length), t("Finished")]];
+        const mine = items.filter((i) => typeOf(i.type) === k);
+        const units = mine.flatMap((i) => (i.seasons && i.seasons.length ? i.seasons : [i]));
+        const rated = units.filter((u) => u.score != null);
+        const mean = rated.length ? rated.reduce((n, u) => n + (u.score * lib.scale.top) / 100, 0) / rated.length : null;
+        const finished = units.filter((u) => u.status === "finished").length, going = units.filter((u) => u.status === "current").length;
+        const figs = [[String(units.length), t("Total")], [String(finished), t("Finished")]];
         if (mean != null) figs.push([number(mean), t("Mean score")]);
-        const eps = mine.reduce((n, i) => n + ((i.screen && i.screen.watched) || 0), 0);
-        if (SCREEN.has(k) && eps) figs.push([String(eps), t("Episodes watched")]);
+        const counted = mine.reduce((n, i) => n + Math.max((i.screen && i.screen.watched) || 0, i.progress || 0), 0);
+        const unit = (mine.find((i) => i.unit && i.unit !== "none") || {}).unit;
+        const COUNTED = { episodes: t("Episodes watched"), chapters: t("Chapters read"), volumes: t("Volumes read"), hours: t("Hours played") };
+        if (counted && COUNTED[unit]) figs.push([String(counted), COUNTED[unit]]);
+        const share = (n) => (units.length ? (n / units.length) * 100 : 0) + "%";
+        const bar = h("span", { class: "plk-stat-bar", role: "img", "aria-label": t("%(a)s finished, %(b)s in progress, of %(n)s", { a: finished, b: going, n: units.length }),
+          title: t("%(a)s finished, %(b)s in progress, of %(n)s", { a: finished, b: going, n: units.length }) },
+          styled(h("span", { class: "is-done" }), { width: share(finished) }), styled(h("span", { class: "is-going" }), { width: share(going) }));
         const card = h("a", { class: "plk-stat", href: "#/list/" + k },
           h("span", { class: "plk-stat-head" }, icon(LIST_ICON[k]), h("span", {}, kindName(k))),
           h("span", { class: "plk-stat-figs" }, figs.map(([v, l]) => h("span", { class: "plk-stat-fig" }, h("strong", {}, v), h("small", {}, l)))),
-          h("span", { class: "plk-stat-bar", title: t("%(n)s of %(m)s", { n: mine.length, m: next }) }, styled(h("span"), { width: Math.round((mine.length / next) * 100) + "%" })));
+          bar);
         if (k === "book") call("mediaStats", { range: "all" }).then((st) => {
           if (st.seconds >= 3600) card.querySelector(".plk-stat-figs").append(h("span", { class: "plk-stat-fig" }, h("strong", {}, String(Math.round(st.seconds / 3600))), h("small", {}, t("Hours read"))));
         }).catch(() => {});
@@ -422,8 +430,12 @@
     const events = [];
     items.forEach((i) => {
       if (i.added_at) events.push([i.added_at, i, t("Added %(t)s", { t: i.title })]);
-      if (i.started_on) events.push([i.started_on, i, t(STARTED[i.verb] || STARTED.read, { t: i.title })]);
-      if (i.finished_on) events.push([i.finished_on, i, t(FINISHED[i.verb] || FINISHED.read, { t: i.title })]);
+      // A show tracked by season: each season's and film's own start and finish (audit 2026-12-31), not the show's span.
+      const dated = i.seasons && i.seasons.length ? i.seasons.map((x) => ({ ...x, name: i.title + " · " + x.label })) : [{ ...i, name: i.title }];
+      dated.forEach((x) => {
+        if (x.started_on) events.push([x.started_on, i, t(STARTED[i.verb] || STARTED.read, { t: x.name })]);
+        if (x.finished_on) events.push([x.finished_on, i, t(FINISHED[i.verb] || FINISHED.read, { t: x.name })]);
+      });
     });
     events.sort((x, y) => String(y[0]).localeCompare(String(x[0])));
     if (events.length) {

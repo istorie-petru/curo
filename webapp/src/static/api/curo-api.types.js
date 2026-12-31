@@ -2009,6 +2009,7 @@
  * @property {number} [progress]
  * @property {number} [progress_total]
  * @property {(MediaSeasonNow|null)} [season_now]
+ * @property {Array<MediaSeasonBrief>} [seasons]
  */
 /** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view.
  * @typedef {object} MediaListPrefs
@@ -2202,6 +2203,17 @@
  * @property {(string|null)} [started_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
  * @property {(string|null)} [finished_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
  * @property {((string|number)|null)} [year]
+ */
+/** One season or film of a show as Home counts it; `score` is 0 to 100.
+ * @typedef {object} MediaSeasonBrief
+ * @property {string} kind
+ * @property {string} label
+ * @property {string} status
+ * @property {number} progress
+ * @property {number} episodes
+ * @property {((number)|null)} score
+ * @property {string} started_on
+ * @property {string} finished_on
  */
 /** `kind` film: joined, it becomes one of the show's films.
  * @typedef {object} MediaSeasonEntry

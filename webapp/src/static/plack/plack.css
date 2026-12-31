@@ -467,8 +467,9 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-stat-fig{display:flex; flex-direction:column;}
 .plk-stat-fig strong{font-size:var(--text-xl, 1.5rem); font-weight:var(--font-weight-regular); color:var(--fg-primary); line-height:1.1;}
 .plk-stat-fig small{color:var(--fg-tertiary); font-size:var(--text-xs);}
-.plk-stat-bar{height:4px; border-radius:2px; background:var(--separator); overflow:hidden;}
-.plk-stat-bar > span{display:block; height:100%; background:var(--accent); border-radius:2px;}
+.plk-stat-bar{display:flex; height:4px; border-radius:2px; background:var(--separator); overflow:hidden;}
+.plk-stat-bar > span{display:block; height:100%; background:var(--accent);}
+.plk-stat-bar > span.is-going{background:color-mix(in srgb, var(--accent) 40%, transparent);}
 .plk-genre-pills{display:flex; flex-wrap:wrap; gap:var(--space-4); margin:0 0 var(--space-3);}
 .plk-genre-pill{display:flex; flex-direction:column; align-items:center; gap:4px;}
 .plk-genre-pill small{color:var(--fg-tertiary); font-size:var(--text-xs);}

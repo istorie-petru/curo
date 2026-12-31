@@ -39,12 +39,14 @@ def library(conn: sqlite3.Connection) -> dict[str, Any]:
     readable = set(book_reader.PAGED_FORMATS) | (set(book_convert.CONVERTIBLE) if book_convert.tools_available() else set())
     by_entry: dict[str, list[dict[str, Any]]] = {}
     season_now = seasons.now_all(conn)
+    season_list = seasons.brief_all(conn)
     for v in _videos(conn):
         if v["entry"]:
             by_entry.setdefault(v["entry"], []).append(v)
     for item in items:
         item["readable"] = any(f["format"].lower() in readable for f in item["files"])
         item["season_now"] = season_now.get(item["uid"])
+        item["seasons"] = season_list.get(item["uid"], [])
         found = by_entry.get(item["uid"], [])
         if found:
             nxt = next((v for v in found if not v["watched"]), None)

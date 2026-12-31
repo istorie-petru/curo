@@ -2282,6 +2282,7 @@ data class MediaLibraryEntry(
     val progress: Long = 0,
     val progress_total: Long = 0,
     val season_now: MediaSeasonNow? = null,
+    val seasons: List<MediaSeasonBrief> = emptyList(),
 )
 
 /** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view. */
@@ -2509,6 +2510,19 @@ data class MediaSeasonBody(
     val started_on: String? = null,
     val finished_on: String? = null,
     val year: Long? = null,
+)
+
+/** One season or film of a show as Home counts it; `score` is 0 to 100. */
+@Serializable
+data class MediaSeasonBrief(
+    val kind: String = "",
+    val label: String = "",
+    val status: String = "",
+    val progress: Long = 0,
+    val episodes: Long = 0,
+    val score: Double? = null,
+    val started_on: String = "",
+    val finished_on: String = "",
 )
 
 /** `kind` film: joined, it becomes one of the show's films. */

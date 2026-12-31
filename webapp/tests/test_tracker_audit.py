@@ -188,3 +188,19 @@ def test_a_season_counted_by_hand_moves_its_status(app_client):
         s2 = seasons.save(conn, show, {"episodes": 12, "status": "planned"})["uid"]
         row = next(x for x in seasons.save(conn, show, {"progress": 3, "status": "planned"}, s2)["seasons"] if x["uid"] == s2)
         assert row["status"] == "planned"
+
+
+def test_the_library_lists_a_shows_seasons_for_home(app_client):
+    """Gap 6: Home counts each season and film as one and lists their own dates in the Activity."""
+    from src.plugins.curotrack import plack_web
+    with _conn(app_client) as conn:
+        show = _add(conn, type="anime", title="Haikyu!!")
+        seasons.save(conn, show, {"episodes": 25, "status": "finished", "finished_on": "2024-05-01", "rating": 4})
+        seasons.save(conn, show, {"kind": "film", "status": "planned", "name": "The Dumpster Battle"})
+        seasons.save(conn, show, {"episodes": 25, "progress": 3, "status": "current"})
+        item = next(x for x in plack_web.library(conn)["items"] if x["uid"] == show)
+        assert [(s["kind"], s["label"], s["status"]) for s in item["seasons"]] == [
+            ("season", "Season 1", "finished"), ("season", "Season 2", "current"), ("film", "The Dumpster Battle", "planned")]
+        assert item["seasons"][0]["finished_on"] == "2024-05-01" and item["seasons"][0]["score"] == 80
+        alone = _add(conn, type="anime", title="Mushishi")
+        assert next(x for x in plack_web.library(conn)["items"] if x["uid"] == alone)["seasons"] == []

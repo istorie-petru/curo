@@ -84,6 +84,18 @@ def now_all(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     return out
 
 
+def brief_all(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
+    """For the library: per show, its seasons then its films, with what Home counts and lists (each season and film counts as one
+    on the Home cards, as it did before a join; their dates make the Activity; audit 2026-12-31)."""
+    out: dict[str, list[dict[str, Any]]] = {}
+    for r in conn.execute("SELECT * FROM track_seasons ORDER BY citation_uid, kind = 'film', number, year, created_at"):
+        s = dict(r)
+        out.setdefault(s["citation_uid"], []).append({"kind": s.get("kind") or "season", "label": label(s), "status": s["status"] or "",
+                                                       "progress": s["progress"], "episodes": s["episodes"], "score": s["score"],
+                                                       "started_on": s["started_on"] or "", "finished_on": s["finished_on"] or ""})
+    return out
+
+
 def by_hand(conn: sqlite3.Connection, uid: str) -> bool:
     row = conn.execute("SELECT score_by_hand FROM track_shows WHERE citation_uid = ?", (uid,)).fetchone()
     return bool(row and row[0])
