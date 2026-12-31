@@ -152,12 +152,14 @@ def test_the_reader_keeps_its_place_and_reads_with_the_library_readers_settings(
     feed = _follow(web)
     two = web.get(f"/curocast/data/items?state=all&source={feed['uid']}").json()["items"][0]
     first = web.get(f"/curocast/data/items/{two['uid']}/episode").json()
-    assert first["place"] == 0 and first["reader"]["values"] == {"theme": "app", "brightness": "100", "margin": "6"}
+    assert first["place"] == 0 and first["reader"]["values"] == {"theme": "app", "brightness": "100", "margin": "6", "zoom": "100"}
     assert ["sepia", "Sepia"] in first["reader"]["choices"]["theme"]
     assert web.post(f"/curocast/data/items/{two['uid']}/place", json={"fraction": 0.4567}, headers=ORIGIN).json() == {"place": 0.4567}
     for bad in ({"fraction": 2}, {"fraction": "x"}, {"fraction": True}, {}):
         assert web.post(f"/curocast/data/items/{two['uid']}/place", json=bad, headers=ORIGIN).status_code == 400
-    saved = web.post("/curocast/data/reader", json={"theme": "sepia", "margin": "10", "font": "mono", "brightness": "7"}, headers=ORIGIN).json()
-    assert saved["values"] == {"theme": "sepia", "brightness": "100", "margin": "10"}, "only its three, and only allowed values"
+    saved = web.post("/curocast/data/reader", json={"theme": "sepia", "margin": "10", "font": "mono", "brightness": "7", "zoom": "150"}, headers=ORIGIN).json()
+    assert saved["values"] == {"theme": "sepia", "brightness": "100", "margin": "10", "zoom": "150"}, "only its four, and only allowed values"
+    assert web.post("/curocast/data/reader", json={"zoom": "999"}, headers=ORIGIN).json()["values"]["zoom"] == "150"
+    assert ["300", "300%"] in saved["choices"]["zoom"]
     again = web.get(f"/curocast/data/items/{two['uid']}/episode").json()
     assert (again["place"], again["reader"]["values"]["theme"]) == (0.4567, "sepia")

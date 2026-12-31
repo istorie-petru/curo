@@ -227,7 +227,8 @@ body.cst.modal-open .cst-player{z-index:1;}
 .cst-comic-names{flex:1; display:flex; flex-direction:column; min-width:0;}
 .cst-comic-names .cst-comic-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:inherit;}
 .cst-comic-names span + span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--text-xs); color:var(--fg-tertiary);}
-.cst-comic-pages{display:flex; flex-direction:column; width:100%; max-width:var(--cst-comic-width, 800px); line-height:0; filter:var(--cst-comic-bright, none); cursor:pointer;}
+.cst-comic-scroll{display:flex; justify-content:safe center; width:100%; overflow-x:auto; overflow-y:hidden;}  /* zoomed past the screen, the pages scroll sideways here; the bar stays put */
+.cst-comic-pages{display:flex; flex-direction:column; flex-shrink:0; width:calc(100% * var(--cst-comic-zoom, 1)); max-width:calc(var(--cst-comic-width, 800px) * var(--cst-comic-zoom, 1)); line-height:0; filter:var(--cst-comic-bright, none); cursor:pointer;}
 .cst-comic-pages img{display:block; width:100%; height:auto;}
 .cst-comic-pages img.is-waiting{min-height:480px; background:var(--bg-sunken, var(--separator));}  /* a page not come yet holds room, so the lazy ones below wait their turn */
 .cst-comic-missing{display:flex; align-items:center; justify-content:center; gap:8px; height:160px; line-height:normal; font-size:var(--text-sm); color:var(--fg-tertiary); background:var(--bg-sunken, var(--separator));}

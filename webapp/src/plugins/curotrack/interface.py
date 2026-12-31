@@ -67,7 +67,7 @@ def old_handles(conn: sqlite3.Connection) -> list[tuple[str, str, str]]:
 
 # The reader's own settings (Library > Reader: theme, brightness, margins...), so that a reader elsewhere (Feeds' webcomic
 # episodes, István 2026-12-31) reads with the same ones, and a change made there is the Library's too.
-READER_KEYS = ("theme", "brightness", "margin")
+READER_KEYS = ("theme", "brightness", "margin", "zoom")
 
 
 def reader_settings(conn: sqlite3.Connection) -> dict[str, Any]:

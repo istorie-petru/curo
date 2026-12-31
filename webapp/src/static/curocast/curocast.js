@@ -306,12 +306,13 @@
     box.style.setProperty("--cst-comic-fg", theme ? theme[0] : "var(--fg-primary)");
     box.style.setProperty("--cst-comic-bg", theme ? theme[1] : "var(--bg-elevated)");
     box.style.setProperty("--cst-comic-width", WIDTHS[values.margin] || WIDTHS[6]);
+    box.style.setProperty("--cst-comic-zoom", String(Number(values.zoom || 100) / 100));  // Zoom, times the width; past the screen it scrolls sideways
     box.style.setProperty("--cst-comic-bright", values.brightness && values.brightness !== "100" ? `brightness(${Number(values.brightness) / 100})` : "none");
   }
   function readerSettings(e, box) {
     const r = e.reader, rows = [];
-    const label = { theme: t("Theme"), brightness: t("Brightness"), margin: t("Margins") };
-    const glyph = { theme: "palette", brightness: "sun", margin: "move-horizontal" };
+    const label = { theme: t("Theme"), brightness: t("Brightness"), margin: t("Margins"), zoom: t("Zoom") };
+    const glyph = { theme: "palette", brightness: "sun", margin: "move-horizontal", zoom: "zoom-in" };
     Object.keys(label).forEach((key) => {
       const names = Object.fromEntries((r.choices[key] || []).map(([v, n]) => [v, t(n)]));
       const b = pick(label[key], (r.choices[key] || []).map((c) => c[0]), r.values[key], (v) => names[v] || v);
@@ -323,6 +324,16 @@
       rows.push(cd.openRow(glyph[key], label[key], b));
     });
     cd.window({ title: t("Reading"), kind: "view", done: t("Done"), body: [cd.rows(null, ...rows), h("p", { class: "cst-window-note" }, t("The Library's reader reads with these too."))] });
+  }
+  // Zoom: + and - step through the Zoom choices, 0 goes back to 100% (Ctrl with them stays the browser's own); kept as the Library's.
+  function stepZoom(dir) {
+    const r = reading.reader, opts = (r.choices.zoom || []).map((c) => c[0]);
+    if (!opts.length) return;
+    const at = opts.indexOf(r.values.zoom || "100");
+    r.values.zoom = dir === 0 ? "100" : opts[Math.max(0, Math.min(opts.length - 1, (at < 0 ? opts.indexOf("100") : at) + dir))];
+    const box = view.querySelector(".cst-comic");
+    if (box) readerLook(box, r.values);
+    call("POST", "/curocast/data/reader", { zoom: r.values.zoom }).catch(fail);
   }
   // Full screen and quiet bars, as the Library reader: the bars leave while you read down, and come back on a tap or a step up.
   function setFullscreen(on) {
@@ -358,6 +369,7 @@
     const go = (to) => { if (to) { ev.preventDefault(); sendPlace(false); location.hash = "#/read/" + encodeURIComponent(to); } };
     if (ev.key === "ArrowRight" || ev.key === "n") go(reading.next);
     else if (ev.key === "ArrowLeft" || ev.key === "p") go(reading.previous);
+    else if (["+", "=", "-", "0"].includes(ev.key) && reading.reader) { ev.preventDefault(); stepZoom(ev.key === "0" ? 0 : ev.key === "-" ? -1 : 1); }
     else if (ev.key === "f") { ev.preventDefault(); setFullscreen(!document.documentElement.hasAttribute("data-cst-fullscreen")); }
     else if (ev.key === "Escape" && document.documentElement.hasAttribute("data-cst-fullscreen") && !document.fullscreenElement) setFullscreen(false);
   });
@@ -401,7 +413,7 @@
       e.next ? h("button", { type: "button", class: "btn primary", onclick: () => go(e.next) }, t("Next episode"), " ", icon("chevron-right"))
         : h("p", { class: "cst-line-sub" }, t("That is the newest episode.")),
       link && !e.pictures ? h("a", { class: "btn", href: link, target: "_blank", rel: "noopener noreferrer" }, icon("external-link"), " ", t("Read on the site")) : null);
-    box.append(bar, e.pictures ? pages : emptyPane("image-off", t("This episode came without pages. Read it on the site.")), end);
+    box.append(bar, e.pictures ? h("div", { class: "cst-comic-scroll" }, pages) : emptyPane("image-off", t("This episode came without pages. Read it on the site.")), end);
     readerLook(box, e.reader.values);
     view.replaceChildren(box);
     window.scrollTo(0, 0); lastY = 0;

@@ -83,6 +83,7 @@ if (root) {
     root.querySelector(".reader-stage").style.filter = settings.brightness && settings.brightness !== "100" ? `brightness(${Number(settings.brightness) / 100})` : "";
     if (isFixed) {
       r.setAttribute("zoom", settings.pdf_zoom || "fit-page");
+      r.setAttribute("scale", String(Number(settings.zoom || 100) / 100)); // Zoom, times the fit; past the screen it scrolls both ways
       root.querySelector(".reader-stage").style.background = "var(--bg-secondary)";
       return;
     }
@@ -724,8 +725,22 @@ if (root) {
   }
 
   // ---- Turning pages: keys, buttons, touch ----
+  // Zoom for comics and PDFs: + and - step through the Zoom choices, 0 goes back to 100%; Ctrl with them stays the browser's own.
+  const zoomed = () => isFixed && Number(settings.zoom || 100) > 100;
+  function stepZoom(dir) {
+    const opts = (choices.zoom || []).map((c) => c[0]);
+    const at = opts.indexOf(settings.zoom || "100");
+    settings.zoom = dir === 0 ? "100" : opts[Math.max(0, Math.min(opts.length - 1, (at < 0 ? opts.indexOf("100") : at) + dir))];
+    applySettings();
+    persist();
+  }
   function navigate(ev) {
     if (ev.target.closest && ev.target.closest("input, textarea, select")) return;
+    if (isFixed && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ["+", "=", "-", "0"].includes(ev.key)) {
+      stepZoom(ev.key === "0" ? 0 : ev.key === "-" ? -1 : 1);
+      ev.preventDefault();
+      return;
+    }
     if (ev.key === "ArrowRight" || ev.key === "PageDown") { view.next(); ev.preventDefault(); }
     else if (ev.key === "ArrowLeft" || ev.key === "PageUp") { view.prev(); ev.preventDefault(); }
     else if (ev.key === "Escape" && root.classList.contains("is-fullscreen") && !document.fullscreenElement) setFullscreen(false);
@@ -737,7 +752,7 @@ if (root) {
       start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
     }, { passive: true });
     doc.addEventListener("touchend", (e) => {
-      if (!start || settings.layout === "scrolled") return;
+      if (!start || settings.layout === "scrolled" || zoomed()) return; // zoomed in, a swipe moves round the page
       const t = e.changedTouches[0];
       const dx = t.clientX - start.x;
       const dy = t.clientY - start.y;
