@@ -46,7 +46,7 @@ when you want it back.
 | | |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-dark.webp"><img src="docs/images/calendar.webp" alt="The week view of the calendar with classes, meetings and plans"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tasks-dark.webp"><img src="docs/images/tasks.webp" alt="Tasks grouped by when they are due"></picture> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/academic-dark.webp"><img src="docs/images/academic.webp" alt="Academic: the week's classes, with the courses you study and the classes you teach"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/curotrack-dark.webp"><img src="docs/images/curotrack.webp" alt="Tracker's Home with books and series in progress"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/academic-dark.webp"><img src="docs/images/academic.webp" alt="Academic: the week's classes, with the courses you study and the classes you teach"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tracker-dark.webp"><img src="docs/images/tracker.webp" alt="Tracker's Home with books and series in progress"></picture> |
 
 **The secretary**
 

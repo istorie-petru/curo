@@ -130,24 +130,28 @@ def head(title, lead, crumb=""):
     return f'<div class="wrap page-head">{crumb}<h1>{title}</h1><p>{lead}</p></div>'
 
 BY_KEY = {p[0]: p for p in PLUGINS}
+# Each plugin page is named by the part's name (tracker.html); the plugin key's old address (curotrack.html) stays as a
+# small page that points to it, so links made before Curo 7 keep working.
+PAGE = {p[0]: p[1].lower() + ".html" for p in PLUGINS}
+OLD_NAMES = re.compile(r"\b(Curonotes|Curodemic|Purse|Curotrack|Curoread|Curofinn|Curosound|Curocast)\b")
 
 
 # ------------------------------------------------------------------ pages
 def home():
     note = f"Curodesk {E(ver(WEB[0]))} is out" if WEB else "Curo 6 is on its way"
-    cards = "".join(f'<a class="card" href="{k}.html"><span class="ic">{icon(k)}</span><h3>{E(BY_KEY[k][1])}</h3><p>{E(BY_KEY[k][2])}</p></a>'
+    cards = "".join(f'<a class="card" href="{PAGE[k]}"><span class="ic">{icon(k)}</span><h3>{E(BY_KEY[k][1])}</h3><p>{E(BY_KEY[k][2])}</p></a>'
                     for k in ("curonotes", "curodemic", "documents", "purse", "curotrack", "curoread", "curosound", "curocast"))
     body = f'''
 <div class="wrap hero"><p class="note">{note}</p><h1>A secretary on a server you run</h1>
 <p class="lead">Tasks, calendar and habits first. Then notes, study, money and what you read, watch and hear, each a plugin you switch on when you need it.</p>
-<div class="btns"><a class="btn p" href="install.html">Get Curodesk</a><a class="btn" href="features.html">See what it does</a></div>
+<div class="btns"><a class="btn p" href="install.html">Get Curodesk</a><a class="more" href="features.html">See what it does</a></div>
 {shot("home", "Curodesk's Home page: today's events, the tasks that are due and the reminders after them")}</div>
 
 <section><div class="wrap"><h2>One calm page for your day</h2><p class="lead">Secretary puts what is on, what is due and what comes next in one place, on the web and on your phone.</p>
 <div class="grid3">
-<a class="card" href="curodav.html"><span class="ic">{icon("curodav")}</span><h3>Tasks and habits</h3><p>Overdue, today, this week. Habits with streaks that count what was due, not every day.</p></a>
-<a class="card" href="curodav.html"><span class="ic">{icon("curodav")}</span><h3>Calendar and time</h3><p>Four weeks at a glance, a week with hours, and time set aside for work, leisure and sleep.</p></a>
-<a class="card" href="curodav.html"><span class="ic">{icon("server")}</span><h3>Your files</h3><p>Explorer shows your files as real files, in folders and volumes, like a computer would.</p></a>
+<a class="card" href="{PAGE['curodav']}"><span class="ic">{icon("curodav")}</span><h3>Tasks and habits</h3><p>Overdue, today, this week. Habits with streaks that count what was due, not every day.</p></a>
+<a class="card" href="{PAGE['curodav']}"><span class="ic">{icon("curodav")}</span><h3>Calendar and time</h3><p>Four weeks at a glance, a week with hours, and time set aside for work, leisure and sleep.</p></a>
+<a class="card" href="{PAGE['curodav']}"><span class="ic">{icon("server")}</span><h3>Your files</h3><p>Explorer shows your files as real files, in folders and volumes, like a computer would.</p></a>
 </div></div></section>
 
 <section class="band"><div class="wrap split"><div><h2>Your week, as it is</h2><p class="lead">Classes, meetings and plans side by side, with the tasks of each day beside them.</p>
@@ -159,13 +163,13 @@ def home():
 
 <section class="band"><div class="wrap split flip"><div><h2>Made for study and teaching</h2><p class="lead">Scholar keeps courses, timetables, lecture notes and sources together, and Documents turns them into worksheets and tests.</p>
 <ul class="ticks"><li>Odd and even weeks in one timetable</li><li>Lesson plans for every lesson, and a year plan of units</li><li>Sources kept once, cited everywhere</li></ul>
-<p style="margin-top:18px"><a href="curodemic.html">More about Scholar</a></p></div>
+<p style="margin-top:18px"><a href="{PAGE['curodemic']}">More about Scholar</a></p></div>
 {shot("academic", "Academic: the week's classes, with the courses you study and the classes you teach beside it")}</div></section>
 
 <section><div class="wrap split"><div><h2>What you read, watch and hear</h2><p class="lead">Tracker keeps the lists of the things you love. Library, Movies, Music and Feeds open them.</p>
 <ul class="ticks"><li>Books, comics, films, series, anime, games and music</li><li>Progress, scores and your own collections</li><li>Feeds and podcasts that wait quietly in Unread</li></ul>
-<p style="margin-top:18px"><a href="curotrack.html">More about Tracker</a></p></div>
-{shot("curotrack", "Tracker's Home with books and series in progress")}</div></section>
+<p style="margin-top:18px"><a href="{PAGE['curotrack']}">More about Tracker</a></p></div>
+{shot("tracker", "Tracker's Home with books and series in progress")}</div></section>
 
 <section class="band"><div class="wrap"><h2>Yours, and only yours</h2><p class="lead">Curodesk is built on a few promises that do not change.</p>
 <div class="grid3">
@@ -175,16 +179,16 @@ def home():
 </div></div></section>
 
 <section><div class="wrap split flip"><div><h2>On every device</h2><p class="lead">Use Curodesk in any browser, on Android with seven small apps, and on the GNOME desktop. They all talk to your own server.</p>
-<div class="btns"><a class="btn" href="apps.html">The apps</a></div></div>
+<p style="margin-top:18px"><a href="apps.html">The apps</a></p></div>
 <figure style="display:flex;gap:20px;justify-content:center">{shot("phone-home", "Curodesk's Home on a phone", "phone")}</figure></div></section>
 
 <section class="band cta"><div class="wrap"><p class="quote">Curate what's yours.</p><p class="lead" style="margin:14px auto 28px">Free software. Runs on Debian or anywhere Docker does.</p>
-<div class="btns"><a class="btn p" href="install.html">Install Curodesk</a><a class="btn" href="{WIKI}/Tour">Take the tour</a></div></div></section>'''
+<div class="btns"><a class="btn p" href="install.html">Install Curodesk</a><a class="more" href="{WIKI}/Tour">Take the tour</a></div></div></section>'''
     return frame("index.html", "Curodesk", "Curodesk is a self-hosted secretary with plugins: tasks, calendar and habits, notes, study, money, and what you read, watch and hear, on a server you run.", body)
 
 def features():
     def card(k):
-        return f'<a class="card" href="{k}.html"><span class="ic">{icon(k)}</span><h3>{E(BY_KEY[k][1])}</h3><p>{E(BY_KEY[k][2])}</p></a>'
+        return f'<a class="card" href="{PAGE[k]}"><span class="ic">{icon(k)}</span><h3>{E(BY_KEY[k][1])}</h3><p>{E(BY_KEY[k][2])}</p></a>'
     body = head("Everything Curodesk can do", "Curodesk is a small core with plugins around it. Secretary is where most people start. Add the rest when you need them.") + f'''
 <div class="wrap" style="padding-bottom:40px">
 <h2 style="font-size:22px;margin:16px 0 14px">The secretary</h2><div class="grid3">{card("curodav")}{card("curonotes")}</div>
@@ -206,7 +210,7 @@ def plugin_page(p):
     key, name, short, title, lead, img, caption, feats, needs, apps = p
     groups = [("The secretary", ["curodav", "curonotes"]), ("Study and money", ["curodemic", "documents", "purse"]),
               ("Media", ["curotrack", "curoread", "curofinn", "curosound", "curocast"])]
-    side = "".join(f"<h4>{g}</h4>" + "".join(f'<a href="{k}.html"{" aria-current=page" if k == key else ""}>{E(BY_KEY[k][1])}</a>' for k in ks) for g, ks in groups)
+    side = "".join(f"<h4>{g}</h4>" + "".join(f'<a href="{PAGE[k]}"{" aria-current=page" if k == key else ""}>{E(BY_KEY[k][1])}</a>' for k in ks) for g, ks in groups)
     pic = f'<figure>{shot(img, caption)}<figcaption>{E(caption)}</figcaption></figure>' if img else ""
     grid = "".join(f"<div><h3>{E(t)}</h3><p>{E(x)}</p></div>" for t, x in feats)
     extra = ""
@@ -217,7 +221,7 @@ def plugin_page(p):
     crumb = '<div class="crumb"><a href="features.html">Features</a></div>'
     body = f'''<div class="wrap page-head">{crumb}<h1>{E(title)}</h1><p>{E(lead)}</p></div>
 <div class="wrap side"><nav aria-label="Plugins">{side}</nav><div class="prose" style="max-width:none">{pic}<div class="feat">{grid}</div>{extra}</div></div>'''
-    return frame(f"{key}.html", name, lead, body, "features.html", image=f"shots/{img or 'home'}.webp")
+    return frame(PAGE[key], name, lead, body, "features.html", image=f"shots/{img or 'home'}.webp")
 
 def apps():
     table = [("curodav", "Mini", ("mini",), "Home, tasks, calendar, habits, notes, contacts and files"),
@@ -294,7 +298,7 @@ def roadmap():
         items = "".join(f'<div class="item"><h3>{E(i["title"])}</h3><p>{E(i["text"])}</p></div>' for i in data[key])
         return f'<div class="col"><h2>{title}</h2><p>{sub}</p>{items}</div>'
     body = head("Roadmap", "What we are working on, what comes next and what we would like to do later. Plans can change; the release notes say what really shipped.") + \
-        f'<div class="wrap cols3">{col("now", "Now", "Being built")}{col("next", "Next", "After Curo 6")}{col("later", "Later", "Ideas we like")}</div>'
+        f'<div class="wrap cols3">{col("now", "Now", "Being built")}{col("next", "Next", "After Curo 7")}{col("later", "Later", "Ideas we like")}</div>'
     return frame("roadmap.html", "Roadmap", "What Curodesk is working on now, what comes next and what may come later.", body, "roadmap.html")
 
 def releases():
@@ -320,6 +324,12 @@ def releases():
 def text_page(file, title, lead, html_body, desc):
     return frame(file, title, desc, head(title, lead) + f'<div class="wrap" style="padding-bottom:80px"><div class="prose">{html_body}</div></div>')
 
+def moved(old, new, name):
+    """The plugin page's address before Curo 7: not in the sitemap, it sends the reader on without a script."""
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{E(name)} · Curodesk</title>'
+            f'<meta http-equiv="refresh" content="0; url={new}"><link rel="canonical" href="{SITE}/{new}"><meta name="robots" content="noindex"></head>'
+            f'<body><p><a href="{new}">{E(name)} has moved here.</a></p></body></html>')
+
 def not_found():
     body = '<div class="wrap page-head" style="padding-bottom:120px"><h1>This page is not here</h1><p>It may have moved. <a href="index.html">Go to the start</a> or <a href="features.html">see what Curodesk does</a>.</p></div>'
     page = frame("404.html", "Not found", "This page is not here.", body)
@@ -338,8 +348,16 @@ def main():
            "privacy.html": text_page("privacy.html", "Privacy", "Short, because there is little to say: Curodesk does not collect anything.", PRIVACY, "Curodesk keeps your data on your server and collects nothing."),
            "about.html": text_page("about.html", "About Curodesk", "A quiet place for the things you keep track of, on a server you own.", ABOUT, "Why Curodesk exists and what it believes.")}
     for p in PLUGINS:
-        out[f"{p[0]}.html"] = plugin_page(p)
+        out[PAGE[p[0]]] = plugin_page(p)
     out["404.html"] = not_found()
+    # Releases tell history in the names of their day; every other page uses today's part names.
+    for name, page in out.items():
+        found = name != "releases.html" and OLD_NAMES.search(re.sub(r"<[^>]+>", " ", page))
+        if found:
+            raise SystemExit(f"{name} still says {found.group(1)}: use the part's current name (content.py, data/roadmap.json)")
+    for key, new in PAGE.items():
+        if f"{key}.html" != new:
+            out[f"{key}.html"] = moved(f"{key}.html", new, BY_KEY[key][1])
     for name, page in out.items():
         (OUT / name).write_text(page)
     shutil.copy(HERE / "site.css", OUT / "assets" / "site.css")

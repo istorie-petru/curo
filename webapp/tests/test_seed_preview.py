@@ -39,3 +39,17 @@ def test_refuses_a_populated_database_without_force(tmp_path):
     assert second.returncode != 0
     assert "refusing" in second.stderr
     assert _run(str(path), "--force").returncode == 0
+
+
+_FEEDS = _SCRIPT.parent / "seed_preview_feeds.py"
+
+
+def test_feeds_seed_adds_made_up_feeds_offline_and_only_once(tmp_path):
+    """Feeds' preview data is read from text in the script, never fetched, so a preview and its screenshots work offline."""
+    path = tmp_path / "preview.sqlite"
+    run = lambda *more: subprocess.run([sys.executable, str(_FEEDS), str(path), *more], capture_output=True, text=True)  # noqa: E731
+    first = run("--force")  # tmp_path may lie outside /tmp
+    assert first.returncode == 0, first.stderr
+    assert "3 made-up feeds with 7 articles" in first.stdout
+    again = run("--force")
+    assert again.returncode == 0, again.stderr  # a forced second run skips the feeds it already follows

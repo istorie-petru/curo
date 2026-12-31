@@ -29,6 +29,7 @@ nav.top details{display:none}
 .hero h1{font-size:56px;line-height:1.1;margin:0 0 18px;letter-spacing:-.025em}
 .hero p.lead{font-size:20px;color:var(--fg2);max-width:720px;margin:0 auto 28px}
 .btns{display:flex;gap:12px;flex-wrap:wrap}.hero .btns{justify-content:center}
+.btns .more{align-self:center;padding:9px 4px;font-size:15px}
 .shot{margin:48px auto 0;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;max-width:1060px;background:var(--card)}
 .shot img{display:block;width:100%;height:auto}.shot picture{display:block}
 .shot.phone{width:300px;max-width:100%;border-radius:28px;margin:0 auto}

@@ -51,6 +51,8 @@ if [[ "$PREVIEW" == 1 ]]; then
   fi
   # Documents to explore (My details, notes to copy in, one document of every kind, a template); added once per database.
   PYTHONPATH=src uv run --quiet python scripts/seed_preview_documents.py "$CC_DB_PATH" || echo "!!> Documents preview data could not be added." >&2
+  # Feeds: three made-up feeds read from text, never fetched (added once per database).
+  PYTHONPATH=src uv run --quiet python scripts/seed_preview_feeds.py "$CC_DB_PATH" || echo "!!> Feeds preview data could not be added." >&2
   # Academic: a university semester and a school year you teach in, both running today (added once per database).
   PYTHONPATH=src uv run --quiet python scripts/seed_preview_academic.py "$CC_DB_PATH" || echo "!!> Academic preview data could not be added." >&2
   echo "==> Preview on http://127.0.0.1:$PORT (data in $DATA, delete the folder to start fresh)"
