@@ -247,3 +247,31 @@ def test_curogame_is_gone_and_its_games_stay_in_curotrack(client, monkeypatch, t
     monkeypatch.setattr(db, "plack_collections", lambda conn: [{"uid": "c1", "name": "Played", "description": "", "part": "game",
                                                                  "rules_json": "", "entries": [], "has_picture": False}])
     assert plack_collections.listing(None, [])[0]["part"] == ""
+
+
+def test_every_app_opens_by_its_name_today_and_the_names_it_had(client, tmp_path):
+    """István 2026-12-31: more ways into an app (/feeds, not only /curocast), and the # either given or not, for every one-page app."""
+    with _db(tmp_path) as conn:
+        for key in ("purse", "curotrack", "curoread", "curofinn", "curosound", "curocast", "pineart", "curodemic"):
+            plugins.switch(conn, key, True)
+    html = {"accept": "text/html"}
+
+    def lands(url):
+        got = client.get(url, headers=html, follow_redirects=False)
+        assert got.status_code in (301, 302, 303, 307), url
+        return got.headers["location"]
+
+    assert lands("/feeds/links") == "/curocast#/links" and lands("/curocast/links") == "/curocast#/links"
+    assert lands("/podcasts") == "/curocast#/podcasts" and lands("/feeds?show=starred") == "/curocast#/saved"
+    assert lands("/curocast/feed/abc?q=x") == "/curocast#/feed/abc?q=x"
+    assert lands("/tracker") == "/curotrack" and lands("/library") == "/curoread" and lands("/library?open=u1") == "/plack?open=u1"
+    assert lands("/movies/item/3") == "/curofinn#/item/3" and lands("/music") == "/sound" and lands("/music/songs") == "/sound#/songs"
+    assert lands("/art") == "/pineart" and lands("/money/accounts") == "/finance/accounts" and lands("/money") == "/finance/transactions"
+    assert lands("/notes") == "/notebook" and lands("/scholar") == "/academic" and lands("/secretary/tasks/open") == "/tasks/open"
+    assert client.get("/library/new", headers=html, follow_redirects=False).status_code == 200  # a page of its own comes first
+    assert client.get("/curocast/nothing", headers={"accept": "application/json"}).status_code == 404  # a script's miss stays a miss
+    with _db(tmp_path) as conn:
+        plugins.switch(conn, "pineart", False)
+        page = client.get("/art", headers=html, follow_redirects=False)
+        assert page.status_code == 404 and "Art is off" in page.text
+        plugins.switch(conn, "pineart", True)

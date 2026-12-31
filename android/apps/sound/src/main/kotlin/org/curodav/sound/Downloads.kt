@@ -10,6 +10,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import kotlinx.coroutines.sync.withPermit
 import org.curodav.design.tr
 import org.curodav.sdk.ApiException
 import org.curodav.sound.music.MusicStore
@@ -67,8 +68,28 @@ object Downloads {
     }
 }
 
+/**
+ * One song's download. Songs take turns, [AT_ONCE] at a time, in the order they were asked (2026-12-31: every song asked downloaded at
+ * once, up to twenty, so on a slow connection all of them crawled and none could be played soon); a song waiting its turn says so
+ * in its progress ([TURN]), and the queue page shows it as in line.
+ */
 class TrackWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        setProgress(workDataOf(TURN to false))
+        return turns.withPermit {
+            setProgress(workDataOf(TURN to true))
+            download()
+        }
+    }
+
+    companion object {
+        const val AT_ONCE = 3
+        const val TURN = "turn"
+        /** Fair: the song that has waited longest goes next. */
+        private val turns = kotlinx.coroutines.sync.Semaphore(AT_ONCE)
+    }
+
+    private suspend fun download(): Result {
         val path = inputData.getString("path") ?: return Result.failure()
         val store = MusicStore.get(applicationContext)
         // The kept index holds the server's present number for the track.

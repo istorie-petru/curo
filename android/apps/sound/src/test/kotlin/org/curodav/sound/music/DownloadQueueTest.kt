@@ -13,6 +13,11 @@ class DownloadQueueTest {
         assertEquals(emptyList<QueuedSong>(), failed)
     }
 
+    @Test fun aSongWaitingItsTurnIsInLineAfterTheOnesDownloading() {
+        val (open, _) = DownloadQueue.rows(listOf(Work("a", State.RUNNING, false, turn = false), Work("b", State.ENQUEUED, false), Work("c", State.RUNNING, false)))
+        assertEquals(listOf("c" to Status.Downloading, "a" to Status.InLine, "b" to Status.WaitingForConnection), open.map { it.path to it.status })
+    }
+
     @Test fun aFailedSongShowsOnlyWhileNothingNewerIsOnItsWay() {
         val (open, failed) = DownloadQueue.rows(listOf(Work("a", State.FAILED, false), Work("a", State.ENQUEUED, false), Work("b", State.FAILED, false),
             Work("b", State.FAILED, false), Work("c", State.FAILED, false), Work("c", State.SUCCEEDED, false), Work("d", State.CANCELLED, false)))

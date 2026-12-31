@@ -1619,6 +1619,17 @@ try {
     }
   });
 
+  // While a page's data is on its way, and when it did not come (István 2026-12-31: "what is done when it's not loading"):
+  // never a blank page, and never "nothing yet" for data that simply did not arrive. cd.loading() is the waiting line;
+  // cd.unreadable(retry) says the data could not be read and offers Retry, which calls `retry`.
+  cd.loading = () => cd("empty", { title: tr("Loading…"), size: "inset", class: "empty-state-loading", role: "status" });
+  cd.unreadable = (retry, title) => {
+    const again = h("button", { type: "button", class: "btn" }, tr("Retry"));
+    again.addEventListener("click", () => retry());
+    return cd("empty", { icon: "cloud-off", title: title || tr("Could not be read"), role: "alert",
+                         text: tr("The server did not answer. Check that Curodesk is running, then try again.") }, again);
+  };
+
   // A redirect carries its message as ?note= / ?error=; the template renders it
   // as a [data-dm-flash] banner (the no-JS fallback) and this turns it into a toast.
   // cd.toast.next(options): a toast for the next page load, for a save that reloads or leaves the page (a switch that saves when it changes).

@@ -30,7 +30,7 @@ const getViewport = (doc, viewport) => {
 }
 
 export class FixedLayout extends HTMLElement {
-    static observedAttributes = ['zoom']
+    static observedAttributes = ['zoom', 'scale']
     #root = this.attachShadow({ mode: 'closed' })
     #observer = new ResizeObserver(() => this.#render())
     #spreads
@@ -43,6 +43,7 @@ export class FixedLayout extends HTMLElement {
     #center
     #side
     #zoom
+    #factor = 1 // Curo: the reader's own zoom, times the fit (Fit page, Fit width)
     constructor() {
         super()
 
@@ -52,8 +53,8 @@ export class FixedLayout extends HTMLElement {
             width: 100%;
             height: 100%;
             display: flex;
-            justify-content: center;
-            align-items: center;
+            justify-content: safe center;
+            align-items: safe center;
             overflow: auto;
         }`)
 
@@ -64,6 +65,10 @@ export class FixedLayout extends HTMLElement {
             case 'zoom':
                 this.#zoom = value !== 'fit-width' && value !== 'fit-page'
                     ? parseFloat(value) : value
+                this.#render()
+                break
+            case 'scale':
+                this.#factor = parseFloat(value) > 0 ? parseFloat(value) : 1
                 this.#render()
                 break
         }
@@ -130,7 +135,7 @@ export class FixedLayout extends HTMLElement {
                         height / Math.max(
                             left.height ?? blankHeight,
                             right.height ?? blankHeight)))
-            ) || 1
+            ) * this.#factor || 1
 
         const transform = frame => {
             let { element, iframe, width, height, blank, onZoom } = frame

@@ -74,8 +74,23 @@ _PODCAST_COLUMNS = {
                    ("duration", "INTEGER NOT NULL DEFAULT 0"), ("position", "INTEGER NOT NULL DEFAULT 0"), ("played", "INTEGER NOT NULL DEFAULT 0"),
                    ("heard_at", "TEXT NOT NULL DEFAULT ''"),
                    # Opened or played: it no longer calls for attention, yet it is not read (István 2026-12-26, Curocast's one rule).
-                   ("seen", "INTEGER NOT NULL DEFAULT 0")),
+                   ("seen", "INTEGER NOT NULL DEFAULT 0"),
+                   # Curocast's migration 6 (István 2026-12-31, webtoons in the feed): an article keeps its pictures (a JSON list of
+                   # addresses, a webcomic episode's pages) and whether reading it already counted a chapter in Tracker (comics.py).
+                   ("images", "TEXT NOT NULL DEFAULT '[]'"), ("counted", "INTEGER NOT NULL DEFAULT 0"),
+                   ("place", "REAL NOT NULL DEFAULT 0"),  # how far down the episode the reader was left, 0 to 1
+                   # Curocast's migration 7 (István 2026-12-31, each feed kind shown its own way): an article's whole text as a safe tree
+                   # (fulltext.py), from the feed or from its page, and where it came from.
+                   ("content", "TEXT NOT NULL DEFAULT ''"), ("content_from", "TEXT NOT NULL DEFAULT ''")),
 }
+_PODCAST_COLUMNS["feed_sources"] += (
+    # Migration 7 too: a source's shape, guessed (kinds.shape_of) and picked in its Details (kinds.py).
+    ("shape", "TEXT NOT NULL DEFAULT ''"), ("shape_pick", "TEXT NOT NULL DEFAULT ''"),
+    # migration 5's pin (collections.own_columns), here too so Curo's migration 195 makes the same table before it moves
+    ("pinned", "INTEGER NOT NULL DEFAULT 0"),
+    # Curocast's migration 8 (István 2026-12-31): a picture of its own picked in its Details (podcasts.set_picture), and how often it is
+    # fetched when picked there (minutes; 0 = by itself, feed_parse.interval_minutes).
+    ("own_picture", "INTEGER NOT NULL DEFAULT 0"), ("every_pick", "INTEGER NOT NULL DEFAULT 0"))
 
 
 def podcast_columns(conn: sqlite3.Connection) -> None:
@@ -106,9 +121,29 @@ def _collections(conn: sqlite3.Connection) -> None:
     tables(conn)
 
 
+def _collection_looks(conn: sqlite3.Connection) -> None:
+    from .collections import own_columns
+
+    own_columns(conn)
+
+
+def _shapes(conn: sqlite3.Connection) -> None:
+    """Curocast's migration 7: the columns above, then each feed followed before gets the shape its address tells; the rest are guessed
+    again at their next fetch (feeds.refresh_source)."""
+    podcast_columns(conn)
+    from .kinds import by_address
+
+    for uid, url, site in conn.execute("SELECT uid, url, site_url FROM feed_sources WHERE shape = ''").fetchall():
+        conn.execute("UPDATE feed_sources SET shape = ? WHERE uid = ?", (by_address(url) or by_address(site), uid))
+
+
 DB = plugin_db.register(plugin_db.PluginDB("curocast", "Feeds", TABLES, (
     (1, "Curocast's tables, as they were when they left Curo's database", _tables),
     (2, "Feeds and episodes gain the podcast columns where migration 1 left them out", _podcasts),
     (3, "An article or episode opened is seen: quiet, yet not read", _podcasts),
     (4, "Collections: one stream from several sources; each keyword in use becomes one", _collections),
+    (5, "A collection has an icon of its own and keywords that bring their feeds and podcasts by themselves; a source can be pinned", _collection_looks),
+    (6, "An article keeps its pictures, and a feed listed in Tracker counts each episode read once", _podcasts),
+    (7, "A feed is shown as what it is (articles, pictures, episodes, videos or posts), and an article keeps its whole text", _shapes),
+    (8, "A feed or podcast can have a picture of its own and a fetch time picked by hand", _podcasts),
 )))

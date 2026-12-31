@@ -1266,6 +1266,8 @@ def citations_library(request: Request):
     """The Library page became Curotrack's (István 2026-12-22, 5.9.0): an address of the old page lands there, an entry asked for
     by `open` opening in Curotrack's panel. The works themselves stay here until 6.0 (roadmap SP-11)."""
     opened = request.query_params.get("open", "")
+    if not request.url.query:  # /library alone is the Library part's name today (plugins.ADDRESSES, 2026-12-31)
+        return RedirectResponse("/curoread", status_code=302)
     return RedirectResponse("/plack" + (f"?open={quote(opened)}" if opened else ""), status_code=303)
 
 
@@ -1420,7 +1422,7 @@ def _write_citation(conn, uid: str, values: dict, author_family, author_given, a
         probe = {**row, **{k: v for k in ("doi", "isbn") if (v := _s(edition_form.get("details", {}).get(k)))}}
         error = _duplicate_error(conn, probe, uid)
         if error:
-            return validation_response(error, x_requested_with, "/library")
+            return validation_response(error, x_requested_with, "/plack")
     existing = db.get_citation_raw(conn, uid) if uid else None
     if isinstance(values.get("score"), str):
         row["score"] = media.from_scale(values["score"], db.rating_scale(conn))
@@ -1429,7 +1431,7 @@ def _write_citation(conn, uid: str, values: dict, author_family, author_given, a
         if row["status"] != ((existing or {}).get("status") or ""):
             row = {**media.on_status_change({**(existing or {}), **{k: v for k, v in row.items() if k != "status"}}, row["status"], clock.now().date().isoformat()), **row}
     if edition_form and _has_upload(edition_form.get("file")) and db.kind_of(conn, row["type"]).screen:
-        return validation_response({"field": "file", "message": "Films, series and games keep a link, not a file"}, x_requested_with, "/library")
+        return validation_response({"field": "file", "message": "Films, series and games keep a link, not a file"}, x_requested_with, "/plack")
     saved = db.upsert_citation(conn, row)
     _write_criteria(conn, saved, values.get("crit_uid"), values.get("crit_value"))
     if values.get("item_tags_field") == "1" and isinstance(values.get("item_tags"), list):
@@ -1437,11 +1439,11 @@ def _write_citation(conn, uid: str, values: dict, author_family, author_given, a
     if edition_form:
         error = _write_edition(conn, saved, edition_form["uid"], edition_form["details"], edition_form["source"], edition_form["file"], edition_form["delete"])
         if error:
-            return validation_response(error, x_requested_with, "/library")
+            return validation_response(error, x_requested_with, "/plack")
     if found:
         media_router.apply_found(conn, saved, found)
     media_books.push(conn, saved)
-    return respond(x_requested_with, "/library", uid=saved)
+    return respond(x_requested_with, "/plack", uid=saved)
 
 
 def _found_from_form(provider: str, ident: str, cover_url: str, total: str, cover_file, cover_remove: str) -> dict:
@@ -1521,7 +1523,7 @@ def create_citation(
 ):
     title = title.strip()
     if not title:
-        return RedirectResponse(url="/library", status_code=303)
+        return RedirectResponse(url="/plack", status_code=303)
     values = {k: v for k, v in locals().items() if k in (*_CITATION_FORM_KEYS, *_TRACKING_FORM_FIELDS, *_CITATION_TEXT_FIELDS)}
     if keywords_field != "1" and not keywords:  # a form that did not send the Keywords dropdown leaves them as they are
         values.pop("keywords", None)
@@ -1598,7 +1600,7 @@ def update_citation(
     if existing is None:
         if wants_json(x_requested_with):
             return JSONResponse({"error": "citation not found"}, status_code=404)
-        return RedirectResponse(url="/library", status_code=303)
+        return RedirectResponse(url="/plack", status_code=303)
     title = title.strip() or existing["title"]
     values = {k: v for k, v in locals().items() if k in (*_CITATION_FORM_KEYS, *_TRACKING_FORM_FIELDS, *_CITATION_TEXT_FIELDS)}
     if keywords_field != "1" and not keywords:  # a form that did not send the Keywords dropdown leaves them as they are
@@ -1613,7 +1615,7 @@ def update_citation(
             try:
                 citation_handles.set_handle(conn, ref, value)
             except citation_handles.HandleError as exc:
-                return validation_response({"field": "handle_value", "message": str(exc)}, x_requested_with, "/library")
+                return validation_response({"field": "handle_value", "message": str(exc)}, x_requested_with, "/plack")
     return _write_citation(conn, uid, values, author_family, author_given, _s(allow_duplicate), x_requested_with, edition_form, found)
 
 
@@ -1631,7 +1633,7 @@ def edition_file(euid: str, format: str = "", conn=Depends(get_db)):
 def delete_citation(uid: str, x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
     media_books.delete_work(conn, uid)
     db.delete_citation(conn, uid)
-    return respond(x_requested_with, "/library")
+    return respond(x_requested_with, "/plack")
 
 
 glossary_router = APIRouter(prefix="/notebook/glossary", tags=["notebook-glossary"])

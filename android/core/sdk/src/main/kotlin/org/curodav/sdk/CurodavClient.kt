@@ -143,5 +143,35 @@ class CurodavClient(private val connection: Connection, engine: io.ktor.client.e
         } finally { part.delete() }
     }
 
+    /**
+     * Streams [address] into [target] through a part file that outlives a broken transfer: the next try asks only for the rest (a
+     * Range ask), with the ETag the server gave in If-Range, so a file changed on the server meanwhile comes whole again instead of
+     * being glued to the old start (2026-12-31: a film cut off at 90% began again at zero). The file appears only when it is whole.
+     */
+    internal suspend fun fetchResumable(address: String, target: java.io.File, request: io.ktor.client.request.HttpRequestBuilder.() -> Unit = {}) {
+        val part = java.io.File(target.path + ".part")
+        val tag = java.io.File(target.path + ".part.etag")
+        val have = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            target.parentFile?.mkdirs()
+            if (part.exists() && tag.exists()) part.length() else 0L
+        }
+        val etag = if (have > 0) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tag.readText() } else ""
+        http.prepareGet(address) { auth(); request(); if (have > 0) { header(HttpHeaders.Range, "bytes=$have-"); header(HttpHeaders.IfRange, etag) } }.execute { response ->
+            if (have > 0 && response.status.value == 416) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { part.delete(); tag.delete() }
+                throw java.io.IOException("The kept part no longer fits")
+            }
+            check(response)
+            val append = have > 0 && response.status.value == 206
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                // Without an ETag a part could not be told from a changed file, so it is not resumed.
+                response.headers[HttpHeaders.ETag]?.let { tag.writeText(it) } ?: tag.delete()
+                java.io.FileOutputStream(part, append).use { out -> response.bodyAsChannel().copyTo(out) }
+                if (!part.renameTo(target)) throw java.io.IOException("Could not keep the file")
+                tag.delete()
+            }
+        }
+    }
+
     fun close() = http.close()
 }

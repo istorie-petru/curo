@@ -379,7 +379,7 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun removeDownload(item: MediaItem, file: BookFile) {
-        local(item, file).first.delete()
+        local(item, file).first.let { f -> f.delete(); dropPart(f) }
         if (item.files.none { it != file && isDownloaded(item, it) }) client?.let { org.curodav.design.KeptPictures(getApplication(), "covers").release(it.coverUrl(item.uid, item.cover, KEPT_COVER)) }
         _state.update { it.copy(downloads = it.downloads + 1) }
     }
@@ -387,7 +387,13 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     /** Keeps a book for reading without a connection; it goes on in the background. */
     fun download(item: MediaItem, wanted: BookFile) = Downloads.queue(getApplication(), item.uid, wanted, item.title, item.cover)
 
-    fun cancelDownload(item: MediaItem, file: BookFile) { Downloads.cancel(getApplication(), downloadKey(item.uid, file)) }
+    /** Stops a download and lets go of what had come, which would otherwise wait for the next try to go on from it. */
+    fun cancelDownload(item: MediaItem, file: BookFile) {
+        Downloads.cancel(getApplication(), downloadKey(item.uid, file))
+        dropPart(local(item, file).first)
+    }
+
+    private fun dropPart(target: java.io.File) { java.io.File(target.path + ".part").delete(); java.io.File(target.path + ".part.etag").delete() }
 
     private fun watchDownloads() {
         viewModelScope.launch {

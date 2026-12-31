@@ -756,3 +756,57 @@ goes public when Curo 6 ships, so everything below points at the public address 
   the pictures) remove the first need; the search now offers only keywords that share a picture with every one picked.
 - Migration art:007 carries over a group's one collection, a sensitive keyword (into NSFW) and a picture with an old collection
   tag (that keyword into the collection); collection tags on no picture are deleted, Pictures is renamed Photos.
+
+## D50. Every app opens by its name today, with or without # (2026-12-31)
+
+- István: "allow for multiple entrances to the subwebapps... curocast is not even the current name, it's feed". Each app keeps
+  its one page (/curocast, /curotrack...) and gets more ways in (plugins.ADDRESSES, routers/app_addresses.py, mounted last so a
+  page of its own always wins): its name today and the names it had. /secretary, /notes, /scholar, /money (/purse),
+  /tracker (/plack), /library, /movies (/films), /music, /feeds (/podcasts opens Podcasts), /art (/pictures).
+- The # question: for all, never needed. The one-page apps (Tracker, Library, Movies, Music, Feeds, Art) keep their views
+  after # so moving inside them never reloads, but every one of their addresses also takes the view as a path:
+  /feeds/links, /curocast/links and /curocast#/links all open the same view. Path pages (Money, Notes...) pass the rest on:
+  /money/accounts opens /finance/accounts. A name of an app that is off answers "not found", like its page.
+- /library alone is the Library part now (/curoread); an old Library address with a query (?open=, ?layout=) still lands in
+  Tracker, as in 5.9.0.
+
+## D51. Feeds: a Home, Following at the foot, pins, and collections that are pages of their own (2026-12-31)
+
+- Before: collections were a small window; the sidebar listed every feed and podcast, which does not hold at ~50 sources; New
+  episodes and Unread were two places of their own.
+- István: collections are "a page like any other" (keywords make them by themselves, an icon of their own, search the feeds to
+  add, MCP can make and change them); favourites are pinned and only they stay in the sidebar; every feed and podcast moves to
+  the sidebar's foot above Settings; one Home joins the new episodes and the unread, "inspired from Tracker, Library and Music".
+- Collections: `#/collections` lists them; one opens a View window (rules M2, M13): Name, Icon (cd-look), Keywords; What it
+  gathers lists the ones picked by hand (X takes one out) and folds those brought by a keyword into one row per keyword; Add opens
+  a Find window (kind, search). A collection's keyword matches a source's own keyword (`feed_sources.keyword`), not words in an
+  article; members by keyword are worked out when read. Curocast migration 5: `feed_collections.icon`, `.keywords`.
+- Pins: `feed_sources.pinned` (migration 5). With any source of a kind pinned, the sidebar shows the pinned ones and the one open;
+  with none, those with something new. Pin or unpin from a source's ⋯.
+- Following (`#/feeds`): every feed and podcast, with the filter Everything, Feeds, Podcasts; at the sidebar's foot, and the
+  fourth place of the phone's bar (Home, Saved, Links, Following).
+- Home (`#/`): Go on listening (the episode in hand), three figure cards like Tracker's home (articles today, this week and each
+  of the last seven days; new episodes, time left to hear, heard in seven days; what is followed and the busiest feed), New
+  episodes as cards of even height with a play button, and Unread as a table (Title, Feed, When; rules K14). No collections there.
+  `#/unread`, `#/all` and `#/podcasts` stay, reached by See all and the search; the sidebar marks Home for them.
+- MCP: `list_feed_collections`, `save_feed_collection` (name, icon, keywords, sources, add, leave) and `edit_feed` (title,
+  keyword, importance, kept, pinned); none deletes. `/api/v1` gains nothing yet: `pinned` stays out of the typed model until the
+  phone app shows pins.
+
+## D52. Each Android app has its own version (2026-12-31)
+
+- István: "why do we need to update all at the same time, even if no new features for them, make the android versions app
+  based, out of sync with each other." Reverses the one shared version of 2026-12-12 (Curodav's "6.5.5.0 Focșani" scheme).
+- Each app keeps the RELEASE.WEB plus a city form, but the release number, its city, its minimum server and its release day
+  are the app's own (`android/release.properties`: `<app>.release`, `.minServer`, `.released`). All seven start from the last
+  shared release, 4.6.0.0 Delphi, so every version code keeps rising and phones update in place. Library and Movies are one
+  module (two flavours) and still have a version each.
+- An app is released only when it changed for its users: `tools/release.sh plan` shows each app's own commits and the shared
+  code's since its last release, `start APP` begins its next number, `build` and `publish` act only on the apps in
+  development. Each gets its own tag (`android-<app>-v5.6.0.0`) and GitHub release titled "Music 5.6.0.0 Ephesus"; the
+  F-Droid repo keeps each app's two newest. A server release no longer moves any app's version.
+- The update check reads the app's key from its own manifest (`org.curodav.app`) and looks for that app's APK name in every
+  release, so a newer Music release never offers Mini an update. Before, any newer release counted for every app, and the APK
+  was matched on a name passed by each screen: Settings, About passed the visible name, which no APK carries since the renames
+  (Music, Money, Library, Movies and Art got the release page, not their APK), and the avatar card's "Plack" gave Movies
+  Library's APK.

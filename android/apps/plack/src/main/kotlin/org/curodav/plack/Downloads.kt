@@ -11,6 +11,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.Json
 import org.curodav.design.tr
 import org.curodav.sdk.ApiException
@@ -57,8 +58,20 @@ object Downloads {
 /** The size a downloaded book's cover is kept at: the largest Plack shows, so it stands for every smaller one. */
 const val KEPT_COVER = 800
 
+/**
+ * One book, film or episode's download. They take turns, [AT_ONCE] at a time in the order asked (2026-12-31: keeping a whole series
+ * started every volume or episode at once, so on a slow connection none arrived for a long time).
+ */
 class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = turns.withPermit { download() }
+
+    companion object {
+        const val AT_ONCE = 2
+        /** Fair: what has waited longest goes next. */
+        private val turns = kotlinx.coroutines.sync.Semaphore(AT_ONCE)
+    }
+
+    private suspend fun download(): Result {
         val uid = inputData.getString("uid") ?: return Result.failure()
         val file = BookFile(inputData.getString("edition").orEmpty(), inputData.getString("format") ?: return Result.failure())
         val connection = ConnectionStore(applicationContext).load() ?: return Result.failure()
