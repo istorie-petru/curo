@@ -7,7 +7,7 @@
 #   tools/fdroid.sh publish   build, then replace fdroid/ in the packages branch with it (pushes: needs István's go)
 #   tools/fdroid.sh info      the address, the fingerprint and the link that adds the repo to Droid-ify
 # The repo key signs only the index; the APKs keep their own key. Both stay in ~/.curodav-signing, never in git.
-# tools/release.sh publish runs `tools/fdroid.sh publish` after the GitHub release.
+# tools/release.sh publish runs `tools/fdroid.sh publish` after the apps' GitHub releases. Each app keeps its own versions.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OWNER=istorie-petru; REPO=curodesk; BRANCH=packages; DIR=fdroid
@@ -51,16 +51,21 @@ info() {
   echo "  (or open fdroidrepos://$OWNER.github.io/$REPO/$DIR/repo?fingerprint=$fp on the phone)"
 }
 
-# The APKs of the KEEP newest releases: the published ones (tags android-vX; plain vX tags are the server's) and the one in
-# release.properties, built but maybe not tagged yet. Newest build folder of each.
+# Per app (D52), the APKs of its KEEP newest releases: the published ones (its own tags android-<app>-vX, and the shared
+# android-vX tags from before, which held every app; plain vX tags are the server's) and the version in release.properties,
+# built but maybe not tagged yet. Newest build folder of each.
+APPS=(mini plack finn sound feeds purse pineart)
 pick_apks() {
-  local current versions
-  current="$(grep -E '^release=' release.properties | cut -d= -f2-).$(grep -E '^web=' release.properties | cut -d= -f2-)"
-  versions=$({ git tag -l 'android-v[0-9]*' | sed 's/^android-v//'; echo "$current"; } | sort -uV | tail -"$KEEP")
-  for v in $versions; do
-    local d
-    d=$(ls -1d apk/"$v"-*/ 2>/dev/null | sort | tail -1 || true)
-    [ -n "$d" ] && ls -1 "$d"curo-*-"$v".apk 2>/dev/null || echo "No APKs under apk/$v-*/ (skipped)" >&2
+  local app current versions v d
+  for app in "${APPS[@]}"; do
+    current="$(grep -E "^$app.release=" release.properties | cut -d= -f2- | tr -d '[:space:]').$(grep -E '^web=' release.properties | cut -d= -f2- | tr -d '[:space:]')"
+    versions=$({ git tag -l "android-$app-v[0-9]*" | sed "s/^android-$app-v//"; git tag -l 'android-v[0-9]*' | sed 's/^android-v//'; echo "$current"; } \
+      | sort -uV | while read -r v; do ls -1d apk/"$v"-*/curo-"$app"-"$v".apk >/dev/null 2>&1 && echo "$v"; done | tail -"$KEEP")
+    [ -n "$versions" ] || { echo "No APK of $app under apk/ (skipped)" >&2; continue; }
+    for v in $versions; do
+      d=$(ls -1 apk/"$v"-*/curo-"$app"-"$v".apk 2>/dev/null | sort | tail -1)
+      echo "$d"
+    done
   done
 }
 
@@ -79,7 +84,7 @@ repo_url: $REPO_URL
 repo_name: Curo
 repo_icon: icon.png
 repo_description: >-
-  Every Curo Android app: Mini, Read, Movie, Sound, Curocast, Money and Art. They need your own Curo server, version 6 or newer.
+  Every Curodesk Android app: Mini, Library, Movies, Music, Feeds, Money and Art. They need your own Curodesk server, version 6 or newer.
 archive_older: 0
 apksigner: $signer
 repo_keyalias: $ALIAS
@@ -100,7 +105,7 @@ EOF
 publish() {
   build
   local version origin pages="$WORK/pages" branch="$WORK/branch"
-  version="$(grep -E '^release=' release.properties | cut -d= -f2-).$(grep -E '^web=' release.properties | cut -d= -f2-)"
+  version="$(date +%F)"
   origin="$(git remote get-url origin)"
   # The packages branch holds only the newest repos (fdroid/, and the desktop's arch/ and debian/): one commit, replaced
   # every release, so packages never pile up in history. The other folders are kept as they are.

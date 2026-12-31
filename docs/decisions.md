@@ -792,3 +792,21 @@ goes public when Curo 6 ships, so everything below points at the public address 
 - MCP: `list_feed_collections`, `save_feed_collection` (name, icon, keywords, sources, add, leave) and `edit_feed` (title,
   keyword, importance, kept, pinned); none deletes. `/api/v1` gains nothing yet: `pinned` stays out of the typed model until the
   phone app shows pins.
+
+## D52. Each Android app has its own version (2026-12-31)
+
+- István: "why do we need to update all at the same time, even if no new features for them, make the android versions app
+  based, out of sync with each other." Reverses the one shared version of 2026-12-12 (Curodav's "6.5.5.0 Focșani" scheme).
+- Each app keeps the RELEASE.WEB plus a city form, but the release number, its city, its minimum server and its release day
+  are the app's own (`android/release.properties`: `<app>.release`, `.minServer`, `.released`). All seven start from the last
+  shared release, 4.6.0.0 Delphi, so every version code keeps rising and phones update in place. Library and Movies are one
+  module (two flavours) and still have a version each.
+- An app is released only when it changed for its users: `tools/release.sh plan` shows each app's own commits and the shared
+  code's since its last release, `start APP` begins its next number, `build` and `publish` act only on the apps in
+  development. Each gets its own tag (`android-<app>-v5.6.0.0`) and GitHub release titled "Music 5.6.0.0 Ephesus"; the
+  F-Droid repo keeps each app's two newest. A server release no longer moves any app's version.
+- The update check reads the app's key from its own manifest (`org.curodav.app`) and looks for that app's APK name in every
+  release, so a newer Music release never offers Mini an update. Before, any newer release counted for every app, and the APK
+  was matched on a name passed by each screen: Settings, About passed the visible name, which no APK carries since the renames
+  (Music, Money, Library, Movies and Art got the release page, not their APK), and the avatar card's "Plack" gave Movies
+  Library's APK.
