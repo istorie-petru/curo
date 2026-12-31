@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response, Streamin
 
 from . import comics, feeds, collections as feeds_collections, podcasts
 from ... import plugins
-from ...deps import get_db, templates
+from ...deps import get_db, picture_db, templates
 
 router = APIRouter(tags=["curocast"])
 _STATUS = {"invalid": 400, "not_found": 404, "conflict": 409, "exists": 409, "unreachable": 502, "not_a_feed": 422}
@@ -124,7 +124,7 @@ def change(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> 
 
 # A picture of its own for a feed or podcast (its Details): the file itself as the body; GET serves whichever picture it shows.
 @router.get("/curocast/data/feeds/{uid}/picture")
-def feed_picture(uid: str, conn=Depends(get_db)):
+def feed_picture(uid: str, conn=Depends(picture_db)):  # a kept connection: a page shows many (TR-2)
     return podcast_cover(uid, conn)
 
 
@@ -199,7 +199,7 @@ def podcast_show(uid: str, conn=Depends(get_db)) -> dict[str, Any]:
 
 
 @router.get("/curocast/data/podcasts/{uid}/cover")
-def podcast_cover(uid: str, conn=Depends(get_db)):
+def podcast_cover(uid: str, conn=Depends(picture_db)):
     path = podcasts.cover_path(conn, uid)
     if path is None:
         raise HTTPException(status_code=404, detail={"error": "not_found", "message": "This podcast has no picture"})

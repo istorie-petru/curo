@@ -50,9 +50,13 @@ def title(rng: random.Random) -> str:
 
 
 def cover(rng: random.Random) -> bytes:
-    picture = Image.new("RGB", (300, 450), tuple(rng.randint(40, 200) for _ in range(3)))
+    """A cover about the size and weight of a looked-up one (600x900, ~100 KB): a coloured field with grain, which does not
+    compress away, so cover timings mean what they would on a real library."""
+    tint = Image.new("RGB", (600, 900), tuple(rng.randint(40, 200) for _ in range(3)))
+    grain = Image.effect_noise((600, 900), 48).convert("RGB")
+    picture = Image.blend(tint, grain, 0.35)
     out = io.BytesIO()
-    picture.save(out, "WEBP", quality=60)
+    picture.save(out, "JPEG", quality=85)
     return out.getvalue()
 
 
@@ -86,7 +90,7 @@ def fill(conn, entries: int = 5000, seed: int = 7, covers: bool = True) -> int:
     # covers: most entries have one, like a library that was looked up
     for uid in uids:
         if rng.random() < 0.85 and covers:
-            file = f"{uid}-fetched-{rng.getrandbits(40):010x}.webp"
+            file = f"{uid}-fetched-{rng.getrandbits(40):010x}.jpg"
             (folder / file).write_bytes(cover(rng))
             conn.execute("UPDATE citations SET cover_fetched = ? WHERE uid = ?", (file, uid))
     conn.commit()

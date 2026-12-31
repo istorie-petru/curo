@@ -30,7 +30,7 @@ def test_fills_a_tracker_library_with_covers_and_collections_once(tmp_path):
         assert len(library["collections"]) == 50
         smart = [c for c in library["collections"] if c["rules"]]
         assert len(smart) == 10 and any(c["entries"] for c in smart)
-        assert len(list(media_db.covers_dir(conn).glob("large-*.webp"))) > 60
+        assert len(list(media_db.covers_dir(conn).glob("large-*.jpg"))) > 60
     again = _run(str(path), "--entries", "120")
     assert again.returncode == 0 and "already there" in again.stdout
 
