@@ -1066,3 +1066,14 @@ h2.view-title.pa-collection-part:first-of-type { margin-top: 8px; }
 /* The graph's own settings in the Keywords page's right panel (no keyword picked). */
 .pa-graph-settings { display: flex; flex-direction: column; gap: 10px; }
 .pa-force input[type=range] { width: 100%; accent-color: var(--accent); }
+/* The Keywords page's panel is a right sidebar (István 2026-12-31): Curo's .cd-side shell, fixed beside the page from the
+   header bar down, its width the shared --rsb-w; the page makes room for it. On a narrow window it falls back under the graph. */
+@media (min-width: 1151px) {
+  .tags-sidebar.cd-side { position: fixed; top: 56px; right: 0; bottom: 0; z-index: 4; width: var(--rsb-w, var(--side-w, 420px));
+    border: 0; border-left: 1px solid var(--separator); border-radius: 0; background: var(--bg-elevated); padding: 16px 20px; }
+  #app:has(.settings-panel.active .tags-sidebar.cd-side) { padding-right: calc(var(--rsb-w, var(--side-w, 420px)) + 20px); }
+  .tags-layout:has(.tags-sidebar.cd-side) { min-height: calc(100vh - 140px); }
+  .tags-layout:has(.tags-sidebar.cd-side) .tags-graph-col, .tags-layout:has(.tags-sidebar.cd-side) #tagGraph { flex: 1; }
+}
+@media (max-width: 1150px) { .tags-sidebar.cd-side > .rsb-handle { display: none; } }
+

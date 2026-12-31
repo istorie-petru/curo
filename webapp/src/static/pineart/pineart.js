@@ -4827,7 +4827,13 @@
       const canvas = el("div", { id: "tagGraph" });
       // The right panel holds the graph's settings, or the picked keyword's editor; only the graph's view sits in the header
       // bar (István 2026-12-31: no toggle buttons in the bar).
-      const sidebar = el("div", { class: "tags-sidebar" });
+      // A right sidebar, Curo's one look (kit.css .cd-side): it touches the header bar and runs to the bottom, and its left edge
+      // drags wider or narrower (right_sidebar.js; a double click goes back to the normal width), kept on this browser.
+      const sidebar = el("div", { class: "tags-sidebar cd-side" });
+      const RSB = "pineart-keywords";
+      const savedWidth = parseInt((() => { try { return localStorage.getItem("cc-rsb-w-" + RSB); } catch (e) { return null; } })() || "", 10);
+      if (savedWidth) document.documentElement.style.setProperty("--rsb-w", Math.max(220, Math.min(640, savedWidth)) + "px");
+      sidebar.append(el("div", { class: "rsb-handle", "data-rsb-handle": RSB, role: "separator", "aria-orientation": "vertical", tabindex: "0", title: window.t("Drag to resize"), "aria-label": window.t("Drag to resize") }));
       const editPanel = el("div", { class: "tags-sidebar-panel active" });
       const showGroupsRow = toggleRow(window.t("Show groups in the graph"), showCategoriesFromSettings(), async (on) => {
         await store.saveSettings({ "tagGraph.show_categories": on });
@@ -4891,7 +4897,7 @@
       const mergeBtn = el("button", {
         class: "btn outlined btn-block",
         style: "margin-top:6px;"
-      }, `${icon("merge", true)} Merge tag`);
+      }, `${icon("merge", true)} ${window.t("Merge keyword")}`);
       const appearanceRow = el("div", { class: "field-grid", style: "margin-top:14px;" });
       const colorCol = el("div");
       const colorLabel = el("span", { class: "hint", style: "display:block; margin-bottom:6px;" });
@@ -4920,11 +4926,11 @@
       const viewImages = el("button", {
         class: "btn tonal btn-block",
         style: "margin-top:14px;"
-      }, `${icon("search", true)} View images`);
+      }, `${icon("search", true)} ${window.t("View pictures")}`);
       const deleteTagBtn = el("button", {
         class: "btn danger subtle btn-block",
         style: "margin-top:10px;"
-      }, `${icon("trash", true)} Delete tag`);
+      }, `${icon("trash", true)} ${window.t("Delete keyword")}`);
       editor.append(
         // Identity, classification, behavior — the descriptive fields.
         nameRow,
@@ -4983,9 +4989,26 @@
         await refreshGraph();
       }));
       emptyHint.append(graphHint, treeRow, treeHint, showGroupsRow, el("div", { class: "tags-sidebar-divider" }), ...sliders.map((sl) => sl.row), resetForces);
-      const closeEditor = el("button", { type: "button", class: "btn outlined btn-block" }, `${icon("close", true)} ${window.t("Close")}`);
-      closeEditor.addEventListener("click", () => { selectedTag = null; editor.hidden = true; emptyHint.hidden = false; });
-      editor.append(closeEditor);
+      // The editor opens with the side panel's head (kit.css .cd-side-head): the keyword's name, X last.
+      const editorTitle = el("div", { class: "cd-side-title" }, "<h3></h3>");
+      const closeEditor = el("button", { type: "button", class: "icon-btn", title: window.t("Close"), "aria-label": window.t("Close") }, icon("close", true));
+      // Back to the graph's settings: Close, Escape, or a click on the graph's empty space (not after a pan).
+      const deselect = () => { selectedTag = null; editor.hidden = true; emptyHint.hidden = false; };
+      closeEditor.addEventListener("click", deselect);
+      let downAt = null;
+      canvas.addEventListener("pointerdown", (e) => { downAt = e.target.closest(".graph-node, button") ? null : { x: e.clientX, y: e.clientY }; });
+      canvas.addEventListener("pointerup", (e) => {
+        if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 4 && !editor.hidden) deselect();
+        downAt = null;
+      });
+      const onEscape = (e) => {
+        if (!canvas.isConnected) { document.removeEventListener("keydown", onEscape); return; }
+        if (e.key === "Escape" && !editor.hidden && !document.querySelector(".modal-overlay.is-open, dialog[open]") && !document.querySelector(".cd-menu-pop, [popover]:popover-open") && (sidebar.contains(e.target) || !e.target.closest("input, textarea, select, [contenteditable]"))) deselect();
+      };
+      document.addEventListener("keydown", onEscape);
+      const editorHead = el("div", { class: "cd-side-head" });
+      editorHead.append(editorTitle, closeEditor);
+      editor.prepend(editorHead);
       editPanel.append(emptyHint, editor);
       const clearColorsBtn = el("button", { type: "button", class: "btn outlined btn-block" }, `${icon("palette", true)} ${window.t("Clear keyword colors")}`);
       clearColorsBtn.addEventListener(
@@ -5066,6 +5089,7 @@
         editor.hidden = false;
         emptyHint.hidden = true;
         nameInput.value = node.name;
+        editorTitle.firstChild.textContent = node.name;
         colorPicker.setValue(node.color ?? "#457b9d");
         refreshCategorySelect(node.category?.id ?? null);
         linkRow.hidden = !node.category?.links_enabled;

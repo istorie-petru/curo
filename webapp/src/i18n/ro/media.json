@@ -669,5 +669,8 @@
  "Pictures with any of these keywords. Empty shows every picture. Collections and Boards are not filtered by it.": "Imaginile cu oricare dintre aceste cuvinte-cheie. Gol arată toate imaginile. Colecțiile și panourile nu sunt filtrate.",
  "Spread": "Răspândire",
  "Subboard keywords": "Cuvinte-cheie de subpanou",
- "Unused keywords deleted": "Cuvintele-cheie nefolosite au fost șterse"
+ "Unused keywords deleted": "Cuvintele-cheie nefolosite au fost șterse",
+ "Delete keyword": "Șterge cuvântul-cheie",
+ "Merge keyword": "Unește cuvântul-cheie",
+ "View pictures": "Vezi imaginile"
 }
