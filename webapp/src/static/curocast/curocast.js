@@ -661,11 +661,10 @@
   // ---- the + : any address; a feed is followed, any other page is kept as a link ----
   // A podcast is a feed too: whichever way it is followed, it opens on its own page among the podcasts.
   function addWindow(feedOnly, podcast) {
-    const address = h("input", { type: "url", autocomplete: "off", spellcheck: "false", inputmode: "url", placeholder: "https://" });
-    const hint = podcast ? t("The address of the podcast's feed (its RSS), as podcast apps show it.") : feedOnly ? t("The address of a site or of its feed.")
-      : t("A site with a feed is followed, a podcast too. Any other page is saved in Links.");
+    // No hint text and no placeholder (rules M): the title says what goes in.
+    const address = h("input", { type: "url", autocomplete: "off", spellcheck: "false", inputmode: "url" });
     cd.window({ title: podcast ? t("Follow a podcast") : feedOnly ? t("Follow a feed") : t("Follow a feed or save a link"), kind: "new", done: feedOnly ? t("Follow") : t("Add"),
-      body: [cd.rows(null, cd.openRow("link", t("Address"), address)), h("p", { class: "cst-line-sub" }, hint)],
+      body: [cd.rows(null, cd.openRow("link", t("Address"), address))],
       submit: async () => {
         const url = address.value.trim();
         if (!url) { address.focus(); return false; }

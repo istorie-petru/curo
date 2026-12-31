@@ -351,10 +351,10 @@ def counts(conn: sqlite3.Connection) -> dict[str, int]:
     return {"unread": unread, "saved": saved, "podcasts": episodes, "links": len(list_links(conn, sensitive=False))}
 
 
-def home_stats(conn: sqlite3.Connection) -> dict[str, Any]:
+def home_stats(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, Any]:
     """The figures on Curocast's Home (István 2026-12-31, "rather add some statistics"): articles that came in each of the last seven
-    days, the listening still waiting and done this week, and the feed that wrote most this week."""
-    now = _now()
+    days, the listening still waiting and done this week, and the feed that wrote most this week. `now` is given by tests."""
+    now = now or _now()
     today = now.replace(hour=0, minute=0, second=0)
     days = [today - timedelta(days=n) for n in range(6, -1, -1)]
     week_ago = _stamp(days[0])
