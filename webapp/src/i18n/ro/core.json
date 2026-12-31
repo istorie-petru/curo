@@ -1146,5 +1146,7 @@
  "Busiest this week: %(name)s, %(num)s articles": "Cel mai activ săptămâna aceasta: %(name)s, %(num)s articole",
  "Heard this week": "Ascultat în 7 zile",
  "Left to hear": "De ascultat",
- "Listening": "Ascultare"
+ "Listening": "Ascultare",
+ "You follow nothing yet": "Nu urmărești încă nimic",
+ "Follow the feeds of the sites you read and the podcasts you hear; what is new gathers here.": "Urmărește fluxurile site-urilor pe care le citești și podcasturile pe care le asculți; ce e nou se adună aici."
 }

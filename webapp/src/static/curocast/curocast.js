@@ -373,6 +373,14 @@
   function paintHome() {
     const { arts, eps, resume: inHand, stats } = homeData;
     const out = [];
+    // Nothing followed yet: Curo's one empty state with the two ways in, as Tracker's empty home (not a page of zeros).
+    if (!side.feeds.length && !side.shows.length) {
+      view.className = "cst-main is-wide cst-home-main";
+      view.replaceChildren(cd("empty", { title: t("You follow nothing yet"), icon: "rss", text: t("Follow the feeds of the sites you read and the podcasts you hear; what is new gathers here.") },
+        h("button", { type: "button", class: "btn primary", onclick: () => addWindow(true, false) }, icon("rss"), t("Follow a feed")),
+        h("button", { type: "button", class: "btn", onclick: () => addWindow(true, true) }, icon("mic"), t("Follow a podcast"))));
+      return;
+    }
     if (inHand && !inHand.played) {
       out.push(h("section", { class: "cst-hero" }, h("button", { type: "button", class: "cst-hero-art", "aria-label": inHand.show_title, onclick: () => { location.hash = "#/podcast/" + encodeURIComponent(inHand.show); } }, coverOf(inHand.show, inHand.show_title, "is-hero")),
         h("div", { class: "cst-hero-text" }, h("span", { class: "cst-hero-label" }, t("Go on listening")), h("h2", {}, inHand.title), h("span", { class: "cst-line-sub" }, [inHand.show_title, episodeState(inHand)].filter(Boolean).join(" · ")),
@@ -511,7 +519,7 @@
     .sort((a, b) => a.name.localeCompare(b.name));
   // A new collection asks only its name; its View window then picks its icon, keywords and sources. From a feed's or a
   // podcast's page it starts with that one in it.
-  function collectionWindow(withSource) {
+  function newCollectionWindow(withSource) {
     const name = h("input", { type: "text", autocomplete: "off" });
     const from = typeof withSource === "string" ? [withSource] : place.name === "feed" || place.name === "podcast" ? [place.uid] : [];
     cd.window({ title: t("New collection"), kind: "new", done: t("Make"), className: "cst-collection-window",
@@ -649,14 +657,14 @@
   // A feed's or a podcast's collections, from its ⋯ menu.
   function sourceCollectionsWindow(src) {
     const title = src.title || host(src.url);
-    if (!(side.collections || []).length) { collectionWindow(src.uid); return; }
+    if (!(side.collections || []).length) { newCollectionWindow(src.uid); return; }
     const picked = ticks(collectionChoices(), collectionsOfSource(src.uid));
     let w = null;
     w = cd.window({ title: t("Collections of %(name)s", { name: title }), kind: "view", done: t("Done"), className: "cst-collection-window",
-      body: [picked, h("button", { type: "button", class: "btn ghost", onclick: () => { w.close(true); collectionWindow(src.uid); } }, icon("plus"), " ", t("New collection"))],
+      body: [picked, h("button", { type: "button", class: "btn ghost", onclick: () => { w.close(true); newCollectionWindow(src.uid); } }, icon("plus"), " ", t("New collection"))],
       submit: async () => { await fileSource(src.uid, picked.value()); await loadSide(); render(); return true; } });
   }
-  document.querySelectorAll("[data-cst-new-collection]").forEach((b) => b.addEventListener("click", () => collectionWindow(null)));
+  document.querySelectorAll("[data-cst-new-collection]").forEach((b) => b.addEventListener("click", () => newCollectionWindow(null)));
 
   // ---- the + : any address; a feed is followed, any other page is kept as a link ----
   // A podcast is a feed too: whichever way it is followed, it opens on its own page among the podcasts.
@@ -1211,7 +1219,7 @@
       { key: "feed", label: t("Follow a feed"), icon: "rss", onSelect: () => addWindow(true) },
       { key: "podcast", label: t("Follow a podcast"), icon: "mic", onSelect: () => addWindow(true, true) },
       { key: "link", label: t("Save a link"), icon: "link", onSelect: () => addWindow(false) },
-      { key: "collection", label: t("New collection"), icon: "layers", onSelect: () => collectionWindow() },
+      { key: "collection", label: t("New collection"), icon: "layers", onSelect: () => newCollectionWindow() },
       { key: "opml", label: t("Import OPML"), icon: "download", onSelect: importOpml }];
     const first = amongPodcasts() ? "podcast" : place.name === "links" ? "link" : ["collections", "col"].includes(place.name) ? "collection" : "feed";
     items.sort((a, b) => (b.key === first) - (a.key === first));
