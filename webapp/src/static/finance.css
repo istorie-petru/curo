@@ -11,9 +11,10 @@
 .fin-sums-cur{font-weight:var(--font-weight-regular); color:var(--fg-primary);}
 .fin-change{color:var(--fg-tertiary); font-variant-numeric:tabular-nums;}
 /* Accounts: one quiet card per currency for the net worth. */
-.fin-cards{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:var(--space-3); margin:0 0 var(--space-4);}
+.fin-cards{display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:var(--space-3); margin:0 0 var(--space-4);}
 /* Insights: its three or four cards share the whole row (auto-fill left an empty gap on the right). */
 .fin-cards.is-fill{grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));}
+@media (max-width:720px){ .fin-cards{grid-template-columns:repeat(2, minmax(0, 1fr));} }
 .fin-card{display:flex; flex-direction:column; gap:2px; padding:var(--space-3) var(--space-4); border:1px solid var(--separator); border-radius:var(--radius-control); background:var(--bg-elevated); font-size:var(--text-sm);}
 .fin-card-label{color:var(--fg-secondary);}
 .fin-card-value{font-size:var(--text-lg); font-weight:var(--font-weight-regular); font-variant-numeric:tabular-nums;}

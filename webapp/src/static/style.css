@@ -6393,7 +6393,7 @@ html.is-rsb-resizing .nbp, html.is-rsb-resizing .explorer{transition:none;}
 .fin-ledger-row:hover{background:var(--row-hover); text-decoration:none;}
 .fin-ledger-main{flex:1 1 auto; min-width:0; display:flex; flex-direction:column;}
 .fin-ledger-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-.fin-ledger-sub{color:var(--fg-secondary); font-size:var(--text-xs);}
+.fin-ledger-sub{color:var(--fg-secondary); font-size:var(--text-xs); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .fin-ledger-amt, .fin-ledger-after{flex:none; font-variant-numeric:tabular-nums; text-align:right;}
 .fin-ledger-amt{min-width:84px;}
 .fin-ledger-amt.is-in{color:var(--tag-green-fg);}
@@ -6650,6 +6650,9 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 :is(.vf-wrap, .ms-summary) > :is(.ms-item, .ms-person, cd-pill){height:28px; display:inline-flex; align-items:center;}
 :is(.vf-wrap, .ms-summary) > .cell-tag, :is(.vf-wrap, .ms-summary) > cd-pill > .cell-tag{margin:1px 0 !important; line-height:normal;}
 :is(.vf-wrap, .ms-summary) > .ms-item{white-space:nowrap;}
+/* one pill longer than the line (a long tag name) ends in dots inside the row instead of sticking out of it (2027-01-01) */
+:is(.vf-wrap, .ms-summary) > cd-pill{max-width:100%; min-width:0;}
+:is(.vf-wrap, .ms-summary) > cd-pill > .cell-tag{display:block; min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .vf-wrap:is(.is-words), .vf-row .vf-inline :is(.ms-wraps, .where-pick):not(.is-blank) .ms-summary{gap:0 0.27em;} /* a space between words, so a list wraps where the same words as a sentence would */
 .vf-wrap.is-place > .vi-text, .vf-row .vf-inline .where-pick:not(.is-blank) .ms-summary{overflow-wrap:anywhere; min-width:0;}
 /* the chevron: the right of the first line */

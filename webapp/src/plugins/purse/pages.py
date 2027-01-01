@@ -77,9 +77,11 @@ def account_panel(conn: sqlite3.Connection, uid: str, today: date) -> dict | Non
     account = next((a for a in finance.list_accounts(conn) if a["uid"] == uid), None)
     if account is None:
         return None
-    months = _month_ends(today, CHART_MONTHS)
+    # The line starts at the month the account opened (a younger account showed a flat line from before it existed).
+    months = [m for m in _month_ends(today, CHART_MONTHS) if m >= account["opening_date"][:7]] or [today.isoformat()[:7]]
     values = _trend(account, months, today)
-    chart = finance_stats.spark(values, width=360, height=96, pad=4)
+    # A balance that never moved gets no chart: a level line in an empty box says less than "Balance today" already does.
+    chart = finance_stats.spark(values, width=360, height=96, pad=4) if len(set(values)) > 1 else ""
     ledger = finance_stats.running(uid, [t for t in account["txns"] if t["date"] >= account["opening_date"]], account["opening_balance"])
     by_uid = {t["uid"]: t for t in finance.list_transactions(conn, {"account_uid": uid})}
     recent = []

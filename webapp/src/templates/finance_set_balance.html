@@ -6,10 +6,10 @@
    which moves the account and never counts as income or spending. #}
 {% block title %}{{ _("Set balance") }}{% endblock %}
 {% block content %}
-{% call modal(kind="action", title="Set balance", size="small", form='finance-balance-form', save_label='Set') %}
+{% call modal(kind="action", title="Set balance", size="small", form='finance-balance-form', save_label='Set', back=(back or none), back_name=a.name) %}
 <form method="post" action="/finance/accounts/{{ a.uid }}/balance" id="finance-balance-form" data-cc-change="finance">
     <div class="field-grid">
-        <div class="field field-wide"><label for="balance-amount">{{ _("%(a)s balance, in %(c)s", a=a.name, c=a.currency) }}</label>{{ text_input({'id': 'balance-amount', 'name': 'amount', 'inputmode': 'decimal', 'required': true, 'autofocus': true}) }}</div>
+        <div class="field field-wide"><label for="balance-amount">{{ _("%(a)s balance, in %(c)s", a=a.name, c=a.currency) }}</label>{{ text_input({'id': 'balance-amount', 'name': 'amount', 'value': balance_text, 'inputmode': 'decimal', 'required': true, 'autofocus': true}) }}</div>
         <div class="field field-wide"><label>{{ _("On") }}</label>{{ date_field('date', today, required=true, label='On') }}</div>
     </div>
 </form>
