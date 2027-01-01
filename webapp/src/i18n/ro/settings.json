@@ -678,5 +678,11 @@
   "%(num)s fără intrare",
   "%(num)s fără intrare"
  ],
- "Part of Tracker": "Parte din Tracker"
+ "Part of Tracker": "Parte din Tracker",
+ "%(num)s book on the server": [
+  "%(num)s carte pe server",
+  "%(num)s cărți pe server",
+  "%(num)s de cărți pe server"
+ ],
+ "Teaching - Settings": "Catedră - Setări"
 }
