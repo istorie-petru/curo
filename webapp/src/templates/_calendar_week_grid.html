@@ -44,10 +44,11 @@
     <button type="button" class="planner-sheet-handle" id="planner-sheet-handle" aria-controls="unscheduled-panel" aria-expanded="false">{{ icon('panel-right', 'icon-sm') }}<span>{{ _("Panel") }}</span>{{ icon('chevron-up', 'icon-sm') }}</button>
     <aside class="notebook-sidebar project-calendar-unscheduled cal-panel cal-rail cd-side" id="unscheduled-panel" aria-label="{{ _("The days on screen") }}">
         <div class="rsb-handle" data-rsb-handle="calendar" role="separator" aria-orientation="vertical" tabindex="0" title="{{ _("Drag to resize") }}" aria-label="{{ _("Drag to resize") }}"></div>
-        <div class="cal-side-top">{% include "_calendar_side_top.html" %}</div>
-        <div class="notebook-sidebar-head cal-panel-head">
-            <div class="segmented cal-panel-tabs" role="tablist" aria-label="{{ _("Panel views") }}">
-                {% for key, ic, label in _tabs %}<button type="button" class="seg-btn cal-panel-tab{% if loop.first %} active{% endif %}" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" data-cal-panel-tab="{{ key }}"><span>{{ _(label) }}</span></button>{% endfor %}
+        {% include "_calendar_side_top.html" %}
+        <section class="cal-rail-group cal-panel-group">
+        <div class="cal-panel-head">
+            <div class="wcard-label cal-panel-tabs" role="tablist" aria-label="{{ _("Panel views") }}">
+                {% for key, ic, label in _tabs %}<button type="button" class="cal-panel-tab{% if loop.first %} active{% endif %}" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" data-cal-panel-tab="{{ key }}">{{ _(label) }}</button>{% endfor %}
             </div>
             <button type="button" class="icon-btn planner-sheet-close" id="planner-sheet-close" aria-label="{{ _("Close") }}">{{ icon('chevron-down', 'icon-sm') }}</button>
         </div>
@@ -60,7 +61,7 @@
             {% if bars or day.tasks %}
             {% set ns.any = true %}
             <div class="sidebar-allday-day{% if day.is_past %} is-past{% endif %}">
-                <div class="sidebar-allday-head">{{ day.date|ldate('%a') }} {{ day.date.day }}</div>
+                <a class="sidebar-allday-head" href="/calendar/plan?date_={{ day.iso }}{% if active_label %}&label={{ active_label | urlencode }}{% endif %}">{% if day.is_today %}{{ _("Today") }}, {% endif %}{{ day.date|ldate('%a') }} {{ day.date.day }}</a>
                 {% for bar in bars %}
                 <a class="sidebar-allday-row{% if bar.is_past %} is-past{% endif %}" href="/events/{{ bar.event.uid }}{% if bar.event.recurrence %}?occurrence_date={{ bar.event.occurrence_date | urlencode }}{% endif %}" data-modal title="{{ bar.event.title }}"><span class="color-dot cal-{{ bar.event.calendar_color }}"></span><span class="sidebar-allday-title">{{ bar.event.title }}</span></a>
                 {% endfor %}
@@ -79,12 +80,10 @@
             {% if planned %}
             {% set ns.any = true %}
             <div class="sidebar-allday-day{% if day.is_past %} is-past{% endif %}">
-                <div class="sidebar-allday-head">{{ day.date|ldate('%a') }} {{ day.date.day }}</div>
+                <a class="sidebar-allday-head" href="/calendar/plan?date_={{ day.iso }}{% if active_label %}&label={{ active_label | urlencode }}{% endif %}">{% if day.is_today %}{{ _("Today") }}, {% endif %}{{ day.date|ldate('%a') }} {{ day.date.day }}</a>
                 {% for a in planned %}
-                <a class="cal-panel-time ta-{{ a.kind }}{% if a.from_rule %} is-rule{% endif %}" href="{{ a.url }}" data-modal data-alloc-url="{{ a.url }}">
-                    <span class="cal-panel-time-line"><span class="cal-panel-time-name">{{ icon({'work': 'briefcase', 'leisure': 'sun', 'sleep': 'moon', 'transport': 'bus'}[a.kind], 'icon-sm') }} {{ _(a.kind_name) }}</span> <span class="cal-panel-time-hours">{{ a.hours }}</span>{% if a.tasks %}<span class="cal-panel-time-count" title="{{ _("Tasks done") }}">{{ a.tasks | selectattr('done') | list | length }}/{{ a.tasks | length }}</span>{% endif %}</span>
-                    {% if a.aim and a.aim not in (a.tasks | map(attribute='title') | list) %}<span class="cal-panel-time-aim">{{ a.aim }}</span>{% endif %}
-                </a>
+                {% set _aim = a.aim if a.aim and a.aim not in (a.tasks | map(attribute='title') | list) else '' %}
+                <a class="sidebar-allday-row cal-panel-time ta-{{ a.kind }}{% if a.from_rule %} is-rule{% endif %}" href="{{ a.url }}" data-modal data-alloc-url="{{ a.url }}" title="{{ _(a.kind_name) }}{% if _aim %}: {{ _aim }}{% endif %}">{{ icon({'work': 'briefcase', 'leisure': 'sun', 'sleep': 'moon', 'transport': 'bus'}[a.kind], 'icon-sm') }}<span class="sidebar-allday-title">{{ _(a.kind_name) }}{% if _aim %}<span class="cal-panel-time-aim"> · {{ _aim }}</span>{% endif %}</span>{% if a.tasks %}<span class="cal-panel-time-count" title="{{ _("Tasks done") }}">{{ a.tasks | selectattr('done') | list | length }}/{{ a.tasks | length }}</span>{% endif %}<span class="sidebar-allday-time">{{ a.hours }}</span></a>
                 {% endfor %}
             </div>
             {% endif %}
@@ -98,7 +97,7 @@
             {% if day.habits %}
             {% set ns.any = true %}
             <div class="sidebar-allday-day{% if day.is_past %} is-past{% endif %}">
-                <div class="sidebar-allday-head">{{ day.date|ldate('%a') }} {{ day.date.day }}</div>
+                <a class="sidebar-allday-head" href="/calendar/plan?date_={{ day.iso }}{% if active_label %}&label={{ active_label | urlencode }}{% endif %}">{% if day.is_today %}{{ _("Today") }}, {% endif %}{{ day.date|ldate('%a') }} {{ day.date.day }}</a>
                 {% for h in day.habits %}
                 {% set _c = ' habit-c-' ~ h.color if h.color else '' %}
                 {% if h.is_future %}
@@ -120,5 +119,6 @@
             {% endfor %}
             {% if not ns.any %}{{ empty_state('No habits on these days', size='compact') }}{% endif %}
         </div>
+        </section>
     </aside>
 </div>
