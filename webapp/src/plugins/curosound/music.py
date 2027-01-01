@@ -26,7 +26,7 @@ from ...log import get_logger
 
 log = get_logger(__name__)
 
-MODULE_KEY = "library"  # music is part of the Library
+MODULE_KEY = "curosound"  # Music's own since Curo 7 (MG-10); it was part of the Library, Tracker's module
 EXTENSIONS = (".flac", ".mp3", ".m4a", ".ogg", ".opus", ".wav")
 COVER_NAMES = ("cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg")
 EDITABLE = ("title", "artist", "albumartist", "album", "tracknumber", "discnumber", "date", "genre", "releasecountry", "language")

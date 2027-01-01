@@ -88,30 +88,8 @@ def test_the_lookup_stops_when_the_source_is_down(conn, monkeypatch):
 
 
 def test_a_job_left_running_by_a_restart_can_be_started_again(conn):
-    jobs._set_job(conn, "music_scan", "running")
+    jobs._set_job(conn, "sync_books", "running")
     assert jobs.job_state(conn)["state"] == "failed"
-
-
-def test_a_scan_that_finds_nothing_leaves_no_trace_in_the_bell(conn, monkeypatch):
-    from src import notifications
-
-    results = iter([jobs.QUIET, "2 added, 0 changed, 0 removed"])
-    monkeypatch.setattr(jobs, "_run", lambda c, job: next(results))
-    jobs.run_job(conn, "music_scan")
-    assert notifications.processes(conn) == [] and notifications.summary(conn)["ended"] is None
-    assert jobs.job_state(conn)["state"] == "done"
-    jobs.run_job(conn, "music_scan")
-    assert notifications.summary(conn)["ended"]["message"] == "2 added, 0 changed, 0 removed"
-
-
-def test_an_unchanged_music_folder_scans_quietly(conn, tmp_path, monkeypatch):
-    root = tmp_path / "Music"
-    (root / "A").mkdir(parents=True)
-    (root / "A" / "01 Song.mp3").write_bytes(b"x")
-    monkeypatch.setattr(music, "folder", lambda: root)
-    monkeypatch.setattr(music, "reader", lambda: (lambda p: {"title": "Song"}))
-    assert jobs._run(conn, "music_scan") != jobs.QUIET
-    assert jobs._run(conn, "music_scan") == jobs.QUIET
 
 
 def test_jobs_asked_for_while_one_runs_follow_it(conn, monkeypatch):
@@ -122,14 +100,19 @@ def test_jobs_asked_for_while_one_runs_follow_it(conn, monkeypatch):
         ran.append(job)
 
     monkeypatch.setattr(jobs, "_run", lambda c, job: run(c, job) or "")
-    assert jobs.start_job(conn, "music_scan")
-    assert not jobs.start_job(conn, "check")
+    assert jobs.start_job(conn, "check")
+    assert not jobs.start_job(conn, "dedupe")
     assert jobs.start_job(conn, "sync_books", queue=True) and jobs.start_job(conn, "sync_books", queue=True)
     for _ in range(100):
         if not jobs._active:
             break
         time.sleep(0.05)
-    assert ran == ["music_scan", "sync_books"]
+    assert ran == ["check", "sync_books"]
+
+
+def test_music_scans_are_musics_own_not_trackers(conn):
+    """MG-10: Music stands alone, so Tracker's job runner knows no music scan."""
+    assert "music_scan" not in jobs.BACKGROUND and not jobs.start_job(conn, "music_scan")
 
 
 @pytest.mark.parametrize("file, expected", [

@@ -4,8 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src import db, main
-from src.plugins.curotrack import media_books, media_calibre_audit
-from src.plugins.curosound import music
+from src.plugins.curotrack import media_books
+from src.plugins.curosound import music, scan_job
 from src import syncthing_service as st
 
 
@@ -75,13 +75,13 @@ def test_pairing_and_a_receive_only_music_folder_where_curodav_reads_it(client, 
     assert music.folder() == (tmp_path / "plugins" / "curosound" / "files").resolve()
 
     scans = []
-    monkeypatch.setattr(media_calibre_audit, "start_job", lambda conn, job, queue=False: scans.append(job) or True)
+    monkeypatch.setattr(scan_job, "start", lambda conn: scans.append("music") or True)  # Music's own scan (MG-10)
     with db.connect(tmp_path / "c.sqlite") as conn:
         assert st.after_sync(conn, str(tmp_path / "c.sqlite")) == ["pc-music"]
         assert st.after_sync(conn, str(tmp_path / "c.sqlite")) == []  # nothing new since the last rescan
         client.fake.sequence = 6
         assert st.after_sync(conn, str(tmp_path / "c.sqlite")) == ["pc-music"]
-    assert scans == ["music_scan", "music_scan"]
+    assert scans == ["music", "music"]
 
 
 def test_a_calibre_folder_becomes_the_library_when_none_is_set(client, tmp_path):

@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src import api_contract, main
-from src.plugins.curotrack import media_metadata
+from src import web_lookup
 from src.plugins.curosound import music, brainz as music_brainz, care as music_care
 from tests.web_api import as_web_app
 
@@ -196,8 +196,8 @@ def test_lyrics_misses_are_kept_and_a_silent_service_stops_the_run(client, monke
 
 
 def test_busy_services_are_asked_again_and_refusals_are_not(monkeypatch):
-    monkeypatch.setattr(media_metadata.time, "sleep", lambda s: None)
-    replies = [media_metadata.LookupError_("busy", 503, 1), {"releases": []}]
+    monkeypatch.setattr(web_lookup.time, "sleep", lambda s: None)
+    replies = [web_lookup.LookupError_("busy", 503, 1), {"releases": []}]
 
     def answer(url, **kwargs):
         reply = replies.pop(0)
@@ -205,11 +205,11 @@ def test_busy_services_are_asked_again_and_refusals_are_not(monkeypatch):
             raise reply
         return reply
 
-    monkeypatch.setattr(media_metadata, "_json", answer)
+    monkeypatch.setattr(web_lookup, "get_json", answer)
     music_brainz._kept.clear()
     assert music_brainz.search("a", "b") == [] and replies == []
     assert music_brainz.search("a", "b") == []  # kept, not asked again
-    replies.append(media_metadata.LookupError_("bad", 400))
+    replies.append(web_lookup.LookupError_("bad", 400))
     assert music_care.music_lyrics._call("get", {}) == [] and replies == []
     asked = []
     monkeypatch.setattr(music_care.music_lyrics, "_call", lambda path, query: asked.append(path) or [])

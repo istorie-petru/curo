@@ -286,7 +286,7 @@ def add_reading_time(uid: str, seconds: int = Form(0), conn=Depends(get_db)):
 @router.get("/stats")
 def reading_stats(range: str = "year", conn=Depends(get_db)):
     """Reading statistics for the week, month, year or all time that holds today."""
-    start, end = book_stats.period(range if range in ("week", "month", "year", "all") else "year", clock.today())
+    start, end = clock.period(range if range in ("week", "month", "year", "all") else "year", clock.today())
     return JSONResponse(book_stats.stats(conn, start, end, clock.today()))
 
 

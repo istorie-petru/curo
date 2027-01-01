@@ -75,7 +75,7 @@ PLUGINS: tuple[Plugin, ...] = (
            options=(Option("curoread", "Library", "Books, comics and manga read in the reader", "book-open"),
                     Option("curofinn", "Movies", "Anime, films and series played on the web", "film")),
            extras=True),
-    Plugin("curosound", "Music", "Your music, with the player", "music", needs=("curotrack",)),
+    Plugin("curosound", "Music", "Your music, with the player", "music"),  # stands alone since Curo 7 (MG-10)
     # Curogame is gone (István 2026-12-27, D35): games are not played in Curo, only tracked, so they live in Curotrack alone.
     Plugin("curocast", "Feeds", "Feeds, articles and podcasts", "rss", needs=("curotrack",), modules=("feeds",)),
     # Pineart came back as a plugin (István 2026-12-26 16:14, D25): for one person, on Curo's sign-in, with photos and collections.

@@ -25,7 +25,10 @@ logger = get_logger(__name__)
 def _library(conn, job: dict[str, Any]) -> str:
     from . import media_calibre_audit
 
-    media_calibre_audit.run_job(conn, str(job["args"].get("job", "")))
+    name = str(job["args"].get("job", ""))
+    if name not in media_calibre_audit.JOBS and name not in media_calibre_audit.BACKGROUND:  # a music scan queued before Curo 7 (MG-10)
+        return "Not a Tracker job"
+    media_calibre_audit.run_job(conn, name)
     return ""
 
 

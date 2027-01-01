@@ -10,9 +10,8 @@ import anyio
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
 
-from . import explorer as explorer_music, music, brainz as music_brainz
-from ..curotrack import media_calibre_audit
-from ..curotrack.media_metadata import LookupError_
+from . import explorer as explorer_music, music, brainz as music_brainz, scan_job
+from ...web_lookup import LookupError_
 from ...deps import get_db, templates
 
 router = APIRouter(prefix="/music", tags=["music"])
@@ -31,7 +30,7 @@ def scan(conn=Depends(get_db)):
         return RedirectResponse("/settings/web-apps/sound?" + urlencode({"error": "The music folder is not ready"}), status_code=303)
     if read is None:
         return RedirectResponse("/settings/web-apps/sound?" + urlencode({"error": "Tags cannot be read until mutagen is installed"}), status_code=303)
-    media_calibre_audit.start_job(conn, "music_scan", queue=True)
+    scan_job.start(conn)
     return RedirectResponse("/settings/web-apps/sound?" + urlencode({"note": "Scanning the music folder in the background"}), status_code=303)
 
 
@@ -91,7 +90,7 @@ def album_match(request: Request, folder: str = "", conn=Depends(get_db)):
     from ... import db
 
     if "musicbrainz" in db.sources_off(conn):
-        found, error = [], "MusicBrainz is off. Turn it on in Settings, Tracker, Online sources."
+        found, error = [], "MusicBrainz is off. Turn it on in Settings, Web apps, Music."
         return templates.TemplateResponse("music_match_modal.html", {"request": request, "folder": folder, "album": what, "artist": who,
                                                                      "count": len(tracks), "found": found, "error": error})
     try:

@@ -258,8 +258,8 @@ def test_with_the_worker_running_a_library_job_is_queued_for_it(track, monkeypat
     with db.connect(track) as conn:
         assert media_calibre_audit.start_job(conn, "check")
         assert not media_calibre_audit.start_job(conn, "dedupe")  # one at a time
-        assert media_calibre_audit.start_job(conn, "music_scan", queue=True)
-        assert [j["args"]["job"] for j in curotrack_jobs.open_jobs(conn, "library")] == ["check", "music_scan"]
+        assert media_calibre_audit.start_job(conn, "sync_books", queue=True)
+        assert [j["args"]["job"] for j in curotrack_jobs.open_jobs(conn, "library")] == ["check", "sync_books"]
 
 
 def test_the_worker_is_curotracks_module_and_runs_this_file():

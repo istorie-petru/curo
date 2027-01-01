@@ -329,6 +329,12 @@ def linked(conn: sqlite3.Connection) -> dict[str, str]:
     return found
 
 
+def of_entry(conn: sqlite3.Connection, plack_uid: str) -> str:
+    """The ref of the source a Curotrack entry is, "" when it has none (TR-4: the entry links to it). Nothing is made."""
+    row = conn.execute("SELECT uid, edition FROM sources WHERE plack_uid = ? OR uid = ? ORDER BY edition LIMIT 1", (plack_uid, plack_uid)).fetchone()
+    return ref_of(row[0], row[1]) if row else ""
+
+
 def ensure(conn: sqlite3.Connection, ref: str) -> str:
     """The handle of a cited source; citing a Curotrack entry for the first time makes its source. Empty when nothing is known."""
     rec = get(conn, ref)

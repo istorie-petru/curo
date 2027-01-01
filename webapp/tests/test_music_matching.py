@@ -5,7 +5,7 @@ import sqlite3
 
 import pytest
 
-from src.plugins.curotrack import media_metadata
+from src import web_lookup
 from src.plugins.curosound import brainz as music_brainz, care as music_care, lyrics as music_lyrics
 
 
@@ -123,7 +123,7 @@ def test_a_bulk_run_skips_albums_recently_not_found_but_one_album_alone_is_asked
 
 def test_a_bulk_run_stops_after_unanswered_albums_in_a_row(conn, monkeypatch):
     def silent(artist, album, tracks):
-        raise media_metadata.LookupError_("busy", 503)
+        raise web_lookup.LookupError_("busy", 503)
 
     monkeypatch.setattr(music_brainz, "search", silent)
     monkeypatch.setattr(music_care, "GIVE_UP_AFTER", 3)

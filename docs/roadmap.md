@@ -30,16 +30,16 @@ roadmap's areas; Curo 7 adds WS (website), UP (adding and uploading), BK (backup
 | SM-7 | #149 | Romanian words still in English |
 | TR-1 | #154 | Tracker speed: every page and view on a large library, slow ones fail CI |
 | TR-2 | #156 | Covers show fast in every grid, Tracker first |
-| TR-3 | proposed | Hide Tracker's Articles view (articles live in Feeds) |
-| TR-4 | proposed | Link a Scholar source and its Tracker entry both ways |
+| TR-3 | done (D54) | Hide Tracker's Articles view (articles live in Feeds) |
+| TR-4 | done (D54) | Link a Scholar source and its Tracker entry both ways |
 | FD-1 | #152 | Feeds: picture rows, phone Home cards, empty states |
 | PL-3 | #114 | Turning a plugin off turns off its API and MCP tools |
 | BK-1 | #113 | Encrypt normal backups |
 | MG-4 | #93 | Remove numeric IDs from the API and unify field names |
 | MG-8 | #97 | Remove redundant backup copies once incremental backups work |
 | MG-9 | #157 | Tracker takes in Library and Movies on the web (Read/Play on the entry, old addresses redirect) |
-| MG-10 | proposed | Music no longer needs Tracker |
-| MG-11 | proposed | Art drops its dead Links part |
+| MG-10 | done (D54) | Music no longer needs Tracker |
+| MG-11 | done (D54) | Art drops its dead Links part |
 | SW-3 | #56 | Test the phone and desktop apps against a real server |
 
 Order: checks (CQ) and TR-1's speed budget first, then WS, FR and DL, then UP, then the rest; the release gate is a green suite and checks, an
