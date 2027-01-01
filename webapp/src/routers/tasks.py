@@ -179,6 +179,12 @@ def _build_task_groups(conn, open_tasks: list[dict], completed_tasks: list[dict]
     return groups
 
 
+# The date and leftover groups keep their English name as the key a drop and "Load more" send back (data-name); the page
+# shows it translated (_tasks_body.html, | tr). Marked here so the Romanian catalog holds them (sweep 2026-12-31: Overdue,
+# Today, This week, Later and Completed showed in English on a Romanian page).
+GROUP_NAMES = (i18n.N_("Overdue"), i18n.N_("Today"), i18n.N_("This week"), i18n.N_("Later"), i18n.N_("No date"), i18n.N_("Completed"),
+               i18n.N_("No space"), i18n.N_("No tag"))
+
 GROUP_PAGE = 100  # rows a group shows before "Load more": the whole list was 8 MB of HTML on the performance seed (OR-1)
 
 

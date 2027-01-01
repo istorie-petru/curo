@@ -1907,6 +1907,13 @@ try {
       else emit("state");
     };
     p.previous = () => { if (audio.currentTime > 3 || p.index === 0) audio.currentTime = 0; else p.jump(p.index - 1, 0, true); };
+    // The queue holds this list, in any order (so a shuffled one too): a list's big Play then shows Pause and pauses or goes on,
+    // never starting the list again from its first song (sweep 2026-12-31).
+    p.holds = (list) => {
+      if (!list || !list.length || p.queue.length !== list.length) return false;
+      const keys = new Set(list.map((t) => t.path || t.id));
+      return p.queue.every((t) => keys.has(t.path || t.id));
+    };
     p.toggle = () => { if (!p.queue.length) return; if (audio.paused) audio.play().catch(() => emit("state")); else audio.pause(); };
     p.seek = (fraction) => { if (audio.duration) audio.currentTime = Math.min(1, Math.max(0, fraction)) * audio.duration; };
     p.skip = (seconds) => { if (audio.duration) audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + seconds)); };
@@ -5009,7 +5016,7 @@ try {
     } else if (e.key === "Enter" && row && e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=file])") && !e.target.closest(".multiselect")) {
       e.preventDefault(); // Enter saves the window as it is and closes the row, as Done would without closing the window
       save(form).then((ok) => { if (ok) settle(form, null); });
-    } else if (e.key === "Escape" && row && row.classList.contains("is-open")) {
+    } else if (e.key === "Escape" && row && row.classList.contains("is-open") && !row.hasAttribute("data-always")) {
       if (window.ccMdField && window.ccMdField.popupOpen(e)) return;
       e.stopPropagation();
       revert(row);
@@ -5018,9 +5025,11 @@ try {
   }, true);
 
   // Esc with the focus outside the form (after a click on a row's plus, say) still closes the open row before the window.
+  // A row that is always open (a switch alone, such as All day) is not one: Escape then goes on to the window (sweep 2026-12-31:
+  // an event's window never closed with Escape).
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || formOf(e.target) || (e.target.closest && e.target.closest(FLOATING))) return;
-    const row = document.querySelector("#modal-overlay form[data-view-form] [data-vf-row].is-open");
+    const row = document.querySelector("#modal-overlay form[data-view-form] [data-vf-row].is-open:not([data-always])");
     if (!row) return;
     e.stopPropagation();
     revert(row);

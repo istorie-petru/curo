@@ -175,14 +175,14 @@
     const lib = S.library();
     const made = [["Daily mix", "#/mix/daily", daily(), "daily"], ...lib.collections.filter((c) => !isPast(c)).map((c) => [c.name, link("collection", c.key), tracksOf(c.tracks), c.key])].filter((m) => m[2].length);
     if (!made.length) return [];
-    return [h("div", { class: "snd-section" }, h("h2", {}, "Made for you")), h("div", { class: "snd-row" }, made.map(([name, href, list, key]) => tile(href, S.mixArt(list, 300, name, key), name, many(list.length, "song"))))];
+    return [h("div", { class: "snd-section" }, h("h2", {}, window.t("Made for you"))), h("div", { class: "snd-row" }, made.map(([name, href, list, key]) => tile(href, S.mixArt(list, 300, name, key), key === "daily" ? window.t(name) : name, many(list.length, "song"))))];
   };
   S.daily = daily;
   views.mix = () => {
     const list = daily();
     if (!list.length) return [empty("Nothing here yet")];
     const shown = S.pick(list);
-    return [S.hero(S.mixArt(list, 600, "Daily mix", "daily"), "Made for you", h("h1", {}, "Daily mix"), many(shown.length, "song")), S.playActions(shown), shown.length ? S.songs(shown) : empty("Nothing matches the search and filters")];
+    return [S.hero(S.mixArt(list, 600, "Daily mix", "daily"), window.t("Made for you"), h("h1", {}, window.t("Daily mix")), many(shown.length, "song")), S.playActions(shown), shown.length ? S.songs(shown) : empty("Nothing matches the search and filters")];
   };
 
   // ---------------------------------------------------------------- statistics

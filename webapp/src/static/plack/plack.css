@@ -512,6 +512,8 @@ body.plk-playing .toast-stack{z-index:100;}
 /* Curotrack Home's Authors row: the people tiles (circle, name, muted count) in one row of ten. */
 .plk-authors{display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:var(--space-3) var(--space-1); max-width:1200px; overflow-x:auto; scrollbar-width:none;}
 .plk-person-name{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+/* On a phone the ten keep a readable width and the row scrolls sideways (sweep 2026-12-31: 390 px squeezed them to 30 px). */
+@media (max-width:720px){ .plk-authors{grid-template-columns:repeat(10, 76px); margin-inline:calc(-1 * var(--space-4)); padding-inline:var(--space-4);} }
 .plk-authors .plk-face{width:min(96px, 100%); height:auto; aspect-ratio:1;}
 /* A start or finish date: the typed box (a year, a month or a day) with the calendar beside it. */
 .plk-date-edit{display:flex; align-items:center; gap:var(--space-1);}

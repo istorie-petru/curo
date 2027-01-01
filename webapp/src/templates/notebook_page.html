@@ -99,6 +99,10 @@
         {{ empty_state('No notes match', 'search') }}
         {% elif view == 'journal' and not space %}
         {{ empty_state('No entries yet', 'calendar') }}
+        {% elif view == 'terms' and not space %}
+        {% call empty_state('No entries yet', 'tag') %}<a class="btn primary" href="/notebook/glossary/new" data-modal>{{ icon('plus', 'icon-sm') }} {{ _("New entry") }}</a>{% endcall %}
+        {% elif view == 'templates' and not space %}
+        {% call empty_state('No templates yet', 'notebook') %}<form method="post" action="/notebook/templates" class="form-inline"><button type="submit" class="btn primary">{{ icon('plus', 'icon-sm') }} {{ _("New template") }}</button></form>{% endcall %}
         {% else %}
         {% call empty_state('No notes yet', 'notebook') %}<a class="btn primary" href="/notebook/new" data-modal data-nb-quick>{{ icon('plus', 'icon-sm') }} {{ _("New note") }}</a>{% endcall %}
         {% endif %}

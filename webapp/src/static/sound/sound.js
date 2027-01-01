@@ -297,11 +297,11 @@
   // A hand-made playlist's column heads sort it, and the order is written into the playlist (sound/order.js); the head
   // whose column the songs run by shows which way.
   const columnHead = (text, cls, key, extra) => {
-    if (!extra || !window.ccSound.sortPlaylistBy) return h("span", { class: cls }, text);
+    if (!extra || !window.ccSound.sortPlaylistBy) return h("span", { class: cls }, window.t(text));
     const way = window.ccOrder.runs(tracksOf(extra.tracks), key);
     return h("span", { class: cls, "aria-sort": way ? (way === "asc" ? "ascending" : "descending") : "none" },
       h("button", { type: "button", class: "snd-sort", title: window.t("Sort by") + " " + window.t(text).toLowerCase(), onclick: () => window.ccSound.sortPlaylistBy(extra, key) },
-        h("span", {}, text), way ? icon(way === "asc" ? "arrow-up" : "arrow-down") : null));
+        h("span", {}, window.t(text)), way ? icon(way === "asc" ? "arrow-up" : "arrow-down") : null));
   };
   const songs = (list, extra) => {
     table = { list, playlist: extra || null };
@@ -312,8 +312,13 @@
         columnHead("Date added", "snd-added", "added", extra), h("span", {}), columnHead("Time", "snd-len", "duration", extra), h("span", {}))), list, (t, i) => songLine(t, i, list, extra));
   };
   const albumSongs = (list) => { const box = songs(list); box.classList.add("snd-table-album"); return box; };
+  // The big Play of a list is its Pause while the queue holds that list (P.holds); paint() keeps its icon and label in step.
+  const bigPlay = (list) => { const b = h("button", { type: "button", class: "snd-big-play", title: window.t("Play"), "aria-label": "Play", onclick: () => (P.holds(list) ? toggle() : play(list, 0, false)) }, icon("play"));
+    b._list = list; paintBigPlay(b); return b; };
+  function paintBigPlay(b) { const on = P.holds(b._list) && !audio.paused, name = on ? "Pause" : "Play";
+    if (b.getAttribute("aria-label") === name) return; b.setAttribute("aria-label", name); b.title = window.t(name); b.replaceChildren(icon(on ? "pause" : "play")); }
   const playActions = (list, ...more) => h("div", { class: "snd-actions" },
-    h("button", { type: "button", class: "snd-big-play", title: window.t("Play"), "aria-label": "Play", onclick: () => play(list, 0, false) }, icon("play")),
+    bigPlay(list),
     iconButton("Shuffle play", "shuffle", () => play(list, Math.floor(Math.random() * list.length), true)), ...more);
   const hero = (pictureEl, kind, name, ...facts) => h("div", { class: "snd-head" }, pictureEl,
     h("div", {}, h("div", { class: "snd-kind" }, kind), name, h("div", { class: "snd-sub" }, ...facts)));
@@ -464,7 +469,7 @@
     cd.contextMenu(card, () => songItems(track));
     return card;
   };
-  const heading = (name, href) => h("div", { class: "snd-section" }, h("h2", {}, name), href ? h("a", { href, "aria-label": "All: " + name }, "All") : null);
+  const heading = (name, href) => h("div", { class: "snd-section" }, h("h2", {}, window.t(name)), href ? h("a", { href, "aria-label": window.t("All") + ": " + window.t(name) }, window.t("All")) : null);
   const shelfRow = (tiles) => h("div", { class: "snd-row" }, tiles);
   // An artist's round picture: their own (artist.jpg in their folder, István 2026-12-13), else their face (person()).
   function artistArt(name, size) {
@@ -519,15 +524,15 @@
         ...ownLists.map((p) => quick(link("playlist", p.uid), picture(p, tracksOf(p.tracks)), p.name)),
         ...[...new Set([...heard, ...fresh].map((a) => a.key))].map((key) => album(every.find((a) => a.key === key)))].filter(Boolean).slice(0, 7);
       // Guess the song left the sidebar for this card (István 2026-12-24).
-      tiles.push(quick("#/game", h("span", { class: "snd-art snd-guess-art" }, icon("gamepad-2")), "Guess the song"));
+      tiles.push(quick("#/game", h("span", { class: "snd-art snd-guess-art" }, icon("gamepad-2")), window.t("Guess the song")));
       const picks = window.ccPicks.grid(mine(), seed);
       const forYou = window.ccPicks.shuffle(every, day).slice(0, 12);
       const favourites = artists().sort((a, b) => plays(b[1]) - plays(a[1])).slice(0, 12);
       return [h("div", { class: "snd-quicks" }, tiles), ...(views.made ? views.made() : []),
         heading("Songs", "#/songs"), h("div", { class: "snd-picks" }, picks.map(songCard)),
-        lib.playlists.length ? heading("Your playlists", "#/playlists") : null, lib.playlists.length ? shelfRow(lib.playlists.map(playlistTile)) : null,
-        heading("Albums for you", "#/albums"), shelfRow(forYou.map(albumTile)),
-        heading("Artists for you", "#/artists"), shelfRow(favourites.map(artistTile)),
+        lib.playlists.length ? heading(window.t("Your playlists"), "#/playlists") : null, lib.playlists.length ? shelfRow(lib.playlists.map(playlistTile)) : null,
+        heading(window.t("Albums for you"), "#/albums"), shelfRow(forYou.map(albumTile)),
+        heading(window.t("Artists for you"), "#/artists"), shelfRow(favourites.map(artistTile)),
         heading("New in your library", "#/recent"), shelfRow(fresh.map(albumTile))];
     },
     songs() {
@@ -787,6 +792,7 @@
     const t = P.queue[P.index];
     bar.hidden = !t;
     all("[data-path]").forEach((el) => el.classList.toggle("playing", !!t && el.dataset.path === t.path));
+    all(".snd-big-play").forEach((b) => { if (b._list) paintBigPlay(b); });
     paintPressed();
     if (!t) { closeFull(); return; }
     if (shownPath !== t.path) {

@@ -161,5 +161,11 @@
  "I teach": "Predau",
  "Plan ready": "Plan gata",
  "No absences left": "Nu mai sunt absențe",
- "Overdue work": "Teme întârziate"
+ "Overdue work": "Teme întârziate",
+ "overdue": "întârziat",
+ "tomorrow": "mâine",
+ "in %(num)s day": ["peste %(num)s zi", "peste %(num)s zile", "peste %(num)s de zile"],
+ "in %(num)s week": ["peste %(num)s săptămână", "peste %(num)s săptămâni", "peste %(num)s de săptămâni"],
+ "in %(num)s month": ["peste %(num)s lună", "peste %(num)s luni", "peste %(num)s de luni"],
+ "starts %(when)s": "începe %(when)s"
 }
