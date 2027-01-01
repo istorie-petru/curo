@@ -187,7 +187,7 @@ def media_now(conn: sqlite3.Connection, *, finished_days: int = 60) -> dict[str,
 def reading_stats(conn: sqlite3.Connection, range_name: str = "year") -> dict[str, Any]:
     from .plugins.curotrack import book_stats
 
-    start, end = book_stats.period(range_name if range_name in ("week", "month", "year", "all") else "year", clock.today())
+    start, end = clock.period(range_name if range_name in ("week", "month", "year", "all") else "year", clock.today())
     return book_stats.stats(conn, start, end, clock.today())
 
 

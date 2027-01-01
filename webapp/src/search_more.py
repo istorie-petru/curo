@@ -33,7 +33,7 @@ def _files(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, A
 
 
 def _songs(conn: sqlite3.Connection, query: str, limit: int) -> list[dict[str, Any]]:
-    if not modules.is_enabled("library"):
+    if not modules.is_enabled("curosound"):  # Music's own switch since Curo 7 (MG-10)
         return []
     from .plugins.curosound import music
 

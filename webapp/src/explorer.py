@@ -453,7 +453,7 @@ def folder_summary(conn: sqlite3.Connection, title: str, icon: str, listing_tota
 
     out: dict[str, Any] = {"title": title, "icon": icon, "count": listing_total, "stats": None}
     if _entries_on() and (kind or folder.startswith("library:type:")):
-        start, end = book_stats.period("year", clock.today())
+        start, end = clock.period("year", clock.today())
         s = book_stats.stats(conn, start, end, clock.today())
         out["stats"] = {"finished": s["finished"]["total"], "days": s["days_read"], "hours": round(s["seconds"] / 3600, 1), "books": s["books_read"]}
     return out

@@ -21,14 +21,14 @@
   // What Tracker holds (`kinds`) and what Search asks the sources for (`find`). Library and Movies (Curoread, Curofinn) were pages of
   // their own until Curo 7 (MG-9, István 2026-12-31 "Tracker takes them in"); they are Tracker's options now, named in the body's
   // data-parts (read, finn) while they are on: their entries then read or play from here.
-  const PART = { kinds: ["book", "comic", "manga", "article", "anime", "film", "tv", "game", "podcast"], find: ["book", "manga", "comic", "anime", "tv", "film", "game"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") };
+  const PART = { kinds: ["book", "comic", "manga", "anime", "film", "tv", "game", "podcast"], find: ["book", "manga", "comic", "anime", "tv", "film", "game"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") };
   const SEARCH_HREF = "#/browse";
   const PLAYERS = new Set((document.body.dataset.parts || "").split(",").filter(Boolean));
   // A podcast is listed here and heard in Curocast, which keeps its episodes (podcasts.py).
-  const PART_OF = { book: "read", comic: "read", manga: "read", anime: "finn", film: "finn", tv: "finn", game: "track", article: "track", podcast: "track" };
+  const PART_OF = { book: "read", comic: "read", manga: "read", anime: "finn", film: "finn", tv: "finn", game: "track", podcast: "track" };
   const HEADINGS = { current: "Watching and reading", planned: "To watch or read", finished: "Finished", paused: "On hold", dropped: "Dropped", ...PART.headings };
   // The kinds the tabs offer, in this order, when the library holds any; Search asks the sources for these six.
-  const KINDS = [["book", "Books"], ["manga", "Manga"], ["comic", "Comics"], ["article", "Articles"], ["tv", "Series"], ["anime", "Anime"], ["film", "Films"], ["game", "Games"], ["podcast", "Podcasts"]];
+  const KINDS = [["book", "Books"], ["manga", "Manga"], ["comic", "Comics"], ["tv", "Series"], ["anime", "Anime"], ["film", "Films"], ["game", "Games"], ["podcast", "Podcasts"]];
   // Curotrack's built-in collections, one per kind (István 2026-12-26, "like AniList"): made from the kind, not stored; the
   // server keeps which are hidden, shown while empty, their order and each one's view (lib.lists).
   const LIST_ICON = { book: "book", manga: "book-open", comic: "book-image", article: "file-text", anime: "clapperboard", tv: "tv", film: "film", game: "gamepad-2", podcast: "mic" };
@@ -126,7 +126,9 @@
     take(fresh);
   }
   function take(found) {
-    lib = found;
+    // Articles left Tracker in Curo 7 (TR-3): a web article lives in Feeds, a cited one in Scholar's Sources. Rows kept before stay
+    // in the database and MCP still reads them; this page no longer shows or offers them.
+    lib = { ...found, items: found.items.filter((i) => typeOf(i.type) !== "article") };
     byUid = new Map(lib.items.map((i) => [i.uid, i]));
     const first = !loaded;
     loaded = true;
@@ -920,7 +922,7 @@
     return { el: look };
   }
   const ENTRY_DRAG = "application/x-plack-entry";
-  // The part's kinds under Library in its sidebar (Books, Comics, Articles…), when it holds more than one.
+  // The part's kinds under Library in its sidebar (Books, Comics, Series…), when it holds more than one.
   const sideKinds = document.querySelector("[data-side-kinds]");
   function paintKinds() {  // the built-in collections, one per kind, above the user's own
     if (!sideKinds) return;
@@ -1026,7 +1028,7 @@
     const reveal = (row) => { row.hidden = false; paintAdds(); const to = row.querySelector("input, textarea, button.plk-select"); if (to) { to.focus(); if (to.nodeName === "BUTTON") to.click(); } };
 
     // Rules: a row each for the ones set, each with its own remove; the value reads as plain words.
-    const OLD_VIEW = { books: ["book", "article"], comics: ["comic", "manga"], shows: ["film", "tv", "anime"] };  // the old Books, Comics, Shows rule
+    const OLD_VIEW = { books: ["book"], comics: ["comic", "manga"], shows: ["film", "tv", "anime"] };  // the old Books, Comics, Shows rule
     const kinds = new Set(rules.kinds || OLD_VIEW[rules.view] || []);
     const offered = KINDS.filter(([k]) => PART.kinds.includes(k));
     const kindWords = () => offered.filter(([k]) => kinds.has(k)).map(([, n]) => t(n)).join(", ") || t("Choose");
@@ -1935,6 +1937,18 @@
     if (empty) empty.replaceWith(go); else way.prepend(go);
     if (note) go.after(note);
   }
+  // The two halves of one book point at each other (TR-4): an entry cited in Scholar links to its source, whose window opens the
+  // entry. Nothing is made here; an entry nobody cited shows nothing.
+  async function sourceLink(item, facts, group) {
+    if (document.body.dataset.sources !== "on") return;
+    let ref = "";
+    try {
+      const r = await fetch("/notebook/sources/entry/" + encodeURIComponent(item.uid), { credentials: "same-origin" });
+      if (r.ok) ref = (await r.json()).ref || "";
+    } catch (e) { return; }
+    if (!ref || !facts.isConnected) return;
+    facts.append(group(t("Scholar"), [[t("Source"), h("a", { href: "/notebook/sources?open=" + encodeURIComponent(ref) }, t("Open in Sources"))]]));
+  }
   // An entry's page, Pineart's logic (István 2026-12-23): the cover large on the left with the way to read or watch under
   // it; on the right the title, one line of tracking (status and the stars, a click changes them), the description, calm
   // details as text, then More like this. The data changes only in Edit details; collections and the rest are in ⋯.
@@ -2059,6 +2073,7 @@
         [t("Link"), filled(detail.url) && h("a", { href: detail.url, target: "_blank", rel: "noopener noreferrer" }, detail.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])],
       ]),
     ].filter(Boolean));
+    sourceLink(item, facts, group);
     item.reference = detail.reference;
     item.own_cover = detail.own_cover;
     item.own_details = detail.own_details;

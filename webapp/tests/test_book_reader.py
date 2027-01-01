@@ -4,7 +4,7 @@ from cd_tags import tag
 from fastapi.testclient import TestClient
 
 from src.plugins.curodemic import book_annotations
-from src import db
+from src import clock, db
 from src.deps import get_db
 from src.main import app
 
@@ -233,11 +233,11 @@ def test_reading_statistics(tmp_path):
         book_stats.add_time(c, b, "2026-11-21", 30)
         db.set_tracking(c, b, {"status": "finished", "finished_on": "2026-11-21", "started_on": "2026-11-21"})
         today = date(2026, 11, 21)
-        got = book_stats.stats(c, *book_stats.period("month", today), today)
+        got = book_stats.stats(c, *clock.period("month", today), today)
         assert got["seconds"] == 240 and got["days_read"] == 3 and got["books_read"] == 2
         assert got["finished"] == {"total": 1, "by_kind": {"book": 1}} and got["started"] == 1
         assert got["streak"] == {"current": 3, "longest": 3} and got["top_books"][0]["title"] == "A"
-        assert book_stats.period("week", today)[0] == date(2026, 11, 16)
+        assert clock.period("week", today)[0] == date(2026, 11, 16)
         assert book_stats.stats(c, date(2026, 1, 1), date(2026, 1, 31), today)["seconds"] == 0
 
 

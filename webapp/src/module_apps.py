@@ -31,7 +31,7 @@ def _r(path: str, name: str):
     return load
 
 
-modules.route("library", _r(".plugins.curosound.router", "router"))
+modules.route(music.MODULE_KEY, _r(".plugins.curosound.router", "router"))
 modules.route("library", _r(".plugins.curotrack.router", "router"))
 modules.route("library", _r(".plugins.curotrack.router", "pages"))
 modules.route("library", _r(".plugins.curotrack.opds_router", "router"))
@@ -83,7 +83,7 @@ modules.route("teaching", _r(".plugins.curodemic.teaching_router", "router"))
 modules.route("teaching", _r(".plugins.curodemic.teaching_router", "settings_router"))
 modules.route("library", _r(".routers.settings_libraries", "router"), guard=False)
 for _name in ("router", "settings_router"):
-    modules.route("library", _r(".plugins.curosound.music_router", _name))
+    modules.route(music.MODULE_KEY, _r(".plugins.curosound.music_router", _name))
 
 for _file_type in (
     modules.FileType("note", "Note", "notebook", (".cnote",), "notebook", "editor"),
@@ -91,7 +91,7 @@ for _file_type in (
     modules.FileType("pdf", "PDF", "notebook", (".pdf",), "file-text", "pdf"),
     modules.FileType("book", "Book", "library", (".epub", ".mobi"), "book", "reader"),
     modules.FileType("image", "Image", "library", (".jpg", ".jpeg", ".png", ".svg", ".webp"), "image", "image"),
-    modules.FileType("audio", "Audio", "library", (".mp3", ".flac", ".wav", ".ogg"), "music", "audio"),
+    modules.FileType("audio", "Audio", music.MODULE_KEY, (".mp3", ".flac", ".wav", ".ogg"), "music", "audio"),
     modules.FileType("video", "Video", "library", (".mp4", ".mkv", ".webm"), "film", "video"),
 ):
     modules.register_file_type(_file_type)

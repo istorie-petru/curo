@@ -19,7 +19,7 @@ from ...api_contract import takes
 from ...api_models import bodies_media
 from ...api_models import music_care as m
 from ...api_models.music import MusicKept, MusicWords
-from ..curotrack.media_metadata import LookupError_
+from ...web_lookup import LookupError_
 from .file_tags import UnsupportedFormatError
 from .api import Track, _fail, _ready
 
@@ -79,7 +79,7 @@ def _names(body: dict[str, Any]) -> list[str]:
 
 def _brainz_on(conn) -> None:
     if "musicbrainz" in db.sources_off(conn):
-        raise _fail(422, "invalid", "MusicBrainz is off. Turn it on in Curodesk: Settings, Tracker, Online sources.")
+        raise _fail(422, "invalid", "MusicBrainz is off. Turn it on in Curodesk: Settings, Web apps, Music.")
 
 
 @router.get("/duplicates", response_model=m.MusicDuplicates, operation_id="musicCareDuplicates")

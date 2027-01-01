@@ -15,7 +15,6 @@ from fastapi import Body, Depends, File, Form, HTTPException, Query, Request, Re
 from fastapi.responses import FileResponse
 
 from ... import api_contract, clock, modules, stable_ids
-from ..curotrack import book_stats
 from . import music, fill as music_fill, latin as music_latin, listening as music_listening, loudness as music_loudness, lyrics as music_lyrics, m3u as music_m3u
 from ...api_auth import require
 from ...api_answers import etagged
@@ -314,5 +313,5 @@ async def set_picture(uid: str, file: UploadFile | None = File(None), conn=Depen
 
 @router.get("/stats", response_model=m.MusicStats, operation_id="musicStats")
 def stats(range: str = "year", conn=Depends(_ready), token=Read):
-    start, end = book_stats.period(range if range in ("week", "month", "year", "all") else "year", clock.today())
+    start, end = clock.period(range if range in ("week", "month", "year", "all") else "year", clock.today())
     return music_listening.stats(conn, start, end)

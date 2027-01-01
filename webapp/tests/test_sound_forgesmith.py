@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from src import db
-from src.plugins.curotrack import media_metadata
+from src import web_lookup
 from src.plugins.curosound import acoustid as music_acoustid, m3u as music_m3u
 from tests.test_music import client  # noqa: F401
 from tests.web_api import as_web_app
@@ -67,7 +67,7 @@ def test_a_song_is_recognised_by_its_sound(client, tmp_path, monkeypatch):
         sent["body"] = data.decode()
         return {"status": "ok", "results": [{"score": 0.93, "recordings": [{"id": "rec-1"}]}, {"score": 0.2, "recordings": [{"id": "rec-2"}]}]}
 
-    monkeypatch.setattr(media_metadata, "_json", answer)
+    monkeypatch.setattr(web_lookup, "get_json", answer)
     asked = []
     found = dict.fromkeys(("artist", "albumartist", "tracknumber", "discnumber", "date", "country", "release", "recording", "group", "albumartist_id"), "") | {
         "title": "One", "album": "Record", "artists": []}
@@ -83,9 +83,9 @@ def test_a_wrong_key_and_a_missing_fpcalc_are_said_plainly(monkeypatch, tmp_path
         music_acoustid.fingerprint(tmp_path / "x.flac")
 
     def refuse(*a, **k):
-        raise media_metadata.LookupError_("bad", status=400)
+        raise web_lookup.LookupError_("bad", status=400)
 
-    monkeypatch.setattr(media_metadata, "_json", refuse)
+    monkeypatch.setattr(web_lookup, "get_json", refuse)
     with pytest.raises(ValueError, match="refused the key"):
         music_acoustid.lookup("bad", 10, "AQAA")
 

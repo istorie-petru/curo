@@ -74,7 +74,7 @@ def _window(request: Request, conn, rec: dict | None, return_to: str = "", q: st
         "request": request, "active_tab": "notebook", "s": rec, "rows": _rows(rec or {}), "types": types,
         "ft": media.field_types([t["uid"] for t in types]), "authors_text": _authors_text((rec or {}).get("authors") or []),
         "keyword_items": sorted({k for r in sources.listing(conn) for k in r["keywords"]}),
-        "plack": owned, "plack_href": (f"/plack?open={quote(owned['uid'])}" if owned else ""),
+        "plack": owned, "plack_href": (f"/curotrack?open={quote(owned['uid'])}" if owned else ""),
         "read_href": (f"/plack/read/{quote(owned['uid'])}" if owned and sources_find.readable(conn, owned) else ""),
         "reference": citation_formats.bibliography(rec, db.get_citation_format(conn)) if rec else "",
         "usage": sources.usage(conn, rec["ref"]) if rec else {}, "notes": db.list_notes_citing(conn, rec["uid"]) if rec else [],
@@ -199,6 +199,12 @@ async def create(request: Request, x_requested_with: str | None = Header(default
     rec = sources.get(conn, ref)
     return respond(x_requested_with, "/notebook/sources", uid=ref, handle=rec["handle"] if rec else "",
                    view_url=f"/notebook/sources/{quote(ref, safe='@')}")
+
+
+@router.get("/entry/{uid}")
+def of_entry(uid: str, conn=Depends(get_db)):
+    """The source a Tracker entry is, for the entry's page to link to (TR-4); {"ref": ""} when it has none, and nothing is made."""
+    return JSONResponse({"ref": sources.of_entry(conn, uid)})
 
 
 @router.get("/{ref}")

@@ -374,19 +374,6 @@
       subboard_tags: b.sub_tags.map((t) => tag(raw, t))
     };
   }
-  function link(raw, l) {
-    return {
-      id: id(`link:${l.uid}`),
-      title: l.title,
-      url: l.url,
-      description: l.description || null,
-      group_name: l.group_name || null,
-      icon: l.icon || null,
-      position: raw.links.indexOf(l),
-      cover_item_id: l.cover ? id(l.cover) : null,
-      cover_url: l.cover ? imageUrl(l.cover, "", 480) : null
-    };
-  }
   var seed = 1;
   function ordered(list, sort) {
     const out = list.slice();
@@ -757,34 +744,6 @@
     },
     async deleteTagCategory(n) {
       await send("artDeleteCategory", { name: category(await data(), uid(n)).name });
-    },
-    // ---------------------------------------------------------------- links
-    async listLinks() {
-      const raw = await data();
-      return raw.links.map((l) => {
-        id(`link:${l.uid}`);
-        return link(raw, l);
-      }).filter((l) => local()["collection.nsfw_mode"] === /nsfw/i.test(l.group_name ?? ""));
-    },
-    async createLink(body) {
-      const made = await send("artAddLink", void 0, { ...body, icon: body.icon ?? "", group_name: body.group_name ?? "" });
-      const raw = await data();
-      return link(raw, raw.links.find((l) => l.uid === made.uid));
-    },
-    async patchLink(n, body) {
-      const key = uid(n);
-      await send("artChangeLink", { uid: key }, Object.fromEntries(Object.entries(body).map(([k, v]) => [k, v ?? ""])));
-      const raw = await data();
-      return link(raw, raw.links.find((l) => l.uid === key));
-    },
-    async deleteLink(n) {
-      await send("artDeleteLink", { uid: uid(n) });
-    },
-    async setLinkCover(n, file) {
-      const key = uid(n);
-      await send("artLinkCover", { uid: key }, { file });
-      const raw = await data();
-      return link(raw, raw.links.find((l) => l.uid === key));
     },
     // ---------------------------------------------------------------- settings: the profile is Curodav's, the rest is this browser's
     async getSettings() {

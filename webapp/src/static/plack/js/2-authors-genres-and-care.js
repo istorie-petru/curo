@@ -646,6 +646,18 @@
     if (empty) empty.replaceWith(go); else way.prepend(go);
     if (note) go.after(note);
   }
+  // The two halves of one book point at each other (TR-4): an entry cited in Scholar links to its source, whose window opens the
+  // entry. Nothing is made here; an entry nobody cited shows nothing.
+  async function sourceLink(item, facts, group) {
+    if (document.body.dataset.sources !== "on") return;
+    let ref = "";
+    try {
+      const r = await fetch("/notebook/sources/entry/" + encodeURIComponent(item.uid), { credentials: "same-origin" });
+      if (r.ok) ref = (await r.json()).ref || "";
+    } catch (e) { return; }
+    if (!ref || !facts.isConnected) return;
+    facts.append(group(t("Scholar"), [[t("Source"), h("a", { href: "/notebook/sources?open=" + encodeURIComponent(ref) }, t("Open in Sources"))]]));
+  }
   // An entry's page, Pineart's logic (István 2026-12-23): the cover large on the left with the way to read or watch under
   // it; on the right the title, one line of tracking (status and the stars, a click changes them), the description, calm
   // details as text, then More like this. The data changes only in Edit details; collections and the rest are in ⋯.
@@ -770,6 +782,7 @@
         [t("Link"), filled(detail.url) && h("a", { href: detail.url, target: "_blank", rel: "noopener noreferrer" }, detail.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])],
       ]),
     ].filter(Boolean));
+    sourceLink(item, facts, group);
     item.reference = detail.reference;
     item.own_cover = detail.own_cover;
     item.own_details = detail.own_details;

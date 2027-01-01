@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from ... import db, modules
-from ..curotrack import media_metadata
+from ... import web_lookup
 from . import music, brainz as music_brainz, fill as music_fill, lyrics as music_lyrics, listening as music_listening
 from ...log import get_logger
 
@@ -977,7 +977,7 @@ def match_albums(conn, wanted: list[tuple[str, str]] | None, progress: Callable[
                 release = None
             if release and None in pair([music.track(conn, i) or {"title": ""} for i in a["ids"]], release["tracks"]):
                 release = None  # a song of the folder is not on it: the user chooses (István, 2026-12-17)
-        except media_metadata.LookupError_ as exc:
+        except web_lookup.LookupError_ as exc:
             if exc.status not in (400, 404):
                 failed += 1
                 in_a_row += 1
@@ -1180,7 +1180,7 @@ def match_songs(conn, wanted: list[int] | None, progress: Callable[..., None]) -
             continue
         try:
             rows, sure = song_candidates(conn, s["id"])
-        except media_metadata.LookupError_ as exc:
+        except web_lookup.LookupError_ as exc:
             if exc.status not in (400, 404):
                 failed += 1
                 in_a_row += 1

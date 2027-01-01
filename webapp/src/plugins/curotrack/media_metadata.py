@@ -15,19 +15,19 @@ import re
 import time
 import urllib.parse
 import urllib.request
-from typing import Any, Callable
+from typing import Any
 
-from ... import outside
+from ... import web_lookup
 from ...log import get_logger
 
 log = get_logger("media")
 
-TIMEOUT = 8
-MAX_COVER_BYTES = 6 * 1024 * 1024
+TIMEOUT = web_lookup.TIMEOUT
+MAX_COVER_BYTES = web_lookup.MAX_BYTES
 COVER_HOSTS = ("covers.openlibrary.org", "books.google.com", "s4.anilist.co", "static.tvmaze.com", "image.tmdb.org", "commons.wikimedia.org",
                "upload.wikimedia.org", "comicvine.gamespot.com")
 COVER_HOST_SUFFIXES = (".mzstatic.com", ".steamstatic.com")
-USER_AGENT = "Curodesk library (self-hosted)"
+USER_AGENT = web_lookup.USER_AGENT
 PROVIDERS = {"openlibrary": "Open Library", "googlebooks": "Google Books", "crossref": "Crossref", "anilist": "AniList", "tvmaze": "TVmaze", "tmdb": "TMDB", "itunes": "iTunes", "musicbrainz": "MusicBrainz", "acoustid": "AcoustID", "mangadex": "MangaDex", "steam": "Steam", "wikidata": "Wikidata", "comicvine": "Comic Vine"}
 # The sources Settings lists: what each one is used for and whether it asks for a key.
 SOURCES = {
@@ -46,49 +46,15 @@ SOURCES = {
     "comicvine": {"used_for": "Comics: details and covers, when AniList has no match", "keyed": True},
 }
 # Which app's settings page lists each source (Settings > Plugins, István 2026-12-27); Curotrack's lists them all.
-SOURCE_APPS = {"curoread": ("openlibrary", "googlebooks", "comicvine", "anilist", "mangadex"), "curofinn": ("anilist", "tvmaze", "tmdb", "itunes", "wikidata")}  # Curotrack's lists them all, Steam (games) among them
+SOURCE_APPS = {"sound": ("musicbrainz",), "curoread": ("openlibrary", "googlebooks", "comicvine", "anilist", "mangadex"), "curofinn": ("anilist", "tvmaze", "tmdb", "itunes", "wikidata")}  # Curotrack's lists them all, Steam (games) among them
 
 
-class LookupError_(Exception):
-    """A service could not be reached or answered something unreadable."""
-
-    def __init__(self, message: str, status: int | None = None, retry_after: float = 0) -> None:
-        super().__init__(message)
-        self.status, self.retry_after = status, retry_after
-
-    @property
-    def passing(self) -> bool:
-        """Worth asking again: no answer at all, too many requests, or the service's own trouble."""
-        return self.status is None or self.status == 429 or self.status >= 500
+LookupError_ = web_lookup.LookupError_
+patiently = web_lookup.patiently
 
 
 def _fetch(url: str, data: bytes | None = None, headers: dict[str, str] | None = None, timeout: float = TIMEOUT) -> bytes:
-    request = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT, "Accept": "application/json", **(headers or {})})
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 (fixed https hosts only)
-            body = response.read(MAX_COVER_BYTES + 1)
-        outside.record(url, True)
-        return body
-    except Exception as exc:  # network, TLS, HTTP status: all mean "not reachable now"
-        status = getattr(exc, "code", None)
-        if outside.counts_as_down(status if isinstance(status, int) else None):
-            outside.record(url, False, str(exc))
-        wait = str((getattr(exc, "headers", None) or {}).get("Retry-After") or "")
-        raise LookupError_(str(exc), status if isinstance(status, int) else None, float(wait) if wait.isdigit() else 0) from exc
-
-
-def patiently(ask: Callable[[], Any], within: float, pause: float = 1.0) -> Any:
-    """ask(), repeated with growing pauses (never shorter than the service asks) while the trouble may pass and `within` seconds last."""
-    until = time.monotonic() + within
-    while True:
-        try:
-            return ask()
-        except LookupError_ as exc:
-            wait = max(pause, exc.retry_after)
-            if not exc.passing or time.monotonic() + wait >= until:
-                raise
-            time.sleep(wait)
-            pause *= 2
+    return web_lookup.fetch(url, data, headers, timeout)
 
 
 def _json(url: str, data: bytes | None = None, headers: dict[str, str] | None = None, timeout: float = TIMEOUT) -> Any:

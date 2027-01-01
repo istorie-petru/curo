@@ -53,10 +53,10 @@ def test_a_player_brings_curotrack_and_goes_with_it(monkeypatch, tmp_path):
         assert plugins.is_on("curotrack") and plugins.is_on("curoread")
         assert plugins.switch(conn, "curoread", False) == "" and plugins.is_on("curotrack")  # Tracker stays without its Library part
         assert plugins.switch(conn, "curosound", True) == ""
-        assert plugins.switch(conn, "curotrack", False) == "Music is off too: it needs Tracker."
-        assert not {"curotrack", "curoread", "curosound"} & plugins.on_keys()
-        monkeypatch.setenv("CC_PLUGINS", "curosound")
-        with pytest.raises(plugins.Refused, match="Tracker and Music are kept on"):
+        assert plugins.switch(conn, "curotrack", False) == ""  # Music stands alone (MG-10)
+        assert plugins.on_keys() >= {"curosound"} and not {"curotrack"} & plugins.on_keys() and not plugins.is_on("curoread")
+        monkeypatch.setenv("CC_PLUGINS", "curotrack")
+        with pytest.raises(plugins.Refused, match="Tracker"):
             plugins.switch(conn, "curotrack", False)
 
 
@@ -298,3 +298,19 @@ def test_a_choice_from_before_curo_7_keeps_library_and_movies_as_they_were(monke
         db.set_app_meta(conn, plugins.KEY, json.dumps({"on": ["curodav", "curotrack"], "off": []}))
         plugins.load(conn)
         assert plugins.is_on("curoread") and plugins.is_on("curofinn")
+
+
+def test_music_works_with_tracker_off(client, tmp_path):
+    """MG-10: Music never used Tracker's lists; with Tracker off its page still answers and Tracker's does not."""
+    with _db(tmp_path) as conn:
+        plugins.switch(conn, "curosound", True)
+        plugins.switch(conn, "curotrack", False)
+        assert plugins.is_on("curosound") and not plugins.is_on("curotrack")
+    html = {"accept": "text/html"}
+    try:
+        got = client.get("/sound", headers=html)
+        assert got.status_code == 200, got.text[:300]
+        assert client.get("/curotrack", headers=html).status_code == 404
+    finally:
+        with _db(tmp_path) as conn:
+            plugins.switch(conn, "curotrack", True)

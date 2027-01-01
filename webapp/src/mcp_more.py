@@ -12,7 +12,6 @@ from collections.abc import Callable
 from typing import Any
 
 from . import access_tokens, api_calendar, api_files, api_finance, api_habits, api_service, clock, modules
-from .plugins.curotrack import book_stats
 from .api_write import EditError
 
 MAX_TEXT_FILE = 200_000
@@ -127,8 +126,8 @@ def log_habit(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 # ---- Music ----
 
 def _music_on() -> None:
-    if not modules.is_enabled("library"):
-        raise EditError("not_found", "The Library (with music) is switched off on this server.")
+    if not modules.is_enabled("curosound"):  # Music's own switch since Curo 7 (MG-10)
+        raise EditError("not_found", "Music is switched off on this server.")
 
 
 def playlists(conn: sqlite3.Connection, _a: dict[str, Any]) -> dict[str, Any]:
@@ -149,7 +148,7 @@ def listening(conn: sqlite3.Connection, a: dict[str, Any]) -> dict[str, Any]:
 
     _music_on()
     span = a.get("range") if a.get("range") in ("week", "month", "year", "all") else "year"
-    start, end = book_stats.period(span, clock.today())
+    start, end = clock.period(span, clock.today())
     return music_listening.stats(conn, start, end)
 
 

@@ -30,7 +30,8 @@ def track_page(request: Request):
     on = [k for k, plugin in PLAYERS.items() if plugins.is_on(plugin)]
     return templates.TemplateResponse("plack.html", {"request": request, "add_accept": plack_web.add_accept("track"), "part_name": "Tracker",
                                                      "parts_on": ",".join(on),
-                                                     "feeds_on": plugins.is_on("curocast")})  # a webcomic followed in Feeds is read there
+                                                     "feeds_on": plugins.is_on("curocast"),  # a webcomic followed in Feeds is read there
+                                                     "sources_on": plugins.page_visible("/notebook/sources")})  # an entry cited in Scholar links to its source (TR-4)
 
 
 @pages.get("/curogame")
