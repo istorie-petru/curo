@@ -58,7 +58,7 @@
     <string name="not_set_up">Nu este configurat</string>
     <string name="last_read_utc">Citit ultima dată la %1$s UTC</string>
     <string name="pineart_sync">Sincronizare Art</string>
-    <string name="set_it_up_in_curodav_on_the_web_settings">Se configurează în Curodav pe web, Setări, Bibliotecă</string>
+    <string name="set_it_up_in_curodav_on_the_web_settings">Se configurează în Curodesk pe web, Setări, Bibliotecă</string>
     <string name="trash">Coș</string>
     <string name="n_1_picture">1 imagine</string>
     <string name="pictures">Imagini: %1$s</string>
@@ -121,7 +121,7 @@
     <string name="nothing_matches">Nu se potrivește nimic</string>
     <string name="search_these">Caută aici</string>
     <string name="text_under_the_name">Textul de sub nume</string>
-    <string name="this_is_your_curodav_profile_the_same">Acesta este profilul tău Curodav, același peste tot. Pentru avatar sau banner, deschide o imagine, alege Decupează din meniu și la ce se folosește.</string>
+    <string name="this_is_your_curodav_profile_the_same">Acesta este profilul tău Curodesk, același peste tot. Pentru avatar sau banner, deschide o imagine, alege Decupează din meniu și la ce se folosește.</string>
     <string name="new_category">Grup nou</string>
     <string name="categories_group_keywords_such_as_character">Grupurile adună cuvintele-cheie, de exemplu Personaje sau Seriale</string>
     <string name="n_1_keyword">1 cuvânt-cheie</string>

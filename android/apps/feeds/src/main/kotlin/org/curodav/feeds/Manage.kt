@@ -25,6 +25,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import org.curodav.design.CurodavButton
 import org.curodav.design.CurodavConfirmDialog
 import org.curodav.design.CurodavSegments
+import org.curodav.design.CurodavMoreOptions
+import org.curodav.design.CurodavSwitchRow
+import org.curodav.feeds.data.Kinds
 import org.curodav.design.CurodavSheet
 import org.curodav.design.CurodavSpacing
 import org.curodav.design.tr
@@ -36,11 +39,13 @@ private val Importance get() = listOf("high" to tr(R.string.high), "medium" to t
 
 /** A new feed when [source] is null; otherwise its name, keyword and importance, and the way to stop following it. */
 @Composable
-fun SourceSheet(source: FeedSource?, keywords: List<String>, working: Boolean, model: FeedsViewModel, close: () -> Unit) {
+fun SourceSheet(source: FeedSource?, keywords: List<String>, working: Boolean, kinds: Boolean, pins: Boolean, model: FeedsViewModel, close: () -> Unit) {
     var address by remember { mutableStateOf(source?.url ?: "https://") }
     var title by remember { mutableStateOf(source?.title.orEmpty()) }
     var keyword by remember { mutableStateOf(source?.keyword.orEmpty()) }
     var importance by remember { mutableStateOf(source?.importance ?: "medium") }
+    var shape by remember { mutableStateOf(source?.shape_pick.orEmpty()) }
+    var every by remember { mutableStateOf(source?.every_pick ?: 0L) }
     var dropping by remember { mutableStateOf(false) }
     val refused = model.shell.collectAsState().value.refused
     DisposableEffect(Unit) { onDispose { model.clearRefused() } }
@@ -51,21 +56,31 @@ fun SourceSheet(source: FeedSource?, keywords: List<String>, working: Boolean, m
         else {
             OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text(tr(R.string.name)) }, singleLine = true)
             Text(source.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // A pin is its own change, at once, as the web's menu does it.
+            if (pins) CurodavSwitchRow(tr(R.string.pin_to_the_top), source.pinned, { model.pin(source.uid, it) })
         }
         OutlinedTextField(keyword, { keyword = it }, Modifier.fillMaxWidth(), label = { Text(tr(R.string.keyword_groups_feeds_together)) }, singleLine = true)
         Choices(keywords, keyword) { keyword = it }
         Text(tr(R.string.importance_2), style = MaterialTheme.typography.labelLarge)
         CurodavSegments(Importance, importance, { importance = it })
         Text(Format.importance(importance), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (source != null && kinds) CurodavMoreOptions {
+            Text(tr(R.string.shown_as), style = MaterialTheme.typography.labelLarge)
+            // The server sends the guess only while nothing is picked; once a kind is picked, "Guessed" stands alone.
+            Picks(listOf("" to if (source.shape_pick.isEmpty()) tr(R.string.guessed_as, kindName(Kinds.of(source))) else tr(R.string.guessed)) +
+                Kinds.shown.map { Kinds.word(it) to kindName(it) }, shape) { shape = it }
+            Text(tr(R.string.look_for_new), style = MaterialTheme.typography.labelLarge)
+            Picks(Kinds.paces.map { it to paceName(it) }, every) { every = it }
+        }
         if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
         refused?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
         val ready = !working && (source != null || Format.webAddress(address) != null) && (source == null || title.isNotBlank())
         CurodavButton(if (source == null) tr(R.string.follow) else tr(R.string.save), {
-            if (source == null) model.addSource(address, keyword, importance, close) else model.changeSource(source.uid, title, keyword, importance, close)
+            if (source == null) model.addSource(address, keyword, importance, close) else model.changeSource(source.uid, title, keyword, importance, shape.takeIf { it != source.shape_pick }, every.takeIf { it != source.every_pick }, close)
         }, Modifier.fillMaxWidth(), enabled = ready)
         if (source != null) CurodavButton(tr(R.string.stop_following), { dropping = true }, Modifier.fillMaxWidth(), enabled = !working, danger = true)
     }
-    if (dropping && source != null) CurodavConfirmDialog(tr(R.string.stop_following_2, source.title), tr(R.string.its_articles_go_too_apart_from_the_starred), tr(R.string.stop_following),
+    if (dropping && source != null) CurodavConfirmDialog(tr(R.string.stop_following_2, source.title), tr(R.string.its_articles_go_too_apart_from_the_saved), tr(R.string.stop_following),
         { dropping = false; model.deleteSource(source.uid, close) }, { dropping = false }, danger = true)
 }
 
@@ -97,6 +112,24 @@ fun LinkSheet(link: FeedLink?, keywords: List<String>, working: Boolean, model: 
     }
     if (deleting && link != null) CurodavConfirmDialog(tr(R.string.delete_this_link), link.title.ifBlank { link.url }, tr(R.string.delete),
         { deleting = false; model.deleteLink(link.uid, close) }, { deleting = false }, danger = true)
+}
+
+/** How often a feed is fetched, as its Details says it: by itself, or every so often. */
+fun paceName(minutes: Long): String = when (minutes) {
+    0L -> tr(R.string.by_itself)
+    15L -> tr(R.string.every_15_minutes)
+    60L -> tr(R.string.every_hour)
+    180L -> tr(R.string.every_3_hours)
+    720L -> tr(R.string.every_12_hours)
+    else -> tr(R.string.once_a_day)
+}
+
+/** One choice among a few, in a row that scrolls sideways. */
+@Composable
+private fun <T> Picks(options: List<Pair<T, String>>, selected: T, pick: (T) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
+        options.forEach { (value, name) -> FilterChip(value == selected, { pick(value) }, { Text(name) }) }
+    }
 }
 
 /** The keywords already in use, one tap away. */

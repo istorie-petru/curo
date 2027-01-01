@@ -8,9 +8,10 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import Body, Depends, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse
 
 from ... import api_contract, access_tokens, api_activity
-from . import feeds
+from . import collections as feeds_collections, comics, feeds, podcasts
 from ...log import get_logger
 from ...api_auth import require
 from ...api_contract import takes
@@ -22,8 +23,8 @@ logger = get_logger(__name__)
 
 
 def _bare(item: dict[str, Any]) -> dict[str, Any]:
-    """An article as /api/v1's FeedItem has it: the count of its pictures stays the web page's until the phones read webcomics."""
-    return {k: v for k, v in item.items() if k not in ("pictures", "shape", "has_text", "blocks")}
+    """An article as /api/v1's FeedItem has it (shape, pictures, has_text and a post's blocks since feeds.kinds)."""
+    return item
 
 router = api_contract.router("/api/v1")
 _STATUS = {"conflict": 409, "not_found": 404, "invalid": 422, "not_a_feed": 422}
@@ -73,6 +74,51 @@ def mark_all_read(request: Request, body: takes(bodies.FeedReadBody), conn=Depen
 def mark_item(request: Request, uid: str, body: takes(bodies.FeedItemBody), conn=Depends(get_db), token=Depends(require("write:feeds"))):
     _log(conn, token, request)
     return _bare(_run(feeds.mark_item, conn, uid, body))
+
+
+@router.get("/feeds/collections", response_model=m.FeedCollections, operation_id="listFeedCollections")
+def list_collections(request: Request, conn=Depends(get_db), token=Depends(require("read:feeds"))):
+    """The collections, as the web's sidebar lists them (feeds.collections); they are made and changed on the web."""
+    _log(conn, token, request)
+    return {"items": feeds_collections.list_all(conn)}
+
+
+@router.get("/feeds/items/{uid}/text", response_model=m.FeedText, operation_id="feedItemText")
+def item_text(request: Request, uid: str, conn=Depends(get_db), token=Depends(require("read:feeds"))):
+    """The whole text of an article: the feed's own, or its page fetched once when the feed sends only an excerpt (feeds.kinds)."""
+    _log(conn, token, request)
+    return _run(feeds.article_text, conn, uid)
+
+
+@router.get("/feeds/items/{uid}/episode", response_model=m.FeedEpisode, operation_id="feedEpisode")
+def item_episode(request: Request, uid: str, conn=Depends(get_db), token=Depends(require("read:feeds"))):
+    """An episode for the scroll reader; its pictures start coming into Curo at once, so they are there when the phone asks."""
+    _log(conn, token, request)
+    found = _run(comics.episode, conn, uid)
+    comics.fetch_ahead(conn, uid)
+    return {"uid": found["uid"], "pictures": found["pictures"], "previous": found["previous"], "next": found["next"], "place": found["place"]}
+
+
+@router.get("/feeds/items/{uid}/pictures/{n}", operation_id="feedItemPicture", **api_contract.binary("image/*"))
+def item_picture(uid: str, n: int, conn=Depends(get_db), token=Depends(require("read:feeds"))):
+    """The nth picture of an article (0 first), fetched from its site by Curo, so the site never sees the phone."""
+    got = _run(comics.picture, conn, uid, n)
+    return Response(got.body, media_type=got.kind, headers={"Cache-Control": "private, max-age=604800", "X-Content-Type-Options": "nosniff"})
+
+
+@router.post("/feeds/items/{uid}/place", response_model=m.FeedPlace, operation_id="setFeedItemPlace")
+def item_place(request: Request, uid: str, body: takes(bodies.FeedPlaceBody), conn=Depends(get_db), token=Depends(require("write:feeds"))):
+    """Where the scroll reader was left in an episode, as the share scrolled (0 to 1)."""
+    return _run(comics.set_place, conn, uid, body.get("fraction"))
+
+
+@router.get("/feeds/{uid}/picture", operation_id="feedPicture", **api_contract.binary("image/webp"))
+def feed_picture(uid: str, conn=Depends(get_db), token=Depends(require("read:feeds"))):
+    """A feed's picture: its own, picked on the web, or the one its feed names; 404 when it has none."""
+    path = podcasts.cover_path(conn, uid)
+    if path is None:
+        raise HTTPException(status_code=404, detail={"error": "not_found", "message": "This feed has no picture"})
+    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.get("/feeds/opml", operation_id="exportOpml", **api_contract.binary("text/x-opml"))

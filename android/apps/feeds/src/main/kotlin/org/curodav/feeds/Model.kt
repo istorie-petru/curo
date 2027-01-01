@@ -19,20 +19,31 @@ import org.curodav.sdk.api.FeedBody
 import org.curodav.sdk.api.NewFeedBody
 import org.curodav.sdk.api.api
 import org.curodav.feeds.data.Links
+import org.curodav.feeds.data.Kinds
+import org.curodav.feeds.data.Marks
+import org.curodav.feeds.data.Opens
+import org.curodav.feeds.data.Pictures
+
+/** The Art app, which keeps a picture handed to it (Save to Art). */
+const val ART = "org.curo.pineart"
 
 enum class Tab { Articles, Feeds, Links }
-enum class Show { Unread, Starred, All }
+enum class Show { Unread, Saved, All }
 
 sealed interface Screen {
     /** An article open in the reader. */
     data class Reader(val uid: String) : Screen
+    /** The pictures of an article in the picture viewer, from the [start]th. */
+    data class Pictures(val uid: String, val start: Int = 0) : Screen
+    /** An episode that carries its pages, in the scroll reader. */
+    data class Pages(val uid: String) : Screen
     data object Settings : Screen
     data object About : Screen
 }
 
 data class Shell(val connection: Connection? = null, val tab: Tab = Tab.Articles, val screens: List<Screen> = emptyList(), val show: Show = Show.Unread,
-                 /** Only the articles of this source, or of this keyword group when `group` is set. */
-                 val source: String = "", val group: String = "", val query: String = "", val connecting: Boolean = false, val message: String? = null,
+                 /** Only the articles of this source, or of this collection (its uid) when `collection` is set. */
+                 val source: String = "", val collection: String = "", val query: String = "", val connecting: Boolean = false, val message: String? = null,
                  /** A source or link change is on its way to the server. */
                  val working: Boolean = false,
                  /** Why the server refused the last source or link change, shown in its sheet (a snackbar would sit under the sheet). */
@@ -86,14 +97,86 @@ class FeedsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The article opens and is seen: it stops calling for attention, yet stays unread until marked read (Curocast's one rule). */
-    fun open(uid: String) {
-        if (state.value.items.firstOrNull { it.uid == uid }?.let { org.curodav.feeds.data.Marks.quiet(it) } != true) store.mark(uid, seen = true)
-        _shell.update { it.copy(screens = it.screens + Screen.Reader(uid)) }
+    /** The article opens and is seen: it stops calling for attention, yet stays unread until marked read (Curocast's one rule). Each
+     *  kind opens its own way: the reader, the picture viewer, the scroll reader, or its site (videos; Curo has no player). */
+    fun open(uid: String, site: (String) -> Unit = {}) {
+        val item = state.value.items.firstOrNull { it.uid == uid }
+        if (item?.let { Marks.quiet(it) } != true) store.mark(uid, seen = true)
+        val screen = when (item?.let { Kinds.opens(it) } ?: Opens.Reader) {
+            Opens.Site -> { item?.link?.takeIf { it.isNotBlank() }?.let(site); null }
+            Opens.Pictures -> Screen.Pictures(uid)
+            Opens.Pages -> if (state.value.can("feeds.kinds")) Screen.Pages(uid) else Screen.Reader(uid)
+            Opens.Reader -> Screen.Reader(uid)
+        }
+        if (screen != null) _shell.update { it.copy(screens = it.screens + screen) }
         pushMarks()
     }
 
+    /** Opens another episode in place of the one open (Next episode), so Back leaves the reader. */
+    fun swap(screen: Screen) {
+        val uid = when (screen) { is Screen.Reader -> screen.uid; is Screen.Pages -> screen.uid; is Screen.Pictures -> screen.uid; else -> "" }
+        if (uid.isNotEmpty() && state.value.items.firstOrNull { it.uid == uid }?.let { Marks.quiet(it) } != true) store.mark(uid, seen = true)
+        _shell.update { it.copy(screens = it.screens.dropLast(1) + screen) }
+        pushMarks()
+    }
+
+    /** A call that only reads, with this phone's connection (the whole text, an episode); the SDK keeps its last answer for offline. */
+    suspend fun <T> ask(run: suspend (CurodavClient) -> T): T {
+        val c = connections.load() ?: throw IOException("not connected")
+        val client = CurodavClient(c)
+        try { return run(client) } finally { client.close() }
+    }
+
+    /** The address of the nth picture of an article, or of a feed's picture ([n] < 0); the picture loader sends the token. */
+    fun pictureUrl(uid: String, n: Int): String = connections.load()?.let { c -> Pictures.url(c.baseUrl, uid, n) }.orEmpty()
+
+    /** The server's address, which the picture loader sends the token to (and nowhere else). */
+    fun server(): String = connections.load()?.baseUrl?.trimEnd('/').orEmpty()
+    fun authorization(): String = connections.load()?.let { "Bearer ${it.token}" }.orEmpty()
+
+    /** Where the scroll reader was left; a missed report is no loss (the next one carries it). */
+    fun place(uid: String, fraction: Double) {
+        val c = connections.load() ?: return
+        viewModelScope.launch {
+            val client = CurodavClient(c)
+            try { client.api.setFeedItemPlace(uid, org.curodav.sdk.api.FeedPlaceBody(fraction)) } catch (e: Exception) { if (e is CancellationException) throw e } finally { client.close() }
+        }
+    }
+
+    /** Pins a feed to the top of the lists, or lets it go back among the others. */
+    fun pin(uid: String, on: Boolean) = change(if (on) tr(R.string.pinned) else tr(R.string.unpinned), {}) { it.api.changeFeed(uid, FeedBody(pinned = on)) }
+
+    /** Keeps a picture of an article in Art: the picture comes through Curo and is handed to the Art app, which asks how to keep it. */
+    fun saveToArt(context: android.content.Context, uid: String, n: Int) {
+        viewModelScope.launch {
+            try {
+                val bytes = ask { it.api.feedItemPicture(uid, n.toLong()) }
+                val uri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val folder = java.io.File(context.cacheDir, "share").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+                    val file = java.io.File(folder, "picture-${uid.take(8)}-$n.${Pictures.extension(bytes)}").apply { writeBytes(bytes) }
+                    androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
+                }
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/*").setPackage(ART)
+                    .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(send)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                say(if (e is IOException) tr(R.string.the_picture_needs_the_server) else explain(e))
+            }
+        }
+    }
+
     fun mark(uid: String, read: Boolean? = null, starred: Boolean? = null) { store.mark(uid, read, starred); pushMarks() }
+
+    private var seenLater: kotlinx.coroutines.Job? = null
+
+    /** A post seen in the timeline: it stops calling, and the marks go to the server a moment later, together. */
+    fun seen(uid: String) {
+        if (state.value.items.firstOrNull { it.uid == uid }?.let { Marks.quiet(it) } != false) return
+        store.mark(uid, seen = true)
+        seenLater?.cancel()
+        seenLater = viewModelScope.launch { kotlinx.coroutines.delay(3000); pushMarks() }
+    }
 
     private fun pushMarks() {
         val c = connections.load() ?: return
@@ -110,8 +193,8 @@ class FeedsViewModel(app: Application) : AndroidViewModel(app) {
             val client = CurodavClient(c)
             try {
                 store.sync(client)
-                if (s.group.isEmpty()) store.markAllRead(client, s.source)
-                else state.value.kept.sources.filter { it.keyword == s.group }.forEach { store.markAllRead(client, it.uid) }
+                if (s.collection.isEmpty()) store.markAllRead(client, s.source)
+                else state.value.kept.collections.firstOrNull { it.uid == s.collection }?.let { Kinds.members(it) }.orEmpty().forEach { store.markAllRead(client, it) }
                 say(tr(R.string.marked_read))
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -132,8 +215,12 @@ class FeedsViewModel(app: Application) : AndroidViewModel(app) {
     fun addSource(address: String, keyword: String, importance: String, done: () -> Unit) =
         change(tr(R.string.following), done) { it.api.addFeed(NewFeedBody(url = address.trim(), keyword = keyword.trim(), importance = importance)) }
 
-    fun changeSource(uid: String, title: String, keyword: String, importance: String, done: () -> Unit) =
-        change(tr(R.string.saved), done) { it.api.changeFeed(uid, FeedBody(title = title.trim(), keyword = keyword.trim(), importance = importance)) }
+    /** [shape] is the kind picked in its sheet ("" = guessed) and [every] how often it may be fetched; both only go to a server that knows them. */
+    fun changeSource(uid: String, title: String, keyword: String, importance: String, shape: String?, every: Long?, done: () -> Unit) {
+        val kinds = state.value.can("feeds.kinds")
+        change(tr(R.string.saved), done) { it.api.changeFeed(uid, FeedBody(title = title.trim(), keyword = keyword.trim(), importance = importance,
+            shape_pick = shape.takeIf { kinds }, every_pick = every.takeIf { kinds })) }
+    }
 
     fun deleteSource(uid: String, done: () -> Unit) = change(tr(R.string.no_longer_followed), done) {
         it.api.deleteFeed(uid)
@@ -175,10 +262,10 @@ class FeedsViewModel(app: Application) : AndroidViewModel(app) {
     fun tab(tab: Tab) = _shell.update { it.copy(tab = tab, screens = emptyList()) }
     fun show(show: Show) = _shell.update { it.copy(show = show) }
     fun search(query: String) = _shell.update { it.copy(query = query) }
-    /** Opens the articles of one source, or of one keyword group. */
-    fun filter(source: String = "", group: String = "") = _shell.update { it.copy(tab = Tab.Articles, screens = emptyList(), source = source, group = group, show = Show.All) }
+    /** Opens the articles of one feed, or of one collection. */
+    fun filter(source: String = "", collection: String = "") = _shell.update { it.copy(tab = Tab.Articles, screens = emptyList(), source = source, collection = collection, show = Show.All) }
     fun push(screen: Screen) = _shell.update { it.copy(screens = it.screens + screen) }
-    fun back() = _shell.update { if (it.screens.isNotEmpty()) it.copy(screens = it.screens.dropLast(1)) else if (it.source.isNotEmpty() || it.group.isNotEmpty()) it.copy(source = "", group = "") else it.copy(tab = Tab.Articles) }
+    fun back() = _shell.update { if (it.screens.isNotEmpty()) it.copy(screens = it.screens.dropLast(1)) else if (it.source.isNotEmpty() || it.collection.isNotEmpty()) it.copy(source = "", collection = "", tab = Tab.Feeds) else it.copy(tab = Tab.Articles) }
     fun say(message: String) = _shell.update { it.copy(message = message) }
     fun clearMessage() = _shell.update { it.copy(message = null) }
     fun clearRefused() = _shell.update { it.copy(refused = null) }

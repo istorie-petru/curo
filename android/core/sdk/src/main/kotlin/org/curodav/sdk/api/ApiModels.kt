@@ -1297,19 +1297,49 @@ data class EventPage(
     val next: String = "",
 )
 
-/** `importance`: high, medium, low. */
+/** `importance`: high, medium, low. `shape_pick`: empty, articles, pictures, episodes, videos, posts. `every_pick`: 0, 15, 60, 180, 720, 1440. */
 @Serializable
 data class FeedBody(
     val title: String? = null,
     val keyword: String? = null,
     val importance: String? = null,
     val keep_limit: Long? = null,
+    val pinned: Boolean? = null,
+    val shape_pick: String? = null,
+    val every_pick: Long? = null,
+)
+
+/** A collection (feature feeds.collections): the feeds picked by hand (`sources`) and those its keywords bring (`by_keyword`, not already picked), and how many articles in it still call (`new`: unread and not yet opened). Collections are changed on the web. */
+@Serializable
+data class FeedCollection(
+    val uid: String = "",
+    val name: String = "",
+    val icon: String = "",
+    val keywords: List<String> = emptyList(),
+    val sources: List<String> = emptyList(),
+    val by_keyword: List<String> = emptyList(),
+    val new: Long = 0,
+)
+
+@Serializable
+data class FeedCollections(
+    val items: List<FeedCollection> = emptyList(),
 )
 
 /** The uid of what was deleted. */
 @Serializable
 data class FeedDeleted(
     val deleted: String = "",
+)
+
+/** An episode for the scroll reader (feature feeds.kinds): its pictures, the episodes before and after it in its feed ("" at either end) and the place it was left, as the share scrolled (0 to 1). Asking for it starts its pictures coming into Curo. */
+@Serializable
+data class FeedEpisode(
+    val uid: String = "",
+    val pictures: Long = 0,
+    val previous: String = "",
+    val next: String = "",
+    val place: Double = 0.0,
 )
 
 /** `skipped` says for each feed that was not added why. */
@@ -1319,7 +1349,7 @@ data class FeedImported(
     val skipped: List<String> = emptyList(),
 )
 
-/** An article; `source` is the uid of its feed. `seen`: opened, so it no longer calls for attention (no dot, not counted), yet it stays unread until marked read (Curocast's one rule, István 2026-12-26). `importance`: high, medium, low. */
+/** An article; `source` is the uid of its feed. `seen`: opened, so it no longer calls for attention (no dot, not counted), yet it stays unread until marked read (Curocast's one rule, István 2026-12-26). `importance`: high, medium, low. `shape`: articles, pictures, episodes, videos, posts, podcast. */
 @Serializable
 data class FeedItem(
     val uid: String = "",
@@ -1335,6 +1365,10 @@ data class FeedItem(
     val read: Boolean = false,
     val seen: Boolean = false,
     val starred: Boolean = false,
+    val shape: String = "",
+    val pictures: Long = 0,
+    val has_text: Boolean = false,
+    val blocks: List<JsonElement> = emptyList(),
 )
 
 @Serializable
@@ -1377,12 +1411,22 @@ data class FeedMarked(
 )
 
 @Serializable
+data class FeedPlace(
+    val place: Double = 0.0,
+)
+
+@Serializable
+data class FeedPlaceBody(
+    val fraction: Double,
+)
+
+@Serializable
 data class FeedReadBody(
     val source: String? = null,
     val before: String? = null,
 )
 
-/** `added` is how many articles are new. `importance`: high, medium, low. */
+/** `added` is how many articles are new. `importance`: high, medium, low. `shape`: articles, pictures, episodes, videos, posts, podcast. */
 @Serializable
 data class FeedRefreshed(
     val uid: String = "",
@@ -1396,10 +1440,15 @@ data class FeedRefreshed(
     val failures: Long = 0,
     val last_error: String = "",
     val unread: Long = 0,
+    val shape: String = "",
+    val shape_pick: String = "",
+    val pinned: Boolean = false,
+    val every_pick: Long = 0,
+    val has_picture: Boolean = false,
     val added: Long = 0,
 )
 
-/** `last_fetch` is empty before the first refresh; `last_error` is empty when the last one went well, `failures` counts those in a row. `importance`: high, medium, low. */
+/** `last_fetch` is empty before the first refresh; `last_error` is empty when the last one went well, `failures` counts those in a row. `importance`: high, medium, low. `shape`: articles, pictures, episodes, videos, posts, podcast. */
 @Serializable
 data class FeedSource(
     val uid: String = "",
@@ -1413,11 +1462,26 @@ data class FeedSource(
     val failures: Long = 0,
     val last_error: String = "",
     val unread: Long = 0,
+    val shape: String = "",
+    val shape_pick: String = "",
+    val pinned: Boolean = false,
+    val every_pick: Long = 0,
+    val has_picture: Boolean = false,
 )
 
 @Serializable
 data class FeedSources(
     val items: List<FeedSource> = emptyList(),
+)
+
+/** The whole text of an article (feature feeds.kinds). `blocks` is a safe tree, never markup: a node is a string or [tag, {attributes}, [children]] with the tags p, h2, h3, h4, blockquote, ul, ol, li, pre, code, em, strong, a (href), br, hr, figure, figcaption, img ({"n": the picture's number for feedItemPicture, "alt"}), sup, sub, s, table, thead, tbody, tr, td, th (colspan), dl, dt, dd. `from`: "feed" (its own text), "page" (the page, fetched once because the feed sends an excerpt), or "" (only the summary). `shape`: articles, pictures, episodes, videos, posts, podcast. */
+@Serializable
+data class FeedText(
+    val uid: String = "",
+    val shape: String = "",
+    val from: String = "",
+    val blocks: List<JsonElement> = emptyList(),
+    val words: Long = 0,
 )
 
 /** `trash_id` restores it. */
@@ -3491,13 +3555,16 @@ data class MusicWrongMatches(
     val songs: List<MusicWrongMatch> = emptyList(),
 )
 
-/** `importance`: high, medium, low. */
+/** `importance`: high, medium, low. `shape_pick`: empty, articles, pictures, episodes, videos, posts. `every_pick`: 0, 15, 60, 180, 720, 1440. */
 @Serializable
 data class NewFeedBody(
     val title: String? = null,
     val keyword: String? = null,
     val importance: String? = null,
     val keep_limit: Long? = null,
+    val pinned: Boolean? = null,
+    val shape_pick: String? = null,
+    val every_pick: Long? = null,
     val url: String,
 )
 

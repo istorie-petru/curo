@@ -47,6 +47,10 @@
   "queries": 17,
   "best_ms": 4.0
  },
+ "GET /api/v1/feeds/collections": {
+  "queries": 8,
+  "best_ms": 6.0
+ },
  "GET /api/v1/feeds/items": {
   "queries": 16,
   "best_ms": 4.1
