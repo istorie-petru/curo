@@ -521,7 +521,7 @@
       const heard = every.filter((a) => newest(a.tracks)).sort((a, b) => newest(b.tracks).localeCompare(newest(a.tracks))).slice(0, 12);
       const ownLists = lib.playlists.filter((p) => p.tracks.length).sort((a, b) => newest(tracksOf(b.tracks)).localeCompare(newest(tracksOf(a.tracks))));
       const album = (a) => quick(link("album", a.artist, a.name), art(a.tracks[0], 96), a.name);
-      const tiles = [liked().length ? quick("#/liked", heartArt(), "Liked songs") : null,
+      const tiles = [liked().length ? quick("#/liked", heartArt(), window.t("Liked songs")) : null,
         ...ownLists.map((p) => quick(link("playlist", p.uid), picture(p, tracksOf(p.tracks)), p.name)),
         ...[...new Set([...heard, ...fresh].map((a) => a.key))].map((key) => album(every.find((a) => a.key === key)))].filter(Boolean).slice(0, 7);
       // Guess the song left the sidebar for this card (István 2026-12-24).
@@ -544,7 +544,7 @@
     recent: () => { const list = byAdded(); return [h("h1", {}, "New in your library"), list.length ? paged(h("div", { class: "snd-grid" }), list, albumTile) : none("Nothing new")]; },
     liked() {
       const list = liked();
-      return [hero(heartArt(), "Playlist", h("h1", {}, "Liked songs"), many(list.length, "song")),
+      return [hero(heartArt(), window.t("Playlist"), h("h1", {}, window.t("Liked songs")), many(list.length, "song")),
         list.length ? playActions(list) : null, list.length ? songs(ordered(list)) : none("No liked songs yet")];
     },
     albums: () => { const list = sortAlbums(albums(mine())); return [list.length ? paged(h("div", { class: "snd-grid" }), list, albumTile) : none("No albums yet")]; },

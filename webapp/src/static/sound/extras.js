@@ -35,7 +35,7 @@
     const live = lib.collections.filter((c) => !isPast(c)), past = lib.collections.filter(isPast);
     return [
       h("div", { class: "snd-grid snd-playlists" },
-        S.words() ? null : tile("#/liked", S.heartArt(), "Liked songs", liked ? many(liked, "song") : ""),
+        S.words() ? null : tile("#/liked", S.heartArt(), window.t("Liked songs"), liked ? many(liked, "song") : ""),
         lib.playlists.filter(named).map((p) => tile(link("playlist", p.uid), picture(p, tracksOf(p.tracks)), p.name, many(p.tracks.length, "song") + (p.rules ? " · fills itself" : "")))),
       live.some((c) => c.key !== "favourites" && named(c)) ? h("h2", {}, "From your listening") : null,
       h("div", { class: "snd-grid" }, live.filter((c) => c.key !== "favourites" && named(c))

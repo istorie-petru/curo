@@ -95,6 +95,24 @@
     }
   });
 
+  // Right click or a long press on a habit row opens its menu (rule 4A, SM-4): what the row itself does and its window's
+  // Archive, so the row needs no ⋯ button of its own.
+  if (window.cd && cd.contextMenu) cd.contextMenu(document, (target) => {
+    const row = target.closest("#habits-body li.habit-card[data-uid]");
+    if (!row) return null;
+    const t = window.t || ((s) => s), open = row.querySelector(".habit-card-title"), check = row.querySelector(".habit-card-check button[type=submit]");
+    const done = check && check.getAttribute("aria-pressed") === "true";
+    const archive = { label: t("Archive"), icon: "archive", onSelect: async () => {
+      try { await postForm("/tasks/" + encodeURIComponent(row.dataset.uid) + "/archive", new FormData()); await refresh({ url: "/habits/regions", id: "habits-body" }); }
+      catch (err) { cd.toast(err.message, { variant: "error" }); } } };
+    const items = [];
+    if (open) items.push({ label: t("Open"), icon: "external-link", onSelect: () => open.click() });
+    const more = check && check.closest(".habit-plus"), avoid = row.classList.contains("is-avoid");
+    const say = more ? t("Log one more") : done ? t("Undo today") : avoid ? t("Log a relapse today") : t("Mark today done");
+    if (check) items.push({ label: say, icon: done && !more ? "rotate-ccw" : more ? "plus" : "check", onSelect: () => check.click() });
+    return [...items, null, archive];
+  });
+
   if (document.getElementById("habits-body")) window.ccPageRefresh = () => window.ccApi.refreshRegion("/habits/regions", "habits-body");
   // Habits swapped in from the task list or board (page_swap.js): a save refreshes the habits again.
   document.addEventListener("cd-page-swapped", () => {

@@ -129,6 +129,8 @@
     // Articles left Tracker in Curo 7 (TR-3): a web article lives in Feeds, a cited one in Scholar's Sources. Rows kept before stay
     // in the database and MCP still reads them; this page no longer shows or offers them.
     lib = { ...found, items: found.items.filter((i) => typeOf(i.type) !== "article") };
+    // The status words (Reading, Watching...) come from the server in English; they are fixed words, so they read in the page's language (SM-7)
+    lib.words = Object.fromEntries(Object.entries(lib.words || {}).map(([verb, w]) => [verb, Object.fromEntries(Object.entries(w).map(([k, v]) => [k, t(v)]))]));
     byUid = new Map(lib.items.map((i) => [i.uid, i]));
     const first = !loaded;
     loaded = true;

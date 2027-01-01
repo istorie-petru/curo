@@ -224,7 +224,11 @@
       h("div", { class: "cst-row-title" + (a.title ? "" : " is-post") }, a.title || a.summary || host(a.link)),  // a post has no title: its words are it
       a.summary && a.title ? h("div", { class: "cst-row-text" }, a.summary) : null,
       a.pictures ? h("img", { class: "cst-row-pic", src: pictureUrl(a, 0), alt: "", loading: "lazy", decoding: "async" }) : null);
-    if (a.pictures) row.classList.add("has-pic");
+    if (a.pictures) {
+      row.classList.add("has-pic");
+      // A picture that cannot be fetched (gone from its site) leaves the row as a row without one, never a broken image (FD-1)
+      row.querySelector(".cst-row-pic").addEventListener("error", (e) => { e.target.remove(); row.classList.remove("has-pic"); }, { once: true });
+    }
     const go = () => (a.shape === "videos" ? watch(a) : openArticle(a));  // a video opens its site: Curo has no player
     row.addEventListener("click", go);
     row.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
@@ -239,8 +243,8 @@
     const list = h("section", { class: "cst-list", "aria-label": t("Articles") }, listHead());
     if (!items.length) {
       const none = query ? t("No articles match.") : place.name === "col" && !gathered(collectionOf(place.uid) || { sources: [1] }).length
-        ? t("This collection gathers no feeds or podcasts yet. Add some with ⋯ > Edit.") : place.name === "col" && stateNow() === "unread" ? t("Nothing new here. You are up to date.")
-        : place.name === "saved" ? t("No saved articles yet. Save one with the bookmark beside it.")
+        ? t("This collection gathers no feeds or podcasts yet.") : place.name === "col" && stateNow() === "unread" ? t("Nothing new here. You are up to date.")
+        : place.name === "saved" ? t("No saved articles yet.")
         : stateNow() === "unread" ? t("Nothing unread. You are up to date.") : t("No articles yet.");
       list.append(emptyLine(none));
     }
@@ -1246,7 +1250,7 @@
       return row;
     });
     view.className = "cst-main is-wide";
-    view.replaceChildren(head, rows.length ? h("ul", { class: "cst-lines" }, rows) : emptyLine(query ? t("No links match.") : t("No saved links yet. Save one with the + above.")));
+    view.replaceChildren(head, rows.length ? h("ul", { class: "cst-lines" }, rows) : emptyLine(query ? t("No links match.") : t("No saved links yet.")));
   }
 
   // ---- Curocast's own settings, rows as in Curo's Settings ----
@@ -1378,7 +1382,7 @@
     const list = h("section", { class: "cst-list", "aria-label": t("Episodes") }, episodesHead());
     if (!episodesHere.length) {
       const none = query ? t("No episodes match.") : place.name === "podcast" ? t("No episodes yet.")
-        : !side.shows.length ? t("You follow no podcasts yet. Paste the address of a podcast's feed with the + above; Tracker lists the shows you follow.")
+        : !side.shows.length ? t("You follow no podcasts yet.")
         : { new: t("No new episodes. You are up to date."), progress: t("No episode is half heard."), saved: t("No saved episodes yet."), all: t("No episodes yet.") }[epState];
       list.append(emptyLine(none));
     }

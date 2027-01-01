@@ -6765,3 +6765,21 @@ a.sidebar-allday-head:hover{color:var(--fg-primary);}
 .cal-side-counts a{color:inherit; text-decoration:none;}
 .cal-side-counts a:hover{color:var(--fg-primary);}
 @media (max-width:720px){ .cal-side-top{display:none;} }
+/* SM-5: on a phone every control is at least 24 x 24 where it is measured (F3). The date field's calendar button keeps its
+   16 px look and takes the rest as transparent padding; a box, a circle or a switch is drawn 24 px tall. A habit's year
+   heatmap would be 7 px cells at 390 px, so a phone shows its last 12 weeks, big enough to tap. */
+@media (max-width:720px){
+  .vf-row .vf-inline :is(.dtf-btn, .filter-caret), :is(.vf-row, .parts-panel) .vf-inline .dtf-btn{box-sizing:content-box; padding:4px !important; margin:-4px -4px -4px -2px;}
+  .task-check{width:24px; height:24px;}
+  .explorer-check, .explorer-name .explorer-check, .explorer-check-gap{width:24px; height:24px;}
+  .switch{width:42px; height:24px;}
+  .switch .slider::before{width:18px; height:18px;}
+  .switch input:checked + .slider::before{transform:translateX(18px);}
+  .settings-field-row > .icon-btn{min-width:24px;}
+  .heatmap-wide .heatmap-week:nth-last-child(n+13), .heatmap-wide .heatmap-month-label:nth-last-child(n+13){display:none;}
+}
+/* SM-5: a course's Timetable fits a phone instead of scrolling sideways: Weeks and Room leave (they show in the class's window). */
+@media (max-width:720px){
+  .uni-slots-table > :is(.cd-table-head, .cd-table-row), .uni-course .uni-slots-table.cd-table > :is(.cd-table-head, .cd-table-row){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 6.5rem 2rem; min-width:0;}
+  .uni-slots-table > :is(.cd-table-head, .cd-table-row) > :is(:nth-child(4), :nth-child(5)){display:none;}
+}
