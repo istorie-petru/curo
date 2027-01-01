@@ -204,8 +204,16 @@ try {
   // isn't on this page -- e.g. a task change while the dashboard is showing
   // only event widgets. Throws on failure so callers can fall back to a full
   // reload after a successful mutation.
+  // Lists in the region that grew (Load more) grow back and the place stays: cd.keep.hold (ui/kit/keep.js).
   function refreshRegion(url, id) {
-    var current = id ? document.getElementById(id) : null;
+    if (!id || !document.getElementById(id)) return Promise.resolve();
+    var failed = null;
+    return window.cd.keep.hold(function () {
+      return swapRegion(url, id).catch(function (err) { failed = err; });
+    }).then(function () { if (failed) throw failed; });
+  }
+  function swapRegion(url, id) {
+    var current = document.getElementById(id);
     if (!current) return Promise.resolve();
     current.classList.add("is-refreshing");
     return _send(url, "GET")
@@ -1243,6 +1251,7 @@ try {
           const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(await resp.blob()), download: name });
           document.body.appendChild(link); link.click(); link.remove();
         } else {
+          if (window.cd && cd.keep) cd.keep.next();
           window.location.replace(window.location.href);
         }
         return;

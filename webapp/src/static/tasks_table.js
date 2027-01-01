@@ -17,11 +17,29 @@
     return "/tasks/regions?" + q.toString();
   }
 
-  // A long group shows its first rows; Load more brings the next page of that group only (OR-1).
-  document.addEventListener("click", async (e) => {
+  // A long group shows its first rows; Load more brings the next page of that group only (OR-1). Each group is a list of cd.keep,
+  // so after Done, a reload or Back it grows back to the rows it showed (István 2027-01-01).
+  document.addEventListener("click", (e) => {
     const btn = e.target.closest && e.target.closest("#tasks-body [data-task-more]");
     if (!btn) return;
     e.preventDefault();
+    loadMore(btn);
+  });
+  function keepGroups() {
+    const body = currentBody();
+    if (!body) return;
+    body.querySelectorAll(".task-group").forEach((grp) => {
+      const key = "tasks:" + grp.dataset.kind + "|" + grp.dataset.name;
+      const here = () => currentBody() && [...currentBody().querySelectorAll(".task-group")].find((g) => g.dataset.kind === grp.dataset.kind && g.dataset.name === grp.dataset.name);
+      cd.keep.list(key, {
+        count: () => { const g = here(); return g ? g.querySelectorAll(".task-row").length : 0; },
+        more: () => { const g = here(), btn = g && g.querySelector("[data-task-more]"); return btn ? loadMore(btn).then(() => true) : false; },
+      });
+    });
+  }
+  keepGroups();
+  async function loadMore(btn) {
+    if (btn.disabled) return;
     btn.disabled = true;
     const params = new URLSearchParams(window.location.search);
     params.set("region", "group");
@@ -38,7 +56,7 @@
       btn.disabled = false;
       cd.toast({ message: err.message, variant: "error" });
     }
-  });
+  }
 
   // Saving a status from the round check.
   async function saveStatus(uid, value) {
@@ -421,7 +439,7 @@
   });
 
   document.addEventListener("cc-region-swapped", (e) => {
-    if (e.detail && e.detail.id === "tasks-body") { reconcileAfterSwap(); armDrag(); playFlip(); }
+    if (e.detail && e.detail.id === "tasks-body") { keepGroups(); reconcileAfterSwap(); armDrag(); playFlip(); }
   });
   // The list swapped in again from the board (page_swap.js): its rows are new, and the page's refresh is the list's again.
   document.addEventListener("cd-page-swapped", () => {
