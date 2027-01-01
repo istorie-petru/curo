@@ -1312,10 +1312,17 @@ html.is-rsb-resizing .nbp, html.is-rsb-resizing .explorer{transition:none;}
    search, so their look is here and not in finance.css. An account's colour comes in as --fin-c. */
 .fin-dot{display:inline-block; flex:none; width:8px; height:8px; border-radius:50%; background:var(--fin-c, var(--fg-tertiary)); vertical-align:middle;}
 /* The account panel (windows keep one text size, so the balance is bold, not bigger): balance and a year's line on top, then its rows, then its latest transactions with the balance after each. */
-.fin-panel-head{display:flex; flex-direction:column; gap:var(--space-2); margin-bottom:var(--space-3);}
+.fin-panel-head{display:flex; flex-direction:column; gap:var(--space-2); margin-bottom:var(--space-3); padding-inline:var(--space-1);}
 .fin-panel-balance{display:flex; flex-direction:column;}
 .fin-panel-label{color:var(--fg-secondary); font-size:var(--text-sm);}
 .fin-panel-head .fin-panel-amount{font-weight:var(--font-weight-regular); font-variant-numeric:tabular-nums;}
+/* The balance opens Set balance and each month of the line opens that month (István 2027-01-01: the window only showed). */
+.fin-panel-balance.is-link{align-self:flex-start; margin:calc(-1 * var(--space-1)) calc(-1 * var(--space-2)); padding:var(--space-1) var(--space-2); border-radius:var(--radius-md); color:inherit; text-decoration:none;}
+.fin-panel-balance.is-link:hover{background:var(--row-hover); text-decoration:none;}
+.fin-chart-box{position:relative;}
+.fin-chart-months{position:absolute; inset:0; display:flex;}
+.fin-chart-months a{flex:1 1 0; border-radius:var(--radius-sm);}
+.fin-chart-months a:hover, .fin-chart-months a:focus-visible{background:color-mix(in srgb, var(--fin-c, var(--accent)) 12%, transparent);}
 .fin-chart{width:100%; height:96px; fill:none; stroke:var(--fin-c, var(--accent)); stroke-width:2; stroke-linejoin:round; vector-effect:non-scaling-stroke;}
 .fin-chart polyline{vector-effect:non-scaling-stroke;}
 .fin-chart-axis{display:flex; justify-content:space-between; color:var(--fg-tertiary); font-size:var(--text-xs); margin-top:-4px;}
@@ -1323,7 +1330,7 @@ html.is-rsb-resizing .nbp, html.is-rsb-resizing .explorer{transition:none;}
 .fin-ledger-row:hover{background:var(--row-hover); text-decoration:none;}
 .fin-ledger-main{flex:1 1 auto; min-width:0; display:flex; flex-direction:column;}
 .fin-ledger-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-.fin-ledger-sub{color:var(--fg-secondary); font-size:var(--text-xs);}
+.fin-ledger-sub{color:var(--fg-secondary); font-size:var(--text-xs); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .fin-ledger-amt, .fin-ledger-after{flex:none; font-variant-numeric:tabular-nums; text-align:right;}
 .fin-ledger-amt{min-width:84px;}
 .fin-ledger-amt.is-in{color:var(--tag-green-fg);}
@@ -1554,8 +1561,6 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .ta-card.is-short .ta-card-name{flex:0 1 auto; min-width:0;}
 .ta-card.is-short .ta-card-time{flex:0 1000 auto; min-width:0;}
 .time-col.is-past .time-alloc.ta-sleep, .time-col.is-past .time-alloc.ta-transport{opacity:.55;}
-.cal-panel-time-name .icon{width:13px; height:13px; vertical-align:-2px; color:var(--k);}
-.cal-panel-time.ta-transport .cal-panel-time-name .icon{color:var(--fg-secondary);}
 /* Nothing on the grid touches (István 2026-12-22, "some spacing could go a long way"): each block keeps a 2px clear edge all
    round, drawn as a transparent border its colour does not fill, so back-to-back events and side-by-side ones show a gap while
    their times and the drag maths stay exact. */
@@ -1580,6 +1585,9 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 :is(.vf-wrap, .ms-summary) > :is(.ms-item, .ms-person, cd-pill){height:28px; display:inline-flex; align-items:center;}
 :is(.vf-wrap, .ms-summary) > .cell-tag, :is(.vf-wrap, .ms-summary) > cd-pill > .cell-tag{margin:1px 0 !important; line-height:normal;}
 :is(.vf-wrap, .ms-summary) > .ms-item{white-space:nowrap;}
+/* one pill longer than the line (a long tag name) ends in dots inside the row instead of sticking out of it (2027-01-01) */
+:is(.vf-wrap, .ms-summary) > cd-pill{max-width:100%; min-width:0;}
+:is(.vf-wrap, .ms-summary) > cd-pill > .cell-tag{display:block; min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .vf-wrap:is(.is-words), .vf-row .vf-inline :is(.ms-wraps, .where-pick):not(.is-blank) .ms-summary{gap:0 0.27em;} /* a space between words, so a list wraps where the same words as a sentence would */
 .vf-wrap.is-place > .vi-text, .vf-row .vf-inline .where-pick:not(.is-blank) .ms-summary{overflow-wrap:anywhere; min-width:0;}
 /* the chevron: the right of the first line */
@@ -1658,7 +1666,6 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .time-alloc.ta-leisure{--kt:var(--tag-green-fg);}
 .time-alloc.ta-sleep{--kt:var(--tag-violet-fg);}
 .ta-card-time{color:color-mix(in srgb, var(--fg-secondary) 55%, var(--fg-primary));}
-.cal-panel-time-hours, .cal-panel-time-count{color:var(--fg-secondary);}
 
 /* Side panels (kit "Side panel", István 2026-12-22): every right sidebar touches the header bar and is --side-w wide. */
 @media (min-width:1100px){

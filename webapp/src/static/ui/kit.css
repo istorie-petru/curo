@@ -108,6 +108,8 @@ cd-segmented .seg-btn{display:inline-flex; align-items:center; justify-content:c
 
 /* A picture asked for again (picture_retry.js): see-through meanwhile, so the box behind shows, never a broken picture. */
 img[data-pic-wait] { opacity: 0; }
+/* A list row that opens wherever it is clicked (lists.js, data-row-open). */
+[data-row-open]{cursor:pointer;}
 /* <cd-header-bar> (header.js, canon 2.2): one bar on every page and in every web app. Its parts keep the classes the older
    header had (page-header-narrow, header-bar, header-views...), so style.css still lays it out; these rules make every bar the
    same size and the search field the same everywhere, and give the calm look (Settings > Appearance > Header bar: the macros write look="calm"). */

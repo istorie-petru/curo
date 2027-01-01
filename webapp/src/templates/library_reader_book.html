@@ -72,10 +72,11 @@
                     <button type="button" class="icon-btn" data-step="brightness" data-dir="1" aria-label="{{ _("Brighter") }}">{{ icon('plus', 'icon-sm') }}</button></span></div>
             </div>
             <div class="reader-pop" id="reader-pop" hidden>
-                {% if not file_only %}<div class="reader-pop-colors" role="group" aria-label="{{ _("Highlight colour") }}">{% for col in colors %}<button type="button" class="reader-swatch reader-swatch-{{ col }}" data-color="{{ col }}" title="{{ _("Highlight in %(a)s", a=(col)) }}" aria-label="{{ _("Highlight in %(a)s", a=(col)) }}"></button>{% endfor %}</div>{% endif %}
+                {% if not file_only %}<div class="reader-pop-colors" role="group" aria-label="{{ _("Highlight colour") }}"><button type="button" class="reader-pop-highlight" data-act="highlight">{{ icon('highlighter', 'icon-sm') }} {{ _("Highlight") }}</button>{% for col in colors %}<button type="button" class="reader-swatch reader-swatch-{{ col }}" data-color="{{ col }}" title="{{ _("Highlight in %(a)s", a=(col)) }}" aria-label="{{ _("Highlight in %(a)s", a=(col)) }}"></button>{% endfor %}</div>{% endif %}
                 <div class="reader-pop-actions">
                     {% if pane %}<button type="button" data-act="send-note">{{ icon('send', 'icon-sm') }} {{ _("Send to note") }}</button>
                     <button type="button" data-act="cite-note">{{ icon('quote', 'icon-sm') }} {{ _("Cite") }}</button>{% endif %}
+                    {% if not file_only %}<button type="button" data-act="bookmark">{{ icon('bookmark', 'icon-sm') }} {{ _("Bookmark") }}</button>{% endif %}
                     {% if _curodemic %}<button type="button" data-act="cite">{{ icon('quote', 'icon-sm') }} {{ _("Copy with citation") }}</button>
                     {% else %}<button type="button" data-act="copy">{{ icon('copy', 'icon-sm') }} {{ _("Copy") }}</button>{% endif %}
                     <button type="button" data-act="speak">{{ icon('volume-2', 'icon-sm') }} {{ _("Read aloud") }}</button>
@@ -123,7 +124,7 @@
             <div class="reader-side-view" data-reader-view="highlights" role="tabpanel">
                 <ul class="reader-marks" data-reader-annotations></ul>
                 <ul hidden data-reader-bookmarks></ul>
-                <p class="vi-empty" data-reader-annotations-empty>{{ _("Select text to highlight it, or use the bookmark button to keep a place") }}</p>
+                <p class="vi-empty" data-reader-annotations-empty>{{ _("Select text to highlight or bookmark it, or use the bookmark button under the page to keep a place") }}</p>
                 <p hidden data-reader-bookmarks-empty></p>
             </div>
             {% endif %}

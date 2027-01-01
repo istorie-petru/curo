@@ -5,6 +5,8 @@
             {% for n in rows %}
             {# Entries come sorted by type, then name (notebook_page._entry_rows): a small heading starts each type. #}
             {% if n.type == 'term' and n.kind is defined and loop.changed(n.kind) and not (loop.first and n.kind == prev_kind) %}<li class="nbp-group">{{ icon(n.icon, 'icon-sm') }}<span>{{ n.kind|tr }}</span></li>{% endif %}
+            {# All notes come grouped by tag (notebook_page._tag_groups): a small heading starts each tag, notes with no tag last. #}
+            {% if n.group is defined and loop.changed(n.group) and not (loop.first and n.group == prev_group) %}<li class="nbp-group">{% if n.group %}<span class="nbp-group-icon" data-style="color: var(--cal-text-{{ n.group_look.color or 'gray' }})">{{ icon(n.group_look.icon or label_icon(request, n.group) or 'tag', 'icon-sm') }}</span><span>{{ n.group }}</span>{% else %}{{ icon('tag', 'icon-sm') }}<span>{{ _("No tag") }}</span>{% endif %}<span class="nbp-group-count">{{ n.group_count }}</span></li>{% endif %}
             {% if n.type == 'term' and n.kind is defined %}
             <li><a class="nbp-row nbp-entry-row" href="{{ n.open }}" data-modal>
                 <span class="nbp-row-icon" data-style="color: var(--cal-text-{{ n.color or 'teal' }})">{{ icon(n.icon or 'tag', 'icon-sm') }}</span>
@@ -17,7 +19,7 @@
                 <span class="nbp-row-icon" data-style="color: var(--cal-text-{{ n.color or 'gray' }})">{{ icon(n.icon or 'file-text', 'icon-sm') }}</span>
                 <span class="nbp-row-title">{{ n.title }}</span>
                 {% if n.pinned %}<span class="nbp-pin" title="{{ _("Pinned") }}">{{ icon('pin', 'icon-sm') }}</span>{% endif %}
-                <span class="nbp-row-tags">{% if n.space and not space %}<span class="cell-tag cal-gray">{{ n.space }}</span>{% endif %}{% for t in n.tags[:3] %}{{ label_pill(t) }}{% endfor %}</span>
+                <span class="nbp-row-tags">{% if n.space and not space %}<span class="cell-tag cal-gray">{{ n.space }}</span>{% endif %}{% for t in (n.tags | reject('equalto', n.group) | list if n.group else n.tags)[:3] %}{{ label_pill(t) }}{% endfor %}</span>
                 <span class="nbp-row-when">{{ n.updated | relative_date if n.updated else n.sub }}</span>
             </a>{% if n.type == 'note' and n.uid %}{# The row's menu: the ⋯ shows on hover, a right click opens it at the pointer (audit 2026-12-16, 4A). #}
             {{ action_menu([

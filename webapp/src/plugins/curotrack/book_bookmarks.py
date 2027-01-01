@@ -24,6 +24,15 @@ def listing(conn: sqlite3.Connection, citation_uid: str) -> list[dict[str, Any]]
     return [dict(r) for r in conn.execute("SELECT * FROM book_bookmarks WHERE citation_uid = ? ORDER BY fraction, created_at", (citation_uid,))]
 
 
+def rename(conn: sqlite3.Connection, citation_uid: str, uid: str, label: str) -> bool:
+    label = " ".join((label or "").split())[:200]
+    if not label:
+        return False
+    cur = conn.execute("UPDATE book_bookmarks SET label = ? WHERE uid = ? AND citation_uid = ?", (label, uid, citation_uid))
+    conn.commit()
+    return cur.rowcount > 0
+
+
 def remove(conn: sqlite3.Connection, citation_uid: str, uid: str) -> None:
     conn.execute("DELETE FROM book_bookmarks WHERE uid = ? AND citation_uid = ?", (uid, citation_uid))
     conn.commit()

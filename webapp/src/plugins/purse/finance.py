@@ -275,8 +275,12 @@ def get_transaction(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None
     return _attach(conn, [dict(row)])[0] if row else None
 
 
+NO_TAG = "-"  # the tag filter's word for "no tag" (Insights' No tag row)
+
+
 def list_transactions(conn: sqlite3.Connection, filters: dict | None = None, limit: int | None = None, offset: int = 0) -> list[dict]:
-    """Filters: q, account_uid, type, date_from, date_to, sort, dir. A transfer matches an account filter on either side."""
+    """Filters: q, account_uid, type, tag, date_from, date_to, sort, dir. A transfer matches an account filter on either side.
+    `tag` is one tag's name, or NO_TAG for the income and expenses that have none (transfers and corrections never take a tag)."""
     f = filters or {}
     where: list[str] = []
     params: list[Any] = []
@@ -287,6 +291,13 @@ def list_transactions(conn: sqlite3.Connection, filters: dict | None = None, lim
     if f.get("account_uid"):
         where.append("(t.account_uid = ? OR t.to_account_uid = ?)")
         params += [f["account_uid"]] * 2
+    if f.get("tag") == NO_TAG:
+        where.append("t.type IN ('income', 'expense') AND NOT EXISTS (SELECT 1 FROM object_labels g "
+                     "WHERE g.object_type = 'transaction' AND g.object_id = t.uid)")
+    elif f.get("tag"):
+        where.append("EXISTS (SELECT 1 FROM object_labels g WHERE g.object_type = 'transaction' AND g.object_id = t.uid "
+                     "AND g.label_name = ? COLLATE NOCASE)")
+        params.append(f["tag"])
     if f.get("type"):
         where.append("t.type = ?")
         params.append(f["type"])

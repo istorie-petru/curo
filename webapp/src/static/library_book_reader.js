@@ -319,10 +319,15 @@ if (root) {
         lead.innerHTML = svg("bookmark");
         li.appendChild(lead);
         const where = placeOf(m.section, m.fraction);
+        const name = document.createElement("span");
+        name.className = "reader-quote";
+        name.textContent = b.label || window.t("Bookmark");
+        go.appendChild(name);
         meta.append(document.createTextNode(window.t("Bookmark") + (where ? " · " + where : "")));
         go.addEventListener("click", (e) => { e.preventDefault(); view.goTo(b.cfi || b.section); });
         li.classList.add("is-bookmark");
         li.append(go, rowMenu([
+          { icon: "pencil", label: window.t("Rename"), run: () => renameBookmark(b, li) },
           { icon: "trash", label: window.t("Remove bookmark"), danger: true, run: async () => {
             await post(`bookmarks/${b.uid}/delete`, {});
             bookmarks.splice(bookmarks.indexOf(b), 1);
@@ -474,6 +479,8 @@ if (root) {
     pop.hidden = false;
     pop.classList.toggle("is-existing", mode === "existing");
     pop.querySelector('[data-act="note"]').hidden = mode !== "existing";
+    // A new selection can be highlighted (the last colour used, or a dot for another) or bookmarked; a highlight only recoloured.
+    for (const act of ["highlight", "bookmark"]) { const b = pop.querySelector(`[data-act="${act}"]`); if (b) b.hidden = mode === "existing"; }
     pop.querySelector('[data-act="delete"]').hidden = mode !== "existing";
     pop.querySelector('[data-act="delete-both"]').hidden = !(mode === "existing" && current && current.in_note);
     const toNote = pop.querySelector('[data-act="to-note"]');
@@ -526,8 +533,10 @@ if (root) {
     if (/^(https?:|mailto:)/i.test(href)) window.open(href, "_blank", "noopener,noreferrer");
   });
 
+  const lastColor = () => { try { return COLORS[localStorage.getItem("curo.reader.color")] ? localStorage.getItem("curo.reader.color") : "yellow"; } catch (e) { return "yellow"; } };
   async function create(color) {
     if (!picked) return;
+    try { localStorage.setItem("curo.reader.color", color); } catch (e) { /* private window */ }
     const { index, range, quote, doc } = picked;
     const cfi = isPdf ? "" : view.getCFI(index, range);
     const resp = await post("annotations", { section: index, quote, note: "", cfi, color });
@@ -558,6 +567,12 @@ if (root) {
     if (!act) return;
     const text = picked ? picked.quote : current ? current.quote : "";
     switch (act.dataset.act) {
+      case "highlight":
+        create(lastColor());
+        break;
+      case "bookmark":
+        bookmarkSelection();
+        break;
       case "cite":
         navigator.clipboard.writeText("“" + text + "” " + root.dataset.cite);
         hidePop();
@@ -872,17 +887,62 @@ if (root) {
 
   // ---- Bookmarks ----
   const renderBookmarks = renderMarks;
-  root.querySelector("[data-reader-bookmark]")?.addEventListener("click", async () => {
-    const loc = view.lastLocation || {};
-    const label = (loc.tocItem && loc.tocItem.label ? loc.tocItem.label.trim() : "") || (isFixed && loc.section ? "Page " + (loc.section.current + 1) : "Bookmark");
-    const data = { section: loc.section ? loc.section.current : 0, cfi: loc.cfi || "", label, fraction: loc.fraction || 0 };
+  // A bookmark is named by the words it keeps (the selection, or the first words on the page), since a book's contents can be
+  // missing or wrong; the chapter only when the page gives no words. It can be renamed from its ⋯ menu in the panel.
+  const wordsOf = (text, max = 90) => {
+    const flat = (text || "").replace(/\s+/g, " ").trim();
+    return flat.length > max ? flat.slice(0, max).replace(/\s+\S*$/, "") + "…" : flat;
+  };
+  async function addBookmark(data) {
     const resp = await post("bookmarks", data);
     const made = await resp.json().catch(() => ({}));
     bookmarks.push(Object.assign({ uid: made.uid }, data));
-    bookmarks.sort((a, b) => a.fraction - b.fraction);
+    bookmarks.sort((a, b) => a.section - b.section || a.fraction - b.fraction);
     renderBookmarks();
-    cd.toast({ message: window.t("Bookmarked: %(label)s", { label }), title: window.t("Bookmark"), icon: "bookmark", level: "quiet" });
+    cd.toast({ message: window.t("Bookmarked: %(label)s", { label: data.label }), title: window.t("Bookmark"), icon: "bookmark", level: "quiet" });
+  }
+  root.querySelector("[data-reader-bookmark]")?.addEventListener("click", () => {
+    const loc = view.lastLocation || {};
+    let words = "";
+    try { words = !isFixed && loc.range ? wordsOf(loc.range.toString()) : ""; } catch (e) { /* no text on this page */ }
+    const chapter = loc.tocItem && loc.tocItem.label ? loc.tocItem.label.trim() : "";
+    const label = words || chapter || (isFixed && loc.section ? window.t("Page %(n)s", { n: loc.section.current + 1 }) : window.t("Bookmark"));
+    addBookmark({ section: loc.section ? loc.section.current : 0, cfi: loc.cfi || "", label, fraction: loc.fraction || 0 });
   });
+  function bookmarkSelection() {
+    if (!picked) return;
+    const { index, range, quote, doc } = picked;
+    const loc = view.lastLocation || {};
+    const cfi = isPdf ? "" : view.getCFI(index, range);
+    addBookmark({ section: index, cfi, label: wordsOf(quote), fraction: loc.fraction || 0 });
+    const sel = doc.getSelection();
+    if (sel) sel.removeAllRanges();
+    hidePop();
+  }
+  function renameBookmark(b, row) {
+    const field = document.createElement("input");
+    field.type = "text";
+    field.className = "reader-note-edit";
+    field.value = b.label || "";
+    field.maxLength = 200;
+    field.setAttribute("aria-label", window.t("Bookmark name"));
+    row.querySelector(".reader-quote").replaceWith(field);
+    field.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });
+    field.focus();
+    field.select();
+    field.addEventListener("blur", async () => {
+      const label = field.value.replace(/\s+/g, " ").trim();
+      if (label && label !== b.label) {
+        b.label = label;
+        await post(`bookmarks/${b.uid}`, { label });
+      }
+      renderMarks();
+    }, { once: true });
+    field.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { field.value = b.label || ""; field.blur(); }
+      else if (e.key === "Enter") field.blur();
+    });
+  }
 
   // ---- Define ----
   const defineBox = pop.querySelector("[data-reader-define]");

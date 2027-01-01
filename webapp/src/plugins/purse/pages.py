@@ -77,28 +77,33 @@ def account_panel(conn: sqlite3.Connection, uid: str, today: date) -> dict | Non
     account = next((a for a in finance.list_accounts(conn) if a["uid"] == uid), None)
     if account is None:
         return None
-    months = _month_ends(today, CHART_MONTHS)
+    # The line starts at the month the account opened (a younger account showed a flat line from before it existed).
+    months = [m for m in _month_ends(today, CHART_MONTHS) if m >= account["opening_date"][:7]] or [today.isoformat()[:7]]
     values = _trend(account, months, today)
-    chart = finance_stats.spark(values, width=360, height=96, pad=4)
+    # A balance that never moved gets no chart: a level line in an empty box says less than "Balance today" already does.
+    chart = finance_stats.spark(values, width=360, height=96, pad=4) if len(set(values)) > 1 else ""
     ledger = finance_stats.running(uid, [t for t in account["txns"] if t["date"] >= account["opening_date"]], account["opening_balance"])
     by_uid = {t["uid"]: t for t in finance.list_transactions(conn, {"account_uid": uid})}
     recent = []
     for row in reversed(ledger[-RECENT_ROWS:]):
         full = by_uid.get(row["uid"], row)
         recent.append({**full, "effect": row["effect"], "after": row["after"]})
+    # Each month of the line opens that month of the account's ledger (István 2027-01-01: Money only showed, nothing to click).
+    chart_months = [{"month": m, "title": finance_stats.month_title(m), "balance": v} for m, v in zip(months, values)]
     return {"account": account, "chart": chart, "chart_first": finance_stats.month_title_short(months[0]),
-            "chart_last": finance_stats.month_title_short(months[-1]), "recent": recent, "more": len(ledger) > RECENT_ROWS}
+            "chart_last": finance_stats.month_title_short(months[-1]), "chart_months": chart_months if chart else [],
+            "recent": recent, "more": len(ledger) > RECENT_ROWS}
 
 
-def month_page(conn: sqlite3.Connection, month: str, account: str = "", q: str = "") -> dict:
+def month_page(conn: sqlite3.Connection, month: str, account: str = "", q: str = "", tag: str = "") -> dict:
     """One month: a block per currency with income, expenses and transfers (with corrections), the month's sums, and the
-    monthly limits with what their tags spent."""
+    monthly limits with what their tags spent. `tag` keeps the rows with that tag; NO_TAG keeps income and expenses with none."""
     accounts = finance.list_accounts(conn)
-    rows = finance.list_transactions(conn, {"account_uid": account, "q": q.strip(), "date_from": month + "-01",
+    rows = finance.list_transactions(conn, {"account_uid": account, "q": q.strip(), "tag": tag, "date_from": month + "-01",
                                             "date_to": finance_stats.month_end(month), "sort": "date", "dir": "asc"})
     sections = finance_stats.month_sections(rows, {a["uid"]: a for a in accounts}, accounts[0]["currency"] if accounts else "")
     dots = {a["uid"]: a["dot"] for a in accounts}
-    whole = rows if not (account or q.strip()) else finance.list_transactions(
+    whole = rows if not (account or q.strip() or tag) else finance.list_transactions(
         conn, {"date_from": month + "-01", "date_to": finance_stats.month_end(month)})
     limits = finance_stats.limit_rows(finance.list_limits(conn), whole)
     return {"sections": sections, "dots": dots, "limits": limits, "has_accounts": bool(accounts),

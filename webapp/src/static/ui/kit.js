@@ -5829,6 +5829,8 @@ try {
 //   <cd-bulk-bar prefix="labels" merge="Merge" edit delete="Delete">  the bar that acts on ticked rows (static/bulk_select.js)
 //   <cd-pill color="blue" icon="tag" href>Name</cd-pill>, cd.pill(name, {color, icon, href})   a coloured name
 //   <cd-breadcrumb><a href>Home</a><a href>Space</a></cd-breadcrumb>
+//   data-row-open on a list row: a click anywhere on it (its pill, its line, the space beside the title) opens it, as its title
+//     link would; links, buttons, inputs and menus inside keep their own click, and a dragged selection of text opens nothing.
 (function () {
   "use strict";
   const { h, icon, tr } = cd;
@@ -5931,6 +5933,18 @@ try {
     }
   });
 
+
+  // ---- rows that open wherever they are clicked ----
+  const OWN = "a, button, input, select, textarea, label, summary, [role=button], cd-choice, .action-menu, .row-select";
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || !e.target.closest) return;
+    const row = e.target.closest("[data-row-open]");
+    if (!row || e.target.closest(OWN) || document.body.classList.contains("touch-selecting")) return;
+    const picked = window.getSelection && String(window.getSelection() || "");
+    if (picked && row.contains(window.getSelection().anchorNode)) return;
+    const main = row.querySelector("a[data-row-main]") || row.querySelector("a.task-row-title, a.contact-row");
+    if (main) main.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
+  });
 })();
 
 } catch (err) { console.error('ui/kit/lists.js', err); }

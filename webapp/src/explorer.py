@@ -170,6 +170,7 @@ def _note_item(n: dict[str, Any], looks: dict[str, dict[str, str]]) -> dict[str,
     look = looks.get(n.get("note_type") or "", db.NOTEBOOK_TYPE_LOOK_FALLBACK)
     return {"type": "note", "uid": n["uid"], "title": n["title"] or "Untitled", "sub": n.get("note_type") or "Note", "icon": look["icon"], "color": look["color"],
             "tags": [t["name"] for t in n.get("tag_items") or [] if not t.get("is_space")], "space": n["space"] or "", "updated": n["updated_at"] or "",
+            "tag_looks": {t["name"]: {"icon": t.get("icon") or "", "color": t.get("color") or ""} for t in n.get("tag_items") or [] if not t.get("is_space")},
             "open_url": f"/notebook/{n['uid']}", "cover": "", "progress": "", "pinned": bool(n.get("pinned"))}
 
 

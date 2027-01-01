@@ -297,6 +297,13 @@ def add_bookmark(uid: str, section: int = Form(0), cfi: str = Form(""), label: s
     return JSONResponse({"uid": book_bookmarks.add(conn, uid, section, cfi, label, fraction)})
 
 
+@router.post("/{uid}/bookmarks/{bid}")
+def rename_bookmark(uid: str, bid: str, label: str = Form(""), conn=Depends(get_db)):
+    if not book_bookmarks.rename(conn, uid, bid, label):
+        raise HTTPException(404)
+    return JSONResponse({"ok": True})
+
+
 @router.post("/{uid}/bookmarks/{bid}/delete")
 def delete_bookmark(uid: str, bid: str, conn=Depends(get_db)):
     book_bookmarks.remove(conn, uid, bid)

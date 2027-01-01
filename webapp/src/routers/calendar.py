@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import app_defaults, calendar_side, clock, db, duplicate, event_series, grid_layout, habit_view, recurrence_expand
+from .. import app_defaults, calendar_side, clock, db, duplicate, event_series, grid_layout, recurrence_expand
 from ..plugins.curodemic import university_plan
 from .. import tags as tag_store
 from .. import validation
@@ -161,9 +161,7 @@ def _allocations_for_day(items: list[dict], collapse: grid_layout.CollapseWindow
             label_at = "start"  # a shade always carries its name, the click that opens it
         placed.append({**item, "kind_name": db.ALLOCATION_KIND_NAMES.get(item["kind"], item["kind"]), "top_px": top,
                        "hours": "–".join(_short_hour(h) for h in _over_midnight(item, before or [], after or [])),
-                       "height_px": round(bottom - top, 1), "label_at": label_at,
-                       # Listed in the panel's Time tab: made by hand, or a rule's day that was changed or given an aim or tasks.
-                       "listed": not item["from_rule"] or bool(item.get("uid") or item.get("aim") or item.get("tasks"))})
+                       "height_px": round(bottom - top, 1), "label_at": label_at})
     return placed
 
 
@@ -875,7 +873,6 @@ def _week_view_context_at(conn, request, date_, label, span: int):
                 "timed": timed,
                 "tasks": day_tasks,
                 "allocations": allocations,
-                "habits": habit_view.habits_for_day(conn, d) if not label else [],
             }
         )
 

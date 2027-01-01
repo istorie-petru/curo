@@ -107,5 +107,13 @@
  "transfer": "transfer",
  "How amounts show their cents in Money": "Cum arată sumele banii mărunți în Bani",
  "Accounts are in Money, under Accounts.": "Conturile sunt în Bani, la Conturi.",
- "Money - Settings": "Bani - Setări"
+ "Money - Settings": "Bani - Setări",
+ "Open account": "Deschide contul",
+ "Open to account": "Contul primitor",
+ "Its month": "Luna ei",
+ "Same tag": "Aceeași etichetă",
+ "All tags": "Toate etichetele",
+ "No tag": "Fără etichetă",
+ "the account": "contul",
+ "the transaction": "tranzacția"
 }

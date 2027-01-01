@@ -51,6 +51,7 @@
 .nbp-row.is-read .nbp-row-title{font-weight:400; color:var(--fg-secondary);}
 .nbp-group{display:flex; align-items:center; gap:var(--space-2); padding:var(--space-7, 40px) var(--space-2) var(--space-2); color:var(--fg-tertiary); font-size:var(--text-xs); font-weight:var(--font-weight-regular); letter-spacing:.04em; text-transform:uppercase; border-bottom:1px solid var(--border);}
 .nbp-group:first-child{padding-top:var(--space-2);}
+.nbp-group-count{margin-left:auto; font-variant-numeric:tabular-nums; letter-spacing:0;}
 .nbp-entry-row .nbp-row-title{font-weight:400;}
 .nbp-dot{width:8px; height:8px; flex:none; border-radius:50%; background:var(--accent);}
 .nbp-row.is-read .nbp-dot{background:transparent;}

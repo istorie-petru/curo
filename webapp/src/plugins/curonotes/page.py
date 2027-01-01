@@ -83,6 +83,22 @@ def _entry_rows(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> list[di
     return sorted(out, key=lambda r: (r["kind"].casefold(), r["title"].casefold()))
 
 
+NO_TAG = i18n.N_("No tag")
+
+
+def _tag_groups(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """All notes, the default view, grouped by tag (István 2027-01-01): a note sits under its first tag, the tags in name order,
+    notes with no tag last; inside a group the rows keep the chosen sort (the sort is stable). The rows template heads each group."""
+    counts: dict[str, int] = {}
+    for row in rows:
+        row["group"] = (row.get("tags") or [""])[0]
+        row["group_look"] = (row.get("tag_looks") or {}).get(row["group"]) or {}  # the heading wears the tag's own icon and colour
+        counts[row["group"]] = counts.get(row["group"], 0) + 1
+    for row in rows:
+        row["group_count"] = counts[row["group"]]
+    return sorted(rows, key=lambda r: (not r["group"], r["group"].casefold()))
+
+
 def context(conn: sqlite3.Connection, view: str = "all", space: str = "", tag: str = "", q: str = "", sort: str = "updated") -> dict[str, Any]:
     tree = explorer.tree(conn)
     view = view if view in dict((k, n) for k, n, _ in VIEWS) else "all"
@@ -108,6 +124,8 @@ def context(conn: sqlite3.Connection, view: str = "all", space: str = "", tag: s
         row["open"] = _open(row)
     if view == "terms" and not space:
         rows = _entry_rows(conn, rows)
+    elif view == "all" and not space:
+        rows = _tag_groups(rows)
     pinned = []
     if view == "all" and not space and not q:
         pinned = [{**r, "open": _open(r)} for r in explorer.special_items(conn, "pinned", "", "updated")[:PINNED_CARDS]]

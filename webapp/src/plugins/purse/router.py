@@ -71,18 +71,29 @@ def finance_home():
 
 
 @router.get("/transactions")
-def transactions(request: Request, month: str = "", account: str = "", q: str = "", conn=Depends(get_db)):
-    """One month at a time, laid out like a ledger: income, expenses, then transfers and corrections (never counted)."""
+def transactions(request: Request, month: str = "", account: str = "", q: str = "", tag: str = "", conn=Depends(get_db)):
+    """One month at a time, laid out like a ledger: income, expenses, then transfers and corrections (never counted).
+    `tag` keeps one tag's rows (finance.NO_TAG: the untagged ones), as Insights' rows open it."""
     today = clock.today()
     month = _month(month, today)
-    page = finance_pages.month_page(conn, month, account, q)
+    tag = tag.strip()
+    page = finance_pages.month_page(conn, month, account, q, tag)
     accounts = finance.list_accounts(conn)
     return templates.TemplateResponse("finance_transactions.html", {
         "request": request, **_common(conn), **page, "views": _views("transactions"),
         "month": month, "month_label": finance_stats.month_title(month), "month_label_short": finance_stats.month_title_short(month),
         "prev_month": finance_stats.month_add(month, -1), "next_month": finance_stats.month_add(month, 1), "account": account, "q": q,
         "account_items": [{"value": "", "name": i18n.N_("All accounts")}] + [{"value": a["uid"], "name": a["short"]} for a in accounts],
+        "tag": tag, "tag_items": _tag_items(conn, tag),
     })
+
+
+def _tag_items(conn, tag: str) -> list[dict]:
+    """The Tag filter: all, no tag, then the tags on money, most used first (and the picked one, if no row has it any more)."""
+    used = finance.used_tags(conn)
+    extra = [tag] if tag and tag != finance.NO_TAG and tag not in used else []
+    return ([{"value": "", "name": i18n.N_("All tags")}, {"value": finance.NO_TAG, "name": i18n.N_("No tag")}]
+            + [{"value": n, "name": n} for n in used + extra])
 
 
 def _account_items(accounts: list[dict], keep: tuple = ()) -> list[dict]:
@@ -105,7 +116,40 @@ def transaction_form_context(request: Request, conn, txn: dict | None, action: s
         "amount_text": finance_stats.amount_input((txn or {}).get("amount", 0)) if txn else "",
         "to_amount_text": finance_stats.amount_input(txn["to_amount"]) if txn and txn.get("to_amount") else "",
         "tag_type": "transaction", "tag_uid": (txn or {}).get("uid", ""), "tag_old": list((txn or {}).get("tags", [])),
+        "amount_shown": _amount_shown(conn, txn, accounts),
+        "tag_looks": _tag_looks(conn, (txn or {}).get("tags", [])),
+        "menu": _transaction_menu(txn) if txn and not copy else [],
+        "back": _back(request),
     }
+
+
+def _tag_looks(conn, names: list[str]) -> list[dict]:
+    """The transaction's tags with their colour and icon, for the pills of its Tag row."""
+    looks = tags.tag_styles(conn) if names else {}
+    return [{"name": n, "color": looks.get(n, {}).get("color") or "gray", "icon": looks.get(n, {}).get("icon") or ""} for n in names]
+
+
+def _amount_shown(conn, txn: dict | None, accounts: list[dict]) -> str:
+    """The amount as Money writes it everywhere (its decimals setting, its account's currency), not as the box holds it."""
+    if not txn:
+        return ""
+    currency = next((a["currency"] for a in accounts if a["uid"] == txn.get("account_uid")), "")
+    return finance_stats.format_money(txn.get("amount") or 0, currency, signed=txn.get("type") == "adjustment", decimals=finance.decimals(conn))
+
+
+def _transaction_menu(txn: dict) -> list[dict]:
+    """The window's ⋯ (István 2027-01-01: the window only showed): its account, its month, its tag, a copy."""
+    month = (txn.get("date") or "")[:7]
+    here = urlencode({"from": f"/finance/transactions/{txn['uid']}/edit"})
+    out = [{"label": i18n.N_("Open account"), "icon": "landmark", "href": f"/finance/accounts/{txn['account_uid']}?{here}", "modal": True}]
+    if txn.get("to_account_uid"):
+        out.append({"label": i18n.N_("Open to account"), "icon": "arrow-right", "href": f"/finance/accounts/{txn['to_account_uid']}?{here}", "modal": True})
+    if month:
+        out.append({"label": i18n.N_("Its month"), "icon": "calendar", "href": f"/finance/transactions?month={month}"})
+    if txn.get("tags"):
+        out.append({"label": i18n.N_("Same tag"), "icon": "tag", "href": f"/finance/transactions?{urlencode({'tag': txn['tags'][0], 'month': month})}"})
+    out.append({"label": i18n.N_("Duplicate"), "icon": "copy", "href": f"/finance/transactions/new?copy={txn['uid']}", "modal": True})
+    return out
 
 
 @router.get("/transactions/new")
@@ -179,6 +223,12 @@ def accounts_page(request: Request, show: str = "", q: str = "", conn=Depends(ge
     })
 
 
+def _back(request: Request) -> str:
+    """Where a window's chevron goes: the Money window it was opened from (`?from=`), never anywhere outside Money."""
+    there = request.query_params.get("from", "")
+    return there if there.startswith("/finance/") and "//" not in there and "\\" not in there else ""
+
+
 def _account_context(request: Request, conn, uid: str | None, action: str) -> dict:
     panel = finance_pages.account_panel(conn, uid, clock.today()) if uid else None
     account = panel["account"] if panel else None
@@ -189,6 +239,7 @@ def _account_context(request: Request, conn, uid: str | None, action: str) -> di
         "currency": (account or {}).get("currency") or finance.default_currency(conn),
         "opening_text": finance_stats.amount_input(account["opening_balance"]) if account else "",
         "opening_date": (account or {}).get("opening_date") or clock.today().isoformat(),  # a new account starts today
+        "back": _back(request),
         "goal_text": finance_stats.amount_input(account["goal"]) if account and account.get("goal") else "",
         "limit_text": finance_stats.amount_input(account["credit_limit"]) if account and account.get("credit_limit") else "",
         "colors": finance_stats.TAG_COLORS,
@@ -259,7 +310,11 @@ def set_balance_modal(uid: str, request: Request, conn=Depends(get_db)):
     account = finance.get_account(conn, uid)
     if account is None:
         return RedirectResponse(url="/finance/accounts", status_code=303)
-    return templates.TemplateResponse("finance_set_balance.html", {"request": request, "a": account, "today": clock.today().isoformat()})
+    # The box starts at today's balance, so setting it is a change of a few digits; opened from the account's window, the
+    # chevron goes back to it.
+    balance = next((a["balance"] for a in finance.list_accounts(conn) if a["uid"] == uid), 0)
+    return templates.TemplateResponse("finance_set_balance.html", {"request": request, "a": account, "today": clock.today().isoformat(),
+                                                                   "balance_text": finance_stats.amount_input(balance), "back": _back(request)})
 
 
 @router.post("/accounts/{uid}/balance")

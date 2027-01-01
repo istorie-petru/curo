@@ -115,6 +115,7 @@ def list_documents(request: Request, view: str = "all", space: str = "", tag: st
     rows, start = context["rows"], max(0, start)
     context["rows"] = rows[start:start + ROWS_AT_ONCE]
     context["prev_kind"] = rows[start - 1].get("kind") if 0 < start <= len(rows) else None
+    context["prev_group"] = rows[start - 1].get("group") if 0 < start <= len(rows) else None  # a tag group that goes on from the last part
     more = start + ROWS_AT_ONCE < len(rows)
     context["more_href"] = "/notebook?" + urlencode({**request.query_params, "start": start + ROWS_AT_ONCE}) if more else ""
     if start:
