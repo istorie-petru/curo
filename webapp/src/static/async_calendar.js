@@ -204,20 +204,10 @@
         var d = dateVal != null ? dateVal : weekEl.dataset.date || "";
         var url = "/calendar/regions?region=" + (weekEl.dataset.step === "1" ? "plan" : "week") + "&date_=" + encodeURIComponent(d);
         if (weekEl.dataset.label) url += "&label=" + encodeURIComponent(weekEl.dataset.label);
-        // `refreshRegion` does `current.replaceWith(fragment)` -- a wholesale
-        // node swap of #week-grid. `.time-grid-wrap` (the actual
-        // `overflow-y:auto` scroll container, style.css) is a child of that
-        // swapped element, so the fresh node starts at `scrollTop: 0`,
-        // discarding whatever position the user had scrolled to. Capture it
-        // before the swap and restore it on the new node after.
-        var oldScroller = weekEl.querySelector(".time-grid-wrap");
-        var scrollTop = oldScroller ? oldScroller.scrollTop : null;
+        // The grid's own scrolling box (.time-grid-wrap) keeps its place through the swap: refreshRegion goes through
+        // cd.keep.hold (rules K9b), so paging to another week keeps the time of day in view too.
         return window.ccApi.refreshRegion(url, "week-grid").then(function () {
           weekEl = document.getElementById("week-grid");
-          if (scrollTop !== null && weekEl) {
-            var newScroller = weekEl.querySelector(".time-grid-wrap");
-            if (newScroller) newScroller.scrollTop = scrollTop;
-          }
           // Re-bind the swapped-in grid: events, time allocations and drag-to-create (calendar.js). Each re-queries its own elements.
           if (window.CCWeekGrid) window.CCWeekGrid.init();
           if (window.CCWeekAllDayDrag) window.CCWeekAllDayDrag.init();

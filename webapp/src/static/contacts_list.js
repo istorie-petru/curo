@@ -10,7 +10,7 @@
   var more = null;
   function loadMore(marker) {
     if (more) more.unobserve(marker);
-    fetch(marker.dataset.contactsMore, { headers: { "X-Requested-With": "fetch" }, credentials: "same-origin" })
+    return fetch(marker.dataset.contactsMore, { headers: { "X-Requested-With": "fetch" }, credentials: "same-origin" })
       .then(function (resp) {
         if (!resp.ok || resp.redirected) throw new Error("not the list");
         return resp.text();
@@ -34,6 +34,14 @@
     more.observe(marker);
   }
   watchMore();
+  // After Done, a reload or Back the list is as long as it was and scrolled where it was (rules K9b).
+  if (window.cd && window.cd.keep) window.cd.keep.list("contacts", {
+    count: function () { return document.querySelectorAll("#contacts-list .contact-row-wrap").length; },
+    more: function () {
+      var marker = document.querySelector("#contacts-list .contact-next");
+      return marker ? loadMore(marker) : false;
+    },
+  });
   document.addEventListener("cc-region-swapped", watchMore);
   document.addEventListener("cd-page-swapped", watchMore);
   function listUrl() {

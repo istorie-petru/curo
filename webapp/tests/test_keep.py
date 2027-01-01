@@ -16,7 +16,8 @@ import pytest
 STATIC = Path(__file__).resolve().parent.parent / "src" / "static"
 KEEP = STATIC / "ui" / "kit" / "keep.js"
 APPS = [STATIC / "curocast" / "curocast.js", STATIC / "sound" / "sound.js", STATIC / "explorer.js", STATIC / "tasks_table.js",
-        STATIC / "pineart" / "js" / "2-grid-and-items.js", STATIC / "plack" / "js" / "2-authors-genres-and-care.js"]
+        STATIC / "pineart" / "js" / "2-grid-and-items.js", STATIC / "plack" / "js" / "2-authors-genres-and-care.js",
+        STATIC / "contacts_list.js", STATIC / "notebook_page.js", STATIC / "notebook_browse_more.js"]
 
 HARNESS = r"""
 const fs = require("fs");

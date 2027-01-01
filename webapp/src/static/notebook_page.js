@@ -38,7 +38,16 @@
     now.setSelectionRange(typed.length, typed.length);
   }
 
-  async function show(href, how) {
+  // After a save (replace) the list is drawn again in place and stays as long and where it was; Back or Forward (none) puts
+  // back the place the address was left at (cd.keep, rules K9b).
+  function show(href, how) {
+    const keep = window.cd && window.cd.keep;
+    if (!keep) return draw(href, how);
+    if (how === "replace") return keep.hold(function () { return draw(href, how); });
+    return draw(href, how).then(function (drawn) { if (drawn && how === "none") return keep.restore(); });
+  }
+
+  async function draw(href, how) {
     const url = new URL(href, window.location.href);
     if (controller) controller.abort();
     controller = new AbortController();
@@ -60,8 +69,9 @@
       else if (how === "replace") history.replaceState({ nbp: true }, "", path);
       if (how === "push") window.scrollTo(window.scrollX, 0);
       document.dispatchEvent(new CustomEvent("cc-region-refreshed"));
+      return true;
     } catch (err) {
-      if (err.name === "AbortError") return;
+      if (err.name === "AbortError") return false;
       if (how === "push") window.location.href = url.href; else window.location.reload();
     } finally {
       body.removeAttribute("aria-busy");
@@ -123,6 +133,13 @@
     more.observe(marker);
   }
   watchMore();
+  if (window.cd && window.cd.keep) window.cd.keep.list("notes", {
+    count: function () { return document.querySelectorAll("#nbp-body .nbp-row").length; },
+    more: function () {
+      const marker = document.querySelector("#nbp-body .nbp-next");
+      return marker ? loadMore(marker) : false;
+    },
+  });
   document.addEventListener("cc-region-refreshed", watchMore);
   // Back on the notes from Sources (page_swap.js): the list's next part and the page's refresh are the list's again.
   document.addEventListener("cd-page-swapped", function () {
