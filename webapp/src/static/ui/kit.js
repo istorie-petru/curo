@@ -6498,6 +6498,200 @@ try {
 })();
 
 } catch (err) { console.error('ui/kit/header.js', err); }
+/* keep.js */
+try {
+// Where you were, kept (István 2027-01-01: "a more universal problem, on all the webapps ... a standardized and easy way").
+// One part for every page, drawn by the server or by a script: after Done, after a save that reloads, after Back or Forward,
+// the list is as long as it was and scrolled where it was. It keeps, per address and for this tab (sessionStorage), the
+// place of the window or the page's scrolling box, of every other scrolled box (#tasks-body, .main-shell-body...), and the
+// length of every list that grows (Load more, Show more, endless scroll).
+//
+// A page drawn by the server needs nothing: a reload or Back puts its boxes back by itself. A page drawn by a script:
+//
+//   cd.keep.scrollIn(el)                the page scrolls inside el, not the window
+//   cd.keep.list(name, { count, more }) a list that grows: count() says how many rows it shows, more() brings the next
+//                                       part (it may return a promise) and answers false when there is no more
+//   cd.keep.restore()                   each time the page's first rows are drawn after arriving at an address: after Back,
+//                                       Forward or a reload the lists grow back and it scrolls to where the address was left;
+//                                       after a click it starts at the top
+//   cd.keep.hold(redraw)                draws the page again in place (after Done, a window's save): the lists grow back
+//                                       and the place stays; redraw may return a promise
+//   cd.keep.mark()                      before something covers the list on the same address (a phone's article): gives
+//                                       back a function that puts the list's length and place back
+//   cd.keep.traverse()                  true while the page in view was reached by Back or Forward, not by a click
+//   cd.keep.next()                      the next load of this address is the same page again (a save that reloads it)
+(function () {
+  "use strict";
+  const KEY = "cd-kept-places", NEXT = "cd-kept-next", MOST = 60;
+  const address = () => {
+    const u = new URL(location.href);
+    u.searchParams.delete("open"); // an open window's address is the page's own
+    return u.pathname + u.search + u.hash;
+  };
+  const read = (key, empty) => { try { return JSON.parse(sessionStorage.getItem(key) || "null") || empty; } catch (e) { return empty; } };
+  const write = (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage blocked: Back starts at the top */ } };
+
+  // Back and Forward: the Navigation API names them where the browser has it; elsewhere a history step that no link click
+  // started is one. A page opened by Back from another page (a full load) counts too, for its first drawing.
+  const hashPath = (hash) => (hash || "").replace(/^#/, "").split("?")[0];
+  let traversedTo = "", clickedAt = 0, loadedBy = "";
+  try { loadedBy = (performance.getEntriesByType("navigation")[0] || {}).type || ""; } catch (e) { /* no timing: a plain load */ }
+  if (loadedBy === "back_forward") traversedTo = location.href;
+  if (window.navigation && typeof window.navigation.addEventListener === "function") {
+    window.navigation.addEventListener("navigate", (e) => {
+      if (e.navigationType === "traverse") traversedTo = e.destination.url;
+      else if (e.navigationType === "push") traversedTo = "";
+    });
+  } else {
+    document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("a[href]")) clickedAt = Date.now(); }, true);
+    window.addEventListener("popstate", () => { traversedTo = Date.now() - clickedAt > 500 ? location.href : ""; });
+  }
+  // Words typed after arriving (cd.searchKeep) change the address but not the visit.
+  const traverse = () => !!traversedTo && (traversedTo === location.href || hashPath(new URL(traversedTo).hash) === hashPath(location.hash));
+
+  // ---- what is kept ----
+  let area = null;
+  const lists = new Map();
+  const main = () => (area && area.isConnected ? area : document.scrollingElement);
+  // A box is named by its id, else by a class no other element on the page has.
+  function nameOf(el) {
+    if (el.id) return "#" + CSS.escape(el.id);
+    for (const c of el.classList) {
+      const name = "." + CSS.escape(c);
+      if (document.querySelectorAll(name).length === 1) return name;
+    }
+    return "";
+  }
+  function boxes() {
+    const out = {};
+    document.querySelectorAll("body *").forEach((el) => {
+      if (!el.scrollTop || el === area || el === document.scrollingElement || el.closest("#modal-overlay, dialog")) return;
+      const name = nameOf(el);
+      if (name && !(name in out)) out[name] = el.scrollTop;
+    });
+    return out;
+  }
+  function counts() {
+    const out = {};
+    lists.forEach((l, name) => { const n = Number(l.count()) || 0; if (n) out[name] = n; });
+    return out;
+  }
+  const placeNow = () => ({ y: main().scrollTop, boxes: boxes(), lists: counts() });
+
+  // Taken the moment it changes, under the address it belongs to: a click that leaves the page comes after.
+  let places = read(KEY, {}), timer = 0, restoring = false;
+  function keep(at, place) {
+    places = read(KEY, {});
+    delete places[at];
+    places[at] = place; // the newest last, so the oldest go first
+    const keys = Object.keys(places);
+    if (keys.length > MOST) keys.slice(0, keys.length - MOST).forEach((k) => delete places[k]);
+    write(KEY, places);
+  }
+  function note() {
+    if (restoring) return;
+    const at = address();
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (!restoring && address() === at) keep(at, placeNow()); }, 120);
+  }
+  function noteNow() {
+    if (restoring) return;
+    clearTimeout(timer);
+    keep(address(), placeNow());
+  }
+  document.addEventListener("scroll", note, { capture: true, passive: true });
+  document.addEventListener("pointerdown", noteNow, true); // a Load more pressed, or a link about to leave
+  window.addEventListener("pagehide", noteNow);
+
+  // ---- putting it back ----
+  const USER = ["wheel", "touchstart", "keydown", "pointerdown"];
+  // A list may still be drawing its first part when the page asks for its place back: each list gets a few seconds to show
+  // rows, then grows part by part (a part that brings nothing is asked again a couple of times, as it may be loading).
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  async function grow(want) {
+    const until = Date.now() + 8000;
+    for (const [name, n] of Object.entries(want || {})) {
+      let l = lists.get(name);
+      while ((!l || !(Number(l.count()) > 0)) && Date.now() < until - 5000) { await pause(50); l = lists.get(name); }
+      if (!l) continue;
+      let idle = 0;
+      while (Number(l.count()) < n && Date.now() < until && idle < 3) {
+        const before = Number(l.count());
+        if ((await l.more()) === false) break;
+        if (Number(l.count()) > before) idle = 0; else { idle += 1; await pause(150); }
+      }
+    }
+  }
+  // The rows can still be arriving (pictures, a region): up to two seconds to reach the place; the reader's own wheel,
+  // touch or key stops it.
+  function scrollTo(place) {
+    return new Promise((done) => {
+      const started = Date.now();
+      let tick = 0;
+      const stop = () => { clearInterval(tick); USER.forEach((t) => window.removeEventListener(t, stop, true)); done(); };
+      const step = () => {
+        let left = 0;
+        const set = (el, y) => { if (!el) { left += 1; return; } if (Math.abs(el.scrollTop - y) >= 2) { el.scrollTop = y; if (Math.abs(el.scrollTop - y) >= 2) left += 1; } };
+        set(main(), place.y || 0);
+        Object.entries(place.boxes || {}).forEach(([name, y]) => set(document.querySelector(name), y));
+        if (!left || Date.now() - started > 2000) stop();
+      };
+      USER.forEach((t) => window.addEventListener(t, stop, true));
+      tick = setInterval(step, 50);
+      step();
+    });
+  }
+  let putting = 0;
+  async function putBack(place) {
+    restoring = true;
+    putting += 1;
+    try {
+      await grow(place.lists);
+      await scrollTo(place);
+    } finally { restoring = false; putting -= 1; }
+  }
+  // Arriving by Back or Forward, or the first drawing after a reload or a next(), puts the place back; a click starts at the top.
+  let first = true;
+  function restore() {
+    const again = first && (loadedBy === "reload" || sameAgain);
+    first = false;
+    const place = (traverse() || again) && read(KEY, {})[address()];
+    if (!place) { main().scrollTop = 0; return Promise.resolve(); }
+    return putBack(place);
+  }
+  function mark() {
+    const place = placeNow();
+    return () => putBack(place);
+  }
+  async function hold(redraw) {
+    if (putting) { await redraw(); return; } // the place is still being put back: it goes on after this drawing
+    const back = mark();
+    restoring = true;
+    try { await redraw(); } finally { restoring = false; }
+    return back();
+  }
+
+  // A page drawn by the server: a reload, Back, Forward or next() put its boxes back (the browser does the window's own).
+  const next = read(NEXT, "");
+  if (next) sessionStorage.removeItem(NEXT);
+  const sameAgain = next === address();
+  function arrived() {
+    if (loadedBy !== "reload" && loadedBy !== "back_forward" && !sameAgain) return;
+    const place = read(KEY, {})[address()];
+    if (place && !area) putBack({ y: main().scrollTop, boxes: place.boxes, lists: place.lists });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arrived, { once: true }); else arrived();
+
+  window.cd = window.cd || {};
+  window.cd.keep = {
+    scrollIn: (el) => { area = el; },
+    list: (name, how) => { lists.set(name, how); },
+    restore, hold, mark, traverse,
+    next: () => write(NEXT, address()),
+  };
+})();
+
+} catch (err) { console.error('ui/kit/keep.js', err); }
 /* picture_retry.js */
 try {
 // Pictures that come, on every page and in every app (István 2026-12-30: "the image loading fix is for everyone"). A cover,
@@ -6559,101 +6753,16 @@ try {
 })();
 
 } catch (err) { console.error('ui/kit/picture_retry.js', err); }
-/* scroll_keep.js */
-try {
-// Where a page was scrolled survives its reload (István 2027-01-01: after Done, the list you were deep in, not its top).
-// A page whose list scrolls inside a box (#tasks-body, .main-shell-body...) loses that box's place when a save reloads it or
-// Back loads it again: the browser puts back only the window's own scroll. This keeps the boxes' places per address in
-// sessionStorage as the page is left, and puts them back when the same address loads by a reload or by Back and Forward,
-// or right after cd.scrollKeep.next() (a save that loads the same address again). Pages that draw themselves (the players,
-// Curotrack) keep their place with cd.searchKeep.
-//
-//   cd.scrollKeep.next()   the next load of this address is the same page again: put its scroll back
-(function () {
-  "use strict";
-  const KEY = "cd-box-scroll", NEXT = "cd-box-scroll-next";
-  const here = () => {
-    const u = new URL(location.href);
-    u.searchParams.delete("open"); // an open window's address is the page's own
-    return u.pathname + u.search + u.hash;
-  };
-  const read = (key) => { try { return JSON.parse(sessionStorage.getItem(key) || "null"); } catch (e) { return null; } };
-  const write = (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage blocked */ } };
-
-  // The boxes worth keeping: a scrolled element outside the windows, named by its id or as the page's main body.
-  function nameOf(el) {
-    if (el.id) return "#" + CSS.escape(el.id);
-    if (el.classList.contains("main-shell-body")) return ".main-shell-body";
-    return "";
-  }
-  function boxes() {
-    const out = {};
-    document.querySelectorAll("body [id], body .main-shell-body").forEach((el) => {
-      if (!el.scrollTop || el.closest("#modal-overlay, dialog, .cd-floating")) return;
-      const name = nameOf(el);
-      if (name && !(name in out)) out[name] = el.scrollTop;
-    });
-    return out;
-  }
-  function save() {
-    const kept = read(KEY) || {};
-    const found = boxes();
-    if (Object.keys(found).length) kept[here()] = found; else delete kept[here()];
-    const keys = Object.keys(kept);
-    if (keys.length > 40) keys.slice(0, keys.length - 40).forEach((k) => delete kept[k]);
-    write(KEY, kept);
-  }
-  window.addEventListener("pagehide", save);
-
-  // The page's rows can arrive a moment later (a region, pictures): up to two seconds to reach the place, and a wheel,
-  // touch or key of the reader's own stops it.
-  function restore(places) {
-    const started = Date.now();
-    let timer = 0;
-    const stop = () => { clearInterval(timer); ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) => window.removeEventListener(t, stop, true)); };
-    const step = () => {
-      let left = 0;
-      Object.entries(places).forEach(([name, y]) => {
-        const el = document.querySelector(name);
-        if (!el) { left += 1; return; }
-        if (Math.abs(el.scrollTop - y) >= 2) { el.scrollTop = y; if (Math.abs(el.scrollTop - y) >= 2) left += 1; }
-      });
-      if (!left || Date.now() - started > 2000) stop();
-    };
-    ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) => window.addEventListener(t, stop, true));
-    timer = setInterval(step, 60);
-    step();
-  }
-  function arrived() {
-    let how = "";
-    try { how = (performance.getEntriesByType("navigation")[0] || {}).type || ""; } catch (e) { /* no timing */ }
-    const next = read(NEXT);
-    if (next) sessionStorage.removeItem(NEXT);
-    if (how !== "reload" && how !== "back_forward" && next !== here()) return;
-    const places = (read(KEY) || {})[here()];
-    if (places) restore(places);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arrived, { once: true }); else arrived();
-
-  window.cd = window.cd || {};
-  window.cd.scrollKeep = { next: () => write(NEXT, here()) };
-})();
-
-} catch (err) { console.error('ui/kit/scroll_keep.js', err); }
 /* search_keep.js */
 try {
 // Search that survives Back (István 2026-12-27): a page that searches as you type (Curoread and the other players, Curotrack,
 // Curosound, Curocast) keeps the words in its own address, so Back, Forward and a reload bring the search back with its
-// results, and every address remembers where it was scrolled. Pages whose search is a form already keep ?q= in the address.
+// results. Pages whose search is a form already keep ?q= in the address. Where the page was scrolled is cd.keep's (keep.js).
 //
 //   cd.searchKeep.read()        the words in the address: ?q= in the hash's own query (#/search?q=…), else the page's ?q=
 //   cd.searchKeep.write(q)      puts them there without a new history entry (replaceState), or takes them away when empty
-//   cd.searchKeep.traverse()    true while the page in view was reached by Back or Forward, not by a click
-//   cd.searchKeep.restore()     scrolls to where this address was left; waits a little for results that arrive later
-//   cd.searchKeep.scrollIn(el)  the page scrolls inside el (Curosound's view), not the window
 (function () {
   "use strict";
-  const KEY = "cd-scroll-kept";
   const here = () => location.pathname + location.search + location.hash;
   const hashParts = (hash) => {
     const [path, query = ""] = (hash || "").replace(/^#/, "").split("?");
@@ -6682,59 +6791,6 @@ try {
     if (to !== here()) history.replaceState(history.state, "", to);
   }
 
-  // Back and Forward: the Navigation API names them where the browser has it; elsewhere a history step that no link click
-  // started is one. A page opened by Back from another page (a full load) counts too, for its first drawing.
-  let traversedTo = "", clickedAt = 0;
-  try {
-    const nav = performance.getEntriesByType("navigation")[0];
-    if (nav && nav.type === "back_forward") traversedTo = location.href;
-  } catch (e) { /* no timing: a plain load */ }
-  if (window.navigation && typeof window.navigation.addEventListener === "function") {
-    window.navigation.addEventListener("navigate", (e) => {
-      if (e.navigationType === "traverse") traversedTo = e.destination.url;
-      else if (e.navigationType === "push") traversedTo = "";
-    });
-  } else {
-    document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("a[href]")) clickedAt = Date.now(); }, true);
-    window.addEventListener("popstate", () => { traversedTo = Date.now() - clickedAt > 500 ? location.href : ""; });
-  }
-  // The words typed after arriving belong to the same visit: the address changed by write() is still the one Back reached.
-  const traverse = () => !!traversedTo && (traversedTo === location.href || hashParts(new URL(traversedTo).hash).path === hashParts(location.hash).path);
-
-  // Where each address was left, for this tab (sessionStorage), the last 60 kept.
-  let kept = {};
-  try { kept = JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch (e) { kept = {}; }
-  let saveTimer = 0, restoring = 0, area = null;
-  const scroller = () => (area && area.isConnected ? area : document.scrollingElement);
-  function save() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      if (restoring) return;
-      kept[here()] = scroller().scrollTop;
-      const keys = Object.keys(kept);
-      if (keys.length > 60) keys.slice(0, keys.length - 60).forEach((k) => delete kept[k]);
-      try { sessionStorage.setItem(KEY, JSON.stringify(kept)); } catch (e) { /* storage blocked: Back starts at the top */ }
-    }, 120);
-  }
-  document.addEventListener("scroll", (e) => { if (e.target === document || e.target === scroller()) save(); }, { capture: true, passive: true });
-
-  // The page's own drawing comes first; results that arrive later (a source's answer) get up to two seconds to fill the page.
-  function restore() {
-    const y = kept[here()] || 0;
-    const box = scroller();
-    clearInterval(restoring);
-    if (!y) { box.scrollTop = 0; restoring = 0; return; }
-    const started = Date.now();
-    const stop = () => { clearInterval(restoring); restoring = 0; ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) => window.removeEventListener(t, stop, true)); };
-    ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) => window.addEventListener(t, stop, true));
-    const step = () => {
-      box.scrollTop = y;
-      if (Math.abs(box.scrollTop - y) < 2 || Date.now() - started > 2000) stop();
-    };
-    restoring = setInterval(step, 50);
-    step();
-  }
-
   // A header search that hands its words to the page's own field (data-header-mirror, Pineart) shows the words the page took
   // from the address: on load, and after Back or Forward drew another page.
   function showInHeader() {
@@ -6751,7 +6807,7 @@ try {
   window.addEventListener("hashchange", () => setTimeout(showInHeader, 0));
 
   window.cd = window.cd || {};
-  window.cd.searchKeep = { read, write, traverse, restore, scrollIn: (el) => { area = el; } };
+  window.cd.searchKeep = { read, write };
 })();
 
 } catch (err) { console.error('ui/kit/search_keep.js', err); }

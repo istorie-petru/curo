@@ -354,6 +354,9 @@
         );
       }
       if (this.options.withSelect) this.wireMarqueeSelect();
+      // Back, a reload or a drawing again brings the grid back to as many pictures as it showed (cd.keep).
+      cd.keep.list("grid", { count: () => (this.container.isConnected ? this.items.length : 0),
+        more: async () => { if (this.exhausted || !this.container.isConnected) return false; await this.loadMore(); return true; } });
     }
     root;
     container;
@@ -486,6 +489,10 @@
       const actions = [...this.footer.children, ...this.emptyEl.querySelectorAll(":scope > [data-grid-action]")].filter((b) => b !== this.loadMoreBtn);
       actions.forEach((b) => { b.dataset.gridAction = ""; (on ? this.emptyEl : this.footer).append(b); });
       this.footer.hidden = on && this.loadMoreBtn.hidden;
+    }
+    /** Loads again after a change (Undo, tags added), keeping as many pictures and the place (cd.keep). */
+    refresh() {
+      return cd.keep.hold(() => this.reload());
     }
     async reload() {
       this.generation += 1;

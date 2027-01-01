@@ -60,6 +60,9 @@ function explorerNavigate(url, push = true, walking = false) {
     const fresh = !push || target.searchParams.has("view") || target.searchParams.has("sort");
     if (fresh) explorerAhead.clear();
     const changed = fresh && !walking;  // a reload in place after a change: the tree fetches its open branches again
+    // The same folder loaded again after a change keeps as many rows and its place; Back and Forward put back where a folder
+    // was left (cd.keep).
+    const backHere = changed && target.href === window.location.href ? cd.keep.mark() : null;
     const loading = setTimeout(() => main.classList.add("is-loading"), 120);
     const menuOpen = document.getElementById("explorer-view-panel")?.hidden === false;
     // The clicked folder shows as current in the tree at once.
@@ -96,6 +99,7 @@ function explorerNavigate(url, push = true, walking = false) {
             if (changed) window.CCTree.refresh();
         }
         explorerBoot();
+        if (backHere) backHere(); else if (walking) cd.keep.restore();
         if (window.ccPageHeader) window.ccPageHeader.init();
         // A filter ticked in the view menu leaves the menu open for the next one.
         if (menuOpen) document.querySelector("[data-explorer-view]")?.click();
@@ -962,6 +966,7 @@ function explorerBoot() {
             /* the button stays for a try by hand */
         } finally { paging = false; }
     }
+    cd.keep.list("explorer", { count: () => (list.isConnected ? rowCount() : 0), more: async () => { if (!more || !more.isConnected) return false; await nextPage(); return true; } });
     let watcher = null;
     function watch() {
         if (!more) return;

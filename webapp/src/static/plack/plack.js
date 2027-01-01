@@ -156,8 +156,7 @@
       if (!byUid.has(uid) && allByUid.has(uid)) { openItem(uid); return; }
       history.replaceState(null, "", location.pathname + "#/item/" + encodeURIComponent(uid));
     }
-    render();
-    if (first && cd.searchKeep.traverse()) cd.searchKeep.restore();  // Back from another page: where the list was left
+    render();  // the first drawing puts back where Back or a reload left the list (cd.keep)
   }
 
   // ---- covers and cards ----
@@ -444,7 +443,9 @@
       const fill = () => list.replaceChildren(...events.slice(0, activityShown).map(([when, i, line]) => h("button", { type: "button", class: "plk-activity-card", role: "listitem", onclick: () => openItem(i.uid) },
         cover(i, 80), h("span", { class: "plk-activity-line" }, line), h("small", { class: "plk-card-sub" }, ago(when)))));
       fill();
-      const more = h("button", { type: "button", class: "btn btn-ghost btn-sm plk-list-more", hidden: events.length <= activityShown, onclick: () => { activityShown += 12; fill(); more.hidden = events.length <= activityShown; } }, t("Load more"));
+      const grow = () => { activityShown += 12; fill(); more.hidden = events.length <= activityShown; };
+      const more = h("button", { type: "button", class: "btn btn-ghost btn-sm plk-list-more", hidden: events.length <= activityShown, onclick: grow }, t("Load more"));
+      cd.keep.list("activity", { count: () => (list.isConnected ? Math.min(activityShown, events.length) : 0), more: () => (list.isConnected && events.length > activityShown ? (grow(), true) : false) });
       parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Activity"))), list, more));
     }
     // 5. The favourites: the best rated, a small grid per kind.
@@ -1943,8 +1944,18 @@
   }
 
   // ---- render ----
+  // The same address drawn again (after Done, a save, a reload of the library) keeps the page's length and place; arriving at
+  // an address puts back where it was left when Back, Forward or a reload brought it, else starts at the top (cd.keep).
+  let drawnAt = null;
   function render() {
     if (!loaded) return;
+    const again = drawnAt === location.hash;
+    const drawHere = () => { draw(); drawnAt = location.hash; };  // a drawing may move the address (an old one) first
+    if (again) return cd.keep.hold(drawHere);
+    drawHere();
+    return cd.keep.restore();
+  }
+  function draw() {
     let r = route();
     // Home's "See all" links name a status: it becomes the Status filter, a pill like any other.
     if (r.name === "tracking" && STATUSES.includes(r.params.status)) {
@@ -2010,9 +2021,7 @@
     const item = byUid.get(uid);
     if (item && after) PATCH.forEach((k) => { if (k in after) item[k] = after[k]; });
     if (route().name === "item") return;  // the entry's page keeps its rows; they show what was saved
-    const scroller = document.scrollingElement, y = scroller.scrollTop;
     render();
-    scroller.scrollTop = y;
   }
   async function saveDetail(uid, fields) {
     const after = await call("mediaDetails", { uid }, fields).catch(() => { throw new Error(t("That did not work. Please try again.")); });
@@ -2871,7 +2880,7 @@
   function takeQuery() {
     const r = route();
     if (!SEARCHED.includes(r.name)) { query = ""; if (field) field.value = ""; return; }
-    if (cd.searchKeep.traverse() || "q" in r.params || !carry && !query) query = cd.searchKeep.read();
+    if (cd.keep.traverse() || "q" in r.params || !carry && !query) query = cd.searchKeep.read();
     carry = false;
     if (field) field.value = query;
     cd.searchKeep.write(query);
@@ -2879,9 +2888,8 @@
   window.addEventListener("hashchange", () => {
     closeFilters(); drawer(false); if (route().name !== "item") open = null;
     takeQuery();
-    render();
     view.scrollTop = 0;
-    if (cd.searchKeep.traverse()) cd.searchKeep.restore(); else window.scrollTo(0, 0);
+    render();
   });
   // Back from the reader: the place read may have moved on.
   window.addEventListener("pageshow", (e) => { if (e.persisted) load(); });

@@ -1892,6 +1892,9 @@
         );
       }
       if (this.options.withSelect) this.wireMarqueeSelect();
+      // Back, a reload or a drawing again brings the grid back to as many pictures as it showed (cd.keep).
+      cd.keep.list("grid", { count: () => (this.container.isConnected ? this.items.length : 0),
+        more: async () => { if (this.exhausted || !this.container.isConnected) return false; await this.loadMore(); return true; } });
     }
     root;
     container;
@@ -2024,6 +2027,10 @@
       const actions = [...this.footer.children, ...this.emptyEl.querySelectorAll(":scope > [data-grid-action]")].filter((b) => b !== this.loadMoreBtn);
       actions.forEach((b) => { b.dataset.gridAction = ""; (on ? this.emptyEl : this.footer).append(b); });
       this.footer.hidden = on && this.loadMoreBtn.hidden;
+    }
+    /** Loads again after a change (Undo, tags added), keeping as many pictures and the place (cd.keep). */
+    refresh() {
+      return cd.keep.hold(() => this.reload());
     }
     async reload() {
       this.generation += 1;
@@ -3282,7 +3289,7 @@
               label: window.t("Undo"),
               onClick: guard(async () => {
                 await api.restoreItem(item2.id);
-                void grid.reload();
+                void grid.refresh();
                 toast("Restored");
               })
             });
@@ -3300,7 +3307,7 @@
         await api.bulk({ item_ids: [...selected], action: "tag", tags });
         await store.loadTags();
         clearSelection();
-        await grid.reload();
+        await grid.refresh();
         toast("Keywords added");
       })
     );
@@ -3326,7 +3333,7 @@
           label: window.t("Undo"),
           onClick: guard(async () => {
             await api.bulk({ item_ids: ids, action: "restore" });
-            void grid.reload();
+            void grid.refresh();
             toast("Restored");
           })
         });
@@ -3759,7 +3766,7 @@
               label: window.t("Undo"),
               onClick: guard(async () => {
                 await api.restoreItem(item2.id);
-                void grid.reload();
+                void grid.refresh();
                 toast("Restored");
               })
             });
@@ -3787,7 +3794,7 @@
         await api.bulk({ item_ids: [...selected], action: "tag", tags });
         await store.loadTags();
         clearSelection();
-        await grid.reload();
+        await grid.refresh();
         toast("Keywords added");
       })
     );
@@ -3813,7 +3820,7 @@
           label: window.t("Undo"),
           onClick: guard(async () => {
             await api.bulk({ item_ids: ids, action: "restore" });
-            void grid.reload();
+            void grid.refresh();
             toast("Restored");
           })
         });
@@ -3874,7 +3881,7 @@
               label: window.t("Undo"),
               onClick: guard(async () => {
                 await api.restoreItem(item2.id);
-                void untaggedGrid.reload();
+                void untaggedGrid.refresh();
                 toast("Restored");
               })
             });
@@ -5538,7 +5545,7 @@
         break;
     }
     syncNav(route);
-    if (cd.searchKeep.traverse()) cd.searchKeep.restore();  // Back to a board or the Feed: where it was left
+    cd.keep.restore();  // Back or a reload: the grid grows back to where it was left; a click starts at the top
   }
   function syncNav(route) {
     const activeView = route.view === "board" ? "boards" : route.view;
