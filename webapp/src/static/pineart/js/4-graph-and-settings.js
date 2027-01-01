@@ -1412,7 +1412,7 @@
         break;
     }
     syncNav(route);
-    if (cd.searchKeep.traverse()) cd.searchKeep.restore();  // Back to a board or the Feed: where it was left
+    cd.keep.restore();  // Back or a reload: the grid grows back to where it was left; a click starts at the top
   }
   function syncNav(route) {
     const activeView = route.view === "board" ? "boards" : route.view;

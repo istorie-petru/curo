@@ -531,8 +531,18 @@
   }
 
   // ---- render ----
+  // The same address drawn again (after Done, a save, a reload of the library) keeps the page's length and place; arriving at
+  // an address puts back where it was left when Back, Forward or a reload brought it, else starts at the top (cd.keep).
+  let drawnAt = null;
   function render() {
     if (!loaded) return;
+    const again = drawnAt === location.hash;
+    const drawHere = () => { draw(); drawnAt = location.hash; };  // a drawing may move the address (an old one) first
+    if (again) return cd.keep.hold(drawHere);
+    drawHere();
+    return cd.keep.restore();
+  }
+  function draw() {
     let r = route();
     // Home's "See all" links name a status: it becomes the Status filter, a pill like any other.
     if (r.name === "tracking" && STATUSES.includes(r.params.status)) {
@@ -598,9 +608,7 @@
     const item = byUid.get(uid);
     if (item && after) PATCH.forEach((k) => { if (k in after) item[k] = after[k]; });
     if (route().name === "item") return;  // the entry's page keeps its rows; they show what was saved
-    const scroller = document.scrollingElement, y = scroller.scrollTop;
     render();
-    scroller.scrollTop = y;
   }
   async function saveDetail(uid, fields) {
     const after = await call("mediaDetails", { uid }, fields).catch(() => { throw new Error(t("That did not work. Please try again.")); });
@@ -1459,7 +1467,7 @@
   function takeQuery() {
     const r = route();
     if (!SEARCHED.includes(r.name)) { query = ""; if (field) field.value = ""; return; }
-    if (cd.searchKeep.traverse() || "q" in r.params || !carry && !query) query = cd.searchKeep.read();
+    if (cd.keep.traverse() || "q" in r.params || !carry && !query) query = cd.searchKeep.read();
     carry = false;
     if (field) field.value = query;
     cd.searchKeep.write(query);
@@ -1467,9 +1475,8 @@
   window.addEventListener("hashchange", () => {
     closeFilters(); drawer(false); if (route().name !== "item") open = null;
     takeQuery();
-    render();
     view.scrollTop = 0;
-    if (cd.searchKeep.traverse()) cd.searchKeep.restore(); else window.scrollTo(0, 0);
+    render();
   });
   // Back from the reader: the place read may have moved on.
   window.addEventListener("pageshow", (e) => { if (e.persisted) load(); });

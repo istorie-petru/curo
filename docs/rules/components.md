@@ -127,6 +127,16 @@ Plain text, long text, numbers and passwords stay native inputs, written by the 
 - `<cd-all-apps>` with `<cd-app group href icon current>`: the app switcher.
 - Repeatable rows are attributes, not an element: `data-rows-host`, `data-rows-add`, `data-rows-remove`.
 
+## K9b Where you were
+
+After Done, a save, a reload, Back or Forward, a list is as long as it was and scrolled where it was (István 2027-01-01, "a standardized and easy way so this bug disappears"). `cd.keep` (ui/kit/keep.js) is the only way; no app keeps scroll or row counts by hand.
+
+- A page drawn by the server needs nothing: a reload or Back puts its scrolled boxes back, and a region refresh (`ccApi.refreshRegion`) keeps lengths and place.
+- A list that grows (Load more, Show more, endless scroll) is registered once: `cd.keep.list(name, { count, more })`. `count()` says how many rows it shows; `more()` brings the next part (a promise is fine) and answers `false` when there is none.
+- A page drawn by a script calls `cd.keep.restore()` each time it arrives at an address and has drawn its first rows: Back, Forward and a reload grow the lists back and scroll to the place; a click starts at the top. `cd.keep.scrollIn(el)` names its scrolling box when it is not the window.
+- Drawing the same address again (after Done or a save) goes through `cd.keep.hold(redraw)`; something that covers the list on the same address (a phone's article) takes `cd.keep.mark()` first and calls what it gives back when it closes.
+- A save that loads the same address again calls `cd.keep.next()` first. The search words in the address are `cd.searchKeep`'s.
+
 ## K10 Header bar
 
 `<cd-header-bar>` (`kit/header.js`). Templates write the tag and slotted children only: `page_header_narrow`, `app_header` and `header_bar()` write it.

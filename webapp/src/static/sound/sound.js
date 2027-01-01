@@ -19,7 +19,7 @@
   let lib = { tracks: [], playlists: [], collections: [] }, byPath = new Map();
   let fullLyrics = true;
   let listened = 0, lastTick = 0, counted = false, lyrics = null, toolsPanel = null;
-  let table = null, drawn = "", keptRows = 0;
+  let table = null, drawn = "";
   const seed = Date.now() % 1000000;
   const chosen = new Set(); // places in the song table on the page
 
@@ -235,9 +235,10 @@
     };
     const watch = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) more(); }, { root: view, rootMargin: "600px" });
     container.append(end);
-    // Drawn again in place, a list keeps as many rows as it showed, so the page does not jump.
-    do more(); while (shown < Math.min(items.length, keptRows));
+    more();
     if (shown < items.length) watch.observe(end);
+    // Drawn again, or reached by Back, the list grows back to the rows it showed (cd.keep).
+    cd.keep.list("rows", { count: () => (container.isConnected ? Math.min(shown, items.length) : 0), more: () => { if (!container.isConnected || shown >= items.length) return false; more(); return true; } });
     return container;
   }
 
@@ -674,19 +675,20 @@
     const [name, ...rest] = page().replace(/^#\/?/, "").split("/").map((s) => { try { return decodeURIComponent(s); } catch (e) { return s; } });
     return { name: views[name] ? name : "home", args: rest };
   }
+  let holding = false;
   function render() {
     const { name, args } = route();
     closeMenu();
     const same = view.dataset.route === page();
-    const top = same ? view.scrollTop : 0;
-    keptRows = same ? view.querySelectorAll(".snd-line[data-i]").length : 0;
+    // The same page drawn again (after Done, a save) keeps its rows and its place; another page starts at the top.
+    if (same && !holding) { holding = true; cd.keep.hold(render).finally(() => { holding = false; }); return; }
     view.dataset.route = page();
     if (!same) chosen.clear();
     table = null;
     // A new page starts with an empty search, unless Back or Forward brought it back with its words; on a page with a list the
     // field searches that list.
     if (!same && name !== "search") {
-      const words = LOCAL.has(name) && (cd.searchKeep.traverse() || !started) ? cd.searchKeep.read() : "";
+      const words = LOCAL.has(name) && (cd.keep.traverse() || !started) ? cd.searchKeep.read() : "";
       search.value = words;
       pageWords = words;
       const q = words ? window.ccSoundQuery.compile(words) : null;
@@ -705,7 +707,7 @@
     view.classList.toggle("inline", inline);
     const head = inline && view.querySelector(".snd-head");
     if (head && head.nextElementSibling && head.nextElementSibling.classList.contains("snd-actions")) head.append(head.nextElementSibling);
-    view.scrollTop = top;
+    if (!same) view.scrollTop = 0;
     fades();
     // A new page fades in; drawing the same one again does not move.
     if (drawn !== page()) { drawn = page(); view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter"); }
@@ -1213,12 +1215,12 @@
   }
   // The pages are drawn with parts from the scripts after this one (picks.js, extras.js, care.js...), so nothing is drawn before they all ran.
   const scriptsRan = new Promise((ran) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", ran, { once: true }) : ran()));
-  cd.searchKeep.scrollIn(view);
+  cd.keep.scrollIn(view);
   scriptsRan.then(() => window.addEventListener("hashchange", () => {
     closeFull();
     render();
     if (route().name === "search") { search.value = route().args[0] || ""; search.focus(); }
-    else if (cd.searchKeep.traverse()) cd.searchKeep.restore();
+    else cd.keep.restore();
   }));
   search.addEventListener("focus", () => { if (!["search", "care"].includes(route().name) && !LOCAL.has(route().name) && lib.tracks.length) { history.pushState(null, "", "#/songs"); render(); } });
 
@@ -1228,7 +1230,7 @@
     if (started) return;
     render();  // the first drawing reads the words a reload or Back left in the address
     started = true;
-    if (cd.searchKeep.traverse()) cd.searchKeep.restore();
+    cd.keep.restore();
     try {
       const kept = P.kept();
       if (!kept || !Array.isArray(kept.queue)) return;

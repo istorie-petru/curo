@@ -1,5 +1,5 @@
 """Search that survives Back (István 2026-12-27): cd.searchKeep (static/ui/kit/search_keep.js) keeps a live search's words in the
-page's address, and the pages that search as you type use it.
+page's address, and the pages that search as you type use it. Where the page was scrolled is cd.keep's (test_keep.py).
 
 The helper runs in node against a small stand-in for the browser (location, history, sessionStorage); the pages that use it
 (Curoread and the other players, Curotrack, Curosound, Curocast, Pineart) are checked in a real browser (Playwright): search,
@@ -60,8 +60,6 @@ p = page("http://x/pineart?pin=3");
 p.keep.write("harbor");
 out.searchWritten = p.loc.search;
 out.searchRead = p.keep.read();
-// a plain load is not Back or Forward
-out.traverse = p.keep.traverse();
 console.log(JSON.stringify(out));
 """
 
@@ -97,6 +95,3 @@ def test_without_a_hash_route_the_page_query_is_used(results):
     assert results["searchWritten"] == "?pin=3&q=harbor"
     assert results["searchRead"] == "harbor"
 
-
-def test_a_plain_load_is_not_a_traverse(results):
-    assert results["traverse"] is False

@@ -214,7 +214,7 @@
     }
     cd.toast(t("Marked read"), { level: "quiet" });
     await loadSide();
-    loadItems();
+    render();
   }
 
   function articleRow(a) {
@@ -680,7 +680,7 @@
   async function openArticle(a) {
     const phoneOpen = PHONE.matches && !openUid;
     openUid = a.uid;
-    if (phoneOpen) history.pushState({ ...(history.state || {}), cstRead: a.uid }, "");
+    if (phoneOpen) { listPlace = cd.keep.mark(); history.pushState({ ...(history.state || {}), cstRead: a.uid }, ""); }
     paintList();
     const pane = view.querySelector(".cst-read");
     if (PHONE.matches) window.scrollTo(0, 0); else if (pane) pane.scrollTop = 0;
@@ -695,8 +695,13 @@
     const row = view.querySelector('[data-uid="' + CSS.escape(was) + '"], [data-episode="' + CSS.escape(was) + '"]');
     if (row) row.focus({ preventScroll: false });
   }
+  let listPlace = null;  // the list under a phone's article, put back when Back closes it
   window.addEventListener("popstate", () => {
-    if (openUid && !(history.state && history.state.cstRead)) { openUid = ""; if (isList()) paintList(); else if (isEpisodes()) paintEpisodes(); }
+    if (openUid && !(history.state && history.state.cstRead)) {
+      openUid = "";
+      if (isList()) paintList(); else if (isEpisodes()) paintEpisodes();
+      if (listPlace) { listPlace(); listPlace = null; }
+    }
   });
 
   // ---- the feeds ----
@@ -1403,7 +1408,7 @@
   async function openEpisode(e) {
     const phoneOpen = PHONE.matches && !openUid;
     openUid = e.uid;
-    if (phoneOpen) history.pushState({ ...(history.state || {}), cstRead: e.uid }, "");
+    if (phoneOpen) { listPlace = cd.keep.mark(); history.pushState({ ...(history.state || {}), cstRead: e.uid }, ""); }
     repaintEpisodes();
     const pane = view.querySelector(".cst-read");
     if (PHONE.matches) window.scrollTo(0, 0); else if (pane) pane.scrollTop = 0;
@@ -1642,7 +1647,18 @@
   }
 
   // ---- drawing the place ----
+  // Drawing the same address again (after Done, a save, a refresh) keeps the list's length and place; arriving at an address
+  // puts back where it was left when Back, Forward or a reload brought it, else starts at the top (cd.keep, keep.js).
+  let drawnAt = null;
+  cd.keep.list("articles", { count: () => (isList() ? items.length : 0), more: () => (isList() && next ? loadItems(true).then(() => true) : false) });
+  cd.keep.list("episodes", { count: () => (isEpisodes() ? episodesHere.length : 0), more: () => (isEpisodes() && episodesNext ? loadEpisodes(true).then(() => true) : false) });
   function render() {
+    const again = drawnAt === location.hash;
+    drawnAt = location.hash;
+    if (again) return cd.keep.hold(draw);
+    return Promise.resolve(draw()).then(() => cd.keep.restore());
+  }
+  function draw() {
     markNav();
     closeFilters();
     paintFilters();
@@ -1736,11 +1752,10 @@
     drawer(false);
     if (was.name !== place.name || was.keyword !== place.keyword || was.uid !== place.uid) { openUid = ""; items = []; next = ""; episodesHere = []; episodesNext = ""; showHere = null; }
     // Back and Forward bring each place's own words back; a click keeps what is typed and writes it into the new address.
-    if (cd.searchKeep.traverse()) { query = cd.searchKeep.read(); if (field) field.value = query; } else cd.searchKeep.write(query);
+    if (cd.keep.traverse()) { query = cd.searchKeep.read(); if (field) field.value = query; } else cd.searchKeep.write(query);
     render();
-    if (cd.searchKeep.traverse()) cd.searchKeep.restore(); else window.scrollTo(0, 0);
   });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadSide().then(() => { if (isList() && !openUid) loadItems(); }); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadSide().then(() => { if (isList() && !openUid) render(); }); });
 
   // Right click and long press: the feed's ⋯ menu on a feed, an article's few actions on an article (rules/components.md).
   cd.contextMenu(view, (el) => {
@@ -1771,6 +1786,6 @@
   if (field) field.value = query;
   if (location.hash && !location.hash.startsWith("#/")) history.replaceState(null, "", "#/" + (place.name === "home" ? "" : place.name));
   view.replaceChildren(cd.loading());
-  loadSide().then(() => { render(); if (cd.searchKeep.traverse()) cd.searchKeep.restore(); });
+  loadSide().then(render);
   restorePlayer();
 })();

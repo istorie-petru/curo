@@ -467,7 +467,7 @@
               label: window.t("Undo"),
               onClick: guard(async () => {
                 await api.restoreItem(item2.id);
-                void grid.reload();
+                void grid.refresh();
                 toast("Restored");
               })
             });
@@ -485,7 +485,7 @@
         await api.bulk({ item_ids: [...selected], action: "tag", tags });
         await store.loadTags();
         clearSelection();
-        await grid.reload();
+        await grid.refresh();
         toast("Keywords added");
       })
     );
@@ -511,7 +511,7 @@
           label: window.t("Undo"),
           onClick: guard(async () => {
             await api.bulk({ item_ids: ids, action: "restore" });
-            void grid.reload();
+            void grid.refresh();
             toast("Restored");
           })
         });
@@ -944,7 +944,7 @@
               label: window.t("Undo"),
               onClick: guard(async () => {
                 await api.restoreItem(item2.id);
-                void grid.reload();
+                void grid.refresh();
                 toast("Restored");
               })
             });
@@ -972,7 +972,7 @@
         await api.bulk({ item_ids: [...selected], action: "tag", tags });
         await store.loadTags();
         clearSelection();
-        await grid.reload();
+        await grid.refresh();
         toast("Keywords added");
       })
     );
@@ -998,7 +998,7 @@
           label: window.t("Undo"),
           onClick: guard(async () => {
             await api.bulk({ item_ids: ids, action: "restore" });
-            void grid.reload();
+            void grid.refresh();
             toast("Restored");
           })
         });
@@ -1059,7 +1059,7 @@
               label: window.t("Undo"),
               onClick: guard(async () => {
                 await api.restoreItem(item2.id);
-                void untaggedGrid.reload();
+                void untaggedGrid.refresh();
                 toast("Restored");
               })
             });

@@ -155,8 +155,7 @@
       if (!byUid.has(uid) && allByUid.has(uid)) { openItem(uid); return; }
       history.replaceState(null, "", location.pathname + "#/item/" + encodeURIComponent(uid));
     }
-    render();
-    if (first && cd.searchKeep.traverse()) cd.searchKeep.restore();  // Back from another page: where the list was left
+    render();  // the first drawing puts back where Back or a reload left the list (cd.keep)
   }
 
   // ---- covers and cards ----
@@ -443,7 +442,9 @@
       const fill = () => list.replaceChildren(...events.slice(0, activityShown).map(([when, i, line]) => h("button", { type: "button", class: "plk-activity-card", role: "listitem", onclick: () => openItem(i.uid) },
         cover(i, 80), h("span", { class: "plk-activity-line" }, line), h("small", { class: "plk-card-sub" }, ago(when)))));
       fill();
-      const more = h("button", { type: "button", class: "btn btn-ghost btn-sm plk-list-more", hidden: events.length <= activityShown, onclick: () => { activityShown += 12; fill(); more.hidden = events.length <= activityShown; } }, t("Load more"));
+      const grow = () => { activityShown += 12; fill(); more.hidden = events.length <= activityShown; };
+      const more = h("button", { type: "button", class: "btn btn-ghost btn-sm plk-list-more", hidden: events.length <= activityShown, onclick: grow }, t("Load more"));
+      cd.keep.list("activity", { count: () => (list.isConnected ? Math.min(activityShown, events.length) : 0), more: () => (list.isConnected && events.length > activityShown ? (grow(), true) : false) });
       parts.push(h("section", { class: "plk-shelf" }, h("div", { class: "plk-sec" }, h("h2", {}, t("Activity"))), list, more));
     }
     // 5. The favourites: the best rated, a small grid per kind.
