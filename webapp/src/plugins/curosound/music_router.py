@@ -46,7 +46,7 @@ def _file(conn, track_id: int):
 @router.get("/track/{track_id}/stream")
 def stream(track_id: int, conn=Depends(get_db)):
     path = _file(conn, track_id)
-    return FileResponse(path, media_type=music.media_type(path))  # answers Range requests, so the player can seek
+    return FileResponse(path, media_type=music.media_type(path), headers=music.STREAM_HEADERS)  # answers Range requests, so the player can seek
 
 
 @router.get("/track/{track_id}/cover")
