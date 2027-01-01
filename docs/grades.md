@@ -1,0 +1,82 @@
+---
+title: Grades of Curo's laws and principles
+status: v1 (2027-01-01)
+---
+
+# Grades
+
+Every law and principle is graded by the same five yes-or-no facts, so a grade can be recomputed by anyone
+(`uv run python scripts/grade_laws.py` from `webapp/`, which reads the table below and runs each guard):
+
+| Fact | Points |
+| --- | --- |
+| Guard: a test in `tests/` | 2 (a script run by hand: 1; review only: 0) |
+| Runs by itself: CI runs the guard on every change | 1 |
+| Passes today | 1 |
+| Covers all of it: every route, page, file or plugin, on a realistic amount of data | 1 |
+| No exceptions: the guard carries no list of known breaks, or that list is empty | 1 |
+
+A = 6, B = 5, C = 4, D = 2-3, F = 0-1. L8 holds how threads work on István's PC and is graded by incidents instead: no repeat of
+its R bugs in 30 days. The goal for Curo 7: no law below B and every Q principle at B or better.
+
+`grade_laws.py --write` puts the latest grades in the table's last column; `--check` fails when a law falls below its last grade.
+
+The table the script reads (one row per law; guard paths from `webapp/`; `all` says whether the guard covers all of it; `known`
+names the file of known breaks, if any):
+
+<!-- grades: begin -->
+| Law | Guard | All | Known | Grade |
+| --- | --- | --- | --- | --- |
+| L1.1 | tests/test_curo_plugins.py | yes | | A |
+| L1.2 | | | | F |
+| L1.3 | | | | F |
+| L1.4 | | | | F |
+| L1.5 | | | | F |
+| L1.6 | tests/test_plugin_imports.py | yes | tests/plugin_imports_known.txt | B |
+| L2.1 | tests/test_plugin_db.py | yes | | A |
+| L2.2 | | | | F |
+| L2.3 | | | | F |
+| L2.4 | tests/test_short_write_locks.py | no | | B |
+| L2.5 | tests/core/test_table_owners.py tests/core/test_table_reach.py | yes | tests/core/table_reach.json | A |
+| L2.6 | tests/test_migrations.py | yes | | A |
+| L2.7 | tests/test_curodav_import.py | yes | | A |
+| L2.8 | | | | F |
+| L3.1 | tests/test_api_contract.py | no | | B |
+| L3.2 | tests/test_api_contract.py | yes | | A |
+| L3.3 | tests/test_api_contract.py | yes | | A |
+| L3.4 | tests/test_curo_plugins.py | yes | | A |
+| L3.5 | | | | F |
+| L3.6 | | | | F |
+| L3.7 | tests/test_web_tokens.py tests/test_security_hardening.py | no | | B |
+| L3.8 | | | | F |
+| L3.9 | scripts/measure.py --check | yes | | D |
+| L3.10 | tests/test_security_headers.py | no | | B |
+| L4.1 | tests/core/test_component_kit.py tests/core/test_table_look.py tests/core/test_context_menus.py | yes | | A |
+| L4.2 | | | | F |
+| L4.3 | tests/core/test_floating_ui_rules.py | yes | | A |
+| L4.4 | tests/core/test_modal_contract.py | no | | B |
+| L4.5 | scripts/measure_windows.js | yes | | D |
+| L4.6 | tests/core/test_i18n.py tests/core/test_modal_label_rules.py | no | | B |
+| L4.7 | | | | F |
+| L5.1 | tests/test_curo_names.py | yes | | A |
+| L5.2 | | | | F |
+| L5.3 | | | | F |
+| L6.1 | scripts/measure.py --check | no | | D |
+| L6.2 | scripts/measure.py --check | no | | D |
+| L6.3 | | | | F |
+| L7.1 | | | | F |
+| L7.2 | | | | F |
+| L7.3 | | | | F |
+| L7.4 | tests/core/test_testing_rules.py | no | | B |
+| L7.5 | | | | F |
+| L7.6 | | | | F |
+| Q1 | | | | F |
+| Q2 | | | | F |
+| Q3 | | | | F |
+| Q4 | | | | F |
+| Q5 | | | | F |
+| Q6 | | | | F |
+| Q7 | | | | F |
+| Q8 | | | | F |
+<!-- grades: end -->
+
