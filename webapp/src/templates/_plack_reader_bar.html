@@ -1,7 +1,7 @@
 {% from "_inputs.html" import search_input %}
 {# Curotrack's reader bar (István 2026-12-13, "Full-screen reader in Curotrack"): Back to Curotrack, the book, its percent, Appearance and the
    Contents / Highlights / About panel. No Curo header or sidebar; the book fills the rest. #}
-<div class="plk-reader-bar">
+<div class="plk-reader-bar" data-cd-ceiling>
     <a class="icon-btn" href="/plack/{{ plack_part|default('books') }}" data-plk-reader-back title="{{ _("Back to Tracker") }}" aria-label="{{ _("Back to Tracker") }}">{{ icon('arrow-left', 'icon-sm') }}</a>
     <div class="plk-reader-titles">
         <span class="plk-reader-title">{{ c.title }}</span>

@@ -160,6 +160,9 @@ def test_bookmarks_are_kept_in_reading_order(tmp_path):
         book_bookmarks.add(c, uid, 1, "", "Page 2", 0.2)
         got = book_bookmarks.listing(c, uid)
         assert [b["label"] for b in got] == ["Page 2", "Chapter 3"]
+        assert book_bookmarks.rename(c, uid, late, "  The   harbour keeper ") and not book_bookmarks.rename(c, uid, late, "   ")
+        assert not book_bookmarks.rename(c, "other-book", late, "Elsewhere")
+        assert [b["label"] for b in book_bookmarks.listing(c, uid)] == ["Page 2", "The harbour keeper"]
         book_bookmarks.remove(c, uid, late)
         assert len(book_bookmarks.listing(c, uid)) == 1
 
