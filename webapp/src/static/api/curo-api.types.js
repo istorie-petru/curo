@@ -1167,10 +1167,35 @@
  * @property {(string|null)} [keyword]
  * @property {(("high"|"medium"|"low")|null)} [importance]
  * @property {(number|null)} [keep_limit] 10 to 5000 articles
+ * @property {(boolean|null)} [pinned] kept at the top of the lists
+ * @property {((""|"articles"|"pictures"|"episodes"|"videos"|"posts")|null)} [shape_pick] how it is shown; "" = guessed
+ * @property {((0|15|60|180|720|1440)|null)} [every_pick] how often it may be fetched, in minutes; 0 = by itself
+ */
+/** A collection (feature feeds.collections): the feeds picked by hand (`sources`) and those its keywords bring (`by_keyword`, not already picked), and how many articles in it still call (`new`: unread and not yet opened). Collections are changed on the web.
+ * @typedef {object} FeedCollection
+ * @property {string} uid
+ * @property {string} name
+ * @property {string} icon
+ * @property {Array<string>} keywords
+ * @property {Array<string>} sources
+ * @property {Array<string>} by_keyword
+ * @property {number} new
+ */
+/**
+ * @typedef {object} FeedCollections
+ * @property {Array<FeedCollection>} items
  */
 /** The uid of what was deleted.
  * @typedef {object} FeedDeleted
  * @property {string} deleted
+ */
+/** An episode for the scroll reader (feature feeds.kinds): its pictures, the episodes before and after it in its feed ("" at either end) and the place it was left, as the share scrolled (0 to 1). Asking for it starts its pictures coming into Curo.
+ * @typedef {object} FeedEpisode
+ * @property {string} uid
+ * @property {number} pictures
+ * @property {string} previous
+ * @property {string} next
+ * @property {number} place
  */
 /** `skipped` says for each feed that was not added why.
  * @typedef {object} FeedImported
@@ -1192,6 +1217,10 @@
  * @property {boolean} read
  * @property {boolean} [seen]
  * @property {boolean} starred
+ * @property {("articles"|"pictures"|"episodes"|"videos"|"posts"|"podcast")} [shape]
+ * @property {number} [pictures]
+ * @property {boolean} [has_text]
+ * @property {Array<any>} [blocks]
  */
 /**
  * @typedef {object} FeedItemBody
@@ -1226,6 +1255,14 @@
  * @property {number} marked
  */
 /**
+ * @typedef {object} FeedPlace
+ * @property {number} place
+ */
+/**
+ * @typedef {object} FeedPlaceBody
+ * @property {number} fraction the share scrolled, 0 to 1
+ */
+/**
  * @typedef {object} FeedReadBody
  * @property {(string|null)} [source] only this feed
  * @property {(string|null)} [before] only what came before this moment
@@ -1243,6 +1280,11 @@
  * @property {number} failures
  * @property {string} last_error
  * @property {number} unread
+ * @property {("articles"|"pictures"|"episodes"|"videos"|"posts"|"podcast")} [shape]
+ * @property {string} [shape_pick]
+ * @property {boolean} [pinned]
+ * @property {number} [every_pick]
+ * @property {boolean} [has_picture]
  * @property {number} added
  */
 /** `last_fetch` is empty before the first refresh; `last_error` is empty when the last one went well, `failures` counts those in a row.
@@ -1258,10 +1300,23 @@
  * @property {number} failures
  * @property {string} last_error
  * @property {number} unread
+ * @property {("articles"|"pictures"|"episodes"|"videos"|"posts"|"podcast")} [shape]
+ * @property {string} [shape_pick]
+ * @property {boolean} [pinned]
+ * @property {number} [every_pick]
+ * @property {boolean} [has_picture]
  */
 /**
  * @typedef {object} FeedSources
  * @property {Array<FeedSource>} items
+ */
+/** The whole text of an article (feature feeds.kinds). `blocks` is a safe tree, never markup: a node is a string or [tag, {attributes}, [children]] with the tags p, h2, h3, h4, blockquote, ul, ol, li, pre, code, em, strong, a (href), br, hr, figure, figcaption, img ({"n": the picture's number for feedItemPicture, "alt"}), sup, sub, s, table, thead, tbody, tr, td, th (colspan), dl, dt, dd. `from`: "feed" (its own text), "page" (the page, fetched once because the feed sends an excerpt), or "" (only the summary).
+ * @typedef {object} FeedText
+ * @property {string} uid
+ * @property {("articles"|"pictures"|"episodes"|"videos"|"posts"|"podcast")} shape
+ * @property {string} [from]
+ * @property {Array<any>} blocks
+ * @property {number} words
  */
 /** `trash_id` restores it.
  * @typedef {object} FileBinned
@@ -3029,6 +3084,9 @@
  * @property {(string|null)} [keyword]
  * @property {(("high"|"medium"|"low")|null)} [importance]
  * @property {(number|null)} [keep_limit] 10 to 5000 articles
+ * @property {(boolean|null)} [pinned] kept at the top of the lists
+ * @property {((""|"articles"|"pictures"|"episodes"|"videos"|"posts")|null)} [shape_pick] how it is shown; "" = guessed
+ * @property {((0|15|60|180|720|1440)|null)} [every_pick] how often it may be fetched, in minutes; 0 = by itself
  * @property {string} url a feed, or a page that has one
  */
 /**

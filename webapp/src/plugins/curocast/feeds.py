@@ -116,11 +116,12 @@ def _source(row: sqlite3.Row, unread: int = 0, pictured: tuple[int, int] = (0, 0
 
 
 # What a source tells beyond /api/v1's FeedSource (the phones' typed model): left out there until the phone apps play podcasts.
-PODCAST_KEYS = ("kind", "author", "about", "track_uid", "has_image", "pictures", "pinned", "shape", "shape_pick", "own_picture", "every_pick", "interval_min")
+PODCAST_KEYS = ("kind", "author", "about", "track_uid", "has_image", "pictures", "own_picture", "interval_min")
 
 
 def for_api(source: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in source.items() if k not in PODCAST_KEYS}
+    """A source as /api/v1's FeedSource has it: its shape, pin and pace (feeds.kinds, feeds.pins), `has_picture` for feedPicture."""
+    return {**{k: v for k, v in source.items() if k not in PODCAST_KEYS}, "has_picture": bool(source.get("has_image"))}
 
 
 def list_sources(conn: sqlite3.Connection, kind: str = "") -> list[dict[str, Any]]:

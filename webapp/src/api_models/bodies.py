@@ -315,6 +315,13 @@ class FeedBody(Body):
     keyword: Text = None
     importance: Literal["high", "medium", "low"] | None = None
     keep_limit: Whole = Field(None, description="10 to 5000 articles")
+    pinned: Flag = Field(None, description="kept at the top of the lists")
+    shape_pick: Literal["", "articles", "pictures", "episodes", "videos", "posts"] | None = Field(None, description='how it is shown; "" = guessed')
+    every_pick: Literal[0, 15, 60, 180, 720, 1440] | None = Field(None, description="how often it may be fetched, in minutes; 0 = by itself")
+
+
+class FeedPlaceBody(Body):
+    fraction: float = Field(description="the share scrolled, 0 to 1")
 
 
 class NewFeedBody(FeedBody):

@@ -69,6 +69,10 @@ const OPERATIONS = {
   duplicateTask: ["POST", "/tasks/{uid}/duplicate", "", "json"],
   editNote: ["PATCH", "/notes/{uid}/blocks", "json", "json"],
   exportOpml: ["GET", "/feeds/opml", "", "file"],
+  feedEpisode: ["GET", "/feeds/items/{uid}/episode", "", "json"],
+  feedItemPicture: ["GET", "/feeds/items/{uid}/pictures/{n}", "", "file"],
+  feedItemText: ["GET", "/feeds/items/{uid}/text", "", "json"],
+  feedPicture: ["GET", "/feeds/{uid}/picture", "", "file"],
   fileContent: ["GET", "/files/content", "", "file"],
   fileThumbnail: ["GET", "/files/thumbnail", "", "file"],
   financeAdd: ["POST", "/finance/transactions", "json", "json"],
@@ -108,6 +112,7 @@ const OPERATIONS = {
   listEntrySubjects: ["GET", "/entry-subjects", "", "json"],
   listEvents: ["GET", "/events", "", "json"],
   listExams: ["GET", "/university/exams", "", "json"],
+  listFeedCollections: ["GET", "/feeds/collections", "", "json"],
   listFeedItems: ["GET", "/feeds/items", "", "json"],
   listFeeds: ["GET", "/feeds", "", "json"],
   listFiles: ["GET", "/files", "", "json"],
@@ -314,6 +319,7 @@ const OPERATIONS = {
   searchBook: ["GET", "/citations/{uid}/book/search", "", "json"],
   searchFiles: ["GET", "/files/search", "", "json"],
   server: ["GET", "/server", "", "json"],
+  setFeedItemPlace: ["POST", "/feeds/items/{uid}/place", "json", "json"],
   setHabitDay: ["PUT", "/habits/{uid}/days/{day}", "json", "json"],
   syncAcceptFolder: ["POST", "/sync/folders", "json", "json"],
   syncAnswerTrip: ["POST", "/sync/trips/{folder_id}/{answer}", "", "json"],
@@ -642,6 +648,14 @@ export class CurodavApi extends Client {
   editNote(params, body, options) { return this.call("editNote", params, body, options); }
   /** Export Opml @returns {Promise<Blob>} */
   exportOpml(options) { return this.call("exportOpml", undefined, undefined, options); }
+  /** An episode for the scroll reader; its pictures start coming into Curo at once, so they are there when the phone asks. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').FeedEpisode>} */
+  feedEpisode(params, options) { return this.call("feedEpisode", params, undefined, options); }
+  /** The nth picture of an article (0 first), fetched from its site by Curo, so the site never sees the phone. @param {{uid: string, n: number}} params @returns {Promise<Blob>} */
+  feedItemPicture(params, options) { return this.call("feedItemPicture", params, undefined, options); }
+  /** The whole text of an article: the feed's own, or its page fetched once when the feed sends only an excerpt (feeds.kinds). @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').FeedText>} */
+  feedItemText(params, options) { return this.call("feedItemText", params, undefined, options); }
+  /** A feed's picture: its own, picked on the web, or the one its feed names; 404 when it has none. @param {{uid: string}} params @returns {Promise<Blob>} */
+  feedPicture(params, options) { return this.call("feedPicture", params, undefined, options); }
   /** The file's bytes, with Range support for streaming and resuming downloads. @param {{path: string}} params @returns {Promise<Blob>} */
   fileContent(params, options) { return this.call("fileContent", params, undefined, options); }
   /** File Thumbnail @param {{path: string, size?: number}} params @returns {Promise<Blob>} */
@@ -720,6 +734,8 @@ export class CurodavApi extends Client {
   listEvents(params, options) { return this.call("listEvents", params, undefined, options); }
   /** List Exams @param {{semester_uid?: string, discipline?: string, upcoming?: boolean}} [params] @returns {Promise<import('./curo-api.types.js').UniversityExams>} */
   listExams(params, options) { return this.call("listExams", params, undefined, options); }
+  /** The collections, as the web's sidebar lists them (feeds.collections); they are made and changed on the web. @returns {Promise<import('./curo-api.types.js').FeedCollections>} */
+  listFeedCollections(options) { return this.call("listFeedCollections", undefined, undefined, options); }
   /** List Items @param {{source?: string, state?: string, q?: string, before?: string, importance?: string, limit?: number}} [params] @returns {Promise<import('./curo-api.types.js').FeedItems>} */
   listFeedItems(params, options) { return this.call("listFeedItems", params, undefined, options); }
   /** List Feeds @returns {Promise<import('./curo-api.types.js').FeedSources>} */
@@ -1132,6 +1148,8 @@ export class CurodavApi extends Client {
   searchFiles(params, options) { return this.call("searchFiles", params, undefined, options); }
   /** Version, modules on and API features: an app that needs something newer says "update your server". @returns {Promise<import('./curo-api.types.js').ServerInfo>} */
   server(options) { return this.call("server", undefined, undefined, options); }
+  /** Where the scroll reader was left in an episode, as the share scrolled (0 to 1). @param {{uid: string}} params @param {import('./curo-api.types.js').FeedPlaceBody} body @returns {Promise<import('./curo-api.types.js').FeedPlace>} */
+  setFeedItemPlace(params, body, options) { return this.call("setFeedItemPlace", params, body, options); }
   /** Set Habit Day @param {{uid: string, day: string}} params @param {import('./curo-api.types.js').HabitDayBody} body @returns {Promise<import('./curo-api.types.js').HabitDetail>} */
   setHabitDay(params, body, options) { return this.call("setHabitDay", params, body, options); }
   /** Takes a folder a paired device offers: as a library kind (music, calibre, pineart...) or, with `volume`, as a volume. @param {import('./curo-api.types.js').SyncFolderBody} body @returns {Promise<import('./curo-api.types.js').SyncFolder>} */

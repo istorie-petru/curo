@@ -6771,6 +6771,26 @@
    },
    "FeedBody": {
     "properties": {
+     "every_pick": {
+      "anyOf": [
+       {
+        "enum": [
+         0,
+         15,
+         60,
+         180,
+         720,
+         1440
+        ],
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "how often it may be fetched, in minutes; 0 = by itself",
+      "title": "Every Pick"
+     },
      "importance": {
       "anyOf": [
        {
@@ -6810,6 +6830,38 @@
       ],
       "title": "Keyword"
      },
+     "pinned": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "kept at the top of the lists",
+      "title": "Pinned"
+     },
+     "shape_pick": {
+      "anyOf": [
+       {
+        "enum": [
+         "",
+         "articles",
+         "pictures",
+         "episodes",
+         "videos",
+         "posts"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "how it is shown; \"\" = guessed",
+      "title": "Shape Pick"
+     },
      "title": {
       "anyOf": [
        {
@@ -6825,6 +6877,75 @@
     "title": "FeedBody",
     "type": "object"
    },
+   "FeedCollection": {
+    "description": "A collection (feature feeds.collections): the feeds picked by hand (`sources`) and those its keywords bring (`by_keyword`, not\nalready picked), and how many articles in it still call (`new`: unread and not yet opened). Collections are changed on the web.",
+    "properties": {
+     "by_keyword": {
+      "items": {
+       "type": "string"
+      },
+      "title": "By Keyword",
+      "type": "array"
+     },
+     "icon": {
+      "title": "Icon",
+      "type": "string"
+     },
+     "keywords": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Keywords",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "new": {
+      "title": "New",
+      "type": "integer"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "name",
+     "icon",
+     "keywords",
+     "sources",
+     "by_keyword",
+     "new"
+    ],
+    "title": "FeedCollection",
+    "type": "object"
+   },
+   "FeedCollections": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/FeedCollection"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "FeedCollections",
+    "type": "object"
+   },
    "FeedDeleted": {
     "description": "The uid of what was deleted.",
     "properties": {
@@ -6837,6 +6958,40 @@
      "deleted"
     ],
     "title": "FeedDeleted",
+    "type": "object"
+   },
+   "FeedEpisode": {
+    "description": "An episode for the scroll reader (feature feeds.kinds): its pictures, the episodes before and after it in its feed (\"\" at\neither end) and the place it was left, as the share scrolled (0 to 1). Asking for it starts its pictures coming into Curo.",
+    "properties": {
+     "next": {
+      "title": "Next",
+      "type": "string"
+     },
+     "pictures": {
+      "title": "Pictures",
+      "type": "integer"
+     },
+     "place": {
+      "title": "Place",
+      "type": "number"
+     },
+     "previous": {
+      "title": "Previous",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "pictures",
+     "previous",
+     "next",
+     "place"
+    ],
+    "title": "FeedEpisode",
     "type": "object"
    },
    "FeedImported": {
@@ -6868,6 +7023,17 @@
       "title": "Author",
       "type": "string"
      },
+     "blocks": {
+      "default": [],
+      "items": {},
+      "title": "Blocks",
+      "type": "array"
+     },
+     "has_text": {
+      "default": false,
+      "title": "Has Text",
+      "type": "boolean"
+     },
      "importance": {
       "enum": [
        "high",
@@ -6885,6 +7051,11 @@
       "title": "Link",
       "type": "string"
      },
+     "pictures": {
+      "default": 0,
+      "title": "Pictures",
+      "type": "integer"
+     },
      "published": {
       "title": "Published",
       "type": "string"
@@ -6897,6 +7068,19 @@
       "default": false,
       "title": "Seen",
       "type": "boolean"
+     },
+     "shape": {
+      "default": "articles",
+      "enum": [
+       "articles",
+       "pictures",
+       "episodes",
+       "videos",
+       "posts",
+       "podcast"
+      ],
+      "title": "Shape",
+      "type": "string"
      },
      "source": {
       "title": "Source",
@@ -7092,6 +7276,33 @@
     "title": "FeedMarked",
     "type": "object"
    },
+   "FeedPlace": {
+    "properties": {
+     "place": {
+      "title": "Place",
+      "type": "number"
+     }
+    },
+    "required": [
+     "place"
+    ],
+    "title": "FeedPlace",
+    "type": "object"
+   },
+   "FeedPlaceBody": {
+    "properties": {
+     "fraction": {
+      "description": "the share scrolled, 0 to 1",
+      "title": "Fraction",
+      "type": "number"
+     }
+    },
+    "required": [
+     "fraction"
+    ],
+    "title": "FeedPlaceBody",
+    "type": "object"
+   },
    "FeedReadBody": {
     "properties": {
      "before": {
@@ -7129,9 +7340,19 @@
       "title": "Added",
       "type": "integer"
      },
+     "every_pick": {
+      "default": 0,
+      "title": "Every Pick",
+      "type": "integer"
+     },
      "failures": {
       "title": "Failures",
       "type": "integer"
+     },
+     "has_picture": {
+      "default": false,
+      "title": "Has Picture",
+      "type": "boolean"
      },
      "importance": {
       "enum": [
@@ -7156,6 +7377,29 @@
      },
      "last_fetch": {
       "title": "Last Fetch",
+      "type": "string"
+     },
+     "pinned": {
+      "default": false,
+      "title": "Pinned",
+      "type": "boolean"
+     },
+     "shape": {
+      "default": "articles",
+      "enum": [
+       "articles",
+       "pictures",
+       "episodes",
+       "videos",
+       "posts",
+       "podcast"
+      ],
+      "title": "Shape",
+      "type": "string"
+     },
+     "shape_pick": {
+      "default": "",
+      "title": "Shape Pick",
       "type": "string"
      },
      "site_url": {
@@ -7199,9 +7443,19 @@
    "FeedSource": {
     "description": "`last_fetch` is empty before the first refresh; `last_error` is empty when the last one went well, `failures` counts those in a row.",
     "properties": {
+     "every_pick": {
+      "default": 0,
+      "title": "Every Pick",
+      "type": "integer"
+     },
      "failures": {
       "title": "Failures",
       "type": "integer"
+     },
+     "has_picture": {
+      "default": false,
+      "title": "Has Picture",
+      "type": "boolean"
      },
      "importance": {
       "enum": [
@@ -7226,6 +7480,29 @@
      },
      "last_fetch": {
       "title": "Last Fetch",
+      "type": "string"
+     },
+     "pinned": {
+      "default": false,
+      "title": "Pinned",
+      "type": "boolean"
+     },
+     "shape": {
+      "default": "articles",
+      "enum": [
+       "articles",
+       "pictures",
+       "episodes",
+       "videos",
+       "posts",
+       "podcast"
+      ],
+      "title": "Shape",
+      "type": "string"
+     },
+     "shape_pick": {
+      "default": "",
+      "title": "Shape Pick",
       "type": "string"
      },
      "site_url": {
@@ -7279,6 +7556,49 @@
      "items"
     ],
     "title": "FeedSources",
+    "type": "object"
+   },
+   "FeedText": {
+    "description": "The whole text of an article (feature feeds.kinds). `blocks` is a safe tree, never markup: a node is a string or\n[tag, {attributes}, [children]] with the tags p, h2, h3, h4, blockquote, ul, ol, li, pre, code, em, strong, a (href), br, hr,\nfigure, figcaption, img ({\"n\": the picture's number for feedItemPicture, \"alt\"}), sup, sub, s, table, thead, tbody, tr, td, th\n(colspan), dl, dt, dd. `from`: \"feed\" (its own text), \"page\" (the page, fetched once because the feed sends an excerpt), or \"\"\n(only the summary).",
+    "properties": {
+     "blocks": {
+      "items": {},
+      "title": "Blocks",
+      "type": "array"
+     },
+     "from": {
+      "default": "",
+      "title": "From",
+      "type": "string"
+     },
+     "shape": {
+      "enum": [
+       "articles",
+       "pictures",
+       "episodes",
+       "videos",
+       "posts",
+       "podcast"
+      ],
+      "title": "Shape",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     },
+     "words": {
+      "title": "Words",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "uid",
+     "shape",
+     "blocks",
+     "words"
+    ],
+    "title": "FeedText",
     "type": "object"
    },
    "FileBinned": {
@@ -17094,6 +17414,26 @@
    },
    "NewFeedBody": {
     "properties": {
+     "every_pick": {
+      "anyOf": [
+       {
+        "enum": [
+         0,
+         15,
+         60,
+         180,
+         720,
+         1440
+        ],
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "how often it may be fetched, in minutes; 0 = by itself",
+      "title": "Every Pick"
+     },
      "importance": {
       "anyOf": [
        {
@@ -17132,6 +17472,38 @@
        }
       ],
       "title": "Keyword"
+     },
+     "pinned": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "kept at the top of the lists",
+      "title": "Pinned"
+     },
+     "shape_pick": {
+      "anyOf": [
+       {
+        "enum": [
+         "",
+         "articles",
+         "pictures",
+         "episodes",
+         "videos",
+         "posts"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "how it is shown; \"\" = guessed",
+      "title": "Shape Pick"
      },
      "title": {
       "anyOf": [
@@ -28309,6 +28681,28 @@
     ]
    }
   },
+  "/api/v1/feeds/collections": {
+   "get": {
+    "description": "The collections, as the web's sidebar lists them (feeds.collections); they are made and changed on the web.",
+    "operationId": "listFeedCollections",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FeedCollections"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Collections",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
   "/api/v1/feeds/items": {
    "get": {
     "operationId": "listFeedItems",
@@ -28497,6 +28891,198 @@
     ]
    }
   },
+  "/api/v1/feeds/items/{uid}/episode": {
+   "get": {
+    "description": "An episode for the scroll reader; its pictures start coming into Curo at once, so they are there when the phone asks.",
+    "operationId": "feedEpisode",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FeedEpisode"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Item Episode",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/feeds/items/{uid}/pictures/{n}": {
+   "get": {
+    "description": "The nth picture of an article (0 first), fetched from its site by Curo, so the site never sees the phone.",
+    "operationId": "feedItemPicture",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "n",
+      "required": true,
+      "schema": {
+       "title": "N",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/*": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "The file"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Item Picture",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/feeds/items/{uid}/place": {
+   "post": {
+    "description": "Where the scroll reader was left in an episode, as the share scrolled (0 to 1).",
+    "operationId": "setFeedItemPlace",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FeedPlaceBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FeedPlace"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Item Place",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/feeds/items/{uid}/text": {
+   "get": {
+    "description": "The whole text of an article: the feed's own, or its page fetched once when the feed sends only an excerpt (feeds.kinds).",
+    "operationId": "feedItemText",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FeedText"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Item Text",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
   "/api/v1/feeds/opml": {
    "get": {
     "operationId": "exportOpml",
@@ -28636,6 +29222,50 @@
      }
     },
     "summary": "Change Feed",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/feeds/{uid}/picture": {
+   "get": {
+    "description": "A feed's picture: its own, picked on the web, or the one its feed names; 404 when it has none.",
+    "operationId": "feedPicture",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uid",
+      "required": true,
+      "schema": {
+       "title": "Uid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/webp": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "The file"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Feed Picture",
     "tags": [
      "api-v1"
     ]

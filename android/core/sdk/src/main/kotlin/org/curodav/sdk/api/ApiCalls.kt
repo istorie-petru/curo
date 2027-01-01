@@ -255,6 +255,18 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Export Opml */
     suspend fun exportOpml(): ByteArray = send("GET", "feeds/opml").body()
 
+    /** An episode for the scroll reader; its pictures start coming into Curo at once, so they are there when the phone asks. */
+    suspend fun feedEpisode(uid: String): FeedEpisode = read(send("GET", "feeds/items/${uid.encodeURLPathPart()}/episode"))
+
+    /** The nth picture of an article (0 first), fetched from its site by Curo, so the site never sees the phone. */
+    suspend fun feedItemPicture(uid: String, n: Long): ByteArray = send("GET", "feeds/items/${uid.encodeURLPathPart()}/pictures/${n}").body()
+
+    /** The whole text of an article: the feed's own, or its page fetched once when the feed sends only an excerpt (feeds.kinds). */
+    suspend fun feedItemText(uid: String): FeedText = read(send("GET", "feeds/items/${uid.encodeURLPathPart()}/text"))
+
+    /** A feed's picture: its own, picked on the web, or the one its feed names; 404 when it has none. */
+    suspend fun feedPicture(uid: String): ByteArray = send("GET", "feeds/${uid.encodeURLPathPart()}/picture").body()
+
     /** The file's bytes, with Range support for streaming and resuming downloads. */
     suspend fun fileContent(path: String): ByteArray = send("GET", "files/content", listOf("path" to path)).body()
 
@@ -371,6 +383,9 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
 
     /** List Exams */
     suspend fun listExams(semester_uid: String? = null, discipline: String? = null, upcoming: Boolean? = null): UniversityExams = read(send("GET", "university/exams", listOf("semester_uid" to semester_uid, "discipline" to discipline, "upcoming" to upcoming)))
+
+    /** The collections, as the web's sidebar lists them (feeds.collections); they are made and changed on the web. */
+    suspend fun listFeedCollections(): FeedCollections = read(send("GET", "feeds/collections"))
 
     /** List Items */
     suspend fun listFeedItems(source: String? = null, state: String? = null, q: String? = null, before: String? = null, importance: String? = null, limit: Long? = null): FeedItems = read(send("GET", "feeds/items", listOf("source" to source, "state" to state, "q" to q, "before" to before, "importance" to importance, "limit" to limit)))
@@ -989,6 +1004,9 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
 
     /** Version, modules on and API features: an app that needs something newer says "update your server". */
     suspend fun server(): ServerInfo = read(send("GET", "server"))
+
+    /** Where the scroll reader was left in an episode, as the share scrolled (0 to 1). */
+    suspend fun setFeedItemPlace(uid: String, body: FeedPlaceBody): FeedPlace = read(send("POST", "feeds/items/${uid.encodeURLPathPart()}/place", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
     /** Set Habit Day */
     suspend fun setHabitDay(uid: String, day: String, body: HabitDayBody): HabitDetail = read(send("PUT", "habits/${uid.encodeURLPathPart()}/days/${day.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
