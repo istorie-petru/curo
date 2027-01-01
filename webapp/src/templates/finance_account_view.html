@@ -19,8 +19,11 @@
 {% call modal(kind=('view' if not _new else 'new'), form=(none if not _new else 'finance-account-form'), title=(a.name if a else "New account"), size="medium", done_menu=_menu, retire=([{'action': 'delete', 'url': '/finance/accounts/' ~ a.uid ~ '/delete', 'mode': 'confirm', 'label': 'Delete "' ~ a.name ~ '"?' ~ (' Its ' ~ a.transaction_count ~ ' transactions are deleted with it.' if a.transaction_count else ''), 'redirect': '/finance/accounts', 'change': none}] if a else none)) %}
 {% if a %}
 <div class="fin-panel-head" data-style="--fin-c:var(--tag-{{ a.dot }}-fg)">
-    <div class="fin-panel-balance"><span class="fin-panel-label">{{ _("Closed on %(d)s", d=a.closed_at) if a.closed else _("Balance today") }}</span><strong class="fin-panel-amount">{{ money(a.balance, a.currency) }}</strong></div>
-    {% if panel.chart %}<svg class="fin-chart" viewBox="0 0 360 96" preserveAspectRatio="none" role="img" aria-label="{{ _('Balance over the last year') }}"><polyline points="{{ panel.chart }}"/></svg>
+    {# The balance opens Set balance; each month of the line opens that month of this account's ledger (István 2027-01-01). #}
+    {% if a.closed %}<div class="fin-panel-balance"><span class="fin-panel-label">{{ _("Closed on %(d)s", d=a.closed_at) }}</span><span class="fin-panel-amount">{{ money(a.balance, a.currency) }}</span></div>
+    {% else %}<a class="fin-panel-balance is-link" href="/finance/accounts/{{ a.uid }}/balance" data-modal title="{{ _('Set balance') }}"><span class="fin-panel-label">{{ _("Balance today") }}</span><span class="fin-panel-amount">{{ money(a.balance, a.currency) }}</span></a>{% endif %}
+    {% if panel.chart %}<div class="fin-chart-box"><svg class="fin-chart" viewBox="0 0 360 96" preserveAspectRatio="none" role="img" aria-label="{{ _('Balance over the last year') }}"><polyline points="{{ panel.chart }}"/></svg>
+    <div class="fin-chart-months">{% for m in panel.chart_months %}<a href="/finance/transactions?account={{ a.uid }}&amp;month={{ m.month }}" title="{{ m.title }} · {{ money(m.balance, a.currency) }}" aria-label="{{ m.title }} · {{ money(m.balance, a.currency) }}"></a>{% endfor %}</div></div>
     <div class="fin-chart-axis"><span>{{ panel.chart_first }}</span><span>{{ panel.chart_last }}</span></div>{% endif %}
 </div>
 {% endif %}

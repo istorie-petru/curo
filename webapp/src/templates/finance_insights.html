@@ -30,7 +30,7 @@
 <div class="task-group">
 <div class="section-row fin-head"><span class="section-row-title">{{ _("Months") }}</span><span class="fin-head-sum">{{ _("of the income spent") if earning else _("against an average month") }}</span></div>
 {% for m in months|reverse if m.income or m.spent or m.so_far %}
-<div class="contact-row-wrap task-row fin-row fin-month-row">
+<div class="contact-row-wrap task-row fin-row fin-month-row" data-row-open>
     <span class="task-row-main">
         <a class="contact-row task-row-title" href="/finance/transactions?month={{ m.month }}" title="{{ _('in %(a)s, out %(b)s', a=money(m.income), b=money(m.spent)) }}">{{ m.title }}{% if m.so_far %} · {{ _("so far") }}{% endif %}</a>
     </span>
@@ -47,12 +47,14 @@
 </div>
 <div class="task-group">
 <div class="section-row fin-head"><span class="section-row-title">{{ _("Where the money went") }}</span><span class="fin-head-sum">{{ _("of the spending") }}</span></div>
+{# A tag opens its rows in the year's latest month (the ledger walks back from there); No tag opens the untagged ones to tag them. #}
+{% set _last = (months | map(attribute='month') | list | last) if months else '' %}
 {% for t in tags %}
 {% set st = tag_styles.get(t.tag, {}) if t.tag else {} %}
-<div class="contact-row-wrap task-row fin-row">
+<div class="contact-row-wrap task-row fin-row" data-row-open>
     <span class="cell-tag cal-{{ st.get('color', 'gray') }} icon-pill fin-icon" aria-hidden="true">{{ icon(st.get('icon') or ('tag' if t.tag else 'circle-dashed'), 'icon-sm') }}</span>
     <span class="task-row-main">
-        {% if t.tag %}<a class="contact-row task-row-title" href="/finance/transactions?q={{ t.tag | urlencode }}">{{ t.tag }}</a>{% else %}<span class="contact-row task-row-title">{{ _("No tag") }}</span>{% endif %}
+        <a class="contact-row task-row-title" href="/finance/transactions?tag={{ (t.tag or '-') | urlencode }}{% if _last %}&amp;month={{ _last }}{% endif %}">{{ t.tag or _("No tag") }}</a>
         <span class="task-row-tag">{{ _("about %(a)s a month", a=money(t.average)) }}
             {%- if t.limit %} · {% if t.average > t.limit %}<span class="fin-over-dot" aria-hidden="true"></span> {{ _("above its limit of %(a)s", a=money(t.limit)) }}{% else %}{{ _("limit %(a)s", a=money(t.limit)) }}{% endif %}{% endif %}</span>
     </span>
