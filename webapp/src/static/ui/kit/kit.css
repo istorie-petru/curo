@@ -107,3 +107,5 @@ cd-segmented .seg-btn{display:inline-flex; align-items:center; justify-content:c
 
 /* A picture asked for again (picture_retry.js): see-through meanwhile, so the box behind shows, never a broken picture. */
 img[data-pic-wait] { opacity: 0; }
+/* A list row that opens wherever it is clicked (lists.js, data-row-open). */
+[data-row-open]{cursor:pointer;}

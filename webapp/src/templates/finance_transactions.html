@@ -19,7 +19,7 @@
 {% set ts = namespace(icon='', color='gray') %}
 {% for tag in t.tags if not ts.icon %}{% set st = tag_styles.get(tag, {}) %}{% if st.get('icon') %}{% set ts.icon = st.icon %}{% set ts.color = st.get('color', 'gray') %}{% endif %}{% endfor %}
 {% if not ts.icon %}{% set ts.icon = 'trending-up' if t.type == 'income' else 'trending-down' %}{% if t.tags %}{% set ts.color = tag_styles.get(t.tags[0], {}).get('color', 'gray') %}{% endif %}{% endif %}
-<div class="contact-row-wrap task-row fin-row" data-uid="{{ t.uid }}">
+<div class="contact-row-wrap task-row fin-row" data-uid="{{ t.uid }}" data-row-open>
     <span class="cell-tag cal-{{ ts.color }} icon-pill fin-icon" aria-hidden="true">{{ icon(ts.icon, 'icon-sm') }}</span>
     <span class="task-row-main">
         <a class="contact-row task-row-title" href="/finance/transactions/{{ t.uid }}/edit" data-modal>{{ t.description or _('No description') }}</a>
@@ -38,7 +38,7 @@
 {# Laid out as the other rows: what it was on top (the note, else the route), then "date · from → to", and the amount as a
    pill. A transfer's pill has no sign, since it was moved, not spent; a correction keeps its sign. #}
 {% set _route = (t.account_abbr ~ ' → ' ~ t.to_account_abbr) if t.type == 'transfer' else t.account_abbr %}
-<div class="contact-row-wrap task-row fin-row fin-move" data-uid="{{ t.uid }}">
+<div class="contact-row-wrap task-row fin-row fin-move" data-uid="{{ t.uid }}" data-row-open>
     <span class="cell-tag icon-pill fin-icon fin-icon-move" aria-hidden="true">{{ icon('arrow-left-right' if t.type == 'transfer' else 'scale', 'icon-sm') }}</span>
     <span class="task-row-main">
         <a class="contact-row task-row-title" href="/finance/transactions/{{ t.uid }}/edit" data-modal>{% if t.type == 'adjustment' %}{{ _("Balance correction") }}{% else %}{{ t.description or _route }}{% endif %}</a>
@@ -60,8 +60,8 @@
 {% endif %}
 {% endmacro %}
 {% call page_header_narrow("Money", "wallet", views=views) %}
-    {% set _acc = ('&account=' ~ (account | urlencode)) if account else '' %}{% set _fq = ('&q=' ~ (q | urlencode)) if q else '' %}
-    {{ header_bar('/finance/transactions', 'Search transactions', q, keep={'month': month}, filters=[{'name': 'account', 'label': 'Account', 'value': account or '', 'default': '', 'options': account_items}], nav=[{'href': '?month=' ~ prev_month ~ _acc ~ _fq, 'label': _('Previous month')}, {'href': '?month=' ~ next_month ~ _acc ~ _fq, 'label': _('Next month')}], station=true) }}
+    {% set _acc = ('&account=' ~ (account | urlencode)) if account else '' %}{% set _fq = (('&q=' ~ (q | urlencode)) if q else '') ~ (('&tag=' ~ (tag | urlencode)) if tag else '') %}
+    {{ header_bar('/finance/transactions', 'Search transactions', q, keep={'month': month}, filters=[{'name': 'account', 'label': 'Account', 'value': account or '', 'default': '', 'options': account_items}, {'name': 'tag', 'label': 'Tag', 'value': tag or '', 'default': '', 'options': tag_items}], nav=[{'href': '?month=' ~ prev_month ~ _acc ~ _fq, 'label': _('Previous month')}, {'href': '?month=' ~ next_month ~ _acc ~ _fq, 'label': _('Next month')}], station=true) }}
     <span class="cal-nav-label" aria-live="polite"><span class="cal-nav-long">{{ month_label }}</span><span class="cal-nav-short">{{ month_label_short }}</span></span>
 {% endcall %}
 <div class="settings-group main-shell-body" id="finance-ledger" data-smart-region>

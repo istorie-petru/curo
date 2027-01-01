@@ -13,7 +13,7 @@
 {# Accounts as rows in the Tasks look, grouped Everyday, Savings and Credit (István 2026-12-18: lists, not a dashboard). Each row:
    the account's icon in its colour (as Tasks and Transactions rows), its name with what it did under it (owed, goal or this month's change), a small six-month line, and the balance. #}
 {% macro account_row(a) %}
-<div class="contact-row-wrap task-row fin-row fin-account-row" data-uid="{{ a.uid }}">
+<div class="contact-row-wrap task-row fin-row fin-account-row" data-uid="{{ a.uid }}" data-row-open>
     <span class="cell-tag cal-{{ a.dot }} icon-pill fin-icon" aria-hidden="true">{{ icon({'bank': 'landmark', 'cash': 'wallet', 'savings': 'piggy-bank', 'credit_card': 'credit-card'}.get(a.type, 'wallet'), 'icon-sm') }}</span>
     <span class="task-row-main">
         <a class="contact-row task-row-title" href="/finance/accounts/{{ a.uid }}" data-modal>{{ a.name }}</a>
