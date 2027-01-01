@@ -325,7 +325,6 @@
     document.querySelectorAll(".time-alloc").forEach(setupAlloc);
     document.querySelectorAll(".calendar-create-col").forEach(setupCreateCol);
     fitAllocLabels();
-    setupPanel();
   }
 
   // Live edits (István 2026-12-22): a window's changes wait for Done, but the grid behind follows each one at once, a time's hours
@@ -423,44 +422,6 @@
     previewed = false;
     if (window.ccApi && !window.ccApi.dispatchChange({ type: "time", action: "edit" })) window.location.reload();
   });
-
-  // The right panel's tabs (All day, Time, Habits); the last one picked is kept in this browser.
-  const PANEL_KEY = "cc.calendarPanelTab";
-  function showPanel(name) {
-    const panel = document.querySelector(".cal-panel");
-    if (!panel) return;
-    if (!panel.querySelector(`[data-cal-panel="${name}"]`)) name = "allday";
-    panel.querySelectorAll("[data-cal-panel-tab]").forEach((tab) => {
-      const on = tab.dataset.calPanelTab === name;
-      tab.classList.toggle("active", on);
-      tab.setAttribute("aria-selected", on ? "true" : "false");
-    });
-    panel.querySelectorAll("[data-cal-panel]").forEach((p) => {
-      const on = p.dataset.calPanel === name;
-      p.hidden = !on;
-      p.classList.toggle("is-active", on);
-    });
-  }
-  function setupPanel() {
-    const panel = document.querySelector(".cal-panel");
-    if (!panel) return;
-    let saved = "allday";
-    try { saved = localStorage.getItem(PANEL_KEY) || "allday"; } catch (e) { /* private mode */ }
-    showPanel(saved);
-    panel.querySelectorAll("[data-cal-panel-tab]").forEach((tab) => tab.addEventListener("click", () => {
-      showPanel(tab.dataset.calPanelTab);
-      try { localStorage.setItem(PANEL_KEY, tab.dataset.calPanelTab); } catch (e) { /* private mode */ }
-    }));
-    // Opening a row's window also shows its line in the grid for a moment.
-    panel.querySelectorAll("[data-alloc-url]").forEach((row) => row.addEventListener("click", () => {
-      document.querySelectorAll(`.time-alloc[data-url="${row.dataset.allocUrl}"]`).forEach((line) => {
-        line.classList.remove("is-flash");
-        void line.offsetWidth;
-        line.classList.add("is-flash");
-        line.scrollIntoView({ block: "nearest" });
-      });
-    }));
-  }
 
   // An allocation's name shows only where it fits whole; otherwise the line
   // alone stays, its colour telling the kind (István 2026-12-22).
