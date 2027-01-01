@@ -15,40 +15,22 @@ from ...deps import get_db, templates
 
 router = APIRouter(prefix="/plack", tags=["plack"])
 
-# Curotrack and the players built on it (2026-12-25): each a page of its own with the same look (static/plack/plack.js).
-# The key is what the page holds; the address is the plugin's own; then the name shown and the plugin that shows it.
-PARTS = {
-    "track": ("/curotrack", "Tracker", "curotrack"),
-    "read": ("/curoread", "Library", "curoread"),
-    "finn": ("/curofinn", "Movies", "curofinn"),
-}
+# Library and Movies (Curoread, Curofinn) had pages of their own until Curo 7; Tracker's page holds them now (MG-9), and their
+# addresses lead here (plugins.ADDRESSES). Each that is on is named to the page (data-parts), whose entries then read or play.
+PLAYERS = {"read": "curoread", "finn": "curofinn"}
 # Curotrack's parts before Curo; games are only tracked, in Curotrack itself (Curogame went, István 2026-12-27, D35).
-OLD_PARTS = {"books": "read", "asiart": "read", "video": "finn", "games": "track"}
+OLD_PARTS = ("books", "asiart", "video", "games")
 pages = APIRouter(tags=["plack"])
-
-
-def _part(request: Request, part: str):
-    from ... import plugins
-
-    on = [k for k, (_, _, plugin) in PARTS.items() if plugins.is_on(plugin)]
-    return templates.TemplateResponse("plack.html", {"request": request, "add_accept": plack_web.add_accept(part), "part": part,
-                                                     "part_name": PARTS[part][1], "parts_on": ",".join(on),
-                                                     "feeds_on": plugins.is_on("curocast")})  # a webcomic followed in Feeds is read there
 
 
 @pages.get("/curotrack")
 def track_page(request: Request):
-    return _part(request, "track")
+    from ... import plugins
 
-
-@pages.get("/curoread")
-def read_page(request: Request):
-    return _part(request, "read")
-
-
-@pages.get("/curofinn")
-def finn_page(request: Request):
-    return _part(request, "finn")
+    on = [k for k, plugin in PLAYERS.items() if plugins.is_on(plugin)]
+    return templates.TemplateResponse("plack.html", {"request": request, "add_accept": plack_web.add_accept("track"), "part_name": "Tracker",
+                                                     "parts_on": ",".join(on),
+                                                     "feeds_on": plugins.is_on("curocast")})  # a webcomic followed in Feeds is read there
 
 
 @pages.get("/curogame")
@@ -78,4 +60,4 @@ def part_page(request: Request, part: str):
     if part not in OLD_PARTS:
         raise HTTPException(status_code=404)
     query = request.url.query
-    return RedirectResponse(PARTS[OLD_PARTS[part]][0] + (f"?{query}" if query else ""), status_code=301)
+    return RedirectResponse("/curotrack" + (f"?{query}" if query else ""), status_code=301)

@@ -1,5 +1,7 @@
 """Curo's plugins decide what shows (src/plugins.py): every one can be off, the secretary too; needs are kept; data stays."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -37,8 +39,8 @@ def test_a_database_from_curodav_keeps_everything_it_showed(monkeypatch, tmp_pat
         conn.execute("DELETE FROM app_meta WHERE key = 'curo_plugins'")
         db.set_app_meta(conn, "modules_enabled", "academic,finance,library,notebook,pineart,texign,accounts,captures")
         plugins.load(conn)
-        assert plugins.on_keys() == {"curodav", "curonotes", "curodemic", "documents", "purse", "curotrack", "curoread", "curofinn",
-                                     "curosound", "curocast", "pineart"}
+        assert plugins.on_keys() == {"curodav", "curonotes", "curodemic", "documents", "purse", "curotrack", "curosound", "curocast", "pineart"}
+        assert plugins.is_on("curoread") and plugins.is_on("curofinn")  # Tracker's Library and Movies parts (MG-9)
         assert db.get_app_meta(conn, plugins.KEY)  # worked out once and kept
 
 
@@ -46,10 +48,12 @@ def test_a_player_brings_curotrack_and_goes_with_it(monkeypatch, tmp_path):
     monkeypatch.delenv("CC_MODULES", raising=False)
     with _db(tmp_path) as conn:
         plugins.load(conn)
-        assert plugins.switch(conn, "curoread", True) == "Tracker is on too: Library needs it."
+        plugins.switch(conn, "curotrack", False)
+        assert plugins.switch(conn, "curoread", True) == "Tracker is on too: Library is part of it."
         assert plugins.is_on("curotrack") and plugins.is_on("curoread")
+        assert plugins.switch(conn, "curoread", False) == "" and plugins.is_on("curotrack")  # Tracker stays without its Library part
         assert plugins.switch(conn, "curosound", True) == ""
-        assert plugins.switch(conn, "curotrack", False) == "Library and Music are off too: they need Tracker."
+        assert plugins.switch(conn, "curotrack", False) == "Music is off too: it needs Tracker."
         assert not {"curotrack", "curoread", "curosound"} & plugins.on_keys()
         monkeypatch.setenv("CC_PLUGINS", "curosound")
         with pytest.raises(plugins.Refused, match="Tracker and Music are kept on"):
@@ -264,8 +268,8 @@ def test_every_app_opens_by_its_name_today_and_the_names_it_had(client, tmp_path
     assert lands("/feeds/links") == "/curocast#/links" and lands("/curocast/links") == "/curocast#/links"
     assert lands("/podcasts") == "/curocast#/podcasts" and lands("/feeds?show=starred") == "/curocast#/saved"
     assert lands("/curocast/feed/abc?q=x") == "/curocast#/feed/abc?q=x"
-    assert lands("/tracker") == "/curotrack" and lands("/library") == "/curoread" and lands("/library?open=u1") == "/plack?open=u1"
-    assert lands("/movies/item/3") == "/curofinn#/item/3" and lands("/music") == "/sound" and lands("/music/songs") == "/sound#/songs"
+    assert lands("/tracker") == "/curotrack" and lands("/library") == "/curotrack" and lands("/library?open=u1") == "/curotrack?open=u1"
+    assert lands("/movies/item/3") == "/curotrack#/item/3" and lands("/curoread") == "/curotrack" and lands("/music") == "/sound" and lands("/music/songs") == "/sound#/songs"
     assert lands("/art") == "/pineart" and lands("/money/accounts") == "/finance/accounts" and lands("/money") == "/finance/transactions"
     assert lands("/notes") == "/notebook" and lands("/scholar") == "/academic" and lands("/secretary/tasks/open") == "/tasks/open"
     assert client.get("/library/new", headers=html, follow_redirects=False).status_code == 200  # a page of its own comes first
@@ -275,3 +279,22 @@ def test_every_app_opens_by_its_name_today_and_the_names_it_had(client, tmp_path
         page = client.get("/art", headers=html, follow_redirects=False)
         assert page.status_code == 404 and "Art is off" in page.text
         plugins.switch(conn, "pineart", True)
+
+
+def test_a_choice_from_before_curo_7_keeps_library_and_movies_as_they_were(monkeypatch, tmp_path):
+    """MG-9: Library and Movies became Tracker's parts. A choice kept before (no "v") that had them off keeps them hidden; one that
+    had them on, or a server that forced them on with the old Library module, keeps them showing. The upgrade is kept once."""
+    monkeypatch.delenv("CC_MODULES", raising=False)
+    monkeypatch.delenv("CC_PLUGINS", raising=False)
+    with _db(tmp_path) as conn:
+        db.set_app_meta(conn, plugins.KEY, json.dumps({"on": ["curodav", "curotrack", "curofinn"], "off": []}))
+        plugins.load(conn)
+        assert plugins.is_on("curotrack") and plugins.is_on("curofinn") and not plugins.is_on("curoread")
+        kept = json.loads(db.get_app_meta(conn, plugins.KEY))
+        assert kept["v"] == plugins.VERSION and kept["off"] == ["curoread"] and "curofinn" not in kept["on"]
+        plugins.load(conn)  # twice changes nothing
+        assert json.loads(db.get_app_meta(conn, plugins.KEY)) == kept
+        monkeypatch.setenv("CC_MODULES", "library")
+        db.set_app_meta(conn, plugins.KEY, json.dumps({"on": ["curodav", "curotrack"], "off": []}))
+        plugins.load(conn)
+        assert plugins.is_on("curoread") and plugins.is_on("curofinn")

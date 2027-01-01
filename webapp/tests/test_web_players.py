@@ -1,5 +1,5 @@
-"""Curotrack's players (Curoread, Curofinn; István 2026-12-26): their own pages and sidebars, their own collections,
-and the profile menu marking the app you are in."""
+"""Library and Movies (Curoread, Curofinn) inside Tracker's page since Curo 7 (MG-9): their addresses, the one +, the profile menu,
+and the collections the phones still keep per part."""
 
 from __future__ import annotations
 
@@ -13,39 +13,40 @@ def _marked(page: str) -> list[str]:
     return [re.sub(r"<[^>]+>", "", m).strip() for m in re.findall(r'role="menuitem" href="[^"]*" aria-current="page">(.*?)</a>', page, re.S)]
 
 
-def test_a_player_has_home_browse_and_its_collections_not_tracking(client):  # noqa: F811
-    page = client.get("/curoread").text
-    assert 'href="#/browse"' in page and "plack/players.js" in page and "plack/players.css" in page
-    assert 'href="#/tracking"' not in page and 'href="#/genres"' not in page
-    track = client.get("/curotrack").text
-    assert "players.js" not in track  # the old Tracking address leads Home now (plack.js, render)
+def test_library_and_movies_live_in_trackers_page(client):  # noqa: F811
+    """MG-9 (István 2026-12-31, "Tracker takes them in"): one page; Library's and Movies' addresses lead to it, an asked entry along,
+    and the page names the parts that are on, so their entries read and play there."""
+    html = {"accept": "text/html"}
+    for old in ("/curoread", "/curofinn", "/library", "/movies"):
+        got = client.get(old, headers=html, follow_redirects=False)
+        assert got.status_code in (301, 302, 307, 308) and got.headers["location"].startswith("/curotrack"), old
+    got = client.get("/curoread?open=abc", headers=html, follow_redirects=False)
+    assert got.headers["location"] == "/curotrack?open=abc"
+    page = client.get("/curotrack", headers=html).text
+    assert re.search(r'data-parts="[^"]*read', page) and re.search(r'data-parts="[^"]*finn', page)
+    assert "players.js" not in page and "data-part=" not in page and 'href="#/browse"' in page
 
 
-def test_the_profile_menu_marks_the_player_you_are_in(client):  # noqa: F811
-    """Curoread and Curofinn borrow Curotrack's page; the menu still marks themselves."""
-    for path, name in (("/curoread", "Library"), ("/curofinn", "Movies"), ("/curotrack", "Tracker")):
-        page = client.get(path).text
-        assert _marked(page) == [name], path
+def test_the_profile_menu_marks_tracker_alone(client):  # noqa: F811
+    """Library and Movies have no menu link of their own any more (MG-9); Tracker's page marks Tracker."""
+    page = client.get("/curotrack").text
+    assert _marked(page) == ["Tracker"]
+    links = re.findall(r'class="action-menu-item" role="menuitem" href="([^"]+)"', page)
+    assert "/curoread" not in links and "/curofinn" not in links
     assert _marked(client.get("/").text) == ["Curodesk"]
 
 
-def test_add_fits_its_part_in_name_and_files(client):  # noqa: F811
-    """István 2026-12-27: the + says what the part holds and takes only its files; Curotrack takes every kind."""
-    def add(path):
-        m = re.search(r'data-plk-add data-accept="([^"]*)" title="([^"]*)"', client.get(path).text)
-        return set(m.group(1).split(",")), m.group(2)
-    read, read_name = add("/curoread")
-    finn, finn_name = add("/curofinn")
-    track, track_name = add("/curotrack")
-    assert read_name == "Add a book" and finn_name == "Add a film or series" and track_name == "Add to Tracker"
-    assert {".epub", ".pdf", ".cbz"} <= read and not read & {".mp4", ".mkv"}
-    assert {".mp4", ".mkv", ".webm"} <= finn and not finn & {".epub", ".pdf"}
-    assert read | finn <= track
+def test_add_takes_every_kind_of_file(client):  # noqa: F811
+    """The one + of Tracker's page takes books and films alike (István 2026-12-27: it says what the page holds)."""
+    m = re.search(r'data-plk-add data-accept="([^"]*)" title="([^"]*)"', client.get("/curotrack").text)
+    accept, name = set(m.group(1).split(",")), m.group(2)
+    assert name == "Add to Tracker"
+    assert {".epub", ".pdf", ".cbz", ".mp4", ".mkv", ".webm"} <= accept
 
 
 def test_the_profile_menu_is_homes_in_every_app(client):  # noqa: F811
     """István 2026-12-26: the same menu on every page (only the marked app differs); an app's settings sit in its own sidebar."""
-    for path in ("/", "/curoread", "/curofinn", "/curotrack", "/sound"):
+    for path in ("/", "/curotrack", "/sound"):
         page = client.get(path).text
         rows = re.findall(r'class="action-menu-item" role="menuitem" href="([^"]+)">', page)
         assert rows[:3] == ["/settings", "/settings/logs", "/settings/backups"], path

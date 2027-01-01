@@ -62,7 +62,8 @@ def app_page(key: str, request: Request, view: str = "", conn=Depends(get_db)):
 
 @router.post(WEB_APPS + "/{key}/menu")
 def save_menu(key: str, request: Request, on: str = Form(""), x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
-    _app(request, key)
+    if _app(request, key)["part_of"]:
+        raise HTTPException(404, "A part of Tracker has no menu link of its own")
     web_apps.set_menu(conn, _db_path(request), key, bool(on))
     return respond(x_requested_with, _page(key))
 
@@ -70,7 +71,8 @@ def save_menu(key: str, request: Request, on: str = Form(""), x_requested_with: 
 @router.post(WEB_APPS + "/{key}/active")
 def save_active(key: str, request: Request, on: str = Form(""), back: str = Form(""), x_requested_with: str | None = Header(default=None),
                 conn=Depends(get_db)):
-    _app(request, key)
+    if _app(request, key)["part_of"]:
+        raise HTTPException(404, "A part of Tracker is turned on and off in Settings > Plugins")
     web_apps.set_on(conn, _db_path(request), key, on == "1")
     return respond(x_requested_with, WEB_APPS if back == "list" else _page(key))  # the list's ⋯ menu shows the list again
 

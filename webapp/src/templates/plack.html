@@ -7,18 +7,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <title>{{ part_name|tr }}</title>
-    <link rel="icon" type="image/svg+xml" href="{{ static_url('plack/favicon-' ~ part ~ '.svg') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ static_url('plack/favicon-track.svg') }}">
     <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
     <link rel="stylesheet" href="{{ static_url('style.css') }}">
     <link rel="stylesheet" href="{{ static_url('ui/kit.css') }}">
     <link rel="stylesheet" href="{{ static_url('themes.css') }}">
     <link rel="stylesheet" href="{{ static_url('care/review.css') }}">
     <link rel="stylesheet" href="{{ static_url('plack/plack.css') }}">
-    {% if part != 'track' %}<link rel="stylesheet" href="{{ static_url('plack/players.css') }}">{% endif %}
     <style nonce="{{ csp_nonce() }}">:root{--accent:{{ accent_color_hex(request) }};--fg-on-accent:{{ accent_text_color(request) }};}</style>
     <script src="{{ static_url('ui/theme.js') }}"></script>
 </head>
-<body class="plk" data-part="{{ part }}" data-parts="{{ parts_on }}"{% if feeds_on %} data-feeds="on"{% endif %}>
+<body class="plk" data-parts="{{ parts_on }}"{% if feeds_on %} data-feeds="on"{% endif %}>
 {% include "_icons_sprite.html" %}
 {# Curotrack's own sidebar under the Curo header, as Sound's (rule F14); an entry is a page of its own (István 2026-12-23). #}
 {# No view tabs in the header (István 2026-12-23): the kind is a filter in View, sort and filter like the others. #}
@@ -27,15 +26,14 @@
     {{ header_bar(scope=part_name, label='Search your library', live=true, field={'data-search': true, 'spellcheck': 'false'}, filters_attr='data-plk-filters', station=true) }}
     {# Library care's picker and action while it shows (as Sound's). #}
     <div class="plk-context" data-plk-context></div>
-    {# The header's one + (canon 2.2: no text in a header bar): what this part holds, and only its files (István 2026-12-27). #}
-    {% set _add = {'read': _("Add a book"), 'finn': _("Add a film or series")}.get(part) or _("Add to %(a)s", a=(part_name|tr)) %}
+    {# The header's one + (canon 2.2: no text in a header bar): what Tracker holds, and only its files (István 2026-12-27). #}
+    {% set _add = _("Add to %(a)s", a=(part_name|tr)) %}
     <button type="button" class="header-add plk-add-btn" data-plk-add data-accept="{{ add_accept }}" title="{{ _add }}" aria-label="{{ _add }}">{{ icon('plus', 'icon-sm') }}</button>
 {% endcall %}
 <aside class="plk-side" id="plkSide" aria-label="{{ part_name|tr }}">
-    {# Curotrack tracks, its players read and play (István 2026-12-26). Curotrack is Home, Browse (the sources), then collections, as AniList: one
-       built in per kind (Books, Manga, Anime…, grouped by status inside), then the user's own. One place is lit at a time, the deepest
-       one you are in (plack.js, render). #}
-    {% if part == 'track' %}
+    {# Tracker is Home, Browse (the sources), then collections, as AniList: one built in per kind (Books, Manga, Anime…, grouped by
+       status inside), then the user's own. One place is lit at a time, the deepest one you are in (plack.js, render). Library and Movies
+       read and play from here since Curo 7 (MG-9). #}
     <nav class="plk-nav" aria-label="{{ _("Places") }}">
         <a href="#/" data-nav="home" title="{{ _("Home") }}">{{ icon('home', 'icon-sm') }}<span>{{ _("Home") }}</span></a>
         <a href="#/browse" data-nav="search" title="{{ _("Browse") }}">{{ icon('compass', 'icon-sm') }}<span>{{ _("Browse") }}</span></a>
@@ -43,16 +41,6 @@
     <div class="plk-side-label plk-side-head"><a href="#/collections" data-nav="collections">{{ _("Collections") }}</a><button type="button" class="icon-btn plk-side-add" data-plk-new-collection title="{{ _("New collection") }}" aria-label="{{ _("New collection") }}">{{ icon('plus', 'icon-sm') }}</button></div>
     <nav class="plk-nav plk-lists" aria-label="{{ _("Built-in collections") }}" data-side-kinds hidden></nav>
     <nav class="plk-nav plk-collections" aria-label="{{ _("Your collections") }}" data-side-collections></nav>
-    {% else %}
-    {# A player (Curoread, Curofinn; István 2026-12-26) reads and plays what is on the server: Home, Browse (only what
-       has a file) and its own collections, Reading first. Tracking stays Curotrack's (static/plack/players.js). #}
-    <nav class="plk-nav" aria-label="{{ _("Places") }}">
-        <a href="#/" data-nav="home" title="{{ _("Home") }}">{{ icon('home', 'icon-sm') }}<span>{{ _("Home") }}</span></a>
-        <a href="#/browse" data-nav="browse" title="{{ _("Browse") }}">{{ icon('library', 'icon-sm') }}<span>{{ _("Browse") }}</span></a>
-    </nav>
-    <div class="plk-side-label plk-side-head"><span>{{ _("Collections") }}</span><button type="button" class="icon-btn plk-side-add" data-plk-new-collection title="{{ _("New collection") }}" aria-label="{{ _("New collection") }}">{{ icon('plus', 'icon-sm') }}</button></div>
-    <nav class="plk-nav plk-collections" aria-label="{{ _("Collections") }}" data-side-collections></nav>
-    {% endif %}
     <span class="plk-side-fill"></span>
     <nav class="plk-nav" aria-label="{{ _("More") }}">
         <a href="#/settings" data-nav="settings" title="{{ _("Settings") }}">{{ icon('settings', 'icon-sm') }}<span>{{ _("Settings") }}</span></a>
@@ -63,14 +51,8 @@
 {# On a phone: the four places at the foot, as the Android app's bar. #}
 <nav class="plk-tabbar" aria-label="{{ _("Tracker") }}">
     <a href="#/" data-nav="home" title="{{ _("Home") }}">{{ icon('home', 'icon-sm') }}<span>{{ _("Home") }}</span></a>
-    {% if part == 'track' %}
     <a href="#/browse" data-nav="search" title="{{ _("Browse") }}">{{ icon('compass', 'icon-sm') }}<span>{{ _("Browse") }}</span></a>
     <a href="#/collections" data-nav="collections" title="{{ _("Collections") }}">{{ icon('layers', 'icon-sm') }}<span>{{ _("Collections") }}</span></a>
-    {% else %}
-    <a href="#/search" data-nav="search" title="{{ _("Search") }}">{{ icon('search', 'icon-sm') }}<span>{{ _("Search") }}</span></a>
-    <a href="#/browse" data-nav="browse" title="{{ _("Browse") }}">{{ icon('library', 'icon-sm') }}<span>{{ _("Browse") }}</span></a>
-    <a href="#/collections" data-nav="collections" title="{{ _("Collections") }}">{{ icon('layers', 'icon-sm') }}<span>{{ _("Collections") }}</span></a>
-    {% endif %}
 </nav>
 <script src="{{ static_url('icon_library.js') }}" data-src="{{ static_url('icons/lucide-library.svg') }}"></script>
 {% include "_i18n_script.html" %}
@@ -82,7 +64,6 @@
 <script src="{{ static_url('api/connect.js') }}" data-client="{{ static_url('api/curo-api.js') }}"></script>
 <script src="{{ static_url('care/review.js') }}"></script>
 <script src="{{ static_url('care/table.js') }}"></script>
-{% if part != 'track' %}<script src="{{ static_url('plack/players.js') }}"></script>{% endif %}
 <script src="{{ static_url('plack/plack.js') }}"></script>
 </body>
 </html>

@@ -1267,9 +1267,9 @@ def citations_library(request: Request):
     """The Library page became Curotrack's (István 2026-12-22, 5.9.0): an address of the old page lands there, an entry asked for
     by `open` opening in Curotrack's panel. The works themselves stay here until 6.0 (roadmap SP-11)."""
     opened = request.query_params.get("open", "")
-    if not request.url.query:  # /library alone is the Library part's name today (plugins.ADDRESSES, 2026-12-31)
-        return RedirectResponse("/curoread", status_code=302)
-    return RedirectResponse("/plack" + (f"?open={quote(opened)}" if opened else ""), status_code=303)
+    if not request.url.query:  # /library alone names Tracker's Library part (plugins.ADDRESSES, MG-9)
+        return RedirectResponse("/curotrack", status_code=302)
+    return RedirectResponse("/curotrack" + (f"?open={quote(opened)}" if opened else ""), status_code=303)
 
 
 @citations_router.get("/search")

@@ -700,16 +700,15 @@ def test_the_first_pages_give_an_author_beside_the_title(client):
     assert [a["family"] for a in _entry(client, uid)["authors"]] == ["Rebreanu"]
 
 
-def test_curotrack_and_its_players_are_pages_of_their_own(client):
-    """Curotrack lists everything; Curoread and Curofinn show their kinds (István 2026-12-25). Plack's old part addresses
-    lead to the page that took the part over, an asked entry goes along; games are Curotrack's since Curogame went (D35)."""
+def test_curotrack_is_one_page_and_the_old_addresses_lead_there(client):
+    """Curotrack lists everything, Library and Movies inside it since Curo 7 (MG-9). Plack's old part addresses lead there, an asked
+    entry goes along; games are Curotrack's since Curogame went (D35)."""
     html = {"accept": "text/html"}
-    for path, part, name in (("/curotrack", "track", "Tracker"), ("/curoread", "read", "Library"), ("/curofinn", "finn", "Movies")):
-        page = client.get(path, headers=html)
-        assert page.status_code == 200 and f'data-part="{part}"' in page.text and name in page.text, path
-    for old, new in (("/plack/books", "/curoread"), ("/plack/asiart", "/curoread"), ("/plack/video", "/curofinn"), ("/plack/games", "/curotrack"), ("/curogame", "/curotrack")):
+    page = client.get("/curotrack", headers=html)
+    assert page.status_code == 200 and "Tracker" in page.text
+    for old in ("/plack/books", "/plack/asiart", "/plack/video", "/plack/games"):
         got = client.get(old, headers=html, follow_redirects=False)
-        assert got.status_code == 301 and got.headers["location"] == new, old
+        assert got.status_code == 301 and got.headers["location"] == "/curotrack", old
     assert client.get("/plack/nothing", headers=html).status_code == 404
     got = client.get("/plack?open=abc", headers=html, follow_redirects=False)
     assert got.status_code == 307 and got.headers["location"] == "/curotrack?open=abc"

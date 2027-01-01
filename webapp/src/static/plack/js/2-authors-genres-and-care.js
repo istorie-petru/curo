@@ -4,16 +4,16 @@
   // A person is a circle, as an artist is in Curosound (István 2026-12-26): the server keeps no picture of a person, so the circle
   // is cropped from the cover of their best rated entry (else their newest), toward its top; with no cover, their initials on a tint.
   const initials = (name) => name.trim().split(/\s+/).filter(Boolean).map((w) => w[0]).filter((c) => /\p{L}/u.test(c)).slice(0, 2).join("").toUpperCase() || initial(name);
-  const faceOf = (name) => [...allByUid.values()].filter((i) => (i.authors || []).includes(name) && i.cover)
+  const faceOf = (name) => [...byUid.values()].filter((i) => (i.authors || []).includes(name) && i.cover)
     .sort((x, y) => (y.score ?? -1) - (x.score ?? -1) || String(y.added_at || "").localeCompare(String(x.added_at || "")))[0];
   // A person with one entry gets no page while Curotrack's Settings say so (István 2026-12-26, as Curosound's one-song
   // artists): no place among the people, and their name stays plain text. Counted over the whole library, once per load.
   let heldFor = null, held = new Map();
   const heldBy = (name) => {
-    if (heldFor !== allByUid) {
-      heldFor = allByUid;
+    if (heldFor !== byUid) {
+      heldFor = byUid;
       held = new Map();
-      allByUid.forEach((i) => new Set(i.authors || []).forEach((n) => held.set(n, (held.get(n) || 0) + 1)));
+      byUid.forEach((i) => new Set(i.authors || []).forEach((n) => held.set(n, (held.get(n) || 0) + 1)));
     }
     return held.get(name) || 0;
   };
@@ -97,16 +97,6 @@
     }
     return parts;
   }
-  function genres() {
-    const all = counted("genres");
-    if (!all.length) return [empty(query ? t("Nothing matches.") : t("No genres yet. Give an entry up to three in its details."))];
-    return [h("div", { class: "plk-words" }, all.map(([g, c], n) => h("a", { class: "plk-word plk-tint-" + (n % 4), href: "#/genre/" + encodeURIComponent(g) }, h("span", {}, t(g)), h("small", {}, String(c)))))];
-  }
-  function genre(r) {
-    const items = order(ofKind(lib.items).filter((i) => (i.genres || []).includes(r.arg) && matches(i, query)), f.order || "added");
-    return [heading(t(r.arg), h("span", { class: "plk-card-sub" }, tn("%(num)s entry", "%(num)s entries", items.length))), grid(items, (i) => card(i, { pill: true }))];
-  }
-
   // ---- Library care, as Sound's (István 2026-12-21): Review, Details, Files and History in the header; Review gathers what
   // waits for a yes, the whole-library run writes what is sure by itself (one Undo) and keeps the rest here; static/care/review.js
   // goes through the proposals one at a time.
@@ -368,8 +358,7 @@
   const careKey = (section, g) => (section === "seasons" ? g.key : section === "authors" ? "authors:" + g.names.map((n) => n.name).sort().join("|") : "dup:" + g.entries.map((e) => e.uid).sort().join(","));
   // Review, kept calm (István 2026-12-21, "too crowded"): one line of where things stand, then the proposals as plain rows.
   function careReview(o) {
-    // Only this part's entries wait here; the figures stay the whole library's.
-    const items = o.proposals.filter((x) => !x.uid || !allByUid.has(x.uid) || byUid.has(x.uid)).map(careItem);
+    const items = o.proposals.map(careItem);
     const files = o.files.new + o.files.gone + o.files.moved;
     const status = [t("%(a)s of %(b)s complete", { a: o.complete, b: o.total }),
       o.duplicates ? h("a", { href: "#/care/duplicates" }, tn("%(num)s doubled", "%(num)s doubled", o.duplicates)) : null,
@@ -425,7 +414,7 @@
     const none = (text) => [empty(text)];
     const words = (...xs) => !query || fold(xs.join(" ")).includes(fold(query));
     if (section === "missing") {
-      const shown = items.filter((x) => (!x.type || inPart(x)) && words(x.title, x.authors.join(" ")));
+      const shown = items.filter((x) => words(x.title, x.authors.join(" ")));
       if (!shown.length) return none(items.length ? t("Nothing matches.") : t("Every entry has an author, a year, a cover and genres."));
       careShown = () => shown.filter((x) => !x.own).map((x) => x.uid);
       return [careTable({ rows: shown, cols: [[t("Title"), "minmax(0,2fr)"], [t("Author")], [t("Kind"), "110px"], [t("Missing"), "minmax(0,1.4fr)"]],
@@ -445,7 +434,7 @@
     }
     if (section === "authors" || section === "duplicates") {
       const kind = section === "authors" ? "authors" : "duplicate";
-      const list = items.filter((g) => (kind === "authors" ? words(...g.names.map((n) => n.name)) : g.entries.some((e) => !e.type || inPart(e)) && words(g.entries[0].title)))
+      const list = items.filter((g) => (kind === "authors" ? words(...g.names.map((n) => n.name)) : words(g.entries[0].title)))
         .map((g) => careItem({ ...g, kind, key: careKey(section, g) }));
       if (!list.length) return none(kind === "authors" ? t("Every author is spelled one way.") : t("No entries look doubled."));
       return [quietList(list, t(CARE_NAMES[section]), section)];
@@ -544,35 +533,24 @@
   }
   function draw() {
     let r = route();
-    // Home's "See all" links name a status: it becomes the Status filter, a pill like any other.
-    if (r.name === "tracking" && STATUSES.includes(r.params.status)) {
-      f.status = r.params.status;
-      try { sessionStorage.setItem(FKEY, JSON.stringify(f)); } catch (e) { /* storage blocked */ }
-      history.replaceState(null, "", "#/tracking");
-      r = route();
-    }
-    // Curotrack has Home and collections (István 2026-12-26): the old Tracking, Library and Genres addresses lead Home.
-    if (TRACKS && ["library", "tracking", "genres", "genre"].includes(r.name)) { history.replaceState(null, "", "#/"); r = route(); }
-    if (!TRACKS && r.name === "tracking") { history.replaceState(null, "", "#/library"); r = route(); }
+    // Tracker has Home and collections (István 2026-12-26): the old Tracking, Library and Genres addresses, and the players', lead Home.
+    if (["library", "tracking", "genres", "genre"].includes(r.name)) { history.replaceState(null, "", "#/"); r = route(); }
     // One place is lit, the deepest one you are in: a status or a kind alone, not its list too; an entry keeps its list lit;
     // Search and Settings light nothing in the places (the phone's bar lights Search).
-    const sub = r.name === "tracking" && STATUSES.includes(f.status) ? "status:" + f.status
-      : r.name === "library" && f.kind && sideKinds && sideKinds.querySelector('[data-nav="kind:' + f.kind + '"]') ? "kind:" + f.kind : "";
-    let lit = sub || ({ genre: "genres", item: LIST, found: "", author: "", authors: "" }[r.name] ?? (r.arg ? r.name + ":" + r.arg : r.name));
-    if (TRACKS) {  // the collection you are in; an entry keeps the one you came from, or its kind's
-      if (r.name === "list" || r.name === "collection") cameFrom = lit;
-      if (r.name === "item") { const it = byUid.get(r.arg); lit = cameFrom || (it ? "list:" + typeOf(it.type) : ""); }
-      else if (r.name !== "list" && r.name !== "collection") cameFrom = "";
-    }
+    let lit = { found: "", author: "", authors: "" }[r.name] ?? (r.arg ? r.name + ":" + r.arg : r.name);
+    // The collection you are in; an entry keeps the one you came from, or its kind's.
+    if (r.name === "list" || r.name === "collection") cameFrom = lit;
+    if (r.name === "item") { const it = byUid.get(r.arg); lit = cameFrom || (it ? "list:" + typeOf(it.type) : ""); }
+    else if (r.name !== "list" && r.name !== "collection") cameFrom = "";
     document.querySelectorAll(".plk-nav a[data-nav], .plk-side-head a[data-nav]").forEach((a) => {
       if (a.dataset.nav === lit) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     document.querySelectorAll(".plk-tabbar a[data-nav]").forEach((a) => {
-      const on = a.dataset.nav === (sub ? LIST : lit.split(":")[0]) || (a.dataset.nav === "search" && r.name === "search")
-        || (TRACKS && a.dataset.nav === "collections" && /^(list|collection):/.test(lit));
+      const on = a.dataset.nav === lit.split(":")[0] || (a.dataset.nav === "search" && r.name === "search")
+        || (a.dataset.nav === "collections" && /^(list|collection):/.test(lit));
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    const pages = { home, search, tracking, library, list: listPage, series, collection, collections: collectionsPage, authors, author, genres, genre, care, settings: settingsPage, item: itemPage, found: foundPage, ...(playerPages ? playerPages.pages : {}) };
+    const pages = { home, search, list: listPage, series, collection, collections: collectionsPage, authors, author, care, settings: settingsPage, item: itemPage, found: foundPage };
     const draw = pages[r.name] || home;
     if (r.name !== "care") careHeader(null);
     view.replaceChildren(...draw(r).filter(Boolean));
@@ -581,12 +559,7 @@
 
   // ---- an entry's page ----
   // An entry is a page of its own (István 2026-12-23, 5a, "AniList-Netflix style"): #/item/<uid>; Back returns where you were.
-  // One of another part opens on that part's page.
   function openItem(uid) {
-    if (!byUid.has(uid) && allByUid.has(uid)) {
-      const own = PART_OF[allByUid.get(uid).type] || "track", there = PARTS_ON.includes(own) ? own : "track";
-      if (there !== PART_KEY && PART_KEY !== "track") { location.href = PART_PATH[there] + "?open=" + encodeURIComponent(uid); return; }
-    }
     location.hash = "#/item/" + encodeURIComponent(uid);
   }
   function itemPage(r) {
@@ -647,7 +620,7 @@
     if (k === "started_on" || k === "finished_on") return { ...base, edit: dateEditor, empty: t("Add a date"), show: (v) => v };
     if (k === "authors") return { ...base, edit: "text", split: ";", join: "; ", show: (v) => h("span", { class: "plk-row-links" }, v.map((n) => personLink(n, { onclick: (e) => e.stopPropagation() }))) };
     if (k === "keywords") return { ...base, edit: "text", split: ",", show: (v) => chips(v) };
-    if (k === "genres") return { ...base, edit: "choices", max: 3, choices: () => (lib.genres || []).map((g) => [g, t(g)]), show: (v) => chips(v, "is-genre", TRACKS ? null : (g) => "#/genre/" + encodeURIComponent(g)) };
+    if (k === "genres") return { ...base, edit: "choices", max: 3, choices: () => (lib.genres || []).map((g) => [g, t(g)]), show: (v) => chips(v, "is-genre", null) };
     if (k === "series") return { ...base, edit: "text", show: (v) => h("a", { href: "#/series/" + encodeURIComponent(v), onclick: (e) => e.stopPropagation() }, v) };
     if (k === "summary") return { ...base, edit: "long", show: (v) => h("span", { class: "plk-summary" }, v) };
     if (k === "title") return { ...base, save: async (v) => { const saved = await base.save(v); panelHeading.textContent = saved; return saved; }, edit: "text" };
@@ -682,14 +655,14 @@
     const item = byUid.get(uid);
     if (!item) return;
     const p = progress(item);
-    const a = TRACKS ? playerLink(item) : action(item);
+    const a = playerLink(item);
     const byline = [item.type ? kindName(item.type) : "", item.authors.slice(0, 3).join(", ")].filter(Boolean).join(" · ");
     const coverBtn = h("button", { type: "button", class: "plk-cover-btn", title: t("Change the cover"), "aria-label": t("Change the cover"), onclick: (e) => coverMenu(e.currentTarget, item) }, cover(item, 0));
     const menuBtn = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), "aria-haspopup": "menu", onclick: (e) => moreMenu(e.currentTarget, item) }, icon("more"));
     const editBtn = h("button", { type: "button", class: "icon-btn", title: t("Edit details"), "aria-label": t("Edit details"), onclick: () => detailsWindow(uid) }, icon("pencil"));
     // The way in: Read or Play under the cover, with how far it got; a book without a file says so.
     const way = h("div", { class: "plk-entry-way" },
-      a ? h("button", { type: "button", class: "btn primary plk-entry-go", onclick: a.run }, icon(a.icon), a.label) : h("p", { class: "plk-note" }, !TRACKS && item.readable === false && !SCREEN.has(item.type) ? t("No file to read yet.") : ""),
+      a ? h("button", { type: "button", class: "btn primary plk-entry-go", onclick: a.run }, icon(a.icon), a.label) : null,
       p ? h("div", { class: "plk-entry-progress" }, h("span", { class: "plk-card-sub" }, p.text), bar(p.value)) : null);
     if (["manga", "comic"].includes(item.type)) feedWay(item, way, !a);
     panelHeading = h("h1", {}, item.title);
@@ -768,7 +741,7 @@
     // The details as Goodreads shows a book, in Curo's way (István 2026-12-23): the genres, one line of pages, files and
     // first publication, then the entry's details as calm rows; the tracking stays in the line under the title (István 2026-12-23). All of it is text.
     if (filled(detail.subtitle)) { subtitle.textContent = detail.subtitle; subtitle.hidden = false; }
-    genresLine.replaceChildren(...(filled(detail.genres) ? [chips(detail.genres, "is-genre", TRACKS ? null : (g) => "#/genre/" + encodeURIComponent(g))] : []));
+    genresLine.replaceChildren(...(filled(detail.genres) ? [chips(detail.genres, "is-genre", null)] : []));
     const formats = [...new Set((item.files || []).map((x) => x.format))];
     const eps = detail.videos.length;
     formatLine.textContent = [filled(detail.pages) && /^\d+$/.test(String(detail.pages).trim()) ? tn("%(num)s page", "%(num)s pages", Number(detail.pages)) : "",
@@ -1332,16 +1305,12 @@
       const have = KINDS.filter(([k]) => lib.items.some((i) => typeOf(i.type) === k));
       if (have.length > 1 || f.kind) groups.push(group(t("Kind"), opt(t("Any"), !f.kind, () => change({ kind: "" })), ...have.map(([k, n]) => opt(t(n), f.kind === k, () => change({ kind: k })))));
     }
-    if (page === "library" || page === "tracking" || page === "browse") {
-      groups.push(group(t("View"), ...LAYOUTS.map(([k, n]) => opt(t(n), layoutOf(page) === k, () => change({ ["layout_" + page]: k })))));
-      groups.push(group(t("Sort"), ...ORDERS.map(([k, n]) => opt(t(n), (f.order || (page === "tracking" ? "recent" : "added")) === k, () => change({ order: k })))));
-    }
     if (page === "list") {
       const k = route().arg;
       groups.push(group(t("View"), ...LAYOUTS.map(([v, n]) => opt(t(n), listLayout(k) === v, () => saveLists({ views: { [k]: v } })))));
       groups.push(group(t("Sort"), ...ORDERS.map(([v, n]) => opt(t(n), (f.order || "recent") === v, () => change({ order: v })))));
     }
-    if (TRACKS && (page === "list" || page === "collection")) {
+    if (page === "list" || page === "collection") {
       groups.push(group(t("Group"), opt(t("By status"), f.group !== "off", () => change({ group: "" })), opt(t("No groups"), f.group === "off", () => change({ group: "off" }))));
     }
     if (page === "collection") {
@@ -1350,28 +1319,21 @@
       groups.push(group(t("Sort"), opt(c && c.rules ? t("By its rules") : t("Your order"), !f.collection_order, () => change({ collection_order: "" })),
         ...ORDERS.map(([k, n]) => opt(t(n), f.collection_order === k, () => change({ collection_order: k })))));
     }
-    if (TRACKS && (page === "series" || page === "tracking" || page === "collection" || page === "list")) {  // a player has no tracking filter
+    if (page === "series" || page === "collection" || page === "list") {
       groups.push(group(t("Status"), opt(t("Any"), !f.status, () => change({ status: "" })), ...STATUSES.map((s) => opt(t(NEUTRAL[s]), f.status === s, () => change({ status: s }))),
-        page === "tracking" ? null : opt(t("No status"), f.status === "none", () => change({ status: "none" }))));
+        opt(t("No status"), f.status === "none", () => change({ status: "none" }))));
     }
-    if (page === "library" || page === "tracking" || page === "list") {
+    // On the server (MG-9, Library's and Movies' Browse before): only what has its file here, to read or play.
+    if ((page === "list" || page === "collection") && lib.items.some(onServer)) {
+      groups.push(group(t("Where"), opt(t("Any"), !f.server, () => change({ server: "" })), opt(t("On the server"), !!f.server, () => change({ server: "1" }))));
+    }
+    if (page === "list") {
       const have = counted("genres").map(([g]) => g);
       if (have.length) groups.push(group(t("Genre"), opt(t("Any"), !f.shelf_genre, () => change({ shelf_genre: "" })), ...have.map((g) => opt(t(g), f.shelf_genre === g, () => change({ shelf_genre: g })))));
     }
-    if (page === "search" && !TRACKS) {  // Curotrack's Browse shows the kinds and genres as chips on the page
-      const kinds = findKinds(), kind = kinds.length === 1 ? kinds[0] : "", offered = FIND_KINDS.filter(([k]) => inView().includes(k));
-      if (offered.length > 1) groups.push(group(t("Look for"), opt(t("All"), !inView().includes(f.find), () => change({ find: "", genre: "", year: "" })),
-        ...offered.map(([k, n]) => opt(t(n), f.find === k, () => change({ find: k, genre: "", year: "" })))));
-      if (kind === "anime" || kind === "manga") {
-        const genres = (browseKept.get(kind + "||") || {}).genres || ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Thriller"];
-        groups.push(group(t("Genre"), opt(t("Any"), !f.genre, () => change({ genre: "" })), ...genres.map((g) => opt(t(g), f.genre === g, () => change({ genre: g })))));
-        const y = new Date().getFullYear();
-        groups.push(group(t("Year"), opt(t("Any"), !f.year, () => change({ year: "" })), ...[y, y - 1, y - 2, y - 3, y - 4].map((v) => opt(String(v), String(f.year) === String(v), () => change({ year: String(v) })))));
-      }
-    }
     if (!groups.length) groups.push(h("p", { class: "header-filters-none" }, t("This page has no filters of its own.")));
     const foot = h("div", { class: "header-filters-foot" });
-    if (activeChips().length) foot.append(h("button", { type: "button", class: "btn btn-ghost btn-sm btn-keep-label", onclick: (e) => { e.stopPropagation(); change({ kind: "", find: "", status: "", order: "", genre: "", year: "", shelf_genre: "" }); } }, t("Clear all")));
+    if (activeChips().length) foot.append(h("button", { type: "button", class: "btn btn-ghost btn-sm btn-keep-label", onclick: (e) => { e.stopPropagation(); change({ kind: "", find: "", status: "", order: "", genre: "", year: "", shelf_genre: "", server: "" }); } }, t("Clear all")));
     foot.append(h("span", { class: "spacer" }), h("button", { type: "button", class: "btn btn-sm primary btn-keep-label", "data-filters-done": "", onclick: (e) => { e.stopPropagation(); closeFilters(); } }, t("Done")));
     filtersPanel.replaceChildren(...groups, foot);
   }
@@ -1379,8 +1341,9 @@
   function activeChips() {
     const page = route().name, chips = [];
     if (f.kind && KIND_PAGES.has(page)) chips.push([t((KINDS.find(([k]) => k === f.kind) || [f.kind, f.kind])[1]), "kind"]);
-    if (TRACKS && (page === "series" || page === "collection" || page === "list" || (page === "tracking" && f.status !== "none")) && f.status) chips.push([f.status === "none" ? t("No status") : t(NEUTRAL[f.status]), "status"]);
-    if ((page === "library" || page === "tracking" || page === "list") && f.shelf_genre) chips.push([t(f.shelf_genre), "shelf_genre"]);
+    if ((page === "series" || page === "collection" || page === "list") && f.status) chips.push([f.status === "none" ? t("No status") : t(NEUTRAL[f.status]), "status"]);
+    if (page === "list" && f.shelf_genre) chips.push([t(f.shelf_genre), "shelf_genre"]);
+    if ((page === "list" || page === "collection") && f.server) chips.push([t("On the server"), "server"]);
     const kinds = findKinds(), kind = kinds.length === 1 ? kinds[0] : "";
     if (page === "search" && inView().length > 1 && inView().includes(f.find)) chips.push([kindLabel(f.find), "find"]);
     if (page === "search" && f.genre && ["anime", "manga"].includes(kind)) chips.push([t(f.genre), "genre"]);
@@ -1397,7 +1360,7 @@
     let badge = filtersButton.querySelector("span");
     if (chips.length) { if (!badge) { badge = h("span", { class: "explorer-view-badge" }); filtersButton.append(badge); } badge.textContent = String(chips.length); } else if (badge) badge.remove();
     const page = route().name;
-    field.setAttribute("aria-label", page === "search" ? t("Search your library and the sources") : page === "tracking" ? t("Search what you track") : t("Search your library"));
+    field.setAttribute("aria-label", page === "search" ? t("Search your library and the sources") : t("Search your library"));
   }
   let filtersRelease = null;
   function closeFilters() {
@@ -1483,15 +1446,6 @@
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && loaded && !player) load(); });
 
   window.ccPlack = { h, icon, route, render, openItem, play };
-  // A player's own pages (static/plack/players.js, István 2026-12-26): Home, Browse, Reading and series that open like Sound's albums.
-  // It is handed what it draws with; `lib`, `query` and the filters are read through functions since they change.
-  const playerPages = PART_KEY !== "track" && window.ccPlackPlayer ? window.ccPlackPlayer({
-    h, icon, t, tn, call, cd, route, render, openItem, play, cover, face, hasPage, card, grid, shelf, heading, empty, progress, bar, action, order, ofKind, matches,
-    typeOf, word, statusMenu, moreMenu, collections, collectionWindow, collectionArt, ownEntries, trackRow, table, layoutOf, clockTime, minutes,
-    kindName, heroCard, continueCard, continuing, itemPage, addWindow, failed, PART, PART_KEY, SCREEN,
-    setGroup, setLink,
-    lib: () => lib, byUid: () => byUid, query: () => query, filters: () => f,
-  }) : null;
   view.replaceChildren();  // the kept copy of the library is drawn in a moment, without a "Loading" line
   // An entry asked for by its address (/plack?open=<uid>, where the old Library's links now land) opens on its own page, in its own part.
   asked = new URLSearchParams(location.search).get("open") || "";

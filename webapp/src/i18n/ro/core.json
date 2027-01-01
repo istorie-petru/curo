@@ -1230,5 +1230,7 @@
   "%(num)s lună",
   "%(num)s luni",
   "%(num)s de luni"
- ]
+ ],
+ "Part of Tracker, at %(a)s": "Parte din Tracker, la %(a)s",
+ "Turned on and off with Tracker's parts": "Se pornește și se oprește cu părțile lui Tracker"
 }

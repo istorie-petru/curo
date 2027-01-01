@@ -131,7 +131,7 @@ def test_web_apps_are_only_paths_under_the_main_address(tmp_path):
     assert "sound path https://app.example.org/sound" in out and "pineart path https://app.example.org/pineart" in out
     from src import web_apps
 
-    assert [line.split()[0] for line in out.splitlines()[1:]] == [web_apps.path(k).strip("/") for k, *_ in web_apps.APPS]
+    assert [line.split()[0] for line in out.splitlines()[1:]] == [web_apps.path(k).strip("/") for k, *_ in web_apps.APPS if k not in web_apps.PARTS]
     done = subprocess.run(["bash", str(CTL), "apps", "add", "sound", "sound.example.org"], capture_output=True, text=True, timeout=30)
     assert done.returncode != 0
     assert not (SCRIPTS.parent / "webapp" / "scripts" / "web_app_address.py").exists()

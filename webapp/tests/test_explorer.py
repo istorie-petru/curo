@@ -196,8 +196,8 @@ def test_old_notebook_pages_open_the_notebook_and_the_library_has_its_page(clien
     assert where("/notebook/folder", kind="space", name="Study", tag="Greek") == (307, "/notebook?space=Study&tag=Greek")
     assert where("/notebook/folder", kind="journal", name="2026") == (307, "/notebook?view=journal")
     assert where("/notebook/glossary", kind="Concept") == (307, "/notebook?view=terms")
-    assert where("/library", layout="grid", type="film") == (303, "/plack")  # the Library's page became Plack's (5.9.0)
-    assert where("/library", open="b1") == (303, "/plack?open=b1")
+    assert where("/library", layout="grid", type="film") == (303, "/curotrack")  # the Library's page became Tracker's (5.9.0, MG-9)
+    assert where("/library", open="b1") == (303, "/curotrack?open=b1")
 
 
 def test_folders_come_first_in_the_list(client):

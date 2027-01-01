@@ -6,9 +6,15 @@
 {% set base = '/settings/web-apps/' ~ app.key %}
 {% call section_row('', id='app') %}{{ _("App") }}{% endcall %}
 <div class="card">
+    {% if app.part_of %}
+    {# Library and Movies live in Tracker's page (MG-9): it is their address, and Settings > Plugins turns them on and off. #}
+    {{ link_row(app.url, 'Address', _('Part of Tracker, at %(a)s', a=app.url), icon_name='link') }}
+    {{ link_row('/settings/plugins', 'On', _('Turned on and off with Tracker\'s parts'), icon_name='power') }}
+    {% else %}
     {% if app.on %}{{ link_row(app.url, 'Address', _('Opens at %(a)s', a=app.url), icon_name='link') }}{% else %}{{ item_row('Address', 'Off', 'link') }}{% endif %}
     {{ switch_row(base ~ '/menu', 'web-app-menu-form', 'on', 'In the profile menu', '', app.linked, icon_name='user') }}
     {{ switch_row(base ~ '/active', 'web-app-active-form', 'on', 'On', 'Off: its pages stop answering; the address is kept', app.on, icon_name='power') }}
+    {% endif %}
     {% if phone %}
     {% if phone.connected %}
     {{ link_row('/settings/connections', phone.name, _('Connected') ~ ' · ' ~ ((_('Used %(a)s', a=(phone.last_used_at|short_day))) if phone.last_used_at else _('Not used yet')), icon_name='smartphone') }}

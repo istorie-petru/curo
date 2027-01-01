@@ -23,16 +23,20 @@ SETTINGS = ("plack", "curoread", "curofinn", "sound", "curocast", "pineart")  # 
 # Where each app's page is. The keys stay the ones stored in Curodav's web_apps setting ("plack", "sound"), so an imported
 # database keeps its addresses; only the pages moved.
 PATHS = {"plack": "/curotrack", "sound": "/sound"}
+# Library and Movies are parts of Tracker's page since Curo 7 (MG-9): no page or profile menu link of their own, a settings view
+# kept for their reader, folder, online sources and phone app. Whether they are on is Tracker's option (Settings > Plugins).
+PARTS = {"curoread": "plack", "curofinn": "plack"}
 
 
 def path(key: str) -> str:
+    key = PARTS.get(key, key)
     return PATHS.get(key, f"/{key}")
 
 
 def key_of(first_segment: str) -> str | None:
     """The app whose page starts with /first_segment, or None."""
     for key, *_ in APPS:
-        if path(key) == f"/{first_segment}":
+        if key not in PARTS and path(key) == f"/{first_segment}":
             return key
     return None
 
@@ -74,6 +78,8 @@ def set_on(conn, db_path, key: str, on: bool) -> None:
 
 
 def is_on(db_path, key: str) -> bool:
+    if key in PARTS:  # a part has no switch of its own here; an "off" kept from before Curo 7 is Tracker's option now (MG-9)
+        return True
     return not (config(db_path)["apps"].get(key) or {}).get("off")
 
 
@@ -85,7 +91,7 @@ def shown_keys() -> list[str]:
 def listed(db_path) -> list[dict[str, Any]]:
     """The apps whose module is on, with their page. A deactivated app has no profile menu link."""
     kept = config(db_path)["apps"]
-    return [{"key": key, "title": title, "icon": icon, "description": what, "url": path(key),
-             "menu": bool((kept.get(key) or {}).get("menu", True)) and is_on(db_path, key),
+    return [{"key": key, "title": title, "icon": icon, "description": what, "url": path(key), "part_of": PARTS.get(key, ""),
+             "menu": key not in PARTS and bool((kept.get(key) or {}).get("menu", True)) and is_on(db_path, key),
              "linked": bool((kept.get(key) or {}).get("menu", True)), "on": is_on(db_path, key)}
             for key, title, icon, what, module in APPS if modules.is_enabled(module)]

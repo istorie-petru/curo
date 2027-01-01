@@ -414,16 +414,6 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-entry-text{margin:0; font-size:var(--text-base); line-height:1.6; white-space:pre-line; color:var(--fg-primary);}
 .plk-found-cover{cursor:default;}
 .plk-entry-main .cr-from-book{margin-top:var(--space-4); display:flex; flex-direction:column; gap:var(--space-2);}
-.plk-suggest:empty{display:none;}
-.plk-pager{display:flex; align-items:center; justify-content:center; gap:var(--space-3); margin-top:var(--space-5);}
-.plk-parts{display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:var(--space-3);}
-.plk-part-card{display:flex; align-items:center; gap:var(--space-3); padding:var(--space-3); border:1px solid var(--separator); border-radius:var(--radius-md, 10px); color:inherit; text-decoration:none;}
-.plk-part-card:hover{border-color:var(--fg-tertiary);}
-.plk-part-covers{display:flex; flex:none; width:92px; min-height:60px;}
-.plk-part-covers > *{width:40px; flex:none; border-radius:4px;}
-.plk-part-covers > * + *{margin-left:-14px;}
-.plk-part-covers .plk-cover-title{display:none;}
-.plk-part-text{display:flex; flex-direction:column; gap:2px; min-width:0;}
 .plk-entry-right > .plk-more:empty{display:none;}
 .plk-entry-right p{margin:0;}
 .plk-entry-text.is-clamped{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:5; line-clamp:5; overflow:hidden;}

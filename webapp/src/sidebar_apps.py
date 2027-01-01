@@ -44,10 +44,8 @@ APPS: tuple[App, ...] = (
     App("finance", "Money", "wallet", "/finance/transactions", "finance", ("finance",)),
     App("university", i18n.N_("Academic"), "graduation-cap", "/academic", "academic", ("university",)),
     App("teaching", i18n.N_("Teaching"), "school", "/teaching", "teaching", ("teaching",)),
-    # Curotrack and its players open from the profile menu (web_apps.py); their entries here light their own pages' tabs.
+    # Curotrack (with Library and Movies inside, MG-9) and the players open from the profile menu (web_apps.py); their entries here light their own pages' tabs.
     App("plack", "Tracker", "list-checks", "/curotrack", "curotrack", ("plack", "library")),
-    App("plack_read", "Library", "book-open", "/curoread", "curoread", ("plack_read",)),
-    App("plack_finn", "Movies", "film", "/curofinn", "curofinn", ("plack_finn",)),
     App("music", "Music", "music", "/sound", "curosound", ("music",)),
     App("curocast", "Feeds", "rss", "/curocast", "curocast", ("curocast",)),
     App("pictures", "Art", "image", "/pineart", "pineart", ("pictures",)),
@@ -58,7 +56,7 @@ FIXED = ("dashboard",)  # Home always shows while curodav is on: the way back fr
 ORDER = ("dashboard", "calendar", "tasks", "habits", "notebook", "contacts", "finance", "university", "teaching", "explorer")
 # Curotrack and its players stay out of the sidebar and All apps: they are opened from the profile
 # menu (István 2026-12-24, "they remain in the avatar menu"). Their entries stay in APPS for the pages' own tabs.
-WEB_APPS = ("plack", "plack_read", "plack_finn", "music", "curocast", "pictures")
+WEB_APPS = ("plack", "music", "curocast", "pictures")
 # Headings for a grouped list of the apps (GET /api/v1/apps); an app not named here goes under the last one.
 GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (i18n.N_("Plan"), ("dashboard", "calendar", "tasks", "habits")),

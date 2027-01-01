@@ -810,3 +810,18 @@ goes public when Curo 6 ships, so everything below points at the public address 
   was matched on a name passed by each screen: Settings, About passed the visible name, which no APK carries since the renames
   (Music, Money, Library, Movies and Art got the release page, not their APK), and the avatar card's "Plack" gave Movies
   Library's APK.
+
+## D53. Tracker takes in Library and Movies on the web (MG-9, Curo 7, 2027-01-01)
+
+- István (card, 2026-12-31): "Tracker takes them in." Reverses D20/D21 on the web only: one page (`/curotrack`, plack.html +
+  plack.js), one sidebar and tab bar. `players.js`, `players.css` and the Library/Movies favicons are gone.
+- Library and Movies are Tracker's options now (plugins.py, `extras`): turning one on turns Tracker on, turning one off leaves
+  Tracker on. `plugins.is_on("curoread")` keeps its answer for code and phones. A choice kept before (no `"v"`) is upgraded once:
+  a part that was not on becomes an option that is off, unless the server forced it on through the old Library module.
+- An entry shows Read or Play when its part is on and it has a file; list and collection pages get a Where filter
+  (Any / On the server). `/curoread`, `/curofinn`, `/library`, `/movies` and the other old names lead to `/curotrack`, `?open=`
+  kept. Home's "Pick a book/film" opens the Books or Films list.
+- Settings > Web apps keeps a Library and a Movies view (reader, folder, online sources, phone app), with no address, profile
+  menu link or on switch of their own.
+- Collections keep their `part` column because the phone Library and Movies apps filter by it. The web shows all of them, so no
+  data moves. Phones, desktop and the reader are untouched.

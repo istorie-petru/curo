@@ -5,8 +5,8 @@ A plugin only decides what is VISIBLE: its sidebar links, its pages, its setting
 there again when it comes back on ("plugins are all about what is visible, not what exists"). The phone and desktop API keeps answering
 for data whose plugin is off, so a phone never loses what it holds because a page was hidden in the browser.
 
-A plugin can need another (`needs`): the players of Curotrack's family (Curoread, Curofinn, Curosound, Curocast) need
-Curotrack, which keeps the lists they report to, and Curodemic and Documents need Curonotes, which holds every note. A plugin cannot be turned on while what it needs is off, and a plugin that others need
+A plugin can need another (`needs`): Curosound and Curocast need Curotrack, which keeps the lists they report to (Library and
+Movies, once players of their own, are Curotrack's options since Curo 7, MG-9), and Curodemic and Documents need Curonotes, which holds every note. A plugin cannot be turned on while what it needs is off, and a plugin that others need
 cannot be turned off while they are on; the refusal names them (`Refused`).
 
 Underneath, the app still has its older modules (notebook, library, finance, academic, teaching, texign) and the code asks
@@ -48,6 +48,9 @@ class Plugin:
     modules: tuple[str, ...] = ()  # the older modules it switches on
     options: tuple[Option, ...] = ()
     default_on: bool = False  # on in a brand new Curo
+    # The options are extras (Curotrack's Library and Movies): the plugin shows without any of them, and switching the last one off
+    # leaves it on. Otherwise they are its parts (curodav, Curodemic), and the plugin is on while one of them is.
+    extras: bool = False
 
 
 PLUGINS: tuple[Plugin, ...] = (
@@ -65,9 +68,13 @@ PLUGINS: tuple[Plugin, ...] = (
                     Option("citations", "Citation system", "Sources, entries, citations and highlights", "quote"))),
     Plugin("documents", "Documents", "Documents, worksheets and their PDFs", "file-text", needs=("curonotes",), modules=("notebook", "texign")),
     Plugin("purse", "Money", "Accounts, transactions and spending limits", "wallet", modules=("finance",)),
-    Plugin("curotrack", "Tracker", "The lists of what you read, watch, listen to and play", "list-checks", modules=("library",)),
-    Plugin("curoread", "Library", "Books, comics and manga, with the reader", "book-open", needs=("curotrack",)),
-    Plugin("curofinn", "Movies", "Anime, films and series, with the player", "film", needs=("curotrack",)),
+    # Library and Movies were web apps of their own until Curo 7 (MG-9, István 2026-12-31 "Tracker takes them in"): now they are
+    # Tracker's options, whose entries read in the reader or play from Tracker's page while they are on. Their keys stay, so the
+    # code and the phones that ask plugins.is_on("curoread") keep their answer.
+    Plugin("curotrack", "Tracker", "The lists of what you read, watch, listen to and play", "list-checks", modules=("library",),
+           options=(Option("curoread", "Library", "Books, comics and manga read in the reader", "book-open"),
+                    Option("curofinn", "Movies", "Anime, films and series played on the web", "film")),
+           extras=True),
     Plugin("curosound", "Music", "Your music, with the player", "music", needs=("curotrack",)),
     # Curogame is gone (István 2026-12-27, D35): games are not played in Curo, only tracked, so they live in Curotrack alone.
     Plugin("curocast", "Feeds", "Feeds, articles and podcasts", "rss", needs=("curotrack",), modules=("feeds",)),
@@ -85,7 +92,7 @@ PAGES: tuple[tuple[str, str], ...] = (
     ("/notebook", "notebook"), ("/documents", "texign"), ("/university", "academic"), ("/academic", "academic"), ("/teaching", "teaching"),
     ("/finance", "finance"),
     ("/curotrack", "curotrack"), ("/library", "library"), ("/plack", "library"), ("/opds", "library"),
-    ("/curoread", "curoread"), ("/curofinn", "curofinn"), ("/curogame", "curotrack"), ("/sound", "curosound"), ("/music", "curosound"),
+    ("/curoread", "curotrack"), ("/curofinn", "curotrack"), ("/curogame", "curotrack"), ("/sound", "curosound"), ("/music", "curosound"),
     ("/curocast", "curocast"), ("/feeds", "curocast"), ("/pineart", "pineart"),
 )
 OPTIONS = {o.key: p.key for p in PLUGINS for o in p.options}  # option key -> its plugin
@@ -110,9 +117,8 @@ ADDRESSES: tuple[Address, ...] = (
     Address("/notebook", ("/notes", "/curonotes"), hashed=False),
     Address("/academic", ("/scholar", "/curodemic"), hashed=False),
     Address("/finance/transactions", ("/money", "/purse"), hashed=False, base="/finance"),
-    Address("/curotrack", ("/tracker", "/plack")),
-    Address("/curoread", ("/library", "/read", "/books")),
-    Address("/curofinn", ("/movies", "/films", "/curonime")),
+    # Library's and Movies' addresses lead to Tracker, which holds them since Curo 7 (MG-9).
+    Address("/curotrack", ("/tracker", "/plack", "/curoread", "/library", "/read", "/books", "/curofinn", "/movies", "/films", "/curonime")),
     Address("/sound", ("/music", "/curosound")),
     Address("/curocast", ("/feeds", "/podcasts#/podcasts")),
     Address("/pineart", ("/art", "/pictures")),
@@ -150,8 +156,8 @@ def plugins_for(old: set[str]) -> set[str]:
         on.add("documents")
     if "finance" in old:
         on.add("purse")
-    if "library" in old:  # the old Library was Curotrack and Sound together: every part of it comes over
-        on |= {"curotrack", "curoread", "curofinn", "curosound"}
+    if "library" in old:  # the old Library was Curotrack and Sound together: every part of it comes over (Library and Movies are
+        on |= {"curotrack", "curosound"}  # Curotrack's options, on with it)
     if "pineart" in old or "feeds" in old:  # Feeds lived in Pineart at the end; its articles are Curocast's now
         on |= {"curotrack", "curocast"}
     if "pineart" in old:  # and Pineart itself is a plugin again (D25)
@@ -166,6 +172,24 @@ def _from_modules(conn: sqlite3.Connection) -> dict[str, set[str]]:
     return {"on": {p.key for p in PLUGINS if p.default_on} | plugins_for(old), "off": set()}
 
 
+# The choice's version: 2 since Curo 7, when Library and Movies (curoread, curofinn) became Curotrack's options (MG-9).
+VERSION = 2
+_BECAME_OPTIONS = ("curoread", "curofinn")
+
+
+def _upgraded(raw: dict) -> dict[str, set[str]]:
+    """A choice kept before version 2 named Library and Movies among the plugins that were on: each that was not on is an option
+    that is off now, so nothing hidden before shows by itself."""
+    on = set(raw.get("on", []))
+    off = {k for k in raw.get("off", []) if k in OPTIONS}
+    if raw.get("v", 1) < 2:
+        shown = set(on)
+        if "library" in {k.strip() for k in os.environ.get("CC_MODULES", "").split(",")}:  # the server forced them on then
+            shown |= set(_BECAME_OPTIONS)
+        off |= {k for k in _BECAME_OPTIONS if k not in shown}
+    return {"on": {k for k in on if k in BY_KEY}, "off": off}
+
+
 def load(conn: sqlite3.Connection) -> None:
     """Reads the choice at start (or works it out once from the old module switches and keeps it)."""
     global _loaded
@@ -174,7 +198,9 @@ def load(conn: sqlite3.Connection) -> None:
     if row and row[0]:
         try:
             raw = json.loads(row[0])
-            state = {"on": {k for k in raw.get("on", []) if k in BY_KEY}, "off": {k for k in raw.get("off", []) if k in OPTIONS}}
+            state = _upgraded(raw)
+            if raw.get("v", 1) < VERSION:
+                _save(conn, state)
         except (ValueError, AttributeError):
             state = None
     if state is None:
@@ -185,7 +211,7 @@ def load(conn: sqlite3.Connection) -> None:
 
 
 def _save(conn: sqlite3.Connection, state: dict[str, set[str]]) -> None:
-    value = json.dumps({"on": sorted(state["on"]), "off": sorted(state["off"])})
+    value = json.dumps({"v": VERSION, "on": sorted(state["on"]), "off": sorted(state["off"])})
     conn.execute("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (KEY, value))
     conn.commit()
 
@@ -258,19 +284,23 @@ def switch(conn: sqlite3.Connection, key: str, on: bool) -> str:
     if key in OPTIONS:
         owner = BY_KEY[OPTIONS[key]]
         parts = {o.key for o in owner.options}
+        note = ""
         if on:
-            if owner.key not in on_keys():  # the plugin comes on showing only this part
-                _state["on"].add(owner.key)
-                _state["off"].update(parts - {key})
+            if owner.key not in on_keys():
+                if owner.extras:  # an extra comes on with its plugin, which shows the rest of itself as before
+                    note = f"{owner.name} is on too: {OPTION[key].name} is part of it."
+                else:  # the plugin comes on showing only this part
+                    _state["off"].update(parts - {key})
+                _state["on"].update([owner.key, *missing(owner.key)])
             _state["off"].discard(key)
         else:
             if option_forced(key):
                 raise Refused(f"{OPTION[key].name} is kept on by this server's settings (CC_MODULES).")
             _state["off"].add(key)
-            if parts <= _state["off"] and owner.key not in forced():  # its last part went: the plugin is off
+            if not owner.extras and parts <= _state["off"] and owner.key not in forced():  # its last part went: the plugin is off
                 _state["on"].discard(owner.key)
         _save(conn, _state)
-        return ""
+        return note
     if key not in BY_KEY:
         raise KeyError(key)
     note = ""
@@ -306,7 +336,7 @@ def page_owner(path: str) -> str | None:
 
 # The page a plugin opens on, for Home while the secretary is off.
 FRONT = {"curonotes": "/notebook", "curodemic": "/academic", "documents": "/documents", "purse": "/finance/transactions",
-         "curotrack": "/curotrack", "curoread": "/curoread", "curofinn": "/curofinn", "curosound": "/sound",
+         "curotrack": "/curotrack", "curosound": "/sound",
          "curocast": "/curocast"}
 
 
