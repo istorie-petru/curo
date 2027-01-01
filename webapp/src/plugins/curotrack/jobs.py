@@ -5,7 +5,7 @@ row and in the bell (notifications), and ends it as done, stopped or failed. Sto
 (`stop` = 1): the worker sees it between two steps, as an in-process run sees its stop event.
 
 Kinds and what runs them (curotrack_worker.HANDLERS):
-- library   {"job": name}       a Library job of Settings (Calibre checks and imports, Find details, a music scan): media_calibre_audit
+- library   {"job": name}       a Library job of Settings (Calibre checks and imports, Find details): media_calibre_audit
 - care      {"uids": [...]|null} Library care, the whole library or the picked entries: plack_care
 - pull      {"force": bool}      reading a changed Calibre library: media_books
 - links     {}                   AniList's links between held anime, for Seasons to join: seasons_links

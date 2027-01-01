@@ -73,7 +73,7 @@
   function authors() {
     const every = counted("authors"), all = every.filter(([n]) => hasPage(n));
     if (!all.length) return [empty(query ? t("Nothing matches.") : every.length ? t("Only people with more than one entry get a page. Tracker's Settings can give everyone one.") : t("No authors yet. They come with the entries you add."))];
-    return [h("div", { class: "plk-people" }, all.map(([n, c]) => h("a", { class: "plk-person", href: "#/author/" + encodeURIComponent(n) },
+    return [heading(t("Authors")), h("div", { class: "plk-people" }, all.map(([n, c]) => h("a", { class: "plk-person", href: "#/author/" + encodeURIComponent(n) },
       face(n), h("span", { class: "plk-person-name" }, n), h("small", {}, tn("%(num)s entry", "%(num)s entries", c)))))];
   }
   function author(r) {
@@ -505,7 +505,7 @@
         return setRow("search", x.name, t(x.used_for) + (x.needs_key ? " · " + t("Needs a key, set in Curodesk") : ""), input);
       };
       body.replaceChildren(
-        ...setGroup(t("Library"),
+        ...setGroup(t("Lists"),  // "Library" names the reading part since Curo 7 (MG-9)
           setLink("tags", t("Genres"), tn("%(num)s genre in the list entries pick from", "%(num)s genres in the list entries pick from", kept.genres.length), null, () => genreWindow(kept)),
           setRow("star", t("Rating scale"), t("How ratings are shown and picked; any rating can still be typed as 8/10 or 85%"), scaleBtn),
           setLink("sliders-horizontal", t("Rating criteria"), t("Story, Art and the rest, for each kind, with how heavy each is"), null, () => criteriaWindow()),
@@ -646,6 +646,18 @@
     if (empty) empty.replaceWith(go); else way.prepend(go);
     if (note) go.after(note);
   }
+  // The two halves of one book point at each other (TR-4): an entry cited in Scholar links to its source, whose window opens the
+  // entry. Nothing is made here; an entry nobody cited shows nothing.
+  async function sourceLink(item, facts, group) {
+    if (document.body.dataset.sources !== "on") return;
+    let ref = "";
+    try {
+      const r = await fetch("/notebook/sources/entry/" + encodeURIComponent(item.uid), { credentials: "same-origin" });
+      if (r.ok) ref = (await r.json()).ref || "";
+    } catch (e) { return; }
+    if (!ref || !facts.isConnected) return;
+    facts.append(group(t("Scholar"), [[t("Source"), h("a", { href: "/notebook/sources?open=" + encodeURIComponent(ref) }, t("Open in Sources"))]]));
+  }
   // An entry's page, Pineart's logic (István 2026-12-23): the cover large on the left with the way to read or watch under
   // it; on the right the title, one line of tracking (status and the stars, a click changes them), the description, calm
   // details as text, then More like this. The data changes only in Edit details; collections and the rest are in ⋯.
@@ -656,14 +668,14 @@
     if (!item) return;
     const p = progress(item);
     const a = playerLink(item);
-    const byline = [item.type ? kindName(item.type) : "", item.authors.slice(0, 3).join(", ")].filter(Boolean).join(" · ");
+    const byline = [item.type ? kindName(item.type) : "", ...item.authors.slice(0, 3).flatMap((n, i) => [i ? ", " : (item.type ? " · " : ""), personLink(n)])];
     const coverBtn = h("button", { type: "button", class: "plk-cover-btn", title: t("Change the cover"), "aria-label": t("Change the cover"), onclick: (e) => coverMenu(e.currentTarget, item) }, cover(item, 0));
     const menuBtn = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), "aria-haspopup": "menu", onclick: (e) => moreMenu(e.currentTarget, item) }, icon("more"));
     const editBtn = h("button", { type: "button", class: "icon-btn", title: t("Edit details"), "aria-label": t("Edit details"), onclick: () => detailsWindow(uid) }, icon("pencil"));
     // The way in: Read or Play under the cover, with how far it got; a book without a file says so.
     const way = h("div", { class: "plk-entry-way" },
       a ? h("button", { type: "button", class: "btn primary plk-entry-go", onclick: a.run }, icon(a.icon), a.label) : null,
-      p ? h("div", { class: "plk-entry-progress" }, h("span", { class: "plk-card-sub" }, p.text), bar(p.value)) : null);
+      p ? h("div", { class: "plk-entry-progress" }, (item.unit && item.unit !== "none" && !SHOWS.has(item.type)) ? null : h("span", { class: "plk-card-sub" }, p.text), bar(p.value)) : null);  // the count pill says it once
     if (["manga", "comic"].includes(item.type)) feedWay(item, way, !a);
     panelHeading = h("h1", {}, item.title);
     const statusBtn = h("button", { type: "button", class: "plk-status-pill" + (item.status ? "" : " is-empty"), "aria-haspopup": "menu", onclick: (e) => statusMenu(e.currentTarget, item) },
@@ -756,7 +768,7 @@
     const isbn = filled(detail.isbn) ? String(detail.isbn) : "";
     facts.replaceChildren(...[
       group(t("Details"), [
-        [t("Authors"), filled(detail.authors) && h("span", { class: "plk-row-links" }, detail.authors.map((n) => personLink(n)))],
+        [t("Authors"), filled(detail.authors) && detail.authors.length > 3 && h("span", { class: "plk-row-links" }, detail.authors.map((n) => personLink(n)))],  // up to three stand under the title
         [t("Editors"), filled(detail.editors) && detail.editors],
         [t("Series"), filled(detail.series) && link("#/series/" + encodeURIComponent(detail.series), detail.series + (filled(detail.volume) ? " · " + t("volume %(n)s", { n: detail.volume }) : ""))],
         [t("Published"), filled(detail.publisher) && [detail.publisher, detail.place, detail.year].filter(filled).join(", ")],
@@ -770,6 +782,7 @@
         [t("Link"), filled(detail.url) && h("a", { href: detail.url, target: "_blank", rel: "noopener noreferrer" }, detail.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])],
       ]),
     ].filter(Boolean));
+    sourceLink(item, facts, group);
     item.reference = detail.reference;
     item.own_cover = detail.own_cover;
     item.own_details = detail.own_details;

@@ -1,7 +1,7 @@
 """MusicBrainz album lookup for the Music module (taken from Forgesmith's providers/musicbrainz.py and artwork.py).
 
 A search lists candidate releases for an album folder; applying one writes its titles, numbers, date and ids into the album's
-files by position, and its front cover from the Cover Art Archive when there is one. Requests go through media_metadata's
+files by position, and its front cover from the Cover Art Archive when there is one. Requests go through web_lookup's
 fetch, one per second, with an application name, since MusicBrainz refuses anonymous clients.
 """
 
@@ -13,7 +13,7 @@ import unicodedata
 from typing import Any, Callable
 from urllib.parse import quote, urlencode
 
-from ..curotrack import media_metadata
+from ... import web_lookup
 from ... import release as app_release
 from . import music
 
@@ -38,9 +38,9 @@ def _get(path: str, params: dict[str, str]) -> dict:
         with _lock:
             time.sleep(max(0.0, 1.1 - (time.monotonic() - _last[0])))
             _last[0] = time.monotonic()
-        return media_metadata._json(url, headers=AGENT, timeout=TIMEOUT) or {}
+        return web_lookup.get_json(url, headers=AGENT, timeout=TIMEOUT) or {}
 
-    data = media_metadata.patiently(ask, PATIENCE)
+    data = web_lookup.patiently(ask, PATIENCE)
     if len(_kept) >= KEPT:
         _kept.pop(next(iter(_kept)), None)
     _kept[url] = (time.monotonic(), data)
@@ -218,8 +218,8 @@ def artist_origin(name: str, release_id: str = "") -> dict[str, str] | None:
 
 def cover(release_id: str) -> bytes | None:
     try:
-        data = media_metadata._fetch(f"{COVERS}/{quote(release_id)}/front-500", headers=AGENT, timeout=30)
-    except media_metadata.LookupError_:
+        data = web_lookup.fetch(f"{COVERS}/{quote(release_id)}/front-500", headers=AGENT, timeout=30)
+    except web_lookup.LookupError_:
         return None
     return data if data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" else None
 

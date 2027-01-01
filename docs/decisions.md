@@ -825,3 +825,19 @@ goes public when Curo 6 ships, so everything below points at the public address 
   menu link or on switch of their own.
 - Collections keep their `part` column because the phone Library and Movies apps filter by it. The web shows all of them, so no
   data moves. Phones, desktop and the reader are untouched.
+
+## D54. The overlap tidy-ups: Articles leave Tracker, a source and its entry link, Music and Art stand alone (Curo 7, 2027-01-01)
+
+From the overlap audit of 2026-12-31 (recommendations 2 to 5, done with MG-9 under the consolidation direction):
+- TR-3: Articles leave Tracker. A web article lives in Feeds (Saved or Links), a cited one in Scholar's Sources. Tracker's page no
+  longer lists, counts or offers the Articles kind; rows kept before stay in the database and MCP still reads them. István's server
+  held none (checked through MCP before hiding).
+- TR-4: a source and its Tracker entry point at each other. The source window's "Open in Tracker" opens `/curotrack?open=`, and an
+  entry cited in Scholar shows "Scholar · Source · Open in Sources" in its details, asked from `/notebook/sources/entry/<uid>`, which
+  makes nothing. It shows only while Sources is on.
+- MG-10: Music stands alone. It no longer needs Tracker: its pages, API, Explorer folder, search and MCP follow Music's own switch
+  (`curosound`, not Tracker's `library`); lookups go through the shell's `web_lookup.py`, the period helper is `clock.period`, and
+  the music scan is Music's own background job (`curosound/scan_job.py`, its state in `music_scan_job`). MusicBrainz is listed under
+  Settings > Web apps > Music. A music scan queued in Tracker's worker before Curo 7 is skipped.
+- MG-11: Art drops its dead Links part (the Links view, its window and cards, their calls and styles): links are Feeds' alone (D8,
+  D30). The `links` key of Art's answer stays empty for the phone app.

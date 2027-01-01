@@ -7,7 +7,7 @@ move over as the feature areas are reworked (see the testing and backend
 conventions); new code uses this module from the start.
 """
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 _override: datetime | None = None
 
@@ -36,3 +36,17 @@ def local_hour() -> int:
     if _override is not None:
         return _override.hour
     return now().astimezone().hour
+
+
+def period(name: str, today: date) -> tuple[date, date]:
+    """The first and last day of "week" (Monday to Sunday), "month", "year" or "all" around `today`."""
+    if name == "week":
+        start = today - timedelta(days=today.weekday())
+        return start, start + timedelta(days=6)
+    if name == "month":
+        start = today.replace(day=1)
+        nxt = (start + timedelta(days=32)).replace(day=1)
+        return start, nxt - timedelta(days=1)
+    if name == "year":
+        return today.replace(month=1, day=1), today.replace(month=12, day=31)
+    return date(1970, 1, 1), today

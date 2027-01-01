@@ -721,3 +721,27 @@ def test_the_web_apps_stay_out_of_the_sidebar(client):  # István 2026-12-24: th
         assert not set(sidebar_apps.WEB_APPS) & set(rows)
         assert not set(sidebar_apps.WEB_APPS) & {r["key"] for g in sidebar_apps.grouped(list(rows.values())) for r in g["apps"]}
     assert 'href="/plack/books"' not in client.get("/").text.split('id="mobile-nav-drawer"')[1].split("</nav>")[0]
+
+
+def test_an_entry_and_its_source_point_at_each_other(client, monkeypatch):
+    """TR-4: the source window opens the Tracker entry, and the entry's page finds its source; an entry nobody cited has none, and
+    asking makes nothing."""
+    from src.plugins.curodemic import sources
+
+    monkeypatch.setenv("CC_MODULES", "library,notebook")  # Scholar's Sources shown too
+
+    with db.connect(client.app.state.settings.db_path) as conn:
+        ref = sources.create(conn, {"title": "Cited book", "plack_uid": "entry-1"}, write=False)
+        count = conn.execute("SELECT count(*) FROM sources").fetchone()[0]
+    assert client.get("/notebook/sources/entry/entry-1").json() == {"ref": ref}
+    assert client.get("/notebook/sources/entry/nobody").json() == {"ref": ""}
+    with db.connect(client.app.state.settings.db_path) as conn:
+        assert conn.execute("SELECT count(*) FROM sources").fetchone()[0] == count
+    assert 'data-sources="on"' in client.get("/curotrack").text
+
+
+def test_articles_left_tracker(client):
+    """TR-3: a web article lives in Feeds, a cited one in Sources; Tracker's page neither lists nor offers the kind."""
+    script = client.get("/static/plack/plack.js").text
+    assert '["article", "Articles"]' not in script and '"article", "anime"' not in script
+    assert 'typeOf(i.type) !== "article"' in script

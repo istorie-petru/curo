@@ -18,7 +18,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from ... import db
-from ..curotrack import media_metadata
+from ... import web_lookup
 from . import music, brainz as music_brainz
 from ...log import get_logger
 
@@ -80,11 +80,11 @@ def _call(path: str, query: dict[str, Any]) -> Any:
         with _lock:
             time.sleep(max(0.0, GAP - (time.monotonic() - _last[0])))
             _last[0] = time.monotonic()
-        return media_metadata._json(f"{SERVICE}/{path}?{urlencode(query)}", headers=AGENT, timeout=TIMEOUT)
+        return web_lookup.get_json(f"{SERVICE}/{path}?{urlencode(query)}", headers=AGENT, timeout=TIMEOUT)
 
     try:
-        return media_metadata.patiently(ask, PATIENCE, pause=2)
-    except media_metadata.LookupError_ as exc:
+        return web_lookup.patiently(ask, PATIENCE, pause=2)
+    except web_lookup.LookupError_ as exc:
         if exc.status in (400, 404):
             return []
         log.warning("LRCLIB did not answer: %s", exc)

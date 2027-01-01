@@ -16,7 +16,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from ... import db
-from ..curotrack import media_metadata
+from ... import web_lookup
 from . import music, brainz as music_brainz
 
 LOOKUP = "https://api.acoustid.org/v2/lookup"
@@ -47,8 +47,8 @@ def lookup(key: str, duration: float, print_: str) -> list[tuple[float, str]]:
     """AcoustID's recordings for a fingerprint, as (score, MusicBrainz recording id), the surest first."""
     body = urlencode({"client": key, "duration": str(int(round(duration))), "fingerprint": print_, "meta": "recordingids"}).encode()
     try:
-        data = media_metadata._json(LOOKUP, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
-    except media_metadata.LookupError_ as exc:
+        data = web_lookup.get_json(LOOKUP, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
+    except web_lookup.LookupError_ as exc:
         if exc.status == 400:  # AcoustID answers a wrong key with 400
             raise ValueError("AcoustID refused the key. Check it in Settings, Music.") from None
         raise ValueError("AcoustID could not be reached. Try again later.") from None
@@ -68,7 +68,7 @@ def identify(conn, track_id: int) -> dict[str, Any]:
     if "acoustid" in off:
         raise ValueError("AcoustID is off. Turn it on in Curodesk: Settings, Music.")
     if "musicbrainz" in off:
-        raise ValueError("MusicBrainz is off. Turn it on in Curodesk: Settings, Tracker, Online sources.")
+        raise ValueError("MusicBrainz is off. Turn it on in Curodesk: Settings, Web apps, Music.")
     key = db.acoustid_key(conn)
     if not key:
         raise ValueError("Recognising songs needs a free AcoustID key: Settings, Music.")

@@ -251,7 +251,7 @@ JOBS = {
     "write_metadata": ("Write metadata to Calibre", "Writes every book entry's details into Calibre; Curodesk's values replace Calibre's", "Write the details of every book entry into Calibre? Where they differ, Curodesk's values replace Calibre's."),
     "find_missing": ("Find details", "Looks up online the books and manga with something missing, and keeps what it finds for review", ""),
 }
-BACKGROUND = {"sync_books": "Importing books", "music_scan": "Scanning music"}  # started by Curo itself, after a sync or a scan request
+BACKGROUND = {"sync_books": "Importing books"}  # started by Curo itself, after a sync (music scans are Music's own, MG-10)
 JOB_KEY = "media_calibre_job"
 # What a background job returns when it found nothing to do: it ends without a word, so no toast and no row in the bell
 # (István 2026-12-13: "Scanning music · 0 added, 0 changed, 0 removed" came far too often, after every sync).
@@ -316,17 +316,6 @@ def _run(conn: sqlite3.Connection, job: str) -> str:
         if not any(got[k] for k in ("added", "updated", "unlinked")):
             return QUIET
         return f"{got['added']} added, {got['updated']} updated, {got['unlinked']} removed"
-    if job == "music_scan":
-        from ..curosound import music
-
-        root, read = music.folder(), music.reader()
-        if root is None or read is None:
-            raise ValueError("The music folder is not ready")
-        r = music.scan(conn, root, read, report)
-        music.warm_covers(conn)  # in the background, after every scan: new albums' covers are ready before anyone looks
-        if not any(r[k] for k in ("added", "changed", "moved", "removed", "unreadable")):
-            return QUIET
-        return f"{r['added']} added, {r['changed']} changed, {r['removed']} removed" + (f", {r['unreadable']} unreadable" if r["unreadable"] else "")
     if job == "find_missing":
         return book_details.find_missing(conn, report)
     if job == "check":
@@ -361,7 +350,7 @@ def run_job(conn: sqlite3.Connection, job: str) -> None:
     try:
         with notifications.stoppable("library:" + job):
             _set_job(conn, job, "running")
-            if job in ("music_scan", "find_missing"):  # these do not read the Calibre library throughout, so page loads still may
+            if job == "find_missing":  # it does not read the Calibre library throughout, so page loads still may
                 message = _run(conn, job)
             else:
                 with mb._lock:

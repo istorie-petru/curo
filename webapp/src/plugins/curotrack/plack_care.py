@@ -580,7 +580,7 @@ def tidy_folders(conn: sqlite3.Connection, uuids: list[str]) -> dict[str, Any]:
 
     lib = _store(conn)
     if lib is None:
-        raise ValueError("Books are not kept in Collections/Books on this server")
+        raise ValueError("Books are not kept on this server")
     wanted = {}
     for uuid in dict.fromkeys(uuids):
         b = lib.book(uuid)

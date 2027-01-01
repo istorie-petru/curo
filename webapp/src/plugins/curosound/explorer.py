@@ -21,7 +21,7 @@ _ALBUM = "COALESCE(NULLIF(album, ''), 'Unknown album')"
 
 
 def enabled() -> bool:
-    return modules.is_enabled("library")  # music is part of the Library
+    return modules.is_enabled(music.MODULE_KEY)
 
 
 def tree(conn: sqlite3.Connection) -> dict[str, Any] | None:

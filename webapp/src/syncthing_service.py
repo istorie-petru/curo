@@ -629,8 +629,12 @@ def after_sync(conn, db_path: str | Path) -> list[str]:
             from .plugins.curonotes import files as notes_files
 
             notes_files.sync(conn)
-        elif f["kind"] and f["kind"] != "videos":  # Sound reads the videos folder when it is opened
-            media_calibre_audit.start_job(conn, "music_scan" if f["kind"] == "music" else "sync_books", queue=True)
+        elif f["kind"] == "music":
+            from .plugins.curosound import scan_job
+
+            scan_job.start(conn)
+        elif f["kind"] and f["kind"] != "videos":  # the videos folder is read when Tracker opens
+            media_calibre_audit.start_job(conn, "sync_books", queue=True)
         seen[f["id"]] = sequence
         done.append(f["id"])
     db.set_app_meta(conn, "syncthing_sequences", json.dumps(seen))

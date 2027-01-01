@@ -27,20 +27,6 @@ def add_time(conn: sqlite3.Connection, citation_uid: str, day: str, seconds: int
     return conn.execute("SELECT seconds FROM book_reading_time WHERE citation_uid = ? AND day = ?", (citation_uid, day)).fetchone()[0]
 
 
-def period(name: str, today: date) -> tuple[date, date]:
-    """The first and last day of "week" (Monday to Sunday), "month", "year" or "all" around `today`."""
-    if name == "week":
-        start = today - timedelta(days=today.weekday())
-        return start, start + timedelta(days=6)
-    if name == "month":
-        start = today.replace(day=1)
-        nxt = (start + timedelta(days=32)).replace(day=1)
-        return start, nxt - timedelta(days=1)
-    if name == "year":
-        return today.replace(month=1, day=1), today.replace(month=12, day=31)
-    return date(1970, 1, 1), today
-
-
 def _streaks(days: set[str], today: date) -> dict[str, int]:
     """The run of days ending today (or yesterday, when today has nothing yet) and the longest run in `days`."""
     longest = run = 0

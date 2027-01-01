@@ -156,7 +156,7 @@ class TestSmarterHome:
         _task(conn, "a", ["Gym"])
         body = self._home(conn)
         assert "Free time until 14:00." in body
-        assert 'href="/curoread"' in body and 'href="/curofinn"' in body and 'name="open_in" value="quick"' in body
+        assert 'href="/curotrack#/list/book"' in body and 'href="/curotrack#/list/film"' in body and 'name="open_in" value="quick"' in body  # Tracker's (MG-9)
 
     def test_a_space_view_shows_its_people_and_no_buttons(self, conn, monkeypatch):
         monkeypatch.setattr("src.plugins.is_on", lambda key: True)
