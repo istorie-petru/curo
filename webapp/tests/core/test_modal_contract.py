@@ -156,3 +156,14 @@ def test_the_web_apps_edit_windows_are_rows_like_the_hubs():
     plack = (static / "plack/plack.js").read_text()
     assert 'cd.rows(t("Collection")' in plack
     assert 'S.win({ title: p ? "Edit playlist" : "New playlist", kind: p ? "view" : "new"' in (static / "sound/extras.js").read_text()
+
+
+def test_a_window_opened_by_its_own_address_leaves_on_escape():
+    """SM-4 (bug sweep): /habits/archived, /settings/backups/snapshots, /notebook/find... are drawn as the page and had no window
+    to close, so Escape did nothing. Escape, and a Done or Cancel that names no place, go back, or up one level of the address."""
+    from pathlib import Path
+
+    window = (Path(__file__).resolve().parents[2] / "src/static/ui/kit/window.js").read_text()
+    assert "const pageWindow = () =>" in window and "function leavePage()" in window
+    assert 'if (e.key !== "Escape" || e.defaultPrevented || top() || popupTakes(e) || cd.floating.isOpen()) return;' in window
+    assert 'location.pathname.replace(/\\/+$/, "").replace(/\\/[^/]*$/, "")' in window

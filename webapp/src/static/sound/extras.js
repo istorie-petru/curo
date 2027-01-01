@@ -341,7 +341,7 @@
         S.lyricsLatinReset();
         S.render();
       }, "The setting could not be saved"), "Japanese, Korean, Chinese and Cyrillic titles, names and lyrics in Latin letters, here and on the phone", "languages"));
-    return [h("h1", {}, "Settings"), h("div", { class: "snd-settings settings-stack" }, ...appearance,
+    return [h("h1", {}, window.t("Settings")), h("div", { class: "snd-settings settings-stack" }, ...appearance,
       ...group("Playing", toggleSwitch("Even loudness", sound.loudness, (on) => { sound.loudness = on; store(); loudnessOf(S.current()); }, "Plays every song at one level: loud ones down, quiet ones up", "volume-2")),
       ...equaliser(),
       ...group("Library",

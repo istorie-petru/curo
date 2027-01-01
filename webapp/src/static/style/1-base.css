@@ -1372,7 +1372,7 @@ tr:hover .task-row-delete, tr:focus-within .task-row-delete{opacity:1;}
 }
 .avatar-large{width:52px; height:52px; font-size:20px;}
 img.avatar-circle{object-fit:cover;}
-.avatar-circle.avatar-colored{background:var(--tile-swatch, var(--accent-neutral-subtle)); color:#fff;}
+.avatar-circle.avatar-colored{background:var(--tile-swatch, var(--accent-neutral-subtle)); color:color-mix(in oklab, var(--tile-swatch, var(--accent-neutral-subtle)) 28%, #000);} /* a dark ink of its own colour: white on a pastel was 1.9:1 (SM-6) */
 .contact-quick-actions{display:flex; gap:8px; margin-bottom:14px;}
 
 /* Photo upload field (contact_form.html) -- avatar (real photo or initials

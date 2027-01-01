@@ -13,7 +13,8 @@
 {%- endmacro %}
 
 {% macro task_row(request, t, pill_text, pill_color='gray', timed=true, day='') %}
-<div class="sec-row{% if t.status == 'done' %} is-done{% endif %}"{% if timed and t.due_at %} data-start="{{ t.due_at }}"{% if t.due_at|length <= 10 %} data-all-day="1"{% endif %}{% endif %}>
+{# An open task whose time has passed is late, not over: it stays in ink (SM-6); only events and done tasks turn gray. #}
+<div class="sec-row{% if t.status == 'done' %} is-done{% endif %}"{% if timed and t.due_at and t.status == 'done' %} data-start="{{ t.due_at }}"{% if t.due_at|length <= 10 %} data-all-day="1"{% endif %}{% endif %}>
     <span class="sec-lead">{{ task_pill(request, t.tag_items, t) }}</span>
     <a class="sec-title" href="/tasks/{{ t.uid }}" data-modal>{{ t.title }}</a>
     <span class="sec-pills">{% if day %}<span class="sec-day">{{ day | relative_date }}</span>{% endif %}{{ widget_pill(pill_text, pill_color) }}</span>

@@ -45,7 +45,7 @@
             {% elif h.is_quantity %}<span class="habit-card-progress">{{ h.today_value|int }}/{{ h.target|int }}{% if h.unit %} {{ h.unit }}{% endif %} {{ _("today") }}</span>
             {% elif h.is_period and h.period_target > 1 %}<span>{{ _("%(a)s/%(b)s this %(c)s", a=(h.period_done), b=(h.period_target), c=(h.streak_unit|tr)) }}</span>
             {% else %}<span>{{ h.recurrence_label }}</span>{% endif %}
-            <span class="habit-card-streak">{% if h.is_avoid %}{% if h.relapsed_today %}{{ _("Relapsed today") }}{% else %}{{ h.current_streak }} {{ _("day") }}{{ 's' if h.current_streak != 1 }} {{ _("clean") }}{% endif %}{% else %}{{ habit_streak_text(request, h.current_streak, h.streak_unit) }}{% endif %}</span>
+            <span class="habit-card-streak">{% if h.is_avoid %}{% if h.relapsed_today %}{{ _("Relapsed today") }}{% else %}{{ ngettext("%(num)s day clean", "%(num)s days clean", h.current_streak) }}{% endif %}{% else %}{{ habit_streak_text(request, h.current_streak, h.streak_unit) }}{% endif %}</span>
             {% if h.reminder_time and not h.is_avoid %}<span class="habit-reminder" aria-label="{{ _("Reminder at %(a)s", a=(h.reminder_time|fmt_time)) }}">{{ icon('bell', 'icon-sm') }}</span>{% endif %}
         </span>
         {% endif %}

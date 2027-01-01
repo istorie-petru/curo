@@ -873,6 +873,11 @@
       guardLeave(closeModal);
       return;
     }
+    if (cancel && !e.defaultPrevented && pageWindow() && pageWindow().contains(cancel) && (cancel.getAttribute("href") || "#") === "#") {
+      e.preventDefault();
+      leavePage();
+      return;
+    }
     // A calendar block is both a link and something to drag: a drag that ended has already said "not a click".
     if (e.defaultPrevented) return;
     const trigger = e.target.closest("[data-modal], .modal-header-back");
@@ -897,6 +902,26 @@
       return;
     }
     openServer(url, trigger);
+  });
+
+  // ---- a window opened by its own address, drawn as the page (SM-4) -------------------
+  // It has no window to close, so Escape, and a Done or Cancel that names no place, go back to where it was opened from, or
+  // up one level of the address (/habits/archived to /habits) when it was opened straight away.
+  const pageWindow = () => { const w = document.querySelector("cd-window#modal-target"); return w && !(overlay && overlay.contains(w)) ? w : null; };
+  function leavePage() {
+    const from = document.referrer && new URL(document.referrer, location.href);
+    if (from && from.origin === location.origin && from.href !== location.href && history.length > 1) { history.back(); return; }
+    const up = location.pathname.replace(/\/+$/, "").replace(/\/[^/]*$/, "");
+    location.href = up || "/";
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || top() || popupTakes(e) || cd.floating.isOpen()) return;
+    const page = pageWindow();
+    if (!page) return;
+    const out = page.querySelector(".modal-footer [data-modal-cancel]");
+    e.preventDefault();
+    if (out) out.click(); // Done saves what is still being typed first (rows.js), then leaves
+    else leavePage();
   });
 
   // ---- keys, on the top window only ------------------------------------------------

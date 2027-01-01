@@ -217,20 +217,19 @@ def streak_text(days: int, playful: bool = False, unit: str = "day") -> str:
         matching the concrete examples the feature request gave ("1 day
         streak", "This Week has been full", "Consistent for 1 Month").
     """
+    # In the page's language (SM-7: a Romanian page said "4 days streak").
     if days <= 0:
-        return "Let's get started" if playful else "No streak yet"
-    if unit != "day":
-        return f"{days} {unit}{'s' if days != 1 else ''} streak"
-    if not playful:
-        return f"{days} day{'s' if days != 1 else ''} streak"
-    if days == 1:
-        return "1 day streak"
+        return i18n.gettext("Let's get started") if playful else i18n.gettext("No streak yet")
+    if unit == "week":
+        return i18n.ngettext("%(num)s week streak", "%(num)s weeks streak", days)
+    if unit == "month":
+        return i18n.ngettext("%(num)s month streak", "%(num)s months streak", days)
+    if not playful or days == 1:
+        return i18n.ngettext("%(num)s day streak", "%(num)s days streak", days)
     if days < 7:
-        return f"{days} days strong"
+        return i18n.ngettext("%(num)s day strong", "%(num)s days strong", days)
     if days < 14:
-        return "This week has been full"
+        return i18n.gettext("This week has been full")
     if days < 30:
-        weeks = days // 7
-        return f"{weeks} weeks strong"
-    months = days // 30
-    return f"Consistent for {months} month{'s' if months != 1 else ''}"
+        return i18n.ngettext("%(num)s week strong", "%(num)s weeks strong", days // 7)
+    return i18n.ngettext("Consistent for %(num)s month", "Consistent for %(num)s months", days // 30)

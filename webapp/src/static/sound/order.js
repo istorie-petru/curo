@@ -18,7 +18,7 @@
     added: ["Date added", (t) => t.added_at || "", "date"],
     played: ["Last played", (t) => t.last_played || "", "date"],
     plays: ["Plays", (t) => t.plays || 0, "number"],
-    duration: ["Time", (t) => t.duration || null, "number"],
+    duration: ["Length", (t) => t.duration || null, "number"],
   };
   const WAYS = { text: ["A to Z", "Z to A"], number: ["Lowest first", "Highest first"], date: ["Oldest first", "Newest first"] };
   const empty = (v) => v === null || v === undefined || v === "";

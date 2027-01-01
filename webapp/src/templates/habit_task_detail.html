@@ -22,11 +22,13 @@
 {% set _cover %}{{ detail_cover('var(--cal-accent-' ~ (habit_look.color or status_colors[task.status]) ~ ')', none if habit_look.color else banner, icon(habit_look.icon or 'repeat')) }}{% endset %}
 {% call modal(kind="view", title=((task.title)), size="medium", retire=[{'action': 'archive', 'url': '/tasks/' ~ task.uid ~ '/archive', 'restore_url': '/tasks/' ~ task.uid ~ '/unarchive', 'archived': task.status == 'archived', 'confirm': none, 'change': 'task'}, {'action': 'delete', 'url': '/tasks/' ~ task.uid ~ '/delete', 'mode': 'undo', 'label': task.title, 'redirect': '/habits', 'change': 'task'}], done_menu=[{'label': _('Mark today done'), 'icon': 'check', 'form_action': '/tasks/' ~ task.uid ~ '/completion/today', 'change': 'task'}], cover_html=_cover) %}
 {% set _unit = habit_stats.unit if habit_stats else 'day' %}
+{# A count of days, weeks or months in the page's language (SM-7). #}
+{% macro _span(n, unit) %}{% if unit == 'week' %}{{ ngettext('%(num)s week', '%(num)s weeks', n) }}{% elif unit == 'month' %}{{ ngettext('%(num)s month', '%(num)s months', n) }}{% else %}{{ ngettext('%(num)s day', '%(num)s days', n) }}{% endif %}{% endmacro %}
 {{ habit_form() }}
 {% call vi_rows('Progress') %}
-{% call vi_row('flame', 'Clean streak' if task.habit_kind == 'avoid' else 'Streak') %}{{ current_streak }} {{ _unit }}{{ 's' if current_streak != 1 }}{% endcall %}
+{% call vi_row('flame', 'Clean streak' if task.habit_kind == 'avoid' else 'Streak') %}{{ _span(current_streak, _unit) }}{% endcall %}
 {% if habit_stats %}
-{% call vi_row('trophy', 'Best') %}{{ habit_stats.longest }} {{ habit_stats.unit }}{{ 's' if habit_stats.longest != 1 }}{% endcall %}
+{% call vi_row('trophy', 'Best') %}{{ _span(habit_stats.longest, habit_stats.unit) }}{% endcall %}
 {% if habit_stats.rate is not none %}{% call vi_row('percent', 'Clean' if task.habit_kind == 'avoid' else 'Kept') %}{{ (habit_stats.rate * 100)|round|int }}%{% endcall %}{% endif %}
 {% if habit_stats.strength is not none %}{% call vi_row('activity', 'Strength') %}{{ habit_stats.strength }}%{% endcall %}{% endif %}
 {% if habit_stats.period_target > 1 %}{% call vi_row('target', 'This ' ~ habit_stats.unit) %}{{ habit_stats.period_done }} / {{ habit_stats.period_target }}{% endcall %}{% endif %}

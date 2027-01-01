@@ -131,7 +131,9 @@ class TestSecretariatLayout:
     def test_rows_show_the_icon_and_the_date_but_no_label_pill(self, conn):
         _task(conn, "a", ["Gym"])
         body = self._render(conn)
-        assert "label-pill-link" not in body and "pill-static" in body and 'data-start="' in body
+        assert "label-pill-link" not in body and "pill-static" in body
+        # An open task whose time passed is late, not over: no data-start, so calendar_past.js never greys it (SM-6).
+        assert 'data-start="' not in body
 
 
 class TestSmarterHome:
