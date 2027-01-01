@@ -60,7 +60,7 @@
     <string name="not_set_up">Not set up</string>
     <string name="last_read_utc">Last read %1$s UTC</string>
     <string name="pineart_sync">Art sync</string>
-    <string name="set_it_up_in_curodav_on_the_web_settings">Set it up in Curodav on the web, Settings, Library</string>
+    <string name="set_it_up_in_curodav_on_the_web_settings">Set it up in Curodesk on the web, Settings, Library</string>
     <string name="trash">Trash</string>
     <string name="n_1_picture">1 picture</string>
     <string name="pictures">%1$s pictures</string>
@@ -123,7 +123,7 @@
     <string name="nothing_matches">Nothing matches</string>
     <string name="search_these">Search these</string>
     <string name="text_under_the_name">Text under the name</string>
-    <string name="this_is_your_curodav_profile_the_same">This is your Curodav profile, the same everywhere. For the avatar or banner, open a picture, choose Crop in its menu and pick what it is used as.</string>
+    <string name="this_is_your_curodav_profile_the_same">This is your Curodesk profile, the same everywhere. For the avatar or banner, open a picture, choose Crop in its menu and pick what it is used as.</string>
     <string name="new_category">New group</string>
     <string name="categories_group_keywords_such_as_character">Groups gather keywords, such as Characters or Shows</string>
     <string name="n_1_keyword">1 keyword</string>

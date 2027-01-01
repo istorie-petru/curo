@@ -27,13 +27,13 @@ object Format {
     /** The head of a row: `Tech - Nvidia CEO returns`, as the digest says it. */
     fun head(item: FeedItem) = Digests.line(item)
 
-    /** The articles of the current view, newest first, filtered by state, source or keyword group and the words searched. */
-    fun visible(items: List<FeedItem>, sources: List<org.curodav.sdk.api.FeedSource>, show: String, source: String, group: String, query: String): List<FeedItem> {
-        val inGroup = if (group.isEmpty()) emptySet() else sources.filter { it.keyword == group }.map { it.uid }.toSet()
+    /** The articles of the current view, newest first, filtered by state, one feed or one collection, and the words searched. A podcast's
+     *  episodes never reach the phone's list (the web plays them). */
+    fun visible(items: List<FeedItem>, show: String, source: String, members: Set<String>?, query: String): List<FeedItem> {
         val words = query.lowercase().split(" ").filter { it.isNotBlank() }
         return items.filter { i ->
-            (show == "All" || (show == "Unread" && !i.read) || (show == "Starred" && i.starred)) &&
-                (source.isEmpty() || i.source == source) && (group.isEmpty() || i.source in inGroup) &&
+            (show == "All" || (show == "Unread" && !i.read) || (show == "Saved" && i.starred)) && Kinds.of(i) != Kind.Podcast &&
+                (source.isEmpty() || i.source == source) && (members == null || i.source in members) &&
                 words.all { w -> i.title.lowercase().contains(w) || i.summary.lowercase().contains(w) || i.keyword.lowercase().contains(w) || i.source_title.lowercase().contains(w) }
         }.sortedByDescending { it.published }
     }

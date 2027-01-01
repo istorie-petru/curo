@@ -1,4 +1,5 @@
-/** One article: its title and first lines, and the whole page on request, read as plain paragraphs. */
+/** One article in the quiet reader: its whole text as the server reads it (the feed's own, or its page fetched once by Curo), Next
+ *  episode for text episodes, and its site one tap away. The phone never fetches the page itself, so the site never sees it. */
 package org.curodav.feeds
 
 import android.content.Intent
@@ -13,11 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.MarkEmailUnread
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,72 +27,92 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import java.net.HttpURLConnection
-import java.net.URL
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import org.curodav.design.CurodavButton
 import org.curodav.design.CurodavSpacing
 import org.curodav.design.CurodavTopBar
 import org.curodav.design.tr
+import org.curodav.feeds.data.Block
+import org.curodav.feeds.data.Blocks
+import org.curodav.feeds.data.FeedsState
 import org.curodav.feeds.data.Format
-import org.curodav.feeds.data.Readable
+import org.curodav.feeds.data.Kind
+import org.curodav.feeds.data.Kinds
 import org.curodav.sdk.api.FeedItem
+import org.curodav.sdk.api.api
 
-private sealed interface Page {
-    data object Idle : Page
-    data object Loading : Page
-    data class Done(val paragraphs: List<String>) : Page
-    data class Failed(val why: String) : Page
-}
-
-/** The page, downloaded on the phone with a size limit; the server is not asked and nothing is kept. */
-private suspend fun download(address: String): String = withContext(Dispatchers.IO) {
-    val url = URL(address)
-    require(url.protocol == "https" || url.protocol == "http") { tr(R.string.not_a_web_address) }
-    val connection = (url.openConnection() as HttpURLConnection).apply { connectTimeout = 8000; readTimeout = 12000; instanceFollowRedirects = true; setRequestProperty("User-Agent", "Mozilla/5.0 (Android) CurodavFeeds") }
-    try { connection.inputStream.use { it.readNBytes(3 * 1024 * 1024).toString(Charsets.UTF_8) } } finally { connection.disconnect() }
+/** What the reader shows under the title. */
+sealed interface ReaderText {
+    data object Loading : ReaderText
+    data class Done(val blocks: List<Block>) : ReaderText
+    /** The whole text did not come; the summary shows, with Try again and Read on the site. */
+    data class Failed(val why: String) : ReaderText
+    /** The server cannot send whole texts (older than feeds.kinds): the summary and the site. */
+    data object Summary : ReaderText
 }
 
 @Composable
-fun ReaderScreen(item: FeedItem?, model: FeedsViewModel) {
+fun ReaderScreen(item: FeedItem?, state: FeedsState, model: FeedsViewModel) {
     val context = LocalContext.current
     if (item == null) { LaunchedEffect(Unit) { model.back() }; return }
-    var page by remember(item.uid) { mutableStateOf<Page>(Page.Idle) }
-    LaunchedEffect(page) {
-        if (page == Page.Loading) page = try { Readable.extract(download(item.link)).let { if (it.isEmpty()) Page.Failed(tr(R.string.no_readable_text_was_found_open_the_page)) else Page.Done(it) } }
-            catch (e: Exception) { Page.Failed(if (e is java.io.IOException) tr(R.string.the_page_could_not_be_loaded) else tr(R.string.could_not_read_the_page)) }
+    var tries by remember(item.uid) { mutableIntStateOf(0) }
+    var text by remember(item.uid) { mutableStateOf<ReaderText>(when {
+        item.blocks.isNotEmpty() -> ReaderText.Done(Blocks.read(item.blocks))
+        state.can("feeds.kinds") -> ReaderText.Loading
+        else -> ReaderText.Summary
+    }) }
+    LaunchedEffect(item.uid, tries) {
+        if (text != ReaderText.Loading) return@LaunchedEffect
+        text = try { ReaderText.Done(Blocks.read(model.ask { it.api.feedItemText(item.uid) }.blocks)) } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            ReaderText.Failed(if (e is java.io.IOException) tr(R.string.the_whole_text_needs_the_server) else tr(R.string.the_whole_text_did_not_come))
+        }
     }
     Scaffold(topBar = {
         CurodavTopBar("", onBack = model::back) {
-            IconButton({ model.mark(item.uid, starred = !item.starred) }) { Icon(if (item.starred) Icons.Filled.Star else Icons.Filled.StarBorder, tr(R.string.star)) }
+            IconButton({ model.mark(item.uid, starred = !item.starred) }) {
+                Icon(if (item.starred) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, if (item.starred) tr(R.string.no_longer_saved) else tr(R.string.save_article))
+            }
             // Opening only made it seen; read is set here by hand (Curocast's one rule), and marking unread makes it call again.
             if (item.read) IconButton({ model.mark(item.uid, read = false); model.back() }) { Icon(Icons.Filled.MarkEmailUnread, tr(R.string.mark_unread)) }
             else IconButton({ model.mark(item.uid, read = true); model.back() }) { Icon(Icons.Filled.MarkEmailRead, tr(R.string.mark_read)) }
             IconButton({ context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, item.link), null)) }) { Icon(Icons.Filled.Share, tr(R.string.share)) }
-            IconButton({ openPage(context, item.link) }) { Icon(Icons.AutoMirrored.Filled.OpenInNew, tr(R.string.open_in_the_browser)) }
+            IconButton({ openPage(context, item.link) }) { Icon(Icons.AutoMirrored.Filled.OpenInNew, tr(R.string.read_on_the_site)) }
         }
     }, contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(CurodavSpacing.Lg), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-            val label = item.keyword.ifBlank { item.source_title }
-            if (label.isNotBlank()) Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Text(item.title, style = MaterialTheme.typography.headlineSmall)
+            // The keyword above the title; the feed's name is already in the line under it.
+            if (item.keyword.isNotBlank()) Text(item.keyword, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            if (item.title.isNotBlank()) Text(item.title, style = MaterialTheme.typography.headlineSmall)
             Text(listOf(item.source_title, item.author, Format.ago(item.published)).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            when (val p = page) {
-                is Page.Done -> p.paragraphs.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-                Page.Loading -> Text(tr(R.string.loading_the_page), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else -> {
+            when (val t = text) {
+                is ReaderText.Done -> BlockView(t.blocks, item.uid, model)
+                ReaderText.Loading -> {
+                    if (item.summary.isNotBlank()) Text(item.summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr(R.string.loading_the_whole_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                is ReaderText.Failed -> {
                     if (item.summary.isNotBlank()) Text(item.summary, style = MaterialTheme.typography.bodyLarge)
-                    (p as? Page.Failed)?.let { Text(it.why, color = MaterialTheme.colorScheme.error) }
+                    Text(t.why, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                        if (item.link.isNotBlank()) CurodavButton(tr(R.string.read_the_whole_article), { page = Page.Loading })
+                        CurodavButton(tr(R.string.try_again), { text = ReaderText.Loading; tries++ })
+                        if (item.link.isNotBlank()) CurodavButton(tr(R.string.read_on_the_site), { openPage(context, item.link) })
                     }
                 }
+                ReaderText.Summary -> {
+                    if (item.summary.isNotBlank()) Text(item.summary, style = MaterialTheme.typography.bodyLarge)
+                    if (item.link.isNotBlank()) CurodavButton(tr(R.string.read_on_the_site), { openPage(context, item.link) })
+                }
+            }
+            if (Kinds.of(item) == Kind.Episodes) {
+                val next = Kinds.neighbours(state.items, item).second
+                if (next != null) CurodavButton(tr(R.string.next_episode), { model.mark(item.uid, read = true); model.swap(if (Kinds.opens(next) == org.curodav.feeds.data.Opens.Pages && state.can("feeds.kinds")) Screen.Pages(next.uid) else Screen.Reader(next.uid)) }, Modifier.fillMaxWidth())
             }
         }
     }

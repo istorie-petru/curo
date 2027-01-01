@@ -9,7 +9,6 @@ import org.curodav.feeds.data.Digests
 import org.curodav.feeds.data.Format
 import org.curodav.feeds.data.Mark
 import org.curodav.feeds.data.Marks
-import org.curodav.feeds.data.Readable
 import org.curodav.sdk.api.FeedItem
 import org.curodav.sdk.api.FeedSource
 import org.junit.Assert.assertEquals
@@ -78,20 +77,22 @@ class FeedsLogicTest {
         val seen = Marks.apply(items, Marks.add(emptyList(), Mark("a", seen = true)))
         assertTrue(seen[0].seen && !seen[0].read && Marks.quiet(seen[0]))
         assertEquals(mapOf("s-high" to 1), Marks.unread(seen))
-        assertEquals(listOf("a", "b"), Format.visible(seen, emptyList(), "Unread", "", "", "").map { it.uid }.sorted())
+        assertEquals(listOf("a", "b"), Format.visible(seen, "Unread", "", null, "").map { it.uid }.sorted())
         val again = Marks.add(listOf(Mark("a", seen = true)), Mark("a", read = false))
         assertEquals(listOf(Mark("a", read = false, seen = false)), again)
         assertEquals(mapOf("s-high" to 2), Marks.unread(Marks.apply(items, again)))
         assertNull("opened: no notification", Digests.pick(seen.map { it.copy(seen = true) }, DigestPlan(), "2026-12-01T00:00:00", "Feeds"))
     }
 
-    @Test fun theListFiltersByStateGroupAndWords() {
-        val sources = listOf(FeedSource("s-high", keyword = "Tech"), FeedSource("s-low", keyword = "News"))
-        val items = listOf(item("a", "high", "2026-12-06T07:00:00", title = "Chips rise"), item("b", "low", "2026-12-06T08:00:00", keyword = "News", title = "Rain", read = true))
-        assertEquals(listOf("a"), Format.visible(items, sources, "Unread", "", "", "").map { it.uid })
-        assertEquals(listOf("b", "a"), Format.visible(items, sources, "All", "", "", "").map { it.uid })
-        assertEquals(listOf("b"), Format.visible(items, sources, "All", "", "News", "").map { it.uid })
-        assertEquals(listOf("a"), Format.visible(items, sources, "All", "", "", "chips").map { it.uid })
+    @Test fun theListFiltersByStateFeedCollectionAndWords() {
+        val items = listOf(item("a", "high", "2026-12-06T07:00:00", title = "Chips rise"), item("b", "low", "2026-12-06T08:00:00", keyword = "News", title = "Rain", read = true).copy(starred = true),
+            item("p", "low", "2026-12-06T09:00:00", title = "An episode").copy(shape = "podcast"))
+        assertEquals(listOf("a"), Format.visible(items, "Unread", "", null, "").map { it.uid })
+        assertEquals("a podcast's episodes stay on the web", listOf("b", "a"), Format.visible(items, "All", "", null, "").map { it.uid })
+        assertEquals(listOf("b"), Format.visible(items, "Saved", "", null, "").map { it.uid })
+        assertEquals(listOf("b"), Format.visible(items, "All", "", setOf("s-low"), "").map { it.uid })
+        assertEquals(listOf("a"), Format.visible(items, "All", "s-high", null, "").map { it.uid })
+        assertEquals(listOf("a"), Format.visible(items, "All", "", null, "chips").map { it.uid })
     }
 
     @Test fun agoReadsInHumanTerms() {
@@ -99,12 +100,6 @@ class FeedsLogicTest {
         assertEquals("30 min", Format.ago("2026-12-06T11:30:00", now))
         assertEquals("3 h", Format.ago("2026-12-06T09:00:00", now))
         assertEquals("yesterday", Format.ago("2026-12-05T10:00:00", now))
-    }
-
-    @Test fun readableTakesTheArticleAndDropsTheFurniture() {
-        val html = "<html><nav><p>Menu menu menu menu menu menu menu menu menu menu</p></nav><article><h1>The Title</h1><p>This is a long enough paragraph of the article &amp; more.</p>" +
-            "<p>short</p><script>var x = '<p>not text not text not text not text not text</p>';</script><p>Another paragraph that is long enough to be kept as text.</p></article><footer><p>Footer footer footer footer footer footer footer</p></footer></html>"
-        assertEquals(listOf("The Title", "This is a long enough paragraph of the article & more.", "Another paragraph that is long enough to be kept as text."), Readable.extract(html))
     }
 
     @Test

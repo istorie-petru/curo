@@ -20,6 +20,7 @@ import org.curodav.sdk.api.api
 import org.curodav.sdk.api.FeedItem
 import org.curodav.sdk.api.FeedSource
 import org.curodav.sdk.api.FeedLink
+import org.curodav.sdk.api.FeedCollection
 
 /** A read, seen or star change made here that the server has not heard yet. */
 @Serializable
@@ -28,7 +29,15 @@ data class Mark(val uid: String, val read: Boolean? = null, val starred: Boolean
 /** What was last read, and the changes waiting. The server stays the truth; this is a copy for reading offline. */
 @Serializable
 data class Kept(val sources: List<FeedSource> = emptyList(), val items: List<FeedItem> = emptyList(), val links: List<FeedLink> = emptyList(),
-                val marks: List<Mark> = emptyList(), val read: Long = 0, val sharedLinks: List<String> = emptyList()) {
+                val marks: List<Mark> = emptyList(), val read: Long = 0, val sharedLinks: List<String> = emptyList(),
+                /** The collections, as the web lists them (feature feeds.collections); changed on the web only. */
+                val collections: List<FeedCollection> = emptyList(),
+                /** What the server can do (`/api/v1/server` features), read at each sync; every new control asks [can]. */
+                val features: List<String> = emptyList(),
+                /** The plugins that are on (Settings, Plugins on the web), such as pineart for Save to Art. */
+                val plugins: List<String> = emptyList()) {
+    fun can(feature: String) = feature in features
+
     companion object {
         /** The older version's types left out a medium importance and a keep limit of 200; those are put back before reading. */
         private val older = listOf(org.curodav.sdk.KeptDefaults.Rule("sources/*", "importance" to "medium", "keep_limit" to 200),
@@ -42,6 +51,7 @@ data class FeedsState(val kept: Kept = Kept(), val syncing: Boolean = false, val
                       /** What the server refused at the last read. */
                       val problem: String? = null) {
     val page get() = org.curodav.design.CurodavPageData(kept.read > 0, syncing, offline, problem)
+    fun can(feature: String) = kept.can(feature)
     /** The articles with the waiting changes shown over them. */
     val items: List<FeedItem> by lazy { Marks.apply(kept.items, kept.marks) }
     val waiting get() = kept.marks.size + kept.sharedLinks.size
@@ -98,12 +108,15 @@ class FeedsStore private constructor(context: Context) {
         _state.update { it.copy(syncing = true) }
         try {
             send(client)
+            val server = client.api.server()
+            val features = server.features
             val sources = client.api.listFeeds().items
             val items = newest(client)
             // NSFW links belong to Pineart's NSFW mode only; the server leaves them out too, this covers an older server.
             val links = client.api.listLinks().items.filterNot { l -> l.keywords.any { it.equals("NSFW", ignoreCase = true) } }
             // A change made while reading stays waiting and shows over what was read.
-            writing.withLock { keep { it.copy(sources = sources, items = items, links = links, read = System.currentTimeMillis()) } }
+            val collections = if ("feeds.collections" in features) client.api.listFeedCollections().items else emptyList()
+            writing.withLock { keep { it.copy(sources = sources, items = items, links = links, collections = collections, features = features, plugins = server.plugins, read = System.currentTimeMillis()) } }
             _state.update { it.copy(syncing = false, offline = false, needsPairing = false, problem = null) }
         } catch (e: Exception) {
             _state.update { it.copy(syncing = false, offline = e is IOException, needsPairing = e is ApiException && e.status == 403,
