@@ -540,7 +540,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** The picture of a collection; `picture` in the list is its address, new with every change. */
     suspend fun mediaCollectionPictureFile(uid: String): ByteArray = send("GET", "media/collections/${uid.encodeURLPathPart()}/picture").body()
 
-    /** The cover; `size` asks for a smaller JPEG for grids. */
+    /** The cover; `size` asks for a smaller JPEG for grids. Read through a kept connection (deps.picture_db), as Music's covers are: a grid asks for a hundred at once (Curo 7, TR-2). */
     suspend fun mediaCover(uid: String, size: Long? = null): ByteArray = send("GET", "media/items/${uid.encodeURLPathPart()}/cover", listOf("size" to size)).body()
 
     /** Criteria */

@@ -4,7 +4,7 @@ load, startup, the migration check and search. In this process, with a token, so
     ./measure.sh                                  copy of ~/curodav-copy.sqlite, music from ~/Music, 5 runs a call
     ./measure.sh --seed 5000                      adds made-up rows (tasks, events, notes, contacts, books, money...) where the copy has few
     ./measure.sh --out base.json                  writes the numbers; --compare base.json flags what got 20 % slower
-    ./measure.sh --only api,pages                 api, writes, pages, apps, startup, search
+    ./measure.sh --only api,pages                 api, writes, pages, apps, startup, search, tracker (5,000 entries, last)
 
 The copy and everything the app makes go to ~/.cache/curo-measure/<run>/ and are removed afterwards (--keep keeps them). The
 source database and the music folder are only read: an audit hook refuses any write under them, under ~/.curodav and
@@ -383,6 +383,34 @@ def measure_search(client, token: str, runs: int) -> dict[str, Any]:
     return out
 
 
+TRACKER_LARGE = 5000
+TRACKER_ROUTES = ("/api/v1/media/library", "/api/v1/media/year", "/api/v1/media/criteria", "/api/v1/media/care/overview")
+
+
+def measure_tracker(client, token: str, runs: int) -> dict[str, Any]:
+    """Tracker at a real size (Curo 7, TR-1): a library of thousands made up by scripts/seed_preview_large.py (without cover
+    files), then its page and the calls the page makes. Runs last, so the other routes keep measuring the small seed."""
+    sys.path.insert(0, str(WEBAPP / "scripts"))
+    import seed_preview_large
+    from src import db
+
+    with db.connect(Path(os.environ["CC_DB_PATH"])) as conn:
+        seed_preview_large.fill(conn, TRACKER_LARGE, covers=False)
+    headers = {"Authorization": f"Bearer {token}"}
+    out = {f"large Tracker: GET {url}": timed(client, "GET", url, runs, headers=headers) for url in TRACKER_ROUTES}
+    out["large Tracker: page /curotrack"] = timed(client, "GET", "/curotrack", runs)
+    # Megabytes through the test client take long and vary by the second: these are held to the server's own time instead.
+    for url in TRACKER_ROUTES:
+        times = []
+        for _ in range(max(1, runs)):
+            found = re.search(r"app;dur=([\d.]+)", client.get(url, headers=headers).headers.get("server-timing", ""))
+            if found:
+                times.append(float(found.group(1)))
+        if times:
+            out[f"large Tracker: GET {url}"] |= {"best_ms": round(min(times), 1), "p50_ms": round(statistics.median(times), 1)}
+    return out
+
+
 SINCE_LISTS = ("/api/v1/media/music/tracks", "/api/v1/media/items", "/api/v1/media/art")
 
 
@@ -619,7 +647,7 @@ def compare(now: dict[str, Any], before: dict[str, Any]) -> list[str]:
 
 
 BUDGET = WEBAPP / "measure" / "budget.json"
-CHECK_SEED, CHECK_RUNS, CHECK_ONLY = 120, 3, "api,pages,search"
+CHECK_SEED, CHECK_RUNS, CHECK_ONLY = 120, 3, "api,pages,search,tracker"
 LOOSER = 1.3  # --check: time may grow this much (and CHECK_SLACK_MS) before it fails; queries may not grow at all
 CHECK_SLACK_MS = 25
 
@@ -653,7 +681,7 @@ def main() -> int:
     parser.add_argument("--music", default=str(REAL_HOME / "Music"), help="a music folder to read, '' for none")
     parser.add_argument("--seed", type=int, default=0, help="made-up rows up to this many per kind")
     parser.add_argument("--runs", type=int, default=5)
-    parser.add_argument("--only", default="startup,api,writes,pages,search,media,backup,since")
+    parser.add_argument("--only", default="startup,api,writes,pages,search,media,backup,since,tracker")
     parser.add_argument("--out", help="write the numbers as JSON")
     parser.add_argument("--compare", help="a JSON written by --out: flag what got slower or faster")
     parser.add_argument("--keep", action="store_true", help="keep the copy afterwards")
@@ -730,6 +758,9 @@ def main() -> int:
             if "backup" in only:
                 settle()
                 results |= measure_backup(client, app)
+            if "tracker" in only:  # last: it adds thousands of entries
+                settle()
+                results |= measure_tracker(client, token, args.runs)
             if "media" in only and music:
                 settle()
                 results |= measure_media(client, token)

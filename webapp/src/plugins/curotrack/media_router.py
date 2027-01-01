@@ -21,7 +21,7 @@ from ... import drops, clock, db, uploads
 from . import library_add, book_bookmarks, book_details, book_find, book_speech, book_stats, book_convert, book_define, book_reader, book_search, citation_formats, media, media_books, media_calibre_audit, media_exchange, media_metadata, plack_web
 from ..curodemic import book_annotations, book_highlight_notes
 from ... import tags as tag_store
-from ...deps import get_db, respond, templates, validation_response
+from ...deps import get_db, picture_db, respond, templates, validation_response
 from ...log import get_logger
 
 logger = get_logger(__name__)
@@ -433,7 +433,7 @@ def delete_annotation(uid: str, aid: str, section: int = Form(0), with_quote: st
 
 
 @router.get("/{uid}/cover")
-def cover_image(request: Request, uid: str, size: int = 0, conn=Depends(get_db)):
+def cover_image(request: Request, uid: str, size: int = 0, conn=Depends(picture_db)):  # a kept connection (TR-2)
     """The cover as kept, or with `size` the small copy lists and grids show (made once, media_service.cover_image)."""
     path = db.cover_path(conn, uid)
     if path is None:

@@ -20,7 +20,7 @@ from ...api_models import bodies_media
 from ...api_models import media as m
 from ...api_models.common import Uid
 from ...api_write import EditError
-from ...deps import get_db
+from ...deps import get_db, picture_db
 
 router = api_contract.router("/api/v1/media")
 Read = Depends(require("read:media"))
@@ -47,6 +47,14 @@ def _ready(conn=Depends(get_db)):
     if not modules.is_enabled("library"):
         raise _fail(404, "not_found", "The Library is switched off on this server.")
     return conn
+
+
+def _ready_picture(conn=Depends(picture_db)):
+    """`_ready` for a picture: a kept connection (deps.picture_db), since a page asks for many at once (Curo 7, TR-2)."""
+    return _ready(conn)
+
+
+ReadPicture = Depends(require("read:media", picture_db))
 
 
 def _uids(body: dict[str, Any], key: str = "uids") -> list[str]:
@@ -170,7 +178,7 @@ def remove_from_collection(uid: str, body: takes(bodies_media.EntriesBody), conn
 
 
 @router.get("/collections/{uid}/picture", operation_id="mediaCollectionPictureFile", **api_contract.binary("image/jpeg", page=True))
-def collection_picture_file(uid: str, conn=Depends(_ready), token=Read):
+def collection_picture_file(uid: str, conn=Depends(_ready_picture), token=ReadPicture):
     """The picture of a collection; `picture` in the list is its address, new with every change."""
     data = _run(plack_collections.picture, conn, uid)
     kind = plack_collections.picture_type(data)
@@ -193,7 +201,7 @@ def people_pictures(conn=Depends(_ready), token=Read):
 
 
 @router.get("/people/picture", operation_id="mediaPersonPictureFile", **api_contract.binary("image/jpeg", page=True))
-def person_picture_file(request: Request, name: str = "", size: int = 0, conn=Depends(_ready), token=Read):
+def person_picture_file(request: Request, name: str = "", size: int = 0, conn=Depends(_ready_picture), token=ReadPicture):
     """A person's own picture, scaled to fit `size` pixels when one is given; 404 when they have none. Kept a week by a browser
     when the address carries `v` (the time it was set), with an ETag either way."""
     tag = plack_people.etag(conn, name, size)

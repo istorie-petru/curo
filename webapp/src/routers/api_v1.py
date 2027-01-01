@@ -25,7 +25,7 @@ from ..api_models import bodies, bodies_media, files, media, notes, organiser, u
 from ..api_models.common import NoteMade, Ok, Uid
 from ..api_models.finance import Account, FinanceOverview, LimitGone, MonthlyLimit, Transaction, Transactions
 from ..api_auth import require, require_read, require_token
-from ..deps import account_look, get_db
+from ..deps import account_look, get_db, picture_db
 
 router = api_contract.router("/api/v1")
 
@@ -625,8 +625,9 @@ def media_add(request: Request, body: takes(bodies_media.MediaNewBody), conn=Dep
 
 
 @router.get("/media/items/{uid}/cover", operation_id="mediaCover", **api_contract.binary("image/jpeg", page=True))
-def media_cover(request: Request, uid: str, size: int = 0, conn=Depends(get_db), token=Depends(require("read:media"))):
-    """The cover; `size` asks for a smaller JPEG for grids."""
+def media_cover(request: Request, uid: str, size: int = 0, conn=Depends(picture_db), token=Depends(require("read:media", picture_db))):
+    """The cover; `size` asks for a smaller JPEG for grids. Read through a kept connection (deps.picture_db), as Music's covers
+    are: a grid asks for a hundred at once (Curo 7, TR-2)."""
     # The smaller copy is made once and kept in the photo cache; a `v` (the entry's cover name, which changes with the cover)
     # lets the browser keep it for a year without asking again. Read from the query so the API's contract stays as it is.
     found = _edit(api_media.cover_image, conn, uid, size, request.app.state.settings.photo_cache_dir / "media_covers")

@@ -33495,7 +33495,7 @@
     ]
    },
    "get": {
-    "description": "The cover; `size` asks for a smaller JPEG for grids.",
+    "description": "The cover; `size` asks for a smaller JPEG for grids. Read through a kept connection (deps.picture_db), as Music's covers\nare: a grid asks for a hundred at once (Curo 7, TR-2).",
     "operationId": "mediaCover",
     "parameters": [
      {

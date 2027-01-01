@@ -232,7 +232,28 @@
     return h("button", { type: "button", class: "plk-card", onclick: () => (owned ? openItem(owned.uid) : openFound(found, kind)) },
       art, h("span", { class: "plk-card-title" }, found.title), h("span", { class: "plk-card-sub" }, [found.year, found.total ? (kind === "manga" ? t("%(n)s ch.", { n: found.total }) : kind === "comic" ? tn("%(num)s issue", "%(num)s issues", found.total) : kind === "book" ? "" : t("%(n)s ep.", { n: found.total })) : ""].filter(Boolean).join(" · ")));
   }
-  const grid = (items, make) => h("div", { class: "plk-grid" }, items.map(make));
+  // Long lists are drawn in steps (Curo 7, TR-1): the first rows at once, the next ones as the page scrolls near them, so
+  // switching the view, the sort or the filter of a collection of thousands stays quick. Search and filters work on the
+  // library itself (matches, order), never on what is drawn, so nothing is missed.
+  const STEP = 80;
+  function drawn(box, items, make) {
+    let at = 0;
+    const put = (n) => { const next = items.slice(at, at + n); at += next.length; box.append(...next.map(make)); };
+    put(STEP);
+    if (at < items.length && "IntersectionObserver" in window) {
+      const watch = new IntersectionObserver((seen) => {
+        // Near the screen, or already scrolled past it (a quick fling can jump over the margin before the browser looks).
+        if (!seen.some((e) => e.isIntersecting || e.boundingClientRect.top < (e.rootBounds ? e.rootBounds.bottom : innerHeight))) return;
+        watch.disconnect();
+        put(STEP * 2);
+        if (at < items.length) watch.observe(box.lastElementChild);
+      }, { rootMargin: "1600px 0px" });
+      watch.observe(box.lastElementChild);
+    } else put(items.length);
+    return box;
+  }
+  const grid = (items, make) => drawn(h("div", { class: "plk-grid" }), items, make);
+  const rowList = (items) => drawn(h("div", { class: "plk-list", role: "list" }), items, trackRow);
   const shelf = (title, items, more) => (items.length ? h("section", { class: "plk-shelf" },
     h("div", { class: "plk-sec" }, h("h2", {}, title), more ? h("a", { href: more }, t("See all")) : null),
     h("div", { class: "plk-row" }, items.map((i) => card(i)))) : null);
@@ -272,17 +293,20 @@
   const inPart = (item) => PART.kinds.includes(typeOf(item.type));
   const ofKind = (items) => (f.kind && KIND_PAGES.has(route().name) ? items.filter((i) => typeOf(i.type) === f.kind) : items);
   const matches = (item, q) => !q || fold([item.title, item.authors.join(" "), item.series, item.year, item.tags.join(" ")].join(" ")).includes(fold(q));
+  const collate = new Intl.Collator(undefined, { numeric: true }).compare;  // one collator: far quicker than localeCompare per pair
   function order(items, how) {
+    // Dates and stamps are ISO text, compared as text; titles and names through the one collator.
+    const text = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
     const by = {
-      title: (a, b) => a.title.localeCompare(b.title),
-      year: (a, b) => String(b.year).localeCompare(String(a.year)) || a.title.localeCompare(b.title),
+      title: (a, b) => collate(a.title, b.title),
+      year: (a, b) => collate(String(b.year), String(a.year)) || collate(a.title, b.title),
       rating: (a, b) => (b.score ?? -1) - (a.score ?? -1),
-      recent: (a, b) => String(b.read_at || (b.screen && b.screen.played_at) || "").localeCompare(String(a.read_at || (a.screen && a.screen.played_at) || "")),
-      added: (a, b) => String(b.added_at).localeCompare(String(a.added_at)),
-      author: (a, b) => String(a.authors[0] || "\uffff").localeCompare(String(b.authors[0] || "\uffff")) || a.title.localeCompare(b.title),
-      started: (a, b) => String(b.started_on || "").localeCompare(String(a.started_on || "")),
-      finished: (a, b) => String(b.finished_on || "").localeCompare(String(a.finished_on || "")),
-    }[how] || ((a, b) => String(b.added_at).localeCompare(String(a.added_at)));
+      recent: (a, b) => text(String(b.read_at || (b.screen && b.screen.played_at) || ""), String(a.read_at || (a.screen && a.screen.played_at) || "")),
+      added: (a, b) => text(String(b.added_at), String(a.added_at)),
+      author: (a, b) => collate(String(a.authors[0] || "\uffff"), String(b.authors[0] || "\uffff")) || collate(a.title, b.title),
+      started: (a, b) => text(String(b.started_on || ""), String(a.started_on || "")),
+      finished: (a, b) => text(String(b.finished_on || ""), String(a.finished_on || "")),
+    }[how] || ((a, b) => text(String(b.added_at), String(a.added_at)));
     return items.slice().sort(by);
   }
 
@@ -437,7 +461,7 @@
         if (x.finished_on) events.push([x.finished_on, i, t(FINISHED[i.verb] || FINISHED.read, { t: x.name })]);
       });
     });
-    events.sort((x, y) => String(y[0]).localeCompare(String(x[0])));
+    events.sort((x, y) => (String(y[0]) > String(x[0]) ? 1 : String(y[0]) < String(x[0]) ? -1 : 0));
     if (events.length) {
       const list = h("div", { class: "plk-activity", role: "list" });
       const fill = () => list.replaceChildren(...events.slice(0, activityShown).map(([when, i, line]) => h("button", { type: "button", class: "plk-activity-card", role: "listitem", onclick: () => openItem(i.uid) },
@@ -905,13 +929,13 @@
   // The compact view: one row per entry, a column per detail, the status changed in place.
   function table(items) {
     const cell = (...kids) => h("td", {}, ...kids);
-    const body = h("tbody", {}, items.map((item) => {
+    const body = drawn(h("tbody"), items, (item) => {
       const p = progress(item);
       return h("tr", { class: "is-link", tabindex: "0", "data-uid": item.uid, onclick: () => openItem(item.uid), onkeydown: (e) => { if (e.key === "Enter") openItem(item.uid); } },
         h("td", { class: "plk-td-cover" }, cover(item, 80)), h("td", { class: "plk-td-title cd-table-main" }, item.title), cell(item.authors.slice(0, 2).join(", ")),
         cell(kindName(item.type)), cell(item.year || ""), h("td", { class: "plk-td-progress" }, p ? [bar(p.value), h("small", {}, p.text)] : ""),
         h("td", { class: "plk-line-rating" }, stars(rated(item))), cell(item.started_on || ""), cell(item.finished_on || ""), cell(statusPill(item)));
-    }));
+    });
     const head = h("thead", {}, h("tr", {}, ["", t("Title"), t("Author"), t("Kind"), t("Year"), t("Progress"), t("Rating"), t("Started"), t("Finished"), t("Status")].map((n) => h("th", {}, n))));
     return h("div", { class: "plk-table-box" }, h("table", { class: "cd-table plk-table" }, head, body), h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length)));
   }
@@ -928,7 +952,7 @@
   // Not tracked always starts folded (István 2026-12-27): it opens only while asked to (f.opened), the rest fold when asked (f.folded).
   const folded = () => new Set(f.folded || []), opened = () => new Set(f.opened || []);
   function grouped(items, key, layout, how, grouping) {
-    const draw = (some) => (layout === "table" ? table(some) : layout === "grid" ? grid(some, (i) => card(i, { pill: !grouping })) : h("div", { class: "plk-list", role: "list" }, some.map(trackRow)));
+    const draw = (some) => (layout === "table" ? table(some) : layout === "grid" ? grid(some, (i) => card(i, { pill: !grouping })) : rowList(some));
     if (!grouping) return [draw(how ? order(items, how) : items), layout === "table" ? null : h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length))];
     const shut = folded(), wide = opened(), out = [];
     for (const s of STATUSES.concat(["none"])) {
@@ -988,7 +1012,7 @@
     if (!items.length) return [head, empty(query || status || r.params.tag ? t("Nothing matches.") : t("Nothing here yet."))];
     const layout = layoutOf("library");
     if (layout === "table") return [head, table(items)];
-    if (layout === "list") return [head, h("div", { class: "plk-list", role: "list" }, items.map(trackRow)), h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length))];
+    if (layout === "list") return [head, rowList(items), h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length))];
     // No endless grid (István 2026-12-23): everything is a shelf per status, each with See all; a narrowed grid comes in pages.
     if (!status && !query && !r.params.tag && !f.genre && items.length > PAGE) {
       const names = { going: PART.going, new: t("Not started"), done: t("Finished") };
