@@ -195,3 +195,20 @@ class TestGroupPages:
         last = tasks_router.tasks_regions(_request(), region="group", kind="unassigned", name="No date", offset=6, conn=conn).body.decode()
         assert last.count("data-task-check") == 1 and "data-task-more" not in last
         assert tasks_router.tasks_regions(_request(), region="group", kind="label", name="Gone", offset=0, conn=conn).body == b""
+
+    def test_a_refresh_keeps_the_rows_load_more_brought(self, conn, monkeypatch):
+        """István 2027-01-01: Done on a task deep in a grown group refreshes the list as long as it was, not back to page one."""
+        monkeypatch.setattr(tasks_router, "GROUP_PAGE", 3)
+        for i in range(7):
+            _task(conn, f"t{i}", title=f"Task {i}")
+        _task(conn, "late", due_at=_day(-2))
+        grown = tasks_router.tasks_regions(_request(), region="table", shown='{"unassigned|No date": 6}', conn=conn).body.decode()
+        assert grown.count("data-task-check") == 7 and 'data-offset="6"' in grown  # six of No date, one Overdue
+        plain = tasks_router.tasks_regions(_request(), region="table", conn=conn).body.decode()
+        assert plain.count("data-task-check") == 4 and 'data-group-page="3"' in plain
+
+    def test_shown_ignores_what_is_not_a_count(self):
+        assert tasks_router._shown_rows("") == {}
+        assert tasks_router._shown_rows("not json") == {}
+        assert tasks_router._shown_rows("[1, 2]") == {}
+        assert tasks_router._shown_rows('{"a|b": 5, "c|d": "9", "e|f": -1, "g|h": true}') == {"a|b": 5}

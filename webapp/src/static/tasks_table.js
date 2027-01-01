@@ -14,7 +14,21 @@
     const q = new URLSearchParams(window.location.search);
     q.delete("open");
     q.set("region", "table");
+    const shown = grownGroups();
+    if (shown) q.set("shown", shown);
     return "/tasks/regions?" + q.toString();
+  }
+  // The groups Load more has grown, with the rows each shows now: the refresh after Done brings as many back, so the list
+  // keeps its length and the row you edited stays where it was (István 2027-01-01).
+  function grownGroups() {
+    const table = currentBody() && currentBody().querySelector("#task-table");
+    if (!table) return "";
+    const page = Number(table.dataset.groupPage) || 100, out = {};
+    table.querySelectorAll(".task-group").forEach((grp) => {
+      const rows = grp.querySelectorAll(".task-row").length;
+      if (rows > page) out[grp.dataset.kind + "|" + grp.dataset.name] = rows;
+    });
+    return Object.keys(out).length ? JSON.stringify(out) : "";
   }
 
   // A long group shows its first rows; Load more brings the next page of that group only (OR-1).

@@ -607,6 +607,13 @@
     if (from && from.origin === location.origin && from.href !== location.href && history.length > 1) history.back();
     else location.href = "/";
   }
+  // Done that leads to the page you came from goes back to it as you left it (its page, filter and place), not to its start
+  // (István 2027-01-01: edited on page 5, Done returns to page 5).
+  function cameFrom(done) {
+    const from = document.referrer && new URL(document.referrer, location.href);
+    const to = new URL(done.getAttribute("href") || "#", location.href);
+    return !!from && from.origin === location.origin && from.href !== location.href && history.length > 1 && to.origin === from.origin && to.pathname === from.pathname;
+  }
 
   // Done waits for a save under way, or saves a text still being typed, then closes. Runs before the modal's own close.
   document.addEventListener("click", async (e) => {
@@ -616,7 +623,7 @@
     const form = Array.from(viewForms()).find((f) => edited(f) && !f.closest("#modal-overlay") === page);
     if (!form && !saving && !confirming) {
       const inside = done.closest(".modal-footer").parentElement;
-      if (page && (isNew(done) || inside.querySelector("form[data-view-form]"))) { e.preventDefault(); leave(); }
+      if (page && (isNew(done) || inside.querySelector("form[data-view-form]") || cameFrom(done))) { e.preventDefault(); leave(); }
       return;
     }
     e.preventDefault();

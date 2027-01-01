@@ -1,6 +1,7 @@
 from __future__ import annotations
 from .. import i18n
 
+import json
 import uuid
 from urllib.parse import quote
 from datetime import date, datetime, timedelta, timezone
@@ -182,12 +183,28 @@ def _build_task_groups(conn, open_tasks: list[dict], completed_tasks: list[dict]
 GROUP_PAGE = 100  # rows a group shows before "Load more": the whole list was 8 MB of HTML on the performance seed (OR-1)
 
 
-def _page_groups(groups: list[dict]) -> list[dict]:
-    """Each group keeps its first GROUP_PAGE rows; `more` says how many wait behind its Load more row."""
+GROUP_SHOWN_MAX = 5000  # the most rows a refresh keeps for one group that Load more had grown
+
+
+def _page_groups(groups: list[dict], shown: dict[str, int] | None = None) -> list[dict]:
+    """Each group keeps its first GROUP_PAGE rows; `more` says how many wait behind its Load more row. `shown` ("kind|name" ->
+    rows) keeps the rows Load more had brought: a refresh after Done leaves the list as long as it was (István 2027-01-01)."""
     for grp in groups:
-        grp["more"] = max(0, len(grp["tasks"]) - GROUP_PAGE)
-        grp["tasks"] = grp["tasks"][:GROUP_PAGE]
+        page = max(GROUP_PAGE, min(GROUP_SHOWN_MAX, (shown or {}).get(f"{grp['kind']}|{grp['name']}", 0)))
+        grp["more"] = max(0, len(grp["tasks"]) - page)
+        grp["tasks"] = grp["tasks"][:page]
     return groups
+
+
+def _shown_rows(raw: str) -> dict[str, int]:
+    """The region's ?shown=: JSON of "kind|name" -> rows on screen, sent by static/tasks_table.js; anything else is ignored."""
+    try:
+        found = json.loads(raw) if raw else {}
+    except ValueError:
+        return {}
+    if not isinstance(found, dict):
+        return {}
+    return {str(k): int(v) for k, v in found.items() if isinstance(v, int) and not isinstance(v, bool) and v > 0}
 
 
 def _tasks_list_context(
@@ -196,6 +213,7 @@ def _tasks_list_context(
     date_filter: str = "all",
     q: str | None = None,
     group: str = "",
+    shown: dict[str, int] | None = None,
 ) -> dict:
     group = group if group in ("tag", "space", "none") else ""
     """Build the full render context for the Table view -- now the *only*
@@ -225,7 +243,7 @@ def _tasks_list_context(
     open_tasks = [t for t in tasks if t["status"] not in DONE_STATUSES]
     completed_tasks = [t for t in tasks if t["status"] in DONE_STATUSES]
 
-    groups = _page_groups(_build_task_groups(conn, open_tasks, completed_tasks, group))
+    groups = _page_groups(_build_task_groups(conn, open_tasks, completed_tasks, group), shown)
     has_main_tasks = bool(open_tasks or completed_tasks)
     has_any = has_main_tasks
 
@@ -242,6 +260,7 @@ def _tasks_list_context(
             "q": q or "",
             "group": group,
             "tag_names": tag_names,
+            "group_page": GROUP_PAGE,
             "today_iso": clock.today().isoformat(),
             "soon_iso": (clock.today() + timedelta(days=2)).isoformat(),
         }
@@ -277,6 +296,7 @@ def tasks_regions(
     kind: str = "",
     name: str = "",
     offset: int = 0,
+    shown: str = "",
     conn=Depends(get_db),
 ):
     """Async-CRUD region fragment (features/async-crud.md): renders a single
@@ -290,7 +310,7 @@ def tasks_regions(
         return _group_rows(conn, request, date_filter, q, group, kind, name, offset)
     if region != "table":
         return JSONResponse({"error": f"unknown region '{region}'"}, status_code=400)
-    ctx = _tasks_list_context(conn, request, date_filter, q, group)
+    ctx = _tasks_list_context(conn, request, date_filter, q, group, _shown_rows(shown))
     html = templates.env.get_template("_tasks_body.html").render(ctx)
     return HTMLResponse(html)
 

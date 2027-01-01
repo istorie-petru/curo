@@ -142,6 +142,7 @@
           const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(await resp.blob()), download: name });
           document.body.appendChild(link); link.click(); link.remove();
         } else {
+          if (window.cd && cd.scrollKeep) cd.scrollKeep.next();
           window.location.replace(window.location.href);
         }
         return;
