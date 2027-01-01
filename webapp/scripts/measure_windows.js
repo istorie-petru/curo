@@ -2,24 +2,59 @@
 // input and each text that is cut or leaves its row (rules/modals-and-inputs.md, M13). With ROWS=1 it also clicks every closed row and
 // names each one that looks different once open: its height, its label, its chevron, or where and how its words are drawn (M13). Not part of the test suite: it needs a
 // browser, and Playwright is no dependency of this repository.
-//   ./run.sh preview 8190
-//   PLAYWRIGHT=/path/to/node_modules/playwright [CHROME=/path/to/chrome] node scripts/measure_windows.js http://127.0.0.1:8190
-// It changes the preview's language, so it refuses port 8000, where the real server runs.
+// It also opens the plugins' windows, which scripts draw (Feeds, Tracker, Music: PLUGIN below), and in every View window names two rule
+// breaks, which make it end with exit code 1 (rules/working-in-threads.md P7, István 2026-12-31):
+//   kit      a control in a row that is not the kit's own: a hand-made button or select, or a box with its own border, beside
+//            borderless rows (M5, M13: a choice is <cd-choice>, a yes or no <cd-switch>, a day <cd-date-field>, words a plain input)
+//   picture  a picture or cover inside a View: a Picture row, a cover or picture button, a file input or an upload zone; pictures are
+//            set from the window's ⋯ menu (cd.pictureEntries, István 2026-12-29), never from its body
+//            (kit also names a Cancel in a View's footer: a View has Done alone, M1)
+//   ./run.sh preview 8190                     (seeds Feeds, Tracker and Music too: scripts/seed_preview_plugins.py)
+//   [PLAYWRIGHT=/path/to/node_modules/playwright] [CHROME=/path/to/chrome] node scripts/measure_windows.js http://127.0.0.1:8190
+//   ONLY=plugins (or pages) opens only those; PICK=Feeds only the plugin windows whose name holds it; LANGS=en one language. In the cloud, require("playwright") finds the browser by itself.
+// It changes the preview's language, so it refuses port 8000 and 8300, where the real servers run.
 const base = (process.argv[2] || "http://127.0.0.1:8190").replace(/\/$/, "");
-if (!/^http:\/\/(127\.0\.0\.1|localhost):(?!8000$)\d+$/.test(base)) { console.error("Give the address of a local preview, not port 8000."); process.exit(2); }
+if (!/^http:\/\/(127\.0\.0\.1|localhost):(?!8000$|8300$)\d+$/.test(base)) { console.error("Give the address of a local preview, not port 8000 or 8300."); process.exit(2); }
 const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 const START = ["/", "/tasks", "/calendar", "/contacts", "/habits", "/finance/transactions", "/notebook", "/library", "/notebook/glossary", "/explorer",
   "/settings/labels", "/settings/holidays", "/settings/time-blocks", "/settings/finance-accounts", "/settings/library", "/settings/academic", "/published-lists",
   "/teaching", "/university", "/accounts", "/tasks/new", "/tasks/new?habit=1", "/events/new", "/contacts/new", "/contacts/new?kind=org", "/library/new", "/groups/new",
   "/finance/transactions/new", "/finance/accounts/new", "/notebook/glossary/new", "/settings/labels/new", "/settings/holidays/new", "/settings/time-blocks/new",
   "/settings/notebook?view=entry-types", "/settings/notebook?view=subjects", "/settings/notebook?view=fields"];
+// The plugins' windows, which their scripts draw: each opened from the page as a person would (scripts/seed_preview_plugins.py gives
+// them something to show). A step is [go, address] (an address may be a function run in the page that returns one), [click, css],
+// [menu, css, item] (a click on css, then the menu item), [context, css, item] (a right click) or [run, function run in the page].
+// An item is the icon name of a kit menu item (icon:pencil) or its English words, which the page translates.
+const firstHref = (css) => `() => { const a = document.querySelector(${JSON.stringify(css)}); return a ? new URL(a.getAttribute("href"), location.href).pathname + new URL(a.getAttribute("href"), location.href).hash : null; }`;
+const TRACKER_ITEM = [["go", "/curotrack"], ["go", firstHref("a[href*='#/collection/']")], ["go", "() => { const c = document.querySelector('.plk-card[data-uid]'); return c ? '/curotrack#/item/' + c.dataset.uid : null; }"]];
+const PLUGIN = [
+  ["Feeds: a feed's Details", ["go", "/curocast#/feeds"], ["context", "li[data-feed]", "icon:settings-2"]],
+  ["Feeds: the collections a feed sits in", ["go", "/curocast#/feeds"], ["context", "li[data-feed]", "icon:layers"]],
+  ["Feeds: a collection", ["go", "/curocast#/collections"], ["context", "li[data-collection]", "icon:pencil"]],
+  ["Feeds: New collection", ["go", "/curocast#/collections"], ["run", "() => document.querySelector('[data-cst-new-collection]').click()"]],
+  ["Feeds: reader settings", ["go", "/curocast#/feeds"], ["go", `async () => { const got = await (await fetch("/curocast/data/items?state=all", { headers: { "X-Requested-With": "fetch" } })).json();
+      const side = await (await fetch("/curocast/data/side", { headers: { "X-Requested-With": "fetch" } })).json(); const pics = new Set(side.feeds.filter((f) => f.shape === "pictures").map((f) => f.uid));
+      const it = got.items.find((i) => pics.has(i.source)); return it ? "/curocast#/read/" + it.uid : null; }`], ["click", ".cst-comic-bar button:has(use[href='#icon-a-large-small'])"]],
+  ["Tracker: an entry's details", ...TRACKER_ITEM, ["click", "button[aria-label]:has(use[href='#icon-pencil'])"]],
+  ["Tracker: an entry's Rate window", ...TRACKER_ITEM, ["click", ".plk-rating-pill"]],
+  ["Tracker: an entry's progress", ...TRACKER_ITEM, ["click", ".plk-status-pill:not(.plk-rating-pill)"]],
+  ["Tracker: a collection", ["go", "/curotrack"], ["go", firstHref("a[href*='#/collection/']")], ["context", "a[href*='#/collection/']", "icon:pencil"]],
+  ["Tracker: New collection", ["go", "/curotrack#/settings"], ["run", "() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.querySelector(\"use[href='#icon-plus']\") && /collection|colec/i.test(x.innerText)); if (b) b.click(); }"]],
+  ["Tracker: Rating criteria", ["go", "/curotrack#/settings"], ["click", ":is(a,button,[role=button],[tabindex]):has(use[href='#icon-sliders-horizontal'])"]],
+  ["Tracker: Genres", ["go", "/curotrack#/settings"], ["click", ":is(a,button,[role=button],[tabindex]):has(use[href='#icon-tags'])"]],
+  ["Music: a song's details", ["go", "/sound#/songs"], ["context", "[data-i]", "Edit details…"]],
+  ["Music: a playlist", ["go", "/sound#/playlists"], ["go", firstHref("a.snd-tile[href*='#/playlist/']")], ["menu", "button.icon-btn:has(use[href='#icon-more'])", "Edit"]],
+  ["Music: New playlist", ["go", "/sound#/playlists"], ["run", "() => window.ccSound.playlistWindow()"]],
+  ["Music: Add to playlist", ["go", "/sound#/songs"], ["context", "[data-i]", "Add to playlist…"]],
+  ["Music: Genres", ["go", "/sound#/settings"], ["click", ":is(a,button,[role=button],[tabindex]):has(use[href='#icon-tags'])"]],
+];
 const shape = (u) => u.replace(/[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{32}|\d+/g, "N");
 
 // Runs in the page: what is wrong in the window on top.
 const measure = function(only){
  const vis=e=>e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('.sr-only,[hidden]');
  const roots=[...document.querySelectorAll('.modal')].filter(vis);const m=roots.pop()||document.querySelector('.explorer-info');if(!m)return null;
- const out={title:(m.querySelector('h1,h2,.modal-title')||{innerText:''}).innerText.slice(0,40),multi:[],over:[],wrap:[]};
+ const out={title:(m.querySelector('h1,h2,.modal-title')||{innerText:''}).innerText.slice(0,40),multi:[],over:[],wrap:[],kit:[],picture:[]};
  const body=m.querySelector('.modal-body')||m;const txt=e=>(e.value!==undefined&&e.value!==''&&typeof e.value==='string'&&/INPUT|TEXTAREA/.test(e.nodeName)?e.value:(e.innerText||e.placeholder||e.getAttribute('aria-label')||'')).trim().replace(/\s+/g,' ').slice(0,60);
  // one entry per control
  const CTRL='cd-date-field,cd-time-field,.dtf,.multiselect-trigger,.custom-select,.snd-select,.plk-select,cd-stepper,cd-switch,cd-tags,cd-look,.look-trigger,cd-segmented,cd-search-field,input,textarea,select';
@@ -40,7 +75,30 @@ const measure = function(only){
   const card=e.closest('.vi-rows,.card,.detail-section-body');if(card&&card!==e){const R=card.getBoundingClientRect();if(r.right>R.right+1.5&&!e.closest('.table-scroll'))out.over.push('OUT .'+String(e.className).split(' ')[0]+' «'+txt(e)+'» '+Math.round(r.right-R.right)+'px')}
   if(own&&e.matches('.vi-k,.btn,.btn *,label,h1,th,.multiselect-trigger *,.vi-k *,.field > label')){const g=document.createRange();g.selectNodeContents(e);const tops=new Set([...g.getClientRects()].filter(x=>x.width>1).map(x=>Math.round(x.top/8)));const lh=parseFloat(cs.lineHeight)||20;const H=g.getBoundingClientRect().height;if(H>lh*1.7&&!e.closest('.switch-row p'))out.wrap.push((e.closest('.vi-k')?'LABEL':e.nodeName)+' «'+txt(e)+'»')}
  }
- out.over=[...new Set(out.over)];out.wrap=[...new Set(out.wrap)];return out;};
+ // Only in a View window: the kit's controls and no pictures (the two rule breaks that end the run with exit code 1).
+ if(m.dataset.modalKind==='view'){
+  const KIT='cd-choice,cd-switch,cd-date-field,cd-date-time-field,cd-time-field,cd-stepper,cd-tags,cd-look,cd-parts,cd-slider,cd-segmented,cd-search-field,cd-recurrence,cd-reminders,cd-pill,cd-menu,.multiselect-trigger,.dtf,.look-trigger';
+  const ROW='.vi-row,.vf-row,cd-row,[data-vf-row]';
+  const label=e=>{const r=e.closest(ROW);return r?txt(r.querySelector('.vi-k')||r).slice(0,24):'(body)'};
+  const what=e=>e.nodeName.toLowerCase()+(e.className&&typeof e.className==='string'&&e.className.trim()?'.'+e.className.trim().split(/\s+/).join('.'):'');
+  const framed=e=>{const cs=getComputedStyle(e);const line=['Top','Right','Bottom','Left'].some(k=>parseFloat(cs['border'+k+'Width'])>0&&cs['border'+k+'Style']!=='none'&&!/rgba\(.*,\s*0\)$|transparent/.test(cs['border'+k+'Color']));return line||(cs.boxShadow&&cs.boxShadow!=='none'&&!/inset/.test(cs.boxShadow))};
+  const PICWORDS=/\b(picture|cover|image|photo|poz[ăa]|copert[ăa]|imagine|fotografie)\b/i;
+  for(const e of body.querySelectorAll('button,select,a.btn,[role=button],input,textarea')){
+   if(!vis(e)||e.closest(KIT)||e.closest('.vi-k,.vi-v,.vf-v,.vf-add-detail,.toolbar,[role=toolbar],.cd-table-row,.cst-ticks')||e.matches('input[type=hidden],input[type=checkbox],input[type=radio]'))continue;
+   const row=e.closest(ROW);
+   if(e.matches('input[type=file]')){out.picture.push('FILE '+label(e)+': '+what(e));continue}
+   const words=(e.getAttribute('aria-label')||'')+' '+(e.title||'')+' '+(e.innerText||'');
+   if(e.matches('button,a,[role=button]')&&(e.querySelector('img,cd-picture')||PICWORDS.test(words))){out.picture.push('BUTTON '+label(e)+': '+what(e)+' «'+txt(e)+'»');continue}
+   if(e.matches('button,a.btn,[role=button]')&&!e.matches('.icon-btn')&&(row||e.matches('.btn'))){out.kit.push('BUTTON '+label(e)+': '+what(e)+' «'+txt(e)+'»'+(framed(e)?' (own border)':''));continue}
+   if(e.matches('select')){out.kit.push('SELECT '+label(e)+': '+what(e));continue}
+   if(row&&e.matches('input,textarea')&&framed(e))out.kit.push('BOX '+label(e)+': '+what(e)+' has its own border');
+  }
+  for(const e of body.querySelectorAll('cd-picture,cd-upload,cd-uploads,cd-page-drop,[data-upload-zone],.drop-zone')){if(vis(e))out.picture.push('UPLOAD '+label(e)+': '+what(e))}
+  for(const k of body.querySelectorAll('.vi-k')){if(vis(k)&&PICWORDS.test(k.innerText))out.picture.push('ROW '+txt(k).slice(0,24))}
+  // A View has Done alone in its footer (M1, M13): Cancel beside it is the footer of a form.
+  const cancelWord=(window.t?window.t('Cancel'):'Cancel');for(const e of m.querySelectorAll('.modal-footer button, .modal-footer a')){if(vis(e)&&!e.matches('.modal-done')&&e.innerText.trim()===cancelWord){out.kit.push('FOOTER Cancel beside Done');break}}
+ }
+ for(const k of ['over','wrap','kit','picture'])out[k]=[...new Set(out[k])];return out;};
 
 // Runs in the page: where a row's label and words sit, and how the words look. An open row is measured on its input.
 const rowLook = function(row){
@@ -69,7 +127,7 @@ const rowChange=(a,b)=>{const d=[],n=(x)=>Math.round(x*10)/10,far=(x,y)=>Math.ab
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const page = await browser.newPage();
   const say = (lang) => page.evaluate((l) => { const f = new FormData(); f.append("language", l); return fetch("/settings/language/interface", { method: "POST", body: f }).then(() => 0); }, lang);
-  const total = { windows: 0, multi: 0, over: 0, wrap: 0, rows: 0, opened: 0 };
+  const total = { windows: 0, missed: 0, multi: 0, over: 0, wrap: 0, kit: 0, picture: 0, rows: 0, opened: 0 };
   // Each closed row of the window on top, clicked and put back with Esc: the rows that look different once open.
   const clickRows = async (lang, width, url) => {
     const n = await page.evaluate(() => { const m = [...document.querySelectorAll(".modal")].filter((x) => x.offsetParent).pop();
@@ -91,9 +149,8 @@ const rowChange=(a,b)=>{const d=[],n=(x)=>Math.round(x*10)/10,far=(x,y)=>Math.ab
     }
     return changed;
   };
-  for (const lang of ["en", "ro"]) {
-    await page.goto(base + "/settings/general");
-    await say(lang);
+  // The server's windows: every page of START and every window its links open.
+  const pages = async (lang) => {
     const seen = new Set(), queue = [...START];
     while (queue.length) {
       const url = queue.shift();
@@ -114,16 +171,80 @@ const rowChange=(a,b)=>{const d=[],n=(x)=>Math.round(x*10)/10,far=(x,y)=>Math.ab
         await page.waitForSelector("#modal-overlay.is-open", { timeout: 4000 });
       } catch (e) { console.log(`${lang} ${url}: did not open`); continue; }
       total.windows += 1;
-      for (const width of [1280, 900, 390]) {
-        await page.setViewportSize({ width, height: 900 });
-        await page.waitForTimeout(400);
-        const found = await page.evaluate(measure);
-        for (const kind of ["multi", "over", "wrap"]) for (const line of (found || {})[kind] || []) { total[kind] += 1; console.log(`${lang} ${width} ${url}: ${kind} ${line}`); }
-        if (process.env.ROWS) total.rows += await clickRows(lang, width, url);
-      }
+      await report(lang, url);
+    }
+  };
+  const KINDS = ["multi", "over", "wrap", "kit", "picture"];
+  const report = async (lang, url) => {
+    for (const width of [1280, 900, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(400);
+      const found = await page.evaluate(measure);
+      for (const kind of KINDS) for (const line of (found || {})[kind] || []) { total[kind] += 1; console.log(`${lang} ${width} ${url}: ${kind} ${line}`); }
+      if (process.env.ROWS) total.rows += await clickRows(lang, width, url);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+  };
+  const windowOpen = () => page.evaluate(() => [...document.querySelectorAll(".modal")].some((x) => x.offsetParent));
+  // A menu item of the menu on top: by its icon (icon:pencil) or by its English words, translated by the page.
+  const pickItem = (item) => page.evaluate((item) => {
+    const panel = [...document.querySelectorAll(".action-menu-panel")].filter((x) => x.getClientRects().length).pop();
+    if (!panel) return false;
+    const words = item.startsWith("icon:") ? null : (window.t ? window.t(item) : item);
+    const it = [...panel.querySelectorAll("[role^=menuitem]")].find((x) => (words ? x.innerText.trim() === words || x.innerText.trim() === item : x.querySelector(`use[href="#icon-${item.slice(5)}"]`)));
+    if (it) it.click();
+    return !!it;
+  }, item);
+  const visibleOne = (css) => page.evaluate((css) => { const all = [...document.querySelectorAll(css)].filter((x) => x.getClientRects().length && !x.closest(".modal"));
+    window.__hit = all.sort((a, b) => a.getBoundingClientRect().width * a.getBoundingClientRect().height - b.getBoundingClientRect().width * b.getBoundingClientRect().height)[0]; return !!window.__hit; }, css);
+  const step = async ([kind, a, b]) => {
+    if (kind === "go") {
+      const to = typeof a === "string" && a.startsWith("/") ? a : await page.evaluate(`(${a})()`);
+      if (!to) return "nothing to go to";
+      await page.goto(base + to);
+      await page.waitForLoadState("networkidle").catch(() => 0);
+      await page.waitForTimeout(500);
+      return "";
+    }
+    if (kind === "run") { await page.evaluate(`(${a})()`); await page.waitForTimeout(500); return ""; }
+    if (kind === "item") return (await pickItem(a)) ? "" : `no menu item ${a}`;
+    for (let i = 0; i < 10 && !(await visibleOne(a)); i++) await page.waitForTimeout(300);
+    if (!(await visibleOne(a))) return `nothing matches ${a}`;
+    if (kind === "click") { await page.evaluate(() => window.__hit.click()); await page.waitForTimeout(500); return ""; }
+    const box = await page.evaluate(() => { const r = window.__hit.getBoundingClientRect(); return { x: r.left + Math.min(20, r.width / 2), y: r.top + r.height / 2 }; });
+    if (kind === "context") await page.mouse.click(box.x, box.y, { button: "right" });
+    else await page.mouse.click(box.x, box.y); // menu: its trigger
+    await page.waitForTimeout(300);
+    return (await pickItem(b)) ? "" : `no menu item ${b}`;
+  };
+  // Closes every window: Escape, and a question to discard what changed is answered Discard.
+  const closeAll = async () => {
+    for (let i = 0; i < 6 && (await windowOpen()); i++) {
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(250);
+      await page.evaluate(() => { const q = [...document.querySelectorAll('.modal[data-modal-kind="question"]')].filter((x) => x.offsetParent).pop(); const d = q && q.querySelector(".modal-footer .btn.danger, .modal-footer .btn-primary"); if (d) d.click(); });
+    }
+  };
+  const langs = (process.env.LANGS || "en,ro").split(",");
+  for (const lang of langs) {
+    await page.goto(base + "/settings/general");
+    await say(lang);
+    if (process.env.ONLY !== "plugins") await pages(lang);
+    if (process.env.ONLY === "pages") continue;
+    for (const [name, ...steps] of PLUGIN.filter(([name]) => name.includes(process.env.PICK || ""))) {
+      let why = "";
+      for (const s of steps) { why = await step(s); if (why) break; }
+      if (!why) { for (let i = 0; i < 12 && !(await windowOpen()); i++) await page.waitForTimeout(250); if (!(await windowOpen())) why = "no window came"; }
+      if (why) { total.missed += 1; console.log(`${lang} ${name}: did not open (${why})`); await closeAll(); continue; }
+      total.windows += 1;
+      await report(lang, name);
+      await closeAll();
     }
   }
+  await page.goto(base + "/settings/general");
   await say("en");
   await browser.close();
-  console.log(`${total.windows} windows opened; rows with several inputs ${total.multi}, texts cut or spilling ${total.over}, labels on two lines ${total.wrap}` + (process.env.ROWS ? `; rows clicked ${total.opened}, rows that look different once open ${total.rows}` : ""));
+  console.log(`${total.windows} windows opened` + (total.missed ? ` (${total.missed} plugin windows did not open)` : "") + `; rows with several inputs ${total.multi}, texts cut or spilling ${total.over}, labels on two lines ${total.wrap}` + (process.env.ROWS ? `; rows clicked ${total.opened}, rows that look different once open ${total.rows}` : "")
+    + `; in View windows: controls that are not the kit's ${total.kit}, pictures in the body ${total.picture}`);
+  if (total.kit || total.picture || total.missed) process.exitCode = 1;
 })();

@@ -56,12 +56,19 @@ These need extra care, a test, and a line in the report whenever they are touche
 
 ## P7 The report
 
+Before any report that shows a window, a menu, a row or a page, check the windows with the measurer, in the preview, on the PC or in the cloud (István 2026-12-31: a Feeds window shipped with hand-made bordered dropdowns and a Picture row, both against written rules):
+
+    ./run.sh preview 8390          # seeds Feeds, Tracker and Music too, so their windows open
+    node scripts/measure_windows.js http://127.0.0.1:8390        # from webapp/; ROWS=1 also clicks every row (M13)
+
+It opens every window of the server and of the plugins (Feeds, Tracker, Music), at three widths and in both languages, and ends with exit code 1 when a View window holds a control that is not the kit's (a hand-made button, a select, a box with its own border) or a picture inside its body (a Picture row, a cover button, an upload zone; pictures come from the ⋯ menu). A report is not sent while it ends with 1: fix the window, or say in Rules followed why the rule does not hold there. A new window a script draws gets its line in `PLUGIN` in the same commit, so the measurer opens it next time. `ONLY=plugins PICK=Feeds LANGS=en` runs a part. In the cloud `require("playwright")` finds the browser by itself; on the PC give `PLAYWRIGHT=`.
+
 Every finished piece of work ends with one reply in this order. Keep it short; leave out a part that has nothing to say, except Sensitive places.
 
 1. What changed, in István's words, one or two sentences.
 2. Screenshots of every screen that changed, desktop (1440 wide) and phone (390 wide), light mode, from a preview server. Attach them; name files by screen, like `3-notebook-toolbar-phone.png`.
 3. Check this yourself: three to five steps, each with a link or the exact place to click, saying what he should see.
-4. Rules followed: the rule numbers the work depended on (for example F3, M2, B2.1). Any rule broken, with the reason.
+4. Rules followed: the rule numbers the work depended on (for example F3, M2, B2.1), and the measurer's last line. Any rule broken, with the reason.
 5. Sensitive places: each one from P6 that was touched, the risk, and how it was checked. If none, write "none".
 6. Tests: what ran (`./check.sh`, which files, how long), and what still fails, including failures that were already there.
 7. Open: what is not done or needs his decision, in one or two lines.
