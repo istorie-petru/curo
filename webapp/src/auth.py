@@ -131,7 +131,7 @@ def has_persisted_credentials(settings, conn=None) -> bool:
         return False
     if conn is not None:
         return get_persisted_credentials(conn) is not None
-    with db.connect(settings.db_path, reuse_schema=True) as c:  # the schema is made at startup; checking it again cost ~130 queries a request
+    with db.kept(settings.db_path) as c:  # a kept connection: opening one cost ~3-8 ms of every request
         return get_persisted_credentials(c) is not None
 
 
@@ -666,7 +666,7 @@ class AuthMiddleware:
         sid = session_id(token)
         if not sid:
             return True
-        with db.connect(settings.db_path, reuse_schema=True) as conn:
+        with db.kept(settings.db_path) as conn:  # every signed-in request asks: a kept connection, not a new one each time
             return session_is_live(conn, sid)
 
     def _get_secret(self, settings, scope) -> str:

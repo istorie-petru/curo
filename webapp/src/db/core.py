@@ -203,10 +203,19 @@ def _prepare(conn: sqlite3.Connection, db_path: Path, reuse_schema: bool) -> Non
     plugin_databases.attach_all(conn, db_path)  # Curotrack's database and any other a plugin keeps beside this one
 
 
+def forget(conn: sqlite3.Connection) -> None:
+    """Drops what a connection remembered for the request that had it (the memo, the tag looks, label rows, class links...): each
+    trusts this connection's own writes only, and others wrote since. Which plugin databases it holds stays true."""
+    for name in [k for k in conn.__dict__ if k != "_plugin_dbs"]:
+        del conn.__dict__[name]
+
+
 # Connections kept open for pictures (2026-12-29, István: Sound's covers came one after another, a few seconds for a page).
 # Opening a connection and attaching every plugin's database took about 8 ms of the 10 a ready cover cost, and a page asks
 # for a hundred covers. A few are kept per database and lent to one request at a time.
-KEPT_MAX = 4
+# Since 2027-01-01 (Curo 7 gaps, pick 4) every request borrows one (deps.get_db): the server runs a few requests at once, so a few
+# more are kept than pictures alone needed; a request beyond them opens its own and closes it after, as before.
+KEPT_MAX = 8
 _kept: dict[str, list[tuple[sqlite3.Connection, tuple]]] = {}
 _kept_lock = threading.Lock()
 
@@ -235,8 +244,8 @@ def _still_same(files: tuple) -> bool:
 
 @contextmanager
 def kept(db_path: Path) -> Iterator[sqlite3.Connection]:
-    """Like `connect` with the schema reused, from a few connections kept open. Only for short reads that need nothing of a
-    request's own (the many picture requests of a page); it is handed back with nothing open on it."""
+    """Like `connect` with the schema reused, from a few connections kept open. It is lent to one request at a time and handed back
+    with nothing open on it: an unfinished transaction is rolled back (as closing it did) and what it remembered is forgotten."""
     key = str(db_path)
     conn = files = None
     stale = []
@@ -263,7 +272,7 @@ def kept(db_path: Path) -> Iterator[sqlite3.Connection]:
             conn.close()
             raise
     else:
-        conn.__dict__.pop("_memo", None)  # the memo trusts this connection's own writes only; others wrote since
+        forget(conn)
     good = False
     try:
         yield conn
