@@ -169,3 +169,19 @@ def test_the_journal_is_always_listed_and_says_when_it_is_empty(client):
     body = page[page.index('id="nbp-body"'):]
     assert "No entries yet" in body and 'action="/notebook/journal/week"' not in body
     assert 'action="/notebook/journal/week"' in page
+
+
+def test_all_notes_are_grouped_by_tag(client):
+    """István 2027-01-01: the Notebook's default view groups the notes by tag, tags by name, notes with no tag last."""
+    with _conn(client) as conn:
+        for uid, title, tags, when in (("n1", "Loose idea", [], "2026-12-09T12:00:00"), ("n2", "Dacia", ["History"], "2026-12-09T11:00:00"),
+                                       ("n3", "Sonnet", ["Poems"], "2026-12-09T10:00:00"), ("n4", "Rome", ["History"], "2026-12-09T09:00:00")):
+            db.upsert_notebook_document(conn, {"uid": uid, "title": title, "blocks": [], "document_type": "full", "note_type": "",
+                                               "created_at": when, "updated_at": when, "tags": tags, "properties": []})
+    body = client.get("/notebook").text
+    body = body[body.index('class="nbp-list"'):]
+    order = [body.index(s) for s in ("<span>History</span>", "Dacia", "Rome", "<span>Poems</span>", "Sonnet", "No tag", "Loose idea")]
+    assert order == sorted(order)
+    assert body.count('class="nbp-group"') == 3
+    journal = client.get("/notebook", params={"view": "recent"}).text
+    assert 'class="nbp-group"' not in journal  # only the default view is grouped
