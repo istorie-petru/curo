@@ -171,8 +171,10 @@ def spark(values: list[int], width: int = 96, height: int = 24, pad: int = 2) ->
     if len(values) < 2:
         return ""
     low, high = min(values), max(values)
-    span = (high - low) or 1
     step = (width - 2 * pad) / (len(values) - 1)
+    if high == low:  # no change at all: a level line through the middle, not one lying on the bottom edge
+        return " ".join(f"{pad + i * step:.1f},{height / 2:.1f}" for i in range(len(values)))
+    span = high - low
     return " ".join(f"{pad + i * step:.1f},{height - pad - (v - low) / span * (height - 2 * pad):.1f}" for i, v in enumerate(values))
 
 

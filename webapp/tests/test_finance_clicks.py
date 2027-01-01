@@ -63,7 +63,7 @@ def test_rows_open_wherever_they_are_clicked(conn):
 def test_the_account_window_opens_set_balance_and_each_month(conn):
     cash, _, _ = _tagged(conn)
     body = router.account_view(cash, _request(), conn=conn).body.decode()
-    assert f'href="/finance/accounts/{cash}/balance" data-modal' in body
+    assert f'href="/finance/accounts/{cash}/balance?from=/finance/accounts/{cash}" data-modal' in body
     assert f"/finance/transactions?account={cash}&amp;month=2026-10" in body
 
 
@@ -73,6 +73,42 @@ def test_the_transaction_window_shows_money_as_written_and_a_menu(conn):
     assert ctx["amount_shown"] == "10.00 RON"
     assert ctx["tag_looks"] == [{"name": "Food", "color": "orange", "icon": "utensils"}]
     hrefs = [m["href"] for m in ctx["menu"]]
-    assert f"/finance/accounts/{cash}" in hrefs and "/finance/transactions?month=2026-10" in hrefs
+    assert any(h.startswith(f"/finance/accounts/{cash}?") for h in hrefs) and "/finance/transactions?month=2026-10" in hrefs
     assert "/finance/transactions?tag=Food&month=2026-10" in hrefs
     assert router.transaction_form_context(_request(), conn, None, "/x")["menu"] == []
+
+
+def test_windows_walk_back_to_the_window_they_came_from(conn):
+    cash, food, _ = _tagged(conn)
+    ctx = router.transaction_form_context(_request(), conn, finance.get_transaction(conn, food), "/x")
+    assert f"/finance/accounts/{cash}?from=%2Ffinance%2Ftransactions%2F{food}%2Fedit" in [m["href"] for m in ctx["menu"]]
+    body = router.account_view(cash, _request(), conn=conn).body.decode()
+    assert f"/finance/transactions/{food}/edit?from=/finance/accounts/{cash}" in body
+    back = _request()
+    back.scope["query_string"] = f"from=/finance/accounts/{cash}".encode()
+    assert router._back(back) == f"/finance/accounts/{cash}"
+    for outside in (b"from=https://evil.example/", b"from=/finance//evil.example/x", b"from=/tasks/1"):
+        req = _request()
+        req.scope["query_string"] = outside
+        assert router._back(req) == ""
+
+
+def test_set_balance_starts_at_todays_balance(conn):
+    cash, _, _ = _tagged(conn)
+    body = router.set_balance_modal(cash, _request(), conn=conn).body.decode()
+    assert 'value="70.00"' in body  # 100.00 opening, less two 10.00 expenses and a 10.00 transfer
+
+
+def test_a_level_line_sits_in_the_middle_and_a_still_account_has_no_chart(conn):
+    from src.plugins.purse import stats as finance_stats
+    assert finance_stats.spark([5, 5, 5], width=10, height=20) == "2.0,10.0 5.0,10.0 8.0,10.0"
+    still = account(conn, name="Still", opening="5.00", on="2026-03-01")
+    body = router.account_view(still, _request(), conn=conn).body.decode()
+    assert "fin-chart-months" not in body
+
+
+def test_the_chart_starts_at_the_month_the_account_opened(conn):
+    young = account(conn, name="Young", opening="5.00", on="2026-08-10")
+    txn(conn, young, day="2026-09-03")
+    panel = __import__("src.plugins.purse.pages", fromlist=["x"]).account_panel(conn, young, __import__("datetime").date(2026, 10, 15))
+    assert [m["month"] for m in panel["chart_months"]] == ["2026-08", "2026-09", "2026-10"]

@@ -119,6 +119,7 @@ def transaction_form_context(request: Request, conn, txn: dict | None, action: s
         "amount_shown": _amount_shown(conn, txn, accounts),
         "tag_looks": _tag_looks(conn, (txn or {}).get("tags", [])),
         "menu": _transaction_menu(txn) if txn and not copy else [],
+        "back": _back(request),
     }
 
 
@@ -139,9 +140,10 @@ def _amount_shown(conn, txn: dict | None, accounts: list[dict]) -> str:
 def _transaction_menu(txn: dict) -> list[dict]:
     """The window's ⋯ (István 2027-01-01: the window only showed): its account, its month, its tag, a copy."""
     month = (txn.get("date") or "")[:7]
-    out = [{"label": i18n.N_("Open account"), "icon": "landmark", "href": f"/finance/accounts/{txn['account_uid']}", "modal": True}]
+    here = urlencode({"from": f"/finance/transactions/{txn['uid']}/edit"})
+    out = [{"label": i18n.N_("Open account"), "icon": "landmark", "href": f"/finance/accounts/{txn['account_uid']}?{here}", "modal": True}]
     if txn.get("to_account_uid"):
-        out.append({"label": i18n.N_("Open to account"), "icon": "arrow-right", "href": f"/finance/accounts/{txn['to_account_uid']}", "modal": True})
+        out.append({"label": i18n.N_("Open to account"), "icon": "arrow-right", "href": f"/finance/accounts/{txn['to_account_uid']}?{here}", "modal": True})
     if month:
         out.append({"label": i18n.N_("Its month"), "icon": "calendar", "href": f"/finance/transactions?month={month}"})
     if txn.get("tags"):
@@ -221,6 +223,12 @@ def accounts_page(request: Request, show: str = "", q: str = "", conn=Depends(ge
     })
 
 
+def _back(request: Request) -> str:
+    """Where a window's chevron goes: the Money window it was opened from (`?from=`), never anywhere outside Money."""
+    there = request.query_params.get("from", "")
+    return there if there.startswith("/finance/") and "//" not in there and "\\" not in there else ""
+
+
 def _account_context(request: Request, conn, uid: str | None, action: str) -> dict:
     panel = finance_pages.account_panel(conn, uid, clock.today()) if uid else None
     account = panel["account"] if panel else None
@@ -231,6 +239,7 @@ def _account_context(request: Request, conn, uid: str | None, action: str) -> di
         "currency": (account or {}).get("currency") or finance.default_currency(conn),
         "opening_text": finance_stats.amount_input(account["opening_balance"]) if account else "",
         "opening_date": (account or {}).get("opening_date") or clock.today().isoformat(),  # a new account starts today
+        "back": _back(request),
         "goal_text": finance_stats.amount_input(account["goal"]) if account and account.get("goal") else "",
         "limit_text": finance_stats.amount_input(account["credit_limit"]) if account and account.get("credit_limit") else "",
         "colors": finance_stats.TAG_COLORS,
@@ -301,7 +310,11 @@ def set_balance_modal(uid: str, request: Request, conn=Depends(get_db)):
     account = finance.get_account(conn, uid)
     if account is None:
         return RedirectResponse(url="/finance/accounts", status_code=303)
-    return templates.TemplateResponse("finance_set_balance.html", {"request": request, "a": account, "today": clock.today().isoformat()})
+    # The box starts at today's balance, so setting it is a change of a few digits; opened from the account's window, the
+    # chevron goes back to it.
+    balance = next((a["balance"] for a in finance.list_accounts(conn) if a["uid"] == uid), 0)
+    return templates.TemplateResponse("finance_set_balance.html", {"request": request, "a": account, "today": clock.today().isoformat(),
+                                                                   "balance_text": finance_stats.amount_input(balance), "back": _back(request)})
 
 
 @router.post("/accounts/{uid}/balance")
