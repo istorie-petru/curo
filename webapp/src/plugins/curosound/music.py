@@ -338,6 +338,11 @@ def _number(value) -> int:
     return int(head) if head.isdigit() else 0
 
 
+# A song's stream may be kept by the browser but is checked with the server (its ETag) before each use: the player loads the next
+# song ahead (ui/kit/media.js) and the switch then costs one small question, while a file whose tags changed is never played stale.
+STREAM_HEADERS = {"Cache-Control": "private, no-cache"}
+
+
 def media_type(path: Path) -> str:
     """The audio type by the file's first bytes, since some files carry the wrong extension."""
     with open(path, "rb") as f:

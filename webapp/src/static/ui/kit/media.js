@@ -94,6 +94,15 @@
       catch (e) { try { navigator.mediaSession.metadata = new MediaMetadata(Object.assign({}, m, { artwork: [] })); } catch (e2) { /* not offered */ } }
     }
 
+    // The next song, loaded ahead (Curo 7 gaps, pick 7): a second, silent element fetches it while the current one plays, so the
+    // browser holds its start when the song changes and the next one begins without a wait, above all away from home. The stream
+    // answers with its ETag and "no-cache", so the switch asks the server only whether the file is still the same.
+    const ahead = new Audio();
+    ahead.preload = "auto";
+    ahead.muted = true;
+    let aheadFor = "";
+    const dropAhead = () => { if (!aheadFor) return; aheadFor = ""; ahead.removeAttribute("src"); ahead.load(); };
+
     const p = { audio, queue: [], index: 0, shuffle: false, repeat: "off", clock };
     p.on = (name, work) => events.addEventListener(name, (e) => work(e.detail));
     p.current = () => p.queue[p.index];
@@ -138,6 +147,25 @@
       else if (p.repeat === "all" && p.queue.length) p.jump(0, 0, true);
       else emit("state");
     };
+    // The song that follows the one playing when it runs out by itself, or none.
+    p.upcoming = () => {
+      if (p.repeat === "one" || !p.queue.length) return null;
+      if (p.index + 1 < p.queue.length) return p.queue[p.index + 1];
+      return p.repeat === "all" ? p.queue[0] : null;
+    };
+    // Loads the next song ahead once the current one has played a few seconds or nears its end; a paused player, a stopped queue
+    // ("stop after this song") or a song that would start itself again loads nothing.
+    function warm() {
+      if (audio.paused || !audio.duration) return;
+      if (audio.currentTime < 5 && audio.duration - audio.currentTime > 30) return;
+      if (o.stopAfter && o.stopAfter()) return dropAhead();
+      const t = p.upcoming(), src = t ? o.stream(t) : "";
+      if (!src || src === audio.getAttribute("src")) return dropAhead();
+      if (src === aheadFor) return;
+      aheadFor = src;
+      ahead.src = src;
+      ahead.load();
+    }
     p.previous = () => { if (audio.currentTime > 3 || p.index === 0) audio.currentTime = 0; else p.jump(p.index - 1, 0, true); };
     // The queue holds this list, in any order (so a shuffled one too): a list's big Play then shows Pause and pauses or goes on,
     // never starting the list again from its first song (sweep 2026-12-31).
@@ -176,6 +204,7 @@
       audio.load();
       p.queue = [];
       p.index = 0;
+      dropAhead();
       if (navigator.mediaSession) navigator.mediaSession.metadata = null;
       p.changed();
     };
@@ -189,12 +218,16 @@
     audio.addEventListener("pause", () => { wanted = false; emit("state"); p.save(); });
     audio.addEventListener("timeupdate", () => {
       emit("time");
+      warm();
       if (Date.now() - savedAt > 5000) { savedAt = Date.now(); p.save(); }
     });
     audio.addEventListener("ended", () => p.next(true));
     // A song that cannot be played says so, and the next one starts instead of the queue falling silent; two broken in a row stop it.
     // Told again once the sound really starts: a browser that picks its media session only then (Firefox) takes the details too.
-    audio.addEventListener("playing", () => { broken = 0; away = 0; describe(p.current()); });
+    audio.addEventListener("playing", () => {
+      broken = 0; away = 0; describe(p.current());
+      if (aheadFor === audio.getAttribute("src")) dropAhead();  // the song loaded ahead is the one playing now: its copy goes
+    });
     // A server that is restarting or being updated (István, 2026-12-30: songs did not play for a few minutes after) is not a
     // broken song: the file is asked for once more (a byte of it); while the server can't give it, the same song is tried
     // again, at the same place, every few seconds for up to five minutes, instead of the queue skipping through every song.
@@ -240,6 +273,7 @@
         try { navigator.mediaSession.setActionHandler(name, work); } catch (e) { /* not offered by this browser */ }
       }
     }
+    p.ahead = () => aheadFor;  // the address loaded ahead, for tests and the page's own checks
     return p;
   }
 

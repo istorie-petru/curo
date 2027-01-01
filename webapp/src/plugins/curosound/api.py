@@ -159,7 +159,7 @@ def scan(conn=Depends(_ready), token=Write):
 @router.get("/tracks/{track_id}/stream", operation_id="musicStream", **api_contract.binary("audio/mpeg", page=True))
 def stream(track_id: Track, conn=Depends(_ready), token=Read):
     path = _file(conn, track_id)[1]
-    return FileResponse(path, media_type=music.media_type(path))  # answers Range requests
+    return FileResponse(path, media_type=music.media_type(path), headers=music.STREAM_HEADERS)  # answers Range requests
 
 
 def _cover_answer(conn, path, size: int):
