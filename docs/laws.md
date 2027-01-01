@@ -1,6 +1,6 @@
 ---
 title: Curo's laws
-status: v1 (2026-12-27), checked against the code of dev b06b9f6; the first audit is read against it
+status: v2 (2027-01-01): Q1-Q8 principles and the grades added; v1 (2026-12-27) checked against dev b06b9f6
 ---
 
 # Curo's laws
@@ -143,6 +143,35 @@ Curodav's K and M rules hold; these are the parts that were broken before and mu
 5. Only what was asked is changed. A look or behaviour nobody asked for is not slipped in with other work (R13).
 6. Screenshots reach István inside Claude (a private artifact gallery), never only as a folder path.
 7. Other threads share the tree: touch only your files and commit with `git commit -m "..." -- <paths>`.
+
+## Q Principles
+
+What Curo promises a person, each held by a test that fails CI when it breaks and a number it is measured against. The L laws say
+how Curo is built; the Q principles say how it must feel. Made 2027-01-01 from the audit before Curo 7 (issues QA-1 to QA-14).
+
+1. Speed. On a library of 5,000 items of each kind, every page and `/api/v1` call answers in 150 ms of server time or less, every page
+   is ready (DOMContentLoaded) in 300 ms on a desktop and 600 ms at phone speed (4x slower processor), and the first page after a
+   start is no slower than the rest. Nothing is read, packed or sent that the page does not show. Guard: QA-2.
+2. Never lose data. An emptied or unmounted folder, a restore, an import run twice, an update or a migration never drops what a
+   person entered. When more than half of a folder's files vanish at once, the index keeps them and the bell says so. Backups
+   hold the person's files as well as the databases. Guard: QA-3.
+3. Quiet when idle. With nobody using it the server walks no folder, calls no outside source and uses about no processor; a
+   background job runs because something changed, not on a timer. A phone app wakes only with a network. Guard: QA-4.
+4. Works without the internet. With every outside source unreachable, every page opens within Q1's times and says what it could not
+   fetch; a source that failed is not asked again on every click. Guard: QA-5.
+5. Nothing leaves unasked. The server connects only to the sources listed in one place, and only for a job the person started or
+   switched on; nothing is ever shared with someone without an account. Guard: QA-6.
+6. Keep your place. After Done, Back or a reload every list comes back at the same length and scroll (`cd.keep`, rule K9b). Guard:
+   QA-7.
+7. Light pages. A page's first load carries at most 250 KB of script and 100 KB of styles it does not use, nothing that could be
+   kept is sent again on every page, and no picture is sent at more than twice the size it is shown. Guard: QA-8.
+8. No leftovers. No code that nothing calls, no file that nothing loads, no table made only to be moved; every list of known
+   rule breaks may only shrink. Guard: QA-9.
+
+## Grades
+
+Every law and principle has a grade from A to F, recomputed from five yes-or-no facts by `scripts/grade_laws.py`: see
+`docs/grades.md`. The goal for Curo 7: no law below B and every Q principle at B or better.
 
 ## R Recurring bugs
 
