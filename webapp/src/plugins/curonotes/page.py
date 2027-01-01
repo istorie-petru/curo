@@ -92,6 +92,7 @@ def _tag_groups(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     counts: dict[str, int] = {}
     for row in rows:
         row["group"] = (row.get("tags") or [""])[0]
+        row["group_look"] = (row.get("tag_looks") or {}).get(row["group"]) or {}  # the heading wears the tag's own icon and colour
         counts[row["group"]] = counts.get(row["group"], 0) + 1
     for row in rows:
         row["group_count"] = counts[row["group"]]
