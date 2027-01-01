@@ -157,11 +157,12 @@ class TestHabitTaskViewModal:
 
 
 class TestHabitWorkSessionsOnWeekView:
-    def test_habit_task_appears_on_unscheduled_panel(self, conn):
+    def test_the_week_panel_no_longer_lists_habits(self, conn):
+        """The panel has no views inside it since István 2027-01-01: habits live in Tasks > Habits, not on Week or Plan."""
         _seed_task(conn, "h1", is_habit=1, title="Meditate", recurrence="FREQ=DAILY")
         body = calendar_router.week_view(
             _request("/calendar/week", query_string=f"date_={_MONDAY}".encode()), date_=_MONDAY, conn=conn
         ).body.decode()
-        assert "Meditate" in body
+        assert "Meditate" not in body and "data-cal-panel-tab" not in body
 
 
