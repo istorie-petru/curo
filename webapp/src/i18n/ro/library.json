@@ -177,7 +177,6 @@
  "Contents, highlights and about": "Cuprins, evidențieri și despre",
  "Hide the panel": "Ascunde panoul",
  "Highlights note": "Notă cu evidențieri",
- "Select text to highlight it, or use the bookmark button to keep a place": "Selectează text ca să-l evidențiezi sau folosește butonul de semn de carte ca să păstrezi un loc",
  "p. %(n)s": "p. %(n)s",
  "read": "citit",
  "Back to Tracker": "Înapoi la Tracker",
@@ -431,5 +430,8 @@
  "How ratings are given and shown in Tracker": "Cum se dau și se arată notele, în Tracker și în Bibliotecă",
  "Tracker in Curodesk's settings": "Tracker în setările Curodesk",
  "Could not send it to its note": "Nu a putut fi trimis în notița ei",
- "Send to its note": "Trimite în notița ei"
+ "Send to its note": "Trimite în notița ei",
+ "Highlight": "Evidențiază",
+ "Bookmark": "Semn de carte",
+ "Select text to highlight or bookmark it, or use the bookmark button under the page to keep a place": "Selectează text ca să-l evidențiezi sau să pui un semn de carte, ori folosește butonul de semn de carte de sub pagină ca să păstrezi un loc"
 }
