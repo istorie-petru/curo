@@ -162,7 +162,6 @@
     return STATES[place.name] || "unread";
   }
 
-  let paged = false;  // more pages were brought in (a return to the tab draws the list again through cd.keep.hold, which grows it back)
   async function loadItems(append) {
     const mark = ++turn;
     const params = { state: stateNow(), q: query, before: append ? next : "" };
@@ -174,7 +173,6 @@
       if (mark !== turn) return;
       items = append ? items.concat(got.items) : got.items;
       next = got.next;
-      paged = !!append;
       paintList();
       if (openSoon) { const a = items.find((x) => x.uid === openSoon); openSoon = ""; if (a) openArticle(a); }
     } catch (e) { if (mark === turn) { if (append || items.length) fail(e); else unreadable(); } }
