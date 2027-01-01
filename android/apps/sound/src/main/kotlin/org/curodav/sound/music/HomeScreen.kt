@@ -59,7 +59,8 @@ val Side = 20.dp
 private val Between = 28.dp
 
 /** Something Home can play at once or open. */
-private data class Shortcut(val name: String, val open: String, val tracks: List<Track>, val picture: String? = null, val mix: String? = null) {
+/** `art` is the name a mix's made picture is drawn from: the server's, so it looks as on the web in every language. */
+private data class Shortcut(val name: String, val open: String, val tracks: List<Track>, val picture: String? = null, val mix: String? = null, val art: String = name) {
     val cover get() = tracks.firstOrNull { it.has_cover }
 }
 
@@ -93,7 +94,7 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
     }
     val made = remember(state.tracks, state.playlists, day, tiles) {
         listOf(Shortcut(tr(R.string.daily_mix), "", Picks.daily(state.tracks, day), mix = "daily")) +
-            state.playlists.live.map { Shortcut(it.name, "collection:${it.key}", songs(it.tracks), mix = it.key) }
+            state.playlists.live.map { Shortcut(it.shown, "collection:${it.key}", songs(it.tracks), mix = it.key, art = it.name) }
     }.filter { it.tracks.isNotEmpty() }
     val grid = remember(state.tracks, seed) { Picks.grid(state.tracks, seed) }
     fun play(s: Shortcut) { model.player.play(s.tracks.map { it.path }) }
@@ -193,7 +194,7 @@ private fun Covers(list: List<Shortcut>, onClick: (Shortcut) -> Unit, onHold: (S
     LazyRow(contentPadding = PaddingValues(horizontal = Side), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         items(list, key = { it.open.ifEmpty { it.name } }) { s ->
             Column(Modifier.width(128.dp).combinedClickable(onLongClick = { onHold(s) }) { onClick(s) }) {
-                if (s.mix != null) MixArt(s.name, s.mix, s.tracks, Modifier.size(128.dp), 400, MaterialTheme.shapes.large)
+                if (s.mix != null) MixArt(s.art, s.mix, s.tracks, Modifier.size(128.dp), 400, MaterialTheme.shapes.large)
                 else Art(s.cover, Modifier.size(128.dp), 400, MaterialTheme.shapes.large, s.picture)
                 Text(s.name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

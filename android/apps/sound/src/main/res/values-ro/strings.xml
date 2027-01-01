@@ -124,6 +124,8 @@
     <string name="classical">Clasică</string>
     <string name="soft">Blând</string>
     <string name="daily_mix">Mixul zilei</string>
+    <string name="weekly_random">Aleatoriu săptămânal</string>
+    <string name="new_each_monday">nou în fiecare luni</string>
     <string name="play_2">Redă %1$s</string>
     <string name="made_for_you">Făcute pentru tine</string>
     <string name="not_heard_for_a_while">Neascultate de o vreme</string>

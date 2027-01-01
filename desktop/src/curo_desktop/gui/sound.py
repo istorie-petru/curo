@@ -1304,7 +1304,7 @@ class SoundWindow(PlaylistEditing, Adw.ApplicationWindow):
 
     def open_mix(self, m: dict[str, Any]) -> None:
         songs = self.lib.by_rel(m["tracks"])
-        self.nav.push(self.page(m["name"], self.song_list(songs, heading=m["name"], kind="From Your Listening",
+        self.nav.push(self.page(m["name"], self.song_list(songs, heading=m["name"], kind="Made for You" if m.get("key") == "weekly-random" else "From Your Listening",
                                                          art_=mix_art(songs, 200, m["name"], m.get("key", ""))), search=False))
 
     def open_genre(self, name: str) -> None:

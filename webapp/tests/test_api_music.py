@@ -167,3 +167,15 @@ def test_an_artist_s_own_picture_reaches_the_phone(library, tmp_path):
     assert got.status_code == 200 and got.content == b"\xff\xd8picture"
     assert library.get(_url("artists/picture"), params={"name": "../Band"}, headers=h).status_code in (404, 422)
     assert library.get(_url("artists/picture"), params={"name": "Band"}, headers=_h(library, "read:notes")).status_code == 403
+
+
+def test_the_weekly_random_comes_first_among_the_collections_new_songs_before_heard_ones(library, monkeypatch):
+    from src.plugins.curosound import weekly as music_weekly
+
+    h = _h(library)
+    assert not any(c["key"] == "weekly-random" for c in library.get(_url("playlists"), headers=h).json()["collections"])  # two songs are too few
+    monkeypatch.setattr(music_weekly, "SMALLEST", 2)
+    library.post(_url("plays"), json={"plays": [{"uid": "w1", "path": "A/one.flac", "seconds": 150}]}, headers=h)
+    first = library.get(_url("playlists"), headers=h).json()["collections"][0]
+    monday = music_weekly.week_start(date.today()).isoformat()
+    assert first == {"key": "weekly-random", "name": "Weekly random", "since": monday, "tracks": ["A/two.flac", "A/one.flac"]}

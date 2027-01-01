@@ -125,6 +125,8 @@
     <string name="classical">Classical</string>
     <string name="soft">Soft</string>
     <string name="daily_mix">Daily mix</string>
+    <string name="weekly_random">Weekly random</string>
+    <string name="new_each_monday">new each Monday</string>
     <string name="play_2">Play %1$s</string>
     <string name="made_for_you">Made for you</string>
     <string name="not_heard_for_a_while">Not heard for a while</string>

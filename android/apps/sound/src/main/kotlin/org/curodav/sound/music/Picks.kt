@@ -4,8 +4,16 @@ package org.curodav.sound.music
 import kotlin.math.abs
 import kotlin.random.Random
 import org.curodav.design.tr
+import org.curodav.sdk.Collection as Mix
 import org.curodav.sdk.Track
 import org.curodav.sound.R
+
+/** The server's Weekly random (weekly.py, István 2027-01-01): new each Monday, moving away from the songs, then the albums,
+ *  then the artists you know. The server names it in English, so the phone says it in its own language. */
+const val WEEKLY = "weekly-random"
+
+/** A collection's name as the phone shows it; the picture keeps hashing the server's name, so it looks as on the web. */
+val Mix.shown: String get() = if (key == WEEKLY) tr(R.string.weekly_random) else name
 
 object Picks {
     enum class Why(private val words: Int) { Random(R.string.random), Top(R.string.top), Forgotten(R.string.forgotten);

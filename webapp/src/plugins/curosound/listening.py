@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from ... import db, modules
-from . import music, fill as music_fill, latin as music_latin, loudness as music_loudness
+from . import music, fill as music_fill, latin as music_latin, loudness as music_loudness, weekly as music_weekly
 
 MAX_TRACKS = 5000
 RULES = ("artist", "genre", "year_from", "year_to", "favourite", "min_plays", "added_days", "order", "limit")
@@ -345,8 +345,9 @@ def _top(conn: sqlite3.Connection, since: str, until: str = "9999-12-31", minimu
                                        "ORDER BY COUNT(*) DESC, SUM(seconds) DESC, path LIMIT ?", (since, until, minimum, limit))]
 
 
-def collections(conn: sqlite3.Connection, today: date | None = None) -> list[dict[str, Any]]:
-    """The collections made from listening. Only those with something in them; each says from which day it counts."""
+def collections(conn: sqlite3.Connection, today: date | None = None, found: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """The collections made from listening. Only those with something in them; each says from which day it counts.
+    `found` is the library's songs when the caller already has them (the Weekly random is made from them)."""
     today = today or date.today()
     first = conn.execute("SELECT MIN(day) FROM music_plays").fetchone()[0] or ""
     out = []
@@ -355,6 +356,10 @@ def collections(conn: sqlite3.Connection, today: date | None = None) -> list[dic
         if paths:
             out.append({"key": key, "name": name, "since": max(since, first) if since else first, "tracks": paths})
 
+    # The Weekly random first, beside the web's and the phone's Daily mix: both are made for you, the rest are your listening.
+    week = music_weekly.weekly(tracks(conn) if found is None else found, today)
+    if week:  # it counts from its Monday, whenever the first play was
+        out.append({"key": music_weekly.KEY, "name": music_weekly.NAME, "since": music_weekly.week_start(today).isoformat(), "tracks": week})
     # This year's top still grows; a year or a month that has ended is kept as it stood (keep_past_tops) and comes after, as "past-".
     if first:  # with no plays yet there is no Top to make or keep (and the library keeps to its query budget)
         add(f"top-{today.year}", f"Top {today.year}", _top(conn, f"{today.year}-01-01", f"{today.year}-12-31"), f"{today.year}-01-01")
@@ -479,7 +484,7 @@ def library(conn: sqlite3.Connection, today: date | None = None) -> dict[str, An
     names = {n for t in found for n in (*t["artists"], *t["album_artists"])}
     music_fill.nudge(conn, now=False)  # country, language and Latin letters, filled in the background
     music_loudness.nudge(conn)  # songs not yet measured, a few at a time
-    return {"tracks": found, "playlists": playlists(conn, found), "collections": collections(conn, today), "reading": reading,
+    return {"tracks": found, "playlists": playlists(conn, found), "collections": collections(conn, today, found), "reading": reading,
             "artist_pictures": music_care.artist_pictures(names), "letters": music_latin.shown(conn), "one_song_pages": one_song_pages(conn)}
 
 

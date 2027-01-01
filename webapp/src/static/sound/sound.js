@@ -194,7 +194,7 @@
   // than four albums that have a cover, get an abstract picture made from the mix's name: three palette colours blended
   // as soft shapes, one of four layouts, and the mix's icon. Classes only (no inline styles: CSP).
   const MIX_COLOURS = ["violet", "teal", "coral", "indigo", "amber", "magenta", "sky", "green", "rose"];
-  const MIX_ICONS = { "on-repeat": "repeat", "recently-played": "clock", "most-played": "trending-up", favourites: "heart" };
+  const MIX_ICONS = { "weekly-random": "shuffle", "on-repeat": "repeat", "recently-played": "clock", "most-played": "trending-up", favourites: "heart" };
   function mixArt(list, size, name, key = "") {
     const top = key.startsWith("top-");
     const seen = new Set(), four = [];
@@ -610,7 +610,10 @@
       const c = lib.collections.find((x) => x.key === key);
       if (!c) return [empty("Nothing here yet")];
       const all = tracksOf(c.tracks), list = pick(all);
-      return [hero(mixArt(all, 600, c.name, c.key), "From your listening", h("h1", {}, c.name), many(list.length, "song")), playActions(list), list.length ? songs(list) : none("")];
+      // The Weekly random is made for you as the Daily mix is (the server makes it anew each Monday, weekly.py).
+      const weekly = c.key === "weekly-random";
+      return [hero(mixArt(all, 600, c.name, c.key), window.t(weekly ? "Made for you" : "From your listening"), h("h1", {}, weekly ? window.t(c.name) : c.name),
+        many(list.length, "song") + (weekly ? " · " + window.t("new each Monday") : "")), playActions(list), list.length ? songs(list) : none("")];
     },
     playlist(uid) {
       const p = lib.playlists.find((x) => x.uid === uid);
