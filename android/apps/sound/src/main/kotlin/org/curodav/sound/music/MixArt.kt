@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -75,6 +76,7 @@ object MixLook {
 
     fun icon(key: String): ImageVector = when {
         key.startsWith("top-") -> Icons.Filled.EmojiEvents
+        key == WEEKLY -> Icons.Filled.Shuffle
         key == "on-repeat" -> Icons.Filled.Repeat
         key == "recently-played" -> Icons.Filled.Schedule
         key == "most-played" -> Icons.AutoMirrored.Filled.TrendingUp

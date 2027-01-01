@@ -258,7 +258,8 @@ def favourite(body: takes(bodies_media.MusicFavouriteBody), conn=Depends(_ready)
 
 @router.get("/playlists", response_model=m.MusicPlaylists, operation_id="musicPlaylists")
 def playlists(conn=Depends(_ready), token=Read):
-    return {"items": music_listening.playlists(conn), "collections": music_listening.collections(conn, clock.today())}
+    found = music_listening.tracks(conn)  # read once for the rule playlists and the Weekly random
+    return {"items": music_listening.playlists(conn, found), "collections": music_listening.collections(conn, clock.today(), found)}
 
 
 @router.post("/playlists", status_code=201, response_model=Uid, operation_id="musicNewPlaylist")

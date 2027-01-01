@@ -285,7 +285,7 @@ fun GroupPage(key: String, state: MusicState, model: MusicViewModel, current: St
     val group = if (collection == null) remember(state.tracks, key) { Music.group(state.tracks, key) } else null
     val tracks = collection?.let { Music.named(state.tracks, it.tracks) } ?: group?.tracks.orEmpty()
     val album = key.startsWith("album:")
-    val title = collection?.name ?: group?.title.orEmpty()
+    val title = collection?.shown ?: group?.title.orEmpty()
     val open = LocalOpen.current
     var adding by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
@@ -298,7 +298,7 @@ fun GroupPage(key: String, state: MusicState, model: MusicViewModel, current: St
         }, tracks, model, state,
             link = group?.takeIf { album }?.let { g -> g.subtitle to { open("artist:${g.subtitle}") } },
             facts = listOf(group?.takeIf { album }?.let(Music::year).orEmpty(), if (tracks.size == 1) tr(R.string.n_1_song) else tr(R.string.songs, tracks.size),
-                tr(R.string.min, (tracks.sumOf { it.duration } / 60).toInt()), collection?.let { tr(R.string.counted_from, it.since) }.orEmpty())) {
+                tr(R.string.min, (tracks.sumOf { it.duration } / 60).toInt()), collection?.let { if (it.key == WEEKLY) tr(R.string.new_each_monday) else tr(R.string.counted_from, it.since) }.orEmpty())) {
             IconButton({ adding = true }, enabled = tracks.isNotEmpty()) { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, tr(R.string.add_all_to_a_playlist)) }
             if (collection != null) TextButton({ model.create(collection.name, collection.tracks) }) { Text(tr(R.string.save)) }
         }
@@ -445,9 +445,9 @@ fun PlaylistsPage(state: MusicState, model: MusicViewModel, back: (() -> Unit)? 
     val byPath = remember(state.tracks) { state.tracks.associateBy { it.path } }
     fun first(paths: List<String>) = paths.firstNotNullOfOrNull { p -> byPath[p]?.takeIf { it.has_cover } }
     @Composable
-    fun cell(name: String, songs: String, cover: Track?, picture: String?, key: String, mix: List<Track>? = null) {
+    fun cell(name: String, songs: String, cover: Track?, picture: String?, key: String, mix: List<Track>? = null, art: String = name) {
         Column(Modifier.curodavPress { open(key) }) {
-            if (mix != null) MixArt(name, key.removePrefix("collection:"), mix, Modifier.fillMaxWidth(), 400, MaterialTheme.shapes.large)
+            if (mix != null) MixArt(art, key.removePrefix("collection:"), mix, Modifier.fillMaxWidth(), 400, MaterialTheme.shapes.large)
             else Art(cover, Modifier.fillMaxWidth(), 400, MaterialTheme.shapes.large, picture)
             Text(name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(songs, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
@@ -469,7 +469,7 @@ fun PlaylistsPage(state: MusicState, model: MusicViewModel, back: (() -> Unit)? 
                     p.picture.takeIf { it.isNotEmpty() }?.let { covers?.client?.playlistPictureUrl(p) }, "playlist:${p.uid}")
             }
             if (state.playlists.live.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text(tr(R.string.from_your_listening), style = MaterialTheme.typography.titleMedium) }
-            items(state.playlists.live, key = { it.key }) { c -> cell(c.name, tr(R.string.songs, c.tracks.size), null, null, "collection:${c.key}", c.tracks.mapNotNull { byPath[it] }) }
+            items(state.playlists.live, key = { it.key }) { c -> cell(c.shown, tr(R.string.songs, c.tracks.size), null, null, "collection:${c.key}", c.tracks.mapNotNull { byPath[it] }, c.name) }
             // Tops kept when their month or year ended: below the playlists, apart from them (István 2026-12-27).
             if (state.playlists.past.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text(tr(R.string.past_tops), style = MaterialTheme.typography.titleMedium) }
             items(state.playlists.past, key = { it.key }) { c -> cell(c.name, tr(R.string.songs, c.tracks.size), null, null, "collection:${c.key}", c.tracks.mapNotNull { byPath[it] }) }

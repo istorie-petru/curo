@@ -328,7 +328,7 @@ class PlaybackService : MediaLibraryService() {
 
         private fun children(id: String): List<MediaItem> = when (id) {
             ROOT -> listOf(folder("playlists", tr(R.string.playlists)), folder("recent", tr(R.string.recently_added)), folder("albums", tr(R.string.albums)))
-            "playlists" -> store.playlists.items.map { folder("playlist:${it.uid}", it.name) } + store.playlists.live.map { folder("collection:${it.key}", it.name) }
+            "playlists" -> store.playlists.items.map { folder("playlist:${it.uid}", it.name) } + store.playlists.live.map { folder("collection:${it.key}", it.shown) }
             "recent" -> Music.recentAlbums(store.tracks).take(50).map { folder(it.key, it.title, it.subtitle) }
             "albums" -> Music.albums(store.tracks).map { folder(it.key, it.title, it.subtitle) }
             else -> listed(id).map { playable(it, store, client) }

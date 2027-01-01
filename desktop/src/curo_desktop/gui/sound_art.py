@@ -24,7 +24,7 @@ MIX_COLOURS = ["violet", "teal", "coral", "indigo", "amber", "magenta", "sky", "
 # One circle: its diameter and centre as parts of the side, and how much shows through (sound.css .snd-mix-shape-N).
 MIX_LAYOUTS = [((0.56, 0.5, 0.5, 0.3), (1.04, 0.5, 0.5, 0.18)), ((0.72, 0.32, 0.32, 0.3), (0.72, 0.68, 0.68, 0.25)),
                ((1.1, 0.5, 1.0, 0.3), (0.56, 0.5, 0.5, 0.25)), ((1.2, 1.0, 0.0, 0.3), (1.2, 0.0, 1.0, 0.25))]
-MIX_ICONS = {"on-repeat": "media-playlist-repeat-symbolic", "recently-played": "document-open-recent-symbolic",
+MIX_ICONS = {"weekly-random": "media-playlist-shuffle-symbolic", "on-repeat": "media-playlist-repeat-symbolic", "recently-played": "document-open-recent-symbolic",
              "most-played": "go-up-symbolic", "favourites": "emote-love-symbolic"}
 
 
