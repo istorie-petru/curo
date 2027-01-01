@@ -171,7 +171,9 @@ def holds(spec: PluginDB, conn: sqlite3.Connection, table: str) -> bool:
 
 
 def attach(spec: PluginDB, conn: sqlite3.Connection, main_db: Path | str) -> None:
-    """One statement per connection (pages count their queries): the file's WAL mode is stored in it, its sync level stays FULL."""
+    """Once per connection: the file's WAL mode is stored in it; its sync level is not, so it is set to NORMAL here as Curo's own
+    (safe under WAL, and a commit skips an fsync per plugin database; Curo 7 gaps, pick 5). Connections are kept open (db.kept), so
+    this runs once per kept connection, not per request."""
     done = getattr(conn, "_plugin_dbs", None)
     if done is not None and spec.alias in done:
         return
@@ -181,6 +183,7 @@ def attach(spec: PluginDB, conn: sqlite3.Connection, main_db: Path | str) -> Non
     except sqlite3.OperationalError:
         if not attached(spec, conn):  # "database ... is already in use" is the only failure that is fine
             raise
+    conn.execute(f"PRAGMA {spec.alias}.synchronous = NORMAL")
     try:
         if done is None:
             conn._plugin_dbs = done = set()
