@@ -139,6 +139,8 @@ const OPERATIONS = {
   mediaBrowse: ["GET", "/media/browse", "", "json"],
   mediaBrowseCover: ["GET", "/media/browse/cover", "", "file"],
   mediaCareApply: ["POST", "/media/care/apply", "json", "json"],
+  mediaCareArticles: ["GET", "/media/care/articles", "", "json"],
+  mediaCareArticlesRule: ["POST", "/media/care/articles-rule", "json", "json"],
   mediaCareAuthors: ["GET", "/media/care/authors", "", "json"],
   mediaCareDismiss: ["POST", "/media/care/dismiss", "json", "json"],
   mediaCareDoublesRule: ["POST", "/media/care/doubles-rule", "json", "json"],
@@ -151,6 +153,7 @@ const OPERATIONS = {
   mediaCareFirstWords: ["GET", "/media/care/first-words/{uid}", "", "json"],
   mediaCareHistory: ["GET", "/media/care/history", "", "json"],
   mediaCareJob: ["GET", "/media/care/job", "", "json"],
+  mediaCareMakeArticles: ["POST", "/media/care/make-articles", "json", "json"],
   mediaCareMerge: ["POST", "/media/care/merge-authors", "json", "json"],
   mediaCareMergeDoubles: ["POST", "/media/care/merge-doubles", "json", "json"],
   mediaCareMissing: ["GET", "/media/care/missing", "", "json"],
@@ -788,6 +791,10 @@ export class CurodavApi extends Client {
   mediaBrowseCover(params, options) { return this.call("mediaBrowseCover", params, undefined, options); }
   /** {"picks": [{"uid", "fields": [names]}]}: writes the ticked proposals as one run. @param {import('./curo-api.types.js').ReviewPicksBody} body @returns {Promise<import('./curo-api.types.js').MediaApplied>} */
   mediaCareApply(body, options) { return this.call("mediaCareApply", undefined, body, options); }
+  /** The books shorter than the articles rule's page limit, which one call can make articles; none while the rule is off. @returns {Promise<import('./curo-api.types.js').MediaShortBooks>} */
+  mediaCareArticles(options) { return this.call("mediaCareArticles", undefined, undefined, options); }
+  /** Turns the rule on or off and sets its page limit; a PDF dropped afterwards follows it. @param {import('./curo-api.types.js').ArticlesRuleBody} body @returns {Promise<import('./curo-api.types.js').MediaArticlesRule>} */
+  mediaCareArticlesRule(body, options) { return this.call("mediaCareArticlesRule", undefined, body, options); }
   /** Names that are spellings of one author. @returns {Promise<import('./curo-api.types.js').MediaAuthorGroups>} */
   mediaCareAuthors(options) { return this.call("mediaCareAuthors", undefined, undefined, options); }
   /** Care Dismiss @param {import('./curo-api.types.js').WorksBody} body @returns {Promise<import('./curo-api.types.js').MediaDismissed>} */
@@ -812,6 +819,8 @@ export class CurodavApi extends Client {
   mediaCareHistory(options) { return this.call("mediaCareHistory", undefined, undefined, options); }
   /** Care Job @returns {Promise<import('./curo-api.types.js').MediaCareJob>} */
   mediaCareJob(options) { return this.call("mediaCareJob", undefined, undefined, options); }
+  /** Moves the entries `uids` to Articles (or to Books with kind "book"), one Undo for all. @param {import('./curo-api.types.js').MakeArticlesBody} body @returns {Promise<import('./curo-api.types.js').MediaMadeArticles>} */
+  mediaCareMakeArticles(body, options) { return this.call("mediaCareMakeArticles", undefined, body, options); }
   /** {"names": [...], "into": name}. @param {import('./curo-api.types.js').MergeAuthorsBody} body @returns {Promise<import('./curo-api.types.js').MediaMerged>} */
   mediaCareMerge(body, options) { return this.call("mediaCareMerge", undefined, body, options); }
   /** The entry kept takes over the others' tracking, ratings, highlights, collections and missing details; the others are deleted, their files to the Explorer's Bin. @param {import('./curo-api.types.js').MergeDoublesBody} body @returns {Promise<import('./curo-api.types.js').MediaDoublesMerged>} */
@@ -858,7 +867,7 @@ export class CurodavApi extends Client {
   mediaDelete(params, options) { return this.call("mediaDelete", params, undefined, options); }
   /** The collection goes; its entries stay in the library. @param {{uid: string}} params @returns {Promise<import('./curo-api.types.js').Uid>} */
   mediaDeleteCollection(params, options) { return this.call("mediaDeleteCollection", params, undefined, options); }
-  /** Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on. @param {{uid: string}} params @param {import('./curo-api.types.js').MediaDetailsBody} body @returns {Promise<import('./curo-api.types.js').MediaEntry>} */
+  /** Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on, and type (Books or Articles, a choice by hand) with an article's container_title, issue, pages and doi. @param {{uid: string}} params @param {import('./curo-api.types.js').MediaDetailsBody} body @returns {Promise<import('./curo-api.types.js').MediaEntry>} */
   mediaDetails(params, body, options) { return this.call("mediaDetails", params, body, options); }
   /** A book file, with Range support so a download can resume. @param {{uid: string, edition: string, format: string}} params @returns {Promise<Blob>} */
   mediaFile(params, options) { return this.call("mediaFile", params, undefined, options); }

@@ -62,7 +62,7 @@ def schema_of(conn: sqlite3.Connection, table: str) -> str | None:
     """The database a table lives in: main, or the plugin file it moved to (entries live in Curodemic's)."""
     for row in conn.execute("PRAGMA database_list"):
         name = row[1]
-        if name != "temp" and conn.execute(f"SELECT 1 FROM {name}.sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone():
+        if name != "temp" and conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = ? AND type = 'table' AND name = ?", (name, table)).fetchone():
             return name
     return None
 

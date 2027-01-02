@@ -399,6 +399,12 @@ data class ArtVersion(
 )
 
 @Serializable
+data class ArticlesRuleBody(
+    val on: Boolean? = null,
+    val pages: Long? = null,
+)
+
+@Serializable
 data class ArtistCountryBody(
     val name: String,
     val country: String,
@@ -1825,6 +1831,12 @@ data class LyricsBody(
 )
 
 @Serializable
+data class MakeArticlesBody(
+    val uids: List<String>,
+    val kind: String? = null,
+)
+
+@Serializable
 data class MangaChapterBody(
     val token: String,
     val folders: List<String>? = null,
@@ -1865,6 +1877,13 @@ data class MediaAdded(
 data class MediaApplied(
     val applied: Long = 0,
     val change: String = "",
+)
+
+/** Library care's rule (off by default): a book shorter than `pages` counts as an article. */
+@Serializable
+data class MediaArticlesRule(
+    val on: Boolean = false,
+    val pages: Long = 0,
 )
 
 /** `sure`: the names differ only in accents, case, dots or order, and the whole-library run merges them by itself. */
@@ -2109,6 +2128,11 @@ data class MediaDetailsBody(
     val genres: List<String>? = null,
     val started_on: String? = null,
     val finished_on: String? = null,
+    val type: String? = null,
+    val container_title: String? = null,
+    val issue: String? = null,
+    val pages: String? = null,
+    val doi: String? = null,
 )
 
 @Serializable
@@ -2293,6 +2317,13 @@ data class MediaIncoming(
     val kind: String = "",
     val season: Long = 0,
     val episode: Long = 0,
+    val total: Long = 0,
+    val doi: String = "",
+    val container_title: String = "",
+    val volume: String = "",
+    val issue: String = "",
+    val pages: String = "",
+    val summary: String = "",
 )
 
 @Serializable
@@ -2414,6 +2445,12 @@ data class MediaLookedUp(
     val failures: List<MediaCareSkippedItem> = emptyList(),
     val nothing_found: List<MediaCareSkippedItem> = emptyList(),
     val films: String = "",
+)
+
+@Serializable
+data class MediaMadeArticles(
+    val moved: Long = 0,
+    val change_uid: String = "",
 )
 
 @Serializable
@@ -2697,6 +2734,21 @@ data class MediaSettingsBody(
     val source: MediaSourceBody? = null,
     val lists: MediaListPrefsBody? = null,
     val one_entry_pages: Boolean? = null,
+)
+
+@Serializable
+data class MediaShortBook(
+    val uid: String = "",
+    val title: String = "",
+    val authors: List<String> = emptyList(),
+    val pages: Long = 0,
+)
+
+/** The books under the rule's page limit that nobody set by hand; empty while the rule is off. */
+@Serializable
+data class MediaShortBooks(
+    val items: List<MediaShortBook> = emptyList(),
+    val rule: MediaArticlesRule = MediaArticlesRule(),
 )
 
 @Serializable

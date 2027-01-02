@@ -96,7 +96,7 @@ def test_export_and_import_round_trip_through_the_versioned_file(conn, sem):
     add_exam(conn, sem, title="Final", day="2027-01-20", start="09:00", end="11:00", weight="60")
     up.save_reading(conn, sem, "Biology", task_uid=None, title="Cell Biology", author="Alberts")
     name, text = up.export_file(conn, sem, "discipline:Biology")
-    assert name == "biology.curodav-university.json"
+    assert name == "biology.curo-university.json"
     kind, data = study_format.load(text)
     assert kind == "discipline" and data["timetable"][0]["weeks"] == "even" and data["exams"][0]["weight"] == 60 and data["themes"][1]["title"] == "Membranes"
     assert study_format.load(up.export_file(conn, sem, "semester")[1])[0] == "semester"
@@ -365,7 +365,7 @@ def test_university_export_and_import_live_in_the_system_dialogs(conn, sem, monk
     assert [i["uid"] for i in items] == ["university", "university:Biology"]
     whole = export_router.download_selective("university", "standard", conn=conn)
     one = export_router.download_selective("university:Biology", "standard", conn=conn)
-    assert "curodav-university.json" in whole.headers["content-disposition"] and study_format.load(whole.body.decode())[0] == "semester"
+    assert "curo-university.json" in whole.headers["content-disposition"] and study_format.load(whole.body.decode())[0] == "semester"
     assert study_format.load(one.body.decode())[0] == "discipline"
     monkeypatch.delenv("CC_MODULES")
     assert export_router.export_context(conn)["university_items"] == []

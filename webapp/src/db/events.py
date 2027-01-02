@@ -15,6 +15,7 @@ from typing import Any
 from .core import ENTITY_SYNC_FIELDS, MultipleProjectLabelsError, _row_columns, _row_to_dict
 from .. import tags as tag_store
 from .labels import _attach_tags, _attach_tags_bulk, list_labels_for_object, list_object_label_names, list_project_labels, set_object_labels
+from ..sql_lists import ONE_OF, one_of
 
 
 # --------------------------------------------------------------------- #
@@ -110,11 +111,7 @@ def get_events(conn: sqlite3.Connection, uids: list[str]) -> list[dict[str, Any]
     """The events of these uids in the given order (missing ones left out), each as `get_event` gives it, in two queries."""
     if not uids:
         return []
-    rows = {}
-    for i in range(0, len(uids), 500):
-        chunk = uids[i:i + 500]
-        for r in conn.execute(f"SELECT * FROM events WHERE uid IN ({', '.join('?' for _ in chunk)})", chunk):
-            rows[r["uid"]] = r
+    rows = {r["uid"]: r for r in conn.execute(f"SELECT * FROM events WHERE uid {ONE_OF}", (one_of(uids),))}
     return _attach_tags_bulk(conn, "event", [_row_to_dict(rows[u], _EVENT_JSON_FIELDS) for u in uids if u in rows])
 
 

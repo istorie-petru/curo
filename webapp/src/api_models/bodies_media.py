@@ -24,6 +24,11 @@ class MediaDetailsBody(Body):
     genres: Texts = None
     started_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
     finished_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
+    type: Text = Field(None, description="the entry's type, such as book or article-journal; a type set here is never moved by Library care's page rule")
+    container_title: Text = Field(None, description="an article's journal")
+    issue: Text = None
+    pages: Text = Field(None, description="an article's page range, such as 123-145")
+    doi: Text = None
 
 
 Rating = NumberOrText | None
@@ -212,6 +217,16 @@ class DoublesRuleBody(Body):
     kind: Flag = None
     author: Flag = None
     volume: Flag = None
+
+
+class ArticlesRuleBody(Body):
+    on: Flag = None
+    pages: Whole = Field(None, ge=1, le=2000, description="a book shorter than this many pages counts as an article")
+
+
+class MakeArticlesBody(Body):
+    uids: list[str]
+    kind: Text = Field(None, description="article-journal (the default) or book")
 
 
 class OwnDetailsBody(Body):

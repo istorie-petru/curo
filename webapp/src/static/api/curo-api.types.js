@@ -327,6 +327,11 @@
  * @property {string} version
  */
 /**
+ * @typedef {object} ArticlesRuleBody
+ * @property {(boolean|null)} [on]
+ * @property {(number|null)} [pages] a book shorter than this many pages counts as an article
+ */
+/**
  * @typedef {object} ArtistCountryBody
  * @property {string} name
  * @property {string} country
@@ -1615,6 +1620,11 @@
  * @property {(string|null)} [text] empty takes the words off
  */
 /**
+ * @typedef {object} MakeArticlesBody
+ * @property {Array<string>} uids
+ * @property {(string|null)} [kind] article-journal (the default) or book
+ */
+/**
  * @typedef {object} MangaChapterBody
  * @property {string} token
  * @property {(Array<string>|null)} [folders]
@@ -1649,6 +1659,11 @@
  * @typedef {object} MediaApplied
  * @property {number} applied
  * @property {string} change
+ */
+/** Library care's rule (off by default): a book shorter than `pages` counts as an article.
+ * @typedef {object} MediaArticlesRule
+ * @property {boolean} [on]
+ * @property {number} [pages]
  */
 /** `sure`: the names differ only in accents, case, dots or order, and the whole-library run merges them by itself.
  * @typedef {object} MediaAuthorGroup
@@ -1854,6 +1869,11 @@
  * @property {(Array<string>|null)} [genres]
  * @property {(string|null)} [started_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
  * @property {(string|null)} [finished_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
+ * @property {(string|null)} [type] the entry's type, such as book or article-journal; a type set here is never moved by Library care's page rule
+ * @property {(string|null)} [container_title] an article's journal
+ * @property {(string|null)} [issue]
+ * @property {(string|null)} [pages] an article's page range, such as 123-145
+ * @property {(string|null)} [doi]
  */
 /**
  * @typedef {object} MediaDismissed
@@ -2013,6 +2033,13 @@
  * @property {string} [kind]
  * @property {number} [season]
  * @property {number} [episode]
+ * @property {number} [total]
+ * @property {string} [doi]
+ * @property {string} [container_title]
+ * @property {string} [volume]
+ * @property {string} [issue]
+ * @property {string} [pages]
+ * @property {string} [summary]
  */
 /**
  * @typedef {object} MediaIncomingDropped
@@ -2120,6 +2147,11 @@
  * @property {Array<MediaCareSkippedItem>} [failures]
  * @property {Array<MediaCareSkippedItem>} [nothing_found]
  * @property {string} [films]
+ */
+/**
+ * @typedef {object} MediaMadeArticles
+ * @property {number} moved
+ * @property {string} change_uid
  */
 /**
  * @typedef {object} MediaMarkBody
@@ -2361,6 +2393,18 @@
  * @property {(MediaSourceBody|null)} [source]
  * @property {(MediaListPrefsBody|null)} [lists] Tracker's built-in collections, one per kind
  * @property {(boolean|null)} [one_entry_pages] whether a person with a single entry gets a page of their own
+ */
+/**
+ * @typedef {object} MediaShortBook
+ * @property {string} uid
+ * @property {string} title
+ * @property {Array<string>} [authors]
+ * @property {number} pages
+ */
+/** The books under the rule's page limit that nobody set by hand; empty while the rule is off.
+ * @typedef {object} MediaShortBooks
+ * @property {Array<MediaShortBook>} items
+ * @property {MediaArticlesRule} [rule]
  */
 /**
  * @typedef {object} MediaSkipped

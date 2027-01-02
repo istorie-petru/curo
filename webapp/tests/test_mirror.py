@@ -231,4 +231,6 @@ def test_rrsync_lets_a_pull_with_delete_and_partial_dir_through_and_nothing_else
     push = subprocess.run([*run, f"{here}/", "curo-mirror@host:music/"], capture_output=True, text=True)
     assert push.returncode != 0 and "only reading" in push.stderr
     films = subprocess.run([*run, "curo-mirror@host:films/", f"{tmp_path}/f/"], capture_output=True, text=True)
-    assert films.returncode == 77 and "curo: module unavailable" in films.stderr
+    # The server's words always reach the PC (its stderr comes through ssh); the code is 77 unless rsync notices the closed stream
+    # first and answers its own 12, which CI's busy runners showed. The desktop reads either (files/mirror.py, _refused).
+    assert films.returncode in (77, 12) and "curo: module unavailable" in films.stderr

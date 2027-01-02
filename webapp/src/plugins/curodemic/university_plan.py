@@ -1519,8 +1519,8 @@ def export_file(conn: sqlite3.Connection, semester: dict[str, Any], what: str) -
     try:
         if what.startswith("discipline:"):
             name = what.split(":", 1)[1]
-            return f"{name.replace(' ', '-').lower()}.curodav-university.json", study_format.dump("discipline", export_discipline(conn, semester, name))
-        return f"{semester['name'].replace(' ', '-').lower()}.curodav-university.json", study_format.dump("semester", export_semester(conn, semester))
+            return f"{name.replace(' ', '-').lower()}.curo-university.json", study_format.dump("discipline", export_discipline(conn, semester, name))
+        return f"{semester['name'].replace(' ', '-').lower()}.curo-university.json", study_format.dump("semester", export_semester(conn, semester))
     except study_format.FormatError as exc:
         raise PlanError(str(exc)) from exc
 

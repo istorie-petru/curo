@@ -210,6 +210,11 @@ class Watcher:
             dirs[:] = [x for x in dirs if x not in SKIP]
             self._add(key, Path(d))
 
+    def _add_tree(self, key: str, top: Path) -> None:
+        for d, dirs, _ in os.walk(top):
+            dirs[:] = [x for x in dirs if x not in SKIP]
+            self._add(key, Path(d))
+
     def _add(self, key: str, path: Path) -> None:
         wd = self.libc.inotify_add_watch(self.fd, os.fsencode(path), MASK)
         if wd >= 0:
@@ -251,9 +256,9 @@ class Watcher:
                 key, path = self.wd.get(wd, (None, None))
                 if key is None or name.startswith((b".syncthing.", b"~syncthing~")) or name in (b".stversions", b".stfolder"):
                     continue
+                if mask & IN_ISDIR and mask & (IN_CREATE | IN_MOVED_TO):  # watched before anyone hears of it, so a file written
+                    self._add_tree(key, path / os.fsdecode(name))      # in it right after is never missed (a moved-in tree whole)
                 self.touch(key)
-                if mask & IN_ISDIR and mask & (IN_CREATE | IN_MOVED_TO):
-                    self._add(key, path / os.fsdecode(name))
         os.close(self.fd)  # stopped with the app
         self.ok = False
 

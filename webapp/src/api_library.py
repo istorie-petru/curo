@@ -9,6 +9,7 @@ Nothing here deletes an entry.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from typing import Any
 
@@ -78,9 +79,31 @@ def save_entry(conn: sqlite3.Connection, *, entry: dict[str, Any], uid: str = ""
         if twin:
             raise EditError("invalid", f'"{twin["title"]}" (uid {twin["uid"]}) is already in the library; pass allow_duplicate to keep both')
     saved = db.upsert_citation(conn, row)
+    if existing and existing.get("type") != row["type"]:
+        kind_set_by_hand(conn, saved)
     _to_editions(conn, saved, {k: row[k] for k in EDITION_DETAILS if k in entry and k in row})
     media_books_push(conn, saved)
     return {"uid": saved, "entry": api_service.get_citation(conn, saved)}
+
+
+# The entries whose type a person changed (in the app, the API or the AI connector): a rule that sorts entries by their pages
+# (articles.py) never lists them again (Curo 7, István 2027-01-02: "the distinction is firstly done manually").
+KIND_BY_HAND = "entry_kind_by_hand"
+
+
+def kinds_set_by_hand(conn: sqlite3.Connection) -> set[str]:
+    try:
+        got = json.loads(db.get_app_meta(conn, KIND_BY_HAND) or "[]")
+    except ValueError:
+        return set()
+    return {str(u) for u in got} if isinstance(got, list) else set()
+
+
+def kind_set_by_hand(conn: sqlite3.Connection, uid: str, by_hand: bool = True) -> None:
+    held = kinds_set_by_hand(conn)
+    now = held | {uid} if by_hand else held - {uid}
+    if now != held:
+        db.set_app_meta(conn, KIND_BY_HAND, json.dumps(sorted(now)))
 
 
 def _to_editions(conn: sqlite3.Connection, uid: str, changed: dict[str, str]) -> None:

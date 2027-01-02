@@ -927,8 +927,8 @@ _EXPORTS = {
     "anime": ("anime-list.xml", "application/xml", lambda conn: media_exchange.mal_xml(conn, "anime")),
     "manga": ("manga-list.xml", "application/xml", lambda conn: media_exchange.mal_xml(conn, "manga")),
     "films": ("films-letterboxd.csv", "text/csv", media_exchange.letterboxd_csv),
-    "all": ("curodav-media.json", "application/json", media_exchange.media_json),
-    "bib": ("curodav-sources.bib", "application/x-bibtex", lambda conn: _bib(conn)),
+    "all": ("curo-media.json", "application/json", media_exchange.media_json),
+    "bib": ("curo-sources.bib", "application/x-bibtex", lambda conn: _bib(conn)),
 }
 
 
