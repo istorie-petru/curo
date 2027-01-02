@@ -249,7 +249,15 @@ body.cst.modal-open .cst-player{z-index:1;}
 @media (max-width:900px){ .cst-tabbar{grid-template-columns:repeat(4, 1fr);} .cst-hero{gap:var(--space-4); padding:var(--space-3);} .cst-cover.is-hero, .cst-tile.is-hero{width:96px; height:96px; font-size:34px;} .cst-hero-text h2{font-size:17px;} }
 /* Picture feeds and webcomics (István 2026-12-31): a row's picture, the cards of a picture feed, the scroll reader */
 .cst-row.has-pic{box-sizing:border-box; padding-right:84px; min-height:84px; align-content:start;}  /* the picture sits at the right, beside the words, never under them */
-.cst-row-pic{position:absolute; top:10px; right:10px; width:64px; height:64px; object-fit:cover; border-radius:var(--radius-md, 8px); background:var(--bg-sunken, var(--separator));}
+.cst-row-pic{position:absolute; top:10px; right:10px; width:64px; height:64px; overflow:hidden; border-radius:var(--radius-md, 8px); background:var(--bg-sunken, var(--separator));}
+.cst-row-pic img{display:block; width:100%; height:100%; object-fit:cover;}
+/* a video in a mixed list: its wide thumbnail with the play mark (István 2027-01-02) */
+.cst-row.is-video.has-pic{padding-right:132px;}
+.cst-row.is-video .cst-row-pic{width:112px; height:63px;}
+.cst-row-play{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; background:rgb(0 0 0 / .18);}
+.cst-row-play .icon{width:22px; height:22px; filter:drop-shadow(0 1px 2px rgb(0 0 0 / .5));}
+.cst-row-kind{display:inline-flex; align-items:center; gap:3px; margin-right:6px; color:var(--fg-secondary);}
+.cst-row-kind .icon{width:13px; height:13px;}
 .cst-article-pic{display:block; width:100%; margin:var(--space-4) 0; padding:0; border:0; background:none; cursor:zoom-in;}
 .cst-article-pic img{display:block; width:100%; max-height:70vh; object-fit:contain; border-radius:var(--radius-md, 8px);}
 .cst-main.cst-pictures{padding:0;}

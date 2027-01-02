@@ -160,5 +160,9 @@
  "Listed in Tracker as %(name)s. Each episode you read counts one chapter.": "Pus în Tracker ca %(name)s. Fiecare episod citit numără un capitol.",
  "Tracker entry": "Intrare în Tracker",
  "The whole text did not come.": "Textul întreg nu a venit.",
- "Try again": "Încearcă din nou"
+ "Try again": "Încearcă din nou",
+ "Kinds": "Feluri",
+ "Video": "Video",
+ "kinds: %(kinds)s": "feluri: %(kinds)s",
+ "%(num)s by kind": "%(num)s prin fel"
 }
