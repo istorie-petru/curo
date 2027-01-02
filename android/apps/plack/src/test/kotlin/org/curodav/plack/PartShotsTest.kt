@@ -45,7 +45,8 @@ class PartShotsTest {
         MediaItem("a1", "anime", "Frieren", verb = "watch", year = "2023"),
     )
     private val episodes = (1..2).flatMap { s -> (1..4).map { e ->
-        VideoFile(s * 10 + e, "episode", "", "Suits", s, e, duration = 2640.0, watched = s == 1, position = if (s == 2 && e == 1) 900.0 else 0.0, entry = "t1") } }
+        VideoFile(s * 10 + e, "episode", "", "Suits", s, e, duration = 2640.0, watched = s == 1, position = if (s == 2 && e == 1) 900.0 else 0.0, entry = "t1",
+            uid = "v$s-$e") } }  // rows are keyed by uid (MG-4)
 
     private fun shoot(name: String, state: MediaState, dark: Boolean = false, page: @androidx.compose.runtime.Composable (MediaState, MediaViewModel) -> Unit) {
         val model = MediaViewModel(ApplicationProvider.getApplicationContext())

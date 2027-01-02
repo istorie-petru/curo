@@ -13,6 +13,9 @@ ARCH_DEPS="python python-pytest python-gobject python-mutagen python-cryptograph
 DEB_DEPS="python3 python3-pytest python3-gi python3-mutagen python3-cryptography python3-textual gir1.2-gtk-4.0 gir1.2-adw-1
   gir1.2-ecal-2.0 gir1.2-ebook-1.2 gir1.2-edataserver-1.2 evolution-data-server libnotify-bin syncthing gir1.2-gstreamer-1.0
   gstreamer1.0-plugins-base gstreamer1.0-plugins-good libgtk-4-bin dbus-daemon"
+# one line each: the list is pasted into the container's shell, where a line break would end the install command
+ARCH_DEPS=$(echo $ARCH_DEPS)
+DEB_DEPS=$(echo $DEB_DEPS)
 status=0
 for image in $IMAGES; do
   case "$image" in
