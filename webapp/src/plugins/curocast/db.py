@@ -127,6 +127,12 @@ def _collection_looks(conn: sqlite3.Connection) -> None:
     own_columns(conn)
 
 
+def _collection_kinds(conn: sqlite3.Connection) -> None:
+    from .collections import kind_column
+
+    kind_column(conn)
+
+
 def _shapes(conn: sqlite3.Connection) -> None:
     """Curocast's migration 7: the columns above, then each feed followed before gets the shape its address tells; the rest are guessed
     again at their next fetch (feeds.refresh_source)."""
@@ -146,4 +152,5 @@ DB = plugin_db.register(plugin_db.PluginDB("curocast", "Feeds", TABLES, (
     (6, "An article keeps its pictures, and a feed listed in Tracker counts each episode read once", _podcasts),
     (7, "A feed is shown as what it is (articles, pictures, episodes, videos or posts), and an article keeps its whole text", _shapes),
     (8, "A feed or podcast can have a picture of its own and a fetch time picked by hand", _podcasts),
+    (9, "A collection can gather kinds by themselves (every video feed, every webcomic)", _collection_kinds),
 )))

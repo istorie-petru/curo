@@ -62,7 +62,7 @@ def new_collection(body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> di
 
 @router.patch("/curocast/data/collections/{uid}")
 def change_collection(uid: str, body: dict[str, Any] = Body(...), conn=Depends(get_db)) -> dict[str, Any]:
-    return _run(feeds_collections.change, conn, uid, {k: v for k, v in body.items() if k in ("name", "icon", "keywords", "sources", "add", "leave")})
+    return _run(feeds_collections.change, conn, uid, {k: v for k, v in body.items() if k in ("name", "icon", "keywords", "kinds", "sources", "add", "leave")})
 
 
 @router.delete("/curocast/data/collections/{uid}")

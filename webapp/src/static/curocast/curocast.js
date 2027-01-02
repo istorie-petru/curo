@@ -133,7 +133,7 @@
   }
   const feedOf = (uid) => side.feeds.find((f) => f.uid === uid);
   const collectionOf = (uid) => (side.collections || []).find((c) => c.uid === uid);
-  const collectionIcon = (c) => c.icon || (c.keywords && c.keywords.length ? "sparkles" : "layers");
+  const collectionIcon = (c) => c.icon || (c.kinds && c.kinds.length === 1 ? KIND_ICONS[c.kinds[0]] : (c.keywords && c.keywords.length) || (c.kinds && c.kinds.length) ? "sparkles" : "layers");
   const gathered = (c) => c.sources.concat(c.by_keyword || []);
   const sourceOf = (uid) => feedOf(uid) || side.shows.find((s) => s.uid === uid);
   // What in a collection still calls moves with each article or episode quieted or called again.
@@ -218,16 +218,20 @@
   }
 
   function articleRow(a) {
-    const row = h("li", { class: "cst-row" + (quiet(a) ? " is-read" : "") + (a.uid === openUid ? " is-open" : ""), tabindex: "0", "data-uid": a.uid },
+    // A video (a YouTube channel's feed) never looks like an article in a mixed list (István 2027-01-02): its wide thumbnail with
+    // the play mark, "Video" beside the time, and a click opens its site.
+    const video = a.shape === "videos";
+    const row = h("li", { class: "cst-row" + (video ? " is-video" : "") + (quiet(a) ? " is-read" : "") + (a.uid === openUid ? " is-open" : ""), tabindex: "0", "data-uid": a.uid },
       h("div", { class: "cst-row-src" }, tile(a.source, a.source_title), h("span", {}, a.source_title || host(a.link))),
-      h("div", { class: "cst-row-time" }, a.starred ? h("span", { class: "cst-row-saved", title: t("Saved") }, icon("bookmark-check")) : null, ago(a.published)),
+      h("div", { class: "cst-row-time" }, a.starred ? h("span", { class: "cst-row-saved", title: t("Saved") }, icon("bookmark-check")) : null,
+        video ? h("span", { class: "cst-row-kind" }, icon("circle-play"), t("Video")) : null, ago(a.published)),
       h("div", { class: "cst-row-title" + (a.title ? "" : " is-post") }, a.title || a.summary || host(a.link)),  // a post has no title: its words are it
-      a.summary && a.title ? h("div", { class: "cst-row-text" }, a.summary) : null,
-      a.pictures ? h("img", { class: "cst-row-pic", src: pictureUrl(a, 0), alt: "", loading: "lazy", decoding: "async" }) : null);
+      a.summary && a.title && !video ? h("div", { class: "cst-row-text" }, a.summary) : null,
+      a.pictures ? h("span", { class: "cst-row-pic" }, h("img", { src: pictureUrl(a, 0), alt: "", loading: "lazy", decoding: "async" }), video ? h("span", { class: "cst-row-play" }, icon("play")) : null) : null);
     if (a.pictures) {
       row.classList.add("has-pic");
       // A picture that cannot be fetched (gone from its site) leaves the row as a row without one, never a broken image (FD-1)
-      row.querySelector(".cst-row-pic").addEventListener("error", (e) => { e.target.remove(); row.classList.remove("has-pic"); }, { once: true });
+      row.querySelector(".cst-row-pic img").addEventListener("error", () => { row.querySelector(".cst-row-pic").remove(); row.classList.remove("has-pic"); }, { once: true });
     }
     const go = () => (a.shape === "videos" ? watch(a) : openArticle(a));  // a video opens its site: Curo has no player
     row.addEventListener("click", go);
@@ -235,11 +239,20 @@
     return row;
   }
 
+  // How the page draws its list: a feed as its kind; a collection of one kind (István 2027-01-02: "Videos" gathering every YouTube
+  // feed) as that kind too; anything mixed as rows.
+  function pageLook() {
+    if (place.name === "feed") return feedOf(place.uid) || {};
+    const c = place.name === "col" ? collectionOf(place.uid) : null;
+    const all = c ? gathered(c).map(sourceOf).filter(Boolean) : [];
+    if (!all.length || all.some((x) => side.shows.includes(x)) || !all.every((x) => x.shape === all[0].shape)) return {};
+    return { shape: all[0].shape, pictures: all.every((x) => x.pictures) };
+  }
   function paintList() {
-    const here = place.name === "feed" ? feedOf(place.uid) || {} : {};
+    const here = pageLook();
     if (here.shape === "videos") return paintVideos();
     if (here.shape === "posts" && !openUid) return paintPosts();
-    if (here.pictures) return paintCards();
+    if (here.pictures) return paintCards(here);
     const list = h("section", { class: "cst-list", "aria-label": t("Articles") }, listHead());
     if (!items.length) {
       const none = query ? t("No articles match.") : place.name === "col" && !gathered(collectionOf(place.uid) || { sources: [1] }).length
@@ -542,11 +555,11 @@
       h("span", { class: "cst-card-sub" }, [a.read ? t("Read") : "", ago(a.published)].filter(Boolean).join(" · ")));
     return card;
   }
-  function paintCards() {
-    const f = feedOf(place.uid);
+  function paintCards(look) {
+    const f = place.name === "feed" ? feedOf(place.uid) : null;
     const body = items.length ? h("div", { class: "cst-cards" }, items.map(cardOf)) : emptyLine(query ? t("No articles match.") : stateNow() === "unread" ? t("Nothing new here. You are up to date.") : t("No articles yet."));
     const tracked = f && f.track_uid ? h("a", { class: "btn btn-sm", href: "/curotrack#/item/" + encodeURIComponent(f.track_uid) }, icon("list-checks"), t("Open in Tracker")) : null;
-    view.className = "cst-main is-wide cst-pictures" + (f && f.shape === "pictures" ? " is-art" : "");
+    view.className = "cst-main is-wide cst-pictures" + (look && look.shape === "pictures" ? " is-art" : "");
     keepingPlace(() => view.replaceChildren(h("section", { class: "cst-list", "aria-label": t("Articles") }, listHead(), tracked ? h("div", { class: "cst-cards-tools" }, tracked) : null, body,
       next ? moreFoot(() => loadItems(true)) : null)));
   }
@@ -957,6 +970,8 @@
   }
   const SHAPES = ["articles", "pictures", "episodes", "videos", "posts"];
   const SHAPE_NAMES = { articles: t("Articles"), pictures: t("Pictures"), episodes: t("Episodes"), videos: t("Videos"), posts: t("Posts") };
+  const kindName = (k) => (k === "podcast" ? t("Podcasts") : SHAPE_NAMES[k] || k);
+  const KIND_ICONS = { articles: "newspaper", pictures: "image", episodes: "book-open", videos: "circle-play", posts: "message-square", podcast: "mic" };
   async function feedWindow(f) {
     let kept = { importance: ["high", "medium", "low"], keep: [50, 100, 200, 500, 1000] };
     try { kept = await call("GET", "/curocast/data/settings"); } catch (e) { /* the usual choices */ }
@@ -1055,7 +1070,8 @@
   const sourceName = (uid) => { const x = sourceOf(uid); return x ? x.title || host(x.url) : ""; };
   function collectionSub(c) {
     const n = gathered(c).length;
-    return [n ? t("%(num)s sources", { num: n }) : t("Gathers nothing yet"), c.keywords && c.keywords.length ? t("keywords: %(words)s", { words: c.keywords.join(", ") }) : ""].filter(Boolean).join(" · ");
+    return [n ? t("%(num)s sources", { num: n }) : t("Gathers nothing yet"), c.keywords && c.keywords.length ? t("keywords: %(words)s", { words: c.keywords.join(", ") }) : "",
+      c.kinds && c.kinds.length ? t("kinds: %(kinds)s", { kinds: c.kinds.map(kindName).join(", ") }) : ""].filter(Boolean).join(" · ");
   }
   function collectionsPage() {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -1090,9 +1106,9 @@
   const sourcePicture = (x) => (x.podcast ? cover(x.has_image ? x.uid : "", x.name, "is-side") : tile(x.uid, x.name));
   const knownKeywords = () => [...new Set([...side.feeds, ...side.shows].map((x) => (x.keyword || "").trim().toLowerCase()).filter(Boolean))].sort();
   function collectionWindow(c) {
-    let picked = c.sources.slice(), words = (c.keywords || []).slice(), glyph = c.icon || "";
+    let picked = c.sources.slice(), words = (c.keywords || []).slice(), glyph = c.icon || "", gathers = (c.kinds || []).slice();
     const name = h("input", { type: "text", autocomplete: "off", value: c.name });
-    const look = cd("look", { label: t("Icon"), icon: glyph, icons: COLLECTION_ICONS.join(","), "default-icon": "layers", "none-icon": t("Default") });
+    const look = cd("look", { label: t("Icon"), icon: glyph, icons: COLLECTION_ICONS.join(","), "default-icon": collectionIcon({ ...c, icon: "" }), "none-icon": t("Default") });
     look.make();
     look.addEventListener("change", () => { glyph = (look.value && look.value.icon) || ""; });
     const keywords = cd("choice", { mode: "names", label: t("Keywords"), empty: t("None"), "allow-new": true, search: "always" });
@@ -1101,17 +1117,27 @@
     keywords.addEventListener("cd-open", fillKeywords);
     keywords.make();
     fillKeywords();
-    // What it gathers: the ones picked by hand (each with its X), then those its keywords bring (they leave with the keyword).
+    // Kinds gather by themselves too (István 2027-01-02): Videos brings every YouTube feed, Episodes every webcomic, now and later.
+    const kinds = cd("choice", { mode: "select", label: t("Kinds"), empty: t("None"),
+      options: [...SHAPES, "podcast"].map((k) => ({ value: k, label: kindName(k), checked: gathers.includes(k) })) });
+    kinds.addEventListener("change", () => { gathers = kinds.value.slice(); paintGathered(); });
+    kinds.make();
+    // What it gathers: the ones picked by hand (each with its X), then those its keywords or kinds bring (they leave with them).
     const gatheredRows = h("div", { class: "vi-rows" });
     let showAllMine = false;
-    const brought = () => sourcesNow().filter((x) => !picked.includes(x.uid) && words.includes((x.keyword || "").trim().toLowerCase()));
+    const byWordOf = (x) => words.includes((x.keyword || "").trim().toLowerCase());
+    const kindOf = (x) => (x.podcast ? "podcast" : x.shape || "articles");
+    const brought = () => sourcesNow().filter((x) => !picked.includes(x.uid) && (byWordOf(x) || gathers.includes(kindOf(x))));
     function paintGathered() {
       const all = sourcesNow();
       const mine = all.filter((x) => picked.includes(x.uid));
       const SHOWN = 8;
       const mineShown = showAllMine || mine.length <= SHOWN + 1 ? mine : mine.slice(0, SHOWN);
-      const byWord = {};
-      brought().forEach((x) => { const k = (x.keyword || "").trim().toLowerCase(); (byWord[k] = byWord[k] || []).push(x); });
+      const byWord = {}, byKind = {};
+      brought().forEach((x) => {
+        if (gathers.includes(kindOf(x))) (byKind[kindOf(x)] = byKind[kindOf(x)] || []).push(x);
+        else { const k = (x.keyword || "").trim().toLowerCase(); (byWord[k] = byWord[k] || []).push(x); }
+      });
       const rows = [...mineShown.map((x) => h("div", { class: "vi-row cst-gathered" }, h("span", { class: "vi-k" }, sourcePicture(x), h("span", { class: "cst-gathered-name" }, x.name)),
         h("span", { class: "cst-gathered-end" }, h("span", { class: "cst-gathered-sub" }, x.podcast ? t("Podcast") : t("Feed")),
           iconBtn("x", t("Take out"), () => { picked = picked.filter((u) => u !== x.uid); paintGathered(); })))),
@@ -1120,7 +1146,11 @@
         // Those a keyword brings fold into one row each: the keyword, how many, and their names.
         ...Object.keys(byWord).sort().map((k) => h("div", { class: "vi-row cst-gathered" }, h("span", { class: "vi-k" }, h("span", { class: "cst-col-icon" }, icon("hash")),
           h("span", { class: "cst-gathered-name" }, k, h("span", { class: "cst-gathered-sub" }, " · " + byWord[k].map((x) => x.name).join(", ")))),
-          h("span", { class: "cst-gathered-end" }, h("span", { class: "cst-gathered-sub" }, t("%(num)s by keyword", { num: byWord[k].length })))))].filter(Boolean);
+          h("span", { class: "cst-gathered-end" }, h("span", { class: "cst-gathered-sub" }, t("%(num)s by keyword", { num: byWord[k].length }))))),
+        // and those a kind brings, one row each: the kind, their names, how many
+        ...gathers.filter((k) => byKind[k]).map((k) => h("div", { class: "vi-row cst-gathered" }, h("span", { class: "vi-k" }, h("span", { class: "cst-col-icon" }, icon(KIND_ICONS[k] || "layers")),
+          h("span", { class: "cst-gathered-name" }, kindName(k), h("span", { class: "cst-gathered-sub" }, " · " + byKind[k].map((x) => x.name).join(", ")))),
+          h("span", { class: "cst-gathered-end" }, h("span", { class: "cst-gathered-sub" }, t("%(num)s by kind", { num: byKind[k].length })))))].filter(Boolean);
       const add = h("div", { class: "vf-add-detail" }, h("button", { type: "button", class: "action-menu-trigger vf-add-detail-btn" }, icon("plus"), h("span", {}, t("Add feeds and podcasts"))));
       add.firstChild.addEventListener("click", () => findSources(picked, brought().map((x) => x.uid), (chosen) => { picked = chosen; paintGathered(); }));
       gatheredRows.replaceChildren(...rows, add);
@@ -1130,10 +1160,10 @@
     cd.window({ title: c.name, kind: "view", done: t("Done"), cancel: false, className: "cst-collection-window",
       menu: [{ label: t("Open"), icon: "layers", onSelect: () => { location.hash = "#/col/" + encodeURIComponent(c.uid); } },
         { label: t("Delete the collection"), icon: "trash", danger: true, onSelect: () => deleteCollection(c) }],
-      body: [cd.rows(t("Collection"), cd.openRow("type", t("Name"), name), cd.openRow("smile", t("Icon"), look), cd.openRow("hash", t("Keywords"), keywords)), gathered],
+      body: [cd.rows(t("Collection"), cd.openRow("type", t("Name"), name), cd.openRow("smile", t("Icon"), look), cd.openRow("hash", t("Keywords"), keywords), cd.openRow("shapes", t("Kinds"), kinds)), gathered],
       submit: async () => {
         if (!name.value.trim()) { cd.toast(t("Give the collection a name"), { variant: "error" }); return false; }
-        await call("PATCH", "/curocast/data/collections/" + encodeURIComponent(c.uid), { name: name.value.trim(), icon: glyph, keywords: words, sources: picked });
+        await call("PATCH", "/curocast/data/collections/" + encodeURIComponent(c.uid), { name: name.value.trim(), icon: glyph, keywords: words, kinds: gathers, sources: picked });
         await loadSide();
         render();
         return true;
