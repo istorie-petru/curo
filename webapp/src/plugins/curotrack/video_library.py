@@ -27,26 +27,39 @@ def _entries(conn: sqlite3.Connection) -> list[dict[str, Any]]:
                                           "WHERE type IN (?, ?, ?)", SCREEN)]
 
 
-def entry_for(item: dict[str, Any], entries: list[dict[str, Any]]) -> str:
-    """The uid of the Library entry a video belongs to, or ""."""
+def index_of(entries: list[dict[str, Any]]) -> dict[tuple[str, str], list[dict[str, Any]]]:
+    """The entries by what a video is matched on: ("show", name) for series and anime, ("film", title) for films. Made once per
+    listing, so matching every video is one lookup each, not a walk over every entry (TR-1: 5,000 entries x 900 films took 6 s)."""
+    out: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for e in entries:
+        side = "show" if e["type"] in ("tv", "anime") else "film" if e["type"] == "film" else ""
+        if side:
+            out.setdefault((side, _key(e["title"])), []).append(e)
+    return out
+
+
+def _match(item: dict[str, Any], index: dict[tuple[str, str], list[dict[str, Any]]]) -> str:
     if item.get("kind") == "episode":
-        name = _key(item.get("show") or "")
-        found = [e for e in entries if e["type"] in ("tv", "anime") and _key(e["title"]) == name]
+        found = index.get(("show", _key(item.get("show") or "")), [])
     else:
-        name = _key(item.get("title") or "")
-        found = [e for e in entries if e["type"] == "film" and _key(e["title"]) == name]
+        found = index.get(("film", _key(item.get("title") or "")), [])
         year = str(item.get("year") or "")[:4]
         if year and len(found) > 1:
             found = [e for e in found if str(e.get("year") or "")[:4] == year] or found
     return found[0]["uid"] if len(found) == 1 else ""
 
 
+def entry_for(item: dict[str, Any], entries: list[dict[str, Any]]) -> str:
+    """The uid of the Library entry a video belongs to, or ""."""
+    return _match(item, index_of(entries))
+
+
 def listing(conn: sqlite3.Connection, entry: str = "") -> list[dict[str, Any]]:
     """Every video with the uid of its entry; only those of one entry when `entry` is given."""
-    entries = _entries(conn)
+    index = index_of(_entries(conn))
     out = []
     for item in video.listing(conn):
-        item = {**item, "entry": entry_for(item, entries)}
+        item = {**item, "entry": _match(item, index)}
         if not entry or item["entry"] == entry:
             out.append(item)
     return out
