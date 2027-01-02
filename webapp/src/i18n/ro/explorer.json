@@ -154,5 +154,7 @@
  "Year": "An",
  "Your notes and files": "Notițele și fișierele tale",
  "field": "câmp",
- "not saved": "nesalvat"
+ "not saved": "nesalvat",
+ "Show this folder as every folder shows": "Arată dosarul cum se arată toate dosarele",
+ "Use this view and sort for every folder": "Folosește această vedere și ordine la toate dosarele"
 }

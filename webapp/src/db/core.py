@@ -505,6 +505,16 @@ def get_app_meta(conn: sqlite3.Connection, key: str) -> str | None:
     return row["value"] if row else None
 
 
+def delete_app_meta(conn: sqlite3.Connection, key: str) -> None:
+    conn.execute("DELETE FROM app_meta WHERE key = ?", (key,))
+    conn.commit()
+
+
+def app_meta_keys(conn: sqlite3.Connection, prefix: str) -> list[str]:
+    """The kept keys that start with `prefix` (taken as it is, not as a pattern)."""
+    return [r[0] for r in conn.execute("SELECT key FROM app_meta WHERE substr(key, 1, ?) = ?", (len(prefix), prefix))]
+
+
 def set_app_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
     conn.execute(
         "INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",

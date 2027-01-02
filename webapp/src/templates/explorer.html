@@ -71,7 +71,7 @@
                 <div class="explorer-view-row"><span class="explorer-view-label">{{ _("%(a)s item%(b)s", a=(count_all), b=('s' if count_all != 1 else '')) }}</span><span class="spacer"></span>
                     {% if not pictures %}<div class="segmented" role="group" aria-label="{{ _("View") }}">
                         <a class="seg-btn{% if view == 'list' %} active{% endif %}" href="{{ qs({'view': 'list'}) }}" title="{{ _("Details") }}" aria-label="{{ _("Details view") }}">{{ icon('list', 'icon-sm') }}</a>
-                        <a class="seg-btn{% if view == 'grid' %} active{% endif %}" href="{{ qs({'view': 'grid'}) }}" title="{{ _("Icons") }}" aria-label="{{ _("Icons view") }}">{{ icon('grid', 'icon-sm') }}</a>
+                        <a class="seg-btn{% if view == 'grid' %} active{% endif %}" href="{{ qs({'view': 'grid'}) }}" title="{{ _("Icons") }}" aria-label="{{ _("Icons view") }}">{{ icon('layout-grid', 'icon-sm') }}</a>
                     </div>{% endif %}
                 </div>
                 {% if book_table %}{% include '_explorer_books_menu.html' %}{% endif %}
@@ -79,13 +79,21 @@
                 {% if folder and not book_table and not pictures %}
                 <div class="explorer-view-row"><span class="explorer-view-label">{{ _("Sort") }}</span><span class="spacer"></span>
                     <div class="segmented" role="group" aria-label="{{ _("Sort") }}">
-                        <a class="seg-btn{% if not sort %} active{% endif %}" href="{{ qs({'sort': ''}) }}" title="{{ _("The folder's own order") }}">{{ _("Default") }}</a>
+                        <a class="seg-btn{% if not sort %} active{% endif %}" href="{{ qs({'sort': 'own'}) }}" title="{{ _("The folder's own order") }}">{{ _("Default") }}</a>
                         <a class="seg-btn{% if sort == 'title' %} active{% endif %}" href="{{ qs({'sort': 'title'}) }}" title="{{ _("Alphabetically") }}">{{ _("Name") }}</a>
                         <a class="seg-btn{% if sort == 'updated' %} active{% endif %}" href="{{ qs({'sort': 'updated'}) }}" title="{{ _("Last edited first") }}">{{ _("Edited") }}</a>
                         {% if not (folder == 'files' or folder.startswith('files:')) %}<a class="seg-btn{% if sort == 'tag' %} active{% endif %}" href="{{ qs({'sort': 'tag'}) }}" title="{{ _("By first tag") }}">{{ _("Tag") }}</a>{% endif %}
                     </div>
                 </div>
                 {% endif %}
+                {# DL-5: this folder's view and sort for every folder, or back to every folder's. #}
+                <form method="post" action="/explorer/view" class="explorer-view-row explorer-view-keep">
+                    <input type="hidden" name="key" value="{{ view_key }}"><input type="hidden" name="view" value="{{ view }}"><input type="hidden" name="sort" value="{{ sort }}">
+                    <input type="hidden" name="back" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+                    <span class="spacer"></span>
+                    <button type="submit" name="how" value="everywhere" class="btn btn-ghost btn-sm btn-keep-label" title="{{ _("Use this view and sort for every folder") }}">{{ _("Use everywhere") }}</button>
+                    {% if view_own %}<button type="submit" name="how" value="follow" class="btn btn-ghost btn-sm btn-keep-label" title="{{ _("Show this folder as every folder shows") }}">{{ _("Use the default") }}</button>{% endif %}
+                </form>
                 <button type="button" class="explorer-view-row explorer-view-switch explorer-rsb-row" data-rsb-toggle="explorer" title="{{ _("Hide the sidebar") }}" aria-pressed="true">{{ icon('panel-right', 'icon-sm') }}<span class="rsb-label">{{ _("Hide the sidebar") }}</span></button>
                 <div class="explorer-view-row"><span class="explorer-view-label">{{ _("Size") }}</span><span class="spacer"></span>
                     <div class="segmented" role="group" aria-label="{{ _("Item size") }}">
