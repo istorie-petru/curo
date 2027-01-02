@@ -32,8 +32,8 @@ dependencies = [
     # not just the magic-byte sniffing src/image_sniff.py already did
     # without one).
     "pillow>=10",
-    # HEIC and HEIF pictures from phones (Curodav Captures): the wheels bundle libheif, so no system package is needed. Optional at run
-    # time: src/captures_heic.py registers it only when it imports.
+    # HEIC and HEIF pictures from phones (Art's photos, plugins/pineart/photos.py): the wheels bundle libheif, so no system package
+    # is needed. Optional at run time: it is registered only when it imports.
     "pillow-heif>=1.9",
     # 2026-09-24 (plans/ui-cleanup-2026-09.md item 7, Web Push): VAPID
     # signing + RFC 8291 payload encryption for push notifications
@@ -53,16 +53,6 @@ dependencies = [
     "pyphen>=0.17",
 ]
 
-[project.optional-dependencies]
-# Captures' local AI (smart search, faces, look-alikes): only on a server where 'curodav-ctl apps captures ai install' asked for it.
-# Without these Captures works as before and its AI parts stay hidden. István allowed them on 2026-12-20.
-ai = [
-    "onnxruntime>=1.20",
-    "numpy>=2.0",
-    "tokenizers>=0.20,<1",  # 1.0 changed the Python interface engine.py uses
-    "onnx>=1.16",  # the install makes an 8-bit copy of the search text model's word table; István allowed it on 2026-12-20
-]
-
 [project.scripts]
 command-center-web = "src.main:main"
 
@@ -80,4 +70,5 @@ markers = [
 dev = [
     "pytest>=9.1.1",
     "pytest-xdist>=3.6",
+    "vulture>=2.14",  # tests/core/test_no_leftovers.py (Q8)
 ]

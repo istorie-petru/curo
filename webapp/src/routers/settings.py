@@ -201,14 +201,6 @@ def settings_general(request: Request, conn=Depends(get_db)):
 
 
 
-def _app_pages() -> list[dict]:
-    """Settings > Apps: each app's settings page in the sidebar's order, with the app's own icon."""
-    from ..header_views import APP_SETTINGS
-
-    icons = {app.key: app.icon for app in sidebar_apps.APPS}
-    items = next(g["items"][1:] for g in current_settings_groups() if g["name"] == "Plugins")
-    return [{"name": name, "url": url, "icon": icons.get(APP_SETTINGS.get(url, ""), "app-window")} for name, url in items]
-
 @router.get("/settings/plugins")
 def settings_plugins(request: Request):
     """Settings > Plugins: what Curo shows. Every plugin can be off, the secretary too; then Curo is empty (plugins.py)."""

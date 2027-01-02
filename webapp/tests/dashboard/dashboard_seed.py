@@ -19,12 +19,6 @@ def seed_task(conn, uid, due_at=None, tags=None, status="active"):
     })
 
 
-def set_completed_at(conn, uid, moment: datetime):
-    """Place a task's completion at a known moment (completing stamps the real clock)."""
-    conn.execute("UPDATE tasks SET completed_at = ? WHERE uid = ?", (moment.isoformat(), uid))
-    conn.commit()
-
-
 def seed_event(conn, uid, start_at=None, tags=None):
     db.upsert_event(conn, {
         "uid": uid, "title": uid,
@@ -33,10 +27,3 @@ def seed_event(conn, uid, start_at=None, tags=None):
     })
 
 
-def seed_recurring_event(conn, uid, start_at, end_at=None, recurrence=None, tags=None):
-    db.upsert_event(conn, {
-        "uid": uid, "title": uid,
-        "description": "", "status": "active", "all_day": 0,
-        "start_at": start_at, "end_at": end_at, "recurrence": recurrence,
-        "tags": tags or [], "created_at": now_iso(),
-    })

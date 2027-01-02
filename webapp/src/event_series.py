@@ -230,40 +230,6 @@ def create_series(conn, row: dict[str, Any], rule: str, today: date | None = Non
     return row["uid"]
 
 
-def migrate_master(conn, master: dict[str, Any], today: date | None = None) -> bool:
-    """Replaces a legacy repeating event (an RRULE plus exceptions) by real rows; False when its rule cannot be read."""
-    rule = (master.get("recurrence") or "").strip()
-    start = _minute(master.get("start_at"))
-    if not rule or not start or not valid_rule(rule):
-        return False
-    today = today or clock.today()
-    overrides = {o["occurrence_date"]: o for o in db.list_event_occurrence_overrides(conn, master["uid"])}
-    series = {"uid": str(uuid.uuid4()), "rule": rule, "anchor": _fmt(start, master["start_at"]), "extended_until": None,
-              "holiday_calendar": master.get("holiday_calendar"), "exclude_saturday": 1 if master.get("exclude_saturday") else 0,
-              "exclude_sunday": 1 if master.get("exclude_sunday") else 0}
-    limit = datetime.combine(max(today, start.date()) + timedelta(days=HORIZON_DAYS), datetime.max.time()).replace(microsecond=0)
-    series["extended_until"] = limit.strftime("%Y-%m-%d")
-    _save_series(conn, series)
-    exdates = [d for d in (_to_date(x) for x in (master.get("exdates") or [])) if d]
-    template = dict(master, recurrence=None)
-    made = _generate(conn, series, template, master["uid"], None, limit, overrides, exdates)
-    conn.execute("DELETE FROM event_occurrence_overrides WHERE master_uid = ?", (master["uid"],))
-    row = db.get_event(conn, master["uid"])
-    if row is not None and row.get("series_uid") != series["uid"]:
-        db.delete_event(conn, master["uid"], record_server_write=False)  # its own slot was cancelled or moved away
-    if not made:
-        db.upsert_event(conn, dict(master, recurrence=None, series_uid=series["uid"]))
-    conn.commit()
-    return True
-
-
-def _to_date(value) -> date | None:
-    try:
-        return date.fromisoformat(str(value)[:10])
-    except ValueError:
-        return None
-
-
 def ensure_horizon(conn, today: date | None = None) -> int:
     """Tops up every open-ended series to the horizon; returns the number of rows added."""
     today = today or clock.today()

@@ -238,10 +238,6 @@ def list_event_occurrence_overrides_by_master(conn: sqlite3.Connection) -> dict[
     return by_master
 
 
-def all_event_uids(conn: sqlite3.Connection) -> set[str]:
-    return {r["uid"] for r in conn.execute("SELECT uid FROM events").fetchall()}
-
-
 def _reject_new_multiple_project_labels_on_event(conn: sqlite3.Connection, uid: str, tags: list[str]) -> None:
     """One project per event. Same rule as tasks, with one difference: an
         event that already carries the same set of project labels is let
@@ -259,23 +255,6 @@ def _reject_new_multiple_project_labels_on_event(conn: sqlite3.Connection, uid: 
     if selected == current:
         return
     raise MultipleProjectLabelsError(sorted(selected, key=str.lower), "event")
-
-
-def list_events_sharing_labels(conn: sqlite3.Connection, label_names: list[str]) -> list[dict[str, Any]]:
-    """Every event carrying at least one of `label_names` -- the "link an
-    existing event" pool for a task's Relations card."""
-    labels = [n for n in (label_names or []) if n]
-    if not labels:
-        return []
-    placeholders = ", ".join("?" for _ in labels)
-    rows = conn.execute(
-        f"SELECT events.* FROM events "
-        f"WHERE events.uid IN (SELECT DISTINCT object_id FROM object_labels "
-        f"  WHERE object_type = 'event' AND label_name IN ({placeholders})) "
-        f"ORDER BY events.start_at ASC",
-        labels,
-    ).fetchall()
-    return _attach_tags_bulk(conn, "event", [_row_to_dict(r, _EVENT_JSON_FIELDS) for r in rows])
 
 
 def _search_events(

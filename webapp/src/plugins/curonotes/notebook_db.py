@@ -266,18 +266,6 @@ def set_notebook_pinned(conn: sqlite3.Connection, uid: str, pinned: bool) -> Non
     conn.commit()
 
 
-def list_pinned_notebook_documents(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """The pinned notes, most recently edited first, with the same fields a folder row shows."""
-    rows = sorted((r for r in _folder_rows(conn) if r["pinned"]), key=lambda r: r["updated_at"] or "", reverse=True)
-    looks = notebook_note_type_looks(conn)
-    for row in rows:
-        content = conn.execute("SELECT content_md FROM notebook_documents WHERE uid = ?", (row["uid"],)).fetchone()
-        row["subtitle"] = _first_line(content[0]) if content else ""
-        look = looks.get(row["note_type"] or "", dict(NOTEBOOK_TYPE_LOOK_FALLBACK))
-        row["type_icon"], row["type_color"] = look["icon"], look["color"]
-    return rows
-
-
 def get_folder_readme(conn: sqlite3.Connection, label_name: str) -> str:
     """The quick-thoughts readme saved for a label or project folder, or an empty string."""
     row = conn.execute("SELECT body FROM notebook_folder_readmes WHERE label_name = ?", (label_name,)).fetchone()
@@ -315,12 +303,6 @@ def recent_opened_note_uids(conn: sqlite3.Connection) -> list[str]:
     except (json.JSONDecodeError, TypeError):
         return []
     return [u for u in uids if isinstance(u, str)]
-
-
-def recent_notebook_documents(conn: sqlite3.Connection, limit: int = 5) -> list[dict[str, Any]]:
-    """The most recently edited notes, for the home's Recent card."""
-    rows = conn.execute("SELECT uid, title FROM notebook_documents WHERE is_template = 0 ORDER BY updated_at DESC LIMIT ?", (limit,))
-    return [dict(r) for r in rows]
 
 
 def list_notebook_folders(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
@@ -678,13 +660,6 @@ def notebook_note_type_looks(conn: sqlite3.Connection) -> dict[str, dict[str, st
         o["value"]: {"color": o["color"] or NOTEBOOK_TYPE_LOOK_FALLBACK["color"], "icon": o["icon"] or NOTEBOOK_TYPE_LOOK_FALLBACK["icon"]}
         for o in field["options"]
     }
-
-
-def notebook_note_type_look(conn: sqlite3.Connection, note_type: str) -> dict[str, str]:
-    """Single-value convenience wrapper around notebook_note_type_looks --
-    the fallback look for a blank/unknown note_type (a document with no
-    Type picked yet, or a race with ensure_notebook_note_type_option)."""
-    return notebook_note_type_looks(conn).get(note_type, dict(NOTEBOOK_TYPE_LOOK_FALLBACK))
 
 
 def get_notebook_document_content(conn: sqlite3.Connection, uid: str, names=None) -> dict[str, Any] | None:

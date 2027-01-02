@@ -89,7 +89,4 @@ documents/texign/sources.py curonotes.markdown
 documents/texign/sources.py curonotes.markdown_names
 documents/texign/sources.py curonotes.notebook_db
 documents/texign/spec.py curonotes.latex
-pineart/art.py curocast.feeds
 pineart/edit.py curocast.feeds
-pineart/images.py curosound.listening
-pineart/images.py curotrack.interface

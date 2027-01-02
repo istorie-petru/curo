@@ -518,14 +518,6 @@ class ArtBoardItemsBody(Body):
     order: Texts = None
 
 
-class ArtLinkBody(Body):
-    url: Text = Field(None, description="a new link needs one")
-    title: Text = None
-    description: Text = None
-    group_name: Text = None
-    icon: Text = Field(None, description="passed over; the page still sends it")
-
-
 class ArtProfileBody(Body):
     display_name: Text = None
     description: Text = None

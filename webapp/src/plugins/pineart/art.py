@@ -347,16 +347,6 @@ def counts(conn: sqlite3.Connection) -> dict[str, int]:
             "binned": count("SELECT COUNT(*) FROM art_items WHERE deleted_at != '' AND version_of = '' AND crop_target = ''")}
 
 
-def link_cover_path(conn: sqlite3.Connection, link_uid: str, size: int = 0) -> Path:
-    """The file of a saved link's cover (a picture of the collection); KeyError when the link has none."""
-    from ..curocast import feeds
-
-    cover = feeds.link_cover(conn, link_uid)  # Curocast's link, asked of Curocast (MG-3)
-    if not cover:
-        raise KeyError(link_uid)
-    return thumbnail(conn, cover, size) if size else file_of(conn, cover)[0]
-
-
 def items(conn: sqlite3.Connection, sensitive: bool = False) -> list[dict[str, Any]]:
     """Every picture that is shown on its own (versions of another are not), newest first, with its tags."""
     tags: dict[str, list[str]] = {}
