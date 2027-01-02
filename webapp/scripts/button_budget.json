@@ -1,0 +1,19 @@
+{
+ "Home": {"header":11,"body":14},
+ "Tasks": {"header":10,"body":28},
+ "Habits": {"header":10,"body":32},
+ "Calendar": {"header":12,"body":7},
+ "Notes": {"header":13,"body":17},
+ "Documents": {"header":13,"body":12},
+ "Explorer": {"header":10,"body":4},
+ "Contacts": {"header":9,"body":4},
+ "Money": {"header":10,"body":1},
+ "Academic": {"header":8,"body":0},
+ "Teaching": {"header":8,"body":0},
+ "Search": {"header":8,"body":9},
+ "Settings": {"header":6,"body":0},
+ "Tracker": {"header":7,"body":8},
+ "Music": {"header":7,"body":3},
+ "Feeds": {"header":7,"body":3},
+ "Art": {"header":7,"body":10}
+}

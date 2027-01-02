@@ -63,6 +63,12 @@ Before any report that shows a window, a menu, a row or a page, check the window
 
 It opens every window of the server and of the plugins (Feeds, Tracker, Music), at three widths and in both languages, and ends with exit code 1 when a View window holds a control that is not the kit's (a hand-made button, a select, a box with its own border) or a picture inside its body (a Picture row, a cover button, an upload zone; pictures come from the ⋯ menu). A report is not sent while it ends with 1: fix the window, or say in Rules followed why the rule does not hold there. A new window a script draws gets its line in `PLUGIN` in the same commit, so the measurer opens it next time. `ONLY=plugins PICK=Feeds LANGS=en` runs a part. In the cloud `require("playwright")` finds the browser by itself; on the PC give `PLAYWRIGHT=`.
 
+A change to a page also runs the button budget (CQ-8, István 2026-12-11: an added feature adds no buttons):
+
+    node scripts/measure_buttons.js http://127.0.0.1:8390        # from webapp/; exit code 1 when a page is over its number
+
+It counts the buttons on the first screen of each page at 1440 × 900, in the header bar and in the body, against `scripts/button_budget.json`. The numbers only shrink: a change that takes buttons away runs it with `LOWER=1`, which writes the new lower numbers, in the same commit. A page over its number is not shown until a button goes into a menu.
+
 Every finished piece of work ends with one reply in this order. Keep it short; leave out a part that has nothing to say, except Sensitive places.
 
 1. What changed, in István's words, one or two sentences.
