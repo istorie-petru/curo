@@ -3,7 +3,6 @@ they were, and a damaged backup never replaces good data. Losing this loses ever
 
 from __future__ import annotations
 
-import gzip
 import hashlib
 import shutil
 import sqlite3
@@ -13,7 +12,7 @@ import pytest
 from src import auto_backups, backup_watch, db, plugin_db, restic_backup
 from src.plugins.curonotes import files as notes_files
 from tests.test_restic_backup import stand_in
-from tests.trust.conftest import Data, at
+from tests.trust.conftest import Data, at, seal, unseal
 
 # Not the user's data: search indexes, and what only says when something last ran or is listed on the disk now.
 PASSING = {"perf_daily", "notifications", "processes", "login_sessions", "api_activity", "module_activity", "file_tree", "note_files"}
@@ -117,9 +116,9 @@ def test_a_damaged_backup_never_replaces_good_data(data, damage):
         middle = len(raw) // 2
         path.write_bytes(raw[:middle] + bytes(b ^ 0xFF for b in raw[middle:middle + 64]) + raw[middle + 64:])
     else:  # packed whole, but pages of the database inside are gone
-        inside = bytearray(gzip.decompress(raw))
+        inside = bytearray(unseal(data, raw))
         inside[4096 * 3:4096 * 60] = b"\x55" * (4096 * 57)
-        path.write_bytes(gzip.compress(bytes(inside)))
+        path.write_bytes(seal(data, bytes(inside)))
     before, notes = rows(data.db), data.note_files()
     with pytest.raises(auto_backups.BackupError):
         auto_backups.restore_all(data.db, data.backups, path.name)

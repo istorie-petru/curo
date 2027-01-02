@@ -66,8 +66,8 @@
         {% elif d.set_up %}<span class="spacer"></span>
         {{ action_menu([{'label': _('Compare and restore'), 'icon': 'git-pull-request', 'href': '/settings/backups/snapshots', 'modal': true}], _('Actions for the differences-only backups')) }}{% endif %}
     </div>
-    {% if d.set_up %}
-    {{ menu_row('Backup password', 'Opens the backups if this server is lost' if d.written_down else 'Opens the backups if this server is lost. Not written down yet',
+    {% if d.set_up or d.has_password %}
+    {{ menu_row('Backup password', 'Every backup is encrypted with it: without it they cannot be opened' if d.written_down else 'Every backup is encrypted with it: without it they cannot be opened. Not written down yet',
                 [{'label': _('Show'), 'icon': 'eye', 'href': '/settings/backups/password', 'modal': true}], icon_name='key') }}
     {% endif %}
 </div>

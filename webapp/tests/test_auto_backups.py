@@ -35,7 +35,9 @@ def test_a_backup_is_a_complete_compressed_copy(paths):
     _at("2026-11-02T10:05")
     path = auto_backups.make(db_path, backups, "morning")
     assert path.name == "curodav-20261102-1005-morning.sqlite.gz"
-    with gzip.open(path) as f:
+    from src import backup_crypt, restic_backup
+
+    with gzip.open(backup_crypt.open_plain(path, restic_backup.password(db_path))) as f:  # encrypted since BK-1
         assert f.read(16) == b"SQLite format 3\x00"
 
 

@@ -855,3 +855,14 @@ From the overlap audit of 2026-12-31 (recommendations 2 to 5, done with MG-9 und
   Explorer's pages.
 - Clients: the desktop Secretary keeps an edit it could not send (`held`) and keeps what it pulled before, instead of dropping either;
   the phone apps already read `/api/v1/server` and fail quietly in the background.
+
+## D56. The database backups are encrypted with the backup password (BK-1, Curo 7, 2027-01-02)
+
+- Before: the copies in `<backup_dir>/snapshots` were plain gzip; only restic's snapshots were encrypted.
+- Now: each copy is the gzip encrypted with AES-256-GCM, in records of 1 MiB, with a key scrypt makes from the backup password and
+  a salt of its own (`backup_crypt.py`). The password is restic's (secrets.json, never in a backup), made with the first backup when
+  restic is not installed. Names stay as they were, so the tiers, fingerprints, second disk and Settings are unchanged; plain copies
+  from before are encrypted once at start, checked before they take their place. When restic's repositories exist but their password
+  is missing, a copy is kept plain and the bell says so: a plain copy beats none.
+- Left as they were: the picture copies (files, not the database), the JSON export of Settings, Data, the unpacked copies Settings
+  keeps open for a while (`.opened-<pid>`, gone when the server stops) and the update snapshots of `curo-update`.

@@ -9,13 +9,22 @@ from src import auth, auto_backups, backup_watch, db, main, migrations
 from tests.trust.conftest import at, secrets_of, sign_in, signed_in
 
 
+def _only_the_backup_password_came(data, before: dict) -> None:
+    """The first backup adds the backup password that encrypts it (BK-1); every other secret stays as it was."""
+    now = secrets_of(data)
+    assert now.pop("restic_password", None) and now == before
+
+
 def test_a_backup_and_its_rehearsal_leave_the_secrets_alone(data):
-    before = data.secrets.read_bytes()
-    assert secrets_of(data)["auth_session_secret"]
+    before = secrets_of(data)
+    assert before["auth_session_secret"]
     at("2026-11-02T10:00")
     auto_backups.make(data.db, data.backups, "morning")
+    _only_the_backup_password_came(data, before)
+    kept = data.secrets.read_bytes()
+    auto_backups.make(data.db, data.backups, "evening")
     assert backup_watch.rehearse(data.db, data.backups)["ok"]
-    assert data.secrets.read_bytes() == before
+    assert data.secrets.read_bytes() == kept  # from then on, nothing touches it
 
 
 def test_a_backup_never_carries_the_secrets(data):
@@ -39,8 +48,8 @@ def test_running_a_migration_again_leaves_the_secrets_alone(data):
 
 
 def test_a_restore_leaves_the_secrets_alone(data):
-    before = data.secrets.read_bytes()
     name = auto_backups.make(data.db, data.backups, "manual").name
+    before = data.secrets.read_bytes()
     auto_backups.restore_all(data.db, data.backups, name)
     assert data.secrets.read_bytes() == before
 

@@ -87,3 +87,35 @@ def at(text: str) -> None:
 
 def secrets_of(data: Data) -> dict:
     return json.loads(data.secrets.read_text(encoding="utf-8"))
+
+
+def unseal(data: Data, raw: bytes) -> bytes:
+    """The database inside an encrypted backup's bytes (BK-1), for a test that damages it on purpose."""
+    import gzip
+    import io
+
+    from src import backup_crypt, restic_backup
+
+    tmp = data.backups / "unseal.tmp"
+    tmp.write_bytes(raw)
+    try:
+        with backup_crypt.open_plain(tmp, restic_backup.password(data.db)) as f:
+            return gzip.decompress(f.read())
+    finally:
+        tmp.unlink()
+
+
+def seal(data: Data, inside: bytes) -> bytes:
+    """A backup's bytes for a database, packed and encrypted as Curo makes them."""
+    import gzip
+
+    from src import backup_crypt, restic_backup
+
+    plain, sealed = data.backups / "seal.tmp", data.backups / "sealed.tmp"
+    plain.write_bytes(gzip.compress(inside))
+    try:
+        backup_crypt.encrypt(plain, sealed, restic_backup.password(data.db))
+        return sealed.read_bytes()
+    finally:
+        plain.unlink()
+        sealed.unlink(missing_ok=True)

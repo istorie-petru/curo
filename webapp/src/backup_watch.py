@@ -94,7 +94,9 @@ def rehearse(db_path: Path, backup_dir: Path) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="curodav-rehearsal-") as tmp:
         raw = Path(tmp) / "curodav.sqlite"
         try:
-            auto_backups.unpack(auto_backups.folder(backup_dir) / newest["name"], raw)
+            from . import restic_backup
+
+            auto_backups.unpack(auto_backups.folder(backup_dir) / newest["name"], raw, restic_backup.password(db_path))
             result.update(_try_copy(raw, db_path))
         except auto_backups.BackupError as exc:
             result["detail"] = str(exc)
