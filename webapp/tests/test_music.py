@@ -80,13 +80,13 @@ def _scan(client):
     import time
     from pathlib import Path
 
-    from src.plugins.curotrack import media_calibre_audit
+    from src.plugins.curosound import scan_job
 
-    client.post("/settings/music/scan")
+    client.post("/settings/music/scan")  # Music's own scan since MG-10: it says "running" before the answer comes back
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         with db.connect(Path(os.environ["CC_DB_PATH"])) as conn:
-            if media_calibre_audit.job_state(conn).get("state") != "running":
+            if scan_job.state(conn).get("state") != "running":
                 return
         time.sleep(0.05)
     raise AssertionError("the music scan did not end within 20 seconds")
