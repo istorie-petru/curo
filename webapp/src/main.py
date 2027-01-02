@@ -302,6 +302,16 @@ def create_app() -> FastAPI:
     async def space_conflict(request: Request, exc: tags.SpaceConflict):
         return JSONResponse({"detail": str(exc)}, status_code=422)
 
+    def _client_left(exc: BaseException) -> bool:
+        import anyio
+
+        seen = exc
+        while seen is not None:
+            if isinstance(seen, (anyio.EndOfStream, anyio.ClosedResourceError, anyio.BrokenResourceError, ConnectionResetError, BrokenPipeError)):
+                return True
+            seen = seen.__cause__ or seen.__context__
+        return False
+
     @app.exception_handler(Exception)
     async def unexpected_error(request: Request, exc: Exception):
         api = request.url.path.startswith("/api/")
@@ -309,6 +319,9 @@ def create_app() -> FastAPI:
             # a file removed or moved by a sync between finding it and sending it: the phone apps get a plain "not found"
             logger.warning("File gone while answering %s %s", request.method, request.url.path)
             return JSONResponse({"detail": {"error": "not_found", "message": "The file is missing on the server."}}, status_code=404)
+        if _client_left(exc):  # the browser went away while an answer was sent (a closed tab, a skipped song): not an error (CQ-10)
+            logger.info("Client left during %s %s", request.method, request.url.path)
+            return JSONResponse({"detail": "The client left."}, status_code=499)
         logger.exception("Unhandled error on %s %s", request.method, request.url.path)
         if api:
             return JSONResponse({"detail": {"error": "server_error", "message": "Something went wrong. It was logged."}}, status_code=500)

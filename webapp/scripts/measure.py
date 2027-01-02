@@ -141,6 +141,9 @@ def _made(column: sqlite3.Row, n: int, now: str) -> Any:
         return now  # CURRENT_TIMESTAMP and the like
 
 
+SEED_CHOICES = {("video_files", "kind"): ("film", "episode")}  # made-up rows take one of these, as the API's model allows (CQ-10)
+
+
 def seed(db_path: Path, rows: int) -> dict[str, int]:
     """Copies each table's own rows (new uids, numbered titles) up to `rows`; a table with none gets rows made from its columns. A
     table is looked for in Curo's database, then in each plugin's (plugins/<key>/<key>.*.sqlite beside it)."""
@@ -180,6 +183,8 @@ def _seed_table(conn: sqlite3.Connection, table: str, rows: int, made: dict[str,
                 base[name] = _value(name, c["type"], n, now) if name not in ("uid", "id") else str(uuid.uuid4())
             elif base.get(name) is None and c["notnull"] and c["dflt_value"] is None:
                 base[name] = _value(name, c["type"], n, now)
+            if (table, name) in SEED_CHOICES and base.get(name) not in SEED_CHOICES[(table, name)]:  # a column the API holds to a few words
+                base[name] = SEED_CHOICES[(table, name)][n % len(SEED_CHOICES[(table, name)])]
             if name == "title" and isinstance(base.get(name), str):
                 base[name] = f"{base[name].split(' #')[0]} #{n}"
         batch.append([base.get(c) for c in columns])

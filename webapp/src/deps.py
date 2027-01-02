@@ -430,7 +430,7 @@ def _request_conn(request: Request):
     if held is not None:
         yield held
         return
-    with db.connect(request.app.state.settings.db_path, reuse_schema=True) as conn:
+    with db.kept(request.app.state.settings.db_path) as conn:  # one of the kept connections, not a new one with every plugin attached (CQ-10)
         yield conn
 
 

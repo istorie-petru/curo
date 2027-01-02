@@ -494,5 +494,13 @@
  "search 'the'": {
   "queries": 28,
   "best_ms": 8.8
+ },
+ "GET /api/v1/media/criteria": {
+  "queries": 3,
+  "best_ms": 5.8
+ },
+ "GET /api/v1/media/seasons/joinable": {
+  "queries": 9,
+  "best_ms": 5.4
  }
 }

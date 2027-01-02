@@ -111,6 +111,12 @@ def tracked(conn: sqlite3.Connection, rel: str) -> list[sqlite3.Row]:
     return conn.execute("SELECT path, source, uid, digest FROM file_tree WHERE path = ? OR substr(path, 1, ?) = ?", (rel, len(rel) + 1, rel + "/")).fetchall() if rel else []
 
 
+def tracked_files(conn: sqlite3.Connection) -> dict[str, list[sqlite3.Row]]:
+    """What `tracked` answers for every file at once, by path: one query for a list of files instead of one a file (CQ-10)."""
+    _schema(conn)
+    return {row["path"]: [row] for row in conn.execute("SELECT path, source, uid, digest FROM file_tree").fetchall()}
+
+
 def follow(conn: sqlite3.Connection, old: str, new: str) -> None:
     """A kept file or a folder holding some moved or renamed by the user: their rows move with them, so sync keeps them there."""
     old, new = old.strip("/"), new.strip("/")

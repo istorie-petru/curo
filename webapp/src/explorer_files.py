@@ -154,16 +154,16 @@ def changeable_rules(rel: str) -> bool:
     return writable(rel) and rel.count("/") >= 1 and rel not in STANDARD and (rel in LEFT_ROOTS or not (_parts(rel)[0] == "Collections" and len(_parts(rel)) < 3))
 
 
-def changeable(conn, rel: str) -> bool:
+def changeable(conn, rel: str, files: dict | None = None) -> bool:
     """This file or folder may be renamed, moved or deleted: not a standard folder or a collection itself, and what sync keeps only
-    inside Books and Pictures, where the tree follows it."""
+    inside Books and Pictures, where the tree follows it. `files` (files_tree.tracked_files) answers for a plain file without a query."""
     rel = (rel or "").strip("/")
     if not changeable_rules(rel):
         return False
     path = resolve(conn, rel)
     if path is not None and path.is_dir() and not custom_folder(rel):
         return False
-    rows = files_tree.tracked(conn, rel)
+    rows = files.get(rel, []) if files is not None and path is not None and path.is_file() else files_tree.tracked(conn, rel)
     return not rows or (files_tree.movable(rel) and all(r["source"] in files_tree.MOVABLE_SOURCES for r in rows))
 
 

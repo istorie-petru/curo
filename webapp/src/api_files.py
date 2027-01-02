@@ -127,11 +127,11 @@ def _files_under(base: str, deep: bool) -> list[tuple[str, os.DirEntry]]:
     return out
 
 
-def _row(conn, rel: str, p: Path) -> dict[str, Any]:
+def _row(conn, rel: str, p: Path, files: dict | None = None) -> dict[str, Any]:
     st = p.stat()
     return {"name": p.name, "path": rel, "type": "folder" if p.is_dir() else "file", "size": 0 if p.is_dir() else st.st_size,
             "modified": datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat(), "kind": files_tree.kind_of(rel),
-            "can_change": explorer_files.changeable(conn, rel) and not p.is_symlink()}
+            "can_change": explorer_files.changeable(conn, rel, files) and not p.is_symlink()}
 
 
 def list_folder(conn: sqlite3.Connection, rel: str = "") -> dict[str, Any]:
@@ -441,7 +441,8 @@ def recent(conn: sqlite3.Connection, limit: int = 50) -> dict[str, Any]:
                 except OSError:
                     continue
     files.sort(key=lambda f: f[0], reverse=True)
-    return {"items": [_row(conn, rel, p) for _, rel, p in files[: max(1, min(limit, 200))]]}
+    kept = files_tree.tracked_files(conn)
+    return {"items": [_row(conn, rel, p, kept) for _, rel, p in files[: max(1, min(limit, 200))]]}
 
 
 def thumbnail(conn: sqlite3.Connection, rel: str, size: int = 256, cache: Path | None = None) -> bytes:

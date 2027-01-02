@@ -277,6 +277,10 @@ def starter_file(db_path: Path) -> Path:
     return Path(db_path).parent / "plack_starter.json"
 
 
+STARTER_RETRY = 600  # seconds: with no source answering (offline, every source off), the shelves are asked for again after this
+_starter_failed: dict[str, float] = {}
+
+
 def _starter_read(path: Path) -> dict[str, Any] | None:
     try:
         kept = json.loads(path.read_text(encoding="utf-8"))
@@ -289,7 +293,14 @@ def starter_refresh(conn: sqlite3.Connection, path: Path) -> dict[str, Any]:
     """Asks every source for its first list side by side and keeps a dozen of each kind. A kind whose source is off or does
     not answer keeps what the file held for it before; nothing is written when no source answered at all."""
     with _starter_lock:
-        return _starter_make(conn, path)
+        if time.monotonic() - _starter_failed.get(str(path), -STARTER_RETRY) < STARTER_RETRY:
+            return _starter_read(path) or {"sections": []}  # no source answered a moment ago: ask later, not on every open (Q4, CQ-10)
+        made = _starter_make(conn, path)
+        if made.get("fresh"):
+            _starter_failed.pop(str(path), None)
+        else:
+            _starter_failed[str(path)] = time.monotonic()
+        return made
 
 
 def _starter_make(conn: sqlite3.Connection, path: Path) -> dict[str, Any]:
@@ -317,6 +328,7 @@ def _starter_make(conn: sqlite3.Connection, path: Path) -> dict[str, Any]:
             sections.append(before[kind])
     made = {"at": time.time(), "sections": sections}
     if fresh:
+        made["fresh"] = fresh
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             part = path.with_suffix(".part")

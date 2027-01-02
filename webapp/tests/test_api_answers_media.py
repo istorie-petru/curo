@@ -252,6 +252,9 @@ def test_the_starter_shelves_new_kept_and_without_an_answer(client, monkeypatch)
     assert _ask(client, "GET", "starter") == {"sections": [], "note": "The sources could not be reached. Try again in a moment."}
     monkeypatch.setattr(media_metadata, "_json", _sources)
     monkeypatch.setattr(api_discover.db, "tmdb_key", lambda conn: "key")
+    # No source answered a moment ago: the next opens ask the web again only after STARTER_RETRY, not on every open (CQ-10, Q4)
+    assert _ask(client, "GET", "starter")["sections"] == []
+    monkeypatch.setattr(api_discover.time, "monotonic", lambda real=api_discover.time.monotonic: real() + api_discover.STARTER_RETRY)
     made = _ask(client, "GET", "starter")
     assert [(s["key"], len(s["items"])) for s in made["sections"]] == [(k, 2) for k in ("book", "manga", "anime", "tv", "film")]
     assert _ask(client, "GET", "starter") == made
