@@ -1234,5 +1234,7 @@
  "Part of Tracker, at %(a)s": "Parte din Tracker, la %(a)s",
  "Turned on and off with Tracker's parts": "Se pornește și se oprește cu părțile lui Tracker",
  "Find or add": "Caută sau adaugă",
- "Keys": "Taste"
+ "Keys": "Taste",
+ "1 file could not be added": "Un fișier nu a putut fi adăugat",
+ "%(n)s files could not be added": "%(n)s fișiere nu au putut fi adăugate"
 }

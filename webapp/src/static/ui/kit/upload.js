@@ -11,8 +11,8 @@
 //   cd.window.upload({ title, label, formats, accept, multiple, folders, max, note, fields, word, files, wanted, send, onDone })
 //       the same window from a script. send(file, { signal, onprogress }) does the sending and may answer a note for its row; onDone(files that arrived) runs on close.
 //   cd.send(url, formData, { method, headers, signal, onprogress })   a fetch that says how much has gone; onprogress(0 to 1)
-//   cd.chooseFiles({ accept, folder })   the device's file chooser; cd.sendAll({ files, title, together, send, finish })   files sent
-//       in the background with one progress toast (no window)
+//   cd.chooseFiles({ accept, folder })   the device's file chooser; cd.sendAll({ files, title, together, send, finish, noRetry })   files
+//       sent in the background with one progress row (no window), Stop while they go; the ones that failed stay in a row with Retry
 //
 // Every file is one request to the form's address, with the form's other fields beside it, so what arrived stays. Cancel stops
 // the sending: the files that arrived are ticked, the others stay on the list. A refused file says why and can be tried again.
@@ -304,7 +304,7 @@
   // Sending in the background (István, 2026-12-29: no window, only a toast with a bar): `together` files at once, one corner
   // toast with the whole round's progress and Stop. send(file, { signal, onprogress }) answers what the file became;
   // finish(arrived [{file, value}], failed [{file, why}], stopped) runs while the toast says the files are being put away.
-  cd.sendAll = async ({ files, title, together = 2, send, finish, word }) => {
+  cd.sendAll = async ({ files, title, together = 2, send, finish, word, noRetry = false }) => {
     const total = files.reduce((n, f) => n + (f.size || 1), 0), sent = new Map(), arrived = [], failed = [];
     const stopping = new AbortController();
     const count = () => tr("%(n)s of %(total)s", { n: arrived.length + failed.length, total: files.length });
@@ -329,10 +329,19 @@
     }));
     window.removeEventListener("beforeunload", warn);
     toast.set({ title, message: word || tr("Saving…"), icon: "upload", progress: null });
+    // Files that failed stay in a row of their own with Retry (UP-2), not in a toast that goes away; finish() then hears only of
+    // what arrived, so a page does not say the failure a second time.
+    const kept = failed.length && !stopping.signal.aborted && !noRetry;
     try {
-      await finish(arrived, failed, stopping.signal.aborted);
+      await finish(arrived, kept ? [] : failed, stopping.signal.aborted);
     } finally {
       toast.dismiss();
+    }
+    if (kept) {
+      const why = failed.length === 1 ? failed[0].file.name + ": " + failed[0].why : failed[0].why;
+      cd.toast({ title: failed.length === 1 ? tr("1 file could not be added") : tr("%(n)s files could not be added", { n: failed.length }),
+        message: why, icon: "upload", variant: "error", persistent: true,
+        actions: [{ label: tr("Retry"), onAction: () => cd.sendAll({ files: failed.map((f) => f.file), title, together, send, finish, word }) }] }); // its × closes it
     }
   };
 

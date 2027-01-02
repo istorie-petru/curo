@@ -156,3 +156,13 @@ def test_a_panels_search_box_stays_put_while_its_list_scrolls():
         assert "cd-panel-head" in text or "cd-panel-foot" in text, name
     place = (KIT / "place.js").read_text(encoding="utf-8")
     assert "o.keep || o.side" in place and "seen(info.anchor)" in place
+
+
+def test_background_uploads_keep_what_failed_with_retry():
+    """UP-2: files sent in the background (cd.sendAll: Music, Tracker) that failed stay in one row with Retry, which sends only
+    those again; the page's finish() is then told of no failure, so it does not say it a second time in a toast that goes."""
+    js = (Path(__file__).resolve().parents[2] / "src" / "static" / "ui" / "kit" / "upload.js").read_text(encoding="utf-8")
+    body = js[js.index("cd.sendAll = "):js.index("cd.window.upload = ")]
+    assert "persistent: true" in body and 'tr("Retry")' in body
+    assert "files: failed.map((f) => f.file)" in body  # Retry sends the failed files alone
+    assert "finish(arrived, kept ? [] : failed" in body
