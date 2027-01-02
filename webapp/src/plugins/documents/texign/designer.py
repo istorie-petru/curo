@@ -1831,7 +1831,7 @@ def pdf(conn: sqlite3.Connection, doc: dict, variant: str = "", exam=None, every
     if root is None or not notebook_export.texign_ready(conn):
         raise DocumentError("Texign or TeX Live (LuaLaTeX, Biber) is not installed on the server. On a server run: sudo curo-ctl texign install")
     source, collected = latex(conn, doc, variant, exam, every)
-    with tempfile.TemporaryDirectory(prefix="curodav-document-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="curo-document-") as tmp:
         folder = Path(tmp)
         (folder / "document.tex").write_text(source, encoding="utf-8")
         for name, data in collected.images.items():

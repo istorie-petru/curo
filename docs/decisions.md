@@ -126,6 +126,7 @@ Newest decisions last. István's own words are dated; the rest are the reasons t
 - Names that devices and tools already know stay as they were: backup files (`curodav-<date>-<kind>.sqlite.gz`), the
   backup disk's marker, Syncthing folder ids (`curodav-home`), the pairing code's salt. Renaming them would only break pairings
   and restores for no gain anyone sees.
+  Curo 7 renamed the backup files and the marker after all (D57), reading the old ones as well, so nothing breaks.
 - Version 6.0.0-dev; the first stable is Curo 6 (István 23:14). The API contract (`api/kept.json`) was reset as Curo 6's.
 
 ## D15. The phone apps go with Curo, beside Curodav's
@@ -866,3 +867,14 @@ From the overlap audit of 2026-12-31 (recommendations 2 to 5, done with MG-9 und
   is missing, a copy is kept plain and the bell says so: a plain copy beats none.
 - Left as they were: the picture copies (files, not the database), the JSON export of Settings, Data, the unpacked copies Settings
   keeps open for a while (`.opened-<pid>`, gone when the server stops) and the update snapshots of `curo-update`.
+
+## D57. Curodav's leftover names go where nothing else reads them (CQ-6, Curo 7, 2027-01-02)
+
+- New backups are `curo-<when>-<kind>.sqlite.gz`, a second disk set up now gets `.curo-backup-disk`, and downloads (feeds OPML,
+  API reference, Tracker export and sources, Academic exports) and temporary folders are called curo-. The old backup names and
+  the old marker are still read, listed, copied to the second disk and pruned by the tiers, so a restore or a disk from before
+  keeps working (this narrows D14).
+- Staying, because another side reads them: the `cdv_` token prefix (the phone apps' pairing checks it until they accept both),
+  the restic host `curodav` (restic groups, lists and forgets snapshots by host: a new host would hide the older snapshots), the
+  `x-curodav-*` headers, the `curodav-media` format, the Syncthing folder ids, `.curodav-books` and `curodav-contents.json` in the
+  person's folders, and the phone apps' token names. Laws L5.3.

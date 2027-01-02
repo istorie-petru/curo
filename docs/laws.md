@@ -112,9 +112,13 @@ Curodav's K and M rules hold; these are the parts that were broken before and mu
    cookie and its own `curo-ctl`. Data comes over only through `curo-ctl import`. Guard: `tests/test_curo_names.py`.
 2. One name everywhere: Curo and the plugin names of the README in every message, setting, phone app and document. The phone apps'
    link scheme is `curo://`, written the same in the server and in every manifest (R10).
-3. Internal names left from Curodav (the `cdv_` token prefix, backup file names, `CURODAV_API_STRICT`) may stay
-   until a change touches them, but a new name is never a Curodav one, and nothing a person sees says Curodav except the secretary
-   plugin's own name.
+3. Internal names left from Curodav may stay only where another side reads them, and a new name is never a Curodav one; nothing a
+   person sees says Curodav except the secretary plugin's own name. Since Curo 7 (CQ-6) backups are `curo-<when>-<kind>.sqlite.gz`,
+   the second disk's marker is `.curo-backup-disk` and downloads and temporary folders are called curo-; the old backup names and
+   marker are still read. What stays, and why: the `cdv_` token prefix (the phone apps' pairing checks it), the restic host
+   `curodav` (snapshots are grouped and listed by host), the `x-curodav-*` headers, the `curodav-media` format and the Syncthing
+   folder ids (the desktop and phone apps and older exports use them), `.curodav-books` and `curodav-contents.json` (they sit in the
+   person's own folders), and the phone apps' token names (they mark which app a token is for).
 
 ## L6 Speed
 

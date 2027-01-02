@@ -11,7 +11,7 @@ first (never the last two days) and the bell says so.
 
 A copy is made with SQLite's online backup API and stored gzipped and encrypted with the backup password (backup_crypt, BK-1)
 in `<backup_dir>/snapshots`, named
-`curodav-<YYYYMMDD-HHMM>-<kind>.sqlite.gz` in the user's time. A daily copy that was missed because the server was off is
+`curo-<YYYYMMDD-HHMM>-<kind>.sqlite.gz` in the user's time (`curodav-` before Curo 7). A daily copy that was missed because the server was off is
 made when the scheduler first runs after its time. The JSON backups of Settings, Data stay for moving data elsewhere.
 A whole restore keeps a "before restoring" copy first; restoring one thing records an API change, so it has its own Undo.
 """
@@ -53,7 +53,7 @@ UNCHANGED = "unchanged.json"
 VOLATILE = ("perf_daily", "notifications", "processes", "login_sessions", "api_activity", "module_activity",
             "file_tree", "note_files")  # passing, or an index of files on disk that is made again
 _PASSING_META = re.compile(r"(_last|_signature|_checked|_checked_at|_seen|_run_at)$")  # app_meta keys that only note when a job ran
-_NAME = re.compile(r"^curodav-(\d{8})-(\d{4})-(morning|evening|start|restore|manual)\.sqlite\.gz$")
+_NAME = re.compile(r"^(?:curo|curodav)-(\d{8})-(\d{4})-(morning|evening|start|restore|manual)\.sqlite\.gz$")
 _lock = threading.Lock()
 
 
@@ -183,7 +183,7 @@ def _new_path(target_dir: Path, kind: str) -> Path:
     """The name for a backup made now. One made in the same minute keeps its own: this one takes the next free minute, so a
     second restore never writes over the copy the first one kept."""
     at = _local_now()
-    while (path := target_dir / f"curodav-{at:%Y%m%d-%H%M}-{kind}.sqlite.gz").exists():
+    while (path := target_dir / f"curo-{at:%Y%m%d-%H%M}-{kind}.sqlite.gz").exists():
         at += timedelta(minutes=1)
     return path
 
@@ -196,6 +196,12 @@ def _warm_size(backup_dir: Path) -> None:
         data_health._dir_size_bytes(Path(backup_dir))
     except Exception:
         logger.exception("Counting the backups folder failed")
+
+
+def copies(folder: Path) -> list[Path]:
+    """The backups in a folder: `curo-<when>-<kind>.sqlite.gz`, and `curodav-...` as Curo named them before Curo 7 (CQ-6), which
+    the tiers prune as they age like any other."""
+    return [p for p in Path(folder).glob("*.sqlite.gz") if _NAME.match(p.name)]
 
 
 def _entry(path: Path) -> dict[str, Any] | None:
@@ -212,7 +218,7 @@ def list_backups(backup_dir: Path) -> list[dict[str, Any]]:
     target = folder(backup_dir)
     if not target.exists():
         return []
-    found = [e for e in (_entry(p) for p in target.glob("curodav-*.sqlite.gz")) if e]
+    found = [e for e in (_entry(p) for p in copies(target)) if e]
     return sorted(found, key=lambda e: (e["at"], e["name"]), reverse=True)
 
 

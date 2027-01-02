@@ -5,7 +5,8 @@
   after the account's password and the bell reminds weekly until it is written down: without it a backup cannot be opened.
 - A file is the gzip of the database, encrypted: MAGIC, a random salt and nonce prefix, then records of at most CHUNK bytes, each
   AES-256-GCM with the key scrypt makes from the password and the salt. The last record is marked, so a cut file is refused.
-- The name stays `curodav-<when>-<kind>.sqlite.gz`: the tiers, the fingerprints, the second disk and Settings go by names.
+- The name stays `curo-<when>-<kind>.sqlite.gz` (`curodav-` before Curo 7): the tiers, the fingerprints, the second disk and
+  Settings go by names.
   `is_encrypted` tells the two apart; an older plain copy is still read, and `encrypt_plain` encrypts those once, a copy
   checked against the original before it takes its place.
 - A wrong or missing password fails with WrongPassword, a message that says what to do, never a half restored database.
@@ -129,7 +130,8 @@ class _Decrypting(io.RawIOBase):
         return n
 
     def close(self) -> None:
-        self._f.close()
+        if f := getattr(self, "_f", None):  # not set when opening refused the file
+            f.close()
         super().close()
 
 
@@ -152,10 +154,16 @@ def open_plain(path: Path, password: str) -> BinaryIO:
         raise
 
 
+def _copies(folder: Path) -> list[Path]:
+    from .auto_backups import copies  # auto_backups imports this module
+
+    return copies(folder)
+
+
 def check_password(backup_dir: Path, password: str) -> bool:
     """Whether `password` opens the newest encrypted backup in `backup_dir` (True when there is none to try)."""
     folder = Path(backup_dir) / "snapshots"
-    found = sorted((p for p in folder.glob("curodav-*.sqlite.gz") if is_encrypted(p)), key=lambda p: p.stat().st_mtime, reverse=True) \
+    found = sorted((p for p in _copies(folder) if is_encrypted(p)), key=lambda p: p.stat().st_mtime, reverse=True) \
         if folder.is_dir() else []
     if not found:
         return True
@@ -179,7 +187,7 @@ def encrypt_plain(folder: Path, password: str) -> int:
     if not password or not Path(folder).is_dir():
         return 0
     done = 0
-    for path in sorted(Path(folder).glob("curodav-*.sqlite.gz")):
+    for path in sorted(_copies(folder)):
         try:
             if is_encrypted(path):
                 continue
