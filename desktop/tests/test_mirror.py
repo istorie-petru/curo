@@ -227,3 +227,27 @@ def test_a_failed_file_is_said_plainly_with_its_name_and_side():
     assert "disk is full" in mirror.plain(11, 'rsync: [receiver] write failed on "/b/x": No space left on device (28)')
     bare = "rsync error: some files/attrs were not transferred (see previous errors) (code 23) at main.c(2200)"
     assert mirror.plain(23, bare) == "Some files could not be copied; the rest came. The next round tries again"
+
+
+def test_the_same_fault_every_round_is_said_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("CURO_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("CURO_NO_TPM", "1")
+    from curo_desktop import config
+    from curo_desktop.files import folders, mirrors_run, pipe
+
+    folders._save_state({"computer_id": "c1", "rsync": RS, "paths": {"calibre": str(tmp_path / "B")}})
+    monkeypatch.setattr(pipe, "at_home", lambda host, port, timeout=2.0: True)
+    mirror.known_hosts().parent.mkdir(parents=True, exist_ok=True)
+    mirror.known_hosts().write_text("curo ssh-ed25519 AAAA\n")
+    fault = ["1 file on the server can't be read"]
+
+    def pull(*_a, **_k):
+        raise mirror.MirrorError(fault[0])
+
+    monkeypatch.setattr(mirror, "pull", pull)
+    cfg = config.load()
+    cfg.folders = {"calibre": "keep"}
+    assert mirrors_run.run(cfg) == ["Books: 1 file on the server can't be read"]
+    assert mirrors_run.run(cfg) == [] and folders.state()["mirrors"]["calibre"]["state"].startswith("Problem: 1 file")
+    fault[0] = "The connection to the server dropped"
+    assert mirrors_run.run(cfg) == ["Books: The connection to the server dropped"]

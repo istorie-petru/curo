@@ -91,6 +91,7 @@ def run(cfg: config.Config, progress_for=None, allow: set[str] | None = None) ->
         held = (s.get("mirrors") or {}).get(kind, {}).get("held")
         if held and kind not in (allow or set()):
             continue  # waits for the person's answer
+        before = (folders.state().get("mirrors") or {}).get(kind, {}).get("state", "")
         _note(kind, state="Syncing 0%", held="")
         step = (progress_for(kind) if progress_for else None)
 
@@ -122,7 +123,8 @@ def run(cfg: config.Config, progress_for=None, allow: set[str] | None = None) ->
             continue
         except Exception as exc:  # noqa: BLE001  any fault says so on the row, never a "Syncing 0%" left standing
             _note(kind, state="Problem: " + str(exc))
-            said.append(f"{folders.label(kind)}: {exc}")
+            if before != "Problem: " + str(exc):  # the same fault every round is said once, not every two minutes
+                said.append(f"{folders.label(kind)}: {exc}")
             continue
         _note(kind, state="Up to date", last=time.time())
         if out["copied"] or out["removed"]:
