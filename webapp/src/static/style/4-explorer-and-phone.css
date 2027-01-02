@@ -544,7 +544,7 @@ button.settings-link-row{width:100%; background:none; border:0; border-radius:0;
   .settings-field-row:has(> .settings-row-badge) > :is(.switch, .btn, .icon-btn, .form-inline, .pill-static):last-child, .settings-field-row:has(> .settings-row-badge):has(> .pill-static:last-child) > cd-menu{margin-left:0;}
   .settings-link-row > .icon:last-child{margin-left:0;}
 }
-.settings-field-row .settings-field-hint{overflow-wrap:anywhere;}
+.settings-field-row .settings-field-hint{overflow-wrap:anywhere; white-space:normal;}   /* a long hint wraps, never spills past its row (CQ-9) */
 #connections-sync > .card{margin-bottom:0;}
 #connections-sync .sync-steps{margin:var(--space-2) 0 var(--space-3);}
 /* The pairing window (settings_pair_modal.html): the QR code, then Open and Copy. */

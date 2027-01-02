@@ -27,7 +27,7 @@
             <div class="switch-row">{{ switch_input({'id': 'find-whole', 'name': 'whole'}) }}</div>
         </div>
     </div>
-    <div class="notebook-find-results" data-find-results><p class="find-none" role="status">{{ _("What a replace would change shows here first.") }}</p></div>
+    <div class="notebook-find-results" data-find-results role="status"></div>{# what a replace would change shows here; empty until then (F7: no hint line) #}
 </div>
 {% endcall %}
 {% endblock %}

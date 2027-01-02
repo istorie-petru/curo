@@ -187,6 +187,6 @@ def test_plack_settings_list_the_books_that_need_a_look(client):
     assert "Needs a look" in page and "Title is a file name" in page and "No author" in page
     assert "/plack#/care/missing" in page
     window = client.get("/settings/web-apps/plack/needs/filename").text
-    assert "scan_0042.pdf" in window and f'href="/library/{scan}"' in window and "Dune" not in window
+    assert "scan_0042.pdf" in window and f'href="/curotrack?open={scan}"' in window and "Dune" not in window
     assert client.get("/settings/web-apps/plack/needs/nonsense").status_code == 404
     assert clean not in client.get("/settings/web-apps/plack/needs/author").text

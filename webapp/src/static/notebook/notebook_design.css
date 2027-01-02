@@ -197,7 +197,7 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{max-width:calc(70ch + 2 *
    hover box reaches 4px either side of its text without moving the text. */
 .nb-props{gap:2px 16px;}
 .nb-props .nb-prop{gap:6px;}
-.nb-props .nb-prop-v, .nb-props .nb-prop-static .vi-text{margin:0 -4px; padding:0 4px;}
+.nb-props .nb-prop-v, .nb-props .nb-prop-static .vi-text{margin:0 0 0 -4px; padding:0 4px;}   /* the inset only on the left, so the chip holds its words (CQ-9) */
 .nb-props .nb-prop-add .multiselect-trigger{margin-left:-4px; gap:6px;}
 
 /* The right panel's tabs: icons, with the chosen tab's name beside its icon. */

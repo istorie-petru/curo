@@ -92,7 +92,7 @@
 {% if size not in MODAL_SIZES %}{{ raise_error('Unknown modal size: ' ~ size) }}{% endif %}
 {% set _size_class = MODAL_SIZES[size] %}{# a window is as tall as its content; a large one starts tall #}
 <cd-window id="modal-target" data-modal-kind="{{ kind }}" data-size="{{ size }}"{% if _size_class %} class="{{ _size_class }}"{% endif %}{% if id %} data-modal-id="{{ id }}"{% endif %} title="{{ title }}"
-    {%- if back %} back="{{ back }}" back-name="{{ back_name or _('the previous window') }}"{% endif %}{% if form %} form="{{ form }}" save="{{ _save }}" save-icon="{{ save_icon }}"{% endif %}{% if save_id %} save-id="{{ save_id }}"{% endif %}{% if save_alt_label %} save-alt="{{ save_alt_label }}"{% endif %}{% if cancel_url %} cancel-url="{{ cancel_url }}"{% endif %}{% if done_url %} done-url="{{ done_url }}"{% endif %}>
+    {%- if back %} back="{{ back }}" back-name="{{ back_name or _('the previous window') }}"{% endif %}{% if form %} form="{{ form }}" save="{{ _(_save) }}" save-icon="{{ save_icon }}"{% endif %}{% if save_id %} save-id="{{ save_id }}"{% endif %}{% if save_alt_label %} save-alt="{{ save_alt_label }}"{% endif %}{% if cancel_url %} cancel-url="{{ cancel_url }}"{% endif %}{% if done_url %} done-url="{{ done_url }}"{% endif %}>
 {{ _slot('cover', cover_html) }}{{ _slot('subtitle', subtitle_html) }}{% if cover_html %}{{ _slot('suffix', title_suffix) }}{% endif %}
 {% if menu %}<div slot="menu">{{ action_menu(menu) }}</div>{% endif %}
 {% if not menu %}{{ view_menu(done_menu, edit_url, edit_label, retire, more_html) }}{% endif %}
