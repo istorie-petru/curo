@@ -70,7 +70,7 @@
     p.picture ? () => attempt(async () => { await sendPicture(p.uid); await S.load(); S.render(); toast("Picture removed"); if (after) after(); }, "The picture could not be removed") : null);
   S.playlistPictureRows = (p) => S.playlistPicture(p).map((e) => [e.label, e.onSelect, { icon: e.icon }]);
   // One window makes and changes every playlist. With `songs`, the new one is made holding them.
-  S.playlistWindow = async (p, { songs, name, added } = {}) => {
+  S.playlistWindow = async (p, { songs, name, added, fromPlus } = {}) => {
     S.closeMenu();
     const rules = (p && p.rules) || {}, box = form("playlist-fields"), field = (key) => box.querySelector('[name="' + key + '"]');
     const allowed = await api.musicCareGenres().then((x) => x.allowed).catch(() => []);
@@ -104,7 +104,7 @@
     const state = () => JSON.stringify([field("name").value, field("description").value, filling(), ruled()]);
     const start = state(), startRules = JSON.stringify(ruled());
     // The ⋯ holds the picture (Upload, From Pineart, Remove) and Delete; it is drawn again once a picture is saved, so Remove follows.
-    const menu = p ? [] : null;
+    const menu = p ? [] : fromPlus ? [{ label: window.t("Import a playlist (M3U)"), icon: "download", onSelect: () => { w.close(true); S.importPlaylist(); } }] : null;
     const fillMenu = () => {
       const now = S.library().playlists.find((x) => x.uid === p.uid) || p;
       menu.splice(0, menu.length, ...S.playlistPicture(now, fillMenu), null,

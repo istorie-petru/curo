@@ -56,3 +56,49 @@ def test_explorer_plus_opens_the_folder_window_with_its_kinds(app_client):
     picks = re.findall(r'<cd-option value="[^"]+"[^>]*>', file_window.replace("&amp;", "&"))
     assert len(picks) >= 2 and [re.search(r'value="([^"]+)"', t).group(1) for t in picks if " checked" in t] == ["/explorer/files/new?path=Collections%2FNotes&kind=csv"]
     assert "kind-tabs" not in app_client.get("/notebook/new").text  # the Notebook's own New note stays one window
+
+
+
+CHOOSE = r"""
+const fs = require("fs");
+const made = [];
+const h = (tag, props, ...kids) => ({ tag, props: props || {}, kids });
+const cd = (name, attrs) => ({ make: () => { const box = { name, attrs, input: { ccFiles: null, focus() {} } }; made.push(box); return box; } });
+Object.assign(cd, { h, icon: (n) => n, tr: (s) => s, id: (s) => s, define() {}, Element: class {}, chooseFiles: async () => [] });
+const opened = [];
+cd.window = (o) => { const w = { o, closed: null, close(force) { this.closed = force; } }; opened.push(w); return w; };
+const window = { fetch: {} }, document = {}, requestAnimationFrame = (f) => f();
+new Function("cd", "window", "document", "requestAnimationFrame", fs.readFileSync(process.argv[2], "utf8"))(cd, window, document, requestAnimationFrame);
+const got = [];
+const kinds = [{ label: "Upload", active: true }, { label: "Without a file" }];
+cd.window.choose({ title: "Add to Tracker", label: "Drop", accept: ".epub", folders: true, kinds, swapped: true, onFiles: (f, left) => got.push([f, left]) });
+const w = opened[0], box = made[0];
+const out = { kind: w.o.kind, tabs: w.o.kinds.length, swapped: w.o.swapped, folderButton: w.o.body.filter(Boolean).length, large: box.attrs.large };
+box.onFiles([], 0);
+out.openAfterNothing = w.closed === null;
+box.onFiles([{ name: "a.epub" }, { name: "b.epub" }], 1);
+out.closed = w.closed; out.sent = got.map(([f, left]) => [f.map((x) => x.name), left]);
+console.log(JSON.stringify(out));
+"""
+
+
+def test_the_upload_tab_closes_its_window_and_sends_the_chosen_files(tmp_path):
+    """cd.window.choose (ui/kit/upload.js), the Upload tab of Tracker's and Music's + windows: a drop zone and Upload a folder;
+    choosing files closes the window and hands them on to be sent in the background. Drawn in node with stand-ins for the browser."""
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    script = tmp_path / "harness.js"
+    script.write_text(CHOOSE)
+    upload = Path(__file__).resolve().parents[1] / "src" / "static" / "ui" / "kit" / "upload.js"
+    done = subprocess.run([node, str(script), str(upload)], capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr
+    got = json.loads(done.stdout)
+    assert got["kind"] == "upload" and got["tabs"] == 2 and got["swapped"] is True and got["folderButton"] == 2 and got["large"] is True
+    assert got["openAfterNothing"] is True
+    assert got["closed"] is True and got["sent"] == [[["a.epub", "b.epub"], 1]]

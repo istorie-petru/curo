@@ -1037,10 +1037,10 @@
     .sort((a, b) => a.name.localeCompare(b.name));
   // A new collection asks only its name; its View window then picks its icon, keywords and sources. From a feed's or a
   // podcast's page it starts with that one in it.
-  function newCollectionWindow(withSource) {
+  function newCollectionWindow(withSource, from_plus) {
     const name = h("input", { type: "text", autocomplete: "off" });
     const from = typeof withSource === "string" ? [withSource] : place.name === "feed" || place.name === "podcast" ? [place.uid] : [];
-    cd.window({ title: t("New collection"), kind: "new", done: t("Make"), className: "cst-collection-window",
+    cd.window({ title: t("New collection"), kind: "new", done: t("Make"), className: "cst-collection-window", ...plusKinds("collection", from_plus),
       body: [cd.rows(t("Collection"), cd.openRow("type", t("Name"), name))],
       submit: async () => {
         const made = await call("POST", "/curocast/data/collections", { name: name.value.trim(), sources: from });
@@ -1188,10 +1188,24 @@
 
   // ---- the + : any address; a feed is followed, any other page is kept as a link ----
   // A podcast is a feed too: whichever way it is followed, it opens on its own page among the podcasts.
-  function addWindow(feedOnly, podcast) {
+  // The header's + opens a window at once (UP-1, István 2026-12-31): Feed | Podcast | Link | Collection as tabs along its top, the
+  // one that fits the place first; Import OPML is in the ⋯ of the Feed and Podcast windows (and in Settings).
+  function plusKinds(active, from_plus) {
+    if (!from_plus) return {};
+    const again = (x) => Object.assign({}, x, { tabs: true });
+    const kinds = [
+      { key: "feed", label: t("Feed"), icon: "rss", open: (x) => addWindow(true, false, again(x)) },
+      { key: "podcast", label: t("Podcast"), icon: "mic", open: (x) => addWindow(true, true, again(x)) },
+      { key: "link", label: t("Link"), icon: "link", open: (x) => addWindow(false, false, again(x)) },
+      { key: "collection", label: t("Collection"), icon: "layers", open: (x) => newCollectionWindow(null, again(x)) }];
+    return { kinds: kinds.map((k) => ({ ...k, active: k.key === active })), swapped: !!from_plus.swapped };
+  }
+  function addWindow(feedOnly, podcast, from_plus) {
     // No hint text and no placeholder (rules M): the title says what goes in.
     const address = h("input", { type: "url", autocomplete: "off", spellcheck: "false", inputmode: "url" });
-    cd.window({ title: podcast ? t("Follow a podcast") : feedOnly ? t("Follow a feed") : t("Follow a feed or save a link"), kind: "new", done: feedOnly ? t("Follow") : t("Add"),
+    const opml = feedOnly && from_plus ? { menu: [{ label: t("Import OPML"), icon: "download", onSelect: () => { w.close(true); importOpml(); } }] } : {};
+    const w = cd.window({ title: podcast ? t("Follow a podcast") : feedOnly ? t("Follow a feed") : from_plus ? t("Save a link") : t("Follow a feed or save a link"), kind: "new",
+      done: feedOnly ? t("Follow") : from_plus ? t("Save") : t("Add"), ...plusKinds(podcast ? "podcast" : feedOnly ? "feed" : "link", from_plus), ...opml,
       body: [cd.rows(null, cd.openRow("link", t("Address"), address))],
       submit: async () => {
         const url = address.value.trim();
@@ -1750,18 +1764,11 @@
   // Among the podcasts the header's + follows a podcast (István 2026-12-26: on a phone it is the only way, no buttons under the header).
   const amongPodcasts = () => ["podcasts", "podcast", "track"].includes(place.name);
   // The header's + is Curocast's one place to add (István 2026-12-26: no add buttons in the page's body): what fits the place comes first.
-  function addMenu(anchor) {
-    const items = [
-      { key: "feed", label: t("Follow a feed"), icon: "rss", onSelect: () => addWindow(true) },
-      { key: "podcast", label: t("Follow a podcast"), icon: "mic", onSelect: () => addWindow(true, true) },
-      { key: "link", label: t("Save a link"), icon: "link", onSelect: () => addWindow(false) },
-      { key: "collection", label: t("New collection"), icon: "layers", onSelect: () => newCollectionWindow() },
-      { key: "opml", label: t("Import OPML"), icon: "download", onSelect: importOpml }];
+  function addFromPlus() {
     const first = amongPodcasts() ? "podcast" : place.name === "links" ? "link" : ["collections", "col"].includes(place.name) ? "collection" : "feed";
-    items.sort((a, b) => (b.key === first) - (a.key === first));
-    cd.menu(anchor, items.map(({ key, ...item }) => item), { label: t("Add") });
+    plusKinds(first, {}).kinds.find((k) => k.key === first).open({});
   }
-  document.querySelectorAll("[data-cst-add]").forEach((b) => b.addEventListener("click", () => addMenu(b)));
+  document.querySelectorAll("[data-cst-add]").forEach((b) => b.addEventListener("click", addFromPlus));
   document.querySelectorAll("[data-cst-follow]").forEach((b) => b.addEventListener("click", () => addWindow(true)));
   document.querySelectorAll("[data-cst-follow-podcast]").forEach((b) => b.addEventListener("click", () => addWindow(true, true)));
 

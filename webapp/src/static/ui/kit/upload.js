@@ -13,6 +13,8 @@
 //   cd.send(url, formData, { method, headers, signal, onprogress })   a fetch that says how much has gone; onprogress(0 to 1)
 //   cd.chooseFiles({ accept, folder })   the device's file chooser; cd.sendAll({ files, title, together, send, finish, noRetry })   files
 //       sent in the background with one progress row (no window), Stop while they go; the ones that failed stay in a row with Retry
+//   cd.window.choose({ title, label, formats, accept, folders, kinds, swapped, onFiles })   the Upload tab of a + window (UP-1): a drop
+//       zone (and Choose a folder, with `folders`); choosing closes the window and onFiles(files, skipped) sends them with cd.sendAll
 //
 // Every file is one request to the form's address, with the form's other fields beside it, so what arrived stays. Cancel stops
 // the sending: the files that arrived are ticked, the others stay on the list. A refused file says why and can be tried again.
@@ -345,11 +347,25 @@
     }
   };
 
+  cd.window.choose = (o) => {
+    const box = cd("upload", { label: o.label, formats: o.formats, accept: o.accept, multiple: true, folders: o.folders, large: true }).make();
+    let w = null;
+    const take = (files, skipped) => { if (!files.length && !skipped) return; w.close(true); o.onFiles(files, skipped || 0); };
+    box.onFiles = (files, skipped) => take(box.input.ccFiles || files, skipped); // a dropped folder keeps where each file sat
+    const folder = o.folders ? h("button", { type: "button", class: "btn ghost upload-folder", onclick: async () => {
+      const all = await cd.chooseFiles({ accept: o.accept, folder: true });
+      if (all.length) take(all, 0);
+    } }, icon("folder"), " ", tr("Upload a folder")) : null;
+    w = cd.window({ title: o.title, kind: "upload", kinds: o.kinds, swapped: o.swapped, body: [box, folder], cancel: tr("Cancel") });
+    requestAnimationFrame(() => box.input.focus({ preventScroll: true }));
+    return w;
+  };
+
   cd.window.upload = (o) => {
     const id = cd.id("upload-form");
     const picker = cd("uploads", { label: o.label, formats: o.formats, accept: o.accept, multiple: o.multiple !== false, folders: o.folders, max: o.max, "done-word": o.doneWord, "folder-button": o.folderButton, once: o.once }).make();
     Object.assign(picker, { send: o.send, wanted: o.wanted || null });
-    const w = cd.window({ title: o.title, kind: "upload", className: o.className, body: h("form", { id }, o.note ? h("p", { class: "text-muted" }, o.note) : null, picker, o.fields),
+    const w = cd.window({ title: o.title, kind: "upload", className: o.className, kinds: o.kinds, swapped: o.swapped, body: h("form", { id }, o.note ? h("p", { class: "text-muted" }, o.note) : null, picker, o.fields),
       canClose: () => cd.window.stopUpload(w.dialog),
       onClose: () => { if (o.onDone) o.onDone(picker.arrived); },
       footer: [h("button", { type: "button", class: "btn ghost", onclick: () => w.close() }, tr("Cancel")), h("span", { class: "spacer" }),

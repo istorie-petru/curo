@@ -1236,5 +1236,6 @@
  "Find or add": "Caută sau adaugă",
  "Keys": "Taste",
  "1 file could not be added": "Un fișier nu a putut fi adăugat",
- "%(n)s files could not be added": "%(n)s fișiere nu au putut fi adăugate"
+ "%(n)s files could not be added": "%(n)s fișiere nu au putut fi adăugate",
+ "Upload a folder": "Încarcă un dosar"
 }

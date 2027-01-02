@@ -7,7 +7,10 @@
 //   options: title, body, footer (nodes in place of the buttons), done, doneIcon, danger, cancel (false: no Cancel; its word alone, without done, for a window whose choices are its body), submit,
 //   kind (view, reader, new, find or action: its width and its look, as the server's windows), size (as in _modal.html), menu (cd.menu entries for the ⋯ beside Close, Delete last),
 //   className, overlayClass, bodyClass, maxWidth, wide, bare (no header, body or footer), header (an empty one to fill),
-//   canClose() -> false keeps it open, onClose(). Returns {el, dialog, header, body, footer, close(force), finish(), result}.
+//   canClose() -> false keeps it open, onClose(),
+//   kinds ([{label, icon, active, open()}]: the kinds one + makes, as tabs along the top, UP-1; a tab closes this window and its open()
+//   makes the sibling's, which is then passed {swapped: true} in place of a fade, as the server's _kind_tabs.html), swapped.
+//   Returns {el, dialog, header, body, footer, close(force), finish(), result}.
 //
 // From the server: a link with data-modal="/tasks/1" opens that page's <cd-window id="modal-target"> (templates/_modal.html):
 //   cd.window.open(url, trigger), .swap(url), .close(), .refresh(), .setUrl(url), .markChanged(), .markChangedWith({type, action}), .isOpen()
@@ -236,6 +239,11 @@
         watch.observe(body, { childList: true });
       }
       const put = (host, what) => { if (what != null) host.append(...[].concat(what).flat(9).filter((n) => n != null && n !== false)); };
+      if (o.kinds && o.kinds.length > 1) {
+        body.append(h("div", { class: "qa-kinds kind-tabs", role: "tablist", "aria-label": tr("Type") }, o.kinds.map((k) =>
+          h("button", { type: "button", class: "qa-kind" + (k.active ? " is-active" : ""), role: "tab", "aria-selected": k.active ? "true" : "false",
+            onclick: k.active ? null : async () => { swapping = true; if (await close()) { el.remove(); k.open({ swapped: true }); } else swapping = false; } }, icon(k.icon, "icon-sm"), k.label))));
+      }
       put(body, o.body);
       footer.style.display = "none"; // shown once something is put in it
       new MutationObserver(() => { footer.style.display = footer.childElementCount ? "" : "none"; }).observe(footer, { childList: true });
@@ -248,7 +256,7 @@
     }
     const returnTo = document.activeElement;
     const entry = { el, dialog, key: session + "-" + cd.id("window"), docked: false };
-    let closed = false, asking = false, finishing = false;
+    let closed = false, asking = false, finishing = false, swapping = false; // swapping: a kind tab, the sibling takes this one's step in history
     async function close(force) {
       if (closed) return true;
       if (asking) return false;
@@ -266,7 +274,7 @@
       if (o.onClose) o.onClose();
       settle(answer);
       if (returnTo && returnTo.focus && returnTo.isConnected) returnTo.focus({ preventScroll: true });
-      stepBack((s) => s.cdWindow === entry.key);
+      if (!swapping) stepBack((s) => s.cdWindow === entry.key);
       return true;
     }
     // Done: submit() may take its time; false keeps the window open, an error says why and keeps it open.
@@ -292,9 +300,16 @@
     entry.close = close;
     entry.finish = o.done ? finish : null;
     raise(entry);
-    history.pushState({ ...(history.state || {}), cdWindow: entry.key }, "");
-    el.getBoundingClientRect(); // the first frame is drawn closed, so the fade runs
-    el.classList.add("is-open");
+    history[o.swapped ? "replaceState" : "pushState"]({ ...(history.state || {}), cdWindow: entry.key }, "");
+    if (o.swapped) { // a kind tab's sibling: it stands where the last one stood, and only its window moves in (no second fade of the dim area)
+      el.style.transition = "none";
+      el.classList.add("is-open");
+      dialog.classList.add("is-swapped");
+      requestAnimationFrame(() => { el.style.transition = ""; });
+    } else {
+      el.getBoundingClientRect(); // the first frame is drawn closed, so the fade runs
+      el.classList.add("is-open");
+    }
     // A danger window with nothing to type in starts on its red button: Enter deletes, Esc cancels (István 2026-12-22).
     const red = o.danger && footer.querySelector(".modal-done.danger");
     requestAnimationFrame(() => { if (!o.body || !focusFirst(body)) (red || el.closer).focus({ preventScroll: true }); }); // focusable from the next frame

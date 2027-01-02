@@ -702,13 +702,9 @@
       return made;
     };
     const wanted = (f) => exts.some((x) => f.name.toLowerCase().endsWith(x)) || /^(details\.json|cover\.(png|jpe?g|webp))$/i.test(f.name);
-    // Without files, + asks for them: files, a folder, or an entry without a file.
-    if (!files) {
-      const pick = async (folder) => { const all = await cd.chooseFiles({ accept: known, folder }); if (all.length) addWindow(all); };
-      cd.menu(from || document.querySelector("[data-plk-add]"), [{ label: t("Files"), icon: "file", onSelect: () => pick(false) }, { label: t("A folder"), icon: "folder", onSelect: () => pick(true) },
-        null, { label: t("Without a file"), icon: "search", onSelect: () => bareWindow() }], { label: words.title });
-      return;
-    }
+    // Without files, + opens the Upload window (UP-1): files or a folder, chosen or dropped, close it and go in the background;
+    // its other tab adds an entry without a file.
+    if (!files) { uploadWindow(); return; }
     const sent = files.filter(wanted), left = (skipped || 0) + files.length - sent.length;
     if (left) cd.toast(t("%(n)s files of another kind were left out", { n: left }));
     if (!sent.length) return;
@@ -746,10 +742,18 @@
     change({ order: "added" });
     location.hash = "#/list/" + kind;
   }
-  // An entry without a file: found by search, as before.
-  function bareWindow() {
+  const addKinds = (active) => [
+    { key: "upload", label: t("Upload"), icon: "upload", open: (x) => uploadWindow(x) },
+    { key: "bare", label: t("Without a file"), icon: "search", open: (x) => bareWindow(x) }].map((k) => ({ ...k, active: k.key === active }));
+  function uploadWindow(x) {
     const words = addWords();
-    cd.window.add({ title: words.title, label: words.label, accept: acceptList(), startBare: true, files: [], plan: async () => [], page: addPage, drop: () => {}, forget: () => {},
+    cd.window.choose({ title: words.title, label: words.label, accept: acceptList(), folders: true, kinds: addKinds("upload"), swapped: !!(x && x.swapped),
+      onFiles: (files, skipped) => addWindow(files, skipped) });
+  }
+  // An entry without a file: found by search, as before.
+  function bareWindow(x) {
+    const words = addWords();
+    cd.window.add({ title: words.title, label: words.label, accept: acceptList(), startBare: true, kinds: addKinds("bare"), swapped: !!(x && x.swapped), files: [], plan: async () => [], page: addPage, drop: () => {}, forget: () => {},
       done: (added) => finish([...new Set(added)], words).catch((e) => cd.toast(e.message, { variant: "error" })) });
   }
   // One entry's page: its details on the left, the sources for its kind on the right.
