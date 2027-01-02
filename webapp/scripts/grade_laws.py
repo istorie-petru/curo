@@ -27,6 +27,9 @@ LETTERS = {6: "A", 5: "B", 4: "C", 3: "D", 2: "D", 1: "F", 0: "F"}
 ORDER = "ABCDF"
 ROW = re.compile(r"^\| ((?:L|Q)[0-9.]+) \|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|$")
 # Hand scripts the grader can run on its own; anything else needs a person or a preview and counts as not passing.
+# A rule about how the work is done (run check.sh, fix a flaky test, look at a kit change) has no code to test: like L8 it is
+# graded by incidents, and its row says so in the Guard column.
+INCIDENTS = "incidents"
 RUNNABLE = {"scripts/measure.py": ["scripts/measure.py", "--check"]}
 
 
@@ -120,6 +123,9 @@ def main() -> int:
     ci_text = CI.read_text(encoding="utf-8") if CI.exists() else ""
     worse, counts = [], {c: 0 for c in ORDER}
     for r in table:
+        if r["guard"] == [INCIDENTS]:  # a rule of how the work is done, graded by its R bugs coming back (docs/grades.md), not here
+            print(f"{r['law']:6} by incidents")
+            continue
         points, facts = grade(r, passed, scripts_ok, ci_text)
         letter = LETTERS[points]
         counts[letter] += 1

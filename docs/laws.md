@@ -27,8 +27,10 @@ How it fits with the older rules:
    Guard: `tests/test_curo_plugins.py`.
 3. A plugin brings what it needs and takes its users along, and the refusal or the cascade names them (D5). Guard: `tests/test_curo_plugins.py`.
 4. Plugins, their pages and options are listed once, in `webapp/src/plugins/__init__.py`. No page, template or script keeps its own list of
-   what a plugin shows. Code asks `plugins.page_visible(path)` or `modules.is_enabled(...)`, never compares plugin names itself.
-5. A new route belongs to one plugin's `PAGES`, or to the shell. Guard: review only.
+   what a plugin shows. Code asks `plugins.page_visible(path)` or `modules.is_enabled(...)`, never compares plugin names itself. Guard: `tests/core/test_plugin_names_rule.py` (the comparisons left from before are in
+   `tests/core/plugin_names_known.txt`, which may only shrink).
+5. A new route belongs to one plugin's `PAGES`, or to the shell. Guard: `tests/test_route_owners.py` (a route in a plugin's folder is in
+   its `PAGES`, `API_PARTS` or `SETTINGS`; those left from before are in `tests/route_owners_known.txt`, which may only shrink).
 6. The target (`CLAUDE.md`): a plugin lives in `webapp/src/plugins/<key>/` (true since MG-1), imports no other plugin except the
    `interface` of what it needs, and the shell never names one. New plugin code is written toward it: one plugin's code in files
    named for it, reaching other plugins through the API or the hub contract (L3.8), not through their tables.
@@ -114,11 +116,11 @@ Curodav's K and M rules hold; these are the parts that were broken before and mu
 1. Curo never reads Curodav's names, folders or cookies (D3): `CURO_X` settings, `~/.curo` and `/srv/curo`, `curo.sqlite`, its own
    cookie and its own `curo-ctl`. Data comes over only through `curo-ctl import`. Guard: `tests/test_curo_names.py`.
 2. One name everywhere: Curo and the plugin names of the README in every message, setting, phone app and document. The phone apps'
-   link scheme is `curo://`, written the same in the server and in every manifest (R10).
+   link scheme is `curo://`, written the same in the server and in every manifest (R10). Guard: `tests/core/test_one_name.py`.
 3. Internal names left from Curodav may stay only where another side reads them, and a new name is never a Curodav one; nothing a
    person sees says Curodav except the secretary plugin's own name. Since Curo 7 (CQ-6) backups are `curo-<when>-<kind>.sqlite.gz`,
    the second disk's marker is `.curo-backup-disk` and downloads and temporary folders are called curo-; the old backup names and
-   marker are still read. What stays, and why: the `cdv_` token prefix (the phone apps' pairing checks it), the restic host
+   marker are still read. Guard: `tests/core/test_one_name.py` (the interface's texts). What stays, and why: the `cdv_` token prefix (the phone apps' pairing checks it), the restic host
    `curodav` (snapshots are grouped and listed by host), the `x-curodav-*` headers, the `curodav-media` format and the Syncthing
    folder ids (the desktop and phone apps and older exports use them), `.curodav-books` and `curodav-contents.json` (they sit in the
    person's own folders), and the phone apps' token names (they mark which app a token is for).
@@ -141,7 +143,8 @@ Curodav's K and M rules hold; these are the parts that were broken before and mu
    files; the rest is the parallel run itself).
 4. No test reads the real clock or timezone: "today" is injected. No test asserts on source text.
 5. A bug fix ships with a test that fails without it, named after the behaviour.
-6. A test that names a kind, plugin or route checks that it exists (R11).
+6. A test that names a kind, plugin or route checks that it exists (R11). Guard: `tests/core/test_tests_name_real_things.py` (the
+   plugins and modules tests switch or force).
 
 ## L8 Working on István's PC
 

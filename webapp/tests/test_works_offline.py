@@ -24,7 +24,7 @@ def offline(monkeypatch):
     import urllib.request
 
     monkeypatch.setattr(urllib.request, "_opener", None)  # an opener built by an earlier test keeps the proxy it read then
-    monkeypatch.setenv("CC_MODULES", "notebook,library,pineart,finance,academic,teaching,accounts,texign")  # every part on, as a preview
+    monkeypatch.setenv("CC_MODULES", "notebook,library,pineart,finance,academic,teaching,texign")  # every part on, as a preview
 
     def refuse(address, *a, **k):
         host = address[0] if isinstance(address, tuple) else address

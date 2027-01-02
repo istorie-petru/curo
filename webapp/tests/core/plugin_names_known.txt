@@ -1,0 +1,8 @@
+# Comparisons with a plugin's key outside its folder (law L1.4), left from before the rule; this list may only shrink.
+src/auto_backups.py: n, latest = curotrack_history.totals(conn) if sql == "curotrack" else conn.execute(sql).fetchone()
+src/routers/settings_language.py: if feature == "documents" and not modules.is_enabled("texign"):
+src/routers/settings_language.py: if feature == "documents" and own is None:  # never set here: what Texign's own settings make new documents in
+src/routers/settings_language.py: if feature == "documents":
+src/routers/settings_web_apps.py: feeds = settings_apps.feeds(conn) if key == "curocast" else {}
+src/storage_use.py: if top == "plugins" and len(parts) > 3 and parts[1] in ("curosound", "curoread", "curofinn"):  # the players' media (media_places)
+src/syncthing_service.py: OFFERED = [k for k in TARGETS if k != "pineart"]  # Pineart left Curo (D7): an old Pineart folder keeps working, no new one is offered
