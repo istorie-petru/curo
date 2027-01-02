@@ -8,7 +8,7 @@
 {% block content %}
 {% call page_header_narrow(name, label.icon or 'graduation-cap', icon_color=label.color, views=views) %}
 {{ header_bar() }}
-{% if semester %}<button type="button" class="icon-btn header-rsb-btn" data-rsb-toggle="academic" data-rsb-overlay title="{{ _("Hide the sidebar") }}" aria-label="{{ _("Hide the sidebar") }}" aria-pressed="true">{{ icon('panel-right', 'icon-sm') }}</button>{% endif %}
+{% if semester %}<button type="button" class="icon-btn header-rsb-btn" data-header-fold data-rsb-toggle="academic" data-rsb-overlay title="{{ _("Hide the sidebar") }}" aria-label="{{ _("Hide the sidebar") }}" aria-pressed="true">{{ icon('panel-right', 'icon-sm') }}</button>{% endif %}
 {% endcall %}
 {% include "_flash.html" %}
 {% if not semester %}

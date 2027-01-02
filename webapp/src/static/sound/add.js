@@ -11,13 +11,13 @@
   const ACCEPT = ".mp3,.flac,.m4a,.ogg,.opus,.wav,audio/*";
   const AUDIO = /\.(mp3|flac|m4a|ogg|opus|wav)$/i;
   const isSong = (f) => AUDIO.test(f.name) || (f.type || "").startsWith("audio/");
-  // Without files, + asks for them: songs, or a whole folder.
-  S.addSong = (files, skipped, from) => {
+  // Without files, + opens the Upload window (UP-1): songs or a folder, chosen or dropped, close it and go in the background.
+  // A song has no "without a file", so the window has no tabs.
+  S.addSong = (files, skipped) => {
     S.closeMenu();
     if (files) { bring(files.filter(isSong), (skipped || 0) + files.filter((f) => !isSong(f)).length); return; }
-    const anchor = from || document.querySelector(".snd-top [data-add-song]");
-    const pick = async (folder) => { const all = await cd.chooseFiles({ accept: ACCEPT, folder }); if (all.length) S.addSong(all, 0); };
-    cd.menu(anchor, [{ label: window.t("Songs"), icon: "music", onSelect: () => pick(false) }, { label: window.t("A folder"), icon: "folder", onSelect: () => pick(true) }], { label: window.t("Add songs") });
+    cd.window.choose({ title: window.t("Add songs"), label: window.t("Drop files here, or click to choose"), formats: window.t("Songs, an album or a folder"),
+      accept: ACCEPT, folders: true, onFiles: (all, left) => S.addSong(all, left) });
   };
   function bring(files, skipped) {
     if (skipped) toast(window.t("%(n)s files are not songs and were left out", { n: skipped }));
@@ -52,15 +52,15 @@
   const onPlaylists = () => S.route().name === "playlists";
   const labelAdd = () => {
     const text = window.t(onPlaylists() ? "New playlist" : "Add a song");
-    document.querySelectorAll(".snd-top [data-add-song]").forEach((b) => { b.title = text; b.setAttribute("aria-label", text); b.setAttribute("aria-haspopup", String(onPlaylists())); });
+    document.querySelectorAll(".snd-top [data-add-song]").forEach((b) => { b.title = text; b.setAttribute("aria-label", text); });
   };
   window.addEventListener("hashchange", labelAdd);
   labelAdd();
   document.addEventListener("click", (e) => {
     const button = e.target.closest("[data-add-song]");
     if (!button) return;
-    if (button.closest(".snd-top") && onPlaylists()) S.openMenu(button, [["New playlist", () => S.playlistWindow()], ["Import a playlist (M3U)", () => S.importPlaylist()]]);
-    else S.addSong(null, 0, button);
+    if (button.closest(".snd-top") && onPlaylists()) S.playlistWindow(null, { fromPlus: true }); // Import a playlist (M3U) is in its ⋯
+    else S.addSong(null, 0);
   });
   // Songs dropped anywhere on the page are added straight away.
   document.body.append(cd("page-drop", { title: window.t("Drop to add to Music"), note: window.t("Songs, an album or a folder"), folders: true, wanted: isSong,

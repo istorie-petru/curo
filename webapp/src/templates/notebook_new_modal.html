@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% from "_modal.html" import modal %}
+{% from "_kind_tabs.html" import kind_tabs with context %}
 {% block title %}{{ _("New note") }}{% endblock %}
 {% block content %}
 {# Features: notebook-templates.md. Picking a template swaps #notebook-new-fields and #notebook-new-more (notebook_new_note.js). #}
 {% call modal(kind="new", title='New note', form='notebook-new-form', save_icon='plus', save_options=[{'label': _('Create without opening'), 'icon': 'file-plus', 'form': 'notebook-new-form', 'name': 'open_note', 'value': '0'}]) %}
+{{ kind_tabs(new_kinds, kind_key) if new_kinds is defined else '' }}
 <form method="post" id="notebook-new-form" action="/notebook" data-follow-redirect data-fields-url="/notebook/new/fields">
     {% if nn.folder %}<input type="hidden" name="folder" value="{{ nn.folder }}">{% endif %}
     {% include "_notebook_new_form_fields.html" %}

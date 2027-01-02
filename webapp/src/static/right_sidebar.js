@@ -14,6 +14,8 @@
     button.setAttribute("aria-pressed", hidden ? "false" : "true");
     button.title = window.t ? window.t(label) : label;
     button.setAttribute("aria-label", button.title);
+    const said = button.querySelector(".hb-fold-label, .rsb-label"); // kept in the Filters panel or a view menu, it says it in words (FR-3)
+    if (said) said.textContent = button.title;
   }
   function init() {
     document.querySelectorAll("[data-rsb-toggle]").forEach((button) => {

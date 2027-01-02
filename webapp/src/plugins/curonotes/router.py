@@ -398,7 +398,10 @@ def new_note_modal(request: Request, label: str = "", template: str = "", tag: s
     """The New note window; `folder` is the folder of α the explorer made it in, where its file starts."""
     nn = new_note_context(request, conn, label, template, tag)
     nn["folder"] = folder.strip("/") if volumes.in_alpha(folder) else ""
-    return templates.TemplateResponse("notebook_new_modal.html", {"nn": nn, "request": request})
+    from ... import explorer_new  # made from the Explorer's +: the folder's other kinds as tabs (UP-1)
+
+    tabs = explorer_new.window_kinds(conn, nn["folder"])[0] if nn["folder"] else []
+    return templates.TemplateResponse("notebook_new_modal.html", {"nn": nn, "request": request, "new_kinds": tabs, "kind_key": "note"})
 
 
 @router.get("/new/fields")

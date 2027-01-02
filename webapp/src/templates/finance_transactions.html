@@ -1,7 +1,4 @@
-{% set page_add = {'label': _('New'), 'items': [
-    {'href': '/finance/transactions/new', 'label': 'Transaction', 'icon': 'receipt'},
-    {'href': '/finance/transactions/new?type=transfer', 'label': 'Transfer', 'icon': 'arrow-left-right'},
-    {'href': '/finance/limits/new', 'label': 'Monthly limit', 'icon': 'gauge'}]} %}
+{% set page_add = {'href': '/finance/transactions/new', 'label': _('New')} %}{# its window has Transaction | Transfer | Monthly limit as tabs (UP-1) #}
 {% from "_empty_state.html" import empty_state %}
 {% from "_action_menu.html" import action_menu with context %}
 {% extends "base.html" %}

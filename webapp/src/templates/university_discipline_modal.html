@@ -1,6 +1,7 @@
 {% from "_inputs.html" import text_input, number_input, textarea_input %}
 {% extends "base.html" %}
 {% from "_modal.html" import modal %}
+{% from "_kind_tabs.html" import kind_tabs with context %}
 {% from "_look_picker.html" import look_picker %}
 {% from "_view_rows.html" import vi_rows, vi_row, vf_row %}
 {# A discipline's view is also its form, one field per row (rules/modals-and-inputs.md); the form saves itself.
@@ -8,6 +9,7 @@
 {% block title %}{{ d.name if d else _("New discipline") }}{% endblock %}
 {% block content %}
 {% call modal(kind=('view' if d else 'new'), form=(none if d else 'university-discipline-form'), title=(d.name if d else 'New discipline'), size="medium", retire=([{'action': 'delete', 'url': '/settings/academic/discipline/' ~ (d.name|urlencode) ~ '/remove', 'mode': 'confirm', 'label': _('Remove ') ~ d.name ~ '? It must have no timetable, exams or readings.', 'redirect': none, 'change': none}] if d else none)) %}
+{{ kind_tabs(new_kinds, kind_key) if new_kinds is defined else '' }}
 <form method="post" id="university-discipline-form" class="vf-form" action="/settings/academic/discipline"{% if d %} data-view-form{% else %} data-usual="name credits"{% endif %} autocomplete="off">
     <input type="hidden" name="old" value="{{ d.name if d else '' }}">
 {% macro text_row(icon_name, label, name, value, empty, extra={}) -%}{% set label = label|tr %}{% set empty = empty|tr %}

@@ -132,3 +132,18 @@ def for_rows(rows: list[dict]) -> list[dict]:
         offered = offers(key, one("space"), one("tag"), one("kind"), rel, files and explorer_files.writable(rel), files and explorer_files.custom_area(rel))
         row["new"] = [{"href": o["href"], "label": o["label"], "icon": o["icon"]} for o in offered if o.get("href")]
     return rows
+
+
+def window_kinds(conn, rel: str) -> tuple[list[dict], list[dict]]:
+    """The New window of a file folder (UP-1): its kinds as tabs, Folder | Note | File | Upload, each that kind's own window, and the
+    File window's choices (one blank file per kind and the person's templates), each the address of its own New file window.
+    Only what the folder's New menu offers: an app folder or a folder that cannot be written has fewer or none."""
+    made = offers("files:" + rel, "", "", "", rel, explorer_files.writable(rel), explorer_files.custom_area(rel),
+                  tuple(explorer_files.templates(conn)) if explorer_files.writable(rel) else ())
+    files = [m for m in made if m.get("href", "").startswith("/explorer/files/new?")]
+    tabs = [{"key": "folder", **m} for m in made if m.get("href", "").startswith("/explorer/files/new-folder")]
+    tabs += [{"key": "note", **m, "label": i18n.N_("Note")} for m in made if m.get("href", "").startswith("/notebook/new")]
+    if files:
+        tabs.append({"key": "file", "href": files[0]["href"], "label": i18n.N_("File"), "icon": "file-plus"})
+    tabs += [{"key": "upload", **m, "label": i18n.N_("Upload")} for m in made if m.get("href", "").startswith("/explorer/files/upload")]
+    return tabs, [{"uid": m["href"], "name": m["label"]} for m in files]

@@ -5032,6 +5032,9 @@ input.is-greyed{opacity:.5; background:var(--bg-hover, transparent);}
 @keyframes toast-bar-slide{0%{transform:translateX(-100%);} 100%{transform:translateX(300%);}}
 @media (prefers-reduced-motion: reduce){.toast-bar.is-indeterminate .toast-bar-fill{animation:none; width:100%;}}
 
+/* The kind tabs of a New window (UP-1, _kind_tabs.html): the same pills and the same gap as Home's New window. */
+.kind-tabs{margin-bottom:var(--space-3);}
+.kind-tabs .qa-kind{text-decoration:none;}
 /* Accounts vault (features/accounts-vault.md) */
 .accounts-list-head{display:flex; align-items:center; gap:var(--space-2); margin-bottom:var(--space-2);}
 .accounts-list-head .sec-heading{margin:0;}
@@ -5279,6 +5282,7 @@ main.explorer-page > .explorer{flex:1 1 auto; min-height:0; grid-template-rows:m
 .explorer-view-switch{color:var(--fg-primary); text-decoration:none; border-radius:var(--radius-sm); padding:6px var(--space-2);}
 .explorer-view-switch:hover{background:var(--row-hover); text-decoration:none;}
 .explorer-view-switch.active .explorer-view-state{color:var(--accent);}
+.explorer-rsb-row{width:100%; border:0; background:none; font:inherit; cursor:pointer; text-align:start;}  /* the sidebar's toggle, a row of the View menu (FR-3) */
 .explorer-view-panel .explorer-filters{display:flex; flex-wrap:wrap; gap:var(--space-2);}
 .explorer-selection{position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2); margin-bottom:var(--space-2);
   background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--elevation-1);}
@@ -6251,8 +6255,8 @@ html[data-explorer-info-hidden] .explorer-side{display:none;}
 /* The bell's panel must sit above the phone's second header row (the views tabs). */
 .header-bell:has(.header-bell-pop:not([hidden])){z-index:var(--z-overlay-panel, 60);}
 /* The right sidebar's header button and its drag edge (right_sidebar.js, István 2026-12-12), Notebook and Explorer. */
-.page-header-region .page-header-narrow .header-rsb-btn{position:relative; z-index:1; flex:none; width:34px; height:34px; background:var(--hdr-glass); border-radius:var(--radius-md, 8px); border:0; box-shadow:none; color:var(--hdr-fg);}
-.page-header-region .page-header-narrow .header-rsb-btn:hover, .page-header-region .page-header-narrow .header-rsb-btn[aria-pressed="true"]{background:var(--hdr-glass-hover);}
+.page-header-region .page-header-narrow .header-rsb-btn:not([data-header-fold]){position:relative; z-index:1; flex:none; width:34px; height:34px; background:var(--hdr-glass); border-radius:var(--radius-md, 8px); border:0; box-shadow:none; color:var(--hdr-fg);}
+.page-header-region .page-header-narrow .header-rsb-btn:not([data-header-fold]):hover, .page-header-region .page-header-narrow .header-rsb-btn:not([data-header-fold])[aria-pressed="true"]{background:var(--hdr-glass-hover);}
 @media (max-width:1099px){.header-rsb-btn:not([data-rsb-overlay]){display:none !important;}}  /* an overlay panel (Academic) keeps its button: it is the way to open it */
 .rsb-handle{position:absolute; top:0; bottom:0; left:-4px; width:8px; z-index:3; cursor:col-resize; touch-action:none;}
 .rsb-handle::after{content:""; position:absolute; top:0; bottom:0; left:3px; width:2px; background:transparent; transition:background var(--dur-fast) var(--ease-standard);}

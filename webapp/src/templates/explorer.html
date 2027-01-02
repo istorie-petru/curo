@@ -1,8 +1,8 @@
-{# The header's add button is the folder's own: one button for the one thing this folder takes, a menu for several, none where nothing can be added. #}
+{# The header's add button is the folder's own: it opens the window of the first thing this folder takes (a file folder's window has the others as tabs), none where nothing can be added. #}
 {% set _ctx = context_new %}
 {% if not folder and not space and not tag and not kind %}{% set page_add_hidden = true %}
 {% elif _ctx | length == 1 %}{% set page_add = ({'post': _ctx[0].form_action, 'fields': {}, 'label': _ctx[0].label} if _ctx[0].form_action else {'href': _ctx[0].href, 'label': _ctx[0].label}) %}
-{% elif _ctx %}{% set page_add = {'label': _('New'), 'items': _ctx} %}
+{% elif _ctx %}{# several kinds: + opens the first one's window, the others are its tabs in a file folder (UP-1) #}{% set page_add = ({'post': _ctx[0].form_action, 'fields': {}, 'label': _('New')} if _ctx[0].form_action else {'href': _ctx[0].href, 'label': _('New')}) %}
 {% else %}{% set page_add_hidden = true %}{% endif %}
 {% extends "base.html" %}
 {% from "_empty_state.html" import empty_state %}
@@ -66,7 +66,7 @@
         {% endif %}
         {% set _active_filters = (types|length) + (statuses|length) + (authors|length) + (sources|length) + (ctags|length) + (missing|length) %}
         <div class="explorer-view-menu">
-            <button type="button" class="icon-btn explorer-view-trigger" data-explorer-view aria-haspopup="true" aria-expanded="false" title="{{ _("View and sort") if _station else _("View, sort and filters") }}" aria-label="{{ _("View and sort") if _station else _("View, sort and filters") }}">{{ icon('sliders-horizontal', 'icon-sm') }}{% if _active_filters %}<span class="explorer-view-badge">{{ _active_filters }}</span>{% endif %}</button>
+            <button type="button" class="icon-btn explorer-view-trigger" data-explorer-view aria-haspopup="true" aria-expanded="false" title="{{ _("View and sort") if _station else _("View, sort and filters") }}" aria-label="{{ _("View and sort") if _station else _("View, sort and filters") }}">{{ icon('filter', 'icon-sm') }}{% if _active_filters %}<span class="explorer-view-badge">{{ _active_filters }}</span>{% endif %}</button>
             <div class="explorer-view-panel" id="explorer-view-panel" hidden>
                 <div class="explorer-view-row"><span class="explorer-view-label">{{ _("%(a)s item%(b)s", a=(count_all), b=('s' if count_all != 1 else '')) }}</span><span class="spacer"></span>
                     {% if not pictures %}<div class="segmented" role="group" aria-label="{{ _("View") }}">
@@ -86,6 +86,7 @@
                     </div>
                 </div>
                 {% endif %}
+                <button type="button" class="explorer-view-row explorer-view-switch explorer-rsb-row" data-rsb-toggle="explorer" title="{{ _("Hide the sidebar") }}" aria-pressed="true">{{ icon('panel-right', 'icon-sm') }}<span class="rsb-label">{{ _("Hide the sidebar") }}</span></button>
                 <div class="explorer-view-row"><span class="explorer-view-label">{{ _("Size") }}</span><span class="spacer"></span>
                     <div class="segmented" role="group" aria-label="{{ _("Item size") }}">
                         {% for k, label in [('s', 'Small'), ('m', 'Medium'), ('l', 'Large')] %}<button type="button" class="seg-btn" data-explorer-size="{{ k }}">{{ label|tr }}</button>{% endfor %}
@@ -132,8 +133,7 @@
             </div>
         </div>
         {# The Bin is in the folder tree; no second Bin button here (layout audit 2026-12-11). #}
-        {# Two tools besides Add (FR-2, K10): View and the sidebar. Find and replace in notes is the Notebook's own. #}
-        <button type="button" class="icon-btn header-rsb-btn" data-rsb-toggle="explorer" title="{{ _("Hide the sidebar") }}" aria-label="{{ _("Hide the sidebar") }}" aria-pressed="true">{{ icon('panel-right', 'icon-sm') }}</button>
+        {# One tool besides Add (FR-2, K10, FR-3): View; the sidebar's toggle is a row of its menu. Find and replace in notes is the Notebook's own. #}
     </div>
 {% endcall %}
 <div class="explorer" id="explorer"{% if opened %} data-opened="{{ opened }}" data-folder-href="/explorer?{{ {'folder': folder} | urlencode }}"{% endif %}>

@@ -152,14 +152,22 @@ def _transaction_menu(txn: dict) -> list[dict]:
     return out
 
 
+# What Money's + makes, as tabs along the top of the New window (UP-1); each is that kind's own New window.
+NEW_KINDS = [{"key": "transaction", "label": i18n.N_("Transaction"), "icon": "receipt", "href": "/finance/transactions/new"},
+             {"key": "transfer", "label": i18n.N_("Transfer"), "icon": "arrow-left-right", "href": "/finance/transactions/new?type=transfer"},
+             {"key": "limit", "label": i18n.N_("Monthly limit"), "icon": "gauge", "href": "/finance/limits/new"}]
+
+
 @router.get("/transactions/new")
 def new_transaction_modal(request: Request, copy: str = "", type: str = "", account: str = "", conn=Depends(get_db)):
     """`copy` (Duplicate): a transaction whose values fill the create form; nothing is saved until Save. `type` and `account`
     start a new one as a transfer, or from an account."""
     source = finance.get_transaction(conn, copy) if copy else None
     preset = {"type": type if type in dict(finance_stats.TRANSACTION_TYPES) else "", "account_uid": account}
-    return templates.TemplateResponse("finance_transaction_view.html",
-                                      transaction_form_context(request, conn, source, "/finance/transactions", copy=bool(source), preset=preset))
+    context = transaction_form_context(request, conn, source, "/finance/transactions", copy=bool(source), preset=preset)
+    if not source:  # a Duplicate is one kind already
+        context.update(new_kinds=NEW_KINDS, kind_key="transfer" if preset["type"] == "transfer" else "transaction")
+    return templates.TemplateResponse("finance_transaction_view.html", context)
 
 
 @router.get("/transactions/{uid}/edit")
@@ -339,7 +347,7 @@ def _limit_context(request: Request, conn, limit: dict | None) -> dict:
 
 @router.get("/limits/new")
 def new_limit_modal(request: Request, conn=Depends(get_db)):
-    return templates.TemplateResponse("finance_limit_view.html", _limit_context(request, conn, None))
+    return templates.TemplateResponse("finance_limit_view.html", {**_limit_context(request, conn, None), "new_kinds": NEW_KINDS, "kind_key": "limit"})
 
 
 @router.get("/limits/edit")

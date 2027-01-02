@@ -239,10 +239,10 @@ class TestPausesModal:
         _, body = _page(conn)
         assert 'href="/habits/pauses" data-modal' in body
         assert "habits-vacation" not in body and "Pause all habits" not in body
-        # HB-2 (audit 2): Pauses and Archived sit in the Add menu, so the header has no tools the List tab lacks.
+        # UP-1: + opens New habit at once; Pauses and Archived sit in the Filters panel (data-header-fold), not in the bar.
         head = body[body.index("<cd-header-bar"):body.index("</cd-header-bar>")]
-        add = head[head.index('slot="add"'):]
-        assert 'href="/habits/pauses"' in add and 'href="/habits/archived"' in add and "habit-pauses-btn" not in head
+        assert 'href="/habits/pauses" data-modal data-header-fold' in head and 'href="/habits/archived" data-modal data-header-fold' in head
+        assert "<cd-menu slot=\"add\"" not in head and "habit-pauses-btn" not in head
 
     def test_modal_lists_all_and_single_habit_pauses(self, conn):
         _habit(conn, "h1", "Read")

@@ -229,9 +229,23 @@ def _discipline_form_context(request: Request, conn, semester: dict, d: dict | N
             "role": at.role(conn, semester["uid"], d["name"]) if d else "study"}
 
 
+def new_kinds(conn, semester: dict | None) -> list[dict]:
+    """What Academic's + makes, as tabs along the top of its New window (UP-1): a weekly class, a discipline, an examination (of the
+    first discipline; its window picks another)."""
+    names = [d["name"] for d in up.disciplines(conn, semester)] if semester else []
+    kinds = [{"key": "slot", "label": i18n.N_("Weekly class"), "icon": "clock", "href": "/settings/academic/slot/new"},
+             {"key": "discipline", "label": i18n.N_("Discipline"), "icon": "book-open", "href": "/settings/academic/discipline/new"}]
+    if names:
+        kinds.append({"key": "evaluation", "label": i18n.N_("Examination"), "icon": "file-check",
+                      "href": f"/settings/academic/evaluation/new?discipline={quote(names[0], safe='')}"})
+    return kinds
+
+
 @router.get("/discipline/new")
 def discipline_new(request: Request, conn=Depends(get_db)):
-    return templates.TemplateResponse("university_discipline_modal.html", _discipline_form_context(request, conn, _semester(conn), None))
+    semester = _semester(conn)
+    return templates.TemplateResponse("university_discipline_modal.html", {**_discipline_form_context(request, conn, semester, None),
+                                                                           "new_kinds": new_kinds(conn, semester), "kind_key": "discipline"})
 
 
 @router.get("/discipline/{name}/edit")
@@ -369,7 +383,10 @@ def _way_context(request: Request, conn, semester: dict, d: dict, way: dict | No
 def way_new(request: Request, discipline: str, conn=Depends(get_db)):
     semester = _semester(conn)
     d = _discipline(conn, semester, discipline)
-    return templates.TemplateResponse("university_evaluation_modal.html", _way_context(request, conn, semester, d, None))
+    names = [x["name"] for x in up.disciplines(conn, semester)]
+    return templates.TemplateResponse("university_evaluation_modal.html", {**_way_context(request, conn, semester, d, None),
+                                      "new_kinds": new_kinds(conn, semester), "kind_key": "evaluation",
+                                      "discipline_items": [{"uid": n, "name": n} for n in names]})
 
 
 @router.get("/evaluation/{way_id}/edit")
@@ -577,7 +594,10 @@ def slot_new(request: Request, discipline: str = "", weekday: str = "", start: s
         minutes = min(int(begin[:2]) * 60 + int(begin[3:]) + length, 23 * 60 + 59)
         slot = {"weekday": int(weekday) if weekday.isdigit() and int(weekday) < 7 else 0, "start": begin, "end": f"{minutes // 60:02d}:{minutes % 60:02d}",
                 "kind": kind if kind in up.SLOT_KINDS else "lecture", "weeks": "all", "room": "", "teachers": [t["uid"] for t in d["teachers"]] if d else [], "count": 0}
-    return templates.TemplateResponse("university_slot_modal.html", _slot_context(request, conn, semester, d, slot))
+    context = _slot_context(request, conn, semester, d, slot)
+    if not (discipline or weekday or start or kind):  # the + of the page, not a class placed on the timetable or a discipline's page
+        context.update(new_kinds=new_kinds(conn, semester), kind_key="slot")
+    return templates.TemplateResponse("university_slot_modal.html", context)
 
 
 @router.get("/slot/{series_uid}/edit")
