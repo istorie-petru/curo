@@ -540,6 +540,3 @@ def authorization_server_metadata(base: str) -> dict[str, Any]:
             "code_challenge_methods_supported": ["S256"], "token_endpoint_auth_methods_supported": ["none"]}
 
 
-def add_activity_target(conn: sqlite3.Connection) -> None:
-    if "target" not in {r[1] for r in conn.execute("PRAGMA table_info(api_activity)")}:
-        conn.execute("ALTER TABLE api_activity ADD COLUMN target TEXT NOT NULL DEFAULT ''")

@@ -1,0 +1,17 @@
+# Q8 leftovers found when the check came (QA-9, 2027-01-02); this list may only shrink.
+src/db/core.py _hours_between
+src/drops.py add_article
+src/maintenance.py start_database_care
+src/modules.py register_page_type
+src/plugins/curocast/feeds.py link_cover
+src/plugins/curodemic/academic_interface.py shelf_renamed
+src/plugins/curodemic/citation_handles.py propose
+src/plugins/curosound/file_tags.py read_tags
+src/plugins/curotrack/interface.py entry_exists
+src/plugins/pineart/images.py rendition
+src/routers/dashboard/widgets.py _greeting_for_hour
+src/routers/dashboard/widgets.py _hours_between
+src/routers/labels.py _clean_group
+src/routers/settings.py __getattr__
+src/timeline_layout.py default_row_label
+tests/test_curo_ctl.py _retire

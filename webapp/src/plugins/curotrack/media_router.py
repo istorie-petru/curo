@@ -958,15 +958,6 @@ async def import_media(file: UploadFile | None = File(None), x_requested_with: s
     return respond(x_requested_with, f"{DATA_SETTINGS}?{urlencode({'note': f'{added} added, {updated} updated'})}", added=added, updated=updated)
 
 
-def list_controls(request: Request, conn, types: list[str], sort: str) -> dict:
-    """The Library table's sortable column links."""
-    from urllib.parse import urlencode as _enc
-
-    keep = [(k, v) for k, v in request.query_params.multi_items() if k not in ("offset", "limit", "fragment", "sort")]
-    sorts = {key: "/library?" + _enc(keep + ([("sort", key)] if key != "status" else [])) for key in ("title", "type", "year", "rating", "author")}
-    return {"sort_hrefs": sorts, "sort": sort}
-
-
 # The windows these settings had now live on the page itself.
 _SECTIONS = {"ratings": "ratings", "find-details": "find-details", "lookups-list": "lookups", "lookups": "lookups", "folder": "", "reader": "reader"}
 

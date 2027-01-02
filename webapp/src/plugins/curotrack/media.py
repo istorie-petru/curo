@@ -360,6 +360,3 @@ def progress_text(c: dict[str, Any], kind: Kind) -> str:
     return f"{done}%" if done else ""
 
 
-def step_words(delta: int, kind: Kind) -> str:
-    """One day of the progress log: "+10%", "-10%"."""
-    return f"{'+' if delta > 0 else ''}{delta}%"

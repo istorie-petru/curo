@@ -161,14 +161,6 @@ def add_object_label(conn: sqlite3.Connection, object_type: str, object_id: str,
     conn.commit()
 
 
-def remove_object_label(conn: sqlite3.Connection, object_type: str, object_id: str, label_name: str) -> None:
-    conn.execute(
-        "DELETE FROM object_labels WHERE object_type = ? AND object_id = ? AND label_name = ?",
-        (object_type, object_id, label_name),
-    )
-    conn.commit()
-
-
 def set_object_labels(conn: sqlite3.Connection, object_type: str, object_id: str, label_names: list[str]) -> None:
     """Replaces every tag on (object_type, object_id) with exactly `label_names`, the one place an item's tags are written.
     The tags must all be from one space (`tags.SpaceConflict` otherwise, nothing written); that space is stored on the item
@@ -865,46 +857,7 @@ def project_label_among(conn: sqlite3.Connection, labels: list[str]) -> str | No
     return None
 
 
-def project_label_config_for(
-    conn: sqlite3.Connection, object_type: str, object_id: str
-) -> dict[str, Any] | None:
-    """The project label's *effective config* (every default filled in, so
-        `name`/`icon`/`color` are all present) for an object, or None if it has
-        no project label. Thin wrapper over `project_label_for` +
-        `effective_label_config` so a planning grid's "Unscheduled work" panel
-        can render the project pill without
-        re-deriving the lookup at each of its three call sites. The returned
-        dict is the label's config, not a name string -- callers that only
-        needed the name (the older panel items) can read `["name"]` off it.
-    """
-    name = project_label_for(conn, object_type, object_id)
-    if name is None:
-        return None
-    return effective_label_config(conn, name)
-
-
-def set_object_project_label_uniform(conn: sqlite3.Connection, object_type: str, object_id: str, label_name: str | None) -> None:
-    """Write path for project_label_for: replace whichever non-Space label
-    this object currently carries with `label_name` (or just remove it, if
-    None/""), leaving any Space labels (generate_space=1) already on the
-    object untouched -- same rule set_schedule_class_project has always
-    used, now shared by habit/database too instead of each having its own
-    variant."""
-    current = project_label_for(conn, object_type, object_id)
-    if current:
-        remove_object_label(conn, object_type, object_id, current)
-    if label_name:
-        add_object_label(conn, object_type, object_id, label_name)
-
-
-def label_is_carried(conn: sqlite3.Connection, name: str) -> bool:
-    return conn.execute("SELECT 1 FROM object_labels WHERE label_name = ? LIMIT 1", (name,)).fetchone() is not None
-
-
 def label_usage_count(conn: sqlite3.Connection, name: str) -> int:
     return conn.execute("SELECT COUNT(*) FROM object_labels WHERE label_name = ?", (name,)).fetchone()[0]
 
 
-def label_group_by_name(conn: sqlite3.Connection) -> dict[str, str]:
-    """Every configured label name with its group ('' when ungrouped)."""
-    return {r["name"]: (r["label_group"] or "").strip() for r in conn.execute("SELECT name, label_group FROM label_config")}

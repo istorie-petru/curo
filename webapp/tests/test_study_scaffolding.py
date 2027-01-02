@@ -119,11 +119,3 @@ def test_the_settings_page_is_not_found_while_the_module_is_off(monkeypatch, tmp
 
 # ---- turning a module on in Settings ----
 
-def _legacy_exams(conn):
-    """Puts a database back where it was before migrations 33 and 35: an exam table without the evaluation link and notes."""
-    conn.execute("DROP TABLE university_milestones")
-    conn.execute("CREATE TABLE university_exams (task_uid TEXT PRIMARY KEY, event_uid TEXT NOT NULL, semester_uid TEXT NOT NULL, discipline_tag TEXT NOT NULL, weight REAL)")
-    conn.execute("ALTER TABLE university_semesters DROP COLUMN credits_target")
-    conn.execute("DELETE FROM schema_migrations WHERE number IN (33, 35)")
-
-

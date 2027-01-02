@@ -6,16 +6,13 @@ Feature document: docs/canon.md (9. Pineart)
 
 from __future__ import annotations
 
-import base64
 import io
 import sqlite3
 from pathlib import Path
 from typing import Any
 
 from . import art
-from ... import banner_files, clock, db, user_profile
 from ... import images as shared_images
-from ..curosound import listening as music_listening
 
 LADDER = (160, 480, 960, 1600, 2400)
 MAX_PAGE = 200
@@ -153,34 +150,3 @@ def render(conn: sqlite3.Connection, uid: str, slot: str, box: list[float] | Non
     return data.getvalue()
 
 
-def set_slot(conn: sqlite3.Connection, kind: str, target: str, uid: str, box: list[float] | None = None) -> None:
-    """Puts a copy of the picture where `kind` reads it: the profile's avatar or banner ("avatar", "banner"), a contact's photo, a page
-    banner (the page's label, empty for Home), a library entry's cover or a playlist's picture."""
-    if kind not in KINDS:
-        raise ValueError("Unknown slot")
-    slot = KINDS[kind]
-    if kind == "profile":
-        if target not in ("avatar", "banner"):
-            raise ValueError("The profile has an avatar and a banner")
-        slot = target
-    data = render(conn, uid, slot, box)
-    if kind == "profile":
-        user_profile.set_picture(conn, target, data)
-    elif kind == "contact":
-        row = db.get_contact(conn, target)
-        if not row:
-            raise KeyError(target)
-        row = dict(row)
-        row["photo_b64"], row["photo_type"] = base64.b64encode(data).decode("ascii"), "WEBP"
-        row["updated_at"] = clock.now().isoformat()
-        db.upsert_contact(conn, row, record_server_write=not row.get("is_draft"))
-    elif kind == "banner":
-        db.set_page_banner(conn, target, {"kind": "upload", **banner_files.store(conn, data, "webp")})
-    elif kind == "cover":
-        from ..curotrack import interface as curotrack_interface
-
-        if not curotrack_interface.entry_exists(conn, target):
-            raise KeyError(target)
-        db.set_cover(conn, target, data, "custom")
-    else:
-        music_listening.set_picture(conn, target, data)

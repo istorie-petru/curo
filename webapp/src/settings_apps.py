@@ -1,4 +1,4 @@
-"""What the settings pages of the apps that came in December 2026 show: Documents and Captures under Modules, Feeds under Core.
+"""What the settings pages of the apps that came in December 2026 show: Documents under Modules, Feeds under Core.
 
 Each page is a section heading and a card of rows (rules/frontend-conventions.md); this module only gathers the values, so the router
 (routers/settings_apps.py) runs no SQL.
@@ -7,10 +7,7 @@ Each page is a section heading and a card of rows (rules/frontend-conventions.md
 from __future__ import annotations
 from . import i18n
 
-import importlib.util
-import shutil
 import sqlite3
-from pathlib import Path
 from typing import Any
 
 YES_NO = [{"uid": "1", "name": "Yes"}, {"uid": "0", "name": "No"}]
@@ -70,18 +67,6 @@ def pdf_engine(conn: sqlite3.Connection) -> dict[str, Any]:
     from . import modules
 
     return {"documents": documents(conn) if modules.is_enabled("texign") else None}
-
-
-def captures(conn: sqlite3.Connection, db_path: Path | str) -> dict[str, Any]:
-    """Settings > Modules > Captures: what is kept, which kinds of file the server can show, and where else the pictures come from."""
-    from . import captures as store
-
-    tools = {"ffmpeg": bool(shutil.which("ffmpeg")), "ffprobe": bool(shutil.which("ffprobe"))}
-    if store.state(db_path) == "waiting":
-        return {"waiting": store.WAIT_NOTE, "folder": str(store.folder(db_path)), "shown": 0, "archived": 0, "binned": 0, "bytes": 0,
-                "heic": False, "rawpy": importlib.util.find_spec("rawpy") is not None, **tools}
-    counts = store.stats() or {"shown": 0, "archived": 0, "binned": 0, "bytes": 0, "heic": False, "rawpy": False, "unreachable": True}
-    return {**counts, "folder": str(store.folder(db_path)), **tools}
 
 
 def feeds(conn: sqlite3.Connection) -> dict[str, Any]:

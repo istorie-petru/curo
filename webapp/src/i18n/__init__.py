@@ -217,13 +217,6 @@ def date_range(start, end) -> str:
     return f"{start.strftime('%b %d')} – {end.strftime('%b %d, %Y')}"
 
 
-def long_date(d) -> str:
-    """"Wed, Dec 9, 2026" / "mie., 9 dec. 2026"."""
-    if region() == "ro":
-        return f"{day(d.weekday(), True)}, {d.day} {month(d.month, True)} {d.year}"
-    return f"{d.strftime('%a, %b')} {d.day}, {d.year}"
-
-
 def short_date(d) -> str:
     """"Dec 9" / "9 dec."."""
     return f"{d.day} {month(d.month, True)}" if region() == "ro" else f"{d.strftime('%b')} {d.day}"

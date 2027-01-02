@@ -54,10 +54,6 @@ def advanced_rating(conn: sqlite3.Connection) -> bool:
     return get_app_meta(conn, ADVANCED_RATING_KEY) == "1"
 
 
-def set_advanced_rating(conn: sqlite3.Connection, on: bool) -> None:
-    set_app_meta(conn, ADVANCED_RATING_KEY, "1" if on else "0")
-
-
 def tmdb_key(conn: sqlite3.Connection) -> str:
     """The TMDB key lives with the other secrets, outside the database, so backups never carry it."""
     from ... import secret_store
@@ -160,10 +156,6 @@ def save_media_kind(conn: sqlite3.Connection, fields: dict[str, Any], uid: str =
                      (uid, *values.values(), position, _now()))
     conn.commit()
     return uid
-
-
-def media_kind_usage(conn: sqlite3.Connection, uid: str) -> int:
-    return conn.execute("SELECT count(*) FROM citations WHERE type = ?", (media.CUSTOM_PREFIX + uid,)).fetchone()[0]
 
 
 def delete_media_kind(conn: sqlite3.Connection, uid: str) -> None:
@@ -396,10 +388,6 @@ def editions_in_calibre(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 def editions_for_uuid(conn: sqlite3.Connection, calibre_uuid: str) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT * FROM citation_editions WHERE calibre_uuid = ? ORDER BY created_at", (calibre_uuid,)).fetchall()
     return [dict(r) for r in rows]
-
-
-def count_by_type(conn: sqlite3.Connection) -> dict[str, int]:
-    return {r[0]: r[1] for r in conn.execute("SELECT type, count(*) FROM citations GROUP BY type")}
 
 
 def log_progress(conn: sqlite3.Connection, citation_uid: str, day: str, before: int, after: int) -> None:

@@ -133,13 +133,6 @@ def _task_label(task: dict) -> tuple[str, str]:
     return NO_LABEL_KEY, NO_LABEL_DISPLAY
 
 
-def task_label_key(task: dict) -> str:
-    """The `assign_swimlanes` grouping key for a task (its first tag,
-    lowercased, or `NO_LABEL_KEY`) -- the caller-facing half of `_task_label`,
-    for looking a task's bar up in `SwimlaneResult.group_range_by_label`."""
-    return _task_label(task)[0]
-
-
 @dataclass
 class SwimlaneResult:
     row_of: dict[str, int]  # task uid -> global row index
@@ -282,14 +275,6 @@ def compute_range(tasks: list[dict], today: date | None = None) -> tuple[date, d
         if due_d > end:
             end = due_d
     return start, end
-
-
-def grid_line_day_indices(total_days: int) -> list[int]:
-    """Every day gets a header label + vertical gridline -- verbatim port
-    of desktop's `_grid_line_day_indices` (its final form, after Week/
-    Month zoom's coarser gridline modes were both removed and only this
-    per-day mode remained)."""
-    return list(range(total_days + 1))
 
 
 def week_start_indices(start: date, total_days: int) -> list[int]:

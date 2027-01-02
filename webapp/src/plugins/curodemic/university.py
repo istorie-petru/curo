@@ -434,15 +434,6 @@ async def way_save(request: Request, x_requested_with: str | None = Header(defau
                   form_values={"way_id": way_id}, row_keys=keys)
 
 
-def _conditions_from(form) -> list[dict]:
-    """Condition rows: the picked condition is "kind:target" (an Other condition is just "other"), with a value beside it."""
-    out = []
-    for cid, pick, value, met in zip(form.getlist("cond_id"), form.getlist("cond_pick"), form.getlist("cond_value"), form.getlist("cond_met")):
-        kind, _, target = str(pick).partition(":")
-        out.append({"id": cid, "kind": kind, "target": target, "value": value, "met": met == "1"})
-    return out
-
-
 @router.post("/evaluation/{way_id}/condition/{condition_id}")
 def condition_tick(way_id: str, condition_id: str, discipline: str = Form(...), met: str = Form(""), conn=Depends(get_db)):
     semester = _semester(conn)

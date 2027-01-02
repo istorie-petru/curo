@@ -61,19 +61,6 @@ def next_year(conn: sqlite3.Connection) -> dict:
     return {"title": t.year_title(y), "start": f"{y}-09-01", "end": f"{y + 1}-06-15", "holidays": last.get("holidays") or ""}
 
 
-def save_year(conn: sqlite3.Connection, uid: str, field: str, value) -> dict:
-    """One field of a school year; its classes' calendar events follow new dates or a new holiday calendar."""
-    year = kit.get(conn, uid)
-    if not year or year["kind"] != "year":
-        raise t.TeachingError("year", "No such school year")
-    if field == "holidays" and value and value not in db.list_holiday_calendar_names(conn):
-        raise t.TeachingError("holidays", "No such holiday calendar")
-    saved = kit.update(conn, uid, {field: value})
-    if field in ("start", "end", "holidays"):
-        t.sync_year_events(conn, uid)
-    return saved
-
-
 def holidays_in(conn: sqlite3.Connection, year: dict) -> list[dict]:
     """The holidays of the year's calendar that fall in the year, with real dates ({label, start, end}); a holiday that repeats every
     year takes the year of the school year it falls in."""

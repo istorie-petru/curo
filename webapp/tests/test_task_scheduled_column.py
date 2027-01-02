@@ -75,23 +75,6 @@ def _task(conn, uid, tags=None, status="active", due_at=None, title=None):
     )
 
 
-def _find_task(groups, uid):
-    """2026-08-28 "major rework" session: the Table view's context no
-    longer exposes a flat `open_tasks` list -- every open task lives inside
-    one of the fixed groups (`groups`, routers/tasks.py's
-    _build_task_groups). This walks every group's own `tasks` list (skips
-    the Habits group, which uses `habit_items` instead) to find one by
-    uid, same "find it wherever it landed" helper other rewritten test
-    files in this session use."""
-    for g in groups:
-        if g["kind"] == "habits":
-            continue
-        for t in g["tasks"]:
-            if t["uid"] == uid:
-                return t
-    raise AssertionError(f"task {uid} not found in any group")
-
-
 class TestGlobalTasksPage:
 
 

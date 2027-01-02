@@ -62,9 +62,8 @@ GROUPS = (
     ("curodemic", "Scholar", 3, ("notes", "maps")),
     ("plack", "Tracker", 4, ("books",)),
     ("sound", "Music", 5, ("music", "videos")),
-    ("pineart", "Art", 6, ("pictures",)),
-    ("captures", "Captures", 7, ("photos",)),
-    ("upkeep", "Trash and caches", 8, ("trash", "caches")),
+    ("pineart", "Art", 6, ("pictures", "photos")),
+    ("upkeep", "Trash and caches", 7, ("trash", "caches")),
 )
 _lock = threading.Lock()
 
@@ -105,8 +104,6 @@ def classify(parts: tuple[str, ...], db_name: str) -> tuple[str, str]:
         return ("caches", "") if parts[2] in ("cache", "bin") else (kind, "")
     if top == "libraries" and len(parts) > 2:
         return _LIBRARIES.get(parts[1], "other"), ""
-    if top == "apps" and len(parts) > 2 and parts[1] == "captures":  # Captures' own folder (canon 23): its people's pictures and its database
-        return {"files": "photos", "thumbs": "caches", "backups": "backups"}.get(parts[2], "photos"), ("other" if parts[2] == "backups" else "")
     return _TOP.get(top, "other"), ""
 
 
