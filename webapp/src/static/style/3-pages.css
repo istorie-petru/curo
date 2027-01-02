@@ -917,6 +917,10 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 .qa-kind{display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 14px; border:0; border-radius:999px; background:var(--bg-hover); color:var(--fg-secondary); font-weight:var(--font-weight-regular);}
 .qa-kind:hover{background:var(--accent-neutral-subtle-strong, var(--bg-hover));}
 .qa-kind.is-active{background:var(--accent); color:var(--accent-contrast, #fff);}
+@media (max-width:480px){  /* a phone: four kinds fit the window's width in Romanian too (window checker, SPILL) */
+  .qa-kind{padding:0 10px;}
+  .qa-kind > svg{display:none;}
+}
 .qa-next{display:flex; flex-direction:column; gap:var(--space-2); min-width:0; padding-left:var(--space-4); border-left:1px solid var(--separator);}
 .qa-side-title{margin:0; font-size:var(--text-sm); font-weight:var(--font-weight-regular); letter-spacing:.06em; text-transform:uppercase; color:var(--fg-tertiary);}
 .qa-next-list{display:flex; flex-direction:column;}
