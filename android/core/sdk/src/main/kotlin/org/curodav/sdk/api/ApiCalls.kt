@@ -366,7 +366,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** List Citations */
     suspend fun listCitations(q: String? = null, types: List<String>? = null, cursor: String? = null, limit: Long? = null): CitationPage = read(send("GET", "citations", listOf("q" to q, "types" to types, "cursor" to cursor, "limit" to limit)))
 
-    /** List Contacts */
+    /** The contacts, A to Z. Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304. */
     suspend fun listContacts(q: String? = null, updated_since: String? = null, include_archived: Boolean? = null): Contacts = read(send("GET", "contacts", listOf("q" to q, "updated_since" to updated_since, "include_archived" to include_archived)))
 
     /** List Entries */
@@ -924,7 +924,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** Index */
     suspend fun notebookIndex(): NotebookIndex = read(send("GET", "notebook/index"))
 
-    /** Library */
+    /** Every note, entry, contact, task and event a note can point to, with their handles. Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304. */
     suspend fun notebookLibrary(): NotebookLibrary = read(send("GET", "notebook/library"))
 
     /** Note titles, glossary terms, contacts, tasks, events and citation handles, for writing and reading Markdown. */
@@ -1125,7 +1125,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** One */
     suspend fun videoItem(video_id: String): VideoDetail = read(send("GET", "media/videos/${video_id.encodeURLPathPart()}"))
 
-    /** Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or "". */
+    /** Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or "". Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304. */
     suspend fun videoList(entry: String? = null): VideoList = read(send("GET", "media/videos", listOf("entry" to entry)))
 
     /** {"position", "duration"} in seconds, or {"watched": true|false}. Playing to the end marks the Library entry on. */

@@ -20,6 +20,8 @@ from ...api_models import bodies_media
 from ...api_models import media as m
 from ...deps import get_db
 
+from ...api_answers import etagged
+
 router = api_contract.router("/api/v1/media/videos")
 Read = Depends(require("read:media"))
 Write = Depends(require("write:media"))
@@ -57,10 +59,10 @@ Video = Annotated[int, Depends(_video)]
 
 @router.get("", response_model=m.VideoList, operation_id="videoList")
 def videos(request: Request, tasks: BackgroundTasks, entry: str = "", conn=Depends(_ready), token=Read):
-    """Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or ""."""
+    """Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or "". Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304."""
     video.scan(conn)
     tasks.add_task(video.probe_pending, request.app.state.settings.db_path)
-    return {"items": stable_ids.outward(video_library.listing(conn, entry))}
+    return etagged(request, {"items": stable_ids.outward(video_library.listing(conn, entry))})
 
 
 @router.get("/{video_id}", response_model=m.VideoDetail, operation_id="videoItem")

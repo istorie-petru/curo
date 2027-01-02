@@ -725,7 +725,7 @@ export class CurodavApi extends Client {
   listChanges(params, options) { return this.call("listChanges", params, undefined, options); }
   /** List Citations @param {{q?: string, types?: (Array<string>|null), cursor?: string, limit?: number}} [params] @returns {Promise<import('./curo-api.types.js').CitationPage>} */
   listCitations(params, options) { return this.call("listCitations", params, undefined, options); }
-  /** List Contacts @param {{q?: string, updated_since?: string, include_archived?: boolean}} [params] @returns {Promise<import('./curo-api.types.js').Contacts>} */
+  /** The contacts, A to Z. Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304. @param {{q?: string, updated_since?: string, include_archived?: boolean}} [params] @returns {Promise<import('./curo-api.types.js').Contacts>} */
   listContacts(params, options) { return this.call("listContacts", params, undefined, options); }
   /** List Entries @param {{q?: string, kind?: string, subject?: string}} [params] @returns {Promise<import('./curo-api.types.js').Entries>} */
   listEntries(params, options) { return this.call("listEntries", params, undefined, options); }
@@ -1097,7 +1097,7 @@ export class CurodavApi extends Client {
   notebookImage(params, options) { return this.call("notebookImage", params, undefined, options); }
   /** Index @returns {Promise<import('./curo-api.types.js').NotebookIndex>} */
   notebookIndex(options) { return this.call("notebookIndex", undefined, undefined, options); }
-  /** Library @returns {Promise<import('./curo-api.types.js').NotebookLibrary>} */
+  /** Every note, entry, contact, task and event a note can point to, with their handles. Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304. @returns {Promise<import('./curo-api.types.js').NotebookLibrary>} */
   notebookLibrary(options) { return this.call("notebookLibrary", undefined, undefined, options); }
   /** Note titles, glossary terms, contacts, tasks, events and citation handles, for writing and reading Markdown. @returns {Promise<import('./curo-api.types.js').NotebookNames>} */
   notebookNames(options) { return this.call("notebookNames", undefined, undefined, options); }
@@ -1231,7 +1231,7 @@ export class CurodavApi extends Client {
   videoFile(params, options) { return this.call("videoFile", params, undefined, options); }
   /** One @param {{video_id: string}} params @returns {Promise<import('./curo-api.types.js').VideoDetail>} */
   videoItem(params, options) { return this.call("videoItem", params, undefined, options); }
-  /** Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or "". @param {{entry?: string}} [params] @returns {Promise<import('./curo-api.types.js').VideoList>} */
+  /** Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or "". Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304. @param {{entry?: string}} [params] @returns {Promise<import('./curo-api.types.js').VideoList>} */
   videoList(params, options) { return this.call("videoList", params, undefined, options); }
   /** {"position", "duration"} in seconds, or {"watched": true|false}. Playing to the end marks the Library entry on. @param {{video_id: string}} params @param {import('./curo-api.types.js').VideoPlaceBody} body @returns {Promise<import('./curo-api.types.js').Video>} */
   videoPlace(params, body, options) { return this.call("videoPlace", params, body, options); }

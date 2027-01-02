@@ -27649,6 +27649,7 @@
   },
   "/api/v1/contacts": {
    "get": {
+    "description": "The contacts, A to Z. Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304.",
     "operationId": "listContacts",
     "parameters": [
      {
@@ -38889,7 +38890,7 @@
   },
   "/api/v1/media/videos": {
    "get": {
-    "description": "Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or \"\".",
+    "description": "Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or \"\". Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304.",
     "operationId": "videoList",
     "parameters": [
      {
@@ -39520,6 +39521,7 @@
   },
   "/api/v1/notebook/library": {
    "get": {
+    "description": "Every note, entry, contact, task and event a note can point to, with their handles. Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304.",
     "operationId": "notebookLibrary",
     "responses": {
      "200": {

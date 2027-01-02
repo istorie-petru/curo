@@ -87,7 +87,7 @@ def _file(conn, track_id: int):
 
 
 @router.get("/tracks", response_model=m.MusicTracks, operation_id="musicTracks")
-def tracks(since: str = Query("", description="A cursor from an earlier answer: only what changed since then"), conn=Depends(_ready), token=Read):
+def tracks(request: Request, since: str = Query("", description="A cursor from an earlier answer: only what changed since then"), conn=Depends(_ready), token=Read):
     root, read = music.folder(), music.reader()
     found = music_listening.tracks(conn)
     if not found and root is not None and read is not None:  # a phone may ask before anything scanned the folder
@@ -106,8 +106,8 @@ def tracks(since: str = Query("", description="A cursor from an earlier answer: 
         found = shown
     from ... import list_changes
 
-    return {**stable_ids.outward(list_changes.answer(conn, "music tracks", found, "path", since)), "scannable": read is not None, "moved": music.moves(conn),
-            "artist_pictures": pictures}
+    return etagged(request, {**stable_ids.outward(list_changes.answer(conn, "music tracks", found, "path", since)), "scannable": read is not None,
+                             "moved": music.moves(conn), "artist_pictures": pictures})
 
 
 @router.get("/library", response_model=m.MusicLibrary, operation_id="musicLibrary")
