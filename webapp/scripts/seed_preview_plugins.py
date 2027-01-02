@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Give a preview's plugins something to show, so scripts/measure_windows.js can open their windows (István 2026-12-31): two feeds
 (articles and webtoon-like pictures) and a collection in Feeds; a book, a series and a collection in Tracker; three songs and a playlist
-in Music. Nothing is fetched: the feeds are read from text written here, and the songs are empty files whose tags are made up.
+in Music; two accounts, two months of spending and a limit in Money (WS-2, so Transactions, Accounts and Insights are not empty). Nothing is fetched: the feeds are read from text written here, and the songs are empty files whose tags are made up.
 
 Usage, from webapp/ (./run.sh preview runs it on every start; it adds its things once, marked in app_meta):
 
@@ -74,10 +74,51 @@ def _reader():
     return lambda path: dict(zip(("title", "artist", "album"), tags.get(path.name, (path.stem, "", ""))), tracknumber="1", duration=181.0)
 
 
+def _money(conn) -> None:
+    """Made through api_finance, the phone's way in, under fixed uids, so the numbers are the same on every preview."""
+    import datetime
+    import uuid
+
+    from src import api_finance, clock
+
+    uid = lambda name: str(uuid.uuid5(uuid.NAMESPACE_URL, "preview-money/" + name))
+    made = clock.now().isoformat(timespec="seconds")
+    for name, color, icon in (("Casă", "orange", "home"), ("Mâncare", "green", "shopping-cart"), ("Transport", "blue", "map-pin"),
+                              ("Cărți", "slate", "book"), ("Ieșiri", "purple", "coffee"), ("Salariu", "teal", "wallet")):
+        if not db.get_label_config(conn, name):  # a transaction keeps only tags that exist
+            db.upsert_label_config(conn, {"name": name, "color": color, "icon": icon, "label_group": "Bani", "created_at": made})
+    today = clock.today()
+    start = (today.replace(day=1) - datetime.timedelta(days=1)).replace(day=1)  # the first of last month
+    bank = api_finance.add_account(conn, {"uid": uid("bank"), "name": "ING", "type": "bank", "currency": "RON",
+                                          "opening_balance": 420000, "opening_date": start.isoformat()})["uid"]
+    cash = api_finance.add_account(conn, {"uid": uid("cash"), "name": "Cash", "type": "cash", "currency": "RON",
+                                          "opening_balance": 35000, "opening_date": start.isoformat()})["uid"]
+    # (day of the month, what, account, type, amount in bani, tags), repeated for last month and this one up to today
+    month = [(1, "Chirie", bank, "expense", 180000, ["Casă"]), (3, "Kaufland", bank, "expense", 31245, ["Mâncare"]),
+             (5, "Abonament STB", bank, "expense", 8000, ["Transport"]), (8, "Piață", cash, "expense", 6450, ["Mâncare"]),
+             (10, "Salariu", bank, "income", 520000, ["Salariu"]), (11, "Cărturești", bank, "expense", 12990, ["Cărți"]),
+             (12, "Retragere numerar", bank, "transfer", 30000, []), (14, "Lidl", bank, "expense", 18720, ["Mâncare"]),
+             (17, "Digi", bank, "expense", 5500, ["Casă"]), (20, "Cafea cu Mihai", cash, "expense", 2800, ["Ieșiri"]),
+             (23, "Enel", bank, "expense", 21430, ["Casă"]), (26, "Kaufland", bank, "expense", 27810, ["Mâncare"])]
+    for first in (start, today.replace(day=1)):
+        for day, what, account, kind, amount, tags in month:
+            when = first.replace(day=day)
+            if when > today:
+                continue
+            body = {"uid": uid(f"{when}-{what}"), "date": when.isoformat(), "description": what, "account_uid": account, "type": kind,
+                    "amount": amount, "tags": tags}
+            if kind == "transfer":
+                body["to_account_uid"] = cash
+            api_finance.add_transaction(conn, body)
+    api_finance.set_limit(conn, {"tag": "Mâncare", "amount": 100000, "currency": "RON"})
+
+
 def main() -> None:
     with db.connect(DB) as conn:
-        if conn.execute("SELECT 1 FROM app_meta WHERE key = ?", (MARK,)).fetchone():
-            return
+        done = conn.execute("SELECT 1 FROM app_meta WHERE key = ?", (MARK,)).fetchone()
+        money_done = conn.execute("SELECT 1 FROM app_meta WHERE key = ?", (MARK + "_money",)).fetchone()
+    if done and money_done:
+        return
     feeds.http_get = _fake_get  # the feeds come from FEEDS, never from the web
     music.reader = _reader
     with TestClient(create_app()) as c:
@@ -85,6 +126,14 @@ def main() -> None:
             if r.status_code >= 400:
                 raise SystemExit(f"{r.request.method} {r.request.url.path}: {r.status_code} {r.text[:300]}")
             return r.json()
+
+        if done:  # a preview seeded before Money was (WS-2): add only that
+            with db.connect(DB) as conn:
+                _money(conn)
+                conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (MARK + "_money", time.strftime("%Y-%m-%d")))
+                conn.commit()
+            print("Plugin preview data: 2 accounts and two months of spending in Money.")
+            return
 
         # Feeds: two feeds and a collection holding both
         have = {f["url"]: f["uid"] for f in ok(c.get("/curocast/data/feeds", headers=FETCH))["items"]}  # a run cut short keeps what it made
@@ -107,6 +156,13 @@ def main() -> None:
                 conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (MARK + "_tracker", time.strftime("%Y-%m-%d")))
                 conn.commit()
 
+        # Money: a bank account and cash in lei, two months of everyday spending, a salary and a limit (marked alone)
+        with db.connect(DB) as conn:
+            if not conn.execute("SELECT 1 FROM app_meta WHERE key = ?", (MARK + "_money",)).fetchone():
+                _money(conn)
+                conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (MARK + "_money", time.strftime("%Y-%m-%d")))
+                conn.commit()
+
         # Music: three songs in the music folder, read by the made-up reader, and a playlist of two
         root = music.folder()
         for rel in ("Ana Pop/Lumini/Apus.flac", "Ana Pop/Lumini/Zori.flac", "Vânt/Drum lung/Drum.mp3"):
@@ -119,7 +175,7 @@ def main() -> None:
             listening.save_playlist(conn, {"name": "Seara", "tracks": ["Ana Pop/Lumini/Apus.flac", "Vânt/Drum lung/Drum.mp3"]})
             conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (MARK, time.strftime("%Y-%m-%d")))
             conn.commit()
-    print("Plugin preview data: 2 feeds and a collection in Feeds, a book, a series and a collection in Tracker, 3 songs and a playlist in Music.")
+    print("Plugin preview data: 2 feeds and a collection in Feeds, a book, a series and a collection in Tracker, 3 songs and a playlist in Music, 2 accounts and two months of spending in Money.")
 
 
 if __name__ == "__main__":
