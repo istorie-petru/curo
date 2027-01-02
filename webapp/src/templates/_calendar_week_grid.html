@@ -37,14 +37,13 @@
     </div>
 
     {# The right panel, the same as 4 weeks' (István 2027-01-01, no views inside it): the month, today, then the all-day events
-       and tasks due of the days on screen. On a phone the panel is a sheet from the bottom bar with the days only. #}
+       and tasks due of the days on screen. A heading sits only above rows, never above another heading (István 2027-01-02). On a phone the panel is a sheet from the bottom bar with the days only. #}
     <button type="button" class="planner-sheet-handle" id="planner-sheet-handle" aria-controls="unscheduled-panel" aria-expanded="false">{{ icon('panel-right', 'icon-sm') }}<span>{{ _("Panel") }}</span>{{ icon('chevron-up', 'icon-sm') }}</button>
     <aside class="notebook-sidebar project-calendar-unscheduled cal-panel cal-rail cd-side" id="unscheduled-panel" aria-label="{{ _("The days on screen") }}">
         <div class="rsb-handle" data-rsb-handle="calendar" role="separator" aria-orientation="vertical" tabindex="0" title="{{ _("Drag to resize") }}" aria-label="{{ _("Drag to resize") }}"></div>
         {% include "_calendar_side_top.html" %}
         <section class="cal-rail-group cal-panel-group">
         <div class="cal-panel-head">
-            <div class="wcard-label">{{ _("All day") }}</div>
             <button type="button" class="icon-btn planner-sheet-close" id="planner-sheet-close" aria-label="{{ _("Close") }}">{{ icon('chevron-down', 'icon-sm') }}</button>
         </div>
             {% set ns = namespace(any=false) %}

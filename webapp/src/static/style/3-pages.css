@@ -1088,7 +1088,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 
 /* The calendar's right panel (_calendar_week_grid.html), the same as 4 weeks' (István 2027-01-01): the month, today, then the
    all-day list under its small grey label; the close button shows only on the phone sheet. */
-.cal-panel-head{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); margin-bottom:var(--space-1);}
+.cal-panel-head{display:none; align-items:center; justify-content:flex-end;}  /* holds only the phone sheet's close button */
 .cal-panel .planner-sheet-close{display:none;}
 
 /* Phone planner: the panel is a sheet rising from the bottom bar. */
@@ -1102,6 +1102,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
   }
   main.main-calendar .notebook-sidebar.project-calendar-unscheduled.is-open{transform:none;}
   .cal-panel .planner-sheet-close{display:inline-flex;}
+  .cal-panel-head{display:flex;}
   .cal-panel > .cal-side-month, .cal-panel > .cal-side-today{display:none;}  /* the phone sheet keeps to the days on screen */
   .planner-sheet-bar{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2);}
   .planner-sheet-title{display:inline-flex; align-items:center; gap:var(--space-2); font-weight:var(--font-weight-regular);}

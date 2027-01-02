@@ -1785,7 +1785,8 @@ main.main-calendar .month-week-grid{flex:1 1 0;}
 .unscheduled-panel-head{display:flex; align-items:center; gap:8px;}
 /* Planner: All day is the shared right sidebar shell (.notebook-sidebar); on a phone it is a sheet. */
 .sidebar-allday-day{display:flex; flex-direction:column; gap:2px; margin-bottom:var(--space-3);}
-.sidebar-allday-head{font-size:var(--text-2xs); letter-spacing:.04em; text-transform:uppercase; color:var(--fg-tertiary);}
+/* One kind of heading in the Calendar panel (István 2027-01-02): a day heading looks like "Today" above it (.wcard-label). */
+.sidebar-allday-head{font-size:var(--text-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--fg-tertiary); margin-bottom:var(--space-1);}
 .sidebar-allday-day.is-past > :not(.is-overdue):not(.sidebar-allday-head){opacity:.5;}
 /* Events and tasks that already ended (static/calendar_past.js). */
 .is-time-past:not(.is-overdue){opacity:.5; filter:grayscale(1);}
@@ -4505,7 +4506,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 
 /* The calendar's right panel (_calendar_week_grid.html), the same as 4 weeks' (István 2027-01-01): the month, today, then the
    all-day list under its small grey label; the close button shows only on the phone sheet. */
-.cal-panel-head{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); margin-bottom:var(--space-1);}
+.cal-panel-head{display:none; align-items:center; justify-content:flex-end;}  /* holds only the phone sheet's close button */
 .cal-panel .planner-sheet-close{display:none;}
 
 /* Phone planner: the panel is a sheet rising from the bottom bar. */
@@ -4519,6 +4520,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
   }
   main.main-calendar .notebook-sidebar.project-calendar-unscheduled.is-open{transform:none;}
   .cal-panel .planner-sheet-close{display:inline-flex;}
+  .cal-panel-head{display:flex;}
   .cal-panel > .cal-side-month, .cal-panel > .cal-side-today{display:none;}  /* the phone sheet keeps to the days on screen */
   .planner-sheet-bar{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2);}
   .planner-sheet-title{display:inline-flex; align-items:center; gap:var(--space-2); font-weight:var(--font-weight-regular);}
