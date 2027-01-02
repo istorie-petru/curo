@@ -2,7 +2,7 @@
  "Home": {"header":11,"body":14},
  "Tasks": {"header":10,"body":14},
  "Habits": {"header":10,"body":25},
- "Calendar": {"header":11,"body":7},
+ "Calendar": {"header":12,"body":7},
  "Notes": {"header":11,"body":17},
  "Documents": {"header":11,"body":12},
  "Explorer": {"header":9,"body":4},
