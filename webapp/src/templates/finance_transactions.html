@@ -58,7 +58,7 @@
 {% endmacro %}
 {% call page_header_narrow("Money", "wallet", views=views) %}
     {% set _acc = ('&account=' ~ (account | urlencode)) if account else '' %}{% set _fq = (('&q=' ~ (q | urlencode)) if q else '') ~ (('&tag=' ~ (tag | urlencode)) if tag else '') %}
-    {{ header_bar('/finance/transactions', 'Search transactions', q, keep={'month': month}, filters=[{'name': 'account', 'label': 'Account', 'value': account or '', 'default': '', 'options': account_items}, {'name': 'tag', 'label': 'Tag', 'value': tag or '', 'default': '', 'options': tag_items}], nav=[{'href': '?month=' ~ prev_month ~ _acc ~ _fq, 'label': _('Previous month')}, {'href': '?month=' ~ next_month ~ _acc ~ _fq, 'label': _('Next month')}], station=true) }}
+    {{ header_bar('/finance/transactions', 'Search transactions', q, part='money', keep={'month': month}, filters=[{'name': 'account', 'label': 'Account', 'value': account or '', 'default': '', 'options': account_items}, {'name': 'tag', 'label': 'Tag', 'value': tag or '', 'default': '', 'options': tag_items}], nav=[{'href': '?month=' ~ prev_month ~ _acc ~ _fq, 'label': _('Previous month')}, {'href': '?month=' ~ next_month ~ _acc ~ _fq, 'label': _('Next month')}], station=true) }}
     <span class="cal-nav-label" aria-live="polite"><span class="cal-nav-long">{{ month_label }}</span><span class="cal-nav-short">{{ month_label_short }}</span></span>
 {% endcall %}
 <div class="settings-group main-shell-body" id="finance-ledger" data-smart-region>
