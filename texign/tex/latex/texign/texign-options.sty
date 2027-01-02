@@ -39,6 +39,15 @@
       }
       { \msg_expandable_error:nnn { texign } { unknown-lang } {#1} ro }
   }
+\tl_new:N \g_texign_theme_tl
+\tl_gset:Nn \g_texign_theme_tl { texign }
+\tl_new:N \g_texign_face_tl
+\tl_gset:Nn \g_texign_face_tl { paper }
+\tl_new:N \g_texign_ink_tl
+\tl_gset:Nn \g_texign_ink_tl { colour }
+\tl_new:N \g_texign_density_tl
+\tl_new:N \g_texign_font_tl
+\tl_gset:Nn \g_texign_font_tl { plex }
 \keys_define:nn { texign }
   {
     % books only: two-sided print layout, chapters opening on the right
@@ -48,6 +57,12 @@
     open  .choices:nn = { right , any } { \tl_gset_eq:NN \g_texign_open_tl \l_keys_choice_tl } ,
     endnotes .choices:nn = { chapter , book } { \tl_gset_eq:NN \g_texign_endnotes_tl \l_keys_choice_tl } ,
     notenumbers .choices:nn = { chapter , run } { \tl_gset_eq:NN \g_texign_notenumbers_tl \l_keys_choice_tl } ,
+    % the look (texign-themes.sty): theme, face, print friendly ink, font, density
+    theme .choices:nn = { texign , academic , classroom , ceremony , bold } { \tl_gset_eq:NN \g_texign_theme_tl \l_keys_choice_tl } ,
+    face  .choices:nn = { paper , screen } { \tl_gset_eq:NN \g_texign_face_tl \l_keys_choice_tl } ,
+    ink   .choices:nn = { colour , only } { \tl_gset_eq:NN \g_texign_ink_tl \l_keys_choice_tl } ,
+    font  .choices:nn = { plex , literata , inter } { \tl_gset_eq:NN \g_texign_font_tl \l_keys_choice_tl } ,
+    density .choices:nn = { compact , normal , loose } { \tl_gset_eq:NN \g_texign_density_tl \l_keys_choice_tl } ,
     % lang=ro|en|fr; the full names are accepted too (see \texign_lang:n)
     lang  .code:n = { \tl_gset:Ne \g_texign_lang_tl { \texign_lang:n {#1} } } ,
     notes .choices:nn = { margin , foot , end } { \tl_gset_eq:NN \g_texign_notes_tl \l_keys_choice_tl } ,

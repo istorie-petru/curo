@@ -1,6 +1,6 @@
 % texign-core.sty — the Texign identity shared by every document type:
 % options, fonts, colours, languages and localised strings.
-% Agreed values are recorded in DECISIONS.md; change them there first.
+% Agreed values are recorded in docs/canon.md; change them there first.
 \NeedsTeXFormat{LaTeX2e}[2022-11-01]
 \ProvidesExplPackage{texign-core}{2026/11/05}{0.1.0}{Texign identity core}
 
@@ -13,7 +13,7 @@
 
 \RequirePackage{texign-options}
 
-% ---- colours (DECISIONS.md, palette B2) ------------------------------------
+% ---- colours (docs/canon.md 3, palette B2) ------------------------------------
 \RequirePackage{xcolor}
 % one dark grey for text, one dark accent (István 2026-12-12: "more uniform"): exercises, answers and sources
 % take the accent, remarks the grey; only warnings keep a colour of their own
@@ -231,5 +231,5 @@
           }
       }
   }
-% the word "Exercise" in the document's language (an answer key made in Curodav's Documents)
+% the word "Exercise" in the document's language (an answer key made in Curodesk's Documents)
 \NewExpandableDocumentCommand \texignexercisename { } { \texign_string:n { exercise } }

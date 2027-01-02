@@ -1,7 +1,8 @@
 % texign-styles.sty — the layouts a document's style picks (István 2026-12-12).
 %
 % Loaded after the class; every command changes one conventional part and is
-% only written by Curodav when a choice differs from Texign's own look.
+% written by hand or by Curodesk's Documents when a choice differs from
+% Texign's own look; the themes of texign-themes.sty set several at once.
 %
 %   \texigntitle{academic|centred|exam|plain|split|band|bandline|screen} the title (academic, band, screen: a title page in a book)
 %   \texignthesis{institution=..,faculty=..,programme=..,kind=..,
@@ -16,8 +17,8 @@
 %   \texignnumbers{accent}                    heading numbers in the accent
 %   environments texigninthis, texignkeyterms{title}, texignselfcheck{title}
 %
-% Print-friendly styles add nothing here: Curodav turns every colour into ink
-% and greys (look "bw") and picks "bandline" instead of "band".
+% Print-friendly styles add nothing here: ink=only (texign-themes.sty) turns every colour into ink
+% and greys; pick "bandline" instead of "band" with it.
 \NeedsTeXFormat{LaTeX2e}[2022-11-01]
 \ProvidesPackage{texign-styles}[2026/12/12 0.1.0 Texign styles]
 \RequirePackage{texign-core}

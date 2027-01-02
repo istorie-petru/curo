@@ -1,6 +1,6 @@
 """Exporting notes: one or many, as a Texign PDF, the LaTeX source, Markdown, or the plain print view (features/notebook-export.md).
 
-The Texign build runs Curo's own Texign (`texign/` beside `webapp/`, the maintained copy; the standalone repository is archived).
+The Texign build runs the Texign copy beside `webapp/` (`texign/`, a copy of the latest standalone Texign release).
 A test may point elsewhere with CC_TEXIGN_DIR. A build takes about ten seconds a document, so separate PDFs are capped.
 """
 
