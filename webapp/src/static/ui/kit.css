@@ -183,6 +183,11 @@ cd-header-bar .explorer-bar > .icon-btn.is-disabled{display:none;}
 :root .profile-menu .action-menu-item[aria-current="page"]{font-weight:var(--font-weight-regular); background:var(--selected-bg); color:var(--fg-primary);}
 :root .profile-menu .action-menu-item[aria-current="page"] .icon{background:var(--accent); color:var(--fg-on-accent, #fff);}
 
+/* The keys window (FR-5, "?"): each row is a label and its key at the right end. */
+.hb-key-row{display:flex; align-items:center; gap:var(--space-3);}
+.hb-key-row .hb-keys{margin-left:auto; display:flex; gap:var(--space-2);}
+.hb-key-row .ctx-key{margin-left:0; padding-left:0;}
+
 /* One table look (István 2026-12-23, "uniform the tables look"; rules/components.md K14). Every table of data, in the hub and
    in the apps, carries the class cd-table: a real <table class="cd-table">, or a grid of rows (.cd-table holding one
    .cd-table-head and .cd-table-row lines, the owner giving grid-template-columns). No box around it: it sits on the page as

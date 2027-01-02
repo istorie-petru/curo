@@ -105,3 +105,15 @@ def test_academic_keeps_its_courses_in_a_right_side_panel_that_folds_away():
     assert page.index('_university_timetable.html') < page.index('class="uni-rail cd-side"')  # the week first, the panel on the right
     script = (TEMPLATES_DIR.parent / "static" / "right_sidebar.js").read_text(encoding="utf-8")
     assert "data-rsb-overlay" in script and "data-rsb-open" in script
+
+
+def test_the_page_keys_are_one_listener_that_steps_aside_while_typing():
+    """FR-5: "/" searches, N presses the header's Add, ? lists the keys; none of them while typing in a field or while a window
+    or menu is open, and no other script claims N or ? for itself."""
+    js = (KIT_DIR / "header.js").read_text(encoding="utf-8")
+    keys = js[js.index("const typing = "):js.index("// A page's back arrow")]
+    assert 'e.key === "/"' in keys and 'e.key === "n"' in keys and 'e.key === "?"' in keys
+    assert "typing(document.activeElement)" in keys and "covered()" in keys and "e.ctrlKey || e.metaKey || e.altKey" in keys
+    others = [p for p in (SRC_DIR / "static").rglob("*.js") if p.name not in {"header.js", "kit.js"} and "vendor" not in p.parts
+              and re.search(r"""e\.key\s*===\s*["'](?:n|N|\?)["']""", p.read_text(encoding="utf-8", errors="ignore"))]
+    assert others == []

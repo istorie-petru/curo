@@ -6547,16 +6547,37 @@ try {
     if (t.closest("[data-filter-clear-all]")) { form.querySelectorAll("[data-header-filter-input]").forEach((el) => el.remove()); keepOpen(); open.close(); submit(form); }
   });
 
-  // "/" puts the cursor in the search field when nothing else is being typed into.
+  // The page's keys (FR-5), never while something is being typed into or a window or menu is open: "/" puts the cursor in the
+  // search field, N presses the header's Add (its window or its menu), ? lists the keys. Ctrl+K is command_palette.js's, Escape
+  // the window's and the menu's own.
+  const typing = (at) => at && (at.matches("input, textarea, select, [contenteditable]") || at.isContentEditable);
+  const covered = () => (cd.window.isOpen && cd.window.isOpen()) || (cd.floating && cd.floating.isOpen()) || (cd.confirm.isOpen && cd.confirm.isOpen());
+  const addButton = () => document.querySelector("cd-header-bar .header-add, cd-header-bar [slot=add] button");
+  function keysWindow() {
+    const row = (label, ...keys) => h("div", { class: "vi-row hb-key-row" }, h("span", { class: "vi-k" }, label), h("span", { class: "hb-keys" }, keys.map((k) => h("kbd", { class: "ctx-key" }, k))));
+    const rows = [row(cd.tr("Find or add"), "Ctrl K"), row(cd.tr("Search"), "/")];
+    if (addButton()) rows.push(row(cd.tr("Add"), "N"));
+    if (document.querySelector("[data-header-today]")) rows.push(row(cd.tr("Today"), "T"));
+    rows.push(row(cd.tr("Close"), "Esc"), row(cd.tr("Keys"), "?"));
+    cd.window({ title: cd.tr("Keys"), kind: "view", className: "hb-keys-window", cancel: false, body: [h("div", { class: "vi-rows" }, rows)] });
+  }
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-    const at = document.activeElement;
-    if (at && (at.matches("input, textarea, select, [contenteditable]") || at.isContentEditable)) return;
-    const field = document.querySelector("[data-header-search]");
-    if (!field) return;
-    e.preventDefault();
-    field.focus();
-    field.select();
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || typing(document.activeElement)) return;
+    if (e.key === "/") {
+      const field = document.querySelector("[data-header-search]");
+      if (!field) return;
+      e.preventDefault();
+      field.focus();
+      field.select();
+    } else if ((e.key === "n" || e.key === "N") && !e.shiftKey && !covered()) {
+      const add = addButton();
+      if (!add) return;
+      e.preventDefault();
+      add.click();
+    } else if (e.key === "?" && !covered()) {
+      e.preventDefault();
+      keysWindow();
+    }
   });
 
   // A page's back arrow that means "back where I came from" (a note's): when the last page was one of ours it walks the history
