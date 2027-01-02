@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import BackgroundTasks, Depends, File, Form, HTTPException, Request, Response, UploadFile
 
 from ... import api_contract, api_discover, db, modules, stable_ids
-from . import plack_care, plack_collections, plack_people, plack_web, seasons, video
+from . import articles, plack_care, plack_collections, plack_people, plack_web, seasons, video
 from ...api_answers import etagged
 from ...api_auth import require
 from ...api_contract import takes
@@ -84,7 +84,8 @@ def item(uid: str, conn=Depends(_ready), token=Read):
 
 @router.patch("/items/{uid}", response_model=m.MediaEntry, operation_id="mediaDetails")
 def details(uid: str, body: takes(bodies_media.MediaDetailsBody), conn=Depends(_ready), token=Write):
-    """Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on."""
+    """Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on, and type
+    (Books or Articles, a choice by hand) with an article's container_title, issue, pages and doi."""
     return _run(plack_web.edit, conn, uid, body)
 
 
@@ -239,6 +240,24 @@ def care_duplicates(conn=Depends(_ready), token=Read):
 def care_doubles_rule(body: takes(bodies_media.DoublesRuleBody), conn=Depends(_ready), token=Write):
     """What counts as a double besides the same title; each left out stays as it was."""
     return _run(plack_care.set_doubles_rule, conn, body)
+
+
+@router.get("/care/articles", response_model=m.MediaShortBooks, operation_id="mediaCareArticles")
+def care_articles(conn=Depends(_ready), token=Read):
+    """The books shorter than the articles rule's page limit, which one call can make articles; none while the rule is off."""
+    return _run(articles.short_books, conn)
+
+
+@router.post("/care/articles-rule", response_model=m.MediaArticlesRule, operation_id="mediaCareArticlesRule")
+def care_articles_rule(body: takes(bodies_media.ArticlesRuleBody), conn=Depends(_ready), token=Write):
+    """Turns the rule on or off and sets its page limit; a PDF dropped afterwards follows it."""
+    return _run(articles.set_rule, conn, body)
+
+
+@router.post("/care/make-articles", response_model=m.MediaMadeArticles, operation_id="mediaCareMakeArticles")
+def care_make_articles(body: takes(bodies_media.MakeArticlesBody), conn=Depends(_ready), token=Write):
+    """Moves the entries `uids` to Articles (or to Books with kind "book"), one Undo for all."""
+    return _run(articles.make_articles, conn, _uids(body, "uids"), str(body.get("kind") or articles.ARTICLE))
 
 
 @router.get("/care/review", response_model=m.MediaReview, operation_id="mediaCareReview")

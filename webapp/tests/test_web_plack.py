@@ -352,6 +352,9 @@ def test_a_file_name_with_the_title_first_is_read_the_right_way_round(client, mo
     # with Calibre installed, a PDF with no title inside is named after the temporary copy: that name is not the title
     monkeypatch.setattr(book_convert.shutil, "which", lambda name: "/usr/bin/" + name)
     monkeypatch.setattr(book_convert.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "Title               : book\nAuthor(s)           : Unknown\n", ""))
+    from src.plugins.curotrack import articles
+
+    monkeypatch.setattr(articles, "read_pdf", lambda conn, path: {"total": 0, "doi": "", "kind": "book"})  # the stand-in above answers for every tool
     sent = _send(client, "The Little Prince - Antoine de Saint-Exupery.pdf", b"%PDF-1.4\n%%EOF\n")
     assert sent["title"] == "The Little Prince" and sent["authors"] == ["Antoine de Saint-Exupery"]
     assert _send(client, "Ursula K. Le Guin - The Dispossessed.epub", b"PK")["title"] == "The Dispossessed"
@@ -757,13 +760,6 @@ def test_an_entry_and_its_source_point_at_each_other(client, monkeypatch):
     with db.connect(client.app.state.settings.db_path) as conn:
         assert conn.execute("SELECT count(*) FROM sources").fetchone()[0] == count
     assert 'data-sources="on"' in client.get("/curotrack").text
-
-
-def test_articles_left_tracker(client):
-    """TR-3: a web article lives in Feeds, a cited one in Sources; Tracker's page neither lists nor offers the kind."""
-    script = client.get("/static/plack/plack.js").text
-    assert '["article", "Articles"]' not in script and '"article", "anime"' not in script
-    assert 'typeOf(i.type) !== "article"' in script
 
 
 def test_matching_videos_to_entries_reads_each_title_once(monkeypatch):

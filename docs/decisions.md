@@ -878,3 +878,16 @@ From the overlap audit of 2026-12-31 (recommendations 2 to 5, done with MG-9 und
   the restic host `curodav` (restic groups, lists and forgets snapshots by host: a new host would hide the older snapshots), the
   `x-curodav-*` headers, the `curodav-media` format, the Syncthing folder ids, `.curodav-books` and `curodav-contents.json` in the
   person's folders, and the phone apps' token names. Laws L5.3.
+
+## D58. Articles are a kind of their own beside Books (Curo 7, István 2027-01-02)
+
+- Journal and conference papers come back to Tracker as Articles, next to Books, each one with its one PDF (1 entry = 1 file).
+  Web pages stay in Feeds, so D54's hiding (TR-3) now holds for web pages only.
+- The kind is set by hand first: the Kind row of Edit details (Book or Article), the API's `type`, or the AI connector
+  (`plack_edit_details`, `plack_save_item`). A type changed by a person is remembered and never moved by a rule.
+- A PDF dropped into Tracker reads its pages (pdfinfo) and the first DOI on its first two pages (pdftotext). With a DOI it is an
+  article, unless the DOI carries an ISBN or Crossref calls it a book; Crossref fills the title, authors, journal, volume, issue
+  and page range. Without one, Library care's "Articles by pages" rule (off by default, under 60 pages) decides.
+- The same rule lists, under Library care > Short books, the books already held that are that short (by the reader's count or a
+  typed page number); "Make articles" moves them with one Undo. Article PDFs are kept in Curo's own store, never in a Calibre
+  library, so the book checks and lookups leave them alone.

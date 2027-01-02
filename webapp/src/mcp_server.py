@@ -290,7 +290,8 @@ TOOLS = [
          "Adds an item to Tracker (only for something the user owns or tracks; a work that is only cited goes in Sources with save_source) (book, manga, comic, article, film, series, anime or another type from plack_item_types), or changes the "
          "one with uid; fields left out keep their value. entry: {type, title, subtitle, authors (names or {family, given}), year, "
          "container_title, publisher, place, edition, volume, issue, pages, doi, isbn, issn, url, note, summary, keywords}. An item "
-         "that looks like one already in Tracker is refused unless allow_duplicate is true. Files and covers are added in the app.",
+         "that looks like one already in Tracker is refused unless allow_duplicate is true. A type changed here (book to article-journal moves it from Books to Articles) "
+         "counts as the user's choice, which Library care's page rule never moves. Files and covers are added in the app.",
          {"entry": {"type": "object", "description": "The entry's fields."}, "uid": _s("The entry to change; left out, a new one is added."),
           "allow_duplicate": {"type": "boolean", "description": "Keep a second entry that looks like an existing one."}},
          ("entry",), lambda c, a, _t: api_library.save_entry(c, **a), scope="write:library"),

@@ -1857,6 +1857,37 @@
     "title": "ArtVersion",
     "type": "object"
    },
+   "ArticlesRuleBody": {
+    "properties": {
+     "on": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "On"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "maximum": 2000.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "a book shorter than this many pages counts as an article",
+      "title": "Pages"
+     }
+    },
+    "title": "ArticlesRuleBody",
+    "type": "object"
+   },
    "ArtistCountryBody": {
     "properties": {
      "country": {
@@ -9381,6 +9412,34 @@
     "title": "LyricsBody",
     "type": "object"
    },
+   "MakeArticlesBody": {
+    "properties": {
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "article-journal (the default) or book",
+      "title": "Kind"
+     },
+     "uids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Uids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "uids"
+    ],
+    "title": "MakeArticlesBody",
+    "type": "object"
+   },
    "MangaChapterBody": {
     "properties": {
      "folders": {
@@ -9586,6 +9645,23 @@
      "change"
     ],
     "title": "MediaApplied",
+    "type": "object"
+   },
+   "MediaArticlesRule": {
+    "description": "Library care's rule (off by default): a book shorter than `pages` counts as an article.",
+    "properties": {
+     "on": {
+      "default": false,
+      "title": "On",
+      "type": "boolean"
+     },
+     "pages": {
+      "default": 60,
+      "title": "Pages",
+      "type": "integer"
+     }
+    },
+    "title": "MediaArticlesRule",
     "type": "object"
    },
    "MediaAuthorGroup": {
@@ -10585,6 +10661,29 @@
       ],
       "title": "Authors"
      },
+     "container_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "an article's journal",
+      "title": "Container Title"
+     },
+     "doi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doi"
+     },
      "finished_on": {
       "anyOf": [
        {
@@ -10622,6 +10721,17 @@
       ],
       "title": "Isbn"
      },
+     "issue": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issue"
+     },
      "keywords": {
       "anyOf": [
        {
@@ -10635,6 +10745,18 @@
        }
       ],
       "title": "Keywords"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "an article's page range, such as 123-145",
+      "title": "Pages"
      },
      "publisher": {
       "anyOf": [
@@ -10691,6 +10813,18 @@
        }
       ],
       "title": "Title"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the entry's type, such as book or article-journal; a type set here is never moved by Library care's page rule",
+      "title": "Type"
      },
      "volume": {
       "anyOf": [
@@ -11578,10 +11712,25 @@
       "title": "Authors",
       "type": "array"
      },
+     "container_title": {
+      "default": "",
+      "title": "Container Title",
+      "type": "string"
+     },
+     "doi": {
+      "default": "",
+      "title": "Doi",
+      "type": "string"
+     },
      "episode": {
       "default": 0,
       "title": "Episode",
       "type": "integer"
+     },
+     "issue": {
+      "default": "",
+      "title": "Issue",
+      "type": "string"
      },
      "kind": {
       "default": "",
@@ -11592,10 +11741,20 @@
       "title": "Name",
       "type": "string"
      },
+     "pages": {
+      "default": "",
+      "title": "Pages",
+      "type": "string"
+     },
      "season": {
       "default": 0,
       "title": "Season",
       "type": "integer"
+     },
+     "summary": {
+      "default": "",
+      "title": "Summary",
+      "type": "string"
      },
      "title": {
       "default": "",
@@ -11604,6 +11763,16 @@
      },
      "token": {
       "title": "Token",
+      "type": "string"
+     },
+     "total": {
+      "default": 0,
+      "title": "Total",
+      "type": "integer"
+     },
+     "volume": {
+      "default": "",
+      "title": "Volume",
       "type": "string"
      },
      "year": {
@@ -12309,6 +12478,24 @@
      "failed"
     ],
     "title": "MediaLookedUp",
+    "type": "object"
+   },
+   "MediaMadeArticles": {
+    "properties": {
+     "change_uid": {
+      "title": "Change Uid",
+      "type": "string"
+     },
+     "moved": {
+      "title": "Moved",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "moved",
+     "change_uid"
+    ],
+    "title": "MediaMadeArticles",
     "type": "object"
    },
    "MediaMarkBody": {
@@ -13972,6 +14159,61 @@
      }
     },
     "title": "MediaSettingsBody",
+    "type": "object"
+   },
+   "MediaShortBook": {
+    "properties": {
+     "authors": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Authors",
+      "type": "array"
+     },
+     "pages": {
+      "title": "Pages",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "title",
+     "pages"
+    ],
+    "title": "MediaShortBook",
+    "type": "object"
+   },
+   "MediaShortBooks": {
+    "description": "The books under the rule's page limit that nobody set by hand; empty while the rule is off.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/MediaShortBook"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "rule": {
+      "$ref": "#/components/schemas/MediaArticlesRule",
+      "default": {
+       "on": false,
+       "pages": 60
+      }
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "MediaShortBooks",
     "type": "object"
    },
    "MediaSkipped": {
@@ -32446,6 +32688,70 @@
     ]
    }
   },
+  "/api/v1/media/care/articles": {
+   "get": {
+    "description": "The books shorter than the articles rule's page limit, which one call can make articles; none while the rule is off.",
+    "operationId": "mediaCareArticles",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaShortBooks"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Care Articles",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/care/articles-rule": {
+   "post": {
+    "description": "Turns the rule on or off and sets its page limit; a PDF dropped afterwards follows it.",
+    "operationId": "mediaCareArticlesRule",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArticlesRuleBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaArticlesRule"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Care Articles Rule",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
   "/api/v1/media/care/authors": {
    "get": {
     "description": "Names that are spellings of one author.",
@@ -32821,6 +33127,48 @@
      }
     },
     "summary": "Care Job",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/care/make-articles": {
+   "post": {
+    "description": "Moves the entries `uids` to Articles (or to Books with kind \"book\"), one Undo for all.",
+    "operationId": "mediaCareMakeArticles",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MakeArticlesBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaMadeArticles"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Care Make Articles",
     "tags": [
      "api-v1"
     ]
@@ -33992,7 +34340,7 @@
     ]
    },
    "patch": {
-    "description": "Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on.",
+    "description": "Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on, and type\n(Books or Articles, a choice by hand) with an article's container_title, issue, pages and doi.",
     "operationId": "mediaDetails",
     "parameters": [
      {
