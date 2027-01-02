@@ -632,7 +632,7 @@ def remove_profile_photo(conn=Depends(get_db)):
 
 
 @router.get("/settings/profile-photo/image")
-def profile_photo_image(conn=Depends(get_db)):
+def profile_photo_image(size: int = 0, conn=Depends(get_db)):
     """Serves the profile picture's decoded bytes for `<img src>`. Exact mirror of routers/
         banners.py's banner_image -- same problem (a profile photo used to be
         embedded as an inline `data:` URI, deps.py's avatar() global, riding
@@ -654,6 +654,9 @@ def profile_photo_image(conn=Depends(get_db)):
     image_type = str(photo.get("photo_type") or "").lower()
     if image_type not in ("jpeg", "png", "gif", "webp"):
         image_type = "jpeg"
+    small = user_profile.small_photo(data, str(photo.get("version")), size) if size in user_profile.SMALL_SIZES else None
+    if small is not None:
+        data, image_type = small, "webp"
     return Response(
         content=data,
         media_type=f"image/{image_type}",

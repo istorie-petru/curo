@@ -95,6 +95,15 @@ def listed(app: App, enabled) -> bool:
     return app.key not in WEB_APPS and (not app.module or enabled(app.module)) and not (app.key == "habits" and enabled("tasks"))
 
 
+def _href(conn: sqlite3.Connection, app: App) -> str:
+    """The page a link opens, straight (Q7): Tasks' link is the view chosen in Settings > Defaults, not /tasks/open's redirect."""
+    if app.key == "tasks":
+        from . import app_defaults
+
+        return app_defaults.TASKS_VIEW_URLS[app_defaults.view_of(conn, "tasks_view", app_defaults.TASKS_VIEWS)]
+    return app.href
+
+
 def layout(conn: sqlite3.Connection, enabled=lambda module: True) -> list[dict[str, Any]]:
     """Every app whose module is on, in the chosen order, each with `shown`."""
     seen: set[str] = set()
@@ -107,7 +116,7 @@ def layout(conn: sqlite3.Connection, enabled=lambda module: True) -> list[dict[s
         if app.key in seen or not listed(app, enabled) or (moved and app.key == "teaching"):
             continue
         seen.add(app.key)
-        out.append({"key": app.key, "name": app.name, "icon": app.icon, "href": app.href, "tabs": app.tabs,
+        out.append({"key": app.key, "name": app.name, "icon": app.icon, "href": _href(conn, app), "tabs": app.tabs,
                     "shown": bool(row.get("shown", True)) or app.key in FIXED, "fixed": app.key in FIXED})
     return out
 
