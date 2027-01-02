@@ -48,7 +48,7 @@ PIPER_PORT=5150
 PIPER_VERSION="${CURO_PIPER_VERSION:-1.9.2}"  # piper-tts, pinned (voice install)
 PIPER_UNIT_FILE="/etc/systemd/system/${APP_NAME}-piper.service"
 
-# Texign ('texign install'): Curo carries its own Texign in every release (texign/ beside webapp/); the standalone repository is archived.
+# Texign ('texign install'): Curo carries a copy of the latest standalone Texign release in every release (texign/ beside webapp/, texign/VERSION).
 # The marker file says Texign is on here and holds the fingerprint of the Texign last test-built. TEXIGN_BASE held the old separate clones.
 TEXIGN_BASE="${BASE_DIR}/texign"
 TEXIGN_SOURCE_FILE="${SHARED_DIR}/texign_source"
