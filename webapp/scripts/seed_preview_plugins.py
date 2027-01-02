@@ -113,11 +113,37 @@ def _money(conn) -> None:
     api_finance.set_limit(conn, {"tag": "Mâncare", "amount": 100000, "currency": "RON"})
 
 
+def _tracker_year(conn) -> None:
+    """Tracker, a year of reading and watching (WS-1, for the website's pictures): finished books and films with ratings, a series
+    and an anime under way (marked alone)."""
+    from src import api_library
+
+    if conn.execute("SELECT 1 FROM app_meta WHERE key = ?", (MARK + "_tracker_year",)).fetchone():
+        return
+    year = [("book", "The Name of the Rose", ["Umberto Eco"], 1980, "finished", 5, "2026-03-14"),
+            ("book", "SPQR", ["Mary Beard"], 2015, "finished", 4, "2026-06-02"),
+            ("book", "The Guns of August", ["Barbara W. Tuchman"], 1962, "finished", 4.5, "2026-09-20"),
+            ("book", "Pride and Prejudice", ["Jane Austen"], 1813, "current", None, ""),
+            ("film", "The Seventh Seal", ["Ingmar Bergman"], 1957, "finished", 5, "2026-02-08"),
+            ("film", "Andrei Rublev", ["Andrei Tarkovsky"], 1966, "finished", 4.5, "2026-11-11"),
+            ("film", "Paths of Glory", ["Stanley Kubrick"], 1957, "planned", None, ""),
+            ("tv", "Rome", [], 2005, "current", None, ""),
+            ("anime", "Vinland Saga", [], 2019, "current", None, "")]
+    for kind, title, authors, when, status, rating, finished in year:
+        uid = api_library.save_entry(conn, entry={"type": kind, "title": title, "authors": authors, "year": when})["uid"]
+        api_library.set_tracking(conn, uid=uid, status=status, rating=rating, finished_on=finished or None,
+                                 progress=4 if kind in ("tv", "anime") and status == "current" else 210 if status == "current" else None,
+                                 progress_total=10 if kind == "tv" else 24 if kind == "anime" else 432 if status == "current" else None, fill_dates=False)
+    conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (MARK + "_tracker_year", time.strftime("%Y-%m-%d")))
+    conn.commit()
+
+
 def main() -> None:
     with db.connect(DB) as conn:
         done = conn.execute("SELECT 1 FROM app_meta WHERE key = ?", (MARK,)).fetchone()
         money_done = conn.execute("SELECT 1 FROM app_meta WHERE key = ?", (MARK + "_money",)).fetchone()
-    if done and money_done:
+        year_done = conn.execute("SELECT 1 FROM app_meta WHERE key = ?", (MARK + "_tracker_year",)).fetchone()
+    if done and money_done and year_done:
         return
     feeds.http_get = _fake_get  # the feeds come from FEEDS, never from the web
     music.reader = _reader
@@ -127,12 +153,14 @@ def main() -> None:
                 raise SystemExit(f"{r.request.method} {r.request.url.path}: {r.status_code} {r.text[:300]}")
             return r.json()
 
-        if done:  # a preview seeded before Money was (WS-2): add only that
+        if done:  # a preview seeded before Money (WS-2) or Tracker's year (WS-1) were: add only those
             with db.connect(DB) as conn:
-                _money(conn)
-                conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (MARK + "_money", time.strftime("%Y-%m-%d")))
-                conn.commit()
-            print("Plugin preview data: 2 accounts and two months of spending in Money.")
+                if not money_done:
+                    _money(conn)
+                    conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (MARK + "_money", time.strftime("%Y-%m-%d")))
+                    conn.commit()
+                _tracker_year(conn)
+            print("Plugin preview data: Money's spending and Tracker's year added.")
             return
 
         # Feeds: two feeds and a collection holding both
@@ -155,6 +183,9 @@ def main() -> None:
                 mcp_more.save_collection(conn, {"name": "De citit iarna", "entries": [book["uid"], show["uid"]]})
                 conn.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)", (MARK + "_tracker", time.strftime("%Y-%m-%d")))
                 conn.commit()
+
+        with db.connect(DB) as conn:
+            _tracker_year(conn)
 
         # Money: a bank account and cash in lei, two months of everyday spending, a salary and a limit (marked alone)
         with db.connect(DB) as conn:

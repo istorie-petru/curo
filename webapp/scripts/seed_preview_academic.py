@@ -249,6 +249,8 @@ def main() -> None:
             planned, notes = _teach(c, conn)
             marks = _study(c, conn)
             db.set_app_meta(conn, MARK, "1")
+            # A task done in the seed was done by its due time, not the minute the seed ran (Home would show it struck through).
+            conn.execute("UPDATE tasks SET completed_at = due_at WHERE status = 'done' AND COALESCE(due_at, '') != '' AND completed_at > due_at")
             conn.commit()
     print(f"Academic preview data: a school year with {len(TEACH)} classes you teach ({planned} lessons planned, {notes} lesson notes, 4 worksheets, "
           f"{len(HOLIDAYS)} holidays) and a university semester with {len(STUDY)} courses you study ({marks} attendance marks).")
