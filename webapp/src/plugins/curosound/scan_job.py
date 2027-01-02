@@ -24,7 +24,12 @@ SETTINGS = "/settings/web-apps/sound"
 # 0 changed, 0 removed" came far too often, after every sync).
 QUIET = "Nothing new"
 _guard = threading.Lock()
-_state = {"running": False, "again": False}
+_jobs: dict[str, dict[str, bool]] = {}  # per database file: a scan of one never stands in for a scan of another
+
+
+def _path(conn: sqlite3.Connection) -> str:
+    row = conn.execute("PRAGMA database_list").fetchone()
+    return row[2] if row and row[2] else ""
 
 
 def state(conn: sqlite3.Connection) -> dict[str, Any]:
@@ -32,7 +37,7 @@ def state(conn: sqlite3.Connection) -> dict[str, Any]:
         kept = json.loads(db.get_app_meta(conn, KEY) or "{}")
     except ValueError:
         return {}
-    if kept.get("state") == "running" and not _state["running"]:  # Curo restarted in the middle of it
+    if kept.get("state") == "running" and not _jobs.get(_path(conn), {}).get("running"):  # Curo restarted in the middle of it
         kept.update(state="failed", message="Interrupted by a restart. Run it again")
     return kept
 
@@ -90,16 +95,16 @@ def run(conn: sqlite3.Connection) -> None:
 
 def start(conn: sqlite3.Connection) -> bool:
     """Starts a scan in the background; asked during one, it runs once more after. An in-memory database scans at once."""
-    row = conn.execute("PRAGMA database_list").fetchone()
-    path = row[2] if row and row[2] else ""
+    path = _path(conn)
     if not path:
         run(conn)
         return True
     with _guard:
-        if _state["running"]:
-            _state["again"] = True
+        job = _jobs.setdefault(path, {"running": False, "again": False})
+        if job["running"]:
+            job["again"] = True
             return True
-        _state["running"] = True
+        job["running"] = True
     _set(conn, "running")
 
     def work() -> None:
@@ -110,10 +115,10 @@ def start(conn: sqlite3.Connection) -> bool:
             except Exception:  # noqa: BLE001
                 log.exception("The music scan could not start")
             with _guard:
-                if not _state["again"]:
-                    _state["running"] = False
+                if not job["again"]:
+                    job["running"] = False
                     return
-                _state["again"] = False
+                job["again"] = False
 
     threading.Thread(target=work, daemon=True, name="music-scan").start()
     return True

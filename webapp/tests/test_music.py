@@ -80,13 +80,13 @@ def _scan(client):
     import time
     from pathlib import Path
 
-    from src.plugins.curotrack import media_calibre_audit
+    from src.plugins.curosound import scan_job
 
-    client.post("/settings/music/scan")
+    client.post("/settings/music/scan")  # Music's own scan since MG-10: it says "running" before the answer comes back
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         with db.connect(Path(os.environ["CC_DB_PATH"])) as conn:
-            if media_calibre_audit.job_state(conn).get("state") != "running":
+            if scan_job.state(conn).get("state") != "running":
                 return
         time.sleep(0.05)
     raise AssertionError("the music scan did not end within 20 seconds")
@@ -201,3 +201,17 @@ def test_playlists_are_folders_with_their_tracks_in_order(client, tmp_path):
     tracks = client.get(f"/explorer?folder=music:playlist:{uid}").text
     assert "Road trip" in tracks and tracks.index(">Two<") < tracks.index(">One<")
     assert client.get(f"/music/playlist/{uid}/picture").status_code == 404  # none set yet
+
+
+def test_a_scan_of_another_database_running_in_the_same_process_does_not_swallow_this_one(client, monkeypatch):
+    """A scan that was still running for another database (an earlier app in the same process) made the scan button wait for
+    it and then scan that other database again, so this library stayed empty (seen on CI)."""
+    from src.plugins.curosound import scan_job
+
+    monkeypatch.setitem(scan_job._jobs, "/elsewhere/curo.sqlite", {"running": True, "again": False})
+    assert client.post("/settings/music/scan", follow_redirects=False).status_code == 303
+    for _ in range(200):
+        if "2 songs, 1 albums" in client.get("/settings/web-apps/sound").text:
+            break
+        time.sleep(0.1)
+    assert "2 songs, 1 albums" in client.get("/settings/web-apps/sound").text
