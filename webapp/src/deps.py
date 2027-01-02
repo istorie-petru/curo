@@ -449,7 +449,8 @@ templates.env.globals["university_app_name"] = _university_app_name
 
 
 _PAGE_META_KEYS: tuple[str, ...] = (WEEK_START_KEY, TIME_FORMAT_KEY, FOUR_WEEK_POSITION_KEY, EDIT_MODE_KEY, ACCENT_COLOR_KEY, COLOR_THEME_KEY, COLOR_MODE_KEY, HEADER_LOOK_KEY, *(accent_meta_key(t) for t in THEME_KEYS if t != DEFAULT_THEME), TERMINOLOGY_KEY,
-                                     HABIT_STREAK_TERMINOLOGY_KEY, "academic_app_name", i18n.INTERFACE_KEY, i18n.REGION_KEY)  # what every page reads
+                                     HABIT_STREAK_TERMINOLOGY_KEY, "academic_app_name", i18n.INTERFACE_KEY, i18n.REGION_KEY,
+                                     "dashboard_display_name", "demo_items")  # what every page reads (the last two: the avatar menu, demo_data.META)
 
 
 def _cached_app_meta(request: Request, key: str, default: str) -> str:
@@ -659,10 +660,11 @@ def _profile_info(request: Request) -> dict | None:
     try:
         from . import auth, demo_data
 
+        name = _cached_app_meta(request, "dashboard_display_name", "")  # read with the page's other settings in one query
+        demo_loaded = _cached_app_meta(request, demo_data.META, "") not in ("", "{}")
         with _request_conn(request) as conn:
             photo = db.get_profile_photo(conn)
-            name = db.get_app_meta(conn, "dashboard_display_name") or ""
-            welcome = not demo_data.set_up(conn)
+            welcome = not demo_data.set_up(conn, demo_loaded)
         profile = {"name": name, "photo": photo, "signed_in": auth.SESSION_COOKIE in request.cookies, "welcome": welcome}
     except Exception:
         profile = None

@@ -47,3 +47,9 @@ def test_the_install_is_set_up_once_a_space_or_tag_of_the_users_own_exists(tmp_p
     with db.connect(tmp_path / "d.sqlite") as c:
         c.execute("INSERT INTO label_groups (name, color, created_at) VALUES ('Work', 'gray', datetime('now'))")
         assert demo_data.set_up(c) is True  # a space with no tags yet is enough
+
+
+def test_every_page_reads_the_demo_mark_with_its_other_settings():
+    from src import deps
+
+    assert demo_data.META in deps._PAGE_META_KEYS

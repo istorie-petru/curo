@@ -74,16 +74,17 @@ def remove(conn: sqlite3.Connection) -> bool:
     return True
 
 
-def set_up(conn: sqlite3.Connection) -> bool:
+def set_up(conn: sqlite3.Connection, demo_loaded: bool | None = None) -> bool:
     """True once the install is the user's own: a space or a tag they made exists. The demo set's tag and the space it made do not
     count, and while the demo is loaded the install is not set up, so the guide stays reachable to remove it (István 2027-01-02:
-    Welcome leaves the avatar menu once Curo is set up; /welcome still opens it)."""
-    if loaded(conn):
+    Welcome leaves the avatar menu once Curo is set up; /welcome still opens it). Every page's avatar menu asks, so it is one query;
+    a caller that already read the demo mark passes `demo_loaded`."""
+    if loaded(conn) if demo_loaded is None else demo_loaded:
         return False
-    demo_space = (tags.get_tag(conn, TAG) or {}).get("space", "")
-    if conn.execute("SELECT 1 FROM label_config WHERE name <> ? COLLATE NOCASE LIMIT 1", (TAG,)).fetchone():
-        return True
-    return conn.execute("SELECT 1 FROM label_groups WHERE name <> ? COLLATE NOCASE LIMIT 1", (demo_space,)).fetchone() is not None
+    return bool(conn.execute(
+        "SELECT EXISTS (SELECT 1 FROM label_config WHERE name <> ? COLLATE NOCASE) OR EXISTS (SELECT 1 FROM label_groups WHERE name "
+        "COLLATE NOCASE NOT IN (SELECT label_group FROM label_config WHERE name = ? COLLATE NOCASE AND label_group IS NOT NULL))",
+        (TAG, TAG)).fetchone()[0])
 
 
 def first_visit(conn: sqlite3.Connection, seen_key: str) -> bool:
