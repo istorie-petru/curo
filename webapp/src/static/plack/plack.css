@@ -330,16 +330,24 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-kinds a{min-height:32px; padding-left:36px;}
 .plk-kinds a small{margin-left:auto; color:var(--fg-tertiary); font-size:var(--text-xs);}
 
-/* Home's Continue card (6a): a plain card (no blur, István 2026-12-23): the cover, the title, one big action; the next two beside. */
-.plk-hero{display:flex; align-items:center; gap:var(--space-5); margin-bottom:var(--space-3); padding:var(--space-5); border-radius:var(--radius-lg, 14px); background:var(--bg-secondary, var(--surface-1)); border:1px solid var(--separator);}
+/* The card in hand (István 2027-01-02, pick C): the cover blurred and darkened behind it, white text, round buttons lined up. */
+.plk-hero{position:relative; overflow:hidden; isolation:isolate; display:flex; align-items:center; gap:var(--space-5); margin-bottom:var(--space-3); padding:var(--space-5); border-radius:var(--radius-lg, 14px); background:#1c1c1c; color:#fff; cursor:pointer;}
+.plk-hero-bg{position:absolute; inset:-48px; z-index:-2; filter:blur(32px) saturate(1.2); opacity:.9; pointer-events:none;}
+.plk-hero-bg .plk-cover{display:block; width:100%; height:100%; aspect-ratio:auto; border-radius:0;}
+.plk-hero-bg img{width:100%; height:100%; object-fit:cover;}
+.plk-hero-bg .plk-cover-title{display:none;}
+.plk-hero::after{content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, rgb(0 0 0 / .58), rgb(0 0 0 / .3)); pointer-events:none;}
+.plk-hero-main{flex:1; min-width:0; display:flex; align-items:center; gap:var(--space-5); padding-right:var(--space-3);}
 .plk-hero-cover{flex:none; width:120px; padding:0; border:0; background:none; cursor:pointer; border-radius:var(--radius-sm);}
 .plk-hero-text{flex:1; min-width:0; display:flex; flex-direction:column; gap:6px;}
-.plk-hero-label{font-size:var(--text-xs); color:var(--fg-secondary);}
+.plk-hero-label, .plk-hero-sub{font-size:var(--text-sm); color:rgb(255 255 255 / .78);}
+.plk-hero-label{font-size:var(--text-xs);}
 .plk-hero-text h2{margin:0; font-size:var(--text-2xl, 26px); line-height:1.15; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-.plk-hero-sub{color:var(--fg-secondary); font-size:var(--text-sm);}
-.plk-hero-actions{display:flex; gap:var(--space-2); margin-top:var(--space-2);}
-.plk-hero-next{flex:0 1 300px; display:flex; flex-direction:column; gap:var(--space-2); min-width:0;}
-@media (max-width:900px){ .plk-hero{flex-wrap:wrap; padding:var(--space-4); gap:var(--space-4);} .plk-hero-cover{width:84px;} .plk-hero-next{flex:1 1 100%;} .plk-hero-text h2{font-size:var(--text-xl, 20px);} }
+.plk-hero-next{flex:0 1 340px; display:flex; flex-direction:column; gap:var(--space-2); min-width:0;}
+.plk-hero .plk-cont{background:rgb(255 255 255 / .1); color:#fff;}
+.plk-hero .plk-cont:hover{background:rgb(255 255 255 / .18);}
+.plk-hero .plk-cont .plk-card-sub{color:rgb(255 255 255 / .75);}
+@media (max-width:900px){ .plk-hero{flex-direction:column; align-items:stretch; padding:var(--space-4); gap:var(--space-3);} .plk-hero-main{gap:var(--space-4);} .plk-hero-cover{width:84px;} .plk-hero-next{flex:none;} .plk-hero-text h2{font-size:var(--text-xl, 20px);} }
 
 /* An entry's page, Pineart's logic (István 2026-12-23): the cover large on the left with Read or Play under it; the title,
    one line of tracking (status, stars), the description, calm details and More like this on the right. No inputs on the page. */

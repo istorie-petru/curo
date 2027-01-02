@@ -309,17 +309,21 @@
     return h("div", { class: "plk-cont", role: "button", tabindex: "0", "data-uid": item.uid, onclick: () => openItem(item.uid), onkeydown: (e) => { if (e.key === "Enter") openItem(item.uid); } },
       cover(item, 200), h("span", { class: "plk-cont-text" }, h("strong", {}, item.title), h("span", { class: "plk-card-sub" }, line)), playBtn);
   }
+  // The book or show in hand (István 2027-01-02, his pick C): its cover, blurred and darkened, is the card's background; one
+  // round button as the next ones have, lined up with theirs; the card opens the entry.
   function heroCard(item, next) {
     const a = playerLink(item), p = progress(item);
     let line = p ? p.text : sub(item);
     if (item.screen && item.screen.next && item.type !== "film" && item.screen.count > 1) line = t("S%(s)s · E%(e)s next", { s: item.screen.next.season || 1, e: item.screen.next.episode || "" });
     const label = item.readable ? t("Continue reading") : SCREEN.has(item.type) ? t("Continue watching") : t("Go on with");
-    return h("section", { class: "plk-hero" },
-      h("button", { type: "button", class: "plk-hero-cover", "aria-label": item.title, onclick: () => openItem(item.uid) }, cover(item, 360)),
-      h("div", { class: "plk-hero-text" }, h("span", { class: "plk-hero-label" }, label), h("h2", {}, item.title),
-        h("span", { class: "plk-hero-sub" }, [item.authors.slice(0, 2).join(", "), line].filter(Boolean).join(" · ")),
-        h("div", { class: "plk-hero-actions" }, a ? h("button", { type: "button", class: "btn primary", onclick: a.run }, icon(a.icon), a.label) : null,
-          h("button", { type: "button", class: "btn", onclick: () => openItem(item.uid) }, t("Details")))),
+    const playBtn = a ? h("button", { type: "button", class: "plk-play", title: a.label, "aria-label": a.label + ": " + item.title, onclick: (e) => { e.stopPropagation(); a.run(); } }, icon(a.icon)) : null;
+    return h("section", { class: "plk-hero", onclick: () => openItem(item.uid) },
+      h("span", { class: "plk-hero-bg", "aria-hidden": "true" }, cover(item, 200)),
+      h("div", { class: "plk-hero-main" },
+        h("button", { type: "button", class: "plk-hero-cover", "aria-label": item.title, onclick: (e) => { e.stopPropagation(); openItem(item.uid); } }, cover(item, 360)),
+        h("div", { class: "plk-hero-text" }, h("span", { class: "plk-hero-label" }, label), h("h2", {}, item.title),
+          h("span", { class: "plk-hero-sub" }, [item.authors.slice(0, 2).join(", "), line].filter(Boolean).join(" · "))),
+        playBtn),
       next.length ? h("div", { class: "plk-hero-next" }, next.map(continueCard)) : null);
   }
   function home() {
