@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from . import clock, modules
+from .sql_lists import ONE_OF, one_of
 
 FIELD_TYPES = ("text", "longtext", "number", "date", "choice", "bool", "list", "json", "link", "links")
 
@@ -183,10 +184,8 @@ def _row(kind: Kind, row, terms: dict[str, list[str]]) -> dict:
 
 def _load_terms(conn: sqlite3.Connection, uids: list[str]) -> dict[str, dict[str, list[str]]]:
     out: dict[str, dict[str, list[str]]] = {u: {} for u in uids}
-    for i in range(0, len(uids), 500):
-        chunk = uids[i:i + 500]
-        for r in conn.execute(f"SELECT record_uid, term_group, term FROM module_record_terms WHERE record_uid IN ({','.join('?' * len(chunk))}) ORDER BY term COLLATE NOCASE", chunk):
-            out[r["record_uid"]].setdefault(r["term_group"], []).append(r["term"])
+    for r in conn.execute(f"SELECT record_uid, term_group, term FROM module_record_terms WHERE record_uid {ONE_OF} ORDER BY term COLLATE NOCASE", (one_of(uids),)):
+        out[r["record_uid"]].setdefault(r["term_group"], []).append(r["term"])
     return out
 
 
