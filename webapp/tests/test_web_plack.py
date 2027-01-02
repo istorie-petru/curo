@@ -423,6 +423,25 @@ def test_a_collection_can_mix_kinds_ask_for_a_keyword_or_a_rating_and_the_built_
     assert client.put("/api/v1/media/settings", json={"lists": {"views": {"anime": "wall"}}}, headers=ORIGIN).status_code == 422
 
 
+def test_each_collection_keeps_its_view_sort_groups_and_columns_on_the_server(client):
+    """DL-5: how a collection shows is kept per collection (a kind or one of yours) or for every one ("*"), on the server."""
+    mine = client.post("/api/v1/media/collections", json={"name": "Keep"}, headers=ORIGIN).json()["uid"]
+    body = {"views": {"book": "table", "c:" + mine: "grid", "*": "list"}, "orders": {"book": "title", "c:" + mine: "manual"},
+            "groups": {"*": "off"}, "columns": {"book": ["year", "author"]}}
+    kept = client.put("/api/v1/media/settings", json={"lists": body}, headers=ORIGIN).json()["lists"]
+    assert kept["views"] == body["views"] and kept["orders"] == body["orders"] and kept["groups"] == {"*": "off"}
+    assert kept["columns"] == {"book": ["author", "year"]}  # in the table's order
+    # null drops a collection's own choice; the others stay
+    kept = client.put("/api/v1/media/settings", json={"lists": {"views": {"book": None}, "orders": {"book": None}}}, headers=ORIGIN).json()["lists"]
+    assert kept["views"] == {"c:" + mine: "grid", "*": "list"} and kept["orders"] == {"c:" + mine: "manual"}
+    for refused in ({"orders": {"book": "shuffle"}}, {"groups": {"book": "kind"}}, {"columns": {"book": ["price"]}}, {"views": {"radio": "list"}}, {"views": {"c:../x": "list"}}):
+        assert client.put("/api/v1/media/settings", json={"lists": refused}, headers=ORIGIN).status_code == 422
+    # a deleted collection takes its choices with it
+    client.delete(f"/api/v1/media/collections/{mine}", headers=ORIGIN)
+    kept = client.get("/api/v1/media/library").json()["lists"]
+    assert kept["views"] == {"*": "list"} and kept["orders"] == {}
+
+
 # ---- plan step 8: Plack's own settings ----
 def test_plack_settings_keep_the_genre_list_the_scale_and_the_sources(client):
     got = client.get("/api/v1/media/settings").json()

@@ -1237,5 +1237,10 @@
  "Keys": "Taste",
  "1 file could not be added": "Un fișier nu a putut fi adăugat",
  "%(n)s files could not be added": "%(n)s fișiere nu au putut fi adăugate",
- "Upload a folder": "Încarcă un dosar"
+ "Upload a folder": "Încarcă un dosar",
+ "Show this collection as every collection shows": "Arată colecția cum se arată toate colecțiile",
+ "Status groups": "Grupe pe stare",
+ "Use everywhere": "Peste tot",
+ "Use the default": "Ca toate",
+ "Use this view for every collection": "Folosește această vedere la toate colecțiile"
 }

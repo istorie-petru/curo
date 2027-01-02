@@ -2092,19 +2092,25 @@
  * @property {(MediaSeasonNow|null)} [season_now]
  * @property {Array<MediaSeasonBrief>} [seasons]
  */
-/** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view.
+/** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order; and how each collection (a kind, c:<uid>, or * for every one) shows: view, sort, status groups and table columns (DL-5).
  * @typedef {object} MediaListPrefs
  * @property {Array<string>} hidden
  * @property {Array<string>} pinned
  * @property {Array<string>} order
  * @property {Record<string, string>} views
+ * @property {Record<string, string>} orders
+ * @property {Record<string, string>} groups
+ * @property {Record<string, Array<string>>} columns
  */
 /**
  * @typedef {object} MediaListPrefsBody
  * @property {(Array<string>|null)} [hidden]
  * @property {(Array<string>|null)} [pinned]
  * @property {(Array<string>|null)} [order]
- * @property {(Record<string, string>|null)} [views] kind: list, table or grid
+ * @property {(Record<string, (string|null)>|null)} [views] collection (a kind, c:<uid> or * for every one): list, table or grid; null drops its own
+ * @property {(Record<string, (string|null)>|null)} [orders] collection: recent, added, title, author, year, rating, started, finished or manual
+ * @property {(Record<string, (string|null)>|null)} [groups] collection: status or off
+ * @property {(Record<string, (Array<string>|null)>|null)} [columns] collection: the table's columns shown
  */
 /** `failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why; `films`: what film lookups use and need, when films were looked up.
  * @typedef {object} MediaLookedUp

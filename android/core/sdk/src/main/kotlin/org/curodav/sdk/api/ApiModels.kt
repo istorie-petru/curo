@@ -2382,13 +2382,16 @@ data class MediaLibraryEntry(
     val seasons: List<MediaSeasonBrief> = emptyList(),
 )
 
-/** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view. */
+/** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order; and how each collection (a kind, c:<uid>, or * for every one) shows: view, sort, status groups and table columns (DL-5). */
 @Serializable
 data class MediaListPrefs(
     val hidden: List<String> = emptyList(),
     val pinned: List<String> = emptyList(),
     val order: List<String> = emptyList(),
     val views: Map<String, String> = emptyMap(),
+    val orders: Map<String, String> = emptyMap(),
+    val groups: Map<String, String> = emptyMap(),
+    val columns: Map<String, List<String>> = emptyMap(),
 )
 
 @Serializable
@@ -2396,7 +2399,10 @@ data class MediaListPrefsBody(
     val hidden: List<String>? = null,
     val pinned: List<String>? = null,
     val order: List<String>? = null,
-    val views: Map<String, String>? = null,
+    val views: Map<String, String?>? = null,
+    val orders: Map<String, String?>? = null,
+    val groups: Map<String, String?>? = null,
+    val columns: Map<String, List<String>?>? = null,
 )
 
 /** `failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why; `films`: what film lookups use and need, when films were looked up. */

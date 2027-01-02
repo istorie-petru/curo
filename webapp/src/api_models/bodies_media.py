@@ -254,7 +254,10 @@ class MediaListPrefsBody(Body):
     hidden: Texts = None
     pinned: Texts = None
     order: Texts = None
-    views: dict[str, str] | None = Field(None, description="kind: list, table or grid")
+    views: dict[str, str | None] | None = Field(None, description="collection (a kind, c:<uid> or * for every one): list, table or grid; null drops its own")
+    orders: dict[str, str | None] | None = Field(None, description="collection: recent, added, title, author, year, rating, started, finished or manual")
+    groups: dict[str, str | None] | None = Field(None, description="collection: status or off")
+    columns: dict[str, list[str] | None] | None = Field(None, description="collection: the table's columns shown")
 
 
 class MediaCriterionBody(Body):

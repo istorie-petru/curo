@@ -12060,8 +12060,25 @@
     "type": "object"
    },
    "MediaListPrefs": {
-    "description": "Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view.",
+    "description": "Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order; and how each collection\n(a kind, c:<uid>, or * for every one) shows: view, sort, status groups and table columns (DL-5).",
     "properties": {
+     "columns": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Columns",
+      "type": "object"
+     },
+     "groups": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Groups",
+      "type": "object"
+     },
      "hidden": {
       "items": {
        "type": "string"
@@ -12075,6 +12092,13 @@
       },
       "title": "Order",
       "type": "array"
+     },
+     "orders": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Orders",
+      "type": "object"
      },
      "pinned": {
       "items": {
@@ -12095,13 +12119,63 @@
      "hidden",
      "pinned",
      "order",
-     "views"
+     "views",
+     "orders",
+     "groups",
+     "columns"
     ],
     "title": "MediaListPrefs",
     "type": "object"
    },
    "MediaListPrefsBody": {
     "properties": {
+     "columns": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "collection: the table's columns shown",
+      "title": "Columns"
+     },
+     "groups": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "collection: status or off",
+      "title": "Groups"
+     },
      "hidden": {
       "anyOf": [
        {
@@ -12130,6 +12204,28 @@
       ],
       "title": "Order"
      },
+     "orders": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "collection: recent, added, title, author, year, rating, started, finished or manual",
+      "title": "Orders"
+     },
      "pinned": {
       "anyOf": [
        {
@@ -12148,7 +12244,14 @@
       "anyOf": [
        {
         "additionalProperties": {
-         "type": "string"
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
         },
         "type": "object"
        },
@@ -12156,7 +12259,7 @@
         "type": "null"
        }
       ],
-      "description": "kind: list, table or grid",
+      "description": "collection (a kind, c:<uid> or * for every one): list, table or grid; null drops its own",
       "title": "Views"
      }
     },

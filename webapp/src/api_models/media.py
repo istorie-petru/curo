@@ -189,12 +189,16 @@ class MediaCollection(Model):
 
 
 class MediaListPrefs(Model):
-    """Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view."""
+    """Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order; and how each collection
+    (a kind, c:<uid>, or * for every one) shows: view, sort, status groups and table columns (DL-5)."""
 
     hidden: list[str]
     pinned: list[str]
     order: list[str]
     views: dict[str, str]
+    orders: dict[str, str]
+    groups: dict[str, str]
+    columns: dict[str, list[str]]
 
 
 class MediaLibrary(Model):

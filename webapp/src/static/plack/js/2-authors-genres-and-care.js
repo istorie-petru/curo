@@ -1311,26 +1311,34 @@
   }
   const opt = (label, on, onClick) => h("button", { type: "button", class: "header-filter-opt", "aria-pressed": on ? "true" : "false", onclick: (e) => { e.stopPropagation(); onClick(); } }, label);
   const group = (label, ...options) => h("div", { class: "header-filters-group" }, h("div", { class: "header-filters-label" }, label), h("div", { class: "header-filters-options" }, ...options));
+  // DL-5: one view menu, the same on every collection: the view as three icons, the sort, what shows, then the row that makes
+  // this collection's choice the one for every collection, or drops it to follow that one.
+  function viewGroups(key, groups) {
+    const s = shows(key), mine = key.startsWith("c:"), c = mine ? collections().find((x) => "c:" + x.uid === key) : null;
+    const set = (field, v) => saveView({ [field]: { [key]: v } });
+    groups.push(h("div", { class: "header-filters-group" }, h("div", { class: "header-filters-label" }, t("View")),
+      h("div", { class: "header-filters-options plk-view-style", role: "group", "aria-label": t("View") },
+        ...LAYOUTS.map(([v, n, ic]) => h("button", { type: "button", class: "header-filter-opt plk-view-pick", "aria-pressed": s.layout === v ? "true" : "false", title: t(n), "aria-label": t(n), onclick: (e) => { e.stopPropagation(); set("views", v); } }, icon(ic))))));
+    const sorts = (mine ? [["manual", c && c.rules ? "By its rules" : "Your order"]] : []).concat(ORDERS);
+    groups.push(group(t("Sort"), ...sorts.map(([v, n]) => opt(t(n), s.order === v, () => set("orders", v)))));
+    groups.push(group(t("Show"), opt(t("Status groups"), s.group, () => set("groups", s.group ? "off" : "status"))));
+    if (s.layout === "table") groups.push(group(t("Columns"), ...COLUMNS.map(([k, n]) => opt(t(n), s.columns.includes(k), () => set("columns", s.columns.includes(k) ? s.columns.filter((x) => x !== k) : s.columns.concat([k]))))));
+    const p = listPrefs(), now = { views: s.layout, orders: s.order, groups: s.group ? "status" : "off", columns: s.columns };
+    const everywhere = () => saveView(Object.fromEntries(VIEW_FIELDS.map((field) => [field, Object.assign(Object.fromEntries(Object.keys(p[field] || {}).map((k) => [k, null])), { "*": now[field] })])));
+    const follow = () => saveView(Object.fromEntries(VIEW_FIELDS.map((field) => [field, { [key]: null }])));
+    const pill = (label, title, onClick) => h("button", { type: "button", class: "btn btn-ghost btn-sm btn-keep-label", title, onclick: (e) => { e.stopPropagation(); onClick(); } }, label);
+    groups.push(h("div", { class: "header-filters-group plk-view-defaults" }, h("div", { class: "header-filters-label" }),
+      h("div", { class: "header-filters-options" }, pill(t("Use everywhere"), t("Use this view for every collection"), everywhere),
+        s.own ? pill(t("Use the default"), t("Show this collection as every collection shows"), follow) : null)));
+  }
   function drawFilters() {
     const page = route().name, groups = [];
+    const key = viewKey(route());
+    if (key) viewGroups(key, groups);
     // The kind first, where the header's Books, Comics and Shows were.
     if (KIND_PAGES.has(page)) {
       const have = KINDS.filter(([k]) => lib.items.some((i) => typeOf(i.type) === k));
       if (have.length > 1 || f.kind) groups.push(group(t("Kind"), opt(t("Any"), !f.kind, () => change({ kind: "" })), ...have.map(([k, n]) => opt(t(n), f.kind === k, () => change({ kind: k })))));
-    }
-    if (page === "list") {
-      const k = route().arg;
-      groups.push(group(t("View"), ...LAYOUTS.map(([v, n]) => opt(t(n), listLayout(k) === v, () => saveLists({ views: { [k]: v } })))));
-      groups.push(group(t("Sort"), ...ORDERS.map(([v, n]) => opt(t(n), (f.order || "recent") === v, () => change({ order: v })))));
-    }
-    if (page === "list" || page === "collection") {
-      groups.push(group(t("Group"), opt(t("By status"), f.group !== "off", () => change({ group: "" })), opt(t("No groups"), f.group === "off", () => change({ group: "off" }))));
-    }
-    if (page === "collection") {
-      const c = collections().find((x) => x.uid === route().arg);
-      groups.push(group(t("View"), ...LAYOUTS.map(([k, n]) => opt(t(n), (c ? collectionLayout(c.uid) : layoutOf(page)) === k, () => change({ [c ? "layout_c_" + c.uid : "layout_collection"]: k })))));
-      groups.push(group(t("Sort"), opt(c && c.rules ? t("By its rules") : t("Your order"), !f.collection_order, () => change({ collection_order: "" })),
-        ...ORDERS.map(([k, n]) => opt(t(n), f.collection_order === k, () => change({ collection_order: k })))));
     }
     if (page === "series" || page === "collection" || page === "list") {
       groups.push(group(t("Status"), opt(t("Any"), !f.status, () => change({ status: "" })), ...STATUSES.map((s) => opt(t(NEUTRAL[s]), f.status === s, () => change({ status: s }))),
@@ -1346,7 +1354,7 @@
     }
     if (!groups.length) groups.push(h("p", { class: "header-filters-none" }, t("This page has no filters of its own.")));
     const foot = h("div", { class: "header-filters-foot" });
-    if (activeChips().length) foot.append(h("button", { type: "button", class: "btn btn-ghost btn-sm btn-keep-label", onclick: (e) => { e.stopPropagation(); change({ kind: "", find: "", status: "", order: "", genre: "", year: "", shelf_genre: "", server: "" }); } }, t("Clear all")));
+    if (activeChips().length) foot.append(h("button", { type: "button", class: "btn btn-ghost btn-sm btn-keep-label", onclick: (e) => { e.stopPropagation(); change({ kind: "", find: "", status: "", genre: "", year: "", shelf_genre: "", server: "" }); } }, t("Clear all")));
     foot.append(h("span", { class: "spacer" }), h("button", { type: "button", class: "btn btn-sm primary btn-keep-label", "data-filters-done": "", onclick: (e) => { e.stopPropagation(); closeFilters(); } }, t("Done")));
     filtersPanel.replaceChildren(...groups, foot);
   }
