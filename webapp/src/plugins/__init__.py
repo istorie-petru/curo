@@ -1,9 +1,11 @@
 """Curo's plugins: what is shown. Curo itself is an empty shell; every part of it, the secretary (curodav) included, is a plugin that
 can be switched off. When all are off, Curo is empty (István 2026-12-25).
 
-A plugin only decides what is VISIBLE: its sidebar links, its pages, its settings. Its data stays where it is while it is off and is
-there again when it comes back on ("plugins are all about what is visible, not what exists"). The phone and desktop API keeps answering
-for data whose plugin is off, so a phone never loses what it holds because a page was hidden in the browser.
+A plugin decides what is VISIBLE and what answers: its sidebar links, its pages, its settings, and since Curo 7 (PL-3, István
+2027-01-02) its part of the API (API_PARTS) and its MCP tools, which answer 404 and are not listed while it is off. Its data stays where
+it is and is there again when it comes back on ("plugins are all about what is visible, not what exists"). The shell's own API (sign-in,
+server, plugins, search, spaces and tags, notifications, files and device sync, backups) always answers; /api/v1/server tells the phone
+and desktop apps which plugins are on, so they leave alone what is off.
 
 A plugin can need another (`needs`): Curosound and Curocast need Curotrack, which keeps the lists they report to (Library and
 Movies, once players of their own, are Curotrack's options since Curo 7, MG-9), and Curodemic and Documents need Curonotes, which holds every note. A plugin cannot be turned on while what it needs is off, and a plugin that others need
@@ -348,7 +350,11 @@ def first_page() -> str | None:
 
 def owner_name(path: str) -> str:
     """The name, on the Plugins page, of the switch that shows this page ("" for the shell's own): a hidden page says what is off (PL-2)."""
-    key = page_owner(path)
+    return owner_name_of(page_owner(path))
+
+
+def owner_name_of(key: str | None) -> str:
+    """The name, on the Plugins page, of the switch for a plugin, option or older module key ("" for the shell's own)."""
     if key is None:
         return ""
     if key in OPTION:
@@ -362,6 +368,34 @@ def owner_name(path: str) -> str:
         if key in p.modules:
             return ROW_NAMES.get(p.key, p.name)
     return ""
+
+
+# The API's parts by the plugin, option or module that answers for them (PL-3); None is the shell's own, longest address first wins.
+# /api/v1/files stays the shell's: it is the storage the notes' desktop and phone sync read, beside the Explorer's pages.
+API_PARTS: tuple[tuple[str, str | None], ...] = (
+    ("/api/v1/tasks", "tasks"), ("/api/v1/events", "calendar"), ("/api/v1/time-allocations", "calendar"), ("/api/v1/time-blocks", "calendar"),
+    ("/api/v1/habits", "habits"), ("/api/v1/contacts", "contacts"),
+    ("/api/v1/notes", "notebook"), ("/api/v1/note-versions", "notebook"), ("/api/v1/notebook", "notebook"),
+    ("/api/v1/notebook/sources", "citations"), ("/api/v1/notebook/entries", "citations"), ("/api/v1/citations", "citations"),
+    ("/api/v1/sources", "citations"), ("/api/v1/entries", "citations"), ("/api/v1/entry-kinds", "citations"), ("/api/v1/entry-subjects", "citations"),
+    ("/api/v1/documents", "texign"), ("/api/v1/university", "academic"), ("/api/v1/teaching", "teaching"), ("/api/v1/finance", "finance"),
+    ("/api/v1/media", "curotrack"), ("/api/v1/library", "curotrack"), ("/api/v1/media/now", None),
+    ("/api/v1/media/music", "curosound"), ("/api/v1/media/art", "pineart"),
+    ("/api/v1/feeds", "curocast"), ("/api/v1/links", "curocast"),
+)
+_API_LONGEST = sorted(API_PARTS, key=lambda part: -len(part[0]))
+
+
+def api_owner(path: str) -> str | None:
+    """The plugin, option or module that answers for this API address, or None for the shell's own."""
+    return next((key for prefix, key in _API_LONGEST if path == prefix or path.startswith(prefix + "/")), None)
+
+
+def api_visible(path: str) -> bool:
+    from .. import modules
+
+    owner = api_owner(path)
+    return owner is None or modules.is_enabled(owner)
 
 
 def page_visible(path: str) -> bool:

@@ -8,7 +8,7 @@ Curo is the rebuild of Curodav (old code: istorie-petru/curodav, server tree `we
 - A plugin owns one database (`plugins/<key>/<key>.sqlite`) with its own migration series from 1, and one files folder.
 - A plugin never imports another plugin, except `plugins.<need>.interface` of a plugin in its `needs`.
 - The shell never imports a plugin and never names one in its code.
-- Every plugin can be off; off means its pages answer 404 and leave the sidebar and the search, while its data, its API and its MCP tools stay (D2, laws L1.1).
+- Every plugin can be off; off means its pages and its part of the API answer 404, its MCP tools are hidden, and it leaves the sidebar and the search, while its data stays (D2, D55, laws L1.1).
 
 ## How code is brought over
 

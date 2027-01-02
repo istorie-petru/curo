@@ -250,11 +250,14 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def _hidden_plugins(request, call_next):
-        """A page of a plugin that is off is not there (plugins.py): the browser gets "not found". Home with curodav off shows
-        that Curo is empty and where to turn something on. Only page loads are checked; the API answers whatever is shown."""
+        """A page of a plugin that is off is not there (plugins.py): the browser gets "not found", and so does its part of the API
+        (PL-3). Home with curodav off shows that Curo is empty and where to turn something on."""
         from . import plugins
 
         path = request.url.path
+        if path.startswith("/api/v1/") and not plugins.api_visible(path):  # off answers no API either (PL-3), whatever the method
+            return JSONResponse({"detail": {"error": "plugin_off", "message": f"{plugins.owner_name_of(plugins.api_owner(path))} is off on this server."}},
+                                status_code=404)
         if request.method == "GET" and not path.startswith(("/api/", "/static/", "/mcp", "/oauth", "/settings")):
             if path == "/" and not plugins.is_on("curodav"):
                 first = plugins.first_page()

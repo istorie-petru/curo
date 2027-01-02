@@ -18,7 +18,7 @@ TOKEN = {"uid": "t1", "scopes": "read write:notes write:library write:university
 
 @pytest.fixture()
 def conn(tmp_path, monkeypatch, frozen_today):
-    monkeypatch.setenv("CC_MODULES", "academic")
+    monkeypatch.setenv("CC_MODULES", "academic,library")  # Tracker's tools answer only while it is on (PL-3)
     frozen_today(date(2026, 9, 20))
     with db.connect(tmp_path / "c.sqlite") as c:
         yield c

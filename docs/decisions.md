@@ -841,3 +841,17 @@ From the overlap audit of 2026-12-31 (recommendations 2 to 5, done with MG-9 und
   Settings > Web apps > Music. A music scan queued in Tracker's worker before Curo 7 is skipped.
 - MG-11: Art drops its dead Links part (the Links view, its window and cards, their calls and styles): links are Feeds' alone (D8,
   D30). The `links` key of Art's answer stays empty for the phone app.
+
+## D55. A plugin that is off answers no API and no MCP either (PL-3, Curo 7, 2027-01-02)
+
+- Before (D2): a plugin that was off hid its pages only; its API and its MCP tools kept answering, so a token or an AI connector could
+  still read and change the data of a plugin the owner had switched off.
+- Now (István 2027-01-02, "Both off (PL-3 as written)"): the plugin's part of `/api/v1` (`plugins.API_PARTS`, longest address first)
+  answers 404 `{"error": "plugin_off", "message": "<Name> is off on this server."}` for every method, and its MCP tools
+  (`mcp_server._MODULE_OF`) are not listed and answer "Unknown tool" when called. The same holds for a part that can be hidden on its
+  own (Tasks, Calendar, Habits, Contacts; Academic, Notebook, the citation system). Data stays; on again, everything answers.
+- The shell's own stays on: sign-in, server, plugins, search, spaces and tags, notifications, reminders, changes, device sync, backups,
+  what is playing (`/api/v1/media/now`) and `/api/v1/files`, the storage that the notes' desktop and phone sync read, beside the
+  Explorer's pages.
+- Clients: the desktop Secretary keeps an edit it could not send (`held`) and keeps what it pulled before, instead of dropping either;
+  the phone apps already read `/api/v1/server` and fail quietly in the background.

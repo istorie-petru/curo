@@ -19,8 +19,10 @@ How it fits with the older rules:
 
 ## L1 The shell and its plugins
 
-1. A plugin only decides what is visible (D2). A plugin that is off answers 404 on its pages, leaves the sidebar, the search and
-   Settings, and keeps its data, its database file attached, its API and its MCP tools. Guard: `tests/test_curo_plugins.py`.
+1. A plugin decides what is visible and what answers (D2, D55). A plugin that is off answers 404 on its pages and on its part of
+   the API (`API_PARTS`, `plugin_off`), lists no MCP tools and refuses them, and leaves the sidebar, the search and Settings. It keeps
+   its data and its database file attached; on again, everything answers as before. The shell's own API always answers.
+   Guard: `tests/test_curo_plugins.py`.
 2. Every plugin can be off, the secretary too; with all off, Curo is an empty Home with the way to Settings, Plugins (D4).
 3. A plugin brings what it needs and takes its users along, and the refusal or the cascade names them (D5).
 4. Plugins, their pages and options are listed once, in `webapp/src/plugins/__init__.py`. No page, template or script keeps its own list of
@@ -69,8 +71,9 @@ How it fits with the older rules:
    client only when the Android tree is present).
 3. The API only grows: no field renamed or removed, no newly required body field, without a reason listed in `api/kept.json`
    (`scripts/api_kept.py`). A new ability is announced in `/api/v1/server` `features`; clients ask for a feature, never a version.
-4. The API answers for data whose plugin is off (L1.1). What a phone needs to know about plugins it reads from `/api/v1/server`, by
-   plugin key; a client never guesses a plugin from an older module name.
+4. The API of a plugin that is off answers 404 with `error: plugin_off` (L1.1). What a phone or a desktop app needs to know about
+   plugins it reads from `/api/v1/server`, by plugin key; a client never guesses a plugin from an older module name, and it keeps what
+   it holds and what it has not sent yet when it meets `plugin_off`.
 5. Errors: 422 with `error` and `message` for a body that cannot be used, 409 `conflict` with `detail.current` for a change made from
    an older copy (`If-Match` or `expected_updated`), never a 500 for bad input. Every refusal, failure and contract mismatch goes to
    Settings, Logs through `api_log`, and what a page meets itself goes to `POST /api/v1/problems`. Never a token, a password or a value.
