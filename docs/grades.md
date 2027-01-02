@@ -20,6 +20,8 @@ A = 6, B = 5, C = 4, D = 2-3, F = 0-1. L8 holds how threads work on István's PC
 its R bugs in 30 days. The goal for Curo 7: no law below B and every Q principle at B or better.
 
 `grade_laws.py --write` puts the latest grades in the table's last column; `--check` fails when a law falls below its last grade.
+CI runs `grade_laws.py --check --no-scripts` on every change (job `grades`): the hand scripts need a preview or minutes of
+seeding, so there they count as not passing, and the table is written the same way.
 
 The table the script reads (one row per law; guard paths from `webapp/`; `all` says whether the guard covers all of it; `known`
 names the file of known breaks, if any):
@@ -70,12 +72,12 @@ names the file of known breaks, if any):
 | L7.4 | tests/core/test_testing_rules.py | no | | B |
 | L7.5 | | | | F |
 | L7.6 | | | | F |
-| Q1 | | | | F |
-| Q2 | | | | F |
-| Q3 | | | | F |
-| Q4 | | | | F |
-| Q5 | | | | F |
-| Q6 | | | | F |
+| Q1 | scripts/measure.py --check | no | | D |
+| Q2 | tests/test_vanish_guard.py tests/test_backup_pruning.py tests/test_curodav_import.py | no | | B |
+| Q3 | tests/test_quiet_when_idle.py | no | | B |
+| Q4 | tests/test_works_offline.py | no | | B |
+| Q5 | tests/test_outside_hosts.py | no | | B |
+| Q6 | tests/test_keep.py | no | | B |
 | Q7 | | | | F |
 | Q8 | | | | F |
 <!-- grades: end -->
