@@ -339,6 +339,42 @@ def test_highlights_leave_curotracks_database_for_curodemics(tmp_path):
         assert not plugin_db.holds(_spec("curotrack"), conn, "book_annotations")
 
 
+def test_a_table_another_connection_moved_meanwhile_is_left_alone(tmp_path, monkeypatch):
+    """Two connections of one start can both look for tables to hand on; when the other one moves book_annotations between this
+    one's list of tables and its count, the table is simply gone and nothing fails (seen in CI at a test's setup: "no such table:
+    track.book_annotations"). A count that fails while the table is still there still fails."""
+    path = tmp_path / "curo.sqlite"
+    with db.connect(path) as conn:
+        pass
+    track = plugin_db.path_for(_spec("curotrack"), path)
+    real_tables, real_count = plugin_db._tables_in, plugin_db._count
+    listed = {"first": True}
+
+    def tables(conn, schema):  # the first list still names it; by the second look the other connection has moved it
+        found = real_tables(conn, schema)
+        if schema == _spec("curotrack").alias and not listed["first"]:
+            found.discard("book_annotations")
+        listed["first"] = False if schema == _spec("curotrack").alias else listed["first"]
+        return found
+
+    def count(conn, schema, table):
+        if table == "book_annotations":
+            raise sqlite3.OperationalError(f"no such table: {schema}.{table}")
+        return real_count(conn, schema, table)
+
+    with db.connect(path) as conn:
+        with closing(sqlite3.connect(track)) as t:  # made after the start moved what it found, as an old file still holds it
+            t.execute("CREATE TABLE book_annotations (uid TEXT PRIMARY KEY)")
+            t.commit()
+        assert "book_annotations" in real_tables(conn, _spec("curotrack").alias)
+        monkeypatch.setattr(plugin_db, "_tables_in", tables)
+        monkeypatch.setattr(plugin_db, "_count", count)
+        assert "book_annotations" not in plugin_db.elsewhere(_spec("curodemic"), conn)
+        monkeypatch.setattr(plugin_db, "_tables_in", real_tables)
+        with pytest.raises(sqlite3.OperationalError):
+            plugin_db.elsewhere(_spec("curodemic"), conn)
+
+
 # Columns a plugin's own later migration gives a table it brought from Curo's database: the plugin owns its file, so Curo's never gets them.
 LATER_COLUMNS = {"feed_sources": {"pinned"}}  # Curocast's migration 5 (pins, 2026-12-31)
 

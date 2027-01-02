@@ -77,7 +77,11 @@ def _teaching_classes(conn: sqlite3.Connection) -> bool:
 
 
 def _meta(conn: sqlite3.Connection) -> dict[str, str]:
-    return {r[0]: r[1] for r in conn.execute("SELECT key, value FROM app_meta WHERE key IN (?, ?)", (KEY, MOVED_KEY))}
+    """The sidebar's stored rows, Teaching's move and the chosen Tasks view, in one read (Q1: no extra query per page)."""
+    from . import app_defaults
+
+    keys = (KEY, MOVED_KEY, app_defaults.KEYS["tasks_view"])
+    return {r[0]: r[1] for r in conn.execute("SELECT key, value FROM app_meta WHERE key IN (?, ?, ?)", keys)}
 
 
 def _stored(conn: sqlite3.Connection, raw: str | None = None) -> list[dict[str, Any]]:
@@ -95,6 +99,16 @@ def listed(app: App, enabled) -> bool:
     return app.key not in WEB_APPS and (not app.module or enabled(app.module)) and not (app.key == "habits" and enabled("tasks"))
 
 
+def _href(meta: dict[str, str], app: App) -> str:
+    """The page a link opens, straight (Q7): Tasks' link is the view chosen in Settings > Defaults, not /tasks/open's redirect."""
+    if app.key == "tasks":
+        from . import app_defaults
+
+        view = meta.get(app_defaults.KEYS["tasks_view"]) or ""
+        return app_defaults.TASKS_VIEW_URLS[view if view in dict(app_defaults.TASKS_VIEWS) else app_defaults.TASKS_VIEWS[0][0]]
+    return app.href
+
+
 def layout(conn: sqlite3.Connection, enabled=lambda module: True) -> list[dict[str, Any]]:
     """Every app whose module is on, in the chosen order, each with `shown`."""
     seen: set[str] = set()
@@ -107,7 +121,7 @@ def layout(conn: sqlite3.Connection, enabled=lambda module: True) -> list[dict[s
         if app.key in seen or not listed(app, enabled) or (moved and app.key == "teaching"):
             continue
         seen.add(app.key)
-        out.append({"key": app.key, "name": app.name, "icon": app.icon, "href": app.href, "tabs": app.tabs,
+        out.append({"key": app.key, "name": app.name, "icon": app.icon, "href": _href(meta, app), "tabs": app.tabs,
                     "shown": bool(row.get("shown", True)) or app.key in FIXED, "fixed": app.key in FIXED})
     return out
 

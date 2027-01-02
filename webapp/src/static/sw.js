@@ -597,7 +597,20 @@
 // serves /static/ files cache-first by their exact versioned URL; the three script bundles replace ~46 script files.
 // v151 (2026-12-06): the design tokens moved from style.css to tokens.css, loaded before it.
 // v152 (2026-12-21): the component kit (ui/kit.js, ui/kit.css) replaces the look picker and a dozen other files.
-const CACHE_NAME = "cc-shell-v152";
+// v153 (2027-01-02, QA-8): a file is kept only when it came back whole (no error answers), and a new ?v= of a file replaces
+// the copies of its older versions; the bump drops the caches that held every version ever fetched.
+const CACHE_NAME = "cc-shell-v153";
+
+// Keeps `response` for `request` when it is a whole answer, and drops the other versions (?v=) of the same file.
+function keep(request, response) {
+  if (!response || response.status !== 200 || response.type !== "basic") return Promise.resolve();
+  const path = new URL(request.url).pathname;
+  return caches.open(CACHE_NAME).then((cache) =>
+    cache.keys().then((keys) =>
+      Promise.all(keys.filter((old) => old.url !== request.url && new URL(old.url).pathname === path).map((old) => cache.delete(old)))
+    ).then(() => cache.put(request, response))
+  );
+}
 
 const SHELL_ASSETS = [
   "/static/manifest.webmanifest",
@@ -665,8 +678,7 @@ self.addEventListener("fetch", (event) => {
           cached ||
           fetch(request)
             .then((response) => {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+              event.waitUntil(keep(request, response.clone()));
               return response;
             })
             .catch(() => caches.match(request, { ignoreSearch: true }))
