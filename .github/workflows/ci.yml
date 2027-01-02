@@ -33,6 +33,23 @@ jobs:
         working-directory: webapp
         run: PYTHONPATH=src uv run python -m pytest -q
 
+  # The speed guard's query counts (TR-1): every API route, page and search, and Tracker's lists, on a seeded database, may not
+  # run more queries than webapp/measure/budget.json holds. Times are another machine's here, so only the counts are held;
+  # ./measure.sh --check holds the times too, on the machine the budget was written on.
+  speed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        working-directory: webapp
+        run: uv sync
+      - name: Hold the query counts
+        working-directory: webapp
+        run: ./measure.sh --check --queries-only
+
   # Known vulnerabilities in the pinned packages. Its own job, so a new advisory does not hide a test result.
   audit:
     runs-on: ubuntu-latest

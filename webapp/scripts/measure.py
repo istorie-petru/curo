@@ -663,7 +663,7 @@ def budget_of(results: dict[str, Any]) -> dict[str, Any]:
             for k, v in sorted(results.items()) if isinstance(v, dict) and "p50_ms" in v and v.get("status", 200) < 400}
 
 
-def over_budget(results: dict[str, Any], budget: dict[str, Any]) -> list[str]:
+def over_budget(results: dict[str, Any], budget: dict[str, Any], queries_only: bool = False) -> list[str]:
     out = []
     for key, held in budget.items():
         now = results.get(key)
@@ -672,7 +672,7 @@ def over_budget(results: dict[str, Any], budget: dict[str, Any]) -> list[str]:
         if now.get("queries", 0) > held["queries"]:
             out.append(f"more queries: {key}: {held['queries']} -> {now['queries']}")
         best = now.get("best_ms", now["p50_ms"])
-        if best > held["best_ms"] * LOOSER and best - held["best_ms"] > CHECK_SLACK_MS:
+        if not queries_only and best > held["best_ms"] * LOOSER and best - held["best_ms"] > CHECK_SLACK_MS:
             out.append(f"slower: {key}: {held['best_ms']} -> {best} ms")
     for key in budget_of(results):  # a new route or page is held from its first commit, not from whenever someone writes the budget (laws L3.9)
         if key not in budget:
@@ -695,6 +695,8 @@ def main() -> int:
                         f"its API, pages and search held to {BUDGET.name}: no route may run more queries, nor get {LOOSER}x slower")
     parser.add_argument("--write-budget", action="store_true", help=f"with --check: write {BUDGET.name} from this run (after a change that "
                         "rightly adds queries, or makes something faster)")
+    parser.add_argument("--queries-only", action="store_true", help="with --check: hold the query counts alone, not the times (CI: another "
+                        "machine's times say nothing about the budget's, its query counts are the same; TR-1)")
     args = parser.parse_args()
     if args.check:
         import random
@@ -789,7 +791,7 @@ def main() -> int:
             BUDGET.write_text(json.dumps(budget_of(results), indent=1) + "\n")
             print(f"written: {BUDGET}")
             return 0
-        found = over_budget(results, json.loads(BUDGET.read_text()))
+        found = over_budget(results, json.loads(BUDGET.read_text()), queries_only=args.queries_only)
         wrong = {k: v["contract"] for k, v in results.items() if isinstance(v, dict) and "contract" in v}
         for line in found + [f"not what the API promises: {k}: {v}" for k, v in wrong.items()]:
             print(line)
