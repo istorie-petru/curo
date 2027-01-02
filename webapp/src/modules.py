@@ -163,11 +163,11 @@ def search_sections() -> list[SearchSection]:
     return [s for s in SECTIONS.values() if is_enabled(s.module)]
 
 
-def search(conn, q: str, limit: int = 5) -> list[dict]:
-    """Results from every enabled module's search provider, in module order."""
+def search(conn, q: str, limit: int = 5, skip: set[str] | frozenset[str] = frozenset()) -> list[dict]:
+    """Results from every enabled module's search provider, in module order; the modules in `skip` are not asked."""
     out: list[dict] = []
     for module, find in SEARCHES.items():
-        if is_enabled(module):
+        if is_enabled(module) and module not in skip:
             out += [{**r, "module": module} for r in find(conn, q, limit)][:limit]
     return out
 

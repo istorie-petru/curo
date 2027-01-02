@@ -113,10 +113,7 @@ def _academic(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
 def _library(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
     if not modules.is_enabled("library"):
         return []
-    needle = q.lower()
-    hits = [c for c in db.list_citations(conn) if needle in (c.get("title") or "").lower()]
-    hits.sort(key=lambda c: (c.get("title") or "").lower())
-    return [{"kind": "entry", "item": c} for c in hits]
+    return [{"kind": "entry", "item": c} for c in db.find_citations_by_title(conn, q)]
 
 
 def _other(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:

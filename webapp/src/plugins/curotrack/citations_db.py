@@ -98,6 +98,14 @@ def list_citations(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return [_attach_citation_authors(dict(r)) for r in rows]
 
 
+def find_citations_by_title(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
+    """The entries whose title holds `q` (any case), A to Z, with only what a search row shows: uid, type, title, year. Reads no
+    authors or details, so the search page stays fast on a library of thousands (QA-2)."""
+    needle = (q or "").casefold()
+    rows = conn.execute("SELECT uid, type, title, year FROM citations ORDER BY title COLLATE NOCASE ASC").fetchall()
+    return [dict(r) for r in rows if needle in (r["title"] or "").casefold()]
+
+
 def set_citation_genres(conn: sqlite3.Connection, uid: str, genres: list[str]) -> None:
     """An entry's broad genres (plack_genres), as checked by the caller."""
     conn.execute("UPDATE citations SET genres_json = ?, updated_at = ? WHERE uid = ?",
