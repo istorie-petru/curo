@@ -127,7 +127,7 @@ def create(conn: sqlite3.Connection, chosen: dict[str, Any], kind: str = "", spa
         return "", "The entry needs a title"
     type_ = _type_for(chosen, kind, filename)
     k = db.kind_of(conn, type_)
-    if filename and not k.uploads:
+    if filename and not k.uploads and type_ not in media.OWN_FILES:
         return "", f"{k.name} entries keep a link, not a file"
     link = title if _URL.match(title) else ""
     row: dict[str, Any] = {"type": type_, "title": title, "authors": [a for a in chosen.get("authors") or [] if isinstance(a, dict)],

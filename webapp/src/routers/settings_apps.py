@@ -158,4 +158,4 @@ async def import_opml(file: UploadFile, conn=Depends(get_db)):
 
 @feeds_router.get("/export.opml")
 def export_opml(conn=Depends(get_db)):
-    return Response(feeds.export_opml(conn), media_type="text/x-opml", headers={"Content-Disposition": 'attachment; filename="curodav-feeds.opml"'})
+    return Response(feeds.export_opml(conn), media_type="text/x-opml", headers={"Content-Disposition": 'attachment; filename="curo-feeds.opml"'})

@@ -148,7 +148,7 @@ def _regex_hits(idx: sqlite3.Connection, book: sqlite3.Row, pattern: str, limit:
         raise BookError(f"A regex must be between 1 and {REGEX_MAX} characters")
     lo = book["first_rowid"]
     texts = [r[0] for r in idx.execute("SELECT text FROM passages WHERE rowid BETWEEN ? AND ? ORDER BY rowid", (lo, lo + book["passages"] - 1))]
-    with tempfile.NamedTemporaryFile("wb", suffix=".txt", prefix="curodav-grep-") as f:
+    with tempfile.NamedTemporaryFile("wb", suffix=".txt", prefix="curo-grep-") as f:
         starts, offset = [], 0
         for t in texts:
             line = (" ".join(t.split()) + "\n").encode("utf-8")

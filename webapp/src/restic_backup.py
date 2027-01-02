@@ -111,7 +111,7 @@ def _run(args: list[str], repo: Path, secret: str, *, cwd: Path | None = None, i
     env.setdefault("GOGC", "25")  # restic's memory over a big folder (hundreds of MB) stays near a third: it shares Curo's limit
     # gently: a first snapshot reads every file, and must not take the disk from everything else on the server
     nice = (["nice", "-n", "15"] if shutil.which("nice") else []) + (["ionice", "-c", "3"] if shutil.which("ionice") else [])
-    fd, key_file = tempfile.mkstemp(prefix="curodav-restic-")  # mkstemp makes it 0600
+    fd, key_file = tempfile.mkstemp(prefix="curo-restic-")  # mkstemp makes it 0600
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(secret)
@@ -497,7 +497,7 @@ def opened_database(db_path: Path, backup_dir: Path, wanted: str) -> tuple[dict[
     row = find(db_path, backup_dir, wanted)
     with _opened_lock:
         if _opened_dir is None or not _opened_dir.is_dir():
-            _opened_dir = Path(tempfile.mkdtemp(prefix="curodav-opened-snapshot-"))
+            _opened_dir = Path(tempfile.mkdtemp(prefix="curo-opened-snapshot-"))
             import atexit
 
             atexit.register(shutil.rmtree, _opened_dir, True)

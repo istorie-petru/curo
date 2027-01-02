@@ -56,3 +56,38 @@ def test_the_background_pass_over_notes_walks_nothing_while_idle(tmp_path, monke
     assert _wait_for(lambda: notes_files._kept_disk_signature(root, watched=True) and bool(walks))
     notes_files._kept_disk_signature(root, watched=False)  # opening a note always looks now
     assert len(walks) == 2
+
+
+def test_a_new_folder_is_watched_before_its_change_is_told(tmp_path):
+    """The watcher said "changed" and only then watched a folder just made, so a file written in it right after was lost until
+    the half-hourly look (seen as a test failing at random on CI). A tree moved in is watched whole."""
+    import threading
+
+    from src import sync_scan
+
+    stop = threading.Event()
+    w = sync_scan.Watcher(stop)
+    if not w.ok:
+        pytest.skip("no inotify here")
+    root = tmp_path / "films"
+    root.mkdir()
+    w.watch("films", root)
+    told_before_watched = []
+    real = w._add
+
+    def add(key, path):
+        told_before_watched.append((path.name, key in w.dirty))
+        real(key, path)
+
+    w._add = add
+    ready = tmp_path / "ready"
+    (ready / "Season 1").mkdir(parents=True)
+    (root / "Shows").mkdir()
+    ready.rename(root / "Moved")
+    assert _wait_for(lambda: {n for n, _ in told_before_watched} >= {"Shows", "Moved", "Season 1"})
+    with w.lock:
+        w.dirty.clear()
+    assert told_before_watched[0] == ("Shows", False)
+    watched = {p.name for _, p in w.wd.values()}
+    stop.set()
+    assert {"Shows", "Moved", "Season 1"} <= watched

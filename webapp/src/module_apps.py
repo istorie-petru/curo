@@ -100,8 +100,7 @@ for _file_type in (
 def _library_search(conn, q, limit):
     from . import db
 
-    needle = q.lower()
-    hits = [c for c in db.list_citations(conn) if needle in (c.get("title") or "").lower()][:limit]
+    hits = db.find_citations_by_title(conn, q)[:limit]
     return [{"title": c["title"], "url": f"/plack?open={c['uid']}", "subtitle": "Tracker"} for c in hits]
 
 

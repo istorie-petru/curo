@@ -168,7 +168,7 @@ def _converted(path: Path) -> list[dict[str, Any]]:
     tool = shutil.which("ebook-convert")
     if not tool:
         raise BookError(f"Searching {path.suffix.lstrip('.').upper()} files needs Calibre's ebook-convert on the server")
-    with tempfile.TemporaryDirectory(prefix="curodav-book-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="curo-book-") as tmp:
         out = Path(tmp) / "book.epub"
         try:
             run = subprocess.run([tool, str(path), str(out)], capture_output=True, timeout=CONVERT_SECONDS, check=False, env=tool_env())

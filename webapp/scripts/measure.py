@@ -413,6 +413,68 @@ def measure_tracker(client, token: str, runs: int) -> dict[str, Any]:
                 times.append(float(found.group(1)))
         if times:
             out[f"large Tracker: GET {url}"] |= {"best_ms": round(min(times), 1), "p50_ms": round(statistics.median(times), 1)}
+    return out | measure_tracker_covers(client, token)
+
+
+COVER_SIZE = 300  # what a Tracker grid asks for (plack/js): 2x its tile, for sharp screens
+COVER_MOST_BYTES = 40_000  # a grid cover sent at more than this is not the small copy (TR-2)
+COVERS_DRAWN_MS = 500  # twenty covers asked at once, as a screenful of a category asks, all there within this (TR-2)
+
+
+def measure_tracker_covers(client, token: str) -> dict[str, Any]:
+    """TR-2: a screenful of Tracker covers, as a category's grid asks for them: twenty at once never made before, then again
+    once made. Forty entries get a cover of a looked-up one's size and weight (seed_preview_large.cover)."""
+    import random
+    from concurrent.futures import ThreadPoolExecutor
+
+    import seed_preview_large
+    from src import db
+    from src.plugins.curotrack import media_db
+
+    rng = random.Random(11)
+    with db.connect(Path(os.environ["CC_DB_PATH"])) as conn:
+        folder = media_db.covers_dir(conn)
+        uids = [r[0] for r in conn.execute("SELECT uid FROM citations ORDER BY uid LIMIT 40")]
+        for uid in uids:
+            name = f"{uid}-fetched-measure.jpg"
+            (folder / name).write_bytes(seed_preview_large.cover(rng))
+            conn.execute("UPDATE citations SET cover_fetched = ? WHERE uid = ?", (name, uid))
+        conn.commit()
+    headers = {"Authorization": f"Bearer {token}"}
+
+    def one(uid: str) -> tuple[float, int, int]:
+        started = time.perf_counter()
+        answer = client.get(f"/api/v1/media/items/{uid}/cover", params={"size": COVER_SIZE}, headers=headers)
+        return (time.perf_counter() - started) * 1000, answer.status_code, len(answer.content)
+
+    def summary(found: list[tuple[float, int, int]], wall: float) -> dict[str, Any]:
+        times = sorted(f[0] for f in found)
+        return {"status": max(f[1] for f in found), "first_ms": round(found[0][0], 1), "p50_ms": round(statistics.median(times), 1),
+                "best_ms": round(times[0], 1), "p95_ms": round(times[min(len(times) - 1, int(len(times) * 0.95))], 1),
+                "bytes": max(f[2] for f in found), "n": len(found), "wall_ms": round(wall, 1)}
+
+    out: dict[str, Any] = {}
+    for name, picked in (("never made", uids[:20]), ("made before", uids[:20])):
+        started = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=6) as pool:  # as many as a browser asks of one server at once
+            found = list(pool.map(one, picked))
+        out[f"large Tracker: {len(picked)} covers at once, {name}"] = summary(found, (time.perf_counter() - started) * 1000)
+    return out
+
+
+def covers_too_heavy_or_slow(results: dict[str, Any], times: bool) -> list[str]:
+    """TR-2's two numbers: a grid cover is the small copy, and a screenful arrives within COVERS_DRAWN_MS (times only on the
+    machine the budget was written on, like every other time)."""
+    out = []
+    for key, v in results.items():
+        if not key.startswith("large Tracker:") or "covers at once" not in key or not isinstance(v, dict):
+            continue
+        if v.get("status", 200) >= 400:
+            out.append(f"covers: {key} answered {v['status']}")
+        elif v["bytes"] > COVER_MOST_BYTES:
+            out.append(f"covers: {key}: a cover of {v['bytes'] // 1000} KB (at most {COVER_MOST_BYTES // 1000} KB at size {COVER_SIZE})")
+        if times and v.get("wall_ms", 0) > COVERS_DRAWN_MS:
+            out.append(f"covers: {key}: {v['wall_ms']} ms for the screenful (at most {COVERS_DRAWN_MS})")
     return out
 
 
@@ -652,9 +714,11 @@ def compare(now: dict[str, Any], before: dict[str, Any]) -> list[str]:
 
 
 BUDGET = WEBAPP / "measure" / "budget.json"
+BUDGET_LARGE = WEBAPP / "measure" / "budget_large.json"  # --large: the query counts on 5,000 rows a kind
 CHECK_SEED, CHECK_RUNS, CHECK_ONLY = 120, 3, "api,pages,search,tracker"
 LOOSER = 1.3  # --check: time may grow this much (and CHECK_SLACK_MS) before it fails; queries may not grow at all
 CHECK_SLACK_MS = 25
+LARGE_SEED, TARGET_MS = 5000, 150  # --check --large: a real-size library; the server-time target every route and page aims at (QA-2)
 
 
 def budget_of(results: dict[str, Any]) -> dict[str, Any]:
@@ -680,6 +744,26 @@ def over_budget(results: dict[str, Any], budget: dict[str, Any], queries_only: b
     return out
 
 
+def grows_with_library(results: dict[str, Any], small: dict[str, Any], large: dict[str, Any]) -> list[str]:
+    """--large: the routes that ran more queries on 5,000 rows a kind than BUDGET_LARGE holds (Q1: no query count grows with the
+    number of rows; counts are the same on every machine, so this holds in CI). BUDGET_LARGE was written equal to the 120-row
+    budget except where a kind finds nothing among 120 rows (search '2026': 17 queries, 19 once every kind has a match)."""
+    out = [f"grows with the library: {key}: {held['queries']} -> {results[key]['queries']} queries"
+           for key, held in large.items()
+           if isinstance(results.get(key), dict) and "queries" in results[key] and results[key]["queries"] > held["queries"]]
+    out += [f"no large budget yet: {key} ({small[key]['queries']} queries on {CHECK_SEED} rows; write it with --large --write-budget)"
+            for key in small if key not in large and isinstance(results.get(key), dict)]
+    return out
+
+
+def over_target(results: dict[str, Any]) -> list[str]:
+    """--large: the routes whose best time is over TARGET_MS on this machine, slowest first (a list to work down, not a failure:
+    another machine's times differ)."""
+    slow = sorted(((v.get("best_ms", v["p50_ms"]), k) for k, v in results.items() if isinstance(v, dict) and "p50_ms" in v
+                   and v.get("status", 200) < 400), reverse=True)
+    return [f"over {TARGET_MS} ms: {key}: {ms} ms" for ms, key in slow if ms > TARGET_MS]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--copy", default=str(REAL_HOME / "curodav-copy.sqlite"), help="the database to copy (only read); '' for a new one")
@@ -695,6 +779,8 @@ def main() -> int:
                         f"its API, pages and search held to {BUDGET.name}: no route may run more queries, nor get {LOOSER}x slower")
     parser.add_argument("--write-budget", action="store_true", help=f"with --check: write {BUDGET.name} from this run (after a change that "
                         "rightly adds queries, or makes something faster)")
+    parser.add_argument("--large", action="store_true", help=f"with --check: {LARGE_SEED} rows a kind; fails when a route runs more "
+                        f"queries than on the budget's {CHECK_SEED}, and lists the routes over {TARGET_MS} ms here (QA-2)")
     parser.add_argument("--queries-only", action="store_true", help="with --check: hold the query counts alone, not the times (CI: another "
                         "machine's times say nothing about the budget's, its query counts are the same; TR-1)")
     args = parser.parse_args()
@@ -702,7 +788,7 @@ def main() -> int:
         import random
 
         random.seed(1)  # the same made-up rows every time, so the query counts are comparable
-        args.copy, args.music, args.seed, args.runs, args.only = "", "", CHECK_SEED, CHECK_RUNS, CHECK_ONLY
+        args.copy, args.music, args.seed, args.runs, args.only = "", "", LARGE_SEED if args.large else CHECK_SEED, CHECK_RUNS, CHECK_ONLY
 
     source = Path(args.copy).expanduser() if args.copy else None
     if source is not None and not source.is_file():
@@ -786,12 +872,26 @@ def main() -> int:
         print("failed:", json.dumps(failed, indent=1))
     if args.out:
         Path(args.out).write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
+    if args.check and args.large:
+        if args.write_budget:
+            BUDGET_LARGE.write_text(json.dumps({k: {"queries": v["queries"]} for k, v in budget_of(results).items()}, indent=1) + "\n")
+            print(f"written: {BUDGET_LARGE}")
+            return 0
+        grown = grows_with_library(results, json.loads(BUDGET.read_text()), json.loads(BUDGET_LARGE.read_text()))
+        grown += covers_too_heavy_or_slow(results, times=False)
+        wrong = {k: v["contract"] for k, v in results.items() if isinstance(v, dict) and "contract" in v}
+        for line in over_target(results) + grown + [f"not what the API promises: {k}: {v}" for k, v in wrong.items()]:
+            print(line)
+        print(f"large check: {len(budget_of(results))} routes and pages on {LARGE_SEED} rows a kind, {len(grown)} run more queries "
+              f"than on {CHECK_SEED}, {len(over_target(results))} over {TARGET_MS} ms here")
+        return 1 if grown or failed or wrong else 0
     if args.check:
         if args.write_budget:
             BUDGET.write_text(json.dumps(budget_of(results), indent=1) + "\n")
             print(f"written: {BUDGET}")
             return 0
         found = over_budget(results, json.loads(BUDGET.read_text()), queries_only=args.queries_only)
+        found += covers_too_heavy_or_slow(results, times=not args.queries_only)
         wrong = {k: v["contract"] for k, v in results.items() if isinstance(v, dict) and "contract" in v}
         for line in found + [f"not what the API promises: {k}: {v}" for k, v in wrong.items()]:
             print(line)

@@ -465,6 +465,12 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** {"picks": [{"uid", "fields": [names]}]}: writes the ticked proposals as one run. */
     suspend fun mediaCareApply(body: ReviewPicksBody): MediaApplied = read(send("POST", "media/care/apply", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
+    /** The books shorter than the articles rule's page limit, which one call can make articles; none while the rule is off. */
+    suspend fun mediaCareArticles(): MediaShortBooks = read(send("GET", "media/care/articles"))
+
+    /** Turns the rule on or off and sets its page limit; a PDF dropped afterwards follows it. */
+    suspend fun mediaCareArticlesRule(body: ArticlesRuleBody): MediaArticlesRule = read(send("POST", "media/care/articles-rule", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
+
     /** Names that are spellings of one author. */
     suspend fun mediaCareAuthors(): MediaAuthorGroups = read(send("GET", "media/care/authors"))
 
@@ -500,6 +506,9 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
 
     /** Care Job */
     suspend fun mediaCareJob(): MediaCareJob = read(send("GET", "media/care/job"))
+
+    /** Moves the entries `uids` to Articles (or to Books with kind "book"), one Undo for all. */
+    suspend fun mediaCareMakeArticles(body: MakeArticlesBody): MediaMadeArticles = read(send("POST", "media/care/make-articles", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
     /** {"names": [...], "into": name}. */
     suspend fun mediaCareMerge(body: MergeAuthorsBody): MediaMerged = read(send("POST", "media/care/merge-authors", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
@@ -570,7 +579,7 @@ class CurodavApi internal constructor(private val client: CurodavClient) {
     /** The collection goes; its entries stay in the library. */
     suspend fun mediaDeleteCollection(uid: String): Uid = read(send("DELETE", "media/collections/${uid.encodeURLPathPart()}"))
 
-    /** Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on. */
+    /** Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on, and type (Books or Articles, a choice by hand) with an article's container_title, issue, pages and doi. */
     suspend fun mediaDetails(uid: String, body: MediaDetailsBody): MediaEntry = read(send("PATCH", "media/items/${uid.encodeURLPathPart()}", content = JSON.encodeToString(body), kind = ContentType.Application.Json))
 
     /** A book file, with Range support so a download can resume. */

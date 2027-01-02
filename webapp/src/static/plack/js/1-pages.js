@@ -20,18 +20,18 @@
   // What Tracker holds (`kinds`) and what Search asks the sources for (`find`). Library and Movies (Curoread, Curofinn) were pages of
   // their own until Curo 7 (MG-9, István 2026-12-31 "Tracker takes them in"); they are Tracker's options now, named in the body's
   // data-parts (read, finn) while they are on: their entries then read or play from here.
-  const PART = { kinds: ["book", "comic", "manga", "anime", "film", "tv", "game", "podcast"], find: ["book", "manga", "comic", "anime", "tv", "film", "game"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") };
+  const PART = { kinds: ["book", "article", "comic", "manga", "anime", "film", "tv", "game", "podcast"], find: ["book", "article-journal", "manga", "comic", "anime", "tv", "film", "game"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") };
   const SEARCH_HREF = "#/browse";
   const PLAYERS = new Set((document.body.dataset.parts || "").split(",").filter(Boolean));
   // A podcast is listed here and heard in Curocast, which keeps its episodes (podcasts.py).
-  const PART_OF = { book: "read", comic: "read", manga: "read", anime: "finn", film: "finn", tv: "finn", game: "track", podcast: "track" };
+  const PART_OF = { book: "read", article: "read", comic: "read", manga: "read", anime: "finn", film: "finn", tv: "finn", game: "track", podcast: "track" };
   const HEADINGS = { current: "Watching and reading", planned: "To watch or read", finished: "Finished", paused: "On hold", dropped: "Dropped", ...PART.headings };
   // The kinds the tabs offer, in this order, when the library holds any; Search asks the sources for these six.
-  const KINDS = [["book", "Books"], ["manga", "Manga"], ["comic", "Comics"], ["tv", "Series"], ["anime", "Anime"], ["film", "Films"], ["game", "Games"], ["podcast", "Podcasts"]];
+  const KINDS = [["book", "Books"], ["article", "Articles"], ["manga", "Manga"], ["comic", "Comics"], ["tv", "Series"], ["anime", "Anime"], ["film", "Films"], ["game", "Games"], ["podcast", "Podcasts"]];
   // Curotrack's built-in collections, one per kind (István 2026-12-26, "like AniList"): made from the kind, not stored; the
   // server keeps which are hidden, shown while empty, their order and each one's view (lib.lists).
-  const LIST_ICON = { book: "book", manga: "book-open", comic: "book-image", article: "file-text", anime: "clapperboard", tv: "tv", film: "film", game: "gamepad-2", podcast: "mic" };
-  const FIND_KINDS = [["book", "Books"], ["manga", "Manga"], ["comic", "Comics"], ["anime", "Anime"], ["tv", "Series"], ["film", "Films"], ["game", "Games"]].filter(([k]) => PART.find.includes(k));
+  const LIST_ICON = { book: "book", manga: "book-open", comic: "book-image", article: "file-text", "article-journal": "file-text", anime: "clapperboard", tv: "tv", film: "film", game: "gamepad-2", podcast: "mic" };
+  const FIND_KINDS = [["book", "Books"], ["article-journal", "Articles"], ["manga", "Manga"], ["comic", "Comics"], ["anime", "Anime"], ["tv", "Series"], ["film", "Films"], ["game", "Games"]].filter(([k]) => PART.find.includes(k));
   const ORDERS = [["recent", "Last opened"], ["added", "Newest added"], ["title", "Title"], ["author", "Author"], ["year", "Year"], ["rating", "Rating"], ["started", "Started"], ["finished", "Finished"]];
   // Tracking and Library show as a list, a table or a grid, picked in the header's View, sort and filter panel (István 2026-12-17).
   const LAYOUTS = [["list", "List", "list"], ["table", "Table", "table"], ["grid", "Grid", "layout-grid"]];
@@ -83,7 +83,7 @@
     return window.cd.dates.fmtShort(full, true) ? full : null; // a day the calendar has
   };
   const word = (item, status) => ((lib.words[item.verb] || lib.words.read || {})[status]) || t(NEUTRAL[status] || "No status");
-  const kindName = (key) => t((KINDS.find(([k]) => k === key) || [key, key])[1]);
+  const kindName = (key) => t((KINDS.find(([k]) => k === key) || KINDS.find(([k]) => k === typeOf(key)) || [key, key])[1]);  // article-journal: Articles
   const number = (v) => (Math.round(v * 10) / 10).toString();
   const stars = (v) => {
     if (v == null || v === "") return "";
@@ -126,9 +126,9 @@
     take(fresh);
   }
   function take(found) {
-    // Articles left Tracker in Curo 7 (TR-3): a web article lives in Feeds, a cited one in Scholar's Sources. Rows kept before stay
-    // in the database and MCP still reads them; this page no longer shows or offers them.
-    lib = { ...found, items: found.items.filter((i) => typeOf(i.type) !== "article") };
+    // A web page is read in Feeds (TR-3): rows kept from before stay in the database and MCP still reads them, this page leaves
+    // them out. Journal articles are Tracker's own kind beside Books (Curo 7, István 2027-01-02).
+    lib = { ...found, items: found.items.filter((i) => i.type !== "webpage") };
     // The status words (Reading, Watching...) come from the server in English; they are fixed words, so they read in the page's language (SM-7)
     lib.words = Object.fromEntries(Object.entries(lib.words || {}).map(([verb, w]) => [verb, Object.fromEntries(Object.entries(w).map(([k, v]) => [k, t(v)]))]));
     byUid = new Map(lib.items.map((i) => [i.uid, i]));
@@ -567,7 +567,7 @@
   const inView = () => FIND_KINDS.map(([k]) => k);
   function findKinds() {
     const offered = inView();
-    return offered.includes(f.find) ? [f.find] : offered;
+    return offered.includes(f.find) ? [f.find] : offered.filter((k) => k !== "article-journal");  // articles only when picked: Crossref answers any words
   }
   async function addFound(found, kind, status) {
     try {
@@ -585,10 +585,10 @@
   // their entry, and a manga's chapters become one file. Books and comics keep their file; films and episodes go into Videos.
   // "Add without a file" tracks a work that has none. ----
   // The kinds Add makes.
-  const ADD_KINDS = [["book", "Book"], ["manga", "Manga"], ["comic", "Comic"], ["film", "Film"], ["tv", "Series"], ["anime", "Anime"]];
-  const BOOK_KINDS = new Set(["book", "manga", "comic"]);
+  const ADD_KINDS = [["book", "Book"], ["article-journal", "Article"], ["manga", "Manga"], ["comic", "Comic"], ["film", "Film"], ["tv", "Series"], ["anime", "Anime"]];
+  const BOOK_KINDS = new Set(["book", "article-journal", "manga", "comic"]);
   const personName = (a) => (typeof a === "string" ? a : [a.given, a.family].filter(Boolean).join(" "));
-  const SOURCE_KEEP = ["provider", "id", "cover_url", "summary", "publisher", "isbn", "total", "url", "subtitle"];
+  const SOURCE_KEEP = ["provider", "id", "cover_url", "summary", "publisher", "isbn", "total", "url", "subtitle", "container_title", "volume", "issue", "pages", "doi"];
   // One manga from a folder (István 2026-12-17): its chapter files, details.json and cover share one page and become one
   // entry; the server joins the chapters into one .cbz (1 entry = 1 file). A folder is a manga when it holds a
   // details.json, or two or more .cbz files; chapters in volume folders ("Volume 2/") belong to the folder above.
@@ -691,6 +691,8 @@
       const kind = twin ? twin.type : read.kind;
       const chosen = { title: String(read.title || "").trim() || p.files[0].name.replace(/\.[^.]+$/, ""), authors: BOOK_KINDS.has(kind) ? read.authors || [] : [], year: read.year || "",
         genres: (read.genres || []).filter((g) => (lib.genres || []).includes(g)).slice(0, 3) };
+      // A PDF's pages, and an article's journal, issue and page range from its DOI (articles.read_pdf)
+      ["total", "doi", "container_title", "volume", "issue", "pages", "summary"].forEach((k) => { if (read[k]) chosen[k] = read[k]; });
       const send = (token, folder) => call("mediaAddEntry", undefined, { chosen, kind, status: "planned", token: token || "", folder: folder || null });
       if (p.folder) {
         const got = await send("", p.folder);
@@ -1063,7 +1065,7 @@
     const reveal = (row) => { row.hidden = false; paintAdds(); const to = row.querySelector("input, textarea, button.plk-select"); if (to) { to.focus(); if (to.nodeName === "BUTTON") to.click(); } };
 
     // Rules: a row each for the ones set, each with its own remove; the value reads as plain words.
-    const OLD_VIEW = { books: ["book"], comics: ["comic", "manga"], shows: ["film", "tv", "anime"] };  // the old Books, Comics, Shows rule
+    const OLD_VIEW = { books: ["book", "article"], comics: ["comic", "manga"], shows: ["film", "tv", "anime"] };  // the old Books, Comics, Shows rule
     const kinds = new Set(rules.kinds || OLD_VIEW[rules.view] || []);
     const offered = KINDS.filter(([k]) => PART.kinds.includes(k));
     const kindWords = () => offered.filter(([k]) => kinds.has(k)).map(([, n]) => t(n)).join(", ") || t("Choose");

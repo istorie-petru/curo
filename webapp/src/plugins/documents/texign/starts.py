@@ -125,7 +125,7 @@ def docx(conn: sqlite3.Connection, doc: dict) -> bytes:
     pandoc = shutil.which("pandoc")
     if not pandoc:
         raise DocumentError("Word files need pandoc on the server. On the server run: sudo curo-ctl texign install")
-    with tempfile.TemporaryDirectory(prefix="curodav-docx-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="curo-docx-") as tmp:
         source, out = Path(tmp) / "document.md", Path(tmp) / "document.docx"
         source.write_text(markdown(conn, doc), encoding="utf-8")
         done = subprocess.run([pandoc, "--from", "markdown-smart", "--to", "docx", "--output", str(out), str(source)], capture_output=True, text=True,

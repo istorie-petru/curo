@@ -30,13 +30,7 @@
 {% set _bday = (contact.birthday or '') if contact else '' %}
 {% call vi_rows('Organization' if _org else 'Contact') %}
 {{ line('building' if _org else 'user', 'Name', 'full-name', contact.full_name if contact else '', 'Add the name', name='full_name', attrs={'required': true, 'autofocus': _new or none}, open=_new, usual=true) }}
-{% if _new %}
-{% call open_row('image', 'Logo' if _org else 'Photo') %}
-{% if contact %}{# Kept with the draft: what is typed so far is saved first, then the picture's own window opens (static/contact_draft.js). #}
-<button type="button" class="avatar-upload avatar-upload-row" title="{{ _("Change logo") if _org else _("Change photo") }}" aria-label="{{ _("Change logo") if _org else _("Change photo") }}" data-draft-photo="{{ contact.uid }}">{{ avatar(contact, 'avatar-square' if _org else '') }}</button>
-{% else %}<div class="avatar-upload avatar-upload-row" title="{{ _("Change photo") }}">{{ avatar(none, '') }}{{ file_input({'name': 'photo', 'accept': 'image/jpeg,image/png,image/gif,image/webp', 'class': 'avatar-upload-input', 'aria-label': _('Change photo')}) }}</div>{% endif %}
-{% endcall %}
-{% endif %}
+{# No Photo row in a new contact (CQ-9, picture menus): the picture is set from the contact's own view once it exists. #}
 {% if _org %}
 {# The organisation this one is part of: a parent company, or a federation it belongs to (a new name makes one). #}
 {% set _show %}{% if parent %}<span class="vi-text"><a href="/contacts/{{ parent.uid }}" data-modal>{{ parent.full_name }}</a></span>{% endif %}{% endset %}

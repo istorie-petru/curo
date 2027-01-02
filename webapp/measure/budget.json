@@ -115,6 +115,10 @@
   "queries": 2,
   "best_ms": 8.4
  },
+ "GET /api/v1/media/care/articles": {
+  "queries": 4,
+  "best_ms": 6.5
+ },
  "GET /api/v1/media/care/duplicates": {
   "queries": 4,
   "best_ms": 8.2
@@ -391,6 +395,14 @@
   "queries": 6,
   "best_ms": 4.3
  },
+ "large Tracker: 20 covers at once, made before": {
+  "queries": 0,
+  "best_ms": 37.2
+ },
+ "large Tracker: 20 covers at once, never made": {
+  "queries": 0,
+  "best_ms": 14.4
+ },
  "large Tracker: GET /api/v1/media/care/overview": {
   "queries": 24,
   "best_ms": 195.0
@@ -456,7 +468,7 @@
   "best_ms": 10.6
  },
  "page /search?q=the": {
-  "queries": 31,
+  "queries": 34,
   "best_ms": 17.0
  },
  "page /settings": {
@@ -480,7 +492,7 @@
   "best_ms": 27.8
  },
  "page search 'the'": {
-  "queries": 31,
+  "queries": 34,
   "best_ms": 18.4
  },
  "search '2026'": {

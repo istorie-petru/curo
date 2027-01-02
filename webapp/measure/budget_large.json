@@ -1,0 +1,386 @@
+{
+ "GET /api/v1/apps": {
+  "queries": 3
+ },
+ "GET /api/v1/changes": {
+  "queries": 5
+ },
+ "GET /api/v1/citations": {
+  "queries": 10
+ },
+ "GET /api/v1/citations/{uid}": {
+  "queries": 17
+ },
+ "GET /api/v1/contacts": {
+  "queries": 13
+ },
+ "GET /api/v1/contacts/{uid}": {
+  "queries": 13
+ },
+ "GET /api/v1/entries": {
+  "queries": 5
+ },
+ "GET /api/v1/entry-kinds": {
+  "queries": 7
+ },
+ "GET /api/v1/entry-subjects": {
+  "queries": 5
+ },
+ "GET /api/v1/events": {
+  "queries": 11
+ },
+ "GET /api/v1/events/{uid}": {
+  "queries": 12
+ },
+ "GET /api/v1/feeds": {
+  "queries": 7
+ },
+ "GET /api/v1/feeds/collections": {
+  "queries": 8
+ },
+ "GET /api/v1/feeds/items": {
+  "queries": 5
+ },
+ "GET /api/v1/feeds/opml": {
+  "queries": 7
+ },
+ "GET /api/v1/files": {
+  "queries": 5
+ },
+ "GET /api/v1/files/notes": {
+  "queries": 5
+ },
+ "GET /api/v1/files/recent": {
+  "queries": 6
+ },
+ "GET /api/v1/files/search": {
+  "queries": 4
+ },
+ "GET /api/v1/files/trash": {
+  "queries": 4
+ },
+ "GET /api/v1/finance": {
+  "queries": 11
+ },
+ "GET /api/v1/finance/transactions": {
+  "queries": 5
+ },
+ "GET /api/v1/habits": {
+  "queries": 7
+ },
+ "GET /api/v1/library/stats": {
+  "queries": 11
+ },
+ "GET /api/v1/links": {
+  "queries": 6
+ },
+ "GET /api/v1/media/art": {
+  "queries": 24
+ },
+ "GET /api/v1/media/art/near-duplicates": {
+  "queries": 7
+ },
+ "GET /api/v1/media/author": {
+  "queries": 14
+ },
+ "GET /api/v1/media/care/authors": {
+  "queries": 2
+ },
+ "GET /api/v1/media/care/articles": {
+  "queries": 4
+ },
+ "GET /api/v1/media/care/duplicates": {
+  "queries": 4
+ },
+ "GET /api/v1/media/care/files": {
+  "queries": 5
+ },
+ "GET /api/v1/media/care/history": {
+  "queries": 2
+ },
+ "GET /api/v1/media/care/job": {
+  "queries": 3
+ },
+ "GET /api/v1/media/care/missing": {
+  "queries": 3
+ },
+ "GET /api/v1/media/care/overview": {
+  "queries": 14
+ },
+ "GET /api/v1/media/care/review": {
+  "queries": 2
+ },
+ "GET /api/v1/media/criteria": {
+  "queries": 3
+ },
+ "GET /api/v1/media/define": {
+  "queries": 1
+ },
+ "GET /api/v1/media/items": {
+  "queries": 13
+ },
+ "GET /api/v1/media/items/{uid}": {
+  "queries": 19
+ },
+ "GET /api/v1/media/items/{uid}/citation": {
+  "queries": 4
+ },
+ "GET /api/v1/media/items/{uid}/rating": {
+  "queries": 9
+ },
+ "GET /api/v1/media/items/{uid}/reading": {
+  "queries": 5
+ },
+ "GET /api/v1/media/library": {
+  "queries": 24
+ },
+ "GET /api/v1/media/music/care/albums": {
+  "queries": 4
+ },
+ "GET /api/v1/media/music/care/artists": {
+  "queries": 12
+ },
+ "GET /api/v1/media/music/care/changes": {
+  "queries": 2
+ },
+ "GET /api/v1/media/music/care/duplicates": {
+  "queries": 10
+ },
+ "GET /api/v1/media/music/care/genres": {
+  "queries": 11
+ },
+ "GET /api/v1/media/music/care/job": {
+  "queries": 1
+ },
+ "GET /api/v1/media/music/care/loose": {
+  "queries": 4
+ },
+ "GET /api/v1/media/music/care/lyrics": {
+  "queries": 13
+ },
+ "GET /api/v1/media/music/care/names": {
+  "queries": 5
+ },
+ "GET /api/v1/media/music/care/origins": {
+  "queries": 4
+ },
+ "GET /api/v1/media/music/care/summary": {
+  "queries": 16
+ },
+ "GET /api/v1/media/music/care/wrong-matches": {
+  "queries": 5
+ },
+ "GET /api/v1/media/music/genres": {
+  "queries": 2
+ },
+ "GET /api/v1/media/music/library": {
+  "queries": 22
+ },
+ "GET /api/v1/media/music/lyrics-online": {
+  "queries": 2
+ },
+ "GET /api/v1/media/music/playlists": {
+  "queries": 18
+ },
+ "GET /api/v1/media/music/playlists/{uid}/m3u": {
+  "queries": 12
+ },
+ "GET /api/v1/media/music/stats": {
+  "queries": 5
+ },
+ "GET /api/v1/media/music/tracks": {
+  "queries": 12
+ },
+ "GET /api/v1/media/now": {
+  "queries": 16
+ },
+ "GET /api/v1/media/people/pictures": {
+  "queries": 2
+ },
+ "GET /api/v1/media/seasons/joinable": {
+  "queries": 9
+ },
+ "GET /api/v1/media/settings": {
+  "queries": 20
+ },
+ "GET /api/v1/media/starter": {
+  "queries": 15
+ },
+ "GET /api/v1/media/stats": {
+  "queries": 8
+ },
+ "GET /api/v1/media/videos": {
+  "queries": 7
+ },
+ "GET /api/v1/media/year": {
+  "queries": 8
+ },
+ "GET /api/v1/note-versions/{version_uid}": {
+  "queries": 19
+ },
+ "GET /api/v1/notebook/index": {
+  "queries": 20
+ },
+ "GET /api/v1/notebook/library": {
+  "queries": 11
+ },
+ "GET /api/v1/notebook/names": {
+  "queries": 8
+ },
+ "GET /api/v1/notes": {
+  "queries": 8
+ },
+ "GET /api/v1/notes/{uid}": {
+  "queries": 38
+ },
+ "GET /api/v1/notes/{uid}/versions": {
+  "queries": 6
+ },
+ "GET /api/v1/notifications": {
+  "queries": 7
+ },
+ "GET /api/v1/organisation": {
+  "queries": 8
+ },
+ "GET /api/v1/profile": {
+  "queries": 10
+ },
+ "GET /api/v1/reminders": {
+  "queries": 6
+ },
+ "GET /api/v1/search": {
+  "queries": 17
+ },
+ "GET /api/v1/server": {
+  "queries": 1
+ },
+ "GET /api/v1/sources": {
+  "queries": 5
+ },
+ "GET /api/v1/spaces": {
+  "queries": 5
+ },
+ "GET /api/v1/tags": {
+  "queries": 6
+ },
+ "GET /api/v1/tasks": {
+  "queries": 8
+ },
+ "GET /api/v1/tasks/{uid}": {
+  "queries": 9
+ },
+ "GET /api/v1/teaching": {
+  "queries": 13
+ },
+ "GET /api/v1/teaching/plans": {
+  "queries": 10
+ },
+ "GET /api/v1/teaching/worksheets": {
+  "queries": 5
+ },
+ "GET /api/v1/time-allocations": {
+  "queries": 6
+ },
+ "GET /api/v1/time-blocks": {
+  "queries": 2
+ },
+ "GET /api/v1/token": {
+  "queries": 1
+ },
+ "GET /api/v1/university": {
+  "queries": 6
+ },
+ "GET /api/v1/university/exams": {
+  "queries": 6
+ },
+ "GET /api/v1/university/next": {
+  "queries": 6
+ },
+ "large Tracker: 20 covers at once, made before": {
+  "queries": 0
+ },
+ "large Tracker: 20 covers at once, never made": {
+  "queries": 0
+ },
+ "large Tracker: GET /api/v1/media/care/overview": {
+  "queries": 24
+ },
+ "large Tracker: GET /api/v1/media/criteria": {
+  "queries": 3
+ },
+ "large Tracker: GET /api/v1/media/library": {
+  "queries": 24
+ },
+ "large Tracker: GET /api/v1/media/year": {
+  "queries": 8
+ },
+ "large Tracker: page /curotrack": {
+  "queries": 6
+ },
+ "page /": {
+  "queries": 46
+ },
+ "page /academic": {
+  "queries": 13
+ },
+ "page /calendar/fourweek": {
+  "queries": 20
+ },
+ "page /contacts": {
+  "queries": 21
+ },
+ "page /curocast": {
+  "queries": 6
+ },
+ "page /curotrack": {
+  "queries": 6
+ },
+ "page /explorer": {
+  "queries": 45
+ },
+ "page /finance/transactions": {
+  "queries": 17
+ },
+ "page /habits": {
+  "queries": 12
+ },
+ "page /notebook": {
+  "queries": 26
+ },
+ "page /pineart": {
+  "queries": 6
+ },
+ "page /search?q=the": {
+  "queries": 34
+ },
+ "page /settings": {
+  "queries": 9
+ },
+ "page /settings/backups": {
+  "queries": 9
+ },
+ "page /settings/general": {
+  "queries": 19
+ },
+ "page /sound": {
+  "queries": 6
+ },
+ "page /tasks": {
+  "queries": 16
+ },
+ "page search 'the'": {
+  "queries": 34
+ },
+ "search '2026'": {
+  "queries": 19
+ },
+ "search 'a'": {
+  "queries": 17
+ },
+ "search 'kant'": {
+  "queries": 17
+ },
+ "search 'the'": {
+  "queries": 17
+ }
+}

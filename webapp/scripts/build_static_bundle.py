@@ -19,7 +19,7 @@ BUNDLES = {
         "app", "touch_select", "select_all", "sidebar_tree", "mobile_nav_drawer", "a11y_icon_labels", "icon_buttons", "dynamic_styles", "habit_day",
     ],
     "bundle_c.js": [
-        "async_crud", "inline_edit", "notebook_export", "series_scope", "contact_draft", "entry_reference_pages", "citation_fields", "library_add",
+        "async_crud", "inline_edit", "notebook_export", "series_scope", "entry_reference_pages", "citation_fields", "library_add",
         "library_entry", "entry_fields", "label_role_picker", "label_form_picker", "university_way", "holiday_date_sync",
         "notebook_field_options_rows", "notebook_new_note", "smart_region", "finance_transaction_form", "calendar_past", "command_palette",
         "quick_add", "quick_next", "entry_type", "where_pick", "page_swap", "settings_sections",

@@ -429,6 +429,32 @@ class MediaDoublesRule(Model):
     volume: bool = True
 
 
+class MediaArticlesRule(Model):
+    """Library care's rule (off by default): a book shorter than `pages` counts as an article."""
+
+    on: bool = False
+    pages: int = 60
+
+
+class MediaShortBook(Model):
+    uid: str
+    title: str
+    authors: list[str] = []
+    pages: int
+
+
+class MediaShortBooks(Model):
+    """The books under the rule's page limit that nobody set by hand; empty while the rule is off."""
+
+    items: list[MediaShortBook]
+    rule: MediaArticlesRule = MediaArticlesRule()
+
+
+class MediaMadeArticles(Model):
+    moved: int
+    change_uid: str
+
+
 class MediaDuplicates(Model):
     items: list[MediaDuplicateGroup]
     rule: MediaDoublesRule = MediaDoublesRule()
@@ -645,6 +671,14 @@ class MediaIncoming(Model):
     kind: str = ""
     season: int = 0
     episode: int = 0
+    # A PDF's pages and, for an article, what its DOI told through Crossref (articles.read_pdf)
+    total: int = 0
+    doi: str = ""
+    container_title: str = ""
+    volume: str = ""
+    issue: str = ""
+    pages: str = ""
+    summary: str = ""
 
 
 class MediaIncomingDropped(Model):

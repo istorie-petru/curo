@@ -15,6 +15,8 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
+from .sql_lists import ONE_OF, one_of
+
 SPACE_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS object_spaces (
     object_type TEXT NOT NULL,
@@ -255,11 +257,8 @@ def attach_items(conn: sqlite3.Connection, object_type: str, dicts: list[dict[st
     cfg = _look_table(conn)
     spaces: dict[str, str] = {}
     ids = [d["uid"] for d in dicts]
-    for i in range(0, len(ids), 500):
-        chunk = ids[i:i + 500]
-        marks = ", ".join("?" for _ in chunk)
-        for r in conn.execute(f"SELECT object_id, space FROM object_spaces WHERE object_type = ? AND object_id IN ({marks})", (kind, *chunk)):
-            spaces[r["object_id"]] = r["space"]
+    for r in conn.execute(f"SELECT object_id, space FROM object_spaces WHERE object_type = ? AND object_id {ONE_OF}", (kind, one_of(ids))):
+        spaces[r["object_id"]] = r["space"]
     looks: dict[str, dict[str, str]] = {}
     for d in dicts:
         names = d.get("tags") or []

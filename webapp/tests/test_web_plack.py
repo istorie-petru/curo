@@ -352,6 +352,9 @@ def test_a_file_name_with_the_title_first_is_read_the_right_way_round(client, mo
     # with Calibre installed, a PDF with no title inside is named after the temporary copy: that name is not the title
     monkeypatch.setattr(book_convert.shutil, "which", lambda name: "/usr/bin/" + name)
     monkeypatch.setattr(book_convert.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "Title               : book\nAuthor(s)           : Unknown\n", ""))
+    from src.plugins.curotrack import articles
+
+    monkeypatch.setattr(articles, "read_pdf", lambda conn, path: {"total": 0, "doi": "", "kind": "book"})  # the stand-in above answers for every tool
     sent = _send(client, "The Little Prince - Antoine de Saint-Exupery.pdf", b"%PDF-1.4\n%%EOF\n")
     assert sent["title"] == "The Little Prince" and sent["authors"] == ["Antoine de Saint-Exupery"]
     assert _send(client, "Ursula K. Le Guin - The Dispossessed.epub", b"PK")["title"] == "The Dispossessed"
@@ -759,8 +762,20 @@ def test_an_entry_and_its_source_point_at_each_other(client, monkeypatch):
     assert 'data-sources="on"' in client.get("/curotrack").text
 
 
-def test_articles_left_tracker(client):
-    """TR-3: a web article lives in Feeds, a cited one in Sources; Tracker's page neither lists nor offers the kind."""
-    script = client.get("/static/plack/plack.js").text
-    assert '["article", "Articles"]' not in script and '"article", "anime"' not in script
-    assert 'typeOf(i.type) !== "article"' in script
+def test_matching_videos_to_entries_reads_each_title_once(monkeypatch):
+    """TR-1: every video was matched by walking every film and series entry, so 900 films against 5,000 entries took 6 s; the
+    entries are now indexed once, and each title is read a fixed number of times however many videos there are."""
+    from src.plugins.curotrack import video_library
+
+    entries = [{"uid": f"f{n}", "type": "film", "title": f"Film {n}", "year": 2000 + n % 20} for n in range(300)]
+    entries += [{"uid": f"s{n}", "type": "tv", "title": f"Show {n}", "year": 2010} for n in range(300)]
+    videos = [{"kind": "film", "title": f"Film {n}", "year": 2000 + n % 20} for n in range(300)]
+    videos += [{"kind": "episode", "show": f"Show {n}", "season": 1, "episode": 1} for n in range(300)]
+    calls = []
+    real = video_library._key
+    monkeypatch.setattr(video_library, "_key", lambda text: calls.append(text) or real(text))
+    index = video_library.index_of(entries)
+    found = [video_library._match(v, index) for v in videos]
+    assert found[:2] == ["f0", "f1"] and found[300] == "s0" and "" not in found
+    assert len(calls) == len(entries) + len(videos)
+    assert video_library.entry_for({"kind": "film", "title": "film 7", "year": 2007}, entries) == "f7"

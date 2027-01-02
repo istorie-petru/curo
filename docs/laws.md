@@ -24,7 +24,8 @@ How it fits with the older rules:
    its data and its database file attached; on again, everything answers as before. The shell's own API always answers.
    Guard: `tests/test_curo_plugins.py`.
 2. Every plugin can be off, the secretary too; with all off, Curo is an empty Home with the way to Settings, Plugins (D4).
-3. A plugin brings what it needs and takes its users along, and the refusal or the cascade names them (D5).
+   Guard: `tests/test_curo_plugins.py`.
+3. A plugin brings what it needs and takes its users along, and the refusal or the cascade names them (D5). Guard: `tests/test_curo_plugins.py`.
 4. Plugins, their pages and options are listed once, in `webapp/src/plugins/__init__.py`. No page, template or script keeps its own list of
    what a plugin shows. Code asks `plugins.page_visible(path)` or `modules.is_enabled(...)`, never compares plugin names itself.
 5. A new route belongs to one plugin's `PAGES`, or to the shell. Guard: review only.
@@ -39,7 +40,7 @@ How it fits with the older rules:
    lands in Curo's database). Guard: `tests/test_plugin_db.py`.
 2. "Does this table exist" asks `pragma_table_list`, which sees every attached file, never `sqlite_master`. Code that makes a table at
    run time asks `plugin_db.owned` first. A step that copies Curo's database to put it back copies the plugin files too
-   (`plugin_db.copy_attached`). Guard: review only.
+   (`plugin_db.copy_attached`). Guard: `tests/core/test_table_exists_rule.py` (the first sentence; the rest is review).
 3. A transaction never spans two database files and calls that atomic; a move between files is two transactions, each checked
    (rows and content), with a copy of both files first (D26).
 4. Write transactions are short (R1). A background job or a long loop commits in batches of at most a few hundred rows or about a
@@ -56,7 +57,8 @@ How it fits with the older rules:
    decided per run, never once per process (R7).
 7. Every importer is safe to run twice, matches on the old uid, and never writes to the old database (it opens it read-only).
    Guard: `tests/test_curodav_import.py`.
-8. Moving or renaming files under a synced folder runs inside `syncthing_hold.hold(...)` (B2.13).
+8. Moving or renaming files under a synced folder runs inside `syncthing_hold.hold(...)` (B2.13). Guard: `tests/test_syncthing_hold.py` (the hold itself; that every move
+   uses it is review).
 
 ## L3 The typed API
 
@@ -77,6 +79,7 @@ How it fits with the older rules:
 5. Errors: 422 with `error` and `message` for a body that cannot be used, 409 `conflict` with `detail.current` for a change made from
    an older copy (`If-Match` or `expected_updated`), never a 500 for bad input. Every refusal, failure and contract mismatch goes to
    Settings, Logs through `api_log`, and what a page meets itself goes to `POST /api/v1/problems`. Never a token, a password or a value.
+   Guard: `tests/test_api_errors.py` (every call that takes a body, with one it cannot read), `tests/test_api_contract.py`.
 6. Lists page by cursor; long kept lists take `since=` and answer `cursor`, `partial`, `removed`. Bulk writes answer counts.
 7. Tokens are hashed, scoped and revocable; each phone app has its own scopes, and a new route names its scope and is tested with a
    token that lacks it. `/api/v1` refuses the session cookie: a web page uses its own short token, media use the `curo_media_<app>`
@@ -112,9 +115,13 @@ Curodav's K and M rules hold; these are the parts that were broken before and mu
    cookie and its own `curo-ctl`. Data comes over only through `curo-ctl import`. Guard: `tests/test_curo_names.py`.
 2. One name everywhere: Curo and the plugin names of the README in every message, setting, phone app and document. The phone apps'
    link scheme is `curo://`, written the same in the server and in every manifest (R10).
-3. Internal names left from Curodav (the `cdv_` token prefix, backup file names, `CURODAV_API_STRICT`) may stay
-   until a change touches them, but a new name is never a Curodav one, and nothing a person sees says Curodav except the secretary
-   plugin's own name.
+3. Internal names left from Curodav may stay only where another side reads them, and a new name is never a Curodav one; nothing a
+   person sees says Curodav except the secretary plugin's own name. Since Curo 7 (CQ-6) backups are `curo-<when>-<kind>.sqlite.gz`,
+   the second disk's marker is `.curo-backup-disk` and downloads and temporary folders are called curo-; the old backup names and
+   marker are still read. What stays, and why: the `cdv_` token prefix (the phone apps' pairing checks it), the restic host
+   `curodav` (snapshots are grouped and listed by host), the `x-curodav-*` headers, the `curodav-media` format and the Syncthing
+   folder ids (the desktop and phone apps and older exports use them), `.curodav-books` and `curodav-contents.json` (they sit in the
+   person's own folders), and the phone apps' token names (they mark which app a token is for).
 
 ## L6 Speed
 
@@ -130,7 +137,8 @@ Curodav's K and M rules hold; these are the parts that were broken before and mu
    while other threads work.
 2. A test that fails at random is a bug, reported the day it is seen and fixed or deleted, never retried or skipped (R3).
 3. Tests run side by side: a test never depends on another's files, ports, global state or background thread. An app started in a
-   test starts no watcher, scheduler or worker it does not stop (R4).
+   test starts no watcher, scheduler or worker it does not stop (R4). Guard: `tests/core/test_side_by_side.py` (fixed ports and
+   files; the rest is the parallel run itself).
 4. No test reads the real clock or timezone: "today" is injected. No test asserts on source text.
 5. A bug fix ships with a test that fails without it, named after the behaviour.
 6. A test that names a kind, plugin or route checks that it exists (R11).
@@ -167,9 +175,10 @@ how Curo is built; the Q principles say how it must feel. Made 2027-01-01 from t
 6. Keep your place. After Done, Back or a reload every list comes back at the same length and scroll (`cd.keep`, rule K9b). Guard:
    QA-7.
 7. Light pages. A page's first load carries at most 250 KB of script and 100 KB of styles it does not use, nothing that could be
-   kept is sent again on every page, and no picture is sent at more than twice the size it is shown. Guard: QA-8.
+   kept is sent again on every page, and no picture is sent at more than twice the size it is shown. Guard: QA-8,
+   `tests/core/test_icons_in_sprite.py`, `tests/test_light_pages.py`.
 8. No leftovers. No code that nothing calls, no file that nothing loads, no table made only to be moved; every list of known
-   rule breaks may only shrink. Guard: QA-9.
+   rule breaks may only shrink. Guard: QA-9, `tests/core/test_no_leftovers.py`.
 
 ## Grades
 

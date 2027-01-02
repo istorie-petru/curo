@@ -10,7 +10,7 @@
 {% block main_class %}main-full-width notebook-main notebook-folder-page{% endblock %}
 {% block content %}
 {% call page_header_narrow("Entries", "tag", title_extra='<span class="notebook-browse-doc-count">' ~ total ~ ' entr' ~ ('ies' if total != 1 else 'y') ~ '</span>') %}
-    {{ header_bar('/notebook/glossary', 'Search entries', q, keep=request.query_params.multi_items() | rejectattr(0, 'equalto', 'q') | list) }}
+    {{ header_bar('/notebook/glossary', 'Search entries', q, part='glossary', keep=request.query_params.multi_items() | rejectattr(0, 'equalto', 'q') | list) }}
     <form method="get" action="/notebook/glossary" id="entries-form" class="form-inline notebook-glossary-search-form">
         <div class="notebook-folder-filters">
         {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}

@@ -45,6 +45,7 @@ def offline(monkeypatch):
 def test_every_page_answers_quickly_with_the_internet_gone(offline, client):  # noqa: F811
     slow = {}
     web = as_web_app(client, "plack")  # Tracker's page asks with its own token
+    client.get("/settings")  # the first request builds the routes (seconds when the machine is busy): that is Q1's, not the web's
     for page in PAGES + API:
         start = time.perf_counter()
         got = (web if page.startswith("/api/") else client).get(page, follow_redirects=True)

@@ -19,7 +19,9 @@ from . import media_service as api_media, seasons, book_convert, book_reader, ci
 
 EDITABLE = ("status", "rating", "criteria", "automatic", "progress", "progress_total")  # the tracking changed by track()
 # The details Curotrack edits in its inspector since it stands on its own like Sound (István 2026-12-17). Counts stay out.
-DETAILS = ("title", "authors", "year", "series", "volume", "publisher", "isbn", "summary", "keywords")
+# An article's journal, issue, page range and DOI too, and the type itself (Books or Articles, Curo 7): a type set here is a
+# choice by hand, which Library care's page rule never moves (articles.py).
+DETAILS = ("title", "authors", "year", "series", "volume", "publisher", "isbn", "summary", "keywords", "type", "container_title", "issue", "pages", "doi")
 GENRES = ("genres",)  # up to three from plack_genres' list
 DATES = ("started_on", "finished_on")
 
@@ -215,6 +217,13 @@ def edit(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str, 
     entry = {k: v for k, v in body.items() if k in DETAILS}
     if "title" in entry and not str(entry["title"] or "").strip():
         raise ValueError("An entry needs a title")
+    if "type" in entry:
+        entry["type"] = str(entry["type"] or "")
+        if entry["type"] == current.get("type"):  # kept as it is, by a person's choice all the same ("Keep it a book")
+            del entry["type"]
+            api_library.kind_set_by_hand(conn, uid)
+        elif entry["type"] not in api_library.entry_types(conn):
+            raise ValueError("Unknown kind: " + entry["type"])
     if "authors" in entry:
         entry["authors"] = [a if isinstance(a, dict) else media_metadata.split_name(str(a)) for a in entry["authors"] or []
                             if (a if isinstance(a, dict) else str(a).strip())][:20]  # "Ursula K. Le Guin": family "Le Guin"
@@ -353,7 +362,7 @@ def save_settings(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, A
 
 
 # ---- Add (István 2026-12-17): one entry for every kind Curotrack holds, with its one file when the kind keeps files ----
-ADD_KINDS = ("book", "manga", "comic", "film", "tv", "anime")
+ADD_KINDS = ("book", "article-journal", "manga", "comic", "film", "tv", "anime")  # articles beside books since Curo 7 (articles.py)
 # Curotrack's parts (István 2026-12-23), each at /plack/<part>: which part an entry's kind lives in; anything else is Books.
 PART_OF = {"manga": "asiart", "anime": "asiart", "film": "video", "tv": "video", "game": "games"}
 
@@ -403,8 +412,9 @@ def add(conn: sqlite3.Connection, chosen: dict[str, Any], kind: str, status: str
     genres = plack_genres.from_tags([str(g) for g in chosen.get("genres") or []], plack_genres.genre_list(conn))
     if genres:
         db.set_citation_genres(conn, uid, genres)
-    if status:
-        api_library.set_tracking(conn, uid=uid, status=status)
+    total = media.parse_count(chosen.get("total"))  # a PDF's pages, counted when it came (articles.read_pdf)
+    if status or total:
+        api_library.set_tracking(conn, uid=uid, status=status or None, progress_total=total or None)
     return {"uid": uid}
 
 
@@ -557,7 +567,7 @@ def receive(conn: sqlite3.Connection, filename: str, stream: Any, part: bool = F
     if part:
         return {"token": token, "name": name}
     with open(path, "rb") as f:
-        found = read_file(f, name)
+        found = read_file(f, name, conn, path)
     return {**found, "token": token, "name": name}
 
 
@@ -581,9 +591,10 @@ def drop_waiting(conn: sqlite3.Connection, token: str) -> dict[str, Any]:
     return {"token": token}
 
 
-def read_file(stream: Any, filename: str) -> dict[str, Any]:
+def read_file(stream: Any, filename: str, conn: sqlite3.Connection | None = None, path: Path | None = None) -> dict[str, Any]:
     """What a book or comic file says about itself, for the Add window to fill in before anything is stored: title, author
-    names, year, and whether it is a comic. Nothing is written."""
+    names, year, and whether it is a comic. A PDF kept at `path` also tells its pages and whether it is an article
+    (articles.read_pdf: its DOI, Crossref, the page rule). Nothing is written."""
     from pathlib import PurePath
 
     from . import book_convert, comic_info
@@ -612,7 +623,17 @@ def read_file(stream: Any, filename: str) -> dict[str, Any]:
     if comic.get("writers"):
         names = [a.strip() for a in comic["writers"].split(" & ") if a.strip()]
     kind = ("comic" if comic.get("western") else "manga") if PurePath(filename).suffix.lower() in comic_info.COMICS else "book"
-    return {"title": title, "authors": names, "year": str(comic.get("year") or inside.get("year") or "")[:4], "kind": kind}
+    found = {"title": title, "authors": names, "year": str(comic.get("year") or inside.get("year") or "")[:4], "kind": kind}
+    if path is not None and PurePath(filename).suffix.lower() == ".pdf":
+        from . import articles
+
+        paper = articles.read_pdf(conn, path)
+        found["kind"], found["total"] = paper["kind"], paper["total"]
+        if paper["doi"]:
+            found["doi"] = paper["doi"]
+        # Crossref's title and authors are surer than what a PDF's own details hold ("Microsoft Word - final.docx")
+        found.update({k: v for k, v in paper.items() if k not in ("kind", "total", "doi") and v})
+    return found
 
 
 def _add_video(conn: sqlite3.Connection, chosen: dict[str, Any], kind: str, status: str, source, filename: str) -> dict[str, Any]:
