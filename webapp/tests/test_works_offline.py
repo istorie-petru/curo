@@ -33,12 +33,12 @@ def offline(monkeypatch):
         tried.append(host)
         raise OSError(errno.ENETUNREACH, "Network is unreachable")
 
-    real = socket.create_connection
+    real, real_gai = socket.create_connection, socket.getaddrinfo  # taken before they are replaced
     monkeypatch.setattr(socket, "create_connection", refuse)
     monkeypatch.setattr(socket, "getaddrinfo", lambda host, *a, **k: (_ for _ in ()).throw(socket.gaierror("offline"))
                         if host not in ("127.0.0.1", "localhost", "::1", "testserver") else real_gai(host, *a, **k))
-    real_gai = socket.getaddrinfo
     api_discover._starter_failed.clear()
+    api_discover._kept.clear()  # answers an earlier test fetched (CI has a network) would stand in for the web
     return tried
 
 
