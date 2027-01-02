@@ -234,7 +234,10 @@ def _filtered_events_expanded(conn, config: dict, window_start: date, window_end
     passed to `expand_events` here already has every candidate recurring
     row in it; this just turns each one into 0+ real occurrence rows dated
     inside the window instead of leaving it as its own unexpanded anchor)."""
-    events = _filtered_events(conn, config)
+    # Only the rows that can fall in the window (as the calendar's own views ask), a day wider each side for events written in
+    # another time zone; recurring rows always come, and expanding them decides (QA-2: Home read every event ever).
+    events = _filtered_events(conn, config, start=(window_start - timedelta(days=1)).isoformat(),
+                              end=(window_end + timedelta(days=1)).isoformat() + "T23:59:59")
     expanded = recurrence_expand.expand_events(
         events,
         window_start,

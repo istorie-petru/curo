@@ -16,6 +16,7 @@ from typing import Any, BinaryIO
 
 from ... import config, uploads
 from .citations_db import _attach_citation_authors
+from ...db.core import row_dict
 
 PAGE_SIZE = 100
 # The files an entry keeps in Curo's own store (no Calibre, or not a book): extension -> (name, media type).
@@ -144,7 +145,7 @@ def page_citations(conn: sqlite3.Connection, *, q: str = "", types: list[str] | 
     next_cursor = encode_cursor([rows[-1][f"_k{i}"] for i in range(len(keys))]) if more and rows else ""
     items = []
     for row in rows:
-        d = dict(row)
+        d = row_dict(row)
         for i in range(len(keys)):
             d.pop(f"_k{i}")
         items.append(_attach_citation_authors(d))
@@ -206,12 +207,12 @@ EDITION_FIELDS = ("edition", "year", "publisher", "place", "isbn", "doi", "url")
 
 def list_editions(conn: sqlite3.Connection, citation_uid: str) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT * FROM citation_editions WHERE citation_uid = ? ORDER BY year, created_at, uid", (citation_uid,)).fetchall()
-    return [_edition_state(conn, dict(r)) for r in rows]
+    return [_edition_state(conn, row_dict(r)) for r in rows]
 
 
 def get_edition(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
     row = conn.execute("SELECT * FROM citation_editions WHERE uid = ?", (uid,)).fetchone()
-    return _edition_state(conn, dict(row)) if row else None
+    return _edition_state(conn, row_dict(row)) if row else None
 
 
 def _edition_state(conn: sqlite3.Connection, e: dict[str, Any]) -> dict[str, Any]:

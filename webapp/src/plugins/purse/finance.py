@@ -13,6 +13,7 @@ from typing import Any
 
 from ... import db, tags
 from . import stats as finance_stats
+from ...db.core import row_dict
 
 DEFAULT_CURRENCY_KEY = "finance_default_currency"
 DECIMALS_KEY = "finance_decimals"
@@ -99,13 +100,13 @@ def _error(field: str, message: str) -> dict[str, str]:
 
 def get_account(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
     row = conn.execute("SELECT * FROM finance_accounts WHERE uid = ?", (uid,)).fetchone()
-    return dict(row) if row else None
+    return row_dict(row) if row else None
 
 
 def list_accounts(conn: sqlite3.Connection, open_only: bool = False) -> list[dict[str, Any]]:
     """Every account (or every open one) with its derived balance, transaction count and dot colour."""
-    accounts = [dict(r) for r in conn.execute("SELECT * FROM finance_accounts ORDER BY name COLLATE NOCASE")]
-    txns = [dict(r) for r in conn.execute("SELECT * FROM finance_transactions")]
+    accounts = [row_dict(r) for r in conn.execute("SELECT * FROM finance_accounts ORDER BY name COLLATE NOCASE")]
+    txns = [row_dict(r) for r in conn.execute("SELECT * FROM finance_transactions")]
     taken = {a["color"] for a in accounts if a.get("color")}
     free = [c for c in finance_stats.ACCOUNT_COLORS if c not in taken] or finance_stats.ACCOUNT_COLORS
     palette = iter(free * (len(accounts) // len(free) + 1))
@@ -256,7 +257,7 @@ _SELECT = (
 
 def get_transaction(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
     row = conn.execute(_SELECT + " WHERE t.uid = ?", (uid,)).fetchone()
-    return _attach(conn, [dict(row)])[0] if row else None
+    return _attach(conn, [row_dict(row)])[0] if row else None
 
 
 NO_TAG = "-"  # the tag filter's word for "no tag" (Insights' No tag row)
@@ -297,11 +298,11 @@ def list_transactions(conn: sqlite3.Connection, filters: dict | None = None, lim
     if limit is not None:
         sql += " LIMIT ? OFFSET ?"
         params += [limit, offset]
-    return _attach(conn, [dict(r) for r in conn.execute(sql, params)])
+    return _attach(conn, [row_dict(r) for r in conn.execute(sql, params)])
 
 
 def all_transactions(conn: sqlite3.Connection) -> list[dict]:
-    return [dict(r) for r in conn.execute("SELECT * FROM finance_transactions")]
+    return [row_dict(r) for r in conn.execute("SELECT * FROM finance_transactions")]
 
 
 def validate_transaction(conn: sqlite3.Connection, data: dict) -> tuple[dict, dict | None]:
@@ -392,10 +393,10 @@ def purge(conn: sqlite3.Connection) -> None:
 def backup_rows(conn: sqlite3.Connection) -> dict[str, list[dict]]:
     return {
         "finance_scheduled": list_scheduled(conn),
-        "finance_accounts": [dict(r) for r in conn.execute("SELECT * FROM finance_accounts")],
+        "finance_accounts": [row_dict(r) for r in conn.execute("SELECT * FROM finance_accounts")],
         "finance_limits": list_limits(conn),
         "finance_transactions": list_transactions(conn),
-        "finance_tags": [dict(r) for r in conn.execute(
+        "finance_tags": [row_dict(r) for r in conn.execute(
             "SELECT name, color, icon FROM label_config WHERE name IN (SELECT label_name FROM object_labels WHERE object_type IN ('transaction', 'scheduled'))")],
     }
 
@@ -443,7 +444,7 @@ def set_balance(conn: sqlite3.Connection, uid: str, data: dict) -> tuple[str | N
         return None, _error("date", "Date must be a date like 2026-10-31")
     if day < account["opening_date"]:
         return None, _error("date", f"The account starts on {account['opening_date']}")
-    mine = [dict(r) for r in conn.execute("SELECT * FROM finance_transactions WHERE account_uid = ? OR to_account_uid = ?", (uid, uid))]
+    mine = [row_dict(r) for r in conn.execute("SELECT * FROM finance_transactions WHERE account_uid = ? OR to_account_uid = ?", (uid, uid))]
     difference = target - finance_stats.balance_on(account, mine, day)
     if difference == 0:
         return None, None
@@ -452,12 +453,12 @@ def set_balance(conn: sqlite3.Connection, uid: str, data: dict) -> tuple[str | N
 
 
 def list_limits(conn: sqlite3.Connection) -> list[dict]:
-    return [dict(r) for r in conn.execute("SELECT tag, currency, amount FROM finance_limits ORDER BY tag COLLATE NOCASE, currency")]
+    return [row_dict(r) for r in conn.execute("SELECT tag, currency, amount FROM finance_limits ORDER BY tag COLLATE NOCASE, currency")]
 
 
 def get_limit(conn: sqlite3.Connection, tag: str, currency: str) -> dict | None:
     row = conn.execute("SELECT tag, currency, amount FROM finance_limits WHERE tag = ? AND currency = ?", (tag, currency)).fetchone()
-    return dict(row) if row else None
+    return row_dict(row) if row else None
 
 
 def validate_limit(data: dict) -> tuple[dict, dict | None]:
@@ -527,7 +528,7 @@ def list_scheduled(conn: sqlite3.Connection, filters: dict | None = None, task_u
         where.append("s.type = ?")
         params.append(f["type"])
     sql = _scheduled_select() + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY s.date IS NULL, s.date, s.created_at"
-    rows = [_decorate_scheduled(conn, dict(r)) for r in conn.execute(sql, params)]
+    rows = [_decorate_scheduled(conn, row_dict(r)) for r in conn.execute(sql, params)]
     if f.get("q"):
         needle = f["q"].lower()
         rows = [r for r in rows if needle in " ".join([r["description"], r["account_name"], r["task_title"]]).lower()]

@@ -192,7 +192,7 @@ def probe_pending(db_path: Path) -> None:
 def playable(path: str, found: dict[str, Any]) -> str:
     """"direct" when a browser opens the file as it is, "repack" when it only needs another container or another sound
     track, "unsupported" when the picture itself would have to be converted, which this server does not do."""
-    suffix = Path(path).suffix.lower()
+    suffix = os.path.splitext(path)[1].lower()
     codec = found.get("video")
     if not codec:
         return "direct" if suffix in BROWSER_CONTAINERS else "repack"
@@ -212,12 +212,30 @@ def file_of(conn: sqlite3.Connection, video_id: int) -> tuple[sqlite3.Row, Path]
     return row, path
 
 
-def sidecars(path: Path) -> list[Path]:
-    """Subtitle files beside a video that carry its name: "Film.srt", "Film.en.vtt"."""
+def _subtitle_files(folder_path: Path) -> list[Path]:
     try:
-        return sorted(p for p in path.parent.iterdir() if p.suffix.lower() in (".srt", ".vtt") and (p.stem == path.stem or p.stem.startswith(path.stem + ".")))
+        return [p for p in folder_path.iterdir() if p.suffix.lower() in (".srt", ".vtt")]
     except OSError:
         return []
+
+
+def _carries(name_stem: str, stem: str) -> bool:
+    return name_stem == stem or name_stem.startswith(stem + ".")
+
+
+def sidecars(path: Path) -> list[Path]:
+    """Subtitle files beside a video that carry its name: "Film.srt", "Film.en.vtt"."""
+    return sorted(p for p in _subtitle_files(path.parent) if _carries(p.stem, path.stem))
+
+
+def _sidecar_labels(root: Path | None, rel: str, seen: dict[str, list[str]]) -> list[str]:
+    """What sidecars() finds for the video at `rel` under `root`, as the stems of the subtitle files, with each folder read once for
+    a whole listing and no path object made per video: a season of twenty episodes reads its folder once (QA-2)."""
+    folder_rel, _, name = rel.rpartition("/")
+    if folder_rel not in seen:  # in file-name order, as sidecars() sorts them, so file-N names the same file in both
+        seen[folder_rel] = [os.path.splitext(n)[0] for n in sorted(p.name for p in _subtitle_files(root / folder_rel))] if root else []
+    stem = os.path.splitext(name)[0]
+    return [s for s in seen[folder_rel] if _carries(s, stem)]
 
 
 def read_now(conn: sqlite3.Connection, video_id: int) -> dict[str, Any]:
@@ -233,11 +251,12 @@ def listing(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     places = {r["path"]: r for r in conn.execute("SELECT * FROM video_places")}
     root = folder(conn)
     out = []
+    seen: dict[str, list[str]] = {}
     for r in conn.execute("SELECT * FROM video_files ORDER BY kind, show COLLATE NOCASE, season, episode, title COLLATE NOCASE"):
         found = json.loads(r["probe"]) if r["probe"] else {}
-        path = root / r["path"]
         place = places.get(r["path"])
-        beside = [{"id": f"file-{i}", "label": p.stem[len(path.stem):].strip(".") or "Subtitles"} for i, p in enumerate(sidecars(path))]
+        stem = os.path.splitext(r["path"].rpartition("/")[2])[0]
+        beside = [{"id": f"file-{i}", "label": s[len(stem):].strip(".") or "Subtitles"} for i, s in enumerate(_sidecar_labels(root, r["path"], seen))]
         out.append({"id": r["id"], "uid": r["uid"], "kind": r["kind"], "title": r["title"], "show": r["show"], "season": r["season"], "episode": r["episode"], "year": r["year"],
                     "path": r["path"], "added_at": r["added_at"], "version": r["mtime"], "duration": found.get("duration") or (place["duration"] if place else 0),
                     "play": playable(r["path"], found), "hevc": found.get("video") == "hevc", "reading": not r["probe"],

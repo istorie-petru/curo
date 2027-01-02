@@ -17,6 +17,7 @@ from .labels import _attach_tags, _attach_tags_bulk, _reject_multiple_project_la
 from .pages import banner_for_object
 from .events import _EVENT_JSON_FIELDS, get_event
 from ..sql_lists import ONE_OF, one_of
+from .core import row_dict
 
 
 def set_task_habit_look(conn: sqlite3.Connection, uid: str, icon: str | None, color: str | None) -> None:
@@ -43,7 +44,7 @@ def upsert_task(
     conn: sqlite3.Connection, row: dict[str, Any], *, record_server_write: bool = True
 ) -> None:
     from .sync import record_server_sync_write
-    data = dict(row)
+    data = row_dict(row)
     if record_server_write:
         previous = _row_columns(conn, "tasks", str(data.get("uid")), _TASK_SYNC_COLUMNS)
     tags = data.pop("tags", None)
@@ -417,7 +418,7 @@ def plan_link_kinds(conn: sqlite3.Connection) -> dict[str, int]:
 
 
 def list_event_task_relations(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    return [dict(r) for r in conn.execute("SELECT * FROM event_task_relations ORDER BY created_at").fetchall()]
+    return [row_dict(r) for r in conn.execute("SELECT * FROM event_task_relations ORDER BY created_at").fetchall()]
 
 
 def restore_work_session_fields(conn: sqlite3.Connection, row: dict[str, Any]) -> None:
@@ -604,7 +605,7 @@ def add_habit_pause(
 
 def list_habit_pauses(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT * FROM habit_pauses ORDER BY start_date, end_date").fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def delete_habit_pause(conn: sqlite3.Connection, uid: str) -> None:
@@ -621,7 +622,7 @@ def get_task_completion(conn: sqlite3.Connection, task_uid: str, due_date: str) 
     row = conn.execute(
         "SELECT * FROM task_completions WHERE task_uid = ? AND due_date = ?", (task_uid, due_date)
     ).fetchone()
-    return dict(row) if row else None
+    return row_dict(row) if row else None
 
 
 def list_task_completions(conn: sqlite3.Connection, task_uid: str | None = None) -> list[dict[str, Any]]:
@@ -634,7 +635,7 @@ def list_task_completions(conn: sqlite3.Connection, task_uid: str | None = None)
         rows = conn.execute(
             "SELECT * FROM task_completions WHERE task_uid = ? ORDER BY due_date ASC", (task_uid,)
         ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def banner_for_task(conn: sqlite3.Connection, task: dict[str, Any]) -> dict[str, Any] | None:

@@ -21,6 +21,7 @@ from typing import Any
 from ... import api_history, clock, db
 from ...api_write import EditError
 from . import media, media_db
+from ...db.core import row_dict
 
 SHOW_TYPES = ("tv", "anime")
 KINDS = ("season", "film")
@@ -50,7 +51,7 @@ def _seasons_only(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def rows(conn: sqlite3.Connection, uid: str, kind: str | None = None) -> list[dict[str, Any]]:
     """A show's rows, seasons by number, then its films oldest first; `kind` keeps one kind."""
-    found = [dict(r) for r in conn.execute("SELECT * FROM track_seasons WHERE citation_uid = ? ORDER BY number, created_at", (uid,))]
+    found = [row_dict(r) for r in conn.execute("SELECT * FROM track_seasons WHERE citation_uid = ? ORDER BY number, created_at", (uid,))]
     found = _seasons_only(found) + sorted((s for s in found if s.get("kind") == "film"), key=lambda s: ((s["year"] or "9999")[:4], s["created_at"]))
     return [s for s in found if kind is None or (s.get("kind") or "season") == kind]
 
@@ -76,7 +77,7 @@ def now_all(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     """For the library's cards: per show tracked by season, the season it is on and how many it has."""
     held: dict[str, list[dict[str, Any]]] = {}
     for r in conn.execute("SELECT * FROM track_seasons WHERE kind = 'season' ORDER BY citation_uid, number, created_at"):
-        held.setdefault(r["citation_uid"], []).append(dict(r))
+        held.setdefault(r["citation_uid"], []).append(row_dict(r))
     out = {}
     for uid, seasons in held.items():
         on = _on(seasons)
@@ -89,7 +90,7 @@ def brief_all(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
     on the Home cards, as it did before a join; their dates make the Activity; audit 2026-12-31)."""
     out: dict[str, list[dict[str, Any]]] = {}
     for r in conn.execute("SELECT * FROM track_seasons ORDER BY citation_uid, kind = 'film', number, year, created_at"):
-        s = dict(r)
+        s = row_dict(r)
         out.setdefault(s["citation_uid"], []).append({"kind": s.get("kind") or "season", "label": label(s), "status": s["status"] or "",
                                                        "progress": s["progress"], "episodes": s["episodes"], "score": s["score"],
                                                        "started_on": s["started_on"] or "", "finished_on": s["finished_on"] or ""})
@@ -499,7 +500,7 @@ def suggestions(conn: sqlite3.Connection, entries: list[dict[str, Any]] | None =
     from . import plack_care, seasons_links
 
     if entries is None:
-        entries = [dict(r) for r in conn.execute("SELECT uid, type, title, year, url, status, progress, progress_total FROM citations "
+        entries = [row_dict(r) for r in conn.execute("SELECT uid, type, title, year, url, status, progress, progress_total FROM citations "
                                                  "WHERE type IN ('tv', 'anime', 'film')")]
     named = [c for c in entries if (c.get("title") or "").strip()]
     by_uid = {c["uid"]: c for c in named}

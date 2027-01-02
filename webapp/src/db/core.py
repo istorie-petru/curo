@@ -130,9 +130,10 @@ def memo_seed(conn: sqlite3.Connection, key: tuple, value) -> None:
         held.setdefault(key, value)
 
 
-def memo(conn: sqlite3.Connection, key: tuple, compute):
+def memo(conn: sqlite3.Connection, key: tuple, compute, shared: bool = False):
     """Something read from the database more than once in a request (a series' events, a teacher's contact) is worked out once per
-    connection, until the connection writes. The caller gets its own copy, so changing it changes nothing for the next caller."""
+    connection, until the connection writes. The caller gets its own copy, so changing it changes nothing for the next caller;
+    `shared` hands over the kept value itself, for a caller that only reads it (copying 5,000 notes cost 30 ms a call; QA-2)."""
     import copy
 
     held = _memo_held(conn)
@@ -140,7 +141,7 @@ def memo(conn: sqlite3.Connection, key: tuple, compute):
         return compute()
     if key not in held:
         held[key] = compute()
-    return _copied(held[key], copy.deepcopy)
+    return held[key] if shared else _copied(held[key], copy.deepcopy)
 
 
 def _copied(value, deep):
@@ -302,6 +303,12 @@ def close_kept() -> None:
             conn.close()
 
 
+def row_dict(row: Any) -> dict[str, Any]:
+    """A row as a dict, in one pass: dict() of a sqlite3.Row looks every column up by name, so a wide table cost columns x columns
+    compares a row (5,000 Tracker entries of 50 columns: 140 ms, this way 20 ms; QA-2). Anything else is handed to dict()."""
+    return dict(zip(row.keys(), row)) if isinstance(row, sqlite3.Row) else dict(row)
+
+
 def _row_to_dict(row: sqlite3.Row, json_fields: tuple[str, ...]) -> dict[str, Any]:
     """Decode each `*_json` column and rename it to its bare form (e.g.
     `tags_json` -> `tags`) -- every caller (templates, ical_rows.py,
@@ -312,7 +319,7 @@ def _row_to_dict(row: sqlite3.Row, json_fields: tuple[str, ...]) -> dict[str, An
     in the edit-form pre-fill -- a real bug, just not one that crashed
     anything, so it went unnoticed until multi-calendar work started
     reading these fields more carefully."""
-    d = dict(row)
+    d = row_dict(row)
     for f in json_fields:
         if f in d:
             raw = d.pop(f)

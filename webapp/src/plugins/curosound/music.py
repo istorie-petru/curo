@@ -23,6 +23,7 @@ from pathlib import Path
 
 from ... import images, modules, stable_ids
 from ...log import get_logger
+from ...db.core import row_dict
 
 log = get_logger(__name__)
 
@@ -568,7 +569,7 @@ def counts(conn) -> dict:
 
 def track(conn, track_id: int) -> dict | None:
     row = conn.execute("SELECT * FROM music_tracks WHERE id = ?", (track_id,)).fetchone()
-    return dict(row) if row else None
+    return row_dict(row) if row else None
 
 
 def inside(root: Path | None, path: str, real_root: Path | None = None) -> Path | None:

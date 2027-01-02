@@ -13,6 +13,7 @@ from typing import Any
 from ..plugins.curonotes import interface as notes_interface
 from .. import tags
 from .core import MultipleProjectLabelsError, _mirror_legacy_module_fields, get_app_meta, set_app_meta
+from .core import row_dict
 
 
 _LABEL_MODULE_COLUMNS = (
@@ -364,7 +365,7 @@ def _config_rows(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     held = getattr(conn, "_config_rows", None)
     if held is not None and held[0] == token:
         return held[1]
-    rows = {r["name"]: dict(r) for r in conn.execute("SELECT * FROM label_config")}
+    rows = {r["name"]: row_dict(r) for r in conn.execute("SELECT * FROM label_config")}
     try:
         conn._config_rows = (token, rows)
     except AttributeError:
@@ -374,7 +375,7 @@ def _config_rows(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
 
 def get_label_config(conn: sqlite3.Connection, name: str) -> dict[str, Any] | None:
     row = _config_rows(conn).get(name)
-    return dict(row) if row else None
+    return row_dict(row) if row else None
 
 
 def effective_label_config(conn: sqlite3.Connection, name: str) -> dict[str, Any]:
@@ -395,13 +396,13 @@ def effective_label_config_ci(conn: sqlite3.Connection, name: str) -> dict[str, 
 
     def read() -> dict[str, Any] | None:
         row = conn.execute("SELECT * FROM label_config WHERE name = ? COLLATE NOCASE", (name,)).fetchone()
-        return dict(row) if row else None
+        return row_dict(row) if row else None
 
     return _effective_label_config(memo(conn, ("label config", name), read), name)  # a list draws each tag's pill colour and icon
 
 
 def _effective_label_config(row: dict[str, Any] | None, name: str) -> dict[str, Any]:
-    cfg: dict[str, Any] = dict(row) if row else {"name": name}
+    cfg: dict[str, Any] = row_dict(row) if row else {"name": name}
     for key, default in _LABEL_CONFIG_DEFAULTS.items():
         cfg.setdefault(key, default)
     cfg["generate_space"] = bool(cfg.get("generate_space"))
@@ -430,7 +431,7 @@ def upsert_label_config(conn: sqlite3.Connection, row: dict[str, Any]) -> None:
         "created_at", *(c for c, _ in _LABEL_MODULE_COLUMNS),
     )
     existing = get_label_config(conn, row["name"]) or {}
-    data = dict(row)
+    data = row_dict(row)
     for flag in ("generate_space", "is_project", *_LABEL_MODULE_FLAGS):
         if flag in data:
             data[flag] = 1 if data[flag] else 0
@@ -527,7 +528,7 @@ def expand_label_filter(conn: sqlite3.Connection, values) -> set[str]:
 def get_group(conn: sqlite3.Connection, name: str) -> dict[str, Any] | None:
     """One group's row (case-insensitive name), or None."""
     r = conn.execute("SELECT * FROM label_groups WHERE name = ?", ((name or "").strip(),)).fetchone()
-    return dict(r) if r else None
+    return row_dict(r) if r else None
 
 
 def ensure_group(conn: sqlite3.Connection, name: str | None) -> str | None:

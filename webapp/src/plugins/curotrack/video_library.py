@@ -14,6 +14,7 @@ from typing import Any
 
 from ... import api_library
 from . import seasons, video
+from ...db.core import row_dict
 
 SCREEN = ("film", "tv", "anime")
 
@@ -23,7 +24,7 @@ def _key(text: str) -> str:
 
 
 def _entries(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    return [dict(r) for r in conn.execute("SELECT uid, type, title, year, status, progress, progress_total, season FROM citations "
+    return [row_dict(r) for r in conn.execute("SELECT uid, type, title, year, status, progress, progress_total, season FROM citations "
                                           "WHERE type IN (?, ?, ?)", SCREEN)]
 
 

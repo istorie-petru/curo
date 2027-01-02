@@ -27,6 +27,7 @@ from .core import (
     _mirror_legacy_module_fields,
     _row_columns,
     _row_to_dict,
+    row_dict,
     annotate_item_colors,
     app_meta_keys,
     clear_profile_photo,
