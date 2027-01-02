@@ -31,7 +31,7 @@
 {%- endfor -%}
 {% endif %}
 {% call page_header_narrow("Notebook", "notebook", views=nb_tabs) %}
-    {{ header_bar('/notebook', 'Search notes', q, keep={'view': view if view != 'all' else '', 'space': space, 'tag': tag, }, filters=_filters, station=true) }}
+    {{ header_bar('/notebook', 'Search notes', q, part='note', keep={'view': view if view != 'all' else '', 'space': space, 'tag': tag, }, filters=_filters, station=true) }}
     {# The journal's This week is a header tool, not a button in the body (NB-1, M13). #}
     {% if view == 'journal' and not space %}<form method="post" action="/notebook/journal/week" class="form-inline"><input type="hidden" name="week" value="{{ current_week }}"><button type="submit" class="icon-btn" title="{{ _("This week") }}" aria-label="{{ _("This week") }}">{{ icon('calendar-plus', 'icon-sm') }}</button></form>{% endif %}
     <a href="/notebook/find" data-modal class="icon-btn" title="{{ _("Search inside notes") }}" aria-label="{{ _("Search inside notes") }}">{{ icon('text-search', 'icon-sm') }}</a>

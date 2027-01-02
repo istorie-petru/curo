@@ -11,7 +11,7 @@
 <h1 class="sr-only">{{ _("Tasks") }}</h1>
 {% call page_header_narrow("Tasks", "check-square", views=header_views("tasks", "list")) %}
 {# One place for the list's choices: the header's filter panel holds When and Group by (calm by default, no second dropdown row). #}
-{{ header_bar('/tasks', 'Search tasks', q or '', filters=[{'name': 'date_filter', 'label': 'When', 'value': active_date_filter | default('all'), 'default': 'all',
+{{ header_bar('/tasks', 'Search tasks', q or '', part='task', filters=[{'name': 'date_filter', 'label': 'When', 'value': active_date_filter | default('all'), 'default': 'all',
     'options': [('all', 'Any time'), ('today', 'Today'), ('tomorrow', 'Tomorrow'), ('this_week', 'This week'), ('this_month', 'This month')]},
     {'name': 'group', 'label': 'Group by', 'value': group | default(''), 'default': '',
     'options': [('', 'Date'), ('space', 'Space'), ('tag', 'Tag'), ('none', 'None')]}], station=true) }}

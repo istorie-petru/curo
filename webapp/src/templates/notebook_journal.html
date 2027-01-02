@@ -8,7 +8,7 @@
 {% block main_class %}main-full-width notebook-main notebook-home-page{% endblock %}
 {% block content %}
 {% call page_header_narrow("Journal", "calendar") %}
-{{ header_bar('/notebook', 'Search notes') }}
+{{ header_bar('/notebook', 'Search notes', part='note') }}
 {% endcall %}
 <div class="notebook-home">
     {% if years %}

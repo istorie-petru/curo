@@ -12,7 +12,7 @@
 {% block content %}
 {% set _count_extra %}<span class="notebook-browse-doc-count">{{ _("%(a)s note%(b)s", a=(total), b=('s' if total != 1 else '')) }}</span>{{ bulk_count("notebook") }}{% endset %}
 {% call page_header_narrow(folder_name, folder_icon_name, title_extra=_count_extra) %}
-{{ header_bar('/notebook', 'Search notes') }}
+{{ header_bar('/notebook', 'Search notes', part='note') }}
     {% if journal_weeks %}{{ journal_strip(journal_weeks, '') }}{% endif %}
     {{ bulk_actions_bar("notebook", edit=true) }}
     <form method="get" action="/notebook/folder" id="notebook-folder-form" class="form-inline" data-smart-form>

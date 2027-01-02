@@ -12,11 +12,20 @@
    Filters. `today` ({href, current}) puts a Today button where Up goes (the calendar's views). The search as a filter station
    (István 2026-12-27): `station` opens Filters as soon as the field is focused, `filter_action` sends a picked filter to that
    page (?name=value) while Enter still searches at `action`, an option dict's `href` makes it a link (a space of Home), and
-   `narrow` ({items, groups, text} selectors) hides the page's items that do not match while typing. #}
+   `narrow` ({items, groups, text} selectors) hides the page's items that do not match while typing. `part` (a kind of the search
+   page, search_page.KINDS) makes Enter open the search page on that kind's results instead of filtering the page in place
+   (FR-4, István 2026-12-31): the Kind chip there widens it to everything, and the page's own Filters still go to the page. #}
 {% set _APPS = {'/tasks': 'Tasks', '/notebook': 'Notebook', '/notebook/glossary': 'Glossary', '/notebook/sources': 'Sources',
                 '/library': 'Library', '/contacts': 'Contacts', '/accounts': 'Accounts',
                 '/finance/transactions': 'Money', '/finance/accounts': 'Money', '/finance/insights': 'Money', '/teaching': 'Teaching'} %}
-{% macro header_bar(action='/search', label='Search everything', value='', keep=none, undo=none, nav=none, scope=none, filters=none, live=false, field=none, field_html=none, mirror=none, filters_attr=none, more=none, view_attr=none, today=none, station=false, filter_action=none, narrow=none) %}
+{% macro header_bar(action='/search', label='Search everything', value='', keep=none, undo=none, nav=none, scope=none, filters=none, live=false, field=none, field_html=none, mirror=none, filters_attr=none, more=none, view_attr=none, today=none, station=false, filter_action=none, narrow=none, part=none) %}
+{%- if part and not live -%}
+{%- set _kept = [] -%}
+{%- for k, v in ((keep.items() if keep is mapping else keep) if keep else []) -%}{%- if v and k != 'q' -%}{%- set _ = _kept.append((k, v)) -%}{%- endif -%}{%- endfor -%}
+{%- set filter_action = filter_action or ((action ~ ('?' ~ (_kept|urlencode) if _kept else '')) if filters else none) -%}
+{%- set scope = scope or _APPS.get(action) or action.strip('/').split('/')[0]|capitalize -%}
+{%- set action, keep = '/search', [('type', part)] -%}
+{%- endif -%}
 {%- set _scope = scope or (none if action == '/search' else (_APPS.get(action) or ('Documents' if action.startswith('/documents') else action.strip('/').split('/')[0]|capitalize))) -%}
 {%- set _filters = [] -%}
 {%- for f in (filters or []) -%}

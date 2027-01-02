@@ -8,7 +8,7 @@
 {% from "_header_bar.html" import header_bar %}
 {# Same table look as the Browse page (_notebook_browse_list.html); features/notebook-templates.md. #}
 {% call page_header_narrow("Templates", "copy") %}
-{{ header_bar('/notebook', 'Search notes') }}
+{{ header_bar('/notebook', 'Search notes', part='note') }}
 {% endcall %}
 <div class="notebook-browse-main">
     <div class="card table-scroll table-responsive">

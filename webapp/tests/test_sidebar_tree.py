@@ -229,15 +229,30 @@ def test_the_apps_searches_are_filter_stations_too(app_client, path):
 
 
 def test_the_task_board_takes_the_lists_when_and_words(app_client):
-    """The board hands the search the list's When and keeps its words (?q=), and only the tasks they pick are on it."""
+    """The board hands the search the list's When and keeps its words (?q=), and only the tasks they pick are on it; Enter in
+    the header opens the search page on Tasks (FR-4) while a picked When stays on the board."""
     import datetime
     today = datetime.date.today().isoformat() + "T12:00"
     for title, due in (("Board due today", today), ("Board due later", "")):
         app_client.post("/tasks", data={"title": title, "due_at": due})
     page = app_client.get("/tasks/board?date_filter=today").text
     spec = _search_spec(page)
-    assert spec["station"] is True and spec["action"] == "/tasks/board"
+    assert spec["station"] is True and spec["action"] == "/search" and spec["keep"] == [["type", "task"]]
+    assert spec["filter-action"] == "/tasks/board"
     assert [f["value"] for f in spec["filters"] if f["name"] == "date_filter"] == ["today"]
     assert "Board due today" in page and "Board due later" not in page
     page = app_client.get("/tasks/board?q=later").text
     assert "Board due later" in page and "Board due today" not in page
+
+
+def test_enter_in_a_pages_search_opens_the_search_page_on_its_kind(app_client):
+    """FR-4 (István 2026-12-31): the header search of Tasks, Habits, Notebook and Contacts opens /search on that kind, not the
+    page filtered in place; the page's own Filters still go to the page, and the kind is one the search page knows."""
+    from src import search_page
+
+    kinds = dict(search_page.KINDS)
+    for page, kind, filtered in (("/tasks", "task", "/tasks"), ("/habits", "habit", None), ("/notebook", "note", "/notebook"),
+                                 ("/contacts", "contact", "/contacts")):
+        spec = _search_spec(app_client.get(page).text)
+        assert spec["action"] == "/search" and spec["keep"] == [["type", kind]] and kind in kinds, page
+        assert spec["filter-action"] == filtered and spec["placeholder"] != "Search everything", page

@@ -16,7 +16,7 @@
 {% call page_header_narrow("Contacts", "address-book", views=views) %}
 {# Group by, Show and the tags live in the header's filter panel, which opens as the search is focused (István 2026-12-27); the tags,
    which pick several, are a dropdown the panel shows as pills. #}
-{{ header_bar('/contacts', 'Search contacts', q or '', keep=request.query_params.multi_items() | rejectattr(0, 'equalto', 'q') | list, filters=[
+{{ header_bar('/contacts', 'Search contacts', q or '', part='contact', keep=request.query_params.multi_items() | rejectattr(0, 'equalto', 'q') | list, filters=[
     {'name': 'group', 'label': 'Group by', 'value': group or '', 'default': '', 'options': [('', 'A to Z'), ('space', 'Space'), ('tag', 'Tag')] + ([] if view == 'org' else [('org', 'Organization')])},
     {'name': 'show', 'label': 'Show', 'value': show or '', 'default': '', 'options': [('', 'Active'), ('archived', 'Archived'), ('all', 'All')]}], station=true) }}
 <form method="get" action="/contacts" class="filter-bar" id="contacts-filters-form">
