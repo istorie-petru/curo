@@ -53,7 +53,7 @@ def from_calibre(codes: list[str]) -> str:
 _VOICE = re.compile(r"[a-z]{2,3}(-[a-z0-9]{2,8})?")
 
 
-_voices: dict[str, Any] = {"at": 0.0, "list": {}}
+_voices: dict[str, Any] = {"at": None, "list": {}}  # None: never asked (a monotonic clock can be under a minute just after a start)
 
 
 def piper_url() -> str:
@@ -65,7 +65,7 @@ def piper_voices() -> dict[str, str]:
     url = piper_url()
     if not url:
         return {}
-    if time.monotonic() - _voices["at"] > 60:
+    if _voices["at"] is None or time.monotonic() - _voices["at"] > 60:
         try:
             data = httpx.get(f"{url}/voices", timeout=3).json()
             _voices["list"] = {name: ((cfg.get("language") or {}).get("code") or name.split("-")[0]) for name, cfg in data.items()}
