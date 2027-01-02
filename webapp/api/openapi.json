@@ -16818,6 +16818,7 @@
     "type": "object"
    },
    "MusicScan": {
+    "description": "`kept`: files missing from the folder whose rows stayed, because most of the folder vanished at once (QA-3).",
     "properties": {
      "added": {
       "title": "Added",
@@ -16825,6 +16826,11 @@
      },
      "changed": {
       "title": "Changed",
+      "type": "integer"
+     },
+     "kept": {
+      "default": 0,
+      "title": "Kept",
       "type": "integer"
      },
      "moved": {

@@ -467,9 +467,14 @@ def _scan(conn, root: Path, read: Reader, progress) -> dict:
                      (key, *stamp, *(values[f] for f in FIELDS), now))
         conn.execute("DELETE FROM music_moves WHERE old = ?", (_relative(root, key),))  # a file back at its old place is itself again
         added += 1
-    conn.executemany("DELETE FROM music_tracks WHERE path = ?", [(p,) for p in gone])
+    from ... import vanish
+
+    kept = len(gone) if vanish.held(conn, "Music", len(gone), len(known), "/music") else 0  # QA-3: a folder briefly empty keeps its rows
+    if not kept:
+        conn.executemany("DELETE FROM music_tracks WHERE path = ?", [(p,) for p in gone])
     conn.commit()
-    return {"added": added, "changed": changed, "moved": moved, "removed": len(gone), "unreadable": unreadable}
+    result = {"added": added, "changed": changed, "moved": moved, "removed": len(gone) - kept, "unreadable": unreadable}
+    return result | ({"kept": kept} if kept else {})
 
 
 def _values(root: Path, path: Path, read: Reader) -> tuple[dict, bool]:

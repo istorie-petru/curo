@@ -117,7 +117,7 @@ def _step(name: str, fn) -> None:
 
 def night(db_path: Path, today: date | None = None) -> None:
     """Tonight's care of the hub. Each step on its own."""
-    from . import db, event_series, uploads
+    from . import db, event_series, migrations, uploads
 
     today = today or clock.today()
     with db.connect(db_path, reuse_schema=True) as conn:
@@ -140,6 +140,7 @@ def night(db_path: Path, today: date | None = None) -> None:
         _step("upload leftovers", lambda: sweep_uploads(uploads.temp_dir()))
         _step("book conversions", lambda: trim_cache(Path(db_path).parent / "book_conversions"))
         _step("outside services", lambda: outside.tell(conn))
+        _step("safety copies", lambda: migrations.prune_safety_copies(Path(db_path).parent))
         db.set_app_meta(conn, LAST_NIGHT_KEY, today.isoformat())
         conn.commit()
 

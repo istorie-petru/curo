@@ -133,7 +133,10 @@ def scan(conn: sqlite3.Connection) -> None:
                 continue
             conn.execute("INSERT INTO video_files (size, mtime, kind, title, show, season, episode, year, path, added_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
                          (*values, rel, _now()))
-        conn.executemany("DELETE FROM video_files WHERE path = ?", [(p,) for p in gone])
+        from ... import vanish
+
+        if not vanish.held(conn, "Films", len(gone), len(known), "/curotrack"):  # QA-3: a folder briefly empty keeps its rows
+            conn.executemany("DELETE FROM video_files WHERE path = ?", [(p,) for p in gone])
         conn.commit()
 
 

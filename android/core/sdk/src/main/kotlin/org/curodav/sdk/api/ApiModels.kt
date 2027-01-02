@@ -3382,6 +3382,7 @@ data class MusicSameSong(
     val artist: String = "",
 )
 
+/** `kept`: files missing from the folder whose rows stayed, because most of the folder vanished at once (QA-3). */
 @Serializable
 data class MusicScan(
     val added: Long = 0,
@@ -3389,6 +3390,7 @@ data class MusicScan(
     val moved: Long = 0,
     val removed: Long = 0,
     val unreadable: Long = 0,
+    val kept: Long = 0,
 )
 
 @Serializable

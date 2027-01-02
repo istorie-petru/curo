@@ -124,11 +124,14 @@ class MusicKept(Model):
 
 
 class MusicScan(Model):
+    """`kept`: files missing from the folder whose rows stayed, because most of the folder vanished at once (QA-3)."""
+
     added: int
     changed: int
     moved: int
     removed: int
     unreadable: int
+    kept: int = 0
 
 
 class MusicGain(Model):

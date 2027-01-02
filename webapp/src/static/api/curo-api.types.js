@@ -2930,13 +2930,14 @@
  * @property {string} title
  * @property {string} artist
  */
-/**
+/** `kept`: files missing from the folder whose rows stayed, because most of the folder vanished at once (QA-3).
  * @typedef {object} MusicScan
  * @property {number} added
  * @property {number} changed
  * @property {number} moved
  * @property {number} removed
  * @property {number} unreadable
+ * @property {number} [kept]
  */
 /**
  * @typedef {object} MusicSong

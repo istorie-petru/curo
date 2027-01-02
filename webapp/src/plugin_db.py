@@ -437,7 +437,10 @@ def move_waiting(conn: sqlite3.Connection) -> dict[str, dict[str, int]]:
     if not todo:
         return {}
     main = _main_file(conn)
-    if main is not None and main.exists() and any(n for _, found in todo for n in found.values()):
+    from . import migrations
+
+    # a fresh install moves only the defaults it just made: nothing to keep a copy of (QA-3)
+    if main is not None and main.exists() and not migrations.new_install() and any(n for _, found in todo for n in found.values()):
         stamp = _stamp()
         kept = [_snapshot_schema(conn, "main", main, "plugin-move", stamp)]
         for spec, _found in todo:

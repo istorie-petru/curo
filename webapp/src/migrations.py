@@ -307,7 +307,7 @@ def run(conn: sqlite3.Connection) -> list[int]:
     backup: Path | None = None
     applied = []
     for migration in todo:
-        if migration.destructive and backup is None and _has_data(conn):
+        if migration.destructive and backup is None and _run.existing_install and _has_data(conn):  # a fresh install has nothing to keep (QA-3)
             backup = _backup(conn, migration.number)
         try:
             if migration.prepare:
@@ -325,6 +325,36 @@ def run(conn: sqlite3.Connection) -> list[int]:
             raise MigrationError(f"Migration {migration.number} ({migration.name}) failed: {exc}.{hint}") from exc
         applied.append(migration.number)
     return applied
+
+
+def new_install() -> bool:
+    """True while the start that runs in this thread made the database (start_new): there is nothing yet to copy before a change."""
+    return getattr(_run, "existing_install", None) is False
+
+
+SAFETY_COPY_DAYS = 90  # how long the copies taken before a migration, a plugin move or a revert are kept (QA-3)
+SAFETY_COPIES = (".before-migration-", ".before-plugin-move-", "-revert-")
+
+
+def prune_safety_copies(folder: Path, now: float | None = None, days: int = SAFETY_COPY_DAYS) -> list[Path]:
+    """Removes the safety copies beside the databases (in `folder` and its plugins/<key>/ folders) older than `days`; the
+    newest copy of each database always stays. Returns what went."""
+    import time
+
+    now = time.time() if now is None else now
+    found: dict[str, list[Path]] = {}
+    for path in [*folder.glob("*"), *folder.glob("plugins/*/*")]:
+        name = path.name
+        if ".before-" in name and any(m in name for m in SAFETY_COPIES) and path.is_file():
+            found.setdefault(str(path.parent / name.partition(".before-")[0]), []).append(path)
+    gone = []
+    for copies in found.values():
+        copies.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+        for old in copies[1:]:
+            if now - old.stat().st_mtime > days * 86400:
+                old.unlink()
+                gone.append(old)
+    return gone
 
 
 def _has_data(conn: sqlite3.Connection) -> bool:
