@@ -125,9 +125,9 @@ def test_a_click_outside_closes_but_asks_first_when_something_was_typed(monkeypa
 def test_every_dialog_has_its_size():
     import inspect
 
-    from curo_desktop.gui import settings, window
+    from curo_desktop.gui import settings, window, window_habits
 
-    dialogs = [c for m in (window, settings) for _, c in inspect.getmembers(m, inspect.isclass)
+    dialogs = [c for m in (window, window_habits, settings) for _, c in inspect.getmembers(m, inspect.isclass)
                if issubclass(c, Adw.Dialog) and not issubclass(c, Adw.PreferencesDialog) and c.__module__ == m.__name__]
     assert len(dialogs) >= 5
     for c in dialogs:
