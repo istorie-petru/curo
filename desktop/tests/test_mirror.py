@@ -205,3 +205,49 @@ def test_an_old_rsync_row_without_its_answer_can_still_be_paused_and_stopped(tmp
     cfg.folders = {"music": "off"}
     said = folders.apply(None, type("St", (), {"running": lambda self: True})(), cfg)
     assert any("no longer syncs" in line for line in said) and "music" not in folders.state()["mirrors"]
+
+
+def test_syncthing_leftovers_on_the_server_are_never_asked_for_nor_removed_here(music):
+    """The server's Syncthing keeps .stignore readable only by itself: asking for it ended every Books run in code 23."""
+    cmd = mirror._base(RS, "calibre", music, music / "k")
+    for x in (".stignore", ".stfolder", ".stversions", ".curo-partial"):
+        assert f"--exclude={x}" in cmd
+    assert "--delete-excluded" not in cmd  # an excluded file here is left alone by --delete
+
+
+def test_a_failed_file_is_said_plainly_with_its_name_and_side():
+    server = (b'rsync: [sender] send_files failed to open "/srv/books/.stignore": Permission denied (13)\n'
+              b"rsync error: some files/attrs were not transferred (see previous errors) (code 23) at main.c(2200)\n")
+    with pytest.raises(mirror.MirrorError) as got:
+        mirror._refused(subprocess.CompletedProcess([], 23, b"", server))
+    said = str(got.value)
+    assert "1 file on the server can't be read" in said and ".stignore" in said and "code 23" not in said
+    here = b'rsync: [receiver] mkstemp "/b/A/.Book.epub.a1B2c3" failed: Permission denied (13)\n'
+    assert "can't be written (Book.epub)" in mirror.plain(23, here.decode())
+    assert "disk is full" in mirror.plain(11, 'rsync: [receiver] write failed on "/b/x": No space left on device (28)')
+    bare = "rsync error: some files/attrs were not transferred (see previous errors) (code 23) at main.c(2200)"
+    assert mirror.plain(23, bare) == "Some files could not be copied; the rest came. The next round tries again"
+
+
+def test_the_same_fault_every_round_is_said_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("CURO_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("CURO_NO_TPM", "1")
+    from curo_desktop import config
+    from curo_desktop.files import folders, mirrors_run, pipe
+
+    folders._save_state({"computer_id": "c1", "rsync": RS, "paths": {"calibre": str(tmp_path / "B")}})
+    monkeypatch.setattr(pipe, "at_home", lambda host, port, timeout=2.0: True)
+    mirror.known_hosts().parent.mkdir(parents=True, exist_ok=True)
+    mirror.known_hosts().write_text("curo ssh-ed25519 AAAA\n")
+    fault = ["1 file on the server can't be read"]
+
+    def pull(*_a, **_k):
+        raise mirror.MirrorError(fault[0])
+
+    monkeypatch.setattr(mirror, "pull", pull)
+    cfg = config.load()
+    cfg.folders = {"calibre": "keep"}
+    assert mirrors_run.run(cfg) == ["Books: 1 file on the server can't be read"]
+    assert mirrors_run.run(cfg) == [] and folders.state()["mirrors"]["calibre"]["state"].startswith("Problem: 1 file")
+    fault[0] = "The connection to the server dropped"
+    assert mirrors_run.run(cfg) == ["Books: The connection to the server dropped"]
