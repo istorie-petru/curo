@@ -4571,6 +4571,7 @@ try {
       if (cell) this.removeAttribute("label");
       else {
         this.classList.add("vi-row");
+        if (this.opt("edit") === "long") this.classList.add("vi-row-long"); // a text of several lines: its label above it (style/4 "The long text row")
         const key = this.opt("key");
         if (key) this.dataset.key = key;
         this.replaceChildren(face(), host);
@@ -5048,6 +5049,9 @@ try {
     // A click anywhere in an open row or line, its label included, lands in its input: a box takes the cursor, a list opens.
     const line = e.target.closest && e.target.closest(".vf-part, .vf-row.is-open");
     if (line && !e.target.closest("a, button, input, textarea, label, .multiselect, .md-field, .switch, cd-look")) {
+      // A long text written in the compact editor (md_field.js): its hidden box is not the place, the editor is.
+      const md = [...line.querySelectorAll("textarea.md-source")].find((a) => a.mdField && !a.closest(".multiselect-panel, .parts-panel") && a.nextElementSibling && a.nextElementSibling.getClientRects().length);
+      if (md) { md.mdField.focus(); return; }
       const box = [...line.querySelectorAll(BOXES + ", .dtf-input, .multiselect-trigger, .parts-trigger")].find((b) => !b.closest(".multiselect-panel, .parts-panel, [hidden]") && b.getClientRects().length);
       if (box && box.matches(".multiselect-trigger, .parts-trigger, .dtf-input")) box.click(); else if (box) box.focus();
       return;
@@ -7307,11 +7311,13 @@ try {
     let w = null;
     const take = (files, skipped) => { if (!files.length && !skipped) return; w.close(true); o.onFiles(files, skipped || 0); };
     box.onFiles = (files, skipped) => take(box.input.ccFiles || files, skipped); // a dropped folder keeps where each file sat
-    const folder = o.folders ? h("button", { type: "button", class: "btn ghost upload-folder", onclick: async () => {
+    // No buttons in the body (István 2027-01-02): the drop zone is the body, choosing a whole folder sits in the footer.
+    const folder = o.folders ? h("button", { type: "button", class: "btn upload-folder", onclick: async () => {
       const all = await cd.chooseFiles({ accept: o.accept, folder: true });
       if (all.length) take(all, 0);
-    } }, icon("folder"), " ", tr("Upload a folder")) : null;
-    w = cd.window({ title: o.title, kind: "upload", kinds: o.kinds, swapped: o.swapped, body: [box, folder], cancel: tr("Cancel") });
+    } }, icon("folder"), " ", tr("Choose a folder")) : null;
+    w = cd.window({ title: o.title, kind: "upload", kinds: o.kinds, swapped: o.swapped, body: [box],
+      footer: [h("button", { type: "button", class: "btn ghost", onclick: () => w.close() }, tr("Cancel")), h("span", { class: "spacer" }), folder] });
     requestAnimationFrame(() => box.input.focus({ preventScroll: true }));
     return w;
   };

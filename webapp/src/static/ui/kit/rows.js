@@ -110,6 +110,7 @@
       if (cell) this.removeAttribute("label");
       else {
         this.classList.add("vi-row");
+        if (this.opt("edit") === "long") this.classList.add("vi-row-long"); // a text of several lines: its label above it (style/4 "The long text row")
         const key = this.opt("key");
         if (key) this.dataset.key = key;
         this.replaceChildren(face(), host);
@@ -587,6 +588,9 @@
     // A click anywhere in an open row or line, its label included, lands in its input: a box takes the cursor, a list opens.
     const line = e.target.closest && e.target.closest(".vf-part, .vf-row.is-open");
     if (line && !e.target.closest("a, button, input, textarea, label, .multiselect, .md-field, .switch, cd-look")) {
+      // A long text written in the compact editor (md_field.js): its hidden box is not the place, the editor is.
+      const md = [...line.querySelectorAll("textarea.md-source")].find((a) => a.mdField && !a.closest(".multiselect-panel, .parts-panel") && a.nextElementSibling && a.nextElementSibling.getClientRects().length);
+      if (md) { md.mdField.focus(); return; }
       const box = [...line.querySelectorAll(BOXES + ", .dtf-input, .multiselect-trigger, .parts-trigger")].find((b) => !b.closest(".multiselect-panel, .parts-panel, [hidden]") && b.getClientRects().length);
       if (box && box.matches(".multiselect-trigger, .parts-trigger, .dtf-input")) box.click(); else if (box) box.focus();
       return;
