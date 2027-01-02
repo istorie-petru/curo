@@ -23,6 +23,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import Response
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from pydantic_core import to_jsonable_python
 
 from . import api_log
 
@@ -31,6 +32,19 @@ PAGE = "x-page-media"  # in the document: a page's media cookie opens this file 
 SHAPE = "x-model"  # only while the document is made: the model of a body, which FastAPI would write out in the call itself
 MEDIA_COOKIE = "curo_media_"
 STRICT = "CURODAV_API_STRICT"  # set by the tests: a mismatch is an error there
+
+
+def _fast_jsonable(obj: Any, *args: Any, **kwargs: Any) -> Any:
+    """What a handler returned, made JSON-ready by pydantic's own Rust encoder (QA-10: FastAPI's jsonable_encoder, pure Python,
+    took three quarters of a long list's answer: 5,000 contacts in 0.4 s). The same result for every type a handler returns;
+    anything it does not know goes to FastAPI's encoder."""
+    if args or kwargs:
+        return _jsonable_encoder(obj, *args, **kwargs)
+    return to_jsonable_python(obj, by_alias=True, fallback=_jsonable_encoder)
+
+
+_jsonable_encoder = routing.jsonable_encoder
+routing.jsonable_encoder = _fast_jsonable  # used where a route has no response field, as ApiRoute's routes (below) have none
 MOST_CHECKED = 256 * 1024  # a longer answer (a whole library) is checked by the tests only
 
 Number = Annotated[int | float, Field(description="a number, whole or not")]

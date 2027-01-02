@@ -202,8 +202,12 @@ def list_tasks(
     status: str | None = None,
     q: str | None = None,
     include_habit_tasks: bool = False,
+    open_only: bool = False,
+    done_since: str | None = None,
 ) -> list[dict[str, Any]]:
-    """`include_habit_tasks` defaults False -- a habit (`is_habit`) is meant to live *only* on Tasks >
+    """`open_only` leaves out done and archived tasks, and `done_since` keeps only those done or archived at or after that
+        time, both in the query (QA-10: Home read every task ever, twice, to find the few done a minute ago).
+        `include_habit_tasks` defaults False -- a habit (`is_habit`) is meant to live *only* on Tasks >
         Habits, not the normal Table/Timeline/Board/Calendar/dashboard-widget
         views this function backs almost everywhere in the app. Every one of
         those call sites gets the exclusion for free without needing its own
@@ -222,6 +226,11 @@ def list_tasks(
         params.append(f"%{q}%")
     if not include_habit_tasks:
         clauses.append("is_habit = 0")
+    if open_only:
+        clauses.append("status NOT IN ('done', 'archived')")
+    if done_since is not None:
+        clauses.append("status IN ('done', 'archived') AND completed_at >= ?")
+        params.append(done_since)
     if clauses:
         query += " WHERE " + " AND ".join(clauses)
     # Importance/Urgency used to sort here before that whole feature was
