@@ -40,6 +40,22 @@
       if (!box.placeholder && !box.closest(".multiselect, .dtf, cd-date-field, cd-time-field, cd-date-time-field") && !box.readOnly) box.placeholder = tr("Add");
     });
   };
+  // A text of several lines stands apart from the table (István 2027-01-02: "separate it from the table"): a long text row that
+  // shares a card with other rows moves into a card of its own, right after, with its label as the card's heading, as Notes
+  // already had. Hidden or unset, its card hides with it (style/4 "The long text row").
+  cd.longApart = (root) => {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll(".vi-row.vf-row-text").forEach((row) => {
+      const box = row.parentElement;
+      if (!box || row.closest("template") || box.matches(".vi-apart") || ![...box.children].some((c) => c !== row && c.matches(".vi-row"))) return;
+      const label = row.querySelector(":scope > .vi-k");
+      const group = box.parentElement && box.parentElement.matches(".vi-group") ? box.parentElement : box;
+      const card = h("div", { class: box.className + " vi-apart" });
+      const made = h("div", { class: "vi-group vi-apart-group" }, h("div", { class: "settings-window-title", role: "heading", "aria-level": "2" }, label ? label.textContent.trim() : ""), card);
+      group.after(made);
+      card.append(row);
+    });
+  };
   // Every open row under `root`; a line of a row that opens into several has no words of its own.
   cd.quietAll = (root) => root.querySelectorAll(".vf-inline").forEach((host) => {
     if (host.closest("template")) return;
@@ -780,11 +796,12 @@
   document.addEventListener("cc-modal-content", (e) => {
     const root = e.detail && e.detail.root;
     if (!root) return;
+    cd.longApart(root);
     hideEmptyRows(root);
     openNewRows(root);
     cd.quietAll(root);
   });
-  const ready = () => { openNewRows(document); cd.quietAll(document); };
+  const ready = () => { cd.longApart(document); openNewRows(document); cd.quietAll(document); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready); else ready();
 
   // The title is the window's heading: a form marked data-vf-title-heading hides its Title row and lets the heading be typed

@@ -122,6 +122,7 @@
         onclick: (e) => { e.stopPropagation(); S.openMenu(e.currentTarget, primary.more); } }, icon("chevron-down")))) : go;
     if (split !== go) go.classList.add("btn-split-main");
     m.body.append(...body.filter(Boolean));
+    if (cd.longApart) cd.longApart(m.body); // a long text in a card of its own (kit rows.js)
     // `done`: the window edits something that exists, so Done saves and X leaves (asking first when something was typed).
     m.footer.append(primary && !done ? h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Cancel") : "", ...secondary, spacer(), primary ? "" : h("button", { type: "button", class: "btn primary modal-done", onclick: () => close() }, "Done"));
     if (split) m.footer.append(split);

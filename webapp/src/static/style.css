@@ -5944,8 +5944,13 @@ main.explorer-page .explorer-info-title{text-align:center; justify-content:cente
 /* A heading with a second line (a contact's or an organisation's window) keeps its ⋯ in the heading row, where it stood centred on
    both lines, lower than the × (István 2027-01-02): it takes the ×'s line instead, in a window and in the docked panel. */
 #modal-dialog .detail-heading-row > .modal-header-menu{position:absolute; top:12px; right:48px; z-index:2;}
-#modal-overlay.is-docked #modal-dialog .detail-heading-row > .modal-header-menu{top:16px;}
-#modal-dialog .modal-header:has(.detail-heading-row > .modal-header-menu){padding-right:84px;}
+/* The docked panel is a right sidebar, so its head reads as every side panel's (.cd-side-head, István 2027-01-02): ⋯ and × side by
+   side as one pair, on the line of the picture and the title, not floating apart at the top. */
+#modal-overlay.is-docked #modal-dialog .detail-header-inner{position:static;}
+#modal-overlay.is-docked #modal-dialog .detail-heading-row > .modal-header-menu, #modal-overlay.is-docked #modal-dialog:has(.detail-heading-row > .modal-header-menu) .modal-close{top:22px;}
+#modal-overlay.is-docked #modal-dialog .detail-heading-row > .modal-header-menu{right:44px;}
+#modal-overlay.is-docked #modal-dialog .detail-heading-row:has(> .modal-header-menu){padding-right:24px;}
+#modal-dialog .detail-heading-row:has(> .modal-header-menu){padding-right:40px;} /* the title stops before the ⋯ */
 .detail-heading-row .modal-header-menu{margin:0;}
 .detail-header-inner .detail-heading-row .action-menu-trigger{color:#fff;}
 .settings-window-card.vi-rows .vi-row:last-child{border-bottom:0;}
@@ -6710,6 +6715,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .vi-row:is(.vf-row-text, .vi-row-long){grid-template-columns:minmax(0, 1fr); align-items:start; row-gap:2px; min-height:0; padding:10px 0 12px;}
 .vi-row:is(.vf-row-text, .vi-row-long) > .vi-k{display:flex; grid-column:1; grid-row:1; min-height:20px; font-size:var(--text-sm);}
 .vi-row.vf-row-text:only-child > .vi-k{display:none;}
+.vi-apart-group:not(:has(.vi-row:not([hidden], .is-unset))){display:none;} /* its row hidden or waiting in Add a detail */
 .vi-row.vf-row-text > :is(.vf-v, .vf-inline){grid-column:1; grid-row:2; min-width:0; min-height:1.55em; margin:0; padding:0;}
 .vi-row.vf-row-text.is-open > .vf-v{display:none;}
 .vi-row.vi-row-long > .vi-v, .vi-row.vi-row-long > .vi-v.is-editing{grid-column:1; grid-row:2; display:block; min-width:0; min-height:calc(1.55em + 8px); margin:0 calc(var(--space-2) * -1); padding:4px var(--space-2);}
