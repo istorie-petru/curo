@@ -245,14 +245,53 @@ def test_the_task_board_takes_the_lists_when_and_words(app_client):
     assert "Board due later" in page and "Board due today" not in page
 
 
+def _all_on(app_client):
+    """Money, Documents and Scholar on, as their pages and search sections need."""
+    from src import db, plugins
+
+    with db.connect(app_client.app.state.settings.db_path) as conn:
+        for key in ("curonotes", "curodemic", "documents", "purse"):
+            assert plugins.switch(conn, key, True) in ("", None) or plugins.is_on(key), key
+
+
 def test_enter_in_a_pages_search_opens_the_search_page_on_its_kind(app_client):
     """FR-4 (István 2026-12-31): the header search of Tasks, Habits, Notebook and Contacts opens /search on that kind, not the
     page filtered in place; the page's own Filters still go to the page, and the kind is one the search page knows."""
     from src import search_page
 
-    kinds = dict(search_page.KINDS)
+    _all_on(app_client)
+    kinds = dict(search_page.kinds())
     for page, kind, filtered in (("/tasks", "task", "/tasks"), ("/habits", "habit", None), ("/notebook", "note", "/notebook"),
-                                 ("/contacts", "contact", "/contacts")):
+                                 ("/contacts", "contact", "/contacts"), ("/finance/transactions", "money", "/finance/transactions"),
+                                 ("/finance/accounts", "money", "/finance/accounts"), ("/documents", "document", None),
+                                 ("/notebook/sources", "source", "/notebook/sources"), ("/notebook/glossary", "glossary", None)):
         spec = _search_spec(app_client.get(page).text)
         assert spec["action"] == "/search" and spec["keep"] == [["type", kind]] and kind in kinds, page
-        assert spec["filter-action"] == filtered and spec["placeholder"] != "Search everything", page
+        assert (spec["filter-action"] or "").split("?")[0] == (filtered or ""), page  # the page's own choices (a month) ride along
+        assert spec["placeholder"] != "Search everything", page
+
+
+def test_the_search_page_finds_what_the_modules_pages_held(app_client):
+    """The kinds Money, Documents, Sources and Glossary add (FR-4) are sections of the search page: a transaction and an entry are
+    found there, under their own heading and not again under Pages and more, and each section leaves with its plugin."""
+    from src import db, modules
+
+    from src.plugins.purse import finance
+
+    _all_on(app_client)
+    with db.connect(app_client.app.state.settings.db_path) as conn:
+        account, _ = finance.validate_account(conn, dict(name="Cash", type="cash", currency="RON", opening_balance="0", opening_date="2027-01-01"))
+        finance.save_account(conn, account)
+        clean, error = finance.validate_transaction(conn, dict(date="2027-01-02", type="expense", amount="12", description="Zanzibar coffee",
+                                                               account_uid=finance.list_accounts(conn)[0]["uid"], tags=[]))
+        assert error is None, error
+        finance.save_transaction(conn, clean)
+        db.upsert_glossary_term(conn, {"term": "Zanzibar treaty", "definition": "An entry."})
+        conn.commit()
+    page = app_client.get("/search?q=zanzibar").text
+    assert 'data-search-kind="money"' in page and 'data-search-kind="glossary"' in page
+    assert "Zanzibar coffee" in page and "Zanzibar treaty" in page
+    assert 'data-search-kind="other"' not in page
+    one = app_client.get("/search?q=zanzibar&type=money").text
+    assert "Zanzibar coffee" in one and "Zanzibar treaty" not in one
+    assert "money" in {s.kind for s in modules.search_sections()}

@@ -456,7 +456,7 @@
   "best_ms": 10.6
  },
  "page /search?q=the": {
-  "queries": 31,
+  "queries": 34,
   "best_ms": 17.0
  },
  "page /settings": {
@@ -480,7 +480,7 @@
   "best_ms": 27.8
  },
  "page search 'the'": {
-  "queries": 31,
+  "queries": 34,
   "best_ms": 18.4
  },
  "search '2026'": {

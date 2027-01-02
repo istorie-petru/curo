@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from . import book_annotations, book_highlight_notes, sources, sources_find
 from ..curotrack import citation_formats, media
-from ... import db, plugins
+from ... import db, i18n, modules, plugins
 from ..curonotes import page as notebook_page
 from ...deps import get_db, respond, templates, validation_response, wants_json
 
@@ -257,3 +257,12 @@ def delete(ref: str, x_requested_with: str | None = Header(default=None), conn=D
     if wants_json(x_requested_with):
         return JSONResponse({"ok": True})
     return RedirectResponse("/notebook/sources", status_code=303)
+
+
+def _find_sources(conn, q: str, limit: int) -> list[dict]:
+    """The search page's Sources section (FR-4): sources whose handle, title or authors hold the words."""
+    return [{"title": s["title"] or s["ref"], "url": f"/notebook/sources/{quote(s['ref'])}", "modal": True,
+             "subtitle": db.format_citation_authors(s["authors"]), "icon": "quote"} for s in sources.listing(conn, q, limit)]
+
+
+modules.search_section("source", i18n.N_("Sources"), "citations", _find_sources)

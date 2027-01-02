@@ -222,13 +222,14 @@ class TestRecurrencePresetInputs:
 
 
 class TestNewContactView:
-    """A new contact opens as its view (rules/modals-and-inputs.md): the name row is open first, the avatar opens the photo
-    window, and the buffer contact is discarded if the view closes before a name is saved."""
+    """A new contact opens as its view (rules/modals-and-inputs.md): the name row is open first, it has no Photo row (pictures
+    come from the contact's own view, CQ-9), and the buffer contact is discarded if the view closes before a name is saved."""
 
-    def test_the_new_contact_view_starts_with_the_name_and_a_photo_window(self, conn):
+    def test_the_new_contact_view_starts_with_the_name_and_has_no_photo_row(self, conn):
         body = contacts_router.new_contact_form(_request("/contacts/new"), conn=conn).body.decode()
         assert tag(body, "cd-window")["form"] == "contact-form" and "data-view-form" not in body and 'name="draft_uid"' in body and "data-discard-url=" in body
-        assert "data-draft-photo=" in body and body.index('name="full_name"') < body.index('name="phone_value"')
+        assert "avatar-upload" not in body and 'name="photo"' not in body
+        assert body.index('name="full_name"') < body.index('name="phone_value"')
 
 class TestSubmissionUnaffectedByPickerUI:
     """The picker only changes what populates the `recurrence`/`reminders`

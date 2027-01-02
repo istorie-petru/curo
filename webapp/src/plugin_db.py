@@ -476,7 +476,13 @@ def elsewhere(spec: PluginDB, conn: sqlite3.Connection) -> dict[str, tuple[Plugi
         here = _tables_in(conn, other.alias)
         for table in spec.tables:
             if table in here and table not in other.tables:
-                found[table] = (other, _count(conn, other.alias, table))
+                try:
+                    found[table] = (other, _count(conn, other.alias, table))
+                except sqlite3.OperationalError:
+                    if table in _tables_in(conn, other.alias):
+                        raise
+                    # another connection of this start moved it between the two reads (seen in CI: "no such table:
+                    # track.book_annotations" at a test's setup); nothing is left to move
     return found
 
 
