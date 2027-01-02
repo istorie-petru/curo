@@ -29,6 +29,10 @@ from .. import paths
 
 KINDS = {"music": "music", "calibre": "books", "videos": "films"}  # this computer's kind -> the server's module
 UNAVAILABLE = 77
+# Syncthing's own files, left on the server from before rsync: they mean nothing here, and the server's Syncthing keeps
+# .stignore readable only by itself, so a run that asked for it ended in rsync's "code 23" (István, 2027-01-02). Excluded,
+# they are also never removed here by --delete (that would need --delete-excluded).
+SKIP = (".stfolder", ".stignore", ".stversions", ".syncthing.*", "~syncthing~*", ".curo-partial")
 Progress = Callable[[int, int, str], None]
 
 
@@ -176,7 +180,8 @@ def _base(rs: dict[str, Any], kind: str, local: Path, key: Path) -> list[str]:
     name = KINDS.get(kind, kind)
     mods = rs.get("modules") or {}
     module = (mods.get(name) if isinstance(mods, dict) else None) or name  # the server sends a list of names, or a name map
-    return ["rsync", "-a", "--delete", "--partial-dir=.curo-partial", "--exclude=.curo-partial", "-e", ssh_command(key, rs.get("port", 2222)),
+    return ["rsync", "-a", "--delete", "--partial-dir=.curo-partial", *[f"--exclude={x}" for x in SKIP],
+            "-e", ssh_command(key, rs.get("port", 2222)),
             f"{rs.get('user', 'curo-mirror')}@{rs['host']}:{module.strip('/')}/", str(local).rstrip("/") + "/"]
 
 
@@ -209,9 +214,53 @@ def _refused(done: subprocess.CompletedProcess) -> None:
     if done.returncode == SSH_FAILED:
         raise NoEntry("The server didn't let this computer in (its key or the server's host key changed)")
     if done.returncode not in (0, 24):  # 24: some files vanished on the server while it ran, which is fine
-        tail = done.stderr.decode(errors="replace").strip().splitlines()[-1:] or [f"exit {done.returncode}"]
-        said = re.sub(r"\[\w+\]\s*", "", re.sub(r"^rsync( error)?:\s*", "", tail[0]))  # rsync names itself and its part
-        raise MirrorError("rsync: " + said)
+        raise MirrorError(plain(done.returncode, done.stderr.decode(errors="replace")))
+
+
+# rsync's own words for one file it could not do: [sender] is the server reading, [receiver]/[generator] this computer writing
+_WHY = re.compile(r"(Permission denied|No space left on device|Read-only file system|File name too long|Input/output error)")
+_SIDE = re.compile(r"\[(\w+)\]")
+_NAME = re.compile(r'"([^"]+)"|(\S+):?\s+(?:failed:\s*)?' + _WHY.pattern)
+
+
+def plain(code: int, stderr: str) -> str:
+    """rsync's exit and last words as one sentence a person can act on, naming the files when rsync named them."""
+    lines = [ln.strip() for ln in stderr.splitlines() if ln.strip()]
+    faults: dict[str, list[str]] = {}
+    for ln in lines:
+        why, name = _WHY.search(ln), _NAME.search(ln)
+        if why and name:
+            side = _SIDE.search(ln)
+            on_server = "rrsync" in ln or (side is not None and side.group(1) == "sender")
+            faults.setdefault(f"{'server' if on_server else 'here'}|{why.group(1)}", []).append(name.group(1) or name.group(2))
+    if faults:
+        said = []
+        for key, names in faults.items():
+            side, why = key.split("|")
+            # rsync writes into ".name.XXXXXX" first: the person knows the file by its own name
+            shown = ", ".join(re.sub(r"^\.(.+)\.\w{6}$", r"\1", Path(n).name or n) for n in names[:3])
+            shown += f" and {len(names) - 3} more" if len(names) > 3 else ""
+            files = f"{len(names)} file" + ("s" if len(names) != 1 else "")
+            if why == "Permission denied" and side == "server":
+                said.append(f"{files} on the server can't be read by the mirror ({shown}): make {'it' if len(names) == 1 else 'them'} "
+                            "readable on the server; the other files came")
+            elif why == "Permission denied":
+                said.append(f"{files} here can't be written ({shown}): check this folder's permissions")
+            elif why == "No space left on device":
+                return "This disk is full: free some space, then it goes on by itself"
+            elif why == "Read-only file system":
+                return "This folder is on a disk mounted read-only: nothing could be copied"
+            elif why == "File name too long":
+                said.append(f"{files} {'has a name' if len(names) == 1 else 'have names'} too long for this disk ({shown})")
+            else:
+                said.append(f"{files} could not be copied ({shown}: {why.lower()})")
+        return "; ".join(said)
+    if code == 23:
+        return "Some files could not be copied; the rest came. The next round tries again"
+    if code in (10, 12, 30, 35):
+        return "The connection to the server dropped; the next round tries again"
+    tail = lines[-1:] or [f"exit {code}"]
+    return "rsync: " + re.sub(r"\s*\(code \d+\).*$", "", re.sub(r"\[\w+\]\s*", "", re.sub(r"^rsync( error)?:\s*", "", tail[0])))
 
 
 def fuse(local: Path, seen: Look) -> str | None:
