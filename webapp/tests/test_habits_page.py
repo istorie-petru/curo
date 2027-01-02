@@ -89,9 +89,12 @@ class TestPage:
         # 2026-09-26: this calendar week from Monday (the default first
         # day); days after today are inert spans.
         first = (date.today() - timedelta(days=date.today().weekday())).isoformat()
-        assert body.count('class="form-inline habit-action habit-day-form"') == date.today().weekday() + 1
-        strip = body[body.index('class="habit-week"'):]
-        assert strip.index(f"/tasks/h1/completion/{first}") <= strip.index(f"/tasks/h1/completion/{TODAY}/toggle")
+        # DL-4: today's box only shows the day; the check in front is its one button.
+        assert body.count('class="form-inline habit-action habit-day-form"') == date.today().weekday()
+        strip = body[body.index('class="habit-week"'):body.index('class="icon-btn habit-expand"')]
+        assert f"/tasks/h1/completion/{TODAY}/toggle" not in strip
+        if first != TODAY:
+            assert f"/tasks/h1/completion/{first}/toggle" in strip
         assert body.count('class="habit-day is-future"') == 6 - date.today().weekday()
         assert 'href="/habits/h1" data-modal class="habit-card-title"' in body
 

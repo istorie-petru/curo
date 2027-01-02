@@ -64,6 +64,12 @@
                 <span class="habit-day-initial" aria-hidden="true">{{ d.initial }}</span>
                 <span class="sr-only">{{ d.day_name }} {{ d.iso }}{% if d.value %}, {{ d.value|int }} {{ _("of") }} {{ h.target|int }}{% endif %}</span>
             </button>
+            {% elif d.is_today %}
+            {# DL-4: today's box only shows the day; the check in front of the habit is its one button. #}
+            <span class="habit-day{% if d.done %} {{ 'is-relapse' if h.is_avoid else 'is-done' }}{% endif %} is-today{% if d.excluded %} is-excluded{% endif %}{% if d.off_day and not d.done %} is-off{% endif %}" title="{{ d.day_name }} {{ d.iso }}">
+                <span class="habit-day-initial" aria-hidden="true">{{ d.initial }}</span>
+                <span class="sr-only">{{ d.day_name }} {{ d.iso }}{% if d.done %}{{ _(", done") }}{% elif d.off_day %}{{ _(", not scheduled") }}{% endif %}</span>
+            </span>
             {% else %}
             <form method="post" action="{{ d.toggle_url }}" class="form-inline habit-action habit-day-form">
                 <button type="submit" class="habit-day{% if d.done %} {{ 'is-relapse' if h.is_avoid else 'is-done' }}{% endif %}{% if d.is_today %} is-today{% endif %}{% if d.excluded %} is-excluded{% endif %}{% if d.off_day and not d.done %} is-off{% endif %}"

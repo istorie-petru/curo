@@ -5035,6 +5035,13 @@ input.is-greyed{opacity:.5; background:var(--bg-hover, transparent);}
 /* The kind tabs of a New window (UP-1, _kind_tabs.html): the same pills and the same gap as Home's New window. */
 .kind-tabs{margin-bottom:var(--space-3);}
 .kind-tabs .qa-kind{text-decoration:none;}
+/* DL-4 (#137): a row's ⋯ (Tasks, Contacts) and a habit's history button show on hover, on focus inside the row and while the menu
+   is open; a right click opens the same menu. A touch screen, with no hover, keeps them shown. */
+@media (hover:hover){
+  .contact-row-wrap > .action-menu:not(:has([aria-expanded="true"])), .habit-card .habit-expand:not([aria-expanded="true"]){visibility:hidden;}
+  .contact-row-wrap:hover > .action-menu, .contact-row-wrap:focus-within > .action-menu,
+  .habit-card:hover .habit-expand, .habit-card:focus-within .habit-expand{visibility:visible;}
+}
 /* Accounts vault (features/accounts-vault.md) */
 .accounts-list-head{display:flex; align-items:center; gap:var(--space-2); margin-bottom:var(--space-2);}
 .accounts-list-head .sec-heading{margin:0;}
