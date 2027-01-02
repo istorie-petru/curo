@@ -16,6 +16,15 @@ DEB_DEPS="python3 python3-pytest python3-gi python3-mutagen python3-cryptography
 # one line each: the list is pasted into the container's shell, where a line break would end the install command
 ARCH_DEPS=$(echo $ARCH_DEPS)
 DEB_DEPS=$(echo $DEB_DEPS)
+# CURO_SPEED: on (default) runs the speed limits with the rest, off leaves them out, only runs just them; the CURO_LIMIT_*
+# and CURO_SPEED_PAUSE values go along into the container (.github/workflows/desktop-speed.yml)
+SPEED=""
+for name in CURO_SPEED CURO_SPEED_PAUSE CURO_LIMIT_WINDOW CURO_LIMIT_PAGE CURO_LIMIT_START CURO_LIMIT_SEARCH CURO_LIMIT_RSS; do
+  eval "value=\${$name:-}"
+  [ -z "$value" ] || SPEED="$SPEED $name=$value"
+done
+ONLY=""
+[ "${CURO_SPEED:-on}" = only ] && ONLY="tests/test_speed.py"
 status=0
 for image in $IMAGES; do
   case "$image" in
@@ -27,7 +36,7 @@ for image in $IMAGES; do
       $setup
       cp -r /src /work && cd /work
       useradd -m t && chown -R t /work
-      su t -c 'PYTHON=python3 sh scripts/check.sh -p no:cacheprovider'"; then
+      su t -c '$SPEED PYTHON=python3 sh scripts/check.sh -p no:cacheprovider $ONLY'"; then
     echo "== $image: passed"
   else
     echo "== $image: FAILED"; status=1
