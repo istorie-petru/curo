@@ -43,7 +43,7 @@
 <a slot="add" class="header-add" href="{{ _hadd.href }}" data-modal title="{{ _hadd.label|tr }}" aria-label="{{ _hadd.label|tr }}">{{ icon('plus', 'icon-sm') }}</a>
 {%- endif %}{% endif %}
 {%- if sidebar_toggle %}
-<button slot="panel" type="button" id="notebook-sidebar-toggle" class="icon-btn header-icon" title="{{ _("Collapse sidebar") }}" aria-label="{{ _("Collapse sidebar") }}" aria-pressed="true">{{ icon('panel-right', 'icon-sm notebook-sidebar-toggle-icon') }}</button>
+<button slot="panel" type="button" id="notebook-sidebar-toggle" class="icon-btn header-icon" title="{{ _("Hide the sidebar") }}" aria-label="{{ _("Hide the sidebar") }}" aria-pressed="true">{{ icon('panel-right', 'icon-sm notebook-sidebar-toggle-icon') }}</button>
 {%- endif %}
 {%- set _hp = profile_info(request) %}{% if _hp %}<div slot="end" class="header-end">{% include "_header_profile.html" %}</div>{% endif %}
 </cd-header-bar>

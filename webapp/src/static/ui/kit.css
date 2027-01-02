@@ -187,6 +187,9 @@ cd-header-bar .explorer-bar > .icon-btn.is-disabled{display:none;}
 .hb-key-row{display:flex; align-items:center; gap:var(--space-3);}
 .hb-key-row .hb-keys{margin-left:auto; display:flex; gap:var(--space-2);}
 .hb-key-row .ctx-key{margin-left:0; padding-left:0;}
+/* Page buttons kept in the Filters panel (data-header-fold, FR-3): one line each, as the foot's buttons. */
+.header-filters-tools{display:flex; flex-wrap:wrap; gap:var(--space-2);}
+.header-filters-tools > .btn{width:auto; height:auto; white-space:nowrap; gap:var(--space-2);}
 
 /* One table look (István 2026-12-23, "uniform the tables look"; rules/components.md K14). Every table of data, in the hub and
    in the apps, carries the class cd-table: a real <table class="cd-table">, or a grid of rows (.cd-table holding one

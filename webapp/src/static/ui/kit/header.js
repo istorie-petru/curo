@@ -63,7 +63,7 @@
       if (a("banner")) bar.append(h("img", { class: "page-header-narrow-bg", src: a("banner"), alt: "", referrerpolicy: "no-referrer" }));
 
       const side = a("side");
-      if (side === "main") bar.append(iconBtn({ class: "icon-btn header-sidebar-btn", "data-sidebar-toggle": "", "aria-pressed": "false", label: cd.tr("Expand sidebar") }, "sidebar"));
+      if (side === "main") bar.append(iconBtn({ class: "icon-btn header-sidebar-btn", "data-sidebar-toggle": "", "aria-pressed": "false", label: cd.tr("Show or hide the side panel") }, "sidebar"));
       else if (side) bar.append(iconBtn({ class: "icon-btn header-sidebar-btn", "data-header-side": side, label: cd.tr("Show or hide the side panel") }, "sidebar"));
 
       const actions = h("div", { class: "page-header-narrow-actions" });
@@ -71,9 +71,14 @@
       if (plain) {
         if (a("back-href")) bar.append(iconBtn({ href: a("back-href"), class: "icon-btn page-header-narrow-back", "data-back-history": this.flag("back-history") ? "" : null, label: a("back-label") }, "chevron-left"));
       } else if (ownBar.length) actions.append(...ownBar);
-      else if (spec || this.hasAttribute("action") || this.hasAttribute("placeholder")) actions.append(this.searchBar(a, kids("search"), kids("filters")));
+      // A page button marked data-header-fold is kept in the Filters panel, not in the bar (FR-3: Notes' Search inside notes,
+      // Documents' defaults), so the bar holds one order on every page; it stays in the bar where the page has no Filters panel.
+      const tools = kids("tools");
+      const searching = !plain && !ownBar.length && (spec || this.hasAttribute("action") || this.hasAttribute("placeholder"));
+      const folded = searching && !a("filters-attr") && !a("view-attr") ? tools.filter((c) => c.hasAttribute("data-header-fold")) : [];
+      if (searching) actions.append(this.searchBar(a, kids("search"), kids("filters"), folded));
       bar.append(...kids("title"), h("div", { class: "spacer" }));
-      actions.append(...kids("tools"));
+      actions.append(...tools.filter((c) => !folded.includes(c)));
       if (actions.children.length) bar.append(actions);
       const views = kids("views");
       if (views.length) {
@@ -94,7 +99,7 @@
       this.classList.add("page-header-region");
     }
 
-    searchBar(a, ownField, extra) {
+    searchBar(a, ownField, extra, folded) {
       const flag = (n) => this.flag(n);
       const strip = h("div", { class: "explorer-bar header-bar", role: "toolbar", "aria-label": cd.tr("Navigation") });
       const nav = json(a("nav"), null);
@@ -161,7 +166,7 @@
       const picked = extra.filter((c) => (c.getAttribute("mode") === "single" && c.querySelector("cd-option[checked]:not([value=''])")) || (["multi", "filter"].includes(c.getAttribute("mode")) && some(c))).length;
       const count = active.length + picked + ((more && more.count) || 0);
       if (a("view-attr")) {
-        strip.append(form, attrs(h("button", { type: "button", class: "icon-btn explorer-view-trigger", title: cd.tr("View, sort and filter"), "aria-label": cd.tr("View, sort and filter") }, icon("sliders-horizontal")), a("view-attr")));
+        strip.append(form, attrs(h("button", { type: "button", class: "icon-btn explorer-view-trigger", title: cd.tr("View, sort and filter"), "aria-label": cd.tr("View, sort and filter") }, icon("filter")), a("view-attr")));
         return strip;
       }
       const fbtn = h("button", { type: "button", class: "header-filters-btn" + (count ? " is-on" : ""), title: cd.tr("Filters"), "aria-label": cd.tr("Filters") }, icon("filter"), count ? h("span", {}, String(count)) : null);
@@ -171,11 +176,11 @@
       strip.append(form);
       // A page with filters of its own (Sound, Curotrack, Captures) fills an empty panel itself.
       strip.append(a("filters-attr") ? h("div", { class: "header-filters-panel", role: "dialog", "aria-label": cd.tr("Filters"), "data-header-filters-panel": "", hidden: "" })
-        : this.filtersPanel(filters, more, flag("everything") && !a("app"), extra));
+        : this.filtersPanel(filters, more, flag("everything") && !a("app"), extra, folded));
       return strip;
     }
 
-    filtersPanel(filters, more, everything, extra) {
+    filtersPanel(filters, more, everything, extra, folded) {
       const panel = h("div", { class: "header-filters-panel", role: "dialog", "aria-label": cd.tr("Filters"), "data-header-filters-panel": "", hidden: "" });
       filters.forEach((f) => {
         const on = String(f.value || f.default || "");
@@ -186,7 +191,13 @@
       });
       (extra || []).forEach((c) => panel.append(h("div", { class: "header-filters-group" }, h("div", { class: "header-filters-label" }, c.getAttribute("label") || ""), pillsFor(c) || c)));
       if (more) panel.append(h("div", { class: "header-filters-group" }, h("a", { class: "btn ghost btn-sm btn-keep-label", href: more.href, "data-modal": "" }, icon("sliders-horizontal"), " " + more.label + (more.count ? ` (${more.count})` : ""))));
-      else if (!filters.length && !(extra || []).length) panel.append(h("p", { class: "header-filters-none" }, cd.tr("This page has no filters of its own.")));
+      if ((folded || []).length) panel.append(h("div", { class: "header-filters-group header-filters-tools" }, folded.map((c) => {
+        c.classList.remove("icon-btn");
+        c.classList.add("btn", "btn-ghost", "btn-sm", "btn-keep-label");
+        c.append(" " + (c.getAttribute("aria-label") || c.title || ""));
+        return c;
+      })));
+      if (!more && !filters.length && !(extra || []).length && !(folded || []).length) panel.append(h("p", { class: "header-filters-none" }, cd.tr("This page has no filters of its own.")));
       const anyOn = filters.some((f) => f.value && f.value !== (f.default || ""));
       panel.append(h("div", { class: "header-filters-foot" },
         anyOn ? h("button", { type: "button", class: "btn btn-ghost btn-sm btn-keep-label", "data-filter-clear-all": "" }, cd.tr("Clear all")) : null,
@@ -381,6 +392,7 @@
     if (!open || !open.panel.contains(t)) return;
     const { form } = open;
     if (t.closest("[data-look-in]")) { open.close(); everything(form); return; }
+    if (t.closest("[data-header-fold]")) { open.close(); return; } // its own link or window does the rest
     if (t.closest("[data-filters-done]")) { open.close(true); return; }
     const opt = t.closest("[data-filter-name]");
     if (opt && form.dataset.filterAction) { open.close(); goFilter(form, opt.dataset.filterName, opt.dataset.filterValue); return; }

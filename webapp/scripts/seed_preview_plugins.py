@@ -86,7 +86,7 @@ def _money(conn) -> None:
     for name, color, icon in (("Casă", "orange", "home"), ("Mâncare", "green", "shopping-cart"), ("Transport", "blue", "map-pin"),
                               ("Cărți", "slate", "book"), ("Ieșiri", "purple", "coffee"), ("Salariu", "teal", "wallet")):
         if not db.get_label_config(conn, name):  # a transaction keeps only tags that exist
-            db.upsert_label_config(conn, {"name": name, "color": color, "icon": icon, "label_group": "Bani", "created_at": made})
+            db.upsert_label_config(conn, {"name": name, "color": color, "icon": icon, "created_at": made})  # no group: Home's tabs stay as they were
     today = clock.today()
     start = (today.replace(day=1) - datetime.timedelta(days=1)).replace(day=1)  # the first of last month
     bank = api_finance.add_account(conn, {"uid": uid("bank"), "name": "ING", "type": "bank", "currency": "RON",

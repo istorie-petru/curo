@@ -27,7 +27,7 @@
     }
     document.querySelectorAll("[data-sidebar-toggle]").forEach((toggle) => {
       toggle.setAttribute("aria-pressed", expanded ? "true" : "false");
-      toggle.title = expanded ? t("Collapse sidebar") : t("Expand sidebar");
+      toggle.title = t("Show or hide the side panel"); // one name for the control on every page (FR-3); aria-pressed says which
       toggle.setAttribute("aria-label", toggle.title);
     });
   }

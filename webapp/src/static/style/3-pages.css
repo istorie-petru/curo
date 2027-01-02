@@ -1426,7 +1426,7 @@ input.is-greyed{opacity:.5; background:var(--bg-hover, transparent);}
 .sidebar-add-form{display:contents;}
 .header-add.action-menu-trigger:hover{background:var(--accent); color:var(--accent-contrast, #fff); filter:brightness(1.08);}
 .header-add-menu{order:9;}
-.header-add-menu .header-add .icon{width:20px; height:20px;}
+/* The + that opens a menu (Explorer, Money) draws its icon as every other page's + does (FR-3). */
 /* A half-width field left alone at the end of a form takes the whole row. */
 .field-grid.fill-last > .field:last-child:nth-child(odd){grid-column:1 / -1;}
 #notebook-new-fields{display:contents;}

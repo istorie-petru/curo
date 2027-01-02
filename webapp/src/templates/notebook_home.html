@@ -10,7 +10,7 @@
 {% block content %}
 {% call page_header_narrow("Notebook", "notebook") %}
 {{ header_bar('/notebook', 'Search notes', part='note') }}
-    <a href="/notebook/find" data-modal class="icon-btn" title="{{ _("Search contents") }}" aria-label="{{ _("Search contents") }}">{{ icon('search', 'icon-sm') }}</a>
+    <a href="/notebook/find" data-modal data-header-fold class="icon-btn" title="{{ _("Search contents") }}" aria-label="{{ _("Search contents") }}">{{ icon('search', 'icon-sm') }}</a>
 {% endcall %}
 {% macro tile(href, name, count_text, icon_name, color) %}{% set count_text = count_text|tr %}
 <a class="folder-tile" href="{{ href }}">

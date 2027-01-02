@@ -75,3 +75,6 @@ cd-header-bar .explorer-bar > .icon-btn.is-disabled{display:none;}
 .hb-key-row{display:flex; align-items:center; gap:var(--space-3);}
 .hb-key-row .hb-keys{margin-left:auto; display:flex; gap:var(--space-2);}
 .hb-key-row .ctx-key{margin-left:0; padding-left:0;}
+/* Page buttons kept in the Filters panel (data-header-fold, FR-3): one line each, as the foot's buttons. */
+.header-filters-tools{display:flex; flex-wrap:wrap; gap:var(--space-2);}
+.header-filters-tools > .btn{width:auto; height:auto; white-space:nowrap; gap:var(--space-2);}
