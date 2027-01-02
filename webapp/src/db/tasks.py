@@ -16,6 +16,7 @@ from .core import ENTITY_SYNC_FIELDS, _row_columns, _row_to_dict
 from .labels import _attach_tags, _attach_tags_bulk, _reject_multiple_project_labels, list_object_ids_for_label, set_object_labels
 from .pages import banner_for_object
 from .events import _EVENT_JSON_FIELDS, get_event
+from ..sql_lists import ONE_OF, one_of
 
 
 def set_task_habit_look(conn: sqlite3.Connection, uid: str, icon: str | None, color: str | None) -> None:
@@ -189,11 +190,7 @@ def get_tasks(conn: sqlite3.Connection, uids: list[str]) -> list[dict[str, Any]]
     """The tasks of these uids in the given order (missing ones left out), each as `get_task` gives it, in two queries."""
     if not uids:
         return []
-    rows = {}
-    for i in range(0, len(uids), 500):
-        chunk = uids[i:i + 500]
-        for r in conn.execute(f"SELECT * FROM tasks WHERE uid IN ({', '.join('?' for _ in chunk)})", chunk):
-            rows[r["uid"]] = r
+    rows = {r["uid"]: r for r in conn.execute(f"SELECT * FROM tasks WHERE uid {ONE_OF}", (one_of(uids),))}
     return _attach_tags_bulk(conn, "task", [_row_to_dict(rows[u], _TASK_JSON_FIELDS) for u in uids if u in rows])
 
 

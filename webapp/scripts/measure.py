@@ -652,9 +652,11 @@ def compare(now: dict[str, Any], before: dict[str, Any]) -> list[str]:
 
 
 BUDGET = WEBAPP / "measure" / "budget.json"
+BUDGET_LARGE = WEBAPP / "measure" / "budget_large.json"  # --large: the query counts on 5,000 rows a kind
 CHECK_SEED, CHECK_RUNS, CHECK_ONLY = 120, 3, "api,pages,search,tracker"
 LOOSER = 1.3  # --check: time may grow this much (and CHECK_SLACK_MS) before it fails; queries may not grow at all
 CHECK_SLACK_MS = 25
+LARGE_SEED, TARGET_MS = 5000, 150  # --check --large: a real-size library; the server-time target every route and page aims at (QA-2)
 
 
 def budget_of(results: dict[str, Any]) -> dict[str, Any]:
@@ -680,6 +682,26 @@ def over_budget(results: dict[str, Any], budget: dict[str, Any], queries_only: b
     return out
 
 
+def grows_with_library(results: dict[str, Any], small: dict[str, Any], large: dict[str, Any]) -> list[str]:
+    """--large: the routes that ran more queries on 5,000 rows a kind than BUDGET_LARGE holds (Q1: no query count grows with the
+    number of rows; counts are the same on every machine, so this holds in CI). BUDGET_LARGE was written equal to the 120-row
+    budget except where a kind finds nothing among 120 rows (search '2026': 17 queries, 19 once every kind has a match)."""
+    out = [f"grows with the library: {key}: {held['queries']} -> {results[key]['queries']} queries"
+           for key, held in large.items()
+           if isinstance(results.get(key), dict) and "queries" in results[key] and results[key]["queries"] > held["queries"]]
+    out += [f"no large budget yet: {key} ({small[key]['queries']} queries on {CHECK_SEED} rows; write it with --large --write-budget)"
+            for key in small if key not in large and isinstance(results.get(key), dict)]
+    return out
+
+
+def over_target(results: dict[str, Any]) -> list[str]:
+    """--large: the routes whose best time is over TARGET_MS on this machine, slowest first (a list to work down, not a failure:
+    another machine's times differ)."""
+    slow = sorted(((v.get("best_ms", v["p50_ms"]), k) for k, v in results.items() if isinstance(v, dict) and "p50_ms" in v
+                   and v.get("status", 200) < 400), reverse=True)
+    return [f"over {TARGET_MS} ms: {key}: {ms} ms" for ms, key in slow if ms > TARGET_MS]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--copy", default=str(REAL_HOME / "curodav-copy.sqlite"), help="the database to copy (only read); '' for a new one")
@@ -695,6 +717,8 @@ def main() -> int:
                         f"its API, pages and search held to {BUDGET.name}: no route may run more queries, nor get {LOOSER}x slower")
     parser.add_argument("--write-budget", action="store_true", help=f"with --check: write {BUDGET.name} from this run (after a change that "
                         "rightly adds queries, or makes something faster)")
+    parser.add_argument("--large", action="store_true", help=f"with --check: {LARGE_SEED} rows a kind; fails when a route runs more "
+                        f"queries than on the budget's {CHECK_SEED}, and lists the routes over {TARGET_MS} ms here (QA-2)")
     parser.add_argument("--queries-only", action="store_true", help="with --check: hold the query counts alone, not the times (CI: another "
                         "machine's times say nothing about the budget's, its query counts are the same; TR-1)")
     args = parser.parse_args()
@@ -702,7 +726,7 @@ def main() -> int:
         import random
 
         random.seed(1)  # the same made-up rows every time, so the query counts are comparable
-        args.copy, args.music, args.seed, args.runs, args.only = "", "", CHECK_SEED, CHECK_RUNS, CHECK_ONLY
+        args.copy, args.music, args.seed, args.runs, args.only = "", "", LARGE_SEED if args.large else CHECK_SEED, CHECK_RUNS, CHECK_ONLY
 
     source = Path(args.copy).expanduser() if args.copy else None
     if source is not None and not source.is_file():
@@ -786,6 +810,18 @@ def main() -> int:
         print("failed:", json.dumps(failed, indent=1))
     if args.out:
         Path(args.out).write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
+    if args.check and args.large:
+        if args.write_budget:
+            BUDGET_LARGE.write_text(json.dumps({k: {"queries": v["queries"]} for k, v in budget_of(results).items()}, indent=1) + "\n")
+            print(f"written: {BUDGET_LARGE}")
+            return 0
+        grown = grows_with_library(results, json.loads(BUDGET.read_text()), json.loads(BUDGET_LARGE.read_text()))
+        wrong = {k: v["contract"] for k, v in results.items() if isinstance(v, dict) and "contract" in v}
+        for line in over_target(results) + grown + [f"not what the API promises: {k}: {v}" for k, v in wrong.items()]:
+            print(line)
+        print(f"large check: {len(budget_of(results))} routes and pages on {LARGE_SEED} rows a kind, {len(grown)} run more queries "
+              f"than on {CHECK_SEED}, {len(over_target(results))} over {TARGET_MS} ms here")
+        return 1 if grown or failed or wrong else 0
     if args.check:
         if args.write_budget:
             BUDGET.write_text(json.dumps(budget_of(results), indent=1) + "\n")

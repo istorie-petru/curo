@@ -63,7 +63,7 @@ def _links_and_feed(conn: sqlite3.Connection) -> None:
 def _activity_described(conn: sqlite3.Connection) -> None:
     """Rows logged before calls had a "where" kept their raw action ("tool get_note", "GET /api/v1/notes"); they are written as
     what and where once, so the activity page no longer translates them on every read (CQ-4)."""
-    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'api_activity'").fetchone():
+    if not conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = 'api_activity'").fetchone():
         return
     from . import api_activity
 
@@ -113,7 +113,7 @@ def _plack_collection_parts(conn: sqlite3.Connection) -> None:
 
     if "part" not in _columns(conn, "plack_collections"):
         conn.execute("ALTER TABLE plack_collections ADD COLUMN part TEXT NOT NULL DEFAULT ''")
-    has_citations = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'citations'").fetchone() is not None
+    has_citations = conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = 'citations'").fetchone() is not None
     for uid, rules in conn.execute("SELECT uid, rules_json FROM plack_collections WHERE part = ''").fetchall():
         if rules:
             try:
@@ -180,7 +180,7 @@ BASELINE = Path(__file__).with_name("baseline.sql")
 
 
 def is_new(conn: sqlite3.Connection) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table'").fetchone() is None
+    return conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name NOT LIKE 'sqlite_%'").fetchone() is None
 
 
 def start_new(conn: sqlite3.Connection) -> None:
@@ -252,7 +252,7 @@ def known_numbers() -> set[int]:
 
 
 def applied_numbers(conn: sqlite3.Connection) -> set[int]:
-    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'").fetchone():
+    if not conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = 'schema_migrations'").fetchone():
         return set()
     return {row[0] for row in conn.execute("SELECT number FROM schema_migrations")}
 
@@ -358,7 +358,7 @@ def prune_safety_copies(folder: Path, now: float | None = None, days: int = SAFE
 
 
 def _has_data(conn: sqlite3.Connection) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tasks'").fetchone() is not None
+    return conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = 'tasks'").fetchone() is not None
 
 
 def _copy_read_only(path: Path, copy: Path) -> None:

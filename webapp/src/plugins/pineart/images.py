@@ -13,6 +13,7 @@ from typing import Any
 
 from . import art
 from ... import images as shared_images
+from ...sql_lists import ONE_OF, one_of
 
 LADDER = (160, 480, 960, 1600, 2400)
 MAX_PAGE = 200
@@ -31,10 +32,8 @@ def _hide(sensitive: bool) -> str:
 
 def _tags(conn: sqlite3.Connection, uids: list[str]) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
-    for i in range(0, len(uids), 500):
-        part = uids[i:i + 500]
-        for r in conn.execute(f"SELECT item, tag FROM art_item_tags WHERE item IN ({','.join('?' * len(part))}) ORDER BY tag", part):  # noqa: S608
-            out.setdefault(r["item"], []).append(r["tag"])
+    for r in conn.execute(f"SELECT item, tag FROM art_item_tags WHERE item {ONE_OF} ORDER BY tag", (one_of(uids),)):  # noqa: S608
+        out.setdefault(r["item"], []).append(r["tag"])
     return out
 
 
