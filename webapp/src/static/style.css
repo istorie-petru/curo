@@ -6774,6 +6774,8 @@ a.sidebar-allday-head:hover{color:var(--fg-primary);}
 .cal-side-day.is-out{color:var(--fg-tertiary);}
 .cal-side-day.is-anchor{background:var(--accent-neutral-subtle);}
 .cal-side-day.is-today{background:var(--accent); color:var(--fg-on-accent, #fff);}
+.cal-side-today{padding-bottom:var(--space-4); border-bottom:1px solid var(--separator);}
+@media (min-width:721px){ .cal-panel .sidebar-allday-day.is-today{display:none;} }  /* shown under Today at the top */
 .cal-side-counts{display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-3); margin-top:var(--space-1); color:var(--fg-secondary); font-size:var(--text-sm);}
 .cal-side-counts a{color:inherit; text-decoration:none;}
 .cal-side-counts a:hover{color:var(--fg-primary);}
