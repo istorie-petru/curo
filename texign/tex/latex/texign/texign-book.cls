@@ -5,7 +5,7 @@
 %            \part \chapter \section ... \appendix \chapter ... \backmatter
 % Same identity as texign-article; notes restart with every chapter.
 \NeedsTeXFormat{LaTeX2e}[2022-11-01]
-\ProvidesExplClass{texign-book}{2026/11/06}{0.1.0}{Texign book}
+\ProvidesExplClass{texign-book}{2027/01/02}{0.2.0}{Texign book}
 \RequirePackage{texign-options}
 \ProcessKeyOptions[texign]
 \use:e
@@ -109,3 +109,4 @@
       }
     \cs_gset_eq:NN \@subject \c_empty_tl
   }
+\RequirePackage{texign-themes}
