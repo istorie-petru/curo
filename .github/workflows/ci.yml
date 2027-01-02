@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ["archlinux:latest", "debian:13", "debian:12"]
+        image: ["archlinux:latest", "debian:13"]  # libadwaita 1.7+ (desktop/README.md)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Desktop tests

@@ -97,7 +97,13 @@ def test_every_setting_is_used_and_survives_a_restart(tmp_path, monkeypatch):
     monkeypatch.setenv("CURO_HOME", str(tmp_path))
     src = Path(config.__file__).parent
     code = "\n".join(p.read_text() for p in src.rglob("*.py") if p.name != "config.py")
-    unused = [f.name for f in dataclasses.fields(config.Config) if not re.search(rf"\.{f.name}\b|\b{f.name}=|\"{f.name}\"", code)]
+    prefixes = set(re.findall(r'"([a-z]+_)" \+', code))  # getattr(cfg, "curoread_" + key) reads curoread_<key> for each key it names
+
+    def read_by_prefix(name):
+        return any(name.startswith(p) and f'"{name[len(p):]}"' in code for p in prefixes)
+
+    unused = [f.name for f in dataclasses.fields(config.Config)
+              if not re.search(rf"\.{f.name}\b|\b{f.name}=|\"{f.name}\"", code) and not read_by_prefix(f.name)]
     assert unused == [], f"settings nothing reads: {unused}"
     changed = {}
     for f in dataclasses.fields(config.Config):
