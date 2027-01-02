@@ -860,7 +860,8 @@
   document.addEventListener("change", (e) => {
     const box = e.target.closest && e.target.closest("[data-swap-on-change]");
     if (!box || !isOpen() || !overlay.contains(box) || !e.target.value || (e.target.type === "radio" && !e.target.checked)) return;
-    openServer(box.getAttribute("data-swap-on-change") + encodeURIComponent(e.target.value), null, false, true);
+    const v = e.target.value; // an address of its own (starts with /), or a value put after the attribute's address
+    openServer(v.startsWith("/") ? v : box.getAttribute("data-swap-on-change") + encodeURIComponent(v), null, false, true);
   });
   document.addEventListener("click", (e) => {
     if (!e.target.closest) return;

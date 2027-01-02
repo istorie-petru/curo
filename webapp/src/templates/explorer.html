@@ -1,8 +1,8 @@
-{# The header's add button is the folder's own: one button for the one thing this folder takes, a menu for several, none where nothing can be added. #}
+{# The header's add button is the folder's own: it opens the window of the first thing this folder takes (a file folder's window has the others as tabs), none where nothing can be added. #}
 {% set _ctx = context_new %}
 {% if not folder and not space and not tag and not kind %}{% set page_add_hidden = true %}
 {% elif _ctx | length == 1 %}{% set page_add = ({'post': _ctx[0].form_action, 'fields': {}, 'label': _ctx[0].label} if _ctx[0].form_action else {'href': _ctx[0].href, 'label': _ctx[0].label}) %}
-{% elif _ctx %}{% set page_add = {'label': _('New'), 'items': _ctx} %}
+{% elif _ctx %}{# several kinds: + opens the first one's window, the others are its tabs in a file folder (UP-1) #}{% set page_add = ({'post': _ctx[0].form_action, 'fields': {}, 'label': _('New')} if _ctx[0].form_action else {'href': _ctx[0].href, 'label': _('New')}) %}
 {% else %}{% set page_add_hidden = true %}{% endif %}
 {% extends "base.html" %}
 {% from "_empty_state.html" import empty_state %}

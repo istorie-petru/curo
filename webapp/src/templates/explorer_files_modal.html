@@ -2,11 +2,13 @@
 {% from "_modal.html" import modal %}
 {% from "_view_rows.html" import vi_rows %}
 {% import "_view_field_rows.html" as fr with context %}
+{% from "_kind_tabs.html" import kind_tabs with context %}
 {% set _titles = {'folder': 'New folder', 'upload': 'Upload files', 'rename': 'Rename', 'new': 'New file'} %}
 {% block title %}{{ _titles[mode]|tr }}{% endblock %}
 {% block content %}
 {% if mode == 'upload' %}
 {% call modal(kind="upload", title='Upload files', size="small", form='explorer-files-form', save_label='Upload', save_icon='upload') %}
+{{ kind_tabs(new_kinds, kind_key) if new_kinds is defined else '' }}
 <form method="post" id="explorer-files-form" action="/explorer/files/upload">
     <input type="hidden" name="path" value="{{ path }}">
     <cd-uploads label="{{ _("Drop files here, or click to choose") }}" formats="{{ _("Any file, up to %(size)s each", size=upload_limit()) }}" multiple max="{{ max_bytes }}" done-url="/explorer?folder=files:{{ path|urlencode }}"></cd-uploads>
@@ -15,10 +17,11 @@
 {% endcall %}
 {% else %}
 {% call modal(kind=('action' if mode == 'rename' else 'new'), title=_titles[mode]|tr, size="small", form='explorer-files-form', creating=mode != 'rename', save_label={'folder': 'Create', 'rename': 'Rename', 'new': 'Create'}[mode]) %}
+{{ kind_tabs(new_kinds, kind_key) if new_kinds is defined and mode != 'rename' else '' }}
 <form method="post" id="explorer-files-form" class="vf-form" action="/explorer/files/{{ 'new-folder' if mode == 'folder' else mode }}"{% if mode == 'new' %} data-follow-redirect{% endif %}>
     <input type="hidden" name="path" value="{{ path }}">
     {% if mode == 'new' %}<input type="hidden" name="template" value="{{ template }}"><input type="hidden" name="kind" value="{{ kind or '' }}">{% endif %}
-    {% call vi_rows('File' if mode == 'new' else 'Folder' if mode == 'folder' else 'Name') %}{{ fr.text_row('file' if mode == 'new' else 'folder' if mode == 'folder' else 'type', 'Name', 'name', name or '', '', open=true, attrs={'required': true, 'autofocus': true}) }}{% endcall %}
+    {% call vi_rows('File' if mode == 'new' else 'Folder' if mode == 'folder' else 'Name') %}{% if mode == 'new' and file_choices is defined and file_choices|length > 1 %}<div data-swap-on-change="">{# another kind or template: its own New file window #}{{ fr.pick_row('shapes', 'Kind', 'file_pick', file_choices, file_choice, 'explorer-files-form', open=true, blank=false) }}</div>{% endif %}{{ fr.text_row('file' if mode == 'new' else 'folder' if mode == 'folder' else 'type', 'Name', 'name', name or '', '', open=true, attrs={'required': true, 'autofocus': true}) }}{% endcall %}
     <p class="text-muted">{{ 'In ' ~ (path.rsplit('/', 1)[0] if mode == 'rename' else path) }}</p>
 </form>
 {% endcall %}

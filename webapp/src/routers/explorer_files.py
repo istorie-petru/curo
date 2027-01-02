@@ -8,7 +8,7 @@ from urllib.parse import quote, urlencode
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from .. import explorer_files, explorer_frame, uploads
+from .. import explorer_files, explorer_frame, explorer_new, uploads
 from ..deps import get_db, templates
 
 router = APIRouter(prefix="/explorer/files", tags=["explorer"])
@@ -93,8 +93,9 @@ def save_image(path: str = Form(""), mode: str = Form("copy"), file: UploadFile 
 
 
 @router.get("/new-folder")
-def new_folder_modal(request: Request, path: str = ""):
-    return templates.TemplateResponse("explorer_files_modal.html", {"request": request, "mode": "folder", "path": path})
+def new_folder_modal(request: Request, path: str = "", conn=Depends(get_db)):
+    tabs, _ = explorer_new.window_kinds(conn, path)
+    return templates.TemplateResponse("explorer_files_modal.html", {"request": request, "mode": "folder", "path": path, "new_kinds": tabs, "kind_key": "folder"})
 
 
 @router.post("/new-folder")
@@ -119,8 +120,11 @@ def new_file_modal(request: Request, path: str = "", template: str = "", kind: s
         if chosen is None:
             raise HTTPException(404, "Not found")
         name = chosen["name"].rsplit("/", 1)[-1] + chosen["suffix"]
+    tabs, choices = explorer_new.window_kinds(conn, path)
+    here = "/explorer/files/new?" + urlencode({"path": path, **({"kind": kind} if kind else {"template": template})})
     return templates.TemplateResponse("explorer_files_modal.html", {"request": request, "mode": i18n.N_("new"), "path": path, "template": template,
-                                                                    "kind": kind, "name": name})
+                                                                    "kind": kind, "name": name, "new_kinds": tabs, "kind_key": "file",
+                                                                    "file_choices": choices, "file_choice": here})
 
 
 @router.post("/new")
@@ -136,8 +140,10 @@ def new_file(path: str = Form(""), template: str = Form(""), kind: str = Form(""
 
 
 @router.get("/upload")
-def upload_modal(request: Request, path: str = ""):
-    return templates.TemplateResponse("explorer_files_modal.html", {"request": request, "mode": "upload", "path": path, "max_bytes": uploads.max_bytes()})
+def upload_modal(request: Request, path: str = "", conn=Depends(get_db)):
+    tabs, _ = explorer_new.window_kinds(conn, path)
+    return templates.TemplateResponse("explorer_files_modal.html", {"request": request, "mode": "upload", "path": path, "max_bytes": uploads.max_bytes(),
+                                                                    "new_kinds": tabs, "kind_key": "upload"})
 
 
 @router.post("/upload")

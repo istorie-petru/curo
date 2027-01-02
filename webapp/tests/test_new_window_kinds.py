@@ -39,3 +39,20 @@ def test_habits_plus_opens_new_habit_at_once(app_client):
     page = app_client.get("/habits").text
     head = page[page.index("<cd-header-bar"):page.index("</cd-header-bar>")]
     assert '<cd-menu slot="add"' not in head and 'href="/habits/new"' in head
+
+
+def test_explorer_plus_opens_the_folder_window_with_its_kinds(app_client):
+    """A file folder's + opens New folder; Note, File and Upload are its tabs, and the File window picks the kind or template."""
+    page = app_client.get("/explorer?folder=files:Collections/Notes").text
+    head = page[page.index("<cd-header-bar"):page.index("</cd-header-bar>")]
+    assert '<cd-menu slot="add"' not in head and 'href="/explorer/files/new-folder?path=Collections%2FNotes"' in head
+    tabs = _tabs(app_client.get("/explorer/files/new-folder?path=Collections/Notes").text)
+    assert [h.split("?")[0] for h, _ in tabs] == ["/explorer/files/new-folder", "/notebook/new", "/explorer/files/new", "/explorer/files/upload"]
+    assert [on for _, on in tabs] == [True, False, False, False]
+    assert [on for _, on in _tabs(app_client.get("/notebook/new?folder=Collections/Notes").text)] == [False, True, False, False]
+    assert [on for _, on in _tabs(app_client.get("/explorer/files/upload?path=Collections/Notes").text)] == [False, False, False, True]
+    file_window = app_client.get("/explorer/files/new?path=Collections/Notes&kind=csv").text
+    assert [on for _, on in _tabs(file_window)] == [False, False, True, False]
+    picks = re.findall(r'<cd-option value="[^"]+"[^>]*>', file_window.replace("&amp;", "&"))
+    assert len(picks) >= 2 and [re.search(r'value="([^"]+)"', t).group(1) for t in picks if " checked" in t] == ["/explorer/files/new?path=Collections%2FNotes&kind=csv"]
+    assert "kind-tabs" not in app_client.get("/notebook/new").text  # the Notebook's own New note stays one window
