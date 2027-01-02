@@ -166,6 +166,9 @@ def probe(path: Path) -> dict[str, Any]:
                           for n, s in enumerate(subtitles) if s.get("codec_name") in TEXT_SUBTITLES]}
 
 
+PROBE_BATCH = 25
+
+
 def probe_pending(db_path: Path) -> None:
     """Reads inside the files not read yet; one run at a time, in the background."""
     from ... import db
@@ -175,9 +178,10 @@ def probe_pending(db_path: Path) -> None:
     try:
         with db.connect(db_path) as conn:
             root = folder(conn)
-            for row in conn.execute("SELECT id, path FROM video_files WHERE probe = ''").fetchall():
-                found = probe(root / row["path"])
-                conn.execute("UPDATE video_files SET probe = ? WHERE id = ?", (json.dumps(found or {"unread": True}), row["id"]))
+            rows = conn.execute("SELECT id, path FROM video_files WHERE probe = ''").fetchall()
+            for start in range(0, len(rows), PROBE_BATCH):  # files read with no write open, then written together (laws L2.4, QA-4)
+                done = [(json.dumps(probe(root / r["path"]) or {"unread": True}), r["id"]) for r in rows[start:start + PROBE_BATCH]]
+                conn.executemany("UPDATE video_files SET probe = ? WHERE id = ?", done)
                 conn.commit()
     except Exception:
         logger.exception("Reading the videos failed")

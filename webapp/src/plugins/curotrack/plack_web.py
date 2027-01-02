@@ -25,9 +25,13 @@ DATES = ("started_on", "finished_on")
 
 
 def _videos(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    if video.folder(conn) is None:
+    root = video.folder(conn)
+    if root is None:
         return []
-    video.scan(conn)
+    from ... import folder_watch
+
+    if folder_watch.changed("films", root):  # walked again only when something changed in it (QA-4)
+        video.scan(conn)
     return video_library.listing(conn)
 
 
