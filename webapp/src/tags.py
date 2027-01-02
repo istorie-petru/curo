@@ -184,11 +184,6 @@ def items_in_space(conn: sqlite3.Connection, space: str, object_type: str) -> li
     return [r["object_id"] for r in conn.execute("SELECT object_id FROM object_spaces WHERE space = ? AND object_type = ?", (space, _kind(object_type)))]
 
 
-def space_counts(conn: sqlite3.Connection, space: str) -> dict[str, int]:
-    return {r["object_type"]: r["n"] for r in conn.execute(
-        "SELECT object_type, COUNT(*) AS n FROM object_spaces WHERE space = ? COLLATE NOCASE GROUP BY object_type", (space,))}
-
-
 def set_object_tags(conn: sqlite3.Connection, object_type: str, object_id: str, names: list[str]) -> list[str]:
     """Replaces an item's tags. Every name must already be a tag, and all must be from one space."""
     kind = _kind(object_type)
@@ -349,22 +344,6 @@ def space_renamed(conn: sqlite3.Connection, old: str, new: str) -> None:
     except sqlite3.OperationalError:
         pass
     curotrack_interface.space_renamed(conn, old, new)
-
-
-def semester_code(conn: sqlite3.Connection) -> str:
-    """The identification code of the current Academic period, lowercase; "" when there is none. Tags carrying it are the
-    semester's disciplines."""
-    from . import modules
-
-    if not modules.is_enabled("academic"):
-        return ""
-    try:
-        from .plugins.curodemic import university_plan
-
-        semester = university_plan.current_semester(conn)
-    except Exception:
-        return ""
-    return ((semester or {}).get("code") or (semester or {}).get("shelf_name") or "").lower()
 
 
 def move_error(conn: sqlite3.Connection, name: str, space: str) -> str | None:

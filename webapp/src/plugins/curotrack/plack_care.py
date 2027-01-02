@@ -232,11 +232,6 @@ def duplicates(conn: sqlite3.Connection, entries: list[dict[str, Any]] | None = 
     return out
 
 
-# ---- details found online, kept for review ----
-def _best(c: dict[str, Any], results: list[dict[str, Any]]) -> dict[str, Any] | None:
-    return _judge(c, results)[0]
-
-
 def _judge(c: dict[str, Any], results: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, bool, str]:
     """The result that is this entry, whether it surely is (the run writes it by itself) and, when not, why: the title is
     nearly the same, and the author, the year or being the only close result settles it."""

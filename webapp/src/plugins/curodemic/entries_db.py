@@ -404,12 +404,6 @@ def delete_entry_kind(conn: sqlite3.Connection, name: str) -> dict[str, str] | N
     return None
 
 
-def set_entry_kind_look(conn: sqlite3.Connection, name: str, icon: str, color: str) -> None:
-    ensure_entry_kind(conn, name)
-    conn.execute("UPDATE entry_kinds SET icon = ?, color = ? WHERE name = ?", (icon or "tag", color or "teal", name))
-    conn.commit()
-
-
 def entry_kind_fields(conn: sqlite3.Connection, kind: str) -> list[str]:
     return next((k["fields"] for k in list_entry_kinds(conn) if k["name"] == kind), [])
 

@@ -32,7 +32,7 @@ LEFT = ("event", "task", "habit")
 # MCP still answer, as before).
 OWNER = {"event": "calendar", "task": "tasks", "habit": "habits", "note": "notebook", "contact": "contacts", "academic": "academic",
          "library": "library"}
-_MODULE_ICONS = {"library": "book", "finance": "credit-card", "captures": "image"}
+_MODULE_ICONS = {"library": "book", "finance": "credit-card"}
 
 
 def kind_options() -> list[tuple[str, str]]:
@@ -115,7 +115,7 @@ def _library(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
 
 
 def _other(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
-    """Pages, Notebook folders and what the other modules find (Finance, Captures), as plain links."""
+    """Pages, Notebook folders and what the other modules find (Finance), as plain links."""
     from .routers.search import _matching_pages
 
     needle = q.lower()

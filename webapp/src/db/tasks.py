@@ -246,10 +246,6 @@ def list_habit_tasks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return _attach_tags_bulk(conn, "task", [_row_to_dict(r, _TASK_JSON_FIELDS) for r in rows])
 
 
-def all_task_uids(conn: sqlite3.Connection) -> set[str]:
-    return {r["uid"] for r in conn.execute("SELECT uid FROM tasks").fetchall()}
-
-
 def set_task_timeline_lane(conn: sqlite3.Connection, uid: str, lane: int | None) -> None:
     """Explicit setter for a task's manual Timeline row placement -- see
     the `tasks.timeline_lane` column comment in init_schema. Pass None to
@@ -421,14 +417,6 @@ def plan_link_kinds(conn: sqlite3.Connection) -> dict[str, int]:
         else:
             plan["work_session" if row["is_work_allocation"] else "related"] += 1
     return plan
-
-
-def remove_event_task_relation(conn: sqlite3.Connection, event_uid: str, task_uid: str) -> None:
-    conn.execute(
-        "DELETE FROM event_task_relations WHERE event_uid = ? AND task_uid = ?",
-        (event_uid, task_uid),
-    )
-    conn.commit()
 
 
 def list_event_task_relations(conn: sqlite3.Connection) -> list[dict[str, Any]]:

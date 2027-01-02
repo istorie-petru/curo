@@ -113,13 +113,6 @@ def _status_context(conn, label: dict) -> dict:
     return ctx
 
 
-def _label_exists(conn, name: str) -> bool:
-    """A label exists when it has a config row or anything carries it."""
-    if db.get_label_config(conn, name):
-        return True
-    return db.label_is_carried(conn, name)
-
-
 def _cover_banner(conn, page_key: str):
     """The banner a view modal's cover strip (_detail_cover.html) shows.
     That macro builds its /banners/image URL from `banner.scope`, a key

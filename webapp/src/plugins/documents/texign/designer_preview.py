@@ -3,7 +3,6 @@ file, the choices and the LaTeX; this file only shows."""
 
 from __future__ import annotations
 
-import base64
 import html
 import re
 import sqlite3
@@ -325,6 +324,3 @@ def _pieces(text: str, doc: dict) -> list[dict]:
     return [x for x in out if x.get("k") or x["t"]]
 
 
-def picture_data(conn: sqlite3.Connection, src: str) -> str:
-    got = designer._picture(conn, src)
-    return f"data:image/{'jpeg' if got[1] == 'jpg' else 'png'};base64," + base64.b64encode(got[0]).decode() if got else ""

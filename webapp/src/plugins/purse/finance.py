@@ -65,15 +65,6 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA_SQL)
 
 
-def add_look_columns(conn: sqlite3.Connection) -> None:
-    """Databases from before 4.0.1: an account abbreviation and a tag colour and icon."""
-    columns = [("finance_accounts", "abbreviation", "TEXT NOT NULL DEFAULT ''")]
-    if tags._has(conn, "finance_tags"):  # only databases that still have the old finance tag table
-        columns += [("finance_tags", "color", "TEXT NOT NULL DEFAULT 'gray'"), ("finance_tags", "icon", "TEXT NOT NULL DEFAULT ''")]
-    for table, column, coldef in columns:
-        db._ensure_column(conn, table, column, coldef)
-
-
 def add_rework_columns(conn: sqlite3.Connection) -> None:
     """The December 2026 rework: an account's colour, closing date, savings goal and credit limit; the amount a transfer
     between two currencies arrives as; and a monthly limit per tag."""
@@ -238,13 +229,6 @@ def _delete_transaction_rows(conn: sqlite3.Connection, uid: str) -> None:
 def delete_transaction(conn: sqlite3.Connection, uid: str) -> None:
     _delete_transaction_rows(conn, uid)
     conn.commit()
-
-
-def free_tags(conn: sqlite3.Connection) -> None:
-    """Old databases: tags used to belong to a label group; now they stand alone. Nothing to do once the old table is gone."""
-    if tags._has(conn, "finance_tags"):
-        conn.execute("UPDATE OR IGNORE finance_tags SET group_name = '' WHERE group_name != ''")
-        conn.execute("DELETE FROM finance_tags WHERE group_name != ''")
 
 
 def _attach(conn: sqlite3.Connection, rows: list[dict]) -> list[dict]:
@@ -529,11 +513,6 @@ def _decorate_scheduled(conn: sqlite3.Connection, row: dict) -> dict:
     return row
 
 
-def get_scheduled(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
-    row = conn.execute(_scheduled_select() + " WHERE s.uid = ?", (uid,)).fetchone()
-    return _decorate_scheduled(conn, dict(row)) if row else None
-
-
 def list_scheduled(conn: sqlite3.Connection, filters: dict | None = None, task_uid: str | None = None) -> list[dict]:
     """Scheduled rows, dated ones first by date. Filters: q, account_uid, type (the period never applies)."""
     f = filters or {}
@@ -614,61 +593,9 @@ def delete_scheduled(conn: sqlite3.Connection, uid: str) -> None:
     conn.commit()
 
 
-def post_scheduled(conn: sqlite3.Connection, uid: str, today: str) -> str | None:
-    """Turns a scheduled row into a real transaction dated `today` (not before the account opens), then moves a
-    recurring row to its next date or removes a one-off. Returns the new transaction's uid."""
-    row = get_scheduled(conn, uid)
-    if row is None:
-        return None
-    account = get_account(conn, row["account_uid"])
-    day = max(today, account["opening_date"]) if account else today
-    clean, error = validate_transaction(conn, {
-        "date": day, "type": row["type"], "amount": finance_stats.amount_input(row["amount"]), "account_uid": row["account_uid"],
-        "to_account_uid": row["to_account_uid"], "description": row["description"], "tags": row["tags"],
-    })
-    if error:
-        return None
-    new_uid = save_transaction(conn, clean)
-    db.set_object_contacts(conn, "transaction", new_uid, [c["uid"] for c in db.list_object_contacts(conn, "scheduled", uid)])
-    # Posted early, the row still moves past the date it stood for.
-    passed = datetime.strptime(max(today, row["date"] or today), "%Y-%m-%d").date()
-    following = finance_stats.next_occurrence(row["recurrence"], row["date"] or today, passed) if row["recurrence"] else ""
-    if following:
-        conn.execute("UPDATE finance_scheduled SET date = ? WHERE uid = ?", (following, uid))
-        conn.commit()
-    else:
-        delete_scheduled(conn, uid)
-    return new_uid
-
-
-def post_for_task(conn: sqlite3.Connection, task_uid: str, today: str) -> int:
-    """Posts every scheduled row linked to a task that was just completed; returns how many became real."""
-    return sum(1 for row in list_scheduled(conn, task_uid=task_uid) if post_scheduled(conn, row["uid"], today))
-
-
 def unlink_task(conn: sqlite3.Connection, task_uid: str) -> None:
     """A deleted task leaves its scheduled rows behind, now unlinked."""
     conn.execute("UPDATE finance_scheduled SET task_uid = NULL WHERE task_uid = ?", (task_uid,))
     conn.commit()
 
 
-def sync_task_rows(conn: sqlite3.Connection, task_uid: str, rows: list[dict]) -> list[dict]:
-    """Makes a task's scheduled rows match the edit form's list: rows with a uid update, new rows are created and rows
-    no longer listed are deleted. Returns the validation errors; nothing is written when there are any."""
-    cleaned, errors = [], []
-    for row in rows:
-        clean, error = validate_scheduled(conn, {**row, "task_uid": task_uid})
-        if error:
-            errors.append(error)
-        else:
-            cleaned.append((row.get("uid") or None, clean))
-    if errors:
-        return errors
-    keep = {uid for uid, _ in cleaned if uid}
-    for existing in list_scheduled(conn, task_uid=task_uid):
-        if existing["uid"] not in keep:
-            delete_scheduled(conn, existing["uid"])
-    for uid, clean in cleaned:
-        save_scheduled(conn, clean, uid if uid and get_scheduled(conn, uid) else None)
-    conn.commit()
-    return []
