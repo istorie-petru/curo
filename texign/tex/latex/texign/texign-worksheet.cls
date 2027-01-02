@@ -3,7 +3,7 @@
 % Same identity as texign-article; \maketitle adds name, class, date and
 % score fields (the total is added up from the exercises).
 \NeedsTeXFormat{LaTeX2e}[2022-11-01]
-\ProvidesExplClass{texign-worksheet}{2026/11/08}{0.1.0}{Texign worksheet}
+\ProvidesExplClass{texign-worksheet}{2027/01/02}{0.2.0}{Texign worksheet}
 \RequirePackage{texign-options}
 \ProcessKeyOptions[texign]
 \LoadClass[paper=a4,fontsize=10pt,twoside=false,parskip=false,headings=standardclasses]{scrartcl}
@@ -41,3 +41,4 @@
     \par \vspace { 10pt }
     \thispagestyle { plain.scrheadings }
   }
+\RequirePackage{texign-themes}

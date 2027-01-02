@@ -1,5 +1,6 @@
 {# The top of the Calendar's right panel on every view (István 2026-12-27): a month to jump from (each day opens this view there)
-   and today at a glance. side_month and side_today come from calendar_side.py. #}
+   and today at a glance: its next event, the all-day rows a view hands in as side_today_rows (Week, Plan), the counts, then a
+   line (István 2027-01-02). side_month and side_today come from calendar_side.py. #}
 <section class="cal-rail-group cal-side-month" aria-label="{{ side_month.first|ldate('%B %Y') }}">
     <div class="cal-side-month-head">
         <a class="cal-side-month-title" href="{{ side_month.this }}" title="{{ _("Today") }}">{{ side_month.first|ldate('%B %Y') }}</a>
@@ -14,7 +15,10 @@
 <section class="cal-rail-group cal-side-today">
     <div class="wcard-label">{{ _("Today") }}</div>
     {% if side_today.next %}<a class="sidebar-allday-row" href="/events/{{ side_today.next.uid }}{% if side_today.next.recurrence %}?occurrence_date={{ side_today.next.occurrence_date | urlencode }}{% endif %}" data-modal><span class="color-dot cal-{{ side_today.next.calendar_color or 'blue' }}"></span><span class="sidebar-allday-title">{{ side_today.next.title }}</span><span class="sidebar-allday-time">{{ side_today.next.start_at | fmt_time }}</span></a>
-    {% else %}<div class="wcard-small">{{ _("Nothing more today") }}</div>{% endif %}
+    {% endif %}
+    {% set _today_rows = side_today_rows | default('') | trim %}
+    {{ _today_rows }}
+    {% if not side_today.next and not _today_rows %}<div class="wcard-small">{{ _("Nothing more today") }}</div>{% endif %}
     <div class="cal-side-counts">
         <span>{{ ngettext("%(num)s event", "%(num)s events", side_today.events) }}</span>
         <a href="/tasks/open">{{ ngettext("%(num)s task due", "%(num)s tasks due", side_today.due) }}</a>
