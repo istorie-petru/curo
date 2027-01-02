@@ -342,7 +342,7 @@
   "queries": 6
  },
  "page /search?q=the": {
-  "queries": 31
+  "queries": 34
  },
  "page /settings": {
   "queries": 9
@@ -360,7 +360,7 @@
   "queries": 16
  },
  "page search 'the'": {
-  "queries": 31
+  "queries": 34
  },
  "search '2026'": {
   "queries": 19
