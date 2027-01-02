@@ -4,6 +4,7 @@
 {% from "_inputs.html" import text_input %}
 {% from "_date_time_fields.html" import date_field with context %}
 {% from "_label_pill.html" import tag_pill with context %}
+{% from "_kind_tabs.html" import kind_tabs with context %}
 {# A transaction's view is also its form (rules/modals-and-inputs.md): one row per field, and the form saves itself
    (static/ui/kit/forms.js). A new or duplicated transaction starts with its description and amount open; it exists once it has an
    amount. To account shows for a transfer only, the tag for the rest. #}
@@ -11,6 +12,7 @@
 {% block title %}{{ ((("New transfer" if kind == "transfer" else "New transaction")) if _new else (t.description or _("Transaction")))|tr }}{% endblock %}
 {% block content %}
 {% call modal(kind=('view' if not _new else 'new'), form=(none if not _new else 'finance-transaction-form'), title=((("New transfer" if kind == "transfer" else "New transaction")) if _new else (t.description or "Transaction")), size="medium", back=(back or none), back_name=_('the account'), done_menu=(menu or none), retire=([{'action': 'delete', 'url': '/finance/transactions/' ~ t.uid ~ '/delete', 'mode': 'confirm', 'label': _('Delete this transaction?'), 'redirect': none, 'change': none}] if not _new else none)) %}
+{{ kind_tabs(new_kinds, kind_key) if new_kinds is defined else '' }}
 <form method="post" id="finance-transaction-form" class="vf-form" action="{{ form_action }}"{% if not _new %} data-view-form{% else %} data-usual="amount type date account_uid to_account_uid to_amount"{% endif %} autocomplete="off">
 {% set _account = t.account_uid if t else (preset.account_uid or '') %}
 {% set _date = t.date if t and t.date else '' %}

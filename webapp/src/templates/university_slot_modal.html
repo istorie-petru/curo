@@ -1,6 +1,7 @@
 {% from "_inputs.html" import text_input %}
 {% extends "base.html" %}
 {% from "_modal.html" import modal %}
+{% from "_kind_tabs.html" import kind_tabs with context %}
 {% from "_view_rows.html" import vi_rows, vf_row %}
 {% import "_view_field_rows.html" as fr with context %}
 {# A weekly class's view is also its form, one field per row (rules/modals-and-inputs.md); the form saves itself.
@@ -9,6 +10,7 @@
 {% block content %}
 {% set _retire = [{'action': 'delete', 'url': '/settings/academic/slot/' ~ series_uid ~ '/delete?discipline=' ~ (d.name|urlencode), 'mode': 'confirm', 'label': _('Delete all ') ~ (slot.count or 0) ~ ' classes of this slot?', 'redirect': none, 'change': none}] if series_uid else none %}
 {% call modal(kind=('view' if series_uid else 'new'), form=(none if series_uid else 'university-slot-form'), title=((d.name ~ ', ' ~ kinds[slot.kind]|lower) if series_uid else 'New weekly class'), size="medium", retire=_retire) %}
+{{ kind_tabs(new_kinds, kind_key) if new_kinds is defined else '' }}
 <form method="post" id="university-slot-form" class="vf-form" action="/settings/academic/slot"{% if series_uid %} data-view-form{% else %} data-usual="discipline start"{% endif %} autocomplete="off">
     <input type="hidden" name="series_uid" value="{{ series_uid }}">
     {% if d %}<input type="hidden" name="discipline" value="{{ d.name }}">{% else %}<input type="hidden" name="back" value="settings">{% endif %}

@@ -1,8 +1,5 @@
-{# Pauses and Archived are in the Add menu, so the Habits tab has no header tools the List tab lacks (HB-2). #}
-{% set page_add = {'href': '/habits/new', 'label': _('New habit'), 'items': [
-    {'href': '/habits/new', 'icon': 'plus', 'label': _('New habit')},
-    {'href': '/habits/pauses', 'icon': 'pause', 'label': _('Pause habits for a vacation')},
-    {'href': '/habits/archived', 'icon': 'archive', 'label': _('Archived habits')}]} %}
+{# + opens New habit at once (UP-1); Pause habits and Archived habits sit in the Filters panel (data-header-fold, FR-3). #}
+{% set page_add = {'href': '/habits/new', 'label': _('New habit')} %}
 {% extends "base.html" %}
 {% block title %}{{ _("Habits") }}{% endblock %}
 {% block main_class %}main-shell{% endblock %}
@@ -13,6 +10,8 @@
 {% from "_header_bar.html" import header_bar %}
 <h1 class="sr-only">{{ _("Habits") }}</h1>
 {% call page_header_narrow("Tasks", "check-square", views=header_views("tasks", "habits")) %}
+<a class="icon-btn" href="/habits/pauses" data-modal data-header-fold title="{{ _("Pause habits for a vacation") }}" aria-label="{{ _("Pause habits for a vacation") }}">{{ icon('pause', 'icon-sm') }}</a>
+<a class="icon-btn" href="/habits/archived" data-modal data-header-fold title="{{ _("Archived habits") }}" aria-label="{{ _("Archived habits") }}">{{ icon('archive', 'icon-sm') }}</a>
 {% if page_visible('/tasks') %}{{ header_bar('/tasks', 'Search habits and tasks', station=true, part='habit', scope='Habits', narrow={'items': '.habit-card', 'groups': '.habits-section', 'text': '.habit-card-title'}) }}{% else %}{{ header_bar() }}{% endif %}
 {% endcall %}
 {% include "_habits_body.html" %}

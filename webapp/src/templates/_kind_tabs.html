@@ -1,0 +1,8 @@
+{# The kinds one + makes, as tabs along the top of its New window (UP-1, István 2026-12-31: built like Home's Task | Event | Time
+   allocation). `kinds` are dicts of key, label, icon and href (that kind's own New window); a tab swaps the window for its sibling
+   in place (data-modal-swap), so Back does not walk through the tabs. The window of each kind keeps its own rows and Create. #}
+{% macro kind_tabs(kinds, current) -%}
+{% if kinds and kinds|length > 1 %}<div class="qa-kinds kind-tabs" role="tablist" aria-label="{{ _("Type") }}">
+{%- for k in kinds %}<a class="qa-kind{% if k.key == current %} is-active{% endif %}" href="{{ k.href }}" data-modal data-modal-swap role="tab" aria-selected="{{ 'true' if k.key == current else 'false' }}">{{ icon(k.icon, 'icon-sm') }}{{ k.label|tr }}</a>{% endfor -%}
+</div>{% endif %}
+{%- endmacro %}

@@ -352,11 +352,8 @@ def _page_add(semester: dict | None, view: str, disciplines: list[dict]) -> dict
     """The header bar's add button of the study page: what can be added on the view that is open."""
     if not semester:
         return {"href": "/settings/academic/semester", "label": "Set up a period"}
-    items = [{"href": "/settings/academic/slot/new", "icon": "clock", "label": "New weekly class"},
-             {"href": "/settings/academic/discipline/new", "icon": "book-open", "label": "New discipline"}]
-    items += [{"href": f"/settings/academic/evaluation/new?discipline={quote(d['name'], safe='')}", "icon": "file-check", "label": f"Examination: {d['name']}"}
-              for d in disciplines]
-    return {"label": "Add", "items": items}
+    # + opens the New window at once; Weekly class | Discipline | Examination are its tabs (UP-1, university.new_kinds).
+    return {"href": "/settings/academic/slot/new", "label": "Add"}
 
 
 def render(conn, request: Request, semester: dict | None = None):

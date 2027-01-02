@@ -855,6 +855,13 @@
   }
 
   // ---- clicks -------------------------------------------------------------------
+  // A row marked data-swap-on-change (a New window whose rows hang on one choice: an examination's discipline) puts the window for
+  // the picked value in place, its address the attribute's with the value after it.
+  document.addEventListener("change", (e) => {
+    const box = e.target.closest && e.target.closest("[data-swap-on-change]");
+    if (!box || !isOpen() || !overlay.contains(box) || !e.target.value || (e.target.type === "radio" && !e.target.checked)) return;
+    openServer(box.getAttribute("data-swap-on-change") + encodeURIComponent(e.target.value), null, false, true);
+  });
   document.addEventListener("click", (e) => {
     if (!e.target.closest) return;
     // A menu item with data-submit-form sets one field of that form and submits it (the split Save's alternatives).
@@ -888,6 +895,8 @@
       return;
     }
     const url = trigger.getAttribute("data-modal") || trigger.getAttribute("href");
+    // A New window's kind tab (_kind_tabs.html) puts its sibling in place: no step to walk back through.
+    if (trigger.hasAttribute("data-modal-swap") && isOpen() && overlay.contains(trigger)) { openServer(url, trigger, false, true); return; }
     // Another row clicked while the panel is docked: its item replaces the panel's, and what was typed there is saved first.
     if (server.docked && isOpen() && !overlay.contains(trigger)) {
       (cd.saveForms ? cd.saveForms() : Promise.resolve(true)).then((ok) => {
