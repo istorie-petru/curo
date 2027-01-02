@@ -46,7 +46,7 @@
         const quiet = c.matches("script, .cal-nav-label") || (c.matches("form") && !c.querySelector(":not(input[type=hidden])"));
         c.setAttribute("slot", c.matches(".explorer-bar") ? "bar" : quiet ? "keep" : c.matches(".header-add, .header-add-menu") ? "add"
           : c.matches(".header-bell, .header-profile") ? "end"
-          : c.matches(".filter-dropdown") ? "filters" : c.matches(".header-rsb-btn") ? "panel" : "tools");
+          : c.matches(".filter-dropdown") ? "filters" : c.matches(".header-rsb-btn:not([data-header-fold])") ? "panel" : "tools");
       });
       const kids = (slot) => [...this.children].filter((c) => c.getAttribute("slot") === slot).map((c) => { c.removeAttribute("slot"); return c; });
       const spec = kids("search-spec")[0];
@@ -194,7 +194,7 @@
       if ((folded || []).length) panel.append(h("div", { class: "header-filters-group header-filters-tools" }, folded.map((c) => {
         c.classList.remove("icon-btn");
         c.classList.add("btn", "btn-ghost", "btn-sm", "btn-keep-label");
-        c.append(" " + (c.getAttribute("aria-label") || c.title || ""));
+        c.append(" ", h("span", { class: "hb-fold-label" }, c.getAttribute("aria-label") || c.title || "")); // a toggle (the right panel's) writes its own again
         return c;
       })));
       if (!more && !filters.length && !(extra || []).length && !(folded || []).length) panel.append(h("p", { class: "header-filters-none" }, cd.tr("This page has no filters of its own.")));

@@ -102,3 +102,15 @@ def test_the_upload_tab_closes_its_window_and_sends_the_chosen_files(tmp_path):
     assert got["kind"] == "upload" and got["tabs"] == 2 and got["swapped"] is True and got["folderButton"] == 2 and got["large"] is True
     assert got["openAfterNothing"] is True
     assert got["closed"] is True and got["sent"] == [[["a.epub", "b.epub"], 1]]
+
+
+
+def test_the_right_panel_toggle_is_kept_in_the_filters_not_the_bar(app_client):
+    """FR-3 (István 2027-01-02: "Move it into Filters"): the right panel's toggle is folded into the header's Filters panel (Notes here;
+    Documents, Calendar and Academic the same), and is a row of the View menu in the Explorer, which has its own bar."""
+    toggles = re.findall(r'<button[^>]*header-rsb-btn[^>]*>', app_client.get("/notebook").text)
+    assert toggles and all("data-header-fold" in b for b in toggles)
+    explorer = app_client.get("/explorer?folder=files:Collections/Notes").text
+    menu = re.search(r'id="explorer-view-panel".*?<div class="explorer-view-row"><span class="explorer-view-label">Size', explorer, re.S)
+    assert menu and 'data-rsb-toggle="explorer"' in menu.group(0)
+    assert "header-rsb-btn" not in explorer
