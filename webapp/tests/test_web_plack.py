@@ -764,3 +764,22 @@ def test_articles_left_tracker(client):
     script = client.get("/static/plack/plack.js").text
     assert '["article", "Articles"]' not in script and '"article", "anime"' not in script
     assert 'typeOf(i.type) !== "article"' in script
+
+
+def test_matching_videos_to_entries_reads_each_title_once(monkeypatch):
+    """TR-1: every video was matched by walking every film and series entry, so 900 films against 5,000 entries took 6 s; the
+    entries are now indexed once, and each title is read a fixed number of times however many videos there are."""
+    from src.plugins.curotrack import video_library
+
+    entries = [{"uid": f"f{n}", "type": "film", "title": f"Film {n}", "year": 2000 + n % 20} for n in range(300)]
+    entries += [{"uid": f"s{n}", "type": "tv", "title": f"Show {n}", "year": 2010} for n in range(300)]
+    videos = [{"kind": "film", "title": f"Film {n}", "year": 2000 + n % 20} for n in range(300)]
+    videos += [{"kind": "episode", "show": f"Show {n}", "season": 1, "episode": 1} for n in range(300)]
+    calls = []
+    real = video_library._key
+    monkeypatch.setattr(video_library, "_key", lambda text: calls.append(text) or real(text))
+    index = video_library.index_of(entries)
+    found = [video_library._match(v, index) for v in videos]
+    assert found[:2] == ["f0", "f1"] and found[300] == "s0" and "" not in found
+    assert len(calls) == len(entries) + len(videos)
+    assert video_library.entry_for({"kind": "film", "title": "film 7", "year": 2007}, entries) == "f7"

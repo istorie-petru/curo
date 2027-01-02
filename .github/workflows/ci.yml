@@ -50,6 +50,22 @@ jobs:
         working-directory: webapp
         run: ./measure.sh --check --queries-only
 
+  # The same routes on a real-size library (QA-2): 5,000 rows a kind and 5,000 Tracker entries. A route that runs more queries than
+  # webapp/measure/budget_large.json holds (the 120-row counts) grows with the library and fails; the routes over 150 ms are listed.
+  speed-large:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        working-directory: webapp
+        run: uv sync
+      - name: Hold the query counts on a large library
+        working-directory: webapp
+        run: ./measure.sh --check --large
+
   # The grades of the laws and principles (QA-1, docs/grades.md): a law or principle that falls below its grade fails the build.
   grades:
     runs-on: ubuntu-latest

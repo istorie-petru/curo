@@ -10,7 +10,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Body, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from .... import i18n
+from .... import i18n, modules
 from ...curodemic import teaching_docs
 from ...curonotes import export as notebook_export, page as notebook_page
 from ....deps import get_db, respond, templates
@@ -504,3 +504,13 @@ async def save_cover(request: Request, x_requested_with: str | None = Header(def
     except ValueError as exc:
         return _fail(x_requested_with, view_url("cover"), str(exc))
     return respond(x_requested_with, view_url("cover"))
+
+
+def _find_documents(conn, q: str, limit: int) -> list[dict]:
+    """The search page's Documents section (FR-4): documents whose title or subtitle holds the words, as the list finds them."""
+    rows = [d for d in designer.listing(conn) if _has(q, d["title"], d["subtitle"])][:limit]
+    return [{"title": d["title"], "url": "/documents/edit?path=" + quote(d["path"]), "subtitle": d["kind"]["label"],
+             "icon": KIND_ICONS.get(d["kind"]["key"], "file-text")} for d in rows]
+
+
+modules.search_section("document", i18n.N_("Documents"), "texign", _find_documents)
