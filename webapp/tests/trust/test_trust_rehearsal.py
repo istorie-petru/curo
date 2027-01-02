@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import gzip
 
 import pytest
 
 from src import auto_backups, backup_watch, migrations
-from tests.trust.conftest import at
+from tests.trust.conftest import at, seal, unseal
 
 
 def _cut_short(raw: bytes) -> bytes:
@@ -19,19 +18,19 @@ def _changed_bytes(raw: bytes) -> bytes:
     return raw[:middle] + bytes(b ^ 0xFF for b in raw[middle:middle + 64]) + raw[middle + 64:]
 
 
-def _damaged_inside(raw: bytes) -> bytes:
-    inside = bytearray(gzip.decompress(raw))
+def _damaged_inside(data, raw: bytes) -> bytes:
+    inside = bytearray(unseal(data, raw))
     inside[4096 * 3:4096 * 60] = b"\x55" * (4096 * 57)
-    return gzip.compress(bytes(inside))
+    return seal(data, bytes(inside))
 
 
-def _database_cut_short(raw: bytes) -> bytes:
-    inside = gzip.decompress(raw)
-    return gzip.compress(inside[:len(inside) // 2])
+def _database_cut_short(data, raw: bytes) -> bytes:
+    inside = unseal(data, raw)
+    return seal(data, inside[:len(inside) // 2])
 
 
-DAMAGE = {"cut short": _cut_short, "changed bytes": _changed_bytes, "damaged inside": _damaged_inside, "database cut short": _database_cut_short,
-          "empty": lambda _raw: b"", "not a backup": lambda _raw: b"hello"}
+DAMAGE = {"cut short": lambda _d, raw: _cut_short(raw), "changed bytes": lambda _d, raw: _changed_bytes(raw), "damaged inside": _damaged_inside, "database cut short": _database_cut_short,
+          "empty": lambda _d, _raw: b"", "not a backup": lambda _d, _raw: b"hello"}
 
 
 def _problems(data) -> list[tuple[str, str]]:
@@ -52,7 +51,7 @@ def test_a_good_backup_passes_its_rehearsal_without_a_warning(data):
 def test_a_damaged_backup_fails_its_rehearsal_and_the_user_is_told(data, damage):
     at("2026-11-02T10:00")
     path = auto_backups.make(data.db, data.backups, "morning")
-    path.write_bytes(DAMAGE[damage](path.read_bytes()))
+    path.write_bytes(DAMAGE[damage](data, path.read_bytes()))
     result = backup_watch.rehearse(data.db, data.backups)
     assert not result["ok"] and result["detail"]
     assert "rehearsal" in [w["key"] for w in backup_watch.warnings(data.backups)]

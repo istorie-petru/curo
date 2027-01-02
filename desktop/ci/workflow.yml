@@ -1,4 +1,5 @@
-# For the merged repository's .github/workflows/ (the merge thread places it): the desktop's checks.
+# The desktop's checks. The tests job now runs in .github/workflows/ci.yml (job desktop, QA-12); the nightly run below
+# still waits to be placed there.
 name: desktop
 on:
   push:

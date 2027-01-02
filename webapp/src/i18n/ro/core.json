@@ -1237,5 +1237,37 @@
  "Keys": "Taste",
  "1 file could not be added": "Un fișier nu a putut fi adăugat",
  "%(n)s files could not be added": "%(n)s fișiere nu au putut fi adăugate",
- "Upload a folder": "Încarcă un dosar"
+ "Upload a folder": "Încarcă un dosar",
+ "Show this collection as every collection shows": "Arată colecția cum se arată toate colecțiile",
+ "Status groups": "Grupe pe stare",
+ "Use everywhere": "Peste tot",
+ "Use the default": "Ca toate",
+ "Use this view for every collection": "Folosește această vedere la toate colecțiile",
+ "%(num)s entry moved to Articles": [
+  "%(num)s intrare mutată la Articole",
+  "%(num)s intrări mutate la Articole",
+  "%(num)s de intrări mutate la Articole"
+ ],
+ "A PDF added from now on, and the books listed here": "Un PDF adăugat de acum, și cărțile listate aici",
+ "Articles by pages": "Articole după pagini",
+ "Counted by the reader, or read from the PDF": "Numărate de cititor sau citite din PDF",
+ "Issue": "Număr",
+ "Keep it a book": "Rămâne carte",
+ "Kept as books": "Rămân cărți",
+ "Make articles": "Fă-le articole",
+ "Make it an article": "Fă-o articol",
+ "No book is under %(num)s page.": [
+  "Nicio carte nu are sub %(num)s pagină.",
+  "Nicio carte nu are sub %(num)s pagini.",
+  "Nicio carte nu are sub %(num)s de pagini."
+ ],
+ "Page limit": "Limita de pagini",
+ "Short books": "Cărți scurte",
+ "Short books are articles": "Cărțile scurte sunt articole",
+ "Turn on Articles by pages to list the short books.": "Pornește Articole după pagini ca să vezi cărțile scurte.",
+ "Under %(num)s page": [
+  "Sub %(num)s pagină",
+  "Sub %(num)s pagini",
+  "Sub %(num)s de pagini"
+ ]
 }

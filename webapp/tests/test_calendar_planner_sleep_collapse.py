@@ -63,16 +63,6 @@ def _sleep_block(conn, uid, start, end, days=None):
     )
 
 
-def _leisure_block(conn, uid, start, end, days=None):
-    db.upsert_time_block(
-        conn,
-        {
-            "uid": uid, "kind": "leisure", "label": "Leisure", "start_time": start, "end_time": end,
-            "days": ",".join(days or db.TIME_BLOCK_DAYS),
-        },
-    )
-
-
 def _enable(conn):
     db.set_app_meta(conn, HIDE_SLEEP_HOURS_KEY, "1")
 

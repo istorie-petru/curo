@@ -147,7 +147,8 @@ class TestPageStripAmount:
         req = Request({"type": "http", "method": "GET", "path": "/habits", "headers": [], "query_string": b""})
         body = habits_router.habits_page(req, conn=conn).body.decode()
         assert body.count('class="habit-day habit-amount-trigger') == date.today().weekday() + 1  # w1's strip
-        assert body.count('class="form-inline habit-action habit-day-form"') == date.today().weekday() + 1  # d1's strip
+        # DL-4: d1's box for today only shows the day; its check in front is the one button.
+        assert body.count('class="form-inline habit-action habit-day-form"') == date.today().weekday()  # d1's strip
 
 
 class TestViewModal20260926:

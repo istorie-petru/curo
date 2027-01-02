@@ -555,12 +555,9 @@ async def create_contact(
     uid = str(uuid.uuid4())
     draft = db.get_contact(conn, draft_uid) if isinstance(draft_uid, str) and draft_uid else None
     if draft and draft.get("is_draft"):
-        # Save turns the buffer contact into the real one: keep its uid and
-        # photo, then drop the buffer row so the real one is written (and
+        # Save turns the buffer contact into the real one: keep its uid, then drop the buffer row so the real one is written (and
         # synced) as a brand-new contact.
         uid = draft_uid
-        if not photo_b64:
-            photo_b64, photo_type = draft.get("photo_b64"), draft.get("photo_type")
         db.delete_contact(conn, draft_uid, record_server_write=False)
     now = clock.now().isoformat()
     row = {

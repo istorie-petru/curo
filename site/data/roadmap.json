@@ -1,14 +1,15 @@
 {
  "now": [
   {"title": "Curo 7: a calmer house", "text": "No new parts. Fewer buttons, the same words and looks on every page, and checks that catch mistakes before you see them."},
-  {"title": "One way to upload", "text": "The same upload words, window and progress in every part that takes files, with Retry for what failed."},
-  {"title": "Easier to reach", "text": "One header on every page, row actions on hover and right click, and keys for new and search."},
+  {"title": "One way to add", "text": "Every + opens one window with its kinds as tabs, and files dropped anywhere upload with one progress row and Retry for what failed."},
+  {"title": "Easier to reach", "text": "One header on every page, row actions on hover and right click, keys for new and search, and one view menu that each collection remembers."},
+  {"title": "Safer backups", "text": "Backups of your data are encrypted with a password only you and your server know."},
+  {"title": "Off means off", "text": "A part that is switched off closes its pages, its API and its AI tools, and keeps its data."},
   {"title": "A fresh website", "text": "Today's part names everywhere and new screenshots taken from a demo account."}
  ],
  "next": [
   {"title": "Tested on real servers", "text": "The phone and desktop apps checked against a real server before each release."},
-  {"title": "Safer backups", "text": "Normal backups encrypted, and old copies cleared once incremental backups have proven themselves."},
-  {"title": "Off means off", "text": "A part that is switched off closes its API and AI tools too."}
+  {"title": "Smaller backups", "text": "Incremental backups, and old full copies cleared once they have proven themselves."}
  ],
  "later": [
   {"title": "Reading goals", "text": "A quiet yearly goal in Library, with no streak pressure."},

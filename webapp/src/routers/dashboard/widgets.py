@@ -189,21 +189,16 @@ def _agenda_with_grace(conn, config: dict, predicate) -> list[dict]:
     from .views import TASK_GRACE_MINUTES
     open_tasks = _filtered_tasks(conn, config)
     cutoff_iso = (clock.now() - timedelta(minutes=TASK_GRACE_MINUTES)).isoformat()
-    done_recent = [
-        t for t in _filtered_tasks(conn, config, open_only=False)
-        if t["status"] in ("done", "archived") and t.get("completed_at") and t["completed_at"] >= cutoff_iso
-    ]
+    done_recent = _filtered_tasks(conn, config, done_since=cutoff_iso)
     return [t for t in (open_tasks + done_recent) if predicate(t)]
 
 
-def _filtered_tasks(conn, config: dict, open_only: bool = True) -> list[dict]:
+def _filtered_tasks(conn, config: dict, open_only: bool = True, done_since: str | None = None) -> list[dict]:
     tags_filter = _effective_tags_filter(config)
     scope_names = _scope_child_names(conn, config.get("label_name"))
-    tasks = db.list_tasks(conn)
+    tasks = db.list_tasks(conn, done_since=done_since) if done_since is not None else db.list_tasks(conn, open_only=open_only)
     out = []
     for t in tasks:
-        if open_only and t["status"] in ("done", "archived"):
-            continue
         if not _passes_scope(t.get("tags"), scope_names):
             continue
         if not _passes_filters(t.get("tags"), tags_filter):
@@ -239,7 +234,10 @@ def _filtered_events_expanded(conn, config: dict, window_start: date, window_end
     passed to `expand_events` here already has every candidate recurring
     row in it; this just turns each one into 0+ real occurrence rows dated
     inside the window instead of leaving it as its own unexpanded anchor)."""
-    events = _filtered_events(conn, config)
+    # Only the rows that can fall in the window (as the calendar's own views ask), a day wider each side for events written in
+    # another time zone; recurring rows always come, and expanding them decides (QA-2: Home read every event ever).
+    events = _filtered_events(conn, config, start=(window_start - timedelta(days=1)).isoformat(),
+                              end=(window_end + timedelta(days=1)).isoformat() + "T23:59:59")
     expanded = recurrence_expand.expand_events(
         events,
         window_start,

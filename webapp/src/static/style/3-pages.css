@@ -917,6 +917,10 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 .qa-kind{display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 14px; border:0; border-radius:999px; background:var(--bg-hover); color:var(--fg-secondary); font-weight:var(--font-weight-regular);}
 .qa-kind:hover{background:var(--accent-neutral-subtle-strong, var(--bg-hover));}
 .qa-kind.is-active{background:var(--accent); color:var(--accent-contrast, #fff);}
+@media (max-width:480px){  /* a phone: four kinds fit the window's width in Romanian too (window checker, SPILL) */
+  .qa-kind{padding:0 10px;}
+  .qa-kind > svg{display:none;}
+}
 .qa-next{display:flex; flex-direction:column; gap:var(--space-2); min-width:0; padding-left:var(--space-4); border-left:1px solid var(--separator);}
 .qa-side-title{margin:0; font-size:var(--text-sm); font-weight:var(--font-weight-regular); letter-spacing:.06em; text-transform:uppercase; color:var(--fg-tertiary);}
 .qa-next-list{display:flex; flex-direction:column;}
@@ -1088,7 +1092,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 
 /* The calendar's right panel (_calendar_week_grid.html), the same as 4 weeks' (István 2027-01-01): the month, today, then the
    all-day list under its small grey label; the close button shows only on the phone sheet. */
-.cal-panel-head{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); margin-bottom:var(--space-1);}
+.cal-panel-head{display:none; align-items:center; justify-content:flex-end;}  /* holds only the phone sheet's close button */
 .cal-panel .planner-sheet-close{display:none;}
 
 /* Phone planner: the panel is a sheet rising from the bottom bar. */
@@ -1102,6 +1106,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
   }
   main.main-calendar .notebook-sidebar.project-calendar-unscheduled.is-open{transform:none;}
   .cal-panel .planner-sheet-close{display:inline-flex;}
+  .cal-panel-head{display:flex;}
   .cal-panel > .cal-side-month, .cal-panel > .cal-side-today{display:none;}  /* the phone sheet keeps to the days on screen */
   .planner-sheet-bar{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2);}
   .planner-sheet-title{display:inline-flex; align-items:center; gap:var(--space-2); font-weight:var(--font-weight-regular);}
@@ -1618,3 +1623,10 @@ input.is-greyed{opacity:.5; background:var(--bg-hover, transparent);}
 /* The kind tabs of a New window (UP-1, _kind_tabs.html): the same pills and the same gap as Home's New window. */
 .kind-tabs{margin-bottom:var(--space-3);}
 .kind-tabs .qa-kind{text-decoration:none;}
+/* DL-4 (#137): a row's ⋯ (Tasks, Contacts) and a habit's history button show on hover, on focus inside the row and while the menu
+   is open; a right click opens the same menu. A touch screen, with no hover, keeps them shown. */
+@media (hover:hover){
+  .contact-row-wrap > .action-menu:not(:has([aria-expanded="true"])), .habit-card .habit-expand:not([aria-expanded="true"]){visibility:hidden;}
+  .contact-row-wrap:hover > .action-menu, .contact-row-wrap:focus-within > .action-menu,
+  .habit-card:hover .habit-expand, .habit-card:focus-within .habit-expand{visibility:visible;}
+}

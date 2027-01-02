@@ -75,7 +75,13 @@ def pull(api: Api, cache: Cache, kinds=KINDS, cfg=None) -> dict[str, dict[str, i
 
     out = {}
     for kind in kinds:
-        fresh = fetch(api, kind)
+        try:
+            fresh = fetch(api, kind)
+        except ApiError as exc:
+            if exc.code != PLUGIN_OFF:
+                raise
+            continue  # switched off on the server (Settings, Plugins): what this computer holds stays as it is
+
         if cfg is not None:
             kept = {i["uid"] for i in cache.items(kind) if not i["uid"].startswith(LOCAL_PREFIX)}
             missing = kept - {i["uid"] for i in fresh}
@@ -92,7 +98,8 @@ def pull(api: Api, cache: Cache, kinds=KINDS, cfg=None) -> dict[str, dict[str, i
     return out
 
 
-STALE_CHECKED = ("tasks", "events")  # the server answers these with 409 and the item as it is now
+STALE_CHECKED = ("tasks", "events")
+PLUGIN_OFF = "plugin_off"  # the server's answer for a part switched off in Settings, Plugins (Curo 7, PL-3)  # the server answers these with 409 and the item as it is now
 
 
 def _when(text: str) -> datetime:
@@ -136,7 +143,7 @@ def _change(change, kind: str, uid: str, fields: dict[str, Any], base: dict[str,
 
 
 def push(api: Api, cache: Cache) -> dict[str, int]:
-    sent = dropped = 0
+    sent = dropped = held = 0
     for entry in cache.outbox():
         kind, op, uid, body = entry["kind"], entry["op"], entry["uid"], entry["body"]
         if uid.startswith(LOCAL_PREFIX) and op != "create":
@@ -178,6 +185,9 @@ def push(api: Api, cache: Cache) -> dict[str, int]:
         except (Unreachable, AuthError):
             raise
         except ApiError as exc:
+            if exc.code == PLUGIN_OFF:  # its part is off on the server: the edit waits here until it is on again, never dropped
+                held += 1
+                continue
             cache.done(entry["id"])
             dropped += 1
             title = body.get("title") or body.get("full_name") or uid
@@ -188,7 +198,7 @@ def push(api: Api, cache: Cache) -> dict[str, int]:
                 activity.log(f"The server refused a {NAMES[kind]} edit ({title}): {exc}", "warning")
             if op == "create":
                 cache.drop(kind, uid)
-    return {"sent": sent, "dropped": dropped}
+    return {"sent": sent, "dropped": dropped, **({"held": held} if held else {})}  # held: waiting for a part that is off
 
 
 def sync(api: Api, cache: Cache, cfg=None) -> dict[str, Any]:

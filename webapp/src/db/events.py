@@ -15,6 +15,8 @@ from typing import Any
 from .core import ENTITY_SYNC_FIELDS, MultipleProjectLabelsError, _row_columns, _row_to_dict
 from .. import tags as tag_store
 from .labels import _attach_tags, _attach_tags_bulk, list_labels_for_object, list_object_label_names, list_project_labels, set_object_labels
+from ..sql_lists import ONE_OF, one_of
+from .core import row_dict
 
 
 # --------------------------------------------------------------------- #
@@ -28,7 +30,7 @@ def upsert_event(
     conn: sqlite3.Connection, row: dict[str, Any], *, record_server_write: bool = True
 ) -> None:
     from .sync import record_server_sync_write
-    data = dict(row)
+    data = row_dict(row)
     if record_server_write:
         previous = _row_columns(conn, "events", str(data.get("uid")), _EVENT_SYNC_COLUMNS)
     data["reminders_json"] = json.dumps(data.get("reminders") or [])
@@ -110,11 +112,7 @@ def get_events(conn: sqlite3.Connection, uids: list[str]) -> list[dict[str, Any]
     """The events of these uids in the given order (missing ones left out), each as `get_event` gives it, in two queries."""
     if not uids:
         return []
-    rows = {}
-    for i in range(0, len(uids), 500):
-        chunk = uids[i:i + 500]
-        for r in conn.execute(f"SELECT * FROM events WHERE uid IN ({', '.join('?' for _ in chunk)})", chunk):
-            rows[r["uid"]] = r
+    rows = {r["uid"]: r for r in conn.execute(f"SELECT * FROM events WHERE uid {ONE_OF}", (one_of(uids),))}
     return _attach_tags_bulk(conn, "event", [_row_to_dict(rows[u], _EVENT_JSON_FIELDS) for u in uids if u in rows])
 
 
@@ -222,7 +220,7 @@ def list_event_occurrence_overrides(conn: sqlite3.Connection, master_uid: str) -
         "SELECT * FROM event_occurrence_overrides WHERE master_uid = ? ORDER BY occurrence_date",
         (master_uid,),
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def list_event_occurrence_overrides_by_master(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
@@ -234,12 +232,8 @@ def list_event_occurrence_overrides_by_master(conn: sqlite3.Connection) -> dict[
     by_master: dict[str, list[dict[str, Any]]] = {}
     rows = conn.execute("SELECT * FROM event_occurrence_overrides ORDER BY occurrence_date").fetchall()
     for row in rows:
-        by_master.setdefault(row["master_uid"], []).append(dict(row))
+        by_master.setdefault(row["master_uid"], []).append(row_dict(row))
     return by_master
-
-
-def all_event_uids(conn: sqlite3.Connection) -> set[str]:
-    return {r["uid"] for r in conn.execute("SELECT uid FROM events").fetchall()}
 
 
 def _reject_new_multiple_project_labels_on_event(conn: sqlite3.Connection, uid: str, tags: list[str]) -> None:
@@ -259,23 +253,6 @@ def _reject_new_multiple_project_labels_on_event(conn: sqlite3.Connection, uid: 
     if selected == current:
         return
     raise MultipleProjectLabelsError(sorted(selected, key=str.lower), "event")
-
-
-def list_events_sharing_labels(conn: sqlite3.Connection, label_names: list[str]) -> list[dict[str, Any]]:
-    """Every event carrying at least one of `label_names` -- the "link an
-    existing event" pool for a task's Relations card."""
-    labels = [n for n in (label_names or []) if n]
-    if not labels:
-        return []
-    placeholders = ", ".join("?" for _ in labels)
-    rows = conn.execute(
-        f"SELECT events.* FROM events "
-        f"WHERE events.uid IN (SELECT DISTINCT object_id FROM object_labels "
-        f"  WHERE object_type = 'event' AND label_name IN ({placeholders})) "
-        f"ORDER BY events.start_at ASC",
-        labels,
-    ).fetchall()
-    return _attach_tags_bulk(conn, "event", [_row_to_dict(r, _EVENT_JSON_FIELDS) for r in rows])
 
 
 def _search_events(
@@ -442,7 +419,7 @@ def upsert_holiday(conn: sqlite3.Connection, row: dict[str, Any]) -> None:
 
 def get_holiday(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
     row = conn.execute("SELECT * FROM schedule_holidays WHERE uid = ?", (uid,)).fetchone()
-    return dict(row) if row else None
+    return row_dict(row) if row else None
 
 
 def delete_holiday(conn: sqlite3.Connection, uid: str) -> None:
@@ -457,7 +434,7 @@ def list_holidays(conn: sqlite3.Connection, calendar_name: str | None = None) ->
         ).fetchall()
     else:
         rows = conn.execute("SELECT * FROM schedule_holidays ORDER BY calendar_name COLLATE NOCASE, date_from").fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def list_holiday_calendar_names(conn: sqlite3.Connection) -> list[str]:

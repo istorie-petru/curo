@@ -403,18 +403,6 @@ def parse_csv(text: str) -> tuple[list[dict], list[str]]:
     return rows, problems
 
 
-def next_occurrence(rule: str, start: str, after: date) -> str | None:
-    """The first date after `after` that an RRULE string produces, counting from `start` ('' when it never recurs again)."""
-    from dateutil.rrule import rrulestr
-
-    try:
-        begin = datetime.fromisoformat((start or after.isoformat())[:10])
-        found = rrulestr(rule.replace("RRULE:", ""), dtstart=begin).after(datetime.combine(after, datetime.max.time()))
-    except (ValueError, TypeError):
-        return None
-    return found.date().isoformat() if found else ""
-
-
 def valid_rule(rule: str) -> bool:
     from dateutil.rrule import rrulestr
 

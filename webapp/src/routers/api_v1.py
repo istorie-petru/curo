@@ -19,7 +19,7 @@ from fastapi import Body, File, Form, UploadFile, Depends, Header, HTTPException
 from .. import api_contract, access_tokens, api_activity, api_calendar, api_files, api_finance, api_habits, api_history, api_discover, api_service, api_sources, api_write, db, i18n, user_profile
 from ..plugins.curotrack import media_service as api_media, book_define, book_search
 from ..plugins.curonotes import versions as note_versions
-from ..api_answers import expected, still, tagged
+from ..api_answers import etagged, expected, still, tagged
 from ..api_contract import takes
 from ..api_models import bodies, bodies_media, files, media, notes, organiser, university
 from ..api_models.common import NoteMade, Ok, Uid
@@ -597,7 +597,7 @@ def media_items(request: Request, since: str = Query("", description="A cursor f
     from .. import list_changes
 
     _log(conn, token, request)
-    return list_changes.answer(conn, "media items", api_media.catalogue(conn)["items"], "uid", since)
+    return etagged(request, list_changes.answer(conn, "media items", api_media.catalogue(conn)["items"], "uid", since))
 
 
 @router.get("/media/browse", response_model=notes.BrowseLists, operation_id="mediaBrowse")

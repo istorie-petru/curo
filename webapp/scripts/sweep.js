@@ -23,7 +23,8 @@
 //   english    (Romanian pass) words that are the same in both languages and read as English
 //   tap        (390 px) a button or link smaller than 24 × 24 pixels
 // The act pass (English, light, 1440 and 390): a right click on the first row opens a menu (A rules 4A), Escape closes it; a click on
-// the first row opens something and Back comes back to the page (1A); Escape closes a window that opened.
+// a row in view of the scrolled list opens something and Back comes back to the page (1A) at the same place (Q6); Escape closes a
+// window that opened.
 // The fail pass (English, light, 1440): every data request of the page answers 500; the page must say so, not stay blank or loading.
 // It changes the preview's language, so it refuses port 8000 and 8300, where the real servers run.
 const fs = require("fs");
@@ -172,7 +173,9 @@ const EN = /^(the|and|add|new|edit|delete|remove|settings|search|open|close|save
       const start = p.url();
       // the first row of the page's own list
       const ROW = "main :is(tr[data-href],tr[hx-get],li[data-uid],li[data-feed],li[data-collection],[data-i],.list-row,.row-link,.task-row,.note-row,.plk-card,.snd-tile,.snd-row,.cst-item,.card[href],a.card,.entity-row,.tx-row,.contact-row,.explorer-row,.event-row,.habit-row)";
-      const row = await p.$(ROW) || await p.$(ROW.replace(/^main /, "#app "));
+      // a row that has a ⋯ menu comes first (a summary bar above the list, such as Money's spending limits, has none)
+      const first = async () => { const all = [...await p.$$(ROW), ...await p.$$(ROW.replace(/^main /, "#app "))]; for (const r of all) if (await r.$("cd-menu")) return r; return all[0] || null; };
+      const row = await first(), rowMenu = !!(row && await row.$("cd-menu"));
       const menuOpen = () => p.evaluate(() => [...document.querySelectorAll(".cd-floats.is-open,[role=menu].is-open,.context-menu.is-open,.cd-popover.is-open")].some((m) => { const r = m.getBoundingClientRect(); return r.width > 20 && r.height > 20 && getComputedStyle(m).visibility !== "hidden"; }));
       const winOpen = () => p.evaluate(() => [...document.querySelectorAll(".modal,cd-window,dialog[open]")].some((m) => { const r = m.getBoundingClientRect(); return r.width > 50 && r.height > 50 && getComputedStyle(m).visibility !== "hidden"; }));
       const startWin = await winOpen();
@@ -184,7 +187,16 @@ const EN = /^(the|and|add|new|edit|delete|remove|settings|search|open|close|save
           else { await p.keyboard.press("Escape"); await p.waitForTimeout(250); if (await menuOpen()) note({ check: "rightclick", ...where, what: "Escape leaves the row menu open" }); }
         }
         await p.goto(start, { waitUntil: "domcontentloaded" }); await settle(p);
-        const again = await p.$(ROW) || await p.$(ROW.replace(/^main /, "#app "));
+        // Keep your place (Q6, QA-7): the list is scrolled down first, a row in view is opened, and Back must bring the place back.
+        const scrolled = await p.evaluate(() => {
+          const box = [document.scrollingElement, ...document.querySelectorAll(".main-shell-body,#tasks-body,.plk-main,#app")].find((e) => e && e.scrollHeight > e.clientHeight + 400);
+          if (!box) return null;
+          box.scrollTop = 300;
+          return box.scrollTop;
+        });
+        await p.waitForTimeout(300);
+        let again = null;
+        for (const r of await p.$$(ROW.replace(/^main /, ":is(main,#app) "))) { const rb = await r.boundingBox(); if (rb && rb.y > 60 && rb.y + rb.height < SIZES[size].height && (!rowMenu || await r.$("cd-menu"))) { again = r; break; } }
         const b2 = again && await again.boundingBox();
         if (b2 && !startWin) {
           await p.mouse.click(b2.x + Math.min(b2.width / 2, 120), b2.y + b2.height / 2); await settle(p);
@@ -195,6 +207,10 @@ const EN = /^(the|and|add|new|edit|delete|remove|settings|search|open|close|save
             await p.goBack({ waitUntil: "domcontentloaded" }).catch(() => {}); await settle(p);
             if (p.url() !== start) note({ check: "back", ...where, what: `Back after opening the first row lands on ${p.url().slice(base.length)}` });
             else if (await winOpen() && !startWin) note({ check: "back", ...where, what: "Back leaves the opened window on screen" });
+            else if (scrolled) {
+              const now = await p.evaluate(() => { const box = [document.scrollingElement, ...document.querySelectorAll(".main-shell-body,#tasks-body,.plk-main,#app")].find((e) => e && e.scrollHeight > e.clientHeight + 400); return box ? box.scrollTop : 0; });
+              if (Math.abs(now - scrolled) > 40) note({ check: "keep", ...where, what: `Back after opening a row scrolls to ${Math.round(now)} instead of ${Math.round(scrolled)}` });
+            }
           }
         }
       }

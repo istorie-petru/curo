@@ -32,11 +32,16 @@ LEFT = ("event", "task", "habit")
 # MCP still answer, as before).
 OWNER = {"event": "calendar", "task": "tasks", "habit": "habits", "note": "notebook", "contact": "contacts", "academic": "academic",
          "library": "library"}
-_MODULE_ICONS = {"library": "book", "finance": "credit-card", "captures": "image"}
+_MODULE_ICONS = {"library": "book", "finance": "credit-card"}
+
+
+def kinds() -> list[tuple[str, str]]:
+    """The search page's kinds: its own, then the sections the modules that are on add (modules.search_section, FR-4)."""
+    return KINDS[:-1] + [(s.kind, s.title) for s in modules.search_sections()] + KINDS[-1:]
 
 
 def kind_options() -> list[tuple[str, str]]:
-    return [("", i18n.N_("All kinds"))] + KINDS
+    return [("", i18n.N_("All kinds"))] + kinds()
 
 
 def _day(value: str | None) -> str:
@@ -108,14 +113,11 @@ def _academic(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
 def _library(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
     if not modules.is_enabled("library"):
         return []
-    needle = q.lower()
-    hits = [c for c in db.list_citations(conn) if needle in (c.get("title") or "").lower()]
-    hits.sort(key=lambda c: (c.get("title") or "").lower())
-    return [{"kind": "entry", "item": c} for c in hits]
+    return [{"kind": "entry", "item": c} for c in db.find_citations_by_title(conn, q)]
 
 
 def _other(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
-    """Pages, Notebook folders and what the other modules find (Finance, Captures), as plain links."""
+    """Pages, Notebook folders and what the other modules find (Finance), as plain links."""
     from .routers.search import _matching_pages
 
     needle = q.lower()
@@ -126,8 +128,17 @@ def _other(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
              "subtitle": i18n.N_("Notebook folder"), "icon": "folder"}
             for f in folders.get("spaces", []) if f.get("kind") != "unfiled" and needle in f["name"].lower()]
     out += [{"kind": "link", "title": r["title"], "url": r["url"], "subtitle": r.get("subtitle", ""), "icon": _MODULE_ICONS.get(r["module"], "file")}
-            for r in modules.search(conn, q, MANY) if r["module"] != "library"]
+            for r in modules.search(conn, q, MANY, skip={"library"} | _section_modules())]
     return out
+
+
+def _section_modules() -> set[str]:  # a module with a section of its own is found there, not again under "Pages and more"
+    return {s.module for s in modules.search_sections()}
+
+
+def _section(conn: sqlite3.Connection, q: str, found: modules.SearchSection) -> list[dict[str, Any]]:
+    return [{"kind": "link", "title": r["title"], "url": r["url"], "subtitle": r.get("subtitle", ""), "icon": r.get("icon", "file"),
+             "modal": bool(r.get("modal"))} for r in found.find(conn, q, MANY * 2)]
 
 
 def build(conn: sqlite3.Connection, q: str, kind: str, today: date | None = None) -> list[dict[str, Any]]:
@@ -139,9 +150,10 @@ def build(conn: sqlite3.Connection, q: str, kind: str, today: date | None = None
     finders = {"event": lambda: _events(conn, q, day), "task": lambda: _tasks(conn, q, day), "habit": lambda: _habits(conn, q),
                "note": lambda: _notes(conn, q), "contact": lambda: _contacts(conn, q), "academic": lambda: _academic(conn, q),
                "library": lambda: _library(conn, q), "other": lambda: _other(conn, q)}
+    finders |= {s.kind: (lambda s=s: _section(conn, q, s)) for s in modules.search_sections()}
     shown = MANY if kind else FEW
     out = []
-    for key, title in KINDS:
+    for key, title in kinds():
         if kind and key != kind:
             continue
         if key in OWNER and not modules.is_enabled(OWNER[key]):

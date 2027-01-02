@@ -13,6 +13,7 @@ from typing import Any
 from ..plugins.curonotes import interface as notes_interface
 from .. import tags
 from .core import MultipleProjectLabelsError, _mirror_legacy_module_fields, get_app_meta, set_app_meta
+from .core import row_dict
 
 
 _LABEL_MODULE_COLUMNS = (
@@ -158,14 +159,6 @@ def add_object_label(conn: sqlite3.Connection, object_type: str, object_id: str,
         (object_type, object_id, label_name),
     )
     tags.sync_space(conn, object_type, object_id)
-    conn.commit()
-
-
-def remove_object_label(conn: sqlite3.Connection, object_type: str, object_id: str, label_name: str) -> None:
-    conn.execute(
-        "DELETE FROM object_labels WHERE object_type = ? AND object_id = ? AND label_name = ?",
-        (object_type, object_id, label_name),
-    )
     conn.commit()
 
 
@@ -372,7 +365,7 @@ def _config_rows(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     held = getattr(conn, "_config_rows", None)
     if held is not None and held[0] == token:
         return held[1]
-    rows = {r["name"]: dict(r) for r in conn.execute("SELECT * FROM label_config")}
+    rows = {r["name"]: row_dict(r) for r in conn.execute("SELECT * FROM label_config")}
     try:
         conn._config_rows = (token, rows)
     except AttributeError:
@@ -382,7 +375,7 @@ def _config_rows(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
 
 def get_label_config(conn: sqlite3.Connection, name: str) -> dict[str, Any] | None:
     row = _config_rows(conn).get(name)
-    return dict(row) if row else None
+    return row_dict(row) if row else None
 
 
 def effective_label_config(conn: sqlite3.Connection, name: str) -> dict[str, Any]:
@@ -403,13 +396,13 @@ def effective_label_config_ci(conn: sqlite3.Connection, name: str) -> dict[str, 
 
     def read() -> dict[str, Any] | None:
         row = conn.execute("SELECT * FROM label_config WHERE name = ? COLLATE NOCASE", (name,)).fetchone()
-        return dict(row) if row else None
+        return row_dict(row) if row else None
 
     return _effective_label_config(memo(conn, ("label config", name), read), name)  # a list draws each tag's pill colour and icon
 
 
 def _effective_label_config(row: dict[str, Any] | None, name: str) -> dict[str, Any]:
-    cfg: dict[str, Any] = dict(row) if row else {"name": name}
+    cfg: dict[str, Any] = row_dict(row) if row else {"name": name}
     for key, default in _LABEL_CONFIG_DEFAULTS.items():
         cfg.setdefault(key, default)
     cfg["generate_space"] = bool(cfg.get("generate_space"))
@@ -438,7 +431,7 @@ def upsert_label_config(conn: sqlite3.Connection, row: dict[str, Any]) -> None:
         "created_at", *(c for c, _ in _LABEL_MODULE_COLUMNS),
     )
     existing = get_label_config(conn, row["name"]) or {}
-    data = dict(row)
+    data = row_dict(row)
     for flag in ("generate_space", "is_project", *_LABEL_MODULE_FLAGS):
         if flag in data:
             data[flag] = 1 if data[flag] else 0
@@ -535,7 +528,7 @@ def expand_label_filter(conn: sqlite3.Connection, values) -> set[str]:
 def get_group(conn: sqlite3.Connection, name: str) -> dict[str, Any] | None:
     """One group's row (case-insensitive name), or None."""
     r = conn.execute("SELECT * FROM label_groups WHERE name = ?", ((name or "").strip(),)).fetchone()
-    return dict(r) if r else None
+    return row_dict(r) if r else None
 
 
 def ensure_group(conn: sqlite3.Connection, name: str | None) -> str | None:
@@ -865,46 +858,7 @@ def project_label_among(conn: sqlite3.Connection, labels: list[str]) -> str | No
     return None
 
 
-def project_label_config_for(
-    conn: sqlite3.Connection, object_type: str, object_id: str
-) -> dict[str, Any] | None:
-    """The project label's *effective config* (every default filled in, so
-        `name`/`icon`/`color` are all present) for an object, or None if it has
-        no project label. Thin wrapper over `project_label_for` +
-        `effective_label_config` so a planning grid's "Unscheduled work" panel
-        can render the project pill without
-        re-deriving the lookup at each of its three call sites. The returned
-        dict is the label's config, not a name string -- callers that only
-        needed the name (the older panel items) can read `["name"]` off it.
-    """
-    name = project_label_for(conn, object_type, object_id)
-    if name is None:
-        return None
-    return effective_label_config(conn, name)
-
-
-def set_object_project_label_uniform(conn: sqlite3.Connection, object_type: str, object_id: str, label_name: str | None) -> None:
-    """Write path for project_label_for: replace whichever non-Space label
-    this object currently carries with `label_name` (or just remove it, if
-    None/""), leaving any Space labels (generate_space=1) already on the
-    object untouched -- same rule set_schedule_class_project has always
-    used, now shared by habit/database too instead of each having its own
-    variant."""
-    current = project_label_for(conn, object_type, object_id)
-    if current:
-        remove_object_label(conn, object_type, object_id, current)
-    if label_name:
-        add_object_label(conn, object_type, object_id, label_name)
-
-
-def label_is_carried(conn: sqlite3.Connection, name: str) -> bool:
-    return conn.execute("SELECT 1 FROM object_labels WHERE label_name = ? LIMIT 1", (name,)).fetchone() is not None
-
-
 def label_usage_count(conn: sqlite3.Connection, name: str) -> int:
     return conn.execute("SELECT COUNT(*) FROM object_labels WHERE label_name = ?", (name,)).fetchone()[0]
 
 
-def label_group_by_name(conn: sqlite3.Connection) -> dict[str, str]:
-    """Every configured label name with its group ('' when ungrouped)."""
-    return {r["name"]: (r["label_group"] or "").strip() for r in conn.execute("SELECT name, label_group FROM label_config")}

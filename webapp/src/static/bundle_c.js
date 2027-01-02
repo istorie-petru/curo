@@ -630,33 +630,6 @@ try {
 })();
 
 } catch (err) { console.error('series_scope.js', err); }
-/* contact_draft.js */
-try {
-// New-contact form: the photo lives in the upload modal, which replaces the
-// form. Clicking the avatar first saves what has been typed so far to the
-// buffer contact, so coming back to the form shows it all again.
-(function () {
-  document.addEventListener("click", async (e) => {
-    const btn = e.target.closest("[data-draft-photo]");
-    if (!btn) return;
-    e.preventDefault();
-    const uid = btn.getAttribute("data-draft-photo");
-    const form = btn.closest("form");
-    if (!form) return;
-    const data = new FormData(form);
-    if (!data.get("full_name")) data.set("full_name", "");
-    data.delete("draft_uid");
-    await fetch("/contacts/" + uid, {
-      method: "POST",
-      headers: { "X-Requested-With": "fetch" },
-      body: data,
-    });
-    cd.window.setUrl("/contacts/" + uid + "/edit");
-    cd.window.open("/contacts/" + uid + "/photo/modal");
-  });
-})();
-
-} catch (err) { console.error('contact_draft.js', err); }
 /* entry_reference_pages.js */
 try {
 // Entry edit modal: older general references are rows (citation dropdown and pages) that a + button adds to; a + button on Sections adds an extra section with its own reference.

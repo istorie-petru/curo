@@ -12,6 +12,7 @@ from fastapi import Body, Depends, HTTPException, Request, Response
 from ... import api_contract, access_tokens, api_activity, db, image_sniff, modules
 from ..curotrack import media_service as api_media
 from . import service as api_notebook
+from ...api_answers import etagged
 from ...api_auth import require
 from ...api_contract import takes
 from ...api_models import bodies as sent
@@ -68,8 +69,9 @@ def names(conn=Depends(_ready), token=Read):
 
 
 @router.get("/library", response_model=m.NotebookLibrary, operation_id="notebookLibrary")
-def library(conn=Depends(_ready), token=Read):
-    return api_notebook.library(conn)
+def library(request: Request, conn=Depends(_ready), token=Read):
+    """Every note, entry, contact, task and event a note can point to, with their handles. Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304."""
+    return etagged(request, api_notebook.library(conn))
 
 
 @router.get("/sources/{uid}/citation", response_model=m.CitationForms, operation_id="notebookSourceCitation")

@@ -32,6 +32,7 @@
                   'confirm': 'Restore ' ~ latest_backup.filename ~ '? Your current data will be backed up first, then replaced with this backup\'s contents.'}], icon_name='archive') }}
     {% endif %}
     {{ select_row('/settings/picture-backups', 'picture-backups-form', 'level', 'Files in backups', 'Photos can be large: each backup copies only new files', picture_backup_items, picture_backup_level, icon_name='images') }}
+    {% if not (watch['restic'].repos | selectattr('at') | list) %}<p class="settings-hint settings-hint-error" id="files-unsaved">{{ _("These copies hold the databases only. Your files (notes, books, music, films and pictures) have no backup until the differences-only backups run.") }}</p>{% endif %}
     <p class="settings-hint">{{ _("A copy is also made at %(a)s and %(b)s and at every start when something changed. All of the last two days are kept, then one a day for two weeks, one a week for two months and one a month for a year.", a=(daily.morning), b=(daily.evening)) }}</p>
     {% if kept_backups %}
     <table class="cd-table entity-table settings-table">
@@ -66,8 +67,8 @@
         {% elif d.set_up %}<span class="spacer"></span>
         {{ action_menu([{'label': _('Compare and restore'), 'icon': 'git-pull-request', 'href': '/settings/backups/snapshots', 'modal': true}], _('Actions for the differences-only backups')) }}{% endif %}
     </div>
-    {% if d.set_up %}
-    {{ menu_row('Backup password', 'Opens the backups if this server is lost' if d.written_down else 'Opens the backups if this server is lost. Not written down yet',
+    {% if d.set_up or d.has_password %}
+    {{ menu_row('Backup password', 'Every backup is encrypted with it: without it they cannot be opened' if d.written_down else 'Every backup is encrypted with it: without it they cannot be opened. Not written down yet',
                 [{'label': _('Show'), 'icon': 'eye', 'href': '/settings/backups/password', 'modal': true}], icon_name='key') }}
     {% endif %}
 </div>

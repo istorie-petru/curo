@@ -327,6 +327,11 @@
  * @property {string} version
  */
 /**
+ * @typedef {object} ArticlesRuleBody
+ * @property {(boolean|null)} [on]
+ * @property {(number|null)} [pages] a book shorter than this many pages counts as an article
+ */
+/**
  * @typedef {object} ArtistCountryBody
  * @property {string} name
  * @property {string} country
@@ -1616,6 +1621,11 @@
  * @property {(string|null)} [text] empty takes the words off
  */
 /**
+ * @typedef {object} MakeArticlesBody
+ * @property {Array<string>} uids
+ * @property {(string|null)} [kind] article-journal (the default) or book
+ */
+/**
  * @typedef {object} MangaChapterBody
  * @property {string} token
  * @property {(Array<string>|null)} [folders]
@@ -1650,6 +1660,11 @@
  * @typedef {object} MediaApplied
  * @property {number} applied
  * @property {string} change
+ */
+/** Library care's rule (off by default): a book shorter than `pages` counts as an article.
+ * @typedef {object} MediaArticlesRule
+ * @property {boolean} [on]
+ * @property {number} [pages]
  */
 /** `sure`: the names differ only in accents, case, dots or order, and the whole-library run merges them by itself.
  * @typedef {object} MediaAuthorGroup
@@ -1855,6 +1870,11 @@
  * @property {(Array<string>|null)} [genres]
  * @property {(string|null)} [started_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
  * @property {(string|null)} [finished_on] YYYY, YYYY-MM or YYYY-MM-DD, empty for none
+ * @property {(string|null)} [type] the entry's type, such as book or article-journal; a type set here is never moved by Library care's page rule
+ * @property {(string|null)} [container_title] an article's journal
+ * @property {(string|null)} [issue]
+ * @property {(string|null)} [pages] an article's page range, such as 123-145
+ * @property {(string|null)} [doi]
  */
 /**
  * @typedef {object} MediaDismissed
@@ -2014,6 +2034,13 @@
  * @property {string} [kind]
  * @property {number} [season]
  * @property {number} [episode]
+ * @property {number} [total]
+ * @property {string} [doi]
+ * @property {string} [container_title]
+ * @property {string} [volume]
+ * @property {string} [issue]
+ * @property {string} [pages]
+ * @property {string} [summary]
  */
 /**
  * @typedef {object} MediaIncomingDropped
@@ -2093,19 +2120,25 @@
  * @property {(MediaSeasonNow|null)} [season_now]
  * @property {Array<MediaSeasonBrief>} [seasons]
  */
-/** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view.
+/** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order; and how each collection (a kind, c:<uid>, or * for every one) shows: view, sort, status groups and table columns (DL-5).
  * @typedef {object} MediaListPrefs
  * @property {Array<string>} hidden
  * @property {Array<string>} pinned
  * @property {Array<string>} order
  * @property {Record<string, string>} views
+ * @property {Record<string, string>} orders
+ * @property {Record<string, string>} groups
+ * @property {Record<string, Array<string>>} columns
  */
 /**
  * @typedef {object} MediaListPrefsBody
  * @property {(Array<string>|null)} [hidden]
  * @property {(Array<string>|null)} [pinned]
  * @property {(Array<string>|null)} [order]
- * @property {(Record<string, string>|null)} [views] kind: list, table or grid
+ * @property {(Record<string, (string|null)>|null)} [views] collection (a kind, c:<uid> or * for every one): list, table or grid; null drops its own
+ * @property {(Record<string, (string|null)>|null)} [orders] collection: recent, added, title, author, year, rating, started, finished or manual
+ * @property {(Record<string, (string|null)>|null)} [groups] collection: status or off
+ * @property {(Record<string, (Array<string>|null)>|null)} [columns] collection: the table's columns shown
  */
 /** `failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why; `films`: what film lookups use and need, when films were looked up.
  * @typedef {object} MediaLookedUp
@@ -2115,6 +2148,11 @@
  * @property {Array<MediaCareSkippedItem>} [failures]
  * @property {Array<MediaCareSkippedItem>} [nothing_found]
  * @property {string} [films]
+ */
+/**
+ * @typedef {object} MediaMadeArticles
+ * @property {number} moved
+ * @property {string} change_uid
  */
 /**
  * @typedef {object} MediaMarkBody
@@ -2356,6 +2394,18 @@
  * @property {(MediaSourceBody|null)} [source]
  * @property {(MediaListPrefsBody|null)} [lists] Tracker's built-in collections, one per kind
  * @property {(boolean|null)} [one_entry_pages] whether a person with a single entry gets a page of their own
+ */
+/**
+ * @typedef {object} MediaShortBook
+ * @property {string} uid
+ * @property {string} title
+ * @property {Array<string>} [authors]
+ * @property {number} pages
+ */
+/** The books under the rule's page limit that nobody set by hand; empty while the rule is off.
+ * @typedef {object} MediaShortBooks
+ * @property {Array<MediaShortBook>} items
+ * @property {MediaArticlesRule} [rule]
  */
 /**
  * @typedef {object} MediaSkipped
@@ -2925,13 +2975,14 @@
  * @property {string} title
  * @property {string} artist
  */
-/**
+/** `kept`: files missing from the folder whose rows stayed, because most of the folder vanished at once (QA-3).
  * @typedef {object} MusicScan
  * @property {number} added
  * @property {number} changed
  * @property {number} moved
  * @property {number} removed
  * @property {number} unreadable
+ * @property {number} [kept]
  */
 /**
  * @typedef {object} MusicSong

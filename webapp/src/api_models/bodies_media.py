@@ -24,6 +24,11 @@ class MediaDetailsBody(Body):
     genres: Texts = None
     started_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
     finished_on: Text = Field(None, description="YYYY, YYYY-MM or YYYY-MM-DD, empty for none")
+    type: Text = Field(None, description="the entry's type, such as book or article-journal; a type set here is never moved by Library care's page rule")
+    container_title: Text = Field(None, description="an article's journal")
+    issue: Text = None
+    pages: Text = Field(None, description="an article's page range, such as 123-145")
+    doi: Text = None
 
 
 Rating = NumberOrText | None
@@ -214,6 +219,16 @@ class DoublesRuleBody(Body):
     volume: Flag = None
 
 
+class ArticlesRuleBody(Body):
+    on: Flag = None
+    pages: Whole = Field(None, ge=1, le=2000, description="a book shorter than this many pages counts as an article")
+
+
+class MakeArticlesBody(Body):
+    uids: list[str]
+    kind: Text = Field(None, description="article-journal (the default) or book")
+
+
 class OwnDetailsBody(Body):
     uids: Texts = None
     own: Flag = True
@@ -254,7 +269,10 @@ class MediaListPrefsBody(Body):
     hidden: Texts = None
     pinned: Texts = None
     order: Texts = None
-    views: dict[str, str] | None = Field(None, description="kind: list, table or grid")
+    views: dict[str, str | None] | None = Field(None, description="collection (a kind, c:<uid> or * for every one): list, table or grid; null drops its own")
+    orders: dict[str, str | None] | None = Field(None, description="collection: recent, added, title, author, year, rating, started, finished or manual")
+    groups: dict[str, str | None] | None = Field(None, description="collection: status or off")
+    columns: dict[str, list[str] | None] | None = Field(None, description="collection: the table's columns shown")
 
 
 class MediaCriterionBody(Body):
@@ -513,14 +531,6 @@ class ArtBoardItemsBody(Body):
     add: Texts = None
     remove: Texts = None
     order: Texts = None
-
-
-class ArtLinkBody(Body):
-    url: Text = Field(None, description="a new link needs one")
-    title: Text = None
-    description: Text = None
-    group_name: Text = None
-    icon: Text = Field(None, description="passed over; the page still sends it")
 
 
 class ArtProfileBody(Body):

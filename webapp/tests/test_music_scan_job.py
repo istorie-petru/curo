@@ -56,8 +56,9 @@ def test_scans_asked_for_during_one_run_once_more_after_it(conn, monkeypatch):
 
     monkeypatch.setattr(scan_job, "scan", slow)
     assert scan_job.start(conn) and scan_job.start(conn) and scan_job.start(conn)
+    job = scan_job._jobs[scan_job._path(conn)]
     for _ in range(100):
-        if not scan_job._state["running"]:
+        if not job["running"]:
             break
         time.sleep(0.05)
-    assert ran == [1, 1] and not scan_job._state["running"]
+    assert ran == [1, 1] and not job["running"]

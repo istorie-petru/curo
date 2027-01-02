@@ -52,7 +52,7 @@ def test_a_rehearsal_restores_the_newest_backup_into_a_copy_and_counts_it(paths)
     with db.connect(db_path) as conn:
         _note(conn, "n2", "Hegel")
     result = backup_watch.rehearse(db_path, backups)
-    assert result["ok"] and result["backup"] == "curodav-20261102-1005-morning.sqlite.gz"
+    assert result["ok"] and result["backup"] == "curo-20261102-1005-morning.sqlite.gz"
     assert result["counts"]["Notes"] == {"then": 1, "now": 2}
     assert result["migrations"] == [migrations.CUROTRACK_MOVED]  # a backup holds Curotrack's tables as Curodav kept them; a restore moves them out again
     assert backup_watch.state(backups)["rehearsal"]["ok"]
@@ -316,3 +316,23 @@ def test_settings_show_the_storage_section(client):
     page = client.get("/settings/storage").text
     assert "storage-donut" in page and "storage-hatch" in page and "Database" in page
     assert client.post("/settings/storage/count", follow_redirects=False).status_code == 303
+
+
+def test_backups_and_a_disk_from_before_curo_7_keep_counting_under_their_old_names(paths, tmp_path, monkeypatch):
+    """CQ-6: new copies are called curo-...; the curodav-... copies made before are still listed, copied and pruned, and a second
+    disk set up with the old marker still takes copies."""
+    db_path, backups = paths
+    _at("2026-11-02T10:05")
+    auto_backups.make(db_path, backups, "morning")
+    old = auto_backups.folder(backups) / "curodav-20261101-1000-evening.sqlite.gz"
+    old.write_bytes((auto_backups.folder(backups) / "curo-20261102-1005-morning.sqlite.gz").read_bytes())
+    assert [e["name"] for e in auto_backups.list_backups(backups)] == ["curo-20261102-1005-morning.sqlite.gz", old.name]
+    monkeypatch.setattr(backup_watch, "_same_disk", lambda a, b: False)
+    disk = tmp_path / "disk"
+    disk.mkdir()
+    (disk / ".curodav-backup-disk").write_text("")
+    assert backup_watch.disk_problem(backups, disk) == ""
+    backup_watch.set_disk(backups, disk)
+    result = backup_watch.copy_to_disk(db_path, backups)
+    assert result["ok"] and result["kept"] == 2 and result["oldest"] == "20261101-1000"
+    assert sorted(p.name for p in (disk / "snapshots").glob("*.sqlite.gz")) == [old.name, "curo-20261102-1005-morning.sqlite.gz"][::-1]

@@ -70,9 +70,27 @@ def _rules(value: Any) -> str:
 
 
 # Curotrack's built-in collections, one per kind (István 2026-12-26, "like AniList"): not stored rows, made from the kind.
-# What can change is kept in app_meta: hidden ones, pinned ones (shown while empty), their order and each one's view.
+# What can change is kept in app_meta: hidden ones, pinned ones (shown while empty), their order, and how each collection shows.
+# How a collection shows (DL-5, Curo 7): its view (list, table or grid), its sort, grouped by status or not, and the table's columns,
+# each kept for one collection, a kind ("book") or one of yours ("c:<uid>"), or for every collection ("*"). A collection without
+# its own choice follows "*", and one without that its built-in default (plack.js).
 LISTS_KEY = "plack_lists"
 LAYOUTS = ("list", "table", "grid")
+ORDERS = ("recent", "added", "title", "author", "year", "rating", "started", "finished", "manual")
+GROUPS = ("status", "off")
+COLUMNS = ("author", "kind", "year", "progress", "rating", "started", "finished", "status")
+VIEW_FIELDS = {"views": LAYOUTS, "orders": ORDERS, "groups": GROUPS}
+_COLLECTION = re.compile(r"c:[A-Za-z0-9_-]{1,64}")
+
+
+def _is_category(key: Any) -> bool:
+    return isinstance(key, str) and (key in KINDS or key == "*" or bool(_COLLECTION.fullmatch(key)))
+
+
+def _columns(value: Any) -> list[str] | None:
+    if not isinstance(value, list) or any(c not in COLUMNS for c in value):
+        return None
+    return [c for c in COLUMNS if c in value]
 
 
 def list_prefs(conn: sqlite3.Connection) -> dict[str, Any]:
@@ -82,14 +100,19 @@ def list_prefs(conn: sqlite3.Connection) -> dict[str, Any]:
         kept = {}
     kinds = lambda v: [k for k in v if k in KINDS] if isinstance(v, list) else []
     order = kinds(kept.get("order"))
-    views = kept.get("views") if isinstance(kept.get("views"), dict) else {}
-    return {"hidden": kinds(kept.get("hidden")), "pinned": kinds(kept.get("pinned")),
-            "order": order + [k for k in KINDS if k not in order],
-            "views": {k: v for k, v in views.items() if k in KINDS and v in LAYOUTS}}
+    out: dict[str, Any] = {"hidden": kinds(kept.get("hidden")), "pinned": kinds(kept.get("pinned")),
+                           "order": order + [k for k in KINDS if k not in order]}
+    for field, allowed in VIEW_FIELDS.items():
+        got = kept.get(field) if isinstance(kept.get(field), dict) else {}
+        out[field] = {k: v for k, v in got.items() if _is_category(k) and v in allowed}
+    got = kept.get("columns") if isinstance(kept.get("columns"), dict) else {}
+    out["columns"] = {k: _columns(v) for k, v in got.items() if _is_category(k) and _columns(v) is not None}
+    return out
 
 
 def save_list_prefs(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, Any]:
-    """Any of {"hidden", "pinned", "order"} as lists of kinds and {"views": {kind: layout}}; the rest stays."""
+    """Any of {"hidden", "pinned", "order"} as lists of kinds, and {"views", "orders", "groups", "columns"} as
+    {collection: value}, where a collection is a kind, "c:<uid>" or "*" and null drops its own choice; the rest stays."""
     if not isinstance(body, dict):
         raise ValueError("The built-in collections take a set of named values")
     now = list_prefs(conn)
@@ -98,12 +121,31 @@ def save_list_prefs(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str,
             if not isinstance(body[key], list) or any(k not in KINDS for k in body[key]):
                 raise ValueError("Unknown kind")
             now[key] = list(dict.fromkeys(body[key]))
-    if "views" in body:
-        if not isinstance(body["views"], dict) or any(k not in KINDS or v not in LAYOUTS for k, v in body["views"].items()):
-            raise ValueError("Pick list, table or grid")
-        now["views"].update(body["views"])
+    for field in (*VIEW_FIELDS, "columns"):
+        if field not in body:
+            continue
+        if not isinstance(body[field], dict) or not all(_is_category(k) for k in body[field]):
+            raise ValueError("Unknown collection")
+        for k, v in body[field].items():
+            if v is None:
+                now[field].pop(k, None)
+            elif field == "columns":
+                if _columns(v) is None:
+                    raise ValueError("Unknown column")
+                now[field][k] = _columns(v)
+            elif v not in VIEW_FIELDS[field]:
+                raise ValueError({"views": "Pick list, table or grid", "orders": "Unknown sort", "groups": "Pick status or off"}[field])
+            else:
+                now[field][k] = v
     db.set_app_meta(conn, LISTS_KEY, json.dumps(now, sort_keys=True))
     return list_prefs(conn)
+
+
+def forget_views(conn: sqlite3.Connection, uid: str) -> None:
+    """A deleted collection takes how it showed with it."""
+    key = "c:" + uid
+    if any(key in v for k, v in list_prefs(conn).items() if isinstance(v, dict)):
+        save_list_prefs(conn, {field: {key: None} for field in (*VIEW_FIELDS, "columns")})
 
 
 def _year(item: dict[str, Any]) -> int:
@@ -247,6 +289,7 @@ def delete(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     """The collection goes; its entries stay in the library."""
     _live(conn, uid)
     db.delete_plack_collection(conn, uid)
+    forget_views(conn, uid)
     return {"uid": uid}
 
 

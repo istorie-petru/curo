@@ -16,8 +16,7 @@ cd site && python3 build.py dist     # SITE_URL=https://... sets the address use
   that points there. The build stops when a page other than Releases still uses an old part name (Curotrack, Purse...).
 - `static/shots/` are screenshots of a demo account with made-up data (no real person's data, ever), in light and in
   dark mode (`name-dark.webp`), 1440×900 at scale 2 saved as WebP 1440 wide (780 for phone shots). `take_shots.py` takes
-  them all from a running `./run.sh preview`; its seeded data still needs to look like a real week before the shots are
-  retaken with it (Curo 7, issue #133).
+  them all from a fresh `./run.sh preview`, whose seeded data is a made-up week (Curo 7: WS-2, WS-1).
 
 Every page is a flat file in the output root, so relative links work under any path. The pages load nothing from other
 sites, run no scripts and set no cookies; dark mode follows the system.

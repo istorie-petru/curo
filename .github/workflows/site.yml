@@ -1,7 +1,7 @@
 name: Site
 on:
   push:
-    branches: [dev, main]
+    branches: [main]   # the site shows releases; dev's own changes wait for the release (it failed from dev)
     paths: ["site/**", ".github/workflows/site.yml"]
   schedule:
     - cron: "17 5 * * *"   # daily: picks up new releases without any edit

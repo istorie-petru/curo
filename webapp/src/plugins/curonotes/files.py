@@ -667,20 +667,38 @@ def _data_signature(conn) -> str:
 
 _seen: dict[str, str] = {}
 
+# QA-4 (Q3 Quiet when idle): the background pass walks the notes folder only when inotify saw a change in it (folder_watch).
+_walked: dict[str, str] = {}  # root -> its signature at the last walk
 
-def sync_if_changed(conn, root: Path | None = None) -> dict[str, int] | None:
-    """For the background pass: runs only when the folder or the notes changed since the last run."""
+
+def _kept_disk_signature(root: Path, watched: bool) -> str:
+    """The folder's signature; `watched` (the background pass) walks only when the folder changed, anything else walks now."""
+    from ... import folder_watch
+
+    key = str(root)
+    if watched and ACTIVE and key in _walked and not folder_watch.changed("notes:" + key, root):
+        return _walked[key]
+    if watched:
+        folder_watch.changed("notes:" + key, root)  # watched from this walk on
+    _walked[key] = _disk_signature(root)
+    return _walked[key]
+
+
+def sync_if_changed(conn, root: Path | None = None, watched: bool = False) -> dict[str, int] | None:
+    """Runs only when the folder or the notes changed since the last run. `watched`: the background pass, which walks the folder
+    only when inotify saw a change in it (QA-4); opening a note walks it now."""
     from ... import modules
 
     root = root or files_tree.root_for(conn)
     if root is None or not modules.is_enabled("notebook"):
         return None
     key = str(root)
-    signature = _disk_signature(root) + _data_signature(conn)
+    signature = _kept_disk_signature(root, watched) + _data_signature(conn)
     if _seen.get(key) == signature:
         return None
     result = sync(conn, root)
-    _seen[key] = _disk_signature(root) + _data_signature(conn)
+    _walked[key] = _disk_signature(root)  # after its own writes: walked once more, so the next pass does not take them for a change
+    _seen[key] = _walked[key] + _data_signature(conn)
     if result.get("written"):
         _tell_syncthing(conn, list(written))
     return result

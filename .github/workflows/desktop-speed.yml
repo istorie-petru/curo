@@ -1,0 +1,29 @@
+name: Desktop speed
+
+# The desktop apps' speed and memory limits (desktop/tests/test_speed.py), kept apart from the tests of every change so they
+# never slow them down (István 2027-01-02: small, run rarely, at a quiet moment, with clear limits and a way to turn them off).
+# They run once a week on Sunday night, or by hand from the Actions tab. To turn them off, set the repository variable
+# CURO_SPEED_TESTS to "off" (Settings, Secrets and variables, Actions, Variables).
+# The limits here are a shared runner's: about three times the ones on a real desktop, which scripts/check.sh holds.
+on:
+  schedule:
+    - cron: "30 2 * * 0"  # Sunday 02:30 UTC, 04:30 in Romania
+  workflow_dispatch:
+
+jobs:
+  speed:
+    if: vars.CURO_SPEED_TESTS != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Speed limits on Arch
+        env:
+          CURO_SPEED: "only"
+          CURO_SPEED_PAUSE: "3"  # seconds between two measures, so one does not run in the wake of the last
+          CURO_LIMIT_WINDOW: "1.0"
+          CURO_LIMIT_PAGE: "0.6"
+          CURO_LIMIT_START: "0.5"
+          CURO_LIMIT_SEARCH: "0.06"
+          CURO_LIMIT_RSS: "350"
+        run: desktop/ci/distro-tests.sh archlinux:latest

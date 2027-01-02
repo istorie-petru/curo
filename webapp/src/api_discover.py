@@ -24,7 +24,7 @@ from .plugins.curotrack import media, media_metadata, plack_genres
 from .plugins.curotrack import media_db
 from .api_write import EditError
 
-KINDS = ("anime", "manga", "comic", "book", "tv", "film", "game")  # games from the Steam store (István 2026-12-27: Curotrack tracks them, D35)
+KINDS = ("anime", "manga", "comic", "book", "article-journal", "tv", "film", "game")  # games from the Steam store (István 2026-12-27: Curotrack tracks them, D35)
 KEPT_FOR = 3600
 SHOWN = 18
 GENRES = ("Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Thriller")
@@ -192,6 +192,8 @@ def browse(conn: sqlite3.Connection, kind: str, genre: str = "", year: int = 0) 
         return {**answer, "note": "The source for this kind is switched off in Settings, Tracker, Online sources."}
     if kind == "comic":  # Comic Vine keeps no lists to look through
         return {**answer, "note": "Comics have no lists to browse. Search finds them" + ("." if source == "comicvine" else "; a free Comic Vine key in Settings, Tracker finds them better.")}
+    if kind == "article-journal":  # Crossref keeps no lists to look through
+        return {**answer, "note": "Articles have no lists to browse. Search finds them, by title or DOI."}
     if kind == "film" and source != "tmdb":
         return {**answer, "note": "Add a TMDB key in Settings, Tracker to browse films. Search works without it."}
     try:
@@ -212,7 +214,7 @@ def search(conn: sqlite3.Connection, kind: str, q: str) -> dict[str, Any]:
     return {"items": _marked(conn, [{**r, "type": r["type"] or kind} for r in results]), "note": ""}
 
 
-NAMES = {"book": "Books", "manga": "Manga", "comic": "Comics", "anime": "Anime", "tv": "Series", "film": "Films", "game": "Games"}
+NAMES = {"book": "Books", "article-journal": "Articles", "manga": "Manga", "comic": "Comics", "anime": "Anime", "tv": "Series", "film": "Films", "game": "Games"}
 
 
 def search_many(conn: sqlite3.Connection, kinds: list[str], q: str) -> dict[str, Any]:
@@ -309,7 +311,7 @@ def _starter_make(conn: sqlite3.Connection, path: Path) -> dict[str, Any]:
 
     def one(kind: str) -> tuple[str, list[dict[str, Any]]] | None:
         source = media_metadata.provider_for(kind, key, off)
-        if kind == "comic" or not source or source in off or (kind == "film" and source != "tmdb"):  # comics have no lists
+        if kind in ("comic", "article-journal") or not source or source in off or (kind == "film" and source != "tmdb"):  # comics and articles have no lists
             return None
         try:
             lists = _lists(kind, key)
@@ -399,7 +401,7 @@ def add(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, Any]:
     kind = str(body.get("type") or "")
     _check(kind)
     entry = {"type": kind, "title": str(body.get("title") or "").strip(), "keywords": [str(g) for g in (body.get("genres") or [])][:8]}
-    for name in ("authors", "year", "publisher", "isbn", "url", "summary"):
+    for name in ("authors", "year", "publisher", "isbn", "url", "summary", "container_title", "volume", "issue", "pages", "doi"):
         if body.get(name):
             entry[name] = body[name]
     saved = api_library.save_entry(conn, entry=entry)["uid"]

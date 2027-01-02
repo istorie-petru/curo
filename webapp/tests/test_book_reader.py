@@ -293,7 +293,8 @@ def test_the_server_voice_prefers_piper_in_the_book_language(monkeypatch):
 
     asked = []
     monkeypatch.setenv("CC_PIPER_URL", "http://127.0.0.1:5150")
-    monkeypatch.setattr(book_speech, "_voices", {"at": 0.0, "list": {}})
+    monkeypatch.setattr(book_speech, "_voices", {"at": None, "list": {}})
+    monkeypatch.setattr(book_speech.time, "monotonic", lambda: 5.0)  # a runner started seconds ago: the first ask still goes out
     monkeypatch.setattr(book_speech.httpx, "get", lambda url, timeout: Resp(200, data={
         "en_US-lessac-medium": {"language": {"code": "en_US"}}, "ro_RO-mihai-medium": {"language": {"code": "ro_RO"}}}))
     monkeypatch.setattr(book_speech.httpx, "post", lambda url, json, timeout: asked.append(json["voice"]) or Resp(200, b"RIFF...."))

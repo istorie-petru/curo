@@ -290,7 +290,8 @@ TOOLS = [
          "Adds an item to Tracker (only for something the user owns or tracks; a work that is only cited goes in Sources with save_source) (book, manga, comic, article, film, series, anime or another type from plack_item_types), or changes the "
          "one with uid; fields left out keep their value. entry: {type, title, subtitle, authors (names or {family, given}), year, "
          "container_title, publisher, place, edition, volume, issue, pages, doi, isbn, issn, url, note, summary, keywords}. An item "
-         "that looks like one already in Tracker is refused unless allow_duplicate is true. Files and covers are added in the app.",
+         "that looks like one already in Tracker is refused unless allow_duplicate is true. A type changed here (book to article-journal moves it from Books to Articles) "
+         "counts as the user's choice, which Library care's page rule never moves. Files and covers are added in the app.",
          {"entry": {"type": "object", "description": "The entry's fields."}, "uid": _s("The entry to change; left out, a new one is added."),
           "allow_duplicate": {"type": "boolean", "description": "Keep a second entry that looks like an existing one."}},
          ("entry",), lambda c, a, _t: api_library.save_entry(c, **a), scope="write:library"),
@@ -436,12 +437,33 @@ _TEXIGN = texign_mcp.tools(Tool)
 TOOLS += _TEXIGN
 _MORE = mcp_more.tools(Tool, _s)
 TOOLS += _MORE
-_MODULE_OF = {t.name: texign_jobs.MODULE for t in _TEXIGN} | {n: "teaching" for n in ("teaching_overview", "get_course", "list_lesson_plans")}
-_MODULE_OF |= {n: "finance" for n in ("finance_overview", "list_transactions", "save_transaction", "add_finance_account", "set_spending_limit", "finance_year")}
-_MODULE_OF |= {n: "library" for n in ("list_playlists", "listening_stats", "add_to_playlist", "new_playlist", 
-                                      "book_highlights", "list_plack_collections", "add_to_plack_collection",
-                                      "plack_edit_details", "plack_set_cover", "plack_set_genres", "plack_import", "plack_set_season", "plack_genres", "note_on_plack_item", "save_plack_collection",
-                                      "plack_care", "plack_files", "plack_add_new_books", "plack_tidy_folders", "plack_care_run", "plack_skip", "plack_look_up", "plack_review", "plack_accept", "plack_merge_authors", "plack_undo")}
+# The plugin, option or module each tool belongs to: while it is off, its tools are not listed and refuse when called (PL-3, István
+# 2027-01-02). A tool not named here is the shell's own (search, organisation, server, backups, what is playing).
+_MODULE_OF = {t.name: texign_jobs.MODULE for t in _TEXIGN}
+_OWNERS = {
+    "notebook": ("note_guide", "list_notes", "get_note", "list_note_versions", "get_note_version", "edit_note", "create_note", "rename_note",
+                 "set_note_tag", "set_note_properties", "restore_note_version"),
+    "citations": ("list_sources", "get_source", "save_source", "list_entries", "get_entry", "list_entry_kinds", "list_entry_subjects", "save_entry"),
+    "tasks": ("list_tasks", "get_task", "save_task"),
+    "calendar": ("list_events", "get_event", "save_event", "list_time_allocations", "add_time_allocation"),
+    "curodav": ("today",),
+    "habits": ("list_habits", "log_habit"),
+    "contacts": ("list_contacts", "get_contact", "save_contact"),
+    "explorer": ("list_folder", "read_text_file"),
+    "academic": ("academic_overview", "list_exams", "get_discipline", "academic_save_semester", "academic_save_discipline", "academic_set_course_sheet",
+                 "academic_set_teachers", "academic_save_class_slot", "academic_save_evaluation", "academic_save_reading", "academic_save_homework"),
+    "teaching": ("teaching_overview", "get_course", "list_lesson_plans"),
+    "finance": ("finance_overview", "list_transactions", "save_transaction", "add_finance_account", "set_spending_limit", "finance_year"),
+    "curocast": ("list_feeds", "list_articles", "mark_article", "follow_feed", "edit_feed", "list_feed_collections", "save_feed_collection",
+                 "list_links", "save_link"),
+    "curosound": ("list_playlists", "listening_stats", "add_to_playlist", "new_playlist"),
+    "curotrack": ("list_plack", "get_plack_item", "plack_item_types", "plack_save_item", "plack_set_tracking", "plack_set_season", "search_book",
+                  "book_contents", "read_book", "book_highlights", "list_plack_collections", "add_to_plack_collection", "plack_edit_details",
+                  "plack_set_cover", "plack_set_genres", "plack_import", "plack_genres", "note_on_plack_item", "save_plack_collection", "plack_care",
+                  "plack_files", "plack_add_new_books", "plack_tidy_folders", "plack_care_run", "plack_skip", "plack_look_up", "plack_review",
+                  "plack_accept", "plack_merge_authors", "plack_undo"),
+}
+_MODULE_OF |= {name: owner for owner, names in _OWNERS.items() for name in names}
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 # The University tools were renamed Academic, and the Library's Curotrack (5.9.0); the old names still work for one release and are not listed.
 LEGACY_NAMES = {name.replace("academic_", "university_", 1): name for name in TOOLS_BY_NAME if name.startswith("academic_")}

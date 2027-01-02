@@ -18,7 +18,7 @@ def test_the_window_opens_on_libadwaita_1_7(monkeypatch):
 def test_shortcuts_without_adw_shortcuts_dialog(monkeypatch):
     from curo_desktop.gui import widgets
 
-    monkeypatch.setattr(widgets.Adw, "ShortcutsDialog", None)  # as on libadwaita 1.7 (gi finds a deleted name again)
+    monkeypatch.setattr(widgets.Adw, "ShortcutsDialog", None, raising=False)  # as on 1.7, where it is missing (gi finds a deleted name again)
     d = widgets.shortcuts_dialog([("General", [("Quit", "<Control>q"), ("Sync now", "<Control>r")])])
     assert isinstance(d, widgets.Adw.Dialog)
     labels = []

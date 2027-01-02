@@ -17,6 +17,7 @@ from .. import tags as tag_store
 from .labels import _attach_tags, _attach_tags_bulk, list_object_label_names, set_object_labels
 from .events import _birthday_event_uid, delete_event, get_event, upsert_event
 from .organisations import checked_parent, find_organisation, organisation_name, rename_organisation_people, unlink_organisation
+from .core import row_dict
 
 
 def _search_contacts(
@@ -191,7 +192,7 @@ def upsert_contact(
     conn: sqlite3.Connection, row: dict[str, Any], *, record_server_write: bool = True
 ) -> None:
     from .sync import record_server_sync_write
-    data = dict(row)
+    data = row_dict(row)
     if record_server_write:
         previous = _row_columns(conn, "contacts", str(data.get("uid")), _CONTACT_SYNC_COLUMNS)
     tags = data.pop("tags", None)
@@ -383,7 +384,7 @@ def _attach_contact_phones_emails_bulk(
         ).fetchall()
         grouped: dict[str, list[dict[str, Any]]] = {}
         for r in rows:
-            grouped.setdefault(r["contact_uid"], []).append(dict(r))
+            grouped.setdefault(r["contact_uid"], []).append(row_dict(r))
         return grouped
 
     phones = _grouped("contact_phones")
@@ -478,7 +479,7 @@ def list_contact_phones(conn: sqlite3.Connection, contact_uid: str) -> list[dict
         "SELECT * FROM contact_phones WHERE contact_uid = ? ORDER BY position ASC, created_at ASC",
         (contact_uid,),
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def list_contact_emails(conn: sqlite3.Connection, contact_uid: str) -> list[dict[str, Any]]:
@@ -486,39 +487,7 @@ def list_contact_emails(conn: sqlite3.Connection, contact_uid: str) -> list[dict
         "SELECT * FROM contact_emails WHERE contact_uid = ? ORDER BY position ASC, created_at ASC",
         (contact_uid,),
     ).fetchall()
-    return [dict(r) for r in rows]
-
-
-def add_contact_phone(conn: sqlite3.Connection, contact_uid: str, type_: str, value: str) -> str:
-    """Appends one phone row after whatever's already there. Used by
-    migrate_legacy_contact_phone_email (a single-row, non-destructive
-    insert); the create/edit form uses set_contact_phones instead, since it
-    always submits the full list at once."""
-    row = conn.execute(
-        "SELECT COALESCE(MAX(position), -1) + 1 AS p FROM contact_phones WHERE contact_uid = ?",
-        (contact_uid,),
-    ).fetchone()
-    new_uid = str(uuid.uuid4())
-    conn.execute(
-        "INSERT INTO contact_phones (uid, contact_uid, type, value, position, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (new_uid, contact_uid, type_ or "Other", value, row["p"], datetime.now(timezone.utc).isoformat()),
-    )
-    conn.commit()
-    return new_uid
-
-
-def add_contact_email(conn: sqlite3.Connection, contact_uid: str, type_: str, value: str) -> str:
-    row = conn.execute(
-        "SELECT COALESCE(MAX(position), -1) + 1 AS p FROM contact_emails WHERE contact_uid = ?",
-        (contact_uid,),
-    ).fetchone()
-    new_uid = str(uuid.uuid4())
-    conn.execute(
-        "INSERT INTO contact_emails (uid, contact_uid, type, value, position, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (new_uid, contact_uid, type_ or "Other", value, row["p"], datetime.now(timezone.utc).isoformat()),
-    )
-    conn.commit()
-    return new_uid
+    return [row_dict(r) for r in rows]
 
 
 def set_contact_phones(conn: sqlite3.Connection, contact_uid: str, items: list[dict[str, Any]]) -> None:
@@ -566,7 +535,7 @@ def list_contact_websites(conn: sqlite3.Connection, contact_uid: str) -> list[di
         "SELECT * FROM contact_websites WHERE contact_uid = ? ORDER BY position ASC, created_at ASC",
         (contact_uid,),
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def set_contact_websites(conn: sqlite3.Connection, contact_uid: str, items: list[dict[str, Any]]) -> None:
@@ -599,7 +568,7 @@ def list_contact_addresses(conn: sqlite3.Connection, contact_uid: str) -> list[d
         "SELECT * FROM contact_addresses WHERE contact_uid = ? ORDER BY position ASC, created_at ASC",
         (contact_uid,),
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def format_contact_address(addr: dict[str, Any]) -> str:
@@ -658,7 +627,7 @@ def list_contact_social_profiles(conn: sqlite3.Connection, contact_uid: str) -> 
         "SELECT * FROM contact_social_profiles WHERE contact_uid = ? ORDER BY position ASC, created_at ASC",
         (contact_uid,),
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def set_contact_social_profiles(conn: sqlite3.Connection, contact_uid: str, items: list[dict[str, Any]]) -> None:
@@ -689,10 +658,6 @@ def list_contact_tag_names(conn: sqlite3.Connection) -> list[str]:
     list_object_label_names, kept under its historical name since every
     existing caller (contacts.py, contacts_list.html) already uses it."""
     return list_object_label_names(conn, "contact")
-
-
-def all_contact_uids(conn: sqlite3.Connection) -> set[str]:
-    return {r["uid"] for r in conn.execute("SELECT uid FROM contacts").fetchall()}
 
 
 def resolve_contact_entries(conn: sqlite3.Connection, entries: list[str]) -> list[str]:
@@ -801,7 +766,7 @@ def list_contact_objects(conn: sqlite3.Connection, contact_uid: str, now_iso: st
     events: list[dict[str, Any]] = []
     series: dict[str, dict[str, Any]] = {}
     for r in rows:
-        r = dict(r)
+        r = row_dict(r)
         if not r["series_uid"]:
             events.append({"uid": r["uid"], "title": r["title"], "start_at": r["start_at"], "series": False})
             continue
@@ -824,7 +789,7 @@ def list_contact_objects(conn: sqlite3.Connection, contact_uid: str, now_iso: st
         g["more"] = g["upcoming"][1:6]
         g["remaining"] = max(0, len(g["upcoming"]) - 1)
     events.sort(key=lambda e: (e["title"] or "").lower())
-    return {"tasks": [dict(r) for r in tasks], "events": events}
+    return {"tasks": [row_dict(r) for r in tasks], "events": events}
 
 
 _CONTACT_SYNC_COLUMNS = sorted(ENTITY_SYNC_FIELDS["contact"])

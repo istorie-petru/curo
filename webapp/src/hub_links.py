@@ -265,12 +265,3 @@ def search(conn: sqlite3.Connection, query: str, *, app: str = "", limit: int = 
     return [_answer(conn, r) for r in rows]
 
 
-def on_day(conn: sqlite3.Connection, day: str, *, app: str = "", limit: int = 200) -> list[dict[str, Any]]:
-    """An app's items of one day (a calendar day or Home's "on this day"), in title order."""
-    if not _DAY.match(day or ""):
-        return []
-    sql, args = "SELECT * FROM app_links WHERE day = ?", [day]
-    if app:
-        sql, args = sql + " AND app = ?", [day, app]
-    rows = conn.execute(sql + " ORDER BY app, kind, title LIMIT ?", (*args, max(1, min(limit, MAX_PAGE)))).fetchall()
-    return [_answer(conn, r) for r in rows]

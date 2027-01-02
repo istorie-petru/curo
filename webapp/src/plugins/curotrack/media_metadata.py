@@ -123,6 +123,17 @@ def _crossref(q: str, doi: str = "") -> list[dict[str, Any]]:
     return [_crossref_item(d) for d in (data.get("message") or {}).get("items", [])[:8]]
 
 
+# Crossref's types that are articles in Tracker (Curo 7, István 2027-01-02); its books and chapters stay books.
+CROSSREF_ARTICLES = frozenset({"journal-article", "proceedings-article", "posted-content", "report", "peer-review", "dissertation"})
+
+
+def crossref_work(doi: str) -> tuple[dict[str, Any], bool]:
+    """One DOI's details from Crossref, and whether Crossref calls it an article (a journal or proceedings paper, a report)."""
+    data = _json("https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="/"))
+    message = data.get("message") or {}
+    return _crossref_item(message), str(message.get("type") or "") in CROSSREF_ARTICLES
+
+
 def _googlebooks(q: str, isbn: str = "", key: str = "") -> list[dict[str, Any]]:
     params = {"q": f"isbn:{isbn}" if isbn else q, "maxResults": "8", "printType": "books"}
     if key:

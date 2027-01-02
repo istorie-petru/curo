@@ -689,12 +689,17 @@ def tools(Tool: type, s: Callable[..., dict[str, Any]]) -> list[Any]:  # noqa: N
              {"uid": s("The Tracker item's uid, from list_plack.")}, ("uid",), run(book_marks), scope="read:media"),
         Tool("plack_edit_details", "Edit a Tracker item's details",
              "Changes the details Tracker shows for one item, as its details panel does: title, authors (names such as \"Ursula K. Le Guin\" or {family, given}), "
-             "year, series, volume, publisher, isbn, summary, keywords, genres (up to three from plack_genres), started_on and finished_on (YYYY, YYYY-MM or YYYY-MM-DD, or empty). "
+             "year, series, volume, publisher, isbn, summary, keywords, genres (up to three from plack_genres), started_on and finished_on (YYYY, YYYY-MM or YYYY-MM-DD, or empty), "
+             "an article's container_title (the journal), issue, pages (its page range) and doi, and type: book or article-journal moves the item between Books and Articles "
+             "(any type from plack_item_types is taken). A type set here counts as the user's choice, which Library care's page rule never moves. "
              "Only the details given change; a book's folder follows. Answers the item as the panel shows it.",
              {"uid": s("The Tracker item's uid."), "title": s("Title."), "authors": {"type": "array", "items": {"type": ["string", "object"]}, "description": "Authors."},
               "year": s("Year."), "series": s("Series."), "volume": s("Volume or number in the series."), "publisher": s("Publisher."), "isbn": s("ISBN."),
               "summary": s("A summary."), "keywords": arr("Keywords."), "genres": arr("Up to three genres from plack_genres."),
-              "started_on": s("YYYY, YYYY-MM or YYYY-MM-DD, or empty."), "finished_on": s("YYYY, YYYY-MM or YYYY-MM-DD, or empty.")}, ("uid",), run(plack_details), scope="write:media"),
+              "started_on": s("YYYY, YYYY-MM or YYYY-MM-DD, or empty."), "finished_on": s("YYYY, YYYY-MM or YYYY-MM-DD, or empty."),
+              "type": s("book, article-journal or another type from plack_item_types."), "container_title": s("An article's journal."),
+              "issue": s("An article's issue."), "pages": s("An article's page range, such as 123-145."), "doi": s("DOI, such as 10.1000/xyz123.")},
+             ("uid",), run(plack_details), scope="write:media"),
         Tool("plack_set_cover", "Set a Tracker item's cover",
              "Sets one item's own cover by hand, as its ⋯ menu's Change cover does: from url (a public https address of a picture) or from path "
              "(a picture in Files, such as Home/Covers/orange.jpg; needs read:files). It shows instead of a cover found online, which stays underneath; an earlier hand-set cover is replaced, and plack_undo does not reach covers.",

@@ -4,10 +4,10 @@
 {% include "_header_bell.html" %}
 <cd-menu class="header-profile" label="{{ _("Your menu") }}" panel-class="profile-menu">
     <button slot="trigger" type="button" class="header-profile-trigger" aria-label="{{ _hp.name or 'Your menu' }}" title="{{ _hp.name or 'Your menu' }}">
-        {{ avatar({'photo_url': '/settings/profile-photo/image?v=' ~ _hp.photo.version if _hp.photo else None, 'photo_b64': _hp.photo.photo_b64 if _hp.photo else None, 'photo_type': _hp.photo.photo_type if _hp.photo else None, 'full_name': (_hp.name or 'U')}, 'avatar-circle') }}
+        {{ avatar({'photo_url': '/settings/profile-photo/image?size=56&v=' ~ _hp.photo.version if _hp.photo else None, 'photo_b64': _hp.photo.photo_b64 if _hp.photo else None, 'photo_type': _hp.photo.photo_type if _hp.photo else None, 'full_name': (_hp.name or 'U')}, 'avatar-circle') }}
     </button>
         <div class="profile-card" role="presentation" data-menu-raw>
-            {{ avatar({'photo_url': '/settings/profile-photo/image?v=' ~ _hp.photo.version if _hp.photo else None, 'photo_b64': _hp.photo.photo_b64 if _hp.photo else None, 'photo_type': _hp.photo.photo_type if _hp.photo else None, 'full_name': (_hp.name or 'U')}, 'avatar-circle') }}
+            {{ avatar({'photo_url': '/settings/profile-photo/image?size=56&v=' ~ _hp.photo.version if _hp.photo else None, 'photo_b64': _hp.photo.photo_b64 if _hp.photo else None, 'photo_type': _hp.photo.photo_type if _hp.photo else None, 'full_name': (_hp.name or 'U')}, 'avatar-circle') }}
             <span class="profile-card-text"><strong>{{ _hp.name or 'Curodesk' }}</strong><span>{{ ('Signed in' if _hp.signed_in else 'This computer')|tr }}</span></span>
         </div>
         {# István 2026-12-26: the same menu on every page, Home's: Settings, Logs, Backups, then Curo and every web app that is on, the

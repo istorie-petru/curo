@@ -13,6 +13,7 @@ from typing import Any
 
 from ... import db, tags
 from . import stats as finance_stats
+from ...db.core import row_dict
 
 DEFAULT_CURRENCY_KEY = "finance_default_currency"
 DECIMALS_KEY = "finance_decimals"
@@ -65,15 +66,6 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA_SQL)
 
 
-def add_look_columns(conn: sqlite3.Connection) -> None:
-    """Databases from before 4.0.1: an account abbreviation and a tag colour and icon."""
-    columns = [("finance_accounts", "abbreviation", "TEXT NOT NULL DEFAULT ''")]
-    if tags._has(conn, "finance_tags"):  # only databases that still have the old finance tag table
-        columns += [("finance_tags", "color", "TEXT NOT NULL DEFAULT 'gray'"), ("finance_tags", "icon", "TEXT NOT NULL DEFAULT ''")]
-    for table, column, coldef in columns:
-        db._ensure_column(conn, table, column, coldef)
-
-
 def add_rework_columns(conn: sqlite3.Connection) -> None:
     """The December 2026 rework: an account's colour, closing date, savings goal and credit limit; the amount a transfer
     between two currencies arrives as; and a monthly limit per tag."""
@@ -108,13 +100,13 @@ def _error(field: str, message: str) -> dict[str, str]:
 
 def get_account(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
     row = conn.execute("SELECT * FROM finance_accounts WHERE uid = ?", (uid,)).fetchone()
-    return dict(row) if row else None
+    return row_dict(row) if row else None
 
 
 def list_accounts(conn: sqlite3.Connection, open_only: bool = False) -> list[dict[str, Any]]:
     """Every account (or every open one) with its derived balance, transaction count and dot colour."""
-    accounts = [dict(r) for r in conn.execute("SELECT * FROM finance_accounts ORDER BY name COLLATE NOCASE")]
-    txns = [dict(r) for r in conn.execute("SELECT * FROM finance_transactions")]
+    accounts = [row_dict(r) for r in conn.execute("SELECT * FROM finance_accounts ORDER BY name COLLATE NOCASE")]
+    txns = [row_dict(r) for r in conn.execute("SELECT * FROM finance_transactions")]
     taken = {a["color"] for a in accounts if a.get("color")}
     free = [c for c in finance_stats.ACCOUNT_COLORS if c not in taken] or finance_stats.ACCOUNT_COLORS
     palette = iter(free * (len(accounts) // len(free) + 1))
@@ -240,13 +232,6 @@ def delete_transaction(conn: sqlite3.Connection, uid: str) -> None:
     conn.commit()
 
 
-def free_tags(conn: sqlite3.Connection) -> None:
-    """Old databases: tags used to belong to a label group; now they stand alone. Nothing to do once the old table is gone."""
-    if tags._has(conn, "finance_tags"):
-        conn.execute("UPDATE OR IGNORE finance_tags SET group_name = '' WHERE group_name != ''")
-        conn.execute("DELETE FROM finance_tags WHERE group_name != ''")
-
-
 def _attach(conn: sqlite3.Connection, rows: list[dict]) -> list[dict]:
     if not rows:
         return rows
@@ -272,7 +257,7 @@ _SELECT = (
 
 def get_transaction(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
     row = conn.execute(_SELECT + " WHERE t.uid = ?", (uid,)).fetchone()
-    return _attach(conn, [dict(row)])[0] if row else None
+    return _attach(conn, [row_dict(row)])[0] if row else None
 
 
 NO_TAG = "-"  # the tag filter's word for "no tag" (Insights' No tag row)
@@ -313,11 +298,11 @@ def list_transactions(conn: sqlite3.Connection, filters: dict | None = None, lim
     if limit is not None:
         sql += " LIMIT ? OFFSET ?"
         params += [limit, offset]
-    return _attach(conn, [dict(r) for r in conn.execute(sql, params)])
+    return _attach(conn, [row_dict(r) for r in conn.execute(sql, params)])
 
 
 def all_transactions(conn: sqlite3.Connection) -> list[dict]:
-    return [dict(r) for r in conn.execute("SELECT * FROM finance_transactions")]
+    return [row_dict(r) for r in conn.execute("SELECT * FROM finance_transactions")]
 
 
 def validate_transaction(conn: sqlite3.Connection, data: dict) -> tuple[dict, dict | None]:
@@ -408,10 +393,10 @@ def purge(conn: sqlite3.Connection) -> None:
 def backup_rows(conn: sqlite3.Connection) -> dict[str, list[dict]]:
     return {
         "finance_scheduled": list_scheduled(conn),
-        "finance_accounts": [dict(r) for r in conn.execute("SELECT * FROM finance_accounts")],
+        "finance_accounts": [row_dict(r) for r in conn.execute("SELECT * FROM finance_accounts")],
         "finance_limits": list_limits(conn),
         "finance_transactions": list_transactions(conn),
-        "finance_tags": [dict(r) for r in conn.execute(
+        "finance_tags": [row_dict(r) for r in conn.execute(
             "SELECT name, color, icon FROM label_config WHERE name IN (SELECT label_name FROM object_labels WHERE object_type IN ('transaction', 'scheduled'))")],
     }
 
@@ -459,7 +444,7 @@ def set_balance(conn: sqlite3.Connection, uid: str, data: dict) -> tuple[str | N
         return None, _error("date", "Date must be a date like 2026-10-31")
     if day < account["opening_date"]:
         return None, _error("date", f"The account starts on {account['opening_date']}")
-    mine = [dict(r) for r in conn.execute("SELECT * FROM finance_transactions WHERE account_uid = ? OR to_account_uid = ?", (uid, uid))]
+    mine = [row_dict(r) for r in conn.execute("SELECT * FROM finance_transactions WHERE account_uid = ? OR to_account_uid = ?", (uid, uid))]
     difference = target - finance_stats.balance_on(account, mine, day)
     if difference == 0:
         return None, None
@@ -468,12 +453,12 @@ def set_balance(conn: sqlite3.Connection, uid: str, data: dict) -> tuple[str | N
 
 
 def list_limits(conn: sqlite3.Connection) -> list[dict]:
-    return [dict(r) for r in conn.execute("SELECT tag, currency, amount FROM finance_limits ORDER BY tag COLLATE NOCASE, currency")]
+    return [row_dict(r) for r in conn.execute("SELECT tag, currency, amount FROM finance_limits ORDER BY tag COLLATE NOCASE, currency")]
 
 
 def get_limit(conn: sqlite3.Connection, tag: str, currency: str) -> dict | None:
     row = conn.execute("SELECT tag, currency, amount FROM finance_limits WHERE tag = ? AND currency = ?", (tag, currency)).fetchone()
-    return dict(row) if row else None
+    return row_dict(row) if row else None
 
 
 def validate_limit(data: dict) -> tuple[dict, dict | None]:
@@ -529,11 +514,6 @@ def _decorate_scheduled(conn: sqlite3.Connection, row: dict) -> dict:
     return row
 
 
-def get_scheduled(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
-    row = conn.execute(_scheduled_select() + " WHERE s.uid = ?", (uid,)).fetchone()
-    return _decorate_scheduled(conn, dict(row)) if row else None
-
-
 def list_scheduled(conn: sqlite3.Connection, filters: dict | None = None, task_uid: str | None = None) -> list[dict]:
     """Scheduled rows, dated ones first by date. Filters: q, account_uid, type (the period never applies)."""
     f = filters or {}
@@ -548,7 +528,7 @@ def list_scheduled(conn: sqlite3.Connection, filters: dict | None = None, task_u
         where.append("s.type = ?")
         params.append(f["type"])
     sql = _scheduled_select() + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY s.date IS NULL, s.date, s.created_at"
-    rows = [_decorate_scheduled(conn, dict(r)) for r in conn.execute(sql, params)]
+    rows = [_decorate_scheduled(conn, row_dict(r)) for r in conn.execute(sql, params)]
     if f.get("q"):
         needle = f["q"].lower()
         rows = [r for r in rows if needle in " ".join([r["description"], r["account_name"], r["task_title"]]).lower()]
@@ -614,61 +594,9 @@ def delete_scheduled(conn: sqlite3.Connection, uid: str) -> None:
     conn.commit()
 
 
-def post_scheduled(conn: sqlite3.Connection, uid: str, today: str) -> str | None:
-    """Turns a scheduled row into a real transaction dated `today` (not before the account opens), then moves a
-    recurring row to its next date or removes a one-off. Returns the new transaction's uid."""
-    row = get_scheduled(conn, uid)
-    if row is None:
-        return None
-    account = get_account(conn, row["account_uid"])
-    day = max(today, account["opening_date"]) if account else today
-    clean, error = validate_transaction(conn, {
-        "date": day, "type": row["type"], "amount": finance_stats.amount_input(row["amount"]), "account_uid": row["account_uid"],
-        "to_account_uid": row["to_account_uid"], "description": row["description"], "tags": row["tags"],
-    })
-    if error:
-        return None
-    new_uid = save_transaction(conn, clean)
-    db.set_object_contacts(conn, "transaction", new_uid, [c["uid"] for c in db.list_object_contacts(conn, "scheduled", uid)])
-    # Posted early, the row still moves past the date it stood for.
-    passed = datetime.strptime(max(today, row["date"] or today), "%Y-%m-%d").date()
-    following = finance_stats.next_occurrence(row["recurrence"], row["date"] or today, passed) if row["recurrence"] else ""
-    if following:
-        conn.execute("UPDATE finance_scheduled SET date = ? WHERE uid = ?", (following, uid))
-        conn.commit()
-    else:
-        delete_scheduled(conn, uid)
-    return new_uid
-
-
-def post_for_task(conn: sqlite3.Connection, task_uid: str, today: str) -> int:
-    """Posts every scheduled row linked to a task that was just completed; returns how many became real."""
-    return sum(1 for row in list_scheduled(conn, task_uid=task_uid) if post_scheduled(conn, row["uid"], today))
-
-
 def unlink_task(conn: sqlite3.Connection, task_uid: str) -> None:
     """A deleted task leaves its scheduled rows behind, now unlinked."""
     conn.execute("UPDATE finance_scheduled SET task_uid = NULL WHERE task_uid = ?", (task_uid,))
     conn.commit()
 
 
-def sync_task_rows(conn: sqlite3.Connection, task_uid: str, rows: list[dict]) -> list[dict]:
-    """Makes a task's scheduled rows match the edit form's list: rows with a uid update, new rows are created and rows
-    no longer listed are deleted. Returns the validation errors; nothing is written when there are any."""
-    cleaned, errors = [], []
-    for row in rows:
-        clean, error = validate_scheduled(conn, {**row, "task_uid": task_uid})
-        if error:
-            errors.append(error)
-        else:
-            cleaned.append((row.get("uid") or None, clean))
-    if errors:
-        return errors
-    keep = {uid for uid, _ in cleaned if uid}
-    for existing in list_scheduled(conn, task_uid=task_uid):
-        if existing["uid"] not in keep:
-            delete_scheduled(conn, existing["uid"])
-    for uid, clean in cleaned:
-        save_scheduled(conn, clean, uid if uid and get_scheduled(conn, uid) else None)
-    conn.commit()
-    return []

@@ -18,6 +18,7 @@ from typing import Any
 from ...db.core import _HTML_TAG_RE, _collect_block_text
 from ..curotrack.citations_db import format_citation_display, get_citation
 from ..curonotes.notebook_db import get_notebook_document, get_notebook_document_content
+from ...db.core import row_dict
 
 
 def forget_note(conn: sqlite3.Connection, uid: str) -> None:
@@ -201,7 +202,7 @@ ENTRY_KIND_DEFAULT = "Term"
 
 
 def _entry_row(row: sqlite3.Row) -> dict[str, Any]:
-    d = dict(row)
+    d = row_dict(row)
     try:
         d["aliases"] = [str(x) for x in json.loads(d.pop("aliases_json", "[]") or "[]") if str(x).strip()]
     except (json.JSONDecodeError, TypeError):
@@ -303,7 +304,7 @@ def list_entry_subjects(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = conn.execute(
         "SELECT s.name, s.color, (SELECT COUNT(*) FROM glossary_terms t WHERE t.subject = s.name) AS used "
         "FROM entry_subjects s ORDER BY s.name COLLATE NOCASE").fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def save_entry_subject(conn: sqlite3.Connection, original: str, name: str, color: str) -> dict[str, str] | None:
@@ -341,7 +342,7 @@ def list_entry_kinds(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     fields: dict[str, list[str]] = {}
     for r in conn.execute("SELECT kind, name FROM entry_kind_fields ORDER BY position, rowid"):
         fields.setdefault(r["kind"], []).append(r["name"])
-    return [{**dict(r), "fields": fields.get(r["name"], [])} for r in rows]
+    return [{**row_dict(r), "fields": fields.get(r["name"], [])} for r in rows]
 
 
 MATCH_MODES = {"exact": "Exact", "relative": i18n.N_("Relative"), "abbreviation": "Allow abbreviations"}
@@ -404,12 +405,6 @@ def delete_entry_kind(conn: sqlite3.Connection, name: str) -> dict[str, str] | N
     return None
 
 
-def set_entry_kind_look(conn: sqlite3.Connection, name: str, icon: str, color: str) -> None:
-    ensure_entry_kind(conn, name)
-    conn.execute("UPDATE entry_kinds SET icon = ?, color = ? WHERE name = ?", (icon or "tag", color or "teal", name))
-    conn.commit()
-
-
 def entry_kind_fields(conn: sqlite3.Connection, kind: str) -> list[str]:
     return next((k["fields"] for k in list_entry_kinds(conn) if k["name"] == kind), [])
 
@@ -447,7 +442,7 @@ def list_entries_citing(conn: sqlite3.Connection, citation_uid: str) -> list[dic
         "WHERE s.citation_uid = ?) ORDER BY term COLLATE NOCASE",
         (citation_uid, citation_uid),
     ).fetchall()
-    return [{**dict(r), "pages": format_page_range(r["page_start"], r["page_end"])} for r in rows]
+    return [{**row_dict(r), "pages": format_page_range(r["page_start"], r["page_end"])} for r in rows]
 
 
 def list_notes_citing(conn: sqlite3.Connection, citation_uid: str) -> list[dict[str, Any]]:
@@ -460,7 +455,7 @@ def list_notes_citing(conn: sqlite3.Connection, citation_uid: str) -> list[dict[
 
 def list_glossary_sections(conn: sqlite3.Connection, term_uid: str) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT * FROM glossary_term_sections WHERE term_uid = ? ORDER BY position, rowid", (term_uid,)).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def set_glossary_sections(conn: sqlite3.Connection, term_uid: str, sections: list[tuple[str, str]]) -> None:
@@ -544,7 +539,7 @@ def list_notebook_glossary_terms(conn: sqlite3.Connection, notebook_uid: str) ->
         "WHERE ng.notebook_uid = ? ORDER BY ng.position ASC, ng.created_at ASC",
         (notebook_uid,),
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def group_entries_by_kind(conn: sqlite3.Connection, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -852,7 +847,7 @@ def list_glossary_term_references(conn: sqlite3.Connection, term_uid: str) -> li
     ).fetchall()
     out = []
     for r in rows:
-        row = dict(r)
+        row = row_dict(r)
         if row["ref_type"] == "notebook":
             doc = get_notebook_document(conn, row["ref_uid"])
             if doc is None:
@@ -974,7 +969,7 @@ def notebook_citation_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = conn.execute(
         "SELECT notebook_uid, citation_uid, edition_uid, position, created_at FROM notebook_citations"
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def notebook_glossary_term_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -986,7 +981,7 @@ def notebook_glossary_term_rows(conn: sqlite3.Connection) -> list[dict[str, Any]
     rows = conn.execute(
         "SELECT notebook_uid, term_uid, position, created_at, auto FROM notebook_glossary_terms"
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def notebook_glossary_excluded_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -998,7 +993,7 @@ def notebook_glossary_excluded_rows(conn: sqlite3.Connection) -> list[dict[str, 
     rows = conn.execute(
         "SELECT notebook_uid, term_uid, created_at FROM notebook_glossary_excluded_terms"
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def glossary_reference_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -1011,12 +1006,12 @@ def glossary_reference_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = conn.execute(
         "SELECT term_uid, ref_type, ref_uid, position, created_at, page_start, page_end FROM glossary_term_references"
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def glossary_section_ref_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    return [dict(r) for r in conn.execute("SELECT term_uid, section_key, citation_uid, page_start, page_end FROM glossary_section_refs")]
+    return [row_dict(r) for r in conn.execute("SELECT term_uid, section_key, citation_uid, page_start, page_end FROM glossary_section_refs")]
 
 
 def glossary_section_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    return [dict(r) for r in conn.execute("SELECT uid, term_uid, title, body, position FROM glossary_term_sections")]
+    return [row_dict(r) for r in conn.execute("SELECT uid, term_uid, title, body, position FROM glossary_term_sections")]

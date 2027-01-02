@@ -37,35 +37,40 @@
     </div>
 
     {# The right panel, the same as 4 weeks' (István 2027-01-01, no views inside it): the month, today, then the all-day events
-       and tasks due of the days on screen. On a phone the panel is a sheet from the bottom bar with the days only. #}
+       and tasks due of the days on screen. A heading sits only above rows, never above another heading (István 2027-01-02). On a phone the panel is a sheet from the bottom bar with the days only. #}
     <button type="button" class="planner-sheet-handle" id="planner-sheet-handle" aria-controls="unscheduled-panel" aria-expanded="false">{{ icon('panel-right', 'icon-sm') }}<span>{{ _("Panel") }}</span>{{ icon('chevron-up', 'icon-sm') }}</button>
     <aside class="notebook-sidebar project-calendar-unscheduled cal-panel cal-rail cd-side" id="unscheduled-panel" aria-label="{{ _("The days on screen") }}">
         <div class="rsb-handle" data-rsb-handle="calendar" role="separator" aria-orientation="vertical" tabindex="0" title="{{ _("Drag to resize") }}" aria-label="{{ _("Drag to resize") }}"></div>
+        {# A day's all-day rows (its all-day events, then its tasks due). Today's stand under Today at the top and are left out of the
+           days below, except on the phone sheet, which has no Today (István 2027-01-02). #}
+        {% macro day_rows(day, bars) %}
+            {% for bar in bars %}
+            <a class="sidebar-allday-row{% if bar.is_past %} is-past{% endif %}" href="/events/{{ bar.event.uid }}{% if bar.event.recurrence %}?occurrence_date={{ bar.event.occurrence_date | urlencode }}{% endif %}" data-modal title="{{ bar.event.title }}"><span class="color-dot cal-{{ bar.event.calendar_color }}"></span><span class="sidebar-allday-title">{{ bar.event.title }}</span></a>
+            {% endfor %}
+            {% for t in day.tasks %}
+            <a class="sidebar-allday-row{% if day.is_past and t.status not in ('done', 'archived') %} is-overdue{% endif %}" href="/tasks/{{ t.uid }}" data-modal title="{{ t.title }}">{{ icon(((t.tag_items | first).icon if t.tag_items else '') | default('alert-triangle', true), 'icon-sm') }}<span class="sidebar-allday-title">{{ t.title }}</span></a>
+            {% endfor %}
+        {% endmacro %}
+        {% set day_groups = [] %}
+        {% for day in days %}
+        {% set di = loop.index %}
+        {% set bars = [] %}
+        {% for b in week_bars or [] %}{% if b.col_start <= di and di < b.col_start + b.col_span %}{% set _void = bars.append(b) %}{% endif %}{% endfor %}
+        {% if bars or day.tasks %}{% set _void = day_groups.append((day, bars)) %}{% endif %}
+        {% endfor %}
+        {% set side_today_rows %}{% for day, bars in day_groups if day.is_today %}{{ day_rows(day, bars) }}{% endfor %}{% endset %}
         {% include "_calendar_side_top.html" %}
         <section class="cal-rail-group cal-panel-group">
         <div class="cal-panel-head">
-            <div class="wcard-label">{{ _("All day") }}</div>
             <button type="button" class="icon-btn planner-sheet-close" id="planner-sheet-close" aria-label="{{ _("Close") }}">{{ icon('chevron-down', 'icon-sm') }}</button>
         </div>
-            {% set ns = namespace(any=false) %}
-            {% for day in days %}
-            {% set di = loop.index %}
-            {% set bars = [] %}
-            {% for b in week_bars or [] %}{% if b.col_start <= di and di < b.col_start + b.col_span %}{% set _void = bars.append(b) %}{% endif %}{% endfor %}
-            {% if bars or day.tasks %}
-            {% set ns.any = true %}
-            <div class="sidebar-allday-day{% if day.is_past %} is-past{% endif %}">
+            {% for day, bars in day_groups %}
+            <div class="sidebar-allday-day{% if day.is_past %} is-past{% endif %}{% if day.is_today %} is-today{% endif %}">
                 <a class="sidebar-allday-head" href="/calendar/plan?date_={{ day.iso }}{% if active_label %}&label={{ active_label | urlencode }}{% endif %}">{% if day.is_today %}{{ _("Today") }}, {% endif %}{{ day.date|ldate('%a') }} {{ day.date.day }}</a>
-                {% for bar in bars %}
-                <a class="sidebar-allday-row{% if bar.is_past %} is-past{% endif %}" href="/events/{{ bar.event.uid }}{% if bar.event.recurrence %}?occurrence_date={{ bar.event.occurrence_date | urlencode }}{% endif %}" data-modal title="{{ bar.event.title }}"><span class="color-dot cal-{{ bar.event.calendar_color }}"></span><span class="sidebar-allday-title">{{ bar.event.title }}</span></a>
-                {% endfor %}
-                {% for t in day.tasks %}
-                <a class="sidebar-allday-row{% if day.is_past and t.status not in ('done', 'archived') %} is-overdue{% endif %}" href="/tasks/{{ t.uid }}" data-modal title="{{ t.title }}">{{ icon(((t.tag_items | first).icon if t.tag_items else '') | default('alert-triangle', true), 'icon-sm') }}<span class="sidebar-allday-title">{{ t.title }}</span></a>
-                {% endfor %}
+                {{ day_rows(day, bars) }}
             </div>
-            {% endif %}
             {% endfor %}
-            {% if not ns.any %}{{ empty_state('Nothing all day', size='compact') }}{% endif %}
+            {% if not day_groups %}{{ empty_state('Nothing all day', size='compact') }}{% endif %}
         </section>
     </aside>
 </div>

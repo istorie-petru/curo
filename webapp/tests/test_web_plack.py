@@ -352,6 +352,9 @@ def test_a_file_name_with_the_title_first_is_read_the_right_way_round(client, mo
     # with Calibre installed, a PDF with no title inside is named after the temporary copy: that name is not the title
     monkeypatch.setattr(book_convert.shutil, "which", lambda name: "/usr/bin/" + name)
     monkeypatch.setattr(book_convert.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "Title               : book\nAuthor(s)           : Unknown\n", ""))
+    from src.plugins.curotrack import articles
+
+    monkeypatch.setattr(articles, "read_pdf", lambda conn, path: {"total": 0, "doi": "", "kind": "book"})  # the stand-in above answers for every tool
     sent = _send(client, "The Little Prince - Antoine de Saint-Exupery.pdf", b"%PDF-1.4\n%%EOF\n")
     assert sent["title"] == "The Little Prince" and sent["authors"] == ["Antoine de Saint-Exupery"]
     assert _send(client, "Ursula K. Le Guin - The Dispossessed.epub", b"PK")["title"] == "The Dispossessed"
@@ -421,6 +424,25 @@ def test_a_collection_can_mix_kinds_ask_for_a_keyword_or_a_rating_and_the_built_
     assert kept["hidden"] == ["film"] and kept["order"][:2] == ["anime", "book"] and len(kept["order"]) == 9 and kept["views"] == {"anime": "grid"}
     assert client.get("/api/v1/media/library").json()["lists"] == kept
     assert client.put("/api/v1/media/settings", json={"lists": {"views": {"anime": "wall"}}}, headers=ORIGIN).status_code == 422
+
+
+def test_each_collection_keeps_its_view_sort_groups_and_columns_on_the_server(client):
+    """DL-5: how a collection shows is kept per collection (a kind or one of yours) or for every one ("*"), on the server."""
+    mine = client.post("/api/v1/media/collections", json={"name": "Keep"}, headers=ORIGIN).json()["uid"]
+    body = {"views": {"book": "table", "c:" + mine: "grid", "*": "list"}, "orders": {"book": "title", "c:" + mine: "manual"},
+            "groups": {"*": "off"}, "columns": {"book": ["year", "author"]}}
+    kept = client.put("/api/v1/media/settings", json={"lists": body}, headers=ORIGIN).json()["lists"]
+    assert kept["views"] == body["views"] and kept["orders"] == body["orders"] and kept["groups"] == {"*": "off"}
+    assert kept["columns"] == {"book": ["author", "year"]}  # in the table's order
+    # null drops a collection's own choice; the others stay
+    kept = client.put("/api/v1/media/settings", json={"lists": {"views": {"book": None}, "orders": {"book": None}}}, headers=ORIGIN).json()["lists"]
+    assert kept["views"] == {"c:" + mine: "grid", "*": "list"} and kept["orders"] == {"c:" + mine: "manual"}
+    for refused in ({"orders": {"book": "shuffle"}}, {"groups": {"book": "kind"}}, {"columns": {"book": ["price"]}}, {"views": {"radio": "list"}}, {"views": {"c:../x": "list"}}):
+        assert client.put("/api/v1/media/settings", json={"lists": refused}, headers=ORIGIN).status_code == 422
+    # a deleted collection takes its choices with it
+    client.delete(f"/api/v1/media/collections/{mine}", headers=ORIGIN)
+    kept = client.get("/api/v1/media/library").json()["lists"]
+    assert kept["views"] == {"*": "list"} and kept["orders"] == {}
 
 
 # ---- plan step 8: Plack's own settings ----
@@ -740,8 +762,20 @@ def test_an_entry_and_its_source_point_at_each_other(client, monkeypatch):
     assert 'data-sources="on"' in client.get("/curotrack").text
 
 
-def test_articles_left_tracker(client):
-    """TR-3: a web article lives in Feeds, a cited one in Sources; Tracker's page neither lists nor offers the kind."""
-    script = client.get("/static/plack/plack.js").text
-    assert '["article", "Articles"]' not in script and '"article", "anime"' not in script
-    assert 'typeOf(i.type) !== "article"' in script
+def test_matching_videos_to_entries_reads_each_title_once(monkeypatch):
+    """TR-1: every video was matched by walking every film and series entry, so 900 films against 5,000 entries took 6 s; the
+    entries are now indexed once, and each title is read a fixed number of times however many videos there are."""
+    from src.plugins.curotrack import video_library
+
+    entries = [{"uid": f"f{n}", "type": "film", "title": f"Film {n}", "year": 2000 + n % 20} for n in range(300)]
+    entries += [{"uid": f"s{n}", "type": "tv", "title": f"Show {n}", "year": 2010} for n in range(300)]
+    videos = [{"kind": "film", "title": f"Film {n}", "year": 2000 + n % 20} for n in range(300)]
+    videos += [{"kind": "episode", "show": f"Show {n}", "season": 1, "episode": 1} for n in range(300)]
+    calls = []
+    real = video_library._key
+    monkeypatch.setattr(video_library, "_key", lambda text: calls.append(text) or real(text))
+    index = video_library.index_of(entries)
+    found = [video_library._match(v, index) for v in videos]
+    assert found[:2] == ["f0", "f1"] and found[300] == "s0" and "" not in found
+    assert len(calls) == len(entries) + len(videos)
+    assert video_library.entry_for({"kind": "film", "title": "film 7", "year": 2007}, entries) == "f7"

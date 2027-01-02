@@ -167,7 +167,7 @@ def attached(spec: PluginDB, conn: sqlite3.Connection) -> bool:
 
 def holds(spec: PluginDB, conn: sqlite3.Connection, table: str) -> bool:
     """True when the table is the plugin's own already (its file is attached and has it)."""
-    return attached(spec, conn) and bool(conn.execute(f"SELECT 1 FROM {spec.alias}.sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone())
+    return attached(spec, conn) and bool(conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = ? AND type = 'table' AND name = ?", (spec.alias, table)).fetchone())
 
 
 def attach(spec: PluginDB, conn: sqlite3.Connection, main_db: Path | str) -> None:
@@ -195,7 +195,7 @@ def attach(spec: PluginDB, conn: sqlite3.Connection, main_db: Path | str) -> Non
 def owned(conn: sqlite3.Connection, table: str) -> bool:
     """True when a plugin's file attached to this connection has `table` and Curo's database does not: code that makes a table with
     CREATE ... IF NOT EXISTS leaves it alone then, since that CREATE would make an empty one in Curo's database in front of it."""
-    if conn.execute("SELECT 1 FROM main.sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone():
+    if conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = ?", (table,)).fetchone():
         return False
     return any(holds(spec, conn, table) for spec in SPECS.values() if table in spec.tables)
 
@@ -437,7 +437,10 @@ def move_waiting(conn: sqlite3.Connection) -> dict[str, dict[str, int]]:
     if not todo:
         return {}
     main = _main_file(conn)
-    if main is not None and main.exists() and any(n for _, found in todo for n in found.values()):
+    from . import migrations
+
+    # a fresh install moves only the defaults it just made: nothing to keep a copy of (QA-3)
+    if main is not None and main.exists() and not migrations.new_install() and any(n for _, found in todo for n in found.values()):
         stamp = _stamp()
         kept = [_snapshot_schema(conn, "main", main, "plugin-move", stamp)]
         for spec, _found in todo:
@@ -473,7 +476,13 @@ def elsewhere(spec: PluginDB, conn: sqlite3.Connection) -> dict[str, tuple[Plugi
         here = _tables_in(conn, other.alias)
         for table in spec.tables:
             if table in here and table not in other.tables:
-                found[table] = (other, _count(conn, other.alias, table))
+                try:
+                    found[table] = (other, _count(conn, other.alias, table))
+                except sqlite3.OperationalError:
+                    if table in _tables_in(conn, other.alias):
+                        raise
+                    # another connection of this start moved it between the two reads (seen in CI: "no such table:
+                    # track.book_annotations" at a test's setup); nothing is left to move
     return found
 
 

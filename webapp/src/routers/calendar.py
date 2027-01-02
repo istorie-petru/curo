@@ -970,13 +970,6 @@ def timetable_view_redirect(date_: str | None = None, label: str | None = None):
     return RedirectResponse(url=url, status_code=303)
 
 
-def _week_redirect(date_: str) -> RedirectResponse:
-    url = "/calendar/week"
-    if date_:
-        url += f"?date_={date_}"
-    return RedirectResponse(url=url, status_code=303)
-
-
 @router.get("/day/{day}")
 def day_view(day: str, label: str | None = None):
     """The one-day view became Plan's three days (István 2026-12-22): an old link opens Plan from that day."""

@@ -23,6 +23,7 @@ from pathlib import Path
 
 from ... import images, modules, stable_ids
 from ...log import get_logger
+from ...db.core import row_dict
 
 log = get_logger(__name__)
 
@@ -354,23 +355,6 @@ def media_type(path: Path) -> str:
     return {b"fLaC": "audio/flac", b"OggS": "audio/ogg", b"RIFF": "audio/wav"}.get(head[:4], "application/octet-stream")
 
 
-def replay_gain(path: Path) -> float | None:
-    """The track's ReplayGain in decibels, from whichever tag the file carries it in."""
-    try:
-        from mutagen import File
-
-        tags = File(path).tags
-        for key, value in tags.items():
-            if "replaygain_track_gain" in str(key).lower():
-                value = getattr(value, "text", value)
-                value = value[0] if isinstance(value, (list, tuple)) else value
-                value = bytes(value).decode() if isinstance(value, bytes) else str(value)
-                return float(value.strip().lower().removesuffix("db").strip())
-    except Exception:  # no tag, no mutagen, or a file it cannot read: play as it is
-        pass
-    return None
-
-
 def mutagen_reader() -> Reader | None:
     try:
         from . import file_tags as music_tags
@@ -467,9 +451,14 @@ def _scan(conn, root: Path, read: Reader, progress) -> dict:
                      (key, *stamp, *(values[f] for f in FIELDS), now))
         conn.execute("DELETE FROM music_moves WHERE old = ?", (_relative(root, key),))  # a file back at its old place is itself again
         added += 1
-    conn.executemany("DELETE FROM music_tracks WHERE path = ?", [(p,) for p in gone])
+    from ... import vanish
+
+    kept = len(gone) if vanish.held(conn, "Music", len(gone), len(known), "/music") else 0  # QA-3: a folder briefly empty keeps its rows
+    if not kept:
+        conn.executemany("DELETE FROM music_tracks WHERE path = ?", [(p,) for p in gone])
     conn.commit()
-    return {"added": added, "changed": changed, "moved": moved, "removed": len(gone), "unreadable": unreadable}
+    result = {"added": added, "changed": changed, "moved": moved, "removed": len(gone) - kept, "unreadable": unreadable}
+    return result | ({"kept": kept} if kept else {})
 
 
 def _values(root: Path, path: Path, read: Reader) -> tuple[dict, bool]:
@@ -580,7 +569,7 @@ def counts(conn) -> dict:
 
 def track(conn, track_id: int) -> dict | None:
     row = conn.execute("SELECT * FROM music_tracks WHERE id = ?", (track_id,)).fetchone()
-    return dict(row) if row else None
+    return row_dict(row) if row else None
 
 
 def inside(root: Path | None, path: str, real_root: Path | None = None) -> Path | None:

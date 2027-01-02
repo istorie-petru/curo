@@ -107,9 +107,11 @@ def test_the_header_add_button_belongs_to_the_folder(monkeypatch, tmp_path):
             files_tree.sync(conn)
         root = client.get("/explorer", params={"folder": "files"}).text
         assert 'class="header-add"' not in root and "header-add-menu" not in root  # nothing is universal: the volumes' root takes nothing
-        assert "header-add-menu" in client.get("/explorer").text  # the explorer opens in α (István 2026-12-27), which takes folders and files
+        assert 'class="header-add"' in client.get("/explorer").text  # the explorer opens in α (István 2026-12-27), which takes folders and files
         downloads = client.get("/explorer", params={"folder": "files:Collections/Notes/Documents"}).text
-        assert "header-add-menu" in downloads and "Upload files" in downloads  # a folder that takes folders and files has a small menu of its own
+        # + opens the folder's own window at once (UP-1): New folder, with its other kinds (Upload among them) as tabs
+        assert "header-add-menu" not in downloads and 'href="/explorer/files/new-folder?path=Collections%2FNotes%2FDocuments"' in downloads
+        assert "/explorer/files/upload?path=Collections%2FNotes%2FDocuments" in client.get("/explorer/files/new-folder", params={"path": "Collections/Notes/Documents"}).text
         assert client.get("/explorer", params={"folder": "contacts"}, follow_redirects=False).headers["location"] == "/contacts"  # an app of its own
 
 

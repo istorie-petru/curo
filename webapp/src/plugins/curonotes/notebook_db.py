@@ -22,12 +22,13 @@ from typing import Any
 from ...db.core import _HTML_TAG_RE, _WIKILINK_TARGET_RE, get_app_meta, set_app_meta
 from ...db.labels import _attach_tags, _attach_tags_bulk, set_object_labels
 from .note_body import _has_json_column, _markdown_and_refs, _save_note_refs, _store_body, markdown_blocks, note_names
+from ...db.core import row_dict
 
 
 def upsert_notebook_document(conn: sqlite3.Connection, row: dict[str, Any]) -> None:
     """Creates or updates a note. Its body is given as `blocks` (the editor's block list) and stored as Curo Markdown;
     without `blocks` the body is left as it is (a new note starts empty)."""
-    data = dict(row)
+    data = row_dict(row)
     tags = data.pop("tags", None)
     properties = data.pop("properties", None)
     blocks = data.pop("blocks", None)
@@ -92,7 +93,7 @@ def _attach_notebook_properties_bulk(conn: sqlite3.Connection, dicts: list[dict[
     ).fetchall()
     grouped: dict[str, list[dict[str, Any]]] = {}
     for r in rows:
-        grouped.setdefault(r["notebook_uid"], []).append(dict(r))
+        grouped.setdefault(r["notebook_uid"], []).append(row_dict(r))
     for d in dicts:
         d["properties"] = grouped.get(d["uid"], [])
     return dicts
@@ -102,7 +103,7 @@ def get_notebook_document(conn: sqlite3.Connection, uid: str) -> dict[str, Any] 
     row = conn.execute("SELECT * FROM notebook_documents WHERE uid = ?", (uid,)).fetchone()
     if row is None:
         return None
-    return _attach_notebook_properties(conn, _attach_tags(conn, "notebook", dict(row)))
+    return _attach_notebook_properties(conn, _attach_tags(conn, "notebook", row_dict(row)))
 
 
 def list_notebook_documents(
@@ -138,20 +139,21 @@ def list_notebook_documents(
         query += " WHERE " + " AND ".join(clauses)
     query += " ORDER BY updated_at DESC"
     rows = conn.execute(query, params).fetchall()
-    docs = _attach_tags_bulk(conn, "notebook", [dict(r) for r in rows])
+    docs = _attach_tags_bulk(conn, "notebook", [row_dict(r) for r in rows])
     return _attach_notebook_properties_bulk(conn, docs)
 
 
-def _folder_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+def _folder_rows(conn: sqlite3.Connection, shared: bool = False) -> list[dict[str, Any]]:
     """Every note (no templates) with just what folders need, so content is never loaded for a count. A note sits in one
-    folder: its journal year, else its space, else Unfiled. Read once a request: the Notebook page asks four times."""
+    folder: its journal year, else its space, else Unfiled. Read once a request: the Notebook page asks four times. `shared`:
+    the kept rows themselves, for the counts here that only read them."""
     from ...db.core import memo
 
-    return memo(conn, ("folder rows",), lambda: _read_folder_rows(conn))
+    return memo(conn, ("folder rows",), lambda: _read_folder_rows(conn), shared=shared)
 
 
 def _read_folder_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    rows = [dict(r) for r in conn.execute(
+    rows = [row_dict(r) for r in conn.execute(
         "SELECT uid, title, note_type, created_at, updated_at, journal_week, pinned FROM notebook_documents WHERE is_template = 0")]
     by_uid = {r["uid"]: r for r in rows}
     for uid, label in conn.execute("SELECT object_id, label_name FROM object_labels WHERE object_type = 'notebook' ORDER BY rowid"):
@@ -174,14 +176,14 @@ def _read_folder_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 def notebook_folder_of(conn: sqlite3.Connection, uid: str) -> tuple[str, str]:
     """The folder a note sits in as (kind, name); ("", "") for a template or a missing note."""
-    row = next((r for r in _folder_rows(conn) if r["uid"] == uid), None)
+    row = next((r for r in _folder_rows(conn, shared=True) if r["uid"] == uid), None)
     return row["folder"] if row else ("", "")
 
 
 def list_notebook_subfolders(conn: sqlite3.Connection, space: str) -> list[dict[str, Any]]:
     """The sub-folders of a space folder: one per tag that its notes carry, with a count and the tag's own look."""
     counts: dict[str, dict[str, Any]] = {}
-    for row in _folder_rows(conn):
+    for row in _folder_rows(conn, shared=True):
         if row["folder"] != ("space", space):
             continue
         for item in row.get("tag_items") or []:
@@ -222,7 +224,7 @@ def weeks_in_year(year: int) -> int:
 def list_journal_years(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """The years that have journal notes, newest first, with their note counts."""
     counts: dict[str, int] = {}
-    for row in _folder_rows(conn):
+    for row in _folder_rows(conn, shared=True):
         if row["folder"][0] == "journal":
             counts[row["folder"][1]] = counts.get(row["folder"][1], 0) + 1
     return [{"name": y, "count": c} for y, c in sorted(counts.items(), reverse=True)]
@@ -266,18 +268,6 @@ def set_notebook_pinned(conn: sqlite3.Connection, uid: str, pinned: bool) -> Non
     conn.commit()
 
 
-def list_pinned_notebook_documents(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """The pinned notes, most recently edited first, with the same fields a folder row shows."""
-    rows = sorted((r for r in _folder_rows(conn) if r["pinned"]), key=lambda r: r["updated_at"] or "", reverse=True)
-    looks = notebook_note_type_looks(conn)
-    for row in rows:
-        content = conn.execute("SELECT content_md FROM notebook_documents WHERE uid = ?", (row["uid"],)).fetchone()
-        row["subtitle"] = _first_line(content[0]) if content else ""
-        look = looks.get(row["note_type"] or "", dict(NOTEBOOK_TYPE_LOOK_FALLBACK))
-        row["type_icon"], row["type_color"] = look["icon"], look["color"]
-    return rows
-
-
 def get_folder_readme(conn: sqlite3.Connection, label_name: str) -> str:
     """The quick-thoughts readme saved for a label or project folder, or an empty string."""
     row = conn.execute("SELECT body FROM notebook_folder_readmes WHERE label_name = ?", (label_name,)).fetchone()
@@ -315,12 +305,6 @@ def recent_opened_note_uids(conn: sqlite3.Connection) -> list[str]:
     except (json.JSONDecodeError, TypeError):
         return []
     return [u for u in uids if isinstance(u, str)]
-
-
-def recent_notebook_documents(conn: sqlite3.Connection, limit: int = 5) -> list[dict[str, Any]]:
-    """The most recently edited notes, for the home's Recent card."""
-    rows = conn.execute("SELECT uid, title FROM notebook_documents WHERE is_template = 0 ORDER BY updated_at DESC LIMIT ?", (limit,))
-    return [dict(r) for r in rows]
 
 
 def list_notebook_folders(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
@@ -432,7 +416,7 @@ def list_notebook_properties(conn: sqlite3.Connection, notebook_uid: str) -> lis
         "SELECT * FROM notebook_properties WHERE notebook_uid = ? ORDER BY position ASC, created_at ASC",
         (notebook_uid,),
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def set_notebook_properties(conn: sqlite3.Connection, notebook_uid: str, items: list[dict[str, Any]]) -> None:
@@ -506,12 +490,12 @@ def list_notebook_field_config(conn: sqlite3.Connection) -> list[dict[str, Any]]
     rows = conn.execute(
         "SELECT * FROM notebook_field_config ORDER BY position ASC, created_at ASC"
     ).fetchall()
-    return [_attach_notebook_field_options(conn, dict(r)) for r in rows]
+    return [_attach_notebook_field_options(conn, row_dict(r)) for r in rows]
 
 
 def get_notebook_field_config(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
     row = conn.execute("SELECT * FROM notebook_field_config WHERE uid = ?", (uid,)).fetchone()
-    return _attach_notebook_field_options(conn, dict(row)) if row else None
+    return _attach_notebook_field_options(conn, row_dict(row)) if row else None
 
 
 def _next_notebook_field_position(conn: sqlite3.Connection) -> float:
@@ -530,7 +514,7 @@ def upsert_notebook_field_config(conn: sqlite3.Connection, row: dict[str, Any]) 
         `properties` -- absent means "leave the option list alone", present
         (even `[]`) replaces it via set_notebook_field_options.
     """
-    data = dict(row)
+    data = row_dict(row)
     options = data.pop("options", None)
     uid = data.get("uid") or str(uuid.uuid4())
     existing = get_notebook_field_config(conn, uid) if data.get("uid") else None
@@ -587,7 +571,7 @@ def list_notebook_field_options(conn: sqlite3.Connection, field_uid: str) -> lis
         "SELECT * FROM notebook_field_options WHERE field_uid = ? ORDER BY position ASC, created_at ASC",
         (field_uid,),
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def set_notebook_field_options(conn: sqlite3.Connection, field_uid: str, items: list[dict[str, Any]]) -> None:
@@ -680,13 +664,6 @@ def notebook_note_type_looks(conn: sqlite3.Connection) -> dict[str, dict[str, st
     }
 
 
-def notebook_note_type_look(conn: sqlite3.Connection, note_type: str) -> dict[str, str]:
-    """Single-value convenience wrapper around notebook_note_type_looks --
-    the fallback look for a blank/unknown note_type (a document with no
-    Type picked yet, or a race with ensure_notebook_note_type_option)."""
-    return notebook_note_type_looks(conn).get(note_type, dict(NOTEBOOK_TYPE_LOOK_FALLBACK))
-
-
 def get_notebook_document_content(conn: sqlite3.Connection, uid: str, names=None) -> dict[str, Any] | None:
     """The note's body as the editor's block list, read from its Markdown: {"blocks": [...]}. None only when the note does not
     exist. Links, mentions and citations find what they pointed at when the note was saved (`note_refs`), even after a rename;
@@ -728,7 +705,7 @@ def get_notebook_image(conn: sqlite3.Connection, image_id: str) -> dict[str, Any
     if not _IMAGE_ID_RE.match(image_id or ""):
         return None
     row = conn.execute("SELECT id, mime, data FROM notebook_images WHERE id = ?", (image_id,)).fetchone()
-    return dict(row) if row else None
+    return row_dict(row) if row else None
 
 
 def _image_blocks(content: dict[str, Any]):
@@ -871,7 +848,7 @@ def list_notebook_backlinks(conn: sqlite3.Connection, uid: str) -> list[dict[str
         "WHERE l.target_uid = ? AND d.is_template = 0 ORDER BY d.updated_at DESC",
         (uid,),
     ).fetchall()
-    docs = [dict(r) for r in rows]
+    docs = [row_dict(r) for r in rows]
     type_looks = notebook_note_type_looks(conn)
     for d in docs:
         look = type_looks.get(d.get("note_type") or "", dict(NOTEBOOK_TYPE_LOOK_FALLBACK))
@@ -898,7 +875,7 @@ def search_notebook_documents(
     rows = conn.execute(
         "SELECT uid, title, note_type FROM notebook_documents WHERE is_template = 0 ORDER BY updated_at DESC"
     ).fetchall()
-    docs = [dict(r) for r in rows]
+    docs = [row_dict(r) for r in rows]
     if exclude_uid:
         docs = [d for d in docs if d["uid"] != exclude_uid]
     if q:
@@ -971,7 +948,7 @@ def search_link_targets(
 def list_notebook_content_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """uid, title and Markdown of every note (templates excluded), by title, for find and replace."""
     rows = conn.execute("SELECT uid, title, content_md FROM notebook_documents WHERE is_template = 0 ORDER BY title COLLATE NOCASE")
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def notebook_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -987,7 +964,7 @@ def set_notebook_title(conn: sqlite3.Connection, uid: str, title: str) -> None:
 
 
 def list_templates_using_field(conn: sqlite3.Connection, key: str) -> list[dict[str, Any]]:
-    return [dict(r) for r in conn.execute(
+    return [row_dict(r) for r in conn.execute(
         "SELECT d.uid, d.title FROM notebook_documents d JOIN notebook_properties p ON p.notebook_uid = d.uid "
         "WHERE d.is_template = 1 AND LOWER(p.key) = LOWER(?) GROUP BY d.uid ORDER BY d.title COLLATE NOCASE",
         (key,),

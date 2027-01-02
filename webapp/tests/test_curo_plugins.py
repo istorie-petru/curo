@@ -314,3 +314,53 @@ def test_music_works_with_tracker_off(client, tmp_path):
     finally:
         with _db(tmp_path) as conn:
             plugins.switch(conn, "curotrack", True)
+
+
+def test_a_plugin_that_is_off_answers_no_api_and_lists_no_mcp_tools(client, monkeypatch):
+    """PL-3 (István 2027-01-02, "Both off"): off, Money's /api/v1 part answers 404 with what is off, its MCP tools are not listed and
+    refuse when called; the shell's API still answers; on again, all of it answers as before. Its data stays throughout."""
+    from src import mcp_server
+
+    monkeypatch.delenv("CC_MODULES", raising=False)
+    everything = {"scopes": "read write read:finance write:finance"}
+
+    def money(on: bool):
+        with db.connect(client.app.state.settings.db_path) as conn:
+            plugins.load(conn)
+            plugins.switch(conn, "purse", on)
+            return conn
+
+    from src import access_tokens
+
+    with db.connect(client.app.state.settings.db_path) as conn:
+        key = {"Authorization": "Bearer " + access_tokens.create_personal_token(conn, "Script", "read read:finance write:finance")[1]}
+    money(True)
+    assert client.get("/api/v1/finance", headers=key).status_code == 200
+    assert "finance_overview" in {t.name for t in mcp_server.visible_tools(everything)}
+    money(False)
+    got = client.get("/api/v1/finance", headers=key)
+    assert got.status_code == 404 and got.json()["detail"] == {"error": "plugin_off", "message": "Money is off on this server."}
+    assert client.post("/api/v1/finance/transactions", json={}, headers=key).status_code == 404  # every method, not only reading
+    assert not {"finance_overview", "save_transaction"} & {t.name for t in mcp_server.visible_tools(everything)}
+    with db.connect(client.app.state.settings.db_path) as conn:
+        call = mcp_server.handle(conn, {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "finance_overview", "arguments": {}}}, everything)
+    assert call["error"]["message"] == "Unknown tool: finance_overview"
+    assert client.get("/api/v1/server", headers=key).status_code == 200 and client.get("/api/v1/tags", headers=key).status_code == 200  # the shell's own
+    money(True)
+    assert client.get("/api/v1/finance", headers=key).status_code == 200
+
+
+def test_every_api_part_and_mcp_tool_belongs_to_a_switch_that_exists():
+    """The owners in API_PARTS and the MCP tools' owners are keys the Plugins page switches (a plugin, an option, or a module one
+    switches on), so a typo never leaves a part answering while its plugin is off."""
+    from src import mcp_server
+
+    known = {p.key for p in plugins.PLUGINS} | set(plugins.OPTION) | {m for p in plugins.PLUGINS for m in p.modules} \
+        | {m for o in plugins.OPTION.values() for m in o.modules}
+    owners = {k for _, k in plugins.API_PARTS if k} | set(mcp_server._MODULE_OF.values())
+    assert owners <= known, owners - known
+    assert all(plugins.owner_name_of(k) for k in owners)
+    assert plugins.api_owner("/api/v1/media/music/tracks") == "curosound" and plugins.api_owner("/api/v1/media/items") == "curotrack"
+    assert plugins.api_owner("/api/v1/notebook/sources") == "citations" and plugins.api_owner("/api/v1/notebook/notes") == "notebook"
+    assert plugins.api_owner("/api/v1/media/now") is None and plugins.api_owner("/api/v1/files/content") is None
+    assert plugins.api_owner("/api/v1/mediax") is None

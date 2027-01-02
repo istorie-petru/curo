@@ -509,3 +509,7 @@ body.plk-playing .toast-stack{z-index:100;}
 .plk-date-edit{display:flex; align-items:center; gap:var(--space-1);}
 .plk-date-edit input.vi-input{flex:1; width:auto;}
 .plk-date-edit cd-date-field{flex:1;}
+/* DL-5: the view as three icons in one row, and the last row of the view part. */
+.plk-view-pick{display:inline-flex; align-items:center; justify-content:center; width:40px; padding:0;}
+.plk-view-pick .icon{width:16px; height:16px;}
+.plk-view-defaults{padding-bottom:var(--space-2); border-bottom:1px solid var(--border); margin-bottom:var(--space-1);}

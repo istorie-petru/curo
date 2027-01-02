@@ -124,3 +124,24 @@ def test_a_change_the_server_refuses_again_and_again_is_told_once(monkeypatch):
     c.change("tasks", "t", {"due_at": "2027-01-23"})  # another change refused: told again
     sync.sync(srv, c)
     assert sum("refused" in t for t in told) == 2
+
+
+def test_a_part_switched_off_on_the_server_keeps_what_this_computer_holds():
+    """Curo 7 (PL-3): a part that is off answers 404 plugin_off. Its edits wait in the outbox instead of being dropped, its list is
+    not pulled (what is here stays), and the rest syncs as before; on again, the waiting edit goes."""
+    from curo_desktop.api import ApiError
+
+    srv, c = Server(), Cache()
+    sync.sync(srv, c)
+    c.change("tasks", "t", {"status": "done"})
+    real_change, real_list = srv.change_task, srv.list_tasks
+
+    def off(*a, **k):
+        raise ApiError(404, "plugin_off", "Tasks is off on this server.")
+
+    srv.change_task, srv.list_tasks = off, off
+    out = sync.sync(srv, c)
+    assert out["pushed"] == {"sent": 0, "dropped": 0, "held": 1} and len(c.outbox()) == 1
+    assert c.get("tasks", "t") is not None
+    srv.change_task, srv.list_tasks = real_change, real_list
+    assert sync.sync(srv, c)["pushed"]["sent"] == 1 and not c.outbox() and srv.tasks["t"]["status"] == "done"

@@ -9,6 +9,7 @@ from __future__ import annotations
 from fastapi import Depends, HTTPException, Query, Request, Response
 
 from .. import api_contract, access_tokens, api_activity, api_contacts
+from ..api_answers import etagged
 from ..api_auth import require
 from ..api_contract import takes
 from ..api_models import bodies
@@ -34,8 +35,9 @@ def _log(conn, token, request: Request) -> None:
 @router.get("", response_model=m.Contacts, operation_id="listContacts")
 def list_contacts(request: Request, q: str = "", updated_since: str = "", include_archived: bool = False,
                   conn=Depends(get_db), token=Depends(require("read:contacts"))):
+    """The contacts, A to Z. Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304."""
     _log(conn, token, request)
-    return {"items": api_contacts.list_contacts(conn, q, updated_since, include_archived)}
+    return etagged(request, {"items": api_contacts.list_contacts(conn, q, updated_since, include_archived)})
 
 
 @router.get("/{uid}", response_model=m.Contact, operation_id="getContact")

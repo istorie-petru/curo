@@ -399,6 +399,12 @@ data class ArtVersion(
 )
 
 @Serializable
+data class ArticlesRuleBody(
+    val on: Boolean? = null,
+    val pages: Long? = null,
+)
+
+@Serializable
 data class ArtistCountryBody(
     val name: String,
     val country: String,
@@ -1826,6 +1832,12 @@ data class LyricsBody(
 )
 
 @Serializable
+data class MakeArticlesBody(
+    val uids: List<String>,
+    val kind: String? = null,
+)
+
+@Serializable
 data class MangaChapterBody(
     val token: String,
     val folders: List<String>? = null,
@@ -1866,6 +1878,13 @@ data class MediaAdded(
 data class MediaApplied(
     val applied: Long = 0,
     val change: String = "",
+)
+
+/** Library care's rule (off by default): a book shorter than `pages` counts as an article. */
+@Serializable
+data class MediaArticlesRule(
+    val on: Boolean = false,
+    val pages: Long = 0,
 )
 
 /** `sure`: the names differ only in accents, case, dots or order, and the whole-library run merges them by itself. */
@@ -2110,6 +2129,11 @@ data class MediaDetailsBody(
     val genres: List<String>? = null,
     val started_on: String? = null,
     val finished_on: String? = null,
+    val type: String? = null,
+    val container_title: String? = null,
+    val issue: String? = null,
+    val pages: String? = null,
+    val doi: String? = null,
 )
 
 @Serializable
@@ -2294,6 +2318,13 @@ data class MediaIncoming(
     val kind: String = "",
     val season: Long = 0,
     val episode: Long = 0,
+    val total: Long = 0,
+    val doi: String = "",
+    val container_title: String = "",
+    val volume: String = "",
+    val issue: String = "",
+    val pages: String = "",
+    val summary: String = "",
 )
 
 @Serializable
@@ -2383,13 +2414,16 @@ data class MediaLibraryEntry(
     val seasons: List<MediaSeasonBrief> = emptyList(),
 )
 
-/** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view. */
+/** Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order; and how each collection (a kind, c:<uid>, or * for every one) shows: view, sort, status groups and table columns (DL-5). */
 @Serializable
 data class MediaListPrefs(
     val hidden: List<String> = emptyList(),
     val pinned: List<String> = emptyList(),
     val order: List<String> = emptyList(),
     val views: Map<String, String> = emptyMap(),
+    val orders: Map<String, String> = emptyMap(),
+    val groups: Map<String, String> = emptyMap(),
+    val columns: Map<String, List<String>> = emptyMap(),
 )
 
 @Serializable
@@ -2397,7 +2431,10 @@ data class MediaListPrefsBody(
     val hidden: List<String>? = null,
     val pinned: List<String>? = null,
     val order: List<String>? = null,
-    val views: Map<String, String>? = null,
+    val views: Map<String, String?>? = null,
+    val orders: Map<String, String?>? = null,
+    val groups: Map<String, String?>? = null,
+    val columns: Map<String, List<String>?>? = null,
 )
 
 /** `failures`: the items a source gave no answer for, and why; `nothing_found`: answered, but nothing to propose, and why; `films`: what film lookups use and need, when films were looked up. */
@@ -2409,6 +2446,12 @@ data class MediaLookedUp(
     val failures: List<MediaCareSkippedItem> = emptyList(),
     val nothing_found: List<MediaCareSkippedItem> = emptyList(),
     val films: String = "",
+)
+
+@Serializable
+data class MediaMadeArticles(
+    val moved: Long = 0,
+    val change_uid: String = "",
 )
 
 @Serializable
@@ -2692,6 +2735,21 @@ data class MediaSettingsBody(
     val source: MediaSourceBody? = null,
     val lists: MediaListPrefsBody? = null,
     val one_entry_pages: Boolean? = null,
+)
+
+@Serializable
+data class MediaShortBook(
+    val uid: String = "",
+    val title: String = "",
+    val authors: List<String> = emptyList(),
+    val pages: Long = 0,
+)
+
+/** The books under the rule's page limit that nobody set by hand; empty while the rule is off. */
+@Serializable
+data class MediaShortBooks(
+    val items: List<MediaShortBook> = emptyList(),
+    val rule: MediaArticlesRule = MediaArticlesRule(),
 )
 
 @Serializable
@@ -3377,6 +3435,7 @@ data class MusicSameSong(
     val artist: String = "",
 )
 
+/** `kept`: files missing from the folder whose rows stayed, because most of the folder vanished at once (QA-3). */
 @Serializable
 data class MusicScan(
     val added: Long = 0,
@@ -3384,6 +3443,7 @@ data class MusicScan(
     val moved: Long = 0,
     val removed: Long = 0,
     val unreadable: Long = 0,
+    val kept: Long = 0,
 )
 
 @Serializable

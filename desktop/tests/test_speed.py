@@ -1,5 +1,7 @@
-"""Speed and memory limits (rule: a change that breaks one fails the build). They run only on the hidden display with a
-private session bus, as scripts/check.sh starts them, so nothing appears on a real desktop.
+"""Speed and memory limits. They run only on the hidden display with a private session bus, as scripts/check.sh starts them,
+so nothing appears on a real desktop: with every local check, and in CI once a week apart from the other tests, at a shared
+runner's limits (.github/workflows/desktop-speed.yml). CURO_SPEED=off leaves them out; CURO_LIMIT_* and CURO_SPEED_PAUSE set
+the limits and a rest before each measure.
 
 Limits: the main window built and drawn in 0.3 s, Curo's own share of starting the window (above a bare libadwaita
 window) under 0.15 s, a Sound page or search results with 3000 songs in 0.2 s, matching 3000
@@ -14,6 +16,8 @@ import pytest
 
 if not os.environ.get("BROADWAY_DISPLAY") or not os.environ.get("CURO_HIDDEN"):
     pytest.skip("speed limits run on the hidden display only (scripts/check.sh)", allow_module_level=True)
+if os.environ.get("CURO_SPEED", "on") == "off":
+    pytest.skip("speed limits turned off (CURO_SPEED=off)", allow_module_level=True)
 
 import gi  # noqa: E402
 
@@ -23,10 +27,17 @@ from gi.repository import Adw, GLib  # noqa: E402
 
 WINDOW_S = float(os.environ.get("CURO_LIMIT_WINDOW", "0.3"))
 PAGE_S = float(os.environ.get("CURO_LIMIT_PAGE", "0.2"))
-SEARCH_S = 0.02
+SEARCH_S = float(os.environ.get("CURO_LIMIT_SEARCH", "0.02"))
 OWN_START_S = float(os.environ.get("CURO_LIMIT_START", "0.15"))
-RSS_MB = 250
+RSS_MB = float(os.environ.get("CURO_LIMIT_RSS", "250"))
 SONGS = 3000
+PAUSE_S = float(os.environ.get("CURO_SPEED_PAUSE", "0"))  # a rest before each measure, on a shared machine
+
+
+@pytest.fixture(autouse=True)
+def _rest():
+    if PAUSE_S:
+        time.sleep(PAUSE_S)
 
 
 def settle(seconds=0.05):

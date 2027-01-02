@@ -50,6 +50,9 @@ BUILTIN = {
     # A show followed in Curocast (podcasts.py): Curocast keeps its episodes and counts the ones heard; no file, no editions.
     "podcast": Kind("podcast", "Podcast", "mic", "listen", "episodes"),
 }
+# Kinds whose one file is kept in Curo's own store, never in a Calibre library: an article's PDF (Curo 7, articles.py). They
+# stay out of the Calibre checks and the book lookups, which `uploads` kinds go through.
+OWN_FILES = frozenset({"article-journal"})
 # The remaining citation types keep their old meaning: read, link only.
 _READ_TYPES = {"chapter": "Book chapter", "webpage": "Web page", "thesis": "Thesis", "report": "Report",
                "conference-paper": "Conference paper", "other": "Other"}
@@ -360,6 +363,3 @@ def progress_text(c: dict[str, Any], kind: Kind) -> str:
     return f"{done}%" if done else ""
 
 
-def step_words(delta: int, kind: Kind) -> str:
-    """One day of the progress log: "+10%", "-10%"."""
-    return f"{'+' if delta > 0 else ''}{delta}%"

@@ -63,7 +63,7 @@ def _links_and_feed(conn: sqlite3.Connection) -> None:
 def _activity_described(conn: sqlite3.Connection) -> None:
     """Rows logged before calls had a "where" kept their raw action ("tool get_note", "GET /api/v1/notes"); they are written as
     what and where once, so the activity page no longer translates them on every read (CQ-4)."""
-    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'api_activity'").fetchone():
+    if not conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = 'api_activity'").fetchone():
         return
     from . import api_activity
 
@@ -113,7 +113,7 @@ def _plack_collection_parts(conn: sqlite3.Connection) -> None:
 
     if "part" not in _columns(conn, "plack_collections"):
         conn.execute("ALTER TABLE plack_collections ADD COLUMN part TEXT NOT NULL DEFAULT ''")
-    has_citations = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'citations'").fetchone() is not None
+    has_citations = conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = 'citations'").fetchone() is not None
     for uid, rules in conn.execute("SELECT uid, rules_json FROM plack_collections WHERE part = ''").fetchall():
         if rules:
             try:
@@ -180,7 +180,7 @@ BASELINE = Path(__file__).with_name("baseline.sql")
 
 
 def is_new(conn: sqlite3.Connection) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table'").fetchone() is None
+    return conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name NOT LIKE 'sqlite_%'").fetchone() is None
 
 
 def start_new(conn: sqlite3.Connection) -> None:
@@ -252,7 +252,7 @@ def known_numbers() -> set[int]:
 
 
 def applied_numbers(conn: sqlite3.Connection) -> set[int]:
-    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'").fetchone():
+    if not conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = 'schema_migrations'").fetchone():
         return set()
     return {row[0] for row in conn.execute("SELECT number FROM schema_migrations")}
 
@@ -307,7 +307,7 @@ def run(conn: sqlite3.Connection) -> list[int]:
     backup: Path | None = None
     applied = []
     for migration in todo:
-        if migration.destructive and backup is None and _has_data(conn):
+        if migration.destructive and backup is None and _run.existing_install and _has_data(conn):  # a fresh install has nothing to keep (QA-3)
             backup = _backup(conn, migration.number)
         try:
             if migration.prepare:
@@ -327,8 +327,38 @@ def run(conn: sqlite3.Connection) -> list[int]:
     return applied
 
 
+def new_install() -> bool:
+    """True while the start that runs in this thread made the database (start_new): there is nothing yet to copy before a change."""
+    return getattr(_run, "existing_install", None) is False
+
+
+SAFETY_COPY_DAYS = 90  # how long the copies taken before a migration, a plugin move or a revert are kept (QA-3)
+SAFETY_COPIES = (".before-migration-", ".before-plugin-move-", "-revert-")
+
+
+def prune_safety_copies(folder: Path, now: float | None = None, days: int = SAFETY_COPY_DAYS) -> list[Path]:
+    """Removes the safety copies beside the databases (in `folder` and its plugins/<key>/ folders) older than `days`; the
+    newest copy of each database always stays. Returns what went."""
+    import time
+
+    now = time.time() if now is None else now
+    found: dict[str, list[Path]] = {}
+    for path in [*folder.glob("*"), *folder.glob("plugins/*/*")]:
+        name = path.name
+        if ".before-" in name and any(m in name for m in SAFETY_COPIES) and path.is_file():
+            found.setdefault(str(path.parent / name.partition(".before-")[0]), []).append(path)
+    gone = []
+    for copies in found.values():
+        copies.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+        for old in copies[1:]:
+            if now - old.stat().st_mtime > days * 86400:
+                old.unlink()
+                gone.append(old)
+    return gone
+
+
 def _has_data(conn: sqlite3.Connection) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tasks'").fetchone() is not None
+    return conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = 'tasks'").fetchone() is not None
 
 
 def _copy_read_only(path: Path, copy: Path) -> None:

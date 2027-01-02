@@ -21,6 +21,7 @@ from . import citation_formats, book_bookmarks, book_convert, book_reader, book_
 from ..curodemic import book_highlight_notes, book_annotations
 from ...api_write import EditError
 from ...log import get_logger
+from ...db.core import row_dict
 
 logger = get_logger(__name__)
 
@@ -77,8 +78,8 @@ def catalogue(conn: sqlite3.Connection) -> dict[str, Any]:
     books = {b["uuid"]: b for b in lib.books()} if lib is not None else {}
     files: dict[str, list[dict[str, Any]]] = {}
     for row in conn.execute("SELECT uid, citation_uid, file_name, calibre_uuid, calibre_formats FROM citation_editions ORDER BY year, created_at, uid").fetchall():
-        files.setdefault(row["citation_uid"], []).extend(_files(conn, dict(row), books))
-    places = {r["citation_uid"]: dict(r) for r in conn.execute("SELECT citation_uid, fraction, updated_at FROM book_reading_state")}
+        files.setdefault(row["citation_uid"], []).extend(_files(conn, row_dict(row), books))
+    places = {r["citation_uid"]: row_dict(r) for r in conn.execute("SELECT citation_uid, fraction, updated_at FROM book_reading_state")}
     custom = db.media_kinds_by_uid(conn)
     items = []
     for c in db.list_citations(conn):
@@ -240,7 +241,7 @@ def book_file(conn: sqlite3.Connection, uid: str, edition: str, fmt: str) -> tup
 def reading(conn: sqlite3.Connection, uid: str) -> dict[str, Any]:
     _entry(conn, uid)
     row = conn.execute("SELECT cfi, fraction, updated_at FROM book_reading_state WHERE citation_uid = ?", (uid,)).fetchone()
-    return {"position": dict(row) if row else None,
+    return {"position": row_dict(row) if row else None,
             "highlights": [{k: a[k] for k in ("uid", "section", "cfi", "quote", "note", "color", "created_at")} for a in book_annotations.listing(conn, uid)],
             "bookmarks": [{k: b[k] for k in ("uid", "section", "cfi", "label", "fraction", "created_at")} for b in book_bookmarks.listing(conn, uid)]}
 
@@ -279,7 +280,7 @@ def save_position(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> d
         conn.execute("UPDATE book_reading_state SET updated_at = ? WHERE citation_uid = ?", (at.isoformat(), uid))
         conn.commit()
     row = conn.execute("SELECT cfi, fraction, updated_at FROM book_reading_state WHERE citation_uid = ?", (uid,)).fetchone()
-    return {"saved": kept, "position": dict(row)}
+    return {"saved": kept, "position": row_dict(row)}
 
 
 def add_highlight(conn: sqlite3.Connection, uid: str, body: dict[str, Any]) -> dict[str, Any]:

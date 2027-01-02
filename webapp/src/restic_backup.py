@@ -82,6 +82,20 @@ def password(db_path: Path) -> str:
     return secret_store._read(Path(db_path).parent / secret_store.FILE_NAME).get(SECRET) or ""
 
 
+def ensure_password(db_path: Path, backup_dir: Path) -> str:
+    """The backup password, which also encrypts the database copies (backup_crypt, BK-1): a new one when there is none and no
+    restic repository was made with another; "" when repositories exist but their password is not here (setup --existing)."""
+    kept = password(db_path)
+    if kept:
+        return kept
+    if usable(backup_dir):
+        return ""
+    backup_watch._save(backup_dir, "restic-password", {})  # a new password was not written down yet: the weekly reminder starts
+    new = "-".join(secrets.token_hex(3) for _ in range(6))
+    _keep_password(db_path, new)
+    return new
+
+
 def ready(db_path: Path) -> bool:
     return bool(binary() and password(db_path))
 
@@ -97,7 +111,7 @@ def _run(args: list[str], repo: Path, secret: str, *, cwd: Path | None = None, i
     env.setdefault("GOGC", "25")  # restic's memory over a big folder (hundreds of MB) stays near a third: it shares Curo's limit
     # gently: a first snapshot reads every file, and must not take the disk from everything else on the server
     nice = (["nice", "-n", "15"] if shutil.which("nice") else []) + (["ionice", "-c", "3"] if shutil.which("ionice") else [])
-    fd, key_file = tempfile.mkstemp(prefix="curodav-restic-")  # mkstemp makes it 0600
+    fd, key_file = tempfile.mkstemp(prefix="curo-restic-")  # mkstemp makes it 0600
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(secret)
@@ -483,7 +497,7 @@ def opened_database(db_path: Path, backup_dir: Path, wanted: str) -> tuple[dict[
     row = find(db_path, backup_dir, wanted)
     with _opened_lock:
         if _opened_dir is None or not _opened_dir.is_dir():
-            _opened_dir = Path(tempfile.mkdtemp(prefix="curodav-opened-snapshot-"))
+            _opened_dir = Path(tempfile.mkdtemp(prefix="curo-opened-snapshot-"))
             import atexit
 
             atexit.register(shutil.rmtree, _opened_dir, True)
@@ -795,9 +809,13 @@ def remind(db_path: Path, backup_dir: Path) -> None:
 def set_up(db_path: Path, backup_dir: Path, existing: str = "") -> tuple[str, list[str]]:
     """Keeps a password (a new one, or `existing` for repositories made before) and makes the repositories that are missing.
     Returns the password when it is new, else "", and the repositories ready to use."""
-    if not binary():
+    from . import backup_crypt
+
+    if not binary() and not existing:
         raise ResticError("restic is not installed")
-    kept, there = password(db_path), usable(backup_dir)
+    if existing and not backup_crypt.check_password(backup_dir, existing):
+        raise ResticError("That password does not open the backups")
+    kept, there = password(db_path), usable(backup_dir) if binary() else []
     new = ""
     if existing:
         for where in there:
@@ -866,6 +884,8 @@ def _setup_command(db_path: Path, backup_dir: Path, existing: bool) -> int:
         _say("Without it they cannot be opened if this server is lost. curo-ctl backup password shows it again.")
     else:
         _say("The password is kept as it is." if not existing else "The password opens them and is kept.")
+    if not binary():  # only the password of the encrypted database copies was put back (BK-1)
+        return 0
     for where in make_repositories(db_path, backup_dir):
         _say(f"Ready {NAMES[where]}: {repo_path(backup_dir, where)}")
     if backup_watch.disk_path(backup_dir) is None:
@@ -904,7 +924,10 @@ def main(argv: list[str]) -> int:
     try:
         if argv in (["setup"], ["setup", "--existing"]):
             return _setup_command(db_path, backup_dir, len(argv) == 2)
-        if argv[:1] in (["snapshots"], ["restore"], ["password"]) and not ready(db_path):
+        if argv == ["password"] and not password(db_path):
+            _say("There is no backup password yet; the next backup makes one")
+            return 1
+        if argv[:1] in (["snapshots"], ["restore"]) and not ready(db_path):
             _say("There are no differences-only backups yet; they start with the next backup, or now with curo-ctl backup setup")
             return 1
         if argv == ["now"]:

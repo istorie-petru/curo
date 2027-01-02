@@ -16,6 +16,7 @@ from typing import Any
 from . import media
 from .citation_library import files_dir
 from ...db.core import get_app_meta, set_app_meta
+from ...db.core import row_dict
 
 SCALE_KEY = "media_rating_scale"
 AUTO_COVERS_KEY = "media_auto_covers"
@@ -52,10 +53,6 @@ def set_auto_covers(conn: sqlite3.Connection, on: bool) -> None:
 def advanced_rating(conn: sqlite3.Connection) -> bool:
     """Whether the library rates by criteria (Story, Art) instead of one rating."""
     return get_app_meta(conn, ADVANCED_RATING_KEY) == "1"
-
-
-def set_advanced_rating(conn: sqlite3.Connection, on: bool) -> None:
-    set_app_meta(conn, ADVANCED_RATING_KEY, "1" if on else "0")
 
 
 def tmdb_key(conn: sqlite3.Connection) -> str:
@@ -137,7 +134,7 @@ def set_tmdb_key(conn: sqlite3.Connection, key: str) -> None:
 # Custom kinds
 
 def list_media_kinds(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    return [dict(r) for r in conn.execute("SELECT * FROM media_kinds ORDER BY position, name COLLATE NOCASE")]
+    return [row_dict(r) for r in conn.execute("SELECT * FROM media_kinds ORDER BY position, name COLLATE NOCASE")]
 
 
 def media_kinds_by_uid(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
@@ -160,10 +157,6 @@ def save_media_kind(conn: sqlite3.Connection, fields: dict[str, Any], uid: str =
                      (uid, *values.values(), position, _now()))
     conn.commit()
     return uid
-
-
-def media_kind_usage(conn: sqlite3.Connection, uid: str) -> int:
-    return conn.execute("SELECT count(*) FROM citations WHERE type = ?", (media.CUSTOM_PREFIX + uid,)).fetchone()[0]
 
 
 def delete_media_kind(conn: sqlite3.Connection, uid: str) -> None:
@@ -190,7 +183,7 @@ def kind_of(conn: sqlite3.Connection, type_key: str) -> media.Kind:
 def list_rating_criteria(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = []
     for r in conn.execute("SELECT * FROM rating_criteria ORDER BY position, name COLLATE NOCASE"):
-        d = dict(r)
+        d = row_dict(r)
         try:
             d["kinds"] = [str(k) for k in json.loads(d.pop("kinds_json") or "[]")]
         except (ValueError, TypeError):
@@ -360,7 +353,7 @@ def now_sections(conn: sqlite3.Connection, recent_since: str, limit: int = 24) -
 
     def rows(where: str, order: str, args: tuple = ()) -> list[dict[str, Any]]:
         found = conn.execute(f"SELECT * FROM citations WHERE {where} ORDER BY {order} LIMIT ?", (*args, limit)).fetchall()
-        return [_attach_citation_authors(dict(r)) for r in found]
+        return [_attach_citation_authors(row_dict(r)) for r in found]
 
     return {
         "current": rows("status = 'current'", "updated_at DESC"),
@@ -385,21 +378,17 @@ def editions_with_local_files(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """Editions whose file is in Curo's own store, with the entry's title and type."""
     rows = conn.execute("SELECT e.uid, e.citation_uid, e.file_label, c.title, c.type FROM citation_editions e JOIN citations c ON c.uid = e.citation_uid "
                         "WHERE e.file_name != '' ORDER BY c.title COLLATE NOCASE").fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def editions_in_calibre(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT * FROM citation_editions WHERE calibre_uuid != '' ORDER BY citation_uid, created_at").fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 def editions_for_uuid(conn: sqlite3.Connection, calibre_uuid: str) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT * FROM citation_editions WHERE calibre_uuid = ? ORDER BY created_at", (calibre_uuid,)).fetchall()
-    return [dict(r) for r in rows]
-
-
-def count_by_type(conn: sqlite3.Connection) -> dict[str, int]:
-    return {r[0]: r[1] for r in conn.execute("SELECT type, count(*) FROM citations GROUP BY type")}
+    return [row_dict(r) for r in rows]
 
 
 def log_progress(conn: sqlite3.Connection, citation_uid: str, day: str, before: int, after: int) -> None:
@@ -415,7 +404,7 @@ def log_progress(conn: sqlite3.Connection, citation_uid: str, day: str, before: 
 def progress_log(conn: sqlite3.Connection, citation_uid: str, limit: int = 14) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT day, delta, progress FROM media_progress_log WHERE citation_uid = ? AND delta != 0 ORDER BY day DESC LIMIT ?",
                         (citation_uid, limit)).fetchall()
-    return [dict(r) for r in rows]
+    return [row_dict(r) for r in rows]
 
 
 # Curotrack collections (István 2026-12-17): named groups of entries, like Sound's playlists; hand-picked keep their order,
@@ -427,7 +416,7 @@ def plack_collections(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     members: dict[str, list[str]] = {}
     for r in conn.execute("SELECT collection_uid, citation_uid FROM plack_collection_entries ORDER BY collection_uid, position"):
         members.setdefault(r[0], []).append(r[1])
-    return [{**dict(r), "entries": members.get(r["uid"], [])} for r in rows]
+    return [{**row_dict(r), "entries": members.get(r["uid"], [])} for r in rows]
 
 
 def plack_collection(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:

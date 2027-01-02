@@ -450,13 +450,15 @@ def test_settings_show_them_and_storage_counts_them_under_backups(place, tmp_pat
     with TestClient(main.create_app()) as client:
         page = client.get("/settings/backups").text
         assert "They need restic" in page and "One disk: protects against mistakes" in page and "Backup password" not in page
+        assert 'id="files-unsaved"' in page  # QA-3: the database copies do not hold the files, and the page says so
         monkeypatch.setenv("CC_RESTIC_BIN", stand_in(tmp_path))
         assert "Off until you start them" in client.get("/settings/backups").text  # never by themselves on a fresh install
         client.post("/settings/backups/restic/start")
-        assert "They start with the next backup" in client.get("/settings/backups").text
+        page = client.get("/settings/backups").text
+        assert "They start with the next backup" in page and 'id="files-unsaved"' in page  # no snapshot yet
         restic_backup.snapshot(db_path, backups)
         page = client.get("/settings/backups").text
-        assert "last snapshot" in page and "Not written down yet" in page and "not enough room" not in page
+        assert "last snapshot" in page and "Not written down yet" in page and "not enough room" not in page and 'id="files-unsaved"' not in page
         restic_backup._note(backups, "local", media_left_out=True)
         assert "are not in them: not enough room" in client.get("/settings/backups").text
     assert storage_use.count(db_path, backups, db_path.parent / "photo_cache")["backups"]["restic"] > 0

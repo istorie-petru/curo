@@ -321,8 +321,9 @@ def test_the_header_has_only_the_month_mover_and_an_accounts_filter(conn):
     assert '"name": "account"' in unescape(header) and 'id="finance-filter-form"' not in body
     for gone in ('name="range"', 'name="label"', 'name="group"', 'name="type"'):
         assert gone not in body
-    # István 2026-12-09: the header bar's search is the one text field (it searches the month's transactions).
-    assert 'name="q"' not in body and '"action": "/finance/transactions"' in unescape(header)
+    # István 2026-12-09: the header bar's search is the one text field; Enter opens the search page on Money (FR-4, 2026-12-31), and
+    # the account filter still goes to this page.
+    assert 'name="q"' not in body and '"action": "/search"' in unescape(header) and '"filter-action": "/finance/transactions' in unescape(header)
 
 
 

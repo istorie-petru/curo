@@ -126,6 +126,7 @@ Newest decisions last. István's own words are dated; the rest are the reasons t
 - Names that devices and tools already know stay as they were: backup files (`curodav-<date>-<kind>.sqlite.gz`), the
   backup disk's marker, Syncthing folder ids (`curodav-home`), the pairing code's salt. Renaming them would only break pairings
   and restores for no gain anyone sees.
+  Curo 7 renamed the backup files and the marker after all (D57), reading the old ones as well, so nothing breaks.
 - Version 6.0.0-dev; the first stable is Curo 6 (István 23:14). The API contract (`api/kept.json`) was reset as Curo 6's.
 
 ## D15. The phone apps go with Curo, beside Curodav's
@@ -841,3 +842,52 @@ From the overlap audit of 2026-12-31 (recommendations 2 to 5, done with MG-9 und
   Settings > Web apps > Music. A music scan queued in Tracker's worker before Curo 7 is skipped.
 - MG-11: Art drops its dead Links part (the Links view, its window and cards, their calls and styles): links are Feeds' alone (D8,
   D30). The `links` key of Art's answer stays empty for the phone app.
+
+## D55. A plugin that is off answers no API and no MCP either (PL-3, Curo 7, 2027-01-02)
+
+- Before (D2): a plugin that was off hid its pages only; its API and its MCP tools kept answering, so a token or an AI connector could
+  still read and change the data of a plugin the owner had switched off.
+- Now (István 2027-01-02, "Both off (PL-3 as written)"): the plugin's part of `/api/v1` (`plugins.API_PARTS`, longest address first)
+  answers 404 `{"error": "plugin_off", "message": "<Name> is off on this server."}` for every method, and its MCP tools
+  (`mcp_server._MODULE_OF`) are not listed and answer "Unknown tool" when called. The same holds for a part that can be hidden on its
+  own (Tasks, Calendar, Habits, Contacts; Academic, Notebook, the citation system). Data stays; on again, everything answers.
+- The shell's own stays on: sign-in, server, plugins, search, spaces and tags, notifications, reminders, changes, device sync, backups,
+  what is playing (`/api/v1/media/now`) and `/api/v1/files`, the storage that the notes' desktop and phone sync read, beside the
+  Explorer's pages.
+- Clients: the desktop Secretary keeps an edit it could not send (`held`) and keeps what it pulled before, instead of dropping either;
+  the phone apps already read `/api/v1/server` and fail quietly in the background.
+
+## D56. The database backups are encrypted with the backup password (BK-1, Curo 7, 2027-01-02)
+
+- Before: the copies in `<backup_dir>/snapshots` were plain gzip; only restic's snapshots were encrypted.
+- Now: each copy is the gzip encrypted with AES-256-GCM, in records of 1 MiB, with a key scrypt makes from the backup password and
+  a salt of its own (`backup_crypt.py`). The password is restic's (secrets.json, never in a backup), made with the first backup when
+  restic is not installed. Names stay as they were, so the tiers, fingerprints, second disk and Settings are unchanged; plain copies
+  from before are encrypted once at start, checked before they take their place. When restic's repositories exist but their password
+  is missing, a copy is kept plain and the bell says so: a plain copy beats none.
+- Left as they were: the picture copies (files, not the database), the JSON export of Settings, Data, the unpacked copies Settings
+  keeps open for a while (`.opened-<pid>`, gone when the server stops) and the update snapshots of `curo-update`.
+
+## D57. Curodav's leftover names go where nothing else reads them (CQ-6, Curo 7, 2027-01-02)
+
+- New backups are `curo-<when>-<kind>.sqlite.gz`, a second disk set up now gets `.curo-backup-disk`, and downloads (feeds OPML,
+  API reference, Tracker export and sources, Academic exports) and temporary folders are called curo-. The old backup names and
+  the old marker are still read, listed, copied to the second disk and pruned by the tiers, so a restore or a disk from before
+  keeps working (this narrows D14).
+- Staying, because another side reads them: the `cdv_` token prefix (the phone apps' pairing checks it until they accept both),
+  the restic host `curodav` (restic groups, lists and forgets snapshots by host: a new host would hide the older snapshots), the
+  `x-curodav-*` headers, the `curodav-media` format, the Syncthing folder ids, `.curodav-books` and `curodav-contents.json` in the
+  person's folders, and the phone apps' token names. Laws L5.3.
+
+## D58. Articles are a kind of their own beside Books (Curo 7, István 2027-01-02)
+
+- Journal and conference papers come back to Tracker as Articles, next to Books, each one with its one PDF (1 entry = 1 file).
+  Web pages stay in Feeds, so D54's hiding (TR-3) now holds for web pages only.
+- The kind is set by hand first: the Kind row of Edit details (Book or Article), the API's `type`, or the AI connector
+  (`plack_edit_details`, `plack_save_item`). A type changed by a person is remembered and never moved by a rule.
+- A PDF dropped into Tracker reads its pages (pdfinfo) and the first DOI on its first two pages (pdftotext). With a DOI it is an
+  article, unless the DOI carries an ISBN or Crossref calls it a book; Crossref fills the title, authors, journal, volume, issue
+  and page range. Without one, Library care's "Articles by pages" rule (off by default, under 60 pages) decides.
+- The same rule lists, under Library care > Short books, the books already held that are that short (by the reader's count or a
+  typed page number); "Make articles" moves them with one Undo. Article PDFs are kept in Curo's own store, never in a Calibre
+  library, so the book checks and lookups leave them alone.

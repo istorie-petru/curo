@@ -21,21 +21,22 @@
   // What Tracker holds (`kinds`) and what Search asks the sources for (`find`). Library and Movies (Curoread, Curofinn) were pages of
   // their own until Curo 7 (MG-9, István 2026-12-31 "Tracker takes them in"); they are Tracker's options now, named in the body's
   // data-parts (read, finn) while they are on: their entries then read or play from here.
-  const PART = { kinds: ["book", "comic", "manga", "anime", "film", "tv", "game", "podcast"], find: ["book", "manga", "comic", "anime", "tv", "film", "game"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") };
+  const PART = { kinds: ["book", "article", "comic", "manga", "anime", "film", "tv", "game", "podcast"], find: ["book", "article-journal", "manga", "comic", "anime", "tv", "film", "game"], headings: { current: t("In progress"), planned: t("Planned") }, plan: t("Plan it"), going: t("In progress"), none: t("Nothing tracked yet"), drop: t("Books, comics, films and episodes") };
   const SEARCH_HREF = "#/browse";
   const PLAYERS = new Set((document.body.dataset.parts || "").split(",").filter(Boolean));
   // A podcast is listed here and heard in Curocast, which keeps its episodes (podcasts.py).
-  const PART_OF = { book: "read", comic: "read", manga: "read", anime: "finn", film: "finn", tv: "finn", game: "track", podcast: "track" };
+  const PART_OF = { book: "read", article: "read", comic: "read", manga: "read", anime: "finn", film: "finn", tv: "finn", game: "track", podcast: "track" };
   const HEADINGS = { current: "Watching and reading", planned: "To watch or read", finished: "Finished", paused: "On hold", dropped: "Dropped", ...PART.headings };
   // The kinds the tabs offer, in this order, when the library holds any; Search asks the sources for these six.
-  const KINDS = [["book", "Books"], ["manga", "Manga"], ["comic", "Comics"], ["tv", "Series"], ["anime", "Anime"], ["film", "Films"], ["game", "Games"], ["podcast", "Podcasts"]];
+  const KINDS = [["book", "Books"], ["article", "Articles"], ["manga", "Manga"], ["comic", "Comics"], ["tv", "Series"], ["anime", "Anime"], ["film", "Films"], ["game", "Games"], ["podcast", "Podcasts"]];
   // Curotrack's built-in collections, one per kind (István 2026-12-26, "like AniList"): made from the kind, not stored; the
   // server keeps which are hidden, shown while empty, their order and each one's view (lib.lists).
-  const LIST_ICON = { book: "book", manga: "book-open", comic: "book-image", article: "file-text", anime: "clapperboard", tv: "tv", film: "film", game: "gamepad-2", podcast: "mic" };
-  const FIND_KINDS = [["book", "Books"], ["manga", "Manga"], ["comic", "Comics"], ["anime", "Anime"], ["tv", "Series"], ["film", "Films"], ["game", "Games"]].filter(([k]) => PART.find.includes(k));
+  const LIST_ICON = { book: "book", manga: "book-open", comic: "book-image", article: "file-text", "article-journal": "file-text", anime: "clapperboard", tv: "tv", film: "film", game: "gamepad-2", podcast: "mic" };
+  const FIND_KINDS = [["book", "Books"], ["article-journal", "Articles"], ["manga", "Manga"], ["comic", "Comics"], ["anime", "Anime"], ["tv", "Series"], ["film", "Films"], ["game", "Games"]].filter(([k]) => PART.find.includes(k));
   const ORDERS = [["recent", "Last opened"], ["added", "Newest added"], ["title", "Title"], ["author", "Author"], ["year", "Year"], ["rating", "Rating"], ["started", "Started"], ["finished", "Finished"]];
   // Tracking and Library show as a list, a table or a grid, picked in the header's View, sort and filter panel (István 2026-12-17).
-  const LAYOUTS = [["list", "List"], ["table", "Table"], ["grid", "Grid"]];
+  const LAYOUTS = [["list", "List", "list"], ["table", "Table", "table"], ["grid", "Grid", "layout-grid"]];
+  const COLUMNS = [["author", "Author"], ["kind", "Kind"], ["year", "Year"], ["progress", "Progress"], ["rating", "Rating"], ["started", "Started"], ["finished", "Finished"], ["status", "Status"]];
   const SCREEN = new Set(["film", "tv", "anime"]);
   const FKEY = "cc-plack-filters-track";
 
@@ -83,7 +84,7 @@
     return window.cd.dates.fmtShort(full, true) ? full : null; // a day the calendar has
   };
   const word = (item, status) => ((lib.words[item.verb] || lib.words.read || {})[status]) || t(NEUTRAL[status] || "No status");
-  const kindName = (key) => t((KINDS.find(([k]) => k === key) || [key, key])[1]);
+  const kindName = (key) => t((KINDS.find(([k]) => k === key) || KINDS.find(([k]) => k === typeOf(key)) || [key, key])[1]);  // article-journal: Articles
   const number = (v) => (Math.round(v * 10) / 10).toString();
   const stars = (v) => {
     if (v == null || v === "") return "";
@@ -126,9 +127,9 @@
     take(fresh);
   }
   function take(found) {
-    // Articles left Tracker in Curo 7 (TR-3): a web article lives in Feeds, a cited one in Scholar's Sources. Rows kept before stay
-    // in the database and MCP still reads them; this page no longer shows or offers them.
-    lib = { ...found, items: found.items.filter((i) => typeOf(i.type) !== "article") };
+    // A web page is read in Feeds (TR-3): rows kept from before stay in the database and MCP still reads them, this page leaves
+    // them out. Journal articles are Tracker's own kind beside Books (Curo 7, István 2027-01-02).
+    lib = { ...found, items: found.items.filter((i) => i.type !== "webpage") };
     // The status words (Reading, Watching...) come from the server in English; they are fixed words, so they read in the page's language (SM-7)
     lib.words = Object.fromEntries(Object.entries(lib.words || {}).map(([verb, w]) => [verb, Object.fromEntries(Object.entries(w).map(([k, v]) => [k, t(v)]))]));
     byUid = new Map(lib.items.map((i) => [i.uid, i]));
@@ -567,7 +568,7 @@
   const inView = () => FIND_KINDS.map(([k]) => k);
   function findKinds() {
     const offered = inView();
-    return offered.includes(f.find) ? [f.find] : offered;
+    return offered.includes(f.find) ? [f.find] : offered.filter((k) => k !== "article-journal");  // articles only when picked: Crossref answers any words
   }
   async function addFound(found, kind, status) {
     try {
@@ -585,10 +586,10 @@
   // their entry, and a manga's chapters become one file. Books and comics keep their file; films and episodes go into Videos.
   // "Add without a file" tracks a work that has none. ----
   // The kinds Add makes.
-  const ADD_KINDS = [["book", "Book"], ["manga", "Manga"], ["comic", "Comic"], ["film", "Film"], ["tv", "Series"], ["anime", "Anime"]];
-  const BOOK_KINDS = new Set(["book", "manga", "comic"]);
+  const ADD_KINDS = [["book", "Book"], ["article-journal", "Article"], ["manga", "Manga"], ["comic", "Comic"], ["film", "Film"], ["tv", "Series"], ["anime", "Anime"]];
+  const BOOK_KINDS = new Set(["book", "article-journal", "manga", "comic"]);
   const personName = (a) => (typeof a === "string" ? a : [a.given, a.family].filter(Boolean).join(" "));
-  const SOURCE_KEEP = ["provider", "id", "cover_url", "summary", "publisher", "isbn", "total", "url", "subtitle"];
+  const SOURCE_KEEP = ["provider", "id", "cover_url", "summary", "publisher", "isbn", "total", "url", "subtitle", "container_title", "volume", "issue", "pages", "doi"];
   // One manga from a folder (István 2026-12-17): its chapter files, details.json and cover share one page and become one
   // entry; the server joins the chapters into one .cbz (1 entry = 1 file). A folder is a manga when it holds a
   // details.json, or two or more .cbz files; chapters in volume folders ("Volume 2/") belong to the folder above.
@@ -691,6 +692,8 @@
       const kind = twin ? twin.type : read.kind;
       const chosen = { title: String(read.title || "").trim() || p.files[0].name.replace(/\.[^.]+$/, ""), authors: BOOK_KINDS.has(kind) ? read.authors || [] : [], year: read.year || "",
         genres: (read.genres || []).filter((g) => (lib.genres || []).includes(g)).slice(0, 3) };
+      // A PDF's pages, and an article's journal, issue and page range from its DOI (articles.read_pdf)
+      ["total", "doi", "container_title", "volume", "issue", "pages", "summary"].forEach((k) => { if (read[k]) chosen[k] = read[k]; });
       const send = (token, folder) => call("mediaAddEntry", undefined, { chosen, kind, status: "planned", token: token || "", folder: folder || null });
       if (p.folder) {
         const got = await send("", p.folder);
@@ -827,7 +830,6 @@
   const ofGenre = (i) => !f.shelf_genre || (i.genres || []).includes(f.shelf_genre);
   // A book or comic with its file, a film or show with a video: what the reader and the player can open.
   const onServer = (i) => (i.files && i.files.length > 0) || Boolean(i.screen && i.screen.count);
-  const layoutOf = (page) => (LAYOUTS.some(([k]) => k === f["layout_" + page]) ? f["layout_" + page] : page === "collection" ? "grid" : "list");
   const statusPill = (item) => h("button", { type: "button", class: "plk-status", "aria-haspopup": "menu", title: t("Change the status"),
     onclick: (e) => { e.stopPropagation(); statusMenu(e.currentTarget, item); } }, item.status ? word(item, item.status) : t("No status"), icon("chevron-down"));
   function trackRow(item) {
@@ -840,21 +842,27 @@
       statusPill(item));
   }
   // The compact view: one row per entry, a column per detail, the status changed in place.
-  function table(items) {
-    const cell = (...kids) => h("td", {}, ...kids);
-    const body = drawn(h("tbody"), items, (item) => {
-      const p = progress(item);
-      return h("tr", { class: "is-link", tabindex: "0", "data-uid": item.uid, onclick: () => openItem(item.uid), onkeydown: (e) => { if (e.key === "Enter") openItem(item.uid); } },
-        h("td", { class: "plk-td-cover" }, cover(item, 80)), h("td", { class: "plk-td-title cd-table-main" }, item.title), cell(item.authors.slice(0, 2).join(", ")),
-        cell(kindName(item.type)), cell(item.year || ""), h("td", { class: "plk-td-progress" }, p ? [bar(p.value), h("small", {}, p.text)] : ""),
-        h("td", { class: "plk-line-rating" }, stars(rated(item))), cell(item.started_on || ""), cell(item.finished_on || ""), cell(statusPill(item)));
-    });
-    const head = h("thead", {}, h("tr", {}, ["", t("Title"), t("Author"), t("Kind"), t("Year"), t("Progress"), t("Rating"), t("Started"), t("Finished"), t("Status")].map((n) => h("th", {}, n))));
+  // Its columns are the collection's own pick (DL-5), in this order; the cover and the title always show.
+  const CELLS = {
+    author: (item) => h("td", {}, item.authors.slice(0, 2).join(", ")),
+    kind: (item) => h("td", {}, kindName(item.type)),
+    year: (item) => h("td", {}, item.year || ""),
+    progress: (item) => { const p = progress(item); return h("td", { class: "plk-td-progress" }, p ? [bar(p.value), h("small", {}, p.text)] : ""); },
+    rating: (item) => h("td", { class: "plk-line-rating" }, stars(rated(item))),
+    started: (item) => h("td", {}, item.started_on || ""),
+    finished: (item) => h("td", {}, item.finished_on || ""),
+    status: (item) => h("td", {}, statusPill(item)),
+  };
+  function table(items, columns = COLUMNS.map(([k]) => k)) {
+    const shown = COLUMNS.filter(([k]) => columns.includes(k));
+    const body = drawn(h("tbody"), items, (item) => h("tr", { class: "is-link", tabindex: "0", "data-uid": item.uid, onclick: () => openItem(item.uid), onkeydown: (e) => { if (e.key === "Enter") openItem(item.uid); } },
+      h("td", { class: "plk-td-cover" }, cover(item, 80)), h("td", { class: "plk-td-title cd-table-main" }, item.title), ...shown.map(([k]) => CELLS[k](item))));
+    const head = h("thead", {}, h("tr", {}, ["", t("Title"), ...shown.map(([, n]) => t(n))].map((n) => h("th", {}, n))));
     return h("div", { class: "plk-table-box" }, h("table", { class: "cd-table plk-table" }, head, body), h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length)));
   }
 
   // ---- Curotrack's collections: entries grouped by status, as AniList's lists (István 2026-12-26) ----
-  const listPrefs = () => lib.lists || { hidden: [], pinned: [], order: KINDS.map(([k]) => k), views: {} };
+  const listPrefs = () => lib.lists || { hidden: [], pinned: [], order: KINDS.map(([k]) => k), views: {}, orders: {}, groups: {}, columns: {} };
   const kindCount = (k) => lib.items.filter((i) => typeOf(i.type) === k).length;
   // The built-in collections the sidebar shows: in their order, not hidden, holding something or pinned.
   const shownLists = () => listPrefs().order.filter((k) => PART.kinds.includes(k) && !listPrefs().hidden.includes(k) && (kindCount(k) || listPrefs().pinned.includes(k)));
@@ -864,8 +872,9 @@
   // The status groups: each a heading with its count that folds, then its entries in the collection's view.
   // Not tracked always starts folded (István 2026-12-27): it opens only while asked to (f.opened), the rest fold when asked (f.folded).
   const folded = () => new Set(f.folded || []), opened = () => new Set(f.opened || []);
-  function grouped(items, key, layout, how, grouping) {
-    const draw = (some) => (layout === "table" ? table(some) : layout === "grid" ? grid(some, (i) => card(i, { pill: !grouping })) : rowList(some));
+  function grouped(items, key, { layout, order: how, group: grouping, columns }) {
+    if (how === "manual") how = "";
+    const draw = (some) => (layout === "table" ? table(some, columns) : layout === "grid" ? grid(some, (i) => card(i, { pill: !grouping })) : rowList(some));
     if (!grouping) return [draw(how ? order(items, how) : items), layout === "table" ? null : h("p", { class: "plk-count is-foot" }, tn("%(num)s entry", "%(num)s entries", items.length))];
     const shut = folded(), wide = opened(), out = [];
     for (const s of STATUSES.concat(["none"])) {
@@ -904,12 +913,35 @@
         h("div", { class: "plk-coll-title" }, h("h1", {}, kindName(k)), more),
         h("span", { class: "plk-card-sub" }, tn("%(num)s entry", "%(num)s entries", all))));
     if (!items.length) return [head, empty(query || f.status || f.shelf_genre || f.server ? t("Nothing matches.") : t("Nothing here yet. Add something with + or from Browse."))];
-    return [head, ...grouped(items, "list:" + k, listLayout(k), f.order || "recent", f.group !== "off")];
+    return [head, ...grouped(items, "list:" + k, shows(k))];
   }
   // A view never picked follows the size (István 2026-12-26): a grid for a few entries, a list for many.
   const SMALL = 24;
   const fits = (n) => (n <= SMALL ? "grid" : "list");
-  const listLayout = (k) => listPrefs().views[k] || fits(kindCount(k));
+  // ---- how a collection shows (DL-5, Curo 7): view, sort, status groups and the table's columns ----
+  // Each collection, a kind ("book") or one of yours ("c:<uid>"), keeps its own choice on the server; one without follows the
+  // choice for every collection ("*"), and one without that its built-in default: a kind by last opened, yours in its own order.
+  const VIEW_FIELDS = ["views", "orders", "groups", "columns"];
+  const viewKey = (r) => (r.name === "list" ? r.arg : r.name === "collection" ? "c:" + r.arg : "");
+  function shows(key) {
+    const p = listPrefs(), pick = (field) => ((p[field] || {})[key] != null ? p[field][key] : (p[field] || {})["*"]);
+    const mine = key.startsWith("c:"), c = mine ? collections().find((x) => "c:" + x.uid === key) : null;
+    let how = pick("orders") || (mine ? "manual" : "recent");
+    if (!mine && how === "manual") how = "recent";
+    return { layout: pick("views") || fits(mine ? (c ? c.entries.length : 0) : kindCount(key)), order: how, group: pick("groups") !== "off",
+      columns: pick("columns") || COLUMNS.map(([k]) => k), own: VIEW_FIELDS.some((field) => (p[field] || {})[key] != null) };
+  }
+  // A pick shows at once and is kept quietly (a large library is not read again); if keeping fails, the library is read again.
+  function saveView(change) {
+    const p = lib.lists = lib.lists || listPrefs();
+    for (const [field, values] of Object.entries(change)) {
+      p[field] = Object.assign({}, p[field]);
+      for (const [k, v] of Object.entries(values)) { if (v == null) delete p[field][k]; else p[field][k] = v; }
+    }
+    render();
+    if (filtersPanel && !filtersPanel.hidden) drawFilters();
+    call("mediaSaveSettings", undefined, { lists: change }).catch(() => { failed(); load(); });
+  }
 
   // ---- Collections (István 2026-12-17): hand-picked in the order they were put there, or filled by rules each time ----
   // Every collection is Tracker's: the players' own came over in Curo 7 (MG-9, Curotrack migration).
@@ -1034,7 +1066,7 @@
     const reveal = (row) => { row.hidden = false; paintAdds(); const to = row.querySelector("input, textarea, button.plk-select"); if (to) { to.focus(); if (to.nodeName === "BUTTON") to.click(); } };
 
     // Rules: a row each for the ones set, each with its own remove; the value reads as plain words.
-    const OLD_VIEW = { books: ["book"], comics: ["comic", "manga"], shows: ["film", "tv", "anime"] };  // the old Books, Comics, Shows rule
+    const OLD_VIEW = { books: ["book", "article"], comics: ["comic", "manga"], shows: ["film", "tv", "anime"] };  // the old Books, Comics, Shows rule
     const kinds = new Set(rules.kinds || OLD_VIEW[rules.view] || []);
     const offered = KINDS.filter(([k]) => PART.kinds.includes(k));
     const kindWords = () => offered.filter(([k]) => kinds.has(k)).map(([, n]) => t(n)).join(", ") || t("Choose");
@@ -1156,7 +1188,6 @@
     let items = all.filter((i) => matches(i, query));
     if (f.status) items = items.filter((i) => (f.status === "none" ? !i.status : i.status === f.status));
     if (f.server) items = items.filter(onServer);
-    if (f.collection_order) items = order(items, f.collection_order);
     const more = h("button", { type: "button", class: "icon-btn", title: t("More"), "aria-label": t("More"), onclick: (e) => cd.menu(e.currentTarget, ownEntries(c), { label: t("More") }) }, icon("ellipsis"));
     const head = h("div", { class: "plk-coll-head" }, collectionArt(c),
       h("div", { class: "plk-coll-text" }, h("span", { class: "plk-coll-kind" }, c.rules ? t("Smart collection") : t("Collection")),
@@ -1164,15 +1195,8 @@
         h("span", { class: "plk-card-sub" }, [tn("%(num)s entry", "%(num)s entries", all.length), c.rules ? t("fills itself") : ""].filter(Boolean).join(" · ")),
         c.description ? h("p", { class: "plk-coll-about" }, c.description) : null));
     if (!items.length) return [head, empty(query || f.status || f.server ? t("Nothing matches.") : c.rules ? t("No entry fits the rules yet.") : (window.matchMedia("(max-width: 720px)").matches ? t("Nothing here yet. Add entries from their ⋯ menu.") : t("Nothing here yet. Add entries from their ⋯ menu, or drag them onto the collection in the sidebar.")))];
-    const layout = collectionLayout(c.uid);
-    return [head, ...grouped(items, "collection:" + c.uid, layout, f.collection_order || "", f.group !== "off")];
+    return [head, ...grouped(items, "collection:" + c.uid, shows("c:" + c.uid))];
   }
-  // Each collection keeps its own view (2026-12-26); one never set has the old shared one.
-  const collectionLayout = (uid) => {
-    if (LAYOUTS.some(([k]) => k === f["layout_c_" + uid])) return f["layout_c_" + uid];
-    const c = collections().find((x) => x.uid === uid);
-    return fits(c ? c.entries.length : 0);
-  };
   function series(r) {
     const items = lib.items.filter((i) => i.series === r.arg && matches(i, query))
       .sort((a, b) => (parseFloat(a.volume) || 0) - (parseFloat(b.volume) || 0) || a.title.localeCompare(b.title));
@@ -1397,9 +1421,9 @@
   // ---- Library care, as Sound's (István 2026-12-21): Review, Details, Files and History in the header; Review gathers what
   // waits for a yes, the whole-library run writes what is sure by itself (one Undo) and keeps the rest here; static/care/review.js
   // goes through the proposals one at a time.
-  const CARE_TABS = [["Review", [""]], ["Details", ["missing", "authors"]], ["Files", ["duplicates", "seasons", "files"]], ["History", ["history"]]];
-  const CARE_NAMES = { "": "Review", missing: "Missing details", authors: "Authors", duplicates: "Duplicates", seasons: "Seasons to join", files: "Book files", history: "History" };
-  const CARE_OPS = { missing: "mediaCareMissing", authors: "mediaCareAuthors", duplicates: "mediaCareDuplicates", seasons: "mediaJoinableSeasons", files: "mediaCareFiles", history: "mediaCareHistory" };
+  const CARE_TABS = [["Review", [""]], ["Details", ["missing", "authors", "articles"]], ["Files", ["duplicates", "seasons", "files"]], ["History", ["history"]]];
+  const CARE_NAMES = { "": "Review", missing: "Missing details", authors: "Authors", articles: "Short books", duplicates: "Duplicates", seasons: "Seasons to join", files: "Book files", history: "History" };
+  const CARE_OPS = { missing: "mediaCareMissing", authors: "mediaCareAuthors", articles: "mediaCareArticles", duplicates: "mediaCareDuplicates", seasons: "mediaJoinableSeasons", files: "mediaCareFiles", history: "mediaCareHistory" };
   const careKept = new Map();
   let careJob = null, careFollowing = false, careAskedHere = false;  // careAskedHere: this page started the run it follows
   const careContext = document.querySelector("[data-plk-context]");
@@ -1408,11 +1432,13 @@
   const CARE_STORE = "plk-care:";
   const careCached = (section) => { if (careKept.has(section)) return careKept.get(section); try { const v = JSON.parse(localStorage.getItem(CARE_STORE + section) || "null"); if (v) careKept.set(section, v); return v; } catch (e) { return null; } };
   const careKeep = (section, value) => { careKept.set(section, value); try { localStorage.setItem(CARE_STORE + section, JSON.stringify(value)); } catch (e) { /* full or blocked */ } };
-  let seasonsChecking = false;  // AniList is being asked which entries are seasons of one show (seasons_links); the list comes again
+  let seasonsChecking = false;
+  let articlesRule = { on: false, pages: 60 };  // Library care's page rule for articles (articles.py), as the server last said  // AniList is being asked which entries are seasons of one show (seasons_links); the list comes again
   async function careList(section) {
     const answer = section ? await call(CARE_OPS[section]) : null;
     const got = section ? (section === "seasons" ? answer.groups : answer.items) : await call("mediaCareOverview");
     if (section === "seasons") seasonsChecking = !!answer.checking;
+    if (section === "articles") articlesRule = answer.rule;
     careKeep(section, got);
     return got;
   }
@@ -1423,7 +1449,7 @@
     if (!careContext) return;
     if (key === null) { careContext.replaceChildren(); return; }
     const go = (k) => { location.hash = k ? "#/care/" + k : "#/care"; };
-    const ICONS = { "": "eye", missing: "file-question-mark", authors: "user", duplicates: "copy", seasons: "tv", files: "folder-tree", history: "rotate-ccw" };
+    const ICONS = { "": "eye", missing: "file-question-mark", authors: "user", articles: "file-text", duplicates: "copy", seasons: "tv", files: "folder-tree", history: "rotate-ccw" };
     const entries = (list) => list.map((k) => ({ label: t(CARE_NAMES[k]), onSelect: () => go(k), icon: ICONS[k], checked: k === key }));
     const picker = (cls, list) => {
       const b = h("button", { type: "button", class: "btn ghost btn-sm plk-care-pick " + cls, "aria-haspopup": "true", "aria-label": t("View: %(n)s", { n: t(CARE_NAMES[key]) }),
@@ -1436,7 +1462,8 @@
       picker("plk-pick-all", () => CARE_TABS.flatMap(([, list], i) => [...(i ? [null] : []), ...entries(list)])),
       key === "" ? round(t("Tidy the whole library"), "wand-sparkles", () => careRun()) : null,
       key === "missing" ? round(t("Look these up online"), "wand-sparkles", () => careRun(careShown())) : null,
-      key === "duplicates" ? round(t("What counts as a double"), "sliders-horizontal", () => doublesWindow()) : null].filter(Boolean));
+      key === "duplicates" ? round(t("What counts as a double"), "sliders-horizontal", () => doublesWindow()) : null,
+      key === "articles" ? round(t("Articles by pages"), "sliders-horizontal", () => articlesWindow()) : null].filter(Boolean));
   }
   let careShown = () => [];
   // What counts as a double, as Sound's "What counts as a copy": the same title always, then each of these unless turned off.
@@ -1453,6 +1480,28 @@
       h("div", { class: "card" }, row("kind", t("The same kind"), t("A book and a film of one title are not doubles")),
         row("author", t("A shared author"), t("Two people's books of one title are not doubles")),
         row("volume", t("The same volume"), t("Volumes of one series are not doubles")))] });
+  }
+  // Articles by pages (Curo 7, István 2027-01-02), off by default: a dropped PDF shorter than the limit becomes an article, and the
+  // books already held that are that short are listed here to move with one Undo. A kind set by hand is never listed.
+  const ARTICLE_LIMITS = [10, 20, 30, 40, 50, 60, 80, 100, 150];
+  async function articlesWindow() {
+    try { articlesRule = (await call("mediaCareArticles")).rule; } catch (e) { failed(); return; }
+    const save = async (body) => { try { articlesRule = await call("mediaCareArticlesRule", undefined, body); careKept.delete("articles"); again(); return true; } catch (e) { failed(); return false; } };
+    const input = cd("switch", { checked: articlesRule.on, label: t("Short books are articles"), onchange: async () => { if (!(await save({ on: input.checked }))) input.checked = !input.checked; } });
+    const limitName = (n) => tn("Under %(num)s page", "Under %(num)s pages", n);
+    const limit = h("button", { type: "button", class: "btn plk-select", "aria-haspopup": "true", onclick: (e) => cd.menu(e.currentTarget, ARTICLE_LIMITS.map((n) => ({ label: limitName(n), checked: n === articlesRule.pages,
+      onSelect: async () => { if (await save({ pages: n })) limit.firstChild.textContent = limitName(n); } })), { label: t("Page limit") }) }, h("span", {}, limitName(articlesRule.pages)), icon("chevron-down"));
+    cd.window({ title: t("Articles by pages"), kind: "view", body: [h("div", { class: "card" },
+      setRow("file-text", t("Short books are articles"), t("A PDF added from now on, and the books listed here"), input),
+      setRow("hash", t("Page limit"), t("Counted by the reader, or read from the PDF"), limit))] });
+  }
+  async function makeArticles(rows, kind) {
+    try {
+      const got = await call("mediaCareMakeArticles", undefined, { uids: rows.map((x) => x.uid), kind: kind || "article-journal" });
+      undoToast(kind === "book" ? t("Kept as books") : tn("%(num)s entry moved to Articles", "%(num)s entries moved to Articles", got.moved), got.change_uid);
+      careKept.delete("articles");
+      again();
+    } catch (e) { failed(); }
   }
   function care(r) {
     const key = r.arg in CARE_NAMES ? r.arg : "";
@@ -1737,6 +1786,17 @@
       return [quietList(list, t(CARE_NAMES[section]), section)];
     }
     if (section === "files") return careFiles(items, none);
+    if (section === "articles") {
+      if (!articlesRule.on) return [empty(t("Turn on Articles by pages to list the short books.")), h("p", { class: "plk-note" }, h("button", { type: "button", class: "btn btn-sm", onclick: () => articlesWindow() }, t("Articles by pages")))];
+      const shown = items.filter((x) => words(x.title, x.authors.join(" ")));
+      if (!shown.length) return none(items.length ? t("Nothing matches.") : tn("No book is under %(num)s page.", "No book is under %(num)s pages.", articlesRule.pages));
+      return [careTable({ rows: shown, cols: [[t("Title"), "minmax(0,2fr)"], [t("Author")], [t("Pages"), "90px"]],
+        cells: (x) => [x.title, x.authors.join(", "), String(x.pages)],
+        bulk: [[t("Make articles"), "file-text", (rows) => makeArticles(rows)]], open: (x) => openItem(x.uid),
+        menu: (x) => [[t("Open"), () => openItem(x.uid), { icon: "external-link" }], null,
+          [t("Make it an article"), () => makeArticles([x]), { icon: "file-text" }],
+          [t("Keep it a book"), async () => { try { await call("mediaDetails", { uid: x.uid }, { type: "book" }); careKept.delete("articles"); again(); } catch (e) { failed(); } }, { icon: "book" }]] })];
+    }
     if (!items.length) return none(t("Nothing changed here in the last week."));
     return [h("div", { class: "card plk-proposals" }, items.map((c) => h("div", { class: "settings-field-row plk-hist" }, h("span", { class: "settings-field-label" }, c.summary, h("span", { class: "settings-field-hint" }, day(c.at) + (c.undone_at ? " · " + t("Undone") : ""))), h("span", { class: "spacer" }),
       !c.undone_at && !c.undoes ? h("button", { type: "button", class: "btn btn-sm", onclick: () => undoCare(c.uid, () => cd.toast(t("Undone"), { level: "quiet" })) }, icon("rotate-ccw"), t("Undo")) : null)))];
@@ -1870,8 +1930,13 @@
   // A click edits a detail in place with Curo's own parts (day picker, menus), the row says Saving and then shows a
   // tick, and only the page is drawn again from memory: no reload, no jump.
   const FIELDS = { title: "Title", authors: "Authors", year: "Year", series: "Series", volume: "Volume", publisher: "Publisher", isbn: "ISBN",
-    genres: "Genres", keywords: "Keywords", summary: "Description", started_on: "Started", finished_on: "Finished" };
-  const PATCH = ["title", "authors", "year", "genres", "series", "volume", "publisher", "isbn", "keywords", "started_on", "finished_on"];
+    genres: "Genres", keywords: "Keywords", summary: "Description", started_on: "Started", finished_on: "Finished",
+    type: "Kind", container_title: "Journal", issue: "Issue", pages: "Pages", doi: "DOI" };
+  const PATCH = ["title", "authors", "year", "genres", "series", "volume", "publisher", "isbn", "keywords", "started_on", "finished_on", "type", "container_title", "issue", "pages", "doi"];
+  // Books and Articles (Curo 7, István 2027-01-02): the one choice between them is made by hand here, and Library care's page rule
+  // never moves it again (articles.py). Other kinds keep theirs.
+  const PAPER_KINDS = [["book", "Book"], ["article-journal", "Article"]];
+  const ARTICLE_KEYS = ["title", "type", "authors", "year", "container_title", "volume", "issue", "pages", "doi", "keywords", "summary"];
   const filled = (v) => (Array.isArray(v) ? v.length > 0 : !!String(v || "").trim());
   // The item in memory takes what was saved, and the page is drawn again where it was.
   function refresh(uid, after) {
@@ -1921,6 +1986,10 @@
     if (k === "series") return { ...base, edit: "text", show: (v) => h("a", { href: "#/series/" + encodeURIComponent(v), onclick: (e) => e.stopPropagation() }, v) };
     if (k === "summary") return { ...base, edit: "long", show: (v) => h("span", { class: "plk-summary" }, v) };
     if (k === "title") return { ...base, save: async (v) => { const saved = await base.save(v); panelHeading.textContent = saved; return saved; }, edit: "text" };
+    if (k === "type") return { ...base, value: detail.type, edit: "choice", choices: PAPER_KINDS.map(([v, label]) => [v, t(label)]),
+      show: (v) => t((PAPER_KINDS.find(([x]) => x === v) || [v, v])[1]),
+      save: async (v) => { await saveDetail(uid, { type: v }); detail.type = v; const item = byUid.get(uid); if (item) item.type = v; return v; } };
+    if (k === "doi") return { ...base, edit: "text", show: (v) => h("a", { href: "https://doi.org/" + encodeURIComponent(v), target: "_blank", rel: "noopener noreferrer", onclick: (e) => e.stopPropagation() }, v) };
     return { ...base, edit: "text" };
   }
   let panelHeading = null;
@@ -2070,7 +2139,8 @@
         [t("Series"), filled(detail.series) && link("#/series/" + encodeURIComponent(detail.series), detail.series + (filled(detail.volume) ? " · " + t("volume %(n)s", { n: detail.volume }) : ""))],
         [t("Published"), filled(detail.publisher) && [detail.publisher, detail.place, detail.year].filter(filled).join(", ")],
         [t("Edition"), filled(detail.edition) && detail.edition],
-        [t("In"), [detail.container_title, filled(detail.issue) ? t("no. %(n)s", { n: detail.issue }) : ""].filter(filled).join(", ")],
+        [t("In"), filled(detail.container_title) && [detail.container_title, item.type === "article-journal" && filled(detail.volume) ? t("volume %(n)s", { n: detail.volume }) : "",
+          filled(detail.issue) ? t("no. %(n)s", { n: detail.issue }) : ""].filter(filled).join(", ")],
         [t("Pages"), filled(detail.pages) && !/^\d+$/.test(String(detail.pages).trim()) && detail.pages],
         ["ISBN", isbn],
         ["DOI", filled(detail.doi) && h("a", { href: "https://doi.org/" + encodeURIComponent(detail.doi), target: "_blank", rel: "noopener noreferrer" }, detail.doi)],
@@ -2319,8 +2389,12 @@
     let detail;
     try { detail = await call("mediaItem", { uid }); } catch (e) { failed(); return; }
     const rows = cd("inspector").make();
-    const keys = ["title", "authors", "year", "genres", "series", "volume", "publisher", "isbn", "keywords", "summary"];
-    keys.filter((k) => filled(detail[k]) || k === "title").forEach((k) => rows.add(detailRow(uid, detail, k)));
+    const kept = byUid.get(uid);
+    detail.type = detail.type || (kept ? kept.type : "");
+    const paper = PAPER_KINDS.some(([k]) => k === detail.type);
+    const keys = detail.type === "article-journal" ? ARTICLE_KEYS
+      : ["title", ...(paper ? ["type"] : []), "authors", "year", "genres", "series", "volume", "publisher", "isbn", "keywords", "summary"];
+    keys.filter((k) => filled(detail[k]) || k === "title" || k === "type").forEach((k) => rows.add(detailRow(uid, detail, k)));
     rows.addDetail(keys.map((k) => ({ key: k, label: t(FIELDS[k]), add: () => detailRow(uid, detail, k) })));
     // The dates read or watched are kept with the tracking but set here, beside the rest, so the page stays text.
     const dates = cd("inspector").make();
@@ -2608,26 +2682,34 @@
   }
   const opt = (label, on, onClick) => h("button", { type: "button", class: "header-filter-opt", "aria-pressed": on ? "true" : "false", onclick: (e) => { e.stopPropagation(); onClick(); } }, label);
   const group = (label, ...options) => h("div", { class: "header-filters-group" }, h("div", { class: "header-filters-label" }, label), h("div", { class: "header-filters-options" }, ...options));
+  // DL-5: one view menu, the same on every collection: the view as three icons, the sort, what shows, then the row that makes
+  // this collection's choice the one for every collection, or drops it to follow that one.
+  function viewGroups(key, groups) {
+    const s = shows(key), mine = key.startsWith("c:"), c = mine ? collections().find((x) => "c:" + x.uid === key) : null;
+    const set = (field, v) => saveView({ [field]: { [key]: v } });
+    groups.push(h("div", { class: "header-filters-group" }, h("div", { class: "header-filters-label" }, t("View")),
+      h("div", { class: "header-filters-options plk-view-style", role: "group", "aria-label": t("View") },
+        ...LAYOUTS.map(([v, n, ic]) => h("button", { type: "button", class: "header-filter-opt plk-view-pick", "aria-pressed": s.layout === v ? "true" : "false", title: t(n), "aria-label": t(n), onclick: (e) => { e.stopPropagation(); set("views", v); } }, icon(ic))))));
+    const sorts = (mine ? [["manual", c && c.rules ? "By its rules" : "Your order"]] : []).concat(ORDERS);
+    groups.push(group(t("Sort"), ...sorts.map(([v, n]) => opt(t(n), s.order === v, () => set("orders", v)))));
+    groups.push(group(t("Show"), opt(t("Status groups"), s.group, () => set("groups", s.group ? "off" : "status"))));
+    if (s.layout === "table") groups.push(group(t("Columns"), ...COLUMNS.map(([k, n]) => opt(t(n), s.columns.includes(k), () => set("columns", s.columns.includes(k) ? s.columns.filter((x) => x !== k) : s.columns.concat([k]))))));
+    const p = listPrefs(), now = { views: s.layout, orders: s.order, groups: s.group ? "status" : "off", columns: s.columns };
+    const everywhere = () => saveView(Object.fromEntries(VIEW_FIELDS.map((field) => [field, Object.assign(Object.fromEntries(Object.keys(p[field] || {}).map((k) => [k, null])), { "*": now[field] })])));
+    const follow = () => saveView(Object.fromEntries(VIEW_FIELDS.map((field) => [field, { [key]: null }])));
+    const pill = (label, title, onClick) => h("button", { type: "button", class: "btn btn-ghost btn-sm btn-keep-label", title, onclick: (e) => { e.stopPropagation(); onClick(); } }, label);
+    groups.push(h("div", { class: "header-filters-group plk-view-defaults" }, h("div", { class: "header-filters-label" }),
+      h("div", { class: "header-filters-options" }, pill(t("Use everywhere"), t("Use this view for every collection"), everywhere),
+        s.own ? pill(t("Use the default"), t("Show this collection as every collection shows"), follow) : null)));
+  }
   function drawFilters() {
     const page = route().name, groups = [];
+    const key = viewKey(route());
+    if (key) viewGroups(key, groups);
     // The kind first, where the header's Books, Comics and Shows were.
     if (KIND_PAGES.has(page)) {
       const have = KINDS.filter(([k]) => lib.items.some((i) => typeOf(i.type) === k));
       if (have.length > 1 || f.kind) groups.push(group(t("Kind"), opt(t("Any"), !f.kind, () => change({ kind: "" })), ...have.map(([k, n]) => opt(t(n), f.kind === k, () => change({ kind: k })))));
-    }
-    if (page === "list") {
-      const k = route().arg;
-      groups.push(group(t("View"), ...LAYOUTS.map(([v, n]) => opt(t(n), listLayout(k) === v, () => saveLists({ views: { [k]: v } })))));
-      groups.push(group(t("Sort"), ...ORDERS.map(([v, n]) => opt(t(n), (f.order || "recent") === v, () => change({ order: v })))));
-    }
-    if (page === "list" || page === "collection") {
-      groups.push(group(t("Group"), opt(t("By status"), f.group !== "off", () => change({ group: "" })), opt(t("No groups"), f.group === "off", () => change({ group: "off" }))));
-    }
-    if (page === "collection") {
-      const c = collections().find((x) => x.uid === route().arg);
-      groups.push(group(t("View"), ...LAYOUTS.map(([k, n]) => opt(t(n), (c ? collectionLayout(c.uid) : layoutOf(page)) === k, () => change({ [c ? "layout_c_" + c.uid : "layout_collection"]: k })))));
-      groups.push(group(t("Sort"), opt(c && c.rules ? t("By its rules") : t("Your order"), !f.collection_order, () => change({ collection_order: "" })),
-        ...ORDERS.map(([k, n]) => opt(t(n), f.collection_order === k, () => change({ collection_order: k })))));
     }
     if (page === "series" || page === "collection" || page === "list") {
       groups.push(group(t("Status"), opt(t("Any"), !f.status, () => change({ status: "" })), ...STATUSES.map((s) => opt(t(NEUTRAL[s]), f.status === s, () => change({ status: s }))),
@@ -2643,7 +2725,7 @@
     }
     if (!groups.length) groups.push(h("p", { class: "header-filters-none" }, t("This page has no filters of its own.")));
     const foot = h("div", { class: "header-filters-foot" });
-    if (activeChips().length) foot.append(h("button", { type: "button", class: "btn btn-ghost btn-sm btn-keep-label", onclick: (e) => { e.stopPropagation(); change({ kind: "", find: "", status: "", order: "", genre: "", year: "", shelf_genre: "", server: "" }); } }, t("Clear all")));
+    if (activeChips().length) foot.append(h("button", { type: "button", class: "btn btn-ghost btn-sm btn-keep-label", onclick: (e) => { e.stopPropagation(); change({ kind: "", find: "", status: "", genre: "", year: "", shelf_genre: "", server: "" }); } }, t("Clear all")));
     foot.append(h("span", { class: "spacer" }), h("button", { type: "button", class: "btn btn-sm primary btn-keep-label", "data-filters-done": "", onclick: (e) => { e.stopPropagation(); closeFilters(); } }, t("Done")));
     filtersPanel.replaceChildren(...groups, foot);
   }

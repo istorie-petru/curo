@@ -1032,7 +1032,7 @@ backup_restore() {
   fi
 }
 
-# The second disk: a mounted disk that is not the data's. Its folder curodav-backups/ holds a marker, so the app writes nothing
+# The second disk: a mounted disk that is not the data's. Its folder curo-backups/ holds a marker, so the app writes nothing
 # when the disk is not mounted (the folder would then be on the system disk).
 backup_disk() {
   local mount target
@@ -1052,7 +1052,7 @@ backup_disk() {
   fi
   target="${mount}/curo-backups"
   install -d -m 0700 "$target"
-  touch "${target}/.curodav-backup-disk"
+  touch "${target}/.curo-backup-disk"
   chown -R "${APP_USER}:" "$target"
   backup_python disk "$target"
   log "Everything goes there with the next backup, encrypted. Keep its password off this server: sudo curo-ctl backup password"

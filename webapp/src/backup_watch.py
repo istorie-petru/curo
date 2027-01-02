@@ -40,7 +40,8 @@ OLD_HOURS = 26  # two backups a day: one missed is fine, a whole day is not
 COPY_DAYS = 2
 REHEARSE_DAYS = 7
 COPY_TIERS = ((timedelta(days=7), ""), (timedelta(days=30), "day"), (timedelta(days=61), "week"), (timedelta(days=730), "month"))
-MARKER = ".curodav-backup-disk"
+MARKER = ".curo-backup-disk"
+MARKERS = (MARKER, ".curodav-backup-disk")  # a disk set up before Curo 7 (CQ-6) keeps its marker
 STATE = "watch.json"
 DISK = "second-disk.json"
 _lock = threading.Lock()
@@ -91,10 +92,12 @@ def rehearse(db_path: Path, backup_dir: Path) -> dict[str, Any]:
         return result
     newest = backups[0]
     result: dict[str, Any] = {"at": at, "backup": newest["name"], "backup_at": _stamp(newest["at"]), "ok": False}
-    with tempfile.TemporaryDirectory(prefix="curodav-rehearsal-") as tmp:
-        raw = Path(tmp) / "curodav.sqlite"
+    with tempfile.TemporaryDirectory(prefix="curo-rehearsal-") as tmp:
+        raw = Path(tmp) / "curo.sqlite"
         try:
-            auto_backups.unpack(auto_backups.folder(backup_dir) / newest["name"], raw)
+            from . import restic_backup
+
+            auto_backups.unpack(auto_backups.folder(backup_dir) / newest["name"], raw, restic_backup.password(db_path))
             result.update(_try_copy(raw, db_path))
         except auto_backups.BackupError as exc:
             result["detail"] = str(exc)
@@ -163,8 +166,8 @@ def _rehearse_snapshots(db_path: Path, backup_dir: Path) -> list[dict[str, Any]]
                 if not rows:
                     continue
                 one["snapshot"] = rows[0]["short"]
-                with tempfile.TemporaryDirectory(prefix="curodav-rehearsal-") as tmp:
-                    raw = Path(tmp) / "curodav.sqlite"
+                with tempfile.TemporaryDirectory(prefix="curo-rehearsal-") as tmp:
+                    raw = Path(tmp) / "curo.sqlite"
                     restic_backup.dump_database(db_path, backup_dir, where, rows[0]["id"], raw)
                     one.update(_try_copy(raw, db_path))
             except (restic_backup.ResticError, OSError) as exc:
@@ -255,7 +258,7 @@ def _same_disk(a: Path, b: Path) -> bool:
 
 def disk_problem(backup_dir: Path, path: Path) -> str:
     """Why the folder cannot take copies now, or "" when it can."""
-    if not (path / MARKER).is_file():
+    if not any((path / m).is_file() for m in MARKERS):
         return f"The second disk is not there ({path} has no {MARKER}): is it mounted?"
     if not os.access(path, os.W_OK):
         return f"Curodesk may not write to {path}"
@@ -285,7 +288,7 @@ def copy_to_disk(db_path: Path, backup_dir: Path) -> dict[str, Any] | None:
         target = path / "snapshots"
         target.mkdir(exist_ok=True)
         main = auto_backups.list_backups(backup_dir)
-        there = [e for e in (auto_backups._entry(p) for p in target.glob("curodav-*.sqlite.gz")) if e]
+        there = [e for e in (auto_backups._entry(p) for p in auto_backups.copies(target)) if e]
         wanted = auto_backups.keep(main + [e for e in there if e["name"] not in {m["name"] for m in main}], _now(), COPY_TIERS)
         for e in main:
             if e["name"] not in wanted:  # one the second disk would only prune again
@@ -304,9 +307,9 @@ def copy_to_disk(db_path: Path, backup_dir: Path) -> dict[str, Any] | None:
         result = {**previous, "ok": False, "checked": at, "detail": f"Copying to {path} failed: {exc}"}
         _save(backup_dir, "copy", result)
         return result
-    kept = sorted(p.name for p in target.glob("curodav-*.sqlite.gz"))
+    kept = sorted((e for e in (auto_backups._entry(p) for p in auto_backups.copies(target)) if e), key=lambda e: e["at"])
     result = {"ok": True, "at": at, "checked": at, "copied": copied, "files": files, "kept": len(kept),
-              "oldest": kept[0][8:21] if kept else "", "detail": f"{len(kept)} backups kept on {path}"}
+              "oldest": f"{kept[0]['at']:%Y%m%d-%H%M}" if kept else "", "detail": f"{len(kept)} backups kept on {path}"}
     _save(backup_dir, "copy", result)
     return result
 
@@ -333,7 +336,7 @@ def _copy_tree(source: Path, target: Path) -> int:
 def _prune_disk(target: Path) -> int:
     """The second disk keeps more than the data's disk: all of the last week, then one a day for a month, one a week for two
     months and one a month for two years (COPY_TIERS)."""
-    entries = [e for e in (auto_backups._entry(p) for p in target.glob("curodav-*.sqlite.gz")) if e]
+    entries = [e for e in (auto_backups._entry(p) for p in auto_backups.copies(target)) if e]
     kept = auto_backups.keep(entries, _now(), COPY_TIERS)
     removed = 0
     for e in entries:

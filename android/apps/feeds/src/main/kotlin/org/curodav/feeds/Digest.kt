@@ -5,8 +5,10 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -51,8 +53,10 @@ class DigestWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     }
 
     companion object {
-        fun start(context: Context) = WorkManager.getInstance(context).enqueueUniquePeriodicWork("digest", ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<DigestWorker>(30, TimeUnit.MINUTES).build())
+        // Only with a network (QA-4): offline it would wake the phone for nothing new. UPDATE gives work planned before the rule.
+        fun start(context: Context) = WorkManager.getInstance(context).enqueueUniquePeriodicWork("digest", ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<DigestWorker>(30, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build())
         fun stop(context: Context) { WorkManager.getInstance(context).cancelUniqueWork("digest") }
     }
 }

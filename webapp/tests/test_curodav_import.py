@@ -397,3 +397,32 @@ def test_an_import_stopped_in_curos_migrations_finishes_them_when_run_again(curo
     imp.run(imp.plan(base, new), None, log=said.append)  # its own database: no --replace asked
     assert any("continuing with them" in s for s in said) and not (new / imp.RUN_MARK).exists()
     assert not list(new.glob(imp.DB_NAME + ".before-import-*"))
+
+
+def _rows(folder: Path) -> dict[str, list[tuple]]:
+    """Every row of Curo's databases (the plugins' too), table by table, leaving out what only says when something ran."""
+    import sqlite3
+
+    moving = {"notifications", "processes", "api_activity", "module_activity", "perf_daily", "login_sessions", "schema_migrations", "app_meta"}
+    out = {}
+    for path in [folder / imp.DB_NAME, *sorted(folder.glob("plugins/*/*.sqlite"))]:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%'"):
+                if table not in moving and not table.endswith("_migrations"):
+                    out[f"{path.name}:{table}"] = sorted(map(repr, conn.execute(f'SELECT * FROM "{table}"')))
+        finally:
+            conn.close()
+    return out
+
+
+def test_an_import_run_twice_gives_the_same_rows(curodav, tmp_path):
+    """QA-3 (Q2): the importer matches on Curodav's own ids, so a second run writes the same data, row by row."""
+    base, data, library = curodav
+    new = tmp_path / "curo" / "data"
+    assert imp.main(["--from", str(base), "--data", str(new)]) == 0
+    first = _rows(new)
+    assert imp.main(["--from", str(base), "--data", str(new), "--replace"]) == 0
+    second = _rows(new)
+    assert first.keys() == second.keys()
+    assert {t: rows for t, rows in second.items() if rows != first[t]} == {}

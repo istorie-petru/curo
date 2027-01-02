@@ -55,6 +55,7 @@ def backups_page(request: Request, conn=Depends(get_db)):
     settings = request.app.state.settings
     watch = backup_watch.status(settings.backup_dir)
     watch["restic"]["waiting"] = restic_backup.waiting_in(conn)
+    watch["restic"]["has_password"] = bool(restic_backup.password(settings.db_path))  # it encrypts the copies too (BK-1)
     ctx = {"active_tab": "settings_backups", "crumbs": _CRUMBS, "title": "Backups",
            "kept_backups": auto_backups.list_backups(settings.backup_dir), "watch": watch,
            "daily": auto_backups.DAILY, "picture_backup_items": [{"uid": key, "name": name} for key, name in picture_backups.LEVELS],

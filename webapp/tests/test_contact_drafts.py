@@ -35,15 +35,13 @@ def test_a_draft_is_hidden_from_lists_and_search(conn):
     assert db.list_contacts(conn, include_archived=True) == []
 
 
-def test_save_turns_the_draft_into_the_real_contact_and_keeps_its_photo(conn):
+def test_save_turns_the_draft_into_the_real_contact_with_its_uid(conn):
+    """The new contact window has no Photo row (CQ-9): Save makes the draft the real contact, under the same uid, and its picture is
+    set from the contact's own view afterwards."""
     uid = db.create_contact_draft(conn)
-    row = dict(db.get_contact(conn, uid))
-    row["photo_b64"], row["photo_type"] = "QUJD", "PNG"
-    db.upsert_contact(conn, row, record_server_write=False)
     _create(conn, draft_uid=uid)
     contacts = db.list_contacts(conn)
     assert [c["uid"] for c in contacts] == [uid]
-    assert contacts[0]["photo_b64"] == "QUJD"
     assert not contacts[0]["is_draft"]
 
 

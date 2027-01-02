@@ -112,7 +112,7 @@ class PlaybackService : MediaLibraryService() {
         val connection = ConnectionStore(this).load()
         client = connection?.let { CurodavClient(it) }
         val http = DefaultHttpDataSource.Factory().setDefaultRequestProperties(client?.let { mapOf("Authorization" to it.authorization) }.orEmpty())
-        val data = DefaultDataSource.Factory(this, http)
+        val data = DefaultDataSource.Factory(this, SongCache.over(this, http))  // streamed songs are kept (QA-13)
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: android.content.Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
                 DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(equalizer)).build()

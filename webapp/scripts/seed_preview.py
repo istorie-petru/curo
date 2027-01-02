@@ -145,5 +145,7 @@ with db.connect(DB) as conn:
                                     ("Carla Mendes", None), ("Dan Radu", "Initech")]):
         db.upsert_contact(conn, dict(uid=f"c-{i}", full_name=fn, org=org, created_at=now, updated_at=now,
                                      tags=["Family"] if i == 2 else ["Work"]))
+    # A task done in the seed was done by its due time, not the minute the seed ran (Home would show it struck through).
+    conn.execute("UPDATE tasks SET completed_at = due_at WHERE status = 'done' AND COALESCE(due_at, '') != '' AND completed_at > due_at")
     conn.commit()
 print("seeded", DB)

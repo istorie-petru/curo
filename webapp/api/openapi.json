@@ -1857,6 +1857,37 @@
     "title": "ArtVersion",
     "type": "object"
    },
+   "ArticlesRuleBody": {
+    "properties": {
+     "on": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "On"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "maximum": 2000.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "a book shorter than this many pages counts as an article",
+      "title": "Pages"
+     }
+    },
+    "title": "ArticlesRuleBody",
+    "type": "object"
+   },
    "ArtistCountryBody": {
     "properties": {
      "country": {
@@ -9389,6 +9420,34 @@
     "title": "LyricsBody",
     "type": "object"
    },
+   "MakeArticlesBody": {
+    "properties": {
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "article-journal (the default) or book",
+      "title": "Kind"
+     },
+     "uids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Uids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "uids"
+    ],
+    "title": "MakeArticlesBody",
+    "type": "object"
+   },
    "MangaChapterBody": {
     "properties": {
      "folders": {
@@ -9594,6 +9653,23 @@
      "change"
     ],
     "title": "MediaApplied",
+    "type": "object"
+   },
+   "MediaArticlesRule": {
+    "description": "Library care's rule (off by default): a book shorter than `pages` counts as an article.",
+    "properties": {
+     "on": {
+      "default": false,
+      "title": "On",
+      "type": "boolean"
+     },
+     "pages": {
+      "default": 60,
+      "title": "Pages",
+      "type": "integer"
+     }
+    },
+    "title": "MediaArticlesRule",
     "type": "object"
    },
    "MediaAuthorGroup": {
@@ -10593,6 +10669,29 @@
       ],
       "title": "Authors"
      },
+     "container_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "an article's journal",
+      "title": "Container Title"
+     },
+     "doi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doi"
+     },
      "finished_on": {
       "anyOf": [
        {
@@ -10630,6 +10729,17 @@
       ],
       "title": "Isbn"
      },
+     "issue": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issue"
+     },
      "keywords": {
       "anyOf": [
        {
@@ -10643,6 +10753,18 @@
        }
       ],
       "title": "Keywords"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "an article's page range, such as 123-145",
+      "title": "Pages"
      },
      "publisher": {
       "anyOf": [
@@ -10699,6 +10821,18 @@
        }
       ],
       "title": "Title"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the entry's type, such as book or article-journal; a type set here is never moved by Library care's page rule",
+      "title": "Type"
      },
      "volume": {
       "anyOf": [
@@ -11586,10 +11720,25 @@
       "title": "Authors",
       "type": "array"
      },
+     "container_title": {
+      "default": "",
+      "title": "Container Title",
+      "type": "string"
+     },
+     "doi": {
+      "default": "",
+      "title": "Doi",
+      "type": "string"
+     },
      "episode": {
       "default": 0,
       "title": "Episode",
       "type": "integer"
+     },
+     "issue": {
+      "default": "",
+      "title": "Issue",
+      "type": "string"
      },
      "kind": {
       "default": "",
@@ -11600,10 +11749,20 @@
       "title": "Name",
       "type": "string"
      },
+     "pages": {
+      "default": "",
+      "title": "Pages",
+      "type": "string"
+     },
      "season": {
       "default": 0,
       "title": "Season",
       "type": "integer"
+     },
+     "summary": {
+      "default": "",
+      "title": "Summary",
+      "type": "string"
      },
      "title": {
       "default": "",
@@ -11612,6 +11771,16 @@
      },
      "token": {
       "title": "Token",
+      "type": "string"
+     },
+     "total": {
+      "default": 0,
+      "title": "Total",
+      "type": "integer"
+     },
+     "volume": {
+      "default": "",
+      "title": "Volume",
       "type": "string"
      },
      "year": {
@@ -12068,8 +12237,25 @@
     "type": "object"
    },
    "MediaListPrefs": {
-    "description": "Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order, each one's view.",
+    "description": "Curotrack's built-in collections, one per kind: those hidden, those shown while empty, their order; and how each collection\n(a kind, c:<uid>, or * for every one) shows: view, sort, status groups and table columns (DL-5).",
     "properties": {
+     "columns": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Columns",
+      "type": "object"
+     },
+     "groups": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Groups",
+      "type": "object"
+     },
      "hidden": {
       "items": {
        "type": "string"
@@ -12083,6 +12269,13 @@
       },
       "title": "Order",
       "type": "array"
+     },
+     "orders": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Orders",
+      "type": "object"
      },
      "pinned": {
       "items": {
@@ -12103,13 +12296,63 @@
      "hidden",
      "pinned",
      "order",
-     "views"
+     "views",
+     "orders",
+     "groups",
+     "columns"
     ],
     "title": "MediaListPrefs",
     "type": "object"
    },
    "MediaListPrefsBody": {
     "properties": {
+     "columns": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "collection: the table's columns shown",
+      "title": "Columns"
+     },
+     "groups": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "collection: status or off",
+      "title": "Groups"
+     },
      "hidden": {
       "anyOf": [
        {
@@ -12138,6 +12381,28 @@
       ],
       "title": "Order"
      },
+     "orders": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "collection: recent, added, title, author, year, rating, started, finished or manual",
+      "title": "Orders"
+     },
      "pinned": {
       "anyOf": [
        {
@@ -12156,7 +12421,14 @@
       "anyOf": [
        {
         "additionalProperties": {
-         "type": "string"
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
         },
         "type": "object"
        },
@@ -12164,7 +12436,7 @@
         "type": "null"
        }
       ],
-      "description": "kind: list, table or grid",
+      "description": "collection (a kind, c:<uid> or * for every one): list, table or grid; null drops its own",
       "title": "Views"
      }
     },
@@ -12214,6 +12486,24 @@
      "failed"
     ],
     "title": "MediaLookedUp",
+    "type": "object"
+   },
+   "MediaMadeArticles": {
+    "properties": {
+     "change_uid": {
+      "title": "Change Uid",
+      "type": "string"
+     },
+     "moved": {
+      "title": "Moved",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "moved",
+     "change_uid"
+    ],
+    "title": "MediaMadeArticles",
     "type": "object"
    },
    "MediaMarkBody": {
@@ -13877,6 +14167,61 @@
      }
     },
     "title": "MediaSettingsBody",
+    "type": "object"
+   },
+   "MediaShortBook": {
+    "properties": {
+     "authors": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Authors",
+      "type": "array"
+     },
+     "pages": {
+      "title": "Pages",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "uid": {
+      "title": "Uid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "uid",
+     "title",
+     "pages"
+    ],
+    "title": "MediaShortBook",
+    "type": "object"
+   },
+   "MediaShortBooks": {
+    "description": "The books under the rule's page limit that nobody set by hand; empty while the rule is off.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/MediaShortBook"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "rule": {
+      "$ref": "#/components/schemas/MediaArticlesRule",
+      "default": {
+       "on": false,
+       "pages": 60
+      }
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "MediaShortBooks",
     "type": "object"
    },
    "MediaSkipped": {
@@ -16723,6 +17068,7 @@
     "type": "object"
    },
    "MusicScan": {
+    "description": "`kept`: files missing from the folder whose rows stayed, because most of the folder vanished at once (QA-3).",
     "properties": {
      "added": {
       "title": "Added",
@@ -16730,6 +17076,11 @@
      },
      "changed": {
       "title": "Changed",
+      "type": "integer"
+     },
+     "kept": {
+      "default": 0,
+      "title": "Kept",
       "type": "integer"
      },
      "moved": {
@@ -27489,6 +27840,7 @@
   },
   "/api/v1/contacts": {
    "get": {
+    "description": "The contacts, A to Z. Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304.",
     "operationId": "listContacts",
     "parameters": [
      {
@@ -32764,6 +33116,70 @@
     ]
    }
   },
+  "/api/v1/media/care/articles": {
+   "get": {
+    "description": "The books shorter than the articles rule's page limit, which one call can make articles; none while the rule is off.",
+    "operationId": "mediaCareArticles",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaShortBooks"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Care Articles",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/care/articles-rule": {
+   "post": {
+    "description": "Turns the rule on or off and sets its page limit; a PDF dropped afterwards follows it.",
+    "operationId": "mediaCareArticlesRule",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArticlesRuleBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaArticlesRule"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Care Articles Rule",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
   "/api/v1/media/care/authors": {
    "get": {
     "description": "Names that are spellings of one author.",
@@ -33139,6 +33555,48 @@
      }
     },
     "summary": "Care Job",
+    "tags": [
+     "api-v1"
+    ]
+   }
+  },
+  "/api/v1/media/care/make-articles": {
+   "post": {
+    "description": "Moves the entries `uids` to Articles (or to Books with kind \"book\"), one Undo for all.",
+    "operationId": "mediaCareMakeArticles",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MakeArticlesBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaMadeArticles"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Care Make Articles",
     "tags": [
      "api-v1"
     ]
@@ -34310,7 +34768,7 @@
     ]
    },
    "patch": {
-    "description": "Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on.",
+    "description": "Any of title, authors, year, series, volume, publisher, isbn, summary, keywords, genres, started_on, finished_on, and type\n(Books or Articles, a choice by hand) with an article's container_title, issue, pages and doi.",
     "operationId": "mediaDetails",
     "parameters": [
      {
@@ -38859,7 +39317,7 @@
   },
   "/api/v1/media/videos": {
    "get": {
-    "description": "Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or \"\".",
+    "description": "Every film and episode, or only those of one Library entry; `entry` on each item is its entry's uid or \"\". Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304.",
     "operationId": "videoList",
     "parameters": [
      {
@@ -39490,6 +39948,7 @@
   },
   "/api/v1/notebook/library": {
    "get": {
+    "description": "Every note, entry, contact, task and event a note can point to, with their handles. Sent with an ETag: asked again with If-None-Match, an unchanged list is a short 304.",
     "operationId": "notebookLibrary",
     "responses": {
      "200": {

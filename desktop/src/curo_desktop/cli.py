@@ -200,7 +200,8 @@ def cmd_sync(a) -> None:
         raise SystemExit(f"The server refused this computer's connection: {exc}") from None
     p = out["pushed"]
     pulled = out["pulled"]
-    print(f"Sent {p['sent']}" + (f", refused {p['dropped']} (see curo activity)" if p["dropped"] else "") + ". "
+    print(f"Sent {p['sent']}" + (f", refused {p['dropped']} (see curo activity)" if p["dropped"] else "")
+          + (f", {p['held']} waiting for a part that is off on the server" if p.get("held") else "") + ". "
           + ", ".join(f"{len(cache.items(k))} {k}" for k in pulled))
     if bridge:
         w = bridge.publish()

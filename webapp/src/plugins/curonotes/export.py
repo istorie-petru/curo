@@ -1,6 +1,6 @@
 """Exporting notes: one or many, as a Texign PDF, the LaTeX source, Markdown, or the plain print view (features/notebook-export.md).
 
-The Texign build runs Curo's own Texign (`texign/` beside `webapp/`, the maintained copy; the standalone repository is archived).
+The Texign build runs the Texign copy beside `webapp/` (`texign/`, a copy of the latest standalone Texign release).
 A test may point elsewhere with CC_TEXIGN_DIR. A build takes about ten seconds a document, so separate PDFs are capped.
 """
 
@@ -50,7 +50,7 @@ def _name(title: str) -> str:
 def _texign_pdf(conn, root: Path, notes: list[dict], options: notebook_latex.Options, title: str) -> bytes:
     source, collected = notebook_latex.document(notes, options, title, citer=citations.Citer(conn),
                                                 palette=themes.palette(conn, options.theme), front=texign_settings.front(conn))
-    with tempfile.TemporaryDirectory(prefix="curodav-texign-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="curo-texign-") as tmp:
         folder = Path(tmp)
         (folder / "note.tex").write_text(source, encoding="utf-8")
         for name, data in collected.images.items():

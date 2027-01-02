@@ -1,0 +1,135 @@
+% texign-themes.sty — a document's theme, face, type and density, chosen by class
+% options, so a document written by hand looks as one made in Curodesk's
+% Documents does (the same values; docs/canon.md 10).
+%
+%   theme=texign|academic|classroom|ceremony|bold   colours and layouts
+%   face=paper|screen     paper: white page, the theme's colours, rules not
+%                         fills; screen: the theme's own coloured page, for a
+%                         PDF read on a screen or shown on a projector
+%   ink=only              on paper: ink and greys only (print friendly)
+%   density=compact|normal|loose   the gap between blocks (and, for normal
+%                         and loose, between paragraphs)
+%   font=plex|literata|inter   IBM Plex (Texign's own), Literata with Noto
+%                         Sans, or Inter; the last two ship in Texign's fonts/
+%
+% With none of them given a document keeps Texign's own look and this package
+% adds nothing.
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesExplPackage{texign-themes}{2027/01/01}{0.2.0}{Texign themes}
+\RequirePackage{texign-core}
+
+\bool_lazy_any:nT
+  {
+    { ! \str_if_eq_p:Vn \g_texign_theme_tl { texign } }
+    { \str_if_eq_p:Vn \g_texign_face_tl { screen } }
+    { \str_if_eq_p:Vn \g_texign_ink_tl { only } }
+    { ! \tl_if_empty_p:N \g_texign_density_tl }
+  }
+  { \RequirePackage{texign-styles} }
+
+% ---- colours: paper (print) and screen palettes per theme ---------------------
+% keys: paper ink muted rule accent example remark warning source
+\cs_new_protected:Npn \__texign_colour:nn #1#2 { \definecolor {#1} { HTML } {#2} }
+\cs_new_protected:Npn \__texign_palette:n #1
+  { \keyval_parse:NNn \use_none:n \__texign_colour:nn {#1} }
+\cs_new_protected:Npn \__texign_theme_colours:nn #1#2
+  {
+    \str_if_eq:VnTF \g_texign_face_tl { screen }
+      { \__texign_palette:n {#2} \pagecolor{paper} }
+      { \tl_if_blank:nF {#1} { \__texign_palette:n {#1} } }
+  }
+\str_case:Vn \g_texign_theme_tl
+  {
+    { texign }
+      { \__texign_theme_colours:nn { }
+          { paper = 1E2127 , ink = ECEFF1 , muted = A6AFB8 , rule = 3A414A , accent = E58F9A , example = E58F9A ,
+            remark = A6AFB8 , warning = E6B866 , source = E58F9A } }
+    { academic }
+      { \__texign_theme_colours:nn { }
+          { paper = F1F3F6 , ink = 1D2330 , muted = 5B6576 , rule = D3D9E1 , accent = 7B2E2E , example = 7B2E2E ,
+            remark = 5B6576 , warning = 8A5A12 , source = 7B2E2E } }
+    { classroom }
+      { \__texign_theme_colours:nn { }
+          { paper = 203A2F , ink = F2F0E6 , muted = B8C5BC , rule = 3D5A4C , accent = F2C94C , example = F2C94C ,
+            remark = B8C5BC , warning = F29E4C , source = 9AD1B5 } }
+    { ceremony }
+      { \__texign_theme_colours:nn
+          { ink = 22201C , muted = 6A6256 , rule = CDBF9C , accent = 8A6D1F , example = 8A6D1F , remark = 6A6256 ,
+            warning = 8A5A12 , source = 8A6D1F }
+          { paper = 2A0F19 , ink = F6ECDA , muted = CDB9A0 , rule = 5A2E3D , accent = E4C36C , example = E4C36C ,
+            remark = CDB9A0 , warning = E4C36C , source = E4C36C } }
+    { bold }
+      { \__texign_theme_colours:nn
+          { ink = 111111 , muted = 4A4A4A , rule = BDBDBD , accent = D7263D , example = D7263D , remark = 4A4A4A ,
+            warning = B35C00 , source = D7263D }
+          { paper = 111111 , ink = FAFAFA , muted = BDBDBD , rule = 333333 , accent = FFD23F , example = FFD23F ,
+            remark = BDBDBD , warning = FF8A3D , source = FFD23F } }
+  }
+% print friendly: ink and greys only (a Screen face keeps its colours)
+\bool_lazy_and:nnT
+  { \str_if_eq_p:Vn \g_texign_ink_tl { only } }
+  { ! \str_if_eq_p:Vn \g_texign_face_tl { screen } }
+  {
+    \clist_map_inline:nn { ink , accent } { \definecolor {#1} { gray } { 0 } }
+    \clist_map_inline:nn { muted , remark , source , example , warning } { \definecolor {#1} { gray } { 0.35 } }
+    \definecolor { rule } { gray } { 0.75 }
+  }
+
+% ---- layouts: what each theme sets beside its colours -------------------------
+\ExplSyntaxOff
+\makeatletter
+\def\texign@theme@academic{%
+  \texignface{serif}\texigncallouts{lines}\texignrunhead{centred}%
+  \texigntitle{academic}\texigncontents{leaders}%
+  \ifcsname chapter\endcsname\texignchapter{centred}\fi
+  \texignbiblio{academic}{\texignstring{primary}}{\texignstring{secondary}}}
+\def\texign@theme@classroom{%
+  \texignnumbers{accent}\texigntitle{band}\texigncontents{chapters}%
+  \ifcsname chapter\endcsname\texignchapter{big}\fi}
+\def\texign@theme@ceremony{%
+  \texignface{serif}\texigncallouts{lines}\texignrunhead{centred}%
+  \texigntitle{exam}\texigncontents{leaders}%
+  \ifcsname chapter\endcsname\texignchapter{centred}\fi
+  \texignheading{section}{false}{false}\texignheading{subsection}{false}{false}%
+  \AddToHook{shipout/background}{\put(0,0){\begin{tikzpicture}[overlay]
+    \draw[accent,line width=1.4pt] (9mm,-9mm) rectangle (\paperwidth-9mm,-\paperheight+9mm);
+    \draw[accent,line width=0.4pt] (11.5mm,-11.5mm) rectangle (\paperwidth-11.5mm,-\paperheight+11.5mm);
+  \end{tikzpicture}}}}
+\def\texign@theme@bold{%
+  \texignnumbers{accent}\texigntitle{band}\texigncontents{chapters}%
+  \ifcsname chapter\endcsname\texignchapter{big}\fi
+  \addtokomafont{disposition}{\bfseries}\addtokomafont{section}{\LARGE}\addtokomafont{subsection}{\Large}}
+\makeatother
+\ExplSyntaxOn
+\cs_if_exist_use:c { texign@theme@ \g_texign_theme_tl }
+
+% ---- the Screen face: tinted, roomier boxes; numbers and links in the accent ---
+\str_if_eq:VnT \g_texign_face_tl { screen }
+  {
+    \tcbset{coltext=ink}
+    \tcbset{texign/box/.style={enhanced,breakable,frame~hidden,boxrule=0pt,arc=4pt,colback=accent!12!paper,
+      left=12pt,right=12pt,top=8pt,bottom=8pt,before~skip=1.4\texigngap,after~skip=1.4\texigngap,
+      fontupper=\small,parbox=false,coltext=ink}}
+    \tcbset{texign/callout~bar/.style={frame~hidden,arc=4pt,colback=accent!12!paper,left=12pt,right=12pt,top=8pt,bottom=8pt},
+      texign/callout~box/.style={frame~hidden,arc=4pt,colback=accent!12!paper,left=12pt,right=12pt,top=8pt,bottom=8pt}}
+    \texignnumbers{accent}
+    \str_if_eq:VnT \g_texign_theme_tl { texign } { \texigntitle{screen} }
+    \AtBeginDocument{\hypersetup{linktoc=all,urlcolor=accent,citecolor=accent,bookmarksopen=true,pdfpagemode=UseOutlines}}
+  }
+
+% ---- type ------------------------------------------------------------------------
+\cs_new_protected:Npn \__texign_family:Nn #1#2
+  { #1 {#2} [ Extension = .ttf , UprightFont = *-Regular , ItalicFont = *-Italic , BoldFont = *-SemiBold , BoldItalicFont = *-SemiBoldItalic ] }
+\str_case:Vn \g_texign_font_tl
+  {
+    { literata } { \__texign_family:Nn \setmainfont { Literata } \__texign_family:Nn \setsansfont { NotoSans } }
+    { inter }    { \__texign_family:Nn \setmainfont { Inter } \__texign_family:Nn \setsansfont { Inter } }
+  }
+
+% ---- density ---------------------------------------------------------------------
+\str_case:Vn \g_texign_density_tl
+  {
+    { compact } { \texigngapsize{0.45} }
+    { normal }  { \texignairy[0.95] }
+    { loose }   { \texignairy[1.5] }
+  }

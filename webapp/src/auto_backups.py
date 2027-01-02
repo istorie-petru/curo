@@ -9,8 +9,9 @@ The data is compared by a fingerprint of every table but the derived and passing
 timings). When backups grow past SPACE_SHARE of the disk or the disk has less than SPACE_FREE left, the oldest are thinned
 first (never the last two days) and the bell says so.
 
-A copy is made with SQLite's online backup API and stored gzipped in `<backup_dir>/snapshots`, named
-`curodav-<YYYYMMDD-HHMM>-<kind>.sqlite.gz` in the user's time. A daily copy that was missed because the server was off is
+A copy is made with SQLite's online backup API and stored gzipped and encrypted with the backup password (backup_crypt, BK-1)
+in `<backup_dir>/snapshots`, named
+`curo-<YYYYMMDD-HHMM>-<kind>.sqlite.gz` in the user's time (`curodav-` before Curo 7). A daily copy that was missed because the server was off is
 made when the scheduler first runs after its time. The JSON backups of Settings, Data stay for moving data elsewhere.
 A whole restore keeps a "before restoring" copy first; restoring one thing records an API change, so it has its own Undo.
 """
@@ -33,7 +34,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Iterator
 
-from . import backup_watch, clock, picture_backups
+from . import backup_crypt, backup_watch, clock, picture_backups
 from .plugins.curonotes import interface as notes_interface
 from .log import get_logger
 
@@ -52,7 +53,7 @@ UNCHANGED = "unchanged.json"
 VOLATILE = ("perf_daily", "notifications", "processes", "login_sessions", "api_activity", "module_activity",
             "file_tree", "note_files")  # passing, or an index of files on disk that is made again
 _PASSING_META = re.compile(r"(_last|_signature|_checked|_checked_at|_seen|_run_at)$")  # app_meta keys that only note when a job ran
-_NAME = re.compile(r"^curodav-(\d{8})-(\d{4})-(morning|evening|start|restore|manual)\.sqlite\.gz$")
+_NAME = re.compile(r"^(?:curo|curodav)-(\d{8})-(\d{4})-(morning|evening|start|restore|manual)\.sqlite\.gz$")
 _lock = threading.Lock()
 
 
@@ -132,14 +133,42 @@ def make(db_path: Path, backup_dir: Path, kind: str, skip_unchanged: bool = Fals
         marks[path.name] = mark
         _write(target_dir / FINGERPRINTS, marks)
         partial = path.with_suffix(".gz.part")
-        with open(raw, "rb") as fin, gzip.open(partial, "wb", compresslevel=6) as fout:
+        packed = Path(tmp) / "copy.sqlite.gz"
+        with open(raw, "rb") as fin, gzip.open(packed, "wb", compresslevel=6) as fout:
             shutil.copyfileobj(fin, fout)
+        secret = _password(db_path, backup_dir)
+        if secret:
+            backup_crypt.encrypt(packed, partial, secret)
+        else:  # restic's backups exist but their password is not here: a plain copy beats none, and the bell says why
+            shutil.copyfile(packed, partial)
+            _problem(db_path, "A backup was kept unencrypted", "The backup password is missing. Put it back with "
+                     "sudo curo-ctl backup setup --existing", "plain")
         partial.chmod(0o600)
         partial.replace(path)
     prune(backup_dir)
     picture_backups.safely(db_path, backup_dir)
     _warm_size(backup_dir)
     return path
+
+
+def _password(db_path: Path, backup_dir: Path) -> str:
+    """The backup password, made now when this server has none yet (restic_backup.ensure_password)."""
+    from . import restic_backup
+
+    backup_crypt.remember(backup_dir, db_path)
+    return restic_backup.ensure_password(db_path, backup_dir)
+
+
+def encrypt_old(db_path: Path, backup_dir: Path) -> int:
+    """Encrypts, once, the plain copies made before BK-1, here and on the second disk."""
+    secret = _password(db_path, backup_dir)
+    done = backup_crypt.encrypt_plain(folder(backup_dir), secret)
+    disk = backup_watch.disk_path(backup_dir)
+    if disk is not None and (Path(disk) / "snapshots").is_dir():
+        done += backup_crypt.encrypt_plain(Path(disk) / "snapshots", secret)
+    if done:
+        logger.info("Encrypted %s backups made before they were encrypted", done)
+    return done
 
 
 def _fold_in_plugins(db_path: Path, copy: sqlite3.Connection) -> None:
@@ -154,7 +183,7 @@ def _new_path(target_dir: Path, kind: str) -> Path:
     """The name for a backup made now. One made in the same minute keeps its own: this one takes the next free minute, so a
     second restore never writes over the copy the first one kept."""
     at = _local_now()
-    while (path := target_dir / f"curodav-{at:%Y%m%d-%H%M}-{kind}.sqlite.gz").exists():
+    while (path := target_dir / f"curo-{at:%Y%m%d-%H%M}-{kind}.sqlite.gz").exists():
         at += timedelta(minutes=1)
     return path
 
@@ -167,6 +196,12 @@ def _warm_size(backup_dir: Path) -> None:
         data_health._dir_size_bytes(Path(backup_dir))
     except Exception:
         logger.exception("Counting the backups folder failed")
+
+
+def copies(folder: Path) -> list[Path]:
+    """The backups in a folder: `curo-<when>-<kind>.sqlite.gz`, and `curodav-...` as Curo named them before Curo 7 (CQ-6), which
+    the tiers prune as they age like any other."""
+    return [p for p in Path(folder).glob("*.sqlite.gz") if _NAME.match(p.name)]
 
 
 def _entry(path: Path) -> dict[str, Any] | None:
@@ -183,7 +218,7 @@ def list_backups(backup_dir: Path) -> list[dict[str, Any]]:
     target = folder(backup_dir)
     if not target.exists():
         return []
-    found = [e for e in (_entry(p) for p in target.glob("curodav-*.sqlite.gz")) if e]
+    found = [e for e in (_entry(p) for p in copies(target)) if e]
     return sorted(found, key=lambda e: (e["at"], e["name"]), reverse=True)
 
 
@@ -338,6 +373,7 @@ START_DELAY = 60  # seconds after a start before the server-start backup
 def start_scheduler(db_path: Path, backup_dir: Path) -> threading.Event:
     """Makes the server-start backup, then checks once a minute for a daily one that is due."""
     stop = threading.Event()
+    backup_crypt.remember(backup_dir, db_path)
 
     def loop() -> None:
         try:  # this thread only, as the covers made ahead do: pages go first, the copy of every database after them
@@ -346,6 +382,10 @@ def start_scheduler(db_path: Path, backup_dir: Path) -> threading.Event:
             pass
         if stop.wait(START_DELAY):  # the first pages after a start (or a restart) are not kept waiting by the copy
             return
+        try:
+            encrypt_old(db_path, backup_dir)
+        except Exception:
+            logger.exception("Encrypting the older backups failed; they stay as they were")
         try:
             try:
                 make(db_path, backup_dir, "start", skip_unchanged=True)
@@ -448,8 +488,12 @@ def _unpacked(path: Path) -> Path:
             os.utime(raw)  # the most recently opened, kept longest
             return raw
         part = raw.with_suffix(".part")
-        with gzip.open(path, "rb") as fin, open(part, "wb") as fout:
-            shutil.copyfileobj(fin, fout, 1 << 20)
+        try:
+            with gzip.open(backup_crypt.open_plain(path, backup_crypt.password_for(path.parent.parent)), "rb") as fin, open(part, "wb") as fout:
+                shutil.copyfileobj(fin, fout, 1 << 20)
+        except backup_crypt.WrongPassword as exc:
+            part.unlink(missing_ok=True)
+            raise BackupError(str(exc)) from exc
         part.chmod(0o400)  # read only: it is opened read-only and must stay the backup as it was
         part.replace(raw)
         kept = sorted(here.glob("*.sqlite"), key=lambda f: f.stat().st_mtime, reverse=True)
@@ -539,18 +583,22 @@ def compare_with(live: sqlite3.Connection, old: sqlite3.Connection) -> dict[str,
 
 
 def _has(conn: sqlite3.Connection, table: str) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone() is not None
+    return conn.execute("SELECT 1 FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name = ?", (table,)).fetchone() is not None
 
 
 def _same(a: Any, b: Any) -> bool:
     return json.dumps(a, sort_keys=True, default=str) == json.dumps(b, sort_keys=True, default=str)
 
 
-def unpack(path: Path, raw: Path) -> None:
-    """Unpacks a backup into `raw`; raises BackupError when the file is damaged, or holds no Curo database."""
+def unpack(path: Path, raw: Path, password: str | None = None) -> None:
+    """Unpacks a backup into `raw` (decrypted with `password`, or the one kept for its folder); raises BackupError when the file is
+    damaged, the password does not open it, or it holds no Curo database."""
+    secret = password if password is not None else backup_crypt.password_for(Path(path).parent.parent)
     try:
-        with gzip.open(path, "rb") as fin, open(raw, "wb") as fout:
+        with gzip.open(backup_crypt.open_plain(path, secret), "rb") as fin, open(raw, "wb") as fout:
             shutil.copyfileobj(fin, fout, 1 << 20)
+    except backup_crypt.WrongPassword as exc:
+        raise BackupError(str(exc)) from exc
     except (OSError, EOFError, zlib.error) as exc:
         raise BackupError(f"The backup could not be unpacked: {exc}") from exc
     conn = sqlite3.connect(f"file:{raw}?mode=ro", uri=True)
@@ -605,6 +653,7 @@ def restore_all(db_path: Path, backup_dir: Path, name: str) -> Path:
     A damaged backup raises BackupError before anything is replaced. Who is signed in, and the
     API tokens and paired phones, stay as they are now."""
     path = _path(backup_dir, name)
+    backup_crypt.remember(backup_dir, db_path)
     with tempfile.TemporaryDirectory() as tmp:
         raw = Path(tmp) / "restore.sqlite"
         unpack(path, raw)

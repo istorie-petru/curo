@@ -210,11 +210,6 @@ def _retire(tmp_path, runuser_ok=True):
     return _helpers(tmp_path, stubs + "radicale_retire 2>&1")
 
 
-def _retire_again(tmp_path):
-    stubs = f'RADICALE_RETIRED_MARKER={tmp_path / "radicale_retired"}; '
-    return _helpers(tmp_path, stubs + "radicale_retire 2>&1")
-
-
 def _tls(tmp_path, days, old_versions):
     """network status's TLS row with openssl stubbed: a certificate ending in `days`, and these old versions accepted."""
     stub = (f'openssl() {{ case "$*" in *x509*) echo "notAfter=$(LC_ALL=C date -u -d "+{days} days 12 hours" "+%b %d %H:%M:%S %Y GMT")" ;; '

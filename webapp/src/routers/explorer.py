@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from .. import files_tree, db, explorer, explorer_apps, explorer_new, explorer_books, explorer_files, modules, tags
+from .. import files_tree, db, explorer, explorer_apps, explorer_new, explorer_books, explorer_files, explorer_views, modules, tags
 from ..plugins.curotrack import library_edit, media
 from ..plugins.curosound import explorer as explorer_music
 from ..deps import get_db, respond, templates, validation_response
@@ -123,13 +123,11 @@ def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = 
         file_hits = (files_found, folders_found)
     table_type = explorer_books.table_type(folder, kind) if modules.is_enabled("library") and not tag else ""
     book_table = bool(table_type)
-    sort = sort if sort in dict(explorer.SORTS) else ""  # empty: the folder's own order (Modified for notes and entries)
-    view_key = "explorer_view:" + (folder or f"{space}|{tag}|{kind}")
-    if view in ("list", "grid"):
-        if db.get_app_meta(conn, view_key) != view:
-            db.set_app_meta(conn, view_key, view)  # each folder remembers its own view
-    else:
-        view = db.get_app_meta(conn, view_key) or ""
+    # Each folder keeps its own view and sort, or follows every folder's (DL-5); sort "" is the folder's own order.
+    view_key = folder or f"{space}|{tag}|{kind}"
+    sorts = set(dict(explorer.SORTS)) | ({k for k, _ in explorer_books.SORTS if k} if book_table else set())
+    kept_view = explorer_views.shows(conn, view_key, view, sort, sorts)
+    view, sort = kept_view["view"], kept_view["sort"]
     page = explorer_books.PAGE if book_table else explorer.PAGE
     # The list comes in pages while it scrolls (static/explorer.js): `offset` asks for the rows after the ones shown, up to `limit`.
     offset = max(0, offset)
@@ -214,7 +212,7 @@ def explorer_page(request: Request, space: str = "", tag: str = "", kind: str = 
         "book_statuses": [("none", "No status")] + [(k, media.status_label(k, "read")) for k in media.STATUS_KEYS], "book_sorts": explorer_books.SORTS,
         "fkind": fkind, "ftag": ftag, "edited": edited, "look": look, "file_kinds": explorer_files.SEARCH_KINDS, "file_edited": explorer_files.SEARCH_EDITED,
         "file_tags": sorted(set(file_tags) | ({ftag} if ftag else set()), key=str.lower),
-        "sub": include_sub, "view": view, "sort": sort, "q": q, "folder_title": title, "has_more": shown < total, "offset": offset,
+        "sub": include_sub, "view": view, "sort": sort, "view_key": view_key, "view_own": kept_view["own"], "q": q, "folder_title": title, "has_more": shown < total, "offset": offset,
         "more_href": _more_href(request, folder, shown + page),
         "subfolders": shown_folders, "count_all": count_all,
         "app": app_extra, "ctags": [t for t in ctag if t], "group": _grouping(folder, group),
@@ -309,6 +307,20 @@ async def update_field(type_: str, uid: str, request: Request, conn=Depends(get_
 
 def _picked(payload) -> list[dict[str, str]]:
     return [{"type": str(p.get("type") or ""), "uid": str(p.get("uid") or "")} for p in (payload.get("items") or []) if isinstance(p, dict)][:500]
+
+
+@router.post("/view")
+async def keep_view(request: Request, conn=Depends(get_db)):
+    """The view panel's last row (DL-5): `how` everywhere makes this folder's view and sort every folder's, `how` follow drops
+    the folder's own; then back to the folder."""
+    form = await request.form()
+    key, how = str(form.get("key") or ""), str(form.get("how") or "")
+    if how == "everywhere":
+        explorer_views.everywhere(conn, key, str(form.get("view") or ""), str(form.get("sort") or ""))
+    elif how == "follow":
+        explorer_views.follow(conn, key)
+    back = str(form.get("back") or "/explorer")
+    return RedirectResponse(back if back == "/explorer" or back.startswith("/explorer?") else "/explorer", status_code=303)
 
 
 @router.post("/delete")

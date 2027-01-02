@@ -19,5 +19,5 @@
 </div>
 <div class="explorer-view-group" role="group" aria-label="{{ _("Sort") }}">
     <span class="explorer-view-label">{{ _("Sort") }}</span>
-    <div class="explorer-view-chips">{% for key, label in book_sorts %}<a class="explorer-view-chip{% if sort == key %} active{% endif %}" href="{{ qs({'sort': key}) }}">{{ label|tr }}</a>{% endfor %}</div>
+    <div class="explorer-view-chips">{% for key, label in book_sorts %}<a class="explorer-view-chip{% if sort == key %} active{% endif %}" href="{{ qs({'sort': key or 'own'}) }}">{{ label|tr }}</a>{% endfor %}</div>
 </div>

@@ -418,11 +418,6 @@ class DocumentThemeBody(Body):
 
 # ---------------------------------------------------------------- pictures, notifications and what went wrong
 
-class ImageSlotBody(Body):
-    uid: str
-    box: list[Number] | None = Field(None, description="left, top, right and bottom as fractions; the middle when left out")
-
-
 class NotificationReadBody(Body):
     id: Whole = Field(None, description="every one when left out")
 
@@ -452,15 +447,6 @@ class CrashesBody(Body):
 
 
 # ---------------------------------------------------------------- what an app beside the hub tells it, and its phones' sign-in
-
-class SignInBody(Body):
-    """A phone signing in to an account local to an app beside the hub (src/apps/kit)."""
-
-    username: str
-    password: str
-    code: Text = Field(None, description="with two-step on")
-    device: Text = None
-
 
 class AppLinkBody(Body):
     """An app's item in the hub's links registry. On a change, `tags` and `space` left out keep what is stored."""

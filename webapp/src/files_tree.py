@@ -511,7 +511,7 @@ def start_scheduler(db_path) -> "threading.Event":
                         try:
                             sync_if_changed(conn)
                             db.refresh_renamed_references(conn)  # a note naming something renamed since shows the new name
-                            notes_files.sync_if_changed(conn)  # a note file changed on disk (another device, an editor)
+                            notes_files.sync_if_changed(conn, watched=True)  # a note file changed on disk (another device, an editor)
                         finally:
                             _running.release()
                     seen = now

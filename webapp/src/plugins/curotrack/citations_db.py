@@ -14,6 +14,7 @@ from typing import Any
 
 from . import media
 from ...db.core import get_app_meta, set_app_meta
+from ...db.core import row_dict
 
 
 # Close to CSL-JSON's own type vocabulary (the architecture doc's "worth
@@ -95,7 +96,15 @@ def format_citation_display(c: dict[str, Any]) -> str:
 
 def list_citations(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT * FROM citations ORDER BY title COLLATE NOCASE ASC").fetchall()
-    return [_attach_citation_authors(dict(r)) for r in rows]
+    return [_attach_citation_authors(row_dict(r)) for r in rows]
+
+
+def find_citations_by_title(conn: sqlite3.Connection, q: str) -> list[dict[str, Any]]:
+    """The entries whose title holds `q` (any case), A to Z, with only what a search row shows: uid, type, title, year. Reads no
+    authors or details, so the search page stays fast on a library of thousands (QA-2)."""
+    needle = (q or "").casefold()
+    rows = conn.execute("SELECT uid, type, title, year FROM citations ORDER BY title COLLATE NOCASE ASC").fetchall()
+    return [row_dict(r) for r in rows if needle in (r["title"] or "").casefold()]
 
 
 def set_citation_genres(conn: sqlite3.Connection, uid: str, genres: list[str]) -> None:
@@ -108,7 +117,7 @@ def set_citation_genres(conn: sqlite3.Connection, uid: str, genres: list[str]) -
 def get_citation_raw(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
     """The book exactly as stored, without the details read up from its editions."""
     row = conn.execute("SELECT * FROM citations WHERE uid = ?", (uid,)).fetchone()
-    return _attach_citation_authors(dict(row)) if row else None
+    return _attach_citation_authors(row_dict(row)) if row else None
 
 
 def get_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
@@ -116,7 +125,7 @@ def get_citation(conn: sqlite3.Connection, uid: str) -> dict[str, Any] | None:
     row = conn.execute("SELECT * FROM citations WHERE uid = ?", (uid,)).fetchone()
     if not row:
         return None
-    c = _attach_citation_authors(dict(row))
+    c = _attach_citation_authors(row_dict(row))
     editions = conn.execute("SELECT * FROM citation_editions WHERE citation_uid = ? ORDER BY year, created_at", (uid,)).fetchall()
     for field in ("doi", "url", "publisher", "place", "edition", "isbn"):
         c[field] = next((e[field] for e in editions if e[field]), "") or c[field]

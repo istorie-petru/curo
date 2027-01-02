@@ -61,7 +61,8 @@
 .unscheduled-panel-head{display:flex; align-items:center; gap:8px;}
 /* Planner: All day is the shared right sidebar shell (.notebook-sidebar); on a phone it is a sheet. */
 .sidebar-allday-day{display:flex; flex-direction:column; gap:2px; margin-bottom:var(--space-3);}
-.sidebar-allday-head{font-size:var(--text-2xs); letter-spacing:.04em; text-transform:uppercase; color:var(--fg-tertiary);}
+/* One kind of heading in the Calendar panel (István 2027-01-02): a day heading looks like "Today" above it (.wcard-label). */
+.sidebar-allday-head{font-size:var(--text-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--fg-tertiary); margin-bottom:var(--space-1);}
 .sidebar-allday-day.is-past > :not(.is-overdue):not(.sidebar-allday-head){opacity:.5;}
 /* Events and tasks that already ended (static/calendar_past.js). */
 .is-time-past:not(.is-overdue){opacity:.5; filter:grayscale(1);}

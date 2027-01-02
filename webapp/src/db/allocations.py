@@ -115,14 +115,6 @@ def allocation_tasks(conn: sqlite3.Connection, uids: list[str]) -> dict[str, lis
     return out
 
 
-def allocations_for_task(conn: sqlite3.Connection, task_uid: str) -> list[dict[str, Any]]:
-    rows = conn.execute(
-        "SELECT al.* FROM time_allocation_tasks a JOIN time_allocations al ON al.uid = a.allocation_uid "
-        "WHERE a.task_uid = ? AND al.skipped = 0 ORDER BY al.day, al.start_time", (task_uid,),
-    ).fetchall()
-    return [dict(r) for r in rows]
-
-
 def make_room(conn: sqlite3.Connection, uid: str) -> None:
     """Allocations made by hand never overlap: other ones that day lose the hours of `uid` (trimmed, split in two, or gone).
     A rule's hours give way already when the day is drawn (day_allocations)."""
