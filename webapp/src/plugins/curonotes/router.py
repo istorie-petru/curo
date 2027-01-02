@@ -1931,3 +1931,12 @@ def update_glossary_term(
 def delete_glossary_term(uid: str, x_requested_with: str | None = Header(default=None), conn=Depends(get_db)):
     db.delete_glossary_term(conn, uid)
     return respond(x_requested_with, "/notebook/glossary")
+
+
+def _find_entries(conn, q: str, limit: int) -> list[dict]:
+    """The search page's Glossary section (FR-4): entries whose name, alternate names or text hold the words."""
+    return [{"title": e["term"], "url": f"/notebook/glossary/{e['uid']}", "modal": True, "subtitle": e.get("kind") or "",
+             "icon": "book-open"} for e in db.list_glossary_terms(conn, q)[:limit]]
+
+
+modules.search_section("glossary", i18n.N_("Glossary"), "citations", _find_entries)

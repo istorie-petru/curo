@@ -89,7 +89,7 @@
 {% else %}
 <div class="sec-row">
     <span class="sec-lead">{{ icon_pill('gray', r.icon) }}</span>
-    <a class="sec-title" href="{{ r.url }}">{{ r.title|tr }}</a>
+    <a class="sec-title" href="{{ r.url }}"{% if r.modal %} data-modal{% endif %}>{{ r.title|tr }}</a>
     {% if r.subtitle %}{{ pill(r.subtitle) }}{% endif %}
 </div>
 {% endif %}

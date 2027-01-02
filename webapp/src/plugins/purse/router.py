@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Form, Header, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from ... import clock, db, tags
+from ... import clock, db, modules, tags
 from . import finance
 from . import pages as finance_pages
 from . import stats as finance_stats
@@ -410,3 +410,16 @@ def finance_settings(request: Request, conn=Depends(get_db)):
 def set_decimals(decimals: str = Form("always"), conn=Depends(get_db)):
     db.set_app_meta(conn, finance.DECIMALS_KEY, decimals if decimals in finance_stats.DECIMALS else "always")
     return RedirectResponse(url="/settings/finance", status_code=303)
+
+
+def _find_money(conn, q: str, limit: int) -> list[dict]:
+    """The search page's Money section (FR-4): transactions, newest first, and the accounts whose name matches."""
+    rows = finance.list_transactions(conn, {"q": q, "sort": "date", "dir": "desc"}, limit=limit)
+    needle = q.casefold()
+    accounts = [a for a in finance.list_accounts(conn) if needle in (a.get("name") or "").casefold()]
+    return ([{"title": a["name"], "url": f"/finance/transactions?account={a['uid']}", "subtitle": i18n.N_("Account"), "icon": "landmark"} for a in accounts]
+            + [{"title": t.get("description") or i18n.N_("Transaction"), "url": f"/finance/transactions/{t['uid']}/edit", "modal": True,
+                "subtitle": t.get("date") or "", "icon": "credit-card"} for t in rows])
+
+
+modules.search_section("money", i18n.N_("Money"), "finance", _find_money)

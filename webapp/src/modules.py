@@ -71,6 +71,7 @@ ROUTES: list[Route] = []
 REDIRECTS: list[Callable[[str, Any], str | None]] = []
 MIGRATIONS: list[tuple[str, str, Callable[[Any], None]]] = []  # (module, key, apply(conn)), applied once each in declaration order
 SEARCHES: dict[str, Callable[[Any, str, int], list[dict]]] = {}  # module -> search(conn, q, limit) for the global search
+SECTIONS: dict[str, "SearchSection"] = {}  # kind -> a section of its own on the search page (search_section)
 PAGE_TYPES: dict[str, PageType] = {}
 
 
@@ -141,6 +142,25 @@ def run_migrations(conn) -> list[str]:
 def search_provider(module: str, search: Callable[[Any, str, int], list[dict]]) -> None:
     """A module's contribution to the global search: search(conn, q, limit) returns [{title, url, subtitle}]."""
     SEARCHES[module] = search
+
+
+@dataclass(frozen=True)
+class SearchSection:
+    kind: str
+    title: str
+    module: str
+    find: Callable[[Any, str, int], list[dict]]  # find(conn, q, limit) -> [{title, url, subtitle, icon}]
+
+
+def search_section(kind: str, title: str, module: str, find: Callable[[Any, str, int], list[dict]]) -> None:
+    """A module's own section on the search page, so its page's header field can send Enter there (FR-4): `kind` is the page's
+    `part` and the Kind filter's value; the section shows while `module` is on."""
+    SECTIONS[kind] = SearchSection(kind, title, module, find)
+
+
+def search_sections() -> list[SearchSection]:
+    """The sections of the modules that are on, in the order they were added."""
+    return [s for s in SECTIONS.values() if is_enabled(s.module)]
 
 
 def search(conn, q: str, limit: int = 5) -> list[dict]:
