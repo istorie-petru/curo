@@ -651,18 +651,19 @@ templates.env.globals["accent_color_hex"] = _accent_color_hex
 
 
 def _profile_info(request: Request) -> dict | None:
-    """What the header's avatar menu needs: the nickname, the profile picture and whether someone is signed in. Memoized per request
-    like the header banner."""
+    """What the header's avatar menu needs: the nickname, the profile picture, whether someone is signed in and whether Welcome is
+    still offered (only until the install is set up, demo_data.set_up). Memoized per request like the header banner."""
     cache_attr = "_cc_profile_info_cache"
     if hasattr(request.state, cache_attr):
         return getattr(request.state, cache_attr)
     try:
-        from . import auth
+        from . import auth, demo_data
 
         with _request_conn(request) as conn:
             photo = db.get_profile_photo(conn)
             name = db.get_app_meta(conn, "dashboard_display_name") or ""
-        profile = {"name": name, "photo": photo, "signed_in": auth.SESSION_COOKIE in request.cookies}
+            welcome = not demo_data.set_up(conn)
+        profile = {"name": name, "photo": photo, "signed_in": auth.SESSION_COOKIE in request.cookies, "welcome": welcome}
     except Exception:
         profile = None
     setattr(request.state, cache_attr, profile)
